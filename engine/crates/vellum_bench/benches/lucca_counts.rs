@@ -1,7 +1,8 @@
 //! Instruction counts of the champion benchmark (`vellum_bench::lucca`) with Gungraun:
 //! `just bench-count --bench lucca_counts`. The `decide` group has one benchmark per pairing
 //! of the Legacy decks, counting the champion's two decisions there; the gate is their sum.
-//! `dandan` counts Dandân's eight decisions, as a trend. Only `choose` is counted: loading the
+//! `dandan` counts Dandân's eight decisions and `commander` eight of four-player Commander,
+//! each as a trend. Only `choose` is counted: loading the
 //! corpus, reaching each decision and building the agents run with collection off, turned on
 //! and off around `choose` with Callgrind's client requests. Divide by the steps for
 //! the count per step: with `LUCCA_STEPS` set to a file, each benchmark appends its line of them
@@ -21,7 +22,7 @@ use {
     std::io::Write as _,
     vellum_bench::callgrind::{Request, client_request},
     vellum_bench::lucca::profile::{self as subjects, Profile},
-    vellum_bench::lucca::{MINIATURE, WORK, Workload, measure_set, steps_line},
+    vellum_bench::lucca::{Job, MINIATURE, WORK, Workload, measure_set, steps_line},
 };
 
 /// The steps the decisions spent, counting only their `choose`.
@@ -59,50 +60,57 @@ fn counted(subject: impl FnOnce() -> u64) -> u64 {
 // hyphens. (Gungraun's macros reject doc comments here.)
 #[cfg(target_os = "linux")]
 #[library_benchmark]
-#[bench::dimir_hogaak_dimir_hogaak(Workload::new(Some(0)))]
-#[bench::dimir_hogaak_legacy_omni_aluren(Workload::new(Some(1)))]
-#[bench::dimir_hogaak_legacy_jeskai_control(Workload::new(Some(2)))]
-#[bench::dimir_hogaak_legacy_deadguy_ale(Workload::new(Some(3)))]
-#[bench::dimir_hogaak_legacy_eldrazi_aggro(Workload::new(Some(4)))]
-#[bench::dimir_hogaak_legacy_lands(Workload::new(Some(5)))]
-#[bench::dimir_hogaak_legacy_badgermole_elves(Workload::new(Some(6)))]
-#[bench::dimir_hogaak_legacy_doomsday(Workload::new(Some(7)))]
-#[bench::legacy_omni_aluren_legacy_omni_aluren(Workload::new(Some(8)))]
-#[bench::legacy_omni_aluren_legacy_jeskai_control(Workload::new(Some(9)))]
-#[bench::legacy_omni_aluren_legacy_deadguy_ale(Workload::new(Some(10)))]
-#[bench::legacy_omni_aluren_legacy_eldrazi_aggro(Workload::new(Some(11)))]
-#[bench::legacy_omni_aluren_legacy_lands(Workload::new(Some(12)))]
-#[bench::legacy_omni_aluren_legacy_badgermole_elves(Workload::new(Some(13)))]
-#[bench::legacy_omni_aluren_legacy_doomsday(Workload::new(Some(14)))]
-#[bench::legacy_jeskai_control_legacy_jeskai_control(Workload::new(Some(15)))]
-#[bench::legacy_jeskai_control_legacy_deadguy_ale(Workload::new(Some(16)))]
-#[bench::legacy_jeskai_control_legacy_eldrazi_aggro(Workload::new(Some(17)))]
-#[bench::legacy_jeskai_control_legacy_lands(Workload::new(Some(18)))]
-#[bench::legacy_jeskai_control_legacy_badgermole_elves(Workload::new(Some(19)))]
-#[bench::legacy_jeskai_control_legacy_doomsday(Workload::new(Some(20)))]
-#[bench::legacy_deadguy_ale_legacy_deadguy_ale(Workload::new(Some(21)))]
-#[bench::legacy_deadguy_ale_legacy_eldrazi_aggro(Workload::new(Some(22)))]
-#[bench::legacy_deadguy_ale_legacy_lands(Workload::new(Some(23)))]
-#[bench::legacy_deadguy_ale_legacy_badgermole_elves(Workload::new(Some(24)))]
-#[bench::legacy_deadguy_ale_legacy_doomsday(Workload::new(Some(25)))]
-#[bench::legacy_eldrazi_aggro_legacy_eldrazi_aggro(Workload::new(Some(26)))]
-#[bench::legacy_eldrazi_aggro_legacy_lands(Workload::new(Some(27)))]
-#[bench::legacy_eldrazi_aggro_legacy_badgermole_elves(Workload::new(Some(28)))]
-#[bench::legacy_eldrazi_aggro_legacy_doomsday(Workload::new(Some(29)))]
-#[bench::legacy_lands_legacy_lands(Workload::new(Some(30)))]
-#[bench::legacy_lands_legacy_badgermole_elves(Workload::new(Some(31)))]
-#[bench::legacy_lands_legacy_doomsday(Workload::new(Some(32)))]
-#[bench::legacy_badgermole_elves_legacy_badgermole_elves(Workload::new(Some(33)))]
-#[bench::legacy_badgermole_elves_legacy_doomsday(Workload::new(Some(34)))]
-#[bench::legacy_doomsday_legacy_doomsday(Workload::new(Some(35)))]
+#[bench::dimir_hogaak_dimir_hogaak(Workload::new(Job::Pairing(0)))]
+#[bench::dimir_hogaak_legacy_omni_aluren(Workload::new(Job::Pairing(1)))]
+#[bench::dimir_hogaak_legacy_jeskai_control(Workload::new(Job::Pairing(2)))]
+#[bench::dimir_hogaak_legacy_deadguy_ale(Workload::new(Job::Pairing(3)))]
+#[bench::dimir_hogaak_legacy_eldrazi_aggro(Workload::new(Job::Pairing(4)))]
+#[bench::dimir_hogaak_legacy_lands(Workload::new(Job::Pairing(5)))]
+#[bench::dimir_hogaak_legacy_badgermole_elves(Workload::new(Job::Pairing(6)))]
+#[bench::dimir_hogaak_legacy_doomsday(Workload::new(Job::Pairing(7)))]
+#[bench::legacy_omni_aluren_legacy_omni_aluren(Workload::new(Job::Pairing(8)))]
+#[bench::legacy_omni_aluren_legacy_jeskai_control(Workload::new(Job::Pairing(9)))]
+#[bench::legacy_omni_aluren_legacy_deadguy_ale(Workload::new(Job::Pairing(10)))]
+#[bench::legacy_omni_aluren_legacy_eldrazi_aggro(Workload::new(Job::Pairing(11)))]
+#[bench::legacy_omni_aluren_legacy_lands(Workload::new(Job::Pairing(12)))]
+#[bench::legacy_omni_aluren_legacy_badgermole_elves(Workload::new(Job::Pairing(13)))]
+#[bench::legacy_omni_aluren_legacy_doomsday(Workload::new(Job::Pairing(14)))]
+#[bench::legacy_jeskai_control_legacy_jeskai_control(Workload::new(Job::Pairing(15)))]
+#[bench::legacy_jeskai_control_legacy_deadguy_ale(Workload::new(Job::Pairing(16)))]
+#[bench::legacy_jeskai_control_legacy_eldrazi_aggro(Workload::new(Job::Pairing(17)))]
+#[bench::legacy_jeskai_control_legacy_lands(Workload::new(Job::Pairing(18)))]
+#[bench::legacy_jeskai_control_legacy_badgermole_elves(Workload::new(Job::Pairing(19)))]
+#[bench::legacy_jeskai_control_legacy_doomsday(Workload::new(Job::Pairing(20)))]
+#[bench::legacy_deadguy_ale_legacy_deadguy_ale(Workload::new(Job::Pairing(21)))]
+#[bench::legacy_deadguy_ale_legacy_eldrazi_aggro(Workload::new(Job::Pairing(22)))]
+#[bench::legacy_deadguy_ale_legacy_lands(Workload::new(Job::Pairing(23)))]
+#[bench::legacy_deadguy_ale_legacy_badgermole_elves(Workload::new(Job::Pairing(24)))]
+#[bench::legacy_deadguy_ale_legacy_doomsday(Workload::new(Job::Pairing(25)))]
+#[bench::legacy_eldrazi_aggro_legacy_eldrazi_aggro(Workload::new(Job::Pairing(26)))]
+#[bench::legacy_eldrazi_aggro_legacy_lands(Workload::new(Job::Pairing(27)))]
+#[bench::legacy_eldrazi_aggro_legacy_badgermole_elves(Workload::new(Job::Pairing(28)))]
+#[bench::legacy_eldrazi_aggro_legacy_doomsday(Workload::new(Job::Pairing(29)))]
+#[bench::legacy_lands_legacy_lands(Workload::new(Job::Pairing(30)))]
+#[bench::legacy_lands_legacy_badgermole_elves(Workload::new(Job::Pairing(31)))]
+#[bench::legacy_lands_legacy_doomsday(Workload::new(Job::Pairing(32)))]
+#[bench::legacy_badgermole_elves_legacy_badgermole_elves(Workload::new(Job::Pairing(33)))]
+#[bench::legacy_badgermole_elves_legacy_doomsday(Workload::new(Job::Pairing(34)))]
+#[bench::legacy_doomsday_legacy_doomsday(Workload::new(Job::Pairing(35)))]
 fn pairing(w: Workload) -> u64 {
     black_box(measure(&w))
 }
 
 #[cfg(target_os = "linux")]
 #[library_benchmark]
-#[bench::forgetful_fish(Workload::new(None))]
+#[bench::forgetful_fish(Workload::new(Job::Dandan))]
 fn shared_deck(w: Workload) -> u64 {
+    black_box(measure(&w))
+}
+
+#[cfg(target_os = "linux")]
+#[library_benchmark]
+#[bench::four_players(Workload::new(Job::Commander))]
+fn free_for_all(w: Workload) -> u64 {
     black_box(measure(&w))
 }
 
@@ -150,6 +158,14 @@ library_benchmark_group!(
 
 #[cfg(target_os = "linux")]
 library_benchmark_group!(
+    name = commander,
+    config = LibraryBenchmarkConfig::default()
+        .tool(Callgrind::with_args(["collect-atstart=no"]).entry_point(EntryPoint::None)),
+    benchmarks = [free_for_all]
+);
+
+#[cfg(target_os = "linux")]
+library_benchmark_group!(
     name = profile,
     config = LibraryBenchmarkConfig::default()
         .tool(Callgrind::with_args(["collect-atstart=no"]).entry_point(EntryPoint::None)),
@@ -157,7 +173,12 @@ library_benchmark_group!(
 );
 
 #[cfg(target_os = "linux")]
-main!(library_benchmark_groups = decide, dandan, profile);
+main!(
+    library_benchmark_groups = decide,
+    dandan,
+    commander,
+    profile
+);
 
 #[cfg(not(target_os = "linux"))]
 fn main() {

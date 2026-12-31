@@ -19,8 +19,11 @@ use crate::generate::{camels_used, constant_of_used, constants_used, has_scenari
 use crate::names::{card_module, set_module};
 use crate::store::Store;
 
-/// The file that names the decks' cards, from the repository's root.
-const DECKLISTS: &str = "engine/crates/vellum_card_names/src/lib.rs";
+/// The files that name the decks' cards, from the repository's root.
+const DECKLISTS: [&str; 2] = [
+    "engine/crates/vellum_card_names/src/lib.rs",
+    "engine/crates/vellum_card_names/src/commander_decks.rs",
+];
 
 /// The variable Cargo sets for a build script when the target is built with `--cfg=deck_cards`.
 pub(crate) const VARIABLE: &str = "CARGO_CFG_DECK_CARDS";
@@ -38,7 +41,10 @@ impl DeckCards {
     ///
     /// When a file cannot be read, or a decklist or a card file names no card of the store.
     pub fn read(root: &Path, store: &Store) -> Result<Self, String> {
-        let lists = read(&root.join(DECKLISTS))?;
+        let lists = DECKLISTS
+            .iter()
+            .map(|file| read(&root.join(file)))
+            .collect::<Result<String, String>>()?;
         let sets: BTreeMap<String, PathBuf> = set_crates(&root.join("engine/cards"))
             .into_iter()
             .flat_map(|(_, dir)| std::fs::read_dir(dir).into_iter().flatten())
@@ -103,7 +109,7 @@ impl DeckCards {
     /// What the choice was read from: the decklists, each chosen card's file, and for a card
     /// without one the directory where a new file would appear.
     pub fn sources(&self, root: &Path) -> Vec<PathBuf> {
-        let mut found = vec![root.join(DECKLISTS)];
+        let mut found: Vec<PathBuf> = DECKLISTS.iter().map(|file| root.join(file)).collect();
         found.extend(self.cards.values().map(|path| match path.parent() {
             Some(dir) if !path.is_file() => dir.to_path_buf(),
             _ => path.clone(),

@@ -106,7 +106,7 @@ fn main() {
         let measured = measure_set(w, work, 1, Some(miniature), &mut || {});
         let steps: u64 = measured.iter().map(|m| m.work).sum();
         println!("{}", steps_line(w, steps));
-        if w.set.pairing.is_some() {
+        if w.set.job.pairing().is_some() {
             let kinds = w.set.file.positions.iter().map(|p| p.kind);
             bench.extend(kinds.zip(measured));
         }
@@ -114,7 +114,7 @@ fn main() {
 
     let mut reference = Vec::new();
     if args.iter().any(|a| a == "--reference") {
-        for w in workloads.iter().filter(|w| w.set.pairing.is_some()) {
+        for w in workloads.iter().filter(|w| w.set.job.pairing().is_some()) {
             let measured = measure_set(w, DEEP_WORK, reference_threads(), None, &mut || {});
             let kinds = w.set.file.positions.iter().map(|p| p.kind);
             reference.extend(kinds.zip(measured));

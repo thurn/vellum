@@ -24,8 +24,8 @@ fn agents(workloads: &[Workload]) -> Vec<Vec<Box<dyn GameAgent + Send>>> {
 fn run(workloads: &[Workload], agents: &mut [Vec<Box<dyn GameAgent + Send>>]) -> u64 {
     let mut steps = 0;
     for (w, agents) in workloads.iter().zip(agents) {
-        for (agent, r) in agents.iter_mut().zip(&w.reached) {
-            steps += decide(&w.set.table, agent.as_mut(), black_box(r), &mut || {}).work;
+        for (k, (agent, r)) in agents.iter_mut().zip(&w.reached).enumerate() {
+            steps += decide(w.set.table(k), agent.as_mut(), black_box(r), &mut || {}).work;
         }
     }
     steps

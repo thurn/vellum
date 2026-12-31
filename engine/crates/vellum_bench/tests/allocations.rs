@@ -61,7 +61,7 @@ fn main() {
     let mut failures = Vec::new();
     let (mut measured, mut rollouts) = (0, 0);
     for w in Workload::all() {
-        let pairing = w.set.pairing;
+        let pairing = w.set.job.pairing();
         let p = Profile::new(vec![w]);
         if p.small.starts.is_empty() {
             continue;

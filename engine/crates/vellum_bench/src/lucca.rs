@@ -1,12 +1,12 @@
 //! The champion benchmark's corpus: positions from the eight Legacy decks the app offers, every
-//! pairing of them, and from Dandân, at which the champion (`APP_OPPONENT`) is measured making
+//! pairing of them, from Dandân and from four-player Commander, at which the champion (`APP_OPPONENT`) is measured making
 //! real decisions.
 //!
 //! Each pairing of two decks ([`PAIRINGS`]) has one position of each [`Kind`]: a `turn`, where
 //! the active player has their first real choice in their precombat main phase and the
 //! champion runs its budgeted turn search, and a `reply`, where the player who is not active
-//! has their first real choice of that turn and the champion runs PIMC. Dandân has four of
-//! each kind. A position is a turn-start [`Checkpoint`] cut from a game the champion played
+//! has their first real choice of that turn and the champion runs PIMC. Dandân and Commander
+//! have four of each kind. A position is a turn-start [`Checkpoint`] cut from a game the champion played
 //! against itself, with the seed and the kind; `lucca-corpus` plays those games and writes the
 //! files under [`corpus_dir`], which are committed and pinned by the test
 //! `corpus_never_changes`.
@@ -24,8 +24,10 @@
 use std::path::{Path, PathBuf};
 
 use serde::{Deserialize, Serialize};
+use vellum_card_store::{Color, ColorSet, STORE};
 use vellum_cards::CARDS;
 use vellum_cards::decks::{FORGETFUL_FISH, named};
+use vellum_engine::card::Colors;
 use vellum_engine::rng::SplitMix64;
 use vellum_engine::{
     Decision, DecisionKind, Format, GameTable, Large, Layout, Observation, Outcome, Replay,
@@ -90,6 +92,69 @@ pub const FIXTURE: &str = "lucca-champion-decisions/v1";
 /// The first turn a position may be cut at: by then each deck has lands and spells out.
 pub const FIRST_TURN: u16 = 4;
 
+/// The four Commander decks of the four-player Commander group, in the seat order of its first
+/// game ([`commander_table`]).
+pub const COMMANDERS: [&str; 4] = [
+    "commander-adeline",
+    "commander-urza",
+    "commander-reki",
+    "commander-griselbrand",
+];
+
+/// Commander games the corpus is cut from, two positions each.
+pub const COMMANDER_GAMES: u64 = 4;
+
+/// [`FIRST_TURN`] for Commander. Each player's turn has its own number, so this is the first
+/// turn of the second round.
+pub const COMMANDER_FIRST_TURN: u16 = 5;
+
+/// One file of the corpus, and the games it is cut from.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Job {
+    /// Pairing `p` of [`PAIRINGS`].
+    Pairing(usize),
+    Dandan,
+    /// Four-player Commander.
+    Commander,
+}
+
+impl Job {
+    /// Every file: the pairings in [`PAIRINGS`] order, then Dandân and Commander.
+    pub fn all() -> Vec<Job> {
+        (0..PAIRINGS.len())
+            .map(Job::Pairing)
+            .chain([Job::Dandan, Job::Commander])
+            .collect()
+    }
+
+    pub fn pairing(self) -> Option<usize> {
+        match self {
+            Job::Pairing(p) => Some(p),
+            Job::Dandan | Job::Commander => None,
+        }
+    }
+
+    /// The deck keys the file names: a pairing's two in [`PAIRINGS`] order, Dandân's one, or
+    /// [`COMMANDERS`].
+    pub fn decks(self) -> Vec<&'static str> {
+        match self {
+            Job::Pairing(p) => vec![DECKS[PAIRINGS[p].0], DECKS[PAIRINGS[p].1]],
+            Job::Dandan => vec![DANDAN],
+            Job::Commander => COMMANDERS.to_vec(),
+        }
+    }
+
+    /// The tables the file's positions are played on: one, or for Commander one a game, since
+    /// the decks change seats between games.
+    pub fn tables(self) -> Vec<GameTable> {
+        match self {
+            Job::Pairing(p) => vec![table(p)],
+            Job::Dandan => vec![dandan_table()],
+            Job::Commander => (0..COMMANDER_GAMES).map(commander_table).collect(),
+        }
+    }
+}
+
 /// Which decision of its turn a position stops at.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
@@ -129,11 +194,11 @@ pub struct Position {
     pub board: Checkpoint,
 }
 
-/// A file of the corpus: a pairing's positions, or Dandân's.
+/// A file of the corpus: a pairing's positions, Dandân's or Commander's.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct File {
     pub fixture: String,
-    /// The two deck keys in [`PAIRINGS`] order, or Dandân's one key.
+    /// The deck keys ([`Job::decks`]).
     pub decks: Vec<String>,
     pub positions: Vec<Position>,
 }
@@ -174,6 +239,14 @@ impl Reach {
         match self {
             Reach::Small(r) => r.state.canonical_hash(),
             Reach::Large(r) => r.state.canonical_hash(),
+        }
+    }
+
+    /// How many players are still in the game at the decision.
+    pub fn players_in_game(&self) -> u32 {
+        match self {
+            Reach::Small(r) => r.state.players().count(),
+            Reach::Large(r) => r.state.players().count(),
         }
     }
 }
@@ -227,17 +300,56 @@ pub fn dandan_table() -> GameTable {
     GameTable::new(Format::shared_deck(), &CARDS, [FORGETFUL_FISH, &[]]).expect("the Dandân deck")
 }
 
+/// The table of Commander game `game`: four seats, seat `s` playing deck `s + game` of
+/// [`COMMANDERS`], so that over the four games each deck plays from each seat. Its state is
+/// [`Large`], since four decks of 100 cards outgrow [`Small`].
+///
+/// # Panics
+///
+/// When a deck of [`COMMANDERS`] is unknown or does not build.
+pub fn commander_table(game: u64) -> GameTable {
+    let shift = usize::try_from(game % 4).expect("a seat fits usize");
+    let mut keys = COMMANDERS;
+    keys.rotate_left(shift);
+    let decks = keys.map(|key| named(key).expect("a Commander deck"));
+    let lists = decks.map(|d| d.list);
+    let leaders: Vec<Vec<(u8, &str)>> = decks
+        .iter()
+        .map(|d| d.commanders.iter().map(|&name| (1, name)).collect())
+        .collect();
+    let leaders: Vec<&[(u8, &str)]> = leaders.iter().map(Vec::as_slice).collect();
+    let identities = decks.map(|d| {
+        d.commanders
+            .iter()
+            .fold(Colors::NONE, |all, name| all.union(color_identity(name)))
+    });
+    GameTable::with_commanders(Format::commander(), &CARDS, &lists, &leaders, &identities)
+        .unwrap_or_else(|e| panic!("Commander game {game}: {e:?}"))
+}
+
+/// The color identity the card store gives the card `name` (see CR 903.4), as the app's
+/// session reads it.
+fn color_identity(name: &str) -> Colors {
+    let identity: ColorSet = STORE.card(name).expect("a stored card").color_identity();
+    Color::ALL
+        .into_iter()
+        .zip(Colors::EACH)
+        .filter(|&(color, _)| identity.contains(color))
+        .fold(Colors::NONE, |all, (_, colors)| all.union(colors))
+}
+
 /// Where the corpus is committed: this crate's `corpus/`.
 pub fn corpus_dir() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("corpus")
 }
 
-/// A corpus file's path under a corpus directory: `lucca/<a>--<b>.json` for pairing `p`,
-/// `dandan.json` for none.
-pub fn path(dir: &Path, p: Option<usize>) -> PathBuf {
-    match p {
-        Some(p) => dir.join("lucca").join(file_name(p)),
-        None => dir.join("dandan.json"),
+/// A corpus file's path under a corpus directory: `lucca/<a>--<b>.json` for a pairing,
+/// `dandan.json` or `commander.json`.
+pub fn path(dir: &Path, job: Job) -> PathBuf {
+    match job {
+        Job::Pairing(p) => dir.join("lucca").join(file_name(p)),
+        Job::Dandan => dir.join("dandan.json"),
+        Job::Commander => dir.join("commander.json"),
     }
 }
 
@@ -250,40 +362,49 @@ pub fn to_text(file: &File) -> Result<String, String> {
     Ok(serde_json::to_string_pretty(file).map_err(|e| e.to_string())? + "\n")
 }
 
-/// The positions of one file with the table they are played on.
+/// The positions of one file with the tables they are played on.
 pub struct Set {
-    /// The pairing, or none for Dandân.
-    pub pairing: Option<usize>,
-    pub table: GameTable,
+    pub job: Job,
+    /// [`Job::tables`].
+    pub tables: Vec<GameTable>,
     pub file: File,
 }
 
-/// The corpus in `dir`: the 36 pairings in [`PAIRINGS`] order, then Dandân.
+impl Set {
+    /// The table position `k` of the file is played on.
+    pub fn table(&self, k: usize) -> &GameTable {
+        // A file of several tables holds the positions of one game after another's.
+        let game = if self.tables.len() == 1 {
+            0
+        } else {
+            k / Kind::BOTH.len()
+        };
+        &self.tables[game]
+    }
+}
+
+/// The corpus in `dir`, in [`Job::all`] order.
 ///
 /// # Errors
 ///
 /// When a file is missing, unreadable, or names other decks than its place says.
 pub fn load(dir: &Path) -> Result<Vec<Set>, String> {
-    (0..PAIRINGS.len())
-        .map(Some)
-        .chain([None])
-        .map(|p| load_one(dir, p))
+    Job::all()
+        .into_iter()
+        .map(|job| load_one(dir, job))
         .collect()
 }
 
-/// One file of the corpus in `dir`: pairing `p`'s, or Dandân's for none.
+/// One file of the corpus in `dir`.
 ///
 /// # Errors
 ///
 /// As [`load`].
-pub fn load_one(dir: &Path, p: Option<usize>) -> Result<Set, String> {
-    let path = path(dir, p);
+pub fn load_one(dir: &Path, job: Job) -> Result<Set, String> {
+    let path = path(dir, job);
     let text = std::fs::read_to_string(&path).map_err(|e| format!("{}: {e}", path.display()))?;
     let file: File = serde_json::from_str(&text).map_err(|e| format!("{}: {e}", path.display()))?;
-    let decks: Vec<&str> = match p {
-        Some(p) => vec![DECKS[PAIRINGS[p].0], DECKS[PAIRINGS[p].1]],
-        None => vec![DANDAN],
-    };
+    let decks = job.decks();
     if file.fixture != FIXTURE || file.decks != decks {
         return Err(format!(
             "{}: not a {FIXTURE} file of {decks:?}",
@@ -291,8 +412,8 @@ pub fn load_one(dir: &Path, p: Option<usize>) -> Result<Set, String> {
         ));
     }
     Ok(Set {
-        pairing: p,
-        table: p.map_or_else(dandan_table, table),
+        job,
+        tables: job.tables(),
         file,
     })
 }

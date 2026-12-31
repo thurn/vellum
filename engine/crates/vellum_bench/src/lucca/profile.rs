@@ -92,7 +92,11 @@ impl Profile {
         };
         for w in workloads {
             let table = p.tables.len();
-            let policy = RolloutPolicy::new(&w.set.table);
+            // These files are of two players, each played on one table.
+            let [t] = <[_; 1]>::try_from(w.set.tables).unwrap_or_else(|_| {
+                panic!("the profile's subjects are made of files of one table")
+            });
+            let policy = RolloutPolicy::new(&t);
             for (k, (position, reached)) in w.set.file.positions.iter().zip(w.reached).enumerate() {
                 for r in 0..ROLLOUTS {
                     let seed = position.seed ^ ((k as u64) << 8 | r);
@@ -110,7 +114,7 @@ impl Profile {
                     }
                 }
             }
-            p.tables.push(w.set.table);
+            p.tables.push(t);
             p.policies.push(policy);
         }
         p.decisions = record(&p.tables, &p.policies, &mut p.small)

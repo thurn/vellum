@@ -1,9 +1,9 @@
 //! Writes the champion benchmark's corpus (`vellum_bench::lucca`): plays the champion's games
-//! of every pairing and of Dandân, one game to a core, and writes the 36 pairing files and
-//! `dandan.json` under `--out`, by default the crate's committed `corpus/`. A fixed seed
+//! of every pairing, of Dandân and of four-player Commander, one file to a core, and writes the
+//! 36 pairing files, `dandan.json` and `commander.json` under `--out`, by default the crate's committed `corpus/`. A fixed seed
 //! rebuilds byte-identical files.
 //!
-//! `ignite run --class batch --grows -- cargo run --profile search -p vellum_bench --example lucca-corpus -- [--out DIR]`
+//! `ignite run --class batch --grows -- cargo run --profile search -p vellum_bench --example lucca-corpus -- [--out DIR] [--only commander]`
 
 use std::path::PathBuf;
 use std::process::ExitCode;
@@ -11,12 +11,8 @@ use std::sync::Mutex;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::thread;
 
-use vellum_bench::lucca::generate::{Job, file};
+use vellum_bench::lucca::generate::{Job, STACK, file};
 use vellum_bench::lucca::{corpus_dir, path, to_text};
-
-/// The stack of a thread that searches: the search recurses deeply on some positions, as
-/// `vellum_cli`'s workers say. The reservation costs no memory until it is used.
-const STACK: usize = 256 << 20;
 
 fn main() -> ExitCode {
     match run() {
@@ -30,12 +26,16 @@ fn main() -> ExitCode {
 
 fn run() -> Result<(), String> {
     let args: Vec<String> = std::env::args().skip(1).collect();
-    let out = match args.as_slice() {
-        [] => corpus_dir(),
-        [flag, dir] if flag == "--out" => PathBuf::from(dir),
-        _ => return Err("usage: lucca-corpus [--out DIR]".to_owned()),
-    };
-    let jobs = Job::all();
+    let mut out = corpus_dir();
+    let mut jobs = Job::all();
+    let mut args = args.iter().map(String::as_str);
+    while let Some(flag) = args.next() {
+        match (flag, args.next()) {
+            ("--out", Some(dir)) => out = PathBuf::from(dir),
+            ("--only", Some("commander")) => jobs = vec![Job::Commander],
+            _ => return Err("usage: lucca-corpus [--out DIR] [--only commander]".to_owned()),
+        }
+    }
     // Every file that was made is written, so that a failure is easy to tell apart from the
     // rest and the files that did build can be compared.
     let (made, failed): (Vec<_>, Vec<_>) =
@@ -97,7 +97,7 @@ fn generate(jobs: &[Job]) -> Vec<(Job, Result<String, String>)> {
 /// Writes each file under `out`.
 fn write(out: &std::path::Path, files: &[(Job, String)]) -> Result<(), String> {
     for (job, text) in files {
-        let path = path(out, job.pairing());
+        let path = path(out, *job);
         if let Some(dir) = path.parent() {
             std::fs::create_dir_all(dir).map_err(|e| format!("{}: {e}", dir.display()))?;
         }

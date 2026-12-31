@@ -74,13 +74,13 @@ just bench -p vellum_bench --bench example_timing
   flags name a `--profile`. The default CPU is `apple-m4` on ARM64 Macs and
   `native` on Windows x86-64.
 
-- `just count-gate` counts the `decide` and `dandan` groups of `lucca_counts` in
-  the VM or on Linux. If the `decide` sum exceeds the bar in
+- `just count-gate` counts the `decide`, `dandan` and `commander` groups of
+  `lucca_counts` in the VM or on Linux. If the `decide` sum exceeds the bar in
   `engine/crates/vellum_bench/count-gate.toml` by more than the tolerance, the
   same run reports how far the base was from the bar and judges the checkout's
   increase over that base using the same tolerance. Tip verification
   (`--measure`) always judges the absolute count. The gate prints each deck's
-  instructions per step and the Dandân count
+  instructions per step and the tracked Dandân and Commander counts
   ([The champion decision benchmark](#the-champion-decision-benchmark)). Compare
   counts taken on the same verifier with the same calibration. Ignite keeps a
   separate trend for each calibration. The file's comments say when a bar may
@@ -141,8 +141,9 @@ looks better.
 
 **The corpus** is in `engine/crates/vellum_bench/corpus/`: `lucca/<a>--<b>.json`
 for each of the 36 pairings of `lucca::DECKS` (the eight Legacy decks, the two
-deck keys in `lucca::PAIRINGS` order, mirrors included), and `dandan.json` for
-Dandân (`forgetful-fish` in `Format::shared_deck()`). Each file is
+deck keys in `lucca::PAIRINGS` order, mirrors included), `dandan.json` for
+Dandân (`forgetful-fish` in `Format::shared_deck()`) and `commander.json` for
+four-player Commander. Each file is
 `{"fixture": "lucca-champion-decisions/v1", "decks": [...], "positions": [...]}`,
 and a position is a `Checkpoint` taken as a turn began, with its seed, turn and
 kind. The `lucca-corpus` example plays one game per pairing between two
@@ -150,7 +151,23 @@ kind. The `lucca-corpus` example plays one game per pairing between two
 files. Dandân has four games and two positions each. A position qualifies from
 turn 4 on, when its checkpoint is clean (the test `vellum_cli::positions` uses).
 
-**Kinds.** Each pairing has one position of each kind:
+**Four-player Commander** measures what a game of more than two players costs.
+Its table (`lucca::commander_table`) has four seats, one each of the decks
+`commander-adeline`, `commander-urza`, `commander-reki` and
+`commander-griselbrand`, and is played in `Large`. It has four games and two
+positions each, like Dandân. The decks move one seat from game to game, so that
+each deck plays from each seat. The positions are cut at the turns of the first
+and third seats in turn, which makes each deck the active one in one game. A
+position qualifies from turn 5 on, with all four players still in the game at
+the cut and at the decision. Its decisions get the same `lucca::WORK` and
+`lucca::MINIATURE` as the others. The app's agents in a game of more than two
+players stop at a wall-clock deadline instead, which can't be counted.
+`lucca-corpus -- --only commander` rewrites this file alone. Its games give the
+champion 100,000 steps a decision rather than the 1,000,000 of the two-player
+games, which would take hours.
+
+**Kinds.** Each pairing has one position of each kind, and each Dandân and
+Commander game does too:
 
 - `turn`: the active player's first priority in their precombat main phase, with
   an empty stack and at least two candidates. The champion runs its budgeted
@@ -198,17 +215,17 @@ by repeating this procedure and recording the new shares here.
   and building the agent run with Callgrind collection off
   (`vellum_bench::callgrind`). The `decide` group has one benchmark per pairing
   (`decide::<a>_<b>`, hyphens as underscores), each counting that pairing's two
-  decisions, and the gate is the sum of the group. The `dandan` group has one
-  benchmark counting Dandân's eight decisions, a trend with no bar. The
-  `profile` group holds ungated subjects for `callgrind_annotate`: `rollouts`
-  (the champion's softmax rollouts from each reached decision, four apiece),
-  `next_apply` (the engine alone, replaying those rollouts' answers) and
-  `policy` (the rollout policy alone, on sampled decisions). `just count-gate`
-  counts only `decide` and `dandan`, with Callgrind's cache simulation off and
-  as many pairings at the same time as it has cores; `just bench-count` counts
-  everything. With `LUCCA_STEPS` set to a file, each benchmark appends the JSON
-  line `{"pairing": "<a>--<b>", "steps": N}` to it, which the gate divides
-  counts by.
+  decisions, and the gate is the sum of the group. The `dandan` and `commander`
+  groups have one benchmark each, counting that file's eight decisions, a trend
+  with no bar. The `profile` group holds ungated subjects for
+  `callgrind_annotate`: `rollouts` (the champion's softmax rollouts from each
+  reached decision, four apiece), `next_apply` (the engine alone, replaying
+  those rollouts' answers) and `policy` (the rollout policy alone, on sampled
+  decisions). `just count-gate` counts only `decide`, `dandan` and `commander`,
+  with Callgrind's cache simulation off and as many pairings at the same time as
+  it has cores; `just bench-count` counts everything. With `LUCCA_STEPS` set to
+  a file, each benchmark appends the JSON line
+  `{"pairing": "<a>--<b>", "steps": N}` to it, which the gate divides counts by.
 
 - `lucca_steps` prints the same line per pairing, and one for Dandân, from a
   native run. The gate does not build it: linking a benchmark program optimizes
@@ -226,33 +243,33 @@ by repeating this procedure and recording the new shares here.
 
 **Pins.** `lucca::tests::corpus_never_changes` pins the hash of every file and
 each reached state's `canonical_hash`. `decisions_never_change` runs the 72
-pairing decisions and Dandân's eight natively at the chosen settings and pins a
-hash of each choice (as a `vellum_session::save::Chosen`) and the steps it
-spent. A change that moves either updates the pin in the same change and names
-the reason, as `count-gate.toml` says. Every input is seeded with
-`vellum_engine::rng::SplitMix64`, and a benchmarked search runs on one thread,
-so the moves do not depend on the thread count.
+pairing decisions, Dandân's eight and Commander's eight natively at the chosen
+settings and pins a hash of each choice (as a `vellum_session::save::Chosen`)
+and the steps it spent. A change that moves either updates the pin in the same
+change and names the reason, as `count-gate.toml` says. Every input is seeded
+with `vellum_engine::rng::SplitMix64`, and a benchmarked search runs on one
+thread, so the moves do not depend on the thread count.
 
 **The per-deck report.** A deck's instructions per step are the sum of the
 counts of the pairings containing it divided by the sum of their steps (a mirror
 counts once). `just count-gate` prints a table with each deck's instructions per
-step and its ratio to the median of the eight decks, and prints the Dandân count
-beside the total. It is how a deck that costs more than the others shows.
+step and its ratio to the median of the eight decks, and prints the tracked
+counts beside the total. It is how a deck that costs more than the others shows.
 
-**The trends.** `tools/src/vellum_tools/ignite/count_trend.py` keeps the gated
-total's history under `$VELLUM_CACHE/ci/counts/<verifier>/`, and files
-`count-lower` and `count-creep` tickets from it. A bar that moves starts a new
-history, whose first floor is the bar. The sweep adds to it once a day, so a
-worker's `just count-gate` watches for drift too: when it counts more than 0.5%
-above the bar and no `count-creep` ticket is open, it also counts the staging
-commit that the work started from, or reads its stored count, and files the
-ticket if that commit is more than 0.5% above the bar. This never changes the
-worker's own result. It also keeps two series there. `champion-decks` holds one
-value per deck per tip, and a deck whose instructions per step are more than 2%
-above its lowest since the bar last moved files a `count-creep` ticket naming
-the deck, even while the total passes. `champion-dandan` is tracked and files
-nothing. Ignite reports the check as `counts:champion`, with the per-deck table
-in its detail.
+**The trends.** `tools/src/vellum_tools/count_trend.py` keeps the gated total's
+history under `$VELLUM_CACHE/ci/counts/<verifier>/`, and files `count-lower` and
+`count-creep` tickets from it. A bar that moves starts a new history, whose
+first floor is the bar. The sweep adds to it once a day, so a worker's
+`just count-gate` watches for drift too: when it counts more than 0.5% above the
+bar and no `count-creep` ticket is open, it also counts the staging commit that
+the work started from, or reads its stored count, and files the ticket if that
+commit is more than 0.5% above the bar. This never changes the worker's own
+result. It also keeps two series there. `champion-decks` holds one value per
+deck per tip, and a deck whose instructions per step are more than 2% above its
+lowest since the bar last moved files a `count-creep` ticket naming the deck,
+even while the total passes. `champion-dandan` and `champion-commander` are
+tracked and file nothing. Ignite reports the check as `counts:champion`, with
+the per-deck table in its detail.
 
 **A deck joining the pool.** When a deck is added to `lucca::DECKS`, regenerate
 the corpus under the next fixture version (`lucca-champion-decisions/v2`),

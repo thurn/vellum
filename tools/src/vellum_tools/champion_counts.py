@@ -18,11 +18,14 @@ STEPS_BENCH = "lucca_steps"
 # The gated benchmark: every benchmark of the `decide` group, summed.
 GATED = f"{COUNTS_BENCH}::decide::*"
 DECIDE_PREFIX = f"{COUNTS_BENCH}::decide::"
-# The tracked, ungated benchmark: Dandân's decisions.
-TRACKED = {"champion-dandan": f"{COUNTS_BENCH}::dandan::shared_deck::forgetful_fish"}
+# The tracked, ungated benchmarks: Dandân's decisions and four-player Commander's.
+TRACKED = {
+    "champion-dandan": f"{COUNTS_BENCH}::dandan::shared_deck::forgetful_fish",
+    "champion-commander": f"{COUNTS_BENCH}::commander::free_for_all::four_players",
+}
 
 
-# Lucca dispatches these two filters to disjoint runtime corpus files. Everything else
+# Lucca dispatches these filters to disjoint runtime corpus files. Everything else
 # the harness measures (including the deck lists and card data) is in the executable.
 # Fingerprint each built binary once, even if several workloads use it. Add any
 # new files the harness reads at runtime to the corresponding workload's inputs.
@@ -50,6 +53,8 @@ def fingerprint(tag, binary, benchmark):
         files = sorted((corpus / "lucca").glob("*.json"))
     elif tag == "champion-dandan" and benchmark == "lucca_counts::dandan::shared_deck::forgetful_fish":
         files = [corpus / "dandan.json"]
+    elif tag == "champion-commander" and benchmark == "lucca_counts::commander::free_for_all::four_players":
+        files = [corpus / "commander.json"]
     else:
         return "-"
     if not files:
@@ -109,7 +114,8 @@ def decide_counts(stdout: str) -> dict[str, int]:
 
 def steps_by_pairing(stdout: str) -> dict[str, int]:
     """The steps each pairing's decisions spent, from the JSON lines of the counts
-    (`{"pairing": "a--b", "steps": n}`, and `dandan` for the shared-deck game)."""
+    (`{"pairing": "a--b", "steps": n}`, `dandan` for the shared-deck game and `commander`
+    for four-player Commander)."""
     steps: dict[str, int] = {}
     for summary in summaries(stdout):
         if "pairing" in summary and "steps" in summary:
@@ -134,7 +140,7 @@ def deck_rows(counts: dict[str, int], steps: dict[str, int]) -> list[DeckRow]:
     """
     totals: dict[str, list[int]] = {}
     for pairing, n_steps in steps.items():
-        if pairing == "dandan":
+        if pairing in ("dandan", "commander"):
             continue
         count = counts.get(benchmark_id(pairing))
         if count is None:

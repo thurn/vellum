@@ -14,7 +14,7 @@ use vellum_search::{
     APP_OPPONENT, Agent, AgentDecision, GameAgent, Miniature, Phases, deep_family_on,
 };
 
-use super::{Position, Reach, Reached, Set, corpus_dir, load_one, reach};
+use super::{Job, Position, Reach, Reached, Set, corpus_dir, load_one, reach};
 
 /// The engine steps the champion spends on each benchmarked decision.
 ///
@@ -53,12 +53,10 @@ pub fn reference_threads() -> u32 {
 /// stream of the position's seed.
 fn agent_seed(position: &Position, seat: Seat) -> u64 {
     let mut rng = SplitMix64::new(position.seed ^ 0x5eed_c4a3_9105_0b17);
-    let first = rng.next_u64();
-    if seat.index() == 0 {
-        first
-    } else {
-        rng.next_u64()
+    for _ in 0..seat.index() {
+        rng.next_u64();
     }
+    rng.next_u64()
 }
 
 /// The champion as the app builds it, to decide for `seat` at `position`: `APP_OPPONENT` at
@@ -132,28 +130,31 @@ pub struct Workload {
 }
 
 impl Workload {
-    /// Pairing `p`'s decisions, or Dandân's for none, from the committed corpus.
+    /// One file's decisions, from the committed corpus.
     ///
     /// # Panics
     ///
     /// When the file does not load or a position reaches no decision, which the corpus tests
     /// rule out.
-    pub fn new(p: Option<usize>) -> Workload {
-        let set = load_one(&corpus_dir(), p).unwrap_or_else(|e| panic!("{e}"));
+    pub fn new(job: Job) -> Workload {
+        let set = load_one(&corpus_dir(), job).unwrap_or_else(|e| panic!("{e}"));
         let reached = set
             .file
             .positions
             .iter()
-            .map(|position| reach(&set.table, position).unwrap_or_else(|e| panic!("{e}")))
+            .enumerate()
+            .map(|(k, position)| reach(set.table(k), position).unwrap_or_else(|e| panic!("{e}")))
             .collect();
         Workload { set, reached }
     }
 
-    /// Every file's decisions: the 36 pairings in [`super::PAIRINGS`] order, then Dandân.
+    /// The two-player files' decisions: the 36 pairings in [`super::PAIRINGS`] order, then
+    /// Dandân. Commander's are apart, so that the pins and the ungated subjects made of these
+    /// stay as they were when it joined the corpus.
     pub fn all() -> Vec<Workload> {
-        (0..super::PAIRINGS.len())
-            .map(Some)
-            .chain([None])
+        Job::all()
+            .into_iter()
+            .filter(|&job| job != Job::Commander)
             .map(Workload::new)
             .collect()
     }
@@ -170,9 +171,10 @@ impl Workload {
             .positions
             .iter()
             .zip(&self.reached)
-            .map(|(position, r)| {
+            .enumerate()
+            .map(|(k, (position, r))| {
                 champion(
-                    &self.set.table,
+                    self.set.table(k),
                     position,
                     r.seat(),
                     work,
@@ -185,12 +187,13 @@ impl Workload {
 }
 
 /// The JSON line that gives the engine steps `w`'s decisions spent, which the gate divides their
-/// instruction count by: `{"pairing": "<a>--<b>", "steps": N}`, with `dandan` for Dandân.
+/// instruction count by: `{"pairing": "<a>--<b>", "steps": N}`, with `dandan` for Dandân and
+/// `commander` for Commander.
 pub fn steps_line(w: &Workload, steps: u64) -> String {
-    let name = if w.set.pairing.is_some() {
-        w.set.file.decks.join("--")
-    } else {
-        "dandan".to_owned()
+    let name = match w.set.job {
+        Job::Pairing(_) => w.set.file.decks.join("--"),
+        Job::Dandan => "dandan".to_owned(),
+        Job::Commander => "commander".to_owned(),
     };
     format!("{{\"pairing\": \"{name}\", \"steps\": {steps}}}")
 }
@@ -208,6 +211,7 @@ pub fn measure_set(
     agents
         .iter_mut()
         .zip(&w.reached)
-        .map(|(agent, r)| decide(&w.set.table, agent.as_mut(), r, around))
+        .enumerate()
+        .map(|(k, (agent, r))| decide(w.set.table(k), agent.as_mut(), r, around))
         .collect()
 }
