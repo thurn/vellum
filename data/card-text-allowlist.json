@@ -11665,16 +11665,6 @@
       "Psychic Surgery: whenever an opponent shuffles their library , you may look at the top two cards of that {+player's+} library . you may exile one of those cards . then put the rest on top of that library in any order ."
     ]
   },
-  "Fracturing Gust": {
-    "reason": "wording",
-    "note": "Twice the number of artifacts or enchantments destroyed this way is 2 life for each permanent destroyed this way.",
-    "missing": [
-      "2"
-    ],
-    "extra": [
-      "twice"
-    ]
-  },
   "Tower Above": {
     "reason": "wording",
     "note": "The granted ability triggers on each attack either way, and the block requirement lasts until end of turn in the definition.",
@@ -18640,16 +18630,6 @@
     ],
     "extra": [
       "graveyard"
-    ]
-  },
-  "Righteous Fury": {
-    "reason": "wording",
-    "note": "\"You gain life equal to twice the number of tapped creatures destroyed this way\" means the same as \"you gain 2 life for each creature destroyed this way\" because only tapped creatures are destroyed.",
-    "missing": [
-      "2"
-    ],
-    "extra": [
-      "twice"
     ]
   },
   "Gamble": {
