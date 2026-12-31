@@ -43,7 +43,7 @@ pub mod scenarios {
     use crate::prelude::*;
 
     pub const SCENARIOS: &[Scenario] = &[Scenario::new(
-        "Devourer of Memory grows once when Glimpse the Unthinkable mills ten cards",
+        "Devourer of Memory grows only once when Glimpse the Unthinkable mills three cards",
     )
     .interaction(&[Card::GlimpseTheUnthinkable])
     .seed(0)
