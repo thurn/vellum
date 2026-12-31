@@ -4,7 +4,7 @@
 //!
 //! Instant and sorcery spells cost {2} less to cast.
 // End of the generated card header.
-// Provisional (unread c5abf0a6f956, proof, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

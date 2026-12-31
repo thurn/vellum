@@ -8,7 +8,7 @@
 //! {R}{R}{R}: Return this card from your graveyard to your hand. Activate only if an opponent was
 //! dealt damage this turn.
 // End of the generated card header.
-// Provisional (unread 87b87d7eb21d, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
