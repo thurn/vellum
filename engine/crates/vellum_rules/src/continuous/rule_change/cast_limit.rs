@@ -358,8 +358,8 @@ fn barred_parities<L: Layout>(s: &State<L>, t: &GameTable, player: Seat, face: &
     barred
 }
 
-/// The least X from `least` whose mana value no effect's number and no odd or even rule stops, or
-/// `least` itself, which is still one to refuse, where every X is stopped.
+/// The least X from `least` whose mana value no lower limit, no effect's number and no odd or
+/// even rule stops, or one still to refuse where every X is stopped.
 #[cold]
 #[inline(never)]
 pub(crate) fn least_allowed_x<L: Layout>(
@@ -369,15 +369,53 @@ pub(crate) fn least_allowed_x<L: Layout>(
     face: &Face,
     least: u64,
 ) -> u64 {
+    let mut x = past_lower_limits(s, t, player, face, least);
     let parities = barred_parities(s, t, player, face);
     if parities == [true; 2] {
-        return least;
+        return x;
     }
-    let mut x = least;
     while parities[usize::from(x % 2 == 1)]
         || barred_xs(s, t, player, face).any(|barred| barred == x)
     {
         x += 1;
+    }
+    x
+}
+
+/// The least X from `least` whose mana value is past every lower limit on the spells `player` may
+/// cast, as "can't cast spells with mana value 3 or less" is. A rule that stops the largest X a
+/// cast can announce stops every X here and raises nothing.
+///
+/// [CR 202.3e](https://yawgatog.com/resources/magic-rules/#R2023e): "X is treated as the number
+/// chosen for it while the object is on the stack."
+fn past_lower_limits<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    player: Seat,
+    face: &Face,
+    least: u64,
+) -> u64 {
+    let mut x = least;
+    for id in s
+        .rules_for(player)
+        .common(t.rules_of(RuleKind::CantCast))
+        .iter()
+    {
+        if let Governed::CastSpells(filter) = t.rule(id).what
+            && filter.has_mana_value_floor()
+        {
+            let stops = |x| {
+                let stops =
+                    |_, words: &Words| prohibits_face(filter, face, face, x, &|| 0, words);
+                any_accepts(s, t, player, Rules::NONE.with(id), &stops)
+            };
+            // A larger X only takes the mana value further past a lower limit.
+            if !stops(u64::from(u8::MAX)) {
+                while stops(x) {
+                    x += 1;
+                }
+            }
+        }
     }
     x
 }
@@ -468,8 +506,9 @@ pub(crate) fn prohibited_x_values<L: Layout>(
 }
 
 /// A cast restriction combines the printed characteristics of `face` with the proposed mana value,
-/// that of the mana cost of `valued` (see CR 712.6b). Of these limits the upper one and an odd or even mana value read the
-/// proposed X: crossing an upper limit can only add one, and [`barred_parities`] finds the others.
+/// that of the mana cost of `valued` (see CR 712.6b). Of these limits the upper one, a lower one and
+/// an odd or even mana value read the proposed X: a larger X can only cross an upper limit or get
+/// past a lower one ([`past_lower_limits`]), and [`barred_parities`] finds the others.
 fn prohibits_face(
     filter: Filter,
     face: &Face,
@@ -491,6 +530,14 @@ fn prohibits_face(
             lands()
         };
         valued.cost.mana_value_with_x(x) > limit
+    } else if let Filter::Stat {
+        stat: Stat::ManaValue,
+        cmp: cmp @ (Comparison::AtMost | Comparison::LessThan),
+        value: StatValue::Number(n),
+    } = filter
+    {
+        let value = valued.cost.mana_value_with_x(x).cast_signed();
+        cmp.holds_wide(value, n.into())
     } else if let Filter::Stat {
         stat: Stat::ManaValue,
         cmp,

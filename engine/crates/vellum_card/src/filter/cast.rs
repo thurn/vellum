@@ -21,13 +21,14 @@ impl Filter {
     }
 
     /// Whether this filter includes a comparison that can rule out values of the X of a spell
-    /// being cast: an upper limit, one mana value ([`Filter::is_mana_value_of_that_spell`],
+    /// being cast: an upper limit, a lower limit ([`Filter::has_mana_value_floor`]), one mana value ([`Filter::is_mana_value_of_that_spell`],
     /// [`Filter::is_of_chosen_mana_value`]), or every odd or every even one
     /// ([`Filter::has_mana_value_parity`]).
     pub fn has_cast_mana_value_limit(&self) -> bool {
         self.is_mana_value_of_that_spell()
             || self.is_of_chosen_mana_value()
             || self.has_mana_value_parity()
+            || self.has_mana_value_floor()
             || matches!(
                 self,
                 Filter::Stat {
@@ -41,6 +42,23 @@ impl Filter {
             } else {
                 false
             }
+    }
+
+    /// Whether this compares a mana value with a lower limit, as "with mana value 3 or less" does,
+    /// itself or as a part of a conjunction or an alternative.
+    pub fn has_mana_value_floor(&self) -> bool {
+        if let Filter::All(filters) | Filter::AnyOf(filters) = self {
+            filters.iter().any(Self::has_mana_value_floor)
+        } else {
+            matches!(
+                self,
+                Filter::Stat {
+                    stat: Stat::ManaValue,
+                    cmp: crate::effect::Comparison::AtMost | crate::effect::Comparison::LessThan,
+                    value: StatValue::Number(_),
+                }
+            )
+        }
     }
 
     /// Whether this asks if a mana value is odd or even, as [`super::mana_value_even`] does, itself

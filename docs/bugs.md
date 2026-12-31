@@ -6,6 +6,13 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
+- **An X spell was judged at X = 0 against a lower mana value limit.** With
+  Brisela out, no opponent could cast Fireball, even with X = 5 (mana value 6),
+  because "mana value 3 or less" read X as 0 (see CR 202.3e). A lower limit is
+  now read at the proposed X, and the least X a cast offers is raised past it.
+  Guard: the scenario "Brisela allows an X spell whose X takes its mana value
+  past 3" in her card file; no type makes a new mana value comparison read X.
+
 - **Damage from several sources was several life losses.** Rakdos Charm's third
   mode with two creatures put two +1/+1 counters on Vampire Scrivener. Each
   source's noncombat damage was matched as a life loss of its own, though the

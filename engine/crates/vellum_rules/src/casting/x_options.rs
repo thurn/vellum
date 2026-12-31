@@ -95,6 +95,20 @@ pub(super) fn x_options_with<L: Layout>(
             least
         }
     };
+    // A rule that stops the small values of a spell's X raises the least one offered.
+    let least = match entry.item {
+        StackItem::Spell { card, face, .. } if t.can(Capability::DynamicCastLimit) => {
+            let face = t.def(card).face(face);
+            if face.cost.x > 0 {
+                rule_change::least_allowed_x(s, t, c.player, face, least)
+            } else {
+                least
+            }
+        }
+        StackItem::Spell { .. } | StackItem::Activated { .. } | StackItem::Triggered { .. } => {
+            least
+        }
+    };
     let payability = Payability::of(s, t, entry);
     let resources = resources_taking_x(t, entry);
     let spell_life = spell_life_beside_x(s, t, c, entry);
