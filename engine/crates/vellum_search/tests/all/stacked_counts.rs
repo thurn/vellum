@@ -70,16 +70,19 @@ fn a_new_creature_type_counts_each_token_of_a_stack() {
         if cast && s.stack().is_empty() && d.kind == DecisionKind::Priority {
             break;
         }
-        let wanted = d.candidates.options().position(|opt| match opt {
-            Opt::Cast { slot, .. } => !cast && slot == spell,
-            Opt::Object(slot) => d.kind == DecisionKind::Target && slot == elf,
-            Opt::Pass => cast,
-            _ => false,
-        });
+        let wanted = if d.kind == DecisionKind::Target {
+            (0..d.len()).find(|&i| d.candidates.object(vellum_engine::Choice::at(i)) == Some(elf))
+        } else {
+            d.candidates.options().position(|opt| match opt {
+                Opt::Cast { slot, .. } => !cast && slot == spell,
+                Opt::Pass => cast,
+                _ => false,
+            })
+        };
         let choice = match wanted {
             Some(at) => {
                 cast = true;
-                vellum_engine::Choice(at as u16)
+                vellum_engine::Choice::at(at)
             }
             None => policy.choose(&t, observe(&s, &t, &mut x, d.decider), &d),
         };
