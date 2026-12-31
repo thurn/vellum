@@ -424,19 +424,38 @@ static COFFERS: CardDef = vellum_card::definition::card(
     }],
 );
 
+static FOUR: CardDef = vellum_card::definition::card(
+    "Test Four",
+    &[Face {
+        types: Types::SORCERY,
+        cost: vellum_card::mana("{4}"),
+        has_mana_cost: true,
+        ..Face::EMPTY
+    }],
+);
+
 #[test]
 fn a_battery_pays_the_price_of_coffers_among_tapped_swamps() {
-    static CARDS: CardTable = CardTable::new(&[&LAND, &BATTERY, &COFFERS]);
-    let deck = &[(30, LAND.name), (4, BATTERY.name), (6, COFFERS.name)];
+    static CARDS: CardTable = CardTable::new(&[&LAND, &BATTERY, &COFFERS, &FOUR]);
+    let deck = &[
+        (30, LAND.name),
+        (4, BATTERY.name),
+        (6, COFFERS.name),
+        (2, FOUR.name),
+    ];
     for counters in [1, 2] {
         let mut g = Game::with(&CARDS, deck, Profile::EXACT);
-        with_counters(&mut g, BATTERY.name, CounterKind::Charge, counters);
+        let battery = with_counters(&mut g, BATTERY.name, CounterKind::Charge, counters);
         for _ in 0..4 {
             let swamp = g.give(g.me, COFFERS.name, Zone::Battlefield);
             g.s.board().set_tapped(swamp, true);
         }
         g.give(g.me, COFFERS.name, Zone::Battlefield);
         assert!(payable(&mut g, generic(4)), "{counters} counters");
+        let spell = g.give(g.me, FOUR.name, Zone::Hand);
+        g.pick(cast(spell));
+        assert_eq!(g.s.object(spell).zone(), Zone::Stack, "{counters} counters");
+        assert!(g.s.object(battery).is_tapped(), "{counters} counters");
     }
 }
 

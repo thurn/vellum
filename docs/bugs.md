@@ -6,6 +6,16 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
+- **No {4} payment was offered beside Cabal Coffers and Black Mana Battery.**
+  With the Battery holding one counter, seven Swamps under Urborg and every
+  other land tapped, the player could pay the Battery's {B}{B} to Coffers and
+  {4} from what Coffers made, yet the solver had no plan. The test for a plan
+  that removes more counters than it needs took a {B} left over from Coffers as
+  proof that the counter was spare, though it paid Coffers' {2}. Mana left over
+  now counts against a counter only where no price paid in between needs it.
+  Guard: `a_battery_pays_the_price_of_coffers_among_tapped_swamps` in
+  `vellum_rules_tests`; the sequence reference of the fuzz runs finds other
+  cases.
 - **Bolster and blight put counters on every token of a stack.** In a `Large`
   game, identical tokens share one slot. A player whose only creature to choose
   was such a stack of two got the +1/+1 or -1/-1 counters on both tokens, though
