@@ -10,8 +10,8 @@ was not found and fixed in the same session. Newest first.
   controller activated its ability with Dark Impostor as the target. The card
   went to exile and then got the counter that the ability puts on "this
   creature", which broke the engine invariant on permanent status off the
-  battlefield and panicked a debug build. The effect found the card in exile
-  (CR 400.7j), and the path that puts time counters on exiled cards put the +1/+1
+  battlefield and panicked a debug build. The effect found the card in exile (CR
+  400.7j), and the path that puts time counters on exiled cards put the +1/+1
   counter there too, though "this creature" means a permanent (CR 109.2). An
   effect no longer puts +1/+1, -1/-1 or loyalty counters on a card in exile.
   Guard: a scenario in `exiled_with.rs` in which Dark Impostor targets itself,
