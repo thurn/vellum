@@ -13,9 +13,9 @@ pub static SHEET: SheetEntry = SheetEntry::new(
             &[Modification::AddEveryCreatureType],
             Duration::EndOfTurn,
         ))],
-    &[Ability::triggered(
-        &const { Trigger::casts_or_copies(Players::You, instant_or_sorcery()) },
-    )
-    .magecraft()
-    .effect(&draw(you(), 1))],
+    &[
+        Ability::triggered(&const { Trigger::casts_or_copies(Players::You, instant_or_sorcery()) })
+            .magecraft()
+            .effect(&draw(you(), 1)),
+    ],
 );
