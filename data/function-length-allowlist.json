@@ -6,7 +6,7 @@
   "engine/crates/vellum_card/src/check/trigger.rs::check": 154,
   "engine/crates/vellum_card/src/effect/operands/chosen.rs::held": 139,
   "engine/crates/vellum_card/src/walk/ability.rs::Ability::walk": 111,
-  "engine/crates/vellum_card/src/walk/effect.rs::Effect::walk": 173,
+  "engine/crates/vellum_card/src/walk/effect.rs::Effect::walk": 149,
   "engine/crates/vellum_card_build/src/generate.rs::set_crate_source_for_files": 102,
   "engine/crates/vellum_card_mutants/src/continuous/combat.rs::combat_neighbours": 251,
   "engine/crates/vellum_card_mutants/src/continuous/mana.rs::mana_changes": 213,
