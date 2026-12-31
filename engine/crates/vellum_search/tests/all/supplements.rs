@@ -88,7 +88,7 @@ fn dealt_large(t: &GameTable, seed: u64) -> State<Large> {
     } else {
         Profile::SMART
     };
-    State::new(t, seed, profile).expect("a game")
+    State::<Large>::deal(t, seed, profile).expect("a game")
 }
 
 /// Plays game `seed` of `t` with greedy agents or random ones, with `decisions_per_turn`

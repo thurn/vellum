@@ -90,7 +90,7 @@ pub fn play_watched(
     let mut x = Scratch::new();
     let mut c = Call::Next;
     // The game in `Small`, until a call runs out of capacity.
-    let (mut large, mut xl, mut step, filled) = loop {
+    let (large, xl, step, filled) = loop {
         let before = s;
         let step = call(&mut s, t, &mut x, c);
         if s.outcome() == Some(Outcome::Stalled(StallReason::Capacity)) {

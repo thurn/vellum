@@ -449,7 +449,6 @@ fn play_with_budget(
     let played = catch_unwind(AssertUnwindSafe(|| -> Widened {
         let t = supplements::table(seed, decks, supplements::opted_in());
         let mut kinds = HashMap::new();
-        let compare = compares_layouts(seed);
         let mut decisions = 0;
         let mut count = |_: &[&'static str]| {
             decisions += 1;
