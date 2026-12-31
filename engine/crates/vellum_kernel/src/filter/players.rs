@@ -202,7 +202,7 @@ pub fn is_for_without_teams(players: &Players, player: Seat, you: Seat) -> bool 
         // See CR 109.5: "The words 'you' and 'your' on an object refer to the object's
         // controller".
         Players::You => player == you,
-        // See CR 102.2: "In a two-player game, a player's opponent is the other player."
+        // CR 102.2: "In a two-player game, a player's opponent is the other player."
         Players::EachOpponent => player != you,
         // See CR 102.1: "A player is one of the people in the game."
         Players::EachPlayer => true,
