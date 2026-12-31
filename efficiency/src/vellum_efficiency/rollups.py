@@ -11,10 +11,11 @@ from __future__ import annotations
 
 from collections import defaultdict
 from collections.abc import Callable, Iterable, Mapping
-from dataclasses import asdict, dataclass, field
+from dataclasses import asdict, dataclass, field, replace
 from typing import TYPE_CHECKING
 
 from . import plan as plan_usage, scope
+from .cloud import Accounts
 from .facts import (
     NO_BEAD,
     NO_EPIC,
@@ -49,6 +50,7 @@ DOLLARS_BY: tuple[str, ...] = (
     "lane",
     "epic",
     "day",
+    "account",
 )
 # The splits stored in `window_dollars`, as against bys that group whole windows.
 DOLLAR_SPLITS: frozenset[str] = frozenset({"class", "source", "purpose", "model"})
@@ -720,13 +722,16 @@ class DollarsBy:
     unpriced: dict[str, int]
 
 
-def dollars_by(facts: Facts, scope: Scope, by: str) -> Result:
+def dollars_by(
+    facts: Facts, scope: Scope, by: str, accounts: Accounts | None = None
+) -> Result:
     """Dollars by `by`: one of the splits token accounting stores for each window, or a
-    grouping of whole windows. Models with no price are listed with their tokens."""
-    windows = facts.chosen(scope)
+    grouping of whole windows. Models with no price are listed with their tokens.
+    `accounts` is given by `account` alone, where `--provider` names an account."""
+    windows = facts.chosen(replace(scope, provider=None) if accounts else scope)
     found: dict[str, list[float]] = defaultdict(lambda: [0.0, 0.0])
     unpriced: dict[str, float] = defaultdict(float)
-    key = window_key(facts, by)
+    key = accounts.of if accounts else window_key(facts, by)
     for w in windows:
         for (split, name), (tokens, value) in w.dollars.items():
             if split == "unpriced":
@@ -737,6 +742,10 @@ def dollars_by(facts: Facts, scope: Scope, by: str) -> Result:
             elif by not in DOLLAR_SPLITS and split == "class":
                 found[key(w)][0] += tokens
                 found[key(w)][1] += value
+    if accounts:
+        accounts.add(found, unpriced)
+        if scope.provider is not None:
+            found = {k: v for k, v in found.items() if k == scope.provider}
     whole: float = sum(v[1] for v in found.values())
     tokens: float = sum(v[0] for v in found.values())
 

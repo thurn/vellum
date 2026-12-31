@@ -786,6 +786,12 @@ MIGRATIONS: tuple[str, ...] = (
     -- is the reason, such as `failed-checks`.
     ALTER TABLE ignite_records ADD COLUMN refusal TEXT;
     """,
+    """
+    -- The provider account a cloud session ran in, null where the hub did not record it.
+    -- The requests the hub still holds are read again to fill it in.
+    ALTER TABLE ignite_cloud_usage ADD COLUMN account TEXT;
+    DELETE FROM sources WHERE source IN ('ignite-cloud-usage', 'ignite-fleet-usage');
+    """,
 )
 
 

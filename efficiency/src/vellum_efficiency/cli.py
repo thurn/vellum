@@ -21,6 +21,7 @@ from . import (
     changes,
     ci,
     claude,
+    cloud,
     codex,
     commits,
     exchange,
@@ -552,7 +553,13 @@ def run_time(args: argparse.Namespace) -> Result:
 
 
 def run_dollars(args: argparse.Namespace) -> Result:
-    return answer(args, lambda _, f, s: rollups.dollars_by(f, s, str(args.by)))
+    by = str(args.by)
+    return answer(
+        args,
+        lambda db, f, s: rollups.dollars_by(
+            f, s, by, cloud.accounts(db, f, s) if by == "account" else None
+        ),
+    )
 
 
 def run_cards(args: argparse.Namespace) -> Result:
@@ -625,7 +632,7 @@ QUERIES: dict[str, tuple[str, Callable[[argparse.Namespace], Result]]] = {
     "session": ("one session's requests and tool calls in order", run_session),
     "time": ("agent minutes by kind, model, tier, role, lane, epic or day", run_time),
     "dollars": (
-        "dollars by class, source, purpose, model, tier, role, lane, epic or day",
+        "dollars by class, source, purpose, model, tier, role, lane, epic, day or account",
         run_dollars,
     ),
     "cards": (

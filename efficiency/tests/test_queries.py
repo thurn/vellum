@@ -280,7 +280,16 @@ QUERIES: list[list[str]] = [
     *(["time", "--by", by] for by in ("kind", "model", "tier", "role", "epic", "day")),
     *(
         ["dollars", "--by", by]
-        for by in ("class", "source", "purpose", "model", "tier", "lane", "day")
+        for by in (
+            "class",
+            "source",
+            "purpose",
+            "model",
+            "tier",
+            "lane",
+            "day",
+            "account",
+        )
     ),
 ]
 
@@ -363,7 +372,7 @@ def test_time_and_dollars_by_anything_sum_to_the_same_total(
         assert agent == pytest.approx(
             number(summary, "total", "agent_minutes"), abs=0.05 * len(rows)
         ), by
-    for by in ("class", "source", "purpose", "model", "role", "epic"):
+    for by in ("class", "source", "purpose", "model", "role", "epic", "account"):
         _, found = run(capsys, "dollars", "--by", by, "--since", "all")
         rows = found["rows"]
         assert isinstance(rows, list)

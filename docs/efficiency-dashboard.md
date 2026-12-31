@@ -257,7 +257,7 @@ The sources use data that other tools already record.
   usage samples use, so each account's plan is fitted to its own requests.
   Dollars, tokens and time include every account; the summary's plan figures and
   a ticket's share of the `claude` plan count only the first. A cloud session's
-  cost is recorded under `claude` whichever account ran it.
+  requests carry the account it ran in, null where the hub did not record it.
 - **Claude desktop session records** (one JSON file per session in the desktop
   app's data directory). Each maps the session id that Enact records on a ticket
   (`local_<uuid>`) to its current transcript id (`cliSessionId`) and its earlier
@@ -293,7 +293,12 @@ The sources use data that other tools already record.
   become `ignite_cloud_usage` rows, priced as the ledger prices them (cache
   writes at the 5-minute rate). `bead` shows a ticket's sum on its own `cloud`
   line and never adds it to `dollars`, because an uploaded transcript can hold
-  the same requests.
+  the same requests. `dollars --by account` counts each transcript request for
+  its provider, except that an imported cloud session (a machine named
+  `cloud-<session>`, under `claude`) counts for the `account` of its reported
+  requests, or `(unknown)`. Only a session with no imported transcript adds its
+  reported requests, so this split's total can exceed the others'. Here
+  `--provider` names an account, and `--host` leaves out reported requests.
 - **The hub over the network**, on a machine without the hub database
   (`fleet.py`). The hub's private listener serves the same records, the rows
   other machines posted, and its tickets, tips, hand-offs, workers and
@@ -1546,7 +1551,7 @@ just efficiency coverage
   dollars and requests already include theirs, and each subagent goes to the
   ticket its parent session was working when it first ran.
 - `time` takes `--by` with any of: `kind`, `model`, `tier`, `role`, `lane`,
-  `epic`, `day`. `dollars` takes those and `class`, `source` and `purpose`.
+  `epic`, `day`. `dollars` takes those and `class`, `source`, `purpose` and `account`.
 - `machine` shows cores in use, saturation, queued core hours and shared CPU.
 - `cpu` shows [fleet CPU efficiency](#fleet-cpu-efficiency) (trillions of
   instructions per estimated agent-hour of delivered work) for the last 7 days,

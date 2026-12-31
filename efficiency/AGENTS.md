@@ -70,10 +70,10 @@ module's header comment says what it reads and writes.
   `metrics.py` is the registry of named series, to which `ignite_metrics.py`
   adds the `ignite.*` ones.
 - Queries: `rollups.py` (`summary`, `epic`, `time` and `dollars`), `bead.py`,
-  `session.py`, `machine.py`, `ci.py`, `pushes.py`, `failures.py`, `cards.py`,
-  `changes.py`, `spend.py` and `findings.py`. A finding's rule is one function
-  in `dollar_rules.py`, `time_rules.py` or `cpu_rules.py`, built on the types in
-  `finding.py`.
+  `cloud.py` (each dollar's account), `session.py`, `machine.py`, `ci.py`,
+  `pushes.py`, `failures.py`, `cards.py`, `changes.py`, `spend.py` and
+  `findings.py`. A finding's rule is one function in `dollar_rules.py`,
+  `time_rules.py` or `cpu_rules.py`, built on the types in `finding.py`.
 - Output: `render.py` (the `Result`, the field descriptions and the text
   tables), `cli.py` (the command) and `exchange.py` (`export` and `import`
   between machines). Ignite's dashboard draws the fleet metrics and each

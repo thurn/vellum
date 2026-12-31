@@ -938,6 +938,9 @@ def usage_rows(found: Sequence[object]) -> tuple[list[Row], int]:
                         "cache_write_tokens": int(r["cache_creation_input_tokens"]),
                         "cache_read_tokens": int(r["cache_read_input_tokens"]),
                         "output_tokens": int(r["output_tokens"]),
+                        "account": (
+                            None if r.get("account") is None else str(r["account"])
+                        ),
                     },
                 )
             )
@@ -1010,6 +1013,8 @@ class CloudUsage(TokenSource):
                 dict(r)
                 for r in hub.execute(
                     """SELECT * FROM cloud_usage
+                    LEFT JOIN (SELECT session, provider AS account
+                        FROM transcript_sessions) USING (session)
                     WHERE stored_at >= coalesce(
                             strftime('%Y-%m-%dT%H:%M:%fZ', ?1, '-10 minutes'), '')
                         AND stored_at <= coalesce(

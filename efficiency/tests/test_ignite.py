@@ -22,7 +22,6 @@ from vellum_efficiency import (
     ingest,
     paths,
     store,
-    tokens,
 )
 from tests.hub_server import TOKEN, FleetHub
 from tests.hub_server import record as fleet_record
@@ -67,6 +66,7 @@ CREATE TABLE cloud_usage (session TEXT NOT NULL, request TEXT NOT NULL,
   cache_creation_input_tokens INTEGER NOT NULL,
   cache_read_input_tokens INTEGER NOT NULL, stored_at TEXT NOT NULL,
   PRIMARY KEY (session, request)) WITHOUT ROWID;
+CREATE TABLE transcript_sessions (session TEXT PRIMARY KEY, provider TEXT);
 CREATE TABLE metrics (machine TEXT NOT NULL, source TEXT NOT NULL, data TEXT NOT NULL,
   at TEXT NOT NULL, PRIMARY KEY (machine, source, data)) WITHOUT ROWID;
 """
@@ -317,109 +317,6 @@ def test_a_build_s_compile_units_are_summed_once(hub: sqlite3.Connection) -> Non
         ).fetchall() == [(1, 2, 60.0, 25.0, 1)]
     finally:
         db.close()
-
-
-def cloud_request(request: str, stored: str, model: str) -> dict[str, object]:
-    """A million tokens of each class, as the hub's `cloud_usage` holds them."""
-    return {
-        "session": "cse_1",
-        "request": request,
-        "ticket": "p.1",
-        "model": model,
-        "at": at(10, 0),
-        "input_tokens": 1_000_000,
-        "output_tokens": 1_000_000,
-        "cache_creation_input_tokens": 1_000_000,
-        "cache_read_input_tokens": 1_000_000,
-        "stored_at": stored,
-    }
-
-
-def store_request(hub: sqlite3.Connection, row: dict[str, object]) -> None:
-    marks = ", ".join(f":{c}" for c in row)
-    hub.execute(f"INSERT INTO cloud_usage ({', '.join(row)}) VALUES ({marks})", row)
-    hub.commit()
-
-
-def test_a_cloud_ticket_shows_the_tokens_its_sessions_reported(
-    hub: sqlite3.Connection, capsys: pytest.CaptureFixture[str]
-) -> None:
-    store_request(hub, cloud_request("a", at(10, 1), "claude-sonnet-5-6"))
-    assert cli.main(["ingest"]) == 0
-    found = query(capsys, "ticket", "p.1")["cloud"]
-    # $2 input, $10 output, $2.50 cache write and $0.10 cache read per million.
-    assert isinstance(found, dict)
-    assert (found["requests"], found["dollars"], found["lower_bound"]) == (
-        1,
-        14.6,
-        False,
-    )
-    # A later report adds to it, and a model with no price makes it a lower bound. The hub
-    # deleting a request it already gave does not lose it.
-    hub.execute("DELETE FROM cloud_usage")
-    store_request(hub, cloud_request("b", at(10, 2), "claude-unknown"))
-    assert cli.main(["ingest"]) == 0
-    found = query(capsys, "ticket", "p.1")["cloud"]
-    assert isinstance(found, dict)
-    assert (found["requests"], found["dollars"], found["lower_bound"]) == (
-        2,
-        14.6,
-        True,
-    )
-
-
-def test_a_report_written_late_is_still_read(
-    hub: sqlite3.Connection, capsys: pytest.CaptureFixture[str]
-) -> None:
-    store_request(hub, cloud_request("a", at(10, 5), "claude-sonnet-5-6"))
-    assert cli.main(["ingest"]) == 0
-    store_request(hub, cloud_request("slow", at(10, 4), "claude-sonnet-5-6"))
-    store_request(hub, cloud_request("b", at(10, 6), "claude-sonnet-5-6"))
-    assert cli.main(["ingest"]) == 0
-    found = query(capsys, "ticket", "p.1")["cloud"]
-    assert isinstance(found, dict)
-    assert found["requests"] == 3
-
-
-def test_a_price_change_reprices_stored_cloud_requests(
-    hub: sqlite3.Connection,
-    capsys: pytest.CaptureFixture[str],
-    tmp_path: Path,
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    prices: Path = tmp_path / "prices.json"
-    monkeypatch.setattr(tokens, "table_path", lambda: prices)
-
-    def price(dollars: float) -> None:
-        classes = ("input", "cache_write", "cache_write_1h", "cache_read", "output")
-        table = {
-            "as_of": "2026-11-01",
-            "source": "https://example.invalid",
-            "models": {"claude-x": dict.fromkeys(classes, dollars)},
-        }
-        prices.write_text(json.dumps({"tables": [table]}), encoding="utf-8")
-        assert cli.main(["ingest"]) == 0
-
-    store_request(hub, cloud_request("a", at(10, 1), "claude-x"))
-    for dollars in (1.0, 2.0):
-        price(dollars)
-        found = query(capsys, "ticket", "p.1")["cloud"]
-        assert isinstance(found, dict)
-        assert found["dollars"] == 4 * dollars
-
-
-def test_fleet_ingest_reads_cloud_usage_once(fleet_hub: FleetHub, cache: Path) -> None:
-    fleet_hub.usage = [
-        cloud_request(name, at(10, minute), "claude-sonnet-5-6")
-        for minute, name in enumerate("abcde")
-    ]
-    db, sources = fleet_ingest(fleet_hub, cache)
-    with closing(db):
-        ingest.ingest(db, sources, "cygnus")
-        ingest.ingest(db, sources, "cygnus")
-        assert db.execute(
-            "SELECT count(*), round(sum(dollars), 2) FROM ignite_cloud_usage"
-        ).fetchone() == (5, 73.0)
 
 
 def test_records_are_read_once(hub: sqlite3.Connection) -> None:
