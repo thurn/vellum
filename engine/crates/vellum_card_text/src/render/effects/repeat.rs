@@ -135,6 +135,16 @@ impl Ctx {
                 let who = self.player(player);
                 format!("{who} may repeat this process any number of times")
             }
+            // "Repeat this process until no one puts a card onto the battlefield": each
+            // player in turn may put one, and a pass in which any did is followed by another.
+            Stop::Unless(Condition::Did)
+                if clauses.last().is_some_and(|said| {
+                    said.starts_with("starting with you, each player may put")
+                        && said.ends_with("onto the battlefield")
+                }) =>
+            {
+                "repeat this process until no one puts a card onto the battlefield".to_owned()
+            }
             Stop::Unless(condition) => {
                 format!("if {}, repeat this process", self.condition(*condition))
             }

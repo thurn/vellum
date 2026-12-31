@@ -562,3 +562,9 @@ def test_a_power_of_one_or_more() -> None:
     assert card_words.spoken(
         "if ~'s power is 1 or more , draw a card ."
     ) == card_words.spoken("if ~'s power is 1 or greater , draw a card .")
+
+
+def test_any_opponent_paying_is_an_opponent_paying() -> None:
+    assert card_words.spoken(
+        "destroy target artifact unless any opponent pays {2} ."
+    ) == card_words.spoken("destroy target artifact unless an opponent pays {2} .")
