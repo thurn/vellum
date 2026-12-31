@@ -53,6 +53,15 @@ was not found and fixed in the same session. Newest first.
   named it. Guard: the card's scenario "the card it exiles as it attacks can be
   cast after its damage".
 
+- **A Clone of Kilnmouth Dragon entered without amplify.** Its controller held a
+  Dragon card and was never asked to reveal it, so the copy entered as a 5/5.
+  Amplify asks for cards that share a creature type with the entering permanent,
+  and the engine compared them with the Clone card, which is a Shapeshifter,
+  instead of with what it was entering as. It now reads the copied creature
+  types (CR 707.5). No type stops this: a filter reads the object in a slot,
+  which does not show a chosen copy until it arrives. Guard: the scenario "A
+  Clone of Kilnmouth Dragon is amplified by a Dragon card revealed".
+
 - **Mind Extraction discarded nothing.** Its discard names the cards that share
   a color with the sacrificed creature, and `Filter::compares_with_paid` did not
   list `SharesColorWithObjects`, so the engine never recorded what the cost took
