@@ -45,8 +45,8 @@ pub enum Filter {
     /// creature types the game's setup notes for the player who is "you", which are none in a
     /// game with no draft. [Rules](identity_docs#noted-type).
     CreatureTypeNotedInDraft(&'static str),
-    /// Has at least this many creature types (CR 205.3m): "creatures with two or more creature
-    /// types". A changeling has all of them (CR 702.73a).
+    /// "With two or more creature types": it has at least this many (see CR 205.3m). A changeling has
+    /// all of them (see CR 702.73a).
     CreatureTypeCountAtLeast(u8),
     /// "With a name noted as you drafted cards with this name" (Aether Searcher): the names
     /// the game's setup notes for the player who is "you", which are none in a game with no

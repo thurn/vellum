@@ -100,10 +100,10 @@ const fn body(cost: ManaCost, power: i8, toughness: i8, abilities: &'static [Abi
         .power_toughness(power, toughness)
         .abilities(abilities)
 }
-const fn typed(face: Face, subtypes: &[Subtype]) -> Face {
+const fn typed(face: &Face, subtypes: &[Subtype]) -> Face {
     Face {
         subtypes: SubtypeWords::new(Subtypes::of(subtypes)),
-        ..face
+        ..*face
     }
 }
 macro_rules! bear {
@@ -125,7 +125,7 @@ static PANTS: CardDef = card(
         types: Types::ARTIFACT.union(Types::CREATURE),
         supertypes: Supertypes::LEGENDARY,
         ..typed(
-            body(mana("{2}"), 1, 1, &SHEET_38),
+            &body(mana("{2}"), 1, 1, &SHEET_38),
             &[Subtype::Human, Subtype::Soldier],
         )
     }],
@@ -133,7 +133,7 @@ static PANTS: CardDef = card(
 static BRUSHWAGG: CardDef = card(
     "Test Brushwagg",
     &[typed(
-        body(mana("{2}"), 1, 1, &SHEET_38),
+        &body(mana("{2}"), 1, 1, &SHEET_38),
         &[Subtype::Brushwagg],
     )],
 );
@@ -188,13 +188,13 @@ static PINGS: [Ability; 1] = [Ability::activated(Cost::NONE)
 
 static ONE_TYPE: CardDef = card(
     "Test Goblin",
-    &[typed(body(mana("{3}"), 1, 9, &PINGS), &[Subtype::Goblin])],
+    &[typed(&body(mana("{3}"), 1, 9, &PINGS), &[Subtype::Goblin])],
 );
 /// A Goblin with "Sacrifice this creature: It deals 1 damage to each creature."
 static BOMBER: CardDef = card(
     "Test Bomber",
     &[typed(
-        body(
+        &body(
             mana("{3}"),
             1,
             9,
@@ -213,7 +213,7 @@ static BOMBER: CardDef = card(
 static TWO_TYPES: CardDef = card(
     "Test Goblin Scout",
     &[typed(
-        body(mana("{4}"), 1, 9, &PINGS),
+        &body(mana("{4}"), 1, 9, &PINGS),
         &[Subtype::Goblin, Subtype::Scout],
     )],
 );
@@ -255,7 +255,7 @@ static BURIED: CardDef = card(
 static KINDRED: CardDef = card(
     "Test Kindred",
     &[typed(
-        Face::EMPTY
+        &Face::EMPTY
             .cost(mana("{0}"))
             .types(Types::INSTANT.union(Types::KINDRED))
             .abilities(&[Ability::spell().targeting(&ANY_CREATURE).effect(&PING)]),
@@ -478,7 +478,7 @@ fn a_brushwagg_gets_nothing_and_neither_does_one_that_became_a_brushwagg() {
 
 /// What happens to the attacker once its ability has triggered.
 #[derive(Clone, Copy)]
-enum Then {
+enum After {
     Stays,
     Leaves,
     BecomesALand,
@@ -486,8 +486,8 @@ enum Then {
 
 /// Which of a 4/5, a 2/1, a 4/1, a 1/4 and a 3/9 of the opponent's and a 4/1 of the player's the
 /// attack of the sheet 39 creature taps. It has its sheet's 4/1 sticker if `stickered`, and is
-/// sacrificed, or made a land, with its ability waiting if `then` says so.
-fn tapped_by_the_hunter(stickered: bool, then: Then) -> [bool; 6] {
+/// sacrificed, or made a land, with its ability waiting if `after` says so.
+fn tapped_by_the_hunter(stickered: bool, after: After) -> [bool; 6] {
     let mut g = attack_keywords::Game::of(&CARDS, COMBAT_DECK);
     let me = g.me;
     let hunter = g.put(me, HUNTER.name);
@@ -505,9 +505,9 @@ fn tapped_by_the_hunter(stickered: bool, then: Then) -> [bool; 6] {
         g.s.put_sticker(card, object, sticker, 0).unwrap();
     }
     assert_eq!(g.attack(&[hunter]), 1);
-    match then {
-        Then::Stays => (),
-        Then::Leaves => {
+    match after {
+        After::Stays => (),
+        After::Leaves => {
             let d = g.decide();
             let sacrifice = Opt::Activate {
                 slot: hunter,
@@ -516,7 +516,7 @@ fn tapped_by_the_hunter(stickered: bool, then: Then) -> [bool; 6] {
             g.choose(&d, sacrifice);
             assert_eq!(g.s.object(hunter).zone(), Zone::Graveyard);
         }
-        Then::BecomesALand => {
+        After::BecomesALand => {
             g.put(me, TO_LANDS.name);
         }
     }
@@ -530,16 +530,16 @@ fn tapped_by_the_hunter(stickered: bool, then: Then) -> [bool; 6] {
 fn an_attack_taps_opposing_creatures_of_the_same_power_or_toughness() {
     // Printed 3/7.
     assert_eq!(
-        tapped_by_the_hunter(false, Then::Stays),
+        tapped_by_the_hunter(false, After::Stays),
         [false, false, false, false, true, false]
     );
     // 4/1 by the sticker, which sets both in layer 7b (CR 613.4b).
     let as_4_1 = [true, true, true, false, false, false];
-    assert_eq!(tapped_by_the_hunter(true, Then::Stays), as_4_1);
+    assert_eq!(tapped_by_the_hunter(true, After::Stays), as_4_1);
     // CR 608.2h: as it last was.
-    assert_eq!(tapped_by_the_hunter(true, Then::Leaves), as_4_1);
+    assert_eq!(tapped_by_the_hunter(true, After::Leaves), as_4_1);
     // CR 208.3: a permanent that is no creature has no power or toughness.
-    assert_eq!(tapped_by_the_hunter(true, Then::BecomesALand), [false; 6]);
+    assert_eq!(tapped_by_the_hunter(true, After::BecomesALand), [false; 6]);
 }
 
 const PROTECTION_DECK: &Decklist = &[
