@@ -547,6 +547,10 @@ def test_another_spell_this_turn_is_a_spell_for_a_spells_own_cost() -> None:
             "~ can't be blocked as long as you've committed a crime this turn.",
         ),
         (
+            "~ can't attack if it attacked during your last turn.",
+            "~ can't attack as long as it attacked during your last turn.",
+        ),
+        (
             "At the beginning of combat on your turn, if you control one or more Eggs,"
             " sacrifice an Egg.",
             "At the beginning of combat on your turn, if you control an Egg,"
