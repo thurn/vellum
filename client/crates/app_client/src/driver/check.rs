@@ -8,6 +8,7 @@
 //! clock, whenever its frames are drawn. A listed test (`Page::check_all_owned`) therefore draws
 //! only the frames that something reads or that can start a motion.
 
+mod beside_pass;
 mod visibility;
 
 use std::collections::BTreeSet;
@@ -432,6 +433,8 @@ impl Page {
                     let judged_nav =
                         self.check_targets(&visibility, &context, &mut targets, &mut faults);
                     tally.add(Rule::Navigable, judged_nav);
+                    let buttons = self.check_beside_pass(&context, &mut faults);
+                    tally.add(Rule::BesidePass, buttons);
                     tally.frame(frame, &context);
                     game_probe::agent::count_frame(&mut tally, frame);
                     let held = check_and_keep_arrows(frame, &context, &mut kept, &mut faults);

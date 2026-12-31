@@ -46,11 +46,12 @@ pub enum Rule {
     StepShown,
     Crowded,
     Navigable,
+    BesidePass,
 }
 
 impl Rule {
     /// Every rule, in the doc's order.
-    pub const ALL: [Self; 24] = [
+    pub const ALL: [Self; 25] = [
         Self::OnScreen,
         Self::Overlap,
         Self::Reachable,
@@ -75,6 +76,7 @@ impl Rule {
         Self::BlankCard,
         Self::RowOverlap,
         Self::LinesHold,
+        Self::BesidePass,
     ];
 
     /// Where the rule is in [`Self::ALL`].
@@ -114,6 +116,7 @@ impl Rule {
             Self::StepShown => "step-shown",
             Self::Crowded => "crowded",
             Self::Navigable => "navigable",
+            Self::BesidePass => "beside-pass",
         }
     }
 }

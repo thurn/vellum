@@ -608,6 +608,29 @@ struct DamageChoices {
     buttons: Vec<ElementId>,
 }
 
+impl super::Client {
+    /// While a priority's prompt is open, each drawn button of it, and whether it answers with
+    /// an option. The choice a player opens among a card's ways is a prompt of its own.
+    pub(crate) fn priority_buttons(&self) -> Vec<(ElementId, bool)> {
+        let priority = (self.features.prompts.answerable_prompt())
+            .is_some_and(|prompt| prompt.is(vellum_protocol::prompt::Purpose::Priority));
+        if !priority {
+            return Vec::new();
+        }
+        let pressing = |option: bool| {
+            let ids = self.layer.ids_pressing(|action| {
+                matches!(
+                    action.downcast_ref::<bar::Message>(),
+                    Some(bar::Message::Button(id))
+                        if matches!(id, vellum_protocol::prompt::ButtonId::Option { .. }) == option
+                )
+            });
+            ids.into_iter().map(move |id| (id, option))
+        };
+        pressing(false).chain(pressing(true)).collect()
+    }
+}
+
 fn damage_choices(
     prompts: &game_hud::prompts::router::Router,
     layer: &kit_ui::layout::Layer,
