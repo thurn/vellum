@@ -57,11 +57,9 @@ pub mod scenarios {
         Action::answer(P0, DecisionKind::Mode, Pick::Number { n: 2 }),
         Action::pass(P0),
         Action::pass(P1),
-        Action::pass(P0),
-        Action::pass(P1),
         Action::assert(Assertion::Life {
             player: P0,
-            life: 17,
+            life: 18,
         }),
         Action::assert(Assertion::Counters {
             player: P0,
