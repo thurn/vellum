@@ -126,7 +126,7 @@ class _File:
         self.newlines: list[int] = [m.start() for m in re.finditer("\n", self.skeleton)]
         self.removed: set[int] = set()
         tree = _groups(self.skeleton)
-        self.groups = {group.open: group for group in _post_order(tree)}
+        self.groups: dict[int, _Group] = {g.open: g for g in _post_order(tree)}
         matches = self._match_bodies()
         for group in self.groups.values():  # Inner groups come before outer ones.
             if group.open in matches:
