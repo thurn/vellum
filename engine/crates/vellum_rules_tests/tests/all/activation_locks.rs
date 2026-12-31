@@ -7,6 +7,7 @@
 use vellum_card::effect::build::{gain_life, you};
 use vellum_card::phrases::tap_and_sacrifice;
 use vellum_card::{AbilitySources, Filter, Governed, Objects, Players, RuleChange, When};
+use vellum_card::{Chosen, CostAction, CostPart, Measure};
 
 use super::LAND;
 use super::cast::{Game, cast, index_of};
@@ -249,6 +250,30 @@ static LAMP: CardDef = vellum_card::definition::card(
     }],
 );
 
+/// "Tap an untapped artifact you control: Add {U}."
+static ARTIFICER: CardDef = vellum_card::definition::card(
+    "Test Artificer",
+    &[Face {
+        types: Types::CREATURE,
+        power: Some(1),
+        toughness: Some(4),
+        abilities: &[Ability::mana(
+            Cost::of_parts(&[CostPart::Chosen(
+                CostAction::Tap,
+                Chosen {
+                    zone: Zone::Battlefield,
+                    filter: Filter::Types(Types::ARTIFACT),
+                    measure: Measure::Count(1),
+                    other: false,
+                },
+            )]),
+            ManaSet::one(ManaColor::Blue),
+        )],
+        has_mana_cost: true,
+        ..Face::EMPTY
+    }],
+);
+
 /// A sorcery for {2}.
 static TWO: CardDef = vellum_card::definition::card(
     "Test Two",
@@ -263,7 +288,7 @@ static TWO: CardDef = vellum_card::definition::card(
 fn game() -> Game {
     static CARDS: CardTable = CardTable::new(&[
         &LAND, &SILENCE, &KARN, &DAMPER, &MOX, &PETAL, &VAULT, &LAMP, &TWO, &HUSH, &WALKER, &RELIC,
-        &MUTE, &SAGE, &CYCLER, &SUSPENDED, &TAP_BAN,
+        &MUTE, &SAGE, &CYCLER, &SUSPENDED, &TAP_BAN, &ARTIFICER,
     ]);
     let deck = &[
         (20, LAND.name),
@@ -283,6 +308,7 @@ fn game() -> Game {
         (2, CYCLER.name),
         (2, SUSPENDED.name),
         (2, TAP_BAN.name),
+        (2, ARTIFICER.name),
     ];
     Game::with(&CARDS, deck, Profile::EXACT)
 }
@@ -500,4 +526,17 @@ fn a_ban_on_tap_abilities_leaves_the_same_permanents_other_abilities() {
         .unwrap();
     refresh(&mut g);
     assert_eq!(abilities_offered(&mut g, relic), 2);
+}
+
+#[test]
+fn an_outlet_taps_an_artifact_whose_own_mana_ability_is_stopped() {
+    let (mut g, _, two) = paying_with(MOX.name, SILENCE.name);
+    g.give(g.me, ARTIFICER.name, Zone::Battlefield);
+    refresh(&mut g);
+    assert!(g.offers_cast(two));
+    let cost = vellum_card::mana("{2}");
+    let nothing = crate::facade::mana::Paying::NOTHING;
+    let expected = crate::facade::reference::reference_outlets(&g.s, &g.t, g.me, cost, nothing);
+    assert_eq!(expected, Some(true));
+    crate::facade::reference::check_references(&g.s, &g.t).unwrap();
 }
