@@ -48,6 +48,7 @@ pub mod scenarios {
             ME.passes(),
             THEM.passes(),
             ME.attacks_with(SHAMAN),
+            ME.done_attacking(),
             ME.passes(),
             THEM.passes(),
             THEM.chooses(DecisionKind::Blocker, WALL),
@@ -90,32 +91,23 @@ pub mod scenarios {
             ]),
         // The ability is the Shaman's own, so it says nothing once the Shaman has left.
         Scenario::new("Bone Shaman no longer stops regeneration once it has left the battlefield")
-            .interaction(&[WALL, PINGER])
-            .hand(P0, &[Prop::Removal])
-            .battlefield(
-                P0,
-                &[
-                    SHAMAN,
-                    PINGER,
-                    Card::Swamp,
-                    Card::Island,
-                    Card::Island,
-                    Card::Island,
-                ],
-            )
+            .interaction(&[WALL, PINGER, Card::Unsummon])
+            .hand(P0, &[Card::Unsummon])
+            .battlefield(P0, &[SHAMAN, PINGER, Card::Swamp, Card::Island])
             .battlefield(P1, &[WALL, Card::Swamp])
             .actions(&[
                 advance_to(1, TurnStep::BeginningOfCombat),
                 ME.passes(),
                 THEM.passes(),
                 ME.attacks_with(SHAMAN),
+                ME.done_attacking(),
                 ME.passes(),
                 THEM.passes(),
                 THEM.chooses(DecisionKind::Blocker, WALL),
                 advance_to(1, TurnStep::CombatDamage),
                 ME.activates(SHAMAN, 0),
                 Resolve,
-                ME.casts(Prop::Removal),
+                ME.casts(Card::Unsummon),
                 ME.targets(SHAMAN),
                 Resolve,
                 ME.passes(),

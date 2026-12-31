@@ -195,6 +195,6 @@ fn what_this_creature_damaged_cant_be_regenerated_this_turn() {
     });
     assert_eq!(
         render_ability(&BAN),
-        "Creatures dealt damage by this creature this turn can't be regenerated this turn."
+        "Creatures dealt damage by this permanent this turn can't be regenerated this turn."
     );
 }

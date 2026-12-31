@@ -203,6 +203,8 @@ fn each_attackers_controller_pays_for_an_opponents_enchantment() {
     let theirs = g.put(them, "Field");
     let fliers = [g.put(me, "Flier"), g.put(me, "Flier"), g.put(me, "Flier")];
     let walker = g.put(me, "Walker");
+    // It could attack for free, so the declaration stays open once the lands are spoken for.
+    g.put(me, "Walker");
     let fields = [g.put(me, "Field"), g.put(me, "Field")];
     for attacker in [fliers[0], walker, fliers[1]] {
         let d = to_attackers(&mut g);
@@ -214,17 +216,11 @@ fn each_attackers_controller_pays_for_an_opponents_enchantment() {
         "two lands pay for two attackers: {d:?}"
     );
     choose(&mut g, &d, Opt::Done);
-    let d = g.decide();
-    assert_eq!((d.kind, d.player), (DecisionKind::ChooseObject, me));
-    g.pick_object(DecisionKind::ChooseObject, fields[0]);
-    if g.on_battlefield(fields[1]) {
-        g.pick_object(DecisionKind::ChooseObject, fields[1]);
-    }
+    super::super::stop_at(&mut g, TurnStep::DeclareAttackers);
     for field in fields {
         assert_eq!(g.s.object(field).zone(), Zone::Graveyard);
     }
     assert!(g.on_battlefield(theirs));
-    super::super::stop_at(&mut g, TurnStep::DeclareAttackers);
     assert!(g.s.object(fliers[1]).is_attacking());
     assert!(g.s.object(walker).is_attacking());
 }
