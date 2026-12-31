@@ -4,19 +4,19 @@
 //! Implements: none. Exercises what no scenario of a card shows: the exact options, a stolen
 //! object, a token, a merged permanent that becomes two cards, and what triggers.
 
-use vellum_card::prelude::*;
-use vellum_card::{ObjectAbility, StickerFace, StickerId, Subject};
+use vellum_card::FaceIx;
 use vellum_card::definition::{FaceUse, Shape, card_with_shape};
 use vellum_card::effect::build::meld;
-use vellum_card::FaceIx;
+use vellum_card::prelude::*;
+use vellum_card::{ObjectAbility, StickerFace, StickerId, Subject};
 use vellum_kernel::CardId as _;
 use vellum_kernel::format::Format;
 
 use super::LAND;
 use super::cast::Game;
 use crate::facade::ids::{Seat, Slot, SlotId as _};
-use crate::facade::state::ZoneKey;
 use crate::facade::replacement::event::Sink;
+use crate::facade::state::ZoneKey;
 use crate::facade::zone::Place;
 use crate::facade::{
     CardTable, Choice, DecisionKind, Decklist, GameTable, Large, Layout, Opt, Profile, Replay,
@@ -729,24 +729,20 @@ fn melded_cards_keep_the_order_of_their_stickers() {
 #[test]
 fn a_player_leaving_does_not_repeat_the_question_of_which_card_keeps_the_stickers() {
     let (owner, leaver) = (Seat::P1, Seat::P2);
-    let mut t = GameTable::for_seats(
-        Format::CONSTRUCTED,
-        &CARDS,
-        &[DECK; 3],
-        &[&[], &[], &[]],
-    )
-    .unwrap();
+    let mut t =
+        GameTable::for_seats(Format::CONSTRUCTED, &CARDS, &[DECK; 3], &[&[], &[], &[]]).unwrap();
     t.register_sheets(owner, &[SHEET]);
     let mut s = State::<Large>::deal(&t, 3, Profile::EXACT).unwrap();
     s.board().begin_at(1, Seat::P0, TurnStep::PrecombatMain);
     s.give_sheet(owner, SHEET).unwrap();
     let put = |s: &mut State<Large>, name: &str, to: Zone| {
-        let cards = s.zone(ZoneKey::Of(owner, Zone::Library))
-            | s.zone(ZoneKey::Of(owner, Zone::Hand));
+        let cards =
+            s.zone(ZoneKey::Of(owner, Zone::Library)) | s.zone(ZoneKey::Of(owner, Zone::Hand));
         let slot = (crate::fixture_slots(cards))
             .find(|&slot| s.definition_name(&t, slot) == name)
             .expect("a card of that name");
-        s.move_object(&mut Sink::off(), slot, to, Place::Top).unwrap();
+        s.move_object(&mut Sink::off(), slot, to, Place::Top)
+            .unwrap();
         slot
     };
     let bear = put(&mut s, BEAR.name, Zone::Battlefield);
@@ -755,19 +751,13 @@ fn a_player_leaving_does_not_repeat_the_question_of_which_card_keeps_the_sticker
     let permanent = s.permanent_at(bear).unwrap();
     (s.merge(&mut Sink::off(), spell, FaceIx::FRONT, permanent, true)).unwrap();
     let stickered = s.object_ref(bear);
-    s.put_sticker(
-        <Large as Layout>::Card::FIRST,
-        stickered,
-        first(ART),
-        0,
-    )
-    .unwrap();
+    s.put_sticker(<Large as Layout>::Card::FIRST, stickered, first(ART), 0)
+        .unwrap();
     s.move_object(&mut Sink::off(), bear, Zone::Graveyard, Place::Top)
         .unwrap();
 
     let mut x = Scratch::recording();
-    let decide = |s: &mut State<Large>, x: &mut Scratch<Large>| match next(s, &t, x, &mut Replay)
-    {
+    let decide = |s: &mut State<Large>, x: &mut Scratch<Large>| match next(s, &t, x, &mut Replay) {
         Step::Decide(d) => d,
         Step::Over(o) => panic!("the game ended: {o:?}"),
     };
@@ -778,10 +768,7 @@ fn a_player_leaving_does_not_repeat_the_question_of_which_card_keeps_the_sticker
     );
     concede(&mut s, &t, &mut x, leaver);
     let mut d = decide(&mut s, &mut x);
-    assert_eq!(
-        (d.player, d.prompt.purpose),
-        (owner, Purpose::KeepStickers)
-    );
+    assert_eq!((d.player, d.prompt.purpose), (owner, Purpose::KeepStickers));
     let mut answered = 0;
     while d.kind != DecisionKind::Priority {
         answered += 1;
