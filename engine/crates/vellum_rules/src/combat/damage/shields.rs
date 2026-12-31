@@ -566,7 +566,7 @@ fn in_combat_with_target(objects: Objects) -> Option<(CombatSide, Objects)> {
         return None;
     };
     let filter = match filter {
-        Filter::All([Filter::Types(types), filter]) if *types == Types::CREATURE => *filter,
+        Filter::All([Filter::Types(Types::CREATURE), filter]) => *filter,
         filter => filter,
     };
     match filter {
