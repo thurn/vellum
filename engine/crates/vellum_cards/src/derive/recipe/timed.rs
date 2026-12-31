@@ -2,7 +2,7 @@
 //! opening could cast.
 
 use vellum_card::{
-    CardDef, Condition, PlayerDamage, Players, TargetKind, TurnPhase, TurnPoint, TurnStep,
+    Ability, CardDef, Condition, PlayerDamage, Players, TargetKind, TurnPhase, TurnPoint, TurnStep,
 };
 use vellum_scenario::{P0, P1};
 use vellum_scenario_types::{ME, THEM};
@@ -67,23 +67,7 @@ pub(in crate::derive) fn timed_openings(def: &'static CardDef) -> Vec<Opening> {
             }
         )
     }) {
-        let targets = def.front().abilities.iter().flat_map(|a| a.targets());
-        let buried: Vec<_> = targets
-            .filter(|target| target.kind == TargetKind::GraveyardCard)
-            .collect();
-        if !buried.is_empty() {
-            let label = "cast during combat on a card in a graveyard";
-            let mut out = Opening::new(def, Place::Hand, label);
-            for target in buried {
-                out.graveyard_target(def, target.filter);
-            }
-            out.stimuli.extend([
-                Stimulus::PassUntil(TURN, TurnStep::BeginningOfCombat),
-                Stimulus::PassPriorityTo(P0),
-            ]);
-            out.cast(def, P0, def.name);
-            openings.push(out);
-        }
+        openings.extend(combat_graveyard_target(def));
     }
     // "Only after combat", for which the opponent has attacked by the end step.
     if has(|c| {
@@ -120,4 +104,24 @@ pub(in crate::derive) fn timed_openings(def: &'static CardDef) -> Vec<Opening> {
         openings.push(out);
     }
     openings
+}
+
+/// The cast at the beginning of combat with a card in a graveyard for each target that is one, or
+/// nothing where the spell has no such target.
+fn combat_graveyard_target(def: &'static CardDef) -> Option<Opening> {
+    let label = "cast during combat on a card in a graveyard";
+    let mut out = Opening::new(def, Place::Hand, label);
+    let mut buried = false;
+    for target in def.front().abilities.iter().flat_map(Ability::targets) {
+        if target.kind == TargetKind::GraveyardCard {
+            out.graveyard_target(def, target.filter);
+            buried = true;
+        }
+    }
+    out.stimuli.extend([
+        Stimulus::PassUntil(TURN, TurnStep::BeginningOfCombat),
+        Stimulus::PassPriorityTo(P0),
+    ]);
+    out.cast(def, P0, def.name);
+    buried.then_some(out)
 }
