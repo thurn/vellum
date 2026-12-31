@@ -22,19 +22,18 @@ const YOUR_LANDS: Amount = Amount::Count(&Objects::InZoneOf {
 });
 
 pub static CARD: CardDef = Printed::Rivalry
-    .abilities(&[Ability::triggered(&Trigger::step(TurnStep::Upkeep, Players::EachPlayer))
-        .only_if(&Condition::Compare(
-            THEIR_LANDS,
-            Comparison::MoreThan,
-            Amount::Most(
-                Players::EachOther(&Players::ThatPlayer),
-                &YOUR_LANDS,
-            ),
-        ))
-        .effect(&Effect::DealDamage {
-            to: Recipients::Players(that_player()),
-            amount: Amount::Fixed(2),
-        })])
+    .abilities(&[
+        Ability::triggered(&Trigger::step(TurnStep::Upkeep, Players::EachPlayer))
+            .only_if(&Condition::Compare(
+                THEIR_LANDS,
+                Comparison::MoreThan,
+                Amount::Most(Players::EachOther(&Players::ThatPlayer), &YOUR_LANDS),
+            ))
+            .effect(&Effect::DealDamage {
+                to: Recipients::Players(that_player()),
+                amount: Amount::Fixed(2),
+            }),
+    ])
     .card();
 
 #[cfg(feature = "scenarios")]

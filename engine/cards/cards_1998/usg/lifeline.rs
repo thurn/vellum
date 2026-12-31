@@ -29,28 +29,24 @@ pub static CARD: CardDef = Printed::Lifeline
 pub mod scenarios {
     use crate::prelude::*;
 
-    pub const SCENARIOS: &[Scenario] = &[Scenario::new(
-        "A creature that dies beside another returns at the next end step",
-    )
-    .battlefield(
-        P0,
+    pub const SCENARIOS: &[Scenario] =
         &[
-            Card::Lifeline,
-            Card::Plains,
-            Card::Plains,
-            Prop::Vanilla,
-        ],
-    )
-    .interaction(&[Card::LightningBolt])
-    .hand(P1, &[Card::LightningBolt])
-    .battlefield(P1, &[Card::Mountain, Prop::GreenCreature])
-    .actions(&[
-        THEM.casts(Card::LightningBolt),
-        THEM.chooses(DecisionKind::Target, Prop::Vanilla),
-        Resolve,
-        ME.controls(Prop::Vanilla, 0),
-        advance_to(1, TurnStep::End),
-        Resolve,
-        ME.controls(Prop::Vanilla, 1),
-    ])];
+            Scenario::new("A creature that dies beside another returns at the next end step")
+                .battlefield(
+                    P0,
+                    &[Card::Lifeline, Card::Plains, Card::Plains, Prop::Vanilla],
+                )
+                .interaction(&[Card::LightningBolt])
+                .hand(P1, &[Card::LightningBolt])
+                .battlefield(P1, &[Card::Mountain, Prop::GreenCreature])
+                .actions(&[
+                    THEM.casts(Card::LightningBolt),
+                    THEM.chooses(DecisionKind::Target, Prop::Vanilla),
+                    Resolve,
+                    ME.controls(Prop::Vanilla, 0),
+                    advance_to(1, TurnStep::End),
+                    Resolve,
+                    ME.controls(Prop::Vanilla, 1),
+                ]),
+        ];
 }

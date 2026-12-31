@@ -25,16 +25,15 @@ const YOUR_LANDS: Amount = Amount::Count(&Objects::InZoneOf {
 });
 
 pub static CARD: CardDef = Printed::GreenerPastures
-    .abilities(&[Ability::triggered(&Trigger::step(TurnStep::Upkeep, Players::EachPlayer))
-        .only_if(&Condition::Compare(
-            THEIR_LANDS,
-            Comparison::MoreThan,
-            Amount::Most(
-                Players::EachOther(&Players::ThatPlayer),
-                &YOUR_LANDS,
-            ),
-        ))
-        .effect(&create_tokens(that_player(), &SAPROLING, 1))])
+    .abilities(&[
+        Ability::triggered(&Trigger::step(TurnStep::Upkeep, Players::EachPlayer))
+            .only_if(&Condition::Compare(
+                THEIR_LANDS,
+                Comparison::MoreThan,
+                Amount::Most(Players::EachOther(&Players::ThatPlayer), &YOUR_LANDS),
+            ))
+            .effect(&create_tokens(that_player(), &SAPROLING, 1)),
+    ])
     .card()
     .creating(&[&SAPROLING]);
 
