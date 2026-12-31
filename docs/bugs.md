@@ -134,6 +134,7 @@ was not found and fixed in the same session. Newest first.
   hand that the new memo of a player was not in. No type says which memos are
   choices of a spell. Guard: the scenario "A delayed Misfortune still hurts the
   opponent who chose its mode".
+
 - Tokens created blocking a stack of identical attacking tokens all blocked the
   stack as one creature, so one of them took all of its damage times the size of
   the stack. A declared block splits one token off a stack first, and blocking
