@@ -1,8 +1,8 @@
 # Working in `engine/`
 
 This adds to the root `AGENTS.md`, whose rules all apply here. Read the engine's
-code with `just code outline`, `show` and `uses`, never by printing line ranges
-("Reading Rust code" there).
+code with `just code outline`, `show` and `uses`, as "Reading Rust code" there
+says.
 
 The engine and the native client in `client/` are one Cargo workspace, with the
 manifest, the profiles and the lock file at the repository root. Run Cargo for

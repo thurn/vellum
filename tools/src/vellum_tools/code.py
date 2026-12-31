@@ -3,8 +3,9 @@
 A tool result stays in an agent's context and is read again on every later request, so reading
 400 lines to find one function costs far more than the function. `outline` lists a file's items
 with their lines, `show` prints whole definitions by name, and `uses` lists where a name occurs.
-Each bounds what it prints, and `show` bounds a whole command: the definitions past the bound are
-listed with their lines instead. The definitions come from `rust_items.py`, which reads the text
+Each bounds what it prints. `show` bounds a whole command: it prints the shortest definitions first
+and lists those past the bound with their lines instead. `uses` only counts a name that occurs very
+often, by crate or directory. The definitions come from `rust_items.py`, which reads the text
 of the source: nothing is compiled and no server runs. A search reads every Rust file of the
 checkout, which takes a second or more, so `show` searches for all its names at once.
 """
@@ -27,14 +28,19 @@ from .rust_items import Item, bounded, outline, parse
 # About 5,000 tokens of Rust.
 OUTLINE_CHARS: int = 12_000
 ITEM_CHARS: int = 12_000
-# All the definitions of one `show` command, so that naming many does not print a file's worth.
-SHOW_CHARS: int = 12_000
+# All the definitions of one `show` command, so that naming many does not print a file's worth. It
+# has room for one long definition and a few short ones: asking again for what was left out costs a
+# request, which reads the whole conversation again.
+SHOW_CHARS: int = 16_000
 # The lines printed on each side of a `file.rs:line` that falls in a longer item.
 AROUND: int = 20
 USES_CHARS: int = 8_000
 # The list of a name that was asked for under the wrong owner, which is less likely to help.
 GUESS_CHARS: int = 1_500
 USES_PER_FILE: int = 3
+# A name with more uses than this outside card files gets counts instead of lines: a list of them in
+# the order of their paths ends before it reaches most of the crates.
+USES_LISTED: int = 100
 LINE_CHARS: int = 160
 # A name with more definitions than this gets a list of them instead of their text.
 DEFINITIONS: int = 4
@@ -70,24 +76,35 @@ def grep(root: Path, flags: str, pattern: str, within: str | None) -> list[str]:
     return git(root, "grep", "--untracked", flags, "-e", pattern, "--", *scope(within))
 
 
-def find_file(root: Path, cwd: Path, given: str) -> Path:
+def holds_line(path: Path, line: int) -> bool:
+    return any(i.first <= line <= i.last for i in parse(read(path)))
+
+
+def find_file(root: Path, cwd: Path, given: str, line: int | None = None) -> Path:
     """The file `given` names, from the current directory, the checkout's root, or as the end
-    of one tracked path."""
+    of one tracked path. When it is the end of several, only those with an item at `line` count.
+    """
     for base in (cwd, root):
         if (base / given).is_file():
             return (base / given).resolve()
     ending = given.removeprefix("./")
-    found = [
-        p
-        for p in git(root, "ls-files", "-co", "--exclude-standard", "--", "*.rs")
-        if p == ending or p.endswith("/" + ending)
+    files = git(root, "ls-files", "-co", "--exclude-standard", "--", "*.rs")
+    # `kernel/src/lib.rs` is the end of `vellum_kernel/src/lib.rs`, when nothing matches better.
+    found = [p for p in files if p == ending or p.endswith("/" + ending)] or [
+        p for p in files if "/" in ending and p.endswith("_" + ending)
     ]
+    at = ""
+    if line is not None and len(found) > 1:
+        holding = [p for p in found if (root / p).is_file()]
+        holding = [p for p in holding if holds_line(root / p, line)]
+        if holding:
+            found = holding
+            at = f" with an item at line {line}"
     if len(found) == 1:
         return root / found[0]
     if found:
-        raise CodeError(
-            f"{given} names {len(found)} files: {' '.join(sorted(found)[:8])}"
-        )
+        listed = bounded(sorted(found), GUESS_CHARS, "give more of the path")
+        raise CodeError(f"{given} names {len(found)} files{at}:\n{listed}")
     raise CodeError(f"no Rust file {given}")
 
 
@@ -260,7 +277,7 @@ def find(index: Index, cwd: Path, symbol: str, full: bool) -> list[Shown]:
     place = re.fullmatch(r"(.+\.rs):(\d+)(?:-(\d+))?", symbol)
     if place:
         first = int(place[2])
-        path = find_file(root, cwd, place[1])
+        path = find_file(root, cwd, place[1], first)
         return [at_line(root, path, first, int(place[3] or first), full)]
     if not re.fullmatch(r"\w+(::\w+)*", symbol):
         raise CodeError(f"{symbol} is not a name, Owner::name or file.rs:line")
@@ -305,13 +322,12 @@ def show(
     root: Path, cwd: Path, symbols: list[str], within: str | None, full: bool
 ) -> tuple[str, list[str]]:
     """The definitions of `symbols`, and what was wrong with those that have none. Prints whole
-    definitions while they fit in `SHOW_CHARS`, and lists the others."""
+    definitions while they fit in `SHOW_CHARS`, the shortest first so that a long one doesn't take
+    the room of several others, and lists the rest. Both are in the order they were asked for.
+    """
     index = Index(root, [s for s in symbols if ".rs:" not in s], within)
-    kept: list[str] = []
-    left: list[str] = []
+    printed: dict[str, Shown] = {}
     errors: list[str] = []
-    seen: set[str] = set()
-    size = 0
     for symbol in symbols:
         try:
             found = find(index, cwd, symbol, full)
@@ -319,14 +335,15 @@ def show(
             errors.append(str(error))
             continue
         for one in found:
-            if one.text in seen:
-                continue
-            seen.add(one.text)
-            if full or not kept or size + len(one.text) <= SHOW_CHARS:
-                kept.append(one.text)
-                size += len(one.text) + 1
-            else:
-                left.append(one.brief)
+            printed.setdefault(one.text, one)
+    fits: set[str] = set()
+    size = 0
+    for text in sorted(printed, key=len):
+        size += len(text) + 1
+        if full or not fits or size <= SHOW_CHARS:
+            fits.add(text)
+    kept = [text for text in printed if text in fits]
+    left = [one.brief for text, one in printed.items() if text not in fits]
     if left:
         kept.append(
             f"== {len(left)} not printed, because one command prints about {SHOW_CHARS:,} "
@@ -347,9 +364,29 @@ def lines_with(root: Path, symbol: str, within: str | None) -> dict[str, list[st
     return by_file
 
 
+def held_by(by_file: dict[str, list[str]], depth: int | None) -> dict[str, int]:
+    """How many of the uses are below each directory of at most `depth` parts."""
+    held: dict[str, int] = defaultdict(int)
+    for file, hits in by_file.items():
+        held["/".join(file.split("/")[:-1][:depth])] += len(hits)
+    return held
+
+
+def counted(by_file: dict[str, list[str]]) -> list[str]:
+    """How many of the uses each crate holds, the most first, or each directory when they are all
+    in one crate."""
+    held = held_by(by_file, 3)
+    if len(held) == 1:
+        held = held_by(by_file, None)
+    return [
+        f"{held[place]:5} {place}" for place in sorted(held, key=lambda p: -held[p])
+    ]
+
+
 def uses(root: Path, symbol: str, within: str | None) -> str:
     """Where a name occurs outside imports and comments, by file, with card files last and
-    only counted unless `within` asks for them."""
+    only counted unless `within` asks for them. A name with more than `USES_LISTED` uses in other
+    files is only counted there too."""
     if not re.fullmatch(r"\w+(::\w+)*", symbol):
         raise CodeError(f"{symbol} is not a name")
     by_file = lines_with(root, symbol, within)
@@ -367,6 +404,13 @@ def uses(root: Path, symbol: str, within: str | None) -> str:
     lines = [f"== {name if note else symbol}: {total} uses in {len(by_file)} files"]
     if cards:
         lines.append(f"{len(cards)} card files, such as {' '.join(cards[:3])}")
+    code = {f: by_file[f] for f in others if not f.startswith(CARDS)}
+    if len(code) > 1 and sum(map(len, code.values())) > USES_LISTED:
+        lines.append(
+            "too many to list: narrow with --in <path>, or name one with Owner::name"
+        )
+        lines.extend(counted(code))
+        others = []
     for file in others:
         hits = by_file[file]
         lines.append(f"{file} ({len(hits)})")

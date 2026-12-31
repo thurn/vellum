@@ -171,6 +171,10 @@ def test_show_lists_the_definitions_past_its_bound(
     assert "engine/crates/a/src/players.rs:4-15: pub enum Players" in printed
     assert "struct Unit;" in printed
     assert "Each {" in show(tree, "Seat::count", "Players", full=True)
+    # A long definition asked for first does not take the room of the short ones after it.
+    printed = show(tree, "Players", "Seat::count", "Unit")
+    assert "fn inner() {}" in printed and "struct Unit;" in printed
+    assert "Each {" not in printed
 
 
 def test_show_prints_only_the_lines_near_one_in_a_long_item(tree: Path) -> None:
@@ -190,3 +194,35 @@ def test_uses_finds_a_method_given_with_its_owner(tree: Path) -> None:
     printed = code.uses(tree, "Seat::count", None)
     assert printed.startswith("code: no Seat::count as written, but count occurs here:")
     assert "pub(crate) const fn count(" in printed
+
+
+def test_a_file_name_and_line_mean_the_file_with_an_item_there(tree: Path) -> None:
+    for name in ("b", "c"):
+        path = tree / f"engine/crates/vellum_{name}/src/players.rs"
+        path.parent.mkdir(parents=True)
+        path.write_text(f"struct In{name.upper()};\n", encoding="utf-8")
+    assert "fn count(" in show(tree, "players.rs:30")
+    text, errors = code.show(tree, tree, ["players.rs:1"], None, False)
+    assert not text
+    assert "names 2 files with an item at line 1:" in errors[0]
+    assert "engine/crates/vellum_b/src/players.rs" in errors[0]
+    # The crate may be given without its prefix.
+    assert "struct InB;" in show(tree, "b/src/players.rs:1")
+
+
+def test_uses_counts_a_common_name_by_crate_and_then_by_directory(
+    tree: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(code, "USES_LISTED", 4)
+    for file, times in (("b/src/lib.rs", 1), ("b/src/deep/on.rs", 5)):
+        path = tree / "engine/crates" / file
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text("fn f() { Players::You; }\n" * times, encoding="utf-8")
+    lines = code.uses(tree, "Players", None).splitlines()
+    assert lines[1].startswith("1 card files")
+    assert lines[-2:] == ["    6 engine/crates/b", "    2 engine/crates/a"]
+    lines = code.uses(tree, "Players", "crates/b/").splitlines()
+    assert lines[-2:] == ["    5 engine/crates/b/src/deep", "    1 engine/crates/b/src"]
+    # One file is listed, and so are cards that were asked for.
+    assert "  5: fn f()" in code.uses(tree, "Players", "deep/on.rs")
+    assert "const WHO" in code.uses(tree, "Players", "engine/cards")

@@ -56,19 +56,20 @@ them, and every line you read is paid for again on each later request.
 - `just code show <symbol>...` prints whole definitions with their comments. A
   symbol is a `name`, an `Owner::name` (a method or an enum's variant) or a
   `file.rs:line`, which prints the lines near it. Name the definitions you will
-  use, not each one that might matter: a command prints about 12,000 characters
-  and only lists the rest.
+  use, not each one that might matter: a command prints about 16,000 characters,
+  the shortest definitions first, and only lists the rest.
 - `just code uses <name>...` lists where a name occurs, by file. Use it instead
-  of `grep` to find callers and matches. `--in <path>` narrows `show` and
-  `uses`.
+  of `grep` to find callers and matches. A common name is only counted by crate,
+  so give its owner or a path too. `--in <path>` narrows `show` and `uses`.
 
-Don't print Rust with `cat`, `sed -n`, `head` or the Read tool, with three
-exceptions: a short range that an edit needs, a file under 150 lines that you
-will edit, and code that `just code` reported it can't find, such as what a
-macro generates. Search with `grep` only for text that is not a name. In Claude
-Code a hook refuses a read of over 12,000 bytes of one Rust file and gives its
-outline: ask `show` for what you need from it, and don't split the same read
-into smaller ranges.
+Don't print Rust with `cat`, `sed -n`, `head` or the Read tool, with four
+exceptions: a short range that an edit needs, one range of up to 12,000 bytes
+that covers several neighboring functions you need (find it with `outline`), a
+file under 150 lines that you will edit, and code that `just code` reported it
+can't find, such as what a macro generates. Search with `grep` only for text
+that is not a name. In Claude Code a hook refuses a read of over 12,000 bytes of
+one Rust file and gives its outline: ask `show` for what you need from it, and
+don't split the same read into smaller ranges.
 
 ## Code structure
 

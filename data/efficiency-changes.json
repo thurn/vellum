@@ -6280,5 +6280,10 @@
     "label": "A fleet landing that saw a check fail on `staging` no longer builds `staging` again for the same check when `staging` moves during the same command. In a test of a landing whose tip moves and changes an input of the check, the runs on `staging` fell from 2 to 1.",
     "metric": "ignite.cpu-per-work",
     "expect": "down"
+  },
+  {
+    "label": "`just code uses` counts a name with over 100 uses by crate instead of listing the first files, `just code show` prints the shortest definitions first and up to 16,000 characters, and an ambiguous `file.rs:line` means the file with an item at that line. In one ticket, four lists of common names had put 17,000 characters in the context and none was used.",
+    "metric": "bead.dollars",
+    "expect": "down"
   }
 ]
