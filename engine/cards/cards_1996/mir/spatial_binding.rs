@@ -9,16 +9,14 @@
 use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::SpatialBinding
-    .abilities(&[
-        Ability::activated(Cost::of_parts(&[CostPart::Life(1)]))
-            .target(&TargetSpec::permanent(Filter::Any))
-            .effect(&Effect::ChangeRule {
-                rule: &RuleChange {
-                    players: Players::You,
-                    what: Governed::CantPhaseOut(target()),
-                    when: When::Never,
-                },
-                duration: Duration::UntilYourNextUpkeep,
-            }),
-    ])
+    .abilities(&[Ability::activated(Cost::of_parts(&[CostPart::Life(1)]))
+        .target(&TargetSpec::permanent(Filter::Any))
+        .effect(&Effect::ChangeRule {
+            rule: &RuleChange {
+                players: Players::You,
+                what: Governed::CantPhaseOut(target()),
+                when: When::Never,
+            },
+            duration: Duration::UntilYourNextUpkeep,
+        })])
     .card();
