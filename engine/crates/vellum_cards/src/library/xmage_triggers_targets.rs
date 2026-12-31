@@ -3,6 +3,7 @@
 use crate::names;
 use vellum_card::{CounterKind, DecisionKind, TurnStep, Zone};
 use vellum_scenario::{Action, Assertion, P0, P1, Pick, Scenario};
+use vellum_scenario_types::SnapshotRef;
 
 const ASHENMOOR_LIEGE: &[Scenario] =
     &[
