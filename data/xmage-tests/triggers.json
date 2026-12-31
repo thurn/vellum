@@ -1365,6 +1365,13 @@
     "hash": "4a9712715063",
     "passes": true
   },
+  "cards/triggers/state/SynodCenturionTest.java::testWithFlicker": {
+    "hash": "d65e5e54bd2b",
+    "scenario": [
+      "Synod Centurion is sacrificed after Cloudshift returns the other artifact"
+    ],
+    "bug": true
+  },
   "cards/triggers/step/EndStepTriggerTest.java::testSacrificeChildOfAlara": {
     "hash": "085b7a2da57e",
     "unsupported": "unanswered: ChooseUpTo"

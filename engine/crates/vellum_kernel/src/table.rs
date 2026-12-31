@@ -546,6 +546,7 @@ impl GameTable {
         let mana_marks = mana_memory::marks::ManaMarks::of(&defs);
         capabilities |= listeners::block_declaration_rules(capabilities, listens_anywhere);
         capabilities |= capability::before_state_actions(capabilities, listens_anywhere);
+        capabilities |= capability::after_instruction(capabilities, listens_anywhere);
         capabilities |= capability::life_gain_rules(capabilities, &rule_changes, replaces_any);
         capabilities |= capability::damage_as_counters(&rule_changes);
         capabilities |= capability::target_prices(&rule_changes);

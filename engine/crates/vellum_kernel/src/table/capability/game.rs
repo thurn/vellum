@@ -49,6 +49,19 @@ pub(in crate::table) fn before_state_actions(
     )
 }
 
+/// Whether an instruction of a resolution has something to do as it ends
+/// ([`Capability::AfterInstruction`]).
+pub(in crate::table) fn after_instruction(
+    capabilities: Capabilities,
+    listens: Listens,
+) -> Capabilities {
+    let special = Capability::ReadsSourceStats.bit() | Capability::OwesSacrifices.bit();
+    Capabilities::when(
+        listens.hears(EventKind::State) || capabilities.intersects(special),
+        Capability::AfterInstruction,
+    )
+}
+
 pub(in crate::table) fn life_gain_rules(
     capabilities: Capabilities,
     changes: &RuleChanges,

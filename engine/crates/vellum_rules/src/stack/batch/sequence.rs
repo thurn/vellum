@@ -69,7 +69,11 @@ pub(super) fn resolve_sequence<L: Layout>(
     steps: &'static [Effect],
     count: u64,
 ) -> Result<BatchOutcome, Full> {
-    if steps.is_empty() || steps.len() > MAX_SEQUENCE_STEPS {
+    // A state trigger may trigger between two steps (see CR 603.8), so they are carried out apart.
+    if steps.is_empty()
+        || steps.len() > MAX_SEQUENCE_STEPS
+        || t.listens_anywhere().hears(EventKind::State)
+    {
         return Ok(BatchOutcome::PeelOne);
     }
     let replaces = s.replacing().unwrap_or_else(|| t.replaces_any());
