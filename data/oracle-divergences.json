@@ -24697,5 +24697,26 @@
       "exists--or as it most recently existed--that does it, not the ",
       "ability.\""
     ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Excavator",
+    "scenario": "a sacrificed Forest that is every land type gives desertwalk",
+    "reason": [
+      "ExcavatorEffect adds only the five basic landwalks, so it never gives ",
+      "desertwalk, and here reads the sacrificed Forest without the types Omo ",
+      "gave it (CR 608.2h)"
+    ],
+    "code": "Mage.Sets/src/mage/cards/e/Excavator.java#ExcavatorEffect.init",
+    "cr": [
+      "CR 702.14c (https://yawgatog.com/resources/magic-rules/#R70214c): \"A ",
+      "creature with landwalk can't be blocked as long as the defending ",
+      "player controls at least one land with the specified land type (as in ",
+      "'islandwalk'), with the specified type or supertype (as in 'artifact ",
+      "landwalk'), without the specified type or supertype (as in 'nonbasic ",
+      "landwalk'), or with both the specified type or supertype and the ",
+      "specified subtype (as in 'snow swampwalk'). (See rule 509, 'Declare ",
+      "Blockers Step.')\""
+    ]
   }
 ]
