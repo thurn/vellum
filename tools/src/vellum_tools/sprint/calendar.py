@@ -65,13 +65,27 @@ class Placement:
     carriers: dict[int, int]
 
 
+def _settings(path: Path) -> Json:
+    return cast(Json, json.loads(path.read_text(encoding="utf-8")))
+
+
+def start(path: Path = SPRINT) -> datetime:
+    """When day 1 starts."""
+    return datetime.fromisoformat(str(_settings(path)["start"]))
+
+
+def batch_size(path: Path = SPRINT) -> int:
+    """The cards of one card batch."""
+    return cast(int, _settings(path)["batch"])
+
+
 def days(path: Path = SPRINT) -> tuple[Day, ...]:
-    settings = cast(Json, json.loads(path.read_text(encoding="utf-8")))
-    start = datetime.fromisoformat(str(settings["start"]))
+    settings = _settings(path)
+    first = start(path)
     return tuple(
         Day(
             number=cast(int, day["day"]),
-            ends=(start + timedelta(days=cast(int, day["day"]))).date(),
+            ends=(first + timedelta(days=cast(int, day["day"]))).date(),
             family=str(day["family"]),
             mechanics=tuple(cast(list[str], day["mechanics"])),
             themes=tuple(cast(list[str], day["themes"])),
