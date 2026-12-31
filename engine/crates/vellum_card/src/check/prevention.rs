@@ -640,8 +640,9 @@ const fn linked(scope: super::Scope<'_>, effect: &Effect) -> Checked {
     }
 }
 
-/// Whether `effect` prevents the damage of "creatures other than target creature": the shield
-/// keeps the target as it begins, so its filter never reads the target later.
+/// Whether `effect` prevents the damage of "creatures other than target creature", or of the
+/// creatures blocking or blocked by a target: the shield keeps the target as it begins, so its
+/// filter never reads the target later.
 pub(super) const fn keeps_its_target(effect: &crate::Effect) -> bool {
     matches!(
         effect,
@@ -658,5 +659,22 @@ pub(super) const fn keeps_its_target(effect: &crate::Effect) -> bool {
             then: None,
             ..
         } if !base.needs_a_resolution()
+    ) || matches!(
+        effect,
+        crate::Effect::PreventDamage {
+            to: Recipients::Permanents(Objects::All {
+                zone: Zone::Battlefield,
+                filter: crate::Filter::InCombatWith(_, Objects::Target(_))
+                    | crate::Filter::All([
+                        crate::Filter::Types(crate::Types::CREATURE),
+                        crate::Filter::InCombatWith(_, Objects::Target(_)),
+                    ]),
+            }),
+            side: crate::PreventSide::By,
+            prevention: Prevention::All,
+            from: None,
+            then: None,
+            ..
+        }
     )
 }
