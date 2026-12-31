@@ -324,16 +324,11 @@ def priced_ability_text(
     exiles = parts[:1] == [tap] and [
         (p["action"], p.get("of"), p.get("zone")) for p in parts[1:]
     ] == [("Exile", "Chosen", "Graveyard")]
-    # "{1}, {T}, Pay 1 life: Add one mana of any color." Each oracle pays the life itself.
-    pays_life = (
-        payment and parts[:1] == [tap] and [p["action"] for p in parts[1:]] == ["Life"]
-    )
     # No part but mana: "{1}: Add one mana of any color. Activate only once each turn."
     if (
         not removes
         and not exerts
         and not exiles
-        and not pays_life
         and parts not in ([], [tap], [tap, sacrifice])
     ):
         return None

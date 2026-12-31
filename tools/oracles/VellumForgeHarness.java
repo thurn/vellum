@@ -3307,7 +3307,7 @@ public final class VellumForgeHarness {
         /** Replays the creatures Vellum chose when the AI pays conspire's tap cost. */
         private final class ScriptedConspire extends CostTapType {
             ScriptedConspire(CostTapType cost) {
-                super(cost.getAmount(), cost.getType(), cost.getTypeDescription(), !cost.canTapSource);
+                super(cost.getAmount(), cost.getType(), cost.getTypeDescription(), cost.canTapSource);
             }
 
             @Override
@@ -3327,7 +3327,7 @@ public final class VellumForgeHarness {
          */
         private final class ScriptedReplicateTap extends CostTapType {
             ScriptedReplicateTap(CostTapType cost) {
-                super("+" + cost.getAmount(), cost.getType(), cost.getTypeDescription(), !cost.canTapSource);
+                super("+" + cost.getAmount(), cost.getType(), cost.getTypeDescription(), cost.canTapSource);
             }
 
             @Override
@@ -3349,7 +3349,7 @@ public final class VellumForgeHarness {
             private final ArrayDeque<JsonObject> picks;
 
             ScriptedTapType(CostTapType cost, ArrayDeque<JsonObject> picks) {
-                super(cost.getAmount(), cost.getType(), cost.getTypeDescription(), !cost.canTapSource);
+                super(cost.getAmount(), cost.getType(), cost.getTypeDescription(), cost.canTapSource);
                 this.picks = picks;
             }
 
@@ -6558,13 +6558,7 @@ public final class VellumForgeHarness {
                 }
                 JsonObject branch = run.takeFollowingFor(player, "one-of");
                 if (branch != null) {
-                    List<SpellAbility> written = new ArrayList<>(sa.getAdditionalAbilityList("Choices"));
-                    // Staff Room's script lists the counter before the turning face up, which the
-                    // card says first.
-                    if (sa.getHostCard().getOracleText().contains("turn that creature face up or ")) {
-                        written.sort(Comparator.comparing(choice -> choice.getApi() != ApiType.SetState));
-                    }
-                    SpellAbility chosen = written.get(branch.get("n").getAsInt());
+                    SpellAbility chosen = sa.getAdditionalAbilityList("Choices").get(branch.get("n").getAsInt());
                     if (!spells.contains(chosen)) {
                         throw new StepFailed("effect " + branch + " among " + spells);
                     }
@@ -9427,12 +9421,6 @@ public final class VellumForgeHarness {
                     }
                     run.chooseTargets(player, sa);
                     ComputerUtil.playStack(sa, player, getGame());
-                } else if (sa.isTrigger() && !sa.isCopied() && sa.getApi() == ApiType.MustBlock
-                        && !sa.usesTargeting() && !sa.hasParam("Choices")) {
-                    // Magnetic Web's "all creatures with magnet counters on them block that
-                    // creature": Forge's AI calls a block requirement with no target unplayable
-                    // and drops the mandatory trigger (CR 603.3).
-                    getGame().getStack().add(sa);
                 } else {
                     super.orderAndPlaySimultaneousSa(List.of(sa));
                 }
