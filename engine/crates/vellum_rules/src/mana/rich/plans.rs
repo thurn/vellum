@@ -750,7 +750,7 @@ impl<L: Layout> PlanSearch<'_, L> {
         for (l, &s) in left.iter_mut().zip(&final_spend) {
             *l -= s;
         }
-        if removes_too_many(self.sources, steps, &left, &restricted_spend) {
+        if removes_too_many(self.sources, steps, (&pool, &left), &restricted_spend) {
             return true;
         }
         if let Some(judged) = &mut self.judged {

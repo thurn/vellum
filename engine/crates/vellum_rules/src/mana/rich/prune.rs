@@ -232,20 +232,25 @@ impl<M: vellum_kernel::UnsignedNumber> Exerted<M> {
 }
 
 /// Whether a plan whose activations are `steps` removes more counters for its mana than it needs
-/// ([`super::RichActivation::spare`]): it leaves unspent, in `left` of the pool or in
-/// `restricted_left`, the mana that one counter fewer would not have made. The plan that removes
-/// one fewer pays too, and is offered in its place. What a trigger adds to the tap, as Wild
-/// Growth's {G}, comes with one counter fewer as well, so leaving that unspent says nothing.
+/// ([`super::RichActivation::spare`]): it leaves unspent, in `left` of `pool`, what is in the pool
+/// after the last activation, or in `restricted_left`, the mana that one counter fewer would not
+/// have made. The plan that removes one fewer pays too, and is offered in its place. What a
+/// trigger adds to the tap, as Wild Growth's {G}, comes with one counter fewer as well, so leaving
+/// that unspent says nothing. Nor does mana left of what a later activation made where a price
+/// paid before that activation needs what the counter made: the {2} of Cabal Coffers may take
+/// both {B} that Black Mana Battery makes with one counter, whatever Coffers leaves unspent
+/// (see [CR 605.3c](https://yawgatog.com/resources/magic-rules/#R6053c)): "Once a player begins
+/// to activate a mana ability, that ability can't be activated again until it has resolved."
 pub(super) fn removes_too_many<L: Layout>(
     sources: &Sources<L>,
     steps: &[super::Step<L::Mana>],
-    left: &[L::Mana; KINDS],
+    (pool, left): (&[L::Mana; KINDS], &[L::Mana; KINDS]),
     restricted_spend: &[u32; KINDS],
 ) -> bool {
     let activation = |step: &super::Step<L::Mana>| {
         &sources.extras[usize::from(step.extra)].activations[step.activation]
     };
-    steps.iter().any(|step| {
+    steps.iter().enumerate().any(|(i, step)| {
         let act = activation(step);
         let spare = act.spare;
         let over = |k: usize| {
@@ -253,10 +258,29 @@ pub(super) fn removes_too_many<L: Layout>(
             let restricted_left = made.saturating_sub(restricted_spend[k].into());
             // At least this much of the kind is the counters' own.
             let own = step.made[k].to_u64().saturating_sub(added(act, k));
-            (own >= spare && left[k].to_u64() >= spare)
+            (own >= spare
+                && left[k].to_u64() >= spare
+                && prices_spare(&steps[i + 1..], pool[k].to_u64(), k, spare))
                 || (step.restricted_made[k].to_u64() >= spare && restricted_left >= spare)
         };
         spare > 0 && (0..KINDS).any(over)
+    })
+}
+
+/// Whether each price that the activations `later` pay with mana of kind `k` leaves `spare` of it
+/// in the pool, which holds `pool` of it once all of them have resolved.
+fn prices_spare<M: vellum_kernel::UnsignedNumber>(
+    later: &[super::Step<M>],
+    pool: u64,
+    k: usize,
+    spare: u64,
+) -> bool {
+    let mut after = pool;
+    later.iter().rev().all(|step| {
+        let paid = after.saturating_sub(step.made[k].to_u64());
+        let price = u64::from(step.price_spend[k]);
+        after = paid.saturating_add(price);
+        price == 0 || paid >= spare
     })
 }
 
