@@ -11,9 +11,5 @@ use crate::prelude::*;
 pub static CARD: CardDef = Printed::OrcishArtillery
     .abilities(&[Ability::activated(Cost::TAP)
         .target(&TargetSpec::any_target())
-        .effect(&sequence(&[
-            deal_damage_to_any_target(2),
-            deal_damage_to(you(), 3),
-        ]))])
-    .wordings(&[Wording::of(0).joined(&[Join::And])])
+        .effect(&deal_damage_to_any_target_and_you::<2, 3>())])
     .card();

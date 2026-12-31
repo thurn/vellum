@@ -13,15 +13,17 @@ pub static CARD: CardDef = Printed::Sparksmith
     .abilities(&[Ability::activated(Cost::TAP)
         .where_x()
         .target(&TargetSpec::creature())
-        .effect(&sequence(&[
-            Effect::DealDamage {
-                to: Recipients::Permanents(target()),
-                amount: Amount::Count(&permanents(Filter::Subtype(Subtype::Goblin))),
-            },
-            Effect::DealDamage {
-                to: Recipients::Players(you()),
-                amount: Amount::Count(&permanents(Filter::Subtype(Subtype::Goblin))),
-            },
-        ]))])
-    .wordings(&[Wording::of(0).joined(&[Join::And])])
+        .effect(&Effect::DealDamageSplit {
+            from: this(),
+            parts: &[
+                (
+                    Recipients::Permanents(target()),
+                    Amount::Count(&permanents(Filter::Subtype(Subtype::Goblin))),
+                ),
+                (
+                    Recipients::Players(you()),
+                    Amount::Count(&permanents(Filter::Subtype(Subtype::Goblin))),
+                ),
+            ],
+        })])
     .card();

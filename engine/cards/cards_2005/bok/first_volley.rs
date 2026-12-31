@@ -11,12 +11,5 @@ use crate::prelude::*;
 pub static CARD: CardDef = Printed::FirstVolley
     .abilities(&[Ability::spell()
         .target(&TargetSpec::creature())
-        .effect(&sequence(&[
-            Effect::DealDamage {
-                to: Recipients::Permanents(target()),
-                amount: Amount::Fixed(1),
-            },
-            deal_damage_to(controller_of(target()), 1),
-        ]))])
-    .wordings(&[Wording::of(0).joined(&[Join::And])])
+        .effect(&deal_damage_to_target_and_its_controller::<1, 1>())])
     .card();

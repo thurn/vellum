@@ -32,15 +32,11 @@ pub static CARD: CardDef = Printed::NeonatesRush
         Ability::spell()
             .target(&TargetSpec::creature())
             .effect(&sequence(&[
-                Effect::DealDamage {
-                    to: Recipients::Permanents(target()),
-                    amount: Amount::Fixed(1),
-                },
-                deal_damage_to(controller_of(target()), 1),
+                deal_damage_to_target_and_its_controller::<1, 1>(),
                 draw(you(), 1),
             ])),
     ])
     .wordings(&[Wording::of(1)
-        .joined(&[Join::And, Join::Stop])
+        .joined(&[Join::Stop])
         .refers(&[(1, Reference::It)])])
     .card();

@@ -18,11 +18,17 @@ pub static CARD: CardDef = Printed::BellowingFiend
         Dealing::Any,
         DealtTo::Permanent(&creature()),
     ))
-    .effect(&sequence(&[
-        deal_damage_to(controller_of(that_card()), 3),
-        deal_damage_to(you(), 3),
-    ]))])
-    .wordings(&[Wording::of(0).joined(&[Join::And]).refers(&[
+    .effect(&Effect::DealDamageSplit {
+        from: this(),
+        parts: &[
+            (
+                Recipients::Players(controller_of(that_card())),
+                Amount::Fixed(3),
+            ),
+            (Recipients::Players(you()), Amount::Fixed(3)),
+        ],
+    })])
+    .wordings(&[Wording::of(0).refers(&[
         (1, Reference::Name),
         (2, Reference::That(ReferenceNoun::Creature)),
     ])])

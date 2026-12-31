@@ -11,9 +11,5 @@ use crate::prelude::*;
 pub static CARD: CardDef = Printed::BrothersOfFire
     .abilities(&[Ability::activated(Cost::mana(mana("{1}{R}{R}")))
         .target(&TargetSpec::any_target())
-        .effect(&sequence(&[
-            deal_damage_to_any_target(1),
-            deal_damage_to(you(), 1),
-        ]))])
-    .wordings(&[Wording::of(0).joined(&[Join::And])])
+        .effect(&deal_damage_to_any_target_and_you::<1, 1>())])
     .card();

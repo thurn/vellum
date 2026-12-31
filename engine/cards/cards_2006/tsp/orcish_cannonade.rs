@@ -13,9 +13,8 @@ pub static CARD: CardDef = Printed::OrcishCannonade
     .abilities(&[Ability::spell()
         .target(&TargetSpec::any_target())
         .effect(&sequence(&[
-            deal_damage_to_any_target(2),
-            deal_damage_to(you(), 3),
+            deal_damage_to_any_target_and_you::<2, 3>(),
             draw(you(), 1),
         ]))])
-    .wordings(&[Wording::of(0).joined(&[Join::And, Join::Stop])])
+    .wordings(&[Wording::of(0).joined(&[Join::Stop])])
     .card();

@@ -18,12 +18,5 @@ pub static CARD: CardDef = Printed::UnleashShell
                 Filter::Types(Types::PLANESWALKER),
             ]),
         ))
-        .effect(&sequence(&[
-            Effect::DealDamage {
-                to: Recipients::Permanents(target()),
-                amount: Amount::Fixed(5),
-            },
-            deal_damage_to(controller_of(target()), 2),
-        ]))])
-    .wordings(&[Wording::of(0).joined(&[Join::And])])
+        .effect(&deal_damage_to_target_and_its_controller::<5, 2>())])
     .card();

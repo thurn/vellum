@@ -18,14 +18,8 @@ pub static CARD: CardDef = Printed::PsionicSliver
         condition: None,
         modifications: &[Modification::grant(0)],
     })])
-    .wordings(&[Wording::of_grant(0).joined(&[Join::And])])
+    .wordings(&[Wording::of_grant(0)])
     .grants(&[Ability::activated(Cost::TAP)
         .target(&TargetSpec::any_target())
-        .effect(&sequence(&[
-            deal_damage_to_any_target(2),
-            Effect::DealDamage {
-                to: Recipients::Permanents(this()),
-                amount: Amount::Fixed(3),
-            },
-        ]))])
+        .effect(&deal_damage_to_any_target_and_itself::<2, 3>())])
     .card();

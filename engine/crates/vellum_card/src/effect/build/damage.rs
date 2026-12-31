@@ -57,6 +57,53 @@ pub const fn deal_x_divided_evenly() -> Effect {
     }
 }
 
+/// "This deals [N] damage to any target and [M] damage to you", all as one event
+/// ([`Effect::DealDamageSplit`]), so what applies to the next damage a source would deal applies
+/// to both parts. Char.
+pub const fn deal_damage_to_any_target_and_you<const N: u8, const M: u8>() -> Effect {
+    Effect::DealDamageSplit {
+        from: Objects::This,
+        parts: const {
+            &[
+                (Recipients::target(SpecIx::new(0)), Amount::Fixed(N)),
+                (Recipients::Players(Players::You), Amount::Fixed(M)),
+            ]
+        },
+    }
+}
+
+/// "This deals [N] damage to any target and [M] damage to itself", all as one event
+/// ([`Effect::DealDamageSplit`]). Psionic Entity.
+pub const fn deal_damage_to_any_target_and_itself<const N: u8, const M: u8>() -> Effect {
+    Effect::DealDamageSplit {
+        from: Objects::This,
+        parts: const {
+            &[
+                (Recipients::target(SpecIx::new(0)), Amount::Fixed(N)),
+                (Recipients::Permanents(Objects::This), Amount::Fixed(M)),
+            ]
+        },
+    }
+}
+
+/// "This deals [N] damage to target creature and [M] damage to that creature's controller", all
+/// as one event ([`Effect::DealDamageSplit`]). Chandra's Outrage.
+pub const fn deal_damage_to_target_and_its_controller<const N: u8, const M: u8>() -> Effect {
+    const TARGET: Objects = Objects::Target(SpecIx::new(0));
+    Effect::DealDamageSplit {
+        from: Objects::This,
+        parts: const {
+            &[
+                (Recipients::Permanents(TARGET), Amount::Fixed(N)),
+                (
+                    Recipients::Players(Players::ControllerOf(TARGET)),
+                    Amount::Fixed(M),
+                ),
+            ]
+        },
+    }
+}
+
 /// [`Effect::DealDamage`] to the first target, a player or a permanent: "this deals [amount]
 /// damage to any target", with [`crate::TargetSpec::any_target`].
 pub const fn deal_damage_to_any_target(amount: u8) -> Effect {

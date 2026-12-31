@@ -13,12 +13,8 @@ pub static CARD: CardDef = Printed::BurnTheAccursed
     .abilities(&[Ability::spell()
         .target(&TargetSpec::creature())
         .effect(&sequence(&[
-            Effect::DealDamage {
-                to: Recipients::Permanents(target()),
-                amount: Amount::Fixed(5),
-            },
-            deal_damage_to(controller_of(target()), 2),
+            deal_damage_to_target_and_its_controller::<5, 2>(),
             exile_instead_if_dies_this_turn(target()),
         ]))])
-    .wordings(&[Wording::of(0).joined(&[Join::And, Join::Stop])])
+    .wordings(&[Wording::of(0).joined(&[Join::Stop])])
     .card();

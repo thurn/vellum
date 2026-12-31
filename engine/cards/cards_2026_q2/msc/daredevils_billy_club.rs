@@ -15,10 +15,7 @@ pub static CARD: CardDef = Printed::DaredevilsBillyClub
     .abilities(&[
         Ability::triggered(&Trigger::ENTERS)
             .target(&TargetSpec::any_target())
-            .effect(&sequence(&[
-                deal_damage_to_any_target(2),
-                deal_damage_to(you(), 1),
-            ])),
+            .effect(&deal_damage_to_any_target_and_you::<2, 1>()),
         Ability::static_ability(&LayerSpec {
             affected: Objects::AttachedTo,
             condition: None,
@@ -29,5 +26,4 @@ pub static CARD: CardDef = Printed::DaredevilsBillyClub
         }),
         Ability::equip(mana("{2}")),
     ])
-    .wordings(&[Wording::of(0).joined(&[Join::And])])
     .card();

@@ -19,13 +19,7 @@ pub static CARD: CardDef = Printed::ShadowGuildmage
             .effect(&put_into_library(target(), LibraryPosition::Top)),
         Ability::activated(Cost::of(mana("{R}"), &[CostPart::TAP]))
             .target(&TargetSpec::any_target())
-            .effect(&sequence(&[
-                deal_damage_to_any_target(1),
-                deal_damage_to(you(), 1),
-            ])),
+            .effect(&deal_damage_to_any_target_and_you::<1, 1>()),
     ])
-    .wordings(&[
-        Wording::of(0).refers(&[(0, Reference::It)]),
-        Wording::of(1).joined(&[Join::And]),
-    ])
+    .wordings(&[Wording::of(0).refers(&[(0, Reference::It)])])
     .card();

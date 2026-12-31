@@ -16,12 +16,14 @@ pub static CARD: CardDef = Printed::ExplosiveWelcome
             TargetSpec::any_target().distinct(),
         ])
         .effect(&sequence(&[
-            deal_damage_to_any_target(5),
-            Effect::DealDamage {
-                to: Recipients::target(SpecIx::new(1)),
-                amount: Amount::Fixed(3),
+            Effect::DealDamageSplit {
+                from: this(),
+                parts: &[
+                    (Recipients::target(SpecIx::new(0)), Amount::Fixed(5)),
+                    (Recipients::target(SpecIx::new(1)), Amount::Fixed(3)),
+                ],
             },
             add_mana_of_kind(you(), ManaColor::Red, Amount::Fixed(3)),
         ]))])
-    .wordings(&[Wording::of(0).joined(&[Join::And, Join::Stop])])
+    .wordings(&[Wording::of(0).joined(&[Join::Stop])])
     .card();
