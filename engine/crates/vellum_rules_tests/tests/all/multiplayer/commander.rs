@@ -6,7 +6,7 @@ use crate::facade::card::{
     ObjectAbility, Objects, Players, Purpose, Replacement, Supertypes, Types,
 };
 use crate::facade::filter::{Evaluate as _, Filter};
-use crate::facade::ids::{LargeCardIx, Seat};
+use crate::facade::ids::{LargeCardIx, Seat, SlotId as _};
 use crate::facade::replacement::event::{self, Reason, Sink};
 use crate::facade::state::{Zone, ZoneKey};
 use crate::facade::zone::Place;
@@ -15,7 +15,7 @@ use crate::facade::{
     Profile, Replay, Scratch, State, Step, TurnStep, apply, continuous::layers, next,
 };
 use crate::{COMMANDER_FORMAT, LAND, SPELL_A};
-use vellum_card::Words;
+use vellum_card::{SheetId, StickerId, Words};
 use vellum_card::phrases::{PUT_YOUR_COMMANDER_INTO_YOUR_HAND, tap_and_sacrifice};
 
 /// A legendary creature costing {1}{W}, which the test lands pay for.
@@ -602,13 +602,16 @@ fn the_command_zone_replacement_applies_twice_to_one_event() {
 
 /// A merged commander whose owner chooses the command zone over a hand or library sends only
 /// its commander card there; its other cards go where the permanent would have (CR 903.9c).
-/// The commander may be the permanent's own card or a card merged under another.
+/// The commander may be the permanent's own card or a card merged under another. Either way the
+/// commander card, the only one in a public zone, keeps the permanent's stickers (CR 123.5c).
 #[test]
 fn a_merged_commander_parts_from_its_other_cards() {
     for commander_on_top in [true, false] {
         for to in [Zone::Hand, Zone::Library] {
-            let (t, mut s) = commander_game(4);
+            let (mut t, mut s) = commander_game(4);
             let me = caster();
+            t.register_sheets(me, &[SheetId::new(1)]);
+            s.give_sheet(me, SheetId::new(1)).unwrap();
             let leader = commander_in_play(&mut s, me);
             let other = from_library(&t, &mut s, me, SPELL_A.name, Zone::Stack);
             let (onto, under) = if commander_on_top {
@@ -626,6 +629,10 @@ fn a_merged_commander_parts_from_its_other_cards() {
             let permanent = s.permanent_at(onto).unwrap();
             s.merge(&mut Sink::off(), spell, FaceIx::FRONT, permanent, false)
                 .unwrap();
+            let sticker = StickerId { sheet: 0, slot: 3 };
+            let stickered = s.object_ref(onto);
+            s.put_sticker(<Large as crate::facade::Layout>::Card::FIRST, stickered, sticker, 0)
+                .unwrap();
             // Only the watcher of the commander's owner sees it, once, though the permanent's own
             // card may have gone elsewhere.
             from_library(&t, &mut s, me, WATCHER.name, Zone::Battlefield);
@@ -640,6 +647,10 @@ fn a_merged_commander_parts_from_its_other_cards() {
             let non_commander = if commander_on_top { under } else { onto };
             assert_eq!(s.object(commander_card).zone(), Zone::Command);
             assert_eq!(s.object(non_commander).zone(), to, "{to:?}");
+            let on = |slot| s.stickers(slot).iter().map(|p| p.id).collect::<Vec<_>>();
+            assert_eq!(on(commander_card), [sticker], "{to:?}, on top: {commander_on_top}");
+            assert_eq!(on(non_commander), []);
+            assert_eq!(s.sticker_split(), None);
             s.check_invariants(&t).unwrap();
         }
     }

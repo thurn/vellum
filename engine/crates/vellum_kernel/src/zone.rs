@@ -154,8 +154,16 @@ impl<L: Layout> State<L> {
             None
         };
         leave::<L, SHARED>(self, slot, to);
-        let lifted =
-            self.keyed.contains(slot) && self.forget_but_stickers(slot, to, pile.is_some())?;
+        // A merged token ceases to exist and its cards go to a graveyard, and a commander card
+        // under a permanent bound for a hidden zone goes to the command zone: either may keep
+        // the permanent's stickers.
+        let lifted = self.keyed.contains(slot) && {
+            let parted = pile.as_ref().is_some_and(|pile| {
+                to == Zone::Nowhere
+                    || (pile.as_slice().iter()).any(|&card| sink.command_bound.contains(card))
+            });
+            self.forget_but_stickers(slot, to, parted)?
+        };
         let o = self.object_mut(slot);
         o.incarnation = incarnation;
         o.zone = to;
@@ -212,7 +220,7 @@ impl<L: Layout> State<L> {
         if let Some(text) = text.filter(|text| !text.is_empty()) {
             self.carry_effects(slot, &text)?;
         }
-        if lifted && to != Zone::Nowhere {
+        if lifted && to.is_public() {
             self.land_stickers(slot);
         }
         if matches!(to, Zone::Battlefield | Zone::Nowhere) {
@@ -312,6 +320,12 @@ impl<L: Layout> State<L> {
         // The leader has already moved: the link names the card it is in exile.
         let link = crate::memos::Link::to(self.object_ref(leader));
         for &card in pile.as_slice() {
+            // See CR 903.9c: a commander card among them may go to the command zone instead.
+            let to = if sink.command_bound.contains(card) {
+                Zone::Command
+            } else {
+                to
+            };
             self.move_object(sink, card, to, place)?;
             if together {
                 self.remember(card, crate::memos::Memo::ExiledFromPileOf(link))?;

@@ -224,6 +224,9 @@ pub(crate) fn parts<L: Layout>(
                 to
             };
             parts.push((card, zone))?;
+            if card != leader && zone == Zone::Command {
+                sink.command_bound.insert(card);
+            }
         }
     }
     Ok(parts)
@@ -240,6 +243,7 @@ pub(crate) fn parted<L: Layout>(
     parts: &[(L::Slot, Zone)],
     place: Place,
 ) -> Result<(), Full> {
+    sink.command_bound = Bitboard::EMPTY;
     for &(card, zone) in parts {
         if s.object(card).zone() != zone {
             super::kept_counters::move_object(s, t, sink, card, zone, place)?;
