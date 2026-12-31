@@ -28,5 +28,22 @@ pub static CARD: CardDef = Printed::MindExtraction
 pub mod scenarios {
     use crate::prelude::*;
 
-    pub const SCENARIOS: &[Scenario] = &[];
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("Mind Extraction discards the cards of the sacrificed creature's color")
+                .interaction(&[Card::GiantGrowth, Card::LightningBolt])
+                .battlefield(
+                    P0,
+                    &[Card::Swamp, Card::Swamp, Card::Swamp, Card::GrizzlyBears],
+                )
+                .hand(P0, &[Card::MindExtraction])
+                .hand(P1, &[Card::GiantGrowth, Card::LightningBolt])
+                .actions(&[
+                    ME.casts(Card::MindExtraction),
+                    ME.targets_player(THEM),
+                    Resolve,
+                    THEM.has(Zone::Graveyard, Card::GiantGrowth, 1),
+                    THEM.has(Zone::Hand, Card::LightningBolt, 1),
+                ]),
+        ];
 }

@@ -64,6 +64,7 @@ impl Filter {
         if let Filter::SharesCardTypeWith(objects)
         | Filter::SameNameAs(objects)
         | Filter::SharesCreatureTypeWithObjects(objects)
+        | Filter::SharesColorWithObjects(objects)
         | Filter::SharesOneOf(_, objects) = self
         {
             return objects.names_paid();

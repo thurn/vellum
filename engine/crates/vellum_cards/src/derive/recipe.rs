@@ -30,6 +30,7 @@ mod permanents;
 mod permits;
 mod replacement;
 mod rules;
+mod situations;
 mod spells;
 mod stack;
 mod timed;
@@ -65,6 +66,7 @@ use replacement::replacement;
 pub(in crate::derive) use replacement::{exiled_instead_openings, extra_replacement_openings};
 pub(in crate::derive) use rules::{add_lands_for, cost_partner, counted, plain_cards, plain_match};
 pub(super) use rules::{extra_rule_openings, rule_openings};
+pub(super) use situations::situation_openings;
 pub(super) use spells::{casting_option_and_free_cast_openings, exact_alternative_openings};
 pub(super) use stack::{
     openings as stack_openings, spell_target_openings, spell_target_unavailable,
