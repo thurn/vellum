@@ -7,6 +7,8 @@ use super::LAND;
 use super::cast::{BEAR, Game, cast, index_of};
 use crate::facade::card::ObjectAbility;
 use crate::facade::ids::Slot;
+use crate::facade::replacement::event::Sink;
+use crate::facade::zone::Place;
 use crate::facade::{CardTable, Choice, DecisionKind, Opt, Profile};
 
 static GAIN: Effect = gain_life(you(), 1);
@@ -83,6 +85,31 @@ static EXTRA_COMBAT: CardDef = card(
         })])],
 );
 
+static SOLDIER: CardDef = card(
+    "Test Soldier",
+    &[Face {
+        types: Types::CREATURE,
+        power: Some(1),
+        toughness: Some(1),
+        ..Face::EMPTY
+    }],
+);
+
+/// "Create a 1/1 creature token that's tapped and attacking."
+static RALLY: CardDef = card(
+    "Test Rally",
+    &[Face::EMPTY
+        .cost(vellum_card::ManaCost::NONE)
+        .types(Types::INSTANT)
+        .abilities(&[Ability::spell().effect(&create_tokens_arriving(
+            you(),
+            &SOLDIER,
+            Amount::Fixed(1),
+            Arrival::attacking(Players::EachOpponent),
+        ))])],
+)
+.creating(&[&SOLDIER]);
+
 static CARDS: CardTable = CardTable::new(&[
     &LAND,
     &BEFORE_ATTACKERS,
@@ -90,6 +117,7 @@ static CARDS: CardTable = CardTable::new(&[
     &COMBAT,
     &AFTER_BLOCKERS,
     &EXTRA_COMBAT,
+    &RALLY,
     &BEAR,
 ]);
 const DECK: &[(u8, &str)] = &[
@@ -99,6 +127,7 @@ const DECK: &[(u8, &str)] = &[
     (1, COMBAT.name),
     (1, AFTER_BLOCKERS.name),
     (1, BEAR.name),
+    (1, RALLY.name),
     (1, EXTRA_COMBAT.name),
 ];
 
@@ -294,13 +323,28 @@ fn after_blockers_starts_anew_in_each_combat_of_the_turn() {
 }
 
 /// A creature put onto the battlefield attacking also makes the declare blockers step happen (see
-/// CR 508.8), and that stays so once it has left.
+/// CR 508.8), and the end of combat step still comes after it once that creature has left.
 #[test]
 fn after_blockers_lasts_when_the_only_creature_put_in_attacking_has_left() {
     let mut g = game();
     let slot = g.give(g.me, AFTER_BLOCKERS.name, Zone::Battlefield);
-    at(&mut g, true, TurnStep::EndOfCombat);
-    assert!(!offers(&mut g, slot));
-    g.s.begin_blockers_step();
-    assert!(offers(&mut g, slot));
+    let rally = g.give(g.me, RALLY.name, Zone::Hand);
+    while g.s.turn().step() != TurnStep::DeclareAttackers || g.current().player != g.me {
+        g.choose(Choice(0));
+    }
+    g.pick(cast(rally));
+    g.pass_both();
+    while g.s.turn().step() != TurnStep::DeclareBlockers {
+        g.choose(Choice(0));
+    }
+    let soldier = (g.s.battlefield().iter().copied())
+        .find(|&permanent| g.s.object(permanent).is_attacking())
+        .expect("the token attacks");
+    g.s.move_object(&mut Sink::off(), soldier, Zone::Graveyard, Place::Top)
+        .unwrap();
+    let seen = play_on(&mut g, slot);
+    assert!(
+        seen.contains(&(TurnStep::EndOfCombat, true)),
+        "the steps played: {seen:?}"
+    );
 }
