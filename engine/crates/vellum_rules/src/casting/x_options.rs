@@ -65,15 +65,13 @@ fn raised_least<L: Layout>(s: &State<L>, t: &GameTable, c: &Casting<L>, least: u
         return least;
     };
     let face = t.def(card).face(face);
-    let least = if c.from == crate::state::Zone::Library
-        && !c.resolving()
-        && costs.added_way().is_none()
-    {
-        let asked = super::legal::library_least_x(s, t, c.player, object.slot, face, true);
-        least.max(u64::from(asked.unwrap_or(0)))
-    } else {
-        least
-    };
+    let least =
+        if c.from == crate::state::Zone::Library && !c.resolving() && costs.added_way().is_none() {
+            let asked = super::legal::library_least_x(s, t, c.player, object.slot, face, true);
+            least.max(u64::from(asked.unwrap_or(0)))
+        } else {
+            least
+        };
     if t.can(Capability::DynamicCastLimit) && face.cost.x > 0 {
         rule_change::least_allowed_x(s, t, c.player, face, least)
     } else {
