@@ -328,7 +328,7 @@ fn undoing_and_changing_the_layout_keep_the_totals_equal() {
     (g.s.add_player_counters(P2, CounterKind::Poison, 2)).unwrap();
     assert_eq!(g.lives(), [30, 30, 20, 20]);
     let moved = before.try_relayout::<Large>(&g.t).unwrap();
-    for state in vec![before, moved] {
+    for state in [before, moved] {
         g.s = state;
         g.s.check_invariants(&g.t).unwrap();
         assert_eq!(g.lives(), lives);
