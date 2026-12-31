@@ -295,6 +295,7 @@ ajani-caller-of-the-pride/ajanis-8-counts-your-own-life-total-pass
 ajani-caller-of-the-pride/bounced
 ajani-nacatl-pariah/ajani-enters-and-creates-a-21-cat-warrior
 ajani-nacatl-pariah/ajani-returns-red-and-white-when-another-cat-dies
+ajani-nacatl-pariah/ajanis-opponents-choose-in-turn-order-and-sacrifice-together
 ajani-nacatl-pariah/declining-to-exile-ajani-keeps-the-front-face
 ajani-nacatl-pariah/doubling-season-makes-two-cats-and-two-reflexive-triggers
 ajani-nacatl-pariah/phantasmal-image-copying-ajani-stays-in-exile-after-a-cat-dies
@@ -1786,6 +1787,7 @@ caves-of-chaos-adventurer/mother-of-runes-protecting-the-blocker-leaves-the-init
 caves-of-chaos-adventurer/ragavan-dealing-combat-damage-to-the-player-with-the-initiative-takes-it-and-ventures
 caves-of-chaos-adventurer/taking-the-initiative-finishes-lost-mine-and-lets-caves-of-chaos-adventurer-cast-for-free
 caves-of-chaos-adventurer/taking-the-initiative-finishes-lost-mine-and-lets-caves-of-chaos-adventurer-cast-for-free-7
+caves-of-chaos-adventurer/the-active-player-takes-the-initiative-from-a-player-who-leaves
 caves-of-chaos-adventurer/venturing-for-the-first-time-enters-secret-entrance-and-finds-a-basic-land
 celestial-prism/generated-1-cast-from-hand
 celestial-prism/generated-8-cannot-spend-the-mana-of-ability-0-while-tapped-on-the-battlefield
@@ -4962,6 +4964,11 @@ gurmag-angler/the-caster-chooses-which-cards-to-exile
 gurmag-angler/the-caster-chooses-which-cards-to-exile-0
 gurmag-angler/under-trinisphere-with-a-full-graveyard
 gurmag-angler/with-seven-cards-in-the-graveyard-costs-b
+gut-true-soul-zealot/a-commander-that-loses-its-abilities-is-still-a-commander
+gut-true-soul-zealot/a-commander-that-loses-its-abilities-is-still-a-commander-ask-2
+gut-true-soul-zealot/a-commander-that-loses-its-abilities-is-still-a-commander-no-2
+gut-true-soul-zealot/both-commanders-of-a-pair-are-cast-and-each-pays-only-its-own-tax
+gut-true-soul-zealot/both-commanders-of-a-pair-are-cast-and-each-pays-only-its-own-tax-0
 gut-true-soul-zealot/commander-only-keyword-is-inert-in-two-player-play
 gut-true-soul-zealot/gut-declines-to-sacrifice-and-no-skeleton-arrives
 gut-true-soul-zealot/gut-declines-to-sacrifice-and-no-skeleton-arrives-yes-2
@@ -7566,6 +7573,7 @@ ragavan-nimble-pilferer/ragavan-casts-ice-from-exile
 raid-decline
 raid-discard
 raid-return
+raised-by-giants/each-of-two-commander-creatures-you-own-is-a-1010-giant
 rampaging-ferocidon/a-creature-entering-deals-1-damage-to-its-controller-not-its-owner
 rampaging-ferocidon/a-creature-entering-under-an-opponents-control-deals-them-1-damage
 rampaging-ferocidon/a-gain-life-spell-still-resolves-without-the-gain
@@ -7819,6 +7827,8 @@ scepter-of-empires/deals-3-damage-with-crown-and-throne-of-empires
 scepter-of-empires/stops-main
 scepter-of-empires/stops-their-end
 scrapshooter/cast-without-the-gift-does-nothing-as-it-enters
+scrapshooter/gives-its-card-to-the-opponent-chosen-as-it-was-cast
+scrapshooter/gives-its-card-to-the-opponent-chosen-as-it-was-cast-0
 scrapshooter/s-destroy-can-be-regenerated-and-only-it-entering-triggers
 scrapshooter/s-destroy-can-be-regenerated-and-only-it-entering-triggers-0
 scrapshooter/s-destroy-can-be-regenerated-and-only-it-entering-triggers-ways-0
@@ -9670,8 +9680,11 @@ troll-of-khazad-dm/three-creatures-can-block-troll-of-khazad-dm-ask-3
 troll-of-khazad-dm/two-creatures-cannot-block-troll-of-khazad-dm
 tropical-island/pays-for-green-and-blue-spells
 tropical-island/pays-for-green-and-blue-spells-1
+trove-tracker/each-encore-copy-attacks-the-opponent-it-was-made-for
+trove-tracker/each-encore-copy-attacks-the-opponent-it-was-made-for-0
 trove-tracker/encore-makes-a-hasty-copy-that-attacks-and-is-sacrificed-at-the-end-step
-trove-tracker/encore-makes-a-hasty-copy-that-attacks-and-is-sacrificed-at-the-end-step-bounced-0
+trove-tracker/encore-makes-no-token-for-an-opponent-who-has-left
+trove-tracker/encore-makes-no-token-for-an-opponent-who-has-left-bounced-0
 trove-tracker/generated-1-cast-from-hand
 trove-tracker/generated-10-destroy-a-creature-on-the-battlefield
 trove-tracker/generated-11-destroy-a-creature-on-the-battlefield

@@ -253,6 +253,7 @@ const NUMBERED: &[&str] = &[
     "die-direction",
     "skip-step",
     "spend-any-type",
+    "assign-to-defender",
 ];
 
 /// A purpose keeps its number. One added in the middle renumbers every later one, which changes

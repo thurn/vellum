@@ -193,7 +193,8 @@ fn over_slot(
         .flat_map(|heading| wrapped_beside_orb(slots, orb, preferred, min_width, heading))
         .map(|bounds| ("prompt.asked (wrapped beside life orb)", bounds.into()));
     let below_orb = below_orb_slot(slots, orb, preferred, min_width, dock_left);
-    let mut of = vec![orb_query];
+    // The counter badges beside each orb, such as energy, are drawn over the shade and the pill.
+    let mut of = vec![orb_query, PlacementScene::player_counters_query()];
     if let Some((opponent_query, _)) = scene.opponent_orb() {
         of.push(opponent_query);
     }
