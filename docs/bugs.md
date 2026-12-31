@@ -43,6 +43,7 @@ was not found and fixed in the same session. Newest first.
   decided. `State::pause_run` now takes the random outcomes too. Guard: that
   argument, which every caller must give, and the scenario of Xenosquirrels
   raising a main phase's roll.
+
 - An ability that triggers on a player activating an ability of a permanent
   missed the activation when another permanent's mana ability sacrificed that
   permanent to pay for it, as Krark-Clan Ironworks can. Only the cost of the
