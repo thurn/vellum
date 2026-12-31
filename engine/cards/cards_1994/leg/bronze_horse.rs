@@ -20,7 +20,9 @@ pub static CARD: CardDef = Printed::BronzeHorse
     .abilities(&[Ability::replacing(&Replacement::prevents_damage_matching(
         &SPELLS_THAT_TARGET_IT,
     ))
-    .only_if(&exists(&Objects::Other(&permanents(creature_you_control()))))])
+    .only_if(&exists(&Objects::Other(
+        &permanents(creature_you_control()),
+    )))])
     .card();
 
 #[cfg(feature = "scenarios")]
