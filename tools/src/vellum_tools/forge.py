@@ -608,7 +608,9 @@ def export(
                     unchecked += 1
                     continue
                 if (
-                    splices_onto_cast(steps, action, purpose)
+                    # Forge never asks where a name sticker's words go.
+                    purpose == "name-position"
+                    or splices_onto_cast(steps, action, purpose)
                     or replays_share(steps, purpose)
                     or (purpose == "may" and chooses_some(described, stack, action))
                     or replays_move(steps, purpose)
