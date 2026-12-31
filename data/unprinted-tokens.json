@@ -458,6 +458,35 @@
           }
         ]
       }
+    },
+    {
+      "makers": [
+        "Tetravus"
+      ],
+      "record": {
+        "name": "Tetravite Token",
+        "oracle_id": "d9b9281c-f624-5432-9afe-556368a4e38a",
+        "scryfall_id": "7053a16b-fc06-5731-80ef-baf0792c4b93",
+        "set": "atq",
+        "collector_number": "",
+        "layout": "token",
+        "artist": "",
+        "keywords": [
+          "Flying"
+        ],
+        "faces": [
+          {
+            "name": "Tetravite Token",
+            "mana_cost": "",
+            "type_line": "Token Artifact Creature — Tetravite",
+            "oracle_text": "Flying\nThis token can't be enchanted.",
+            "power": "1",
+            "toughness": "1",
+            "colors": [],
+            "side": "front"
+          }
+        ]
+      }
     }
   ],
   "type_lines": {

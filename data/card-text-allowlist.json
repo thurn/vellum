@@ -25710,5 +25710,15 @@
     "diff": [
       "Pick-a-Beeble: visit — roll a [-six-sided die-] {+d6+} . put [-a number of-] {+that many+} luck counters on ~ [-equal to the result-] and create a Treasure token . then if ~ has six or more luck counters on it , claim the prize !"
     ]
+  },
+  "Tetravus": {
+    "reason": "wording",
+    "note": "The counters come \"from among\" the one creature, and choosing any number of the tokens, exiling them and putting on a counter for each one exiled is the same as \"you may exile any number\" and \"that many\".",
+    "missing": [],
+    "extra": [
+      "among",
+      "card",
+      "exiled"
+    ]
   }
 }

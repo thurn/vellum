@@ -17458,5 +17458,17 @@
     "card": "Teferi's Realm",
     "scenario": "generated 85: reach P1's upkeep before drawing on the battlefield",
     "gap": "Forge's script lists creature before artifact, the other way round from the card's text, and the harness answers the choice by its position, so Forge phases out another type. XMage plays the scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Tetravus",
+    "scenario": "Tetravite tokens return to Tetravus, and an Aura can't enchant one that stays",
+    "gap": "XMage asks for the number of counters to remove in one question. Vellum picks the creature once for each counter, and the exporter does not turn those picks into XMage's answer."
+  },
+  {
+    "oracle": "forge",
+    "card": "Tetravus",
+    "scenario": "Tetravite tokens return to Tetravus, and an Aura can't enchant one that stays",
+    "gap": "Forge never asks Vellum's pick of a permanent to take one counter from (remove-counter-each), and the harness has no translation of those picks."
   }
 ]
