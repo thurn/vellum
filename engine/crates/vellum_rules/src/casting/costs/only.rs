@@ -52,6 +52,7 @@ pub(in crate::casting) fn only_sets<'a>(
             match option {
                 CastingOption::Kicker { .. }
                 | CastingOption::Offspring(_)
+                | CastingOption::StickerKicker(_)
                 | CastingOption::Bargain
                 | CastingOption::Gift
                 | CastingOption::Casualty(_)

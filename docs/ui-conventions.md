@@ -3915,8 +3915,12 @@ recordings do not show them.
   each die that shows it. The button below says "Decline" until a die is taken
   and "Pay {1}" after that. The permanent that offers it is outlined, and with
   several, "Change a roll?" has the player pick one first. The dice are thrown
-  on the table once, with the results that count. An object with a sticker wears
-  the label "Stickered", and inspecting it lists its stickers.
+  on the table once, with the results that count. A creature spell that Wicker
+  Picker lets you kick opens the way chooser with one copy for each number of
+  sticker kickers paid, captioned "Cast With" and "Sticker Kicker", and each one
+  paid then asks "Choose a sticker." about the spell on the stack, which Cancel
+  still takes back whole. That spell wears the tag "Kicker". An object with a
+  sticker wears the label "Stickered", and inspecting it lists its stickers.
 - **Strive.** A strive spell’s payment prompt shows the total cost including
   each target beyond the first. The target prompt offers only as many targets as
   the player can pay for.

@@ -44,6 +44,7 @@ impl Offer {
                 Some(Self::Starts("More Than Meets the Eye".to_owned()))
             }
             CastingName::Kicker
+            | CastingName::StickerKicker
             | CastingName::Offspring
             | CastingName::Awaken
             | CastingName::Impending

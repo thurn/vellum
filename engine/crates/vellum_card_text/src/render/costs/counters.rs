@@ -117,6 +117,7 @@ pub(in crate::render) fn paid(cost: Cost) -> String {
             | CostPart::DiscardHand
             | CostPart::RevealHand
             | CostPart::GetPoison(_)
+            | CostPart::StickerKicker
             | CostPart::Mill(_)
             | CostPart::ExileTop(_)
             | CostPart::ExileTopOfGraveyard { .. }

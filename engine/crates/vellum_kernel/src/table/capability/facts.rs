@@ -798,6 +798,7 @@ pub(super) fn is_counter_payment(part: &CostPart) -> bool {
             | CostPart::PayCountersFor(..)
             | CostPart::PayCountersX(_)
             | CostPart::GetPoison(_)
+            | CostPart::StickerKicker
     )
 }
 

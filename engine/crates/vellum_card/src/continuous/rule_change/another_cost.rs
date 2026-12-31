@@ -208,6 +208,8 @@ impl Governed {
     pub const fn added_keyword(&self) -> Option<crate::AddedKeyword> {
         if let Governed::GrantOffspring { cost, .. } = *self {
             Some(crate::AddedKeyword::Offspring(cost))
+        } else if let Governed::GrantStickerKicker { cost, .. } = *self {
+            Some(crate::AddedKeyword::StickerKicker(cost))
         } else if let Governed::GrantConspire(_) | Governed::GrantConspireFrom { .. } = *self {
             Some(crate::AddedKeyword::Conspire)
         } else if let Some((_, minimum)) = self.given_casualty() {
@@ -593,6 +595,16 @@ impl RuleChange {
         RuleChange {
             players: Players::You,
             what: Governed::GrantOffspring { spells, cost },
+            when: When::AsUsual,
+        }
+    }
+
+    /// "[Spells] you cast have sticker kicker [cost]" ([`Governed::GrantStickerKicker`]), as "Creature
+    /// spells you cast have sticker kicker {1}."
+    pub const fn spells_have_sticker_kicker(spells: Filter, cost: ManaCost) -> RuleChange {
+        RuleChange {
+            players: Players::You,
+            what: Governed::GrantStickerKicker { spells, cost },
             when: When::AsUsual,
         }
     }

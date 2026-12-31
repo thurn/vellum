@@ -287,6 +287,9 @@ pub(super) fn casting_options(
                     Msg::prompt_candidate_with_kicker(lowercase_first(&text))
                 }
                 CastingOption::Kicker { cost, .. } => Msg::prompt_candidate_with_kicker(mana(cost)),
+                CastingOption::StickerKicker(cost) => {
+                    Msg::prompt_candidate_with_sticker_kicker(mana(cost))
+                }
                 CastingOption::Offspring(cost) => Msg::prompt_candidate_with_offspring(mana(cost)),
                 CastingOption::Additional {
                     cost: ManaCost::NONE,

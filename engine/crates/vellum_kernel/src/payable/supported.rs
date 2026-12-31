@@ -304,6 +304,8 @@ pub(super) fn supports(part: &CostPart, context: CostContext) -> bool {
         // "Discard X cards at random" is only a spell's additional cost (see CR 107.3a), and so is
         // "blight X", which puts X counters on one creature (see CR 701.68a).
         | CostPart::DiscardAtRandomX
+        // Sticker kicker's "as an additional cost to cast this spell, if it's kicked" (see CR 702.33h).
+        | CostPart::StickerKicker
         | CostPart::Chosen(
             CostAction::PutXCounters(_),
             Chosen { zone: Zone::Battlefield, measure: Measure::Count(1), .. },

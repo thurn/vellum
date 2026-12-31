@@ -380,6 +380,7 @@ impl<'a> OnStack<'a> {
                         | PaidCost::Spectacle
                         | PaidCost::Kicker
                         | PaidCost::KickerWith { .. }
+                        | PaidCost::StickerKicker
                         | PaidCost::SquadWith { .. }
                         | PaidCost::Assist { .. }
                 )

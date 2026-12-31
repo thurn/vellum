@@ -12,6 +12,7 @@ use crate::cost::casting::{CostKeyword, ReducingKeyword, RewritingKeyword};
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum OptionKind {
     Kicker,
+    StickerKicker,
     Offspring,
     Impending,
     Awaken,
@@ -71,6 +72,7 @@ impl CastingOption {
     pub const fn option_kind(self) -> OptionKind {
         match self {
             CastingOption::Kicker { .. } => OptionKind::Kicker,
+            CastingOption::StickerKicker(_) => OptionKind::StickerKicker,
             CastingOption::Offspring(_) => OptionKind::Offspring,
             CastingOption::Impending { .. } => OptionKind::Impending,
             CastingOption::Awaken { .. } => OptionKind::Awaken,

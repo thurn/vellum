@@ -139,8 +139,9 @@ fn paid_costs<L: Layout>(
             // shows its target instead.
             CastingOption::Alternative { .. }
             | CastingOption::AlternativeAsInstant { .. }
-            // Tagged once below, however many instances were paid for ([`conspired`]).
+            // Tagged once below, however many instances were paid for ([`tagged_once`]).
             | CastingOption::Conspire
+            | CastingOption::StickerKicker(_)
             | CastingOption::AlternativeFrom { .. }
             | CastingOption::Dash(_)
             | CastingOption::Warp { .. }
@@ -187,7 +188,7 @@ fn paid_costs<L: Layout>(
     if e.costs().pays_escape(face, t.keyed_grants()) {
         paid.push(PaidCost::Escape);
     }
-    paid.extend(conspired(t, e));
+    paid.extend(tagged_once(t, e));
     paid
 }
 
@@ -204,17 +205,20 @@ fn paid_with_flashback<L: Layout>(
         CastingOption::Squad(_) | CastingOption::SquadCost(_) => squad(),
         _ => None,
     }));
-    paid.extend(conspired(t, e));
+    paid.extend(tagged_once(t, e));
     paid
 }
 
-/// The one tag of a spell cast with conspire, printed or given by a rule change, whatever the number
-/// of its instances that were paid for.
-fn conspired<L: Layout>(t: &GameTable, e: &StackEntry<L>) -> Option<PaidCost> {
+/// The one tag of a spell cast with conspire, and of one cast with sticker kicker, printed or given
+/// by a rule change, whatever the number of its instances that were paid for.
+fn tagged_once<L: Layout>(t: &GameTable, e: &StackEntry<L>) -> impl Iterator<Item = PaidCost> {
     let face = t.def(e.card()).face(e.face());
-    (e.costs().paid(face, t.keyed_grants()))
+    let grants = t.keyed_grants();
+    let conspired = (e.costs().paid(face, grants))
         .any(|option| matches!(option, CastingOption::Conspire))
-        .then_some(PaidCost::Conspire)
+        .then_some(PaidCost::Conspire);
+    let kicked = (e.costs().sticker_kicks(face, grants) > 0).then_some(PaidCost::StickerKicker);
+    conspired.into_iter().chain(kicked)
 }
 
 /// The squad payment of the spell in `slot`: `repeated` when its cast announced the count, or else the

@@ -2,7 +2,7 @@
 //!
 //! Implements: none. Reads the costs a spell was cast with; casting records them.
 
-use vellum_card::{CastingKind, CastingOption, Face, Zone};
+use vellum_card::{CastingOption, Face, Zone};
 
 use crate::layout::Layout;
 use crate::state::State;
@@ -33,8 +33,7 @@ impl<L: Layout> State<L> {
             .find(|entry| entry.spell() == Some(object))
             .is_some_and(|entry| {
                 let face = self.definition(slot).face(t);
-                let kinds = entry.costs().kinds(face, t.keyed_grants());
-                kinds.contains(CastingKind::Kicker) || kinds.contains(CastingKind::SecondKicker)
+                entry.costs().is_kicked(face, t.keyed_grants())
             })
     }
 }

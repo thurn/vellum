@@ -22,6 +22,7 @@ pub(crate) use noted_return::return_noted;
 pub mod outside;
 pub(crate) mod piles;
 pub(crate) mod proliferate;
+pub(crate) mod stickers;
 pub mod tokens;
 mod watched_draws;
 

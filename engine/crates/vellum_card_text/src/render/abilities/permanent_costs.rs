@@ -128,6 +128,7 @@ pub(in crate::render) fn permissions_using(
 const fn keyword(option: OptionKind) -> &'static str {
     match option {
         OptionKind::Kicker => "kicker",
+        OptionKind::StickerKicker => "sticker kicker",
         OptionKind::Offspring => "offspring",
         OptionKind::Awaken => "awaken",
         OptionKind::Impending => "impending",

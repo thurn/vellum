@@ -509,6 +509,11 @@ impl<L: Layout> Payment<'_, L> {
                         return Ok(false);
                     }
                 }
+                CostPart::StickerKicker => {
+                    if !super::sticker_kicker::payable(s, self.t, self.player) {
+                        return Ok(false);
+                    }
+                }
                 CostPart::TargetOpponentDraws(_)
                 | CostPart::Life(_)
                 | CostPart::LifeX

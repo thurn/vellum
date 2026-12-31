@@ -2,7 +2,7 @@
 //! ([`AddedKeyword`]), such as conspire ([`crate::Governed::GrantConspire`]): the low bits of a
 //! [`Castings`] after the last option that the face lists.
 
-use super::{CastingOption, Castings, KeyedGrants};
+use super::{CastingKind, CastingOption, Castings, KeyedGrants};
 use crate::definition::Face;
 use crate::index::CastingIx;
 use crate::mana::ManaCost;
@@ -17,6 +17,8 @@ pub enum AddedKeyword {
     Conspire,
     /// Casualty N ([`crate::Governed::GrantCasualty`]).
     Casualty(u8),
+    /// Sticker kicker for this cost ([`crate::Governed::GrantStickerKicker`]).
+    StickerKicker(ManaCost),
 }
 
 impl AddedKeyword {
@@ -26,6 +28,7 @@ impl AddedKeyword {
             AddedKeyword::Offspring(cost) => CastingOption::Offspring(cost),
             AddedKeyword::Conspire => CastingOption::Conspire,
             AddedKeyword::Casualty(n) => CastingOption::Casualty(n),
+            AddedKeyword::StickerKicker(cost) => CastingOption::StickerKicker(cost),
         }
     }
 
@@ -35,11 +38,13 @@ impl AddedKeyword {
     }
 
     /// The order of a game's keywords, whatever the order its cards name them in.
-    pub const fn rank(self) -> u16 {
+    pub fn rank(self) -> u16 {
         match self {
             AddedKeyword::Offspring(_) => 0,
             AddedKeyword::Conspire => 1,
-            AddedKeyword::Casualty(n) => 2 + n as u16,
+            AddedKeyword::Casualty(n) => 2 + u16::from(n),
+            // After the largest casualty.
+            AddedKeyword::StickerKicker(cost) => 0x200 + u16::from(cost.mana_value()),
         }
     }
 }
@@ -89,6 +94,29 @@ impl Castings {
         let listed = face.casting.len();
         self.indices()
             .filter(move |index| usize::from(index.get()) >= listed)
+    }
+}
+
+impl Castings {
+    /// How many sticker kickers the cast of `face` pays, each of which kicks the spell once.
+    pub fn sticker_kicks(self, face: &Face, grants: &KeyedGrants) -> u8 {
+        self.paid(face, grants).fold(0, |kicks, option| {
+            kicks + u8::from(matches!(option, CastingOption::StickerKicker(_)))
+        })
+    }
+
+    /// Whether the cast of `face` pays any kicker cost, so that the spell is kicked
+    /// ([CR 702.33d]): "If a spell's controller declares the intention to pay any of that spell's
+    /// kicker costs, that spell has been 'kicked.'" An ability linked to a kicker that the face
+    /// prints asks for that kicker's own kind instead ([`CastingKind::Kicker`]), which paying a
+    /// sticker kicker is not (see CR 702.33e).
+    ///
+    /// [CR 702.33d]: https://yawgatog.com/resources/magic-rules/#R70233d
+    pub fn is_kicked(self, face: &Face, grants: &KeyedGrants) -> bool {
+        let kinds = self.kinds(face, grants);
+        kinds.contains(CastingKind::Kicker)
+            || kinds.contains(CastingKind::SecondKicker)
+            || self.sticker_kicks(face, grants) > 0
     }
 }
 
@@ -151,7 +179,9 @@ impl KeyedGrants {
     pub fn offspring(&self) -> Option<ManaCost> {
         self.keywords().find_map(|keyword| match keyword {
             AddedKeyword::Offspring(cost) => Some(cost),
-            AddedKeyword::Conspire | AddedKeyword::Casualty(_) => None,
+            AddedKeyword::Conspire | AddedKeyword::Casualty(_) | AddedKeyword::StickerKicker(_) => {
+                None
+            }
         })
     }
 

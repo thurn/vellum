@@ -322,6 +322,7 @@ pub(super) fn of_combat(rule: &RuleChange) -> Result<RuleKind, Unchecked> {
         | Governed::GrantConspireFrom { .. }
         | Governed::GrantCasualty { .. }
         | Governed::GrantOffspring { .. }
+        | Governed::GrantStickerKicker { .. }
         | Governed::PayMoreForCounters { .. }
         | Governed::GrantReplicate(_)
         | Governed::GrantReplicateCost { .. }

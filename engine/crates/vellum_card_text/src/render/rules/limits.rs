@@ -173,6 +173,18 @@ impl Ctx {
         )
     }
 
+    /// "creature spells you cast have sticker kicker {1}"
+    /// ([`crate::Governed::GrantStickerKicker`]).
+    pub(super) fn granted_sticker_kicker(
+        &mut self,
+        spells: Filter,
+        cost: crate::ManaCost,
+    ) -> String {
+        let spells = self.noun(spells, Kind::Spell).plural(Kind::Spell);
+        let cost = super::super::words::mana_text(cost);
+        format!("{spells} you cast have sticker kicker {cost}")
+    }
+
     /// "creature spells you cast gain offspring {2} as you cast them"
     /// ([`crate::Governed::GrantOffspring`]).
     pub(super) fn granted_offspring(&mut self, spells: Filter, cost: crate::ManaCost) -> String {

@@ -25,6 +25,15 @@ pub enum CastingOption {
     /// [CR 702.175a](https://yawgatog.com/resources/magic-rules/#R702175a): "'Offspring
     /// [cost]' means 'You may pay an additional [cost] as you cast this spell'".
     Offspring(ManaCost),
+    /// "Sticker kicker [cost]" ([CR 702.33h]): "'Sticker kicker [cost]' means 'Kicker [cost]' and 'As
+    /// an additional cost to cast this spell, if it's kicked, you get a ticket counter and you may
+    /// put a sticker on this spell.'" Its second ability is the part of the cost that is not mana
+    /// ([`CostPart::StickerKicker`]). The spell is kicked ([`Castings::is_kicked`]), but an ability
+    /// linked to a kicker that the face prints asks about that kicker alone (see CR 702.33e), so it
+    /// has no [`CastingKind`].
+    ///
+    /// [CR 702.33h]: https://yawgatog.com/resources/magic-rules/#R70233h
+    StickerKicker(ManaCost),
     /// [CR 702.176a](https://yawgatog.com/resources/magic-rules/#R702176a): "'Impending
     /// N--[cost]' means 'You may choose to pay [cost] rather than pay this spell's mana
     /// cost,' 'If you chose to pay this permanent's impending cost, it enters with N time
@@ -525,7 +534,8 @@ pub use kind::OptionKind;
 pub(super) use parts::DISCARD_INSTEAD_PARTS;
 pub use parts::{
     BARGAIN_PARTS, CASUALTY_PARTS, CASUALTY_X_COPIES, CASUALTY_X_PARTS, CONSPIRE_PARTS,
-    COPY_ON_CAST, ESCAPE_EXILES, RETRACE_PARTS, TEAMWORK_PARTS, escape_exiles,
+    COPY_ON_CAST, ESCAPE_EXILES, RETRACE_PARTS, STICKER_KICKER_PARTS, TEAMWORK_PARTS,
+    escape_exiles,
 };
 
 /// When the ability a paid option supplies ([`CastingOption::trigger`]) triggers.
@@ -580,6 +590,7 @@ impl CastingOption {
             }
             CastingOption::Kicker { .. }
             | CastingOption::Offspring(_)
+            | CastingOption::StickerKicker(_)
             | CastingOption::Replicate { .. }
             | CastingOption::ReducingSacrifice { .. }
             | CastingOption::OptionalSacrificeMany { .. }
@@ -662,6 +673,7 @@ impl CastingOption {
             }
             CastingOption::Kicker { .. }
             | CastingOption::Offspring(_)
+            | CastingOption::StickerKicker(_)
             | CastingOption::Replicate { .. }
             | CastingOption::ReducingSacrifice { .. }
             | CastingOption::OptionalSacrificeMany { .. }

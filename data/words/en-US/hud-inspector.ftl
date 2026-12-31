@@ -114,6 +114,8 @@ hud-inspector-paid-kicker = kicker
 # Composed: distinguish the paid costs when a spell has two kicker abilities.
 hud-inspector-paid-kicker-with = kicker { $costs }
 # Composed: as `hud-inspector-paid-kicker`.
+hud-inspector-paid-sticker-kicker = sticker kicker
+# Composed: as `hud-inspector-paid-kicker`.
 hud-inspector-paid-offspring = offspring
 # Composed: as `hud-inspector-paid-kicker`.
 hud-inspector-paid-gift = gift

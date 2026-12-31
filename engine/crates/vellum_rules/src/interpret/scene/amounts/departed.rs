@@ -472,7 +472,8 @@ impl<L: Layout> Scene<'_, L> {
 
     /// The number of times the spell the ability triggered on was kicked: read of the spell while it
     /// is on the stack, and otherwise from the row kept as it left without resolving (see
-    /// [CR 608.2h]).
+    /// [CR 608.2h]). A sticker kicker is a kicker cost of the spell too, which only the spell's own
+    /// abilities leave out (see CR 702.33e).
     ///
     /// [CR 608.2h]: https://yawgatog.com/resources/magic-rules/#R6082h
     #[cold]
@@ -494,8 +495,9 @@ impl<L: Layout> Scene<'_, L> {
             return 0;
         };
         let face = self.t.def(entry.card()).face(entry.face());
-        let paid = entry.costs().kinds(face, self.t.keyed_grants());
-        crate::casting::kicks::<L>(repeated, paid).to_i64()
+        let (costs, grants) = (entry.costs(), self.t.keyed_grants());
+        crate::casting::kicks::<L>(repeated, costs.kinds(face, grants)).to_i64()
+            + i64::from(costs.sticker_kicks(face, grants))
     }
 
     /// The mana spent to cast the spell the ability triggered on, which has left the stack,

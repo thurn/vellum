@@ -394,6 +394,7 @@ fn option<L: Layout>(t: &GameTable, s: &State<L>, o: Opt<L>) -> String {
 fn option_words(option: CastingOption) -> &'static str {
     match option {
         CastingOption::Kicker { .. } => " kicked",
+        CastingOption::StickerKicker(_) => " with sticker kicker",
         CastingOption::Offspring(_) => " with offspring",
         CastingOption::Replicate { .. } => " replicated",
         CastingOption::ReducingSacrifice { .. } | CastingOption::OptionalSacrificeMany { .. } => {

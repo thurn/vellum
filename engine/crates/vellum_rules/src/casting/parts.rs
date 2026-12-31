@@ -102,6 +102,7 @@ mod shared_color;
 pub(super) mod shared_type;
 mod source;
 pub(in crate::casting) mod squad;
+mod sticker_kicker;
 pub(in crate::casting) mod unattach_from_source;
 mod unspendable;
 
@@ -237,7 +238,7 @@ fn itself<L: Layout>(entry: &StackEntry<L>) -> L::Slot {
 
 /// The part being paid with objects, and what it does to them.
 /// Whether the casting `c` at [`CastStep::Objects`] is paying a part with objects, rather than
-/// choosing an opponent ([`opponent`]), removing counters of any kind from its source ([`removal`]) or beholding ([`behold`]).
+/// choosing an opponent ([`opponent`]) or a sticker ([`sticker_kicker`]), removing counters of any kind from its source ([`removal`]) or beholding ([`behold`]).
 pub(super) fn pays_with_objects<L: Layout>(
     s: &State<L>,
     t: &GameTable,
@@ -247,6 +248,7 @@ pub(super) fn pays_with_objects<L: Layout>(
     !removal::paying(s, t, entry, c)
         && behold::being_beheld(s, t, entry, c).is_none()
         && opponent::gains(s, t, entry, c).is_none()
+        && !sticker_kicker::asks(s, t, entry, c)
 }
 
 pub(super) fn part_being_paid<L: Layout>(
@@ -523,6 +525,11 @@ pub(super) fn pay<L: Layout>(
                     return Ok(());
                 }
             }
+            CostPart::StickerKicker => {
+                if sticker_kicker::pay_or_ask(s, t, sink, c, index)? {
+                    return Ok(());
+                }
+            }
             CostPart::EachOtherPlayerGainsLife(n) => opponent::give_each(s, t, sink, c.player, n)?,
             CostPart::TargetOpponentDraws(_) => {
                 unreachable!("TargetOpponentDraws is paid only as part of an unless cost")
@@ -635,7 +642,7 @@ pub(super) fn pay_substitutes<L: Layout>(
 }
 
 /// Applies an answer to [`CastStep::Objects`]: the object chosen pays, or the kind of counter
-/// chosen is removed ([`removal`]), and the part is asked again until it is paid.
+/// chosen is removed ([`removal`]), or the sticker chosen is put on the spell ([`sticker_kicker`]), and the part is asked again until it is paid.
 pub(super) fn perform<L: Layout>(
     s: &mut State<L>,
     t: &GameTable,
@@ -646,6 +653,9 @@ pub(super) fn perform<L: Layout>(
 ) -> Result<(), Full> {
     if let Some(n) = opponent::gains(s, t, top(s), &c) {
         return opponent::perform(s, t, sink, c, option, n);
+    }
+    if sticker_kicker::asks(s, t, top(s), &c) {
+        return sticker_kicker::perform(s, t, sink, c, option);
     }
     if removal::paying(s, t, top(s), &c) {
         return removal::perform(s, t, sink, c, option);

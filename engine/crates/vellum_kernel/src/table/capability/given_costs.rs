@@ -3,7 +3,7 @@
 //!
 //! Implements: none. Reads the rule changes of card definitions.
 
-use vellum_card::cost::{CASUALTY_PARTS, CONSPIRE_PARTS, COPY_ON_CAST};
+use vellum_card::cost::{CASUALTY_PARTS, CONSPIRE_PARTS, COPY_ON_CAST, STICKER_KICKER_PARTS};
 use vellum_card::{
     Ability, CostPart, GIVEN_MADNESS_CAST, Governed, KeywordEffect, LinkedCast, NextSpellEffect,
     RuleChange, Zone,
@@ -91,7 +91,7 @@ pub(super) fn facts(rule: &RuleChange) -> Capabilities {
     if let Governed::GrantSplitSecond(_) = rule.what {
         found |= Capability::StackStatics.bit();
     }
-    found |= blitz(rule);
+    found |= blitz(rule) | sticker_kicker(rule);
     found |= copied_on_cast(rule);
     // Where the spell was cast from is asked again as it becomes cast (see CR 601.2i).
     found |= Capabilities::when(
@@ -132,6 +132,15 @@ pub(super) fn facts(rule: &RuleChange) -> Capabilities {
         found |= linked_cast(linked);
     }
     found
+}
+
+/// What a rule change that gives spells sticker kicker needs: a spell that is kicked gives its caster
+/// a ticket counter (see CR 702.33h).
+fn sticker_kicker(rule: &RuleChange) -> Capabilities {
+    let Governed::GrantStickerKicker { cost, .. } = rule.what else {
+        return Capabilities::NONE;
+    };
+    beside(&STICKER_KICKER_PARTS) | Capabilities::when(cost.phyrexian() > 0, Capability::Phyrexian)
 }
 
 /// What a rule change that gives creature spells blitz needs. A spell cast for the cost gains haste and

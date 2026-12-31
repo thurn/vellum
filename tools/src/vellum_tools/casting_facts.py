@@ -57,6 +57,7 @@ FACE_DOWN_WARD = 254
 # (`OptionKind::Rewritten`) by its `RewritingKeyword`.
 OPTION_KEYWORDS: tuple[str, ...] = (
     "Kicker",
+    "StickerKicker",
     "Offspring",
     "Impending",
     "Awaken",

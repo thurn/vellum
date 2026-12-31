@@ -141,6 +141,7 @@ impl CostPart {
             | Self::ManaForEach(..)
             | Self::DiscardHand
             | Self::GetPoison(_)
+            | Self::StickerKicker
             | Self::RevealHand
             | Self::PayCounters(..)
             | Self::PayCountersFor(..)
@@ -187,6 +188,7 @@ impl CostPart {
             | Self::ManaForEach(..)
             | Self::DiscardHand
             | Self::GetPoison(_)
+            | Self::StickerKicker
             | Self::RevealHand
             | Self::PayCounters(..)
             | Self::PayCountersFor(..)
@@ -273,6 +275,7 @@ impl CostPart {
             | Self::OneOf(_)
             | Self::DiscardHand
             | Self::GetPoison(_)
+            | Self::StickerKicker
             | Self::RevealHand
             | Self::PayCounters(..)
             | Self::PayCountersFor(..)

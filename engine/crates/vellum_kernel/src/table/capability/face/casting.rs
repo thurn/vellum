@@ -297,6 +297,7 @@ pub(super) fn casting_capabilities(face: &Face) -> Capabilities {
                 | CastingOption::Entwine { .. }
                 | CastingOption::Kicker { .. }
                 | CastingOption::Offspring(_)
+                | CastingOption::StickerKicker(_)
                 | CastingOption::Impending { .. }
                 | CastingOption::Awaken { .. }
                 | CastingOption::Rewritten { .. }

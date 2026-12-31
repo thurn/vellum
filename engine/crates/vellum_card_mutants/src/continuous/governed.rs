@@ -324,6 +324,9 @@ fn governed(what: Governed, is_static: bool) -> Neighbours<Governed> {
         G::GraveyardKeyed { .. } => keyed::graveyard_keyed_neighbours(what),
         G::GrantWarp { .. } | G::GrantEvoke { .. } => keyed::given_cost_neighbours(what),
         G::GrantOffspring { spells, cost } => keyed::granted_offspring_neighbours(spells, cost),
+        G::GrantStickerKicker { spells, cost } => {
+            keyed::granted_sticker_kicker_neighbours(spells, cost)
+        }
         G::CastFreeOnceEachTurn { spells, from } => free_once_neighbours(spells, from),
         G::LifeForManaValueOnce { spells, from } => life_once_neighbours(spells, from),
         G::CollectEvidenceInstead { spells, evidence } => evidence_neighbours(spells, evidence),

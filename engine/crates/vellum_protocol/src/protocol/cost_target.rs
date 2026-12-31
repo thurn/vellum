@@ -19,6 +19,9 @@ pub enum PaidCost {
     KickerWith {
         costs: String,
     },
+    /// Kicked with a sticker kicker that an effect gave the spell
+    /// ([CR 702.33h](https://yawgatog.com/resources/magic-rules/#R70233h)).
+    StickerKicker,
     Offspring,
     Impending,
     Awaken,

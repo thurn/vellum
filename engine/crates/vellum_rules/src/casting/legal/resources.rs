@@ -66,6 +66,7 @@ pub(super) fn ability_payable<L: Layout>(
         | CostPart::DiscardHand
         | CostPart::RevealHand
         | CostPart::GetPoison(_)
+        | CostPart::StickerKicker
         | CostPart::DiscardAtRandom(_) | CostPart::DiscardAtRandomX | CostPart::RollDie(_)
         // `granter_payable` says whether it is there.
         | CostPart::SpendOnlyOnXColors(_)
@@ -201,6 +202,7 @@ pub(super) fn player_resources_payable<L: Layout>(
         | CostPart::DiscardHand
         | CostPart::RevealHand
         | CostPart::GetPoison(_)
+        | CostPart::StickerKicker
         | CostPart::Choose(_)
         | CostPart::Materials(_)
         | CostPart::Behold(_)

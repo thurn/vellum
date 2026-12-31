@@ -30,7 +30,8 @@ pub use casting::{
     CASUALTY_X_PARTS, CONSPIRE_PARTS, COPY_ON_CAST, CastWindow, CastingKind, CastingKinds,
     CastingOption, Castings, CostKeyword, ESCAPE_EXILES, FaceCosts, GrantedKeyword, KeyedGrant,
     KeyedGrants, KeyedPlace, OptionKind, OptionTrigger, RETRACE_PARTS, ReducedBy, ReducingKeyword,
-    RewritingKeyword, TEAMWORK_PARTS, escape_exiles, foretell_cost_for_less, reduced_mana_cost,
+    RewritingKeyword, STICKER_KICKER_PARTS, TEAMWORK_PARTS, escape_exiles, foretell_cost_for_less,
+    reduced_mana_cost,
 };
 pub use measure::Measure;
 use parts::{BLIGHT, CREW, EVIDENCE, LOYALTY, STATION};
@@ -171,6 +172,11 @@ pub enum CostPart {
     /// placed on an object or player". A player who can't get poison counters can't pay it.
     /// Only ward asks for it. The Serpent Society.
     GetPoison(u8),
+    /// "You get a ticket counter and you may put a sticker on this spell", which sticker kicker has a
+    /// spell cost once it is kicked ([CR 702.33h](https://yawgatog.com/resources/magic-rules/#R70233h)).
+    /// A player who can't get counters can't pay it. One who owns the spell then chooses a sticker as
+    /// they pay, or none ([`crate::StickerSpec::ANY`]).
+    StickerKicker,
     /// Pay by removing this many counters of the given kind from the payer.
     PayCounters(CounterKind, u8),
     /// "Pay an amount of {E} equal to [amount]": as many of the payer's own counters of the kind
@@ -461,6 +467,7 @@ impl Cost {
                 | CostPart::UnattachFromSource(_)
                 | CostPart::RevealHand
                 | CostPart::GetPoison(_)
+                | CostPart::StickerKicker
                 | CostPart::Behold(_)
                 | CostPart::BeholdAndExile(_)
                 | CostPart::BeholdMany { .. } => kinds::OTHER,
@@ -682,6 +689,7 @@ impl Cost {
             | CostPart::DiscardHand
             | CostPart::RevealHand
             | CostPart::GetPoison(_)
+            | CostPart::StickerKicker
             | CostPart::Mill(_)
             | CostPart::ExileTop(_)
             | CostPart::ExileTopOfGraveyard { .. }

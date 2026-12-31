@@ -242,6 +242,7 @@ impl Cost {
             | CostPart::DiscardHand
             | CostPart::RevealHand
             | CostPart::GetPoison(_)
+            | CostPart::StickerKicker
             | CostPart::Mill(_)
             | CostPart::ExileTop(_)
             | CostPart::ExileTopOfGraveyard { .. }

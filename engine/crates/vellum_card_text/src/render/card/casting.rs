@@ -71,6 +71,7 @@ pub(super) fn casting_line(
             }
             (true, line)
         }
+        CastingOption::StickerKicker(cost) => (true, format!("Sticker kicker {}", mana_text(cost))),
         CastingOption::Offspring(cost) => (true, format!("Offspring {}", mana_text(cost))),
         // A replicate cost that is not mana is written after a dash, as a kicker's is:
         // "Replicate—Pay {E}{E}{E}."

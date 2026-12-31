@@ -133,6 +133,9 @@ pub enum RuleKind {
     /// The spells some players cast gain offspring ([`vellum_card::Governed::GrantOffspring`]),
     /// read as a cast is offered and as the spell becomes cast (see CR 702.175a–b).
     GrantOffspring,
+    /// The spells some players cast have sticker kicker
+    /// ([`vellum_card::Governed::GrantStickerKicker`]), read as a cast is offered (see CR 702.33h).
+    GrantStickerKicker,
     /// As an additional cost to cast matching spells, players may pay any amount of mana for
     /// additional counters on the entering permanent ([`vellum_card::Governed::PayMoreForCounters`]).
     PayMoreForCounters,

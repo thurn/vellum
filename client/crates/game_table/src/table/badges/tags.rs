@@ -119,7 +119,7 @@ fn color_label(mask: u8, words: &Words) -> (String, [u8; 4], [u8; 4]) {
 /// A single kicker needs only the keyword. With two, the marker names the paid costs.
 fn kicker_costs(cost: &PaidCost) -> Option<&str> {
     match cost {
-        PaidCost::Kicker => Some(""),
+        PaidCost::Kicker | PaidCost::StickerKicker => Some(""),
         PaidCost::KickerWith { costs } => Some(costs),
         _ => None,
     }
@@ -285,9 +285,7 @@ impl Tags {
                 wanted.want(&line.block, scale);
                 self.lines.insert(said.to_owned(), line);
             }
-            if object.zone != ZoneName::Battlefield {
-                continue;
-            }
+            // A sticker is labelled in other zones too ([`Tags::stickered`]).
             for ((shown, msg), slot) in statuses(object).into_iter().zip(&mut self.statuses) {
                 if shown && slot.is_none() {
                     let block = text
@@ -296,6 +294,9 @@ impl Tags {
                     wanted.want(&block, scale);
                     *slot = Some(whole(block));
                 }
+            }
+            if object.zone != ZoneName::Battlefield {
+                continue;
             }
             if object.really.is_some() && self.copy.is_none() {
                 let label = words.format(&Msg::hud_control_copy());
@@ -346,6 +347,13 @@ impl Tags {
         let labels = (statuses(object).into_iter().zip(&self.statuses))
             .filter_map(|((shown, _), line)| line.as_ref().filter(|_| shown));
         self.color(object).into_iter().chain(labels)
+    }
+
+    /// The label of an object with a sticker, which it keeps on the stack and in every other public
+    /// zone. It is the last of the [`statuses`].
+    pub fn stickered(&self, object: &ObjectView) -> Option<&Line> {
+        let (shown, _) = statuses(object)[STATUSES - 1];
+        self.statuses[STATUSES - 1].as_ref().filter(|_| shown)
     }
 
     /// The label of an exiled card that is foretold.

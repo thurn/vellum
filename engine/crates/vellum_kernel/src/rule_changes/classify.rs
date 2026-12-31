@@ -171,6 +171,7 @@ impl RuleKind {
                 | Governed::GrantConspireFrom { spells: cards, .. }
                 | Governed::GrantCasualty { spells: cards, .. }
                 | Governed::GrantOffspring { spells: cards, .. }
+                | Governed::GrantStickerKicker { spells: cards, .. }
                 | Governed::PayMoreForCounters { spells: cards, .. }
                 | Governed::GrantReplicate(cards)
                 | Governed::GrantReplicateCost { spells: cards, .. },
@@ -657,6 +658,7 @@ impl RuleKind {
                 | Governed::GrantConspireFrom { .. }
                 | Governed::GrantCasualty { .. }
                 | Governed::GrantOffspring { .. }
+                | Governed::GrantStickerKicker { .. }
                 | Governed::PayMoreForCounters { .. }
                 | Governed::GrantReplicate(_)
                 | Governed::GrantReplicateCost { .. }
