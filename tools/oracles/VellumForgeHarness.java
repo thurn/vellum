@@ -106,6 +106,7 @@ import forge.game.zone.ZoneType;
 import forge.gui.GuiBase;
 import forge.localinstance.properties.ForgePreferences.FPref;
 import forge.model.FModel;
+import forge.util.Localizer;
 import forge.util.MyRandom;
 import forge.util.collect.FCollectionView;
 import java.io.IOException;
@@ -8181,6 +8182,24 @@ public final class VellumForgeHarness {
         @Override
         public <T extends GameEntity> T chooseSingleEntityForEffect(FCollectionView<T> options, DelayedReveal delayedReveal, SpellAbility sa, String title, boolean isOptional, Player targetedPlayer, Map<String, Object> params) {
             stopIfAbandoned();
+            // Forge asks which source a shield of an amount applies to first, and prevents all it
+            // can of that source's damage. Vellum's "damage-share" asks how much of the shield
+            // applies to the first source on the battlefield, so none means another goes first.
+            // Forge can't play a share between those two.
+            if (title.startsWith(Localizer.getInstance().getMessage("lblChooseSource"))) {
+                JsonObject share = run.takeFor(player, "damage-share");
+                if (share != null) {
+                    List<GameEntity> sources = new ArrayList<>();
+                    for (Card card : getGame().getCardsIn(ZoneType.Battlefield)) {
+                        if (options.contains(card)) {
+                            sources.add(card);
+                        }
+                    }
+                    @SuppressWarnings("unchecked")
+                    T source = (T) sources.get(share.get("n").getAsInt() > 0 ? 0 : 1);
+                    return source;
+                }
+            }
             // Forge asks a mutating spell's controller which card goes on top (`MutateEffect`);
             // Vellum asks over (yes) or under (CR 702.140c).
             if (sa != null && sa.getApi() == ApiType.Mutate) {

@@ -9,7 +9,7 @@
 
 use vellum_engine::{DecisionKind, TurnStep, Zone};
 use vellum_scenario::{P0, P1, Scenario};
-use vellum_scenario_types::{Action, ME, Resolve, THEM, advance_to};
+use vellum_scenario_types::{Action, ME, Pick, Resolve, THEM, advance_to};
 
 use crate::names;
 
@@ -19,6 +19,10 @@ const CAPTAIN: &str = names::PRECINCT_CAPTAIN;
 /// A 3/3 with no white symbol.
 const GIANT: &str = names::HILL_GIANT;
 const BEARS: &str = names::GRIZZLY_BEARS;
+/// A 1/1 with haste and no other ability that matters here.
+const GOBLIN: &str = names::RAGING_GOBLIN;
+/// A 1/1 with deathtouch.
+const RATS: &str = names::TYPHOID_RATS;
 const PUNK: &str = names::SPIDER_PUNK;
 const SHOCK: &str = names::SHOCK;
 const BOLT: &str = names::LIGHTNING_BOLT;
@@ -198,8 +202,62 @@ pub const DEALT_TO_ANY_TARGET: &[Scenario] = &[
             ME.done_attacking(),
             THEM.chooses(DecisionKind::Blocker, BEARS),
             THEM.chooses(DecisionKind::Blocker, BEARS),
+            // How much of the shield applies to the first Bears' damage.
+            ME.answers(DecisionKind::Mode, Pick::Number { n: 2 }),
             advance_to(1, TurnStep::PostcombatMain),
             ME.controls(GIANT, 1),
+            THEM.life(18),
+        ]),
+    // The Rats deal 1 and the Bears 2, and the shield of two cannot prevent all of it.
+    Scenario::new("Acolyte's Reward's shield used on deathtouch damage saves the creature")
+        .interaction(&[CAPTAIN, GIANT, RATS, GOBLIN])
+        .battlefield(P0, &[PLAINS, PLAINS, CAPTAIN, GIANT])
+        .hand(P0, &[REWARD])
+        .battlefield(P1, &[RATS, BEARS, GOBLIN])
+        .actions(&[
+            rewards(GIANT)[0],
+            rewards(GIANT)[1],
+            // The prevented damage is 2, one dealing for both sources. Forge runs the dealing
+            // once for each source and keeps only the last amount, 1. Either kills the Goblin.
+            ME.targets(GOBLIN),
+            rewards(GIANT)[3],
+            advance_to(1, TurnStep::BeginningOfCombat),
+            ME.passes(),
+            ME.attacks_with(GIANT),
+            ME.done_attacking(),
+            THEM.chooses(DecisionKind::Blocker, RATS),
+            THEM.chooses(DecisionKind::Blocker, BEARS),
+            THEM.answers(DecisionKind::Blocker, Pick::Done),
+            ME.chooses(DecisionKind::DamageDivision, RATS),
+            ME.chooses(DecisionKind::DamageDivision, BEARS),
+            // How much of the shield applies to the Rats' damage.
+            ME.answers(DecisionKind::Mode, Pick::Number { n: 1 }),
+            advance_to(1, TurnStep::PostcombatMain),
+            ME.controls(GIANT, 1),
+            THEM.has(Zone::Graveyard, GOBLIN, 1),
+        ]),
+    Scenario::new("Acolyte's Reward's shield used on other damage leaves the deathtouch")
+        .interaction(&[CAPTAIN, GIANT, RATS])
+        .battlefield(P0, &[PLAINS, PLAINS, CAPTAIN, GIANT])
+        .hand(P0, &[REWARD])
+        .battlefield(P1, &[RATS, BEARS])
+        .actions(&[
+            rewards(GIANT)[0],
+            rewards(GIANT)[1],
+            rewards(GIANT)[2],
+            rewards(GIANT)[3],
+            advance_to(1, TurnStep::BeginningOfCombat),
+            ME.passes(),
+            ME.attacks_with(GIANT),
+            ME.done_attacking(),
+            THEM.chooses(DecisionKind::Blocker, RATS),
+            THEM.chooses(DecisionKind::Blocker, BEARS),
+            ME.chooses(DecisionKind::DamageDivision, RATS),
+            ME.chooses(DecisionKind::DamageDivision, BEARS),
+            // How much of the shield applies to the Rats' damage.
+            ME.answers(DecisionKind::Mode, Pick::Number { n: 0 }),
+            advance_to(1, TurnStep::PostcombatMain),
+            ME.controls(GIANT, 0),
             THEM.life(18),
         ]),
 ];

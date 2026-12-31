@@ -26365,5 +26365,53 @@
       "is dealt normally. Such effects count only the amount of damage; the ",
       "number of events or sources dealing it doesn't matter.\""
     ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Acolyte's Reward",
+    "scenario": [
+      "Acolyte's Reward's shield used on other damage leaves the deathtouch"
+    ],
+    "reason": [
+      "XMage reads the first target, the protected creature, where it deals ",
+      "the prevented damage, and never the second. It damages that creature ",
+      "again and then calls damage on a player it did not find, which ends ",
+      "the game with an error."
+    ],
+    "code": [
+      "Mage.Sets/src/mage/cards/a/AcolytesReward.java#AcolytesRewardEffect",
+      ".replaceEvent"
+    ],
+    "cr": [
+      "CR 615.5 (https://yawgatog.com/resources/magic-rules/#R6155): \"Some ",
+      "prevention effects also include an additional effect, which may refer ",
+      "to the amount of damage that was prevented. The prevention takes place ",
+      "at the time the original event would have happened; the rest of the ",
+      "effect takes place immediately afterward.\""
+    ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Acolyte's Reward",
+    "scenario": [
+      "Acolyte's Reward's shield used on deathtouch damage saves the creature"
+    ],
+    "reason": [
+      "XMage reads the first target, the protected creature, where it deals ",
+      "the prevented damage, and never the second. It damages that creature ",
+      "again and then calls damage on a player it did not find, which ends ",
+      "the game with an error."
+    ],
+    "code": [
+      "Mage.Sets/src/mage/cards/a/AcolytesReward.java#AcolytesRewardEffect",
+      ".replaceEvent"
+    ],
+    "cr": [
+      "CR 615.5 (https://yawgatog.com/resources/magic-rules/#R6155): \"Some ",
+      "prevention effects also include an additional effect, which may refer ",
+      "to the amount of damage that was prevented. The prevention takes place ",
+      "at the time the original event would have happened; the rest of the ",
+      "effect takes place immediately afterward.\""
+    ]
   }
 ]
