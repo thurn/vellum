@@ -41,16 +41,27 @@ pub mod scenarios {
     const SPINNERETTE: &str = Card::SpinneretteArachnobat;
     const SHATTER: &str = Card::Shatter;
 
-    pub const SCENARIOS: &[Scenario] = &[
-        Scenario::new("Spinnerette loses her bonus when the third Attraction is destroyed")
-            .interaction(&[BOOTH, SHATTER])
-            .battlefield(P0, &[SPINNERETTE, BOOTH, BOOTH, BOOTH, Card::Mountain, Card::Mountain])
-            .hand(P0, &[SHATTER])
-            .actions(&[
-                ME.pt(SPINNERETTE, 4, 4),
-                ME.casts(SHATTER),
-                Resolve,
-                ME.pt(SPINNERETTE, 2, 4),
-            ]),
-    ];
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("Spinnerette loses her bonus when the third Attraction is destroyed")
+                .interaction(&[BOOTH, SHATTER])
+                .battlefield(
+                    P0,
+                    &[
+                        SPINNERETTE,
+                        BOOTH,
+                        BOOTH,
+                        BOOTH,
+                        Card::Mountain,
+                        Card::Mountain,
+                    ],
+                )
+                .hand(P0, &[SHATTER])
+                .actions(&[
+                    ME.pt(SPINNERETTE, 4, 4),
+                    ME.casts(SHATTER),
+                    Resolve,
+                    ME.pt(SPINNERETTE, 2, 4),
+                ]),
+        ];
 }

@@ -51,11 +51,6 @@ pub mod scenarios {
             .attractions(P0, &[PRINT])
             .battlefield(P0, WASTES)
             .hand(P0, &[BOT])
-            .actions(&[
-                ME.casts(BOT),
-                Resolve,
-                Resolve,
-                ME.controls(BOOTH, 1),
-            ]),
+            .actions(&[ME.casts(BOT), Resolve, Resolve, ME.controls(BOOTH, 1)]),
     ];
 }

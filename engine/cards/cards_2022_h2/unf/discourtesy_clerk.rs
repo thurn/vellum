@@ -51,7 +51,10 @@ pub mod scenarios {
             ]),
         Scenario::new("Discourtesy Clerk does nothing once one of three Attractions is destroyed")
             .interaction(&[SHATTER, BOOTH])
-            .battlefield(P0, &[CLERK, BOOTH, BOOTH, BOOTH, Card::Mountain, Card::Mountain])
+            .battlefield(
+                P0,
+                &[CLERK, BOOTH, BOOTH, BOOTH, Card::Mountain, Card::Mountain],
+            )
             .hand(P0, &[SHATTER])
             .library(P0, &[Card::Swamp, Card::Swamp])
             .actions(&[
