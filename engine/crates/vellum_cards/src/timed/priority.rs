@@ -103,7 +103,7 @@ impl<'r, L: Layout> Game<'r, L> {
     pub(super) fn act(&mut self, action: Action) -> Result<(), String> {
         self.live.act(action)?;
         self.script.push(action);
-        self.answers.note_forced(&self.live);
+        self.answers.note_forced(self.record, &self.live);
         Ok(())
     }
 
@@ -205,7 +205,7 @@ impl<'r, L: Layout> Game<'r, L> {
                 .live
                 .position(Action::AdvanceTo { turn, step })
                 .map_err(Stop::Unplayable)?;
-            self.answers.note_forced(&self.live);
+            self.answers.note_forced(self.record, &self.live);
             let Step::Decide(d) = position else {
                 return Ok(());
             };

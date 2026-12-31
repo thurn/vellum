@@ -95,13 +95,16 @@ pub(super) fn assigns_now<L: Layout>(s: &State<L>, slot: L::Slot) -> bool {
 /// The damage that would be lethal to a creature: its toughness less the damage already marked on
 /// it (see [CR 120.6]): "If the total damage marked on a creature is greater than or equal to its
 /// toughness, that creature has been dealt lethal damage". Its power tells instead where a rule
-/// change says so ([`rule_change::lethal_total`]). At least 1.
+/// change says so ([`rule_change::lethal_total`]). A creature already dealt that much, as an
+/// indestructible one survives to be, needs none more: [CR 702.19b] says to "take into account
+/// damage already marked on the creature".
 ///
 /// Under [CR 702.2c], "Any nonzero amount of combat damage assigned to a creature by a source with
 /// deathtouch is considered to be lethal damage for the purposes of determining if excess damage
 /// is being dealt."
 ///
 /// [CR 120.6]: https://yawgatog.com/resources/magic-rules/#R1206
+/// [CR 702.19b]: https://yawgatog.com/resources/magic-rules/#R70219b
 /// [CR 702.2c]: https://yawgatog.com/resources/magic-rules/#R7022c
 fn lethal_damage<L: Layout>(
     s: &State<L>,
@@ -114,7 +117,7 @@ fn lethal_damage<L: Layout>(
     } else {
         let total = rule_change::lethal_total(s, t, slot, s.derived(slot).toughness);
         let left = total - s.object(slot).damage().to_i64();
-        u64::try_from(left.max(1)).expect("at least 1")
+        u64::try_from(left.max(0)).expect("not negative")
     };
     stacks::lethal_damage_scaled(s, slot, per_token)
 }
