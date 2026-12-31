@@ -217,7 +217,9 @@ impl Ctx {
         let blocked = Objects::BlockedEarlierBy(&Objects::This);
         (self.face.into_iter().flat_map(|face| face.abilities)).any(|ability| {
             matches!(ability.body(), crate::Behavior::Data(effect)
-                if effect.any(&|instruction| *instruction == Effect::ExileLinked(blocked)))
+                if effect.any(&|instruction| {
+                    matches!(instruction, Effect::ExileLinked(objects) if *objects == blocked)
+                }))
         })
     }
 
