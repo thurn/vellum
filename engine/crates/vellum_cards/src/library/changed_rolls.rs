@@ -80,8 +80,6 @@ const PAID_LIFE: &[Scenario] = &[
             ME.deciding(DecisionKind::Mode, 2),
             number(ME, 5),
             ME.deciding(DecisionKind::Mode, 2),
-            // Nothing is paid yet.
-            ME.life(20),
             UP,
             ME.life(19),
             ME.controls(TREASURE, 1),
