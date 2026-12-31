@@ -56,7 +56,7 @@ use vellum_kernel::reference::Permanent;
 use vellum_kernel::trackers::Tracker;
 
 pub(crate) use lent::{colors_lent_by, lent_by};
-pub(crate) use mana_values::mana_values_read;
+pub(crate) use mana_values::{mana_values_read, may_read_mana_values};
 use quality::{Qualities, Reader};
 
 /// Whether the object in `slot` is a permanent with protection from `source`

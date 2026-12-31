@@ -24,11 +24,18 @@ pub(crate) struct ManaValuesRead {
     pub(crate) parity: bool,
 }
 
+/// Whether the game has a card whose protection may read a mana value, and it applies now. Where
+/// this is false, [`mana_values_read`] finds none.
+#[inline]
+pub(crate) fn may_read_mana_values<L: Layout>(s: &State<L>, t: &GameTable) -> bool {
+    s.may_protect() && t.can(Capability::ClassProtection)
+}
+
 /// The mana values that the protection of some permanent reads, or `None` if every permanent
 /// answers alike for all of them.
 #[inline]
 pub(crate) fn mana_values_read<L: Layout>(s: &State<L>, t: &GameTable) -> Option<ManaValuesRead> {
-    if s.may_protect() && t.can(Capability::ClassProtection) {
+    if may_read_mana_values(s, t) {
         read_by_permanents(s, t)
     } else {
         None

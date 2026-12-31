@@ -87,6 +87,19 @@ fn free_by_rule_mode<L: Layout, const AS_INSTANT: bool>(
     !rules.is_empty() && free_under(s, t, player, slot, face, rules)
 }
 
+/// Whether a rule change in force lets `player` cast some spell free, now or at another time.
+/// Where this is false, [`free_by_rule`] accepts no card.
+#[inline]
+pub(in crate::casting) fn any_free_rule<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    player: Seat,
+) -> bool {
+    !(s.rules_for(player))
+        .common(t.rules_of(RuleKind::AlternativeCost))
+        .is_empty()
+}
+
 /// The rule changes in force that let `player` cast some spell free now, whatever the spell:
 /// with `AS_INSTANT`, only those that also let it be cast as an instant.
 #[inline]
@@ -135,13 +148,18 @@ fn free_under<L: Layout>(
     if zone == Zone::Hand && object.owner() != Some(player) {
         return free_from_their_hand(s, t, player, face, rules);
     }
-    rules.iter().any(|id| {
-        let Governed::AlternativeCost { spells, from, .. } = t.rule(id).what else {
+    // A loop, as the compiler called the closure of `any` out of line.
+    for id in rules.iter() {
+        let Governed::AlternativeCost { spells, from, .. } = &t.rule(id).what else {
             unreachable!("a rule of kind AlternativeCost");
         };
-        from.is_none_or(|from| from == zone)
+        if from.is_none_or(|from| from == zone)
             && rule_change::accepts_free(s, t, player, (id, spells), face)
-    })
+        {
+            return true;
+        }
+    }
+    false
 }
 
 /// [`free_under`] for a card in another player's hand: a rule about spells cast "from your hand"
@@ -156,7 +174,7 @@ fn free_from_their_hand<L: Layout>(
     rules: Rules,
 ) -> bool {
     rules.iter().any(|id| {
-        let Governed::AlternativeCost { spells, from, .. } = t.rule(id).what else {
+        let Governed::AlternativeCost { spells, from, .. } = &t.rule(id).what else {
             unreachable!("a rule of kind AlternativeCost");
         };
         from.is_none() && rule_change::accepts_free(s, t, player, (id, spells), face)

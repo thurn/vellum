@@ -8,7 +8,7 @@ use crate::decision::{Answers, Choice, Decision, DecisionKind, Opt, Outcome, Sta
 use crate::fixed::Full;
 use crate::game::{cancel_delayed, end_effect, start};
 use crate::ids::Seat;
-use crate::layout::{Layout, Queue};
+use crate::layout::Layout;
 use crate::objects::room;
 use crate::profile::{self, Stops};
 use crate::replacement::event::Cause;
@@ -397,8 +397,16 @@ fn handed_over<L: Layout>(s: &State<L>, passes: u8) -> bool {
 #[inline]
 fn stops_for<L: Layout>(s: &State<L>, t: &GameTable, player: Seat) -> bool {
     profile::stops_for(s.profile(), s, player)
-        || cancel_delayed::last_chance(s, t, player)
-        || may_forecast(s, t, player)
+        || (t.can_either(Capability::CancelableDelayed, Capability::Forecasts)
+            && asked_past_stops(s, t, player))
+}
+
+/// Whether `player`'s priority now is their last sensible chance at something, so that it is asked
+/// even where their stops pass it. Out of line: only a game with a card that offers one asks.
+#[cold]
+#[inline(never)]
+fn asked_past_stops<L: Layout>(s: &State<L>, t: &GameTable, player: Seat) -> bool {
+    cancel_delayed::last_chance(s, t, player) || may_forecast(s, t, player)
 }
 
 /// Whether the open decision is priority for a player away from a stop, who passes silently
@@ -657,19 +665,10 @@ fn perform<L: Layout>(
     d: &Decision<L>,
     c: Choice,
 ) -> Result<(), Full> {
-    if t.can_either(Capability::ManaReplacementOrder, Capability::ActsAsTurnedUp) {
-        if let Pending::ManaAction(action) = s.pending() {
-            let mut action = action.clone();
-            crate::resolution::record_choice(d, c, false, |word| action.record.push(word))?;
-            return mana_action::perform(s, t, x, a, action);
-        }
-        if (s.has_mana_changes()
-            || crate::mana::asks_as_it_runs(s, t, d.candidates.option(c))
-            || mana_action::payment_may_ask(s, t, d.player))
-            && let Some(start) = mana_action::start(s, t, d, c)
-        {
-            return mana_action::perform(s, t, x, a, start);
-        }
+    if t.can_either(Capability::ManaReplacementOrder, Capability::ActsAsTurnedUp)
+        && let Some(done) = mana_action::perform_if_asked(s, t, x, a, d, c)
+    {
+        return done;
     }
     perform_unpaused(s, t, x, a, d, c)
 }

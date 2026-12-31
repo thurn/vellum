@@ -16,6 +16,7 @@ use crate::fixed::Full;
 use crate::ids::Seat;
 use crate::layout::{Layout, Queue, Small};
 use crate::mana::{self, Funds};
+use crate::replacement::protection::may_read_mana_values;
 use crate::state::{CounterKind, RuleKind, State};
 use crate::table::{Capabilities, Capability, GameTable};
 
@@ -232,14 +233,8 @@ fn refused_on_face<L: Layout, const TARGETS: bool>(
 ) -> Option<Refusal<L>> {
     let player = now.player;
     if !t.rules_of(RuleKind::SpendAnyTypeForOneSpell).is_empty() {
-        (now.once).set(super::one_spell::offered(
-            s,
-            t,
-            player,
-            face,
-            costs,
-            from.free(),
-        ));
+        let offered = super::one_spell::offered(s, t, player, face, costs, from.free());
+        now.once.set(offered);
     }
     // A rule change that prohibits the cast (CR 601.3 above) is told as a timing refusal.
     let spell = || s.copiable(slot).turned(t, face_index);
@@ -557,8 +552,13 @@ fn refused_on_face<L: Layout, const TARGETS: bool>(
     }
     let ability = face.spell_ability_with(costs);
     let itself = itself().announcing(least.unwrap_or(0).into());
-    let way = (slot, face, costs, from);
+    // Few games have protection that reads a mana value. Preparing the call for each spell with no
+    // legal target cost the rollout benchmark 0.17%.
     let higher = || {
+        if least.is_none() || !may_read_mana_values(view, t) {
+            return Some(Refusal::Target);
+        }
+        let way = (slot, face, costs, from);
         higher_x::refusal(view, t, player, way, itself, least, &now.probe, &mut {
             raised_refusal
         })
