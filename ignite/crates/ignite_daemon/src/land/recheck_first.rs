@@ -197,8 +197,24 @@ impl Landing {
         if failed.is_empty() {
             return None;
         }
-        // A comparison that cannot be made is left to the gate, which says why.
-        let compared = self.compared_at_base(ctx, pass, &failed, &[]).ok()?;
+        // The comparison can wait for a tree, so no other landing waits for this one's push.
+        if let Some(turns) = pass.turns {
+            turns.end();
+        }
+        let compared = match self.compared_at_base(ctx, pass, &failed, &[]) {
+            Ok(compared) => compared,
+            // The comparison may have left the landing's tree at the base, so no gate may
+            // run in it now.
+            Err(why) => {
+                self.gate.tip_unknown(&failed, pass.options);
+                return Some(GateRun {
+                    run: run_of(&verdicts),
+                    seconds: ctx.clock.now().seconds_since(started).max(0.0),
+                    base: Some(format!("not compared with the tip: {why}")),
+                    ..GateRun::default()
+                });
+            }
+        };
         let blamed: Vec<CheckName> = (failed.into_iter())
             .filter(|check| !compared.known.contains_key(check))
             .filter(|check| {
@@ -248,9 +264,6 @@ impl Landing {
         excused: &Excused,
     ) -> Option<GateRun> {
         if let Some(refused) = self.refuse_before_building(ctx, pass, excused) {
-            if let Some(turns) = pass.turns {
-                turns.end();
-            }
             return Some(refused);
         }
         let head = &pass.rebased.head;
