@@ -27,6 +27,7 @@ pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
                     THEM.targets("Timberland Guide"),
                     Resolve,
                     THEM.passes(),
+                    ME.passes(),
                     THEM.attacks_with("Fervent Cathar"),
                     THEM.passes(),
                     ME.casts("Cloudshift"),
