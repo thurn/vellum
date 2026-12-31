@@ -231,6 +231,24 @@ impl Ctx {
         exiles.get() > 1
     }
 
+    /// Whether this ability reveals a card at random from a hand and then changes
+    /// permanents, so that "its" would read as one of those.
+    pub(in crate::render) fn changes_by_a_card_shown_at_random(&self) -> bool {
+        let Some(ability) = self.ability else {
+            return false;
+        };
+        let crate::Behavior::Data(effect) = ability.body() else {
+            return false;
+        };
+        effect.any(&|effect| {
+            matches!(
+                effect,
+                Effect::ChooseAtRandom(Objects::InZoneOf { zone: Zone::Hand, .. })
+            )
+        }) && effect.any(&|effect| matches!(effect, Effect::Reveal(Objects::Those)))
+            && effect.any(&|effect| matches!(effect, Effect::Modify { .. }))
+    }
+
     /// Whether a search of the face exiles a card with this object ([`Found::ExileWithThis`],
     /// or [`Found::ExileFaceDown`]).
     pub(in crate::render) fn searches_into_exile(&self) -> bool {

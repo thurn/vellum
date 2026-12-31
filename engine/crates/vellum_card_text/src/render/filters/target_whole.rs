@@ -140,6 +140,17 @@ impl Ctx {
         {
             return None;
         }
+        // "Target spell or ability an opponent controls that targets a land you control".
+        if let Filter::All(&[
+            Filter::Whose(&crate::Players::EachOpponent),
+            Filter::Targets { what, only },
+        ]) = spec.filter
+        {
+            let aimed = self.targeted_by_spell(*what, only);
+            return Some(format!(
+                "target spell or ability an opponent controls that targets {aimed}"
+            ));
+        }
         if let Filter::Targets { what, only } = spec.filter {
             let aimed = self.targeted_by_spell(*what, only);
             return Some(format!("target spell or ability that targets {aimed}"));

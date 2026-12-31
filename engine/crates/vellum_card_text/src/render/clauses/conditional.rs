@@ -1,6 +1,7 @@
 //! An instruction under an "if": where its condition is said, and its "otherwise".
 
 use super::super::Ctx;
+use super::super::filters::Kind;
 use super::super::words::{colors, list};
 use super::conditionals;
 use super::conditionals::{
@@ -10,10 +11,91 @@ use super::conditionals::{
 use super::shapes::greatest_power_of_all;
 use super::{plays, prefix};
 use crate::PlayerDesignation::CitysBlessing;
-use crate::effect::{Condition, Effect, Objects, Players, Regeneration};
+use crate::continuous::Governed;
+use crate::effect::{Condition, Departure, Effect, Objects, Players, Regeneration};
 use crate::filter::Filter;
 
 impl Ctx {
+    /// "If this spell was kicked, that creature can't be regenerated this turn and if it would
+    /// die this turn, exile it instead": "that creature" says the target is one.
+    fn no_way_back_if_paid(
+        &mut self,
+        condition: Condition,
+        then: &Effect,
+        otherwise: Option<&Effect>,
+    ) -> Option<Vec<String>> {
+        let Condition::All(&[paid @ Condition::Paid(_), Condition::Is(target, filter)]) = condition
+        else {
+            return None;
+        };
+        let Effect::Sequence(
+            &[
+                Effect::ChangeRule {
+                    rule,
+                    duration: crate::Duration::EndOfTurn,
+                },
+                Effect::ExiledInstead {
+                    objects,
+                    of: Departure::Dying,
+                },
+            ],
+        ) = *then
+        else {
+            return None;
+        };
+        if filter != Filter::Types(crate::Types::CREATURE)
+            || !matches!(rule.what, Governed::Regenerate(of) if of == target)
+            || objects != target
+            || otherwise.is_some()
+        {
+            return None;
+        }
+        let paid = self.condition(paid);
+        Some(vec![format!(
+            "if {paid}, that creature can't be regenerated this turn and if it would die this \
+             turn, exile it instead"
+        )])
+    }
+
+    /// "Destroy target nonland permanent if another permanent with the same name is on the
+    /// battlefield", "Counter target spell if it shares a color with a creature you control":
+    /// the instruction names the target, then the condition asks about it (CR 608.2c).
+    fn said_after_the_instruction(
+        &mut self,
+        condition: Condition,
+        then: &Effect,
+        otherwise: Option<&Effect>,
+    ) -> Option<Vec<String>> {
+        let Condition::Is(target @ Objects::Target(_), filter) = condition else {
+            return None;
+        };
+        let (Effect::Destroy {
+            objects,
+            regeneration: Regeneration::Allowed,
+        }
+        | Effect::Counter(objects)) = *then
+        else {
+            return None;
+        };
+        if objects != target || otherwise.is_some() {
+            return None;
+        }
+        let asked = match filter {
+            Filter::SharesNameWithAnother(&Filter::Any) => {
+                "another permanent with the same name is on the battlefield".to_owned()
+            }
+            Filter::SharesColorWith(others) => {
+                let kind = Kind::Permanent;
+                let other = self.noun(*others, kind).indefinite(kind);
+                format!("it shares a color with {other}")
+            }
+            _ => return None,
+        };
+        let mut clauses = self.effect(then);
+        clauses.last_mut()?.push_str(&format!(" if {asked}"));
+        Some(clauses)
+    }
+
     /// A conditional instruction, followed by its alternative when it has one.
     #[allow(clippy::too_many_lines, reason = "one arm per shape of condition")]
     pub(in crate::render) fn conditional(
@@ -23,6 +105,12 @@ impl Ctx {
         otherwise: Option<&Effect>,
         previous: Option<&Effect>,
     ) -> Vec<String> {
+        if let Some(clauses) = self.no_way_back_if_paid(condition, then, otherwise) {
+            return clauses;
+        }
+        if let Some(clauses) = self.said_after_the_instruction(condition, then, otherwise) {
+            return clauses;
+        }
         if let Some(clauses) = plays::copy_if_cast(previous, condition, then, otherwise) {
             return clauses;
         }

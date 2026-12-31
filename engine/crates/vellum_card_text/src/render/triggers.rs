@@ -464,6 +464,10 @@ impl Ctx {
                 self.cast_trigger_text(trigger, &player_verb("cast"), None)
                     .replacen("whenever", "when", 1)
             ),
+            // "Whenever a player kicks a spell": casting it with its kicker paid (CR 702.33d).
+            TriggerEvent::Casts if is_each_players_kick(trigger) => {
+                format!("whenever {} a spell", player_verb("kick"))
+            }
             TriggerEvent::Casts => (self.cast_if_it_targets_others(trigger, &player_verb("cast")))
                 .unwrap_or_else(|| self.cast_trigger_text(trigger, &player_verb("cast"), None)),
             TriggerEvent::CastsFrom(zone) => {
@@ -708,4 +712,13 @@ impl Ctx {
             }
         }
     }
+}
+
+/// Whether `trigger` is exactly "Whenever a player kicks a spell": every kicked spell of every
+/// player, with nothing else asked of it. "Whenever you cast a kicked spell" has its own words.
+pub(super) fn is_each_players_kick(trigger: &Trigger) -> bool {
+    trigger.whose == Players::EachPlayer
+        && matches!(trigger.subject, Subject::A(Filter::WasKicked))
+        && trigger.cast_number.is_none()
+        && !trigger.this_turn
 }

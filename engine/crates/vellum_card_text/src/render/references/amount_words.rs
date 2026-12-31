@@ -429,6 +429,11 @@ impl Ctx {
             Amount::ManaValue(Objects::Discarded) if self.carried_as.is_some() => {
                 "that card's mana value".to_owned()
             }
+            // "Where X is the revealed card's mana value", after a player reveals a card at
+            // random and a creature is changed by it.
+            Amount::ManaValue(Objects::Those) if self.changes_by_a_card_shown_at_random() => {
+                "the revealed card's mana value".to_owned()
+            }
             Amount::ManaValue(Objects::Those) if self.discarded == Some(false) => {
                 self.discarded_mana_value()
             }
