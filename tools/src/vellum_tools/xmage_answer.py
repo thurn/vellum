@@ -31,7 +31,6 @@ from . import (
     xmage_rooms,
     xmage_waterbend,
 )
-from .additional_costs import replicate_taps
 from .xmage_choices import (
     named_choice,
     lone_opponent_after_may,
@@ -80,7 +79,12 @@ from .xmage_gives_up import (
     queue_first_of_two,
     queue_gives_up,
 )
-from .xmage_cast_choices import offered_cast_choices, plays_offer, splice_pick
+from .xmage_cast_choices import (
+    offered_cast_choices,
+    pay_repeatedly,
+    plays_offer,
+    splice_pick,
+)
 from .xmage_take import (
     bottoms_second_pick,
     choice_command,
@@ -195,15 +199,8 @@ def queue_answer(
         exporter.emit(f"{command}({who}, {java_string(p.object_name(card))});")
         return
     if action.get("purpose", p.purpose) in ("replicate", "multikicker", "squad"):
-        # XMage's ReplicateAbility, KickerAbility for multikicker and SquadAbility loop
-        # `chooseUse` until the player says false.
-        n = cast(int, pick["n"])
-        for _ in range(n):
-            exporter.emit(f"setChoice({who}, true);")
-        exporter.emit(f"setChoice({who}, false);")
         spell = cast(str, p.stack[-1]["name"]) if p.stack else ""
-        # Each payment of a replicate cost that taps permanents asks which, as conspire's does.
-        exporter.conspire_taps_pending += n * replicate_taps(exporter.cards, spell)
+        pay_repeatedly(exporter, who, cast(int, pick["n"]), spell)
         return
     purpose = action.get("purpose", p.purpose)
     if (

@@ -5,6 +5,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, cast
 
 from . import xmage_classes
+from .additional_costs import replicate_taps
 from .card_facts import (
     FACE_DOWN,
     FACE_DOWN_WARD,
@@ -163,6 +164,17 @@ def cast_choices(
         # offers the choice only when the total, including the spell's base cost, is payable.
         lines.append(f'setOptionalChoice({who}, {at}, "No");')
     return lines
+
+
+def pay_repeatedly(exporter: Exporter, who: str, n: int, spell: str) -> None:
+    """Pay `spell`'s replicate, multikicker or squad cost `n` times. XMage's ReplicateAbility,
+    KickerAbility for multikicker and SquadAbility loop `chooseUse` until the player says
+    false."""
+    for _ in range(n):
+        exporter.emit(f"setChoice({who}, true);")
+    exporter.emit(f"setChoice({who}, false);")
+    # Each payment of a replicate cost that taps permanents asks which, as conspire's does.
+    exporter.conspire_taps_pending += n * replicate_taps(exporter.cards, spell)
 
 
 def offered_cast_choices(cards: Cards, who: str, pick: Json) -> list[str]:

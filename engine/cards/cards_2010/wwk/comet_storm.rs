@@ -40,5 +40,20 @@ pub mod scenarios {
                     THEM.life(17),
                     ME.life(20),
                 ]),
+            Scenario::new("a twice-kicked storm deals X damage to each of three targets")
+                .battlefield(P0, &[Card::Mountain; 7])
+                .battlefield(THEM, &[Card::GrizzlyBears])
+                .hand(P0, &[Card::CometStorm])
+                .actions(&[
+                    ME.casts(Card::CometStorm),
+                    ME.x(3),
+                    ME.answers(DecisionKind::Mode, Pick::Number { n: 2 }),
+                    ME.targets(Card::GrizzlyBears),
+                    ME.targets_player(THEM),
+                    ME.targets_player(ME),
+                    Resolve,
+                    THEM.life(17),
+                    ME.life(17),
+                ]),
         ];
 }
