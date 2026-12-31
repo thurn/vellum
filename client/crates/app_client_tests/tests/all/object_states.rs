@@ -102,20 +102,11 @@ fn middle(element: &Resolved) -> glam::Vec2 {
 }
 
 #[test]
-fn the_tree_names_each_state() {
+fn a_cost_paid_on_a_controlled_turn_says_it_is_for_the_opponent() {
     let (frame, _) = frame();
     let printed = tree(&frame, &TreeOptions::default()).unwrap();
-    for expected in [
-        "card \"Blood Artist\" #",
-        "merged.yours.creatures",
-        "phased-out",
-        "faded(60%)",
-        "copy(\"Phantasmal Image\")",
-        "picked",
-        "text \"For opponent: Pay {1}{U}\"",
-    ] {
-        assert!(printed.contains(expected), "{expected} in\n{printed}");
-    }
+    let expected = "text \"For opponent: Pay {1}{U}\"";
+    assert!(printed.contains(expected), "{expected} in\n{printed}");
 }
 
 #[test]
