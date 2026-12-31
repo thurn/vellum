@@ -186,6 +186,8 @@ cloud_routes! {
     BaselineFailure => ("POST", "/baseline-failure", Some(TokenScope::Work)),
     // A `ComparisonRequest`, answered with a `ComparisonReply`.
     Comparisons => ("POST", "/comparisons", Some(TokenScope::Work)),
+    // A `BrokenBuildReport`, answered with a `BrokenBuildFiled`.
+    BrokenBuild => ("POST", "/broken-builds", Some(TokenScope::Work)),
     // A `ProtectionRequest`, answered with a `ProtectionReply`.
     LandingProtection => ("POST", "/landing-protection", Some(TokenScope::Work)),
 }

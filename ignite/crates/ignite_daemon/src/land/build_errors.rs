@@ -17,7 +17,7 @@ use super::base::Pass;
 use super::comparison::Question;
 use super::env::CheckVerdict;
 use super::evidence::{self, Passes};
-use super::{Landing, short};
+use super::{Landing, broken_build, short};
 use crate::checks::{CheckRun, Excused, Failure, GateRun};
 use crate::server::Context;
 use crate::steps;
@@ -230,8 +230,12 @@ impl Landing {
             return Builds::Refused;
         }
         let mut said = Vec::new();
+        let mut filed = None;
         for (check, errors) in checks.iter().zip(&errors) {
             let base = compared.verdicts.iter().find(|v| v.check == *check);
+            if let Some(base) = base {
+                filed = broken_build::report(ctx, Some(ticket), onto, base).or(filed);
+            }
             if let Blame::Change(why) = blame(errors, base) {
                 said.push(format!("{check} at {}: {why}", short(onto)));
             }
@@ -240,7 +244,8 @@ impl Landing {
             }
         }
         if !said.is_empty() {
-            gated.base = Some(said.join(". "));
+            let note = broken_build::filed_note(filed.as_ref(), Some(ticket));
+            gated.base = Some(format!("{}{note}", said.join(". ")));
             return Builds::Refused;
         }
         if !Self::leave_to_replay(pass, &checks, excused) {

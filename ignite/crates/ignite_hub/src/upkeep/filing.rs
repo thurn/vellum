@@ -34,6 +34,7 @@
 //!
 //! The feed position fences the lookup and write ([`super::fenced`] retries them).
 
+mod broken_build;
 mod matches;
 mod plan;
 
@@ -44,6 +45,7 @@ use serde_json::Value;
 
 pub(super) use matches::{Match, lasting_evidence, open_match, open_with_label};
 use matches::{load_matches, matching};
+pub use broken_build::file_broken_build;
 
 use ignite_core::config::Os;
 use ignite_core::pins::{from_labels, machine_label};

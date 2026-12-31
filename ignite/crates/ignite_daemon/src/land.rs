@@ -62,6 +62,7 @@ mod args;
 pub(crate) mod attribution;
 mod base;
 pub mod both_sides;
+mod broken_build;
 mod build_errors;
 mod bundle;
 pub(crate) mod by_verdict;

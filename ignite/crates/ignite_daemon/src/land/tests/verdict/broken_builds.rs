@@ -137,3 +137,29 @@ fn a_replay_that_adds_an_error_to_those_of_staging_is_refused() {
     assert!(reply.text.contains(own), "{}", reply.text);
     assert!(world.git.pushes().is_empty());
 }
+
+#[test]
+fn a_landing_reports_a_broken_staging_and_names_the_ticket() {
+    let world = world();
+    world.hub.file_broken_builds_as("t.9");
+    let reply = land(&world, "broken", &[("a.txt", "mine")]);
+
+    assert_eq!(reply.exit, Exit::Success, "{}", reply.text);
+    let known = "either; t.9 is filed to repair it, so do not repair it here";
+    assert!(reply.text.contains(known), "{}", reply.text);
+    let reports = world.hub.broken_builds();
+    let report = &reports[0];
+    assert_eq!(report.check.as_str(), "lint:lib");
+    let errors = report.errors.iter().map(String::as_str).collect::<Vec<_>>();
+    assert_eq!(errors, ["error: b.txt does not compile"]);
+}
+
+#[test]
+fn a_refusal_names_the_ticket_of_a_broken_staging() {
+    let world = world();
+    world.hub.file_broken_builds_as("t.9");
+    let reply = land(&world, "broken", &[("a.txt", "wrong")]);
+
+    assert_refused(&world, &reply);
+    assert!(reply.text.contains("t.9 is filed"), "{}", reply.text);
+}

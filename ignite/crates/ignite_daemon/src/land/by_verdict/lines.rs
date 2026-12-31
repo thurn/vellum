@@ -52,9 +52,13 @@ pub(super) fn already_fails(check: &CheckName, ticket: &TicketId) -> (String, St
 
 /// The reply line of a check that does not compile at the staging commit `onto`. The tip round
 /// that finds it reverts the landing that broke it, so this landing is not held back meanwhile.
-pub(super) fn does_not_compile(check: &CheckName, onto: &Commit) -> (String, String) {
+/// `filed` is the note that names the ticket filed to repair it.
+pub(super) fn does_not_compile(check: &CheckName, onto: &Commit, filed: &str) -> (String, String) {
     line(
         "known",
-        format!("{check} does not compile on staging {} either", short(onto)),
+        format!(
+            "{check} does not compile on staging {} either{filed}",
+            short(onto)
+        ),
     )
 }
