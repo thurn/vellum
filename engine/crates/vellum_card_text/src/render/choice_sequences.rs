@@ -5,8 +5,9 @@ use super::filters::Kind;
 use crate::effect::{Amount, Effect, Objects, Players, Regeneration};
 use crate::phrases::NONBASIC_LANDWALK_TYPES;
 use crate::{
-    Chosen, ChosenKind, Condition, CostAction, CostPart, CounterKind, Duration, Filter, Keywords,
-    Measure, Modification, OpponentsChoice, Subtype, Supertypes, TargetSpec, Types, Zone,
+    Chosen, ChosenKind, CombatSide, Condition, CostAction, CostPart, CounterKind, Duration, Filter,
+    Keywords, Measure, Modification, OpponentsChoice, PreventSide, Prevention, Recipients, Subtype,
+    Supertypes, TargetSpec, Types, Zone,
 };
 
 /// The first two targets together.
@@ -37,6 +38,7 @@ impl Ctx {
             .or_else(|| self.tap_and_give_away(effects))
             .or_else(|| self.cards_for_each_exiled(effects))
             .or_else(|| self.unless_sacrificing(effects))
+            .or_else(|| self.tap_blockers_and_prevent(effects))
     }
 
     /// "Target creature gains landwalk of each of the land types of the sacrificed land until
@@ -287,6 +289,56 @@ impl Ctx {
         let then = self.effect(then).join(". ");
         clauses.push(format!("if you sacrifice {noun} this way, {then}"));
         Some(clauses)
+    }
+
+    /// "Tap all creatures blocking target attacking creature. Prevent all combat damage that would
+    /// be dealt this turn by that creature and each creature blocking it": two shields, one on the
+    /// creature and one that reads its blockers, in one sentence.
+    fn tap_blockers_and_prevent(&mut self, effects: &[Effect]) -> Option<Vec<String>> {
+        let [
+            Effect::Tap(tapped),
+            Effect::PreventDamage {
+                to: Recipients::Permanents(first @ Objects::Target(_)),
+                prevention: Prevention::All,
+                from: None,
+                side: PreventSide::By,
+                combat_only: true,
+                then: None,
+            },
+            Effect::PreventDamage {
+                to: Recipients::Permanents(blockers),
+                prevention: Prevention::All,
+                from: None,
+                side: PreventSide::By,
+                combat_only: true,
+                then: None,
+            },
+        ] = *effects
+        else {
+            return None;
+        };
+        let Objects::All {
+            zone: Zone::Battlefield,
+            filter:
+                Filter::All(
+                    [
+                        Filter::Types(types),
+                        Filter::InCombatWith(CombatSide::Blocking, of),
+                    ],
+                ),
+        } = blockers
+        else {
+            return None;
+        };
+        if tapped != blockers || **of != first || *types != Types::CREATURE {
+            return None;
+        }
+        Some(vec![
+            self.tap(tapped),
+            "prevent all combat damage that would be dealt this turn by that creature and each \
+             creature blocking it"
+                .to_owned(),
+        ])
     }
 
     /// "Tap Rohgahh and all creatures named Kobolds of Kher Keep, then an opponent gains

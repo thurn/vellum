@@ -459,6 +459,7 @@ impl<L: Layout> Prevented<L> {
             | ShieldFilter::FromObject(_)
             | ShieldFilter::Permanents(_)
             | ShieldFilter::OtherPermanents(_)
+            | ShieldFilter::InCombatWith(..)
             | ShieldFilter::Sources(_)
             | ShieldFilter::Linked(_)
             | ShieldFilter::SourceDealsTo(_)

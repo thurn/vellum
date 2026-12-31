@@ -18,7 +18,7 @@ use crate::object::ObjectRef;
 use crate::reference::Permanent;
 use crate::relayout::{number, slot};
 use crate::state::{DelayedTrigger, StackEntry, State};
-use vellum_card::{AbilityIx, Colors, CounterKind, FaceAbility, FaceIx};
+use vellum_card::{AbilityIx, Colors, CombatSide, CounterKind, FaceAbility, FaceIx};
 
 use super::{Affects, ContinuousEffect, Kinds, Payload, Subject};
 
@@ -127,6 +127,13 @@ pub enum ShieldFilter<L: Layout = Small> {
     /// permanent spell becomes a permanent (see CR 400.7c), and a creature may be sacrificed to deal
     /// its damage.
     ByObject(LinkedRider<L>),
+    /// Damage dealt by the creatures that are on this side of a block with one object as each
+    /// would deal it, whatever it is dealt to: "Prevent all combat damage that would be dealt
+    /// this turn by [...] each creature blocking it." The object is the target as the shield
+    /// began, and the shield covers none once it has left the battlefield. The blocks are read
+    /// anew for each damage event, so a creature that blocks later is covered (see CR 611.2c).
+    /// The shield is kept for the player who made it.
+    InCombatWith(CombatSide, ObjectRef<L>),
     /// Damage to the player it is on and to the permanents that a filter accepts, from the sources
     /// that another accepts, each read as the damage would be dealt. The spell that made the shield
     /// deals as much to each source that is a creature, or to the controller of each that is not,
@@ -166,6 +173,7 @@ impl<L: Layout> ShieldFilter<L> {
                 | Self::OtherPermanents(_)
                 | Self::Follows(ShieldFollow::GainLife(_))
                 | Self::ByObject(_)
+                | Self::InCombatWith(..)
         )
     }
 
@@ -191,6 +199,7 @@ impl<L: Layout> ShieldFilter<L> {
             | Self::Follows(_)
             | Self::OfCreatureType(_)
             | Self::ByObject(_)
+            | Self::InCombatWith(..)
             | Self::Then(_) => None,
         }
     }
@@ -223,6 +232,10 @@ impl<L: Layout> ShieldFilter<L> {
             ShieldFilter::Linked(link) => ShieldFilter::Linked(link.relayout()),
             ShieldFilter::Reflects(rider) => ShieldFilter::Reflects(rider.relayout()),
             ShieldFilter::ByObject(rider) => ShieldFilter::ByObject(rider.relayout()),
+            ShieldFilter::InCombatWith(side, o) => ShieldFilter::InCombatWith(side, ObjectRef {
+                slot: slot(o.slot),
+                incarnation: o.incarnation,
+            }),
             ShieldFilter::DealsTo(link) => ShieldFilter::DealsTo(link.relayout()),
             ShieldFilter::DealsToPlayer(rider) => ShieldFilter::DealsToPlayer(PlayerRider {
                 spell: ObjectRef {
@@ -548,6 +561,7 @@ impl<L: Layout> State<L> {
                 | ShieldFilter::DealsToPlayer(_)
                 | ShieldFilter::Follows(_)
                 | ShieldFilter::OfColor(_)
+                | ShieldFilter::InCombatWith(..)
                 | ShieldFilter::OfCreatureType(_) => continue,
             };
             if *source == spell {
@@ -601,6 +615,7 @@ impl<L: Layout> State<L> {
                             ShieldFilter::Permanents(_)
                             | ShieldFilter::OtherPermanents(_)
                             | ShieldFilter::ByObject(_)
+                            | ShieldFilter::InCombatWith(..)
                             | ShieldFilter::Follows(ShieldFollow::GainLife(_))
                             | ShieldFilter::Reflects(_)
                             | ShieldFilter::Linked(_) => shield.scope.matches(true, true, combat),
@@ -761,6 +776,7 @@ impl<L: Layout> ContinuousEffect<L> {
                 Some(source)
             }
             ShieldFilter::ByObject(rider) => Some(rider.target()),
+            ShieldFilter::InCombatWith(_, with) => Some(with),
             ShieldFilter::SourceDealsToPlayer(rider) => Some(rider.source()),
             ShieldFilter::DealsBack(rider) => Some(rider.source()),
             ShieldFilter::SourceDealsTo(rider) => Some(rider.source()),

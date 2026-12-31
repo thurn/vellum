@@ -96,6 +96,11 @@ pub(super) fn applies<L: Layout>(
         ShieldFilter::FromObject(source) => p.source == source,
         ShieldFilter::DealsBack(rider) => p.source == rider.source(),
         ShieldFilter::ByObject(rider) => p.source == rider.target(),
+        // See CR 611.2c. Who blocks what is read as the damage would be dealt. An object that
+        // has left the battlefield is no longer attacking, so nothing is blocking it.
+        ShieldFilter::InCombatWith(side, with) => {
+            s.permanent(with).is_some() && s.in_combat_with(p.source, side, with)
+        }
         ShieldFilter::SourceDealsTo(rider) => p.source == rider.source(),
         ShieldFilter::SourceDealsToPlayer(rider) => p.source == rider.source(),
         ShieldFilter::SourceOfColors(object, colors) => {
@@ -511,6 +516,7 @@ pub(super) fn with_rider<L: Layout>(t: &GameTable, mut shield: ShieldAt<L>) -> S
         | ShieldFilter::DealsTo(_)
         | ShieldFilter::DealsToPlayer(_)
         | ShieldFilter::ByObject(_)
+        | ShieldFilter::InCombatWith(..)
         | ShieldFilter::DealsBack(_)) => filter,
     };
     shield.shield.filter = filter;
@@ -581,6 +587,7 @@ pub(super) fn candidate<L: Layout>(
         | ShieldFilter::Then(_)
         | ShieldFilter::Permanents(_)
         | ShieldFilter::OtherPermanents(_)
+        | ShieldFilter::InCombatWith(..)
         | ShieldFilter::DealsTo(_)
         | ShieldFilter::SourceDealsTo(_)
         | ShieldFilter::Linked(_) => match shield.shield.limit {
