@@ -35,7 +35,8 @@ pub mod scenarios {
         Scenario::new("the enchanted creature's controller declines and loses the creature")
             .battlefield(P0, &[Card::Island])
             .hand(P0, &[CHAINS])
-            .battlefield(P1, &[BEARS, Card::Forest])
+            // A second creature makes the Aura's target a choice the scenario answers.
+            .battlefield(P1, &[BEARS, Card::HillGiant, Card::Forest])
             .library(P1, &[Card::Forest; 2])
             .actions(&[
                 ME.casts(CHAINS),
