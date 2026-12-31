@@ -111,12 +111,14 @@ impl<L: Layout> Paying<L> {
         let (Some(slot), Some(you)) = (slot, self.caster) else {
             return Some(false);
         };
-        let owner = s.object(slot).owner();
-        // An unowned card (e.g. in a shared deck) is not owned by the caster or their opponents.
+        // A card in a library or graveyard that the players share has no owner until a player
+        // casts it, and then that player owns it ([`State::claim`]). It is judged as the spell it
+        // would be, so that what is offered can also be paid for.
+        let owner = s.object(slot).owner().unwrap_or(you);
         let matches_owner = if *players == Players::You {
-            owner == Some(you)
+            owner == you
         } else {
-            owner.is_some_and(|owner| s.opponents_of(you).contains(owner))
+            s.opponents_of(you).contains(owner)
         };
         Some(matches_owner != negated)
     }

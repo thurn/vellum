@@ -4983,5 +4983,53 @@
       "permanent] enters . . . ,' or '[This permanent] enters as . . . ' are ",
       "replacement effects.\""
     ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Lord of the Forsaken",
+    "scenario": [
+      "Lord of the Forsaken's mana cannot cast a card from an opponent's ",
+      "graveyard"
+    ],
+    "kind": "harmless",
+    "reason": [
+      "XMage lists the Grizzly Bears in the opponent's graveyard as castable, ",
+      "because the mana it counts for its list of playable cards loses its ",
+      "restriction (the comment in PlayerImpl#getPlayable says so). The ",
+      "condition on the mana itself refuses a spell whose caster does not own ",
+      "it, so the mana could not pay."
+    ],
+    "cr": [
+      "CR 106.6 (https://yawgatog.com/resources/magic-rules/#R1066): \"Some ",
+      "spells or abilities that produce mana restrict how that mana can be ",
+      "spent, have an additional effect that affects the spell or ability ",
+      "that mana is spent on, or create a delayed triggered ability (see rule ",
+      "603.7a) that triggers when that mana is spent. This doesn't affect the ",
+      "mana's type.\""
+    ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Rootcoil Creeper",
+    "scenario": [
+      "Rootcoil Creeper's two mana cannot cast a card from an opponent's ",
+      "graveyard"
+    ],
+    "kind": "harmless",
+    "reason": [
+      "XMage lists the Grizzly Bears in the opponent's graveyard as castable, ",
+      "because the mana it counts for its list of playable cards loses its ",
+      "restriction (the comment in PlayerImpl#getPlayable says so). The ",
+      "condition on the mana itself refuses a spell whose caster does not own ",
+      "it, so the mana could not pay."
+    ],
+    "cr": [
+      "CR 106.6 (https://yawgatog.com/resources/magic-rules/#R1066): \"Some ",
+      "spells or abilities that produce mana restrict how that mana can be ",
+      "spent, have an additional effect that affects the spell or ability ",
+      "that mana is spent on, or create a delayed triggered ability (see rule ",
+      "603.7a) that triggers when that mana is spent. This doesn't affect the ",
+      "mana's type.\""
+    ]
   }
 ]

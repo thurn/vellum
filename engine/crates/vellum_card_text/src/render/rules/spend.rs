@@ -8,7 +8,7 @@ use super::super::words::duration_suffix;
 use crate::Types;
 use crate::continuous::{Duration, Governed, Modification, RuleChange, When};
 use crate::counter::CounterKind;
-use crate::effect::{Amount, Effect, Objects};
+use crate::effect::{Amount, Effect, Objects, Players};
 use crate::filter::Filter;
 use crate::ids::{Zone, ZoneSet};
 use crate::{AbilityIx, ActionSet, AlsoPays, Behavior, ManaRestriction, Rider};
@@ -420,7 +420,7 @@ impl Ctx {
             let several = adds_several(made);
             return self.spent_on_actions(restriction.cast, actions, &spell, several, rider);
         }
-        if let Some(said) = spent_from_a_place(restriction, &spell, rider) {
+        if let Some(said) = spent_from_a_place(restriction, &spell, rider, made) {
             return said;
         }
         if let Filter::AnyOf(groups) = restriction.cast
@@ -597,12 +597,24 @@ fn adds_several(made: &str) -> bool {
 }
 
 /// The words for mana restricted to casting from one place that Oracle text names whole.
-fn spent_from_a_place(restriction: &ManaRestriction, spell: &str, rider: &str) -> Option<String> {
+fn spent_from_a_place(
+    restriction: &ManaRestriction,
+    spell: &str,
+    rider: &str,
+    made: &str,
+) -> Option<String> {
+    // Mana made two or more at a time may pay for several spells.
+    let spells = ["a spell", "spells"][usize::from(adds_several(made))];
     let said = if restriction.from == ZoneSet::OUTSIDE_HAND {
         // "Spend this mana only to cast a spell from anywhere other than your hand."
         format!("{spell} from anywhere other than your hand")
+    } else if restriction.from == ZoneSet::of(Zone::Graveyard)
+        && restriction.cast == Filter::Owned(&Players::You)
+    {
+        // A card in your graveyard is one you own (CR 404.1).
+        format!("{spells} from your graveyard")
     } else if restriction.from == ZoneSet::of(Zone::Graveyard) && restriction.cast == Filter::Any {
-        "a spell from your graveyard".to_owned()
+        format!("{spells} from a graveyard")
     } else if restriction.from == ZoneSet::of(Zone::Graveyard)
         && restriction.cast == Filter::HasFlashback
     {

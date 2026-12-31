@@ -10,7 +10,7 @@
 
 use crate::prelude::*;
 static SPENT_ONLY_0: ManaRestriction = ManaRestriction {
-    cast: Filter::Any,
+    cast: Filter::Owned(&Players::You),
     from: ZoneSet::of(Zone::Graveyard),
     also: AlsoPays::Nothing,
     rider: None,

@@ -15383,3 +15383,15 @@ was not found and fixed in the same session. Newest first.
   loop sees each change of recipient, and
   `all_the_damage_of_a_stack_is_dealt_to_the_creature_it_is_redirected_to` in
   `vellum_rules_tests`.
+- **Mana for spells "from your graveyard" paid for an opponent's card.** With
+  Havengul Lich, the mana of Lord of the Forsaken or Rootcoil Creeper could cast
+  a creature card from an opponent's graveyard, and Secrets of the Dead, Burning
+  Vengeance and Thalia's Geistcaller triggered on that spell. Their definitions
+  named the zone and not the card's owner, and the rendered text said "your
+  graveyard" all the same, so the comparison with the Oracle text passed. The
+  text now says "a graveyard" unless the definition asks for a card you own.
+  Guard: the `card-text` check, which refuses such a definition. With the owner
+  asked for, such mana would not have been offered for a card in the shared
+  graveyard of the shared-deck format, which has no owner until it is cast. The
+  payment now takes the caster as its owner. Guard: the scenario "Lord of the
+  Forsaken's mana casts a card from a graveyard the players share".

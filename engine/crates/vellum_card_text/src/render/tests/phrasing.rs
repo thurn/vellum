@@ -46,11 +46,17 @@ fn a_search_for_any_cards_says_no_up_to() {
 
 #[test]
 fn your_own_cast_from_a_graveyard_is_from_your_graveyard() {
-    static CASTS: Trigger = Trigger::casts_from(Players::You, Filter::Any, Zone::Graveyard);
+    static CASTS: Trigger =
+        Trigger::casts_from(Players::You, Filter::Owned(&Players::You), Zone::Graveyard);
+    static FROM_ANY: Trigger = Trigger::casts_from(Players::You, Filter::Any, Zone::Graveyard);
     static WIN: Effect = win_game(you());
     assert_eq!(
         render_ability(&Ability::triggered(&CASTS).effect(&WIN)),
         "Whenever you cast a spell from your graveyard, you win the game."
+    );
+    assert_eq!(
+        render_ability(&Ability::triggered(&FROM_ANY).effect(&WIN)),
+        "Whenever you cast a spell from a graveyard, you win the game."
     );
 }
 

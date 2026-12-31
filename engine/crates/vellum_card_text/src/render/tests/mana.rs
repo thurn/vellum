@@ -690,3 +690,35 @@ fn mana_abilities_with_other_players_render_as_their_oracle_text() {
         .ends_with("Add an amount of {C} equal to X plus one.")
     );
 }
+
+/// "Your graveyard" is said only of mana that asks for a card its caster owns, so a definition that
+/// leaves the owner out differs from its Oracle text.
+#[test]
+fn mana_for_spells_from_your_graveyard_asks_who_owns_the_card() {
+    use crate::prelude::{AlsoPays, Filter, ManaRestriction, ManaSet, Players};
+    static YOURS: ManaRestriction = ManaRestriction {
+        cast: Filter::Owned(&Players::You),
+        from: crate::ZoneSet::GRAVEYARD,
+        also: AlsoPays::Nothing,
+        rider: None,
+    };
+    static ANYONES: ManaRestriction = ManaRestriction {
+        cast: Filter::Any,
+        ..YOURS
+    };
+    let of_any_color = |amount, restriction| {
+        render_ability(&Ability::tap_for_mana(ManaSet::any_color(amount)).spent_only(restriction))
+    };
+    assert!(
+        of_any_color(1, &YOURS)
+            .ends_with("Spend this mana only to cast a spell from your graveyard.")
+    );
+    assert!(
+        of_any_color(2, &YOURS)
+            .ends_with("Spend this mana only to cast spells from your graveyard.")
+    );
+    assert!(
+        of_any_color(1, &ANYONES)
+            .ends_with("Spend this mana only to cast a spell from a graveyard.")
+    );
+}
