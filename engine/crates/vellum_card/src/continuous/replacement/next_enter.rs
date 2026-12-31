@@ -4,7 +4,7 @@
 use super::{Replaced, Replacement, Rewrite};
 use crate::characteristics::{Keywords, Subtype};
 use crate::counter::CounterKind;
-use crate::effect::{Amount, Objects};
+use crate::effect::{Amount, Objects, Players};
 use crate::filter::Filter;
 use crate::ids::Zone;
 use crate::index::GrantIx;
@@ -116,6 +116,16 @@ impl Replacement {
     pub(crate) const fn lasting_original(&self) -> Option<&Objects> {
         if let Rewrite::EnterAsCopyOf(of) = &self.rewrite {
             Some(of)
+        } else {
+            None
+        }
+    }
+
+    /// The players whose next roll a replacement started by [`crate::Effect::ReplaceUntil`] is
+    /// about ([`Replacement::extra_die_you_ignore`]).
+    pub const fn lasting_players(&self) -> Option<&Players> {
+        if let Replaced::RollDie(players) = &self.replaces {
+            Some(players)
         } else {
             None
         }

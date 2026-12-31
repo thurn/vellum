@@ -247,6 +247,26 @@ macro_rules! with_later_purposes {
             KeepStickers = "keep-stickers" => Pick,
             /// A letter of the alphabet, A to Z.
             ChooseLetter = "choose-letter" => Mode,
+            /// The one roll that an effect has its controller ignore of the dice a player rolled at
+            /// one time ([`crate::Rewrite::ExtraDieChooseIgnored`], see CR 706.6). Each die is an
+            /// option of its own, two that show the same number included, and one must be taken.
+            /// The prompt names who rolled ([`Prompt::die_roller`](super::Prompt::die_roller)).
+            IgnoreDie = "ignore-die" => Mode,
+            /// The permanent with which the player who rolled goes on to change a result
+            /// ([`crate::Rewrite::AdjustDie`]), where several can be paid for, or the end (see
+            /// CR 706.2b).
+            DieModifier = "die-modifier" => Pick,
+            /// The die whose result to pay to change, or the end, which pays nothing
+            /// ([`crate::Rewrite::AdjustDie`], see CR 706.2a). The question is about the permanent
+            /// that offers it, and the prompt says what it takes
+            /// ([`Prompt::adjusts_die_for`](super::Prompt::adjusts_die_for)). An option is a result as it stands, raised by
+            /// [`Prompt::most`](super::Prompt::most) so that a result below 0 is a number too.
+            AdjustDie = "adjust-die" => Mode,
+            /// Whether to increase the result, for option 1, or decrease it, for option 0, once
+            /// the die is chosen ([`crate::Rewrite::AdjustDie`]). The payment follows the answer.
+            /// [`Prompt::count`](super::Prompt::count) is the result as it stands, raised by
+            /// [`Prompt::most`](super::Prompt::most) as in [`Purpose::AdjustDie`].
+            DieDirection = "die-direction" => Mode,
         }
     };
 }

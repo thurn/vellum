@@ -226,6 +226,18 @@ fn some_may_prevent<L: Layout>(s: &State<L>, t: &GameTable) -> bool {
     .is_some()
 }
 
+/// Whether a die rolled for a cost now may ask which roll to ignore or whether to pay to change a
+/// result: some effect waits for a roll, or a permanent offers the change. An action that may roll one
+/// then runs where it can stop, as for [`replaced_payment_may_ask`]. One AND in a game with no such
+/// card.
+#[inline]
+pub(crate) fn roll_may_ask<L: Layout>(s: &State<L>, t: &GameTable) -> bool {
+    super::chance::may_choose(t)
+        && (s.has_lasting_replacements()
+            || s.replacing()
+                .is_some_and(|r| r.replaces(ReplacementKind::DieChoice)))
+}
+
 /// Whether a permanent put into a graveyard now may ask its controller whether it goes on top of its
 /// owner's library instead ([`Rewrite::MayToLibraryTop`]), because one has that ability, or which of
 /// two effects exiles it, where one in force returns it later ([`Rewrite::ExileUntilNextEndStep`]). An

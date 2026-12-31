@@ -506,6 +506,11 @@ impl Effect {
                     amount.walk(visit);
                 }
                 if let Effect::ReplaceUntil { replacement, .. } = self
+                    && let Some(players) = replacement.lasting_players()
+                {
+                    players.walk(visit);
+                }
+                if let Effect::ReplaceUntil { replacement, .. } = self
                     && let Some(filter) = replacement.lasting_objects()
                 {
                     filter.walk(visit);

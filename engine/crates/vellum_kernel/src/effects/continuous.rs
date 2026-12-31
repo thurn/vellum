@@ -62,6 +62,7 @@ impl<L: Layout> Continuous<L> {
             | Continuous::Damage(player, _)
             | Continuous::Replacing(player, _)
             | Continuous::ReplacingAbout(player, ..)
+            | Continuous::ReplacingFor(player, ..)
             | Continuous::NextDraw(player, _)
             | Continuous::NextLoss(player, _)
             | Continuous::SkipNext(player, _)
@@ -118,6 +119,7 @@ impl<L: Layout> Continuous<L> {
             Continuous::ReplacingAbout(_, effect, about, x) => {
                 Payload::ReplacingAbout(effect, about, x)
             }
+            Continuous::ReplacingFor(_, effect, whom) => Payload::ReplacingFor(effect, whom),
             Continuous::NextDraw(_, instead) => Payload::NextDraw(instead),
             Continuous::NextLoss(_, instead) => Payload::NextLoss(instead),
             Continuous::DamageSource(_, source) => Payload::DamageSource(source),

@@ -193,7 +193,15 @@ pub enum Chosen {
 /// Madness defaults to declining the cast. Anchor words, sectors and instructions chosen
 /// during resolution need an explicit choice.
 fn default_option(purpose: Purpose, decision: &DecisionView) -> Option<usize> {
-    if matches!(purpose, Purpose::Anchor | Purpose::Sector | Purpose::OneOf)
+    if matches!(
+        purpose,
+        Purpose::Anchor
+            | Purpose::Sector
+            | Purpose::OneOf
+            | Purpose::IgnoreDie
+            | Purpose::AdjustDie
+            | Purpose::DieDirection
+    )
         || (purpose == Purpose::Modes && !decision.prompt.marks.is_empty())
     {
         return None;
@@ -562,7 +570,10 @@ impl Mode {
     /// losing a counter. For a villainous choice, mark the source if it is still present.
     pub fn show(&self, view: &mut PromptView) {
         let marked = self.answers.answers_are_modes()
-            || matches!(self.answers, Purpose::Sector | Purpose::OneOf);
+            || matches!(
+                self.answers,
+                Purpose::Sector | Purpose::OneOf | Purpose::AdjustDie | Purpose::DieDirection
+            );
         view.marks = (self.about.iter().filter(|_| marked))
             .map(|&slot| Marked {
                 on: Subject::Object { slot },

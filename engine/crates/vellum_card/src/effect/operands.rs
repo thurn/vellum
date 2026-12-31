@@ -347,6 +347,7 @@ impl Effect {
             } => attached::replaced_damage(matching, rewrite),
             Effect::ReplaceUntil { replacement, .. } => Operands {
                 objects: replacement.lasting_original(),
+                players: replacement.lasting_players(),
                 ..Operands::NONE
             }
             .filter(replacement.lasting_objects()),

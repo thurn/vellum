@@ -5,12 +5,14 @@
 
 use vellum_card::prelude::*;
 
+mod changed;
 mod groups;
 mod history;
 mod maxima;
 mod payment;
 mod tables;
 
+use self::changed::CHANGER;
 use self::groups::{
     ASSIGNER, EVERYONE, HIGHEST, MODIFIED_READER, NO_DICE, PAIR_READER, SUMMED, TOP_ROLLERS,
 };
@@ -277,6 +279,7 @@ static CARDS: CardTable = CardTable::new(&[
     &SIXES,
     &FIFTH,
     &REPEAT,
+    &CHANGER,
 ]);
 const DECK: &[(u8, &str)] = &[
     (30, LAND.name),
@@ -311,6 +314,7 @@ const DECK: &[(u8, &str)] = &[
     (1, SIXES.name),
     (1, FIFTH.name),
     (1, REPEAT.name),
+    (1, CHANGER.name),
 ];
 
 /// A game whose events are kept, with `name` on the battlefield and the next die rolls

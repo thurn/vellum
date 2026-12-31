@@ -154,6 +154,15 @@ impl Ctx {
         if let Replaced::NextEnter(objects) = replacement.replaces {
             return self.next_enter(*objects, replacement.rewrite);
         }
+        if let (Replaced::RollDie(players), Rewrite::ExtraDieChooseIgnored) =
+            (replacement.replaces, replacement.rewrite)
+        {
+            let (who, they) = self.who_would(players);
+            return format!(
+                "the next time {who} would roll one or more dice this turn, instead {they} roll that \
+                 many dice plus one and you choose one of those rolls to ignore"
+            );
+        }
         let prefix = self.duration_prefix(duration);
         if let Replaced::Tokens { .. } = replacement.replaces {
             return super::super::replacements::lasting_tokens(

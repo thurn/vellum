@@ -503,6 +503,10 @@ vellum_card::bit_kinds! {
         /// A player copying a spell (`vellum_card`'s `Replaced::CopySpell`), whose extra copy may be
         /// given new targets.
         CopySpell,
+        /// A choice made as dice are rolled: which roll to ignore, or whether to pay to change a
+        /// result (`vellum_card`'s `Rewrite::ExtraDieChooseIgnored` and `Rewrite::AdjustDie`). Each
+        /// such card also has [`ReplacementKind::RollDie`].
+        DieChoice,
     }
     /// The kind's bit in a [`Replaces`] mask.
     const fn bit(self) -> u64;

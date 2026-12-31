@@ -293,6 +293,10 @@ impl ChosenKind {
             | Purpose::MayRevealHand
             | Purpose::FlipAgain
             | Purpose::KeepFlip
+            | Purpose::IgnoreDie
+            | Purpose::DieModifier
+            | Purpose::AdjustDie
+            | Purpose::DieDirection
             | Purpose::GuessManaValue
             | Purpose::Vote
             | Purpose::Sector

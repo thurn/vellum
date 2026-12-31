@@ -37,7 +37,10 @@ pub(crate) fn vote_option(option: &str) -> String {
 
 /// The message for option `o` of `d`, where the options of its purpose are always worded alike.
 pub(super) fn worded_option<L: Layout>(d: &Decision<L>, o: Opt<L>) -> Option<Msg> {
-    if d.prompt.purpose == Purpose::Choose && d.prompt.most == 1 && o == Opt::Done {
+    if o == Opt::Done
+        && (d.prompt.purpose == Purpose::Choose && d.prompt.most == 1
+            || matches!(d.prompt.purpose, Purpose::AdjustDie | Purpose::DieModifier))
+    {
         return Some(Msg::prompt_decline());
     }
     let Opt::Number(option) = o else {
@@ -56,6 +59,19 @@ pub(super) fn worded_option<L: Layout>(d: &Decision<L>, o: Opt<L>) -> Option<Msg
         }
         Purpose::GuessManaValue => Some(wording::guess_mana_value_option(d.prompt.count, option)),
         Purpose::Sector => wording::sector_option(option),
+        Purpose::IgnoreDie => Some(Msg::prompt_die_result(i64::from(option))),
+        Purpose::AdjustDie => {
+            let result = i64::from(option) - i64::from(d.prompt.most);
+            Some(Msg::prompt_die_result(result))
+        }
+        Purpose::DieDirection => {
+            let result = i64::from(d.prompt.count) - i64::from(d.prompt.most);
+            Some(if option == 0 {
+                Msg::prompt_die_direction_decrease(result - 1)
+            } else {
+                Msg::prompt_die_direction_increase(result + 1)
+            })
+        }
         _ => None,
     }
 }

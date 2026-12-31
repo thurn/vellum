@@ -7,7 +7,7 @@ use super::super::words::types as type_names;
 use super::super::words::{capitalized, list, number, with_article};
 use crate::continuous::{DamageMatch, Duration, Replaced, Rewrite};
 use crate::definition::CardDef;
-use crate::effect::{Amount, Objects, Players, Recipients};
+use crate::effect::{Amount, DieAdjustmentPayment, Objects, Players, Recipients};
 use crate::filter::Filter;
 use crate::ids::Zone;
 
@@ -166,6 +166,29 @@ impl Ctx {
                 format!(
                     "if {who} would roll one or more dice, instead roll that many dice plus one \
                      and ignore the lowest roll"
+                )
+            }
+            (
+                Replaced::RollDie(_),
+                Rewrite::AdjustDie {
+                    payment,
+                    once_each_turn,
+                },
+            ) => {
+                let pay = match payment {
+                    DieAdjustmentPayment::Life(n) => format!("pay {n} life"),
+                    DieAdjustmentPayment::RemoveCounter(kind) => {
+                        format!("remove a {} counter from {}", kind.name(), self.this_word())
+                    }
+                };
+                let once = if once_each_turn {
+                    ". Do this only once each turn"
+                } else {
+                    ""
+                };
+                format!(
+                    "after you roll a die, you may {pay}. If you do, increase or decrease the \
+                     result by 1{once}"
                 )
             }
             (Replaced::RollDie(players), Rewrite::ExtraPlanarDie) => {
@@ -416,7 +439,7 @@ impl Ctx {
 
     /// The player something would happen to, in the singular, and how the rest of the sentence
     /// refers to them.
-    fn who_would(&mut self, players: Players) -> (String, &'static str) {
+    pub(in crate::render) fn who_would(&mut self, players: Players) -> (String, &'static str) {
         let they = if players == Players::You {
             "you"
         } else {

@@ -2446,6 +2446,18 @@ recordings do not show them.
   does. The viewer closes when dismissed or when the prompt it was opened under
   ends. Cards fly to the pile and fan back out with the motions a row already
   has. Arena's recordings show no row this crowded.
+- **A die to ignore or change.** When Bamboozling Beeble has a player ignore one
+  of the dice that a player rolled, the chooser asks "Choose One" over "Choose
+  one of your opponent's rolls to ignore.", with one option for each die, two
+  that show the same number included, and no Cancel. When Night Shift of the
+  Living Dead or Xenosquirrels lets the player who rolled change a result, the
+  same chooser asks "Pay 1 life to change which roll?" or "Remove a +1/+1
+  counter to change which roll?" with the results as they stand, and Decline
+  below them. Taking a result asks "Increase or decrease the roll." with
+  "Increase to 6" and "Decrease to 4", and only that answer pays. The permanent
+  that offers the change is outlined. With several such permanents, "Change a
+  roll?" has the player pick one where it lies first. The dice are then thrown
+  on the table once, with the results that count.
 - **A draw that does not happen.** A draw that a rule stops, such as an
   opponent's second card in a turn under Narset, Parter of Veils, shows nothing:
   only the cards really drawn fly to the hand, and the effect goes on. Arena's

@@ -23,7 +23,8 @@ impl Scope<'_> {
     /// +1/+1 counter on it"), or a permanent entering tapped. The exile replacement may also
     /// apply to permanents that an opponent controls ([`about_a_permanent`]), and one of dying
     /// permanents may have each return at the next end step. A floor on the life
-    /// that damage leaves you with is accepted too. A multiplier of
+    /// that damage leaves you with is accepted too, and so is a die you ignore in a player's next
+    /// roll of the turn. A multiplier of
     /// counters is refused: a game asks the order of
     /// replacements (see CR 616.1) only when a static ability among its cards can need it, which one
     /// of these would not say.
@@ -61,6 +62,19 @@ impl Scope<'_> {
                 ));
             }
             return self.filter(objects);
+        }
+        // "The next time target player would roll one or more dice this turn": it ends with that roll.
+        if let crate::Replacement {
+            replaces: crate::Replaced::RollDie(players),
+            rewrite: crate::Rewrite::ExtraDieChooseIgnored,
+        } = replacement
+        {
+            if !matches!(duration, Duration::EndOfTurn) {
+                return Err(Malformed::NotYet(
+                    "a die to ignore in the next roll after this turn",
+                ));
+            }
+            return self.players(players);
         }
         let (filter, counters) = match *replacement {
             _ if super::durations::more_tokens(replacement) => return Ok(()),
@@ -126,7 +140,7 @@ impl Scope<'_> {
             } => (objects, true),
             _ => {
                 return Err(Malformed::NotYet(
-                    "a lasting replacement other than exile, a shuffle instead of entering from exile, more counters, counters to enter with, entering tapped, more tokens, tokens or permanents under your control or a floor on life lost to damage",
+                    "a lasting replacement other than exile, a shuffle instead of entering from exile, more counters, counters to enter with, entering tapped, more tokens, tokens or permanents under your control, a die to ignore or a floor on life lost to damage",
                 ));
             }
         };

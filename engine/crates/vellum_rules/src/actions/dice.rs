@@ -1,7 +1,12 @@
 //! Rolling a die (see [CR 706](https://yawgatog.com/resources/magic-rules/#R706)).
 //!
 //! Implements: CR 706.1, CR 706.2, CR 706.3, CR 706.6
+//!
+//! [`landed`] throws the dice and asks what players may choose about them, before any is settled.
 
+mod landed;
+
+use landed::Kept;
 use vellum_card::{Amount, ChoiceEffect, DieResult, Effect, Players, Prompt, Purpose, Roll};
 
 use crate::PlayerSet;
@@ -13,12 +18,14 @@ use crate::game::Game;
 use crate::ids::Seat;
 use crate::interpret::{DieGroup, Outcome, Run, choices};
 use crate::layout::Layout;
-use crate::replacement::chance::extra_dice_ignore_lowest;
+use crate::replacement::chance::{extra_dice_ignore_lowest, may_choose};
 use crate::replacement::event::Event;
 use crate::state::ObjectRef;
 
 /// Rolls `1 + extra` identical `sides`-sided dice for `player` and ignores the `extra` lowest
-/// rolls ([CR 706.6]), returning the kept natural result ([CR 706.2]). Because all dice have the
+/// rolls ([CR 706.6]), returning the kept natural result ([CR 706.2]) and what it came to once the
+/// player had paid to change it ([`Landed::adjust`]), which the instruction's `modifier` is no part
+/// of. Because all dice have the
 /// same faces, ignoring the `extra` lowest always leaves the single highest roll, and tied
 /// lowest rolls produce the same kept value.
 ///
@@ -29,9 +36,24 @@ use crate::state::ObjectRef;
 /// [CR 706.1a]: https://yawgatog.com/resources/magic-rules/#R7061a
 /// [CR 706.2]: https://yawgatog.com/resources/magic-rules/#R7062
 /// [CR 706.6]: https://yawgatog.com/resources/magic-rules/#R7066
-fn roll_natural<L: Layout>(game: &mut Game<'_, L>, player: Seat, sides: u8) -> Result<u8, Full> {
+fn roll_one<L: Layout>(
+    game: &mut Game<'_, L>,
+    player: Seat,
+    sides: u8,
+    modifier: i64,
+) -> Result<(u8, i64), Full> {
+    if may_choose(game.table) {
+        let mut landed = landed::throw(game, player, (1, sides), Kept::All)?;
+        landed.ignore(game)?;
+        landed.adjust(game, modifier)?;
+        let &[die] = landed.dice.as_slice() else {
+            unreachable!("one die is kept of one rolled")
+        };
+        return Ok((die.natural, die.result()));
+    }
     let ignored = extra_dice_ignore_lowest(game, player)?;
-    chance::roll(game.state, game.sink, player, sides, ignored)
+    let natural = chance::roll(game.state, game.sink, player, sides, ignored)?;
+    Ok((natural, natural.into()))
 }
 
 /// [`Effect::RollDie`]: "Roll a d[sides]." and its results table, all one ability
@@ -63,14 +85,13 @@ pub(crate) fn instruction<L: Layout>(
     // A roll inside a row of another leaves alone what that row said of its own roll.
     let outer = run.take_roll_again();
     loop {
-        let natural = roll_natural(run.game(), player, roll.sides)?;
         let subtract = match roll.subtract {
             Some(amount) => run.scene().value(*amount)?.max(0),
             None => 0,
         };
-        let final_result = i64::from(natural) - subtract;
-        // No row starts past 255, so a higher result is in the row that 255 is in.
-        let in_table = u8::try_from(final_result.max(0)).unwrap_or(u8::MAX);
+        let (natural, result) = roll_one(run.game(), player, roll.sides, -subtract)?;
+        let final_result = result - subtract;
+        let in_table = in_a_row(final_result);
         let row = (final_result > 0)
             .then(|| Effect::die_row(roll.results, in_table))
             .flatten();
@@ -137,6 +158,12 @@ fn rolled_dice<L: Layout>(run: &mut Run<'_, '_, L>, player: Seat, total: i64) ->
     crate::stack::trigger::rolled(game.state, game.table, player, total)
 }
 
+/// `result` as the rows of a table read it. No row starts past 255, so a higher result is in the row
+/// that 255 is in, and a result below 0 is no more in a row than 0 is.
+fn in_a_row(result: i64) -> u8 {
+    u8::try_from(result.max(0)).unwrap_or(u8::MAX)
+}
+
 /// The most dice one instruction rolls. A card may name any X ("If X is a very large number,
 /// you may be required to roll more dice than you physically can"), and a game with unbounded
 /// mana must still finish resolving.
@@ -165,42 +192,32 @@ fn several<L: Layout>(
     if count == 0 {
         return Ok(Outcome::NOTHING);
     }
-    let extra = extra_dice_ignore_lowest(run.game(), player)?;
-    let count = u16::try_from(count).map_err(|_| Full::here())?;
-    let game = run.game();
-    let faces = chance::roll_several(game.state, game.sink, player, roll.sides, count, extra)?;
+    let mut landed = landed::throw(run.game(), player, (count, roll.sides), Kept::All)?;
+    landed.ignore(run.game())?;
+    landed.adjust(run.game(), 0)?;
     // Highest first, so that the die that leads has the highest result: "if any of those
     // results was 10 or higher" reads it.
-    let mut leads = true;
-    for (result, &shown) in (1..=roll.sides).zip(&faces).rev() {
-        for _ in 0..shown {
-            let rolled = Event::DieRolled {
-                player,
-                sides: roll.sides,
-                result: result.into(),
-                natural: result,
-                result_row: None,
-                source,
-                leads,
-            };
-            settle_die(run.game(), player, result.into(), rolled)?;
-            leads = false;
-        }
+    let mut results = Vec::new();
+    for (place, die) in landed.dice.iter().enumerate() {
+        let result = die.result();
+        let rolled = Event::DieRolled {
+            player,
+            sides: roll.sides,
+            result,
+            natural: die.natural,
+            result_row: None,
+            source,
+            leads: place == 0,
+        };
+        settle_die(run.game(), player, result, rolled)?;
+        results.push(result);
     }
-    let total = ((1..=roll.sides).zip(&faces))
-        .map(|(result, &shown)| i64::from(result) * i64::from(shown))
-        .sum();
-    rolled_dice(run, player, total)?;
-    let results = ((1..=roll.sides).zip(&faces))
-        .flat_map(|(result, &shown)| std::iter::repeat_n(i64::from(result), shown.into()))
-        .collect();
-    let group = DieGroup::of(results);
+    rolled_dice(run, player, results.iter().sum())?;
+    let group = DieGroup::of(results.clone());
     let mut outcome = Outcome::NOTHING;
     for row in roll.results {
-        let tally: u32 = ((1..=roll.sides).zip(&faces))
-            .filter(|&(result, _)| row.counts(result))
-            .map(|(_, &shown)| u32::from(shown))
-            .sum();
+        let counted = (results.iter()).filter(|&&result| row.counts(result));
+        let tally = u32::try_from(counted.count()).map_err(|_| Full::here())?;
         if tally > 0 && row.times.is_none_or(|times| tally == u32::from(times)) {
             let counted = Outcome::of(Bitboard::EMPTY, tally)?;
             outcome = run.after_dice(group, counted, row.effect)?;
@@ -236,39 +253,53 @@ pub(crate) fn group<L: Layout>(
         then.first(),
         Some(Effect::Choice(ChoiceEffect::AssignPair { .. }))
     );
+    let kept = if ordered_pair {
+        Kept::PairInOrder
+    } else if highest_only {
+        Kept::Highest
+    } else {
+        Kept::All
+    };
     let mut groups = Vec::new();
     if count > 0 {
         for player in run.in_turn_order(players) {
-            let kept = retained(
-                run.game(),
-                player,
-                (count, sides),
-                highest_only,
-                ordered_pair,
-            )?;
-            groups.push((player, kept));
+            let landed = landed::throw(run.game(), player, (count, sides), kept)?;
+            groups.push((player, landed));
         }
     }
+    // Every die has landed before anyone chooses about one.
+    for (_, landed) in &mut groups {
+        landed.ignore(run.game())?;
+    }
+    for (_, landed) in &mut groups {
+        // The bonus is added to the group, so it is part of a die's result only where that is alone.
+        let modifier = if landed.dice.len() == 1 { bonus } else { 0 };
+        landed.adjust(run.game(), modifier)?;
+    }
     let pair = match groups.as_slice() {
-        [(_, kept)] => <[u8; 2]>::try_from(kept.as_slice()).ok(),
+        [(_, landed)] => match landed.dice.as_slice() {
+            &[first, second] => Some([in_a_row(first.result()), in_a_row(second.result())]),
+            _ => None,
+        },
         _ => None,
     };
-    let mut highest = 0;
+    let mut highest = None;
     let mut rollers = PlayerSet::NOBODY;
     let mut total = 0;
     let mut results = Vec::new();
-    for (player, kept) in groups {
-        let sum = kept.iter().map(|&natural| i64::from(natural)).sum::<i64>() + bonus;
+    for (player, landed) in groups {
+        let dice = landed.dice;
+        let sum = dice.iter().map(|die| die.result()).sum::<i64>() + bonus;
         total = total.max(sum);
-        let modified = if kept.len() == 1 { bonus } else { 0 };
-        let lead = usize::from(ordered_pair && kept[0] < kept[1]);
-        for (place, &natural) in kept.iter().enumerate() {
-            let result = i64::from(natural) + modified;
+        let modified = if dice.len() == 1 { bonus } else { 0 };
+        let lead = usize::from(ordered_pair && dice[0].result() < dice[1].result());
+        for (place, die) in dice.iter().enumerate() {
+            let result = die.result() + modified;
             let rolled = Event::DieRolled {
                 player,
                 sides,
                 result,
-                natural,
+                natural: die.natural,
                 result_row: None,
                 source,
                 // "If any of those results was 10 or higher" reads the highest retained die.
@@ -278,8 +309,8 @@ pub(crate) fn group<L: Layout>(
             results.push(result);
         }
         rolled_dice(run, player, sum)?;
-        // The bonus is the same for every player, so the natural results rank them.
-        let best = kept.get(lead).copied().unwrap_or(0);
+        // The bonus is the same for every player, so the results without it rank them.
+        let best = dice.get(lead).map(|die| die.result());
         if best > highest {
             highest = best;
             rollers = PlayerSet::NOBODY;
@@ -290,7 +321,7 @@ pub(crate) fn group<L: Layout>(
     }
     run.keep_highest_rollers(rollers);
     run.keep_rolled_pair(pair);
-    let total = u32::try_from(total).unwrap_or(u32::MAX);
+    let total = u32::try_from(total.max(0)).unwrap_or(u32::MAX);
     run.keep_rolled(total);
     let rolled = Outcome::of(Bitboard::EMPTY, total)?;
     run.after_dice(DieGroup::of(results), rolled, then)
@@ -372,52 +403,26 @@ pub(crate) fn total<L: Layout>(
     if count == 0 {
         return Ok(0);
     }
+    let mut landed = landed::throw(game, player, (count, sides), Kept::All)?;
+    landed.ignore(game)?;
+    landed.adjust(game, 0)?;
     let mut total = 0;
     // The highest first, so that the die that leads has the highest result.
-    for (place, natural) in
-        (retained(game, player, (count, sides), false, false)?.into_iter()).enumerate()
-    {
-        total += u32::from(natural);
+    for (place, die) in landed.dice.iter().enumerate() {
+        let result = die.result();
+        total += result;
         let rolled = Event::DieRolled {
             player,
             sides,
-            result: natural.into(),
-            natural,
+            result,
+            natural: die.natural,
             result_row: None,
             source,
             leads: place == 0,
         };
-        settle_die(game, player, natural.into(), rolled)?;
+        settle_die(game, player, result, rolled)?;
     }
-    crate::stack::trigger::rolled(game.state, game.table, player, i64::from(total))?;
-    Ok(total)
-}
-
-/// The natural results `player` retains of `count` dice with `sides` faces rolled at one time, the
-/// highest first, except when the next instruction assigns the two results in draw order.
-/// An effect may have the player ignore the lowest dice ([CR 706.6]).
-///
-/// [CR 706.6]: https://yawgatog.com/resources/magic-rules/#R7066
-fn retained<L: Layout>(
-    game: &mut Game<'_, L>,
-    player: Seat,
-    (count, sides): (i64, u8),
-    highest_only: bool,
-    ordered_pair: bool,
-) -> Result<Vec<u8>, Full> {
-    let extra = extra_dice_ignore_lowest(game, player)?;
-    if ordered_pair {
-        return Ok(chance::roll_pair(game.state, game.sink, player, sides, extra)?.into());
-    }
-    if highest_only || count == 1 {
-        let ignored = u8::try_from(count - 1 + i64::from(extra)).unwrap_or(u8::MAX);
-        return Ok(vec![chance::roll(
-            game.state, game.sink, player, sides, ignored,
-        )?]);
-    }
-    let count = u16::try_from(count).map_err(|_| Full::here())?;
-    let faces = chance::roll_several(game.state, game.sink, player, sides, count, extra)?;
-    Ok(((1..=sides).zip(&faces).rev())
-        .flat_map(|(result, &shown)| std::iter::repeat_n(result, usize::from(shown)))
-        .collect())
+    crate::stack::trigger::rolled(game.state, game.table, player, total)?;
+    // A player pays or counts no less than 0 (see CR 107.1b).
+    Ok(u32::try_from(total.max(0)).unwrap_or(u32::MAX))
 }

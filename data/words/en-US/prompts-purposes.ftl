@@ -165,6 +165,23 @@ prompt-keep-flip =
     .heads = Heads
     .tails = Tails
 
+# Composed: Unfinity is not in Arena, and no recording shows a player choosing among dice. The dice
+# are the options of the chooser that asks for one of two instructions, each by its number, and an
+# optional change has the chooser's Decline below them.
+prompt-ignore-die =
+    .yours = Choose one of your rolls to ignore.
+    .opponent = Choose one of your opponent's rolls to ignore.
+    .player = Choose one of the rolls to ignore, made by { $player }.
+prompt-die-modifier = Change a roll?
+prompt-adjust-die =
+    .life = Pay { $count } life to change which roll?
+    .counter = Remove a { $counter } counter to change which roll?
+prompt-die-result = { $result }
+prompt-die-direction =
+    .subtitle = Increase or decrease the roll.
+    .increase = Increase to { $result }
+    .decrease = Decrease to { $result }
+
 prompt-guess-top-card =
     .land-title = Is the top card of their library a land?
     .nonland-title = Is the top card of their library a nonland card?

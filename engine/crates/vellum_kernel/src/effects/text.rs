@@ -280,6 +280,7 @@ impl<L: Layout> State<L> {
                 | Payload::EntersWithBy(_)
                 | Payload::Replacing(_)
                 | Payload::ReplacingAbout(..)
+                | Payload::ReplacingFor(..)
                 | Payload::NextDraw(_)
                 | Payload::NextLoss(_)
                 | Payload::OneTime(_)

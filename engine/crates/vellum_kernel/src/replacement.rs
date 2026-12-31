@@ -606,6 +606,12 @@ fn kinds(
                 reads_players(players)?;
                 mask = mask | ReplacementKind::RollDie;
             }
+            // Its player is asked whether to pay as they roll, so the runs of a game with one must
+            // be able to wait for the answer.
+            (Replaced::RollDie(players), Rewrite::AdjustDie { .. }) => {
+                reads_players(players)?;
+                mask = mask | ReplacementKind::RollDie | ReplacementKind::DieChoice;
+            }
             // The player who controls what would counter the spell is offered the card at once, so
             // the runs of a game with one must be able to wait for the answer.
             (Replaced::CounteredByYou, Rewrite::ExileAndMayPlayFree) => {

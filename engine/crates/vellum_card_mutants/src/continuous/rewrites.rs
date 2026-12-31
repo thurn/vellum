@@ -2,8 +2,8 @@
 //! enters with, what it copies, and what is chosen as it enters.
 
 use vellum_card::{
-    Amount, CounterKind, Duration, EntryAction, Modification, PaidAmount, Replacement, Rewrite,
-    Zone,
+    Amount, CounterKind, DieAdjustmentPayment, Duration, EntryAction, Modification, PaidAmount,
+    Replacement, Rewrite, Zone,
 };
 
 use super::super::{Kind, Neighbours, costs, here, leak, operands, targets};
@@ -110,6 +110,13 @@ pub(super) fn counter_rewrites(
         Rewrite::RemoveAllCountersInsteadOfUntapping(kind) => {
             change_kind(kind, &Rewrite::RemoveAllCountersInsteadOfUntapping);
         }
+        Rewrite::AdjustDie {
+            payment: DieAdjustmentPayment::RemoveCounter(kind),
+            once_each_turn,
+        } => change_kind(kind, &|kind| Rewrite::AdjustDie {
+            payment: DieAdjustmentPayment::RemoveCounter(kind),
+            once_each_turn,
+        }),
         Rewrite::PutCounterOnControlled { among, kind } => {
             change_kind(kind, &|kind| Rewrite::PutCounterOnControlled {
                 among,
@@ -452,6 +459,18 @@ pub(super) fn other_rewrites(
         // Beside tokens of every kind.
         Rewrite::PlusTokenTo(_, token) => ("beside any token", Rewrite::PlusToken(token)),
         Rewrite::EntersUntapped => ("tapped", Rewrite::EntersTapped),
+        // Of the enlarged roll, the lowest is ignored with no choice.
+        Rewrite::ExtraDieChooseIgnored => ("ignoring the lowest", Rewrite::ExtraDieIgnoreLowest),
+        Rewrite::AdjustDie {
+            payment,
+            once_each_turn,
+        } => (
+            "for one die a turn or for each",
+            Rewrite::AdjustDie {
+                payment,
+                once_each_turn: !once_each_turn,
+            },
+        ),
         Rewrite::EntersTappedAndAttacking => ("tapped but not attacking", Rewrite::EntersTapped),
         // With no choice, to the other end of the library.
         Rewrite::MayToLibraryTop => ("on the bottom", Rewrite::ToLibraryBottom),

@@ -708,6 +708,9 @@ fn every_prompt_the_scenarios_reach_is_sent_with_its_shape_and_a_whole_title() {
                 | Purpose::ReadAhead
                 | Purpose::GuessManaValue
                 | Purpose::Vote
+                | Purpose::IgnoreDie
+                | Purpose::AdjustDie
+                | Purpose::DieDirection
                 | Purpose::Sector => Some(Shape::Mode),
                 // A spell's additional costs are buttons under a line over the table, and only
                 // the costs of an ability are listed in the chooser.

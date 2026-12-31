@@ -64,6 +64,8 @@ pub(crate) fn instruction<L: Layout>(
     } else {
         None
     };
+    // "The next time target player would roll one or more dice this turn", of each player named.
+    let whom = (replacement.lasting_players()).map(|&players| run.scene().players(players));
     let (game, resolution) = run.resolving();
     let effect = LastingReplacement {
         face,
@@ -71,6 +73,13 @@ pub(crate) fn instruction<L: Layout>(
         part,
         words: resolution.kept_words(game)?,
     };
+    if let Some(whom) = whom {
+        for player in whom.in_seat_order() {
+            let effect = Continuous::ReplacingFor(controller, effect, player);
+            continuous::start(game, resolution, effect, duration)?;
+        }
+        return Outcome::of(Bitboard::EMPTY, whom.count());
+    }
     let effect = match about {
         Some((about, x)) => Continuous::ReplacingAbout(controller, effect, about, x),
         None => Continuous::Replacing(controller, effect),
@@ -86,6 +95,25 @@ pub(super) fn replacement_of<L: Layout>(
 ) -> Option<&'static Replacement> {
     ability_of(t, at.source, at.effect.face, at.effect.ability)?
         .lasting_replacement_at(at.effect.part)
+}
+
+/// The first effect that waits for the next roll of `player` ([`Rewrite::ExtraDieChooseIgnored`]):
+/// its source and when it began, which name it, and the player who controlled its ability.
+pub(crate) fn next_roll<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    player: Seat,
+) -> Option<(L::Card, u16, Seat)> {
+    if !s.has_lasting_replacements() {
+        return None;
+    }
+    (s.lasting_replacements())
+        .find(|at| {
+            at.whom == Some(player)
+                && replacement_of(t, at)
+                    .is_some_and(|r| r.rewrite == Rewrite::ExtraDieChooseIgnored)
+        })
+        .map(|at| (at.source, at.timestamp, at.player))
 }
 
 /// Calls `visit` for each lasting replacement in force, with its ability and the player who is

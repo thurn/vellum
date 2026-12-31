@@ -10,6 +10,7 @@ use crate::characteristics::Subtype;
 use crate::continuous::Duration;
 use crate::cost::CostPart;
 use crate::counter::CounterKind;
+use crate::effect::DieAdjustmentPayment;
 use crate::effect::Objects;
 use crate::effect::Players;
 use crate::effect::Recipients;
@@ -448,6 +449,16 @@ pub enum Rewrite {
     Also,
     /// Roll an additional die and ignore the lowest roll ([`Replacement::roll_die_advantage`]).
     ExtraDieIgnoreLowest,
+    /// Roll an additional die, and the player whose effect it is chooses one of the rolls to
+    /// ignore ([`Replacement::extra_die_you_ignore`]).
+    ExtraDieChooseIgnored,
+    /// The player who rolled may pay to raise or lower a result by 1
+    /// ([`Replacement::adjusts_die`]).
+    AdjustDie {
+        payment: DieAdjustmentPayment,
+        /// "Do this only once each turn."
+        once_each_turn: bool,
+    },
     /// [Rules](other_docs#extraplanardie).
     ExtraPlanarDie,
     /// Face the choice one more time ([`Replacement::faces_villainous_choice_again`]).

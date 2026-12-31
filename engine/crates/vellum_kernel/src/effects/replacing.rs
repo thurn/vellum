@@ -44,6 +44,9 @@ pub struct LastingReplacementAt<L: Layout> {
     pub about: Option<ObjectRef<L>>,
     /// The X that permanent remembered then, or 0.
     pub x: L::Count,
+    /// The player whose doing it replaces, where the effect names one
+    /// ([`super::Continuous::ReplacingFor`]).
+    pub whom: Option<Seat>,
 }
 
 impl<L: Layout> State<L> {
@@ -59,12 +62,15 @@ impl<L: Layout> State<L> {
     #[inline]
     pub fn lasting_replacements(&self) -> impl Iterator<Item = LastingReplacementAt<L>> + '_ {
         (self.effects.of(Kinds::REPLACING).iter()).filter_map(|e| {
-            let (player, effect, about, x) = match (e.affected, e.payload) {
+            let (player, effect, about, x, whom) = match (e.affected, e.payload) {
                 (Affects::Player(player), Payload::Replacing(effect)) => {
-                    (player, effect, None, L::Count::default())
+                    (player, effect, None, L::Count::default(), None)
                 }
                 (Affects::Player(player), Payload::ReplacingAbout(effect, about, x)) => {
-                    (player, effect, Some(about), x)
+                    (player, effect, Some(about), x, None)
+                }
+                (Affects::Player(player), Payload::ReplacingFor(effect, whom)) => {
+                    (player, effect, None, L::Count::default(), Some(whom))
                 }
                 _ => return None,
             };
@@ -75,6 +81,7 @@ impl<L: Layout> State<L> {
                 effect,
                 about,
                 x,
+                whom,
             })
         })
     }

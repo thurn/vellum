@@ -72,6 +72,18 @@ pub struct ReplacementRoll {
     pub sides: u8,
 }
 
+/// What [`Rewrite::AdjustDie`] has the player who rolled pay to raise or lower a result by 1. "Modifiers
+/// may be optional and/or have associated costs" ([CR 706.2a]).
+///
+/// [CR 706.2a]: https://yawgatog.com/resources/magic-rules/#R7062a
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum DieAdjustmentPayment {
+    /// "You may pay [N] life."
+    Life(u8),
+    /// "You may remove a [kind] counter from this [permanent]."
+    RemoveCounter(crate::CounterKind),
+}
+
 impl Roll {
     /// The amount the roll itself reads: how many dice, or what is subtracted from one. No
     /// roll has both (see `check::dice::die_table`).
@@ -126,11 +138,24 @@ impl DieResult {
         self.each.is_some() || self.times.is_some()
     }
 
-    /// Whether a row of several dice counts a die that came up `result`.
-    pub const fn counts(&self, result: u8) -> bool {
+    /// Whether a row of several dice counts a die with the result `result`. A change to a result
+    /// ([`Rewrite::AdjustDie`]) can take it to 0, which is even, or below. A row of odd or of even
+    /// results has no range to narrow it. In any other, a result past 255 is where 255 is and one
+    /// below 0 where 0 is.
+    pub const fn counts(&self, result: i64) -> bool {
         match self.each {
-            Some(parity) => parity.counts(result) && self.holds(result),
-            None => self.holds(result),
+            Some(Parity::Odd) => result.rem_euclid(2) == 1,
+            Some(Parity::Even) => result.rem_euclid(2) == 0,
+            Some(Parity::Any) | None => {
+                let result = if result < 0 {
+                    0
+                } else if result > u8::MAX as i64 {
+                    u8::MAX
+                } else {
+                    result.to_le_bytes()[0]
+                };
+                self.holds(result)
+            }
         }
     }
 }
@@ -142,17 +167,6 @@ pub enum Parity {
     Even,
     /// Either: a row of [`each_result`], which its range alone narrows.
     Any,
-}
-
-impl Parity {
-    /// Whether `result` is of this parity.
-    pub const fn counts(self, result: u8) -> bool {
-        match self {
-            Parity::Odd => result % 2 == 1,
-            Parity::Even => result % 2 == 0,
-            Parity::Any => true,
-        }
-    }
 }
 
 impl DieResult {
@@ -364,6 +378,51 @@ impl Replacement {
         Replacement {
             replaces: Replaced::RollDie(players),
             rewrite: Rewrite::ExtraDieIgnoreLowest,
+        }
+    }
+
+    /// "The next time [players] would roll one or more dice this turn, instead they roll that many
+    /// dice plus one and you choose one of those rolls to ignore." It is started by
+    /// [`crate::Effect::ReplaceUntil`] until the end of the turn and never a static ability, and the
+    /// first roll by each of `players` ends it for that player. "You" is the controller of the
+    /// ability, whoever rolls, and chooses once every die has landed ([CR 706.6]): "If a player is
+    /// instructed to ignore a roll, that roll is considered to have never happened." Bamboozling
+    /// Beeble.
+    ///
+    /// [CR 706.6]: https://yawgatog.com/resources/magic-rules/#R7066
+    pub const fn extra_die_you_ignore(players: Players) -> Replacement {
+        Replacement {
+            replaces: Replaced::RollDie(players),
+            rewrite: Rewrite::ExtraDieChooseIgnored,
+        }
+    }
+
+    /// "After you roll a die, you may [pay]. If you do, increase or decrease the result by 1."
+    /// ([CR 706.2a]). The player who rolled is asked once every die of the roll has landed, before
+    /// anything triggers on a result or reads it. They may pay once for each die, for as long as
+    /// they can pay. A result may leave the faces of the die: a d6 can come to 0 or 7.
+    /// Xenosquirrels.
+    ///
+    /// [CR 706.2a]: https://yawgatog.com/resources/magic-rules/#R7062a
+    pub const fn adjusts_die(payment: DieAdjustmentPayment) -> Replacement {
+        Replacement {
+            replaces: Replaced::RollDie(Players::You),
+            rewrite: Rewrite::AdjustDie {
+                payment,
+                once_each_turn: false,
+            },
+        }
+    }
+
+    /// [`Replacement::adjusts_die`] followed by "Do this only once each turn.": one die of one roll,
+    /// counted only once it is paid for. Night Shift of the Living Dead.
+    pub const fn adjusts_die_once_each_turn(payment: DieAdjustmentPayment) -> Replacement {
+        Replacement {
+            replaces: Replaced::RollDie(Players::You),
+            rewrite: Rewrite::AdjustDie {
+                payment,
+                once_each_turn: true,
+            },
         }
     }
 
