@@ -3753,6 +3753,20 @@
       "Barrowgoyf offers only a creature card its own combat damage trigger milled"
     ]
   },
+  "cards/single/m3c/BarrowgoyfTest.java::test_Simple_NoMill": {
+    "hash": "e5078b43fbfe",
+    "passes": true
+  },
+  "cards/single/m3c/BarrowgoyfTest.java::test_Simple_NoReturn": {
+    "hash": "e7c2fb1d38fc",
+    "scenario": [
+      "Barrowgoyf offers nothing when its damage trigger mills no creature card"
+    ]
+  },
+  "cards/single/m3c/CoramTheUndertakerTest.java::test_CantDoubleCastSpell": {
+    "hash": "76290120caaf",
+    "passes": true
+  },
   "cards/single/m3c/CoramTheUndertakerTest.java::test_CantDoublePlayLand": {
     "hash": "8709af123032",
     "unsupported": "no card with the ability Play Taiga"
@@ -3851,6 +3865,14 @@
       "Deification keeps one loyalty on the chosen planeswalker under Lightning Bolt"
     ]
   },
+  "cards/single/mat/DeificationTests.java::testDamagePreventionNoCreatures": {
+    "hash": "af8a02c33ef4",
+    "passes": true
+  },
+  "cards/single/mat/DeificationTests.java::testDamagePreventionNonLethal": {
+    "hash": "3a50fbbe7f20",
+    "passes": true
+  },
   "cards/single/mat/DeificationTests.java::testDamagePrevention_Combat": {
     "hash": "21413a7f0202",
     "passes": true
@@ -3872,6 +3894,10 @@
   "cards/single/mat/FeastOfTheVictoriousDeadTest.java::noDistribution": {
     "hash": "874be1fe12f0",
     "unsupported": "permanent_count with no card"
+  },
+  "cards/single/mat/NahiriForgedInFuryTest.java::test_CanCastExiledEquipmentForFree": {
+    "hash": "9178684c616e",
+    "passes": true
   },
   "cards/single/mat/NahiriForgedInFuryTest.java::test_CostReducedByEquipment": {
     "hash": "87c8de82755f",
@@ -3960,6 +3986,10 @@
   "cards/single/mh2/AeveProgenitorOozeTest.java::testAeve": {
     "hash": "cf950676c32e",
     "unsupported": "unsupported: call assertTokenCount, loop"
+  },
+  "cards/single/mh2/DauthiVoidwalkerTest.java::test_FromBattlefield": {
+    "hash": "b37190b80a42",
+    "passes": true
   },
   "cards/single/mh2/DauthiVoidwalkerTest.java::test_FromStack": {
     "hash": "27caad7c4c2d",
@@ -4193,7 +4223,9 @@
   },
   "cards/single/mh3/FangsOfKaloniaTest.java::test_DoubleReplacement2": {
     "hash": "0c55db4fdc7e",
-    "unsupported": "unanswered: ChooseObject"
+    "scenario": [
+      "Fangs of Kalonia under both Hardened Scales and Vorinclex"
+    ]
   },
   "cards/single/mh3/FangsOfKaloniaTest.java::test_HardenedScales": {
     "hash": "329726c76e4b",
@@ -4246,6 +4278,12 @@
       "Grist sees Bloodghast return from the graveyard"
     ]
   },
+  "cards/single/mh3/GristVoraciousLarvaTest.java::test_CastBloodghast_NoTrigger": {
+    "hash": "eb1f15461532",
+    "scenario": [
+      "Grist ignores Bloodghast cast from hand"
+    ]
+  },
   "cards/single/mh3/GristVoraciousLarvaTest.java::test_CastGravecrawler_Trigger": {
     "hash": "d0579eba850b",
     "scenario": [
@@ -4285,6 +4323,10 @@
   "cards/single/mh3/GristVoraciousLarvaTest.java::test_Unearth_Trigger_NoMana": {
     "hash": "ad6f5e937306",
     "harness": "Vellum does not ask: the cost cannot be paid"
+  },
+  "cards/single/mh3/GristVoraciousLarvaTest.java::test_Unearth_Trigger_NoPay": {
+    "hash": "53de67056a97",
+    "passes": true
   },
   "cards/single/mh3/GristVoraciousLarvaTest.java::test_Unearth_Trigger_Pay": {
     "hash": "2f18d0f08a7c",
@@ -4428,11 +4470,19 @@
       "A card Phelia exiled returns though Ephemerate blinks Phelia afterwards"
     ]
   },
+  "cards/single/mh3/PheliaExuberantShepherdTest.java::test_Blink_OnTrigger": {
+    "hash": "1a44b28cf1c6",
+    "passes": true
+  },
   "cards/single/mh3/PheliaExuberantShepherdTest.java::test_Killed_AfterTrigger": {
     "hash": "2c36806dfa58",
     "scenario": [
       "A card Phelia exiled returns though Phelia dies afterwards"
     ]
+  },
+  "cards/single/mh3/PheliaExuberantShepherdTest.java::test_Killed_OnTrigger": {
+    "hash": "cf6f93276c60",
+    "passes": true
   },
   "cards/single/mh3/PheliaExuberantShepherdTest.java::test_Simple_Opponent": {
     "hash": "a8971d6269c9",
@@ -4622,6 +4672,10 @@
     "hash": "95b4a3be7640",
     "unsupported": "permanent_count with no card"
   },
+  "cards/single/mh3/UlamogTheDefilerTest.java::test_Annihilator2_FromFreshlyExiled": {
+    "hash": "4db2a486ddfa",
+    "passes": true
+  },
   "cards/single/mh3/UlamogTheDefilerTest.java::test_Annihilator2_FromOldExiled": {
     "hash": "991c626d6c8e",
     "unsupported": "unsupported: zone exiled"
@@ -4632,6 +4686,10 @@
       "Ulamog's annihilator counts a counter Luminarch Aspirant adds"
     ]
   },
+  "cards/single/mh3/UlamogTheDefilerTest.java::test_OnlyLandsExiled": {
+    "hash": "c0b065dd869f",
+    "passes": true
+  },
   "cards/single/mh3/UnstableAmuletTest.java::test_Adventure": {
     "hash": "0eadb721808c",
     "unsupported": "unknown card Food Token"
@@ -4641,6 +4699,10 @@
     "scenario": [
       "A second card exiled by Unstable Amulet ends the first one's permission"
     ]
+  },
+  "cards/single/mh3/UnstableAmuletTest.java::test_Simple": {
+    "hash": "663509ee0f75",
+    "passes": true
   },
   "cards/single/mh3/UnstableAmuletTest.java::test_Split": {
     "hash": "0ce0b0bbcb6e",

@@ -209,5 +209,38 @@ pub mod scenarios {
                     count: 1,
                 }),
             ]),
+        Scenario::new("Grist ignores Bloodghast cast from hand")
+            .interaction(&[Card::Bayou, Card::Bloodghast])
+            .seed(0)
+            .at(1, P0, TurnStep::PrecombatMain)
+            .battlefield(
+                P0,
+                &[
+                    Card::GristVoraciousLarva,
+                    Card::Bayou,
+                    Card::Bayou,
+                    Card::Bayou,
+                ],
+            )
+            .hand(P0, &[Card::Bloodghast])
+            .library(P0, &[Card::Island; 20])
+            .library(P1, &[Card::Island; 20])
+            .actions(&[
+                Action::cast(P0, Card::Bloodghast),
+                Action::AdvanceTo {
+                    turn: 1,
+                    step: TurnStep::BeginningOfCombat,
+                },
+                Action::assert(Assertion::Controls {
+                    player: P0,
+                    card: Card::GristVoraciousLarva,
+                    count: 1,
+                }),
+                Action::assert(Assertion::Controls {
+                    player: P0,
+                    card: Card::Bloodghast,
+                    count: 1,
+                }),
+            ]),
     ];
 }
