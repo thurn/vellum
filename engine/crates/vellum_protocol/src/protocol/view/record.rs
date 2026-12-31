@@ -4,7 +4,11 @@ use serde::{Deserialize, Serialize};
 
 use crate::card_records::PrintingIx;
 
-use super::{AbilityChange, CardType, CastDuration, Combat, ConditionProgress, CounterView, DesignationView, DoorsView, EvidenceView, ExileCastKind, ExileStatus, Facing, Keyword, LevelBar, NamedCounter, ObjectId, PowerToughness, Side, StationView, ZoneName};
+use super::{
+    AbilityChange, CardType, CastDuration, Combat, ConditionProgress, CounterView, DesignationView,
+    DoorsView, EvidenceView, ExileCastKind, ExileStatus, Facing, Keyword, LevelBar, NamedCounter,
+    ObjectId, PowerToughness, Side, StationView, ZoneName,
+};
 
 /// Limits on whom a creature may attack, such as Mystic Barrier's, which lets each player attack
 /// only the nearest opponent in one direction (see CR 508.1c).
@@ -58,7 +62,10 @@ pub struct ObjectRecord {
     pub facing: Facing,
     pub token: bool,
     /// Number of identical tokens represented by this stack slot (1 for ordinary objects).
-    #[serde(default = "super::super::one_u64", skip_serializing_if = "super::super::is_one_u64")]
+    #[serde(
+        default = "super::super::one_u64",
+        skip_serializing_if = "super::super::is_one_u64"
+    )]
     pub count: u64,
     pub tapped: bool,
     /// Can't attack or use its tap abilities yet (CR 302.6), if it is a creature.
