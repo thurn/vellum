@@ -27,6 +27,8 @@ const RETRY_S: f64 = 3600.0;
 #[derive(Deserialize)]
 struct Counted {
     count: i64,
+    #[serde(default)]
+    outside: i64,
 }
 
 /// What is known of the goal.
@@ -34,6 +36,8 @@ struct Counted {
 pub struct Known {
     /// The last number printed.
     pub count: Option<i64>,
+    /// How many cards were implemented at that run although the goal does not count them.
+    pub outside: i64,
     /// Why the last run failed, if it did.
     pub error: Option<String>,
     tried: Option<Timestamp>,
@@ -87,18 +91,18 @@ impl CardGoal {
         let mut known = self.known.lock().unwrap_or_else(PoisonError::into_inner);
         known.tried = Some(now);
         match counted {
-            Ok(count) => {
-                known.count = Some(count);
+            Ok(counted) => {
+                known.count = Some(counted.count);
+                known.outside = counted.outside;
                 known.error = None;
             }
             Err(error) => known.error = Some(error.to_string()),
         }
     }
 
-    fn count(&self) -> Result<i64> {
+    fn count(&self) -> Result<Counted> {
         let tip = ignite_git::refs::cached_tip(&self.repo, &self.remote, &self.staging)?;
-        let counted: Counted = run(&self.repo, "cards.goal", &self.goal.command, &tip)?;
-        Ok(counted.count)
+        run(&self.repo, "cards.goal", &self.goal.command, &tip)
     }
 
     /// Keeps the goal current on a thread of its own, which ends once the goal is dropped.

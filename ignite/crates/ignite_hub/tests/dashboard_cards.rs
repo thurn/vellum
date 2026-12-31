@@ -314,18 +314,25 @@ fn the_goal_is_counted_on_its_schedule_and_outlives_a_failed_run() {
     let first = after(0.0);
     assert!(first.contains(">2 / 1,200</span></div>"), "{first}");
 
-    // New cards are released, and count once the next run is due.
-    fs::write(repo.0.join("goal.json"), r#"{"count": 1300}"#).unwrap();
+    // New cards are released, and count once the next run is due. One of the two implemented
+    // cards is not in the goal, so neither the headline nor the chart counts it.
+    fs::write(
+        repo.0.join("goal.json"),
+        r#"{"count": 1300, "outside": 1}"#,
+    )
+    .unwrap();
     repo.land("2026-12-06T11:00:00Z");
     assert!(after(23.0).contains("/ 1,200<"));
     let next = after(24.0);
-    assert!(next.contains("/ 1,300<"), "{next}");
+    assert!(next.contains(">1 / 1,300</span></div>"), "{next}");
+    assert!(next.contains(": 1 cards"), "{next}");
+    assert!(!next.contains(": 2 cards"), "{next}");
 
     // A failed run leaves the last number, says why, and is tried again within an hour.
     fs::remove_file(repo.0.join("goal.json")).unwrap();
     repo.land("2026-12-06T11:30:00Z");
     let failed = after(48.0);
-    assert!(failed.contains("/ 1,300<"), "{failed}");
+    assert!(failed.contains(">1 / 1,300<"), "{failed}");
     assert!(failed.contains("The goal could not be counted"), "{failed}");
     fs::write(repo.0.join("goal.json"), r#"{"count": 1400}"#).unwrap();
     repo.land("2026-12-06T11:45:00Z");

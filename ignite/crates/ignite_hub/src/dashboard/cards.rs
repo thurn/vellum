@@ -1,7 +1,8 @@
 //! The `cards` page: how many cards are implemented, and a chart of that number over the last
 //! 6 hours, 24 hours, 7 days or 30 days, which the `range` parameter picks. The numbers come
 //! from git ([`crate::card_counts`]), and the goal beside them from a command
-//! ([`crate::card_goal`]). Below them are the sets that are complete at each bar of
+//! ([`crate::card_goal`]). Implemented cards that the goal does not count are left out of every
+//! number. Below them are the sets that are complete at each bar of
 //! `[cards.sets]`, read from the tickets. Times are Pacific, like the reports'.
 // Pages are built from many small fragments; building them with `format!` reads better than
 // the allocation-free forms these lints suggest.
@@ -190,17 +191,18 @@ fn content(
     range: &Range,
     now: Timestamp,
 ) -> String {
+    let known = goal.map_or_else(Default::default, CardGoal::known);
+    let in_goal = |cards: i64| (cards - known.outside).max(0);
     let points: Vec<Point> = (0..=range.steps)
         .map(|step| {
             let back = f64::from(range.step_s) * f64::from(range.steps - step);
             let at = now.plus_seconds(-back);
             Point {
                 at,
-                cards: history.at(at),
+                cards: in_goal(history.at(at)),
             }
         })
         .collect();
-    let known = goal.map_or_else(Default::default, CardGoal::known);
     let error = known.error.map_or_else(String::new, |error| {
         format!(
             "<p class=\"c-eff-stale\">The goal could not be counted: {}</p>",
@@ -213,7 +215,7 @@ fn content(
     format!(
         "<div class=\"c-cards-head\"><div class=\"c-eff-headline\">\
          <span class=\"c-eff-value\">{}{goal}</span></div>{}</div>{error}{}{}",
-        number(history.total()),
+        number(in_goal(history.total())),
         control(root, range),
         chart(&points, range),
         table(&points, range),
