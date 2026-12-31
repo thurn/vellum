@@ -1,4 +1,4 @@
-//! Interactions translated from XMage's continuous effect tests, first part.
+//! Interactions translated from `XMage`'s continuous effect tests, first part.
 
 use crate::names;
 use vellum_card::{CounterKind, DecisionKind, TurnStep, Zone};
@@ -38,7 +38,7 @@ const LIFECRAFT_AWAKENING: &[Scenario] = &[
                 state: vellum_scenario_types::PermanentState {
                     colors: vellum_card::Colors(0),
                     types: vellum_card::Types(5),
-                    subtypes: vellum_card::Subtypes([0, 0, 0, 34359738368, 0, 0, 0, 0, 0]),
+                    subtypes: vellum_card::Subtypes([0, 0, 0, 34_359_738_368, 0, 0, 0, 0, 0]),
                     all_creature_types: false,
                     keywords: vellum_card::Keywords(0),
                     damage: 0,
@@ -103,7 +103,7 @@ const LIFECRAFT_AWAKENING: &[Scenario] = &[
                 state: vellum_scenario_types::PermanentState {
                     colors: vellum_card::Colors(0),
                     types: vellum_card::Types(5),
-                    subtypes: vellum_card::Subtypes([0, 0, 0, 0, 0, 0, 0, 281474976710656, 0]),
+                    subtypes: vellum_card::Subtypes([0, 0, 0, 0, 0, 0, 0, 281_474_976_710_656, 0]),
                     all_creature_types: false,
                     keywords: vellum_card::Keywords(256),
                     damage: 0,
@@ -272,7 +272,7 @@ const SERPENTINE_AMBUSH: &[Scenario] =
                     state: vellum_scenario_types::PermanentState {
                         colors: vellum_card::Colors(2),
                         types: vellum_card::Types(5),
-                        subtypes: vellum_card::Subtypes([33554432, 0, 0, 0, 0, 0, 0, 2, 0]),
+                        subtypes: vellum_card::Subtypes([33_554_432, 0, 0, 0, 0, 0, 0, 2, 0]),
                         all_creature_types: false,
                         keywords: vellum_card::Keywords(32768),
                         damage: 0,
@@ -291,7 +291,7 @@ const SERPENTINE_AMBUSH: &[Scenario] =
                     state: vellum_scenario_types::PermanentState {
                         colors: vellum_card::Colors(2),
                         types: vellum_card::Types(5),
-                        subtypes: vellum_card::Subtypes([33554432, 0, 0, 0, 0, 0, 0, 2, 0]),
+                        subtypes: vellum_card::Subtypes([33_554_432, 0, 0, 0, 0, 0, 0, 2, 0]),
                         all_creature_types: false,
                         keywords: vellum_card::Keywords(32768),
                         damage: 0,
@@ -473,7 +473,7 @@ const DOES_MACHINES: &[Scenario] =
                 state: vellum_scenario_types::PermanentState {
                     colors: vellum_card::Colors(0),
                     types: vellum_card::Types(5),
-                    subtypes: vellum_card::Subtypes([0, 0, 0, 0, 0, 0, 140737488355328, 0, 0]),
+                    subtypes: vellum_card::Subtypes([0, 0, 0, 0, 0, 0, 140_737_488_355_328, 0, 0]),
                     all_creature_types: false,
                     keywords: vellum_card::Keywords(0),
                     damage: 0,
@@ -544,7 +544,17 @@ const PIZZA_FACE_GASTROMANCER: &[Scenario] =
                     state: vellum_scenario_types::PermanentState {
                         colors: vellum_card::Colors(0),
                         types: vellum_card::Types(5),
-                        subtypes: vellum_card::Subtypes([0, 0, 0, 0, 0, 4503599627370496, 0, 0, 0]),
+                        subtypes: vellum_card::Subtypes([
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            4_503_599_627_370_496,
+                            0,
+                            0,
+                            0,
+                        ]),
                         all_creature_types: false,
                         keywords: vellum_card::Keywords(0),
                         damage: 0,
