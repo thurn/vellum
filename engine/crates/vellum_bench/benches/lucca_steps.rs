@@ -3,12 +3,12 @@
 //! - one line per pairing, `{"pairing": "<a>--<b>", "steps": N}`, and one for Dandân,
 //!   `{"pairing": "dandan", ...}`: the engine steps its decisions spent, as `lucca_counts`
 //!   also reports them to the gate;
-//! - one line per decision kind (and `all`) of the 72 pairing decisions, with the share of
+//! - one line per decision kind (and `all`) of the 156 pairing decisions, with the share of
 //!   their steps each phase of the search took ([`vellum_search::Phases`]).
 //!
 //! `cargo bench --bench lucca_steps -- [--reference] [--work N] [--pimc N] [--scoring N]`.
 //! The settings default to the benchmark's ([`WORK`], [`MINIATURE`]). With `--reference`, it
-//! also searches the same 72 decisions as the app does, at `DEEP_WORK` on every core with no
+//! also searches the same 156 decisions as the app does, at `DEEP_WORK` on every core with no
 //! miniature, prints their shares, and gives each benchmark line the largest gap in
 //! percentage points over the phases with at least 5% of the reference's steps: the measure
 //! by which the benchmark's settings were chosen.

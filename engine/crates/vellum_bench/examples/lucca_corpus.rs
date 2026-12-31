@@ -1,6 +1,6 @@
 //! Writes the champion benchmark's corpus (`vellum_bench::lucca`): plays the champion's games
 //! of every pairing, of Dandân and of four-player Commander, one file to a core, and writes the
-//! 36 pairing files, `dandan.json` and `commander.json` under `--out`, by default the crate's committed `corpus/`. A fixed seed
+//! 78 pairing files, `dandan.json` and `commander.json` under `--out`, by default the crate's committed `corpus/`. A fixed seed
 //! rebuilds byte-identical files.
 //!
 //! `ignite run --class batch --grows -- cargo run --profile search -p vellum_bench --example lucca-corpus -- [--out DIR] [--only commander]`

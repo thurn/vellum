@@ -1,6 +1,6 @@
 //! Wall-clock timing of the champion benchmark (`vellum_bench::lucca`) with Criterion:
 //! `just bench -p vellum_bench --bench lucca_timing`, which builds the `search` profile.
-//! `decks` times the champion's 72 decisions in the Legacy pairings, and `dandan` its 8 in
+//! `decks` times the champion's 156 decisions in the Legacy pairings, and `dandan` its 8 in
 //! Dandân, each with fresh agents built before the timed run. Throughputs are in engine steps,
 //! so each reads as steps per core-second.
 
