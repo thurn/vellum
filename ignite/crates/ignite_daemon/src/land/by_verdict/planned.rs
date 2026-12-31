@@ -219,9 +219,14 @@ impl Planner<'_> {
         // Text merged from both sides' additions is linted whatever the settings say.
         let merged = self.source.merged(ctx, onto).map_err(io)?;
         let linted = Landing::with_lint(ctx, self.families, merged.is_some());
-        let (families, sides) = landing
+        let (families, mut sides) = landing
             .replayed_builds(ctx, &linted, self.gated_on, self.at, (onto, replayed))
             .map_err(io)?;
+        if let Some(rule) = ctx.config.land.merge_additions.as_ref()
+            && merged.is_some()
+        {
+            sides.linted = rule.lint.iter().cloned().collect();
+        }
         Ok(Plan {
             candidate,
             named,

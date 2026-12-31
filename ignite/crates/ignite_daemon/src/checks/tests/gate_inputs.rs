@@ -130,6 +130,11 @@ fn a_change_to_no_named_path_selects_what_it_did_without_the_names() {
 
 /// What a replay of a change to `change` runs of the family over commits that edited `landed`.
 fn replayed(change: &str, landed: &str) -> Vec<String> {
+    replayed_linting(change, landed, &[])
+}
+
+/// [`replayed`], where the replay merged text that the `linted` families have to pass.
+fn replayed_linting(change: &str, landed: &str, linted: &[&str]) -> Vec<String> {
     let w = landing(&[change], true);
     let gate = ChecksGate {
         checks: w.checks.clone(),
@@ -141,9 +146,12 @@ fn replayed(change: &str, landed: &str) -> Vec<String> {
     let sides = Sides {
         change: vec![change.to_owned()],
         landed: vec![landed.to_owned()],
+        linted: linted.iter().map(|family| (*family).to_owned()).collect(),
         ..Sides::default()
     };
-    let families = gate.replayed_gate_families(&sides.change);
+    let mut families = gate.replayed_gate_families(&sides.change);
+    families.extend(sides.linted.iter().cloned());
+    families.dedup();
     if families.is_empty() {
         return Vec::new();
     }
@@ -165,6 +173,17 @@ fn a_replay_runs_the_named_checks_that_both_sides_touch() {
     assert!(replayed(READER, ELSEWHERE).is_empty());
     // A change that touches no path of `gate_inputs` replays nothing of the family.
     assert!(replayed(ELSEWHERE, READER).is_empty());
+}
+
+/// The landing asks a lint family for a verdict on merged text, so the family cannot lose its
+/// checks for want of a gate input, as a formatting check with none did.
+#[test]
+fn a_lint_family_replays_what_both_sides_touch_with_no_gate_input() {
+    assert_eq!(
+        replayed_linting(ELSEWHERE, ELSEWHERE, &["py"]),
+        ["py:tests/test_cli::reads"]
+    );
+    assert!(replayed(ELSEWHERE, ELSEWHERE).is_empty());
 }
 
 #[test]

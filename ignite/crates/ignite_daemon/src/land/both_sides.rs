@@ -34,6 +34,10 @@ pub struct Sides {
     /// The commit the gate passed on, when the landing knows it. The replayed commit differs from
     /// it only in `landed`.
     pub gated: Option<Commit>,
+    /// The `[land.merge_additions] lint` families, when the replayed commit holds text merged
+    /// from both sides' additions. Their checks of what both sides touch run again whether or
+    /// not a gate input names them.
+    pub linted: BTreeSet<String>,
 }
 
 impl Sides {
@@ -128,6 +132,10 @@ impl Sides {
                     return true;
                 }
                 let inputs = keyed_inputs(keyed).chain(manifests.iter().map(String::as_str));
+                // Nobody has checked merged text, so its lint does not wait for a trigger.
+                if self.linted.contains(check.family()) && touching.both(inputs.clone()) {
+                    return true;
+                }
                 // A non-build family replays only explicit gate triggers. The trigger
                 // proves the change side even if the listing omits the triggering file.
                 if let Some(prefixes) = prefixes {

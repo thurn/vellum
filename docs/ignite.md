@@ -4176,11 +4176,14 @@ The steps, in order:
    sides added lines is merged instead of refused. A conflicting file qualifies
    when it matches `paths`, the base, the tip and the commit all hold it with
    one mode, and no conflicting hunk has a line of the base: neither side
-   removed or changed one there. The result keeps the lines of `staging` and
+   removed or changed one there. The hunks are read from `git merge-file`, not
+   from the merge's tree: a merge driver that cannot merge a file leaves
+   markers of its own there, without the base lines. The result keeps the lines of `staging` and
    then the ticket's. One hunk or file that does not qualify refuses the landing
    with its conflict. Nobody has compiled the merged text, so the replay runs
    the checks of the `lint` families whose inputs both sides touch, whatever
-   `recheck_builds` and `recheck_shared_packages` say. Unless each family has a
+   `recheck_builds`, `recheck_shared_packages` and the families' gate inputs
+   say. Unless each family has a
    check that runs and every one that runs passes, the landing is refused with
    the original conflict rather than the lint failure. A lint check that already
    fails on `staging` does not count as passing. A real rebase, as for an aged

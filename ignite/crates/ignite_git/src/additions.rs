@@ -5,12 +5,13 @@
 //! agent-hours on 2026-12-30. [`merge`] writes `ours`' lines and then `theirs`'. Git cannot say
 //! whether the result compiles, so whoever uses it has to check.
 //!
-//! The conflict is read in git's `diff3` style, which shows the base lines of each hunk. A hunk
-//! qualifies only when it has none: then neither side removed or changed a line there.
+//! Each conflicting file is merged again in git's `diff3` style, which shows the base lines of
+//! each hunk. A hunk qualifies only when it has none: then neither side removed or changed a line
+//! there.
 
 use std::ffi::OsStr;
 use std::fs;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::process::Stdio;
 use std::sync::atomic::{AtomicU64, Ordering};
 
@@ -29,17 +30,16 @@ pub(crate) fn merge(
     theirs: &Commit,
     resolves: &dyn Fn(&str) -> bool,
 ) -> Result<Merged> {
-    let merged = objects::merge(repo, base, ours, theirs)?;
-    let Merged::Conflict(files) = &merged else {
-        return Ok(merged);
+    let (tree, conflicts) = objects::merge_all(repo, base, ours, theirs)?;
+    let Some(files) = conflicts else {
+        return Ok(Merged::Clean(tree));
     };
+    let merged = Merged::Conflict(files.clone());
     if !files.iter().all(|file| resolves(file)) {
         return Ok(merged);
     }
-    // The tree of a second merge, whose conflicting files hold the base of each hunk.
-    let tree = diff3_tree(repo, base, ours, theirs)?;
     let mut blobs = Vec::new();
-    for file in files {
+    for file in &files {
         // A side that added, removed or renamed the file, or changed its mode, did more than
         // add lines to it.
         let modes = [base, ours, theirs].map(|commit| mode(repo, commit.as_str(), file));
@@ -50,8 +50,9 @@ pub(crate) fn merge(
         if a != b || b != c || !a.starts_with("100") {
             return Ok(merged);
         }
-        let conflicted = blob(repo, &format!("{tree}:{file}"))?;
-        let Some(text) = keep_both(&conflicted, ours.as_str(), theirs.as_str()) else {
+        let Some(text) = diff3(repo, [base, ours, theirs], file)?
+            .and_then(|text| keep_both(&text, ours.as_str(), theirs.as_str()))
+        else {
             return Ok(merged);
         };
         blobs.push((a, write_blob(repo, &text)?, file.clone()));
@@ -59,27 +60,48 @@ pub(crate) fn merge(
     Ok(Merged::Clean(replace(repo, &tree, &blobs)?))
 }
 
-fn diff3_tree(repo: &Path, base: &Commit, ours: &Commit, theirs: &Commit) -> Result<String> {
-    let mut command = cmd::git(
-        repo,
-        [
-            "-c",
-            "merge.conflictStyle=diff3",
-            "merge-tree",
-            "--write-tree",
-            "--name-only",
-            "--no-messages",
-            &format!("--merge-base={base}"),
-            ours.as_str(),
-            theirs.as_str(),
-        ],
-    );
-    let out = cmd::output(&mut command)?;
-    let text = String::from_utf8_lossy(&out.stdout);
-    match (out.status.code(), text.lines().next()) {
-        (Some(0 | 1), Some(tree)) => Ok(tree.trim().to_owned()),
-        _ => Err(Error::Io(cmd::failure(&command, &out))),
+/// `file` of `base`, `ours` and `theirs` merged as text, with `diff3` markers that end in the
+/// names `keep_both` looks for, or `None` for what Git cannot merge as text.
+///
+/// The tree of `git merge-tree` will not do: it holds what the merge driver that
+/// `.gitattributes` names for the file wrote, and a driver that cannot merge leaves markers of
+/// its own, without the base lines. `git merge-file` runs no driver.
+fn diff3(repo: &Path, commits: [&Commit; 3], file: &str) -> Result<Option<Vec<u8>>> {
+    let [base, ours, theirs] = commits;
+    let mut paths = Vec::new();
+    let mut versions = || {
+        for commit in [ours, base, theirs] {
+            let path = scratch(repo)?;
+            fs::write(&path, blob(repo, &format!("{commit}:{file}"))?)
+                .map_err(|error| Error::Io(format!("{}: {error}", path.display())))?;
+            paths.push(path);
+        }
+        let mut command = cmd::git(repo, ["merge-file", "-p", "--diff3"]);
+        command.args(["-L", ours.as_str(), "-L", "base", "-L", theirs.as_str()]);
+        command.args(&paths);
+        let out = cmd::output(&mut command)?;
+        // The exit status counts the conflicts, up to 127, and is higher for an error, as for
+        // a binary file.
+        let merged = out.status.code().is_some_and(|code| code < 128);
+        Ok(merged.then_some(out.stdout))
+    };
+    let merged = versions();
+    for path in &paths {
+        let _ = fs::remove_file(path);
     }
+    merged
+}
+
+/// A new path for a temporary file in the repository's git directory.
+fn scratch(repo: &Path) -> Result<PathBuf> {
+    static NEXT: AtomicU64 = AtomicU64::new(0);
+    let dir = cmd::run(repo, ["rev-parse", "--absolute-git-dir"])?;
+    let name = format!(
+        "ignite-merge-{}-{}",
+        std::process::id(),
+        NEXT.fetch_add(1, Ordering::Relaxed)
+    );
+    Ok(Path::new(dir.trim()).join(name))
 }
 
 /// The text of `conflicted` with each hunk replaced by `ours`' lines and then `theirs`', or
@@ -151,14 +173,7 @@ fn write_blob(repo: &Path, text: &[u8]) -> Result<String> {
 
 /// `tree` with each (mode, blob, path) in place, built in an index of its own.
 fn replace(repo: &Path, tree: &str, blobs: &[(String, String, String)]) -> Result<String> {
-    static NEXT: AtomicU64 = AtomicU64::new(0);
-    let dir = cmd::run(repo, ["rev-parse", "--absolute-git-dir"])?;
-    let name = format!(
-        "ignite-merge-{}-{}.index",
-        std::process::id(),
-        NEXT.fetch_add(1, Ordering::Relaxed)
-    );
-    let index = Path::new(dir.trim()).join(name);
+    let index = scratch(repo)?;
     let run = |args: &[&OsStr]| {
         let mut command = cmd::git(repo, args);
         command.env("GIT_INDEX_FILE", &index);
