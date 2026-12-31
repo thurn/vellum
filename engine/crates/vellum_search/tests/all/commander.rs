@@ -494,7 +494,7 @@ fn zz_repro_outlet() {
         .collect();
     let lists: Vec<&Decklist> = decks.iter().map(|(l, _)| *l).collect();
     let leaders: Vec<&Decklist> = decks.iter().map(|(_, l)| l.as_slice()).collect();
-    let t = GameTable::with_commanders(vellum_engine::format::Format::commander(), &CARDS, &lists, &leaders, &[]).unwrap();
+    let t = GameTable::with_commanders(vellum_engine::Format::commander(), &CARDS, &lists, &leaders, &[]).unwrap();
     let policy = RolloutPolicy::new(&t);
     for bit in 0..400u64 {
         let seed = 0x00C0_FEEE ^ bit;
