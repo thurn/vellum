@@ -26,6 +26,7 @@ was not found and fixed in the same session. Newest first.
   until end of turn, where it named its source and so told the two Burn Away
   cards apart. It now ends as it fires. Guard: the Burn Away card check,
   `card-scenarios:cards_2014/ktk/burn_away`.
+
 - A player who could change a die (Xenosquirrels) was shown the roll that a turn
   makes by itself, the one to visit Attractions, and each answer rolled that die
   again. A step that stops at a question runs again from its start with the
