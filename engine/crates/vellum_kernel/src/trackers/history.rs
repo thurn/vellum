@@ -283,7 +283,10 @@ impl<L: Layout> State<L> {
             return Ok(());
         }
         let controller = self.controller(slot);
-        let kinds = self.kinds_accepting(t, filters, controller, slot)?;
+        let mut kinds = self.kinds_accepting(t, filters, controller, slot)?;
+        if t.tallies().notes_unnamed_damager() {
+            kinds = self.with_unnamed_type(t, slot, filters.len(), kinds)?;
+        }
         self.note_kinds(t, Count::CombatDamagerKinds, None, player, kinds, false)?;
         self.note_kinds(
             t,
@@ -484,6 +487,42 @@ impl<L: Layout> State<L> {
     ) -> bool {
         let filters = t.tallies().damager_filters();
         self.noted_kind(t, Count::CombatDamageDealtKinds, filters, filter, player)
+    }
+
+    /// `kinds` with the bit of the kind numbered `number` too, if the permanent in `slot` has a
+    /// creature type that no card of the game names, as one that is every creature type does (see
+    /// CR 702.73a).
+    #[cold]
+    #[inline(never)]
+    fn with_unnamed_type(
+        &self,
+        t: &GameTable,
+        slot: L::Slot,
+        number: usize,
+        kinds: L::Count,
+    ) -> Result<L::Count, Full> {
+        let types = crate::filter::creature_types(self, t, slot);
+        if !types.unnamed_creature_type() && !types.every_creature_type() {
+            return Ok(kinds);
+        }
+        let bit = kind_bit(number).ok_or(Full::here())?;
+        L::Count::try_from_i64(kinds.to_i64() | bit).ok_or(Full::here())
+    }
+
+    /// Whether `player` dealt a player combat damage this turn with a source they controlled that
+    /// had, as it dealt the damage, a creature type that no card of the game names, in a game
+    /// where a spell may have one ([`super::Tallies::notes_unnamed_damager`]).
+    ///
+    /// The game does not keep which type it was. The spell and the source have such a type only
+    /// from that player's choices, who would choose the same type for both, so one is taken for
+    /// the other.
+    pub fn dealt_combat_damage_with_unnamed_type(&self, t: &GameTable, player: Seat) -> bool {
+        let tallies = t.tallies();
+        tallies.notes_unnamed_damager()
+            && kind_bit(tallies.damager_filters().len()).is_some_and(|bit| {
+                let kinds = Count::CombatDamageDealtKinds;
+                self.counted(t, kinds, Span::ThisTurn, player).to_i64() & bit != 0
+            })
     }
 
     /// Whether a permanent that `filter` accepted entered under `player`'s control in the turn

@@ -71,6 +71,18 @@ static TYPE_CHOOSER: CardDef = vellum_card::card(
     ])],
 );
 
+/// "Elf spells you cast cost {1} less to cast.", which names a creature type that no card prints.
+static ELF_NAMER: CardDef = vellum_card::card(
+    "Test Elf Namer",
+    &[FOUR
+        .types(Types::ENCHANTMENT)
+        .abilities(&[Ability::rule_change(&RuleChange::spell_costs(
+            Players::You,
+            Filter::Subtype(Subtype::Elf),
+            SpellCost::Less(1),
+        ))])],
+);
+
 static CARDS: CardTable = CardTable::new(&[
     &LAND,
     &GIVER,
@@ -82,9 +94,11 @@ static CARDS: CardTable = CardTable::new(&[
     &BEAR,
     &GOBLIN_MAKER,
     &TYPE_CHOOSER,
+    &ELF_NAMER,
+    &FAERIE,
 ]);
 const DECK: &Decklist = &[
-    (28, LAND.name),
+    (26, LAND.name),
     (2, GIVER.name),
     (2, GOBLIN_ZOMBIE.name),
     (1, COSTLESS.name),
@@ -94,6 +108,8 @@ const DECK: &Decklist = &[
     (1, BEAR.name),
     (1, GOBLIN_MAKER.name),
     (1, TYPE_CHOOSER.name),
+    (1, ELF_NAMER.name),
+    (1, FAERIE.name),
 ];
 
 /// A game where P0 has one land and what gives Goblin spells prowl.
@@ -147,6 +163,64 @@ fn a_spell_that_an_effect_makes_a_goblin_is_given_prowl() {
     }
 }
 
+/// P0 controls a Test Type Chooser for which they chose `chosen`, or with none, a creature type that
+/// no card of the game names.
+fn chooses(g: &mut Game, chosen: Option<Subtype>) {
+    let chooser = g.give(g.me, TYPE_CHOOSER.name, Zone::Battlefield);
+    let number = chosen.map(|chosen| {
+        (g.t.subtypes().creature_types())
+            .find(|&(_, subtype)| subtype == chosen)
+            .unwrap()
+            .0
+    });
+    g.s.choose_anew(chooser, ChosenValue::CreatureType(number))
+        .unwrap();
+    crate::facade::rederive(&mut g.s, &g.t).unwrap();
+}
+
+/// The Faerie Rogue card prints prowl, and shares with the bear only the type its controller chose:
+/// one that a card prints, one that only a rules text names, or one that no card names. A changeling
+/// has any of them.
+#[test]
+fn a_spell_that_prints_prowl_counts_the_type_its_controller_chose() {
+    for chosen in [Some(Subtype::Zombie), Some(Subtype::Elf), None] {
+        for source in [BEAR.name, CHANGELING.name] {
+            let (mut g, _) = given_game();
+            chooses(&mut g, chosen);
+            let spell = g.give(g.me, FAERIE.name, Zone::Hand);
+            assert!(!offered(&mut g, spell, PROWLED), "nothing was dealt damage");
+            connects(&mut g, source);
+            g.pick(with(spell, PROWLED));
+            finish_casting(&mut g, None);
+            g.pass_both();
+            assert_eq!(g.s.object(spell).zone(), Zone::Battlefield, "{chosen:?}");
+        }
+    }
+}
+
+/// The bear had no creature type as it dealt the damage, before the type was chosen.
+#[test]
+fn a_type_chosen_after_the_damage_does_not_turn_prowl_on() {
+    for chosen in [Some(Subtype::Zombie), Some(Subtype::Elf), None] {
+        let (mut g, _) = given_game();
+        let spells = [FAERIE.name, CHANGELING.name].map(|name| g.give(g.me, name, Zone::Hand));
+        connects(&mut g, BEAR.name);
+        chooses(&mut g, chosen);
+        assert!(!offered(&mut g, spells[0], PROWLED), "{chosen:?}");
+        assert!(!offered(&mut g, spells[1], GIVEN), "{chosen:?}");
+    }
+}
+
+/// See CR 702.73a: a changeling spell has the type that no card of the game names as well.
+#[test]
+fn a_spell_of_every_creature_type_shares_a_type_that_no_card_names() {
+    let (mut g, _) = given_game();
+    chooses(&mut g, None);
+    let spell = g.give(g.me, CHANGELING.name, Zone::Hand);
+    connects(&mut g, BEAR.name);
+    assert!(offered(&mut g, spell, GIVEN));
+}
+
 /// With Zombie chosen, the Goblin Zombie spell and the bear share only the chosen type; with Goblin
 /// chosen, the Zombie card is a Goblin spell as well.
 #[test]
@@ -156,13 +230,7 @@ fn a_creature_type_that_a_player_chose_counts() {
         (Subtype::Goblin, ZOMBIE.name),
     ] {
         let (mut g, _) = given_game();
-        let chooser = g.give(g.me, TYPE_CHOOSER.name, Zone::Battlefield);
-        let (number, _) = (g.t.subtypes().creature_types())
-            .find(|&(_, subtype)| subtype == chosen)
-            .unwrap();
-        g.s.choose_anew(chooser, ChosenValue::CreatureType(Some(number)))
-            .unwrap();
-        crate::facade::rederive(&mut g.s, &g.t).unwrap();
+        chooses(&mut g, Some(chosen));
         let spell = g.give(g.me, spell, Zone::Hand);
         assert!(!offered(&mut g, spell, GIVEN), "nothing was dealt damage");
         connects(&mut g, BEAR.name);

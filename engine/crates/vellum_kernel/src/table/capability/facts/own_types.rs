@@ -10,7 +10,7 @@ use vellum_card::{
 
 use crate::filter::matches_cast_face;
 use crate::ids::Seat;
-use crate::subtypes::CREATURE_TYPES;
+use crate::subtypes::{CREATURE_TYPES, SubtypeNumbers};
 
 /// Every creature type, which a changeling has.
 const EVERY: Subtypes = Subtypes::every(CREATURE_TYPES);
@@ -66,16 +66,26 @@ fn given_to_spells(defs: &[&CardDef]) -> (Subtypes, bool) {
     (given, chosen)
 }
 
-/// The filter of each kind of source that a spell in a game of `defs` may ask about for a cost whose
-/// condition is [`Condition::DealtCombatDamageWithTypeOfThis`], each once. The condition names no
-/// filter, so walking it finds none.
+/// What the spells of a game may ask of the sources that dealt combat damage, for a cost whose
+/// condition is [`Condition::DealtCombatDamageWithTypeOfThis`].
+#[derive(Default)]
+pub(super) struct Asked {
+    /// The filter of each kind of source, each once.
+    pub(super) filters: Vec<&'static Filter>,
+    /// Whether a spell may share with a source a creature type that no card of the game names
+    /// ([`crate::subtypes::GameSubtypes::unnamed_creature_type`]), which no filter finds.
+    pub(super) unnamed: bool,
+}
+
+/// What the spells in a game of `defs`, whose subtypes `numbers` numbers, may ask of the sources of
+/// combat damage. The condition names no filter, so walking it finds none.
 ///
 /// These are the creature types printed on each face that prints such a cost, and on each face that a
 /// rule change could give one. A static ability may give those spells more types, and a type that a
-/// player chooses may be any that a card of the game prints. A type that the player chooses and no
-/// card prints is not among them. A spell that is every creature type asks for a source with
-/// any ([`Subtype::any_creature_type`]) in place of a filter for each.
-pub(super) fn asked_by(defs: &[&CardDef]) -> Vec<&'static Filter> {
+/// player chooses may be any that a card of the game names, or one that none does. A spell that is
+/// every creature type asks for a source with any ([`Subtype::any_creature_type`]) in place of a
+/// filter for each, and shares a type that no card names with a source given one.
+pub(super) fn asked_by(defs: &[&CardDef], numbers: &SubtypeNumbers) -> Asked {
     let prints = |face: &Face| {
         (face.casting.iter())
             .filter_map(|option| option.cost_keyword())
@@ -84,7 +94,7 @@ pub(super) fn asked_by(defs: &[&CardDef]) -> Vec<&'static Filter> {
     let faces = || defs.iter().flat_map(|def| def.faces);
     let spells: Vec<Filter> = defs.iter().flat_map(|def| given_to(def)).collect();
     if spells.is_empty() && !faces().any(prints) {
-        return Vec::new();
+        return Asked::default();
     }
     let printed = |face: &Face| face.subtypes.read(&Words::NONE);
     let (given, chosen) = given_to_spells(defs);
@@ -124,6 +134,11 @@ pub(super) fn asked_by(defs: &[&CardDef]) -> Vec<&'static Filter> {
     }
     if chosen {
         faces().for_each(|face| add(printed(face)));
+        // Those that only a rules text names, as a card that creates a token does.
+        (numbers.creature_types()).for_each(|(_, subtype)| add(Subtypes::of(&[subtype])));
     }
-    asked
+    Asked {
+        unnamed: chosen || asked.contains(&Subtype::any_creature_type()),
+        filters: asked,
+    }
 }
