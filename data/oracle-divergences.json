@@ -26240,5 +26240,26 @@
       "no memory of, or relation to, its previous existence. This rule has ",
       "the following exceptions.\""
     ]
+  },
+  {
+    "oracle": "forge",
+    "card": "Sigardian Paladin",
+    "scenario": "Sigardian Paladin has lifelink as your counters enter beside tribute's",
+    "reason": [
+      "Snake of the Golden Grove enters with counters from the opponent who ",
+      "paid tribute and from its controller's Master Biomancer. Forge triggers ",
+      "Simic Ascendancy once for each of those players, but the counters are ",
+      "all put on the creature by one event, its entering."
+    ],
+    "code": [
+      "forge-game/src/main/java/forge/game/GameEntityCounterTable.java",
+      "#replaceCounterEffect; forge-game/src/main/java/forge/game/card/Card.java",
+      "#addCounterInternal"
+    ],
+    "cr": [
+      "CR 603.2c (https://yawgatog.com/resources/magic-rules/#R6032c): \"An ",
+      "ability triggers only once each time its trigger event occurs. However, ",
+      "it can trigger repeatedly if one event contains multiple occurrences.\""
+    ]
   }
 ]
