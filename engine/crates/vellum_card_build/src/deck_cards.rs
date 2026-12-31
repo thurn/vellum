@@ -20,7 +20,7 @@ use crate::names::{card_module, set_module};
 use crate::store::Store;
 
 /// The files that name the decks' cards, from the repository's root.
-const DECKLISTS: [&str; 2] = [
+pub(crate) const DECKLISTS: [&str; 2] = [
     "engine/crates/vellum_card_names/src/lib.rs",
     "engine/crates/vellum_card_names/src/commander_decks.rs",
 ];

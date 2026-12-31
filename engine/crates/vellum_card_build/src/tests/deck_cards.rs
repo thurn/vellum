@@ -2,7 +2,7 @@
 
 use super::{Scratch, face, record};
 use crate::complete::{Group, Keywords};
-use crate::deck_cards::DeckCards;
+use crate::deck_cards::{DECKLISTS, DeckCards};
 use crate::printed::Subtypes;
 use crate::store::Store;
 use crate::{Printed, set_crate_source};
@@ -11,6 +11,13 @@ fn card(name: &str, set: &str, rest: &str) -> String {
     let front = face(name, "Creature — Human", "");
     let line = record("card", name, "1", Some(set), &[&front]);
     line.replace("\"layout\"", &format!("{rest}\"layout\""))
+}
+
+/// Writes every file that a deck build reads decklists from, the first with `names` in it.
+fn decklists(scratch: &Scratch, names: &str) {
+    for (at, file) in DECKLISTS.iter().enumerate() {
+        scratch.write(file, if at == 0 { names } else { "" });
+    }
 }
 
 /// A decklist names Lead Card. Its file names a card of another crate and one of its own crate by
@@ -31,8 +38,8 @@ fn a_deck_build_has_the_decks_cards_and_what_their_definitions_name() {
     .unwrap();
     let scratch = Scratch::new("deck-cards");
     let write = |path: &str, text: &str| scratch.write(path, text);
-    write(
-        "engine/crates/vellum_card_names/src/lib.rs",
+    decklists(
+        &scratch,
         "pub const DECK: &[(u8, &str)] = &[(4, names::LEAD_CARD)];",
     );
     write("engine/cards/cards_1993/Cargo.toml", "");
@@ -70,8 +77,7 @@ fn a_deck_build_leaves_out_the_other_cards_complete_from_the_store() {
     let store = Store::parse(&[card("In Deck", "lea", ""), card("Spare", "lea", "")].concat());
     let store = store.unwrap();
     let scratch = Scratch::new("deck-store-cards");
-    let lists = "engine/crates/vellum_card_names/src/lib.rs";
-    scratch.write(lists, "names::IN_DECK");
+    decklists(&scratch, "names::IN_DECK");
     let chosen = DeckCards::read(&scratch.0, &store).unwrap();
     let subtypes = Subtypes::named(&["Human"]);
     let sets = ["lea".to_string()];
@@ -109,8 +115,7 @@ fn a_deck_build_finds_a_file_named_after_a_face() {
         "card:Front\t{{\"alias\":\"Front // Back\",\"scryfall_id\":\"1\"}}\n{both}"
     ));
     let scratch = Scratch::new("deck-face-file");
-    let lists = "engine/crates/vellum_card_names/src/lib.rs";
-    scratch.write(lists, "names::FRONT");
+    decklists(&scratch, "names::FRONT");
     scratch.write("engine/cards/cards_1993/Cargo.toml", "");
     scratch.write("engine/cards/cards_1993/lea/front.rs", "");
     let chosen = DeckCards::read(&scratch.0, &store.unwrap()).unwrap();
