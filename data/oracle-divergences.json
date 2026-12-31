@@ -24309,5 +24309,32 @@
       "these cases--read the whole text and apply the rules of English to the ",
       "text.\""
     ]
+  },
+  {
+    "oracle": "forge",
+    "card": "Bamboozling Beeble",
+    "scenario": [
+      "of two players who each ignore a roll, the one who rolls says who goes ",
+      "first"
+    ],
+    "reason": [
+      "Two effects have the player who rolls ignore a chosen roll, each for ",
+      "another player. The player who rolls is affected by both and chooses ",
+      "which applies first. Forge never asks: it has the players choose in ",
+      "the order a hash map of them happens to list."
+    ],
+    "code": [
+      "forge-game/src/main/java/forge/game/ability/effects/RollDiceEffect.java",
+      "#rollAction"
+    ],
+    "cr": [
+      "CR 616.1 (https://yawgatog.com/resources/magic-rules/#R6161): \"If two ",
+      "or more replacement and/or prevention effects are attempting to modify ",
+      "the way an event affects an object or player, the affected object's ",
+      "controller (or its owner if it has no controller) or the affected ",
+      "player chooses one to apply, following the steps listed below. If two ",
+      "or more players have to make these choices at the same time, choices ",
+      "are made in APNAP order (see rule 101.4).\""
+    ]
   }
 ]
