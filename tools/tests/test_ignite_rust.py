@@ -13,7 +13,7 @@ from pathlib import Path, PurePosixPath
 import pytest
 
 from vellum_tools import card_files, card_store, ignite, paths, workspace
-from vellum_tools.ignite import card_scenarios, clippy_iteration, rust
+from vellum_tools.ignite import card_scenarios, client, clippy_iteration, rust
 from vellum_tools.ignite import card_text as card_text_checks
 from vellum_tools.render_diff import Diff
 
@@ -638,6 +638,50 @@ def test_clippy_build_and_run_scope_to_requested_packages(
             "engine/crates/vellum_rules/src/lib.rs:4",
         ),
     ]
+
+
+@pytest.mark.parametrize("family", ["clippy", "client-clippy"])
+def test_the_fix_verbs_of_a_landing_lint_and_fix_the_failed_packages(
+    monkeypatch: pytest.MonkeyPatch, family: str
+) -> None:
+    """Each command of `[format] fixes` that runs this adapter names a verb it has, which runs
+    `cargo clippy --fix` for the failed packages with the family's flags."""
+    config = tomllib.loads((paths.REPO / "ignite.toml").read_text())
+    [command] = [
+        fix["command"]
+        for fix in config["format"]["fixes"]
+        if fix["families"] == [family]
+    ]
+    words = command.split()
+    start = words.index("-m") + 1
+    module, args = words[start], words[start + 1 : -1]
+    main = {
+        "vellum_tools.ignite.rust": rust.main,
+        "vellum_tools.ignite.client": client.main,
+    }[module]
+    assert words[-1] == "{checks}"
+
+    ran: list[tuple[list[str], object, object]] = []
+
+    def fake_run(
+        command: list[str], **options: object
+    ) -> subprocess.CompletedProcess[str]:
+        ran.append((command, options.get("cwd"), options.get("env")))
+        return subprocess.CompletedProcess(command, 0)
+
+    monkeypatch.setattr(subprocess, "run", fake_run)
+    # A landing passes the failed checks of every family the rule names, and no other.
+    assert main([*args, "rust-format:vellum_cli"]) == 0
+    assert ran == []
+    assert main([*args, f"{family}:kernel", f"{family}:rules"]) == 0
+    [(cargo, cwd, env)] = ran
+    scope = ["-p", "kernel", "-p", "rules"]
+    fix = ["cargo", "clippy", "--locked", "--fix", "--allow-dirty", "--allow-staged"]
+    # The flags of the family's own command, which follow its wrapper and packages.
+    flags = rust.clippy_command(scope)[len(rust._CLIPPY_PREFIX) + len(scope) :]
+    assert cargo == [*fix, *scope, *flags]
+    assert cwd == paths.ENGINE
+    assert env == rust.clippy_env(client=family == "client-clippy")
 
 
 LIBRARIES_WITHOUT_TESTS = (

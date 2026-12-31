@@ -6225,5 +6225,10 @@
     "label": "`ignite test` still builds only the named tests' packages when another word of the request is a path, such as a Python test file beside `rust:vellum_card_text::*render*`. Before, that word cancelled the narrowing and every changed package was built, card crates included.",
     "metric": "ignite.rust-test-builds",
     "expect": "down"
+  },
+  {
+    "label": "The fix commands that a landing runs for a failed Clippy check of the engine or the client now exist, so a lint that Clippy can fix by machine no longer refuses the landing. The record of a refused Ignite Clippy check now holds its lint names.",
+    "metric": "ignite.landing-minutes",
+    "expect": "down"
   }
 ]

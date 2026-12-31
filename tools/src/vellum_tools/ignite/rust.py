@@ -418,6 +418,30 @@ def diagnostic_result(
     return Result(check, "fail", rendered, at)
 
 
+def clippy_fix_command(checks: list[str], *, family: str = "clippy") -> list[str]:
+    """`clippy_command` for the packages of `checks`, applying the fixes that the compiler
+    marks as safe for a machine to apply. It runs `cargo clippy` and no other wrapper: the
+    command of `clippy_command` with `check` changed to `fix` ran no Clippy lints."""
+    scope = [arg for name in asked(family, checks) for arg in ("-p", name)]
+    fix = ["cargo", "clippy", "--locked", "--fix", "--allow-dirty", "--allow-staged"]
+    return [*fix, *scope, *_clippy_suffix()]
+
+
+def clippy_fix(
+    checks: list[str], *, family: str = "clippy", client: bool = False
+) -> int:
+    """Fixes what it can in the packages of `family`'s `checks`, for `[format] fixes` in
+    `ignite.toml`. With none of its checks named, it runs nothing."""
+    if not asked(family, checks):
+        return 0
+    return subprocess.run(
+        clippy_fix_command(checks, family=family),
+        cwd=paths.ENGINE,
+        env=clippy_env(client=client),
+        check=False,
+    ).returncode
+
+
 def clippy_build(scope: Sequence[str] = ()) -> int:
     return subprocess.run(
         clippy_command(scope), cwd=paths.ENGINE, check=False
@@ -764,6 +788,8 @@ def main(args: list[str]) -> int:
     match args:
         case ["clippy", "build", *scope]:
             return clippy_build(scope)
+        case ["clippy", "fix", *checks]:
+            return clippy_fix(checks)
         case ["card-text", "groups"]:
             from . import card_text
 
@@ -788,7 +814,7 @@ def main(args: list[str]) -> int:
         case _:
             families = ", ".join(LISTS)
             print(
-                f"usage: rust.py <family> list | <family> run <check>... | clippy build | card-scenarios names\n"
+                f"usage: rust.py <family> list | <family> run <check>... | clippy build | clippy fix <check>... | card-scenarios names\n"
                 f"families: {families}",
                 file=sys.stderr,
             )

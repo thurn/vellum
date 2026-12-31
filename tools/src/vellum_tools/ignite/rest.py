@@ -345,6 +345,25 @@ def tail(output: str, lines: int = 12) -> str:
     return clip(" ".join(output.strip().splitlines()[-lines:]))
 
 
+# What marks a line of Clippy's output as part of a diagnostic: its header, its place, or the
+# note or link that names its lint. A refused landing's record reads lint names and error codes
+# line by line (`ignite/crates/ignite_daemon/src/land/lint_names.rs`).
+DIAGNOSTIC_STARTS = ("error", "warning", "-->")
+LINT_MARKS = ("index.html#", "`-D ", "`#[warn(", "`#[deny(", "`#[forbid(")
+# The longest message that keeps them.
+DIAGNOSTIC_LIMIT = 4000
+
+
+def diagnostics(output: str) -> str:
+    """The diagnostic lines of Cargo's `output`, each once, or "" when it has none."""
+    kept = dict.fromkeys(
+        line
+        for line in map(str.strip, output.splitlines())
+        if line.startswith(DIAGNOSTIC_STARTS) or any(m in line for m in LINT_MARKS)
+    )
+    return "\n".join(kept)[:DIAGNOSTIC_LIMIT]
+
+
 def append(results: Path, lines: Iterable[dict[str, Any]]) -> None:
     with results.open("a") as out:
         for line in lines:
@@ -782,7 +801,8 @@ def run_ignite(names: Sequence[str], root: Path, results: Path) -> None:
         elif done.returncode in (1, 101):
             # `cargo fmt --check` exits 1 when it would reformat, and cargo exits 101 when the
             # build or a test failed; clippy's lints and rustc's errors exit 101 as well.
-            result = {"outcome": "fail", "message": tail(output) or "failed"}
+            said = diagnostics(output) if short == "clippy" else ""
+            result = {"outcome": "fail", "message": said or tail(output) or "failed"}
         else:
             continue
         append(results, [{"check": name, **result}])

@@ -26,7 +26,8 @@ from .client_build import (
     recordings_selection,
     run_out,
 )
-from .rust import asked, clippy_command, clippy_env, parse_packages, unformatted
+from .rust import asked, clippy_command, clippy_env, clippy_fix, parse_packages
+from .rust import unformatted
 from .rust import clippy_run as run_clippy
 
 WORKSPACE: Path = client_paths.WORKSPACE
@@ -761,6 +762,8 @@ def command(args: list[str], *, inventory: list[str] | None = None) -> int:
             return build()
         case ["client-clippy", "build", *scope]:
             return clippy_build(scope)
+        case ["client-clippy", "fix", *checks]:
+            return clippy_fix(checks, family="client-clippy", client=True)
         case ["client-windows-build", "build"]:
             return _windows().build(WORKSPACE)
         case ["client-frame-trend", "list" | "next"]:

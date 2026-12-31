@@ -738,3 +738,32 @@ def test_exhaust_replays_use_compatible_release_units_and_run_again(
         code, output = run("Beta")
         assert code != 0 and "test result: FAILED" in output
         assert fresh == [compatible, True]
+
+
+def test_a_failed_ignite_clippy_keeps_the_lines_that_name_its_lints(
+    tmp_path: Path,
+) -> None:
+    output = """    Checking ignite_core v0.1.0
+error: unneeded `return` statement
+ --> crates/ignite_core/src/time.rs:4:5
+  |
+4 |     return 1;
+  |
+  = help: for further information visit https://rust-lang.github.io/rust-clippy/master/index.html#needless_return
+  = note: `-D clippy::needless-return` implied by `-D warnings`
+
+error[E0308]: mismatched types
+error: could not compile `ignite_core` (lib) due to 2 previous errors
+"""
+    done = subprocess.CompletedProcess([], 101, "", output)
+    results = tmp_path / "results.jsonl"
+    with patch.object(subprocess, "run", return_value=done):
+        adapter.run_ignite(["ignite-clippy:clippy"], tmp_path, results)
+    [line] = map(json.loads, results.read_text().splitlines())
+    assert line["outcome"] == "fail"
+    said = line["message"].splitlines()
+    assert said[0] == "error: unneeded `return` statement"
+    assert said[1] == "--> crates/ignite_core/src/time.rs:4:5"
+    assert any(part.endswith("index.html#needless_return") for part in said)
+    assert "error[E0308]: mismatched types" in said
+    assert "4 |     return 1;" not in said
