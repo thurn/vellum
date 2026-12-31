@@ -299,21 +299,13 @@ fn check_candidates<L: Layout>(table: &GameTable, state: &State<L>, d: &Decision
             assert_eq!(d.about.count(), 1, "missing attacking creature: {at}");
             assert_battlefield_candidates_exclude_subject(state, d, "attacker", at);
         }
-        // An attachment entering attached names itself in `about` and offers the chooser's
-        // permanents that can host it.
+        // A card entering with a chosen permanent names itself in `about`.
         (Shape::Pick, Part::Pick)
             if d.prompt.purpose == Purpose::Choose
-                && enters_attached_to_chosen(table, state, d) =>
+                && (enters_attached_to_chosen(table, state, d)
+                    || enters_exchanging_text(table, state, d)) =>
         {
-            assert_battlefield_candidates_exclude_subject(state, d, "entering attachment", at);
-        }
-        // Exchanging text boxes as something enters: `about` is the entering card, and each
-        // offered permanent is on the battlefield, under any player's control.
-        (Shape::Pick, Part::Pick)
-            if d.prompt.purpose == Purpose::Choose && enters_exchanging_text(table, state, d) =>
-        {
-            assert_sole_subject_excluded(d, "entering card", at);
-            assert_on_battlefield(state, offered(d), at);
+            assert_entering_choice(table, state, d, at);
         }
         // Exiling cards from a graveyard as something enters: the question is about the
         // entering object, and each offered card is in the chooser's graveyard.
@@ -425,6 +417,22 @@ fn enters_with<L: Layout>(
                         .is_some_and(|replacement| wanted(&replacement.rewrite))
                 })
     })
+}
+
+/// An attachment offers the chooser's permanents that can host it. An exchange of text boxes
+/// offers permanents under any player's control.
+fn assert_entering_choice<L: Layout>(
+    table: &GameTable,
+    state: &State<L>,
+    d: &Decision<L>,
+    at: &str,
+) {
+    if enters_exchanging_text(table, state, d) {
+        assert_sole_subject_excluded(d, "entering card", at);
+        assert_on_battlefield(state, offered(d), at);
+    } else {
+        assert_battlefield_candidates_exclude_subject(state, d, "entering attachment", at);
+    }
 }
 
 fn assert_replacement_candidates<L: Layout>(d: &Decision<L>, at: &str) {
