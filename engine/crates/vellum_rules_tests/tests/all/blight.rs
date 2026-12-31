@@ -258,7 +258,11 @@ static CARDS: CardTable = CardTable::new(&[
     &SPAWN,
     &FREE_BLIGHT,
 ]);
-const LARGE_DECK: &Decklist = &[(56, "Test Land"), (4, "Test Free Blight")];
+const LARGE_DECK: &Decklist = &[
+    (52, "Test Land"),
+    (4, "Test Blight Three Three"),
+    (4, "Test Free Blight"),
+];
 const DECK: &Decklist = &[
     (30, "Test Land"),
     (1, "Test Blight Immolate"),

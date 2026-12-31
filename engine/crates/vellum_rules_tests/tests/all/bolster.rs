@@ -109,7 +109,11 @@ const DECK: &Decklist = &[
     (1, "Test Bolster X"),
 ];
 
-const LARGE_DECK: &Decklist = &[(56, "Test Land"), (4, "Test Bolster")];
+const LARGE_DECK: &Decklist = &[
+    (52, "Test Land"),
+    (4, "Test One Toughness"),
+    (4, "Test Bolster"),
+];
 
 fn game() -> Game {
     Game::with(&CARDS, DECK, Profile::EXACT)
