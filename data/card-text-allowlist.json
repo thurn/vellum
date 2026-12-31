@@ -12418,13 +12418,9 @@
   },
   "Plated Pegasus": {
     "reason": "wording",
-    "note": "The only source on the stack that deals damage is a spell, and the damage prevented from it is 1 to each permanent or player it would damage.",
-    "missing": [
-      "spell"
-    ],
-    "extra": [
-      "source"
-    ],
+    "note": "\"Of that damage\" is the damage that the spell would deal to that permanent or player: 1 is prevented for each one it would damage.",
+    "missing": [],
+    "extra": [],
     "order": "deal, deal -> deal"
   },
   "Weathered Bodyguards": {
