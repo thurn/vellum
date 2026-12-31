@@ -152,8 +152,9 @@ impl<L: Layout> Scene<'_, L> {
     /// The card of a craft ability's source, which the ability's cost exiled (see
     /// [CR 400.7j](https://yawgatog.com/resources/magic-rules/#R4007j)): "If the cost of a
     /// spell or ability causes an object to move to a public zone, that spell or ability’s
-    /// effects can find that object." Only craft links a card to the object it was itself
-    /// ([`State::crafted_from`]), so no other ability's "this" finds its source this way.
+    /// effects can find that object." An ability whose effect exiled its own source links the
+    /// card to the object it was too ([`State::crafted_from`]), as Dark Impostor's does when it
+    /// targets itself. That card is a new object (see CR 400.7), which its "this" does not find.
     #[cold]
     #[inline(never)]
     fn crafted(&self) -> Bitboard<L::Slot> {
@@ -161,9 +162,20 @@ impl<L: Layout> Scene<'_, L> {
             return Bitboard::EMPTY;
         };
         match self.s.crafted_from(source.slot) {
-            Some(link) if link.is(source) => Bitboard::single(source.slot),
+            Some(link) if link.is(source) && self.is_craft() => Bitboard::single(source.slot),
             _ => Bitboard::EMPTY,
         }
+    }
+
+    /// Whether the ability is a craft ability.
+    #[allow(
+        clippy::disallowed_methods,
+        reason = "reads the resolving ability from the face that prints it"
+    )]
+    fn is_craft(&self) -> bool {
+        let of = &self.subject.of;
+        let face = self.t.def(of.card).face(of.face);
+        of.ability.of_face(face).is_craft()
     }
 
     /// The copiable values of the source that has left the battlefield

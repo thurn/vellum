@@ -218,8 +218,9 @@ impl<L: Layout> crate::state::State<L> {
     /// own permanent and links the card to it, as it links the materials (see
     /// [CR 702.167c](https://yawgatog.com/resources/magic-rules/#R702167c)): "This refers to
     /// cards in exile that were exiled to pay the activation cost of the craft ability that
-    /// put this permanent onto the battlefield." No other card is exiled with an earlier
-    /// object in its own slot. With no card exiled with anything, one AND.
+    /// put this permanent onto the battlefield." A card that its own permanent's effect exiled
+    /// has such a link too, so a caller must know that the ability is craft. With no card exiled
+    /// with anything, one AND.
     #[inline]
     pub fn crafted_from(&self, card: L::Slot) -> Option<Link<L>> {
         if self.memos.kinds.0 & Kinds::EXILED_WITH == 0 {
