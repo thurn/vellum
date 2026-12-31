@@ -183,6 +183,7 @@ pub mod scenarios {
                 THEM.targets(BEARS),
                 Resolve,
                 advance_to(4, TurnStep::BeginningOfCombat),
+                ME.passes(),
                 ME.attacks_with(TABBY),
                 ME.tapped(TABBY, 1),
             ]),
