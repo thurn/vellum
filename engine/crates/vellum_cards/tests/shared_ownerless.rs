@@ -181,7 +181,7 @@ fn tmp_tbsew_cast() {
                 player: P1,
                 card: names::THINK_TWICE,
                 face: FaceIx::FRONT,
-                costs: Castings::FLASHBACK,
+                costs: Castings::only(0),
             },
             Resolve,
         ]);
