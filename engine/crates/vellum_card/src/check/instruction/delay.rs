@@ -90,7 +90,7 @@ impl Scope<'_> {
                 )
             )
             // "That token" and "the exiled card", "that card and the sacrificed card", or what this
-            // was attached to and all that was exiled with it, or the creature that "blocks or
+            // was attached to, or its target, and all that was exiled with it, or the creature that "blocks or
             // becomes blocked" is about and the one on the other side of the block.
             && !matches!(
                 object,
@@ -98,7 +98,10 @@ impl Scope<'_> {
                     if !matches!(
                         (first, second),
                         (&Objects::Those, &Objects::ExiledThisWay)
-                            | (&Objects::AttachedTo, &Objects::Those)
+                            | (
+                                &Objects::AttachedTo | &Objects::Target(_),
+                                &Objects::Those
+                            )
                             | (&Objects::Target(_), &Objects::Paid(crate::CostAction::Sacrifice))
                             | (&Objects::Carried, &Objects::TriggeredOn)
                     )

@@ -17,6 +17,8 @@ pub mod emblems;
 mod face_down;
 pub(crate) mod kept_counters;
 pub mod library;
+mod noted_return;
+pub(crate) use noted_return::return_noted;
 pub mod outside;
 pub(crate) mod piles;
 pub(crate) mod proliferate;

@@ -616,6 +616,11 @@ impl Ctx {
             {
                 return None;
             }
+            // "X is twice the mana value of that spell": one {X}, of the ability's target.
+            CostPart::GenericMana(&Amount::Times(
+                2,
+                &Amount::ManaValue(crate::Objects::Target(_)),
+            )) => "{X}".to_owned(),
             // "{X}{X}": each {X} is the number the card defines.
             CostPart::GenericMana(&Amount::Times(n, _)) => "{X}".repeat(usize::from(n)),
             CostPart::GenericMana(_) => "{X}".to_owned(),

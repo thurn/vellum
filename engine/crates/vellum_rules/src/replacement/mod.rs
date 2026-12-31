@@ -109,6 +109,7 @@ pub(crate) use enchant::{
     Attaches, Enchants, could_enchant, could_have_enchanted, enchants, has_nothing_to_enchant,
     may_enter_attached, may_enter_attached_to, may_enter_enchanting,
 };
+pub(crate) use entering::copied_counters::enters_with_noted;
 pub(crate) use entering::enters_with_additional;
 pub use entering::life_to_enter;
 pub(crate) use entering::others::settle_entering_counters;

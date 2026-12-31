@@ -14,6 +14,8 @@ pub enum PastFact {
     WasBlockedThisTurn,
     /// [`Filter::AttackedDuringYourLastTurn`].
     AttackedDuringYourLastTurn,
+    /// [`Filter::AttackedDuringControllersLastTurn`].
+    AttackedDuringControllersLastTurn,
     /// [`Filter::TappedToPayForThis`].
     TappedToPayForThis,
     /// [`Filter::BlockedOrBecameBlockedSinceYourLastUpkeep`].
@@ -29,6 +31,7 @@ impl PastFact {
             | PastFact::TappedToPayForThis => true,
             PastFact::WasBlockedThisTurn
             | PastFact::AttackedDuringYourLastTurn
+            | PastFact::AttackedDuringControllersLastTurn
             | PastFact::BlockedOrBecameBlockedSinceYourLastUpkeep => false,
         }
     }
@@ -72,6 +75,13 @@ impl Filter {
     /// own. Goblin Rock Sled.
     pub const AttackedDuringYourLastTurn: Filter =
         Filter::Past(PastFact::AttackedDuringYourLastTurn);
+
+    /// "[It] attacked during its controller's last turn": [`Filter::AttackedDuringYourLastTurn`] for
+    /// the player who controls the permanent now, whoever controls the ability that asks. A creature
+    /// that attacked for one player and has changed control since did not attack during its new
+    /// controller's last turn. Tangle Kelp.
+    pub const AttackedDuringControllersLastTurn: Filter =
+        Filter::Past(PastFact::AttackedDuringControllersLastTurn);
 
     /// "Tapped this turn to pay for its abilities": it was chosen and tapped to pay a cost of an
     /// activated ability of the ability's source ([CR 602.2b]), whatever became of that ability

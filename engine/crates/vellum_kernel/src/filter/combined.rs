@@ -3,13 +3,14 @@
 //!
 //! Implements: CR 115.9b, CR 115.9c, CR 700.6
 
+mod past;
 mod so_far;
 
 use core::cmp::Ordering;
 use vellum_card::ability::CounterKeyword;
 use vellum_card::{
-    Amount, CastingOption, CostKeyword, Face, GraveyardCopy, Objects, PastFact, Players,
-    Recipients, Stat, StatValue, Subtype, Words, Zone,
+    Amount, CastingOption, CostKeyword, Face, GraveyardCopy, Objects, Players, Recipients, Stat,
+    StatValue, Subtype, Words, Zone,
 };
 
 use super::attached::{attached, modified};
@@ -402,7 +403,7 @@ pub(super) fn combined<L: Layout>(
         | Filter::CouldEnchant(_)
         // Only a prevention knows whose band it is, and reads that itself.
         | Filter::BandedWithThis
-        | Filter::Past(PastFact::DealtDamageByThis | PastFact::DealtDamageToThisThisTurn | PastFact::TappedToPayForThis) => false,
+        => false,
         Filter::WithToxic => s.has_toxic(t, slot),
         Filter::TargetedByAbilityOf(source) => {
             super::targeted_by::targeted_by_ability(s, t, slot, source, you, words, x)
@@ -427,11 +428,7 @@ pub(super) fn combined<L: Layout>(
         Filter::CouldHaveAttackedThisTurn => s.could_have_attacked(s.object_ref(slot)),
         Filter::EnlistedThisCombat => s.enlisted_this_combat(s.object_ref(slot)),
         Filter::TurnedUpThisTurn => s.turned_up_this_turn(s.object_ref(slot)),
-        Filter::Past(PastFact::WasBlockedThisTurn) => s.was_blocked_this_turn(s.object_ref(slot)),
-        Filter::Past(PastFact::AttackedDuringYourLastTurn) => s.attacked_last_turn_of(slot, you),
-        Filter::Past(PastFact::BlockedOrBecameBlockedSinceYourLastUpkeep) => {
-            s.in_block_since_upkeep(slot, you)
-        }
+        Filter::Past(fact) => past::holds(s, slot, you, fact),
         Filter::DealtDamageByThisThisTurn => linked_to_source(s, slot, LinkKind::Damaged, x),
         Filter::All(_)
         | Filter::AnyOf(_)

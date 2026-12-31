@@ -53,6 +53,25 @@ impl Cost {
         })
     }
 
+    /// Those of [`Cost::generic_amounts`] that read the target of the ability: "X is twice the mana
+    /// value of that spell." The total cost is known only once the target is chosen (see CR 601.2f).
+    /// Reflecting Mirror.
+    pub fn aimed_amounts(&self) -> impl Iterator<Item = &'static Amount> {
+        self.generic_amounts().filter(|amount| {
+            let mut aimed = false;
+            amount.walk(&mut |node| {
+                aimed |= matches!(node, crate::walk::Node::Objects(crate::Objects::Target(_)));
+            });
+            aimed
+        })
+    }
+
+    /// Whether what it asks for depends on the ability's target ([`Cost::aimed_amounts`]).
+    #[inline]
+    pub fn reads_target(&self) -> bool {
+        self.kinds & kinds::OTHER != 0 && self.aimed_amounts().next().is_some()
+    }
+
     /// Whether one of those amounts reads the opponent chosen as the ability is announced
     /// ([`Players::ChosenForCost`]).
     pub fn names_chosen_opponent(&self) -> bool {

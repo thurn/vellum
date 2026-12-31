@@ -59,7 +59,9 @@ impl Those {
                 | Effect::DiscardCards(_)
                 | Effect::ExileUntilThisLeaves(_)
                 | Effect::Bring(
-                    crate::Bring::ExileUntilLeaves { .. } | crate::Bring::IntoCommandZone(_)
+                    crate::Bring::ExileUntilLeaves { .. }
+                        | crate::Bring::ExileNoting(_)
+                        | crate::Bring::IntoCommandZone(_)
                 )
                 | Effect::ExileLinked(_)
                 | Effect::ReturnToHand(_)

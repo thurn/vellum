@@ -295,6 +295,7 @@ fn kinds(
                 Rewrite::EntersTapped
                 | Rewrite::NoteLifeTotal
                 | Rewrite::PayLifeAsEnters
+                | Rewrite::PayLifeAsEntersUpTo(_)
                 | Rewrite::LoseLifeAsEnters(_)
                 | Rewrite::EntersPrepared
                 | Rewrite::BecomesDay

@@ -61,6 +61,7 @@ pub(super) fn rule_change_tone(rule: &RuleChange, target: Option<SpecIx>) -> Ton
         } if matches_obj(permanents) => harmful,
         Governed::TakeStep(_)
         | Governed::PlayLandsNamed(_)
+        | Governed::PlayMatchingLands(_)
         | Governed::TakePhase(_)
         | Governed::PlayLands
         | Governed::CycleCards
@@ -276,6 +277,7 @@ pub(super) fn rule_change_tone(rule: &RuleChange, target: Option<SpecIx>) -> Ton
         | Governed::ChooseAttackers(_)
         | Governed::ExtraLandPlays(_)
         | Governed::PlayLandsNamed(_)
+        | Governed::PlayMatchingLands(_)
         | Governed::PlayLands
         | Governed::PayLifeFromLibrary
         | Governed::PlayLandsFrom(_)

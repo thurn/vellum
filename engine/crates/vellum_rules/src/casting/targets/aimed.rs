@@ -24,7 +24,8 @@ use super::Itself;
 /// The least generic mana that increases read from the targets add to activating `ability` of
 /// the object in `slot`, over the legal choices of its required targets: what each spec adds at
 /// least, the most of them, and for a modal ability that of its cheapest mode. 0, and no search,
-/// in a game whose cards make no such increase.
+/// for an ability whose own cost doesn't read its target in a game whose cards make no such
+/// increase.
 #[cold]
 #[inline(never)]
 pub(in crate::casting) fn least_increase<L: Layout>(
@@ -34,7 +35,7 @@ pub(in crate::casting) fn least_increase<L: Layout>(
     slot: L::Slot,
     ability: &Ability,
 ) -> u32 {
-    if !any_aimed_increase(t) {
+    if !any_aimed_increase(t) && !ability.cost().reads_target() {
         return 0;
     }
     let of = |specs| least_of_specs(s, t, player, slot, ability, specs);

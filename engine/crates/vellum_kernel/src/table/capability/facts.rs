@@ -204,7 +204,8 @@ pub(super) fn facts_read_by(ability: &Ability) -> Capabilities {
 fn cost_facts(ability: &Ability) -> Capabilities {
     let reduced = ability.cost_reduction().is_some()
         || ability.mana_reduction().is_some()
-        || ability.target_reduction().is_some();
+        || ability.target_reduction().is_some()
+        || ability.cost().reads_target();
     // Each of several permanents a cost tapped is carried as an entrant is, so its last known
     // information is kept too.
     Capabilities::when(reduced, Capability::AbilityCostReduction)

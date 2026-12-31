@@ -26,6 +26,9 @@ pub(super) fn check(a: &Ability) -> Result<(), Unpayable> {
     {
         return Err(Unpayable::Part(CostPart::ManaCostOf(of)));
     }
+    if let Some(part) = refused_for_the_target(a) {
+        return Err(Unpayable::Part(part));
+    }
     if let Some(part) = refused_for_an_opponent(a) {
         return Err(Unpayable::Part(part));
     }
@@ -158,6 +161,19 @@ fn pays_for_paid_card(a: &Ability) -> bool {
         && cost.mana == ManaCost::NONE
         && !a.takes_x_from_cost()
         && !a.names_granter()
+}
+
+/// The part of the cost of `a` that asks for mana by what `a` targets
+/// ([`vellum_card::Cost::aimed_amounts`]), where the engine can't pay it. The mana is found once the
+/// one target is chosen, so the ability is activated and takes exactly one target.
+fn refused_for_the_target(a: &Ability) -> Option<CostPart> {
+    if !a.cost().reads_target() {
+        return None;
+    }
+    let one = a.kind() == AbilityKind::Activated
+        && matches!(a.targets(), [spec] if spec.count == 1 && spec.required_at(0) == 1);
+    let part = |part: &&CostPart| matches!(part, CostPart::GenericMana(_));
+    (!one).then(|| a.cost().parts().iter().copied().find(|p| part(&p)))?
 }
 
 /// The part of the cost of `a` that asks for mana for a number of an opponent chosen as `a` is announced

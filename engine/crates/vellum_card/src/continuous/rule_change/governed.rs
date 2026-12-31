@@ -300,6 +300,7 @@ pub enum Governed {
     ExtraLandPlays(u8),
     PlayLands,
     PlayLandsNamed(Named),
+    PlayMatchingLands(&'static Filter),
     PlayLandsFrom(Zone),
     PlayMatchingLandsFrom {
         zone: Zone,

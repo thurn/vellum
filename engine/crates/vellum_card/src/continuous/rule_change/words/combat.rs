@@ -293,6 +293,7 @@ pub(super) fn combat_words(what: Governed) -> String {
         | Governed::MaximumHandSize(_)
         | Governed::ExtraLandPlays(_)
         | Governed::PlayLandsNamed(_)
+        | Governed::PlayMatchingLands(_)
         | Governed::PlayLands
         | Governed::PayLifeFromLibrary
         | Governed::PlayLandsFrom(_)

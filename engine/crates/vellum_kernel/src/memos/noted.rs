@@ -206,6 +206,47 @@ impl<L: Layout> State<L> {
         self.remember(source.slot, Memo::NotedMana(types))
     }
 
+    /// The counters noted for the card in `slot` as it was exiled
+    /// ([`vellum_card::Bring::ExileNoting`]): each kind once, with how many.
+    #[cold]
+    #[inline(never)]
+    pub fn noted_counters(&self, slot: L::Slot) -> Vec<(vellum_card::CounterKind, L::Count)> {
+        (self.memos.entries.as_slice().iter())
+            .filter_map(|e| {
+                if let Memo::NotedCounters(kind, n) = e.memo
+                    && e.slot == slot
+                {
+                    Some((kind, n))
+                } else {
+                    None
+                }
+            })
+            .collect()
+    }
+
+    /// Has the card in `slot`, just exiled, keep `counters`, which were on it before
+    /// ([`State::noted_counters`]). A token keeps none, since it never returns (see CR 111.8).
+    ///
+    /// # Errors
+    ///
+    /// If there is no room for the note.
+    #[cold]
+    #[inline(never)]
+    pub fn note_counters(
+        &mut self,
+        slot: L::Slot,
+        counters: &[(vellum_card::CounterKind, L::Count)],
+    ) -> Result<(), Full> {
+        let object = self.object(slot);
+        if object.zone() != crate::state::Zone::Exile || object.is_token() {
+            return Ok(());
+        }
+        for &(kind, n) in counters {
+            self.remember(slot, Memo::NotedCounters(kind, n))?;
+        }
+        Ok(())
+    }
+
     /// How much mana of `color` the permanent in `slot` noted last
     /// ([`vellum_card::KeywordEffect::NoteManaAmountSpent`]).
     #[cold]

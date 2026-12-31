@@ -815,4 +815,8 @@ pub enum Memo<L: Layout = Small> {
     /// The owner of this card exiled it before the game, for a card of theirs with this card's name
     /// ([`vellum_card::Drafting::ExileBeforeShuffle`]). Nobody else can, so the owner says who did.
     ExiledBeforeShuffle(L::Card),
+    /// How many counters of the kind were on the permanent this card in exile was, never 0, as the
+    /// effect that exiled it noted ([`vellum_card::Bring::ExileNoting`]). One memo for each kind. It
+    /// ends as the card leaves exile (see CR 400.7), and is written only by that instruction.
+    NotedCounters(vellum_card::CounterKind, L::Count),
 }

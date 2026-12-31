@@ -6,7 +6,7 @@ use crate::ability::Behavior;
 use crate::continuous::Duration;
 use crate::definition::CardDef;
 use crate::effect::build::exists;
-use crate::effect::{Amount, Condition, Effect, Objects, Players};
+use crate::effect::{Amount, Bring, Condition, Effect, Objects, Players};
 use crate::filter::Filter;
 use crate::index::AbilityIx;
 use crate::trigger::{Subject, TriggerEvent};
@@ -18,6 +18,27 @@ const NOT_CAST: Condition = exists(&Objects::All {
     zone: Zone::Exile,
     filter: Filter::OneOf(&Objects::Carried),
 });
+
+/// "Return that exiled card to the battlefield ... If you do, return the other exiled cards to the
+/// battlefield under their owner's control attached to that permanent.": how an ability that returns a
+/// card with the counters noted for it names the cards exiled this way.
+fn name_the_exiled(clauses: &mut [String], this: &str) {
+    let waits = format!("when {this} becomes untapped or {this} leaves the battlefield");
+    let said = format!("when {this} leaves the battlefield or becomes untapped");
+    for clause in clauses {
+        *clause = clause
+            .replacen(&waits, &said, 1)
+            .replacen(
+                " tapped under its owner's control",
+                " under its owner's control tapped",
+                1,
+            )
+            .replacen("return that card", "return that exiled card", 1)
+            .replacen("other cards exiled this way", "other exiled cards", 1)
+            .replacen("their owners' control", "their owner's control", 1)
+            .replacen("attached to that creature", "attached to that permanent", 1);
+    }
+}
 
 /// "At the beginning of the next end step, if you haven't cast it, return it to its owner's hand",
 /// of an ability whose condition is [`NOT_CAST`].
@@ -114,6 +135,12 @@ impl Ctx {
         let saved = std::mem::replace(&mut self.carried_tokens_plural, tokens);
         let mut clauses = self.delayed(delayed);
         self.carried_tokens_plural = saved;
+        if matches!(
+            delayed.body(),
+            Behavior::Data(Effect::Sequence([Effect::Bring(Bring::ReturnNoted(_)), ..]))
+        ) {
+            name_the_exiled(&mut clauses, &self.this);
+        }
         if delayed.condition() == Some(&NOT_CAST) {
             if_not_cast(&mut clauses);
         }

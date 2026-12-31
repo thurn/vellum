@@ -39,6 +39,7 @@ impl<L: Layout> Memo<L> {
             | Memo::NotedType(_)
             | Memo::NotedMana(_)
             | Memo::NotedManaOf(..)
+            | Memo::NotedCounters(..)
             | Memo::LinkedPlayer(_) => Kinds::CHOSEN,
             Memo::Really(_) | Memo::Doors(_) | Memo::FaceUnderCopy(_) => Kinds::REALLY,
             Memo::PutOntoBattlefieldWith(_)

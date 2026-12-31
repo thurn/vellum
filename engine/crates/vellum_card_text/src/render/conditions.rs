@@ -247,6 +247,10 @@ impl Ctx {
             Condition::Is(objects, Filter::AttackedDuringYourLastTurn) => {
                 format!("{} attacked during your last turn", self.objects(objects))
             }
+            Condition::Is(objects, Filter::AttackedDuringControllersLastTurn) => {
+                let what = self.objects(objects);
+                format!("{what} attacked during its controller's last turn")
+            }
             Condition::Is(objects, Filter::TurnedUpThisTurn) => {
                 format!("{} was turned face up this turn", self.objects(objects))
             }

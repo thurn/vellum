@@ -36,6 +36,7 @@ use crate::decision::{Choice, Decision, DecisionKind, OPTIONS, Opt, collapse};
 use crate::fixed::Full;
 use crate::game::{Game, life};
 use crate::ids::Seat;
+use crate::interpret::amount_for;
 use crate::layout::{Layout, Queue};
 use crate::replacement::event::{Entry, Sink};
 use crate::state::{AbilityMask, CounterKind, State, Zone};
@@ -435,7 +436,8 @@ pub(super) fn lose_as_enters<L: Layout>(
 /// ([`Rewrite::PayLifeAsEnters`]), and says how much: from none to their life total (see
 /// [CR 119.4]): "the player may do so only if their life total is greater than or equal to the amount
 /// of the payment". A player who can pay only 0, because they have no life or their life total can't
-/// change (see CR 119.8), is not asked. The life is paid before the next choice of the batch, as
+/// change (see CR 119.8), is not asked. With `most`, they can't pay more than that amount comes to
+/// now, before the permanent enters ([`Rewrite::PayLifeAsEntersUpTo`]). The life is paid before the next choice of the batch, as
 /// [`pay_life`] pays, so that two permanents entering together can't both take the same life.
 ///
 /// [CR 119.4]: https://yawgatog.com/resources/magic-rules/#R1194
@@ -447,8 +449,12 @@ pub(super) fn pay_any_life<L: Layout>(
     sink: &mut Sink<L>,
     slot: L::Slot,
     player: Seat,
+    most: Option<Amount>,
 ) -> Result<L::Life, Full> {
-    let life = s.player(player).life().to_i64();
+    let mut life = s.player(player).life().to_i64();
+    if let Some(most) = most {
+        life = life.min(amount_for(s, t, slot, player, most)?.into());
+    }
     if life <= 0 || !life_can_fall(s, t, player) {
         return Ok(L::Life::ZERO);
     }

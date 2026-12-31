@@ -116,7 +116,9 @@ pub(super) fn read_when(filter: Filter, settled: Settled) -> bool {
         // So do the declaration of an attacker ([`crate::State::track`]) and that beginning.
         | Filter::AttackedThisTurn
         // Which turn was a player's last changes only as a turn begins.
-        | Filter::Past(PastFact::AttackedDuringYourLastTurn)
+        | Filter::Past(
+            PastFact::AttackedDuringYourLastTurn | PastFact::AttackedDuringControllersLastTurn,
+        )
         // So does a counter put on a permanent ([`crate::State::note_counter_put`]).
         | Filter::PutPlusOneCounterOnThisTurn
         | Filter::PutCounterOnThisTurn

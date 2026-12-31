@@ -585,6 +585,7 @@ impl RuleKind {
                 | Governed::ExtraLandPlays(_)
                 | Governed::PlayLands
                 | Governed::PlayLandsNamed(_)
+                | Governed::PlayMatchingLands(_)
                 | Governed::PayLifeFromLibrary
                 | Governed::PlayLandsFrom(_)
                 | Governed::PlayMatchingLandsFrom { .. }

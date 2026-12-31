@@ -324,6 +324,7 @@ impl Ability {
                     roll.count.walk(visit);
                 }
                 Rewrite::LoseLifeAsEnters(amount)
+                | Rewrite::PayLifeAsEntersUpTo(amount)
                 | Rewrite::ExileSourceAndSetLife(amount)
                 | Rewrite::PlusAmount(amount)
                 | Rewrite::PreventCounted(amount)

@@ -307,6 +307,16 @@ impl Ctx {
                 let until = format!(" until {} leaves the battlefield", self.this);
                 vec![self.acts(("exile", "exiles"), objects, &until)]
             }
+            // "Whenever one or more other permanents ... are on the battlefield, their controllers
+            // sacrifice them."
+            Effect::Sacrifice(Objects::Other(Objects::All { filter, .. }))
+                if self.trigger.is_some_and(|trigger| {
+                    matches!(trigger.event, crate::TriggerEvent::State(condition)
+                        if super::triggers::others_present(condition) == Some(filter))
+                }) =>
+            {
+                vec!["their controllers sacrifice them".to_owned()]
+            }
             Effect::Sacrifice(objects) => self.sacrifice_clauses(objects),
             // "Each player sacrifices two creatures of their choice", but "you sacrifice two lands".
             Effect::SacrificeChosen {

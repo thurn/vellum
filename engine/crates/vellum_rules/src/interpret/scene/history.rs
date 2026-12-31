@@ -34,6 +34,7 @@ impl<L: Layout> Scene<'_, L> {
                 .is_some_and(|of| self.s.linked(LinkKind::TappedToPay, of).contains(slot)),
             PastFact::WasBlockedThisTurn
             | PastFact::AttackedDuringYourLastTurn
+            | PastFact::AttackedDuringControllersLastTurn
             | PastFact::BlockedOrBecameBlockedSinceYourLastUpkeep => {
                 Filter::Past(fact).matches(self.s, self.t, slot, self.you(), words)
             }

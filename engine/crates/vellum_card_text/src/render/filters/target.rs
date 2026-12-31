@@ -67,6 +67,19 @@ impl Ctx {
     /// other target nonland permanent" or "two target players"
     /// ([CR 115.1](https://yawgatog.com/resources/magic-rules/#R1151)).
     pub(in crate::render) fn target_phrase(&mut self, spec: TargetSpec) -> String {
+        // "Target spell with a single target if that target is you".
+        if spec.single_target
+            && let Filter::Targets {
+                what: &crate::Recipients::Players(Players::You),
+                only: true,
+            } = spec.filter
+        {
+            let any = TargetSpec {
+                filter: Filter::Any,
+                ..spec
+            };
+            return format!("{} if that target is you", self.target_phrase(any));
+        }
         // "Any target chosen at random": the words follow the phrase that would name the
         // target its controller chooses.
         let mut phrase = self.chosen_phrase(TargetSpec {

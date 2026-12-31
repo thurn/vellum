@@ -235,7 +235,9 @@
 //! "All of that damage is dealt to the source's controller instead" ([CR 614.9]), of a resolved
 //! [`crate::Effect::ReplaceDamage`] about the damage one target deals to you this turn: Mirror
 //! Strike. It is not used up, and the player is the source's controller as the damage would be
-//! dealt.
+//! dealt. With no recipient named, all the damage that the target would deal this turn, a spell on
+//! the stack among them, to any player or permanent: Reverberation. The source of the damage stays
+//! what it was, and what it would deal to several of them adds up on its controller.
 //!
 //! [CR 614.9]: https://yawgatog.com/resources/magic-rules/#R6149
 //!

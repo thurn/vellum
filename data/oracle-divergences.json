@@ -24862,5 +24862,100 @@
       "creates a replacement effect that protects the permanent the next time ",
       "it would be destroyed this turn.\""
     ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Tawnos's Coffin",
+    "scenario": [
+      "a Coffin used again before the first trigger resolves returns one ",
+      "creature then"
+    ],
+    "reason": [
+      "Each trigger returns every creature that the Coffin has exiled so far, ",
+      "because apply loops over all of the ExiledKeys. The second creature, ",
+      "exiled while the first trigger waits on the stack, returns with the ",
+      "first."
+    ],
+    "code": [
+      "Mage.Sets/src/mage/cards/t/TawnossCoffin.java#TawnossCoffinReturnEffect",
+      ".apply"
+    ],
+    "cr": [
+      "CR 603.7c (https://yawgatog.com/resources/magic-rules/#R6037c): \"A ",
+      "delayed triggered ability that refers to a particular object still ",
+      "affects it even if the object changes characteristics. However, if ",
+      "that object is no longer in the zone it's expected to be in at the ",
+      "time the delayed triggered ability resolves, the ability won't affect ",
+      "it. (Note that if that object left that zone and then returned, it's a ",
+      "new object and thus won't be affected. See rule 400.7.)\""
+    ]
+  },
+  {
+    "oracle": "forge",
+    "card": "Divine Intervention",
+    "scenario": "generated 10: wait for a step twice on the battlefield",
+    "reason": [
+      "The script draws the game as the last step of the upkeep ability ",
+      "(SVar:GameIsADraw), if no intervention counter is left then. So the ",
+      "draw never uses the stack as a triggered ability, and the game has ",
+      "ended before that ability would resolve."
+    ],
+    "code": [
+      "forge-gui/res/cardsfolder/d/divine_intervention.txt#SVar:GameIsADraw"
+    ],
+    "cr": [
+      "CR 603.3 (https://yawgatog.com/resources/magic-rules/#R6033): \"Once ",
+      "an ability has triggered, its controller puts it on the stack as an ",
+      "object that's not a card the next time a player would receive ",
+      "priority. See rule 117, 'Timing and Priority.' The ability becomes the ",
+      "topmost object on the stack. It has the text of the ability that ",
+      "created it, and no other characteristics. It remains on the stack ",
+      "until it's countered, it resolves, a rule causes it to be removed from ",
+      "the stack, or an effect moves it elsewhere.\""
+    ]
+  },
+  {
+    "oracle": "forge",
+    "card": "Divine Intervention",
+    "scenario": "the game is a draw once your upkeep removes the last counter",
+    "reason": [
+      "The script draws the game as the last step of the upkeep ability ",
+      "(SVar:GameIsADraw), if no intervention counter is left then. So the ",
+      "draw never uses the stack as a triggered ability, and the game has ",
+      "ended before that ability would resolve."
+    ],
+    "code": [
+      "forge-gui/res/cardsfolder/d/divine_intervention.txt#SVar:GameIsADraw"
+    ],
+    "cr": [
+      "CR 603.3 (https://yawgatog.com/resources/magic-rules/#R6033): \"Once ",
+      "an ability has triggered, its controller puts it on the stack as an ",
+      "object that's not a card the next time a player would receive ",
+      "priority. See rule 117, 'Timing and Priority.' The ability becomes the ",
+      "topmost object on the stack. It has the text of the ability that ",
+      "created it, and no other characteristics. It remains on the stack ",
+      "until it's countered, it resolves, a rule causes it to be removed from ",
+      "the stack, or an effect moves it elsewhere.\""
+    ]
+  },
+  {
+    "oracle": "forge",
+    "card": "Divine Intervention",
+    "scenario": "the game is a draw however you remove the last counter",
+    "reason": [
+      "The script draws the game as the last step of the upkeep ability ",
+      "(SVar:GameIsADraw), if no intervention counter is left then. So the ",
+      "draw never uses the stack as a triggered ability, and removing the ",
+      "last counter in another way draws nothing."
+    ],
+    "code": [
+      "forge-gui/res/cardsfolder/d/divine_intervention.txt#SVar:GameIsADraw"
+    ],
+    "cr": [
+      "CR 603.2 (https://yawgatog.com/resources/magic-rules/#R6032): ",
+      "\"Whenever a game event or game state matches a triggered ability's ",
+      "trigger event, that ability automatically triggers. The ability ",
+      "doesn't do anything at this point.\""
+    ]
   }
 ]

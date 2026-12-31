@@ -231,7 +231,13 @@ pub(super) fn entering<L: Layout>(
             Rewrite::EntersTapped => entry.tapped = true,
             Rewrite::NoteLifeTotal => entry.noted_life = Some(s.player(controller).life()),
             Rewrite::PayLifeAsEnters => {
-                entry.life_paid = Some(super::paid_entry::pay_any_life(s, t, sink, slot, controller)?);
+                let paid = super::paid_entry::pay_any_life(s, t, sink, slot, controller, None)?;
+                entry.life_paid = Some(paid);
+            }
+            Rewrite::PayLifeAsEntersUpTo(most) => {
+                let paid =
+                    super::paid_entry::pay_any_life(s, t, sink, slot, controller, Some(*most))?;
+                entry.life_paid = Some(paid);
             }
             // CR 614.1c: "Effects that read ... 'As [this permanent] enters . . . ' ... are
             // replacement effects."

@@ -358,6 +358,10 @@ fn numbers() {
             Memo::ExiledBeforeShuffle(crate::ids::CardIx::default()),
             160,
         ),
+        (
+            Memo::NotedCounters(vellum_card::CounterKind::PlusOne, 1),
+            161,
+        ),
     ];
     for (memo, number) in memos {
         assert_eq!(variant(&memo), number, "{memo:?}");

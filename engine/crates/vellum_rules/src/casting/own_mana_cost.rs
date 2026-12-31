@@ -130,7 +130,11 @@ fn found<L: Layout>(
         let more = least.unwrap_or(u8::MAX);
         return cost.mana.map_generic(|n| n.saturating_add(more));
     }
-    let more = cost.generic_amounts().fold(0u8, |more, &amount| {
+    // What reads the target is found once the target is chosen, as an increase
+    // ([`crate::continuous::ability_cost::aimed_increase`]).
+    let aimed = |amount: &Amount| cost.aimed_amounts().any(|aimed| aimed == amount);
+    let known = cost.generic_amounts().filter(|amount| !aimed(amount));
+    let more = known.fold(0u8, |more, &amount| {
         let n = amount_of_source(s, t, source, player, amount).unwrap_or(u32::MAX);
         more.saturating_add(u8::try_from(n).unwrap_or(u8::MAX))
     });

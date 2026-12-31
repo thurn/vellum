@@ -477,7 +477,13 @@ impl Ctx {
             || text.ends_with("doesn't untap during its controller's untap step")
                 && matches!(
                     ability.condition(),
-                    Some(Condition::Is(Objects::This, Filter::WithCounter(_)))
+                    Some(Condition::Is(
+                        Objects::This,
+                        Filter::WithCounter(_)
+                    ) | Condition::Is(
+                        Objects::AttachedTo,
+                        Filter::AttackedDuringControllersLastTurn
+                    ))
                 )
             || text.ends_with("attacks each combat if able")
             || text.ends_with("can't be blocked") && condition.starts_with("an artifact entered ");
@@ -485,6 +491,20 @@ impl Ctx {
             // The sentence has just named the permanent: "... if it has a depletion counter".
             let condition = match condition.strip_prefix(&self.this) {
                 Some(rest) if rest.starts_with(" has ") => format!("it{rest}"),
+                // "Enchanted creature doesn't untap ... if it attacked during its controller's last
+                // turn."
+                _ if ability.condition().is_some_and(|c| {
+                    matches!(
+                        c,
+                        Condition::Is(
+                            Objects::AttachedTo,
+                            Filter::AttackedDuringControllersLastTurn
+                        )
+                    )
+                }) =>
+                {
+                    "it attacked during its controller's last turn".to_owned()
+                }
                 _ => condition,
             };
             return format!("{text} if {condition}");

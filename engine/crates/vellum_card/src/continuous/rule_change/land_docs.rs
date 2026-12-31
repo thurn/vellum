@@ -32,6 +32,15 @@
 //! ability says it of the names of permanents ([`Named::NonbasicOfPermanent`]), as Cornered Market
 //! does.
 //!
+//! # `PlayMatchingLands`
+//!
+//! "Players can't ... play lands with a name originally printed in the Arabian Nights expansion":
+//! the players it applies to can't play a land that the filter accepts from any zone (see CR
+//! 101.2). Made with [`When::Never`] by a static ability. A card with two land faces may still be
+//! played with a face that the filter doesn't accept, and an effect may still put such a land onto
+//! the battlefield, since that is not playing it (see CR 305.4). City in a Bottle says it beside
+//! [`Governed::CastSpells`].
+//!
 //! # `PlayLandsFrom`
 //!
 //! "You may play lands from your graveyard": lets the players it applies to play land cards from

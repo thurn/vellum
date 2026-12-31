@@ -42,6 +42,7 @@ impl Effect {
             | Effect::ExileUntilThisLeaves(objects)
             | Effect::Bring(
                 super::Bring::ExileUntilLeaves { objects, .. }
+                | super::Bring::ExileNoting(objects)
                 | super::Bring::IntoCommandZone(objects),
             )
             | Effect::PhaseOutUntilThisLeaves { objects, .. }

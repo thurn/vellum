@@ -190,7 +190,7 @@ fn affordable_activation<L: Layout>(
     {
         return Ok(());
     }
-    let raises = any_aimed_increase(t);
+    let raises = any_aimed_increase(t) || ability.cost().reads_target();
     let chosen = aimed::chosen_objects(entry);
     // Another target of this instance of "target", or one of a later instance, may lower the cost
     // that this one leaves as it is.

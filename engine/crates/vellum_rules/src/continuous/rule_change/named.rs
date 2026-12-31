@@ -164,7 +164,23 @@ fn has_a_prohibited_name<L: Layout>(
         return false;
     }
     let land = s.copiable(slot).turned(t, face);
-    let (of_permanents, by_choice) = of_permanents(t, in_force);
+    // "Lands with a name originally printed in the Arabian Nights expansion".
+    let matching = |id: RuleId| {
+        if let Governed::PlayMatchingLands(lands) = t.rule(id).what {
+            Some(*lands)
+        } else {
+            None
+        }
+    };
+    if (in_force.iter().filter_map(matching))
+        .any(|lands| crate::casting::land::accepts_land(s, t, player, slot, face, lands))
+    {
+        return true;
+    }
+    let of_a_filter = (in_force.iter())
+        .filter(|&id| matching(id).is_some())
+        .fold(Rules::NONE, Rules::with);
+    let (of_permanents, by_choice) = of_permanents(t, in_force.without(of_a_filter));
     prohibited_names(s, t, by_choice, player).any(|name| land.has_name(t, name))
         || started_names(s, t, by_choice, player).any(|name| land.has_name(t, name))
         || (!of_permanents.is_empty() && {

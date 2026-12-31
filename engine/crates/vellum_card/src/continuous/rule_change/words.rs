@@ -506,6 +506,7 @@ impl RuleChange {
             (Governed::PlayLandsNamed(_), _) => {
                 "unable to play lands with a chosen name".to_owned()
             }
+            (Governed::PlayMatchingLands(_), _) => "unable to play some lands".to_owned(),
             (Governed::PayLifeFromLibrary, _) => {
                 "exiling cards from the top of their library instead of paying life".to_owned()
             }

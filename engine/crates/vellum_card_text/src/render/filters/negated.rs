@@ -206,6 +206,9 @@ impl Ctx {
                     crate::PastFact::AttackedDuringYourLastTurn => {
                         "that didn't attack during your last turn"
                     }
+                    crate::PastFact::AttackedDuringControllersLastTurn => {
+                        "that didn't attack during its controller's last turn"
+                    }
                     crate::PastFact::TappedToPayForThis => {
                         "not tapped this turn to pay for its abilities"
                     }

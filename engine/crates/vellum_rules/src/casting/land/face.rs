@@ -171,7 +171,7 @@ fn may_play<L: Layout>(
     clippy::disallowed_methods,
     reason = "reads the face the land is played with"
 )]
-pub(super) fn accepts<L: Layout>(
+pub(crate) fn accepts<L: Layout>(
     s: &State<L>,
     t: &GameTable,
     player: Seat,
