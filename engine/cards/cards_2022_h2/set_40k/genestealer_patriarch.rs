@@ -7,7 +7,7 @@
 //! Children of the Cult — Whenever a creature with an infection counter on it dies, you create a
 //! token that's a copy of that creature, except it's a Tyranid in addition to its other types.
 // End of the generated card header.
-// Provisional (unread 9c76a9cc653b, proof, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 const TRIGGER_0: Trigger = Trigger::of(
