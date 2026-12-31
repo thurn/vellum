@@ -145,7 +145,7 @@ impl Ctx {
             Regeneration::ForbiddenToCreatures => {
                 Some(vec![destroy, CREATURES_NOT_REGENERATED.to_owned()])
             }
-            _ => None,
+            Regeneration::Forbidden => None,
         }
     }
 
