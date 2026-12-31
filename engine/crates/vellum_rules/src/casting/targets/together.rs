@@ -267,16 +267,16 @@ fn each_group<L: Layout>(
         None => {
             let every = every();
             found(every);
-            if !every.is_empty() {
-                let unnamed = objects.filter(|slot| {
-                    let types = creature_types(s, t, slot);
-                    types.unnamed_creature_type() && !types.every_creature_type()
-                });
-                for slot in unnamed.sorted(|slot| slot) {
-                    let mut group = every;
-                    group.insert(slot);
-                    found(group);
-                }
+            // Each goes with every changeling, both those among `objects` and those already
+            // in `chosen`, which leaves none among `objects` when the one changeling was chosen.
+            let unnamed = objects.filter(|slot| {
+                let types = creature_types(s, t, slot);
+                types.unnamed_creature_type() && !types.every_creature_type()
+            });
+            for slot in unnamed.sorted(|slot| slot) {
+                let mut group = every;
+                group.insert(slot);
+                found(group);
             }
         }
         Some(first) if first.unnamed_creature_type() && others.next().is_none() => found(every()),
