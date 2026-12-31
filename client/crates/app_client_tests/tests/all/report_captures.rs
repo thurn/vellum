@@ -99,7 +99,8 @@ fn a_held_preview_clears_the_finger_and_disappears_on_release() {
         ("Thought-Knot Seer", seer.x, seer.y),
         ("Cavern of Souls", cavern.x, cavern.y),
     ] {
-        for element in &page.frame().resolved {
+        let frame = page.frame().clone();
+        for element in &frame.resolved {
             let xs = element.corners.map(|corner| corner.x);
             let ys = element.corners.map(|corner| corner.y);
             let inside = |all: [f32; 4], at: f32| {
@@ -109,7 +110,7 @@ fn a_held_preview_clears_the_finger_and_disappears_on_release() {
                 eprintln!(
                     "DBG {name} {x},{y}: {:?} {} #{} {:?} {:?}",
                     element.role,
-                    page.frame().name(element.name),
+                    frame.name(element.name),
                     element.id.0,
                     element.corners,
                     element.state
