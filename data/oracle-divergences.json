@@ -24648,5 +24648,27 @@
       "no memory of, or relation to, its previous existence. This rule has ",
       "the following exceptions.\""
     ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Ebony Horse",
+    "scenario": [
+      "generated 3: target an attacker on your turn on the battlefield"
+    ],
+    "reason": [
+      "The card uses PreventCombatDamageToSourceEffect, which prevents damage ",
+      "dealt to Ebony Horse itself and not to the targeted creature, so the ",
+      "untapped attacker still takes combat damage."
+    ],
+    "code": "Mage.Sets/src/mage/cards/e/EbonyHorse.java#EbonyHorse",
+    "cr": [
+      "CR 615.1 (https://yawgatog.com/resources/magic-rules/#R6151): \"Some ",
+      "continuous effects are prevention effects. Like replacement effects ",
+      "(see rule 614), prevention effects apply continuously as events ",
+      "happen--they aren't locked in ahead of time. Such effects watch for a ",
+      "damage event that would happen and completely or partially prevent the ",
+      "damage that would be dealt. They act like 'shields' around whatever ",
+      "they're affecting.\""
+    ]
   }
 ]
