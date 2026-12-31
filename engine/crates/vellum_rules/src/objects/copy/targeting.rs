@@ -8,7 +8,9 @@
 //!
 //! Implements: none. Applies the parent module's rules to copies with their targets given.
 
-use vellum_card::{Amount, ManaCost, ModePicks, Objects, Prompt, Purpose, StackEffect};
+use vellum_card::{
+    Amount, ManaCost, ModePicks, Objects, Prompt, Purpose, SpecIx, StackEffect, TargetSpec,
+};
 
 use super::order::NextAim;
 use super::{Copies, departed_original, refuses_copies};
@@ -238,7 +240,7 @@ pub(crate) fn instruction<L: Layout>(
     let mut left = Bitboard::EMPTY;
     while let Some(permanent) = run.state().next_permanent(&mut named) {
         let slot = permanent.slot();
-        if legal_as_every_target(run.state(), t, &probe, modes, itself, slot) {
+        if legal_as_every_target(run.state(), t, (&original, &probe), modes, itself, slot) {
             loop {
                 let (game, _) = run.resolving();
                 let one = crate::zones::tokens::stack::split_one(game.state, game.sink, slot)?;
@@ -258,7 +260,7 @@ pub(crate) fn instruction<L: Layout>(
         left = paid_for(run, controller, left, cost)?;
     }
     if matches!(to, AimedAt::OtherOpponents) {
-        let could = every_target(run.state(), t, &probe, modes, itself);
+        let could = every_target(run.state(), t, (&original, &probe), modes, itself);
         (left, players) = one_for_each_other_opponent(run, controller, &original, &could)?;
     }
     let copies = Copies {
@@ -516,8 +518,9 @@ fn every_other<L: Layout>(
     (copy, modes, itself): (&StackEntry<L>, ModePicks, casting::Itself<L>),
 ) -> casting::TargetSet<L> {
     let changing = casting::Itself::changing(original, place);
-    let could = every_target(s, t, original, s.entry_modes(original), changing);
-    let may = every_target(s, t, copy, modes, itself);
+    let picks = s.entry_modes(original);
+    let could = every_target(s, t, (original, original), picks, changing);
+    let may = every_target(s, t, (original, copy), modes, itself);
     let aimed = |player| {
         (original.targets.as_slice().iter()).any(|target| target.as_player() == Some(player))
     };
@@ -555,49 +558,61 @@ fn targeted_already<L: Layout>(
 
 /// Whether the object in `slot` is a legal choice for each target of the spell `entry`, whose
 /// modes are `modes`, in place of the one it has. `itself` says what the entry is: one on the
-/// stack, or a copy not yet there. A target of a card spliced onto the spell is none that its
-/// own ability declares, so nothing is legal for it.
+/// stack, or a copy not yet there. `original` is the spell that `entry` copies, or `entry` itself
+/// where it is no copy, which says what each target was chosen for ([`declaration`]).
 fn legal_as_every_target<L: Layout>(
     s: &State<L>,
     t: &GameTable,
-    entry: &StackEntry<L>,
+    (original, entry): (&StackEntry<L>, &StackEntry<L>),
     modes: ModePicks,
     itself: casting::Itself<L>,
     slot: L::Slot,
 ) -> bool {
     (0..entry.targets.len()).all(|i| {
-        choices_at(s, t, entry, modes, itself, i).is_some_and(|set| set.objects.contains(slot))
+        choices_at(s, t, (original, entry), modes, itself, i)
+            .is_some_and(|set| set.objects.contains(slot))
     })
 }
 
 /// The legal choices for the target of `entry` at place `i` in place of the one it has, as
-/// [`legal_as_every_target`] asks. None for a target that its own ability doesn't declare.
+/// [`legal_as_every_target`] asks. None for a target with no [`declaration`].
 fn choices_at<L: Layout>(
     s: &State<L>,
     t: &GameTable,
-    entry: &StackEntry<L>,
+    (original, entry): (&StackEntry<L>, &StackEntry<L>),
     modes: ModePicks,
     itself: casting::Itself<L>,
     i: usize,
 ) -> Option<casting::TargetSet<L>> {
-    let ability = entry.ability_in(t)?;
-    let spec = entry.targets.as_slice()[i].spec();
-    let declaration = if let Some(modal) = ability.modes() {
-        let (mode, local) = modal.target(modes, spec).expect("a chosen mode's target");
-        &mode.targets[local.index()]
-    } else {
-        ability.targets().get(spec.index())?
-    };
+    let spec = declaration(s, t, original, modes, entry.targets.as_slice()[i].spec())?;
     let place = TargetPlace::new(i);
-    Some(casting::new_targets(
-        s,
-        t,
-        entry,
-        declaration,
-        place,
-        itself,
-        i,
-    ))
+    Some(casting::new_targets(s, t, entry, spec, place, itself, i))
+}
+
+/// What the spell or ability `original`, whose modes are `modes`, says of the target that `spec`
+/// numbers: in its own ability, or in the text of a card spliced onto it, whose targets follow
+/// its own. The spell itself remembers those cards, so a copy that is not yet on the stack can't
+/// be asked. None for a spliced card's target once the spell has left the stack.
+fn declaration<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    original: &StackEntry<L>,
+    modes: ModePicks,
+    spec: SpecIx,
+) -> Option<&'static TargetSpec> {
+    let own = match original.ability_in(t)?.targets_or_modes() {
+        Ok(specs) => specs.get(spec.index()),
+        Err(modal) => {
+            (modal.target(modes, spec)).and_then(|(mode, local)| mode.targets.get(local.index()))
+        }
+    };
+    own.or_else(|| {
+        // Another spell may be in the slot of one that has left.
+        let on_stack = t.can(Capability::Splice) && s.spell(original.spell()?).is_some();
+        on_stack
+            .then(|| casting::splice::target_spec(s, t, original, spec))
+            .flatten()
+    })
 }
 
 /// The objects and players that are each a legal choice for every target of `entry`, which has
@@ -607,7 +622,7 @@ fn choices_at<L: Layout>(
 fn every_target<L: Layout>(
     s: &State<L>,
     t: &GameTable,
-    entry: &StackEntry<L>,
+    (original, entry): (&StackEntry<L>, &StackEntry<L>),
     modes: ModePicks,
     itself: casting::Itself<L>,
 ) -> casting::TargetSet<L> {
@@ -617,7 +632,7 @@ fn every_target<L: Layout>(
         abilities: 0,
     };
     (0..entry.targets.len())
-        .map(|i| choices_at(s, t, entry, modes, itself, i).unwrap_or(nothing))
+        .map(|i| choices_at(s, t, (original, entry), modes, itself, i).unwrap_or(nothing))
         .reduce(|all, set| casting::TargetSet {
             objects: all.objects & set.objects,
             players: all.players.filter(|player| set.players.contains(player)),
@@ -642,7 +657,7 @@ pub(crate) fn could_target<L: Layout>(
         let entry = &s.stack()[place];
         let itself = casting::Itself::changing(entry, place);
         return !entry.targets.is_empty()
-            && legal_as_every_target(s, t, entry, s.entry_modes(entry), itself, slot);
+            && legal_as_every_target(s, t, (entry, entry), s.entry_modes(entry), itself, slot);
     }
     let info = scene.subject.info;
     let departed = (spells == Objects::TriggeredOn)
@@ -665,6 +680,13 @@ pub(crate) fn could_target<L: Layout>(
             .naming_triggered_on(&row.entry)
             .choosing(casting::chosen_type::of_spell(s, t, row.entry.spell()));
         !row.entry.targets.is_empty()
-            && legal_as_every_target(s, t, &row.entry, row.announced.modes(), itself, slot)
+            && legal_as_every_target(
+                s,
+                t,
+                (&row.entry, &row.entry),
+                row.announced.modes(),
+                itself,
+                slot,
+            )
     })
 }
