@@ -298,9 +298,10 @@ fn any_number<L: Layout>(
         .map(|&kind| run.scene().passing(candidates, kind))
         .collect();
     // What the numbers of the cards picked may add up to, settled before the first pick.
-    let total = match limit {
-        PickLimit::UpToTotal(stat, total) => Some((stat, run.scene().count_amount(*total)?)),
-        _ => None,
+    let total = if let PickLimit::UpToTotal(stat, total) = limit {
+        Some((stat, run.scene().count_amount(*total)?))
+    } else {
+        None
     };
     let (game, resolution) = run.resolving();
     // Identical tokens may share a place, and each pick takes one of them.
