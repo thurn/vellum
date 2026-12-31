@@ -891,7 +891,6 @@ impl TipVerifier {
 
     /// [`TipVerifier::run_families`], reusing `shared_tree` when the caller already leased a
     /// landing tree for this slice.
-    #[allow(clippy::too_many_lines)]
     pub(super) fn run_families_in_tree(
         &self,
         ctx: &Context,

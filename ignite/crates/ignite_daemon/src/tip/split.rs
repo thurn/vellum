@@ -139,7 +139,7 @@ impl TipVerifier {
     /// Keeps the candidate's selection fixed even when its selected verdicts arrive on
     /// different rounds. A racing proposal has to reuse the winning portable decision.
     /// `unlisted` holds the families this round could not list, whose checks it cannot decide.
-    #[allow(clippy::too_many_arguments, clippy::too_many_lines)]
+    #[allow(clippy::too_many_arguments)]
     pub(super) fn split<'a>(
         &self,
         ctx: &Context,

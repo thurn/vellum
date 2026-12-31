@@ -334,8 +334,6 @@ fn branches(remote: &std::path::Path) -> Vec<String> {
 /// revert conflicts on `staging`, so `staging` keeps the landing. Reconciling joins the shipped
 /// head into `staging` without taking either tree, and the second train, cut from the joined
 /// `staging`, ships only the repaired landing. The remote never lists a branch for the train.
-// One scenario, read top to bottom; splitting it would hide the order that matters.
-#[allow(clippy::too_many_lines)]
 #[test]
 fn consecutive_trains_ship_by_fast_forward_and_advertise_no_new_branch() {
     let scratch = Scratch::new("trains");

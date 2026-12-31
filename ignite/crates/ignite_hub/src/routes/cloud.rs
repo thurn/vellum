@@ -231,7 +231,6 @@ fn machine_name(session: &str) -> String {
 
 /// Answers a cloud route other than the transcript, whose body the server streams to
 /// [`store_transcript`] instead.
-#[allow(clippy::too_many_lines)] // One arm per route.
 pub fn handle(
     conn: &mut Connection,
     call: &CloudCall<'_>,

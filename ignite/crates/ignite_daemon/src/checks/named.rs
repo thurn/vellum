@@ -306,7 +306,6 @@ pub(super) fn group_scopes_within(
 ///
 /// Steps of a second or more, such as reading a large family's newest listing, are recorded in
 /// `run` for the `slow` line.
-#[allow(clippy::too_many_lines)]
 pub(crate) fn test_families<'a>(
     checks: &'a Checks,
     ctx: &Context,

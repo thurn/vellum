@@ -57,7 +57,7 @@ fn focused_package(tree: &TreeId, name: &str, package: &str) -> ListingKey {
 
 impl Checks {
     /// [`Checks::list`] for `scope`, or what a focused test or earlier gate listed for it.
-    #[allow(clippy::too_many_arguments, clippy::too_many_lines)]
+    #[allow(clippy::too_many_arguments)]
     pub(super) fn list_scope(
         &self,
         ctx: &Context,

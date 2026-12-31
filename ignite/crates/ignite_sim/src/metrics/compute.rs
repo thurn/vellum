@@ -145,9 +145,6 @@ struct Defect {
     fixed: Option<SimTime>,
 }
 
-// One pass over the log keeps every measure on the same ordered rows; the passes share the
-// ticket, commit and master state, so splitting them would only move that state into a struct.
-#[expect(clippy::too_many_lines)]
 /// Measures the rows of `log` with the measured window `[from, to]`.
 pub fn measure_with(log: &[LogRow], from: SimTime, to: SimTime, facts: &Facts) -> Metrics {
     let rows: Vec<&LogRow> = {

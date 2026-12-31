@@ -26,7 +26,6 @@ pub(super) fn count(len: usize) -> u32 {
 impl TipVerifier {
     /// Verifies a tip that still has checks to run, counting runs and cache hits
     /// in `tally`.
-    #[allow(clippy::too_many_lines)]
     pub(super) fn verify_round(
         &mut self,
         ctx: &Context,

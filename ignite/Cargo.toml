@@ -92,6 +92,9 @@ module_name_repetitions = "allow"
 must_use_candidate = "allow"
 missing_errors_doc = "allow"
 missing_panics_doc = "allow"
+# The repository's `source:function-length` check replaces this lint: it needs no build, and it
+# counts the cases a function lists (`match` arms, struct and array entries) once.
+too_many_lines = "allow"
 
 # The daemon rebuilds the release after every landing that changes Ignite, in an update tree
 # that keeps `ignite/target`. A daemon-only edit rebuilt `ignite_daemon` and `ignite_cli` from

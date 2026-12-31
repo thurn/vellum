@@ -411,7 +411,6 @@ fn a_check_that_passed_at_master_reverts_despite_an_older_gap() {
 }
 
 #[test]
-#[allow(clippy::too_many_lines)]
 fn family_and_checks_only_deferrals_promote_before_windows_catches_up() {
     use ignite_core::fleet::MachineState;
     use ignite_store::hub::{self, fleet_settings};

@@ -295,7 +295,6 @@ impl TipVerifier {
 
     /// A denied reservation never counts as a passing check. Report the unmet
     /// obligation and let a fresh cut try again with any new exact cache hits.
-    #[allow(clippy::too_many_lines)]
     pub(super) fn admit(
         &self,
         ctx: &Context,

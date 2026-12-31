@@ -578,7 +578,6 @@ fn cards_where(conn: &Connection, clause: &str, argument: &str) -> Result<Vec<Ca
 }
 
 /// Reads a ticket's page data. `project` is the name that ticket names in text may carry.
-#[allow(clippy::too_many_lines)]
 pub fn ticket_data(
     conn: &Connection,
     project: &str,

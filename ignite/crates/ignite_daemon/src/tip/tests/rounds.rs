@@ -438,7 +438,6 @@ pub(super) fn select(ctx: &Context, tip: &Commit) {
 }
 
 #[test]
-#[allow(clippy::too_many_lines)]
 fn both_platforms_start_the_successor_while_the_failed_round_is_running() {
     let world = World::new();
     let (server, database, ctx) = running_hub(&world, "while-running");

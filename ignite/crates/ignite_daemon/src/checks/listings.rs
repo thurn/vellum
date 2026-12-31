@@ -472,7 +472,7 @@ impl Checks {
     /// test binary it lists, so after a change to one card file a listing of the whole
     /// workspace's tests recompiled 35 crates, 33 s alone and 77 s beside other builds, to run
     /// one test of one package.
-    #[allow(clippy::too_many_arguments, clippy::too_many_lines)]
+    #[allow(clippy::too_many_arguments)]
     fn list_alone(
         &self,
         ctx: &Context,

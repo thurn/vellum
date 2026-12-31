@@ -91,7 +91,6 @@ enum Expect {
 }
 
 #[test]
-#[allow(clippy::too_many_lines)] // One row per rule reads best as one table.
 fn every_rule_and_boundary_chooses_its_action() {
     use Expect::{Is, Parks, Releases};
     let running = slot(SlotState::Running);

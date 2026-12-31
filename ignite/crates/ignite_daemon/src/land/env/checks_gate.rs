@@ -117,7 +117,7 @@ impl ChecksGate {
     }
 
     /// [`LandGate::run_checks_and_families`], adding what the listed checks read to `reads`.
-    #[allow(clippy::too_many_arguments, clippy::too_many_lines)]
+    #[allow(clippy::too_many_arguments)]
     fn run_noting_reads(
         &self,
         ctx: &Context,

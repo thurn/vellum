@@ -93,7 +93,6 @@ fn disclosure_chip(text: &str, tone: Tone, template: &str) -> String {
 }
 
 /// Builds the page from `available` at `now`.
-#[allow(clippy::too_many_lines)]
 pub(crate) fn page(
     root: &str,
     seq: &str,

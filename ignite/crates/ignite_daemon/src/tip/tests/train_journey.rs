@@ -29,8 +29,6 @@ impl Fleet {
     }
 }
 
-// One scenario, read top to bottom; splitting it would hide the order that matters.
-#[allow(clippy::too_many_lines)]
 #[test]
 fn a_failed_first_train_ships_alone_and_only_its_repair_returns() {
     let fleet = Fleet::new();

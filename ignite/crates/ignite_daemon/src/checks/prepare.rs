@@ -152,7 +152,7 @@ impl Checks {
     /// fault, it lists the other families at once, whose products are by then current. A
     /// fault in the first round leaves the other families unlisted, but the gate still waits
     /// for the builds already started; their products are current for the next attempt.
-    #[allow(clippy::too_many_arguments, clippy::too_many_lines)]
+    #[allow(clippy::too_many_arguments)]
     pub(super) fn prepare_families(
         &self,
         ctx: &Context,

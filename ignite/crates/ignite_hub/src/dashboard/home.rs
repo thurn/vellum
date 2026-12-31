@@ -190,7 +190,7 @@ fn card_time(card: &Card) -> String {
 }
 
 /// Builds the home page for the project at `root`, at feed position `seq`.
-#[allow(clippy::too_many_lines, clippy::too_many_arguments)]
+#[allow(clippy::too_many_arguments)]
 fn page(
     root: &str,
     cards: &[HomeCard],

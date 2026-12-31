@@ -252,7 +252,6 @@ impl Landing {
         self.land_at(ctx, req, args, &self.held_tree(ctx, true)?)
     }
 
-    #[allow(clippy::too_many_lines)]
     fn land_at(
         &self,
         ctx: &Context,

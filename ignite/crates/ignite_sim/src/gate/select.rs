@@ -130,8 +130,6 @@ pub(super) fn budget(state: &State) -> Budget {
 }
 
 impl Gate {
-    // One pass over the check book builds every input `plan` reads, so it reads best whole.
-    #[allow(clippy::too_many_lines)]
     /// Plans a gate of `req` at the state in force with `budget`, costed by `model`.
     #[allow(clippy::too_many_arguments)]
     pub(super) fn select(

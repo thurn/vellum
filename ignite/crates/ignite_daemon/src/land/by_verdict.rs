@@ -156,7 +156,6 @@ impl Landing {
 
     /// The landing by verdict that the module's header describes. `Err` is any reply but a
     /// landing.
-    #[allow(clippy::too_many_lines)]
     fn land_by_verdict(
         &self,
         ctx: &Context,

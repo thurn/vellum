@@ -117,7 +117,6 @@ impl Landing {
     /// then runs again without it, for the landing's next pass to judge it (see
     /// `super::set_aside`). When it cannot be set aside, returns the new tip and the partial
     /// passing families for the caller to rebase and carry over.
-    #[allow(clippy::too_many_lines)] // One gate and every way its faults can be settled.
     pub(super) fn gate_pass(
         &self,
         ctx: &Context,

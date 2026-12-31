@@ -544,7 +544,6 @@ impl LandGate for CacheGate {
     /// judge again (see [`Carried::rejudges`]), is carried over.
     /// A check with an open regression is left out as known to fail unless the landing's own
     /// ticket holds it, switched off or not, as the real gate does.
-    #[allow(clippy::too_many_lines)] // The whole of a gate, stage by stage.
     fn run(
         &self,
         ctx: &Context,

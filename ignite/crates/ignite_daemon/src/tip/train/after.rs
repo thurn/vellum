@@ -267,7 +267,6 @@ impl TipVerifier {
     /// Runs this platform's checks that have no verdict at `master`, or the ones a helper
     /// sweeps (see `sweep_scope`), the longest wait for a verdict first, and files a regression for each failure (see the
     /// module documentation).
-    #[allow(clippy::too_many_lines)]
     fn sweep_deferred(
         &mut self,
         ctx: &Context,

@@ -628,7 +628,6 @@ fn a_check_past_the_budget_with_a_three_hour_result_runs_first_only_while_master
 }
 
 #[test]
-#[allow(clippy::too_many_lines)]
 fn an_active_peer_finishes_its_budget_before_master_and_catches_up_afterward() {
     let world = World::new();
     let previous = world.master();

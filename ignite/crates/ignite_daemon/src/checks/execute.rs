@@ -43,7 +43,7 @@ impl Checks {
     /// checks that need no build go on for a while ([`super::gate::grace::Grace`]). With
     /// an external `stop`, as in tip batches, this run only observes the flag and never raises
     /// it.
-    #[allow(clippy::too_many_arguments, clippy::too_many_lines)]
+    #[allow(clippy::too_many_arguments)]
     pub(crate) fn execute(
         &self,
         ctx: &Context,
@@ -187,7 +187,7 @@ impl Checks {
     /// A confirmed failure raises a fail-fast `stop`. Once any `stop` is raised, the checks still
     /// waiting for a run are left unanswered and counted in `run.skipped`. Also returns what
     /// each check said on its first failure (see [`FirstTry`]).
-    #[allow(clippy::too_many_arguments, clippy::too_many_lines)]
+    #[allow(clippy::too_many_arguments)]
     pub(super) fn attempts(
         &self,
         ctx: &Context,

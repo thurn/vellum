@@ -331,7 +331,6 @@ fn wait_for_ordinary_listing(phases: &mpsc::Receiver<ListingPhase>) {
 /// sees the build pass while the first is still listing ordinary checks. Master still needs
 /// the ordinary listing and its results from both platforms.
 #[test]
-#[allow(clippy::too_many_lines)]
 fn native_builds_pass_while_another_listing_is_held() {
     let (world, tip) = world();
     let (server, _, mac) = running_hub(&world, "builds-before-listing");

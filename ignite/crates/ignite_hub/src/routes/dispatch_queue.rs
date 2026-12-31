@@ -184,9 +184,6 @@ pub fn next(conn: &Connection, free: &MachineFree, now: Timestamp) -> Result<Cho
     )
 }
 
-// One choice from the ready tickets, read in one place: splitting it would pass the same dozen
-// readings between functions.
-#[allow(clippy::too_many_lines)]
 fn dispatch_ready(
     conn: &Connection,
     free: &MachineFree,

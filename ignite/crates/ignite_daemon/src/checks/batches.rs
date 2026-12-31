@@ -191,7 +191,6 @@ impl Checks {
     /// Runs `batches` of the family `family` in `tree`, listing and keying the family once.
     /// `claim` is asked right before each batch, with the batch's number, and a batch it
     /// refuses is skipped. Returns the run and how many batches ran.
-    #[allow(clippy::too_many_lines)]
     pub(crate) fn run_batches(
         &self,
         ctx: &Context,

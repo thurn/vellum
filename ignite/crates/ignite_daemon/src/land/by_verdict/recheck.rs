@@ -103,7 +103,7 @@ impl Landing {
     /// candidate's parent so a failure already on staging goes to its own ticket. A failure ends
     /// the landing's turn before the comparison, except for a check that
     /// [`Landing::judge_on_staging`] compared first.
-    #[allow(clippy::too_many_arguments, clippy::too_many_lines)]
+    #[allow(clippy::too_many_arguments)]
     pub(super) fn check_replay_part(
         &self,
         ctx: &Context,
@@ -490,7 +490,7 @@ pub(super) fn file_regressions<'a>(
     }
 }
 
-#[allow(clippy::too_many_arguments, clippy::too_many_lines)] // Compare and report each replay outcome.
+#[allow(clippy::too_many_arguments)]
 fn report_recheck(
     candidate: &Rebased,
     checks: &[CheckName],

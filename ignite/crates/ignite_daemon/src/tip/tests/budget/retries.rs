@@ -3,7 +3,6 @@
 use super::*;
 
 #[test]
-#[allow(clippy::too_many_lines)]
 fn two_verifiers_keep_the_same_budget_while_verdicts_arrive() {
     let world = World::new();
     let previous = world.master();

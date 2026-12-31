@@ -24,7 +24,6 @@ fn an_established_failure_releases_the_candidate_during_an_unrelated_batch() {
     cached_failure_during_batch(None);
 }
 
-#[allow(clippy::too_many_lines)]
 fn cached_failure_during_batch(confirmation: Option<Outcome>) {
     let world = World::new();
     let (server, database, ctx) = running_hub(&world, "cached-failure");

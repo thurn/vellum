@@ -143,7 +143,6 @@ impl TipVerifier {
 
     /// [`TipVerifier::try_revert`] with the reason when nothing was reverted. `why`, when
     /// given, opens the culprit's output on its reopened ticket.
-    #[allow(clippy::too_many_lines)]
     fn revert(
         &mut self,
         ctx: &Context,
@@ -383,7 +382,6 @@ impl TipVerifier {
     /// `landing` added are undone in the same commit, once (see `dependents`). The push
     /// requires a passing preflight. Under revert-first, a newer tip needs its
     /// own round if the failure disappears or this revert no longer fixes it.
-    #[allow(clippy::too_many_lines)]
     fn push_revert(
         &self,
         ctx: &Context,

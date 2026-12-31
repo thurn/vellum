@@ -525,7 +525,6 @@ impl super::Landing {
     /// such answer for a grant: at 4:30:52 PM Pacific on 2026-12-23 nine landings that waited for
     /// the lease left the queue together, found that another landing had it, and threw away
     /// rechecks of 872 to 2,725 seconds.
-    #[allow(clippy::too_many_lines)]
     pub(super) fn acquire(
         &self,
         ctx: &Context,

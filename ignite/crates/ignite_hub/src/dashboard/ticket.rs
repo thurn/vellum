@@ -35,7 +35,6 @@ use super::serve::Site;
 /// A ticket's page on `site` at `root`, at feed position `seq`. An `editable`
 /// page carries the controls that edit the ticket (see [`edit`]). Only a `private` page, from
 /// the private listener, shows the ticket's images (see [`super::attachments`]).
-#[allow(clippy::too_many_lines)]
 pub fn page(
     root: &str,
     site: &Site,

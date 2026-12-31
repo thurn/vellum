@@ -85,7 +85,6 @@ fn world_with_checks(checks: Vec<(&'static str, Vec<&'static str>)>) -> World {
 }
 
 /// A world whose gate runs `checks`, and whose `run_family` also knows `family_only`.
-#[allow(clippy::too_many_lines)] // One line per field of the fakes.
 fn world_with(
     checks: Vec<(&'static str, Vec<&'static str>)>,
     family_only: Vec<&'static str>,
