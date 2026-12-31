@@ -28,7 +28,7 @@ pub(super) fn instruction<L: Layout>(
     let mut paid: PerPlayer<L, L::Count> = Table::filled(L::Count::ZERO);
     let mut total = L::Count::ZERO;
     for player in order {
-        let mana = payment::pay_any_mana(run, player)?;
+        let mana = payment::pay_any_mana(run, player, None)?;
         paid[player.index()] = mana;
         total = total.checked_add(mana).ok_or(Full::here())?;
     }

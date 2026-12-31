@@ -4,11 +4,11 @@
 //! damage from another seat's commander.
 
 use vellum_card_names::names::{
-    ADELINE_RESPLENDENT_CATHAR, ARCANE_SIGNET, BARBARA_WRIGHT, BLOOD_ARTIST, BLUE_ELEMENTAL_BLAST,
-    BRAINSTORM, CHROMATIC_LANTERN, CLAN_CRAFTER, CLARA_OSWALD, CONTROL_MAGIC, COUNTERSPELL,
-    DARK_RITUAL, DRUDGE_SKELETONS, ELVISH_MYSTIC, FATAL_PUSH, FLAILING_MANTICORE, FOREST,
-    GIANT_GROWTH, GLORIOUS_ANTHEM, GRISELBRAND, GRIZZLY_BEARS, GUT_TRUE_SOUL_ZEALOT, ISLAND,
-    KALONIAN_HYDRA, KNIGHT_OF_GRACE, LEONIN_SCIMITAR, LETHAL_VAPORS, LLANOWAR_ELVES,
+    ADELINE_RESPLENDENT_CATHAR, ALLIANCE_OF_ARMS, ARCANE_SIGNET, BARBARA_WRIGHT, BLOOD_ARTIST,
+    BLUE_ELEMENTAL_BLAST, BRAINSTORM, CHROMATIC_LANTERN, CLAN_CRAFTER, CLARA_OSWALD, CONTROL_MAGIC,
+    COUNTERSPELL, DARK_RITUAL, DRUDGE_SKELETONS, ELVISH_MYSTIC, FATAL_PUSH, FLAILING_MANTICORE,
+    FOREST, GIANT_GROWTH, GLORIOUS_ANTHEM, GRISELBRAND, GRIZZLY_BEARS, GUT_TRUE_SOUL_ZEALOT,
+    ISLAND, KALONIAN_HYDRA, KNIGHT_OF_GRACE, LEONIN_SCIMITAR, LETHAL_VAPORS, LLANOWAR_ELVES,
     LORD_OF_ATLANTIS, MOTHER_OF_RUNES, MOUNTAIN, MUDDLE_THE_EVER_CHANGING, NARSET_PARTER_OF_VEILS,
     NATURALIZE, NULL_ROD, NYXATHID, OONAS_PROWLER, OUST, PLAINS, REKI_THE_HISTORY_OF_KAMIGAWA,
     SMUGGLERS_COPTER, SNAPCASTER_MAGE, SNUFF_OUT, SOUL_WARDEN, SWAMP, SWORDS_TO_PLOWSHARES,
@@ -165,6 +165,21 @@ const fn black(
         .life(seat, life)
         .commander_damage(seat, damage_from, damage)
 }
+
+/// Three of four players pay for the third seat's join forces: that seat five mana, the fourth four
+/// and the second three. The first seat has no land, so it is never asked and only watches the
+/// total rise.
+const JOIN_FORCES: Scenario = pod("join-forces-4-pay", 4, 10)
+    .at(10, P2, TurnStep::PrecombatMain)
+    .command_zone(P0, &[ADELINE_RESPLENDENT_CATHAR])
+    .command_zone(P1, &[URZA_LORD_HIGH_ARTIFICER])
+    .command_zone(P2, &[REKI_THE_HISTORY_OF_KAMIGAWA])
+    .command_zone(P3, &[GRISELBRAND])
+    .battlefield(P2, &[PLAINS; 6])
+    .hand(P2, &[ALLIANCE_OF_ARMS, ISLAND])
+    .battlefield(P3, &[FOREST; 4])
+    .hand(P0, &[SWAMP])
+    .battlefield(P1, &[ISLAND; 3]);
 
 /// Mid-game Commander boards for the multiplayer table.
 pub(super) const COMMANDER: &[Scenario] = &[
@@ -340,6 +355,20 @@ pub(super) const COMMANDER: &[Scenario] = &[
             Action::answer(P0, DecisionKind::YesNo, Pick::Yes),
             choose(P0, DecisionKind::AttackTarget, NARSET_PARTER_OF_VEILS),
         ]),
+    // The second seat, the last to be asked, still has to answer.
+    JOIN_FORCES.actions(&[
+        Action::cast(P2, ALLIANCE_OF_ARMS),
+        Action::Resolve,
+        Action::answer(P2, DecisionKind::Mode, Pick::Number { n: 5 }),
+        Action::answer(P3, DecisionKind::Mode, Pick::Number { n: 4 }),
+    ]),
+    JOIN_FORCES.titled("join-forces-4").actions(&[
+        Action::cast(P2, ALLIANCE_OF_ARMS),
+        Action::Resolve,
+        Action::answer(P2, DecisionKind::Mode, Pick::Number { n: 5 }),
+        Action::answer(P3, DecisionKind::Mode, Pick::Number { n: 4 }),
+        Action::answer(P1, DecisionKind::Mode, Pick::Number { n: 3 }),
+    ]),
     // Six seats, turn 13: a second blue seat and a second black seat join. The last seat has
     // been dealt 21 combat damage by Adeline, so it loses at the game's first state-based check
     // (CR 704.6c) and has left the game by the time the first seat has priority.

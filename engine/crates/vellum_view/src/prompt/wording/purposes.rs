@@ -417,6 +417,9 @@ impl Holes<'_> {
                 ..Said::default()
             },
             Purpose::PayUpTo => Said {
+                subtitle: (prompt.joined_total()).map_or_else(Msg::default, |total| {
+                    Msg::prompt_pay_up_to_total(i64::from(total))
+                }),
                 // "Any amount of mana" is so many payments of {1}.
                 title: if prompt.cost == vellum_engine::card::ManaCost::generic(1) {
                     Msg::prompt_pay_up_to_mana()

@@ -271,7 +271,8 @@ fn pair(act: &Act, found: &Found<'_>) -> [Option<Cue>; 2] {
                 | Notice::Scry { .. }
                 | Notice::Surveil { .. }
                 | Notice::TopOrBottom { .. }
-                | Notice::Chosen { .. } => None,
+                | Notice::Chosen { .. }
+                | Notice::JoinedTotal { .. } => None,
             },
         ),
         Act::Flip { .. }
@@ -398,6 +399,7 @@ pub fn side_of(step: &Step, table: &Played) -> Option<Side> {
             | Notice::Surveil { player, .. }
             | Notice::TopOrBottom { player, .. }
             | Notice::Chosen { player, .. }
+            | Notice::JoinedTotal { player, .. }
             | Notice::Coin { player, .. }
             | Notice::DieRoll { player, .. }
             | Notice::RingTempts { player } => Some(*player),

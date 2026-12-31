@@ -2563,6 +2563,17 @@ recordings do not show them.
   as long as it stays on the battlefield, even after it loses its abilities. The
   badge is the corner badge the lock, the adventure book and the warp mark use.
   No monstrosity card is in the recordings.
+- **A payment every player may join.** As a spell with join forces resolves, it
+  stays on the stack and each player in turn order from its controller reads
+  "Pay any amount of mana." over "X is 4", what all players have paid so far.
+  They set a number from 0 to what they can pay with the stepper, and one button
+  answers: Decline at 0, and Pay with the number above it. Nobody is asked
+  twice, a player who can pay nothing is skipped, and nothing takes a payment
+  back. Until a player answers, the other seats see only whose turn it is to pay
+  and the total, "Opponent 2 is paying (X is 4)". After each answer every player
+  sees the new total announced as a chosen value is, beside the life total of
+  the player who answered, in place of the one before. The last total is shown
+  as the spell's tokens or lands start to arrive.
 - **A payment for each creature at upkeep.** Where a permanent grants every
   creature "At the beginning of your upkeep, destroy this creature unless you
   pay {1}.", each creature's trigger goes on the stack; the controller's

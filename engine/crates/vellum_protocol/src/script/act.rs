@@ -403,6 +403,9 @@ pub enum Notice {
     /// A value (such as a card name) a player chose while resolving a spell or ability, shown
     /// in a pill beside their life total.
     Chosen { player: Side, value: String },
+    /// "X is 4": what all players have paid so far for a payment that every player may join, in a
+    /// pill beside the life total of `player`, who has just answered. The next total replaces it.
+    JoinedTotal { player: Side, total: u64 },
     /// A coin an ability of the permanent in `source` flipped: the card the banner names. The
     /// step's cause is the ability, as it resolves.
     Coin {

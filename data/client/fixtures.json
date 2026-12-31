@@ -3200,6 +3200,17 @@
       "where": ["step postcombatMain"]
     },
     {
+      "name": "join-forces-4-pay",
+      "board": "join-forces-4-pay",
+      "until": "first mode decision for seat 1",
+      "clicks": ["number 3", "press confirm"]
+    },
+    {
+      "name": "join-forces-4-watch",
+      "board": "join-forces-4",
+      "until": "first priority decision for seat 0 from turn 11"
+    },
+    {
       "name": "commander-pod-6",
       "board": "commander-pod-6",
       "until": "first priority decision for seat 0 from turn 13",

@@ -5473,6 +5473,8 @@ jiang-yanggu-wildcrafter/generated-6-activate-ability-1-on-the-battlefield-with-
 jiang-yanggu-wildcrafter/generated-7-activate-ability-1-on-the-battlefield-with-a-creature-of-ones-own
 jiang-yanggu-wildcrafter/generated-8-cast-from-hand-with-filter-partners
 jiang-yanggu-wildcrafter/generated-9-activate-ability-1-on-the-battlefield-with-filter-partners
+join-forces-4-pay
+join-forces-4-watch
 juggernaut/a-summoning-sick-juggernaut-stays-out-of-combat
 juggernaut/an-able-juggernaut-must-attack
 juggernaut/need-not-pay-to-attack

@@ -504,6 +504,9 @@ impl Display for Notice {
             Notice::Chosen { player, ref value } => {
                 write!(f, "chosen {} {value}", wire(player))
             }
+            Notice::JoinedTotal { player, total } => {
+                write!(f, "total {} {total}", wire(player))
+            }
             Notice::Coin {
                 player,
                 won,

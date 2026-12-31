@@ -569,6 +569,15 @@ fn game_event<L: Layout>(t: &GameTable, obs: Observation<'_, L>, e: &Event<L>) -
             player: side(player),
             value: crate::protocol::vote_option(option),
         },
+        Event::JoinedPayment {
+            player,
+            paid,
+            total,
+        } => GameEvent::JoinedPayment {
+            player: side(player),
+            paid: vellum_engine::UnsignedNumber::to_u64(paid),
+            total: vellum_engine::UnsignedNumber::to_u64(total),
+        },
         Event::PermanentAffected {
             object,
             controller,

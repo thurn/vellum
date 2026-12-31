@@ -29,7 +29,7 @@ pub(super) fn instruction<L: Layout>(
         .collect();
     let mut total = L::Count::ZERO;
     for player in order {
-        let paid = payment::pay_any_mana(run, player)?;
+        let paid = payment::pay_any_mana(run, player, Some(total))?;
         total = total.checked_add(paid).ok_or(Full::here())?;
     }
     run.set_outcome(Outcome::of_count(Bitboard::EMPTY, total));

@@ -381,7 +381,8 @@ pub fn case_of(act: &Act, found: &Table, beside: &[&Act]) -> Option<&'static str
             Notice::Scry { .. }
             | Notice::Surveil { .. }
             | Notice::TopOrBottom { .. }
-            | Notice::Chosen { .. } => Some("scry pill"),
+            | Notice::Chosen { .. }
+            | Notice::JoinedTotal { .. } => Some("scry pill"),
             Notice::Coin { .. } => Some("coin"),
             Notice::DieRoll { sides: 20, .. } => Some("d20 roll"),
             Notice::RingTempts { .. } => Some("ring banner"),

@@ -579,6 +579,14 @@ pub enum Event<L: Layout = Small> {
         player: Seat,
         option: &'static str,
     },
+    /// A player answered "each player may pay any amount of mana"
+    /// ([`vellum_card::ChoiceEffect::JoinMana`]) by paying `paid`, which may be zero, and all
+    /// players so far have paid `total`. Kept for presentation.
+    JoinedPayment {
+        player: Seat,
+        paid: L::Count,
+        total: L::Count,
+    },
     /// A replay needs the whole assignment when an effect changes blocks and combat
     /// damage follows before the next view. This event never matches triggers.
     BlocksChanged {

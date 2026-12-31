@@ -91,6 +91,7 @@ impl Feature for PromptBar {
             opponent_acts: view.is_some_and(|view| opponent_acts(view) || awaiting(view)),
             waiting_for: view.and_then(|view| view.waiting_for),
             vote_for: view.and_then(|view| view.vote_for),
+            joined_total: view.and_then(|view| view.joined_total),
             public_piles: super::split::public_piles(&inputs.hud),
             pregame: view.is_some_and(|view| view.turn.number == 0),
             shared: view.map(|view| view.shared.is_some()),

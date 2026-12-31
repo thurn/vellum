@@ -91,6 +91,9 @@ hud-waiting-for = Waiting for { $name }
 hud-choosing-your-vote = { $chooser } is choosing your vote
 # Composed: as `hud-choosing-your-vote`, for a viewer who is neither the chooser nor the voter.
 hud-choosing-vote = { $chooser } is choosing { POSSESSIVE($voter) } vote
+# Composed: no recording shows join forces. Another player decides how much mana to add to a payment
+# that every player may join, and `$total` is what all have paid so far.
+hud-paying = { $payer } is paying (X is { $total })
 # Composed: as `hud-waiting-for`, the host's button under it that hands the player's seat to the
 # AI until the player's app connects again.
 hud-let-ai-play = Let AI play
