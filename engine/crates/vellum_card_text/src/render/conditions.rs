@@ -7,7 +7,7 @@ use crate::effect::{Amount, Comparison, Condition, Objects, PaidAmount, Players}
 use crate::filter::Filter;
 use crate::ids::Zone;
 use crate::render::abilities::BURIED;
-use crate::{TurnPhase, TurnPoint};
+use crate::{Colors, TurnPhase, TurnPoint, Types};
 use designations::holding;
 pub(super) use designations::{holder_of, taking, time_of_day};
 use turn_history::cast_zone;
@@ -47,6 +47,46 @@ use turns::first_of_turn;
 use whole_zone::in_a_single_graveyard;
 use whole_zone::whole_zone;
 pub(super) use without_you::without_you;
+
+/// The permanents whose colors [`each_one_color`] can word: "they" is the nonartifact creatures
+/// the sentence has just named.
+const NONARTIFACT_CREATURES: &[Filter] = &[
+    Filter::Types(Types::CREATURE),
+    Filter::Not(&Filter::Types(Types::ARTIFACT)),
+];
+
+/// Whether `conditions` ask, of each color in turn, whether there is none of some permanents
+/// that lacks it: there is such a color exactly when they all share one.
+fn each_one_color(conditions: &[Condition]) -> bool {
+    let colors = [
+        Colors::WHITE,
+        Colors::BLUE,
+        Colors::BLACK,
+        Colors::RED,
+        Colors::GREEN,
+    ];
+    conditions.len() == colors.len()
+        && conditions.iter().zip(colors).all(|(condition, color)| {
+            let Condition::Compare(Amount::Count(counted), Comparison::Equal, Amount::Fixed(0)) =
+                condition
+            else {
+                return false;
+            };
+            let Objects::All {
+                zone,
+                filter: Filter::All(parts),
+            } = **counted
+            else {
+                return false;
+            };
+            let [shared @ .., Filter::Not(lacked)] = parts else {
+                return false;
+            };
+            **lacked == Filter::colors_unprinted(color)
+                && zone == Zone::Battlefield
+                && shared == NONARTIFACT_CREATURES
+        })
+}
 
 impl Ctx {
     fn is_a_spell(&self) -> bool {
@@ -508,6 +548,9 @@ impl Ctx {
             Condition::Not(inner) => self.negated(*inner),
             Condition::All(conditions) => self.all_conditions(conditions),
             Condition::Any(conditions) => {
+                if each_one_color(conditions) {
+                    return "they all share a color".to_owned();
+                }
                 if let Some(said) = in_a_single_graveyard(conditions) {
                     return said;
                 }

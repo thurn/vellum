@@ -121,6 +121,18 @@ class Phrases(unittest.TestCase):
             "whenever a creature an opponent controls blocks this turn , draw a card .",
         )
 
+    def test_the_greatest_power_is_among_creatures_on_the_battlefield(self) -> None:
+        self.assert_same_words(
+            "exile target creature with the greatest power among creatures on the battlefield .",
+            "exile target creature with the greatest power .",
+        )
+        self.assertNotEqual(
+            card_words.spoken(
+                "exile target creature with the greatest power among creatures you control ."
+            ),
+            card_words.spoken("exile target creature with the greatest power ."),
+        )
+
     def test_revealed_cards_you_choose_from(self) -> None:
         self.assert_same_words(
             "target player reveals x cards from their hand and you choose one of them ."

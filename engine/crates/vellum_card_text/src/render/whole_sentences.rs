@@ -109,6 +109,8 @@ impl Ctx {
             .or_else(|| Self::secret_creature_pair_destroyed(effects))
             .or_else(|| self.no_stronger_kept(effects))
             .or_else(|| self.milled_for_that_player(effects))
+            .or_else(|| self.revealed_by_all(effects))
+            .or_else(|| self.said_of_others(effects))
     }
 
     /// "Look at the top five cards of your library. For each card, put that card into your

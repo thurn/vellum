@@ -447,6 +447,10 @@ PHRASES: list[tuple[str, str]] = [
     (r"\bfor up to (?=a number of basic land cards\b)", "for "),
     # After "choose a color", "that color" is the color just chosen.
     (r"\bthe chosen color\b", "that color"),
+    (
+        r"\bwith the greatest (power|toughness|mana value) among creatures on the battlefield\b",
+        r"with the greatest \1",
+    ),
 ]
 
 

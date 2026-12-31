@@ -214,6 +214,9 @@ impl Ctx {
         let Some(trigger) = ability.trigger() else {
             return self.body(ability.body());
         };
+        if let Some(clauses) = self.blocker_of_one_changed(ability) {
+            return clauses;
+        }
         let lead = self.trigger_lead(trigger, ability);
         self.this_is_it = lead_names_this(trigger, ability);
         self.it_next
