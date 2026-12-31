@@ -30,37 +30,49 @@ pub static CARD: CardDef = Printed::BronzeHorse
 pub mod scenarios {
     use crate::prelude::*;
 
+    const HAND: &[&str] = &[Card::BronzeHorse, Card::LightningBolt, Card::LightningBolt];
+
     // The Horse is cast so that it has changed zones, as it has in a game.
-    pub const SCENARIOS: &[Scenario] = &[Scenario::new("spells that target it deal it no damage")
-        .interaction(&[Card::LightningBolt])
-        .battlefield(
-            P0,
-            &[
-                Card::GrizzlyBears,
-                Card::Mountain,
-                Card::Mountain,
-                Card::Mountain,
-                Card::Mountain,
-                Card::Mountain,
-                Card::Mountain,
-                Card::Mountain,
-                Card::Mountain,
-                Card::Mountain,
-            ],
-        )
-        .hand(
-            P0,
-            &[Card::BronzeHorse, Card::LightningBolt, Card::LightningBolt],
-        )
-        .actions(&[
-            ME.casts(Card::BronzeHorse),
-            Resolve,
-            ME.casts(Card::LightningBolt),
-            ME.targets(Card::BronzeHorse),
-            Resolve,
-            ME.casts(Card::LightningBolt),
-            ME.targets(Card::BronzeHorse),
-            Resolve,
-            ME.controls(Card::BronzeHorse, 1),
-        ])];
+    pub const SCENARIOS: &[Scenario] = &[
+        Scenario::new("spells that target it deal it no damage")
+            .interaction(&[Card::LightningBolt])
+            .battlefield(P0, &[Card::GrizzlyBears, Card::Mountain, Card::Mountain, Card::Mountain, Card::Mountain, Card::Mountain, Card::Mountain, Card::Mountain, Card::Mountain, Card::Mountain])
+            .hand(P0, HAND)
+            .actions(&[
+                ME.casts(Card::BronzeHorse),
+                Resolve,
+                ME.casts(Card::LightningBolt),
+                ME.targets(Card::BronzeHorse),
+                Resolve,
+                ME.casts(Card::LightningBolt),
+                ME.targets(Card::BronzeHorse),
+                Resolve,
+                ME.controls(Card::BronzeHorse, 1),
+            ]),
+        Scenario::new("alone, it takes the damage of spells that target it")
+            .interaction(&[Card::LightningBolt])
+            .battlefield(P0, &[Card::Mountain, Card::Mountain, Card::Mountain, Card::Mountain, Card::Mountain, Card::Mountain, Card::Mountain, Card::Mountain, Card::Mountain])
+            .hand(P0, HAND)
+            .actions(&[
+                ME.casts(Card::BronzeHorse),
+                Resolve,
+                ME.casts(Card::LightningBolt),
+                ME.targets(Card::BronzeHorse),
+                Resolve,
+                ME.casts(Card::LightningBolt),
+                ME.targets(Card::BronzeHorse),
+                Resolve,
+                ME.controls(Card::BronzeHorse, 0),
+            ]),
+        Scenario::new("spells that target another creature deal it damage")
+            .interaction(&[Card::LightningBolt])
+            .battlefield(P0, &[Card::BronzeHorse, Card::GrizzlyBears, Card::Mountain])
+            .hand(P0, &[Card::LightningBolt])
+            .actions(&[
+                ME.casts(Card::LightningBolt),
+                ME.targets(Card::GrizzlyBears),
+                Resolve,
+                ME.controls(Card::GrizzlyBears, 0),
+            ]),
+    ];
 }
