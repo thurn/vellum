@@ -11,6 +11,12 @@ class Phrases(unittest.TestCase):
     def assert_same_words(self, oracle: str, rendered: str) -> None:
         self.assertEqual(card_words.spoken(oracle), card_words.spoken(rendered))
 
+    def test_you_skip_your_next_turn(self) -> None:
+        self.assert_same_words(
+            "~ gets +3/+3 until end of turn . you skip your next turn .",
+            "~ gets +3/+3 until end of turn . skip your next turn .",
+        )
+
     def test_base_power_and_toughness_each_equal(self) -> None:
         self.assert_same_words(
             "it becomes a creature with power and toughness each equal to its mana value .",

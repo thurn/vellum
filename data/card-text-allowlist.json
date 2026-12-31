@@ -12489,22 +12489,6 @@
       "+x/+x"
     ]
   },
-  "Chronatog Totem": {
-    "reason": "wording",
-    "note": "The renderer says \"skip your next turn\" after another instruction without repeating \"you\", which still names the controller.",
-    "missing": [
-      "you"
-    ],
-    "extra": []
-  },
-  "Chronosavant": {
-    "reason": "wording",
-    "note": "The renderer says \"skip your next turn\" after another instruction without repeating \"you\", which still names the controller.",
-    "missing": [
-      "you"
-    ],
-    "extra": []
-  },
   "Durkwood Tracker": {
     "reason": "wording",
     "note": "The renderer says \"if this is a permanent\" for \"if this creature is on the battlefield\": an object is a permanent exactly while it is on the battlefield.",
@@ -13088,14 +13072,6 @@
     "missing": [
       "choice",
       "your"
-    ],
-    "extra": []
-  },
-  "Unstable Hulk": {
-    "reason": "wording",
-    "note": "\"You skip your next turn\" and \"skip your next turn\" give the same instruction to the ability's controller.",
-    "missing": [
-      "you"
     ],
     "extra": []
   },
@@ -14042,14 +14018,6 @@
       "player"
     ]
   },
-  "Lethal Vapors": {
-    "reason": "wording",
-    "note": "The one who skips the turn is the player who activated the ability, which \"skip your next turn\" still says to that player.",
-    "missing": [
-      "you"
-    ],
-    "extra": []
-  },
   "Flamebreak": {
     "reason": "wording",
     "note": "\"Creatures dealt damage this way can't be regenerated\" is rendered as \"it can't be regenerated\", where \"it\" is what the damage was dealt to.",
@@ -14789,14 +14757,6 @@
       "otherwise"
     ],
     "order": "destroy, destroy, create -> destroy, create, destroy"
-  },
-  "Wormfang Manta": {
-    "reason": "wording",
-    "note": "The renderer says \"skip your next turn\" and \"take an extra turn\" without \"you\", which the imperative already means.",
-    "missing": [
-      "you"
-    ],
-    "extra": []
   },
   "Wormfang Newt": {
     "reason": "wording",
@@ -24852,14 +24812,6 @@
     ],
     "extra": []
   },
-  "Waterspout Elemental": {
-    "reason": "wording",
-    "note": "\"Skip your next turn\" addresses the controller, as \"you skip your next turn\" does.",
-    "missing": [
-      "you"
-    ],
-    "extra": []
-  },
   "Magma Burst": {
     "reason": "wording",
     "note": "\"Any other target\" is the second target, which must differ from the first, as \"another target\" says.",
@@ -25543,5 +25495,65 @@
     "extra": [
       "many"
     ]
+  },
+  "Discordant Spirit": {
+    "reason": "wording",
+    "note": "\"If it's during an opponent's end step\", checked at each end step, is the same as \"if it's an opponent's turn\", and one counter for each damage is a number of counters equal to the damage dealt to you.",
+    "missing": [
+      "1"
+    ],
+    "extra": [
+      "amount",
+      "during",
+      "was"
+    ]
+  },
+  "Wormfang Manta": {
+    "reason": "wording",
+    "note": "The renderer says \"skip your next turn\" and \"take an extra turn\" without \"you\", which the imperative already means.",
+    "missing": [
+      "you"
+    ],
+    "extra": []
+  },
+  "Chronatog Totem": {
+    "reason": "wording",
+    "note": "The renderer says \"skip your next turn\" after another instruction without repeating \"you\", which still names the controller.",
+    "missing": [
+      "you"
+    ],
+    "extra": []
+  },
+  "Chronosavant": {
+    "reason": "wording",
+    "note": "The renderer says \"skip your next turn\" after another instruction without repeating \"you\", which still names the controller.",
+    "missing": [
+      "you"
+    ],
+    "extra": []
+  },
+  "Unstable Hulk": {
+    "reason": "wording",
+    "note": "\"You skip your next turn\" and \"skip your next turn\" give the same instruction to the ability's controller.",
+    "missing": [
+      "you"
+    ],
+    "extra": []
+  },
+  "Lethal Vapors": {
+    "reason": "wording",
+    "note": "The one who skips the turn is the player who activated the ability, which \"skip your next turn\" still says to that player.",
+    "missing": [
+      "you"
+    ],
+    "extra": []
+  },
+  "Waterspout Elemental": {
+    "reason": "wording",
+    "note": "\"Skip your next turn\" addresses the controller, as \"you skip your next turn\" does.",
+    "missing": [
+      "you"
+    ],
+    "extra": []
   }
 }

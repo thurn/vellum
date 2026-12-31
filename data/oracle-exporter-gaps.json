@@ -678,6 +678,12 @@
     "gap": "XMage's search takes exactly two cards, so it refuses the script that ends the search without both, as CR 701.23b allows for a library. Forge plays the scenario."
   },
   {
+    "oracle": "xmage",
+    "card": "Jungle Patrol",
+    "scenario": "Jungle Patrol sacrifices its Wood token for red mana",
+    "gap": "The script activates a mana ability only of an untapped permanent, and Jungle Patrol is tapped from making the token, so XMage does not play the scenario. Forge plays it."
+  },
+  {
     "oracle": "forge",
     "card": "Kaervek's Spite",
     "scenario": "generated 1: cast from hand",
@@ -923,6 +929,12 @@
     "card": "Minn, Wily Illusionist",
     "scenario": "generated 43: draw 2 cards on each of two turns on the battlefield",
     "gap": "XMage's test player rejects the scripted answers to the choices Minn's triggers raise (\"Found wrong choice command\"). Forge plays the scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Mist Dragon",
+    "scenario": "generated 2: activate ability 0 on the battlefield",
+    "gap": "XMage's test player does not find the ability when the script activates \"{0}: {this} gains flying.\", so XMage does not play the scenario. Forge plays it."
   },
   {
     "oracle": "xmage",
