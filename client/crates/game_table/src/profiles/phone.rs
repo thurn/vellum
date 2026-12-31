@@ -50,7 +50,8 @@ use crate::table::{
 };
 use kit_base::data::Card;
 use kit_base::data::profiles::{
-    AttractionPiles, Banded, BandedRows as Rows, Bands, ProfileData, Region, Row, SlotName, TrayTuning,
+    AttractionPiles, Banded, BandedRows as Rows, Bands, ProfileData, Region, Row, SlotName,
+    TrayTuning,
 };
 use kit_base::geometry::Band;
 use kit_scene::hit::CELL;
@@ -250,7 +251,10 @@ pub(super) fn library(
     let (pile, y) = if side == Side::YOU {
         (data.piles.you, bands.your_strip.middle())
     } else {
-        (data.piles.opponent, opponent_pile_y(window, bands.opponent_strip, data))
+        (
+            data.piles.opponent,
+            opponent_pile_y(window, bands.opponent_strip, data),
+        )
     };
     let width = pile.width;
     let height = width / ratio(card);
@@ -668,7 +672,7 @@ pub(super) fn layout(
     if let Some(floor) = floor {
         let drop = (floor - area.y).max(0.0);
         area.y += drop;
-        area.h -= drop;
+        area.height -= drop;
     }
     let (camera, land_rows) = fit_camera(profile, window, area);
     let lands = land_rows.map_or(table.lands, |lands| lands.row);
