@@ -128,10 +128,10 @@ pub(super) fn compared<L: Layout>(
         let permanents = s.permanents().slots();
         let among = filter.select(s, t, permanents, you, &words);
         // Each token of a stack has the slot's counters.
-        Some(among.fold(0u64, |total, slot| {
-            let each = s.counters(slot).total().to_u64();
-            total.saturating_add(each.saturating_mul(s.multiplicity(slot)))
-        }))
+        Some(
+            s.each_token(among)
+                .sum(|slot| s.counters(slot).total().to_u64()),
+        )
     } else {
         unreachable!("the definition check refuses another amount on a target")
     }

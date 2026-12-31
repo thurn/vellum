@@ -328,7 +328,7 @@ pub(super) fn delve_most<L: Layout>(
         })
         .sum();
     // Graveyard cards available for delve after reserving held cards; floors at 0.
-    let most = u8::try_from(cards.count().saturating_sub(held)).unwrap_or(u8::MAX);
+    let most = u8::try_from(s.unstacked(cards).count().saturating_sub(held)).unwrap_or(u8::MAX);
     if super::splice::no_cost_parts(s, t, slot, face, costs) {
         return most;
     }
@@ -357,7 +357,9 @@ fn beside_evidence<L: Layout>(
         return most;
     }
     let mut left = graveyard::cards(s, player, slot);
-    let greatest = left.sorted(|slot| (std::cmp::Reverse(s.mana_value(t, slot)), slot));
+    let greatest = s
+        .unstacked(left)
+        .sorted(|slot| (std::cmp::Reverse(s.mana_value(t, slot)), slot));
     let fits = greatest.into_iter().take_while(|&(_, card)| {
         left.remove(card);
         share.fits(s, t, left)
@@ -450,7 +452,7 @@ pub(super) fn remember_keywords<L: Layout>(
         return Ok(());
     }
     let exiled = cards & s.in_zone(Zone::Exile);
-    let keywords = exiled.fold(Keywords::NONE, |found, slot| {
+    let keywords = s.unstacked(exiled).fold(Keywords::NONE, |found, slot| {
         match s.card_def(t, slot).map(|def| def.face(FaceIx::FRONT)) {
             Some(face) if face.types.intersects(Types::CREATURE) => found.union(face.keywords),
             _ => found,

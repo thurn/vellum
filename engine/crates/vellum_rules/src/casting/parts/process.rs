@@ -92,7 +92,7 @@ pub(crate) fn offered<L: Layout>(
     able: Bitboard<L::Slot>,
     left: u8,
 ) -> Result<Bitboard<L::Slot>, Full> {
-    if able.count() <= u32::from(left) {
+    if s.unstacked(able).count() <= u32::from(left) {
         let ordered = s.in_game_order(t, able)?;
         return Ok((ordered.iter().take(1).copied()).collect());
     }

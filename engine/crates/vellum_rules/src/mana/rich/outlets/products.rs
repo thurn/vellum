@@ -59,9 +59,10 @@ impl Products {
             // No payment activates one (`super::outlets`).
             OutletMana::PaidCouldProduce { .. } => of_units(&[])?,
             OutletMana::ManaValue { kinds, more } => {
-                let mut values: Vec<u64> = (o.fodder.sorted(|slot| slot).into_iter())
-                    .map(|slot| s.mana_value(t, slot))
-                    .collect();
+                let mut values: Vec<u64> =
+                    (o.fodder.one_per_stack().sorted(|slot| slot).into_iter())
+                        .map(|slot| s.mana_value(t, slot))
+                        .collect();
                 values.sort_unstable();
                 values.dedup();
                 return (values.into_iter())

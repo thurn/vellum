@@ -44,7 +44,7 @@ fn permanents<L: Layout>(s: &State<L>, entry: &StackEntry<L>) -> Bitboard<L::Slo
 }
 
 fn total<L: Layout>(s: &State<L>, t: &GameTable, permanents: Bitboard<L::Slot>) -> u64 {
-    permanents.fold(0, |total: u64, slot| {
+    permanents.one_per_stack().fold(0, |total: u64, slot| {
         total.saturating_add(s.mana_value(t, slot))
     })
 }
@@ -84,7 +84,7 @@ pub(super) fn affordable<L: Layout>(
     // them.
     let shared = t.can_either(Capability::CardOutlet, Capability::PaysWithObjects);
     let mut objects = Bitboard::EMPTY;
-    for slot in set.objects.sorted(|slot| slot) {
+    for slot in set.objects.one_per_stack().sorted(|slot| slot) {
         let mut targeted = chosen;
         if s.object(slot).zone() == Zone::Battlefield {
             targeted.insert(slot);

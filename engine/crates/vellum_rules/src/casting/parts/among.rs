@@ -83,6 +83,7 @@ pub(in crate::casting) fn most_x<L: Layout>(
             from_one: true,
         }) => {
             let most = able
+                .one_per_stack()
                 .sorted(|slot| slot)
                 .into_iter()
                 .map(|slot| any::removable(s, t, slot, kind));
@@ -119,7 +120,7 @@ pub(super) fn pay_or_ask<L: Layout>(
     let among = candidates_through(s, t, c.player, itself(entry), *action, chosen, words);
     if from_one {
         let able = giving(s, t, among, left);
-        return match able.sole() {
+        return match able.one_per_stack().sole() {
             _ if left == 0 => Ok(false),
             Some(slot) => take_from_one(s, t, sink, c, index, slot, left),
             None => {
@@ -130,7 +131,8 @@ pub(super) fn pay_or_ask<L: Layout>(
         };
     }
     let one_payment = total(s, t, among, kind) <= u64::from(left)
-        || (among.count() < 2 && among.all(|slot| any::only_kind(s, slot, kind).is_some()));
+        || (among.one_per_stack().count() < 2
+            && among.all(|slot| any::only_kind(s, slot, kind).is_some()));
     // For an alternate payment, even a sole candidate identifies the payment in a
     // replay. A one-answer decision is silent in play (see CR 601.2h).
     if left > 0 && (!one_payment || c.cost_choice().is_some()) {
@@ -224,7 +226,7 @@ pub(super) fn kind_question<L: Layout>(
     c: &Casting<L>,
     action: CostAction,
 ) -> Result<Option<Decision<L>>, Full> {
-    match (removes(action), step(c).chosen.sole()) {
+    match (removes(action), step(c).chosen.one_per_stack().sole()) {
         (Some(Taken { kind, .. }), Some(slot)) => any::question(s, c.player, slot, kind, false),
         _ => Ok(None),
     }
@@ -244,7 +246,7 @@ pub(super) fn perform<L: Layout>(
 ) -> Result<(), Full> {
     let mut paying = step(&c);
     if from_one {
-        let (slot, left) = if let Some(picked) = paying.chosen.sole() {
+        let (slot, left) = if let Some(picked) = paying.chosen.one_per_stack().sole() {
             let kind = any::answered(option).expect("a cost's removal has no Done");
             take(s, t, sink, (picked, c.player), kind, 1)?;
             crate::continuous::layers::refresh(s, t, sink)?;
@@ -258,7 +260,7 @@ pub(super) fn perform<L: Layout>(
         }
         return super::pay(s, t, sink, c, paying.part + 1);
     }
-    let (one, kind) = if let Some(picked) = paying.chosen.sole() {
+    let (one, kind) = if let Some(picked) = paying.chosen.one_per_stack().sole() {
         let kind = any::answered(option).expect("a cost's removal has no Done");
         paying.chosen = Bitboard::EMPTY;
         (picked, kind)

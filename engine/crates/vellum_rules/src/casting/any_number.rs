@@ -208,7 +208,11 @@ impl Gives {
         if !is_set_aside(self.what.action) {
             return cheapest_first(s, t, spendable);
         }
-        let mut order: Vec<L::Slot> = spendable.sorted(|slot| slot).into_iter().collect();
+        let mut order: Vec<L::Slot> = spendable
+            .one_per_stack()
+            .sorted(|slot| slot)
+            .into_iter()
+            .collect();
         vellum_kernel::sorting::by_key(&mut order, |&slot| {
             let (colors, amount) = self.makes(s, t, slot).unwrap_or((0, 0));
             (colors & self.colors != 0, amount)
@@ -281,7 +285,11 @@ fn giving_order<L: Layout>(
     among: Bitboard<L::Slot>,
 ) -> Vec<L::Slot> {
     let spend = gives.spendable(s, t, player, among);
-    let mut order: Vec<L::Slot> = (among & !spend).sorted(|slot| slot).into_iter().collect();
+    let mut order: Vec<L::Slot> = (among & !spend)
+        .one_per_stack()
+        .sorted(|slot| slot)
+        .into_iter()
+        .collect();
     order.extend(gives.cheapest_first(s, t, spend));
     order
 }

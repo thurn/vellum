@@ -259,7 +259,7 @@ fn object_options<L: Layout>(
         };
         let paying = mana::Paying::of_cast(s, t, entry, c);
         let keeps = if delving {
-            let most = (left - 1).min(u8::try_from(later.count()).unwrap_or(u8::MAX));
+            let most = (left - 1).min(u8::try_from(s.each_token(later).count()).unwrap_or(u8::MAX));
             delve::after_delve_pays(
                 s,
                 t,

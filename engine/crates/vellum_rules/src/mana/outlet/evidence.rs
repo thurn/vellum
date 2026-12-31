@@ -44,7 +44,7 @@ pub(crate) fn evidence_options<L: Layout>(
     let above = above(graveyard, paid);
     let total = Total::ManaValue(n);
     let mut options = total_options(s, t, total, above, able & !paid, paid, Offers::default())?;
-    if paid.count() == u32::from(MOST_OUTLET_CARDS) {
+    if s.unstacked(paid).count() == u32::from(MOST_OUTLET_CARDS) {
         options.retain(|&option| option == Opt::Done);
     }
     Ok(options)
@@ -88,7 +88,7 @@ pub(crate) fn evidence_sets<L: Layout>(
     able: Bitboard<L::Slot>,
     paid: Bitboard<L::Slot>,
 ) -> Vec<Bitboard<L::Slot>> {
-    let have = paid.fold(0u64, |total, slot| {
+    let have = s.unstacked(paid).fold(0u64, |total, slot| {
         total.saturating_add(s.mana_value(t, slot))
     });
     let mut cards: Vec<(u64, u16, L::Slot)> = (above(s.graveyard(player), paid).iter())
@@ -107,7 +107,7 @@ pub(crate) fn evidence_sets<L: Layout>(
         have,
         &mut found,
     );
-    found.sort_by_key(|&(total, set): &(u64, Bitboard<L::Slot>)| (total, set.count()));
+    found.sort_by_key(|&(total, set): &(u64, Bitboard<L::Slot>)| (total, s.unstacked(set).count()));
     found.into_iter().map(|(_, set)| set).collect()
 }
 

@@ -46,7 +46,7 @@ pub fn cards<L: Layout>(
         })
         .take(usize::from(*count))
         .collect();
-    (cards.count() == u32::from(*count)).then_some(cards)
+    (s.unstacked(cards).count() == u32::from(*count)).then_some(cards)
 }
 
 /// Exiles `cards`, which [`cards`] found for `part`, from `player`'s graveyard, all at once.

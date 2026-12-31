@@ -87,13 +87,16 @@ pub(in crate::casting) fn refusal_of_both<L: Layout>(
 ) -> Option<Refusal<L>> {
     let mut refused = Refusal::Cost;
     let seconds = candidates(s, t, player, slot, second);
-    for a in collapse(s, candidates(s, t, player, slot, first)).sorted(|slot| slot) {
+    for a in collapse(s, candidates(s, t, player, slot, first))
+        .one_per_stack()
+        .sorted(|slot| slot)
+    {
         let mut left = seconds;
         // A stack of like tokens holds a permanent for each cost.
         if s.multiplicity(a) < 2 {
             left.remove(a);
         }
-        for b in collapse(s, left).sorted(|slot| slot) {
+        for b in collapse(s, left).one_per_stack().sorted(|slot| slot) {
             let by = less(s, t, first.0, a).beside(less(s, t, second.0, b));
             let chosen = Bitboard::single(a) | Bitboard::single(b);
             // Two permanents whose reductions pay leave nothing refused.
@@ -155,7 +158,7 @@ fn seconds<L: Layout>(
         left = collapse(s, left);
     }
     let mut able = Bitboard::EMPTY;
-    for candidate in left.sorted(|slot| slot) {
+    for candidate in left.one_per_stack().sorted(|slot| slot) {
         let after = simulate(s, t, |after, sink| remember(after, sink, candidate))?;
         let cost = total_cost_raised(&after, t, entry, &marked, 0, raise)?;
         // It spends neither permanent, as both remember the spell ([`super::kept`]).
@@ -194,7 +197,7 @@ pub(super) fn able<L: Layout>(
     if any {
         left = collapse(s, left);
     }
-    for candidate in left.sorted(|slot| slot) {
+    for candidate in left.one_per_stack().sorted(|slot| slot) {
         let after = simulate(s, t, |after, sink| remember(after, sink, candidate))?;
         if !seconds(&after, t, c, entry, second, raise, true)?.is_empty() {
             able.insert(candidate);

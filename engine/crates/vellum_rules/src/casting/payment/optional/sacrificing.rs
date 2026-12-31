@@ -40,7 +40,7 @@ pub(super) fn may_pay_and_sacrifice<L: Layout>(
     let able = sacrificed_by(run, player, chosen);
     let (game, resolution) = run.resolving();
     let mut offered = Bitboard::EMPTY;
-    for slot in able.sorted(|slot| slot) {
+    for slot in able.one_per_stack().sorted(|slot| slot) {
         // A stack with more like tokens than the mana could take has one to spare.
         let paying = if game.state.multiplicity(slot) > u64::from(mana.mana_value()) {
             mana::Paying::NOTHING
@@ -177,8 +177,8 @@ pub(in crate::casting::payment) fn may_give_up<L: Layout>(
         return Ok(Outcome::NOTHING);
     }
     let mut picked = Bitboard::EMPTY;
-    while picked.count() < u32::from(n) {
-        let left = u32::from(n) - picked.count();
+    while picked.one_per_stack().count() < u32::from(n) {
+        let left = u32::from(n) - picked.one_per_stack().count();
         let prompt = if action == CostAction::Sacrifice {
             Prompt::new(Purpose::MaySacrifice).count(u16::from(n))
         } else {
@@ -209,7 +209,7 @@ pub(in crate::casting::payment) fn may_give_up<L: Layout>(
     }
     Ok(Outcome {
         did: true,
-        ..Outcome::of(picked, picked.count())?
+        ..Outcome::of(picked, picked.one_per_stack().count())?
     })
 }
 
@@ -243,8 +243,8 @@ fn may_sacrifice_power<L: Layout>(
         let power = |slot| i128::from(s.derived(slot).power.to_i64());
         let left = able & !picked;
         // The most that any creatures left can bring the total to.
-        let most = left.fold(total, |sum, slot| {
-            sum.saturating_add(power(slot).max(0) * i128::from(s.multiplicity(slot)))
+        let most = s.each_token(left).fold(total, |sum, slot, tokens| {
+            sum.saturating_add(power(slot).max(0) * i128::from(tokens))
         });
         let offered = left.filter(|slot| most + power(slot).min(0) >= needed);
         if offered.is_empty() {
@@ -277,7 +277,7 @@ fn may_sacrifice_power<L: Layout>(
     sacrifice(run, player, chosen, picked)?;
     Ok(Outcome {
         did: true,
-        ..Outcome::of(picked, picked.count())?
+        ..Outcome::of(picked, picked.one_per_stack().count())?
     })
 }
 
@@ -310,7 +310,7 @@ pub(super) fn may_pay_and_sacrifice_this<L: Layout>(
     };
     let this = run.scene().objects(Objects::This);
     let able = sacrificed_by(run, player, &chosen) & this;
-    let Some(slot) = able.sorted(|slot| slot).into_iter().next() else {
+    let Some(slot) = able.one_per_stack().sorted(|slot| slot).into_iter().next() else {
         return Ok(declined);
     };
     let (game, resolution) = run.resolving();

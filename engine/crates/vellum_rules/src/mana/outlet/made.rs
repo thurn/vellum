@@ -42,7 +42,8 @@ pub(super) fn kinds_taking<L: Layout>(
     paid: Bitboard<L::Slot>,
 ) -> u8 {
     if follows_the_paid(a) {
-        (paid.sole()).map_or(0, |taken| changes::permanent_could_produce(s, t, taken))
+        (paid.one_per_stack().sole())
+            .map_or(0, |taken| changes::permanent_could_produce(s, t, taken))
     } else {
         kinds(a)
     }
@@ -131,7 +132,7 @@ pub(super) fn amount<L: Layout>(
 
 /// The mana value of the one object in `paid`.
 fn paid_value<L: Layout>(s: &State<L>, t: &GameTable, paid: Bitboard<L::Slot>) -> u64 {
-    paid.fold(0, |all: u64, slot| {
+    paid.one_per_stack().fold(0, |all: u64, slot| {
         all.saturating_add(s.mana_value(t, slot))
     })
 }

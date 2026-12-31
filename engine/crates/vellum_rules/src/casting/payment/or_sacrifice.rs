@@ -55,7 +55,7 @@ fn chosen_by<L: Layout>(
         return Ok(None);
     }
     let (game, resolution) = run.resolving();
-    let slot = if let Some(only) = theirs.sole() {
+    let slot = if let Some(only) = theirs.one_per_stack().sole() {
         only
     } else {
         let prompt = Prompt::new(Purpose::Choose).most(1);

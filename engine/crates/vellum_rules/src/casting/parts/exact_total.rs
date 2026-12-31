@@ -62,9 +62,10 @@ impl Sums {
 
     /// What the sets of `objects` come to, a stack of tokens counted as that many objects.
     fn of<L: Layout>(s: &State<L>, t: &GameTable, objects: Bitboard<L::Slot>) -> Sums {
-        objects.fold(Sums::NONE, |sums, slot| {
-            sums.with(s.mana_value(t, slot), s.multiplicity(slot))
-        })
+        s.each_token(objects)
+            .fold(Sums::NONE, |sums, slot, tokens| {
+                sums.with(s.mana_value(t, slot), tokens)
+            })
     }
 }
 
@@ -100,7 +101,7 @@ pub(in crate::casting) fn reaches<L: Layout>(
 
 /// The mana value `picked` still lacks of the X announced.
 fn lacking<L: Layout>(s: &State<L>, t: &GameTable, picked: Bitboard<L::Slot>) -> u64 {
-    let have = picked.fold(0_u64, |sum, slot| sum.saturating_add(s.mana_value(t, slot)));
+    let have = s.each_token(picked).sum(|slot| s.mana_value(t, slot));
     top(s).x.to_u64().saturating_sub(have)
 }
 
@@ -193,7 +194,7 @@ pub fn exact_total_being_paid<L: Layout>(s: &State<L>, t: &GameTable) -> Option<
     }
     let picked = step(c).chosen;
     let able = candidates_through(s, t, c.player, itself(top(s)), action, chosen, words) & !picked;
-    let values = (able.sorted(|slot| slot).into_iter())
+    let values = (able.one_per_stack().sorted(|slot| slot).into_iter())
         .map(|slot| (slot, s.mana_value(t, slot), s.multiplicity(slot)))
         .collect();
     Some(ExactTotal {

@@ -158,7 +158,7 @@ struct Typed(Vec<(GameSubtypes, u64)>);
 impl Typed {
     fn of<L: Layout>(s: &State<L>, t: &GameTable, able: Bitboard<L::Slot>) -> Self {
         let mut typed = Vec::new();
-        for slot in able.sorted(|slot| slot) {
+        for slot in able.one_per_stack().sorted(|slot| slot) {
             typed.push((creature_types(s, t, slot), s.multiplicity(slot)));
         }
         Typed(typed)
@@ -417,7 +417,10 @@ fn behold<L: Layout>(
         }
     }
     if exiles(s, t, top(s), &c) {
-        let slot = chosen.sole().expect("one object beheld and exiled");
+        let slot = chosen
+            .one_per_stack()
+            .sole()
+            .expect("one object beheld and exiled");
         exile(s, t, sink, c.player, slot)?;
         link_exiled(s, t, sink, chosen)?;
     }

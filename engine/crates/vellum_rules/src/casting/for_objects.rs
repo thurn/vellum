@@ -242,7 +242,7 @@ impl<L: Layout> ForObjects<L> {
                 // One of each sort of object: those that make no mana differ only in the symbols they
                 // pay, and those that do, in what they are too.
                 let mut sorts = Vec::new();
-                for object in rest.sorted(|slot| slot) {
+                for object in rest.one_per_stack().sorted(|slot| slot) {
                     let paying = kinds(object);
                     let sort = (
                         paying,

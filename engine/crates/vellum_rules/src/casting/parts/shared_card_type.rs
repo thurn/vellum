@@ -63,8 +63,10 @@ pub(super) fn next<L: Layout>(
     picked: Bitboard<L::Slot>,
     left: u8,
 ) -> Bitboard<L::Slot> {
-    let common = picked.fold(Types(u16::MAX), |common, slot| {
-        Types(common.0 & s.types(t, slot).0)
-    });
+    let common = picked
+        .one_per_stack()
+        .fold(Types(u16::MAX), |common, slot| {
+            Types(common.0 & s.types(t, slot).0)
+        });
     sharing(s, t, able, common, left)
 }

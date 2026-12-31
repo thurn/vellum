@@ -46,7 +46,7 @@ pub(in crate::casting::payment) fn may_collect_evidence<L: Layout>(
     exile_evidence(game, player, n, picked)?;
     Ok(Outcome {
         did: true,
-        ..Outcome::of(picked, picked.count())?
+        ..Outcome::of(picked, game.state.unstacked(picked).count())?
     })
 }
 
@@ -75,7 +75,7 @@ pub(crate) fn may_collect_evidence_x<L: Layout>(
         return Ok(Outcome::NOTHING);
     }
     let able = graveyard_cards(game, player);
-    let total = able.fold(0u64, |total, slot| {
+    let total = game.state.unstacked(able).fold(0u64, |total, slot| {
         total.saturating_add(game.state.mana_value(game.table, slot))
     });
     let max = u8::try_from(total).unwrap_or(u8::MAX);
@@ -129,14 +129,16 @@ pub(crate) fn may_exile_and_collect_evidence<L: Layout>(
     let (game, resolution) = run.resolving();
     // A token that died has ceased to exist, and a commander may have left for the command
     // zone: neither has a card in a graveyard.
-    let in_graveyard = card.fold(Bitboard::EMPTY, |mut found, slot| {
-        if game.state.card_behind(slot).is_some()
-            && game.state.object(slot).zone() == Zone::Graveyard
-        {
-            found.insert(slot);
-        }
-        found
-    });
+    let in_graveyard = card
+        .one_per_stack()
+        .fold(Bitboard::EMPTY, |mut found, slot| {
+            if game.state.card_behind(slot).is_some()
+                && game.state.object(slot).zone() == Zone::Graveyard
+            {
+                found.insert(slot);
+            }
+            found
+        });
     if in_graveyard.is_empty() {
         return Ok(Outcome::NOTHING);
     }
@@ -152,7 +154,7 @@ pub(crate) fn may_exile_and_collect_evidence<L: Layout>(
     exile_evidence(game, player, n, picked)?;
     Ok(Outcome {
         did: true,
-        ..Outcome::of(in_graveyard, in_graveyard.count())?
+        ..Outcome::of(in_graveyard, game.state.unstacked(in_graveyard).count())?
     })
 }
 
@@ -190,7 +192,7 @@ pub(crate) fn may_exile_card_types<L: Layout>(
     )?;
     Ok(Outcome {
         did: true,
-        ..Outcome::of(picked, picked.count())?
+        ..Outcome::of(picked, game.state.unstacked(picked).count())?
     })
 }
 

@@ -142,11 +142,7 @@ fn choose_unless_sacrifices<L: Layout>(
     let Some(slot) = choices::may_pick(game, resolution, player, candidates, prompt)? else {
         return Ok(None);
     };
-    let slot = if candidates.count() == 1 {
-        crate::zones::tokens::stack::split_one(game.state, game.sink, slot)?
-    } else {
-        slot
-    };
+    let slot = crate::zones::tokens::stack::split_one(game.state, game.sink, slot)?;
     Ok(Some(Bitboard::single(slot)))
 }
 
@@ -201,11 +197,7 @@ pub(super) fn unless_blights<L: Layout>(
     let Some(slot) = choices::may_pick(game, resolution, player, candidates, prompt)? else {
         return Ok(false);
     };
-    let slot = if candidates.count() == 1 {
-        crate::zones::tokens::stack::split_one(game.state, game.sink, slot)?
-    } else {
-        slot
-    };
+    let slot = crate::zones::tokens::stack::split_one(game.state, game.sink, slot)?;
     let creature = game
         .state
         .permanent_at(slot)
@@ -235,12 +227,19 @@ fn choose_unless_sacrifices_several<L: Layout>(
 ) -> Result<Option<Bitboard<L::Slot>>, Stop> {
     let prompt = Prompt::new(Purpose::Sacrifice).most(n.into());
     let whether = prompt.part(Part::Whether);
-    if candidates.count() < u32::from(n)
+    if game.state.each_token(candidates).count() < u64::from(n)
         || !choices::yes_no(game, resolution, player, whether, candidates)?
     {
         return Ok(None);
     }
-    let n = u32::from(n);
-    let chosen = choices::pick_up_to(game, resolution, player, candidates, n, n, prompt)?;
+    // Each pick takes one token of a stack, and the rest of the stack stays to be picked.
+    let mut chosen = Bitboard::EMPTY;
+    for _ in 0..n {
+        let left = candidates & !chosen;
+        let slot = choices::pick(game, resolution, player, left, prompt)?;
+        chosen.insert(crate::zones::tokens::stack::split_one(
+            game.state, game.sink, slot,
+        )?);
+    }
     Ok(Some(chosen))
 }

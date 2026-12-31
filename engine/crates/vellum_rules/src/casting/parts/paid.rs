@@ -132,8 +132,8 @@ pub(super) fn sacrificed_power<L: Layout>(
 ) -> Result<u64, Full> {
     crate::continuous::layers::refresh(s, t, sink)?;
     // A stack of identical tokens is that many creatures, each with the power.
-    let total = chosen.fold(0i64, |sum, slot| {
-        let tokens = i64::try_from(s.multiplicity(slot)).unwrap_or(i64::MAX);
+    let total = s.each_token(chosen).fold(0i64, |sum, slot, tokens| {
+        let tokens = i64::try_from(tokens).unwrap_or(i64::MAX);
         sum.saturating_add(s.power(t, slot).to_i64().saturating_mul(tokens))
     });
     Ok(u64::try_from(total).unwrap_or(0))
@@ -154,7 +154,7 @@ pub(super) fn discarded_mana_value<L: Layout>(
     t: &GameTable,
     chosen: Bitboard<L::Slot>,
 ) -> u64 {
-    chosen.fold(0u64, |sum, slot| sum.saturating_add(s.mana_value(t, slot)))
+    s.each_token(chosen).sum(|slot| s.mana_value(t, slot))
 }
 
 /// Whether the stack keeps what the part of `entry`'s cost that does `action` took
@@ -249,7 +249,7 @@ pub(in crate::casting) fn record_paid<L: Layout>(
         s.record_paid_group(chosen)?;
         return Ok(());
     }
-    let Some(slot) = chosen.sole() else {
+    let Some(slot) = s.each_token(chosen).sole() else {
         if (super::top(s).ability_in(t)).is_some_and(|ability| {
             ability.reads_each_paid()
                 && (!ability.cost().exiles_chosen() || action == CostAction::Exile)

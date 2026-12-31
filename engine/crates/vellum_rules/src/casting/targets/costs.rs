@@ -229,6 +229,7 @@ fn affordable_activation<L: Layout>(
     };
     if set
         .objects
+        .one_per_stack()
         .sorted(|slot| slot)
         .into_iter()
         .all(|slot| less(slot) == 0 && more(Some(slot)) == 0)
@@ -242,7 +243,7 @@ fn affordable_activation<L: Layout>(
     };
     let payability = super::super::costs::Payability::of(s, t, entry);
     let mut objects = Bitboard::EMPTY;
-    for slot in set.objects.sorted(|slot| slot) {
+    for slot in set.objects.one_per_stack().sorted(|slot| slot) {
         let lowered = raised(total(more(Some(slot)))?, -i64::from(less(slot)));
         if payability.covers(s, t, c, entry, lowered)? {
             objects.insert(slot);

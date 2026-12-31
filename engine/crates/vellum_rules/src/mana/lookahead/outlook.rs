@@ -161,7 +161,7 @@ impl<L: Layout> Lookahead<'_, L> {
             )
             .unwrap_or(true);
         }
-        let (without, without_extra) = tapping.fold(
+        let (without, without_extra) = tapping.one_per_stack().fold(
             (self.plan.taps.clone(), self.extra_used.clone()),
             |(mut without, mut without_extra), slot| {
                 self.sources.tap_one(&mut without, slot);

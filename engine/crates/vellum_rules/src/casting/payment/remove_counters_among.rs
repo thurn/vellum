@@ -56,7 +56,7 @@ pub(super) fn may_remove<L: Layout>(
     if total(game, able) < u64::from(count) {
         return Ok(Outcome::NOTHING);
     }
-    if able.count() <= 1 {
+    if able.one_per_stack().count() <= 1 {
         let prompt = Prompt::remove_counters(kind, count);
         if !choices::yes_no(game, resolution, player, prompt, Bitboard::EMPTY)? {
             return Ok(Outcome::NOTHING);
@@ -64,7 +64,7 @@ pub(super) fn may_remove<L: Layout>(
     }
     for taken in 0..count {
         let able = among(game);
-        let slot = if let Some(only) = able.sole() {
+        let slot = if let Some(only) = able.one_per_stack().sole() {
             only
         } else {
             let mut list = choices::pick_options(game, able)?;

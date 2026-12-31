@@ -159,7 +159,8 @@ pub(super) fn pays<L: Layout>(
         return if let Some(funds) = funds {
             cost.pays_with_substitutes(s, t, funds, most, able, used, paying)
         } else {
-            let most = most.min(u8::try_from(able.count()).unwrap_or(u8::MAX));
+            let objects = s.each_token(able).count();
+            let most = most.min(u8::try_from(objects).unwrap_or(u8::MAX));
             delve::after_delving::<L>(cost.cost, most).is_zero()
         };
     };
@@ -167,17 +168,18 @@ pub(super) fn pays<L: Layout>(
     let others = able & !own;
     let makes_mana = |slot: L::Slot| funds.is_some_and(|funds| funds.has_source(slot));
     let first = |among: Bitboard<L::Slot>, room: u32| {
-        among
-            .fold((Bitboard::EMPTY, 0), |(mut taken, n), slot| {
-                if n < room {
+        s.each_token(among)
+            .fold((Bitboard::EMPTY, 0), |(mut taken, n), slot, tokens| {
+                if n < u64::from(room) {
                     taken.insert(slot);
                 }
-                (taken, n + 1)
+                (taken, n + tokens)
             })
             .0
     };
     let idle = first(others.filter(|slot| !makes_mana(slot)), most.into());
-    let room = u32::from(most) - idle.count();
+    let paid_by_idle = s.each_token(idle).count().min(u64::from(most));
+    let room = u32::from(most) - u32::try_from(paid_by_idle).unwrap_or(u32::MAX);
     let bending = idle | first(others.filter(makes_mana), room);
     let kinds = |slot: L::Slot| {
         if own.contains(slot) {

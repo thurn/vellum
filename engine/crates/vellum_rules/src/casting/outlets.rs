@@ -293,7 +293,7 @@ fn paid_whole<L: Layout>(
 ) -> Option<&Outlet<L>> {
     match ways {
         [o] if o.evidence().is_some() => ended.then_some(o),
-        [o] if paid.count() == o.takes => Some(o),
+        [o] if paid.one_per_stack().count() == o.takes => Some(o),
         _ => None,
     }
 }
@@ -578,7 +578,7 @@ fn pick_decision<L: Layout>(
 ) -> Decision<L> {
     let parts: Vec<_> = ways.iter().map(|o| (o.action, o.chosen)).collect();
     let most = ways.iter().map(|o| o.takes).max().unwrap_or(0);
-    let left = u16::try_from(most - paid.count()).unwrap_or(u16::MAX);
+    let left = u16::try_from(most - paid.one_per_stack().count()).unwrap_or(u16::MAX);
     let prompt = Prompt::new(mana::pick_purpose(&parts)).most(left);
     Decision {
         player,

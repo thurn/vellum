@@ -315,7 +315,7 @@ fn parts_share_enough<L: Layout>(
             && let words = s.words_as_spell(slot)
             && let Some(cards) = super::graveyard_top::cards(s, t, player, Some(slot), part, &words)
         {
-            counted[len] = (Zone::Graveyard, cards.count(), cards);
+            counted[len] = (Zone::Graveyard, s.unstacked(cards).count(), cards);
             len += 1;
         }
     }

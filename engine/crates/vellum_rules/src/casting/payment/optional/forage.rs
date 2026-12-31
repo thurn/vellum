@@ -121,8 +121,8 @@ pub(super) fn may_forage<L: Layout>(
         Purpose::ExileCost
     };
     let mut picked = Bitboard::EMPTY;
-    while picked.count() < u32::from(n) {
-        let left = u32::from(n) - picked.count();
+    while picked.one_per_stack().count() < u32::from(n) {
+        let left = u32::from(n) - picked.one_per_stack().count();
         let prompt = Prompt::new(purpose).most(u16::try_from(left).unwrap_or(u16::MAX));
         let slot = resolution.described_by(chosen.filter, |resolution| {
             choices::pick(game, resolution, player, able & !picked, prompt)
@@ -136,6 +136,6 @@ pub(super) fn may_forage<L: Layout>(
     crate::casting::parts::raise_foraged(game.state, game.table, player)?;
     Ok(Outcome {
         did: true,
-        ..Outcome::of(picked, picked.count())?
+        ..Outcome::of(picked, picked.one_per_stack().count())?
     })
 }

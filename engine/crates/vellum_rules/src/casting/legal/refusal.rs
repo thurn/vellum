@@ -119,7 +119,7 @@ pub(crate) fn refusal<L: Layout>(
 #[cold]
 #[inline(never)]
 pub(crate) fn lacks_only_mana<L: Layout>(s: &State<L>, t: &GameTable, player: Seat) -> bool {
-    (super::cast_sources(s, t, player)
+    (s.unstacked(super::cast_sources(s, t, player))
         .sorted(|slot| slot)
         .into_iter())
     .any(|slot| matches!(refusal(s, t, player, slot, None), Ok(Some(Refusal::Mana))))

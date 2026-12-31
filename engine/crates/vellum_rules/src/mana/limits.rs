@@ -303,7 +303,7 @@ pub(super) fn least_activated<L: Layout>(
         return None;
     }
     let mut uses = Vec::new();
-    for slot in members.sorted(|slot| slot) {
+    for slot in members.one_per_stack().sorted(|slot| slot) {
         let card = s.definition(slot).record(t).0;
         let counted = s.abilities(t, slot).find_map(|(ability, a)| {
             a.counts_activations()?;

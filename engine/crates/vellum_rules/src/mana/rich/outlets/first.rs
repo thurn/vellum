@@ -28,7 +28,7 @@ impl<L: Layout> Search<'_, L> {
     ) -> Result<bool, Full> {
         for extra in extras {
             for act in (extra.activations.iter()).filter(|act| act.first.is_first()) {
-                for slot in extra.members.sorted(|slot| slot) {
+                for slot in extra.members.one_per_stack().sorted(|slot| slot) {
                     let taps = act.ability.is_none_or(|id| {
                         (self.s.abilities(self.t, slot))
                             .any(|(of, a)| of == id && a.cost().does(CostAction::Tap))

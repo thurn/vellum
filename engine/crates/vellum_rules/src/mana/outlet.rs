@@ -253,7 +253,7 @@ fn pick_outlet<L: Layout>(
         let left = (ways.iter()).fold(Bitboard::EMPTY, |all, way| all | way.able) & !paid;
         let only = if let [way] = ways.as_slice() {
             let takes = outlet_takes(&way.chosen);
-            if paid.count() == takes {
+            if paid.one_per_stack().count() == takes {
                 return choose_colors(
                     s,
                     t,
@@ -265,12 +265,12 @@ fn pick_outlet<L: Layout>(
                     FirstColors::NONE,
                 );
             }
-            s.count_objects(left) == u64::from(takes - paid.count())
+            s.count_objects(left) == u64::from(takes - paid.one_per_stack().count())
         } else {
             false
         };
         let offered = crate::engine::collapse(s, left);
-        if offered.count() != 1 && !only {
+        if offered.one_per_stack().count() != 1 && !only {
             s.ask(Pending::Outlet {
                 slot,
                 ability,
@@ -362,7 +362,7 @@ pub(crate) fn outlet_decision<L: Layout>(
         return Ok(evidence_question(player, n, options));
     }
     let most = (ways.iter().map(|way| outlet_takes(&way.chosen)).max()).unwrap_or(0);
-    let left = most.saturating_sub(paid.count());
+    let left = most.saturating_sub(paid.one_per_stack().count());
     if left == 0 || outlet.ended {
         return super::types::question(
             t,
@@ -559,7 +559,7 @@ fn pay_parts<L: Layout>(
             crate::casting::parts::pay_with_all(s, t, sink, action, &chosen, controller, taken)?;
         }
         CostAction::Tap => {
-            for one in taken.sorted(|slot| slot) {
+            for one in taken.one_per_stack().sorted(|slot| slot) {
                 if let Some(target) = s.permanent_at(one) {
                     event::tap_together(s, t, sink, target)?;
                     let source = s.object_ref(slot);
@@ -612,7 +612,7 @@ fn activate_outlet_whole<L: Layout>(
 ) -> Result<(), Full> {
     let permanent = crate::zones::tokens::stack::split_permanent(s, sink, permanent)?;
     let mut taken = Bitboard::EMPTY;
-    for one in paid.sorted(|slot| slot) {
+    for one in paid.one_per_stack().sorted(|slot| slot) {
         taken.insert(crate::zones::tokens::stack::split_one(s, sink, one)?);
     }
     let slot = permanent.slot();

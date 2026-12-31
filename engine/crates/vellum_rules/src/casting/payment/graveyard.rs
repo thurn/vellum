@@ -33,7 +33,7 @@ pub(super) fn unless_exiled_top<L: Layout>(
     let Some(cards) = found else {
         return Ok(false);
     };
-    let count = u16::try_from(cards.count()).map_err(|_| Full::here())?;
+    let count = u16::try_from(game.state.unstacked(cards).count()).map_err(|_| Full::here())?;
     let prompt = Prompt::new(Purpose::MayPay)
         .count(count)
         .places(Place::Exile, Place::None);

@@ -185,7 +185,7 @@ impl<L: Layout> Kinds<L> {
             }
             let kinds = set.count_ones();
             s.count_objects(within) >= u64::from(kinds)
-                && u64::from((picked & !outside).count()) <= u64::from(kinds)
+                && u64::from((picked & !outside).one_per_stack().count()) <= u64::from(kinds)
         })
     }
 

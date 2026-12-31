@@ -604,7 +604,8 @@ fn ahead<L: Layout>(s: &State<L>, t: &GameTable, player: Seat) -> Ahead<L> {
         }
     }
     // The cards a permanent exiled and lets the player cast, but not one it asks life for.
-    ahead = crate::casting::spells_in_exile(s, t, player).fold(ahead, |mut ahead, slot| {
+    let exiled = s.unstacked(crate::casting::spells_in_exile(s, t, player));
+    ahead = exiled.fold(ahead, |mut ahead, slot| {
         if crate::casting::life_cost_for_mana(s, t, player, slot, crate::card::FaceIx::FRONT)
             .is_some()
         {
@@ -692,7 +693,7 @@ pub(super) fn looking_ahead<L: Layout>(
         let creatures_of = c
             .members
             .filter(|m| s.derived(m).types.intersects(Types::CREATURE));
-        creatures[i] = u8::try_from(creatures_of.count()).unwrap_or(u8::MAX);
+        creatures[i] = u8::try_from(creatures_of.one_per_stack().count()).unwrap_or(u8::MAX);
     }
     let mut extra_creatures: Taps<L> = Table::filled(0);
     for (i, e) in sources.extras.iter().enumerate() {
@@ -700,7 +701,7 @@ pub(super) fn looking_ahead<L: Layout>(
         let creatures_of = e.members.filter(|m| {
             s.object(m).on_battlefield() && s.derived(m).types.intersects(Types::CREATURE)
         });
-        extra_creatures[i] = u8::try_from(creatures_of.count()).unwrap_or(u8::MAX);
+        extra_creatures[i] = u8::try_from(creatures_of.one_per_stack().count()).unwrap_or(u8::MAX);
     }
     let mut memo = Memo::default();
     let mut best: L::Queue<Outlook, 64> = Default::default();

@@ -113,7 +113,7 @@ pub(in crate::casting) fn decision<L: Layout>(
         step: CastStep::X,
         ..*c
     };
-    for card in able.sorted(|card| card) {
+    for card in able.one_per_stack().sorted(|card| card) {
         let mut entry = entry.clone();
         if let StackItem::Activated { paid, .. } = &mut entry.item {
             *paid = Some(s.object_ref(card));

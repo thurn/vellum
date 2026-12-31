@@ -124,11 +124,15 @@ impl<L: Layout> FreeSubstitutes<L> {
         objects: Bitboard<L::Slot>,
         kinds: impl Fn(L::Slot) -> u8,
     ) -> Self {
-        Self(objects.fold(Supply::<L>::NONE, |mut units, slot| {
-            let count = L::Mana::try_from_u64(s.multiplicity(slot)).unwrap_or(L::Mana::MAX);
-            units.add(kinds(slot), L::mana_supply(count));
-            units
-        }))
+        Self(
+            objects
+                .one_per_stack()
+                .fold(Supply::<L>::NONE, |mut units, slot| {
+                    let count = L::Mana::try_from_u64(s.multiplicity(slot)).unwrap_or(L::Mana::MAX);
+                    units.add(kinds(slot), L::mana_supply(count));
+                    units
+                }),
+        )
     }
 
     pub(crate) fn pays(&self, cost: ManaCost<L::Mana, impl SymbolCount>) -> bool {
@@ -601,10 +605,13 @@ impl<L: Layout> Funds<L> {
         {
             return None;
         }
-        Some(FreeSubstitutes(objects.fold(self.units, |mut u, slot| {
-            u.add(kinds(slot), slot_units(s, slot, 1));
-            u
-        })))
+        Some(FreeSubstitutes(objects.one_per_stack().fold(
+            self.units,
+            |mut u, slot| {
+                u.add(kinds(slot), slot_units(s, slot, 1));
+                u
+            },
+        )))
     }
 
     /// Whether the player can pay `cost` for what `paying` is for, with none of `exclude`,
@@ -684,7 +691,7 @@ impl<L: Layout> Funds<L> {
         });
         let free = objects.filter(|slot| !self.slots.contains(slot) && !accepted(slot));
         let both = objects & !merged & !free;
-        let (both, len) = both.fold(
+        let (both, len) = both.one_per_stack().fold(
             ([(L::Slot::default(), 0u8); BOTH_WAYS], 0usize),
             |(mut list, len), slot| {
                 if len < BOTH_WAYS {
@@ -713,11 +720,11 @@ impl<L: Layout> Funds<L> {
                     u.add(k, 1_u8.into());
                 }
             }
-            let u = free.fold(u, |mut u, slot| {
+            let u = free.one_per_stack().fold(u, |mut u, slot| {
                 u.add(kinds(slot), slot_units(s, slot, 1));
                 u
             });
-            let u = merged.fold(u, |mut u, slot| {
+            let u = merged.one_per_stack().fold(u, |mut u, slot| {
                 let (made, _, _, _) =
                     source(s, t, self.player, slot, s.derived(slot)).expect("a source");
                 let units = slot_units(s, slot, 1);

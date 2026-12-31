@@ -188,7 +188,10 @@ impl<'a, L: Layout> XTargets<'a, L> {
                 continue;
             };
             let objects = self.domains(spec, &protected).objects;
-            for n in objects.sorted(|slot| self.s.filter_stat(self.t, slot, stat)) {
+            for n in objects
+                .one_per_stack()
+                .sorted(|slot| self.s.filter_stat(self.t, slot, stat))
+            {
                 if let Ok(n) = u64::try_from(n - i64::from(more))
                     && n >= least
                 {

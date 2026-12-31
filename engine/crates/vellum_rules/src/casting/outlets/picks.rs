@@ -52,15 +52,15 @@ fn completes<L: Layout>(
     if let Some(n) = o.evidence() {
         return evidence::completes(s, t, s.controller(o.slot), o, n, paid, cost, keeps);
     }
-    if paid.count() < o.takes && o.action == CostAction::Exile {
+    if paid.one_per_stack().count() < o.takes && o.action == CostAction::Exile {
         // Which other cards go matters only to a cost that takes certain cards from the
         // graveyard too. There are many sets of them, so only the first cards and the last are
         // tried, which keep any one card such a cost needs.
-        let mut cards = o.fodder.sorted(|slot| slot);
+        let mut cards = o.fodder.one_per_stack().sorted(|slot| slot);
         for _ in 0..2 {
             let mut whole = paid;
             for &card in &cards {
-                if whole.count() < o.takes {
+                if whole.one_per_stack().count() < o.takes {
                     whole.insert(card);
                 }
             }
@@ -71,8 +71,11 @@ fn completes<L: Layout>(
         }
         return Ok(false);
     }
-    if paid.count() < o.takes {
-        for next in collapse(s, o.fodder & !paid).sorted(|slot| slot) {
+    if paid.one_per_stack().count() < o.takes {
+        for next in collapse(s, o.fodder & !paid)
+            .one_per_stack()
+            .sorted(|slot| slot)
+        {
             if completes(s, t, o, paid, next, cost, keeps)? {
                 return Ok(true);
             }
@@ -117,7 +120,10 @@ pub(super) fn takes<L: Layout>(
 ) -> Result<Bitboard<L::Slot>, Full> {
     let mut out = Bitboard::EMPTY;
     for o in ways {
-        for next in collapse(s, o.fodder & !paid).sorted(|slot| slot) {
+        for next in collapse(s, o.fodder & !paid)
+            .one_per_stack()
+            .sorted(|slot| slot)
+        {
             if completes(s, t, o, paid, next, cost, keeps)? {
                 out.insert(next);
             }
@@ -140,7 +146,7 @@ pub(in crate::casting) fn takes_any<L: Layout>(
         if o.takes == 0 && adds_enough(s, t, o, Bitboard::EMPTY, cost, keeps)? {
             return Ok(true);
         }
-        for next in collapse(s, o.fodder).sorted(|slot| slot) {
+        for next in collapse(s, o.fodder).one_per_stack().sorted(|slot| slot) {
             if completes(s, t, o, Bitboard::EMPTY, next, cost, keeps)? {
                 return Ok(true);
             }
@@ -160,11 +166,11 @@ pub(super) fn forced_pick<L: Layout>(
     greedy: bool,
 ) -> Option<L::Slot> {
     let takes_rest = if let [o] = ways {
-        s.count_objects(o.fodder & !paid) == u64::from(o.takes - paid.count())
+        s.count_objects(o.fodder & !paid) == u64::from(o.takes - paid.one_per_stack().count())
     } else {
         false
     };
-    if !greedy && able.count() != 1 && !takes_rest {
+    if !greedy && able.one_per_stack().count() != 1 && !takes_rest {
         return None;
     }
     let first = ways.iter().find_map(|o| (able & o.fodder).min(|slot| slot));

@@ -392,7 +392,7 @@ impl<L: Layout> Search<'_, L> {
         let mut most = *pool;
         let mut counted = Bitboard::EMPTY;
         let fodder = (self.outlets.iter()).fold(Bitboard::EMPTY, |all, o| all | o.fodder);
-        for slot in fodder.sorted(|slot| slot) {
+        for slot in fodder.one_per_stack().sorted(|slot| slot) {
             let (sacrificed, sacrificed_kinds) = best(false, slot);
             let (tapped, kinds) = best(true, slot);
             match self.own_taps(slot) {
@@ -452,7 +452,7 @@ impl<L: Layout> Search<'_, L> {
         }
         let mut own: Option<OwnMana> = None;
         for c in (self.sources.classes().iter()).filter(|c| c.members.contains(slot)) {
-            if u32::from(c.count()) != c.members.count() {
+            if u32::from(c.count()) != c.members.one_per_stack().count() {
                 return None;
             }
             own = Some(match own {
@@ -496,7 +496,10 @@ impl<L: Layout> Search<'_, L> {
         let evidence = (self.outlets.iter())
             .filter(|o| o.evidence().is_some())
             .fold(Bitboard::EMPTY, |all, o| all | o.fodder);
-        for slot in (fodder & !sources & !outlets & !untappers & !evidence).sorted(|slot| slot) {
+        for slot in (fodder & !sources & !outlets & !untappers & !evidence)
+            .one_per_stack()
+            .sorted(|slot| slot)
+        {
             let takers = (self.outlets.iter())
                 .map(|o| (o.fodder.contains(slot)).then(|| o.value(self.s, self.t, slot)))
                 .collect();
@@ -534,7 +537,7 @@ impl<L: Layout> Search<'_, L> {
                 }
             }
         }
-        (tappable.sorted(|slot| slot).into_iter())
+        (tappable.one_per_stack().sorted(|slot| slot).into_iter())
             .filter_map(|slot| {
                 sacrifice_without_tap(self.s, self.t, self.player, slot)
                     .map(|(_, made)| (slot, made))
@@ -624,8 +627,8 @@ impl<L: Layout> Search<'_, L> {
         seen: &mut BTreeSet<Position<L>>,
     ) -> Result<bool, Full> {
         let position = (
-            gone.sorted(|slot| slot),
-            tapped.sorted(|slot| slot),
+            gone.one_per_stack().sorted(|slot| slot),
+            tapped.one_per_stack().sorted(|slot| slot),
             *pool,
             *restricted,
             self.used.get(),
@@ -714,7 +717,7 @@ impl<L: Layout> Search<'_, L> {
             able &= !tapped;
         }
         let takes = self.takes(able & !tapped) | self.takes(able & tapped);
-        for x in takes.sorted(|slot| slot) {
+        for x in takes.one_per_stack().sorted(|slot| slot) {
             let mut next_gone = gone;
             let mut next_tapped = tapped;
             if o.action == CostAction::Tap {

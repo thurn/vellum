@@ -69,7 +69,8 @@ pub(super) fn remember_attacked<L: Layout>(
         return Ok(());
     };
     // Ninjutsu and sneak return one creature, and no cost that enters attacking returns more.
-    let target = objects
+    let target = s
+        .each_token(objects)
         .sole()
         .and_then(|slot| s.object(slot).attack_target());
     match target {

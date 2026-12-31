@@ -210,8 +210,8 @@ pub(super) fn may_tap<L: Layout>(
         return Ok(Outcome::NOTHING);
     }
     let mut picked = Bitboard::EMPTY;
-    while picked.count() < u32::from(n) {
-        let left = u32::from(n) - picked.count();
+    while picked.one_per_stack().count() < u32::from(n) {
+        let left = u32::from(n) - picked.one_per_stack().count();
         let prompt = (Prompt::new(Purpose::TapCost).count(u16::from(n)))
             .most(u16::try_from(left).unwrap_or(u16::MAX));
         let mut list = choices::pick_options(game, able & !picked)?;
@@ -240,7 +240,7 @@ pub(super) fn may_tap<L: Layout>(
     )?;
     Ok(Outcome {
         did: true,
-        ..Outcome::of(picked, picked.count())?
+        ..Outcome::of(picked, picked.one_per_stack().count())?
     })
 }
 
@@ -277,12 +277,12 @@ fn leaves_payable<L: Layout>(
 ) -> Result<bool, Full> {
     let paying = mana::Paying::NOTHING.with_colorless(mana::has_colorless_symbol(&mana));
     let pays = |gone| payable(s, t, player, mana, gone, paying);
-    if able.count() < n || !pays(picked)? {
+    if s.unstacked(able).count() < n || !pays(picked)? {
         return Ok(false);
     }
     let mut gone = picked;
-    for slot in (able & !picked).sorted(|slot| slot) {
-        if gone.count() >= n {
+    for slot in s.unstacked(able & !picked).sorted(|slot| slot) {
+        if s.unstacked(gone).count() >= n {
             break;
         }
         let with = gone | Bitboard::single(slot);
@@ -290,7 +290,7 @@ fn leaves_payable<L: Layout>(
             gone = with;
         }
     }
-    Ok(gone.count() >= n)
+    Ok(s.unstacked(gone).count() >= n)
 }
 
 /// "You may pay {4}{U}{U}{B}{B} and exile eight cards from your graveyard", or "you may exile two
@@ -338,16 +338,16 @@ fn may_pay_with_cards<L: Layout>(
         return Ok(Outcome::NOTHING);
     }
     let mut picked = Bitboard::EMPTY;
-    if able.count() == u32::from(n) {
+    if game.state.unstacked(able).count() == u32::from(n) {
         picked = able;
     }
-    while picked.count() < u32::from(n) {
-        let left = u32::from(n) - picked.count();
+    while game.state.unstacked(picked).count() < u32::from(n) {
+        let left = u32::from(n) - game.state.unstacked(picked).count();
         let prompt = Prompt::new(picks).most(u16::try_from(left).unwrap_or(u16::MAX));
         let mut offered = able & !picked;
         if !free {
             let (s, t) = (&*game.state, game.table);
-            for slot in offered.sorted(|slot| slot) {
+            for slot in game.state.unstacked(offered).sorted(|slot| slot) {
                 let with = picked | Bitboard::single(slot);
                 if !leaves_payable(s, t, player, mana, (with, able, u32::from(n)))? {
                     offered.remove(slot);
@@ -362,7 +362,7 @@ fn may_pay_with_cards<L: Layout>(
     }
     Ok(Outcome {
         did: true,
-        ..Outcome::of(picked, picked.count())?
+        ..Outcome::of(picked, game.state.unstacked(picked).count())?
     })
 }
 
