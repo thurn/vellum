@@ -108,7 +108,8 @@ def queue_first_of_two(
     who: str,
 ) -> bool:
     """Queues the yes or no `BarrinsSpiteEffect` asks in place of a pick between the spell's two
-    targets, yes to sacrifice the first, and returns whether the action was such a pick."""
+    targets, yes to sacrifice the first, and returns whether the action was such a pick.
+    """
     if (
         action.get("purpose", p.purpose) != "sacrifice"
         or card is None
