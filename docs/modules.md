@@ -60,17 +60,17 @@ own `title`. A client registration exports `REGISTRATION` with type
 serves, and is empty for the module's own id alone. The words it registers are
 one set for the module, and the start menu needs them to show the mode titles.
 The generator validates the manifest and rejects unsupported registrations and
-collisions in normalized names and paths. The registries are sorted by ID and honor declared target conditions.
-Keep the scaffold's generated Fluent build scripts.
+collisions in normalized names and paths. The registries are sorted by ID and
+honor declared target conditions. Keep the scaffold's generated Fluent build
+scripts.
 
 The installed app links the registries through `vellum_app` for desktop and
 phone. It lists every installed mode in the start menu and resolves the
 requested mode by ID. In `data/modules.json`, `main_menu` lists modes in menu
 order, while `core` and `switched_off` list modules and cover all their modes.
-The
-session and table get only the selected contributions. Core libraries, tools,
-tests and benchmarks are independent of real mode crates and the registries.
-Game state and search use the resulting position and format.
+The session and table get only the selected contributions. Core libraries,
+tools, tests and benchmarks are independent of real mode crates and the
+registries. Game state and search use the resulting position and format.
 
 ### Mode setup
 

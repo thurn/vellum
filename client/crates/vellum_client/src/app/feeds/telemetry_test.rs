@@ -10,6 +10,7 @@ use std::time::{Duration, Instant};
 
 use app_client::settings::Setting;
 use app_client::{Client, Config, Input};
+use app_screens::screens::start::FormatPick;
 use app_screens::screens::start::menu::{MenuAction, Page};
 use app_screens::screens::{game_menu, settings, start};
 use flate2::read::GzDecoder;
