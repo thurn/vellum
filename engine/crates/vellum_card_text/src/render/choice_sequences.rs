@@ -209,7 +209,7 @@ impl Ctx {
             &Objects::Target(crate::index::SpecIx::new(1)),
         );
         let theirs = TargetSpec::permanent(Filter::All(&[
-            crate::phrases::creature(),
+            crate::Filter::Types(crate::Types::CREATURE),
             Filter::Whose(&Players::EachOpponent),
         ]));
         if whose != both
