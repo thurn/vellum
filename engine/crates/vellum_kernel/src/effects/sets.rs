@@ -25,8 +25,11 @@ use crate::store::Duration;
 use super::{Affects, Continuous, ContinuousEffect, Kinds, LayerChange, Payload};
 
 /// The sets of objects a [`Small`] game's effects hold locked in at once. One past it
-/// stalls the game into [`crate::Large`], whose table grows.
-pub const SETS: usize = 4;
+/// stalls the game into [`crate::Large`], whose table grows. A deck of creatures may give all of them
+/// a bonus several times in one turn: with room for four, one such rollout of the champion's
+/// benchmark widened, which cost as much as all the other rollouts of its pairing together, while
+/// four more places cost each copy of the state 128 bytes.
+pub const SETS: usize = 8;
 
 /// The name of a locked-in set: its place in the store's table. Only the store makes one,
 /// as an effect on several objects begins ([`State::start_effect_on_set`]), and
