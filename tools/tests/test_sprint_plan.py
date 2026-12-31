@@ -261,7 +261,7 @@ def test_the_batch_file_of_a_day_names_only_fields_that_ignite_reads(
                 assert help_text("defer")
                 continue
             flag = flags.get(name, "--" + name.replace("_", "-"))
-            assert re.search(rf"{re.escape(flag)}\b", create), name
+            assert re.search(rf"{re.escape(flag)}(?![\w-])", create), name
     for index, op in enumerate(ops):
         refs = [dep["on"] for dep in op.get("deps", [])] + [op.get("parent", "")]
         assert all(int(ref[1:]) < index for ref in refs if ref.startswith("$"))
