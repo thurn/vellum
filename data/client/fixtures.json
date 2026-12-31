@@ -17,6 +17,7 @@
     "ninjutsu-ways": "card \"Kaito, Bane of Nightmares\"",
     "reconfigure-ways": "card \"Lion Sash\"",
     "ways-channel-reduced": "card \"Otawara, Soaring City\"",
+    "priority-end-effect": "card \"Calming Licid\"",
     "ways-force-of-negation": "card \"Force of Negation\"",
     "ways-force-of-will": "card \"Force of Will\"",
     "casting-aftermath": "card \"Cut\"",
@@ -2449,6 +2450,13 @@
       "board": "ways-snuff-out",
       "until": "first priority decision for seat 0",
       "clicks": ["Snuff Out"]
+    },
+    {
+      "name": "priority-end-effect",
+      "board": "priority-end-effect",
+      "until": "first priority decision for seat 0",
+      "where": ["attached across the table"],
+      "clicks": ["Calming Licid"]
     },
     {
       "name": "ways-channel-reduced",

@@ -2,7 +2,10 @@
 //! (docs/vellum-3d.md, "Interface checks" and "Test speed"), on the three-beat script of the
 //! script clock's tests, played by the test driver.
 
+use super::flat_layer::prompt_button;
+use super::prompts::deciding;
 use crate::common::{MS, before, emerge, resolve, three_beats};
+use app_client::Input;
 use app_client::driver::{Checked, Mode, Page, Recording};
 use game_play::play::record::{
     Cause, MotionRevision, MoveKey, Planted, ScriptRecord, SegmentRecord, StepRecord,
@@ -16,8 +19,10 @@ use kit_probe::agent::{Context, Fault, Rule};
 use kit_ui::input::{Insets, Size};
 use vellum_card_records::{TokenMakers, fixture_message};
 use vellum_protocol::ipc::FixtureMessage;
+use vellum_protocol::prompt::{ButtonId, Purpose};
 use vellum_protocol::protocol::{Side, Why, ZoneName};
 use vellum_protocol::script::Verb;
+use vellum_protocol::testing::{self, ViewBuilder};
 
 const SIZE: Size = Size {
     width: 1440.0,
@@ -102,6 +107,34 @@ fn keys(checked: &Checked) -> Vec<(Rule, Vec<String>)> {
             )
         })
         .collect()
+}
+
+/// The board as it was before a priority's payments moved onto cards and life totals: a button
+/// that answers with an option, above the one that passes.
+#[test]
+fn an_option_button_beside_pass_at_a_priority_is_a_fault() {
+    let prompt = testing::prompt(
+        Purpose::Priority,
+        "",
+        vec![
+            prompt_button(ButtonId::Option { index: 0 }, "{W} End this effect", false),
+            prompt_button(ButtonId::Decline, "Next", true),
+        ],
+        testing::one_pick(),
+    );
+    let Input::Update(update) = deciding(&ViewBuilder::new(), prompt, Vec::new()) else {
+        unreachable!("deciding supplies an update")
+    };
+    let mut messages = vec![FixtureMessage::game_update(&update)];
+    messages.insert(0, fixture_message(&messages, TokenMakers::NONE));
+    let data = crate::test_data::data();
+    let mut page = Page::new(data, Recording(messages).into(), Side::YOU, SIZE)
+        .expect("the view can be read");
+
+    let checked = page.check_all(Mode::AtCheckTimes);
+
+    assert_eq!(of(&checked, Rule::BesidePass).len(), 1);
+    assert!(checked.judged.of(Rule::BesidePass).elements >= 2);
 }
 
 #[test]
