@@ -5,7 +5,9 @@ from __future__ import annotations
 
 from typing import cast
 
-from .card_facts import JsonObject, Unsupported
+from .card_facts import Unsupported
+
+JsonObject = dict[str, object]
 
 
 def refuse_unequipped_tap(
