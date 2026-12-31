@@ -855,6 +855,7 @@ was not found and fixed in the same session. Newest first.
   source also affected Firebender Ascension's trigger. Guard: the Spawn's
   scenarios in `engine/crates/vellum_cards/src/library/causes_and_batches.rs`,
   and `each_token_of_a_stack_causes_its_own_ability_once` in
+  `vellum_rules_tests`.
 
 - While Illusion of Choice let one player choose how everyone votes, that player
   learned the creature another player had secretly chosen for Negan, the
@@ -3244,7 +3245,8 @@ was not found and fixed in the same session. Newest first.
   so that they can stop (`run_asks::prevention_may_ask`). Guard:
   `the_damage_of_a_mana_ability_is_asked_about` and
   `the_damage_of_a_land_tapped_for_a_spell_is_asked_about` in
-  `prevented_counted.rs` in
+  `prevented_counted.rs` in `vellum_rules_tests`. No type says which runs can
+  stop. The fault was found before it landed.
 
 - `Weight of Conscience`, made to cost mana by another card, could be activated
   when the only creatures that could pay its tap were also the only source of

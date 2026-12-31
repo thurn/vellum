@@ -158,6 +158,21 @@ def test_conflict_markers_are_found_in_source_and_in_markdown_separately(
     fails_at("markdown-conflict-markers", root, "docs/c.md:2")
 
 
+def test_the_bug_history_refuses_a_repeated_or_cut_off_entry(tmp_path: Path) -> None:
+    root = repository(tmp_path)
+    first = "- A card did nothing\n  at all. Guard: a test.\n"
+    second = "- A card did something else.\n"
+    write(root, "docs/bugs.md", f"# Bug history\n\n{first}\n{second}")
+    assert passes("bug-history", root)
+    # Wrapping is ignored: the copy is the same entry on one line.
+    copy = "- A card did nothing at all. Guard: a test.\n"
+    write(root, "docs/bugs.md", f"# Bug history\n\n{first}\n{copy}")
+    fails_at("bug-history", root, "docs/bugs.md:3")
+    cut = "- A card did nothing\n  at all. Guard:\n"
+    write(root, "docs/bugs.md", f"# Bug history\n\n{second}\n{cut}{first}")
+    fails_at("bug-history", root, "docs/bugs.md:5")
+
+
 def test_file_length_holds_a_tree_to_its_allowlist(tmp_path: Path) -> None:
     root = repository(tmp_path)
     write(root, "data/file-length-allowlist.json", "{}")

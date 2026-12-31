@@ -198,7 +198,8 @@ inputs = [
   "tools/src/vellum_tools/**",
 ]
 
-# Check Markdown for conflict markers and rules citations. `[format]` in `ignite.toml` formats
+# Check Markdown for conflict markers and rules citations, and the bug history for repeated
+# entries. `[format]` in `ignite.toml` formats
 # the Markdown files each landing changes. Repository-wide format verification could hold back
 # unrelated landings when a rebase left an unformatted list in the bug log.
 [family.markdown]

@@ -33,6 +33,7 @@ engine/crates/vellum_kernel/src/table/capability.rs merge=capability-numbers
 # add one conflicted when the second rebased, and its gate ran again after the worker resolved
 # it by hand. This driver keeps both sides' new entries, and unlike git's union merge it never
 # keeps two wrappings of one entry (tools/src/vellum_tools/bug_history_merge.py).
+# The `markdown:bug-history` check refuses an entry that is left twice.
 docs/bugs.md merge=bug-history
 # The manifest fixture is signed byte for byte, so Git must never change its line endings.
 client/crates/vellum_update/tests/fixtures/** -text

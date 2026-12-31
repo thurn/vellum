@@ -42,6 +42,7 @@ from .. import (
     banned,
     board_door,
     bounded_quantity,
+    bug_history,
     card_diverge,
     card_leaves,
     card_names,
@@ -718,6 +719,12 @@ CHECKS: tuple[Check, ...] = (
         "markdown",
         markdown_conflict_markers,
         tuple(MARKDOWN),
+    ),
+    whole(
+        "bug-history",
+        "markdown",
+        bug_history.check,
+        (bug_history.HISTORY, module("bug_history")),
     ),
     whole(
         "citations-docs",
