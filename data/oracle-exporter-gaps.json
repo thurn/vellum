@@ -12069,6 +12069,13 @@
   {
     "oracle": "xmage",
     "card": "Ajani Vengeant",
+    "scenario": "generated 146: pay exactly for ability 1 on the battlefield",
+    "failure": "Can't find ability to activate command: Ajani Vengeant\t-2: Ajani deals 3",
+    "gap": "The XMage exporter looks up Ajani Vengeant's -2 loyalty ability by a command prefix that does not match XMage's ability string."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Ajani Vengeant",
     "scenario": "generated 148: pay exactly for ability 1 on the battlefield",
     "failure": "Can't find ability to activate command: Ajani Vengeant\t-2: Ajani deals 3",
     "gap": "The XMage exporter looks up Ajani Vengeant's -2 loyalty ability by a command prefix that does not match XMage's ability string."
