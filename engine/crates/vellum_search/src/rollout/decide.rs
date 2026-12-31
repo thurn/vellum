@@ -93,14 +93,13 @@ impl RolloutPolicy {
                         false
                     }
                     // The stakes of a coin flip: go on unless losing it would kill the player
-                    // who decides, or that player is dead already. Stop too once another
-                    // player is at 0 or less, who loses as the spell ends.
+                    // who decides, or that player is dead already. Stop too once an
+                    // opponent is at 0 or less, who loses as the spell ends.
                     Purpose::Repeat if d.prompt.count > 0 => {
                         let life = obs.player(p.me).life().quantity_i64();
-                        let won = obs
-                            .shown()
-                            .opponents_of(p.me)
-                            .any(|other| obs.player(other).life().quantity_i64() <= 0);
+                        let won = p
+                            .enemies()
+                            .any(|o| obs.player(o).life().quantity_i64() <= 0);
                         life <= 0 || (!won && life > i64::from(d.prompt.count))
                     }
                     Purpose::PayLife | Purpose::Repeat => {
@@ -142,9 +141,7 @@ impl RolloutPolicy {
                         poison + i64::from(d.prompt.count) < i64::from(lethal)
                     }
                     Purpose::Exert => exert_worth(t, obs, d),
-                    Purpose::EntryCounter | Purpose::Riot => {
-                        policy::entry::take_counter(t, obs, d, p.me)
-                    }
+                    Purpose::EntryCounter | Purpose::Riot => policy::entry::take_counter(&p, d),
                     Purpose::Graft => policy::entry::graft(obs, d, p.me),
                     Purpose::Tribute => policy::entry::tribute(t, obs, d, p.me),
                     // Fabricate's counters go on a creature with toughness 2 or more, which
@@ -178,10 +175,12 @@ impl RolloutPolicy {
                     // Another flip risks everything, so stop once every reward is earned.
                     Purpose::FlipAgain => d.prompt.most < d.prompt.count,
                     // Heads spares the permanent a coin is flipped for.
-                    Purpose::KeepFlip => (d.about.one_per_stack().sole())
-                        .is_none_or(|slot| obs.controller(slot) == p.me),
-                    // Damage is prevented to this player, and dealt to an opponent.
-                    Purpose::MayPrevent => d.prompt.prevents_damage_to() == Some(p.me),
+                    Purpose::KeepFlip => {
+                        (d.about.one_per_stack().sole()).is_none_or(|slot| p.ours(slot))
+                    }
+                    // Damage is prevented to this player's team, and dealt to an opponent.
+                    Purpose::MayPrevent => (d.prompt.prevents_damage_to())
+                        .is_some_and(|player| p.friends.contains(player)),
                     Purpose::MayTakeDamage => p.takes_damage(d),
                     Purpose::Discard
                         if d.prompt.part == vellum_engine::card::Part::Whether
@@ -212,17 +211,13 @@ impl RolloutPolicy {
             DecisionKind::ChooseObject if d.prompt.purpose == Purpose::AssistHelper => {
                 pick.fixed(d, Choice(0))
             }
-            // A card to throw at: the opponent's most valuable, and the player's own least
+            // A card to throw at: the opponent's most valuable, and the team's own least
             // valuable. The first aim is a card's center ([`vellum_engine::card::throw::AIMS`]).
             DecisionKind::ChooseObject if d.prompt.purpose == Purpose::Throw => {
                 pick.choose_fixed(d, |c| {
                     let slot = c.object()?;
                     let value = p.value(slot);
-                    Some(if obs.controller(slot) == p.me {
-                        -value
-                    } else {
-                        value
-                    })
+                    Some(if p.ours(slot) { -value } else { value })
                 })
             }
             DecisionKind::Mode if d.prompt.purpose == Purpose::Throw => pick.fixed(d, Choice(0)),
@@ -235,16 +230,18 @@ impl RolloutPolicy {
             // keeps its mana. Its scores are fixed, even in a softmax rollout.
             DecisionKind::ChooseObject if d.prompt.purpose == Purpose::Blight => p.blight(d, pick),
             // Which activation replaces a draw, by its target: an opponent's best permanent, then
-            // an opponent, then the seat's own.
+            // an opponent, then its team's.
             DecisionKind::ChooseObject
                 if d.prompt.purpose == Purpose::Replace && !d.about.is_empty() =>
             {
                 pick.choose(d, |c| match c {
-                    Candidate::Option(Opt::Player(player)) => {
-                        Some(if player == p.me { -KEEPING } else { 0 })
-                    }
+                    Candidate::Option(Opt::Player(player)) => Some(if p.friends.contains(player) {
+                        -KEEPING
+                    } else {
+                        0
+                    }),
                     _ => c.object().map(|slot| {
-                        if obs.controller(slot) == p.me {
+                        if p.ours(slot) {
                             -p.value(slot)
                         } else {
                             p.value(slot)
@@ -355,21 +352,21 @@ impl RolloutPolicy {
                         {
                             -p.value(slot)
                         }
-                        // Another player's card outside the game, one of which they get: the
+                        // An opponent's card outside the game, one of which they get: the
                         // least valuable.
-                        _ if o.zone() == Zone::Outside && o.owner() != Some(p.me) => -p.value(slot),
-                        // Another player's revealed library cards, those chosen of which go to
+                        _ if o.zone() == Zone::Outside && !p.owned_by_us(slot) => -p.value(slot),
+                        // An opponent's revealed library cards, those chosen of which go to
                         // their hand: the least valuable.
                         Purpose::Choose
                             if d.prompt.places[0] == vellum_engine::card::Place::Hand
                                 && o.zone() == Zone::Library
-                                && o.owner() != Some(p.me) =>
+                                && !p.owned_by_us(slot) =>
                         {
                             -p.value(slot)
                         }
                         // The top of an opponent's library after a fateseal: their worst card
                         // is drawn first.
-                        Purpose::Scry if !obs.holds(p.me, slot) => -p.in_hand(slot),
+                        Purpose::Scry if !p.in_our_zone(slot) => -p.in_hand(slot),
                         _ => p.value(slot),
                     }
                 }),
@@ -797,7 +794,7 @@ fn self_and_creature_damage_target<L: Layout>(
     if !obs.shown().is_current(obj_ref) || !obs.object(obj_ref.slot).on_battlefield() {
         return Some(0);
     }
-    if obs.controller(obj_ref.slot) == player {
+    if !hostile(obs.shown(), player, obj_ref.slot) {
         return Some(0);
     }
     let derived = obs.derived(obj_ref.slot);

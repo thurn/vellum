@@ -70,8 +70,8 @@ fn worth_to_player(kind: CounterKind) -> i32 {
 
 impl<L: Layout> Policy<'_, L> {
     /// The answer to a [`Purpose::RemoveCounterKind`] choice: from an opponent's permanent,
-    /// the counters that help it first, then the ones that do neither; from the decider's own,
-    /// the counters that hurt it first, then the ones that do neither. Done, where the removal
+    /// the counters that help it first, then the ones that do neither; from one of the decider's
+    /// team, the counters that hurt it first, then the ones that do neither. Done, where the removal
     /// may stop, once only counters the decider would rather leave are left. Equal kinds take
     /// the first in [`CounterKind::ALL`] order, as the options are listed. A player's counters are
     /// weighed the same way ([`worth_to_player`]), so an opponent keeps their poison. A counter that
@@ -82,9 +82,8 @@ impl<L: Layout> Policy<'_, L> {
     pub(super) fn remove_counter_kind(&self, d: &Decision<L>, pick: &mut Pick<'_, '_>) -> Choice {
         let player = d.prompt.counters_of_player();
         let mine = match player {
-            Some(player) => player == self.me,
-            None => (d.about.one_per_stack().sole())
-                .is_some_and(|slot| self.obs.controller(slot) == self.me),
+            Some(player) => self.friends.contains(player),
+            None => (d.about.one_per_stack().sole()).is_some_and(|slot| self.ours(slot)),
         };
         let worth = if player.is_some() {
             worth_to_player
@@ -105,8 +104,9 @@ impl<L: Layout> Policy<'_, L> {
     }
 
     /// The answer to a pick of permanents that lose all their counters, which the card rewards
-    /// ([`vellum_engine::card::Prompt::remove_all_counters_each`]): each of the decider's own, and
-    /// each of an opponent's but one whose counters on the whole hurt it.
+    /// ([`vellum_engine::card::Prompt::remove_all_counters_each`]): each of the decider's own,
+    /// each of an opponent's but one whose counters on the whole hurt it, and each of a teammate's
+    /// whose counters don't help it.
     pub(super) fn remove_all_counters_each(
         &self,
         d: &Decision<L>,
@@ -117,7 +117,13 @@ impl<L: Layout> Policy<'_, L> {
             Some(Opt::Done) => Some(0),
             Some(Opt::Object(slot)) => {
                 let helped: i32 = s.counters(slot).iter().map(|(kind, _)| worth(kind)).sum();
-                let take = self.obs.controller(slot) == self.me || helped >= 0;
+                let holder = self.obs.controller(slot);
+                let take = holder == self.me
+                    || if self.friends.contains(holder) {
+                        helped <= 0
+                    } else {
+                        helped >= 0
+                    };
                 take.then_some(1)
             }
             _ => None,
@@ -157,15 +163,14 @@ impl<L: Layout> Policy<'_, L> {
         pick.fixed(d, Choice::Number(u64::try_from(bid).unwrap_or(0)))
     }
 
-    /// The answer to a [`Purpose::PutCounters`] choice: the most counters that do not hurt the
-    /// decider's own permanent, or that hurt an opponent's, and none otherwise. The first option
+    /// The answer to a [`Purpose::PutCounters`] choice: the most counters that do not hurt a
+    /// permanent of the decider's team, or that hurt an opponent's, and none otherwise. The first option
     /// would put none, and a Saga copy that lasts one turn would do nothing but its first
     /// chapter.
     ///
     /// [`Purpose::PutCounters`]: vellum_engine::card::Purpose::PutCounters
     pub(super) fn put_counters(&self, d: &Decision<L>, pick: &mut Pick<'_, '_>) -> Choice {
-        let mine = (d.about.one_per_stack().sole())
-            .is_some_and(|slot| self.obs.controller(slot) == self.me);
+        let mine = (d.about.one_per_stack().sole()).is_some_and(|slot| self.ours(slot));
         let hurts = d.prompt.counter_kind().is_some_and(|kind| worth(kind) < 0);
         let sign = if mine == hurts { -1 } else { 1 };
         pick.choose_fixed(d, |c| match c.option() {
@@ -193,7 +198,7 @@ impl<L: Layout> Policy<'_, L> {
 
     /// For each permanent the resolving instruction after the payment would act on whatever
     /// was paid, its mana value and its worth: positive for the opponent's, negative for the
-    /// deciding player's own. Empty when the resolving spell or ability reads the amount paid
+    /// deciding player's team. Empty when the resolving spell or ability reads the amount paid
     /// through no mana-value filter, so that paying more scores nothing.
     #[cold]
     #[inline(never)]
@@ -213,18 +218,14 @@ impl<L: Layout> Policy<'_, L> {
                 let v = i64::from(self.value(slot));
                 let mult = i64::try_from(s.multiplicity(slot)).unwrap_or(i64::MAX);
                 let weighted = v.saturating_mul(mult);
-                let signed = if self.obs.controller(slot) == self.me {
-                    -weighted
-                } else {
-                    weighted
-                };
+                let signed = if self.ours(slot) { -weighted } else { weighted };
                 (s.mana_value(self.t, slot), signed)
             })
             .collect()
     }
 
     /// The score of paying `n`: the worth of the permanents in `stakes` with mana value `n` or
-    /// less, the opponent's counting for and the decider's against.
+    /// less, the opponent's counting for and the team's against.
     fn counter_payment_score(stakes: &[(u64, i64)], n: L::Count) -> i32 {
         let n = u64::try_from(n.quantity()).unwrap_or(0);
         let total = stakes

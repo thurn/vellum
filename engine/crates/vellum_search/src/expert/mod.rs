@@ -359,9 +359,9 @@ enum Timing<L: Layout = Small> {
     Main { precombat: bool },
     /// Something is on the stack.
     Respond(StackEntry<L>),
-    /// The opponent has declared attackers.
+    /// An opponent has declared attackers.
     TheirAttack,
-    /// The opponent's end step.
+    /// An opponent's end step.
     TheirEnd,
     /// Any other stop: pass.
     Other,
@@ -399,16 +399,17 @@ impl<L: Layout> Expert<'_, L> {
     }
 
     /// Whose zone the card in `slot` is in: ours when it is in one of our zones, as a card in a
-    /// shared library or graveyard is in both players', else the opponent's whose zone holds
+    /// shared library or graveyard is in both players', else the other player's whose zone holds
     /// it, or else the opponent who threatens most.
     fn whose(&self, slot: L::Slot) -> Seat {
         let obs = self.obs();
         if obs.holds(self.me(), slot) {
             self.me()
         } else {
-            match obs.shown().opponents_of(self.me()).sole() {
+            let others = obs.shown().players().without(self.me());
+            match others.sole() {
                 Some(only) => only,
-                None => (obs.shown().opponents_of(self.me()).in_seat_order())
+                None => (others.in_seat_order())
                     .find(|&o| obs.holds(o, slot))
                     .unwrap_or_else(|| self.opp()),
             }
@@ -426,12 +427,13 @@ impl<L: Layout> Expert<'_, L> {
             return Timing::Respond(top.clone());
         }
         let turn = obs.turn();
-        let ours = turn.active() == self.me();
+        let ours = self.p.on_turn();
+        let theirs = self.p.enemies().contains(turn.active());
         match turn.step() {
             TurnStep::PrecombatMain if ours => Timing::Main { precombat: true },
             TurnStep::PostcombatMain if ours => Timing::Main { precombat: false },
-            TurnStep::DeclareAttackers if !ours => Timing::TheirAttack,
-            TurnStep::End if !ours => Timing::TheirEnd,
+            TurnStep::DeclareAttackers if theirs => Timing::TheirAttack,
+            TurnStep::End if theirs => Timing::TheirEnd,
             _ => Timing::Other,
         }
     }

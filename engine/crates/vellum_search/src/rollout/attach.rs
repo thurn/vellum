@@ -14,7 +14,7 @@ impl<L: Layout> Policy<'_, L> {
         let host =
             (d.about.one_per_stack().sole()).and_then(|slot| self.obs.object(slot).attached_to());
         let kept = host.map_or(-1, |host| self.value(host).max(0));
-        let stays = host.is_some_and(|host| self.obs.controller(host) != self.me);
+        let stays = host.is_some_and(|host| !self.ours(host));
         pick.choose(d, |c| match c.option() {
             Some(Opt::Done) => Some(0),
             Some(Opt::Object(slot)) if !stays => {

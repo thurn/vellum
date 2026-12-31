@@ -21,8 +21,8 @@ const TURN_DECISION_RESERVE: u16 = 100;
 pub(super) fn repeated_venture<L: Layout>(p: &Policy<'_, L>, slot: L::Slot) -> bool {
     let shown = p.obs.shown();
     // The life each opponent has lost, all of them together, since a drain hits each one.
-    let lost = shown
-        .opponents_of(p.me)
+    let lost = p
+        .enemies()
         .in_seat_order()
         .map(|o| {
             shown

@@ -181,7 +181,7 @@ impl<L: Layout> Policy<'_, L> {
         };
         let least = 10 * i64::from(self.weights.removal_min);
         self.obs.battlefield().iter().any(|&slot| {
-            self.obs.controller(slot) != self.me
+            !self.ours(slot)
                 && (self.obs).matches(self.t, &throw.onto, slot, &Words::NONE)
                 && gain(self, throw, source, slot) >= least
         })
@@ -202,8 +202,8 @@ pub(crate) fn may_ask<L: Layout>(d: &Decision<L>) -> bool {
 /// The answer to `d` if it is one of a throw's questions, and none for any other decision.
 /// `observe` gives the position its decider sees, in which the throw is resolving.
 ///
-/// The decider's own mat is never chosen while another player can be: a player with nothing
-/// to hit costs the decider nothing, and their own permanents would.
+/// A mat of the decider's team is never chosen while an opponent's can be: an opponent with
+/// nothing to hit costs the decider nothing, and their own team's permanents would.
 #[inline]
 pub(crate) fn answer<'a, L: Layout>(
     policy: &RolloutPolicy,
@@ -236,11 +236,7 @@ fn best_throw<L: Layout>(
             .iter()
             .map(|&slot| {
                 let gain = gain(&p, throw, source, slot);
-                if obs.controller(slot) == d.decider {
-                    -gain
-                } else {
-                    gain
-                }
+                if p.ours(slot) { -gain } else { gain }
             })
             .collect::<Vec<_>>();
         best_aim(&gains).map(|(total, cell, aim)| (total, mat[cell], aim))
@@ -254,7 +250,10 @@ fn best_throw<L: Layout>(
         }
         let worth = |seat: Seat| {
             let mat = d.about.filter(|slot| obs.controller(slot) == seat);
-            (seat != d.decider, best(mat).map_or(0, |(total, ..)| total))
+            (
+                !p.friends.contains(seat),
+                best(mat).map_or(0, |(total, ..)| total),
+            )
         };
         return first_best(d, |c| match d.candidates.option(c) {
             Some(Opt::Player(seat)) => Some(worth(seat)),

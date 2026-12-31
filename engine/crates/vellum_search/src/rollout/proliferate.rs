@@ -39,7 +39,11 @@ impl<L: Layout> Policy<'_, L> {
 
     /// `score`, a candidate's worth to `holder`, as the deciding seat sees it.
     fn signed(&self, holder: Seat, score: i32) -> i32 {
-        if holder == self.me { score } else { -score }
+        if self.friends.contains(holder) {
+            score
+        } else {
+            -score
+        }
     }
 }
 
