@@ -468,7 +468,8 @@ impl<'a> Builder<'a> {
             | GameEvent::DieRolled { .. }
             | GameEvent::Scry { .. }
             | GameEvent::TopOrBottom { .. }
-            | GameEvent::ValueChosen { .. } => {
+            | GameEvent::ValueChosen { .. }
+            | GameEvent::JoinedPayment { .. } => {
                 if let Some(notice) = notice::notice(&events[i]) {
                     self.emit(Act::Announce { notice }, cause);
                 }

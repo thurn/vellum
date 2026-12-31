@@ -182,6 +182,7 @@ impl<L: Layout> Event<L> {
             | Event::PileChosen { .. }
             | Event::DiceAssigned { .. }
             | Event::Voted { .. }
+            | Event::JoinedPayment { .. }
             | Event::BlocksChanged { .. }
             | Event::PermanentAffected { .. }
             | Event::SpeedChanged { .. }
@@ -292,6 +293,7 @@ impl<L: Layout> Event<L> {
             | Event::PileChosen { .. }
             | Event::DiceAssigned { .. }
             | Event::Voted { .. }
+            | Event::JoinedPayment { .. }
             | Event::BlocksChanged { .. }
             | Event::PermanentAffected { .. }
             | Event::SpeedChanged { .. }

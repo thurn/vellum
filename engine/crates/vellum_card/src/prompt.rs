@@ -412,6 +412,24 @@ impl Prompt {
         }
     }
 
+    /// This prompt for one player's part of a payment that several players make together, who have
+    /// paid `total` so far ([`crate::ChoiceEffect::JoinMana`]). `most` is one more than the total,
+    /// since a prompt whose payment is nobody else's leaves it at zero.
+    #[must_use]
+    pub const fn joining(self, total: u16) -> Prompt {
+        self.most(total.saturating_add(1))
+    }
+
+    /// What all players have paid so far where this asks for one player's part of a payment they
+    /// make together ([`Prompt::joining`]).
+    pub const fn joined_total(&self) -> Option<u16> {
+        if matches!(self.purpose, Purpose::PayUpTo) {
+            self.most.checked_sub(1)
+        } else {
+            None
+        }
+    }
+
     /// This prompt about `count` as a whole ([`Prompt::count`]).
     #[must_use]
     pub const fn count(mut self, count: u16) -> Prompt {

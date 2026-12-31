@@ -46,6 +46,10 @@ pub(super) fn notice(event: &GameEvent) -> Option<Notice> {
             player,
             value: value.clone(),
         }),
+        // The sum matters more than one player's part, which the lands they tapped show.
+        GameEvent::JoinedPayment { player, total, .. } => {
+            Some(Notice::JoinedTotal { player, total })
+        }
         _ => None,
     }
 }

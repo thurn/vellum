@@ -452,6 +452,15 @@ impl Lines<'_> {
             GameEvent::ValueChosen { player, value } => {
                 self.say(*player, &Msg::log_chose(who(*player), value.as_str()));
             }
+            GameEvent::JoinedPayment {
+                player,
+                paid,
+                total,
+            } => {
+                let number = |n: u64| i64::try_from(n).unwrap_or(i64::MAX);
+                let msg = Msg::log_joined_payment(who(*player), number(*paid), number(*total));
+                self.say(*player, &msg);
+            }
             GameEvent::Lose { player } => {
                 let reason = match &view.status {
                     Status::Over {

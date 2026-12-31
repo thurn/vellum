@@ -92,6 +92,13 @@ pub enum GameEvent {
         player: Side,
         value: String,
     },
+    /// A player answered "each player may pay any amount of mana" by paying `paid`, which may be
+    /// zero. All players so far have paid `total`.
+    JoinedPayment {
+        player: Side,
+        paid: u64,
+        total: u64,
+    },
     /// A resolving effect chose this permanent or changed its power or toughness.
     PermanentAffected {
         slot: ObjectId,

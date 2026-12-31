@@ -539,6 +539,32 @@ fn a_scry_pill_does_not_overlap_an_opponent_at_negative_life() {
     assert!(met > 0, "the pill was never on screen");
 }
 
+/// Each player's answer to join forces announces a new total beside that player. The one before
+/// leaves as it comes, since "X is 7" beside "X is 12" would leave the total unclear.
+#[test]
+fn a_new_total_replaces_the_one_before() {
+    let total = |player, total| {
+        vec![Act::Announce {
+            notice: Notice::JoinedTotal { player, total },
+        }]
+    };
+    let (mut client, steps) = client_with(
+        scripted(vec![total(Side::YOU, 7), total(Side::OPPONENT, 12)], |_| {}),
+        app_client::settings::Settings::default(),
+    );
+    let end = steps.last().unwrap().1;
+    let mut seen = [0, 0];
+    for step in 0..=200 {
+        let frame = client.frame(end * step / 200);
+        let shown = ["X is 7", "X is 12"].map(|words| text_box(frame, words).is_some());
+        assert_ne!(shown, [true, true], "both totals at step {step}");
+        for (count, shown) in seen.iter_mut().zip(shown) {
+            *count += usize::from(shown);
+        }
+    }
+    assert!(seen[0] > 0 && seen[1] > 0, "{seen:?}");
+}
+
 /// An opponent who names a card shows the name in a pill under their orb, and a creature that
 /// costs them life at the same moment (an Orcish Bowmasters trigger, say) floats "Opponent -2"
 /// down from the orb through the same column. The change was drawn through the name's text on the

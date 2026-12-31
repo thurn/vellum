@@ -40,6 +40,10 @@ pub(in crate::prompts::bar) fn waiting(input: &HudIn) -> Option<Element> {
         };
         return Some(dock(input, &input.words.format(&waiting), false));
     }
+    if let Some((payer, total)) = view.waiting_for.zip(view.joined_total) {
+        let waiting = Msg::hud_paying(payer.label(), i64::from(total));
+        return Some(dock(input, &input.words.format(&waiting), false));
+    }
     if let Some(side) = view.waiting_for
         && (view.turn.number == 0 || view.turn.active != side || view.players.seats.len() > 2)
         && opponent_acts(view)

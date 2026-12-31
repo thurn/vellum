@@ -263,6 +263,7 @@ pub fn player_view_after<L: Layout>(
         status: status_view(t, obs, moment, stops),
         waiting_for: waiting.map(|d| side(obs, d.decider)),
         vote_for: voter_in_view(obs, moment, waiting),
+        joined_total: waiting.and_then(|decision| decision.prompt.joined_total()),
         handling: waiting.and_then(|d| super::handling::card_handling(obs, d)),
         shared,
         pending_attackers: pending_attackers(moment),

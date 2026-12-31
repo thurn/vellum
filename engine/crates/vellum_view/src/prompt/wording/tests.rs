@@ -257,6 +257,14 @@ fn optional_number_payments_open_at_zero() {
     .said(&Prompt::new(Purpose::PayUpTo), None);
     assert_eq!(english(&pay_up_to.title), "Choose times to pay {G}.");
     assert_eq!(english(&pay_up_to.confirm), "Decline");
+    assert!(pay_up_to.subtitle.is_empty(), "nobody else pays");
+
+    let join_forces = (Prompt::new(Purpose::PayUpTo))
+        .cost(vellum_engine::card::ManaCost::generic(1))
+        .joining(4);
+    let join_forces = Holes::default().said(&join_forces, None);
+    assert_eq!(english(&join_forces.title), "Pay any amount of mana.");
+    assert_eq!(english(&join_forces.subtitle), "X is 4");
 }
 
 #[test]

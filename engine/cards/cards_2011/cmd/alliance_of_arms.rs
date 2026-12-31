@@ -57,6 +57,19 @@ pub mod scenarios {
                 ME.controls("Soldier Token", 0),
                 THEM.controls("Soldier Token", 0),
             ]),
+        Scenario::new("Both players together pay more than ten")
+            .battlefield(P0, &[Card::Plains; 8])
+            // A land in hand holds priority after the spell, before anyone untaps.
+            .hand(P0, &[Card::AllianceOfArms, Card::Wastes])
+            .battlefield(P1, &[Card::Forest; 5])
+            .actions(&[
+                ME.casts(Card::AllianceOfArms),
+                Resolve,
+                ME.chooses_number(7),
+                THEM.chooses_number(5),
+                ME.controls("Soldier Token", 12),
+                THEM.controls("Soldier Token", 12),
+            ]),
         Scenario::new("Two of four players pay and all four get the total")
             .seats(4)
             .battlefield(P0, &[Card::Plains])

@@ -29,6 +29,10 @@ pub(super) fn element(input: &Inputs<'_>) -> Element {
             None => Msg::hud_notices_bottom(),
         })),
         Notice::Chosen { value, .. } => chosen_pill(value),
+        Notice::JoinedTotal { total, .. } => {
+            let total = i64::try_from(*total).unwrap_or(i64::MAX);
+            chosen_pill(&words.format(&Msg::prompt_pay_up_to_total(total)))
+        }
         Notice::Coin { player, won, .. } => {
             let title = input.coin_source().map_or_else(
                 || words.format(&Msg::hud_notices_coin_flip()),

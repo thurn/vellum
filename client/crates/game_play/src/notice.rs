@@ -47,7 +47,8 @@ impl Place {
             Notice::Scry { player, .. }
             | Notice::Surveil { player, .. }
             | Notice::TopOrBottom { player, .. }
-            | Notice::Chosen { player, .. } => Self::Pill(*player),
+            | Notice::Chosen { player, .. }
+            | Notice::JoinedTotal { player, .. } => Self::Pill(*player),
             Notice::Coin { .. } => Self::Coin,
             Notice::DieRoll { sides: 20, .. } => Self::Die,
             Notice::Turn { .. }
@@ -78,7 +79,8 @@ impl Fade {
             Notice::Scry { .. }
             | Notice::Surveil { .. }
             | Notice::TopOrBottom { .. }
-            | Notice::Chosen { .. } => tuning.pill,
+            | Notice::Chosen { .. }
+            | Notice::JoinedTotal { .. } => tuning.pill,
             _ => tuning.banner,
         };
         // The turn banner starts at 0.93 scale and sinks toward the active player at its end.
@@ -111,6 +113,9 @@ pub struct Announced {
     pub turn: Option<Side>,
     /// The player who rolled the die this notice shows.
     pub roller: Option<Side>,
+    /// Whether this notice shows a total that the next one of its kind replaces, whichever player
+    /// it is shown beside.
+    pub totals: bool,
     pub key: u64,
     pub over: Interval,
     pub passes: bool,

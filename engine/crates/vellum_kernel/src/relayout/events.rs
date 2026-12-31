@@ -149,6 +149,15 @@ impl<L: Layout> Relayout for Event<L> {
                 other,
             },
             &Event::Voted { player, option } => Event::Voted { player, option },
+            &Event::JoinedPayment {
+                player,
+                paid,
+                total,
+            } => Event::JoinedPayment {
+                player,
+                paid: number(paid),
+                total: number(total),
+            },
             &Event::ValueChosen { player, value } => Event::ValueChosen {
                 player,
                 value: value.relayout(),

@@ -17,6 +17,7 @@ impl PlayerView {
             status: Status::Idle,
             waiting_for: None,
             vote_for: None,
+            joined_total: None,
             handling: None,
             pending_attackers: None,
             day_night: None,

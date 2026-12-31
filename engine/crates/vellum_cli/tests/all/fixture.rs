@@ -174,6 +174,45 @@ fn the_commander_pods_record_every_seat() {
     }
 }
 
+/// The players who pay for join forces and one who is never asked all read the same total, which
+/// rises after each answer.
+#[test]
+fn every_seat_sees_the_total_of_join_forces_rise() {
+    use vellum_session::script::{Act, Notice};
+
+    // Seat 0 has no mana and only watches. Seat 1 is asked last, and that question of its own
+    // stands in place of the public total.
+    for (seat, asked_at) in [(0, None), (1, Some(9))] {
+        let def: Definition = serde_json::from_value(serde_json::json!({
+            "name": "join forces",
+            "board": "join-forces-4",
+            "until": format!("first priority decision for seat {seat} from turn 11"),
+        }))
+        .unwrap();
+        let frames = views(&record_game(&TEST, &def, false).unwrap());
+        let mut watched: Vec<_> = (frames.iter())
+            .filter_map(|view| view.waiting_for.zip(view.joined_total))
+            .map(|(_, total)| total)
+            .collect();
+        watched.dedup();
+        let expected: Vec<_> = ([0, 5, 9].into_iter())
+            .filter(|&total| Some(total) != asked_at)
+            .collect();
+        assert_eq!(watched, expected, "seat {seat}");
+        let said: Vec<_> = (frames.iter())
+            .filter_map(|view| view.script.as_ref())
+            .flat_map(|script| script.beats.iter().flatten())
+            .filter_map(|step| match &step.act {
+                Act::Announce {
+                    notice: Notice::JoinedTotal { total, .. },
+                } => Some(*total),
+                _ => None,
+            })
+            .collect();
+        assert_eq!(said, [5, 9, 12], "seat {seat}");
+    }
+}
+
 /// The copy attacking a player has its line as soon as it arrives. The other copy
 /// still awaits a choice between a player and a planeswalker, so it has no line yet.
 #[test]

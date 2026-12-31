@@ -27,7 +27,7 @@ impl Playing {
         let count = count.min(NOTICES.saturating_sub(notices.len()));
         self.notices_given = given + count;
         for run in &self.compiled.notices[given..self.notices_given] {
-            notices.push(Announced {
+            let announced = Announced {
                 place: Place::of(&run.notice),
                 fade: Fade::of(&run.notice, tuning),
                 turn: match run.notice {
@@ -38,10 +38,18 @@ impl Playing {
                     Notice::DieRoll { player, .. } => Some(player),
                     _ => None,
                 },
+                totals: matches!(run.notice, Notice::JoinedTotal { .. }),
                 key: notice::key(self.number, run.step),
                 over: self.real_interval(run.over),
                 passes: run.passes,
-            });
+            };
+            // Two totals side by side would contradict each other, so an older one ends.
+            if announced.totals {
+                for older in notices.iter_mut().filter(|older| older.totals) {
+                    older.over.to = older.over.to.min(announced.over.from);
+                }
+            }
+            notices.push(announced);
         }
     }
 }

@@ -52,6 +52,10 @@ pub struct PlayerView {
     /// Whose vote is being chosen, where a different player answers the question.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub vote_for: Option<Side>,
+    /// What all players have paid so far, while another player decides how much mana they add to a
+    /// payment that every player may join.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub joined_total: Option<u16>,
     /// Public scope of the opponent's card handling while their decision is open.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub handling: Option<CardHandling>,
