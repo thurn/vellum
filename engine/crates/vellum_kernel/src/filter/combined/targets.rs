@@ -4,7 +4,7 @@
 
 use vellum_card::{Objects, Players, Recipients, Words};
 
-use crate::filter::{Filter, is_for};
+use crate::filter::{Evaluate as _, Filter, is_for};
 use crate::ids::{Seat, SlotId as _};
 use crate::layout::Layout;
 use crate::state::State;
