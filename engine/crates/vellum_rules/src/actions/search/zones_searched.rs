@@ -277,7 +277,7 @@ pub(crate) fn zones_instruction<L: Layout>(
         | Found::OntoBattlefieldWithCounters { .. }
         | Found::OntoBattlefieldTappedWithoutShuffle
         | Found::OntoBattlefieldWithoutShuffle => unreachable!("library search only"),
-        Found::OneOfEach(to) => library::put_to(game, searcher, cards, to)?,
+        Found::OneOfEach(to) => library::put_to(game, searcher, cards, under_searcher(to))?,
         Found::Exile | Found::ExileAll => {
             zones::move_all_by(game, searcher, cards, Zone::Exile, Reason::Effect)?;
         }
@@ -317,10 +317,12 @@ pub(crate) fn zones_instruction<L: Layout>(
             unreachable!("a search of a library only")
         }
         Found::Split { first, rest } => {
-            split(game, resolution, searcher, cards, 1, (first, rest))?;
+            let to = (under_searcher(first), under_searcher(rest));
+            split(game, resolution, searcher, cards, 1, to)?;
         }
         Found::SplitMany { count, first, rest } => {
-            split(game, resolution, searcher, cards, count, (first, rest))?;
+            let to = (under_searcher(first), under_searcher(rest));
+            split(game, resolution, searcher, cards, count, to)?;
         }
         Found::OnTopAfterShuffle | Found::RevealOnTopAfterShuffle => {
             let show = (found == Found::RevealOnTopAfterShuffle).then_some(searcher);
@@ -338,6 +340,15 @@ pub(crate) fn zones_instruction<L: Layout>(
     }
     run.keep_found(cards);
     Ok(super::found_by(run, found, cards))
+}
+
+/// The searcher controls what they put onto the battlefield from another player's zones, however
+/// the cards found are divided (see CR 110.2a).
+const fn under_searcher(to: PutTo) -> PutTo {
+    match to {
+        PutTo::Battlefield { tapped } => PutTo::BattlefieldUnderYours { tapped },
+        other => other,
+    }
 }
 
 /// "A card named Magnifying Glass and/or a card named Thinking Cap": up to one card of

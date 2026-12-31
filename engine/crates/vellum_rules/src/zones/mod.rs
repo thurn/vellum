@@ -487,7 +487,7 @@ pub fn put_onto_battlefield_by<L: Layout>(
 }
 
 /// `player` puts each of `cards` onto the battlefield attached to the source of the resolving
-/// ability, under its owner's control. A card that can't be attached to it, and every card once
+/// ability, under `player`'s control (see CR 110.2a). A card that can't be attached to it, and every card once
 /// the source has left the battlefield, stays where it is (see CR 303.4i).
 #[cold]
 #[inline(never)]
@@ -534,8 +534,8 @@ pub(crate) fn put_onto_attached_to_player<L: Layout>(
     Ok(Outcome::acted_on(run.state(), cards))
 }
 
-/// `player` puts each of `cards` onto the battlefield attached to `host`, under its owner's
-/// control. An Aura that can't enchant `host` stays where it is (see CR 303.4i).
+/// `player` puts each of `cards` onto the battlefield attached to `host`, under `player`'s
+/// control (see CR 110.2a). An Aura that can't enchant `host` stays where it is (see CR 303.4i).
 #[cold]
 #[inline(never)]
 pub(crate) fn put_onto_battlefield_attached<L: Layout>(
@@ -547,6 +547,7 @@ pub(crate) fn put_onto_battlefield_attached<L: Layout>(
     for &slot in game.state.in_game_order(game.table, cards)?.iter() {
         let entry = Entry {
             attach: Some(host),
+            controller: Some(player),
             ..Entry::default()
         };
         let (s, t, sink) = (&mut *game.state, game.table, &mut *game.sink);

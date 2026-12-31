@@ -15,6 +15,7 @@ use vellum_card::{
 
 use super::LAND;
 use super::cast::Game;
+use crate::facade::card::{Subtype, SubtypeWords, Subtypes};
 use crate::facade::ids::{Seat, Slot};
 use crate::facade::replacement::event::Event;
 use crate::facade::state::{Zone, ZoneKey};
@@ -73,7 +74,52 @@ static EXTRACTOR: CardDef = CardDef {
                 found: Found::RevealToHand,
                 either: false,
             }),
+            // Searches of an opponent's library that put what they find onto the battlefield:
+            // one card, two divided between untapped and tapped, and one attached.
+            Ability::activated(Cost::NONE).effect(&theirs(CREATURES, 1, Found::OntoBattlefield)),
+            Ability::activated(Cost::NONE).effect(&theirs(
+                CREATURES,
+                2,
+                Found::Split {
+                    first: PutTo::Battlefield { tapped: false },
+                    rest: PutTo::Battlefield { tapped: true },
+                },
+            )),
+            Ability::activated(Cost::NONE)
+                .targeting(&[TargetSpec::permanent(CREATURES)])
+                .effect(&theirs(
+                    Filter::Named("Test Blade"),
+                    1,
+                    Found::OntoBattlefieldAttachedToTarget,
+                )),
         ],
+        has_mana_cost: true,
+        ..Face::EMPTY
+    }],
+    tokens: &[],
+};
+
+const CREATURES: Filter = Filter::Types(Types::CREATURE);
+
+/// "Search an opponent's library for [count] [filter] cards".
+const fn theirs(filter: Filter, count: u8, found: Found) -> Effect {
+    Effect::SearchZones {
+        searcher: Players::You,
+        owner: &Players::EachOpponent,
+        zones: &[Zone::Library],
+        filter,
+        count: Amount::Fixed(count),
+        found,
+        either: false,
+    }
+}
+
+static BLADE: CardDef = CardDef {
+    name: "Test Blade",
+    shape: Shape::Single,
+    faces: &[Face {
+        types: Types::ARTIFACT,
+        subtypes: SubtypeWords::new(Subtypes::of(&[Subtype::Equipment])),
         has_mana_cost: true,
         ..Face::EMPTY
     }],
@@ -127,7 +173,8 @@ static FIRE_ICE: CardDef = CardDef {
     tokens: &[],
 };
 
-static CARDS: CardTable = CardTable::new(&[&LAND, &EXTRACTOR, &BEAR, &WOLF, &ICE, &FIRE_ICE]);
+static CARDS: CardTable =
+    CardTable::new(&[&LAND, &EXTRACTOR, &BEAR, &WOLF, &ICE, &FIRE_ICE, &BLADE]);
 const DECK: &Decklist = &[
     (30, "Test Land"),
     (1, "Test Extractor"),
@@ -135,6 +182,7 @@ const DECK: &Decklist = &[
     (2, "Test Wolf"),
     (1, "Test Ice"),
     (2, "Test Fire // Test Ice"),
+    (1, "Test Blade"),
 ];
 
 /// A game of [`DECK`] mirrors with the extractor on the starting player's battlefield.
@@ -517,4 +565,51 @@ fn a_search_that_matches_only_hidden_cards_may_find_nothing() {
 
     let (done, _) = may_end(&mut game);
     assert!(done);
+}
+
+/// The cards on the battlefield named `name`, each with its controller and whether it is tapped.
+fn permanents(game: &Game, name: &str) -> Vec<(Seat, bool)> {
+    super::fixture_slots(game.s.zone(ZoneKey::Of(game.them, Zone::Battlefield)))
+        .filter(|&slot| game.s.definition_name(&game.t, slot) == name)
+        .map(|slot| (game.s.controller(slot), game.s.object(slot).is_tapped()))
+        .collect()
+}
+
+#[test]
+fn a_searcher_controls_the_card_they_put_onto_the_battlefield_from_another_library() {
+    let (mut game, device) = game();
+    let me = game.me;
+    activate(&mut game, device, 5, None);
+    let found = search_candidates(&mut game, me)[0];
+    let name = game.s.definition_name(&game.t, found).to_owned();
+    game.pick(Opt::Object(found));
+    assert_eq!(permanents(&game, &name), [(me, false)]);
+}
+
+#[test]
+fn a_searcher_controls_both_halves_of_a_divided_search_of_another_library() {
+    let (mut game, device) = game();
+    let (me, them) = (game.me, game.them);
+    let bears = opponents_bears(&mut game);
+    let wolf = game.give(them, WOLF.name, Zone::Library);
+    activate(&mut game, device, 6, None);
+    search_candidates(&mut game, me);
+    game.pick(Opt::Object(bears.in_library[0]));
+    game.pick(Opt::Object(wolf));
+    // The searcher says which of the two enters untapped.
+    game.pick(Opt::Object(wolf));
+    assert_eq!(permanents(&game, WOLF.name), [(me, false)]);
+    assert_eq!(permanents(&game, BEAR.name), [(me, true)]);
+}
+
+#[test]
+fn a_searcher_controls_the_equipment_they_attach_from_another_library() {
+    let (mut game, device) = game();
+    let (me, them) = (game.me, game.them);
+    let host = game.give(me, BEAR.name, Zone::Battlefield);
+    let blade = game.give(them, BLADE.name, Zone::Library);
+    activate(&mut game, device, 7, Some(host));
+    search_candidates(&mut game, me);
+    game.pick(Opt::Object(blade));
+    assert_eq!(permanents(&game, BLADE.name), [(me, false)]);
 }
