@@ -10,6 +10,8 @@
 use vellum_kernel::Number as _;
 use vellum_kernel::chosen::ChosenValue;
 
+use crate::casting::counters_for_mana;
+use crate::casting::steps::top;
 use crate::card::Face;
 use crate::continuous::rule_change::{self, CastProbe};
 use crate::decision::{OPTIONS, Opt};
@@ -90,11 +92,15 @@ pub(in crate::casting) fn settled<L: Layout>(
     face: &Face,
 ) -> Option<Face> {
     face.defined_x()?;
-    let x = least(s, t, player, slot, face, 0);
+    Some(with_value(face, least(s, t, player, slot, face, 0)))
+}
+
+/// `face` with its {X} replaced by `x`.
+pub(in crate::casting) fn with_value(face: &Face, x: u8) -> Face {
     let mut face = *face;
     let more = x.saturating_mul(face.cost.x);
     face.cost = face.cost.with_x(0).map_generic(|n| n.saturating_add(more));
-    Some(face)
+    face
 }
 
 /// Those of `values` that `legal` accepts, as the options for X.
@@ -116,7 +122,18 @@ pub(in crate::casting) fn options<L: Layout>(
     }
     let probe = CastProbe::new();
     let mut out: L::Queue<Opt<L>, OPTIONS> = Default::default();
+    // The offer the spell is cast under may limit it, as to a mana value less than cascade's
+    // (see CR 702.85a), and may take counters for its mana value, which X is part of (see
+    // CR 202.3e).
+    let entry = top(s);
+    let spell = entry.spell();
     for x in values {
+        if let Some(spell) = spell
+            && (!s.offer_allows_x(spell, x)
+                || !counters_for_mana::fits_at(s, t, player, face, entry.costs(), spell, x))
+        {
+            continue;
+        }
         let prohibited = t.can(Capability::DynamicCastLimit)
             && rule_change::prohibits_cast_at_x(s, t, player, face, x, &probe);
         if !prohibited && legal(x)? {

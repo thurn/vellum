@@ -22,6 +22,14 @@ was not found and fixed in the same session. Newest first.
   `Nightmare Incursion` had listed only the kinds of amount then seen to be 0.
   Guard: `Jester's Mask`'s scenario with an empty hand, in which
   `Cosi's Trickster` triggers on the shuffle. Found by reading the code.
+- With three or more players, a cascade into Spoils of War, whose text defines
+  X, offered an X that took the spell's mana value past cascade's limit when the
+  opponents' graveyards differed. The limit was applied to the smallest X as the
+  offer was made and then forgotten. A cast for energy also took counters for
+  the smallest X. The spell now keeps the values of X its offer allows, and the
+  counters are counted again as X is announced. Guard: the tests in
+  `multiplayer/offered_x.rs` in `vellum_rules_tests`. No type makes a new kind
+  of limit on an offer reach the choice of X.
 
 - The game panicked when a resolving effect started a rule for the defending
   player, as Stromgald Spy's does. The kernel's check of rule changes had just

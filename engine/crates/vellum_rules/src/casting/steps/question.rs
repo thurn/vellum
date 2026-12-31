@@ -251,6 +251,9 @@ pub(crate) fn perform<L: Layout>(
                 unreachable!("an X answer");
             };
             s.announce_x(x);
+            if t.can(Capability::PlayerCounters) {
+                super::super::counters_for_mana::announced(s, t, x.to_u64());
+            }
             super::super::costs::apply_free_x(s, t, &mut c, x);
             super::super::costs::lock_reduction(s, t, &mut c)?;
             c.step = if c.pays_nothing() {

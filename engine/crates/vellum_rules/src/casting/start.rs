@@ -8,6 +8,7 @@
 //!
 //! Implements: CR 608.2g
 
+use kind::Limit;
 use vellum_card::{
     Amount, CastFace, CastSubstitute, CastTerms, Objects, OptionKind, PermitStatus, Players,
 };
@@ -29,7 +30,7 @@ use crate::layout::{Layout, Queue};
 use crate::replacement::event::{Cause, StackIx};
 use crate::resolution::Resolution;
 use crate::state::{
-    CastReplacement, Continuous, CostChange, Duration, Memo, MoveReplacement, ObjectRef, Pending,
+    CastReplacement, Continuous, CostChange, Duration, Memo, MoveReplacement, ObjectRef,
     Permitted, SpendAs, State,
 };
 use crate::table::{Capability, GameTable};
@@ -38,7 +39,6 @@ use super::costs::{From, Only};
 use super::legal::special::{face_down_casts, transformed_casts};
 use super::legal::{Situation, cast_options, split_second};
 use super::permit::{Beyond, allows_face, grant};
-use super::steps;
 
 mod any_number;
 mod increase;
@@ -301,8 +301,7 @@ fn offer_spell<L: Layout>(
                     let settled = super::costs::defined_x::settled(
                         game.state, game.table, player, slot, face,
                     );
-                    let cost = settled.as_ref().unwrap_or(face).cost;
-                    i64::try_from(cost.mana_value_with_x(0)).unwrap_or(i64::MAX) < below
+                    kind::mana_value_below(settled.as_ref().unwrap_or(face), below)
                 })
             } else {
                 // Playing a land casts no spell, so no mana value limits it (see CR 701.18b).
@@ -356,7 +355,12 @@ fn offer_spell<L: Layout>(
         card
     };
     let option = Opt::cast(slot, cast_face, costs);
-    if !cast_during_resolution(game, resolution, player, option, terms)? {
+    let limit = Limit {
+        below,
+        kind: terms.spell,
+        shared,
+    };
+    if !cast_within(game, resolution, player, option, terms, limit)? {
         return Ok(None);
     }
     if face == CastFace::DownTurnedUpWhenUsed {
@@ -516,6 +520,18 @@ pub fn cast_during_resolution<L: Layout>(
     option: Opt<L>,
     terms: CastTerms,
 ) -> Result<bool, Stop> {
+    cast_within(game, resolution, player, option, terms, Limit::NONE)
+}
+
+/// [`cast_during_resolution`] of a spell that an offer limits.
+fn cast_within<L: Layout>(
+    game: &mut Game<'_, L>,
+    resolution: &mut Resolution<'_, L>,
+    player: Seat,
+    option: Opt<L>,
+    terms: CastTerms,
+    limit: Limit,
+) -> Result<bool, Stop> {
     let Opt::Cast { slot, how } = option else {
         unreachable!("a cast option");
     };
@@ -532,7 +548,7 @@ pub fn cast_during_resolution<L: Layout>(
     });
     // What the player pays to cast it is a cost of that spell, which the resolving one doesn't cause.
     let resolving_for = game.sink.resolving_for.take();
-    let cast = answer_steps(game, resolution, player, option, terms);
+    let cast = offered::answer_steps(game, resolution, player, option, terms, limit);
     game.sink.resolving_for = resolving_for;
     game.sink.leave();
     cast?;
@@ -545,40 +561,6 @@ pub fn cast_during_resolution<L: Layout>(
         return Ok(false);
     }
     Ok(true)
-}
-
-fn answer_steps<L: Layout>(
-    game: &mut Game<'_, L>,
-    resolution: &mut Resolution<'_, L>,
-    player: Seat,
-    option: Opt<L>,
-    terms: CastTerms,
-) -> Result<(), Stop> {
-    let offered = Offered {
-        terms,
-        source: resolution.entry.card(),
-    };
-    steps::begin_cast(
-        game.state,
-        game.table,
-        game.sink,
-        player,
-        option,
-        Some(&offered),
-    )?;
-    while let Pending::Casting(casting) = *game.state.pending() {
-        let question = steps::decision(game.state, game.table, game.sink, &casting)?;
-        let choice = resolution.answer_cast_step(game, &question)?;
-        steps::perform(
-            game.state,
-            game.table,
-            game.sink,
-            casting,
-            question.candidates.option(choice),
-            question.candidates.object(choice),
-        )?;
-    }
-    Ok(())
 }
 
 /// Lets the player cast the card while it stays in its zone, or until this turn ends.

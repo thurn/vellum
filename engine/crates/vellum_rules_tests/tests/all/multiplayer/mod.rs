@@ -8,6 +8,7 @@ mod commander_damage;
 mod commander_identity;
 mod leave;
 mod leave_questions;
+mod offered_x;
 mod opponent_count;
 mod own_last_turn;
 mod own_turns;

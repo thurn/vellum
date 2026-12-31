@@ -74,6 +74,10 @@ pub enum CostChange {
     /// the color `from` pays the symbols of its cost that mana of any of the colors in `to` does
     /// ([`vellum_card::ManaCost::ways_with_color_as`]).
     ColorAs { from: ManaColor, to: Colors },
+    /// The offer it was cast under limits the spell it may be, and the text of the spell allows
+    /// this value of X within that limit: one effect for each. A spell with none may have any
+    /// value its text gives it.
+    OfferedX(u8),
 }
 
 impl<L: Layout> State<L> {
@@ -196,6 +200,39 @@ impl<L: Layout> State<L> {
                     None
                 }
             })
+    }
+
+    /// Whether the offer the spell `object` was cast under lets its X be `x`
+    /// ([`CostChange::OfferedX`]): any value where no offer limited it.
+    #[cold]
+    #[inline(never)]
+    pub fn offer_allows_x(&self, object: ObjectRef<L>, x: u64) -> bool {
+        let affected = Affects::object(object);
+        let mut limited = false;
+        for e in (self.effects.of(Kinds::COST).iter()).filter(|e| e.affected == affected) {
+            if let Payload::Cost(CostChange::OfferedX(allowed)) = e.payload {
+                if u64::from(allowed) == x {
+                    return true;
+                }
+                limited = true;
+            }
+        }
+        !limited
+    }
+
+    /// Sets how many counters the caster of the spell `object` pays rather than its mana cost
+    /// ([`CostChange::PaysCounters`]).
+    #[cold]
+    #[inline(never)]
+    pub fn set_counters_for_cost(&mut self, object: ObjectRef<L>, count: u8) {
+        let affected = Affects::object(object);
+        for e in self.effects.entries.as_mut_slice() {
+            if e.affected == affected
+                && let Payload::Cost(CostChange::PaysCounters { kind, .. }) = e.payload
+            {
+                e.payload = Payload::Cost(CostChange::PaysCounters { kind, count });
+            }
+        }
     }
 
     /// Settles for the spell `object` whether its caster uses the effect that serves one spell
