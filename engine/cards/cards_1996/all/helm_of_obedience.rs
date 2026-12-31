@@ -14,6 +14,9 @@ use crate::prelude::*;
 /// or in exile (see CR 701.17c).
 const CREATURES: Objects = Objects::Matching(&Objects::Milled, Filter::Types(Types::CREATURE));
 
+/// Those of them still in the graveyard, which alone are put onto the battlefield.
+const STILL_THERE: Objects = Objects::Matching(&CREATURES, Filter::InZone(Zone::Graveyard));
+
 static OBEY: Effect = sequence(&[
     Effect::Keyword(&KeywordEffect::MillUntil {
         player: target_player(),
@@ -28,7 +31,7 @@ static OBEY: Effect = sequence(&[
         ),
         &sequence(&[
             sacrifice(this()),
-            choose(you(), CREATURES, Prompt::new(Purpose::Choose).most(1)),
+            choose(you(), STILL_THERE, Prompt::new(Purpose::Choose).most(1)),
             put_onto_battlefield(&onto_battlefield_under(those(), you())),
         ]),
     ),
@@ -65,6 +68,16 @@ pub mod scenarios {
                 ME.has(Zone::Graveyard, HELM, 1),
                 THEM.has_cards(Zone::Graveyard, 1),
                 THEM.has_cards(Zone::Library, 2),
+            ]),
+        BASE.titled("Helm of Obedience: a card shuffled back doesn't end the process")
+            .interaction(&[Card::DarksteelColossus])
+            .library(P1, &[Card::DarksteelColossus, Card::GrizzlyBears])
+            .actions(&[
+                ME.activates(HELM, 0),
+                ME.x(1),
+                Resolve,
+                ME.controls(Card::GrizzlyBears, 1),
+                THEM.has_cards(Zone::Library, 1),
             ]),
         BASE.titled("Helm of Obedience: stops at X cards and stays with no creature card")
             .library(P1, &[Card::Island; 4])
