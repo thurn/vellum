@@ -10,7 +10,6 @@ use crate::effect::{Amount, Comparison, Condition, Objects, Players};
 
 impl Ctx {
     /// "If it isn't a token", "if you lose the flip", "if you don't".
-    #[allow(clippy::too_many_lines)] // One arm per condition, each a line or few.
     pub(super) fn negated(&mut self, condition: Condition) -> String {
         match condition {
             Condition::AbilityNotUsedThisTurn => {

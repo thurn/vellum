@@ -6,7 +6,6 @@ use crate::ChosenKind;
 impl Filter {
     /// Whether this means something only a resolving spell or ability has
     /// ([`crate::Objects::needs_a_resolution`]): its X, or players that do.
-    #[allow(clippy::too_many_lines, reason = "one arm per filter")]
     pub const fn needs_a_resolution(&self) -> bool {
         match self {
             Filter::Any

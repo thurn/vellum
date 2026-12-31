@@ -13,10 +13,6 @@ use vellum_card::Effect;
 /// Mana changes, kept mana, skipped untaps, pairing, unattachments, day and night, speed, and
 /// effects and designations that end on a change of control, found in one walk of `effect`'s
 /// instructions.
-#[allow(
-    clippy::too_many_lines,
-    reason = "one test for each instruction the game keeps something for"
-)]
 pub(super) fn walked_capabilities(effect: &Effect) -> Capabilities {
     let walked = Cell::new(Capabilities::NONE);
     effect.any(&|instruction| {

@@ -308,7 +308,6 @@ fn replaced_stacked<L: Layout>(
 /// and without `GAIN` the player its lifelink gives life to, which the caller gains. `dealers` says
 /// which tokens of a stack deal it.
 #[inline]
-#[allow(clippy::too_many_lines, reason = "the steps of one damage event")]
 fn apply<L: Layout, const GAIN: bool>(
     game: &mut Game<'_, L>,
     source: ObjectRef<L>,

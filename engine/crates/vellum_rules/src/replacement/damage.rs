@@ -279,10 +279,6 @@ fn replaced<L: Layout>(
 }
 
 /// The loop of [`replaced`] for `p`, to which the effects of `applied` have applied already.
-#[allow(
-    clippy::too_many_lines,
-    reason = "each change to the damage is applied in one match"
-)]
 fn rewritten<L: Layout>(
     game: &mut Game<'_, L>,
     mut p: Damage<L>,

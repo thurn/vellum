@@ -516,7 +516,6 @@ pub(super) fn face_name<L: Layout>(
     Some(t.def(obs.card(slot)?).face_name(face))
 }
 
-#[allow(clippy::too_many_lines, reason = "one record, field by field")]
 fn object_view<L: Layout>(t: &GameTable, obs: Observation<'_, L>, slot: L::Slot) -> ObjectView {
     let o = obs.object(slot);
     let on_battlefield = o.zone() == Zone::Battlefield;

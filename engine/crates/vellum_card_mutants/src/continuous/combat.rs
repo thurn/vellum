@@ -138,7 +138,6 @@ fn reads_block_rule_source(filter: Filter) -> bool {
 /// The neighbours of a combat requirement, restriction or cost to attack: a requirement of the
 /// other side, the other declarations it restricts, other limits, other costs and other
 /// governed creatures.
-#[expect(clippy::too_many_lines, reason = "one arm per combat rule")]
 pub(super) fn combat_neighbours(what: Governed, is_static: bool) -> Neighbours<Governed> {
     use Governed as G;
     match what {

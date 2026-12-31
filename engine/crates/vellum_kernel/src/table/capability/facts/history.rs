@@ -150,7 +150,6 @@ pub(in crate::table) fn tallies_read(defs: &[&CardDef]) -> (Vec<(Count, Span)>, 
 /// for ([`crate::trackers::MOVE_PLACES`], [`crate::trackers::REMOVED_KIND_PLACES`],
 /// [`crate::trackers::MET_PLACES`], [`crate::trackers::SACRIFICED_FILTER_PLACES`]). What each
 /// face asks as its spell becomes cast ([`crate::trackers::AskedAsCast`]) is found with them.
-#[allow(clippy::too_many_lines, reason = "one arm per kind of filter")]
 pub(in crate::table) fn history_filters(defs: &[&CardDef]) -> Result<HistoryFilters, TableError> {
     fn add(filters: &mut Vec<&'static Filter>, filter: &'static Filter) {
         if !filters.contains(&filter) {

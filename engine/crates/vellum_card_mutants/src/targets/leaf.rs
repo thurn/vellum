@@ -7,7 +7,6 @@ use super::{
 };
 
 /// Candidate substitutions for a non-compound, non-player filter leaf.
-#[allow(clippy::too_many_lines, reason = "one arm per filter")]
 pub(super) fn leaf_parts(filter: Filter, scope: Scope) -> Neighbours<Filter> {
     match filter {
         Filter::Any => scope.narrow_any(),

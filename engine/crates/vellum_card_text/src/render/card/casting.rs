@@ -43,7 +43,6 @@ pub(super) fn kicker_x_restriction(option: CastingOption) -> Option<String> {
 /// [CR 702.148a](https://yawgatog.com/resources/magic-rules/#R702148a),
 /// [CR 702.74a](https://yawgatog.com/resources/magic-rules/#R70274a),
 /// [CR 118.9](https://yawgatog.com/resources/magic-rules/#R1189)).
-#[allow(clippy::too_many_lines)] // One exhaustive match, a line or a few per option.
 pub(super) fn casting_line(
     ctx: &mut Ctx,
     types: Types,

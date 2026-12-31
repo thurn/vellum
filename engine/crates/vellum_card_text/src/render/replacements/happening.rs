@@ -37,7 +37,6 @@ impl Ctx {
     /// creature token are created instead", "lands you control enter untapped" and "the first
     /// time you flip one or more coins each turn, those coins come up heads and you win those
     /// flips".
-    #[allow(clippy::too_many_lines, reason = "one template per event replaced")]
     pub(super) fn replaced_happening(&mut self, replaces: Replaced, rewrite: Rewrite) -> String {
         match (replaces, rewrite) {
             (Replaced::Mill(players), Rewrite::Plus(n)) => {

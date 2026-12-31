@@ -6,7 +6,6 @@ use crate::effect::{Objects, Players};
 use crate::index::SpecIx;
 use crate::target::TargetTone;
 
-#[allow(clippy::too_many_lines, reason = "one arm per rule change")]
 pub(super) fn rule_change_tone(rule: &RuleChange, target: Option<SpecIx>) -> ToneAcc {
     let matches_obj = |objects: Objects| match target {
         Some(spec) => is_target_obj(objects, spec),

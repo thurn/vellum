@@ -9,7 +9,6 @@ use vellum_card::{Subject, Trigger, TriggerEvent};
 /// Where a delayed trigger whose event is of `kind` waits: in the state (`None`), for a step's
 /// beginning or its source's leaving, which their own paths match, or for another event, which
 /// is offered to the delayed-trigger store as it happens (`vellum_rules`' `trigger`).
-#[allow(clippy::too_many_lines, reason = "every kind of event is listed")]
 pub(super) fn delayed(trigger: &Trigger, kind: EventKind) -> Result<Option<EventKind>, Unmatched> {
     let once = trigger.until.is_none();
     let carried = matches!(trigger.subject, Subject::Carried(_));

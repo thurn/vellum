@@ -6,10 +6,6 @@ impl Filter {
     /// Whether this asks whether an object shares a color with the spell it is part of
     /// ([`Filter::SharesColorWithThis`]), itself or through a filter it is made of. The caller
     /// passes the spell's colors as X.
-    #[allow(
-        clippy::too_many_lines,
-        reason = "one exhaustive match, a line per filter"
-    )]
     pub const fn reads_this_colors(&self) -> bool {
         match self {
             Filter::SharesColorWithThis => true,

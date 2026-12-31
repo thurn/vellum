@@ -234,7 +234,6 @@ impl<L: Layout> Runner<L> {
 
     /// The position an action begins from, for [`super::trace`]. It takes the coin flips, taps and
     /// mana since the last position from the recorded events.
-    #[allow(clippy::too_many_lines)]
     pub(super) fn describe_position(&mut self, step: &Step<L>) -> Position {
         let automatic_takes = self.automatic_takes();
         let events = self.take_events();

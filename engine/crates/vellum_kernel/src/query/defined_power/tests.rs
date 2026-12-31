@@ -50,7 +50,6 @@ fn large_defined_power_exceeds_i32_max() {
 /// table or answered here: the amounts that pass the table are read without a panic for a card
 /// off the battlefield.
 #[test]
-#[allow(clippy::too_many_lines, reason = "one line per amount")]
 fn every_amount_the_table_admits_is_read_off_the_battlefield() {
     const fn hand(players: &'static Players) -> Objects {
         Objects::InZoneOf {

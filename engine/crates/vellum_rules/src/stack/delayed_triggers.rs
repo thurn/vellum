@@ -117,10 +117,6 @@ fn waits_for_your_turn(trigger: &Trigger) -> bool {
 /// [CR 707.2]: https://yawgatog.com/resources/magic-rules/#R7072
 #[cold]
 #[inline(never)]
-#[allow(
-    clippy::too_many_lines,
-    reason = "one pass over what an ability may wait for"
-)]
 pub(crate) fn instruction<L: Layout>(
     run: &mut Run<'_, '_, L>,
     ability: AbilityIx,

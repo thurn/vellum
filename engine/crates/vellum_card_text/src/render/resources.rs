@@ -178,7 +178,6 @@ impl Ctx {
     }
 
     /// "Add {G}{G}", or "add an amount of {G} equal to its power".
-    #[allow(clippy::too_many_lines, reason = "one arm per amount")]
     pub(super) fn add_mana_of_kind(
         &mut self,
         player: Players,
@@ -349,7 +348,6 @@ impl Ctx {
     }
 
     /// "Add four mana of any one color" or "Add two mana in any combination of colors".
-    #[allow(clippy::too_many_lines, reason = "one arm per amount")]
     pub(super) fn add_mana_with_color_choice(
         &mut self,
         player: Players,
@@ -521,7 +519,6 @@ impl Ctx {
 
     /// "Add {W}{U}", "add {B} for each Swamp you control" or "add {W}{W}, {W}{U}, or {U}{U}":
     /// the terms of the mana ability being written ([`crate::Ability::product`]).
-    #[allow(clippy::too_many_lines, reason = "one pattern per amount")]
     pub(super) fn add_product(&mut self, player: Players) -> Vec<String> {
         let terms = self.ability.map_or(&[][..], |a| a.product());
         if terms == Term::DOUBLE_UNSPENT {

@@ -189,11 +189,7 @@ impl Scope<'_> {
     /// able", and
     /// [`Duration::ControllersNextCombat`] for "attacks if able". A replacement of each draw of a
     /// player ([`Effect::ReplaceNextDraw`]) lasts for a time that turns alone end.
-    #[allow(
-        clippy::wildcard_enum_match_arm,
-        clippy::too_many_lines,
-        reason = "no other instruction permits a player to cast; one check per duration"
-    )]
+    #[allow(clippy::wildcard_enum_match_arm, reason = "no other instruction permits a player to cast")]
     pub(super) const fn followed(self, effect: &Effect) -> Checked {
         match lasting(effect) {
             // Only the copy replacements take it: the rules end only a copy effect.

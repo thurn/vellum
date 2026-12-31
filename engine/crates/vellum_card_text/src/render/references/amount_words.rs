@@ -12,7 +12,6 @@ use crate::render::filters::Kind;
 impl Ctx {
     /// A number as Oracle text says it after "equal to": "3", "X", "the number of creatures
     /// you control", "that spell's mana value".
-    #[allow(clippy::too_many_lines, reason = "one arm per amount")]
     pub(in crate::render) fn amount(&mut self, amount: Amount) -> String {
         let amount = quantity::one_division(amount);
         if let Some(said) = Self::other_spells(amount) {

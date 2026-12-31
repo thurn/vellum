@@ -94,10 +94,6 @@ impl Ctx {
 
     /// A player reveals their hand, or has it looked at, then someone chooses a card to
     /// discard or exile.
-    #[allow(
-        clippy::too_many_lines,
-        reason = "one shape of instructions and each wording of what follows the choice"
-    )]
     fn revealed_hand_choose(&mut self, effects: &[Effect]) -> Option<Vec<String>> {
         let [
             shown @ (Effect::Reveal(Objects::InZoneOf {

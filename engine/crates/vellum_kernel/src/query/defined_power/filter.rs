@@ -5,7 +5,6 @@
 use vellum_card::{Filter, Players};
 
 /// Whether `filter` reads `you` (through a player reference other than `EachPlayer`).
-#[allow(clippy::too_many_lines, reason = "one arm per filter")]
 pub(super) fn depends_on_you(filter: Filter) -> bool {
     match filter {
         Filter::Whose(p)

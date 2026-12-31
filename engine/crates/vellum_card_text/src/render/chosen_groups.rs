@@ -9,7 +9,6 @@ use crate::filter::Filter;
 use crate::ids::Zone;
 
 impl Ctx {
-    #[allow(clippy::too_many_lines, reason = "one arm per choice")]
     pub(super) fn kept_or_copied(&mut self, choice: &ChoiceEffect) -> String {
         match *choice {
             ChoiceEffect::KeepAmountSacrificeRest {

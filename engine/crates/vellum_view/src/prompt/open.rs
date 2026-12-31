@@ -71,10 +71,6 @@ fn show_division<L: Layout>(view: &mut PromptView, obs: Observation<'_, L>, d: &
 /// It says the record and its words. The prompt's state (its marks, its buttons and what is
 /// picked) is not the session's yet ([`ShapeBody::Candidates`]): [`Held`](super::Held) adds
 /// it where the session holds the shape's state.
-#[allow(
-    clippy::too_many_lines,
-    reason = "one field after another of the prompt"
-)]
 pub fn prompt_view<L: Layout>(
     t: &GameTable,
     obs: Observation<'_, L>,

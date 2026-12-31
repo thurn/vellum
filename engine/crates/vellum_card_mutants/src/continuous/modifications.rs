@@ -7,7 +7,6 @@ use vellum_card::{
 
 use super::super::{Neighbours, costs, leak, operands};
 
-#[allow(clippy::too_many_lines, reason = "one arm per modification")]
 pub(super) fn modifications_of(modification: Modification) -> Neighbours<Modification> {
     use Modification as M;
     let mut out = Vec::new();

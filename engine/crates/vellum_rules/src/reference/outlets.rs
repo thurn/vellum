@@ -655,7 +655,6 @@ impl<L: Layout> Brute<'_, L> {
 
     /// Whether the cost is paid from `pool` and `spare`, which pays only the cost, or after one
     /// more mana ability, with the permanents as `status` and `counters` say.
-    #[allow(clippy::too_many_lines)]
     fn search(
         &mut self,
         status: &[u8],

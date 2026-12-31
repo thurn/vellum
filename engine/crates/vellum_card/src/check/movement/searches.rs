@@ -13,10 +13,6 @@ use crate::ids::Zone;
 /// more kinds (at most 32) names as many kinds as cards, a found card that arrives some way
 /// attacks nothing, and only a search of a library finds these.
 #[allow(clippy::wildcard_enum_match_arm, reason = "only searches ask this")]
-#[allow(
-    clippy::too_many_lines,
-    reason = "one arm for each search that can't be said"
-)]
 pub(in crate::check) const fn unsayable_search(effect: &Effect) -> bool {
     match effect {
         Effect::Search {

@@ -619,7 +619,7 @@ pub(crate) fn activate_consuming<L: Layout>(
 /// [`activate_consuming`], for the source's restricted mana ability if `RESTRICTED`, and with
 /// `which`, for one of its mana abilities that makes so much mana, as a source whose mana abilities
 /// make two amounts is planned as two classes, or for the one that its controller named.
-#[allow(clippy::too_many_lines, clippy::too_many_arguments)]
+#[allow(clippy::too_many_arguments)]
 pub(super) fn activate_as<L: Layout, const RESTRICTED: bool>(
     s: &mut State<L>,
     t: &GameTable,

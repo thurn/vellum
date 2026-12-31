@@ -598,7 +598,7 @@ fn pay_parts<L: Layout>(
     Ok(())
 }
 
-#[allow(clippy::too_many_arguments, clippy::too_many_lines)]
+#[allow(clippy::too_many_arguments)]
 fn activate_outlet_whole<L: Layout>(
     s: &mut State<L>,
     t: &GameTable,

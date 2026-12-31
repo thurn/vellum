@@ -5,7 +5,6 @@ use super::{Governed, PlayerRules};
 use crate::mana::ManaColor;
 
 /// [`RuleChange::words`] of the rules that apply to the player directly.
-#[allow(clippy::too_many_lines, reason = "one entry per rule")]
 pub(super) fn player_words(changes: PlayerRules) -> String {
     if changes == PlayerRules::ONE_DRAW_EACH_TURN {
         return "unable to draw more than one card each turn".to_owned();

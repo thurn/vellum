@@ -84,7 +84,6 @@ pub(in crate::interpret) use own::exile_times;
 /// card that chooses so never comes here.
 #[cold]
 #[inline(never)]
-#[allow(clippy::too_many_lines, reason = "one arm for each choice")]
 pub(super) fn instruction<L: Layout>(
     run: &mut Run<'_, '_, L>,
     choice: ChoiceEffect,

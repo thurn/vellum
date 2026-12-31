@@ -386,7 +386,6 @@ fn emblems_applied(def: &CardDef) -> Result<(), TableError> {
 }
 
 impl GameTable {
-    #[allow(clippy::too_many_lines)]
     fn from_lists(
         format: Format,
         cards: &'static CardTable,

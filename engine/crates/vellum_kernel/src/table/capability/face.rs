@@ -115,7 +115,6 @@ impl Capability {
     }
 
     /// The capabilities a face gives a game that can contain it.
-    #[allow(clippy::too_many_lines)]
     pub(in crate::table) fn of(face: &Face) -> Capabilities {
         let mut found = casting_capabilities(face) | keyword_capabilities(face.keywords);
         // These reveals share miracle's pause during a draw and its count of actual draws.

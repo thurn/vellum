@@ -136,7 +136,6 @@ impl Ctx {
     /// type, only this land or a target land is said this way: "target land you control becomes a 3/3 Elemental creature with haste that's
     /// still a land". The flag asks the caller to say that it is still a land.
     /// `None` for any other effect.
-    #[allow(clippy::too_many_lines)] // One exhaustive match, then one sentence.
     pub(in crate::render) fn animate(
         &mut self,
         objects: Objects,

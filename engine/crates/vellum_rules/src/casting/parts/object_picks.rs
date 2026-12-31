@@ -18,7 +18,6 @@ use crate::state::{LinkKind, Memo};
 use vellum_kernel::Number as _;
 
 /// Applies an answer to [`CastStep::Objects`] for a part paid with objects.
-#[allow(clippy::too_many_lines)] // One exhaustive match, an arm for each measure.
 pub(super) fn pay_with_object<L: Layout>(
     s: &mut State<L>,
     t: &GameTable,

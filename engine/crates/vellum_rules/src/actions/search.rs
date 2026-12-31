@@ -228,7 +228,7 @@ pub(crate) fn search_pile<L: Layout>(
     clippy::disallowed_methods,
     reason = "reads each face the player may cast while searching"
 )]
-#[allow(clippy::too_many_arguments, clippy::too_many_lines)]
+#[allow(clippy::too_many_arguments)]
 fn search_one_at_a_time<L: Layout>(
     game: &mut Game<'_, L>,
     resolution: &mut Resolution<'_, L>,
@@ -484,10 +484,6 @@ pub(crate) fn instructed<L: Layout>(
 /// its instructions in the order written." The outcome is the cards found.
 ///
 /// [CR 608.2c]: https://yawgatog.com/resources/magic-rules/#R6082c
-#[allow(
-    clippy::too_many_lines,
-    reason = "one arm for each place a found card goes"
-)]
 pub(crate) fn instruction<L: Layout>(
     run: &mut Run<'_, '_, L>,
     players: Players,

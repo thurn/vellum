@@ -138,7 +138,6 @@ pub(super) enum Counted {
 }
 
 /// `amount` as a static ability's condition may compare it, or `None` for any other amount.
-#[allow(clippy::too_many_lines, reason = "one arm per amount")]
 pub(super) fn counted(amount: &Amount) -> Option<Counted> {
     match amount {
         Amount::Fixed(n) => Some(Counted::Number(*n)),

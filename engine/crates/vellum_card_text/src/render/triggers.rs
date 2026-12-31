@@ -145,7 +145,6 @@ impl Ctx {
         })
     }
 
-    #[allow(clippy::too_many_lines)] // One arm per trigger event, each a line or few.
     fn event_text(&mut self, trigger: &Trigger) -> String {
         let (who, third) = self.trigger_player(trigger.whose);
         let player_verb = |base: &str| {

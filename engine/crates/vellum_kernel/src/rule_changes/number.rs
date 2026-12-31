@@ -278,7 +278,6 @@ const fn shields_a_group(rule: &RuleChange) -> bool {
     ) && rule.what.started_group().is_some()
 }
 
-#[allow(clippy::too_many_lines)] // One arm per shape of rule change.
 fn number_for(
     ability: &Ability,
     rule: &'static RuleChange,

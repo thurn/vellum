@@ -263,7 +263,6 @@ pub fn write_attached(
         .inspect_err(|error| journal::write_failed("bug", error))
 }
 
-#[allow(clippy::too_many_lines)] // A block per file the report holds.
 fn write_report(
     dir: &Path,
     report: &BugReport,

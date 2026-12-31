@@ -27,10 +27,6 @@ impl Ctx {
     /// activated abilities cost {2} less to activate. This effect can't reduce the mana in that
     /// cost to less than one mana." With `by`, they cost that amount less: "{X} less to activate,
     /// where X is Agatha's power". `who` names the players who activate them.
-    #[allow(
-        clippy::too_many_lines,
-        reason = "one passage per kind of ability changed"
-    )]
     pub(super) fn ability_cost_change(
         &mut self,
         cost: AbilityCost,

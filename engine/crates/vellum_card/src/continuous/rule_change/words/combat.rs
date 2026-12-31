@@ -5,10 +5,6 @@ use super::super::blocked_by::blocked_by_words;
 use super::super::spell_words::spells;
 
 /// [`super::super::RuleChange::words`] of a combat requirement, restriction or cost to attack.
-#[allow(
-    clippy::too_many_lines,
-    reason = "one exhaustive match, an arm per rule change"
-)]
 pub(super) fn combat_words(what: Governed) -> String {
     match what {
         Governed::MustBlock(_) => {

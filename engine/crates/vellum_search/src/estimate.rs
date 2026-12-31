@@ -211,7 +211,6 @@ impl Effects {
     }
 
     /// What one instruction counts, not looking inside it.
-    #[expect(clippy::too_many_lines, reason = "one arm per kind of instruction")]
     fn instruction(instruction: &Effect) -> Effects {
         let mut e = Effects::default();
         match *instruction {

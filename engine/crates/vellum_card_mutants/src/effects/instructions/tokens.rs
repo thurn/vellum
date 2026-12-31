@@ -7,10 +7,6 @@ use super::super::super::Kind;
 use super::super::super::operands::{amounts, objects_of, player_count, players};
 use super::super::super::{here, leak, leak_slice};
 
-#[allow(
-    clippy::too_many_lines,
-    reason = "one arm per token instruction variant"
-)]
 pub(super) fn neighbours(effect: Effect, add: &mut impl FnMut(Kind, String, Effect)) {
     match effect {
         Effect::CreateTokens {

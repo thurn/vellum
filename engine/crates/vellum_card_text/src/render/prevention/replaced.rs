@@ -399,10 +399,6 @@ impl Ctx {
     /// it deals double that damage to that permanent or player instead" (Furnace of Rath), "if
     /// a red source you control would deal damage to an opponent or a permanent an opponent
     /// controls, it deals that much damage plus 2 instead" (Torbran, Thane of Red Fell).
-    #[allow(
-        clippy::too_many_lines,
-        reason = "one arm per way of saying the damage"
-    )]
     pub(in crate::render) fn replaced_damage(
         &mut self,
         matching: DamageMatch,

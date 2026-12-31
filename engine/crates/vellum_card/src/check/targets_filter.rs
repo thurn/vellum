@@ -47,7 +47,6 @@ impl Scope<'_> {
     /// Checks `filter` where it is read of a spell being cast or on the stack, with its
     /// source passed to it: a spell target's filter or the spells of a rule that changes spell
     /// costs. A [`Filter::Targets`] is allowed here and nowhere [`Scope::filter`] is asked.
-    #[allow(clippy::too_many_lines, reason = "one arm per filter")]
     pub(super) const fn spell_filter(self, filter: &Filter) -> Checked {
         // No reader of a spell passes the power of a triggering creature.
         if filter.reads_triggering_power() {
@@ -477,10 +476,6 @@ const fn targets_name_source(filter: &Filter) -> bool {
 }
 
 /// Whether each [`Filter::Targets`] in `filter` names what its evaluator reads.
-#[allow(
-    clippy::too_many_lines,
-    reason = "one exhaustive match, a line per filter"
-)]
 const fn whats_read(filter: &Filter) -> Checked {
     match filter {
         Filter::AttackingAnotherPlayerThan(_) => Err(Malformed::NotYet(

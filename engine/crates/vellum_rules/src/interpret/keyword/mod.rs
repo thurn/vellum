@@ -93,10 +93,6 @@ use crate::replacement::event::{Event, Impact};
 /// none of them compiles no more into the interpreter's hot match than one call.
 #[cold]
 #[inline(never)]
-#[allow(
-    clippy::too_many_lines,
-    reason = "one arm for each keyword instruction"
-)]
 pub(crate) fn keyword<L: Layout>(
     run: &mut Run<'_, '_, L>,
     effect: &KeywordEffect,

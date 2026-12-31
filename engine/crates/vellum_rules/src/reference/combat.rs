@@ -258,10 +258,6 @@ fn enumerate_attacks<L: Layout>(
 /// free if they can, and otherwise whichever defending players make the total payable; the
 /// creatures attacking already pay for the player each attacks; and the attackers without
 /// vigilance can't tap for mana to pay. `None` where the cost or the mana can't be said.
-#[allow(
-    clippy::too_many_lines,
-    reason = "enumerates all legal attack subsets with every combat restriction"
-)]
 fn declarations<L: Layout>(
     s: &State<L>,
     t: &GameTable,
@@ -618,7 +614,6 @@ fn sorted<T: Ord>(mut items: Vec<T>) -> Vec<T> {
 /// verifies that every sequence of offered picks ends in a declaration the enumerating
 /// reference calls legal and maximal, and that every such declaration (modulo `collapse`
 /// equivalence) is reachable.
-#[allow(clippy::too_many_lines)]
 pub fn verify_all_paths<L: Layout>(s: &State<L>, t: &GameTable) {
     use std::collections::BTreeSet;
 

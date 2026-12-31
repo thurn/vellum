@@ -148,7 +148,6 @@ fn both_seats_see_both_players_energy_and_its_count_step() {
 }
 
 #[test]
-#[allow(clippy::too_many_lines, reason = "plays a whole cast from each seat")]
 fn modal_spell_choices_and_stack_text_from_both_seats() {
     use vellum_card::{
         Ability, Amount, CardDef, Effect, Face, FaceIx, Modal, Mode, Players, Types,
@@ -334,7 +333,6 @@ fn modal_spell_choices_and_stack_text_from_both_seats() {
 }
 
 #[test]
-#[expect(clippy::too_many_lines, reason = "drives both mode prompts end to end")]
 fn optional_extra_mode_enables_done_button_and_submits_pass() {
     use vellum_card::ExtraModes;
     use vellum_card::definition::Shape;
@@ -997,7 +995,6 @@ fn large_damage_and_life_gain_events_are_preserved() {
 }
 
 #[test]
-#[allow(clippy::too_many_lines, reason = "one game's setup and its two views")]
 fn a_commander_cast_twice_that_dealt_damage_shows_its_tax_and_damage() {
     use super::{
         CommanderDamage, GameEvent, Moment, ObjectId, Side, StopsSetting, TargetRef, player_view,
@@ -1114,10 +1111,6 @@ fn a_commander_cast_twice_that_dealt_damage_shows_its_tax_and_damage() {
 }
 
 #[test]
-#[allow(
-    clippy::too_many_lines,
-    reason = "covers entry, removal, opposing nonbasic, basic, and two type-changing effects"
-)]
 fn nonbasic_lands_under_land_type_effects_project_effective_type_line_and_text() {
     use super::{Moment, ObjectId, StopsSetting, player_view};
     use vellum_engine::card::{

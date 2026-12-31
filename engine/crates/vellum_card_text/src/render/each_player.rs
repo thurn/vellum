@@ -510,7 +510,6 @@ impl Ctx {
     /// Three steps that each finish for every player before the next starts
     /// ([`Effect::ForEachPlayer`] of an exile, then of a sacrifice, and a put of what was
     /// exiled), written as one sentence with the players as its subject.
-    #[allow(clippy::too_many_lines, reason = "one pattern per Players variant")]
     pub(super) fn each_player_steps(&mut self, effects: &[Effect]) -> Option<Vec<String>> {
         if let Some(clauses) = (self.each_exiles_to_play(effects))
             .or_else(|| self.each_may_put_counters_for_peace(effects))

@@ -25,10 +25,6 @@ use super::top;
     clippy::disallowed_methods,
     reason = "reads the announced spell face from its stack entry"
 )]
-#[allow(
-    clippy::too_many_lines,
-    reason = "updates each per-turn cast counter once as the spell becomes cast"
-)]
 pub(super) fn count_spell<L: Layout>(
     s: &mut State<L>,
     t: &GameTable,

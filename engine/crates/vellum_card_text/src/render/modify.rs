@@ -137,7 +137,6 @@ impl Ctx {
 
     /// What a resolving spell's continuous effect does, its parts in one sentence with its
     /// subject once ([CR 611.2a](https://yawgatog.com/resources/magic-rules/#R6112a)).
-    #[allow(clippy::too_many_lines)] // One pass over the parts of one sentence.
     pub(super) fn modify(&mut self, objects: Objects, modifications: &[Modification]) -> String {
         if let Some(text) = self.discarded_this_way_pt(objects, modifications) {
             return text;
@@ -491,7 +490,6 @@ impl Ctx {
     }
 
     /// One part of the effect, said of `who`.
-    #[allow(clippy::too_many_lines)] // One exhaustive match, a phrase per modification.
     fn part(
         &mut self,
         objects: Objects,

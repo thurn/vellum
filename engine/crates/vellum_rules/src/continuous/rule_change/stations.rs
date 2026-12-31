@@ -153,7 +153,6 @@ fn says_toughness<L: Layout>(
 
 /// Whether `filter`, read for `you`, accepts a permanent as `row` says it last was. The card
 /// table admits only the filters a row answers ([`Filter::reads_last_known_row`]).
-#[allow(clippy::too_many_lines, reason = "one arm per filter")]
 fn accepts_row<L: Layout>(filter: Filter, row: &LastKnown<L>, you: Seat) -> bool {
     let known = &row.derived;
     match filter {

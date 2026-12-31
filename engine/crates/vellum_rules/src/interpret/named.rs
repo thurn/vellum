@@ -364,7 +364,6 @@ impl<L: Layout> Scene<'_, L> {
         (self.s.card_def(self.t, slot)).is_some_and(|def| def.front().abilities.iter().any(says))
     }
 
-    #[allow(clippy::too_many_lines, reason = "one arm per filter")]
     fn passes_by_name(&self, filter: Filter, slot: L::Slot, words: &Words) -> bool {
         match filter {
             Filter::SameNameAs(others) => self.shares_a_name(slot, *others),

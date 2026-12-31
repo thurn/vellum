@@ -7,10 +7,6 @@ use crate::continuous::RuleChange;
 
 impl Ctx {
     /// Permissions to play or cast the cards that something exiled.
-    #[allow(
-        clippy::too_many_lines,
-        reason = "one arm for each rule a card may change"
-    )]
     pub(super) fn exiled_permission(&mut self, rule: &RuleChange, who: &str) -> String {
         match rule.what {
             // "You may cast cards exiled with Azula and you may cast them as though they had

@@ -122,7 +122,6 @@ fn counted(removed: Removed) -> Option<&'static str> {
     }
 }
 
-#[allow(clippy::too_many_lines, reason = "one arm per kind of cost part")]
 pub(super) fn part_facts(part: &CostPart) -> PartFacts {
     let action = |done: CostAction| match done {
         // A counter of any kind has no `counter`.

@@ -41,7 +41,6 @@ const YOURS: Filter = Filter::Whose(&Players::You);
 /// last had on the battlefield (see CR 608.2h).
 ///
 /// [CR 615.9]: https://yawgatog.com/resources/magic-rules/#R6159
-#[allow(clippy::too_many_lines, reason = "one arm for each kind of shield")]
 pub(super) fn applies<L: Layout>(
     s: &State<L>,
     t: &GameTable,

@@ -328,10 +328,6 @@ struct Applied<L: Layout> {
     clippy::disallowed_methods,
     reason = "the layers read a permanent's printed face up, by each ability's place on it"
 )]
-#[expect(
-    clippy::too_many_lines,
-    reason = "reads copiable values, event masks, and rule makers in one battlefield pass"
-)]
 fn apply_layers<L: Layout>(
     s: &mut Rederive<'_, L>,
     t: &GameTable,

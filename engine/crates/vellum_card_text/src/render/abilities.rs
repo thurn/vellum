@@ -399,7 +399,6 @@ impl Ctx {
     }
 
     /// One part of a static ability's continuous effect, said of `who`.
-    #[allow(clippy::too_many_lines, reason = "one arm per modification")]
     pub(super) fn layered_part(
         &mut self,
         modification: Modification,

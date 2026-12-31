@@ -69,7 +69,6 @@ fn hide_face_down<L: Layout>(
     clippy::disallowed_methods,
     reason = "reads the face being cast (see CR 709.3b)"
 )]
-#[allow(clippy::too_many_lines, reason = "one step of the cast after another")]
 pub(crate) fn begin_cast<L: Layout>(
     s: &mut State<L>,
     t: &GameTable,

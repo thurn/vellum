@@ -356,7 +356,6 @@ impl<L: Layout> Prevented<L> {
 
     /// All the damage `to` anything that one shield prevents at one time counts once (see CR 120.4,
     /// CR 615.5). A second shield from the same card has its own timestamp.
-    #[allow(clippy::too_many_lines, reason = "one arm for each kind of shield")]
     pub(super) fn prevented_by(
         &mut self,
         game: &Game<'_, L>,

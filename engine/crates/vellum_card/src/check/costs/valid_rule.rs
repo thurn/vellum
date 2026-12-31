@@ -1,7 +1,6 @@
 //! Whether a rule change is one a definition may hold.
 
 /// Zone prohibitions need a source zone and a prohibition timing.
-#[allow(clippy::too_many_lines, reason = "one arm per rule change")]
 pub(in crate::check) const fn valid_rule(rule: Option<&crate::RuleChange>) -> bool {
     if let Some(rule) = rule
         && let crate::Governed::Enter(_) = rule.what

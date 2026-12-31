@@ -15,7 +15,6 @@ impl Ctx {
     }
 
     /// "{1} less to cast for each [object]", or "{X} less to cast, where X is [amount]".
-    #[allow(clippy::too_many_lines, reason = "one arm per amount")]
     pub(in crate::render) fn less_by(&mut self, amount: Amount, action: &str) -> String {
         match amount {
             // "For each counter among players and permanents".

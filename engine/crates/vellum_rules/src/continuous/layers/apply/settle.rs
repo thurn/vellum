@@ -117,7 +117,6 @@ pub(in crate::continuous::layers) fn settle<L: Layout>(
 /// [CR 613.4a]: https://yawgatog.com/resources/magic-rules/#R6134a
 /// [CR 613.4b]: https://yawgatog.com/resources/magic-rules/#R6134b
 #[inline(never)]
-#[allow(clippy::too_many_lines, reason = "one arm per modification")]
 pub(super) fn read<L: Layout>(
     s: &Rederive<'_, L>,
     t: &GameTable,

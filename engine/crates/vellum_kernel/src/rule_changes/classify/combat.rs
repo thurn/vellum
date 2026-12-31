@@ -10,10 +10,6 @@ use super::super::{
 };
 use super::blocks;
 
-#[allow(
-    clippy::too_many_lines,
-    reason = "every pair of change and time is classified explicitly"
-)]
 pub(super) fn of(rule: &RuleChange) -> Result<RuleKind, Unchecked> {
     let for_controller = |kind| {
         matches!(rule.players, Players::You)

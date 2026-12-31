@@ -183,7 +183,6 @@ impl Inputs {
     }
 
     /// What the layers read as they apply `spec` that no layer writes.
-    #[allow(clippy::too_many_lines, reason = "one check for each input")]
     pub fn of_effect(spec: &vellum_card::LayerSpec) -> Inputs {
         let mut inputs = Inputs::NONE;
         if let Some(condition) = &spec.condition {
@@ -358,7 +357,6 @@ fn counts_others_counters(amount: &Amount) -> bool {
 /// Whether a part of `spec` changes power and toughness by the counters on the permanent with
 /// the ability ([`Amount::Counters`] of [`Objects::This`]), of `kind` or of any kind for none:
 /// "equipped creature gets +1/+1 for each +1/+1 counter on this Equipment".
-#[allow(clippy::too_many_lines, reason = "one arm per amount")]
 fn counts_own_counters(spec: &vellum_card::LayerSpec, kind: Option<CounterKind>) -> bool {
     fn counts(amount: &Amount, kind: Option<CounterKind>) -> bool {
         match *amount {
@@ -556,7 +554,6 @@ fn reads_exile(amount: &Amount) -> bool {
 }
 
 /// Whether the layers' reading of `amount` reads a life total.
-#[allow(clippy::too_many_lines, reason = "one arm per amount")]
 fn reads_life(amount: &Amount) -> bool {
     match amount {
         Amount::Life(_) => true,

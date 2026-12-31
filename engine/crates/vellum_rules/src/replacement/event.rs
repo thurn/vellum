@@ -328,11 +328,7 @@ type PreparedMove<L> = (
 /// batch's taker the owner of each card it takes out of a shared zone, gives back the cards a
 /// replacement effect kept there, and matches the triggers of each card put into a graveyard
 /// with the player who put it there, read before the move ([`shared`]).
-#[allow(
-    clippy::too_many_arguments,
-    clippy::too_many_lines,
-    reason = "the pipeline's steps in order, each a few lines, with the shared-deck format's"
-)]
+#[allow(clippy::too_many_arguments)]
 fn move_ordered<L: Layout, const N: usize, const SHARED: bool>(
     s: &mut State<L>,
     t: &GameTable,

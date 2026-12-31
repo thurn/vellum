@@ -599,10 +599,6 @@ fn shown_by_its_card<L: Layout>(
 /// Two redirections send the damage to different permanents, and the one applied last decides
 /// which is dealt it, so the first two are both offered. A third is offered next with whichever
 /// of them was not chosen.
-#[allow(
-    clippy::too_many_lines,
-    reason = "each kind of effect is found once, in the order they are offered"
-)]
 pub(super) fn choose<L: Layout>(
     game: &mut Game<'_, L>,
     p: &Damage<L>,

@@ -5,7 +5,6 @@ use crate::effect::Effect;
 
 impl Ctx {
     /// The clauses of an instruction that lets a player cast cards.
-    #[allow(clippy::too_many_lines)] // A line or two per instruction.
     pub(super) fn casting_clauses(&mut self, effect: &Effect) -> Vec<String> {
         match *effect {
             Effect::MayCastUpTo {

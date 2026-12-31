@@ -9,7 +9,6 @@ use crate::effect::{ByChoice, NextTime, Objects, Operands, Players};
 
 impl KeywordEffect {
     /// The expressions it holds ([`Effect::operands`]).
-    #[allow(clippy::too_many_lines)] // One exhaustive match, an arm per kind of operand.
     pub const fn operands(&self) -> Operands<'_> {
         match self {
             KeywordEffect::Ante(ante) => ante.operands(),

@@ -15,7 +15,6 @@ use super::super::super::{Kind, leak};
 use given::{clash, copied, evidence, status, suspend};
 use helpers::{behold, champion, endure, investigate, next_resolve};
 
-#[allow(clippy::too_many_lines, reason = "one arm per keyword instruction")]
 pub(super) fn keyword(effect: &'static KeywordEffect, add: &mut impl FnMut(Kind, String, Effect)) {
     match *effect {
         KeywordEffect::Bolster { player, count } => player_count(

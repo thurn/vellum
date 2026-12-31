@@ -31,7 +31,6 @@ impl Ctx {
     }
 
     /// The clauses of an instruction about a spell or ability on the stack.
-    #[allow(clippy::too_many_lines)] // One exhaustive match, an arm per instruction.
     pub(super) fn on_stack(&mut self, instruction: StackEffect) -> Vec<String> {
         vec![match instruction {
             // The keyword line says the whole ability; this is its reminder's effect.

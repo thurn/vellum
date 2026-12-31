@@ -11,10 +11,6 @@ use super::{Kind, player_count};
 
 /// Changes what is taken, by its filter, its condition or how many cards are exiled face down;
 /// whose library it is, where that is not the looker's; and who looks at how many cards.
-#[allow(
-    clippy::too_many_lines,
-    reason = "one arm for each way of taking cards"
-)]
 pub(super) fn neighbours(effect: &Effect, add: &mut impl FnMut(Kind, String, Effect)) {
     let Effect::Dig {
         player,

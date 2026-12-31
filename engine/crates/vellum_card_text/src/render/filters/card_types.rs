@@ -7,10 +7,6 @@ use crate::filter::Filter;
 /// Whether `filter` names card types other than creature, so that what it accepts is not
 /// said to die: `Some(true)` for "creature or artifact", `Some(false)` for "creature", and
 /// `None` where it names no card type.
-#[allow(
-    clippy::too_many_lines,
-    reason = "one exhaustive match, a line per filter"
-)]
 pub(in crate::render) fn names_noncreatures(filter: &Filter) -> Option<bool> {
     match filter {
         Filter::Types(types) => Some(!types.minus(Types::CREATURE).is_empty()),
@@ -232,7 +228,6 @@ pub(in crate::render) fn need_not_be_creature(filter: &Filter) -> bool {
 /// subject ("attacking creatures", "black creatures", "nonblack creatures", "creatures you
 /// control") rather than `"all ..."` ("all creatures", "all Sliver creatures", "all
 /// permanents").
-#[allow(clippy::too_many_lines, reason = "one arm per filter")]
 pub(in crate::render) fn is_bare_subject(filter: Filter) -> bool {
     match filter {
         Filter::Any | Filter::Types(_) | Filter::SubtypeWord(_) | Filter::InZone(_) => false,

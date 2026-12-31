@@ -38,10 +38,6 @@ impl Ctx {
     /// A replacement effect's clauses, such as "this land enters tapped" or "if you would
     /// draw a card while your library has no cards in it, you win the game instead"
     /// ([CR 614.1](https://yawgatog.com/resources/magic-rules/#R6141)).
-    #[allow(
-        clippy::too_many_lines,
-        reason = "one exhaustive match, an arm per pair of event and rewrite"
-    )]
     pub(super) fn replacement(&mut self, ability: &Ability) -> Vec<String> {
         let this = self.this.clone();
         let &Replacement { replaces, rewrite } =

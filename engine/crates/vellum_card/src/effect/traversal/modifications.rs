@@ -5,7 +5,6 @@ use crate::continuous::Modification;
 
 impl Effect {
     /// The layer modifications this instruction starts.
-    #[allow(clippy::too_many_lines)] // One exhaustive match, a line per instruction.
     pub const fn modifications(&self) -> &'static [Modification] {
         match *self {
             Effect::Modify { modifications, .. } => modifications,

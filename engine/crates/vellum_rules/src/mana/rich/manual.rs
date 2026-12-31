@@ -225,7 +225,7 @@ pub(in crate::mana) fn replaces_intrinsic<L: Layout>(
 /// ([`replaces_intrinsic`]).
 #[cold]
 #[inline(never)]
-#[allow(clippy::too_many_arguments, clippy::too_many_lines)]
+#[allow(clippy::too_many_arguments)]
 pub(in crate::mana) fn manual_pay_extra<
     L: Layout,
     N: vellum_kernel::UnsignedNumber,

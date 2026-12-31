@@ -22,7 +22,6 @@ use vellum_kernel::UnsignedNumber as _;
 /// them for the `left - 1` still to choose after, the lowest of interchangeable ones, which
 /// leaves every choice the others would. So every set of cards is one sequence of answers,
 /// and a graveyard with no more cards than the cost takes asks nothing.
-#[allow(clippy::too_many_lines, reason = "one step per kind of part")]
 pub(super) fn choices<L: Layout>(
     s: &State<L>,
     t: &GameTable,
@@ -236,10 +235,6 @@ fn leaving_mana<L: Layout>(
 }
 
 /// The question of [`CastStep::Objects`].
-#[allow(
-    clippy::too_many_lines,
-    reason = "one exhaustive match, an arm per kind of measure"
-)]
 pub(in crate::casting) fn decision<L: Layout>(
     s: &State<L>,
     t: &GameTable,

@@ -54,12 +54,7 @@ enum LinearStep<L: Layout> {
 /// Attempts O(1) closed-form resolution of `count > 1` copies of an `Effect::Sequence` whose
 /// steps are all linear (`GainLife`, `LoseLife`, `Mill`, `CreateTokens`) with non-overlapping
 /// life-gain and life-loss recipients.
-#[allow(
-    clippy::too_many_arguments,
-    clippy::too_many_lines,
-    clippy::wildcard_enum_match_arm,
-    reason = "shares the linear batching context with resolve_linear; non-linear steps fall back to peel-one"
-)]
+#[allow(clippy::too_many_arguments, clippy::wildcard_enum_match_arm, reason = "shares the linear batching context with resolve_linear; non-linear steps fall back to peel-one")]
 pub(super) fn resolve_sequence<L: Layout>(
     s: &mut State<L>,
     t: &GameTable,

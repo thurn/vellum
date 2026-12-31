@@ -11,7 +11,6 @@ use crate::ids::Zone;
 
 impl Ctx {
     /// Common phrasings when comparing an amount against a fixed number.
-    #[allow(clippy::too_many_lines)]
     pub(super) fn compare_fixed(
         &mut self,
         left: Amount,

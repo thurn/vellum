@@ -34,7 +34,6 @@ const fn requires_attacking(condition: &crate::Condition) -> bool {
 }
 
 impl Scope<'_> {
-    #[allow(clippy::too_many_lines, reason = "one arm per Players variant")]
     pub(super) const fn players(self, players: &Players) -> Checked {
         match players {
             Players::Enchanted

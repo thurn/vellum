@@ -11,7 +11,6 @@ use crate::effect::{
 use crate::index::SpecIx;
 use crate::target::TargetTone;
 
-#[allow(clippy::too_many_lines)] // One exhaustive match, a line per keyword.
 pub(super) fn keyword_tone(kw: &KeywordEffect, target: SpecIx) -> ToneAcc {
     match *kw {
         // It can no longer block.

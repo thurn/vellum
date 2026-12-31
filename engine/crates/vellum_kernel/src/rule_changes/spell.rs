@@ -413,7 +413,6 @@ const fn is_of_power(filter: &Filter) -> bool {
 
 /// Whether a filter asks only for what a spell targets ([`Filter::Targets`]) and what it is
 /// by its own characteristics.
-#[allow(clippy::too_many_lines, reason = "one arm per filter")]
 fn of_targets_and_characteristics(filter: Filter) -> bool {
     match filter {
         Filter::Targets { .. } => true,

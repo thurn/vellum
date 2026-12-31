@@ -43,7 +43,6 @@ impl Scope<'_> {
         self.amount(amount)
     }
 
-    #[allow(clippy::too_many_lines)] // One check per kind of rule a card may change.
     pub(in crate::check) const fn rule(self, rule: &RuleChange) -> Checked {
         if !valid_rule(Some(rule)) || !given_costs::pays_supported_parts(rule) {
             return Err(Malformed::Rules);

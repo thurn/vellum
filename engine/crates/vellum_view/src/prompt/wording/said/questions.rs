@@ -46,7 +46,6 @@ impl Holes<'_> {
     }
 
     /// The question a player can answer or decline, in the words of its effect.
-    #[allow(clippy::too_many_lines, reason = "one arm for each question")]
     pub(super) fn optional_question(&self, purpose: Purpose) -> Said {
         let what = self.what;
         match purpose {

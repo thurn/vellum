@@ -257,7 +257,6 @@ pub(crate) fn value_name<L: Layout>(
 }
 
 /// `action` as a card file's scenarios write it.
-#[allow(clippy::too_many_lines, reason = "one arm for each action")]
 pub fn source(action: &Action) -> String {
     let seat = |p: Seat| format!("P{}", p.get());
     match *action {

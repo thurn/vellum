@@ -11,10 +11,6 @@ use crate::effect::Players;
 
 impl Ctx {
     /// Who and what can't be attacked, and who can't attack.
-    #[allow(
-        clippy::too_many_lines,
-        reason = "one arm for each rule a card may change"
-    )]
     pub(super) fn attack_rule(&mut self, rule: &RuleChange, who: &str) -> String {
         match rule.what {
             Governed::AttackYouOrYourPlaneswalkers(attackers)

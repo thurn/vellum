@@ -51,10 +51,6 @@ impl Ctx {
     }
 
     /// The clauses a keyword-defined instruction says.
-    #[allow(
-        clippy::too_many_lines,
-        reason = "one arm for each keyword instruction"
-    )]
     pub(super) fn keyword_effect(&mut self, effect: &KeywordEffect) -> Vec<String> {
         match *effect {
             KeywordEffect::PairedWith(objects) => {

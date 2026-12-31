@@ -14,7 +14,6 @@ pub(super) enum CostContext {
 
 /// Which printed cost parts the shared casting and activation steps can pay. Mana
 /// abilities paid by their own paths are checked separately.
-#[allow(clippy::too_many_lines, reason = "one pattern per kind of cost part")]
 pub(super) fn supports(part: &CostPart, context: CostContext) -> bool {
     match *part {
         part if activation::only_activations_pay(&part) => context == CostContext::Activation,

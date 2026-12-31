@@ -128,7 +128,6 @@ impl<L: Layout> State<L> {
     /// The power and toughness that the copiable `values` of the object in `slot` give it off the
     /// battlefield, for `you`: [`State::trace_pt_by`] of the face the object has now, or of
     /// another it would be cast with.
-    #[allow(clippy::too_many_lines, reason = "one arm per modification")]
     fn pt_of_values(
         &self,
         t: &GameTable,
@@ -288,7 +287,6 @@ impl<L: Layout> State<L> {
     /// battlefield, reads of that object for `you`, its owner (or `None` in a shared library or graveyard),
     /// through `words`, its text changes: the amounts `static_ability::read_amounts` admits.
     /// A count of permanents reads their layer results, as they stand.
-    #[allow(clippy::too_many_lines, reason = "one arm per amount")]
     #[allow(
         clippy::match_wildcard_for_single_variants,
         reason = "the guards pick amounts by shape"

@@ -34,7 +34,6 @@ impl Ctx {
 
     /// A number of things: "a card", "two cards", "X cards", "that many cards", "a card for
     /// each creature you control".
-    #[allow(clippy::too_many_lines, reason = "one arm per amount")]
     pub(in crate::render) fn count_of(
         &mut self,
         amount: Amount,

@@ -308,7 +308,6 @@ fn phases_of(band: Band) -> Vec<Phase> {
 }
 
 /// [`timing_of`] but for its case.
-#[allow(clippy::too_many_lines)] // One rule after another.
 fn motion(
     act: &Act,
     found: &Table,

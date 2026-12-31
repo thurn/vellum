@@ -25,7 +25,6 @@ impl Ctx {
     /// "Then secretly choose Human, Merfolk, or Goblin", or "for each player, choose up to one
     /// nonbasic land that player controls", or "create your choice of a Blood token, a Clue token,
     /// or a Food token".
-    #[allow(clippy::too_many_lines, reason = "one arm per choice")]
     pub(super) fn choice(&mut self, choice: &ChoiceEffect) -> String {
         match choice {
             c @ (ChoiceEffect::ChooseOneOfEach { .. }

@@ -8,7 +8,6 @@ pub(super) const ONE_OR_MORE_OF: &str = "one or more of";
 
 impl Ctx {
     /// The paragraph of an ability that works only during a draft, or none for any other.
-    #[allow(clippy::too_many_lines, reason = "one arm for each printed line")]
     pub(super) fn drafting(&self, ability: &Ability) -> Option<String> {
         Some(
             match *ability.drafting_line()? {

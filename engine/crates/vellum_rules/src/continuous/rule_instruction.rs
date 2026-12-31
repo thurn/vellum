@@ -80,7 +80,6 @@ fn during_controllers_next_turn<L: Layout>(
 }
 
 /// [`change_rule_instruction`] once what its controller chooses is chosen.
-#[allow(clippy::too_many_lines, reason = "one arm per kind of rule")]
 fn started<L: Layout>(
     run: &mut Run<'_, '_, L>,
     rule: &'static RuleChange,

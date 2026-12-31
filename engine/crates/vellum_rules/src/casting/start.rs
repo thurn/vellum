@@ -200,7 +200,7 @@ struct OfferTaken<L: Layout> {
     slot: L::Slot,
 }
 
-#[allow(clippy::too_many_arguments, clippy::too_many_lines)]
+#[allow(clippy::too_many_arguments)]
 #[allow(
     clippy::disallowed_methods,
     reason = "reads the face an option would cast"

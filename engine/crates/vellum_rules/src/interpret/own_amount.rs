@@ -85,7 +85,6 @@ pub(crate) fn amount_for_entry<L: Layout>(
 /// (see CR 107.3a); none for any other. Counts have the same width as in
 /// `Scene::value`.
 #[inline]
-#[allow(clippy::too_many_lines, reason = "one arm per amount")]
 fn own_amount<L: Layout>(s: &State<L>, slot: L::Slot, you: Seat, amount: Amount) -> Option<i64> {
     match amount {
         Amount::Fixed(n) => Some(i64::from(n)),
@@ -250,7 +249,6 @@ fn own_amount<L: Layout>(s: &State<L>, slot: L::Slot, you: Seat, amount: Amount)
 /// scene would answer ([`super::Scene::holds`]), with none made. None for any other condition. A
 /// static ability's condition is read at every check of what it does, and most are these.
 #[inline]
-#[allow(clippy::too_many_lines, reason = "one arm per condition")]
 pub(crate) fn without_a_scene<L: Layout>(
     s: &State<L>,
     slot: L::Slot,

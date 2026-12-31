@@ -36,10 +36,6 @@ fn discard_together<L: Layout>(
 }
 
 /// Does the part's action to all the objects chosen for it, at once.
-#[allow(
-    clippy::too_many_lines,
-    reason = "one arm for each kind of cost or move"
-)]
 pub(crate) fn pay_with_all<L: Layout>(
     s: &mut State<L>,
     t: &GameTable,

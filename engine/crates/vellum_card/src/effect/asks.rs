@@ -59,7 +59,6 @@ impl Effect {
     /// casting the spell, activating the ability, or otherwise putting the spell or ability
     /// on the stack, the player announces these while applying the effect." The kind of mana
     /// a mana ability adds is chosen as it is activated, so [`crate::ManaGain::Choice`] asks nothing.
-    #[allow(clippy::too_many_lines)] // One exhaustive match, a line per instruction.
     pub const fn asks(&self) -> bool {
         match *self {
             Effect::Keyword(keyword) => keyword.asks(),
@@ -544,10 +543,6 @@ impl Effect {
     }
 
     /// The candidates of a pick, whether it is optional, and whether it is hidden.
-    #[expect(
-        clippy::too_many_lines,
-        reason = "the exhaustive match classifies each effect instruction"
-    )]
     pub(super) const fn choice(&self) -> Option<(Objects, bool, bool)> {
         match *self {
             Effect::Choose {

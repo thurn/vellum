@@ -226,7 +226,6 @@ impl<L: Layout> Memo<L> {
 
     /// The link it holds to another object, which may have left its slot since.
     #[inline]
-    #[allow(clippy::too_many_lines, reason = "one exhaustive match over the memos")]
     pub(super) fn link(self) -> Option<Link<L>> {
         match self {
             Memo::Paid(_)

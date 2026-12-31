@@ -112,7 +112,6 @@ pub(super) fn first_willing<L: Layout>(
 /// (see [CR 608.2d]): "The player can’t choose an option that’s illegal or impossible".
 ///
 /// [CR 608.2d]: https://yawgatog.com/resources/magic-rules/#R6082d
-#[allow(clippy::too_many_lines)] // One exhaustive match, a line per instruction.
 pub(super) fn instruction<L: Layout>(
     run: &mut Run<'_, '_, L>,
     player: Players,

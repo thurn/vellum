@@ -14,7 +14,6 @@ mod less;
 
 impl Ctx {
     /// Renders a cost change with the affected spells as the subject.
-    #[allow(clippy::too_many_lines, reason = "one arm per cost change")]
     pub(super) fn spell_cost_change(
         &mut self,
         spells: Filter,
@@ -486,10 +485,6 @@ impl Ctx {
     /// An alternative cost a rule gives: "you may cast spells from your hand without paying
     /// their mana costs", or "you may pay {1} rather than pay the mana cost for creature
     /// spells you cast".
-    #[allow(
-        clippy::too_many_lines,
-        reason = "one sentence per kind of alternative cost"
-    )]
     pub(super) fn alternative_cost(&mut self, rule: &RuleChange, who: &str) -> String {
         let Governed::AlternativeCost {
             spells,

@@ -9,7 +9,6 @@ use crate::trigger::{DamageTaker, ManaEvent, PlayKind, Subject, Trigger, Trigger
 impl Ctx {
     /// The noun the trigger's event gives what it is about, before [`Ctx::triggered_on`]
     /// decides whether "it" will do.
-    #[allow(clippy::too_many_lines)] // One exhaustive match, a line per event.
     pub(in crate::render) fn triggered_noun(&self) -> String {
         let Some(trigger) = self.trigger else {
             // "That land", what a replacement keeps from being destroyed.

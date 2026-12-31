@@ -372,7 +372,6 @@ impl<L: Layout> Sources<L> {
     /// The usable sources `player` controls, but those in `exclude`, for a payment of what
     /// `paying` is for, and in a game whose cards have a mana ability that works in a hand or a
     /// graveyard, their cards that make mana there.
-    #[allow(clippy::too_many_lines)]
     pub(crate) fn of(
         s: &State<L>,
         t: &GameTable,

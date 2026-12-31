@@ -56,7 +56,6 @@ impl Ctx {
     /// A static ability's clauses: what its continuous effect does, or the rule it changes,
     /// "as long as" its condition holds
     /// ([CR 604.1](https://yawgatog.com/resources/magic-rules/#R6041)).
-    #[allow(clippy::too_many_lines)] // One arm per kind of static ability and of condition.
     pub(super) fn static_clauses(&mut self, ability: &Ability) -> Vec<String> {
         let (condition, text) = if let Some(layer) = ability.layer() {
             if ability.defines_own_subtypes() {

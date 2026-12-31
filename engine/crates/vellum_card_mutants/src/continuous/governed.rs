@@ -74,7 +74,6 @@ pub(super) fn rules_in(rule: &RuleChange, is_static: bool) -> Vec<(Kind, String,
     out
 }
 
-#[expect(clippy::too_many_lines, reason = "one arm per kind of rule change")]
 fn governed(what: Governed, is_static: bool) -> Neighbours<Governed> {
     use Governed as G;
     match what {

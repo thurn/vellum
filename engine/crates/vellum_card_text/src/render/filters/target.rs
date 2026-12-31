@@ -112,7 +112,6 @@ impl Ctx {
     }
 
     /// [`Self::target_phrase`] of a target that its controller chooses.
-    #[allow(clippy::too_many_lines, reason = "one arm per target kind")]
     fn chosen_phrase(&mut self, spec: TargetSpec) -> String {
         // The first of "destroy target artifact" and one more for each payment
         // ([`Ctx::effect_for_each_payment`]).

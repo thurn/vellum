@@ -20,7 +20,6 @@ use super::super::super::targets::{Scope, filters_matching};
 use super::super::accepted;
 use super::{Kind, objects_in};
 
-#[allow(clippy::too_many_lines, reason = "one arm per choice")]
 pub(super) fn neighbours(choice: ChoiceEffect, add: &mut impl FnMut(Kind, String, Effect)) {
     match choice {
         // One type fewer to choose, each in turn.

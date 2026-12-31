@@ -125,10 +125,6 @@ fn compares_creature_types(filter: Filter) -> bool {
 /// [CR 609.3]: https://yawgatog.com/resources/magic-rules/#R6093
 #[cold]
 #[inline(never)]
-#[allow(
-    clippy::too_many_lines,
-    reason = "one arm for each place a card found goes"
-)]
 pub(crate) fn until_instruction<L: Layout>(
     run: &mut Run<'_, '_, L>,
     player: Players,

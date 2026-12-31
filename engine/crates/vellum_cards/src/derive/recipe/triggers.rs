@@ -12,7 +12,6 @@ pub(super) fn on(event: Trigger, recipe: impl Fn(Seat) -> Recipe) -> Vec<Recipe>
 }
 
 /// Exhaustive so a new trigger event must say how to produce it.
-#[allow(clippy::too_many_lines)] // One arm per trigger event.
 pub(super) fn trigger(event: Trigger) -> Vec<Recipe> {
     let filter = match event.subject {
         Subject::Carried(_) => return Vec::new(),

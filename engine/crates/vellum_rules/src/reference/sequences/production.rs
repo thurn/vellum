@@ -52,7 +52,6 @@ fn own_after(own: bool, recolored: &[OwnColors], kinds: u8) -> u8 {
 /// Independent least-fixed-point computation of the mana types permanents matching `filter`
 /// could produce (see CR 106.7), sharing no code with `mana::changes::could_produce`. `None` where
 /// the live changes to mana are beyond the reference.
-#[allow(clippy::too_many_lines, reason = "one arm per kind of mana")]
 pub(super) fn reference_could_produce<L: Layout>(
     s: &State<L>,
     t: &GameTable,

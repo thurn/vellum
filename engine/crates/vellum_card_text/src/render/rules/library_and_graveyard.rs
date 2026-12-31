@@ -7,10 +7,6 @@ use crate::continuous::When;
 
 impl Ctx {
     /// Permissions to play or cast cards from a library or a graveyard.
-    #[allow(
-        clippy::too_many_lines,
-        reason = "one arm for each rule a card may change"
-    )]
     pub(super) fn library_or_graveyard_permission(
         &mut self,
         rule: &RuleChange,

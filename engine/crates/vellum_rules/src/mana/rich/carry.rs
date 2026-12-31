@@ -462,7 +462,7 @@ impl<L: Layout> Steps<'_, L> {
     }
 }
 
-#[allow(clippy::too_many_arguments, clippy::too_many_lines)]
+#[allow(clippy::too_many_arguments)]
 pub(in crate::mana) fn activate_extra_step<L: Layout>(
     s: &mut State<L>,
     t: &GameTable,

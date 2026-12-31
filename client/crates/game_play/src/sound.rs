@@ -155,7 +155,6 @@ pub fn cues(act: &Act, found: &Found<'_>) -> impl Iterator<Item = Cue> {
 
 /// The sounds the step with `act` asks for, at most two, one match over the verbs with no
 /// wildcard arm, so that a new verb does not build until it has a line.
-#[allow(clippy::too_many_lines)] // One arm for each verb.
 fn pair(act: &Act, found: &Found<'_>) -> [Option<Cue>; 2] {
     let table = found.table;
     match act {

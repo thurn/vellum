@@ -25,7 +25,6 @@ impl Ctx {
 
     /// A player as the subject or object of a clause: "you", "each opponent", "target
     /// player" the first time and "that player" after, "its controller".
-    #[allow(clippy::too_many_lines, reason = "one arm per Players variant")]
     pub(in super::super) fn player(&mut self, players: Players) -> String {
         if let Players::Who(&among, &condition) = players
             && let Some(said) = self.players_with_the_fewest(among, condition)
@@ -279,7 +278,6 @@ impl Ctx {
     }
 
     /// "Each player with exactly 13 life", or "[players] who [condition]".
-    #[allow(clippy::too_many_lines, reason = "one arm per kind of condition")]
     fn players_with(&mut self, players: Players, condition: &crate::Condition) -> String {
         match condition {
             crate::Condition::DamageHistory(crate::PlayerDamage::ByThis) => {

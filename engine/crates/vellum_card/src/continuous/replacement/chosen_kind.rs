@@ -172,7 +172,6 @@ impl ChosenKind {
     }
 
     /// The kind a question with `purpose` asks for, if it asks for a chosen value.
-    #[allow(clippy::too_many_lines)] // One exhaustive match, a line per purpose.
     pub const fn of_purpose(purpose: Purpose) -> Option<ChosenKind> {
         match purpose {
             Purpose::Color | Purpose::ManaColor => Some(ChosenKind::Color),

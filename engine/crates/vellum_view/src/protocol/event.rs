@@ -485,7 +485,6 @@ fn copied<L: Layout>(t: &GameTable, obs: Observation<'_, L>, entry: &StackEntry<
 /// An engine event as the viewer of `obs` is told it. Public events name objects by slot
 /// and take card identities from `obs`. A private look gives its authorized viewer the
 /// identity captured before any later movement or shuffle.
-#[allow(clippy::too_many_lines)] // A line or five per event, in one exhaustive match.
 fn game_event<L: Layout>(t: &GameTable, obs: Observation<'_, L>, e: &Event<L>) -> GameEvent {
     let side = |p| side(obs, p);
     if let Event::LookedAt(look) = e {

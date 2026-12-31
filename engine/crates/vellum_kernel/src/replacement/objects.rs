@@ -13,10 +13,6 @@ use vellum_card::{Players, Replaced, Rewrite};
 /// `mask` with the kinds of event that a replacement adds, for one that `kinds` does not
 /// classify itself: of damage, tokens, counters and turns. It refuses every pair of event and
 /// rewrite that neither accepts.
-#[allow(
-    clippy::too_many_lines,
-    reason = "every pair of event and rewrite is classified explicitly"
-)]
 pub(super) fn with_objects(
     mut mask: Replaces,
     replaces: Replaced,

@@ -6,7 +6,6 @@ use crate::effect::{Amount, Effect, Objects, Players};
 
 impl Ctx {
     /// The clauses of an instruction about counters.
-    #[allow(clippy::too_many_lines)] // A line or two per instruction.
     pub(super) fn counter_clauses(&mut self, effect: &Effect) -> Vec<String> {
         match *effect {
             Effect::AddRandomMissingCounter { objects, kinds } => {

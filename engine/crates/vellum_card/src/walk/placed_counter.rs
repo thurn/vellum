@@ -7,7 +7,6 @@ impl Effect {
     /// The kind of counter this instruction itself places on an object or player, if any, but
     /// for those a permanent enters with (`arrival_counters`).
     /// Exhaustive so every new [`Effect`] variant must be classified.
-    #[allow(clippy::too_many_lines)]
     pub fn placed_counter(&self) -> Option<CounterKind> {
         match self {
             Effect::Keyword(keyword) => keyword.placed_counter(),

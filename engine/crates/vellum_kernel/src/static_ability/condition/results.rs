@@ -18,7 +18,6 @@ pub fn state_condition(ability: &vellum_card::Ability) -> Option<&'static Condit
 /// the characteristics it needs. "You" is the permanent's controller after layer 2
 /// applies, so a permanent another player gained control of reads its new controller's
 /// turn and life.
-#[allow(clippy::too_many_lines, reason = "one arm per condition")]
 pub fn reads_results(condition: &Condition) -> bool {
     match condition {
         // A pair holds while both are creatures one player controls (see CR 702.95e), which

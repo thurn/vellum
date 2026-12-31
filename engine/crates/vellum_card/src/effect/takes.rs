@@ -10,7 +10,6 @@ impl Effect {
     /// first: a removal destroys, exiles, sacrifices or returns it, or puts it into a
     /// library, and a counter counters it. A player is told as they choose the target
     /// ([`crate::Ability::takes_target`]).
-    #[allow(clippy::too_many_lines)] // One exhaustive match, a line per instruction.
     pub const fn takes(&self, target: SpecIx, how: Takes) -> bool {
         match *self {
             Effect::Destroy { objects, .. }

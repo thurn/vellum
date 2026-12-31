@@ -17,7 +17,6 @@ fn reference(object: SnapshotRef) -> String {
     )
 }
 
-#[allow(clippy::too_many_lines, reason = "one arm for each assertion")]
 pub(super) fn source(assertion: Assertion) -> String {
     let body = match assertion {
         Assertion::Life { player, life } => {

@@ -336,7 +336,6 @@ impl<L: Layout> Scene<'_, L> {
     }
 
     /// The players `players` names.
-    #[allow(clippy::too_many_lines, reason = "one arm for each group of players")]
     pub(crate) fn players(&self, players: Players) -> PlayerSet {
         match players {
             // CR 109.5: "The words 'you' and 'your' on an object refer to the object's

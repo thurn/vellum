@@ -309,10 +309,6 @@ fn step_count(count: u64) -> Result<u8, Full> {
 /// assumes, since it reads the sources with the source still on the battlefield.
 ///
 /// [CR 601.2g]: https://yawgatog.com/resources/magic-rules/#R6012g
-#[allow(
-    clippy::too_many_lines,
-    reason = "one exhaustive match, an arm per kind of cost part"
-)]
 pub(super) fn pay<L: Layout>(
     s: &mut State<L>,
     t: &GameTable,

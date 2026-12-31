@@ -111,7 +111,6 @@ pub enum Unmatched {
 /// zones it can trigger from."
 ///
 /// [CR 113.6k]: https://yawgatog.com/resources/magic-rules/#R1136k
-#[allow(clippy::too_many_lines)] // One arm per trigger event, subject and player.
 pub fn listens_to(trigger: &Trigger, zones: ZoneSet) -> Result<Option<EventKind>, Unmatched> {
     if trigger.next_turn
         && !(trigger.delayed

@@ -11,7 +11,6 @@ use super::{Node, Visit};
 
 impl Effect {
     /// The subtypes named in its modifications and text changes.
-    #[allow(clippy::too_many_lines)]
     pub(super) fn subtypes(&self) -> Subtypes {
         let found = std::cell::RefCell::new(Subtypes::NONE);
         self.any(&|instruction| {
@@ -316,7 +315,6 @@ impl Effect {
         }
     }
 
-    #[allow(clippy::too_many_lines)] // One exhaustive match over what an instruction holds.
     pub fn walk(&self, visit: Visit) {
         let arriving = self.arrival_counters().iter().map(|&(kind, _)| kind);
         for kind in self.placed_counter().into_iter().chain(arriving) {

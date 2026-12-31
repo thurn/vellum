@@ -173,7 +173,6 @@ impl Ctx {
     }
 
     /// The keyword lines of activated abilities: level up, crew, equip, ninjutsu and cycling.
-    #[allow(clippy::too_many_lines, reason = "one branch per keyword line")]
     fn activated_keyword_line(&mut self, ability: &Ability, reminder: bool) -> Option<String> {
         let cost = ability.cost();
         // Level up's whole ability (CR 702.87a).

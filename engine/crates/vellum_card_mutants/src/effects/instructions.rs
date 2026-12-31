@@ -36,10 +36,6 @@ mod tokens;
 mod turn;
 
 /// The neighbours of the node `effect` itself, its children unchanged.
-#[expect(
-    clippy::too_many_lines,
-    reason = "one arm per entry of the vocabulary that has fields to change"
-)]
 pub(super) fn local(effect: &'static Effect) -> Vec<(Kind, String, Effect)> {
     let mut out: Vec<(Kind, String, Effect)> = Vec::new();
     let mut add = |kind, name: String, changed: Effect| out.push((kind, name, changed));

@@ -70,7 +70,6 @@ impl Ctx {
         self.naming(objects, said)
     }
 
-    #[allow(clippy::too_many_lines, reason = "one arm per kind of objects")]
     fn objects_named(&mut self, objects: Objects) -> String {
         match objects {
             // The one card a permanent that died or was exiled became.
@@ -394,7 +393,6 @@ impl Ctx {
     }
 
     /// Objects as they are counted: "creatures you control", "cards in your graveyard".
-    #[allow(clippy::too_many_lines, reason = "one arm per kind of objects")]
     pub(super) fn counted_objects(&mut self, objects: Objects) -> String {
         match objects {
             Objects::All { zone, filter } => {

@@ -18,10 +18,6 @@ use crate::table::GameTable;
 /// `spell`, before the mana is known: a part that reads the value the mana's source chose
 /// ([`Filter::Chosen`]) may pass, as each source of such mana chose its own. The payment
 /// reads that value of each mana it spends ([`super::Paying::accepts`]).
-#[allow(
-    clippy::too_many_lines,
-    reason = "one exhaustive match, a line per filter"
-)]
 pub(crate) fn may_pay_for(filter: Filter, spell: &Face, spelled: Option<&Spelled>) -> bool {
     let may = |f: Filter| may_pay_for(f, spell, spelled);
     // Flashback is no characteristic a face alone says: an effect may give it, which
@@ -236,10 +232,6 @@ pub(crate) fn may_pay_for(filter: Filter, spell: &Face, spelled: Option<&Spelled
 /// [CR 106.6]: https://yawgatog.com/resources/magic-rules/#R1066
 #[cold]
 #[inline(never)]
-#[allow(
-    clippy::too_many_lines,
-    reason = "one exhaustive match, a line per filter"
-)]
 pub(super) fn spell_has_chosen(
     t: &GameTable,
     filter: Filter,

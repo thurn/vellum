@@ -57,10 +57,6 @@ pub(super) fn x_options<L: Layout>(
     clippy::disallowed_methods,
     reason = "reads the face being cast (see CR 709.3b)"
 )]
-#[allow(
-    clippy::too_many_lines,
-    reason = "the ways to bound X share one check of what a value of it costs"
-)]
 pub(super) fn x_options_with<L: Layout>(
     s: &State<L>,
     t: &GameTable,

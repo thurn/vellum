@@ -108,7 +108,6 @@ impl Ctx {
 
     /// A card arriving in or leaving a graveyard: "when this card is put into your graveyard
     /// from your library", "whenever an instant or sorcery card leaves your graveyard".
-    #[allow(clippy::too_many_lines, reason = "one arm per kind of players")]
     pub(in super::super) fn graveyard_trigger_text(&mut self, trigger: &Trigger) -> String {
         // "Whenever a land you control is put into a graveyard from the battlefield": what was a
         // permanent is named as one.

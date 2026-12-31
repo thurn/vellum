@@ -28,7 +28,6 @@ use super::act;
 
 /// Answers a question of the casting machine, a paused resolution, if one is open, or one of the rules' own questions that a general kind asks: the
 /// pending state says which question it is, where the kind says only the form of its answer.
-#[allow(clippy::too_many_lines)]
 pub(super) fn perform_machine<L: Layout>(
     s: &mut State<L>,
     t: &GameTable,

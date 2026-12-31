@@ -154,7 +154,6 @@ impl Ctx {
     }
 
     /// A trigger whose subject is the object the event happens to or the object that acts.
-    #[allow(clippy::too_many_lines, reason = "one arm per subject")]
     pub(in crate::render) fn object_trigger_text(&mut self, trigger: &Trigger) -> String {
         let duration = if matches!(
             trigger.event,

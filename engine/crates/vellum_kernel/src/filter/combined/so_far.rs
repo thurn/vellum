@@ -20,10 +20,6 @@ use crate::table::GameTable;
 /// apart from [`Evaluate::matches_x`]: only a game with such an effect comes here.
 #[cold]
 #[inline(never)]
-#[allow(
-    clippy::too_many_lines,
-    reason = "one exhaustive match, a line per filter"
-)]
 pub(crate) fn passes_so_far<L: Layout>(
     filter: &Filter,
     s: &State<L>,

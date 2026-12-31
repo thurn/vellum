@@ -12,10 +12,6 @@ use crate::continuous::RuleChange;
 impl Effect {
     /// How it reaches other instructions, if it contains any.
     #[inline]
-    #[allow(
-        clippy::too_many_lines,
-        reason = "every effect is classified explicitly"
-    )]
     pub(crate) const fn branches(&self) -> Branches<'_> {
         match self {
             Effect::Throw(throw) => Branches::Sequence(throw.hit),
@@ -540,7 +536,6 @@ impl Effect {
     }
 
     /// The rule change this instruction itself starts.
-    #[allow(clippy::too_many_lines)] // One exhaustive match, a line per instruction.
     pub(crate) const fn started_rule(&self) -> Option<&'static RuleChange> {
         match self {
             Effect::ChangeRule { rule, .. } => Some(rule),

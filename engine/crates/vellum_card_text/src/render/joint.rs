@@ -14,7 +14,6 @@ use crate::prompt::Place;
 pub(super) use seated::side;
 
 impl Ctx {
-    #[allow(clippy::too_many_lines, reason = "one arm per choice")]
     pub(super) fn joint(&mut self, choice: &JointChoice) -> String {
         match *choice {
             JointChoice::OfferEach {

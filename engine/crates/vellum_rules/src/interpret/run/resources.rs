@@ -112,11 +112,7 @@ impl<L: Layout> Run<'_, '_, L> {
     }
 
     /// An instruction that creates tokens, copies or counters, or removes or moves counters.
-    #[allow(
-        clippy::wildcard_enum_match_arm,
-        clippy::too_many_lines,
-        reason = "`Run::instruction` sends only these here, one arm for each"
-    )]
+    #[allow(clippy::wildcard_enum_match_arm, reason = "`Run::instruction` sends only these here, one arm for each")]
     pub(super) fn resource_instruction(
         &mut self,
         effect: &'static Effect,

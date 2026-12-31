@@ -16,7 +16,6 @@ impl Scope<'_> {
         Ok(())
     }
 
-    #[allow(clippy::too_many_lines, reason = "one arm per condition")]
     pub(in crate::check) const fn condition(self, condition: &Condition) -> Checked {
         if let Err(malformed) = self.status_of_those(condition) {
             return Err(malformed);

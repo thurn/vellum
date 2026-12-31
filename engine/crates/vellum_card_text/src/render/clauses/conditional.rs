@@ -99,7 +99,6 @@ impl Ctx {
     }
 
     /// A conditional instruction, followed by its alternative when it has one.
-    #[allow(clippy::too_many_lines, reason = "one arm per shape of condition")]
     pub(in crate::render) fn conditional(
         &mut self,
         condition: Condition,

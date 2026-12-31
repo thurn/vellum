@@ -170,7 +170,6 @@ impl CardDef {
     }
 
     /// [`CardDef::creates`], or with `emblems_only` [`CardDef::emblems`].
-    #[allow(clippy::too_many_lines, reason = "one branch per way of creating")]
     fn made(&self, emblems_only: bool, visit: &mut dyn FnMut(&'static CardDef)) {
         let visit = std::cell::RefCell::new(visit);
         for face in self.faces {

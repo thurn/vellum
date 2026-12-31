@@ -29,7 +29,6 @@ impl ClassifiedTrigger {
     /// Classifies `event` under the [`EventKind`] that indexes it, or returns the
     /// [`EventlessTrigger`] kind for triggers invoked directly without an event listener.
     #[inline]
-    #[allow(clippy::too_many_lines)] // One exhaustive match, an arm per event.
     pub const fn classify(event: TriggerEvent) -> Result<Self, EventlessTrigger> {
         Ok(match event {
             TriggerEvent::EntersFrom(zone) => Self::Enters(EntersTrigger::EntersFrom(zone)),
@@ -342,7 +341,6 @@ impl ClassifiedTrigger {
 
     /// The [`EventKind`] this classified trigger is indexed under.
     #[inline]
-    #[allow(clippy::too_many_lines)] // One exhaustive match, an arm per kind of event.
     pub const fn kind(&self) -> EventKind {
         match self {
             Self::Enters(_) => EventKind::Enters,

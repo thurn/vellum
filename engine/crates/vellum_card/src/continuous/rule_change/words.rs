@@ -20,7 +20,6 @@ impl RuleChange {
 
     /// The change in words, said of who it applies to, as in "player 1 casting sorceries as though
     /// they had flash", for a description of a game or a save's record of what it would lose.
-    #[allow(clippy::too_many_lines)] // One arm per rule a card may change.
     pub fn words(&self) -> String {
         match (self.what, self.when) {
             (

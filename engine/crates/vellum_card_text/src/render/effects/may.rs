@@ -60,7 +60,6 @@ impl Ctx {
     /// creatures and/or Treasures you control", "you may sacrifice three other nonland permanents",
     /// "you may exile two cards from your graveyard", or "you may pay {4}{U}{U}{B}{B} and exile
     /// eight cards from your graveyard".
-    #[allow(clippy::too_many_lines, reason = "one arm for each cost")]
     pub(in crate::render) fn may_pay(&mut self, player: Players, cost: Cost) -> Vec<String> {
         // The choice of the objects said this price with it ([`PickLimit::Payable`]).
         if let [CostPart::GenericFor(Amount::Times(_, Amount::ThatMany))] = cost.parts() {

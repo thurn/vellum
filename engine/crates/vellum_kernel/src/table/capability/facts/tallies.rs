@@ -14,10 +14,6 @@ use crate::trackers::Count;
 /// and attacker a condition asks about ([`Count::SpellKindsCast`], [`Count::AttackerKinds`]) and of source of combat
 /// damage ([`Count::CombatDamagerKinds`], [`Count::CombatDamageDealtKinds`]), skipping the tally of a comparison read
 /// from its flag, and sets `seen` if any [`Amount::Tally`] is visited.
-#[allow(
-    clippy::too_many_lines,
-    reason = "one branch per node that reads a count"
-)]
 pub(super) fn tally_reader<'a>(
     reads: &'a mut Vec<(Count, Span)>,
     seen: &'a mut bool,

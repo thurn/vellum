@@ -166,7 +166,6 @@ pub(super) fn reveal_choice<L: Layout>(
 }
 
 /// Does `action` to the source of the ability `entry`, as the part of its cost that says so.
-#[allow(clippy::too_many_lines, reason = "one arm per action of a cost")]
 pub(super) fn pay_with_source<L: Layout>(
     s: &mut State<L>,
     t: &GameTable,

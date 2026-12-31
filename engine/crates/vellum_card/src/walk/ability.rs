@@ -118,7 +118,6 @@ impl Ability {
     /// conditions, its continuous effect, what it replaces, the rule change it names, the
     /// amounts of what a mana ability makes and its effect data. A Rust body holds none
     /// anything can read.
-    #[allow(clippy::too_many_lines)]
     pub fn walk(&self, visit: Visit) {
         for spec in self.targets() {
             spec.walk(visit);

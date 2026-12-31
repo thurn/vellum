@@ -33,10 +33,6 @@ pub(super) fn keyword_words(what: Governed) -> String {
 }
 
 /// The spells a filter accepts, in a word or two.
-#[allow(
-    clippy::too_many_lines,
-    reason = "one exhaustive match, a line per filter"
-)]
 pub(super) fn spells(filter: Filter) -> &'static str {
     if filter.is_mana_value_of_that_spell() {
         return "spells with the same mana value as an earlier spell";

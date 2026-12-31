@@ -7,7 +7,6 @@ use crate::effect::operands::filter_names_paid;
 
 impl Condition {
     /// Whether it reads what a cost took ([`Objects::Paid`]).
-    #[allow(clippy::too_many_lines)] // One exhaustive match over the conditions.
     pub const fn names_paid(&self) -> bool {
         match self {
             Condition::Did

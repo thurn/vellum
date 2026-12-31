@@ -15,7 +15,6 @@ use super::{Does, Holes};
 
 impl Holes<'_> {
     /// The words of a purpose that `moved` does not word. The mana wheel has no words.
-    #[allow(clippy::too_many_lines)]
     pub(super) fn said_purposes(&self, prompt: &Prompt) -> Said {
         let Prompt {
             purpose,

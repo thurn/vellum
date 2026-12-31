@@ -9,7 +9,6 @@ use vellum_card::{CostKeyword, Players, Stat, StatValue, Subtype, Zone};
 
 /// [`super::accepts`], for a filter made of others: out of line, as it calls itself. `words` are the
 /// text changes on what says the filter.
-#[allow(clippy::too_many_lines, reason = "one arm per filter")]
 pub(super) fn accepts_composed(
     filter: Filter,
     face: &Face,

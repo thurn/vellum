@@ -37,10 +37,6 @@ use super::{advance, top};
     clippy::disallowed_methods,
     reason = "reads an activated ability by its place on the face `activated` names"
 )]
-#[allow(
-    clippy::too_many_lines,
-    reason = "the steps of one activation, in order"
-)]
 pub(crate) fn begin_activate<L: Layout>(
     s: &mut State<L>,
     t: &GameTable,

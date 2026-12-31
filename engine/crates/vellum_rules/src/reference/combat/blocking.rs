@@ -91,7 +91,6 @@ type Pays<'a> = &'a dyn Fn(u64, usize) -> bool;
 const MAX_CHARGES: usize = 64;
 
 impl<L: Layout> BlockEnv<L> {
-    #[allow(clippy::too_many_lines)]
     pub(super) fn build(
         s: &State<L>,
         t: &GameTable,

@@ -5,7 +5,6 @@ use super::{Amount, PaidAmount};
 impl Amount {
     /// Whether this means something only a resolving spell or ability has
     /// ([`crate::Objects::needs_a_resolution`]): its X, or how much an instruction before did.
-    #[allow(clippy::too_many_lines, reason = "one arm per amount")]
     pub const fn needs_a_resolution(&self) -> bool {
         match self {
             Amount::Fixed(_)

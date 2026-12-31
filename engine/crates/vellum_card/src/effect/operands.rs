@@ -81,7 +81,6 @@ impl<'a> Operands<'a> {
 
 impl Effect {
     /// The expressions this instruction holds ([`Operands`]).
-    #[allow(clippy::too_many_lines)] // A line or five per entry.
     pub const fn operands(&self) -> Operands<'_> {
         match self {
             Effect::Keyword(keyword) => keyword.operands(),

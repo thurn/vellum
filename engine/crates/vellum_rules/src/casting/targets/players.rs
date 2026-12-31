@@ -16,7 +16,6 @@ use vellum_kernel::trackers::Count;
 /// filter, and "any target" may choose every player, since its filter is for permanents.
 /// `carried` is the player a triggered ability carries, whom "target players other than that
 /// player" leaves out. With no such player that spec chooses nobody.
-#[allow(clippy::too_many_lines, reason = "one arm per filter")]
 pub(crate) fn player_matches<L: crate::layout::Layout>(
     s: &crate::state::State<L>,
     t: &crate::table::GameTable,

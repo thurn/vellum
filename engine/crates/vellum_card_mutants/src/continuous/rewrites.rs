@@ -10,10 +10,6 @@ use super::super::{Kind, Neighbours, costs, here, leak, operands, targets};
 use super::modifications::modifications_of;
 
 /// Neighbours of replacement rewrites that place or remove counters.
-#[expect(
-    clippy::too_many_lines,
-    reason = "one arm for each rewrite that names a kind of counter"
-)]
 pub(super) fn counter_rewrites(
     replacement: &Replacement,
     out: &mut Vec<(&'static str, Kind, String, Replacement)>,

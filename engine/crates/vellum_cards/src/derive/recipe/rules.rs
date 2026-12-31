@@ -36,7 +36,6 @@ mod extra;
 
 /// The openings of every rule of `def`'s on the battlefield (and spell/Aura rules from hand)
 /// that the module comment lists.
-#[allow(clippy::too_many_lines, reason = "one opening per kind of rule change")]
 pub(in crate::derive) fn rule_openings(def: &'static CardDef) -> Vec<Opening> {
     let mut out = Vec::new();
     for place in Place::of(def) {

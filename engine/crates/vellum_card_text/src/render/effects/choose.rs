@@ -212,7 +212,6 @@ impl Ctx {
 
     /// "Search your library and graveyard for five cards" (a pick for a search), or "choose two
     /// cards from among the cards in your hand", which later instructions name as "them".
-    #[allow(clippy::too_many_lines, reason = "one block for each shape of choice")]
     pub(super) fn choose_cards(
         &mut self,
         player: Players,

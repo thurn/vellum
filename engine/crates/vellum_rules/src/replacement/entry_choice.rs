@@ -167,7 +167,6 @@ fn own_choice<L: Layout, T>(
 /// [CR 107.3m]: https://yawgatog.com/resources/magic-rules/#R1073m
 #[cold]
 #[inline(never)]
-#[allow(clippy::too_many_lines)] // One match over EntryAction's entry choices.
 pub(crate) fn for_each<L: Layout>(
     s: &mut State<L>,
     t: &GameTable,

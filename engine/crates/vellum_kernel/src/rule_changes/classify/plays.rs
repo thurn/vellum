@@ -11,10 +11,6 @@ use super::super::{
 };
 
 /// Classifies the play-from-zone, land-play, mana-spending, and player-stat rule changes.
-#[allow(
-    clippy::too_many_lines,
-    reason = "every play-from-zone rule change is classified explicitly"
-)]
 pub(super) fn of_play(rule: &RuleChange) -> Result<RuleKind, Unchecked> {
     let for_controller = |kind| {
         matches!(rule.players, Players::You)

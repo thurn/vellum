@@ -7,7 +7,6 @@ use crate::layout::Layout;
 // The original derived hash wrote each variant's tag as an isize. The enum now has a
 // byte-sized tag in memory, but the benchmark pins still read the original hash format.
 impl<L: Layout> std::hash::Hash for Pending<L> {
-    #[allow(clippy::too_many_lines, reason = "an arm for each kind of question")]
     fn hash<H: std::hash::Hasher>(&self, state: &mut H) {
         match self {
             Self::None => 0_isize.hash(state),

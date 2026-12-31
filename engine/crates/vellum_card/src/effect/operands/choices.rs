@@ -8,7 +8,6 @@ use crate::effect::{
 use crate::filter::Filter;
 
 /// The expressions `choice` holds.
-#[allow(clippy::too_many_lines)] // A line or five per entry.
 // A filter held by value can't join the arm of one held by reference.
 #[allow(clippy::match_same_arms)]
 pub(super) const fn held(choice: &ChoiceEffect) -> Operands<'_> {

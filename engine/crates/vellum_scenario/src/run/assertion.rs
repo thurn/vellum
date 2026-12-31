@@ -361,7 +361,6 @@ impl<L: Layout> Runner<L> {
         Ok((n.to_string(), count.to_string()))
     }
 
-    #[allow(clippy::too_many_lines)] // One arm per assertion, each a line or few.
     pub(super) fn check(&mut self, position: &Step<L>, assertion: Assertion) -> Result<(), String> {
         let s = &self.s;
         let (actual, expected) = match assertion {

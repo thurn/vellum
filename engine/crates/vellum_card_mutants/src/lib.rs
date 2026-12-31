@@ -425,10 +425,6 @@ fn rewrite_after_vote(
 }
 
 /// Replaces matching instructions, copying only the branches that contain them.
-#[allow(
-    clippy::too_many_lines,
-    reason = "one arm per instruction that holds others"
-)]
 fn rewrite(
     effect: &'static Effect,
     replace: &impl Fn(&Effect) -> Option<Effect>,

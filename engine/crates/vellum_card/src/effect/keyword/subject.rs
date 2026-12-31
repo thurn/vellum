@@ -5,7 +5,6 @@ use crate::effect::{ExtraTurn, NextTime, Players};
 
 impl KeywordEffect {
     /// The player who carries it out, for rendering a clause about them.
-    #[allow(clippy::too_many_lines)] // One arm per KeywordEffect variant.
     pub const fn subject(&self) -> Option<Players> {
         match self {
             KeywordEffect::Ante(ante) => ante.subject(),

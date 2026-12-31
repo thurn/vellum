@@ -84,7 +84,7 @@ pub(super) fn each_plan_plain<L: Layout>(
 /// chosen positions can make together, and `rem` an upper bound on mana from positions still to
 /// visit. `MEMORY`: whether the sources have a restricted class or the pool mana that
 /// remembers ([`Sources::has_memory`]), so that a search of any other payment reads none of it.
-#[allow(clippy::too_many_arguments, clippy::too_many_lines)]
+#[allow(clippy::too_many_arguments)]
 fn walk<L: Layout, const MEMORY: bool>(
     cost: ManaCost<impl UnsignedNumber, impl SymbolCount>,
     total: u64,
@@ -424,7 +424,7 @@ type Accept<'a, L> = &'a mut dyn FnMut(&Sources<L>, PlanRef<'_, L>) -> Result<bo
 /// for this payment. `check` and `check_all` are its `CHECK` and `CHECK_ALL`. They and `accept`
 /// are values, not generic parameters, because the searches, sorts and closures below are
 /// compiled again for each set of generic arguments.
-#[allow(clippy::too_many_arguments, clippy::too_many_lines)]
+#[allow(clippy::too_many_arguments)]
 pub(super) fn plans_from<L: Layout>(
     sources: &Sources<L>,
     s: &State<L>,

@@ -94,7 +94,6 @@ impl<L: Layout> LayerChange<L> {
     }
 
     /// This change in layout `M`.
-    #[allow(clippy::too_many_lines, reason = "one arm per change")]
     pub(crate) fn relayout<M: Layout>(self) -> LayerChange<M> {
         match self {
             LayerChange::Control(p) => LayerChange::Control(p),

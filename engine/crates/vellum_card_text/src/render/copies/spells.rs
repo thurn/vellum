@@ -27,7 +27,6 @@ impl Ctx {
     }
 
     /// How many copies: "", " twice", " 3 times", " X times" or " for each of [amount]".
-    #[allow(clippy::too_many_lines, reason = "one arm per amount")]
     fn copy_times(&mut self, count: Amount) -> String {
         match count {
             Amount::Fixed(1) => String::new(),

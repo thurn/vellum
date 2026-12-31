@@ -11,7 +11,6 @@ impl<L: Layout> Memo<L> {
     /// creature is paired or is a Ring-bearer, or while it is renowned or saddled, or may give the
     /// keywords of the cards its spell delved.
     #[inline]
-    #[allow(clippy::too_many_lines, reason = "one exhaustive match over the memos")]
     pub(super) fn layer_input(self) -> bool {
         match self {
             Memo::Paid(_)

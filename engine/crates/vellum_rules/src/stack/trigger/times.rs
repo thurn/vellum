@@ -449,7 +449,6 @@ fn said_to_trigger_again<L: Layout>(
 /// Computes the trigger batch `(count, per_member)` for a trigger firing in a batch-capable
 /// layout (`State<Large>`), scaling by source multiplicity `Ms` and event multiplicity `Me`
 /// (see CR 603.2c). Returns `None` when the resulting count is zero.
-#[allow(clippy::too_many_lines)] // One exhaustive match, an arm per event.
 pub(super) fn batch<L: Layout>(
     s: &State<L>,
     t: &GameTable,

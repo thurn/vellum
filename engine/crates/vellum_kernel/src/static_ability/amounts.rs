@@ -18,7 +18,6 @@ use vellum_card::{Amount, Objects, PaidAmount, Stat, Zone};
 /// Refuses an amount the layers cannot read as they apply: they have each permanent's
 /// characteristics and controller as the layers before left them, and the card types of the
 /// cards in graveyards, which no layer changes.
-#[allow(clippy::too_many_lines, reason = "one arm per amount")]
 #[allow(
     clippy::match_wildcard_for_single_variants,
     reason = "the guards pick amounts by shape"

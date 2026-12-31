@@ -4,10 +4,6 @@ use super::TriggerEvent;
 
 impl PartialEq for TriggerEvent {
     #[inline]
-    #[allow(
-        clippy::too_many_lines,
-        reason = "one exhaustive match, a line per event"
-    )]
     fn eq(&self, other: &TriggerEvent) -> bool {
         match self {
             TriggerEvent::Chapter { first, last } => {
@@ -305,7 +301,6 @@ impl Eq for TriggerEvent {}
 /// The entry, including step or chapter numbers where applicable. A state trigger's condition
 /// is left out so its address cannot change the hash between runs.
 impl std::hash::Hash for TriggerEvent {
-    #[allow(clippy::too_many_lines)] // One arm per trigger event.
     fn hash<H: std::hash::Hasher>(&self, h: &mut H) {
         std::mem::discriminant(self).hash(h);
         match self {

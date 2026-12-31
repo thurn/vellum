@@ -49,7 +49,6 @@ impl Ctx {
     }
 
     /// Timing, limits and cost changes printed after an activated ability's effect.
-    #[allow(clippy::too_many_lines, reason = "one arm per restriction")]
     pub(super) fn activation_instructions(&mut self, ability: &Ability, text: &mut String) {
         use std::fmt::Write as _;
         if let Some(color) = ability.cost().spend_only_on_x()
@@ -500,7 +499,6 @@ impl Ctx {
 
     /// One part of a cost as an instruction. Parts printed elsewhere, such as a loyalty
     /// change or a restriction on spending mana for X, return `None`.
-    #[allow(clippy::too_many_lines, reason = "one arm per kind of cost part")]
     pub(super) fn cost_part(&mut self, part: CostPart) -> Option<String> {
         if part.chooses_exiled_x() {
             // The effect names the card ([`Ctx::paid_noun`]).

@@ -25,7 +25,6 @@ pub(super) const BOTTOMED_INSTEAD: &str = "if that spell would be put into a gra
 impl Ctx {
     /// "You may cast [card]" on `terms`, without paying its mana cost where they say so, and only
     /// within the mana value `free_below` sets.
-    #[allow(clippy::too_many_lines, reason = "one arm per wording of the limit")]
     pub(super) fn cast_offer(
         &mut self,
         player: Players,

@@ -10,7 +10,6 @@ use super::super::{
 };
 
 /// Whether the layers' reading of `amount` counts the cards in a hand.
-#[allow(clippy::too_many_lines, reason = "one arm per amount")]
 #[allow(
     clippy::match_wildcard_for_single_variants,
     reason = "the guards pick amounts by shape"
@@ -167,7 +166,6 @@ pub(super) fn reads_hand(amount: &Amount) -> bool {
 }
 
 /// Whether the layers' reading of `amount` counts cards in graveyards.
-#[allow(clippy::too_many_lines, reason = "one arm per amount")]
 pub(super) fn reads_graveyards(amount: &Amount) -> bool {
     match amount {
         Amount::Count(objects) | Amount::Greatest(vellum_card::Stat::ManaValue, objects) => {

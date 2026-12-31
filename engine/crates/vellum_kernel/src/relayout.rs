@@ -614,7 +614,6 @@ impl<L: Layout> Relayout for State<L> {
     /// The game in layout `M`, losslessly: every slot keeps its place and object, every
     /// queue its order, every player their knowledge, and the random streams their place, so
     /// the game goes on exactly as it would have, past where `L` runs out.
-    #[allow(clippy::too_many_lines)] // A line for every field of the state.
     fn relayout<M: Layout>(&self) -> State<M> {
         let State {
             objects,

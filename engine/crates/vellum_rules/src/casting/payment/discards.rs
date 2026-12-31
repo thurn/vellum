@@ -101,10 +101,6 @@ pub(super) fn unless_hand<L: Layout>(
 }
 
 /// How many cards `effect` has `player` discard, when it is a discard by that player.
-#[expect(
-    clippy::too_many_lines,
-    reason = "the exhaustive match classifies each effect instruction"
-)]
 pub(super) fn discards_of<L: Layout>(
     run: &mut Run<'_, '_, L>,
     effect: &'static Effect,

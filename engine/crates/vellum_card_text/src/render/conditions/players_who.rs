@@ -194,7 +194,6 @@ impl Ctx {
         ))
     }
 
-    #[allow(clippy::too_many_lines, reason = "one arm per group of players")]
     pub(in crate::render) fn players_who(
         &mut self,
         players: Players,

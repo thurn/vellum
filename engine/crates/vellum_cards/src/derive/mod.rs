@@ -259,7 +259,6 @@ pub fn for_card_with(cards: &'static CardTable, def: &'static CardDef) -> Genera
 
 /// Every opening of `def`, played, or with a `plan`, added to it and not played. The scenarios of
 /// a plan are only those that no opening made.
-#[allow(clippy::too_many_lines)]
 fn play_all(
     cards: &'static CardTable,
     def: &'static CardDef,

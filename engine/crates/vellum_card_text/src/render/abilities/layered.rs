@@ -38,7 +38,6 @@ fn nth_spell_you_cast(layer: &LayerSpec) -> Option<String> {
 
 impl Ctx {
     /// The objects `layer` affects, as the subject of its sentence, and whether they are plural.
-    #[allow(clippy::too_many_lines, reason = "one arm per kind of set")]
     fn layered_subject(&mut self, layer: &LayerSpec) -> (String, bool) {
         let counts_its_own =
             (layer.modifications.iter()).any(crate::render::modify::counts_its_own);
@@ -245,10 +244,6 @@ impl Ctx {
         }
     }
 
-    #[allow(
-        clippy::too_many_lines,
-        reason = "joins consecutive modification predicates in one pass"
-    )]
     fn layered_sentence(&mut self, layer: &LayerSpec) -> String {
         // Oracle text says an effect on your creatures wherever they are in two sentences, as
         // Leyline of Transformation does.
