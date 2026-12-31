@@ -2010,6 +2010,9 @@
     "tools/tests/test_xmage_tap_each.py": [
       "data/oracle-token-names.json"
     ],
+    "tools/tests/test_xmage_test_format.py": [
+      "tools/tests/fixtures/xmage_tests"
+    ],
     "tools/tests/test_xmage_time_travel.py": [
       "data/oracle-token-names.json"
     ],
