@@ -3,8 +3,10 @@
 # card both halves off the stack (CR 709.4) and handle transformed, melded, face-down and
 # prototyped objects. Reading a printed face directly gave Tarmogoyf half a split card and a
 # split card in a library half its mana value (docs/bugs.md). Only `vellum_rules` and
-# `vellum_search` deny this lint (their `lib.rs`); the kernel, which implements the queries, and
-# every other crate leave it at `allow` (`[workspace.lints.clippy]` in Cargo.toml). A call that
+# `vellum_search` deny this lint by this file (their `lib.rs`); `vellum_cards` and
+# `vellum_card_checks` and `vellum_view` deny the counts alone, each with a `clippy.toml` of its
+# own that repeats those entries: a count added below goes in those three files too. The kernel, which implements the
+# queries, and every other crate leave it at `allow` (`[workspace.lints.clippy]` in Cargo.toml). A call that
 # really means one printed face (the face being cast, the face a card enters with, a token's
 # definition) says why in an `#[allow(clippy::disallowed_methods, reason = "...")]`.
 #

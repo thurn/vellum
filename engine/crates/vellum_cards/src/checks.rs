@@ -2,6 +2,10 @@
 //! `vellum_card_checks`, whose modules `vellum_cards` re-exports. It names no set crate, so an
 //! edit to a card file does not compile it again. The cards come from [`pool`].
 
+// Counts say which tokens of a stack they count. The crate's own `clippy.toml` lists only those
+// methods; a test build of this file elsewhere reads `engine/clippy.toml`, which refuses more.
+#![cfg_attr(not(test), deny(clippy::disallowed_methods))]
+
 pub mod agree;
 pub mod card_check;
 pub mod crew;

@@ -149,7 +149,7 @@ pub(crate) fn choice_label<L: Layout>(
         // The full name the object would have, in the order of the places for the new words.
         Opt::Number(place) if d.prompt.purpose == Purpose::NamePosition => {
             let s = obs.shown();
-            let object = s.object_ref(d.about.sole()?);
+            let object = s.object_ref(d.about.one_per_stack().sole()?);
             let names = s.names_with_new_sticker(t, object);
             names
                 .get(place.to_usize())

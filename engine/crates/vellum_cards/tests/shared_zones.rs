@@ -193,7 +193,7 @@ fn either_player_casts_a_card_with_escape_from_the_shared_graveyard() {
         assert_eq!(owner, Some(player));
         let exiled =
             (g.s.in_zone(Zone::Exile)).filter(|slot| g.s.definition_name(&g.t, slot) == ISLAND);
-        assert_eq!(exiled.count(), 3);
+        assert_eq!(g.s.unstacked(exiled).count(), 3);
         // The cards exiled to pay the escape cost are the payer's.
         assert!(exiled.all(|slot| g.s.object(slot).owner() == Some(player)));
     }
@@ -300,8 +300,8 @@ fn a_count_of_cards_in_all_graveyards_counts_the_shared_graveyard_once() {
             g.put(ISLAND, player, Zone::Battlefield);
         }
         let hand = |s: &State| {
-            s.zone(vellum_engine::ZoneKey::Of(player, Zone::Hand))
-                .count()
+            let held = s.zone(vellum_engine::ZoneKey::Of(player, Zone::Hand));
+            s.unstacked(held).count()
         };
         g.play(
             |_, d| Game::cast(d, knowledge),

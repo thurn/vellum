@@ -14,6 +14,10 @@
 //! is small. The scenario generator, the rules library's scenarios and the checks that play them
 //! are in the crate `vellum_card_checks`, whose root is `checks.rs` beside this file.
 
+// Counts say which tokens of a stack they count. The crate's own `clippy.toml` lists only those
+// methods; a test build of this file elsewhere reads `engine/clippy.toml`, which refuses more.
+#![cfg_attr(not(test), deny(clippy::disallowed_methods))]
+
 // Scenario builds already compile decks.rs in vellum_card_checks. Only builds without
 // that dependency need to compile it here on every card edit.
 #[cfg(not(feature = "scenarios"))]

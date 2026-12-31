@@ -94,7 +94,10 @@ impl YesNoQuestion {
         // A card drawn after a yes/no can itself be chosen, as with Sylvan Library.
         let visible = view(state, table, scratch);
         let drew_before_choice =
-            visible.zone(ZoneKey::Of(d.player, Zone::Hand)).count() > self.hand_count;
+            {
+                let held = visible.zone(ZoneKey::Of(d.player, Zone::Hand));
+                visible.unstacked(held).count() > self.hand_count
+            };
         // UI Conventions, exception 3 ("No question before a choice"): a standalone yes/no
         // ("may") must not be followed directly by a choice that the same ability makes
         // (a search is excluded here because declining to search skips the shuffle, and so is the
@@ -187,12 +190,14 @@ impl PromptSequence {
                 step,
                 purpose: d.prompt.purpose,
                 offers_mana: !d.prompt.cost.is_zero(),
-                hand_count: view(state, table, &mut scratch)
-                    .zone(ZoneKey::Of(d.player, Zone::Hand))
-                    .count(),
+                hand_count: {
+                    let seen = view(state, table, &mut scratch);
+                    let held = seen.zone(ZoneKey::Of(d.player, Zone::Hand));
+                    seen.unstacked(held).count()
+                },
                 resolution: matches!(state.pending(), Pending::Resolving(_)).then(|| {
                     ResolutionAtQuestion {
-                        card: d.about.sole().map(SlotId::index),
+                        card: d.about.one_per_stack().sole().map(SlotId::index),
                         event_count: paused_events(state, table, &mut scratch).len(),
                     }
                 }),

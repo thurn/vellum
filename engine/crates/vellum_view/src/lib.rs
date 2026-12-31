@@ -7,6 +7,11 @@
 //! crate of their own: an edit to the session's threads, saves or replays no longer compiles
 //! them again.
 
+// Counts say which tokens of a stack they count. This crate's own `clippy.toml` lists only those
+// methods. The test build of this file (`view_unit`) reads `engine/clippy.toml`, which refuses
+// more, so it is left out.
+#![cfg_attr(not(test), deny(clippy::disallowed_methods))]
+
 pub mod auto_pay;
 pub mod card_records;
 pub mod preview;

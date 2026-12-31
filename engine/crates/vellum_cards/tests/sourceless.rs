@@ -645,14 +645,13 @@ fn every_emblem_resolves_and_its_game_goes_on() {
         assert_eq!(harness.state.player(Seat::P0).emblems().len(), 1);
         harness.cast_each(extra);
         // An emblem that watches "your Ring-bearer" needs one: P0's creature is it.
+        let bearers = harness.state.permanents().slots().filter(|slot| {
+            harness.state.controller(slot) == Seat::P0
+                && harness.state.definition_name(&harness.table, slot) == CREATURE.name
+        });
         let bearer = harness
             .state
-            .permanents()
-            .slots()
-            .filter(|slot| {
-                harness.state.controller(slot) == Seat::P0
-                    && harness.state.definition_name(&harness.table, slot) == CREATURE.name
-            })
+            .each_token(bearers)
             .sole()
             .expect("P0 controls the seeded creature");
         harness
@@ -669,14 +668,13 @@ fn every_emblem_resolves_and_its_game_goes_on() {
         harness.cast_and_resolve(Seat::P0, INSTANT.name, None);
         // And an artifact, which enters and taps.
         harness.cast_and_resolve(Seat::P0, ARTIFACT.name, None);
+        let artifacts = harness.state.permanents().slots().filter(|slot| {
+            harness.state.controller(slot) == Seat::P0
+                && harness.state.definition_name(&harness.table, slot) == ARTIFACT.name
+        });
         let artifact = harness
             .state
-            .permanents()
-            .slots()
-            .filter(|slot| {
-                harness.state.controller(slot) == Seat::P0
-                    && harness.state.definition_name(&harness.table, slot) == ARTIFACT.name
-            })
+            .each_token(artifacts)
             .sole()
             .expect("P0 controls the cast artifact");
         harness.activate_and_resolve(artifact, 0, ARTIFACT.name);

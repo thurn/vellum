@@ -103,7 +103,7 @@ pub(super) fn decision_view<L: Layout>(
                 | Purpose::ChoosePlayer
                 | Purpose::BasicLandType
                 | Purpose::Color
-        ) && let Some(source) = d.about.sole().and_then(|slot| name(t, obs, slot)) =>
+        ) && let Some(source) = d.about.one_per_stack().sole().and_then(|slot| name(t, obs, slot)) =>
         {
             Some(source)
         }
@@ -122,7 +122,7 @@ pub(super) fn decision_view<L: Layout>(
     let what =
         if d.prompt.purpose == Purpose::May && matches!(does, Does::Transform | Does::Convert) {
             d.about
-                .sole()
+                .one_per_stack().sole()
                 .and_then(|slot| name(t, obs, slot))
                 .map(str::to_owned)
         } else if let &Pending::ExileBeforeShuffle { card, .. } = obs.shown().pending() {

@@ -481,9 +481,10 @@ pub fn show_printings(
     }
 }
 
-/// The members of an unordered object set, in the protocol's object ID order.
+/// The members of an unordered object set, in the protocol's object ID order: each slot once, as
+/// a stack of tokens is one object on the wire.
 pub fn slots_by_id<S: SlotId>(objects: vellum_engine::Bitboard<S>) -> impl Iterator<Item = S> {
-    objects.sorted(|slot| slot).into_iter()
+    objects.one_per_stack().sorted(|slot| slot).into_iter()
 }
 
 /// Slots as the protocol numbers them. A set of objects is sent in the candidate order.

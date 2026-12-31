@@ -43,9 +43,11 @@ fn a_four_seat_game_deals_all_four_decks_with_commanders_in_the_command_zone() {
             commanders
         );
         assert_eq!(t.deck_len(seat), 99);
-        let hand = s.zone(ZoneKey::Of(seat, Zone::Hand)).count() as usize;
+        let held = s.zone(ZoneKey::Of(seat, Zone::Hand));
+        let hand = s.unstacked(held).count() as usize;
         assert_eq!(s.library(seat).len() + hand, 99);
-        assert_eq!((s.command_zone() & s.commanders_of(seat)).count(), 1);
+        let waiting = s.command_zone() & s.commanders_of(seat);
+        assert_eq!(s.unstacked(waiting).count(), 1);
         assert_eq!(s.player(seat).life(), 40);
     }
 }

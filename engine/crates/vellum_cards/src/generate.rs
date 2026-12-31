@@ -293,10 +293,14 @@ fn alone<L: Layout>(live: &Live<L>, player: vellum_engine::Seat, card: &str) -> 
         .battlefield()
         .iter()
         .filter(|&&slot| s.controller(slot) == player && named(slot))
-        .count();
-    let elsewhere: usize = [Zone::Hand, Zone::Graveyard, Zone::Exile]
+        // A stack of tokens is one slot with every token in it.
+        .fold(0u64, |count, &slot| count.saturating_add(s.multiplicity(slot)));
+    let elsewhere: u64 = [Zone::Hand, Zone::Graveyard, Zone::Exile]
         .into_iter()
-        .map(|zone| s.zone(ZoneKey::Of(player, zone)).filter(named).count() as usize)
+        .map(|zone| {
+            let held = s.zone(ZoneKey::Of(player, zone)).filter(named);
+            u64::from(s.unstacked(held).count())
+        })
         .sum();
     on_battlefield + elsewhere == 1
 }

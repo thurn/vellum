@@ -63,10 +63,13 @@ fn title<L: Layout>(t: &GameTable, obs: Observation<'_, L>, d: &Decision<L>) -> 
     let creatures = (state.battlefield().iter().copied())
         .filter(|&slot| state.controller(slot) == d.player)
         .filter(|&slot| state.types(t, slot).contains(Types::CREATURE))
-        .count();
+        // A stack of tokens is one slot with every token in it.
+        .fold(0u64, |count, slot| {
+            count.saturating_add(state.multiplicity(slot))
+        });
     let any_of_own = d.kind == DecisionKind::ChooseUpTo
         && creatures > 1
-        && usize::from(d.prompt.most) >= creatures
+        && u64::from(d.prompt.most) >= creatures
         && slots.iter().all(|&slot| {
             obs.object(slot).zone() == Zone::Battlefield
                 && state.controller(slot) == d.player

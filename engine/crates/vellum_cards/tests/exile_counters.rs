@@ -42,7 +42,7 @@ fn an_extra_egg_delays_the_return_and_changing_zones_breaks_the_trigger() {
     for leaves in [false, true] {
         let (t, mut s) = position(&CARDS, &setup).unwrap();
         let mut x = Scratch::new();
-        let slot = s.in_zone(Zone::Exile).sole().unwrap();
+        let slot = s.unstacked(s.in_zone(Zone::Exile)).sole().unwrap();
         let original = s.object_ref(slot);
         let egg = CounterKind::Egg;
         let _added = s
@@ -73,7 +73,7 @@ fn karn_only_retrieves_a_card_its_controller_owns_even_with_two_karns() {
     let (t, mut s) = position(&CARDS, &setup).unwrap();
     let mut x = Scratch::new();
     let cards = s.in_zone(Zone::Exile);
-    for slot in cards.sorted(|slot| slot) {
+    for slot in s.unstacked(cards).sorted(|slot| slot) {
         let current = s.current(s.object_ref(slot)).unwrap();
         let _added = s
             .add_counters(current, CounterKind::Silver, 1, false)
@@ -81,7 +81,7 @@ fn karn_only_retrieves_a_card_its_controller_owns_even_with_two_karns() {
     }
     activate(&mut s, &t, &mut x, 1);
     priority(&mut s, &t, &mut x, 0);
-    for slot in cards.sorted(|slot| slot) {
+    for slot in s.unstacked(cards).sorted(|slot| slot) {
         let ours = s.object(slot).owner() == Some(P0);
         assert_eq!(
             s.object(slot).zone(),

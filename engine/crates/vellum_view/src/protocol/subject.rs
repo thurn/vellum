@@ -14,6 +14,6 @@ pub(super) fn names_its_subject<L: Layout>(d: &Decision<L>) -> bool {
 pub(super) fn one_subject<L: Layout>(d: &Decision<L>) -> Option<L::Slot> {
     match d.prompt.labelled_attacker() {
         Some(number) => Some(L::Slot::from_index(usize::from(number))),
-        None => d.about.sole(),
+        None => d.about.one_per_stack().sole(),
     }
 }

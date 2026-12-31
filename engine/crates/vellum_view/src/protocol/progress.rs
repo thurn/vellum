@@ -51,9 +51,12 @@ pub(super) fn of<L: Layout>(
                         !obs.object(other).is_phased_out()
                             && filter.matches(obs.shown(), t, other, controller, &words)
                     })
-                    .count();
+                    // A stack of tokens is one slot with every token in it.
+                    .fold(0u64, |count, other| {
+                        count.saturating_add(obs.shown().multiplicity(other))
+                    });
                 Some(Counted {
-                    count: u32::try_from(count).expect("the battlefield fits in u32"),
+                    count: u32::try_from(count).unwrap_or(u32::MAX),
                     // The card renderer's words for the filter: card text, which is data.
                     subject: Msg::literal(vellum_card_text::render_card_filter(*filter, &words)),
                     description: Msg::default(),
@@ -65,7 +68,8 @@ pub(super) fn of<L: Layout>(
                 players: Players::You,
                 filter: Filter::Any,
             }) if matches!(zone, Zone::Graveyard | Zone::Hand | Zone::Library) => {
-                let count = obs.zone(ZoneKey::Of(controller, *zone)).count();
+                let cards = obs.zone(ZoneKey::Of(controller, *zone));
+                let count = obs.shown().unstacked(cards).count();
                 Some(Counted {
                     count,
                     subject: Msg::hud_progress_cards_in(zone_name(obs, controller, *zone)),
