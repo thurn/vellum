@@ -2717,14 +2717,14 @@ The fields:
   `IGNITE_NARROWED` when its `list` got `IGNITE_GATE_PATHS`. Without it, a check
   must read everything that the whole listing names: a run that reads only what
   differs from `staging` would otherwise store its pass for the whole tree. In a
-  `nextest` family's `list` and `run`,
-  `{packages}` stands for Cargo's arguments that select packages, as in a
-  product's build: `-p` for each package of the checks a run runs, or the whole
-  workspace less the `exclude` of the first product in `needs`. cargo-nextest
-  compiles every test binary of the packages it selects before it lists or runs,
-  so a run of one package's tests that selected the whole workspace compiled
-  every package's. A run selects the whole workspace when building its packages
-  alone would enable other features on shared dependencies.
+  `nextest` family's `list` and `run`, `{packages}` stands for Cargo's arguments
+  that select packages, as in a product's build: `-p` for each package of the
+  checks a run runs, or the whole workspace less the `exclude` of the first
+  product in `needs`. cargo-nextest compiles every test binary of the packages
+  it selects before it lists or runs, so a run of one package's tests that
+  selected the whole workspace compiled every package's. A run selects the whole
+  workspace when building its packages alone would enable other features on
+  shared dependencies.
 - A landing's comparison of named checks, and an `ignite test` whose every word
   is `<family>:<package>::<target or module>::<start of a name>` for one package
   of its family, build, list and run only the test binaries that can hold those
