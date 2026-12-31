@@ -2,12 +2,12 @@
 //! (see CR 608.2h).
 
 use super::checked;
-use crate::Players;
+use crate::{Players, TurnStep};
 use crate::ability::Ability;
 use crate::check::Malformed;
 use crate::effect::build::{
-    creature, destroy, exile, return_to_hand, sequence, that_card, that_card_from_your_graveyard,
-    you,
+    carried_object, creature, delay_with, destroy, exile, may, return_to_battlefield,
+    return_to_hand, sequence, that_card, that_card_from_your_graveyard, you,
 };
 use crate::effect::{Amount, Effect};
 use crate::filter::Filter;
@@ -69,6 +69,32 @@ fn a_dies_trigger_moves_the_card_in_the_graveyard() {
     const CARD: &[Ability] =
         &[Ability::triggered(&DIES).effect(&return_to_hand(that_card_from_your_graveyard()))];
     const HOST: &[Ability] = &[Ability::triggered(&HOST_DIES).effect(&return_to_hand(that_card()))];
+    assert_eq!(checked(PERMANENT), Err(Malformed::Departed));
+    assert_eq!(checked(CARD), Ok(()));
+    assert_eq!(checked(HOST), Ok(()));
+}
+
+/// "Whenever a creature dies, return that card at the beginning of the next end step": a delayed
+/// ability that carries the permanent returns nothing, so it must carry the card.
+#[test]
+fn a_delayed_return_after_a_death_carries_the_card() {
+    const DIES: Trigger = Trigger::of(TriggerEvent::Dies, Subject::A(creature()));
+    const HOST_DIES: Trigger = Trigger::of(TriggerEvent::Dies, Subject::AttachedTo);
+    const AT_END: Trigger = Trigger::step(TurnStep::End, Players::EachPlayer).next();
+    const RETURN: Ability = Ability::triggered(&AT_END)
+        .effect(&may(you(), &return_to_battlefield(carried_object())));
+    const PERMANENT: &[Ability] = &[
+        Ability::triggered(&DIES).effect(&delay_with(1, that_card())),
+        RETURN,
+    ];
+    const CARD: &[Ability] = &[
+        Ability::triggered(&DIES).effect(&delay_with(1, that_card_from_your_graveyard())),
+        RETURN,
+    ];
+    const HOST: &[Ability] = &[
+        Ability::triggered(&HOST_DIES).effect(&delay_with(1, that_card())),
+        RETURN,
+    ];
     assert_eq!(checked(PERMANENT), Err(Malformed::Departed));
     assert_eq!(checked(CARD), Ok(()));
     assert_eq!(checked(HOST), Ok(()));

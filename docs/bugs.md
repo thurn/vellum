@@ -6,6 +6,14 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
+- A definition that delayed `that_card()` from a "dies" trigger, as
+  Lifeline's first one did, returned nothing at the next end step: the delayed
+  ability carried the permanent that had left, not the card in the graveyard
+  (CR 400.7). No card in the tree still did so. Guard: the card check refuses a
+  delayed ability that moves such a carried permanent (`Malformed::Departed`),
+  and scenarios play the delayed returns of Shirei, Daretti's emblem and
+  Resurrection Orb.
+
 - A creature with phasing also had hexproof from artifacts, and a permanent with
   hexproof from artifacts phased out in its controller's untap step. Two changes
   that landed close together each took keyword bit 58, and the merge of the two
