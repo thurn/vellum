@@ -38,15 +38,14 @@ pub(super) fn instruction<L: Layout>(
     let Some(Recipients::Permanents(from_objects)) = matching.to else {
         return Ok(Outcome::NOTHING);
     };
-    let protected = run.scene().objects(from_objects);
-    let Some(protected_slot) = run.state().each_token(protected).sole() else {
+    // "This" may still name a stack here, and the effect then keeps the whole slot.
+    let Some(protected_slot) = run.scene().objects(from_objects).one_per_stack().sole() else {
         return Ok(Outcome::NOTHING);
     };
     if !run.state().object(protected_slot).on_battlefield() {
         return Ok(Outcome::NOTHING);
     }
-    let target = run.scene().objects(to);
-    let Some(to_slot) = run.state().each_token(target).sole() else {
+    let Some(to_slot) = run.scene().objects(to).one_per_stack().sole() else {
         return Ok(Outcome::NOTHING);
     };
     if !run.state().object(to_slot).on_battlefield() {

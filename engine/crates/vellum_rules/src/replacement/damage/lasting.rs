@@ -247,16 +247,15 @@ fn redirection<L: Layout>(
     } else {
         None
     };
-    let named = run.scene().objects(to);
-    let Some(chosen) = run.state().each_token(named).sole() else {
+    // "This" may still name a stack here, and the effect then keeps the whole slot.
+    let Some(chosen) = run.scene().objects(to).one_per_stack().sole() else {
         return Ok(Outcome::NOTHING);
     };
     if !run.game().state.object(chosen).on_battlefield() {
         return Ok(Outcome::NOTHING);
     }
     let protected = if let Some(Recipients::Permanents(from @ Objects::This)) = matching.to {
-        let from = run.permanents(from).slots();
-        let Some(from) = run.state().each_token(from).sole() else {
+        let Some(from) = run.permanents(from).slots().one_per_stack().sole() else {
             return Ok(Outcome::NOTHING);
         };
         Some(run.state().object_ref(from))
