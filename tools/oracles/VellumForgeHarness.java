@@ -1530,6 +1530,37 @@ public final class VellumForgeHarness {
         }
 
         /**
+         * How many cards `player`, holding `held`, discards of at most `most`: the number of
+         * picks the script makes next. The Done that ends fewer than `most` is taken out of the
+         * script, as is the pick of a whole hand's last card, which Forge does not ask for.
+         */
+        int discardPicks(Player player, int most, int held) {
+            checkAsserts();
+            mode = Mode.PLAY;
+            stopped = false;
+            int picks = 0;
+            int last = -1;
+            for (int i = next; i < steps.size() && picks < most; i++) {
+                if (op(steps.get(i)).equals("assert")) {
+                    continue;
+                }
+                if (!isAnswerFor(steps.get(i), player, "discard")) {
+                    break;
+                }
+                if (steps.get(i).getAsJsonObject("pick").get("pick").getAsString().equals("Done")) {
+                    steps.remove(i);
+                    break;
+                }
+                picks++;
+                last = i;
+            }
+            if (picks > 0 && picks == held) {
+                steps.remove(last);
+            }
+            return picks;
+        }
+
+        /**
          * How many of the `most` additional votes that `player` may cast the script casts. Forge
          * asks for the number before the player's first vote, and Vellum asks after it whether to
          * cast or decline each, so an answer that declines one is taken out of the script.
@@ -7373,6 +7404,13 @@ public final class VellumForgeHarness {
             return number;
         }
 
+        /** Whether the number `sa` asks for is how many cards its next step discards. */
+        private boolean discardsChosenNumber(SpellAbility sa) {
+            SpellAbility next = sa.getSubAbility();
+            return next != null && next.getApi() == ApiType.Discard && next.hasParam("NumCards")
+                    && "Count$ChosenNumber".equals(sa.getSVar(next.getParam("NumCards")));
+        }
+
         @Override
         public int chooseNumber(SpellAbility sa, String title, int min, int max) {
             if (sa != null && sa.getApi() == ApiType.BidLife && bidIncrease > 0) {
@@ -7395,6 +7433,11 @@ public final class VellumForgeHarness {
             if (sa != null && sa.getApi() == ApiType.ChooseNumber
                     && run.isAnswerFor(run.peekPastAsserts(), player, "repeat")) {
                 return run.repetitions(player);
+            }
+            if (sa != null && sa.getApi() == ApiType.ChooseNumber && discardsChosenNumber(sa)) {
+                // "May discard up to three cards": Forge asks how many and then which, and
+                // Vellum asks only which.
+                return run.discardPicks(player, max, player.getCardsIn(ZoneType.Hand).size());
             }
             JsonObject chosen = run.takeFollowingFor(player, "choose-number");
             if (chosen == null && sa != null && sa.getApi() == ApiType.ChooseNumber && sa.hasParam("Secretly")) {
