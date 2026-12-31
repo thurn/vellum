@@ -5,6 +5,7 @@ text merge would stop on a conflict: `efficiency_merge.py` for the JSON lists th
 add entries to, `capability_merge.py` for the kernel's numbered list of capabilities, and
 `additions_merge.py` for what two changes add at one place of the other Rust files, and
 `python_additions_merge.py` for the same in the Python lists of card wording.
+`bug_history_merge.py` merges the entries of `docs/bugs.md`.
 .gitattributes names the driver of each file. Git ignores the `merge=` attribute of a
 driver its config does not name and merges the file as text, so a machine where `vl` never
 ran merges as before. A cloud container's session start runs this module by itself
@@ -20,6 +21,7 @@ from pathlib import Path
 
 from vellum_tools import (
     additions_merge,
+    bug_history_merge,
     capability_merge,
     efficiency_merge,
     python_additions_merge,
@@ -47,6 +49,11 @@ DRIVERS: tuple[tuple[str, str, str], ...] = (
         python_additions_merge.NAME,
         "What two changes add to a Python wording list (python_additions_merge.py)",
         python_additions_merge.SCRIPT,
+    ),
+    (
+        bug_history_merge.NAME,
+        "The entries of the bug history (bug_history_merge.py)",
+        bug_history_merge.SCRIPT,
     ),
 )
 

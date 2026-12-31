@@ -14,6 +14,7 @@ was not found and fixed in the same session. Newest first.
   card's file, and `a_shield_covers_what_its_own_instruction_names` in
   `vellum_rules_tests`. No type stops an effect in the store from naming only
   the ability that made it.
+
 - `Jester's Mask` and `Head Games` left their target's library unshuffled when
   that player's hand was empty, so a known top card stayed on top. A search of a
   named player's zones stopped before the search and the shuffle when the number
@@ -22,6 +23,7 @@ was not found and fixed in the same session. Newest first.
   `Nightmare Incursion` had listed only the kinds of amount then seen to be 0.
   Guard: `Jester's Mask`'s scenario with an empty hand, in which
   `Cosi's Trickster` triggers on the shuffle. Found by reading the code.
+
 - With three or more players, a cascade into Spoils of War, whose text defines
   X, offered an X that took the spell's mana value past cascade's limit when the
   opponents' graveyards differed. The limit was applied to the smallest X as the
@@ -53,12 +55,6 @@ was not found and fixed in the same session. Newest first.
   fired on the death of the one object it watched stayed in the delayed list
   until end of turn, where it named its source and so told the two Burn Away
   cards apart. It now ends as it fires. Guard: the Burn Away card check,
-
-- Two Burn Aways on one creature asked their controller to order the two "when
-  that creature dies this turn" triggers, which are alike. An ability that had
-  fired on the death of the one object it watched stayed in the delayed list
-  until end of turn, where it named its source and so told the two Burn Away
-  cards apart. It now ends as it fires. Guard: the Burn Away card check,
   `card-scenarios:cards_2014/ktk/burn_away`.
 
 - A player who could change a die (Xenosquirrels) was shown the roll that a turn
@@ -78,12 +74,6 @@ was not found and fixed in the same session. Newest first.
   `vellum_rules`). Guard:
   `an_artifact_sacrificed_for_mana_for_its_own_ability_counts` in
   `vellum_rules_tests`.
-
-- "Mill until a creature card" (Helm of Obedience) stopped at a card that stayed
-  in the library, such as a Darksteel Colossus shuffled back, because the mill
-
-- "Mill until a creature card" (Helm of Obedience) stopped at a card that stayed
-  in the library, such as a Darksteel Colossus shuffled back, because the mill
 
 - "Mill until a creature card" (Helm of Obedience) stopped at a card that stayed
   in the library, such as a Darksteel Colossus shuffled back, because the mill
@@ -167,13 +157,6 @@ was not found and fixed in the same session. Newest first.
   No card in the tree still did so. Guard: the card check refuses a delayed
   ability that moves such a carried permanent (`Malformed::Departed`), and
   scenarios play the delayed returns of Shirei, Daretti's emblem and
-
-- A definition that delayed `that_card()` from a "dies" trigger, as Lifeline's
-  first one did, returned nothing at the next end step: the delayed ability
-  carried the permanent that had left, not the card in the graveyard (CR 400.7).
-  No card in the tree still did so. Guard: the card check refuses a delayed
-  ability that moves such a carried permanent (`Malformed::Departed`), and
-  scenarios play the delayed returns of Shirei, Daretti's emblem and
   Resurrection Orb.
 
 - A game stopped on a target with no candidates: with Chameleon Colossus chosen
@@ -182,20 +165,6 @@ was not found and fixed in the same session. Newest first.
   while another changeling was left to choose. Guard: the "changeling chosen
   first" Secret Tunnel scenario in `vellum_cards`' `targets_together` library,
   and the existing `debug_assert` on a decision with no candidates.
-
-- Exiling a merged creature that had a sticker on it and returning it in the
-  same ability stopped the game with a panic. The question of which card keeps
-  the stickers was opened as the creature became several cards, and those cards
-  had moved on before anyone answered it. A fifth sticker on one object also had
-  no place in the fixed list that carried stickers through a move. The stickers
-  and the open choice now stay in the store and follow their cards, and the next
-
-- Exiling a merged creature that had a sticker on it and returning it in the
-  same ability stopped the game with a panic. The question of which card keeps
-  the stickers was opened as the creature became several cards, and those cards
-  had moved on before anyone answered it. A fifth sticker on one object also had
-  no place in the fixed list that carried stickers through a move. The stickers
-  and the open choice now stay in the store and follow their cards, and the next
 
 - Exiling a merged creature that had a sticker on it and returning it in the
   same ability stopped the game with a panic. The question of which card keeps
@@ -300,16 +269,6 @@ was not found and fixed in the same session. Newest first.
   An effect that borrows from such cards now says it can give each keyword it
   names. No type ties a source of keywords to that check. Guard: the scenarios
   of Animus of Predation in which no other card has the keyword.
-
-- Eye of Doom put each player's doom counter before the next player chose, so an
-  ability that triggers on counters being put could trigger once per counter. An
-  effect of several steps under "each player" is grouped a step and a player at
-  a time. The choices and the counters are now one instruction
-
-- Eye of Doom put each player's doom counter before the next player chose, so an
-  ability that triggers on counters being put could trigger once per counter. An
-  effect of several steps under "each player" is grouped a step and a player at
-  a time. The choices and the counters are now one instruction
 
 - Eye of Doom put each player's doom counter before the next player chose, so an
   ability that triggers on counters being put could trigger once per counter. An
@@ -666,25 +625,6 @@ was not found and fixed in the same session. Newest first.
   pick. Guard: none; the engine tests read the offered creatures, and nothing
   compares a prompt's count with the picks that follow it.
 
-- The choice of one creature for each power told the player how many powers
-  there were in all at every pick, not how many picks were left. The number was
-  counted once, before the lone creatures were taken. It is now counted at each
-  pick. Guard: none; the engine tests read the offered creatures, and nothing
-  compares a prompt's count with the picks that follow it.
-
-- The choice of one creature for each power told the player how many powers
-  there were in all at every pick, not how many picks were left. The number was
-  counted once, before the lone creatures were taken. It is now counted at each
-  pick. Guard: none; the engine tests read the offered creatures, and nothing
-  compares a prompt's count with the picks that follow it.
-
-- A player attacked by a creature with menace and by another creature with a
-  rule about its blockers could not block the first with two tokens of one
-  stack: no block was offered. The search for legal blocks counted a stack of
-  like tokens as one creature unless a creature that can't block alone was in
-  the game. It now counts each token whenever an attacker needs several
-  blockers. Guard:
-
 - A player attacked by a creature with menace and by another creature with a
   rule about its blockers could not block the first with two tokens of one
   stack: no block was offered. The search for legal blocks counted a stack of
@@ -755,29 +695,11 @@ was not found and fixed in the same session. Newest first.
   Guard: the test
   `that_player_is_refused_under_a_creature_attacking_or_entering`.
 
-- A permanent that enters with a counter for each counter among other creatures
-  got none: the card check accepted the amount, but entering read only the same
-  amount without "other", and any amount it did not list counted the cards
-  exiled to pay for the spell, which is zero. Guard: the scenario of Ascendant
-  Acolyte with counters on creatures of both players.
-
-- A permanent that enters with a counter for each counter among other creatures
-  got none: the card check accepted the amount, but entering read only the same
-  amount without "other", and any amount it did not list counted the cards
-  exiled to pay for the spell, which is zero. Guard: the scenario of Ascendant
-  Acolyte with counters on creatures of both players.
-
 - A creature that Illithid Harvester turned into a face-down Horror did not
   count as face down, because `FaceIx::is_face_down` compares an index with the
   lowest one that is face down, and the new Horror face was one lower. Guard: a
   compile-time check beside `FACE_DOWN_TYPED_WAYS` that each listed way's face
   is face down and is found again by its index.
-
-- A permanent that enters with a counter for each counter among other creatures
-  got none: the card check accepted the amount, but entering read only the same
-  amount without "other", and any amount it did not list counted the cards
-  exiled to pay for the spell, which is zero. Guard: the scenario of Ascendant
-  Acolyte with counters on creatures of both players.
 
 - A permanent that enters with a counter for each counter among other creatures
   got none: the card check accepted the amount, but entering read only the same
@@ -825,10 +747,6 @@ was not found and fixed in the same session. Newest first.
 - Dragonfire Blade offered to equip a Bird when the player could afford it only
   if the discount counted the colors of every Bird in its token stack. A
   proposed target now contributes the characteristics of one token (see CR
-
-- Dragonfire Blade offered to equip a Bird when the player could afford it only
-  if the discount counted the colors of every Bird in its token stack. A
-  proposed target now contributes the characteristics of one token (see CR
   115.1). Guard: `an_equip_discount_reads_one_token_from_a_stack` in
   `vellum_search`.
 
@@ -856,13 +774,6 @@ was not found and fixed in the same session. Newest first.
   offered removing none: the prompt for the number asked with a minimum of 0
   whatever the ability said. It now asks with the ability's least X. Guard: the
   scenario of Rasputin, the Oneiromancer that counts the numbers offered.
-
-- Yasharn, Implacable Earth stopped a player from sacrificing a nonland
-  permanent to ignore Damping Engine, though taking a special action is neither
-  casting a spell nor activating an ability (CR 116.1). The game pays for that
-  action as it pays for an activation, so the ban on sacrifices "to cast spells
-  or activate abilities" applied to it. It no longer does. Guard: the scenario
-  of Damping Engine with Yasharn on the battlefield.
 
 - Yasharn, Implacable Earth stopped a player from sacrificing a nonland
   permanent to ignore Damping Engine, though taking a special action is neither
@@ -1196,24 +1107,6 @@ was not found and fixed in the same session. Newest first.
   trigger on a final chapter resolving now says so. Guard: the scenario "Narci
   reads the mana value of a Saga that left before its final chapter resolved".
 
-- `Narci, Fable Singer` drained for 0 when the Saga left before its final
-  chapter ability resolved. No card in the game said that a departed source's
-  values are read, so the engine kept no last-known information for the Saga. A
-  trigger on a final chapter resolving now says so. Guard: the scenario "Narci
-  reads the mana value of a Saga that left before its final chapter resolved".
-
-- `Narci, Fable Singer` drained for 0 when the Saga left before its final
-  chapter ability resolved. No card in the game said that a departed source's
-  values are read, so the engine kept no last-known information for the Saga. A
-  trigger on a final chapter resolving now says so. Guard: the scenario "Narci
-  reads the mana value of a Saga that left before its final chapter resolved".
-
-- `Narci, Fable Singer` drained for 0 when the Saga left before its final
-  chapter ability resolved. No card in the game said that a departed source's
-  values are read, so the engine kept no last-known information for the Saga. A
-  trigger on a final chapter resolving now says so. Guard: the scenario "Narci
-  reads the mana value of a Saga that left before its final chapter resolved".
-
 - After Stand or Fall, two Grizzly Bears of which only one was in the chosen
   pile would have counted as interchangeable, so a removal spell would have
   offered only one of them. The pile is kept on an entry for the player, and
@@ -1228,12 +1121,6 @@ was not found and fixed in the same session. Newest first.
   one. It now asks for the mode first (see CR 602.2b). Review found it before
   the card landed. Guard: the scenario "The mode is chosen, then an X that only
   white mana pays for" in the card file.
-
-- A static ability that gave control to anyone but its own controller would have
-  left the creature with that controller: as layer 2 applied, `apply::settle`
-  replaced the listed player with "you". Found while writing Fealty to the
-  Realm, whose creature stayed put when the crown moved to a third player.
-  Guard: the three-player Fealty to the Realm scenario in `library/monarch.rs`.
 
 - A static ability that gave control to anyone but its own controller would have
   left the creature with that controller: as layer 2 applied, `apply::settle`
@@ -1383,17 +1270,8 @@ was not found and fixed in the same session. Newest first.
 - A player who could take a creature's combat damage got one offer for an entire
   stack of tokens. The damage now reaches replacement as individual shares for
   stacks small enough to ask about each token. The regression
-
-- A player who could take a creature's combat damage got one offer for an entire
-  stack of tokens. The damage now reaches replacement as individual shares for
-  stacks small enough to ask about each token. The regression
   `combat_damage_to_a_stack_is_offered_for_each_token_hit` in
   `vellum_rules_tests` checks the offers and counts the surviving tokens.
-
-- A player dealt combat damage was not asked which of two prevention shields to
-  use up first when one of them, such as Deflecting Palm's, deals the prevented
-  damage back: the engine took the older one. Combat damage only stops for a
-  question that the game's cards announce beforehand
 
 - A player dealt combat damage was not asked which of two prevention shields to
   use up first when one of them, such as Deflecting Palm's, deals the prevented
@@ -2056,16 +1934,6 @@ was not found and fixed in the same session. Newest first.
   [`64733db713`](https://github.com/thurn/vellum/search?q=%22detect+paid+objects+in+divided+totals%22&type=commits)
   before rebasing.
 
-- The engine failed to detect that Throw on Captain America, First Avenger reads
-  the mana value of the Equipment unattached to pay its cost.
-  `Amount::names_paid` now checks the expression that computes the total for
-  both chosen and even divisions. The registry test in
-  `vellum_cards/tests/paid_targets.rs` checks that spells and activated
-  abilities that refer to an object used to pay their cost report that use. The
-  fix was
-  [`64733db713`](https://github.com/thurn/vellum/search?q=%22detect+paid+objects+in+divided+totals%22&type=commits)
-  before rebasing.
-
 - Players could not add creatures once they met a Vehicle's crew cost unless a
   card in the game tracked the crew. The engine now lets a player keep picking
   until they submit. The session tests in
@@ -2110,10 +1978,6 @@ was not found and fixed in the same session. Newest first.
   creature to equip. A session test chooses each Rebel in turn and checks that
   only that Rebel gets the toughness bonus, even when the engine stores
   identical tokens together.
-
-- Casting Venerated Loxodon could panic when several creatures had to convoke it
-  from one stack of tokens. The cast counted every token, but checking a choice
-  beside a mana creature excluded the whole stack. The
 
 - Casting Venerated Loxodon could panic when several creatures had to convoke it
   from one stack of tokens. The cast counted every token, but checking a choice
@@ -2352,15 +2216,6 @@ was not found and fixed in the same session. Newest first.
   card's file, one without an attack and one after an attack. No type tells an
   ability whose condition was read from one whose condition was not.
 
-- `Protean Raider` offered to enter as a copy of a creature in a turn in which
-  its controller had not attacked, although its raid ability says "if you
-  attacked this turn". The other replacements of entering read their ability's
-  condition, but the search for an ability that has the permanent enter as a
-  copy (`Offer::of` in `vellum_rules/src/replacement/entering/copying.rs`) did
-  not. It now asks the same `condition::holds`. Guard: two scenarios in the
-  card's file, one without an attack and one after an attack. No type tells an
-  ability whose condition was read from one whose condition was not.
-
 - While `Ultron, Artificial Malevolence` was being written, review found that
   its copy of a Food that `Shelob, Child of Ungoliant` had made from Ultron's
   own token would have stayed a noncreature. The copied values already carried
@@ -2509,12 +2364,6 @@ was not found and fixed in the same session. Newest first.
   cards to their owner's hand along with the beheld Elf. The cards that delve
   exiled were linked to any spell whose permanent speaks of cards "exiled with"
   it, but CR 607.2q links only what an ability printed on the spell exiled.
-
-- While `Champions of the Perfect` was being written, a cast of it with the
-  delve that `Teval, Arbiter of Virtue` gives would have returned the delved
-  cards to their owner's hand along with the beheld Elf. The cards that delve
-  exiled were linked to any spell whose permanent speaks of cards "exiled with"
-  it, but CR 607.2q links only what an ability printed on the spell exiled.
   `delve::link_delved` now links nothing for a spell without printed delve.
   Guard: `only_the_card_beheld_returns_after_a_granted_delve` in
   `vellum_rules_tests/tests/all/behold_and_exile.rs`. No type tells a printed
@@ -2567,14 +2416,6 @@ was not found and fixed in the same session. Newest first.
   the assertion in `Resolution::answer_with_stop` that a body which asks a
   question said it would, met by the scenarios of `REVEALED_ATTACKER` in
   `vellum_cards/src/library/multiplayer/arriving_attackers.rs`.
-
-- A player who activated `Words of War` twice with different targets and then
-  drew a card was not asked which activation replaced the draw: the older one
-  always applied, even when its target had left (CR 616.1). Each replacement was
-  offered as the object it came from, and a second one from the same object was
-  dropped. Activations from one object are now offered as their targets. Guard:
-  the scenarios of `Words of War` with two activations. No type makes two
-  choices that look alike an error.
 
 - A player who activated `Words of War` twice with different targets and then
   drew a card was not asked which activation replaced the draw: the older one
@@ -2982,14 +2823,6 @@ was not found and fixed in the same session. Newest first.
   `is_planned` now read it. Guard: the payment reference, which already left
   such abilities out, disagreed in Spectral Searchlight's generated scenarios.
 
-- A mana ability whose cost is {T} alone and that is activated only as an
-  instant was still tapped by the payment solver, which would have tapped
-  Spectral Searchlight by itself and skipped its choice of a player. The
-  predicates that say what the solver taps did not read the ability's timing,
-  and every earlier such ability had a cost beyond {T}. `is_simple` and
-  `is_planned` now read it. Guard: the payment reference, which already left
-  such abilities out, disagreed in Spectral Searchlight's generated scenarios.
-
 - Ink-Treader Nephilim made no copy for a creature that the spell could target
   but the Nephilim's controller's copy could not, as "destroy target creature an
   opponent controls" cast by an opponent does. What a spell "could target" was
@@ -3111,18 +2944,6 @@ was not found and fixed in the same session. Newest first.
   `interpret::resolve_apart`). Guard: the `Rain of Gore` scenario with the
   Archangel. No type makes a new caller of `life::gain` say what causes the
   gain.
-
-- `Circle of Solace` prevented the damage of a whole stack of identical
-  attacking tokens instead of one token's. A shield that prevents the next
-  damage took all the damage it was offered, and the damage of a stack is
-  offered in one amount. Such a shield with no chosen source now takes one
-  token's share and the rest is dealt. Guard:
-
-- `Circle of Solace` prevented the damage of a whole stack of identical
-  attacking tokens instead of one token's. A shield that prevents the next
-  damage took all the damage it was offered, and the damage of a stack is
-  offered in one amount. Such a shield with no chosen source now takes one
-  token's share and the rest is dealt. Guard:
 
 - `Circle of Solace` prevented the damage of a whole stack of identical
   attacking tokens instead of one token's. A shield that prevents the next
@@ -3391,17 +3212,6 @@ was not found and fixed in the same session. Newest first.
   `the_damage_of_a_land_tapped_for_a_spell_is_asked_about` in
   `prevented_counted.rs` in
 
-- `Battletide Alchemist`'s controller was not asked whether to prevent the
-  damage a pain land deals as it is tapped for mana, and the damage was
-  prevented in their name. A mana ability ran without a way to stop for a
-  question about damage, and such a run takes the first answer, which was yes. A
-  game with an optional prevention now runs its mana abilities so that they can
-  stop (`Capability::ManaReplacementOrder`), and an automatic payment, which
-  can't, prevents only the controller's own damage. Guard:
-  `the_damage_of_a_mana_ability_is_asked_about` in `prevented_counted.rs` in
-  `vellum_rules_tests`. No type says which runs can stop. The fault was found
-  before it landed.
-
 - `Weight of Conscience`, made to cost mana by another card, could be activated
   when the only creatures that could pay its tap were also the only source of
   that mana. The search that keeps permanents back from the mana knew only costs
@@ -3409,13 +3219,6 @@ was not found and fixed in the same session. Newest first.
   tries each such pair. Guard:
   `a_creature_taps_for_the_mana_or_as_one_of_the_pair` in `tap_sharing_type.rs`
   in `vellum_rules_tests`. The fault was found before it landed.
-
-- The Elves of `Gilt-Leaf Ambush` did not gain deathtouch when its controller
-  won the clash. "Those creatures" names what the instruction before acted on,
-  and the clash, which acts on no object, replaced the two tokens with nothing.
-  A clash now leaves "those" as they were. Guard: the scenario "Gilt-Leaf
-  Ambush's Elves have deathtouch after a won clash". No type says which
-  instructions leave "those" alone.
 
 - The Elves of `Gilt-Leaf Ambush` did not gain deathtouch when its controller
   won the clash. "Those creatures" names what the instruction before acted on,
@@ -3663,24 +3466,6 @@ was not found and fixed in the same session. Newest first.
   none; only the large game layout stacks tokens, and no card here makes stacked
   planeswalker tokens.
 
-- Curse of the Pierced Heart's damage to one of several identical planeswalker
-  tokens would have been marked on the whole stack of them. The new damage
-  choice did not split the chosen token from its stack. It splits it now. Guard:
-  none; only the large game layout stacks tokens, and no card here makes stacked
-  planeswalker tokens.
-
-- Curse of the Pierced Heart's damage to one of several identical planeswalker
-  tokens would have been marked on the whole stack of them. The new damage
-  choice did not split the chosen token from its stack. It splits it now. Guard:
-  none; only the large game layout stacks tokens, and no card here makes stacked
-  planeswalker tokens.
-
-- Curse of the Pierced Heart's damage to one of several identical planeswalker
-  tokens would have been marked on the whole stack of them. The new damage
-  choice did not split the chosen token from its stack. It splits it now. Guard:
-  none; only the large game layout stacks tokens, and no card here makes stacked
-  planeswalker tokens.
-
 - Metallic Mimic missed a counter when Master Biomancer made Grizzly Bears a
   Mutant as it entered. Other replacements now see the types already granted.
   The Master Biomancer scenario checks both types and all three counters with
@@ -3703,14 +3488,6 @@ was not found and fixed in the same session. Newest first.
   `a_new_controller_can_look_at_face_down_cards_exiled_with_a_permanent` in
   `engine/crates/vellum_rules_tests/tests/all/link_exiled.rs`.
 
-- Marneus Calgar drew a card for every kind of token in one instruction. Card
-  definitions now create the kinds together, and a rules-library scenario checks
-  that Mascot Exhibition triggers only one draw.
-
-- Marneus Calgar drew a card for every kind of token in one instruction. Card
-  definitions now create the kinds together, and a rules-library scenario checks
-  that Mascot Exhibition triggers only one draw.
-
 - An ability that reads what its source chose as it entered read nothing once
   the source had left: Belbe's Portal destroyed in response to its ability put
   no creature onto the battlefield. The chosen value was forgotten as the
@@ -3719,10 +3496,6 @@ was not found and fixed in the same session. Newest first.
   is remembered whenever an ability of it waits or resolves. Guard:
   `departed_choice.rs` in `engine/crates/vellum_rules_tests/tests/all/`. No lint
   finds a read of a memo that ignores a departed source.
-
-- Marneus Calgar drew a card for every kind of token in one instruction. Card
-  definitions now create the kinds together, and a rules-library scenario checks
-  that Mascot Exhibition triggers only one draw.
 
 - Marneus Calgar drew a card for every kind of token in one instruction. Card
   definitions now create the kinds together, and a rules-library scenario checks
@@ -3887,9 +3660,6 @@ was not found and fixed in the same session. Newest first.
 
 - A player who chose a source of damage was not offered a spell that had left
   the stack and that a waiting prevention shield still made deal damage, such as
-
-- A player who chose a source of damage was not offered a spell that had left
-  the stack and that a waiting prevention shield still made deal damage, such as
   Acolyte's Reward. CR 609.7a allows any object that a waiting prevention effect
   refers to. `State::replacement_references` listed only the shield's chosen
   source or target. It now lists the spell too. Guard: the scenario "Deflecting
@@ -3932,14 +3702,6 @@ was not found and fixed in the same session. Newest first.
   must receive at least one" as if it demanded a target. The fewest targets now
   always comes from the card's `TargetSpec`. Guard:
   `a_positive_x_may_be_divided_among_no_targets` in the rules tests.
-
-- A manifested or cloaked Ornithopter could not turn face up for `{0}`. The
-  engine treated a cost of zero as a missing mana cost. It now checks
-  `has_mana_cost` on the front face of the card the permanent represents. The
-  regression test
-  `manifest_and_cloak_allow_a_printed_zero_but_not_an_absent_mana_cost` checks
-  that only Mastery of the Unseen triggers, its controller gains one life, and
-  Dryad Arbor has no such action because it has no mana cost.
 
 - A manifested or cloaked Ornithopter could not turn face up for `{0}`. The
   engine treated a cost of zero as a missing mana cost. It now checks
@@ -4041,36 +3803,6 @@ was not found and fixed in the same session. Newest first.
   their own lands under CR 401.4. The card's scenario checks that the opponent
   chooses which land goes on top.
 
-- Plow Under put two lands on top of the same library in a fixed order. Its
-  definition used the single-card placement, which never asks the owner to
-  arrange the cards. It now uses the placement that asks each owner to order
-  their own lands under CR 401.4. The card's scenario checks that the opponent
-  chooses which land goes on top.
-
-- Plow Under put two lands on top of the same library in a fixed order. Its
-  definition used the single-card placement, which never asks the owner to
-  arrange the cards. It now uses the placement that asks each owner to order
-  their own lands under CR 401.4. The card's scenario checks that the opponent
-  chooses which land goes on top.
-
-- Plow Under put two lands on top of the same library in a fixed order. Its
-  definition used the single-card placement, which never asks the owner to
-  arrange the cards. It now uses the placement that asks each owner to order
-  their own lands under CR 401.4. The card's scenario checks that the opponent
-  chooses which land goes on top.
-
-- Plow Under put two lands on top of the same library in a fixed order. Its
-  definition used the single-card placement, which never asks the owner to
-  arrange the cards. It now uses the placement that asks each owner to order
-  their own lands under CR 401.4. The card's scenario checks that the opponent
-  chooses which land goes on top.
-
-- Plow Under put two lands on top of the same library in a fixed order. Its
-  definition used the single-card placement, which never asks the owner to
-  arrange the cards. It now uses the placement that asks each owner to order
-  their own lands under CR 401.4. The card's scenario checks that the opponent
-  chooses which land goes on top.
-
 - While Hedonist's Trove was being written, a debug build stopped once a
   creature with mutate was put on top of the enchantment. The use of its "one
   spell this way each turn" is kept for each player, and the key that names the
@@ -4079,11 +3811,6 @@ was not found and fixed in the same session. Newest first.
   own. Guard: the kernel test `a_use_by_one_player_is_not_another_players` and
   the scenario "A card under another card of its permanent still lets one spell
   be cast" in `engine/crates/vellum_cards/src/library/exiled_as_it_enters.rs`.
-
-- Swift Spiral ("Exile target nontoken creature") could not target Gemrazer
-  after it had mutated over a Soldier Token. A merged permanent stays in the
-  slot of the permanent it was, and `Filter::Token` read whether that slot holds
-  a token. The permanent is a token only if its top component is (CR 731.2d).
 
 - Swift Spiral ("Exile target nontoken creature") could not target Gemrazer
   after it had mutated over a Soldier Token. A merged permanent stays in the
@@ -4160,12 +3887,6 @@ was not found and fixed in the same session. Newest first.
   was cast from, but not who cast it. It now also requires that you control the
   permanent the spell became. Guard: the scenario of Prized Amalgam and
   Tinybones.
-
-- While "that player copies that spell for each other creature they control" was
-  being written, the copies went to whoever controlled the spell as the ability
-  resolved. A player who took control of the spell with Invert Polarity would
-  have got the caster's copies. The copies now go to the player the cast trigger
-  recorded. Guard: the Invert Polarity scenario of Mirrorwing Dragon in
 
 - While "that player copies that spell for each other creature they control" was
   being written, the copies went to whoever controlled the spell as the ability
@@ -4436,10 +4157,6 @@ was not found and fixed in the same session. Newest first.
   makes combat replace the damage of a whole token stack as one amount, and the
   addition was made once for it and not for each token. Guard: the rules test
   `each_token_of_a_stack_deals_the_added_damage_while_a_shield_waits`.
-
-- Harvest Season skipped its search and shuffle when no creatures were tapped. A
-  search for up to X now resolves both instructions at zero (CR 608.2c). The
-  card's scenarios check that Archivist of Oghma sees the search, Cosi's
 
 - Harvest Season skipped its search and shuffle when no creatures were tapped. A
   search for up to X now resolves both instructions at zero (CR 608.2c). The
@@ -4727,51 +4444,6 @@ was not found and fixed in the same session. Newest first.
   alternative after mana abilities resolve. Two Daring Buccaneer scenarios cover
   exiling Simian Spirit Guide and sacrificing Maskwood Nexus.
 
-- A spell could ask its caster to reveal a card that they had to exile for mana,
-  or one that lost the required subtype when they sacrificed a permanent for
-  mana. The mana planner now checks the cards left in hand for each cost
-  alternative after mana abilities resolve. Two Daring Buccaneer scenarios cover
-  exiling Simian Spirit Guide and sacrificing Maskwood Nexus.
-
-- A spell could ask its caster to reveal a card that they had to exile for mana,
-  or one that lost the required subtype when they sacrificed a permanent for
-  mana. The mana planner now checks the cards left in hand for each cost
-  alternative after mana abilities resolve. Two Daring Buccaneer scenarios cover
-  exiling Simian Spirit Guide and sacrificing Maskwood Nexus.
-
-- A spell could ask its caster to reveal a card that they had to exile for mana,
-  or one that lost the required subtype when they sacrificed a permanent for
-  mana. The mana planner now checks the cards left in hand for each cost
-  alternative after mana abilities resolve. Two Daring Buccaneer scenarios cover
-  exiling Simian Spirit Guide and sacrificing Maskwood Nexus.
-
-- A spell could ask its caster to reveal a card that they had to exile for mana,
-  or one that lost the required subtype when they sacrificed a permanent for
-  mana. The mana planner now checks the cards left in hand for each cost
-  alternative after mana abilities resolve. Two Daring Buccaneer scenarios cover
-  exiling Simian Spirit Guide and sacrificing Maskwood Nexus.
-
-- A spell could ask its caster to reveal a card that they had to exile for mana,
-  or one that lost the required subtype when they sacrificed a permanent for
-  mana. The mana planner now checks the cards left in hand for each cost
-  alternative after mana abilities resolve. Two Daring Buccaneer scenarios cover
-  exiling Simian Spirit Guide and sacrificing Maskwood Nexus.
-
-- A spell could ask its caster to reveal a card that they had to exile for mana,
-  or one that lost the required subtype when they sacrificed a permanent for
-  mana. The mana planner now checks the cards left in hand for each cost
-  alternative after mana abilities resolve. Two Daring Buccaneer scenarios cover
-  exiling Simian Spirit Guide and sacrificing Maskwood Nexus.
-
-- A spell could ask its caster to reveal a card that they had to exile for mana,
-  or one that lost the required subtype when they sacrificed a permanent for
-  mana. The mana planner now checks the cards left in hand for each cost
-  alternative after mana abilities resolve. Two Daring Buccaneer scenarios cover
-  exiling Simian Spirit Guide and sacrificing Maskwood Nexus.
-
-- Eliminate the Competition, cast from the library with Falco Spara, offered an
-  X that counted Falco itself, the only creature with the counter that the cast
-
 - Eliminate the Competition, cast from the library with Falco Spara, offered an
   X that counted Falco itself, the only creature with the counter that the cast
   also removes. With that X announced, no creature could be sacrificed. The
@@ -4913,14 +4585,6 @@ was not found and fixed in the same session. Newest first.
   listed the opponents' cards without leaving out the card the cost is on, which
   every other zone's list does. Guard: its `itself` argument, which each caller
   must give, and `a_spell_cast_from_exile_does_not_pay_for_itself` in
-
-- A spell that costs an opponent's exiled card (Processor Assault) could be
-  offered with no card to pay it, when it was itself the only such card: a
-  player may cast a spell that an opponent owns from exile. The first draft of
-  `candidates` in `engine/crates/vellum_rules/src/casting/parts/process.rs`
-  listed the opponents' cards without leaving out the card the cost is on, which
-  every other zone's list does. Guard: its `itself` argument, which each caller
-  must give, and `a_spell_cast_from_exile_does_not_pay_for_itself` in
   `engine/crates/vellum_rules_tests/tests/all/processing.rs`.
 
 - A throw could hit a whole batch of identical tokens in one cell because the
@@ -4940,12 +4604,6 @@ was not found and fixed in the same session. Newest first.
   controller still controls it (CR 701.21a). Guard: the Aladdin scenario in
   `library/land_entry_and_sacrifice.rs` also checks that the trigger still makes
   tokens.
-
-- A multiplayer game could stall when a player lost and a permanent returned
-  from exile as that player left. The engine treated the returning card's choice
-  as a capacity failure. It now passes the question back to the replay that is
-  applying the losses. A three-player scenario chooses a color for Coldsteel
-  Heart when the owner of Banishing Light leaves.
 
 - A multiplayer game could stall when a player lost and a permanent returned
   from exile as that player left. The engine treated the returning card's choice
@@ -5055,24 +4713,12 @@ was not found and fixed in the same session. Newest first.
   separately from knowledge of the card. A test in `gained_in_exile.rs` checks
   the offer with two known cards and permission to look at only one.
 
-- A player could be offered a spell of a particular kind from a face-down card
-  in exile they were not allowed to examine. The offer checked the spell's face
-  without checking permission to look. The engine now records that permission
-  separately from knowledge of the card. A test in `gained_in_exile.rs` checks
-  the offer with two known cards and permission to look at only one.
-
 - A search could choose a guaranteed draw over a three-in-four chance to win
   because every visit to a fixed world repeated the same coin flips. The kernel
   now lets search replace the stream for flips, rolls and random picks without
   changing the shuffle stream. The tests in
   `engine/crates/vellum_search/tests/all/chance.rs` check the move and the
   outcomes within one tree, including when the game outgrows `Small`.
-
-- Previewing a Room unlock panicked when its cost needed mana from tapping two
-  creatures with Supportive Parents. The offer counted the mana, but the payment
-  could not ask which creatures to tap. Both the offer and the choice of how
-  much life to pay now count that mana only after the player activates the
-  ability at priority. The Porcelain Gallery test in `taps_beside_mana.rs`
 
 - Previewing a Room unlock panicked when its cost needed mana from tapping two
   creatures with Supportive Parents. The offer counted the mana, but the payment
@@ -5127,17 +4773,6 @@ was not found and fixed in the same session. Newest first.
   the types printed on the card. It now asks `Spelled::of`, as the rules about
   what spells cost do. Guard: the scenario in `realmwalker.rs`. Found and fixed
   in the session that added the permission.
-
-- A card with madness that its owner discarded and then chose not to cast was
-  not remembered as discarded, so nothing that asks "you discarded this turn"
-  (mayhem, Shadow of the Grave) found it in the graveyard. The engine noted a
-  discard only for a card that went straight from the hand to the graveyard, and
-  madness exiles the card first. CR 702.35c says that such effects can find the
-  card. Madness's triggered ability now notes the discard as it puts the card
-  into the graveyard (`remember_uncast` in
-  `engine/crates/vellum_rules/src/keywords/madness.rs`). Guard: the scenario
-  "Shadow of the Grave returns a card whose madness was declined" in
-  `engine/crates/vellum_cards/src/library/discards_and_named_casts.rs`.
 
 - A card with madness that its owner discarded and then chose not to cast was
   not remembered as discarded, so nothing that asks "you discarded this turn"
@@ -5391,18 +5026,6 @@ was not found and fixed in the same session. Newest first.
   compares what both layouts offer in this position. No type stops the class,
   because a payment check may still turn `Full` into `true` by itself.
 
-- A game in the `Small` layout offered the ability of Sustenance, an
-  enchantment, to a player whose only mana was from Slobad, Iron Goblin, which
-  pays only for artifacts. The check of an activation cost that takes a
-  permanent ran out of room for the mana Slobad would make, and answered
-  "payable" without noting that this was a guess. The note is what makes the
-  engine move the game to `Large` before it offers the decision, so the offer
-  stood, and `Large` refused the choice as out of range.
-  `ActivationPayment::payable_with_funds` now answers through
-  `mana::assumed_payable`, which leaves the note. Guard: `widened_decisions.rs`
-  compares what both layouts offer in this position. No type stops the class,
-  because a payment check may still turn `Full` into `true` by itself.
-
 - An instruction to reveal the card just drawn could reveal cards from a
   replacement draw instead. The interpreter found the drawn cards by comparing
   the hand before and after the instruction. It now records the cards drawn by
@@ -5522,48 +5145,6 @@ was not found and fixed in the same session. Newest first.
   `a_power_counts_only_the_cards_with_flashback_you_own_in_exile` in
   `vellum_rules_tests` reads the power between the two steps. No type stops the
   class.
-
-- In a four-player Commander game, the kernel invariant reported "a stacked
-  token is named by another object or target" after a player conceded. A
-  creature still remembered blocking a token that had left
-  (`Memo::WasBlocking`), and a stack of two new tokens had since been made in
-  that token's pool slot. The invariant compared memos with stacks by slot
-  alone, though every reader of those memos checks the incarnation. The
-  invariant now ignores a link whose object has left (`State::named_by_memos`).
-  Targets, delayed triggers and carried objects had the same fault before.
-  Guard: `Memo::link` lists every memo that links to an object, in one
-  exhaustive match that the invariant and `State::forget_links_to` share, so a
-  new kind of link can't skip the check. The test
-  `a_memo_of_a_departed_token_does_not_name_a_stack_made_in_its_slot` in
-  `vellum_kernel/src/stacks/tests.rs` covers it.
-
-- In a four-player Commander game, the kernel invariant reported "a stacked
-  token is named by another object or target" after a player conceded. A
-  creature still remembered blocking a token that had left
-  (`Memo::WasBlocking`), and a stack of two new tokens had since been made in
-  that token's pool slot. The invariant compared memos with stacks by slot
-  alone, though every reader of those memos checks the incarnation. The
-  invariant now ignores a link whose object has left (`State::named_by_memos`).
-  Targets, delayed triggers and carried objects had the same fault before.
-  Guard: `Memo::link` lists every memo that links to an object, in one
-  exhaustive match that the invariant and `State::forget_links_to` share, so a
-  new kind of link can't skip the check. The test
-  `a_memo_of_a_departed_token_does_not_name_a_stack_made_in_its_slot` in
-  `vellum_kernel/src/stacks/tests.rs` covers it.
-
-- In a four-player Commander game, the kernel invariant reported "a stacked
-  token is named by another object or target" after a player conceded. A
-  creature still remembered blocking a token that had left
-  (`Memo::WasBlocking`), and a stack of two new tokens had since been made in
-  that token's pool slot. The invariant compared memos with stacks by slot
-  alone, though every reader of those memos checks the incarnation. The
-  invariant now ignores a link whose object has left (`State::named_by_memos`).
-  Targets, delayed triggers and carried objects had the same fault before.
-  Guard: `Memo::link` lists every memo that links to an object, in one
-  exhaustive match that the invariant and `State::forget_links_to` share, so a
-  new kind of link can't skip the check. The test
-  `a_memo_of_a_departed_token_does_not_name_a_stack_made_in_its_slot` in
-  `vellum_kernel/src/stacks/tests.rs` covers it.
 
 - A double-faced permanent with its back face up that became a copy of a
   daybound creature (Olag, Ludevic's Hubris) turned over at night, and again at
@@ -5788,9 +5369,6 @@ was not found and fixed in the same session. Newest first.
   type links an amount the layers read to the memo behind it. Guard: the
   scenario "the first attack counts at once, and the next turn begins with none"
   in `engine/crates/vellum_cards/src/library/attack_history.rs`.
-
-- "Whenever an Aura you control enters, if you cast it" did nothing when the
-  Aura had left the battlefield before the trigger resolved, and The Sibsig
 
 - "Whenever an Aura you control enters, if you cast it" did nothing when the
   Aura had left the battlefield before the trigger resolved, and The Sibsig
@@ -6070,12 +5648,6 @@ was not found and fixed in the same session. Newest first.
 
 - "The exiled cards" left out a card that a search had exiled earlier in the
   same effect, so an instruction about them, such as Kotose, the Silent Spider's
-
-- "The exiled cards" left out a card that a search had exiled earlier in the
-  same effect, so an instruction about them, such as Kotose, the Silent Spider's
-
-- "The exiled cards" left out a card that a search had exiled earlier in the
-  same effect, so an instruction about them, such as Kotose, the Silent Spider's
   permission to play one, would have missed it. Only the exile instructions
   noted what they exiled for `Objects::ExiledThisWay`. Both kinds of search now
   note it too. Guard: `a_card_that_a_search_exiled_may_be_played` in
@@ -6263,11 +5835,6 @@ was not found and fixed in the same session. Newest first.
   "any target" cost less only for some creature, and its controller could not
   pay the full cost: the players were still offered as targets. Only the
   permanents offered were tested for payability (`affordable_activation`).
-
-- A game stopped with "a spell offered is payable" when an ability that targets
-  "any target" cost less only for some creature, and its controller could not
-  pay the full cost: the players were still offered as targets. Only the
-  permanents offered were tested for payability (`affordable_activation`).
   Guard: the scenario "Bladegraft Aspirant makes an Equipment ability that
   targets it cheaper", whose moments the interface plays; no type separates the
   targets a reduction reads from the others.
@@ -6394,10 +5961,6 @@ was not found and fixed in the same session. Newest first.
 - **Alabaster Dragon's and Lembas's owner did not shuffle once the card had left
   the graveyard.** Exiled in response to its dies trigger, or a token copy that
   had ceased to exist, it left "its owner" naming nobody, though the library is
-
-- **Alabaster Dragon's and Lembas's owner did not shuffle once the card had left
-  the graveyard.** Exiled in response to its dies trigger, or a token copy that
-  had ceased to exist, it left "its owner" naming nobody, though the library is
   shuffled anyway (see CR 701.24c). The fallback to the card's lasting owner
   covered what an ability triggered on but not that card "in your graveyard",
   and a token's owner was lost with its slot. The last-known row now keeps a
@@ -6519,11 +6082,6 @@ was not found and fixed in the same session. Newest first.
   include carried objects. No type stops a new amount from reading a row that
   nothing keeps. Guard: the carried-bound scenarios in
   `engine/crates/vellum_cards/src/library/checks_and_targeting.rs`.
-
-- **A player was asked who would choose when there was nothing to choose.** With
-  several opponents, "an opponent chooses a nonland card exiled this way" asked
-  for the opponent before it looked for such a card. No guard: no type orders
-  the two questions, and only a game with three seats and no candidate shows it.
 
 - **A player was asked who would choose when there was nothing to choose.** With
   several opponents, "an opponent chooses a nonland card exiled this way" asked
@@ -6914,9 +6472,6 @@ was not found and fixed in the same session. Newest first.
 
 - **An exhaust mana ability paid for spells again and again.** A player who
   chose each mana source by hand could tap a permanent for "Exhaust — {T}: Add
-
-- **An exhaust mana ability paid for spells again and again.** A player who
-  chose each mana source by hand could tap a permanent for "Exhaust — {T}: Add
   {W}{W}{W}", untap it and do so again, though it says "Activate only once". Two
   parts of the solver activate the ability a player names, and only the one for
   abilities with a price or a counted product records the use. `pays_extra` in
@@ -7077,12 +6632,6 @@ was not found and fixed in the same session. Newest first.
   of such a permanent now keeps its modes (`LastKnown::modes_chosen`), and the
   triggers that still wait read and extend them. Guard: the scenarios of Genku
   in `engine/crates/vellum_cards/src/library/combat_and_exile.rs`.
-
-- **A stack of Powerstone tokens paid as one token.** With three Powerstones
-  kept as one stack, a player could not be offered a cost such as {3} that the
-  three tokens pay. The cached funds a cost is checked against added a source of
-  restricted mana once, not once per token in its stack (`restricted_units` in
-  `engine/crates/vellum_rules/src/mana/pool.rs`). Guard: the
 
 - **A stack of Powerstone tokens paid as one token.** With three Powerstones
   kept as one stack, a player could not be offered a cost such as {3} that the
@@ -8457,14 +8006,6 @@ was not found and fixed in the same session. Newest first.
   `a_commander_cast_twice_that_dealt_damage_shows_its_tax_and_damage` builds a
   view in that state.
 
-- **Showing a player's mana pool read the rules in force in games where no card
-  keeps unspent mana.** A debug build stopped with "rules read while dirty" when
-  a view was built just after a permanent moved. The function that says what
-  happens to unspent mana now returns early unless a card in the game keeps or
-  replaces that mana. The view test
-  `a_commander_cast_twice_that_dealt_damage_shows_its_tax_and_damage` builds a
-  view in that state.
-
 - **A permanent that enters with counters "if it was cast" for a certain cost
   entered without them.** The condition was read of the permanent, which
   remembers what its spell paid only after it has entered. It is now read of how
@@ -8683,15 +8224,6 @@ was not found and fixed in the same session. Newest first.
   player. The instruction now stops when a player's draws end the game. Jace's
   Timetwister scenario checks that the active player wins and the nonactive
   player's hand stays empty in both slot layouts.
-
-- **Dress Down let a manifested Exalted Angel turn face up for four mana.** The
-  engine offered the printed morph cost even when the creature would lose morph
-  face up. It now applies continuous effects to the face-up permanent in a copy
-  of the game state when abilities could be lost. Two Abhorrent Oculus scenarios
-  check that four Plains cannot pay for morph and six still pay for manifest.
-  The face-down rules tests also check that a land keeps morph, a creature loses
-  disguise and paying for manifest gives no counter for a lost megamorph
-  ability.
 
 - **Dress Down let a manifested Exalted Angel turn face up for four mana.** The
   engine offered the printed morph cost even when the creature would lose morph
@@ -9024,18 +8556,6 @@ was not found and fixed in the same session. Newest first.
   that the spell needs a separate source to pay for it with conspire when only
   two creatures qualify.
 
-- **A fuzz game stopped after a player cast Urza, Lord High Artificer with
-  Simian Spirit Guide in hand.** Lion Sash had tapped to attack, so Urza could
-  not tap it for blue mana. The player could still exile the Guide for red mana.
-  The reference for outlets (mana abilities that tap or sacrifice a chosen
-  permanent) counted only floating mana and permanents.
-  [Commit `08405af3cc`](https://github.com/thurn/vellum/commit/08405af3ccf269f4e8e84c182f90fcb728061ded)
-  made both exhaustive payment searches count each eligible card in hand once
-  before trying abilities on the battlefield.
-  `outlet_payments_count_hand_mana_once_even_with_a_tapped_artifact` checks the
-  reference, the payability prefilter and the cached funds with the artifact
-  tapped and untapped.
-
 - **Casting Thought Monitor could panic when Krark-Clan Ironworks sacrificed
   itself for mana.** The engine counted artifacts again after the sacrifice, so
   affinity reduced the cost by one less than when the player started paying. The
@@ -9139,15 +8659,6 @@ was not found and fixed in the same session. Newest first.
   interchangeable permanents, it now keeps the one that entered the battlefield
   first. `exhaust::every_scenario` compares the blocker decision across slot
   orders.
-
-- **A release train waited almost two hours for checks that no longer existed,
-  and said nothing.** On 2026-12-16 train 2 generation 3 waited from 3:08 AM to
-  4:56 AM Pacific although every listed check had passed. The hub requires as
-  train witnesses the checks that each landing in the train displaced, and later
-  commits in the same train had renamed or deleted eleven of them.
-  `require_train_witnesses` turned each into a missing entry that was never
-  reported and had no platform, so every round ended waiting with no log line
-  and no report. Fixed: a witness that its family's complete local listing
 
 - **A release train waited almost two hours for checks that no longer existed,
   and said nothing.** On 2026-12-16 train 2 generation 3 waited from 3:08 AM to
@@ -10030,10 +9541,6 @@ was not found and fixed in the same session. Newest first.
 - **Ward could counter the wrong ability on a tall stack.** In the `Large` state
   representation the stack has no fixed size. When a ward trigger named an
   activated or triggered ability at place 64 or higher on the stack,
-
-- **Ward could counter the wrong ability on a tall stack.** In the `Large` state
-  representation the stack has no fixed size. When a ward trigger named an
-  activated or triggered ability at place 64 or higher on the stack,
   `Scene::abilities` in `vellum_rules/src/interpret/scene.rs` built its 64-bit
   mask with `1 << place`. That panicked in debug builds, and in release builds
   the shift wrapped onto a lower place, so ward countered a different ability.
@@ -10041,9 +9548,6 @@ was not found and fixed in the same session. Newest first.
   shift and leave out a place the mask can't hold, so the effect does nothing to
   that ability. Prevention: the checked shift. No test builds a stack of 65
   entries, because only a `Large` game can hold one and no deck produces it.
-
-- **Client tickets that changed a desktop profile could land only on a Mac.** A
-  Linux worker finished a Commander desktop layout change to
 
 - **Client tickets that changed a desktop profile could land only on a Mac.** A
   Linux worker finished a Commander desktop layout change to
@@ -14516,44 +14020,7 @@ was not found and fixed in the same session. Newest first.
   `engine/cards/cards_1996/all/astrolabe.rs` activates it, chooses a color and
   checks the draw, and one of `engine/cards/cards_1997/wth/gemstone_mine.rs`
   does so with the last mining counter, when the land is sacrificed before the
-  color is chosen. checks the draw. color is chosen. color is chosen. checks the
-  draw. color is chosen. checks the draw. color is chosen. draw. color is
-  chosen. checks the draw. checks the draw. color is chosen. checks the draw.
-  color is chosen. chosen. checks the draw. color is chosen. draw. color is
-  chosen. checks the draw. checks the draw. draw. color is chosen. checks the
-  draw. color is chosen. draw. color is chosen. checks the draw. checks the
-  draw. draw. chosen. checks the draw. color is chosen. draw. color is chosen.
-  checks the draw. checks the draw. draw. color is chosen. checks the draw.
-  color is chosen. draw. color is chosen. checks the draw. checks the draw.
-  color is chosen. checks the draw. color is chosen. draw. chosen. checks the
-  draw. color is chosen. draw. color is chosen. checks the draw. checks the
-  draw. draw. color is chosen. checks the draw. color is chosen. draw. color is
-  chosen. checks the draw. checks the draw. color is chosen. checks the draw.
-  color is chosen. draw. draw. chosen. checks the draw. checks the draw. color
-  is chosen. checks the draw. color is chosen. chosen. checks the draw. color is
-  chosen. draw. color is chosen. checks the draw. checks the draw. draw. color
-  is chosen. checks the draw. color is chosen. draw. color is chosen. checks the
-  draw. checks the draw. draw. chosen. checks the draw. color is chosen. draw.
-  color is chosen. checks the draw. checks the draw. draw. color is chosen.
-  checks the draw. color is chosen. draw. color is chosen. checks the draw.
-  checks the draw. draw. draw. color is chosen. checks the draw. color is
-  chosen. draw. chosen. checks the draw. color is chosen. draw. color is chosen.
-  checks the draw. checks the draw. draw. color is chosen. checks the draw.
-  color is chosen. draw. color is chosen. checks the draw. checks the draw.
-  color is chosen. checks the draw. color is chosen. checks the draw. draw.
-  draw. chosen. checks the draw. color is chosen. draw. color is chosen. checks
-  the draw. checks the draw. draw. color is chosen. checks the draw. color is
-  chosen. checks the draw. color is chosen. draw. color is chosen. checks the
-  draw. checks the draw. draw. color is chosen. checks the draw. color is
-  chosen. draw. color is chosen. checks the draw. checks the draw. color is
-  chosen. checks the draw. color is chosen. draw. draw. draw. chosen. draw.
-  color is chosen. checks the draw. checks the draw. chosen. checks the draw.
-  color is chosen. chosen. draw. color is chosen. checks the draw. checks the
-  draw. draw. draw. chosen. checks the draw. color is chosen. draw. draw.
-  chosen. checks the draw. color is chosen. draw. draw. draw. draw. draw.
-  chosen. draw. color is chosen. checks the draw. checks the draw. color is
-  chosen. checks the draw. color is chosen. draw. draw. chosen. checks the draw.
-  color is chosen. draw. draw.
+  color is chosen.
 
 - The solver offered no payment for a {W}{W} spell from Fountain of Cho with two
   storage counters and Wild Growth on it, although the engine said the spell can
@@ -15199,9 +14666,6 @@ was not found and fixed in the same session. Newest first.
   "Forbidding Spirit's enters trigger makes each attacker cost {2} until its
   controller's turn" in
   `engine/crates/vellum_cards/src/library/attack_in_life.rs`.
-
-- An attacker whose planeswalker or battle had left combat could not be blocked:
-  `can_block` returned false for `AttackTarget::Removed` and
 
 - An attacker whose planeswalker or battle had left combat could not be blocked:
   `can_block` returned false for `AttackTarget::Removed` and
