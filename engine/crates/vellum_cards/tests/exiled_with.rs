@@ -63,7 +63,14 @@ fn mindreaver_counters_a_namesake_of_a_card_it_exiled() {
                 names::ISLAND,
             ],
         )
-        .hand(P0, &[names::GIANT_GROWTH, names::BALDUVIAN_BEARS, names::LLANOWAR_ELVES])
+        .hand(
+            P0,
+            &[
+                names::GIANT_GROWTH,
+                names::BALDUVIAN_BEARS,
+                names::LLANOWAR_ELVES,
+            ],
+        )
         .library(
             P0,
             &[
