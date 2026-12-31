@@ -101,3 +101,31 @@ fn an_exchange_of_blockers_counts_them_against_menace() {
             ]);
     play(&SCENARIO);
 }
+
+/// Nobody blocks yet as Feint resolves, and the creature that blocks afterwards deals no combat
+/// damage either. The shield changes no characteristics, so it covers creatures it did not affect
+/// when it began (see CR 611.2c).
+///
+/// `XMage` and Forge cover only the creatures that are blocking as Feint resolves.
+#[test]
+fn feint_covers_a_creature_that_blocks_after_it_resolves() {
+    const SCENARIO: Scenario = Scenario::new("Feint covers a later blocker")
+        .interaction(&[names::FEINT, names::GRIZZLY_BEARS, names::WATCHWOLF])
+        .battlefield(P0, &[names::GRIZZLY_BEARS, names::MOUNTAIN])
+        .battlefield(P1, &[names::WATCHWOLF])
+        .hand(P0, &[names::FEINT])
+        .actions(&[
+            advance_to(1, TurnStep::BeginningOfCombat),
+            ME.passes(),
+            ME.attacks_with(names::GRIZZLY_BEARS),
+            ME.casts(names::FEINT),
+            Resolve,
+            ME.passes(),
+            THEM.chooses(DecisionKind::Blocker, names::WATCHWOLF),
+            advance_to(1, TurnStep::PostcombatMain),
+            ME.controls(names::GRIZZLY_BEARS, 1),
+            THEM.controls(names::WATCHWOLF, 1),
+            THEM.life(20),
+        ]);
+    play(&SCENARIO);
+}
