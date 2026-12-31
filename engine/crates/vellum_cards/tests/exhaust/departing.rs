@@ -1,29 +1,35 @@
-//! An ability resolves the same whether or not its source is still on the battlefield, as far
-//! as it reads that source: "the effect uses the object's last known information" (CR 608.2h).
+//! An ability resolves the same whether or not an object it reads is still on the battlefield:
+//! "the effect uses the object's last known information" (CR 608.2h). The object is the
+//! ability's source, or the permanent its trigger event was about.
 //! The engine keeps that information only for the kinds of read it knows about, and one it
 //! misses gives zero or nothing without a crash.
 //!
 //! Each of a card's generated scenarios is replayed with Boomerang in player 1's hand. Where an
 //! eligible ability is about to resolve, player 1 returns a Darksteel Citadel in one branch and
-//! the ability's source in the other, so that both spend the same cards and mana, then the
+//! the object it reads in the other, so that both spend the same cards and mana, then the
 //! ability resolves alone and the two positions are compared.
 
 use vellum_card::{
     Ability, AbilityKind, Amount, CardDef, ChoiceEffect, Condition, CounterKind, Effect, Filter,
-    GroupRoll, Node, Objects, Recipients, phrases::PLAYERS_BEING_ATTACKED,
+    GroupRoll, Modification, Node, Objects, Players, Recipients, phrases::PLAYERS_BEING_ATTACKED,
 };
 use vellum_cards::{CARDS, derive, names};
-use vellum_engine::state::StackEntry;
+use vellum_engine::state::ObjectRef;
 use vellum_engine::{DecisionKind, Layout, Number as _, Observation, Small, Step, TurnStep, Zone};
 use vellum_scenario::{Action, Live, P0, P1, Permanent, Scenario, setup_source, source};
 
-/// What an ability reads of its source.
+/// What an ability reads of an object that then leaves.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Variant {
-    /// Its power, toughness or counters.
+    /// Its source's power, toughness or counters.
     Reads,
-    /// Its lifelink, which the Aura Lifelink gives it before the scenario's own actions.
+    /// Its source's lifelink, which the Aura Lifelink gives it before the scenario's own
+    /// actions.
     Lifelink,
+    /// Its source's controller or owner, or a condition about its source.
+    Source,
+    /// The permanent its trigger event was about, which it only reads.
+    Event,
 }
 
 /// What the branches of one card's abilities found.
@@ -34,7 +40,7 @@ struct Report {
     compared: Vec<(Variant, AbilityKind)>,
 }
 
-/// What is wrong with the abilities of `def` that read their source, played from its generated
+/// What is wrong with the abilities of `def` that read an object that then leaves, played from its generated
 /// `scenarios`.
 pub(super) fn failures(def: &'static CardDef, scenarios: &[Scenario]) -> Vec<String> {
     let report = compare(def, scenarios);
@@ -186,23 +192,15 @@ fn source_is_dealt_damage_by_another(ability: &Ability) -> bool {
     })
 }
 
-/// Whether what the ability does next rests on having sacrificed its source, as in "sacrifice
-/// this creature. If you do, this creature deals 4 damage to that creature". A source that has
-/// left the battlefield can't be sacrificed ([CR 701.21a]): "A player can't sacrifice something
-/// that isn't a permanent". So the rest correctly does nothing once it has left.
-///
-/// [CR 701.21a]: https://yawgatog.com/resources/magic-rules/#R70121a
-fn rests_on_sacrificing_source(ability: &Ability) -> bool {
-    let sacrifices = |effect: &Effect| {
-        effect.any(&|instruction| matches!(instruction, Effect::Sacrifice(Objects::This)))
-    };
+/// Whether an instruction that `first` picks out is followed by "if you do".
+fn followed_by_if_you_do(ability: &Ability, first: &dyn Fn(&Effect) -> bool) -> bool {
     ability.data_effects().any(|effect| {
         effect.any(&|instruction| {
             let Effect::Sequence(steps) = instruction else {
                 return false;
             };
             steps.windows(2).any(|pair| {
-                sacrifices(&pair[0])
+                pair[0].any(&|step| first(step))
                     && matches!(
                         pair[1],
                         Effect::If {
@@ -213,6 +211,122 @@ fn rests_on_sacrificing_source(ability: &Ability) -> bool {
             })
         })
     })
+}
+
+/// Whether what the ability does next rests on having sacrificed its source, as in "sacrifice
+/// this creature. If you do, this creature deals 4 damage to that creature". A source that has
+/// left the battlefield can't be sacrificed ([CR 701.21a]): "A player can't sacrifice something
+/// that isn't a permanent". So the rest correctly does nothing once it has left.
+///
+/// [CR 701.21a]: https://yawgatog.com/resources/magic-rules/#R70121a
+fn rests_on_sacrificing_source(ability: &Ability) -> bool {
+    followed_by_if_you_do(ability, &|step| {
+        matches!(step, Effect::Sacrifice(Objects::This))
+    })
+}
+
+/// Whether the ability removes counters from its source and then asks "if you do". A source
+/// that has left has no counter to remove ([CR 608.2h] gives information, not the counter), so
+/// the rest correctly does nothing.
+///
+/// [CR 608.2h]: https://yawgatog.com/resources/magic-rules/#R6082h
+fn rests_on_removing_source_counters(ability: &Ability) -> bool {
+    followed_by_if_you_do(ability, &|step| {
+        matches!(
+            step,
+            Effect::RemoveCounters {
+                objects: Objects::This,
+                ..
+            } | Effect::RemoveAllCounters(Objects::This)
+        )
+    })
+}
+
+/// Whether the ability moves its source to another zone or changes who controls it. Only a
+/// source that is still on the battlefield can be moved or taken ([CR 400.7]), so these
+/// correctly differ once it has left.
+///
+/// [CR 400.7]: https://yawgatog.com/resources/magic-rules/#R4007
+fn moves_source(ability: &Ability) -> bool {
+    ability.data_effects().any(|effect| {
+        effect.any(&|instruction| match instruction {
+            Effect::Exile(Objects::This)
+            | Effect::ExileLinked(Objects::This)
+            | Effect::ExileUntilThisLeaves(Objects::This)
+            | Effect::Sacrifice(Objects::This)
+            | Effect::ReturnToHand(Objects::This)
+            | Effect::PutIntoLibrary {
+                objects: Objects::This,
+                ..
+            }
+            | Effect::ShuffleInto {
+                cards: Objects::This,
+                ..
+            }
+            | Effect::ShuffleTogether {
+                cards: Objects::This,
+                ..
+            }
+            | Effect::ExchangeControl(Objects::This, _)
+            | Effect::ExchangeControl(_, Objects::This) => true,
+            Effect::Modify {
+                objects: Objects::This,
+                modifications,
+                ..
+            } => modifications
+                .iter()
+                .any(|m| matches!(m, Modification::Control | Modification::ControlBy(_))),
+            _ => false,
+        })
+    })
+}
+
+/// Whether the ability has eminence, which asks again as it resolves whether the card is in the
+/// command zone or on the battlefield, so it correctly differs once the card is in neither.
+fn has_eminence(ability: &Ability) -> bool {
+    let mut eminent = false;
+    ability.walk(&mut |node| {
+        if let Node::Condition(condition) = node {
+            eminent |= *condition == Condition::EMINENT;
+        }
+    });
+    eminent
+}
+
+/// Whether the ability reads its source's controller or owner, or asks a condition about it.
+fn reads_source_itself(ability: &Ability) -> bool {
+    let mut reads = false;
+    ability.walk(&mut |node| {
+        reads |= matches!(
+            node,
+            Node::Players(Players::ControllerOf(Objects::This) | Players::OwnerOf(Objects::This))
+                | Node::Condition(Condition::Is(Objects::This, _))
+        );
+    });
+    reads
+}
+
+/// Whether the ability reads what its event was about and does nothing else to it: every time it
+/// names that object, it is to read it. One that also acts on the object correctly fails to once
+/// the object has left.
+fn only_reads_event(ability: &Ability) -> bool {
+    let (mut reads, mut names) = (0, 0);
+    ability.walk(&mut |node| match node {
+        Node::Objects(Objects::TriggeredOn) => names += 1,
+        Node::Amount(
+            Amount::Power(Objects::TriggeredOn)
+            | Amount::Toughness(Objects::TriggeredOn)
+            | Amount::ManaValue(Objects::TriggeredOn)
+            | Amount::Counters(Objects::TriggeredOn, _)
+            | Amount::AllCounters(Objects::TriggeredOn),
+        )
+        | Node::Players(
+            Players::ControllerOf(Objects::TriggeredOn) | Players::OwnerOf(Objects::TriggeredOn),
+        )
+        | Node::Condition(Condition::Is(Objects::TriggeredOn, _)) => reads += 1,
+        _ => {}
+    });
+    reads > 0 && names <= reads
 }
 
 /// Whether the ability moves a counter off its source, as graft does. A source that has left has
@@ -284,7 +398,35 @@ fn takes(def: &CardDef, ability: &Ability, variant: Variant) -> bool {
             Variant::Lifelink => {
                 def.front().types.contains(vellum_card::Types::CREATURE) && deals_damage(ability)
             }
+            Variant::Source => {
+                reads_source_itself(ability)
+                    && !moves_source(ability)
+                    && !has_eminence(ability)
+                    && !rests_on_removing_source_counters(ability)
+            }
+            Variant::Event => only_reads_event(ability),
         }
+}
+
+/// The permanent that the ability on top of the stack reads, which one branch returns: what its
+/// event was about for [`Variant::Event`], and otherwise its source. `None` if that object is
+/// not another permanent that can be returned.
+fn leaving(live: &Live, variant: Variant) -> Option<ObjectRef> {
+    let state = live.state();
+    let entry = state.stack().last()?;
+    let source = entry.source()?;
+    if variant != Variant::Event {
+        return Some(source);
+    }
+    let object = entry.info()?.object?;
+    (object != source
+        && state.object_ref(object.slot) == object
+        && state.object(object.slot).zone() == Zone::Battlefield
+        && !entry
+            .targets
+            .iter()
+            .any(|target| target.as_object() == Some(object)))
+    .then_some(object)
 }
 
 /// `scenario` with what the two branches need, or `None` if it can't take `variant`.
@@ -370,25 +512,27 @@ fn about_to_resolve(live: &Live, def: &'static CardDef) -> Option<&'static Abili
 struct Facts {
     life: Vec<i64>,
     libraries: Vec<usize>,
-    /// Every permanent but the source, the Citadel and the Aura.
+    /// Every permanent but the one that leaves, the Citadel and the Aura.
     permanents: Vec<String>,
 }
 
-/// One branch: player 1 returns the source, or `bystander` where the source stays, with
-/// Boomerang, then the ability on top of the stack resolves alone, with the first answer to each question. `None` if the branch can't be
-/// played, or if the ability is no longer on top once Boomerang has resolved.
+/// One branch: player 1 returns the object the ability reads ([`leaving`]), or `bystander`
+/// where that object stays, with Boomerang, then the ability on top of the stack resolves alone,
+/// with the first answer to each question. `None` if the branch can't be played, or if the
+/// ability is no longer on top once Boomerang has resolved.
 fn branch(
     start: &Live,
     seats: u8,
     variant: Variant,
     bystander: &'static str,
-    source_leaves: bool,
+    object_leaves: bool,
 ) -> Option<(Facts, Vec<Action>)> {
     let mut live = start.clone();
     let entry = live.state().stack().last()?;
     let (ability, source) = (entry.ability_in(live.table())?, entry.source()?);
-    let bounced = if source_leaves {
-        live.name(source.slot)
+    let read = leaving(&live, variant)?;
+    let bounced = if object_leaves {
+        live.name(read.slot)
     } else {
         bystander
     };
@@ -407,7 +551,7 @@ fn branch(
     }
     let present = |live: &Live| live.state().object_ref(source.slot) == source;
     let top = live.state().stack().last()?;
-    if present(&live) == source_leaves
+    if (live.state().object_ref(read.slot) == read) == object_leaves
         || top.source() != Some(source)
         || !top
             .ability_in(live.table())
@@ -440,7 +584,7 @@ fn branch(
         totals[0] -= damage(&live) - marked;
     }
     let libraries = seats.map(|&p| state.library(p).len()).collect();
-    // An Aura attached to the source goes to the graveyard when the source leaves (CR 704.5m),
+    // An Aura attached to the object goes to the graveyard when the object leaves (CR 704.5m),
     // which is unrelated to how the ability resolves.
     let before = start.state();
     let auras: Vec<_> = before
@@ -448,7 +592,7 @@ fn branch(
         .iter()
         .copied()
         .filter(|&slot| {
-            before.object(slot).attached_to() == Some(source.slot)
+            before.object(slot).attached_to() == Some(read.slot)
                 && before
                     .derived(slot)
                     .types
@@ -460,7 +604,7 @@ fn branch(
         .battlefield()
         .iter()
         .filter(|&&slot| {
-            slot != source.slot && !skipped.contains(&live.name(slot)) && !auras.contains(&slot)
+            slot != read.slot && !skipped.contains(&live.name(slot)) && !auras.contains(&slot)
         })
         .map(|&slot| {
             let counters: Vec<(CounterKind, i64)> = CounterKind::ALL
@@ -510,7 +654,12 @@ fn compare(def: &'static CardDef, scenarios: &[Scenario]) -> Report {
     {
         return report;
     }
-    for variant in [Variant::Reads, Variant::Lifelink] {
+    for variant in [
+        Variant::Reads,
+        Variant::Lifelink,
+        Variant::Source,
+        Variant::Event,
+    ] {
         let wanted = abilities(def)
             .filter(|ability| takes(def, ability, variant))
             .count();
@@ -534,8 +683,8 @@ fn compare(def: &'static CardDef, scenarios: &[Scenario]) -> Report {
                     && live.position(action).is_ok()
                     && let Some(ability) = about_to_resolve(&live, def)
                     && takes(def, ability, variant)
-                    && let Some(source) = live.state().stack().last().and_then(StackEntry::source)
-                    && !counts(&live, ability, source.slot)
+                    && let Some(read) = leaving(&live, variant)
+                    && !counts(&live, ability, read.slot)
                     && !(variant == Variant::Lifelink && damages_source(&live, ability))
                     && !done.iter().any(|&d| std::ptr::eq(d, ability))
                 {
@@ -561,11 +710,16 @@ fn compare(def: &'static CardDef, scenarios: &[Scenario]) -> Report {
                         let kind = ability.kind();
                         report.compared.push((variant, kind));
                         if stay != gone {
+                            let object = if variant == Variant::Event {
+                                "the object its event was about"
+                            } else {
+                                "its source"
+                            };
                             report.failures.push(format!(
                                 "{}: \"{}\" ({variant:?}): a {kind:?} ability resolves \
-                                 differently once its source has left (CR 608.2h).\n\
-                                 With the source: {stay:?}\nWithout it: {gone:?}\n\
-                                 With the source:\n{}\nWithout it:\n{}",
+                                 differently once {object} has left (CR 608.2h).\n\
+                                 With it: {stay:?}\nWithout it: {gone:?}\n\
+                                 With it:\n{}\nWithout it:\n{}",
                                 def.name,
                                 scenario.name,
                                 written(&scenario, &stayed),
@@ -611,6 +765,17 @@ fn the_reported_abilities_are_compared() {
         ("Bellowing Fiend", Variant::Lifelink, AbilityKind::Triggered),
         ("Zealot il-Vec", Variant::Lifelink, AbilityKind::Triggered),
         ("Dawn of a New Age", Variant::Reads, AbilityKind::Triggered),
+        (
+            "Auntie Ool, Cursewretch",
+            Variant::Event,
+            AbilityKind::Triggered,
+        ),
+        (
+            "Phyrexian Obliterator",
+            Variant::Event,
+            AbilityKind::Triggered,
+        ),
+        ("Erg Raiders", Variant::Source, AbilityKind::Triggered),
     ] {
         let report = compared(name);
         assert!(
@@ -627,7 +792,9 @@ fn the_reported_abilities_are_compared() {
 /// on its source and then reads them, and for one whose lifelink also gains life for the damage
 /// it deals to its own source. Nor are an ability that moves counters off its source, one that
 /// exchanges with a source only while it is on the battlefield, and one that rolls for each player
-/// that its source alone attacks.
+/// that its source alone attacks. Of the abilities that read their source itself, those that
+/// shuffle it away, remove its counter for an "if you do" or have eminence are not compared as
+/// [`Variant::Source`].
 #[test]
 fn abilities_that_correctly_differ_are_not_compared() {
     for name in [
@@ -644,5 +811,13 @@ fn abilities_that_correctly_differ_are_not_compared() {
     ] {
         let report = compared(name);
         assert!(report.compared.is_empty(), "{name}: {:?}", report.compared);
+    }
+    for name in ["Cerulean Sphinx", "Ingenious Prodigy", "Edgar Markov"] {
+        let report = compared(name);
+        assert!(
+            report.compared.iter().all(|&(v, _)| v != Variant::Source),
+            "{name}: {:?}",
+            report.compared
+        );
     }
 }
