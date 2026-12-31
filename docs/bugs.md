@@ -655,6 +655,14 @@ was not found and fixed in the same session. Newest first.
   substitutes that its mana abilities have left available (see CR 118.3). Guard:
   `improvise_does_not_count_a_future_outlet_tap_twice` in `vellum_search`.
 
+- While Xenosquirrels was being written, Clay Golem's cost rolled its d8 again
+  each time a question was asked about the roll, so the player was asked about a
+  3 and then paid with a 2. An action that pauses while it pays is run again from
+  its start with the answers so far, and only the answers were kept, unlike in a
+  paused resolution. `ManaAction` now keeps the dice rolled and the cards picked
+  at random before its question too. Guard: the scenarios of a die rolled to pay
+  a cost in `engine/crates/vellum_cards/src/library/changed_rolls.rs`.
+
 - While The Space Family Goblinson was being written, a roll of three dice asked
   its controller to order three identical triggers. Each trigger kept the result
   of its own die, which the ability never reads. A trigger now keeps a die's
