@@ -1,13 +1,14 @@
 //! Templates for token creation: predefined tokens, tokens with extra adjectives, and tokens
 //! whose power and toughness come from an `Amount` ("an X/X ... where X is ...").
 
+use super::super::card::render_ability_of;
 use super::super::words::{self, with_article};
 use super::super::{Attached, Ctx};
 use crate::LayerSpec;
 use crate::Modification;
 use crate::ability::Ability;
 use crate::characteristics::{Keywords, Subtype, Supertypes, Types};
-use crate::definition::{CardDef, Face};
+use crate::definition::{CardDef, Face, FaceIx};
 use crate::effect::{Amount, Effect, Objects, Players};
 use crate::trigger::TriggerEvent;
 
@@ -273,7 +274,7 @@ impl Ctx {
             let (own_size, this) = token_self_reference(token, face, subtypes, size);
             let spell_this = std::mem::replace(&mut self.this, this);
             // The size is said as its power and toughness ("an X/X"), not quoted.
-            keywords.extend(self.token_abilities(face));
+            keywords.extend(self.token_abilities(token, face));
             self.this = spell_this;
             let with = if keywords.is_empty() {
                 String::new()
@@ -400,7 +401,7 @@ impl Ctx {
     /// plural, without an article or a count.
     fn named_tokens(
         &mut self,
-        token: &CardDef,
+        token: &'static CardDef,
         face: &Face,
         subtypes: &str,
         adjectives: &str,
@@ -437,7 +438,7 @@ impl Ctx {
                 })
             ));
         if !every_type {
-            abilities.extend(self.token_abilities(face));
+            abilities.extend(self.token_abilities(token, face));
         }
         (self.this, self.attached) = (spell_this, attached);
         // A quotation that the list goes on after has no period.
@@ -445,6 +446,8 @@ impl Ctx {
             for quoted in before {
                 if let Some(open) = quoted.strip_suffix(".\"") {
                     *quoted = format!("{open}\"");
+                } else if let Some(open) = quoted.strip_suffix(".'\"") {
+                    *quoted = format!("{open}'\"");
                 }
             }
         }
@@ -469,7 +472,7 @@ impl Ctx {
 
     /// Each ability of a token as the text creating it quotes it. Two rules that Oracle says
     /// as one sentence ([`Ctx::combat_only_with`]) are one quotation.
-    fn token_abilities(&mut self, face: &Face) -> Vec<String> {
+    fn token_abilities(&mut self, token: &'static CardDef, face: &Face) -> Vec<String> {
         let mut said = Vec::new();
         let mut previous: Option<&Ability> = None;
         for ability in face.abilities {
@@ -484,6 +487,11 @@ impl Ctx {
             if let Some(both) = both {
                 said.pop();
                 said.push(format!("\"{both}\""));
+            } else if grants_an_ability(ability) {
+                // The ability it gives is one of the token's own, quoted inside the quotation:
+                // "Equipped creature has '{1}, {T}, Sacrifice Rock: ...'".
+                let text = render_ability_of(token, FaceIx::FRONT, ability);
+                said.push(format!("\"{}\"", text.replace('"', "'")));
             } else {
                 self.recorded = face.wording_of(ability);
                 said.push(self.quoted(ability));
@@ -493,6 +501,13 @@ impl Ctx {
         }
         said
     }
+}
+
+/// Whether a static ability gives an object an ability of its card.
+fn grants_an_ability(ability: &Ability) -> bool {
+    ability.layer().is_some_and(|layer| {
+        (layer.modifications.iter()).any(|part| matches!(part, Modification::Grant(_)))
+    })
 }
 
 /// Whether an ability of the token sets its size, so that the sentence leaves it out, and what

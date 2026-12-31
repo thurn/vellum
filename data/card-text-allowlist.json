@@ -24021,25 +24021,6 @@
       "noncommander"
     ]
   },
-  "Toggo, Goblin Weaponsmith": {
-    "reason": "wording",
-    "note": "The renderer does not spell out an ability a token grants; the Rock's grant is {1}, {T}, sacrifice the Rock: the equipped creature deals 2 damage to any target.",
-    "missing": [
-      "2",
-      "any",
-      "damage",
-      "deal",
-      "sacrifice",
-      "target",
-      "{1}",
-      "{t}"
-    ],
-    "extra": [
-      "ability",
-      "granted"
-    ],
-    "order": "create, sacrifice, deal -> create"
-  },
   "Animate Wall": {
     "reason": "wording",
     "note": "The renderer names the enchanted object \"permanent\"; the Aura can only be attached to a Wall, so it is the enchanted Wall.",
