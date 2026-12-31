@@ -8228,21 +8228,6 @@
       "zone"
     ]
   },
-  "Lethal Sting": {
-    "reason": "wording",
-    "note": "Blight 1 is putting a -1/-1 counter on a creature you control (CR 701.68a).",
-    "missing": [
-      "-1/-1",
-      "control",
-      "counter",
-      "you"
-    ],
-    "extra": [
-      "1",
-      "blight"
-    ],
-    "order": "destroy -> blight, destroy"
-  },
   "Reason // Believe": {
     "reason": "wording",
     "note": "With one card looked at, putting it onto the battlefield or else into your hand leaves no rest to put on the bottom.",
@@ -11805,22 +11790,6 @@
       "choice"
     ],
     "extra": []
-  },
-  "Scarscale Ritual": {
-    "reason": "wording",
-    "note": "To blight 1 is to put a -1/-1 counter on a creature you control (CR 701.68a).",
-    "missing": [
-      "-1/-1",
-      "control",
-      "counter",
-      "creature",
-      "you"
-    ],
-    "extra": [
-      "1",
-      "blight"
-    ],
-    "order": "draw 2 -> blight, draw 2"
   },
   "Advice from the Fae": {
     "reason": "wording",
@@ -25549,5 +25518,29 @@
       "not",
       "permanent"
     ]
+  },
+  "Ivory Gargoyle": {
+    "reason": "wording",
+    "note": "The delayed ability says skip your next draw step as an imperative rather than and you skip your next draw step, and refers to the carried card as that card instead of it.",
+    "missing": [
+      "you"
+    ],
+    "extra": []
+  },
+  "Soldevi Adnate": {
+    "reason": "wording",
+    "note": "A black or artifact creature is said as a black creature or artifact creature, and the sacrificed creature as the sacrificed permanent.",
+    "missing": [],
+    "extra": [
+      "permanent"
+    ]
+  },
+  "Soldier of Fortune": {
+    "reason": "wording",
+    "note": "A player can shuffle only their own library, so the target player shuffling is shuffling their library.",
+    "missing": [
+      "library"
+    ],
+    "extra": []
   }
 }

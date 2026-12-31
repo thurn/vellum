@@ -339,3 +339,9 @@ def test_two_opens_in_a_row_open_two_attractions(rendered: str) -> None:
 )
 def test_attraction_and_sticker_changes_stay_apart(oracle: str, rendered: str) -> None:
     assert not words(oracle, rendered).same
+
+
+def test_blight_one_as_a_counter_on_your_creature() -> None:
+    assert card_words.spoken("{B}, Blight 1: draw a card.") == card_words.spoken(
+        "{B}, Put a -1/-1 counter on a creature you control: draw a card."
+    )

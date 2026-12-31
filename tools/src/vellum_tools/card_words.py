@@ -68,6 +68,8 @@ PHRASES: list[tuple[str, str | Callable[[re.Match[str]], str]]] = [
         r"\bhigh bidder loses life equal to the high bid\b",
         "chosen player loses that much life",
     ),
+    # To blight 1 is to put a -1/-1 counter on a creature you control (CR 701.68a).
+    (r"\bblight 1\b", "put a -1/-1 counter on a creature you control"),
     # A ban on playing lands for "this turn" ends at cleanup, as "until end of turn" does.
     (r"\b(can't play lands) this turn\b", r"\1 until end of turn"),
     # "If you do" after "you may reveal cards until you reveal a creature card" means "if you

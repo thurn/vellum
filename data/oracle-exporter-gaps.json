@@ -17236,5 +17236,17 @@
     "card": "Shirei, Shizo's Caretaker",
     "scenario": "generated 10: cast from hand with filter partners",
     "gap": "Forge asks the \"may\" as the creature's death ability resolves and Vellum asks it as the delayed ability resolves at the end step (CR 603.5 leaves which is meant to the reading of the card), so the script's answer comes at a point where Forge asks nothing."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Veldrane of Sengir",
+    "scenario": "generated 3: activate ability 0 on the battlefield",
+    "gap": "The exporter names the activation by its rules text with the legend's short name, \"Veldrane gets -3/-0\", and XMage's test player finds no ability by that command. Forge plays the scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Veldrane of Sengir",
+    "scenario": "generated 4: activate ability 0 and on to the next upkeep on the battlefield",
+    "gap": "The exporter names the activation by its rules text with the legend's short name, \"Veldrane gets -3/-0\", and XMage's test player finds no ability by that command. Forge plays the scenario."
   }
 ]
