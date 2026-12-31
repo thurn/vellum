@@ -38,7 +38,7 @@ pub mod scenarios {
     use crate::prelude::*;
 
     const VOICE: &str = Card::VeteransVoice;
-    const ALTERATION: &str = Card::EnchantmentAlteration;
+    const FINESSE: &str = Card::AuraFinesse;
 
     pub const SCENARIOS: &[Scenario] = &[
         Scenario::new("Veteran's Voice can't target the creature it taps")
@@ -55,7 +55,7 @@ pub mod scenarios {
             ]),
         // The creature that was not tapped stays a legal target once it is the enchanted one.
         Scenario::new("Veteran's Voice moves onto its target in response")
-            .interaction(&[ALTERATION])
+            .interaction(&[FINESSE])
             .battlefield(
                 P0,
                 &[
@@ -66,16 +66,17 @@ pub mod scenarios {
                     Prop::Flier,
                 ],
             )
-            .hand(P0, &[VOICE, ALTERATION])
+            .hand(P0, &[VOICE, FINESSE])
+            .library(P0, &[Card::Island])
             .actions(&[
                 ME.casts(VOICE),
                 ME.targets(Prop::Vanilla),
                 Resolve,
                 ME.activates(VOICE, 1),
                 ME.targets(Prop::GreenCreature),
-                ME.casts(ALTERATION),
+                ME.casts(FINESSE),
+                ME.targets(Prop::GreenCreature),
                 Resolve,
-                ME.picks(Prop::GreenCreature),
                 Resolve,
                 ME.pt(Prop::GreenCreature, 4, 3),
             ]),
