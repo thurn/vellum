@@ -34,7 +34,7 @@ pub(in crate::combat) fn note_attackers<L: Layout>(
     attackers: Bitboard<L::Slot>,
 ) -> Result<(), Full> {
     // "If a creature attacks, all of them attack if able" asks nothing of the only attacker.
-    let together = s.count_objects(attackers) > 1;
+    let together = s.each_token(attackers).count() > 1;
     for i in 0..s.battlefield().len() {
         let slot = s.battlefield()[i];
         if attackers.contains(slot) && is_required(s, t, slot, together) {

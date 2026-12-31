@@ -3,14 +3,15 @@
 
 mod trample;
 
-use vellum_kernel::Number as _;
 use vellum_kernel::stacks::TokenMultiplicity as _;
+use vellum_kernel::{Number as _, UnsignedNumber as _};
 
 use super::{
     Assignment, assigned, assigner, assigns_now, attacked, by_defender, freely, over_planeswalkers,
 };
 use crate::bitboard::Bitboard;
 use crate::card::{Part, Prompt, Purpose};
+use crate::combat::damage::ASKED_APART;
 use crate::decision::{Decision, DecisionKind, Opt};
 use crate::fixed::Full;
 use crate::layout::{Layout, Queue};
@@ -41,6 +42,7 @@ pub(super) fn begin<L: Layout>(
     picks: &[LethalAssignment<L>],
     divided: Bitboard<L::Slot>,
 ) -> Result<(), Full> {
+    split_recipients(s, t, sink)?;
     let mut shares: L::Queue<DamageShare<L>, 32> = Default::default();
     for &source in s.battlefield() {
         if divided.contains(source) {
@@ -57,6 +59,42 @@ pub(super) fn begin<L: Layout>(
         })?;
     }
     advance(s, t, sink, super::amount::chosen(picks), shares)
+}
+
+/// Splits the stacks of tokens whose damage a player assigns who is not the controller of its
+/// source, so that each token can be given damage of its own. That player protects the tokens and may
+/// give one of them all the damage, while the damage a stack takes as a whole kills as many of its
+/// tokens as it can (`damage::on_stack`). No more tokens are split off than there is damage, nor more
+/// than a player is asked about one at a time.
+fn split_recipients<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    sink: &mut Sink<L>,
+) -> Result<(), Full> {
+    if !L::Multiplicity::SUPPORTED || !s.has_stacks() {
+        return Ok(());
+    }
+    // A token split off comes after these.
+    let before = s.battlefield().len();
+    for place in 0..before {
+        let source = s.battlefield()[place];
+        if !assigns_now(s, source) || assigner(s, t, source) == s.controller(source) {
+            continue;
+        }
+        let damage = assigned(s, t, source).to_u64();
+        let recipients = super::recipients(s, source);
+        for place in 0..before {
+            let slot = s.battlefield()[place];
+            if !recipients.contains(slot) {
+                continue;
+            }
+            let apart = damage.min(ASKED_APART).min(s.multiplicity(slot));
+            for _ in 1..apart {
+                s.split_token_stack(sink, slot, 1)?;
+            }
+        }
+    }
+    Ok(())
 }
 
 /// The next creature to assign its damage. One whose damage is divided freely goes first, and so does
@@ -114,7 +152,7 @@ pub(super) fn advance<L: Layout>(
             {
                 give(&mut dividing, None, amount)?;
             }
-        } else if let Some(last) = recipients.sole()
+        } else if let Some(last) = recipients.one_per_stack().sole()
             && !trample::allows(s, t, &dividing, last, amount - L::Count::ONE)
         {
             give(&mut dividing, Some(last), amount)?;

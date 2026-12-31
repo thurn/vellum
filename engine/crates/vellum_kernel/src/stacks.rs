@@ -291,7 +291,9 @@ const _: () = {
 };
 
 mod coalesce;
+mod each_token;
 pub use coalesce::TokenMerge;
+pub use each_token::EachToken;
 
 impl<L: Layout> State<L> {
     /// Whether any slot in this state represents more than one identical token.
@@ -306,28 +308,16 @@ impl<L: Layout> State<L> {
         self.object(slot).multiplicity.get()
     }
 
-    /// Total number of objects represented by `slots`, counting each stacked token by its
-    /// multiplicity and capping the saturating sum at [`MAX_MULTIPLICITY`].
+    /// Total number of objects represented by `slots` ([`EachToken::count`]).
     #[inline]
     pub fn count_objects(&self, slots: Bitboard<L::Slot>) -> u64 {
-        if !L::Multiplicity::SUPPORTED || !self.stacked.intersects(slots) {
-            return u64::from(slots.count());
-        }
-        slots.iter().fold(0u64, |acc, s| {
-            acc.saturating_add(self.multiplicity(s))
-                .min(MAX_MULTIPLICITY)
-        })
+        self.each_token(slots).count()
     }
 
-    /// Saturating sum of `f(slot) * multiplicity(slot)` over every slot in `slots`.
+    /// Saturating sum of `f` over every object represented by `slots` ([`EachToken::sum`]).
     #[inline]
     pub fn sum_objects(&self, slots: Bitboard<L::Slot>, f: impl Fn(L::Slot) -> u64) -> u64 {
-        if !L::Multiplicity::SUPPORTED || !self.stacked.intersects(slots) {
-            return slots.iter().fold(0u64, |acc, s| acc.saturating_add(f(s)));
-        }
-        slots.iter().fold(0u64, |acc, s| {
-            acc.saturating_add(f(s).saturating_mul(self.multiplicity(s)))
-        })
+        self.each_token(slots).sum(f)
     }
 
     /// Creates a token stack of `count` identical tokens in `slot` (still in [`Zone::Nowhere`],

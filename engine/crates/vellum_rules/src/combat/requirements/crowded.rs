@@ -119,10 +119,12 @@ impl<L: Layout> Field<L> {
         declared: Bitboard<L::Slot>,
         scene: &Scene<L::Slot>,
     ) -> Result<Field<L>, Full> {
-        let count = s.count_objects(declared);
+        let count = s.each_token(declared).count();
         let unmet = hosts::unmet(s, t, others);
         let priced = attack_cost::possible(t);
-        let able = s.count_objects(eligible_attackers::<L, false>(s, t).collect());
+        let able = s
+            .each_token(eligible_attackers::<L, false>(s, t).collect())
+            .count();
         // A creature just chosen takes one place of its own.
         let able = able.saturating_add(1);
         let mut places = Vec::new();

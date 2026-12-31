@@ -45,6 +45,7 @@ mod random_opponent;
 pub(crate) use random_opponent::one_at_random;
 mod records;
 mod shared_shield;
+pub(super) use shared_shield::ASKED_APART;
 pub(crate) mod shields;
 pub(crate) mod split;
 mod to_player;

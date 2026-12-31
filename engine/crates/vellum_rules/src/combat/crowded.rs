@@ -70,7 +70,7 @@ fn room_left<L: Layout>(s: &State<L>, t: &GameTable, player: Seat) -> Option<u64
     let there = attacking(s).filter(|slot| {
         Some(slot) != aiming && s.object(slot).attack_target() == Some(AttackTarget::Player(player))
     });
-    Some(u64::from(most).saturating_sub(s.count_objects(there)))
+    Some(u64::from(most).saturating_sub(s.each_token(there).count()))
 }
 
 /// How many more creatures can be declared attacking `target`, if something limits them.

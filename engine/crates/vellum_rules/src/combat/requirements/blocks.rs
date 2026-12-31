@@ -330,18 +330,17 @@ impl<L: Layout> BlockBoard<L> {
     fn count_declared(&mut self, s: &State<L>) {
         for (attacker, data) in &mut self.tracked {
             let blockers = (self.declared).filter(|blocker| s.object(blocker).blocks(*attacker));
-            data.already =
-                u16::try_from(blockers.count()).expect("all blockers fit on the battlefield");
+            data.already = u16::try_from(s.each_token(blockers).count()).unwrap_or(u16::MAX);
         }
     }
 
     /// Whether finishing now is legal and obeys the most requirements.
     fn can_finish(&self, s: &State<L>, t: &GameTable, goal: u32) -> bool {
-        if self.declared.count() > u32::from(self.limit) {
+        if s.each_token(self.declared).count() > u64::from(self.limit) {
             return false;
         }
         if self.has_alone_rule {
-            let count = s.count_objects(self.declared);
+            let count = s.each_token(self.declared).count();
             if (self.declared).any(|slot| count < u64::from(company_to_block(s, t, slot))) {
                 return false;
             }
@@ -404,19 +403,19 @@ impl<L: Layout> BlockBoard<L> {
         t: &GameTable,
         able: Bitboard<L::Slot>,
     ) -> (bool, Bitboard<L::Slot>) {
-        let count = self.declared.count();
+        let count = s.each_token(self.declared).count();
         if self.tracked.is_empty() && !self.has_alone_rule {
-            let able = self.within_limit(able);
+            let able = self.within_limit(s, able);
             let kept = if t.rules_of(RuleKind::BlocksOnly).is_empty() {
                 able
             } else {
                 able.filter(|blocker| !self.legal_targets(s, t, blocker).is_empty())
             };
-            return (count <= u32::from(self.limit), kept);
+            return (count <= u64::from(self.limit), kept);
         }
         let solve = self.completions(s, t);
         let goal = solve(None, None).unwrap_or(0);
-        let able = self.within_limit(able);
+        let able = self.within_limit(s, able);
         let kept = able.filter(|blocker| {
             let targets = collapse(s, self.legal_targets(s, t, blocker));
             targets.any(|attacker| {
@@ -437,7 +436,7 @@ impl<L: Layout> BlockBoard<L> {
         attackers: Bitboard<L::Slot>,
     ) -> Bitboard<L::Slot> {
         let candidate = Bitboard::single(blocker);
-        if !self.within_limit(candidate).contains(blocker) {
+        if !self.within_limit(s, candidate).contains(blocker) {
             return Bitboard::EMPTY;
         }
         if self.tracked.is_empty() && !self.has_alone_rule {
@@ -498,8 +497,8 @@ impl<L: Layout> BlockBoard<L> {
                 .any(|(slot, attackers)| *slot == blocker && attackers.contains(attacker))
     }
 
-    fn within_limit(&self, able: Bitboard<L::Slot>) -> Bitboard<L::Slot> {
-        match self.declared.count().cmp(&u32::from(self.limit)) {
+    fn within_limit(&self, s: &State<L>, able: Bitboard<L::Slot>) -> Bitboard<L::Slot> {
+        match (s.each_token(self.declared).count()).cmp(&u64::from(self.limit)) {
             std::cmp::Ordering::Less => able,
             std::cmp::Ordering::Equal => able & self.declared,
             std::cmp::Ordering::Greater => Bitboard::EMPTY,
@@ -543,7 +542,7 @@ pub(crate) fn could_be_blocked_by<L: Layout>(
     blockers: Bitboard<L::Slot>,
 ) -> bool {
     let (least, most) = blocker_counts(s, t, attacker);
-    let count = s.count_objects(blockers);
+    let count = s.each_token(blockers).count();
     count == 0
         || (u64::from(least)..=u64::from(most)).contains(&count)
             && blockers.all(|blocker| {

@@ -179,7 +179,8 @@ fn tap_attackers<L: Layout>(
         event::tap_attacker(s, t, sink, permanent)
     };
     let mut untapped = attackers.filter(|slot| !kept.contains(slot));
-    if attackers.count() > 1 {
+    // A stack of attackers taps as one.
+    if attackers.one_per_stack().several() {
         for i in 0..s.battlefield().len() {
             let slot = s.battlefield()[i];
             if untapped.contains(slot) {
@@ -191,7 +192,7 @@ fn tap_attackers<L: Layout>(
             }
         }
     }
-    if let Some(slot) = untapped.sole() {
+    if let Some(slot) = untapped.one_per_stack().sole() {
         tap(s, sink, slot)?;
     }
     Ok(())
@@ -369,21 +370,22 @@ fn note_attacked<L: Layout>(
     count: Count,
 ) -> Result<(), Full> {
     // The order is nothing: each attacker adds a player to a set.
-    let attacked = attackers.fold(PlayerSet::default(), |mut attacked, attacker| {
-        match s.object(attacker).attack_target() {
-            Some(AttackTarget::Player(player)) => attacked.insert(player),
-            Some(AttackTarget::Planeswalker(walker)) if count == Count::AttackedPlayers => {
-                attacked.insert(s.controller(walker));
+    let attacked =
+        (attackers.one_per_stack()).fold(PlayerSet::default(), |mut attacked, attacker| {
+            match s.object(attacker).attack_target() {
+                Some(AttackTarget::Player(player)) => attacked.insert(player),
+                Some(AttackTarget::Planeswalker(walker)) if count == Count::AttackedPlayers => {
+                    attacked.insert(s.controller(walker));
+                }
+                Some(
+                    AttackTarget::Planeswalker(_)
+                    | AttackTarget::Battle(_)
+                    | AttackTarget::Removed
+                    | AttackTarget::RemovedPlaneswalker(_),
+                )
+                | None => {}
             }
-            Some(
-                AttackTarget::Planeswalker(_)
-                | AttackTarget::Battle(_)
-                | AttackTarget::Removed
-                | AttackTarget::RemovedPlaneswalker(_),
-            )
-            | None => {}
-        }
-        attacked
-    });
+            attacked
+        });
     s.note_attacked_players(t, count, s.turn().active(), attacked)
 }

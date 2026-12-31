@@ -72,7 +72,7 @@ fn any_affected<L: Layout>(s: &State<L>, t: &GameTable, rules: Rules) -> bool {
     s.battlefield().iter().any(|&slot| {
         assigns_now(s, slot)
             && !assigned(s, t, slot).is_zero()
-            && match blockers_of(s, slot).count() {
+            && match s.each_token(blockers_of(s, slot)).count() {
                 0 => false,
                 1 => over_planeswalkers::tramples(s, t, slot),
                 _ => true,

@@ -31,6 +31,8 @@ use crate::table::{CardTable, GameTable};
 use crate::trackers::Tracker;
 use crate::zone::Place;
 
+mod words;
+
 static BEAR: CardDef = CardDef {
     name: "Test Bear",
     shape: Shape::Single,

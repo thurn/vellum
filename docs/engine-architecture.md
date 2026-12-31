@@ -354,8 +354,11 @@ object in a slot:
   - `Layout::Multiplicity` (`StackCount(NonZeroU64)`, capped at `i64::MAX`)
     records how many identical tokens a slot represents, and
     `Layout::StackedMask` (`Bitboard<LargeSlot>`) tracks which slots have
-    multiplicity above 1 so `count_objects` and `sum_objects` short-circuit to
-    bitboard population counts when `(bits & stacked).is_empty()`.
+    multiplicity above 1, so that counting tokens costs one test more than
+    counting slots while none is stacked. Code says how it counts a set of
+    slots: `State::each_token` counts every token, `Bitboard::one_per_stack`
+    counts a slot once on purpose, and `State::unstacked` claims that there is
+    no stack, which a debug build checks.
   - The `can_stack` predicate (`zones/tokens/stack.rs`) is always `false` in
     `Small`. In `Large`, plain, keyword, activated, triggered, and self-only
     static (`Objects::This`) tokens stack; tokens with non-self layer static

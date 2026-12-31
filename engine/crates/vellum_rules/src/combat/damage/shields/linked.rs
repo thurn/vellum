@@ -70,7 +70,8 @@ pub(super) fn all_but_one<L: Layout>(
     let Some((base, excluded)) = but_one(to).filter(|_| side == PreventSide::By) else {
         return Ok(None);
     };
-    let Some(excluded) = run.scene().objects(excluded).sole() else {
+    let excluded = run.scene().objects(excluded);
+    let Some(excluded) = run.state().each_token(excluded).sole() else {
         return Ok(None);
     };
     let every = Objects::All {
@@ -110,7 +111,8 @@ pub(super) fn linked_shield<L: Layout>(
 ) -> Result<Outcome<L>, Stop> {
     // See CR 608.2b. Read the legal target now. Nothing that happens to it later
     // changes which damage the shield prevents (see CR 615.4).
-    let Some(slot) = run.scene().objects(vellum_card::prelude::target()).sole() else {
+    let target = run.scene().objects(vellum_card::prelude::target());
+    let Some(slot) = run.state().each_token(target).sole() else {
         return Ok(Outcome::NOTHING);
     };
     let (game, resolution) = run.resolving();
@@ -180,7 +182,8 @@ pub(super) fn from_to_shield<L: Layout>(
     if sources.is_empty() || recipients.is_empty() {
         return Ok(Outcome::NOTHING);
     }
-    for src in sources.sorted(|slot| slot) {
+    // One shield is against the damage of every token of a stack.
+    for src in sources.one_per_stack().sorted(|slot| slot) {
         let shield = Shield {
             limit,
             scope: ShieldScope::To,

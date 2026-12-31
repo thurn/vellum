@@ -324,7 +324,8 @@ pub fn attack_decision<L: Layout>(
             let eligible: Bitboard<L::Slot> = eligible_attackers::<L, false>(s, t).collect();
             let attackers = collapse(s, eligible);
             let groups = s.profile().group_picks.contains(s.turn().active())
-                && eligible.count() > attackers.count()
+                // Whether some slots are alike. A stack is offered as a group without this.
+                && eligible.one_per_stack().count() > attackers.one_per_stack().count()
                 && unattackable::declared_targets(s, t)?.len() == 1;
             Candidates::<L>::extend_options(&mut list, attackers, |out, slot| {
                 out.push(Opt::attack(slot))?;

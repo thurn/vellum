@@ -161,12 +161,13 @@ fn members<L: Layout>(s: &State<L>, first: L::Slot) -> Bitboard<L::Slot> {
 /// Whether `group` may be declared as one attacking band, under either of the two ways
 /// [CR 702.22c] gives (see [`append_attack_options`]): creatures with banding and at most one
 /// without, or creatures that all have a quality, one of which has "bands with other" that
-/// quality.
+/// quality. Each slot of `group` counts once: a stack of tokens in it is one that has yet to
+/// attack, and a single token is split off it to join ([`attack`]).
 ///
 /// [CR 702.22c]: https://yawgatog.com/resources/magic-rules/#R70222c
 fn is_band<L: Layout>(s: &State<L>, t: &GameTable, group: Bitboard<L::Slot>) -> bool {
     let without_banding = group.filter(|slot| !has(s, slot, Keywords::BANDING));
-    (without_banding.count() < group.count() && without_banding.count() <= 1)
+    (without_banding != group && !without_banding.one_per_stack().several())
         || group.any(|member| {
             bands_with(s, t, member).any(|(ability, quality)| {
                 let all = group.all(|other| has_quality(s, t, quality, member, other));
@@ -387,9 +388,11 @@ pub(super) fn assigner<L: Layout>(
     let banders = recipients.filter(|slot| {
         has(s, slot, Keywords::BANDING)
             || bands_with(s, t, slot).any(|(ability, quality)| {
+                // Another token of a stack is another creature with the quality.
                 let shared = has_quality(s, t, quality, slot, slot)
-                    && recipients
-                        .any(|other| other != slot && has_quality(s, t, quality, slot, other));
+                    && (s.multiplicity(slot) > 1
+                        || recipients
+                            .any(|other| other != slot && has_quality(s, t, quality, slot, other)));
                 if shared {
                     // The ability moved the assignment of damage to the other player.
                     crate::coverage::hit(ability);
