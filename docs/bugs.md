@@ -74,6 +74,12 @@ was not found and fixed in the same session. Newest first.
   first way. Guard: `a_target_the_spell_moved_first_makes_its_controllers_token`
   in `vellum_rules_tests`, which already existed and found it.
 
+- Abyssal Hunter, returned to hand while its ability waited, dealt no damage.
+  An instruction that names "this creature" as the source of damage found no
+  permanent and had no departed source to fall back on, so every card using
+  `DealDamageFrom` with `this()` was affected (CR 608.2h). The source is now read
+  as it last existed. Guard: the `departing` comparison in the exhaustive card
+  tests, which found it, and Abyssal Hunter's hand-written scenario.
 - A creature given banding did not act as a bander in a game where no card
   printed it: the attacking player still divided the damage of an attacker it
   blocked. The capability that turns banding on was set from printed keywords
