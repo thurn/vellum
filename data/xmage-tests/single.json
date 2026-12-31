@@ -5451,15 +5451,15 @@
   },
   "cards/single/mbs/GalvanothTest.java::test_Creature_NotCastable": {
     "hash": "c743e0d74030",
-    "harness": "a scenario starts inside the turn 1 upkeep, so Galvanoth does not trigger in it"
+    "passes": true
   },
   "cards/single/mbs/GalvanothTest.java::test_Divination_Cast": {
     "hash": "2ac6dec1f2f2",
-    "harness": "a scenario starts inside the turn 1 upkeep, so Galvanoth does not trigger in it"
+    "passes": true
   },
   "cards/single/mbs/GalvanothTest.java::test_Divination_No_Cast": {
     "hash": "fdf046266945",
-    "harness": "a scenario starts inside the turn 1 upkeep, so Galvanoth does not trigger in it"
+    "passes": true
   },
   "cards/single/mbs/KnowledgePoolTest.java::testKnowledgePool": {
     "hash": "f6ed2321b855",
@@ -8690,11 +8690,11 @@
   },
   "cards/single/shm/MemoryPlunderTest.java::test_Divination_Cast": {
     "hash": "1514efecb45c",
-    "unsupported": "unanswered: CastOffer"
+    "passes": true
   },
   "cards/single/shm/MemoryPlunderTest.java::test_Divination_No_Cast": {
     "hash": "ec8f777387de",
-    "unsupported": "unanswered: CastOffer"
+    "passes": true
   },
   "cards/single/shm/RiverKelpieTest.java::test_Panharmonicon_TriggersAdditionalTime": {
     "hash": "a417d87c3e45",

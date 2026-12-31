@@ -121,6 +121,21 @@ fn an_upkeep_ability_triggers_in_the_first_turn() {
 }
 
 #[test]
+fn a_cast_offer_is_taken_after_a_may_you_answer() {
+    let checks =
+        [json!({"check": "graveyard_count", "player": "A", "card": "Divination", "value": 1})];
+    let mut record = record(&[], &[], &checks);
+    record["setup"].as_array_mut().expect("a setup").extend([
+        json!({"player": "A", "zone": "battlefield", "card": "Galvanoth", "count": 1,
+               "tapped": false}),
+        json!({"player": "A", "zone": "library", "card": "Divination", "count": 1,
+               "tapped": false}),
+    ]);
+    record["answers"] = json!({"A": {"choices": [true, true]}});
+    agrees(record);
+}
+
+#[test]
 fn a_player_can_draw_on_several_turns() {
     let mut record = record(
         &[],
