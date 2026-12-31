@@ -7,7 +7,7 @@
 //! Sacrifice this token: Add one mana of any color.")
 //! Whenever you sacrifice a Treasure, Captain Lannery Storm gets +1/+0 until end of turn.
 // End of the generated card header.
-// Provisional (unread b9dd21a702cc, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 use crate::tokens::TREASURE;

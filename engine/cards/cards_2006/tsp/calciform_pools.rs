@@ -6,7 +6,7 @@
 //! {1}, {T}: Put a storage counter on this land.
 //! {1}, Remove X storage counters from this land: Add X mana in any combination of {W} and/or {U}.
 // End of the generated card header.
-// Provisional (unread 9af66c177a48, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

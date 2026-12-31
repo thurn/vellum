@@ -5,7 +5,7 @@
 //! Create a 5/5 blue Wall creature token with defender. Sacrifice it at the beginning of the next
 //! end step.
 // End of the generated card header.
-// Provisional (unread 0b037406ddcb, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 // Token printings as made by: Tidal Wave

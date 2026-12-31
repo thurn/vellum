@@ -5,7 +5,7 @@
 //! When this creature enters, if you control a blue permanent, return target nonland permanent to
 //! its owner's hand.
 // End of the generated card header.
-// Provisional (unread 810cf31c9715, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

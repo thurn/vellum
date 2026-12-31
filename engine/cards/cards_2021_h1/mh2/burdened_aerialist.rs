@@ -6,7 +6,7 @@
 //! token: Add one mana of any color.")
 //! Whenever you sacrifice a token, this creature gains flying until end of turn.
 // End of the generated card header.
-// Provisional (unread db3d693e22c7, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 use crate::tokens::TREASURE;
