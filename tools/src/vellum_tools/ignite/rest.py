@@ -55,7 +55,17 @@ from urllib.parse import unquote
 
 from .. import champion_counts, count_trend, paths, system
 from . import python as python_adapter
+from .ignite_workspace import (
+    IGNITE_COMMANDS,
+    IGNITE_DIR,
+    LEGACY_IGNITE,
+    LEGACY_IGNITE_COMMANDS,
+    ignite_env,
+    run_ignite,
+)
+from .results import append, clip, tail
 from .script import card_name, slug
+from .tickets import IgniteTickets
 
 RESULTS_ENV = "IGNITE_RESULTS"
 # The class Ignite tells each command it runs in (docs/ignite.md, "Cores, memory and shared
@@ -72,14 +82,9 @@ FAMILIES = (
     "ignite",
 )
 EXPLORING = ("fuzz", "exhaust")
-# The longest message a result carries.
-MESSAGE_LIMIT = 300
 # The exit code of a count run that cannot happen here (`reruns.CANNOT_RUN`, which is
 # orchestration code and cannot be imported).
 CANNOT_RUN = 125
-# The ticket client. `IGNITE_BIN` names it when it is not on the path.
-IGNITE_ENV = "IGNITE_BIN"
-
 ROLLOUTS = "counts:champion"
 
 # --- fuzz ---
@@ -169,35 +174,6 @@ SCALE_INPUTS = [
     "data/set-groups.json",
     "data/supplements.json",
 ]
-
-# --- ignite-lint ---
-
-IGNITE_COMMANDS: dict[str, list[str]] = {
-    "fmt": ["cargo", "fmt", "--check"],
-    "clippy": [
-        "cargo",
-        "clippy",
-        "--locked",
-        "--all-targets",
-        # A directory of its own: no test build waits for this check to release one.
-        "--target-dir",
-        "target/clippy",
-        "--",
-        "-D",
-        "warnings",
-    ],
-}
-IGNITE_DIR = "ignite"
-# Ignite's daemon reads the check manifests from the main checkout, which lags the trees it runs
-# checks in. A checkout whose manifest predates the `ignite-lint` family still declares `ignite`
-# as a family of this adapter, with `ignite:test` running `cargo test`. These keep that family
-# working in a tree that holds this file until no checkout's manifest declares it.
-LEGACY_IGNITE = "ignite"
-LEGACY_IGNITE_COMMANDS: dict[str, list[str]] = {
-    **IGNITE_COMMANDS,
-    "test": ["cargo", "test", "--locked", "-q"],
-}
-
 
 # --- list and next ---
 
@@ -336,40 +312,6 @@ def next_checks(family: str, root: Path) -> list[dict[str, Any]]:
 # --- run ---
 
 
-def clip(text: str) -> str:
-    text = " ".join(text.split())
-    return text if len(text) <= MESSAGE_LIMIT else text[: MESSAGE_LIMIT - 1] + "…"
-
-
-def tail(output: str, lines: int = 12) -> str:
-    return clip(" ".join(output.strip().splitlines()[-lines:]))
-
-
-# What marks a line of Clippy's output as part of a diagnostic: its header, its place, or the
-# note or link that names its lint. A refused landing's record reads lint names and error codes
-# line by line (`ignite/crates/ignite_daemon/src/land/lint_names.rs`).
-DIAGNOSTIC_STARTS = ("error", "warning", "-->")
-LINT_MARKS = ("index.html#", "`-D ", "`#[warn(", "`#[deny(", "`#[forbid(")
-# The longest message that keeps them.
-DIAGNOSTIC_LIMIT = 4000
-
-
-def diagnostics(output: str) -> str:
-    """The diagnostic lines of Cargo's `output`, each once, or "" when it has none."""
-    kept = dict.fromkeys(
-        line
-        for line in map(str.strip, output.splitlines())
-        if line.startswith(DIAGNOSTIC_STARTS) or any(m in line for m in LINT_MARKS)
-    )
-    return "\n".join(kept)[:DIAGNOSTIC_LIMIT]
-
-
-def append(results: Path, lines: Iterable[dict[str, Any]]) -> None:
-    with results.open("a") as out:
-        for line in lines:
-            out.write(json.dumps(line) + "\n")
-
-
 def cannot_run(check: str, why: str) -> dict[str, Any]:
     """The line of a check that cannot run on this machine, also said on the error output so
     that the saved output says why."""
@@ -447,96 +389,6 @@ def judged(code: int, output: str, what: str) -> dict[str, Any] | None:
         "outcome": "fail",
         "message": clip(" ".join(findings[-6:]) or tail(output) or what),
     }
-
-
-# The path of the ticket client.
-def ignite_command() -> str:
-    return os.environ.get(IGNITE_ENV, "ignite")
-
-
-class IgniteTickets:
-    """The ticket store of `count_trend`, over the `ignite ticket` commands."""
-
-    def call(self, *args: str) -> tuple[int, str]:
-        try:
-            done = subprocess.run(
-                [ignite_command(), "ticket", *args],
-                stdin=subprocess.DEVNULL,
-                capture_output=True,
-                text=True,
-                check=False,
-            )
-        except OSError as error:
-            return 127, str(error)
-        return done.returncode, done.stdout
-
-    def json_reply(self, *args: str) -> Any:
-        code, out = self.call(*args, "--json")
-        if code != 0:
-            return None
-        try:
-            return json.loads(out)
-        except ValueError:
-            return None
-
-    def list_issues(self, *filters: str, include_closed: bool = False) -> object:
-        extra = ["--all"] if include_closed else []
-        found = self.json_reply("list", *filters, *extra)
-        if isinstance(found, dict):
-            found = found.get("tickets", found.get("results", []))
-        return found if found is not None else []
-
-    def add_comment(self, issue: str, comment: str) -> tuple[int, str]:
-        return self.call("comment", issue, "--", comment)
-
-    def create_issue(
-        self, *, title: str, body: str, priority: str, labels: str
-    ) -> tuple[int, str]:
-        with tempfile.TemporaryDirectory() as scratch:
-            body_file = Path(scratch) / "body.txt"
-            body_file.write_text(body)
-            return self.call(
-                "create",
-                title,
-                "-p",
-                f"P{priority}",
-                "--labels",
-                labels,
-                "--body-file",
-                str(body_file),
-                # Filed by a check, so it stays on the machine that measured it.
-                "--automatic",
-            )
-
-    def batch(self, request: dict[str, object]) -> Any:
-        with tempfile.TemporaryDirectory() as scratch:
-            batch_file = Path(scratch) / "batch.json"
-            batch_file.write_text(json.dumps(request))
-            return self.json_reply("batch", str(batch_file))
-
-    def inspect_issues(
-        self, *issues: str
-    ) -> tuple[int, list[dict[str, object]]] | None:
-        # An empty batch reads the hub sequence without changing any tickets.
-        before = self.batch({"ops": []})
-        if not isinstance(before, dict) or not isinstance(before.get("seq"), int):
-            return None
-        found = self.json_reply("show", *issues, "--comments", "--history")
-        details = found if isinstance(found, list) else [found]
-        return before["seq"], [ticket for ticket in details if isinstance(ticket, dict)]
-
-    def close_issues(self, sequence: int, reasons: dict[str, str]) -> bool:
-        # A comment advances the hub sequence but leaves the ticket version alone.
-        result = self.batch(
-            {
-                "if": [{"seq": sequence}],
-                "ops": [
-                    {"op": "close", "id": issue, "reason": reason}
-                    for issue, reason in reasons.items()
-                ],
-            }
-        )
-        return isinstance(result, dict) and isinstance(result.get("results"), list)
 
 
 def git(root: Path, *args: str) -> str:
@@ -764,48 +616,6 @@ def run_scale(names: Sequence[str], root: Path, results: Path) -> None:
         python_adapter.run_pytest(project, nodes, root, scratch_results)
         if scratch_results.is_file():
             append(results, renamed(scratch_results.read_text().splitlines()))
-
-
-def ignite_env(platform: str = sys.platform) -> dict[str, str]:
-    """The environment of Ignite's Cargo commands. Each pass of a landing lints the workspace
-    again at a new tip, and after a one-line edit to `ignite_core` Clippy took 65 CPU-seconds
-    with its incremental caches and 171 without them. On Windows rustc fails to finalize its
-    session directory ("Access is denied", os error 5) when an indexer or virus scanner holds
-    it, so there it keeps none."""
-    if platform == "win32":
-        return {**os.environ, "CARGO_INCREMENTAL": "0"}
-    return dict(os.environ)
-
-
-def run_ignite(names: Sequence[str], root: Path, results: Path) -> None:
-    for name in names:
-        family, _, short = name.partition(":")
-        commands = (
-            LEGACY_IGNITE_COMMANDS if family == LEGACY_IGNITE else IGNITE_COMMANDS
-        )
-        command = commands.get(short)
-        if command is None:
-            continue
-        done = subprocess.run(
-            command,
-            cwd=root / IGNITE_DIR,
-            env=ignite_env(),
-            stdin=subprocess.DEVNULL,
-            capture_output=True,
-            text=True,
-            check=False,
-        )
-        output = done.stdout + done.stderr
-        if done.returncode == 0:
-            result: dict[str, Any] = {"outcome": "pass"}
-        elif done.returncode in (1, 101):
-            # `cargo fmt --check` exits 1 when it would reformat, and cargo exits 101 when the
-            # build or a test failed; clippy's lints and rustc's errors exit 101 as well.
-            said = diagnostics(output) if short == "clippy" else ""
-            result = {"outcome": "fail", "message": said or tail(output) or "failed"}
-        else:
-            continue
-        append(results, [{"check": name, **result}])
 
 
 def run_checks(family: str, names: Sequence[str], root: Path, results: Path) -> None:
