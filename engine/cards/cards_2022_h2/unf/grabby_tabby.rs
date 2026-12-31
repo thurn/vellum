@@ -25,6 +25,8 @@ pub mod scenarios {
     const TABBY: &str = Card::GrabbyTabby;
     const ROBOT: &str = Card::Ticketomaton;
     const BEARS: &str = Prop::GreenCreature;
+    /// Its art sticker comes with no ticket.
+    const DANCER: &str = Card::ProficientPyrodancer;
 
     /// "Eldrazi Guacamole Tightrope", whose fourth sticker is a picture and whose tenth is a
     /// power and toughness for three tickets.
@@ -159,7 +161,7 @@ pub mod scenarios {
             ]),
         Scenario::new("vigilance ends when another player takes the stickered permanent")
             .seats(3)
-            .hand(P0, &[ROBOT])
+            .hand(P0, &[DANCER])
             .battlefield(
                 P0,
                 &[TABBY, BEARS, Card::Mountain, Card::Mountain, Card::Mountain],
@@ -169,10 +171,10 @@ pub mod scenarios {
                 P1,
                 &[Card::Island, Card::Island, Card::Island, Card::Island],
             )
-            .interaction(&[ROBOT, Card::ControlMagic])
+            .interaction(&[DANCER, Card::ControlMagic])
             .sticker_sheets(P0, SIZES)
             .actions(&[
-                ME.casts(ROBOT),
+                ME.casts(DANCER),
                 Resolve,
                 Resolve,
                 ME.picks_up_to(BEARS),
