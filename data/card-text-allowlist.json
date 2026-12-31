@@ -1945,10 +1945,9 @@
   "Éomer of the Riddermark": {
     "reason": "wording",
     "note": "A creature you control with power at least the greatest power among all creatures is one with the greatest power on the battlefield.",
-    "missing": [
-      "battlefield"
-    ],
+    "missing": [],
     "extra": [
+      "among",
       "least"
     ]
   },
