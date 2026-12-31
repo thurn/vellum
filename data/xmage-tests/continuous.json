@@ -19,6 +19,10 @@
     "hash": "8c29fff38dba",
     "passes": true
   },
+  "cards/continuous/AngelOfJubilationTest.java::testCanSacrificeTriggeredAbility": {
+    "hash": "357b9b41e15c",
+    "passes": true
+  },
   "cards/continuous/AngelOfJubilationTest.java::testGriselbrandCantPay": {
     "hash": "708ad6e61b3e",
     "unsupported": "the game never stops at turn 1 BeginningOfCombat"
@@ -335,6 +339,10 @@
     "hash": "9f3a7f04924b",
     "unsupported": "unanswered: Target"
   },
+  "cards/continuous/ConditionalPreventionTest.java::test_PreventableCombatDamage": {
+    "hash": "100611268e24",
+    "passes": true
+  },
   "cards/continuous/DaxosTheReturnedTest.java::testCounterAddAndTokenStates": {
     "hash": "cd05adf2366d",
     "unsupported": "unsupported: comparison scope"
@@ -434,6 +442,10 @@
   "cards/continuous/GainAbilityDependenciesTest.java::test_SliverGain": {
     "hash": "cb01a24dc1fd",
     "unsupported": "unknown card Elephant Token"
+  },
+  "cards/continuous/GideonJuraAndRowanKenrithNextTurnTest.java::test_SingleOpponentMustAttackGideonJura": {
+    "hash": "0bec75a87487",
+    "passes": true
   },
   "cards/continuous/GoblinBushwhackerTest.java::testDoesntWorkFromHand": {
     "hash": "1ed1f424bb6c",
