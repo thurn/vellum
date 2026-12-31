@@ -6,6 +6,13 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
+- With Pir, Imaginative Rascal and Doubling Season, a planeswalker's +1 cost put
+  two loyalty counters on it instead of four. Doubling Season asks for counters
+  an effect puts, and the engine kept treating them as a cost's after Pir had
+  replaced them, though then they are a replacement effect's too (see CR 614.16).
+  A replacement that changes the number now marks them as put by an effect.
+  Guard: the scenarios of Doubling Season with Pir.
+
 - A game could not be set up with a sticker sheet whose ability lets its card be
   cast from a graveyard: the check of granted abilities did not list the new
   kind among those the engine reads. Guard: that check itself, which refuses
