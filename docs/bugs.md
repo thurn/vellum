@@ -14,11 +14,12 @@ was not found and fixed in the same session. Newest first.
   one in a four-player game. No type ties the players that the check accepts to
   those that the interpreter can find.
 
-- Two Burn Aways on one creature asked their controller to order the two
-  "when that creature dies this turn" triggers, which are alike. An ability
-  that had fired on the death of the one object it watched stayed in the delayed
-  list until end of turn, where it named its source and so told the two Burn
-  Away cards apart. It now ends as it fires. Guard: the Burn Away card check,
+- Two Burn Aways on one creature asked their controller to order the two "when
+  that creature dies this turn" triggers, which are alike. An ability that had
+  fired on the death of the one object it watched stayed in the delayed list
+  until end of turn, where it named its source and so told the two Burn Away
+  cards apart. It now ends as it fires. Guard: the Burn Away card check,
+
 - Two Burn Aways on one creature asked their controller to order the two "when
   that creature dies this turn" triggers, which are alike. An ability that had
   fired on the death of the one object it watched stayed in the delayed list
@@ -80,13 +81,6 @@ was not found and fixed in the same session. Newest first.
   No card in the tree still did so. Guard: the card check refuses a delayed
   ability that moves such a carried permanent (`Malformed::Departed`), and
   scenarios play the delayed returns of Shirei, Daretti's emblem and
-
-- A definition that delayed `that_card()` from a "dies" trigger, as Lifeline's
-  first one did, returned nothing at the next end step: the delayed ability
-  carried the permanent that had left, not the card in the graveyard (CR 400.7).
-  No card in the tree still did so. Guard: the card check refuses a delayed
-  ability that moves such a carried permanent (`Malformed::Departed`), and
-  scenarios play the delayed returns of Shirei, Daretti's emblem and
   Resurrection Orb.
 
 - A game stopped on a target with no candidates: with Chameleon Colossus chosen
@@ -95,6 +89,7 @@ was not found and fixed in the same session. Newest first.
   while another changeling was left to choose. Guard: the "changeling chosen
   first" Secret Tunnel scenario in `vellum_cards`' `targets_together` library,
   and the existing `debug_assert` on a decision with no candidates.
+
 - Exiling a merged creature that had a sticker on it and returning it in the
   same ability stopped the game with a panic. The question of which card keeps
   the stickers was opened as the creature became several cards, and those cards
@@ -15328,11 +15323,13 @@ was not found and fixed in the same session. Newest first.
   it, which renumbered it again. All three now follow the purposes that had
   numbers before them. Guard: `purposes_keep_their_numbers` in `vellum_card`,
   which already existed and found it on the release train.
+
 - Activating Caller of the Untamed, while it was being added, crashed whatever
   described its prompt. `objects_being_chosen` assumed that a cost which chooses
   an object asks as its parts are paid, but this card is chosen earlier, as X is
   announced. It now answers nothing at that step. Guard: the card's own
   scenarios, which describe every position they reach.
+
 - The cumulative upkeep of Aboroth and Psychic Vortex, whose cost is an action,
   asked a question titled with the card's name, so the player could not tell
   what they would do or how many times. The optional-effect wording only read
