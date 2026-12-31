@@ -6,6 +6,17 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
+- **A token couldn't be paid for with the mana of its identical twins.** In a
+  `Large` game, where identical tokens share one slot, a token's ability that
+  taps it was checked with the whole slot left out of the mana: three Izzet
+  Cluestone tokens couldn't draw a card. The quick bound on a player's mana also
+  counted a stack of sources that aren't plain ones, such as Vulshok Factory, as
+  one source, which stopped a debug build. A check of such an ability now asks
+  about one token split off the stack (`one_apart`), as activating it splits it,
+  so the check and the payment read the same state. Guard: `vellum_cards`'
+  `stacked_payers` tests, and the debug assertion on the bound. No type keeps a
+  new check from leaving a whole slot out.
+
 - **A stack of blocking tokens was counted as one creature in four places.** All
   four need a `Large` game, where identical tokens share one slot. They were
   found while every count of slots in `combat/` was read again.

@@ -3,6 +3,8 @@
 //!
 //! Implements: CR 606.3, CR 606.6
 
+use vellum_kernel::stacks::TokenMultiplicity as _;
+
 use crate::bitboard::Bitboard;
 use crate::card::{Ability, AbilityKind, CostAction, Limit, ObjectAbility, TargetSpec, Timing};
 use crate::continuous::{ability_cost, rule_change};
@@ -178,6 +180,26 @@ fn loyalty_failure<L: Layout>(
     None
 }
 
+/// One token of a stack, apart from its twins, which may pay for it while it pays its own costs,
+/// as {T} is (see CR 602.2a): with their own mana, or sacrificed for it as Krark-Clan Ironworks
+/// does. `None` if neither its cost takes mana nor it makes any, or it can't be split.
+#[cold]
+#[inline(never)]
+fn apart_from_twins<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    slot: L::Slot,
+    a: &Ability,
+) -> Option<(State<L>, L::Slot)> {
+    let matters = !a.cost().mana.is_zero()
+        || s.intrinsic_mana(t, slot) != 0
+        || s.abilities(t, slot)
+            .any(|(_, a)| a.kind() == AbilityKind::Mana);
+    matters
+        .then(|| crate::zones::tokens::stack::one_apart(s, slot))
+        .flatten()
+}
+
 pub(super) fn activation_failure<L: Layout, const TARGETS: bool, const CHECK_LIMIT: bool>(
     s: &State<L>,
     t: &GameTable,
@@ -204,6 +226,13 @@ pub(super) fn activation_failure<L: Layout, const TARGETS: bool, const CHECK_LIM
     }
     if CHECK_LIMIT && let Some(reason) = restricted(s, t, player, slot, ability, a) {
         return Some(reason);
+    }
+    if L::Multiplicity::SUPPORTED
+        && s.multiplicity(slot) > 1
+        && let Some((after, one)) = apart_from_twins(s, t, slot, a)
+    {
+        let now = Situation::<L, TARGETS>::of(player);
+        return activation_failure::<L, TARGETS, CHECK_LIMIT>(&after, t, &now, one, ability, a);
     }
     // {0} may be paid rather than the whole cost (see CR 118.9).
     let pays_nothing = rule_change::pays_nothing(s, t, player, slot, a);

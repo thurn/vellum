@@ -49,6 +49,7 @@ mod shared_ownerless;
 mod shared_zones;
 mod source_that_stays;
 mod sourceless;
+mod stacked_payers;
 mod stacked_recipients;
 mod starting_life;
 mod taps_beside_mana;
