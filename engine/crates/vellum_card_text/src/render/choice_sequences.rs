@@ -1,6 +1,6 @@
 //! Sequences of instructions that Oracle text says in one sentence of their own.
 
-use super::Ctx;
+use super::{Ctx, Kind};
 use crate::effect::{Amount, Effect, Objects, Players};
 use crate::{
     Condition, CostAction, CounterKind, Duration, Filter, Keywords, Modification, OpponentsChoice,
