@@ -11,9 +11,9 @@ was not found and fixed in the same session. Newest first.
   triggers were looked up on the card that had the exploit ability, which for a
   granted one is the granter, so Autumn's trigger was queued once as the
   exploiter's own and once as a permanent watching. The lookup now reads the
-  exploiting creature's card before the sacrifice. Guard: the scenario
-  "Colonel Autumn triggers once when a creature exploits itself". No type stops
-  the class: an ability's card and its source's card are both `L::Card`.
+  exploiting creature's card before the sacrifice. Guard: the scenario "Colonel
+  Autumn triggers once when a creature exploits itself". No type stops the
+  class: an ability's card and its source's card are both `L::Card`.
 
 - A creature given banding did not act as a bander in a game where no card
   printed it: the attacking player still divided the damage of an attacker it

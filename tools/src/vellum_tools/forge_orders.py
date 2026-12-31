@@ -38,7 +38,7 @@ def refuse_unequipped_tap(
 def merge_type_orders(
     actions: list[JsonObject], trace: list[JsonObject], oracle: dict[str, str]
 ) -> set[int]:
-    """"Choose an order for artifacts, creatures, and lands" (Rite of Ruin) is two answers of a
+    """ "Choose an order for artifacts, creatures, and lands" (Rite of Ruin) is two answers of a
     card type in Vellum and one choice of a whole order in Forge. Names the first answer after the
     order, in place, and returns the indexes of the second answers, which Forge is not told.
     """
