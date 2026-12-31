@@ -52,6 +52,8 @@ pub struct Tile {
     pub text: f32,
     /// Height reserved for captions above each face, in unscaled points.
     pub upper: f32,
+    /// What the captions above each face are multiplied by, `1.0` at their full size.
+    pub shrink: f32,
     /// The smallest type size, in points, that a caption shrinks to before it is cut with an
     /// ellipsis. `0.0` lets it shrink without limit.
     pub least: f32,
@@ -67,15 +69,21 @@ pub fn line_height(style: TypeStyle) -> f32 {
 /// line, shrunk to fit `share` down to `least` points.
 fn captions_above<'a>(
     captions: Option<impl Iterator<Item = (&'a str, String)>>,
-    upper: f32,
-    share: f32,
-    scale: f32,
-    text_scale: f32,
-    least: f32,
+    tile: Tile,
     enabled: bool,
 ) -> Element {
+    let Tile {
+        share,
+        scale: stage,
+        text: text_scale,
+        upper,
+        shrink,
+        least,
+        ..
+    } = tile;
+    let scale = stage * shrink;
     column()
-        .min_height(upper * scale)
+        .min_height(upper * stage)
         .justify_content(Justify::End)
         .align_items(Align::Center)
         .children(captions.into_iter().flatten().map(|(heading, detail)| {
@@ -118,10 +126,10 @@ pub fn card_button<'a>(
         share,
         aspect,
         scale,
-        text: text_scale,
         upper,
         least,
         hover,
+        ..
     } = tile;
     let height = width * aspect;
     let face = face.map(|face| {
@@ -146,8 +154,7 @@ pub fn card_button<'a>(
                 .line_clamp(2),
             )
     });
-    let caption_above = (upper > 0.0)
-        .then(|| captions_above(captions, upper, share, scale, text_scale, least, enabled));
+    let caption_above = (upper > 0.0).then(|| captions_above(captions, tile, enabled));
     // A badge keeps to one line, shrinking to fit over its face, so that every face in a row
     // starts at the same height whatever its badge says, such as a dungeon room's name.
     let badge = badge.map(|label| {
@@ -565,6 +572,7 @@ impl Panel {
             scale: 1.0,
             text: 1.0,
             upper: 0.0,
+            shrink: 1.0,
             least: 0.0,
             hover: (
                 geometry.hover.0.min(1.0 + gap / width.max(1.0)),
