@@ -469,6 +469,18 @@ pub enum MatchedEvent<L: Layout> {
         player: Seat,
         result: u8,
     },
+    /// `player` rolled a die to visit their Attractions, and `result` is its final result, or 0 if
+    /// that is less (see CR 701.52a): only from the rules, once for each such roll.
+    VisitRoll {
+        player: Seat,
+        result: L::Count,
+    },
+    /// `player` performed the actions of the prize of the Attraction `object` (see CR 702.159b),
+    /// which may have left the battlefield as one of them: only from the rules.
+    ClaimedPrize {
+        object: ObjectRef<L>,
+        player: Seat,
+    },
 }
 
 impl<L: Layout> MatchedEvent<L> {
@@ -526,7 +538,9 @@ impl<L: Layout> MatchedEvent<L> {
             | Self::MillsBatch { .. }
             | Self::VotingFinished { .. }
             | Self::OpenedAttraction { .. }
-            | Self::Visited { .. } => EventKind::Acted,
+            | Self::Visited { .. }
+            | Self::VisitRoll { .. }
+            | Self::ClaimedPrize { .. } => EventKind::Acted,
             Self::TappedForMana { .. } => EventKind::TappedForMana,
             Self::ManaAbilityResolved { .. } => EventKind::ManaAbilityResolved,
             Self::Played { .. } => EventKind::Played,

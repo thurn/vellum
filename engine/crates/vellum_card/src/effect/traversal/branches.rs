@@ -27,7 +27,8 @@ pub(crate) enum Branches<'a> {
         action: Option<&'static Effect>,
         times: Option<&'static crate::effect::Amount>,
     },
-    /// The body of [`Effect::ExileUntil`] or [`Effect::ForEachColor`], or after a discover.
+    /// The body of [`Effect::ExileUntil`] or [`Effect::ForEachColor`], after a discover, or
+    /// the actions of a prize ([`crate::effect::ChoiceEffect::ClaimPrize`]).
     Within(&'static Effect),
     /// The `zero_or_less` branch and rows of an [`Effect::RollDie`], or the rows of a
     /// [`crate::effect::ChoiceEffect::ResultTable`].

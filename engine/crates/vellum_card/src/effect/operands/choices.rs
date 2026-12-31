@@ -32,6 +32,7 @@ pub(super) const fn held(choice: &ChoiceEffect) -> Operands<'_> {
         | ChoiceEffect::AddOneCounterEach(_)
         | ChoiceEffect::FlipPair { .. }
         | ChoiceEffect::ResultTable(_)
+        | ChoiceEffect::ClaimPrize(_)
         | ChoiceEffect::AssignPair { .. }
         | ChoiceEffect::FlipUntilLossOrStop { .. }
         // The votes were counted already, and `then` has operands of its own.
@@ -58,6 +59,7 @@ pub(super) const fn held(choice: &ChoiceEffect) -> Operands<'_> {
         ChoiceEffect::DistinctByOpponentsAmong { among, filter } => {
             Operands::of_objects(among).filter(Some(filter))
         }
+        ChoiceEffect::RollToVisit(players) => Operands::of_players(players),
         ChoiceEffect::PayItsReducedManaCostOrSacrifice { of, .. } => Operands::of_objects(of),
         ChoiceEffect::EachTakesFromRight { filter } => Operands::NONE.filter(Some(filter)),
         ChoiceEffect::ChooseParty(players) => {

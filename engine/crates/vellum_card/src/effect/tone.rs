@@ -379,6 +379,7 @@ impl Effect {
             Effect::Choice(crate::ChoiceEffect::ResultTable(results)) => {
                 table_tone(&[], results, target, kind)
             }
+            Effect::Choice(crate::ChoiceEffect::ClaimPrize(prize)) => prize.tone_acc(target, kind),
             Effect::Choice(crate::ChoiceEffect::FlipCoinsRange(flips)) => (flips.outcomes())
                 .into_iter()
                 .fold(ToneAcc::None, |acc, effect| {

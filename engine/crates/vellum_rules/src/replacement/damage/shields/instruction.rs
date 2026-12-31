@@ -36,6 +36,7 @@ pub(super) fn prevention_filter<T>(effect: &'static Effect, read: FilterOf<T>) -
         Effect::Choice(vellum_card::ChoiceEffect::ResultTable(results)) => {
             (results.iter().flat_map(|row| row.effect)).find_map(find)
         }
+        Effect::Choice(vellum_card::ChoiceEffect::ClaimPrize(prize)) => find(prize),
         Effect::Choice(vellum_card::ChoiceEffect::FlipCoinsRange(flips)) => {
             flips.outcomes().into_iter().find_map(find)
         }

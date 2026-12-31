@@ -268,6 +268,8 @@ impl PartialEq for TriggerEvent {
             | TriggerEvent::VotingFinished
             | TriggerEvent::OpenedAttraction
             | TriggerEvent::Visited
+            | TriggerEvent::VisitRoll
+            | TriggerEvent::ClaimedPrize
             | TriggerEvent::DrawsChosenName
             | TriggerEvent::Miracle
             | TriggerEvent::HauntedCreatureDies
@@ -468,6 +470,8 @@ impl std::hash::Hash for TriggerEvent {
             | TriggerEvent::VotingFinished
             | TriggerEvent::OpenedAttraction
             | TriggerEvent::Visited
+            | TriggerEvent::VisitRoll
+            | TriggerEvent::ClaimedPrize
             | TriggerEvent::DrawsChosenName
             | TriggerEvent::Miracle
             | TriggerEvent::HauntedCreatureDies

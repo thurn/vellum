@@ -437,6 +437,8 @@ impl Ctx {
                 then,
             }) => self.roll_group(players, (count, sides, highest_only), bonus, then),
             &ChoiceEffect::ResultTable(results) => self.result_rows(results),
+            &ChoiceEffect::RollToVisit(players) => self.roll_to_visit(players),
+            &ChoiceEffect::ClaimPrize(prize) => self.claim_prize(prize),
             &ChoiceEffect::AssignPair { first, other } => self.assign_pair(first, other),
             ChoiceEffect::FlipForOpponents { won, lost } => self.flip_for_opponents(won, lost),
             ChoiceEffect::FlipPair {

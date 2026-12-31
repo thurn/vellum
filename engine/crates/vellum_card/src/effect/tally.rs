@@ -437,6 +437,14 @@ pub enum Tally {
     /// [CR 706.1]: https://yawgatog.com/resources/magic-rules/#R7061
     /// [CR 706.6]: https://yawgatog.com/resources/magic-rules/#R7066
     DiceRolled,
+    /// The Attractions the player visited ([CR 701.52a]): "each of those Attractions has been
+    /// “visited”". One visited twice is still one Attraction, one that has left the battlefield still
+    /// counts, and one that left and came back is a new object ([CR 400.7]). "The number of
+    /// Attractions you've visited this turn". Kept for [`Span::ThisTurn`] only.
+    ///
+    /// [CR 400.7]: https://yawgatog.com/resources/magic-rules/#R4007
+    /// [CR 701.52a]: https://yawgatog.com/resources/magic-rules/#R70152a
+    AttractionsVisited,
     /// The dice among [`Tally::DiceRolled`] whose final result, after every modifier, was this
     /// number, on a die with any number of faces ([CR 706.2]). Eelectrocute's "as long as you've
     /// rolled a 6 this turn". Kept for [`Span::ThisTurn`] only.
@@ -706,6 +714,7 @@ impl Tally {
                             | Tally::PlusOnePlacedOnOwnCreatures
                             | Tally::CountersRemoved(_)
                             | Tally::DiceRolled
+                            | Tally::AttractionsVisited
                             | Tally::RolledValue(_)
                             | Tally::ZoneMoves(_)
                             | Tally::SearchedLibrary

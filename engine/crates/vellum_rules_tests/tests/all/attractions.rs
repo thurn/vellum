@@ -2,6 +2,9 @@
 //! junkyard a card with an Astrotorium back goes to instead of a hand, library or graveyard, the
 //! lights each printing keeps, and what nobody knows of the deck.
 
+mod visits;
+
+use self::visits::{D_SIX, LISTENER, ROLLER, SAGA, TAPPER, TARGET};
 use crate::LAND;
 use crate::facade::card::{
     Ability, CardDef, Face, FaceIx, ManaCost, Players, Purpose, Replacement, Subject, Subtype,
@@ -142,7 +145,8 @@ const fn printing(name: &'static str, number: &'static str, lights: u8) -> Attra
 }
 
 static CARDS: CardTable = CardTable::new(&[
-    &LAND, &BOOTH, &WHEEL, &OPENER, &WATCHER, &REST, &GATE, &WRECK,
+    &LAND, &BOOTH, &WHEEL, &OPENER, &WATCHER, &REST, &GATE, &WRECK, &LISTENER, &ROLLER, &D_SIX,
+    &SAGA, &TAPPER, &TARGET,
 ])
 .with_attractions(CATALOG);
 
@@ -153,6 +157,12 @@ const LIBRARY: &Decklist = &[
     (1, "Test Rest"),
     (1, "Test Gate"),
     (1, "Test Wreck"),
+    (1, "Test Visit Listener"),
+    (3, "Test Visit Roller"),
+    (1, "Test D6"),
+    (1, "Test Saga"),
+    (1, "Test Tapper"),
+    (4, "Test Target"),
 ];
 
 /// A table whose first player brings `prints` and nobody else brings any.

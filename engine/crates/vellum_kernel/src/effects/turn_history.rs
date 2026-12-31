@@ -232,6 +232,27 @@ impl<L: Layout> State<L> {
         })
     }
 
+    /// Notes that `player` visited `attraction` this turn, and returns whether that was not noted yet:
+    /// an Attraction visited twice is still one that they visited. The note outlives the Attraction,
+    /// and one that leaves and comes back is another object (see CR 400.7).
+    ///
+    /// # Errors
+    ///
+    /// [`Full`] if the Effects store has no room.
+    #[cold]
+    #[inline(never)]
+    pub fn note_visited(&mut self, player: Seat, attraction: ObjectRef<L>) -> Result<bool, Full> {
+        let fact = TurnFact::Visited(attraction);
+        let by = Affects::Player(player);
+        if (self.effects.of(Kinds::DAMAGE_SOURCE).iter())
+            .any(|e| e.affected == by && e.payload == Payload::TurnFact(fact))
+        {
+            return Ok(false);
+        }
+        self.note_turn_fact(self.card(attraction.slot), by, fact)?;
+        Ok(true)
+    }
+
     /// Notes that `player` took the action of `ability` of `card`, which says "Do this only once each
     /// turn", for the object `source` that had it. The permanent's own memo of the use ends as it
     /// leaves the battlefield. This does not, so another trigger of the same object that is still

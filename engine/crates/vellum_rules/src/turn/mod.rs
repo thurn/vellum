@@ -86,7 +86,7 @@ pub fn begin_turn<L: Layout>(
     if (t.replaces_any().replaces(ReplacementKind::BeginTurn) || s.has_skip_turn())
         && let Some(question) = turns::question(s, t)?
     {
-        s.pause_run(Default::default(), question, PausedRun::TurnStart);
+        s.pause_run(Default::default(), (0, 0), question, PausedRun::TurnStart);
         return Ok(());
     }
     take_turn(s, t, sink, &[])
@@ -330,8 +330,16 @@ pub(crate) fn step_actions<L: Layout>(
         // CR 703.4f: "Immediately after a player’s precombat main phase begins, that player
         // puts a lore counter on each Saga enchantment they control with one or more chapter
         // abilities."
-        TurnStep::PrecombatMain if t.can(Capability::Saga) => {
-            crate::saga::advance(s, t, sink, active)?;
+        TurnStep::PrecombatMain => {
+            if t.can(Capability::Saga) {
+                crate::saga::advance(s, t, sink, active)?;
+            }
+            // See CR 703.4g: "Immediately after the action of placing lore counters has been
+            // completed, if the active player controls any Attractions, that player rolls to visit
+            // their Attractions."
+            if t.has_attractions() {
+                crate::zones::attractions::visit_as_main_phase_begins(s, t, sink, active)?;
+            }
         }
         // "That creature attacks during its controller's next combat phase if able."
         TurnStep::BeginningOfCombat => {
@@ -359,11 +367,7 @@ pub(crate) fn step_actions<L: Layout>(
             combat::begin_damage(s, t, sink)?;
         }
         TurnStep::Cleanup => cleanup::cleanup(s, t, sink)?,
-        TurnStep::Upkeep
-        | TurnStep::PrecombatMain
-        | TurnStep::EndOfCombat
-        | TurnStep::PostcombatMain
-        | TurnStep::End => {}
+        TurnStep::Upkeep | TurnStep::EndOfCombat | TurnStep::PostcombatMain | TurnStep::End => {}
     }
     Ok(())
 }

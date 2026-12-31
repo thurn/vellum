@@ -24,6 +24,21 @@
 //! a total of 0, as of a group with no dice, is in no row. In the row, [`Amount::ThatMany`] is that
 //! total.
 //!
+//! # `RollToVisit`
+//!
+//! "Roll to visit your Attractions" ([CR 701.52a]): each of the players, in turn order from the active
+//! player, rolls a six-sided die, also one who controls no Attraction, and every Attraction they
+//! control with the final result lit up is visited, all of them before anything triggers. It is a roll
+//! like any other to what triggers on dice or changes a result. The outcome is the last result, 0 if it
+//! was less.
+//!
+//! # `ClaimPrize`
+//!
+//! "Claim the prize!", then in a paragraph of its own "Prize — [effect]" ([CR 702.159b]): "This text
+//! is part of its visit ability. To claim the prize of an Attraction, perform the actions listed after
+//! the long dash." The actions are carried out in the same resolution, each as far as it can be, and
+//! then the ability's controller has claimed the prize once ([`crate::Trigger::claims_prize`]).
+//!
 //! # `AssignPair`
 //!
 //! "Roll two d12 and choose one result. This deals damage equal to that result to each creature.
@@ -35,6 +50,8 @@
 //! used up.
 //!
 //! [CR 101.4]: https://yawgatog.com/resources/magic-rules/#R1014
+//! [CR 701.52a]: https://yawgatog.com/resources/magic-rules/#R70152a
+//! [CR 702.159b]: https://yawgatog.com/resources/magic-rules/#R702159b
 //! [CR 706.2]: https://yawgatog.com/resources/magic-rules/#R7062
 //! [CR 706.3a]: https://yawgatog.com/resources/magic-rules/#R7063a
 //! [CR 706.3b]: https://yawgatog.com/resources/magic-rules/#R7063b
@@ -342,6 +359,17 @@ impl Effect {
     /// ([`ChoiceEffect::ResultTable`]).
     pub const fn result_table(results: &'static [DieResult]) -> Effect {
         Effect::Choice(ChoiceEffect::ResultTable(results))
+    }
+
+    /// "[Players] roll to visit your Attractions" ([`ChoiceEffect::RollToVisit`]). Line Cutter.
+    pub const fn roll_to_visit(players: Players) -> Effect {
+        Effect::Choice(ChoiceEffect::RollToVisit(players))
+    }
+
+    /// "Claim the prize!" and the paragraph "Prize — [prize]" ([`ChoiceEffect::ClaimPrize`]), as
+    /// Pick-a-Beeble says in its visit ability.
+    pub const fn claim_prize(prize: &'static Effect) -> Effect {
+        Effect::Choice(ChoiceEffect::ClaimPrize(prize))
     }
 
     /// "Choose one result", of two dice just rolled ([`ChoiceEffect::AssignPair`]): `first` reads

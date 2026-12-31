@@ -440,6 +440,11 @@ pub(super) fn effect_neighbours(
         Effect::Choice(ChoiceEffect::ResultTable(results)) => {
             row_children(results, at, &Effect::result_table, out);
         }
+        Effect::Choice(ChoiceEffect::ClaimPrize(prize)) => child(
+            prize,
+            format!("{at}, the prize"),
+            Rc::new(Effect::claim_prize),
+        ),
         Effect::Choice(ChoiceEffect::RollGroup(vellum_card::GroupRoll {
             players,
             count,

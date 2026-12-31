@@ -216,6 +216,8 @@ impl<L: Layout> Effects<L> {
             format!("{name} was blocked this turn")
         } else if matches!(e.payload, Payload::TurnFact(TurnFact::ActionTaken(..))) {
             format!("the action of {name} taken this turn")
+        } else if matches!(e.payload, Payload::TurnFact(TurnFact::Visited(_))) {
+            format!("{name} visited this turn")
         } else {
             format!("damage dealt by {name} this turn")
         })
@@ -367,6 +369,9 @@ pub enum TurnFact<L: Layout> {
     /// The affected player took the action of this ability of this source, which says "Do this only
     /// once each turn" ([`State::note_action_taken`]). It outlives the source.
     ActionTaken(ObjectRef<L>, L::Card, u8),
+    /// The affected player visited this Attraction this turn ([`State::note_visited`]). It outlives
+    /// the Attraction.
+    Visited(ObjectRef<L>),
 }
 
 impl<L: Layout> TurnFact<L> {
@@ -382,6 +387,7 @@ impl<L: Layout> TurnFact<L> {
             | TurnFact::Blocked(object, _)
             | TurnFact::CouldAttack(object)
             | TurnFact::TurnedUp(object)
+            | TurnFact::Visited(object)
             | TurnFact::GreatestExiled(object, _)
             | TurnFact::Attacked(object, ..)
             | TurnFact::Regenerated(object, _)
@@ -413,6 +419,7 @@ impl<L: Layout> TurnFact<L> {
             TurnFact::Blocked(attacker, player) => TurnFact::Blocked(object(attacker), player),
             TurnFact::CouldAttack(creature) => TurnFact::CouldAttack(object(creature)),
             TurnFact::TurnedUp(permanent) => TurnFact::TurnedUp(object(permanent)),
+            TurnFact::Visited(attraction) => TurnFact::Visited(object(attraction)),
             TurnFact::Regenerated(permanent, times) => {
                 TurnFact::Regenerated(object(permanent), crate::relayout::number(times))
             }

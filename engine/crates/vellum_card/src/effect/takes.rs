@@ -67,6 +67,7 @@ impl Effect {
             Effect::Choice(super::ChoiceEffect::ResultTable(results)) => {
                 a_row_takes(results, target, how)
             }
+            Effect::Choice(super::ChoiceEffect::ClaimPrize(prize)) => prize.takes(target, how),
             Effect::Choice(super::ChoiceEffect::FlipCoinsRange(flips)) => {
                 let [won, lost, all] = flips.outcomes();
                 won.takes(target, how) || lost.takes(target, how) || all.takes(target, how)

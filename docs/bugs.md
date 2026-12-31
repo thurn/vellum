@@ -6,6 +6,14 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
+- A player who could change a die (Xenosquirrels) was shown the roll that a turn
+  makes by itself, the one to visit Attractions, and each answer rolled that die
+  again. A step that stops at a question runs again from its start with the
+  answers so far, and unlike a resolving ability it did not keep what chance had
+  decided. `State::pause_run` now takes the random outcomes too. Guard: that
+  argument, which every caller must give, and the scenario of Xenosquirrels
+  raising a main phase's roll.
+
 - In a game where a replacement effect may ask a player something as a card is
   drawn or moves (one with a commander or a dredge card), an effect "until your
   next upkeep", "until your next end step" or "until its controller's next untap

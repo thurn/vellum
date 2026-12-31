@@ -31,6 +31,7 @@ impl Effect {
             Effect::Choice(super::ChoiceEffect::ResultTable(results)) => {
                 Branches::Table(&[], results)
             }
+            Effect::Choice(super::ChoiceEffect::ClaimPrize(prize)) => Branches::Within(prize),
             Effect::OneOf(effects)
             | Effect::Choice(super::ChoiceEffect::OneOfBy { effects, .. }) => {
                 Branches::OneOf(effects)

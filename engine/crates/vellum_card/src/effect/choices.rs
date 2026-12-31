@@ -337,6 +337,10 @@ pub enum ChoiceEffect {
     RollGroup(super::GroupRoll),
     /// The results table of the last such roll of the resolution. [Rules](super::dice#resulttable).
     ResultTable(&'static [super::DieResult]),
+    /// "Roll to visit your Attractions". [Rules](super::dice#rolltovisit).
+    RollToVisit(Players),
+    /// "Claim the prize!", and the prize. [Rules](super::dice#claimprize).
+    ClaimPrize(&'static super::Effect),
     /// "Choose one result", of the two a player just rolled. [Rules](super::dice#assignpair).
     AssignPair {
         first: &'static super::Effect,

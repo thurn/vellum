@@ -181,6 +181,7 @@ impl TriggerEvent {
                     | Self::Draws(_)
                     | Self::RolledDice
                     | Self::DiceKept
+                    | Self::VisitRoll
                     | Self::NaturalMaximum
                     | Self::WinsCoinFlip
                     | Self::LosesCoinFlip

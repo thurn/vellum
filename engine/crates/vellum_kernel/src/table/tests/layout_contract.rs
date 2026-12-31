@@ -352,7 +352,7 @@ fn numbers() {
         (Memo::DiedDamagedBy(link), 158),
         (
             Memo::Attraction(crate::attractions::AttractionPlace::Opened),
-            156,
+            159,
         ),
     ];
     for (memo, number) in memos {
@@ -638,6 +638,7 @@ const COUNTS: &[Count] = &[
     Count::WouldDrawInStep,
     Count::CardsForetold,
     Count::DiceRolled,
+    Count::AttractionsVisited,
 ];
 
 /// The bits of the turn flags, and the places of the turn counts.

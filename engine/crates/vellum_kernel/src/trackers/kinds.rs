@@ -591,6 +591,10 @@ kinds! {
         /// `Tally::DiceRolled` and `TriggerEvent::RolledNthDie`). Kept only in a game with a card
         /// that asks.
         DiceRolled = "dice rolled this turn" => None,
+        /// The Attractions the player visited this turn (see CR 701.52a), each object once
+        /// ([`crate::State::note_visited`]), those that have left the battlefield included
+        /// (`vellum_card`'s `Tally::AttractionsVisited`). Kept only in a game with a card that asks.
+        AttractionsVisited = "Attractions visited this turn" => None,
     }
 }
 

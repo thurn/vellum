@@ -225,6 +225,9 @@ pub(super) const fn choice(choice: &ChoiceEffect) -> Checked {
         | ChoiceEffect::ForEachVote { .. }
         | ChoiceEffect::JoinMana { .. }
         | ChoiceEffect::ModifyInChosenOrder { .. }
+        // Anybody can roll, and the prize is checked as the instruction it is.
+        | ChoiceEffect::RollToVisit(_)
+        | ChoiceEffect::ClaimPrize(_)
         | ChoiceEffect::KeepSharingWithChosen => Ok(()),
         ChoiceEffect::CreateCopyOfOne { .. } => Err(Malformed::Copy),
         // One option has nothing to vote between, and a tally is kept for each.

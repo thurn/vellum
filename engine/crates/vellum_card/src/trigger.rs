@@ -700,4 +700,9 @@ pub enum TriggerEvent {
     OpenedAttraction,
     /// An Attraction a player controls was visited ([`Trigger::visits`]).
     Visited,
+    /// A player rolled to visit their Attractions, whether or not the roll visited one
+    /// ([`Trigger::rolls_to_visit`]).
+    VisitRoll,
+    /// A player claimed the prize of an Attraction ([`Trigger::claims_prize`]).
+    ClaimedPrize,
 }

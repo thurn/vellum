@@ -346,7 +346,10 @@ impl Scope<'_> {
                             TriggerEvent::DealtExcessNoncombatDamage
                             | TriggerEvent::DealtExcessDamage
                             // The result of the whole roll (CR 706.2).
-                            | TriggerEvent::DiceKept,
+                            | TriggerEvent::DiceKept
+                            // The result of the roll to visit (CR 701.52a).
+                            | TriggerEvent::VisitRoll
+                            | TriggerEvent::Visited,
                         batched: false,
                         ..
                     }

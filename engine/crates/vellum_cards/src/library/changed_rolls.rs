@@ -8,7 +8,7 @@
 //! [CR 706.6]: https://yawgatog.com/resources/magic-rules/#R7066
 
 use vellum_card::CounterKind;
-use vellum_engine::{DecisionKind, TurnStep};
+use vellum_engine::{DecisionKind, TurnStep, Zone};
 use vellum_scenario::{Action, P0, P1, P2, Permanent, Pick, Scenario};
 use vellum_scenario_types::{ME, Player, Resolve, THEM, advance_to, stack};
 
@@ -243,6 +243,25 @@ const SQUIRRELS_AND_DIE: Scenario = Scenario::setup().interaction(&[BOBBLEHEAD])
 );
 
 const PAID_COUNTERS: &[Scenario] = &[
+    // The question comes before any player has priority in the phase (see CR 703.4g).
+    Scenario::new(
+        "Xenosquirrels raises a main phase's roll of 5 to 6, which visits Information Booth",
+    )
+    .interaction(&[names::INFORMATION_BOOTH])
+    .battlefield(P0, &[names::INFORMATION_BOOTH])
+    .permanents(
+        P0,
+        &[Permanent::new(SQUIRRELS).counters(CounterKind::PlusOne, 2)],
+    )
+    .library(P0, &[MOUNTAIN, MOUNTAIN, MOUNTAIN])
+    .rolls(&[5])
+    .at(1, P0, TurnStep::Draw)
+    .actions(&[
+        number(ME, 5),
+        UP,
+        ME.has_cards(Zone::Hand, 1),
+        ME.counters(SQUIRRELS, CounterKind::PlusOne, 1),
+    ]),
     SQUIRRELS_AND_DICE
         .titled("Xenosquirrels changes both dice of a roll for a counter each")
         .rolls(&[5, 3])

@@ -345,6 +345,19 @@ pub(super) fn fires_other<L: Layout>(
             (whose(player) && subject.matches(object, words))
                 .then(|| info(Some(object), player, result.into()))
         }
+        MatchedEvent::VisitRoll { player, result } => {
+            let ClassifiedTrigger::VisitRoll = classified else {
+                return Ok(None);
+            };
+            whose(player).then(|| info(None, player, result))
+        }
+        MatchedEvent::ClaimedPrize { object, player } => {
+            let ClassifiedTrigger::ClaimedPrize = classified else {
+                return Ok(None);
+            };
+            (whose(player) && subject.matches(object, words))
+                .then(|| info(Some(object), player, L::Count::ZERO))
+        }
         MatchedEvent::FinalSagaChapter { saga, controller } => {
             let ClassifiedTrigger::FinalSagaChapter = classified else {
                 return Ok(None);
