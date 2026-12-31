@@ -236,6 +236,7 @@ fn changes(part: CostPart) -> Neighbours<CostPart> {
         | CostPart::DiscardHand
         | CostPart::RevealHand
         | CostPart::GetPoison(_)
+        | CostPart::StickerKicker
         | CostPart::Granter(_)
         | CostPart::UnattachFromSource(_)
         // A scripted result comes up on a die of any size.

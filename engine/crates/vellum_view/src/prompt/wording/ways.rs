@@ -11,6 +11,7 @@ use crate::protocol::{CastingCost, CastingName, WayKeyword, card_label};
 fn cast_name(kind: CastingName) -> Option<Msg> {
     Some(match kind {
         CastingName::Kicker => Msg::prompt_way_kicker(),
+        CastingName::StickerKicker => Msg::prompt_way_sticker_kicker(),
         CastingName::Offspring => Msg::prompt_way_offspring(),
         CastingName::Awaken => Msg::prompt_way_awaken(),
         CastingName::Impending => Msg::prompt_way_impending(),

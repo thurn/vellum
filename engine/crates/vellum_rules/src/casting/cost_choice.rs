@@ -286,6 +286,7 @@ pub(crate) fn parts_payable<L: Layout>(
         | CostPart::DiscardHand
         | CostPart::RevealHand
         | CostPart::GetPoison(_)
+        | CostPart::StickerKicker
         | CostPart::Mill(_)
         | CostPart::ExileTop(_)
         | CostPart::ExileTopOfGraveyard { .. }

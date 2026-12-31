@@ -146,6 +146,7 @@ impl crate::RuleChange {
             | Governed::GrantWarp { cards: filter, .. }
             | Governed::GrantEvoke { filter, .. }
             | Governed::GrantOffspring { spells: filter, .. }
+            | Governed::GrantStickerKicker { spells: filter, .. }
             | Governed::CastFreeOnceEachTurn { spells: filter, .. }
             | Governed::LifeForManaValueOnce { spells: filter, .. }
             | Governed::CollectEvidenceInstead { spells: filter, .. }

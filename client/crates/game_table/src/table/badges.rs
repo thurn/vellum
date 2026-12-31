@@ -400,12 +400,13 @@ type Marked<'a> = (
 );
 
 impl Badges {
-    /// Place labels outside the battlefield alongside any color or casting marks.
+    /// Place labels outside the battlefield alongside any color or casting marks. `room` is where the
+    /// room for them at the foot ends ([`Badges::write_plaque`]).
     fn zone_labels(
         &self,
         object: &ObjectView,
         cast_for: Option<&PaidCost>,
-        corner: Vec2,
+        (corner, room): (Vec2, f32),
         (card, on): (Affine3A, &On),
         builder: &mut FrameBuilder,
     ) {
@@ -427,11 +428,12 @@ impl Badges {
             _ => None,
         };
         let x = -corner.x + self.tuning().counter.left * self.em();
-        let mut foot = tags::Foot::new(x, corner.x);
+        let mut foot = tags::Foot::new(x, room);
         for line in color
             .filter(|_| !commander || !top)
             .into_iter()
             .chain(label)
+            .chain(self.tags.stickered(object))
         {
             self.foot_label(line, &mut foot, (card, on), builder);
         }
@@ -462,6 +464,7 @@ impl Badges {
         let corner = self.sizes().card.half();
         if object.zone != ZoneName::Battlefield {
             let icon = self.cast_icon(object, face, cast_for);
+            let mut room = corner.x;
             match icon {
                 Some(icon) => {
                     self.write_corner_icon(*icon, (corner, 0), (card, on), &mut left, builder);
@@ -470,7 +473,8 @@ impl Badges {
                 // tells them outside the battlefield only then) wears the plaque with the
                 // numbers it has now, not the `*` its face prints.
                 None => {
-                    self.write_plaque((object, face), corner, (card, on), &mut left, builder);
+                    room =
+                        self.write_plaque((object, face), corner, (card, on), &mut left, builder);
                 }
             }
             let row = u8::from(icon.is_some());
@@ -478,7 +482,7 @@ impl Badges {
             if object.zone == ZoneName::Stack && copies > 1 {
                 self.write_copies_badge(copies, corner, (card, on), &mut left, builder);
             }
-            self.zone_labels(object, cast_for, corner, (card, on), builder);
+            self.zone_labels(object, cast_for, (corner, room), (card, on), builder);
             // Exiled cards keep their counters when the pile or a chooser shows them, and a spell
             // shows those an ability of its own put on it.
             if matches!(object.zone, ZoneName::Exile | ZoneName::Stack)

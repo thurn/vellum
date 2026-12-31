@@ -67,6 +67,7 @@ impl CastingOption {
             | CastingOption::FromGraveyardExiled { .. }
             | CastingOption::Casualty(_)
             | CastingOption::CasualtyX { .. }
+            | CastingOption::StickerKicker(_)
             | CastingOption::Conspire
             | CastingOption::Buyback(_)
             | CastingOption::BuybackParts { .. }
@@ -112,6 +113,7 @@ impl CastingOption {
             | CastingOption::RemoveCountersForReduction { .. }
             | CastingOption::Kicker { .. }
             | CastingOption::Offspring(_)
+            | CastingOption::StickerKicker(_)
             | CastingOption::Impending { .. }
             | CastingOption::Awaken { .. }
             | CastingOption::Rewritten { .. }

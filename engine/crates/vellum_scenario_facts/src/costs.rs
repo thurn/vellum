@@ -388,6 +388,10 @@ pub(super) fn part_facts(part: &CostPart) -> PartFacts {
             count: Some(n),
             ..PartFacts::default()
         },
+        CostPart::StickerKicker => PartFacts {
+            action: "StickerKicker".to_owned(),
+            ..PartFacts::default()
+        },
         CostPart::DiscardHand => PartFacts {
             action: "DiscardHand".to_owned(),
             ..PartFacts::default()

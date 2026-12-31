@@ -24,6 +24,8 @@ pub(super) fn keyword_words(what: Governed) -> String {
         (filter, "blitz")
     } else if let Governed::GrantOffspring { spells: filter, .. } = what {
         (filter, "offspring")
+    } else if let Governed::GrantStickerKicker { spells: filter, .. } = what {
+        (filter, "sticker kicker")
     } else if let Governed::GrantWarp { cards, .. } = what {
         return format!("casting {} from their hand with warp", spells(cards));
     } else {

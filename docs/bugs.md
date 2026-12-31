@@ -6,6 +6,13 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
+- A creature card cast face down while an ability resolved (Illusionary Mask)
+  was never offered with an additional cost that a permanent gives creature
+  spells, such as the offspring of Zinnia, Valley's Voice, because that offer
+  listed its casts apart from every other cast. It now lists them through
+  `given_conspire::push` as the others do. Guard: the rules-library scenario "a
+  card cast face down during a resolution can be kicked with sticker kicker".
+
 - A game with an Attraction deck whose save no longer replayed was rebuilt from
   the board as a turn began, although that board holds neither the printing of
   an opened Attraction, nor the junkyard, nor the order of the deck. The rebuilt
@@ -14972,6 +14979,7 @@ was not found and fixed in the same session. Newest first.
   what was noted. Guard:
   `each_card_of_a_merged_permanent_returns_with_the_counters_noted` in
   `vellum_rules_tests`.
+
 - **A copied ability believed what happened before the copy was made.** With a
   Ferris Wheel ability on the stack, its controller rolled a 2 to visit, so that
   ability did nothing (see CR 610.4c). A copy of it made afterwards did nothing

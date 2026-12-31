@@ -64,6 +64,8 @@ prompt-candidate-with-blight = { " with blight " }{ $count }
 # Composed: as `prompt-candidate-face-down`.
 prompt-candidate-with-gift = { " with gift" }
 # Composed: as `prompt-candidate-with-kicker`.
+prompt-candidate-with-sticker-kicker = { " with sticker kicker " }{ $cost }
+# Composed: as `prompt-candidate-with-kicker`.
 prompt-candidate-with-offspring = { " with offspring " }{ $cost }
 # Composed: as `prompt-candidate-with-kicker`.
 prompt-candidate-with-dash = { " with dash " }{ $cost }

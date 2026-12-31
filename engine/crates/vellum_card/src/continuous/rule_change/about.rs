@@ -388,6 +388,7 @@ impl Governed {
             | Governed::GrantEvoke { .. }
             | Governed::GrantBlitzAtManaCost(_)
             | Governed::GrantOffspring { .. }
+            | Governed::GrantStickerKicker { .. }
             | Governed::CastFreeOnceEachTurn { .. }
             | Governed::LifeForManaValueOnce { .. }
             | Governed::CollectEvidenceInstead { .. }

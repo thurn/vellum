@@ -225,6 +225,21 @@
 //! "Creature spells you cast gain offspring {2} as you cast them." Grant a separate optional
 //! offspring cost and its linked enters trigger (CR 702.175a–b).
 //!
+//! # `GrantStickerKicker`
+//!
+//! "Creature spells you cast have sticker kicker {1}."
+//!
+//! Each spell that you cast and a filter accepts has sticker kicker with this cost
+//! ([CR 702.33h]): "'Sticker kicker [cost]' means 'Kicker [cost]' and 'As an additional cost to cast
+//! this spell, if it's kicked, you get a ticket counter and you may put a sticker on this spell.'"
+//! One instance for each such rule in force, each paid for once and separately, beside any kicker the
+//! spell prints. The spell is kicked for whatever asks from outside it, and its own abilities, which
+//! are linked to the kicker they are printed with, don't see it (see CR 702.33e). It was asked as the
+//! cast was offered, so the spell stays kicked and stickered when what gave it has left. The cost is
+//! some mana with no {X}. For "you". Wicker Picker.
+//!
+//! [CR 702.33h]: https://yawgatog.com/resources/magic-rules/#R70233h
+//!
 //! # `GrantReplicate`
 //!
 //! "Each instant and sorcery spell you cast has replicate. The replicate cost is equal to its mana

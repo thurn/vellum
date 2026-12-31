@@ -170,6 +170,7 @@ fn spell_parts_payable<L: Layout>(
             CostPart::PayCounters(kind, _) => counter_parts_fit(s, t, player, *kind, || {
                 splice::cost_parts(s, t, slot, face, costs)
             }),
+            CostPart::StickerKicker => super::sticker_kicker::payable(s, t, player),
             CostPart::Choose(objects) => choose::payable(s, t, player, slot, objects),
             CostPart::DiscardAtRandom(n) => random_discard::covers(s, player, slot, (*n).into()),
             CostPart::OpponentGainsLife(_) | CostPart::EachOtherPlayerGainsLife(_) => opponent::payable(s, t, player, part),

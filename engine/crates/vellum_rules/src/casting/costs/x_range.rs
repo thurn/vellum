@@ -111,6 +111,7 @@ fn x_range_with_costs(
                 CastingOption::Kicker { min_x, .. }
                 | CastingOption::FlashbackMinX { min_x, .. } => min_x,
                 CastingOption::Offspring(_)
+                | CastingOption::StickerKicker(_)
                 | CastingOption::Replicate { .. }
                 | CastingOption::ReducingSacrifice { .. }
                 | CastingOption::OptionalSacrificeMany { .. }

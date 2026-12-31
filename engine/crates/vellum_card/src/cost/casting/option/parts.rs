@@ -57,6 +57,10 @@ pub static BARGAIN_PARTS: [CostPart; 1] = [CostPart::sacrifice(Filter::AnyOf(&[
     Filter::Token,
 ]))];
 
+/// Sticker kicker's additional cost beside its mana ([`super::CastingOption::StickerKicker`]): "you
+/// get a ticket counter and you may put a sticker on this spell".
+pub static STICKER_KICKER_PARTS: [CostPart; 1] = [CostPart::StickerKicker];
+
 /// Casualty N's additional cost ([`super::CastingOption::Casualty`]): "sacrifice a creature with
 /// power N or greater", for N from 1 to 4, the values printed on cards (Make Disappear's
 /// "Casualty 1", Ob Nixilis, the Adversary's "Casualty X" aside).
@@ -274,6 +278,7 @@ impl CastingOption {
         match self {
             CastingOption::Kicker { cost, .. }
             | CastingOption::Offspring(cost)
+            | CastingOption::StickerKicker(cost)
             | CastingOption::Replicate { cost, .. }
             | CastingOption::Impending { cost, .. }
             | CastingOption::Awaken { cost, .. }
@@ -379,6 +384,7 @@ impl CastingOption {
             CastingOption::Keyed { keyword, .. } => keyword.parts(),
             CastingOption::Bargain => &BARGAIN_PARTS,
             CastingOption::Conspire => &CONSPIRE_PARTS,
+            CastingOption::StickerKicker(_) => &STICKER_KICKER_PARTS,
             CastingOption::Evidence(n) => Cost::collect_evidence(n).parts(),
             CastingOption::Teamwork(n) | CastingOption::TeamworkFlash(n) => {
                 assert!(

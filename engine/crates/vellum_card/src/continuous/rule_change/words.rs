@@ -400,7 +400,8 @@ impl RuleChange {
                 | Governed::GrantWarp { .. }
                 | Governed::GrantEvoke { .. }
                 | Governed::GrantBlitzAtManaCost(_)
-                | Governed::GrantOffspring { .. }),
+                | Governed::GrantOffspring { .. }
+                | Governed::GrantStickerKicker { .. }),
                 _,
             ) => keyword_words(what),
             (Governed::GraveyardKeyed { cards, .. }, _) => {

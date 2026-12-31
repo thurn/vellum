@@ -42,6 +42,7 @@ pub mod given_miracle;
 pub mod given_modular;
 pub mod given_offspring;
 pub mod given_prowl;
+pub mod given_sticker_kicker;
 pub mod hexproof;
 pub mod hideaway;
 pub mod increment;
@@ -113,6 +114,7 @@ pub(super) static MODULES: &[&[(&str, &[Scenario])]] = &[
     given_modular::BY_CARD,
     given_offspring::BY_CARD,
     given_prowl::BY_CARD,
+    given_sticker_kicker::BY_CARD,
     hexproof::BY_CARD,
     hideaway::BY_CARD,
     increment::BY_CARD,

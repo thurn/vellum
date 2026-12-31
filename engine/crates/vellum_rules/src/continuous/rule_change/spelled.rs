@@ -4,8 +4,7 @@
 //! Implements: none. Reads a spell's characteristics for a rule change's filter.
 
 use vellum_card::{
-    CastingKind, CastingOption, Castings, Colors, CostKeyword, Face, FaceIx, Governed, Supertypes,
-    Types, Words,
+    CastingOption, Castings, Colors, CostKeyword, Face, FaceIx, Governed, Supertypes, Types, Words,
 };
 use vellum_kernel::subtypes::GameSubtypes;
 
@@ -39,8 +38,7 @@ pub(crate) struct Spelled<'a> {
 /// Whether `costs`, the options a spell of `face` is or would be cast with, have it kicked (see
 /// CR 702.33d).
 fn is_kicked(t: &GameTable, face: &Face, costs: Castings) -> bool {
-    let kinds = costs.kinds(face, t.keyed_grants());
-    kinds.contains(CastingKind::Kicker) || kinds.contains(CastingKind::SecondKicker)
+    costs.is_kicked(face, t.keyed_grants())
 }
 
 impl<'a> Spelled<'a> {

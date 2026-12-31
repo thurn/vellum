@@ -350,6 +350,25 @@ pub(super) fn granted_offspring_neighbours(
     out
 }
 
+/// Other spells given sticker kicker and a cost of one generic mana more or less.
+pub(super) fn granted_sticker_kicker_neighbours(
+    spells: Filter,
+    cost: vellum_card::ManaCost,
+) -> Neighbours<Governed> {
+    let mut out: Neighbours<Governed> = filters(spells)
+        .into_iter()
+        .map(|(name, spells)| (name, G::GrantStickerKicker { spells, cost }))
+        .collect();
+    out.extend(crate::costs::unsigned(cost.generic).map(|generic| {
+        let cost = vellum_card::ManaCost { generic, ..cost };
+        (
+            format!("sticker kicker with {generic} generic mana"),
+            G::GrantStickerKicker { spells, cost },
+        )
+    }));
+    out
+}
+
 /// Other spells given casualty, and a casualty one more or less.
 pub(super) fn granted_casualty_neighbours(spells: Filter, minimum: u8) -> Neighbours<Governed> {
     let mut out: Neighbours<Governed> = filters(spells)

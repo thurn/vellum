@@ -186,6 +186,7 @@ pub(super) fn rule_change_tone(rule: &RuleChange, target: Option<SpecIx>) -> Ton
         | Governed::GrantEvoke { .. }
         | Governed::GrantBlitzAtManaCost(_)
         | Governed::GrantOffspring { .. }
+        | Governed::GrantStickerKicker { .. }
         | Governed::CastFreeOnceEachTurn { .. }
         | Governed::LifeForManaValueOnce { .. }
         | Governed::CollectEvidenceInstead { .. }

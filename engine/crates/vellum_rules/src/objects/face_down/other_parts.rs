@@ -52,6 +52,7 @@ pub(super) fn other_parts_payable<L: Layout>(
         | CostPart::DiscardHand
         | CostPart::RevealHand
         | CostPart::GetPoison(_)
+        | CostPart::StickerKicker
         | CostPart::Mill(_)
         | CostPart::ExileTop(_)
         | CostPart::ExileTopOfGraveyard { .. }
@@ -127,6 +128,7 @@ pub(super) fn pay_other_parts<L: Layout>(
             | CostPart::DiscardHand
             | CostPart::RevealHand
             | CostPart::GetPoison(_)
+            | CostPart::StickerKicker
             | CostPart::Mill(_)
             | CostPart::ExileTop(_)
             | CostPart::ExileTopOfGraveyard { .. }

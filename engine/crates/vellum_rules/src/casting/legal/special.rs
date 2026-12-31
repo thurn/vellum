@@ -8,7 +8,7 @@ use crate::decision::{Candidates, OPTIONS, Opt};
 use crate::engine::collapse;
 use crate::fixed::Full;
 use crate::ids::Seat;
-use crate::layout::{Layout, Queue};
+use crate::layout::Layout;
 use crate::state::{State, Zone};
 use crate::table::{Capability, GameTable};
 
@@ -80,7 +80,8 @@ pub(in crate::casting) fn face_down_casts<L: Layout, const TARGETS: bool>(
         if s.card_def(t, slot).is_some()
             && refused(s, t, now, slot, FaceIx::DOWN, Castings::NONE, from, 0).is_none()
         {
-            out.push(Opt::cast(slot, FaceIx::DOWN, Castings::NONE))?;
+            // A face-down spell is a creature spell, which may be given a keyword to pay for.
+            given_conspire::push(s, t, now, slot, FaceIx::DOWN, Castings::NONE, from, 0, out)?;
         }
         Ok(())
     })

@@ -117,6 +117,7 @@ impl<L: Layout> Expert<'_, L> {
                     cost += i32::from(c.mana_value() + min_x);
                 }
                 CastingOption::Offspring(c)
+                | CastingOption::StickerKicker(c)
                 | CastingOption::Multikicker(c)
                 | CastingOption::Repeated(c)
                 | CastingOption::Squad(c)

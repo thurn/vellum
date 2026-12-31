@@ -12,6 +12,7 @@ use crate::prompt::PromptView;
 #[serde(rename_all = "camelCase")]
 pub enum CastingName {
     Kicker,
+    StickerKicker,
     Offspring,
     Replicate,
     Impending,
@@ -123,6 +124,7 @@ impl From<CastingOption> for CastingName {
     fn from(option: CastingOption) -> CastingName {
         match option {
             CastingOption::Kicker { .. } => CastingName::Kicker,
+            CastingOption::StickerKicker(_) => CastingName::StickerKicker,
             CastingOption::Offspring(_) => CastingName::Offspring,
             CastingOption::Replicate { .. } => CastingName::Replicate,
             // Chosen during the cast, so no offer of a cast lists it.

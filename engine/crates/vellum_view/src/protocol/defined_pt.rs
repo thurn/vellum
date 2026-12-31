@@ -1,6 +1,6 @@
 //! Power and toughness set by copy effects on the battlefield or by abilities in other zones.
 
-use vellum_card::Modification;
+use vellum_card::{Modification, StickerKind};
 use vellum_engine::card::Types;
 use vellum_engine::{GameTable, Layout, Observation, Zone};
 
@@ -10,8 +10,11 @@ use super::build::name;
 /// The power and toughness of a visible creature card in a hand, graveyard, exile, or on
 /// the stack, when an ability of that card sets them there. Characteristic-defining abilities
 /// apply in all zones ([CR 604.3](https://yawgatog.com/resources/magic-rules/#R6043)):
-/// "Characteristic-defining abilities function in all zones." The face already draws printed
-/// numbers, and hidden cards have no numbers in the view.
+/// "Characteristic-defining abilities function in all zones." A power and toughness sticker sets
+/// them in these zones too ([CR 123.8](https://yawgatog.com/resources/magic-rules/#R1238)): "A power
+/// and toughness sticker on a creature or on a creature or Vehicle card in a zone other than the
+/// battlefield sets that object’s power and toughness to the values printed on that sticker". The
+/// face already draws printed numbers, and hidden cards have no numbers in the view.
 fn of<L: Layout>(t: &GameTable, obs: Observation<'_, L>, slot: L::Slot) -> Option<PowerToughness> {
     let o = obs.object(slot);
     if !matches!(
@@ -22,7 +25,12 @@ fn of<L: Layout>(t: &GameTable, obs: Observation<'_, L>, slot: L::Slot) -> Optio
         return None;
     }
     name(t, obs, slot)?;
-    if !defines(t, obs, slot) || !obs.shown().types(t, slot).contains(Types::CREATURE) {
+    let stickered = obs
+        .shown()
+        .is_stickered(slot, Some(StickerKind::PowerToughness));
+    if !(stickered || defines(t, obs, slot))
+        || !obs.shown().types(t, slot).contains(Types::CREATURE)
+    {
         return None;
     }
     Some(PowerToughness {

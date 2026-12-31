@@ -386,6 +386,7 @@ impl<L: Layout> Policy<'_, L> {
                 CastingOption::Kicker { .. }
                 | CastingOption::Awaken { .. }
                 | CastingOption::Offspring(_)
+                | CastingOption::StickerKicker(_)
                 | CastingOption::Additional { .. }
                 | CastingOption::Replicate { .. }
                 | CastingOption::Escape { .. }

@@ -259,6 +259,7 @@ pub(super) fn combat_words(what: Governed) -> String {
         | Governed::GrantEvoke { .. }
         | Governed::GrantBlitzAtManaCost(_)
         | Governed::GrantOffspring { .. }
+        | Governed::GrantStickerKicker { .. }
         | Governed::CastFreeOnceEachTurn { .. }
         | Governed::LifeForManaValueOnce { .. }
         | Governed::CollectEvidenceInstead { .. }

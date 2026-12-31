@@ -94,6 +94,7 @@ pub(super) fn spells_of(rule: &RuleChange) -> Filter {
         | Governed::GrantEvoke { .. }
         | Governed::GrantBlitzAtManaCost(_)
         | Governed::GrantOffspring { .. }
+        | Governed::GrantStickerKicker { .. }
         | Governed::CastFreeOnceEachTurn { .. }
         | Governed::LifeForManaValueOnce { .. }
         | Governed::CollectEvidenceInstead { .. }

@@ -58,6 +58,13 @@ pub(in crate::check) const fn valid_rule(rule: Option<&crate::RuleChange>) -> bo
             && minimum > 0
             && minimum as usize <= crate::cost::CASUALTY_PARTS.len()
     } else if let Some(rule) = rule
+        && let crate::Governed::GrantStickerKicker { cost, .. } = rule.what
+    {
+        // Its caster pays for each instance once, for a cost of mana that is written out.
+        matches!(rule.when, crate::When::AsUsual)
+            && matches!(rule.players, crate::Players::You)
+            && cost.x == 0
+    } else if let Some(rule) = rule
         && let crate::Governed::GrantReplicateCost { .. }
         | crate::Governed::StationsWithPowerTimes { .. } = rule.what
     {

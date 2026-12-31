@@ -4,26 +4,20 @@
 //! A name sticker's place in the name is another question, for the controller of the object (see
 //! CR 123.6b).
 //!
-//! Implements: CR 123.3, CR 107.17a
+//! Implements: none. Asks the questions, and [`crate::zones::stickers`] puts the sticker there.
 //!
 //! [CR 123.3]: https://yawgatog.com/resources/magic-rules/#R1233
 
-use vellum_card::{
-    CounterKind, Effect, Objects, Players, Prompt, Purpose, StickerDef, StickerFace, StickerId,
-    StickerSpec,
-};
+use vellum_card::{Effect, Objects, Players, Prompt, Purpose, StickerId, StickerKind, StickerSpec};
 
 use crate::bitboard::Bitboard;
 use crate::card::Stop;
-use crate::casting::parts::pay_player_counter_count;
 use crate::game::Game;
 use crate::ids::Seat;
 use crate::interpret::{Outcome, Run, choices};
 use crate::layout::Layout;
-use crate::replacement::event::EventKind;
 use crate::resolution::Resolution;
-use crate::stack::trigger;
-use crate::state::ObjectRef;
+use crate::zones::stickers;
 use crate::zones::tokens::stack::split_one;
 use vellum_kernel::event::Event;
 
@@ -54,38 +48,10 @@ pub(super) fn instruction<L: Layout>(
     run.carry_out_sequence_after(outcome, then)
 }
 
-/// The stickers that `player` may place now, by [CR 123.3]: "that player chooses a sticker that is
-/// not currently on any objects they own from among the stickers they have access to". One with a
-/// cost needs that many tickets ([CR 123.3c]): "If they don’t have that much {TK}, they can’t put
-/// that sticker on an object." Without a cost to pay, `cap` is the highest cost it may have. An
-/// ability sticker is offered only once the game has its rules text.
-///
-/// [CR 123.3]: https://yawgatog.com/resources/magic-rules/#R1233
-/// [CR 123.3c]: https://yawgatog.com/resources/magic-rules/#R1233c
-fn legal<L: Layout>(
-    run: &Run<'_, '_, L>,
-    player: Seat,
-    spec: &StickerSpec,
-    cap: Option<L::Count>,
-) -> Vec<(StickerId, StickerDef)> {
-    let s = run.state();
-    let most = cap.unwrap_or_else(|| s.player_counters_of(player, CounterKind::Ticket));
-    let mut stickers = s.unused_stickers(player);
-    stickers.retain(|(_, sticker)| {
-        spec.kind.is_none_or(|kind| sticker.face.kind() == kind)
-            && L::Count::from(sticker.tickets) <= most
-            && !matches!(sticker.face, StickerFace::Ability([]))
-    });
-    stickers
-}
-
-/// Asks `player` for one object of `on` that they own ([CR 123.3b]): "A player can’t put a sticker
+/// Asks `player` for one object of `on` that they own (see [CR 123.3b]): "A player can’t put a sticker
 /// on an object that they don’t own." Then for one sticker, which they pay for and put on it. The
-/// slot of the object, or none if they declined or could not. The cost is a ticket symbol with a
-/// number ([CR 107.17a]): "To pay that cost, a player removes that many ticket counters from
-/// themselves."
+/// slot of the object, or none if they declined or could not.
 ///
-/// [CR 107.17a]: https://yawgatog.com/resources/magic-rules/#R10717a
 /// [CR 123.3b]: https://yawgatog.com/resources/magic-rules/#R1233b
 fn place_one<L: Layout>(
     run: &mut Run<'_, '_, L>,
@@ -97,7 +63,7 @@ fn place_one<L: Layout>(
         Some(cap) => Some(run.amount_for(player, *cap)?),
         None => None,
     };
-    let stickers = legal(run, player, spec, cap);
+    let stickers = stickers::legal(run.state(), player, spec, cap);
     let owned =
         (run.scene().objects(on)).filter(|slot| run.state().object(slot).owner() == Some(player));
     if stickers.is_empty() || owned.is_empty() {
@@ -113,79 +79,50 @@ fn place_one<L: Layout>(
             None => return Ok(None),
         }
     };
-    let options = std::iter::once(Purpose::NO_STICKER)
-        .chain(stickers.iter().map(|&(id, _)| Purpose::sticker_option(id)));
     let chosen = choices::mode_about(
         game,
         resolution,
         player,
-        options,
+        stickers::options(&stickers),
         Prompt::new(Purpose::ChooseSticker),
         Bitboard::single(slot),
     )?;
-    let Some(id) = Purpose::sticker_of_option(chosen) else {
+    if chosen == Purpose::NO_STICKER {
         return Ok(None);
-    };
-    let &(_, sticker) = (stickers.iter())
-        .find(|&&(offered, _)| offered == id)
-        .expect("one of the stickers offered");
-    if cap.is_none() {
-        let cost = L::Count::from(sticker.tickets);
-        let kind = CounterKind::Ticket;
-        pay_player_counter_count(game.state, game.table, game.sink, player, kind, cost)?;
     }
     // One token of a stack becomes an object apart from the others.
     let slot = split_one(game.state, game.sink, slot)?;
-    let object = game.state.object_ref(slot);
-    let source = resolution.entry.card();
-    game.state.put_sticker(source, object, id, 0)?;
-    crate::continuous::layers::refresh(game.state, game.table, game.sink)?;
-    if matches!(sticker.face, StickerFace::Name(_)) {
-        choose_position(game, resolution, object, id)?;
+    let (source, on) = (resolution.entry.card(), (player, slot));
+    let placed = stickers::put(game, source, on, &stickers, chosen, cap.is_none())?;
+    let Some((id, kind)) = placed else {
+        return Ok(None);
+    };
+    if kind == StickerKind::Name {
+        choose_position(game, resolution, slot, id)?;
     }
-    if game.table.listens_anywhere().hears(EventKind::Acted) {
-        let kind = sticker.face.kind();
-        trigger::sticker_placed(game.state, game.table, player, object, kind)?;
-    }
+    stickers::announce(game, player, slot, kind)?;
     Ok(Some(slot))
 }
 
-/// Has the controller of `object`, who may be another player than the one who places the name sticker
-/// `id` on it, choose where its words go, then tells its new name (see [CR 123.6b]): "that object’s
-/// controller chooses a position in that object’s name for the word in the name sticker to be
-/// added, then announces that object’s new name."
+/// Has the controller of the object in `slot`, who may be another player than the one who places the
+/// name sticker `id` on it, choose where its words go (see CR 123.6b).
 ///
 /// The sticker is on the object already, before every word, so that the options are read from it.
-///
-/// [CR 123.6b]: https://yawgatog.com/resources/magic-rules/#R1236b
 fn choose_position<L: Layout>(
     game: &mut Game<'_, L>,
     resolution: &mut Resolution<'_, L>,
-    object: ObjectRef<L>,
+    slot: L::Slot,
     id: StickerId,
 ) -> Result<(), Stop> {
-    let controller = game.state.controller(object.slot);
-    let names = game.state.names_with_new_sticker(game.table, object).len();
-    let positions = 0..u8::try_from(names).unwrap_or(u8::MAX);
     let after = choices::mode_about(
         game,
         resolution,
-        controller,
-        positions,
+        game.state.controller(slot),
+        0..stickers::positions(game.state, game.table, slot),
         Prompt::new(Purpose::NamePosition),
-        Bitboard::single(object.slot),
+        Bitboard::single(slot),
     )?;
-    if after > 0 {
-        (game.state).set_sticker_position(object.slot, id, u16::from(after));
-        crate::continuous::layers::refresh(game.state, game.table, game.sink)?;
-    }
-    if let Some(words) = game.state.stickered_name(game.table, object.slot) {
-        game.sink.note(Event::WordsChosen {
-            player: controller,
-            words,
-        });
-    }
-    Ok(())
+    Ok(stickers::settle_position(game, slot, id, after)?)
 }
 
 /// The controller chooses a letter, then `then` runs with it ([`vellum_card::NameMetric::BeginsChosen`]).

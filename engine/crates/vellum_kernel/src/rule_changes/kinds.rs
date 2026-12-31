@@ -30,6 +30,8 @@ impl RuleKind {
             RuleKind::GrantCasualty
         } else if matches!(what, Governed::GrantOffspring { .. }) {
             RuleKind::GrantOffspring
+        } else if matches!(what, Governed::GrantStickerKicker { .. }) {
+            RuleKind::GrantStickerKicker
         } else if matches!(what, Governed::GrantMadness(_)) {
             RuleKind::GrantMadness
         } else if matches!(
@@ -100,6 +102,7 @@ impl RuleKind {
                 | RuleKind::GrantConspire
                 | RuleKind::GrantCasualty
                 | RuleKind::GrantOffspring
+                | RuleKind::GrantStickerKicker
                 | RuleKind::PayMoreForCounters
                 | RuleKind::GrantReplicate
                 | RuleKind::Player

@@ -149,6 +149,7 @@ pub(super) fn pay_with_player<L: Layout>(
         | CostPart::ManaForOthersInGraveyard(_)
         | CostPart::OneOf(_)
         | CostPart::GetPoison(_)
+        | CostPart::StickerKicker
         | CostPart::Choose(_)
         | CostPart::OpponentGainsLife(_)
         | CostPart::EachOtherPlayerGainsLife(_)

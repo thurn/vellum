@@ -174,6 +174,10 @@ pub enum Governed {
         spells: Filter,
         cost: ManaCost,
     },
+    GrantStickerKicker {
+        spells: Filter,
+        cost: ManaCost,
+    },
     GrantBlitzAtManaCost(Filter),
     PayMoreForCounters {
         spells: Filter,

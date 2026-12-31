@@ -244,6 +244,9 @@ pub(in crate::casting) fn decision<L: Layout>(
     if super::opponent::gains(s, t, entry, c).is_some() {
         return super::opponent::decision(s, t, c);
     }
+    if super::sticker_kicker::asks(s, t, entry, c) {
+        return super::sticker_kicker::decision(s, t, c);
+    }
     if super::removal::paying(s, t, entry, c) {
         return super::removal::decision(s, c);
     }

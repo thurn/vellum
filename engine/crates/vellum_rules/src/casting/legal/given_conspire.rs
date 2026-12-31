@@ -23,7 +23,7 @@ use super::{Situation, parts};
 
 /// Appends the cast of `face` of the card in `slot` for `costs`, which passed the checks of a cast
 /// from `from` with `increase`, and then the same cast with each number of the instances of conspire,
-/// offspring and casualty that rule changes give the spell. Each only adds a cost (see CR 702.78a),
+/// offspring, casualty and sticker kicker that rule changes give the spell. Each only adds a cost (see CR 702.78a),
 /// so a spell that can't be cast without it can't be cast with it. One test of the table in a game
 /// with no card that gives one.
 #[inline]
@@ -81,7 +81,7 @@ fn push_given<L: Layout, const TARGETS: bool>(
     Ok(())
 }
 
-/// [`push`]'s casts that pay for `keyword`, a given conspire or casualty, out of line: only a game
+/// [`push`]'s casts that pay for `keyword`, a given conspire, casualty or sticker kicker, out of line: only a game
 /// with a card that gives it comes here.
 ///
 /// The instances are equal, so a cast names how many of them it pays for and not which. An instance
@@ -89,6 +89,7 @@ fn push_given<L: Layout, const TARGETS: bool>(
 /// of conspire, each is paid separately and triggers based on its own payment, not any other
 /// instance of conspire." The printed one costs the same and can't end before the spell is cast.
 /// Casualty's are too (see CR 702.153b), and a printed casualty of another number is another cost.
+/// Each sticker kicker is a kicker of its own (see CR 702.33h).
 ///
 /// A cast has room for as many as the face's own options leave ([`Castings::room`]), which the
 /// keywords of the game share. No card that a rule gives either keyword lists more than two options, so there
@@ -193,10 +194,11 @@ const fn kind(keyword: AddedKeyword) -> RuleKind {
         AddedKeyword::Offspring(_) => RuleKind::GrantOffspring,
         AddedKeyword::Conspire => RuleKind::GrantConspire,
         AddedKeyword::Casualty(_) => RuleKind::GrantCasualty,
+        AddedKeyword::StickerKicker(_) => RuleKind::GrantStickerKicker,
     }
 }
 
-/// How many instances of `keyword`, conspire or casualty, the rule changes in force give the spell
+/// How many instances of `keyword`, conspire, casualty or sticker kicker, the rule changes in force give the spell
 /// in `slot`, which `player`
 /// casts or has cast: one for each permanent or emblem that says so, and one for each other rule in
 /// force, which a resolved spell or ability started. A rule about only the first such spell of a turn
@@ -227,9 +229,10 @@ pub(in crate::casting) fn instances<L: Layout>(
         let (Governed::GrantConspire(spells)
         | Governed::GrantConspireFrom { spells, .. }
         | Governed::GrantCasualty { spells, .. }
+        | Governed::GrantStickerKicker { spells, .. }
         | Governed::GrantFirstCastKeyword { spells, .. }) = what
         else {
-            unreachable!("a rule that gives conspire or casualty");
+            unreachable!("a rule that gives conspire, casualty or sticker kicker");
         };
         // Casualty 1 and casualty 2 are different keywords here, since they cost differently.
         what.added_keyword() == Some(keyword)
@@ -250,7 +253,8 @@ pub(in crate::casting) fn instances<L: Layout>(
 
 /// The options of `costs` past the list of `face` that paid for a conspire or a casualty which the
 /// spell in `slot` that `player` has cast no longer has, because what gave it has left. The derived
-/// state must be up to date.
+/// state must be up to date. A sticker kicker has nothing that
+/// triggers on the cast, so its caller never asks about one.
 #[cold]
 #[inline(never)]
 pub(in crate::casting) fn lapsed<L: Layout>(

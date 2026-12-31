@@ -84,7 +84,12 @@ pub(super) fn openings(def: &'static CardDef, out: &mut Vec<Opening>) {
                         super::casualty::openings(def, place, &rule.what, out);
                     }
                     Governed::GrantOffspring { spells, cost } => {
-                        given_offspring_openings(def, place, spells, cost, out);
+                        let label = "offspring";
+                        given_cost_openings(def, place, spells, (label, cost), out);
+                    }
+                    Governed::GrantStickerKicker { spells, cost } => {
+                        let label = "sticker kicker";
+                        given_cost_openings(def, place, spells, (label, cost), out);
                     }
                     _ => {}
                 }
@@ -252,13 +257,13 @@ fn given_conspire_openings(
     }
 }
 
-/// Exercise `Governed::GrantOffspring { spells, cost }`: player 0 casts a creature spell with the
-/// granted offspring cost paid.
-fn given_offspring_openings(
+/// Exercise `Governed::GrantOffspring { spells, cost }` and `Governed::GrantStickerKicker { spells,
+/// cost }`: player 0 casts a creature spell with the granted cost of `keyword` paid.
+fn given_cost_openings(
     def: &'static CardDef,
     place: Place,
     spells: Filter,
-    cost: vellum_card::ManaCost,
+    (keyword, cost): (&str, vellum_card::ManaCost),
     out: &mut Vec<Opening>,
 ) {
     let Some(card) = cost_partner(def, P0, spells, 0) else {
@@ -270,7 +275,7 @@ fn given_offspring_openings(
     if Castings::room(face) == 0 {
         return;
     }
-    let label = format!("cast {card} for a given offspring");
+    let label = format!("cast {card} for a given {keyword}");
     let mut opening = Opening::new(def, place, label);
     add_lands_for(&mut opening, P0, card, 1);
     let extra =

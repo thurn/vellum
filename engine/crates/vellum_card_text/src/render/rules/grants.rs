@@ -25,6 +25,9 @@ impl Ctx {
             Governed::GrantWarp { cards, cost } => self.hand_has_warp(cards, cost),
             Governed::GrantEvoke { filter, from, cost } => self.granted_evoke(filter, from, cost),
             Governed::GrantOffspring { spells, cost } => self.granted_offspring(spells, cost),
+            Governed::GrantStickerKicker { spells, cost } => {
+                self.granted_sticker_kicker(spells, cost)
+            }
             Governed::GrantBlitzAtManaCost(spells) => self.granted_blitz(spells),
             Governed::CastFreeOnceEachTurn { spells, from } => {
                 self.free_once_each_turn(spells, from)

@@ -82,6 +82,7 @@ pub(super) fn one_of_supported(costs: &[Cost], context: CostContext) -> bool {
                         | CostPart::ExileTopOfGraveyard { .. }
                         | CostPart::RevealHand
                         | CostPart::GetPoison(_)
+                        | CostPart::StickerKicker
                         | CostPart::This(
                             CostAction::RemoveCounters(
                                 _,

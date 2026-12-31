@@ -462,6 +462,7 @@ impl Ctx {
             | Governed::GrantWarp { .. }
             | Governed::GrantEvoke { .. }
             | Governed::GrantOffspring { .. }
+            | Governed::GrantStickerKicker { .. }
             | Governed::GrantBlitzAtManaCost(_)
             | Governed::CastFreeOnceEachTurn { .. }
             | Governed::LifeForManaValueOnce { .. }
