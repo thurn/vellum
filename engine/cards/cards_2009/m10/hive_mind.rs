@@ -20,3 +20,60 @@ pub static CARD: CardDef = Printed::HiveMind
         ),
     ])
     .card();
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("Hive Mind copies a spell that gains life from landfall")
+                .interaction(&["Rest for the Weary"])
+                .seed(0)
+                .at(1, P0, TurnStep::Upkeep)
+                .battlefield(P0, &["Plains", "Plains"])
+                .hand(P0, &["Rest for the Weary"])
+                .library(
+                    P0,
+                    &[
+                        "Island", "Island", "Island", "Island", "Island", "Island", "Island",
+                        "Island", "Island", "Island", "Island", "Island", "Island", "Island",
+                        "Island", "Island", "Island", "Island", "Island", "Island",
+                    ],
+                )
+                .battlefield(P1, &["Hive Mind"])
+                .library(
+                    P1,
+                    &[
+                        "Island", "Island", "Island", "Island", "Island", "Island", "Island",
+                        "Island", "Island", "Island", "Island", "Island", "Island", "Island",
+                        "Island", "Island", "Island", "Island", "Island", "Island",
+                    ],
+                )
+                .actions(&[
+                    Action::pass(P0),
+                    Action::pass(P0),
+                    Action::cast(P0, "Rest for the Weary"),
+                    Action::answer(P0, DecisionKind::Target, Pick::Player { player: P0 }),
+                    Action::answer(P1, DecisionKind::Target, Pick::Player { player: P1 }),
+                    Action::AdvanceTo {
+                        turn: 1,
+                        step: TurnStep::BeginningOfCombat,
+                    },
+                    Action::assert(Assertion::Count {
+                        player: P0,
+                        zone: Zone::Graveyard,
+                        card: Some("Rest for the Weary"),
+                        count: 1,
+                    }),
+                    Action::assert(Assertion::Life {
+                        player: P0,
+                        life: 24,
+                    }),
+                    Action::assert(Assertion::Life {
+                        player: P1,
+                        life: 24,
+                    }),
+                ]),
+        ];
+}

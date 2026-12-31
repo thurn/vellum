@@ -1,4 +1,1973 @@
 {
+  "cards/abilities/keywords/EvokeTest.java::testControllerSacrifices": {
+    "hash": "97d161929a02",
+    "unsupported": "unanswered: which way to cast Mulldrifter"
+  },
+  "cards/abilities/keywords/EvokeTest.java::testCreatureComesIntoPlay": {
+    "hash": "4cb80750c186",
+    "unsupported": "unanswered: which way to cast Shriekmaw"
+  },
+  "cards/abilities/keywords/EvolveTest.java::testCreatureComesIntoPlay": {
+    "hash": "91376adb36b1",
+    "scenario": [
+      "A larger creature entering evolves Cloudfin Raptor"
+    ]
+  },
+  "cards/abilities/keywords/EvolveTest.java::testCreatureComesIntoPlayNoCounter": {
+    "hash": "aed841cb466e",
+    "scenario": [
+      "A smaller creature entering does not evolve Experiment One"
+    ]
+  },
+  "cards/abilities/keywords/EvolveTest.java::testCreatureComesStrongerIntoPlayCounter": {
+    "hash": "604c225dc0b2",
+    "passes": true
+  },
+  "cards/abilities/keywords/EvolveTest.java::testEvolveWithMasterBiomance": {
+    "hash": "5c8c0c702f8d",
+    "harness": "Two permanents share a name and XMage checks whether any has the power and toughness; the player checks one."
+  },
+  "cards/abilities/keywords/EvolveTest.java::testMultipleCreaturesComeIntoPlay": {
+    "hash": "9d0f94202574",
+    "unsupported": "unknown card Mizzium Mortars with overload"
+  },
+  "cards/abilities/keywords/EvolveTest.java::testMultipleCreaturesComeIntoPlaySuddenDisappearance": {
+    "hash": "18407099b64c",
+    "unsupported": "unanswered: TriggerOrder"
+  },
+  "cards/abilities/keywords/EvolveTest.java::testRenegadeKrasis": {
+    "hash": "b6890b5f270b",
+    "unsupported": "unanswered: TriggerOrder"
+  },
+  "cards/abilities/keywords/ExaltedTest.java::test_OwnAndGainAbilities": {
+    "hash": "b7ca7e128a82",
+    "unsupported": "unanswered: TriggerOrder"
+  },
+  "cards/abilities/keywords/ExaltedTest.java::test_StackedAbilityCounters": {
+    "hash": "64100985387c",
+    "harness": "XMage asks for the order of triggers that are copies of one ability; Vellum orders them itself."
+  },
+  "cards/abilities/keywords/ExertTest.java::combatCelebrantExertedCannotExertAgainDuringNextCombatPhase": {
+    "hash": "4d305b1dd5ae",
+    "unsupported": "unsupported: call after execute, second execute"
+  },
+  "cards/abilities/keywords/ExertTest.java::combatCelebrantExertedCannotExertAgainDuringNextCombatPhase_InteractionWithArlinnKord": {
+    "hash": "6317f6f5f8fd",
+    "passes": true
+  },
+  "cards/abilities/keywords/ExertTest.java::combatCelebrantExertedCannotExertDuringNextCombatPhase_InteractionWithAlwaysWatching": {
+    "hash": "7039584de55e",
+    "unsupported": "unsupported: call after execute, second execute"
+  },
+  "cards/abilities/keywords/ExertTest.java::exertBitterbladeWarrior": {
+    "hash": "c0e80fcdaac0",
+    "passes": true
+  },
+  "cards/abilities/keywords/ExertTest.java::exertEmberhornMinotaur": {
+    "hash": "033d2818f716",
+    "passes": true
+  },
+  "cards/abilities/keywords/ExertTest.java::exertGustWalker": {
+    "hash": "739ab0e41bb8",
+    "passes": true
+  },
+  "cards/abilities/keywords/ExertTest.java::exertHoodedBrawler": {
+    "hash": "9b19efc24a3f",
+    "passes": true
+  },
+  "cards/abilities/keywords/ExertTest.java::exertNefcropEntangler": {
+    "hash": "5938250f4524",
+    "passes": true
+  },
+  "cards/abilities/keywords/ExertTest.java::exertNotUsedRegularAttack": {
+    "hash": "e6f29dac6666",
+    "passes": true
+  },
+  "cards/abilities/keywords/ExertTest.java::exertOtherCreatureTrueheartTwins": {
+    "hash": "5f3248a4e99f",
+    "unsupported": "unanswered: TriggerOrder"
+  },
+  "cards/abilities/keywords/ExertTest.java::exertRhetCropSpearmaster": {
+    "hash": "7228bf415902",
+    "passes": true
+  },
+  "cards/abilities/keywords/ExertTest.java::exertTahCropElite": {
+    "hash": "10f566a2c1b9",
+    "passes": true
+  },
+  "cards/abilities/keywords/ExertTest.java::exertTrueheartTwins": {
+    "hash": "baf0aebbedd2",
+    "passes": true
+  },
+  "cards/abilities/keywords/ExertTest.java::exertUsedDoesNotUntapNextUntapStep": {
+    "hash": "3356b7a0fc10",
+    "passes": true
+  },
+  "cards/abilities/keywords/ExertTest.java::stolenExertCreatureShouldUntapDuringOwnersUntapStep": {
+    "hash": "6a0de1e36c6c",
+    "scenario": [
+      "A stolen and exerted Initiate still untaps in its owner's untap step"
+    ]
+  },
+  "cards/abilities/keywords/ExploitTest.java::testExploitTriggerWontGo": {
+    "hash": "ec4937b7f2ea",
+    "passes": true
+  },
+  "cards/abilities/keywords/ExploitTest.java::testNormalUse": {
+    "hash": "b9f5da1a7904",
+    "passes": true
+  },
+  "cards/abilities/keywords/ExploitTest.java::testSacrificeCreatureWithExploit": {
+    "hash": "28e283231a3b",
+    "passes": true
+  },
+  "cards/abilities/keywords/ExploreTest.java::exploreEmptyLibrary": {
+    "hash": "8201c20e7226",
+    "scenario": [
+      "Exploring with an empty library still triggers explore abilities"
+    ]
+  },
+  "cards/abilities/keywords/ExploreTest.java::exploreLandToBattlefield": {
+    "hash": "90ae8f45ff3c",
+    "unsupported": "unanswered: TriggerOrder"
+  },
+  "cards/abilities/keywords/ExploreTest.java::exploreLandToHand": {
+    "hash": "981edf7d5610",
+    "scenario": [
+      "Exploring a land still triggers Wildgrowth Walker"
+    ]
+  },
+  "cards/abilities/keywords/ExploreTest.java::exploreNonlandToGraveyard": {
+    "hash": "8738c419bf2e",
+    "unsupported": "unanswered: TriggerOrder"
+  },
+  "cards/abilities/keywords/ExploreTest.java::exploreNonlandToTop": {
+    "hash": "48d0989672ec",
+    "scenario": [
+      "A nonland card left on top after exploring can be drawn and cast"
+    ]
+  },
+  "cards/abilities/keywords/ExploreTest.java::exploreReplacementScry": {
+    "hash": "19b0076e771d",
+    "unsupported": "unanswered: ChooseUpTo"
+  },
+  "cards/abilities/keywords/ExploreTest.java::exploreReplacementScryOnce": {
+    "hash": "a1ea19dba039",
+    "unsupported": "unanswered: ChooseUpTo"
+  },
+  "cards/abilities/keywords/ExploreTest.java::exploreReplacementScryTwice": {
+    "hash": "ad04acb48397",
+    "unsupported": "unanswered: ChooseUpTo"
+  },
+  "cards/abilities/keywords/ExploreTest.java::exploreReplacementTwice": {
+    "hash": "f5aae01a0964",
+    "harness": "XMage asks for the order of triggers that are copies of one ability; Vellum orders them itself."
+  },
+  "cards/abilities/keywords/ExploreTest.java::exploreTarget": {
+    "hash": "01b831e39e21",
+    "scenario": [
+      "A creature told to explore by a sorcery triggers Wildgrowth Walker"
+    ]
+  },
+  "cards/abilities/keywords/ExploreTest.java::exploreTwice": {
+    "hash": "ce512344a68b",
+    "harness": "XMage asks for the order of triggers that are copies of one ability; Vellum orders them itself."
+  },
+  "cards/abilities/keywords/ExploreTest.java::exploreXTimes": {
+    "hash": "b6891574de7a",
+    "harness": "XMage asks for the order of triggers that are copies of one ability; Vellum orders them itself."
+  },
+  "cards/abilities/keywords/FadingTest.java::testFades": {
+    "hash": "4c76f57ac49f",
+    "passes": true
+  },
+  "cards/abilities/keywords/FadingTest.java::testFadesAway": {
+    "hash": "86a750ceca0a",
+    "passes": true
+  },
+  "cards/abilities/keywords/FadingTest.java::testFading": {
+    "hash": "72cb4c8bac00",
+    "passes": true
+  },
+  "cards/abilities/keywords/FightTest.java::testCounterFight": {
+    "hash": "548ac785678d",
+    "unsupported": "unsupported: call assertDamageReceived"
+  },
+  "cards/abilities/keywords/FightTest.java::testFightEvent": {
+    "hash": "2873795fc87e",
+    "scenario": [
+      "A fight triggers Foe-Razer Regent for the creature that fought"
+    ]
+  },
+  "cards/abilities/keywords/FightTest.java::testFightSelf": {
+    "hash": "c3152f46c21b",
+    "unsupported": "unsupported: call assertDamageReceived"
+  },
+  "cards/abilities/keywords/FightTest.java::testFightTwoTargets": {
+    "hash": "ef81abf2f809",
+    "unsupported": "unsupported: call assertDamageReceived"
+  },
+  "cards/abilities/keywords/FightTest.java::testPumpFight": {
+    "hash": "cd345c193c0e",
+    "unsupported": "unsupported: call assertDamageReceived"
+  },
+  "cards/abilities/keywords/FightTest.java::testSimpleFight": {
+    "hash": "681be0e151b2",
+    "unsupported": "unsupported: call assertDamageReceived"
+  },
+  "cards/abilities/keywords/FlashbackTest.java::battleScreechFlashback": {
+    "hash": "56c2772f7c11",
+    "unsupported": "unknown card Bird Token"
+  },
+  "cards/abilities/keywords/FlashbackTest.java::dreadReturnFlashback": {
+    "hash": "9df554d6544c",
+    "unsupported": "unmatched_ability: Flashback"
+  },
+  "cards/abilities/keywords/FlashbackTest.java::firecatBlitzFlashback": {
+    "hash": "e1db2807fbbe",
+    "unsupported": "unknown card Elemental Cat Token"
+  },
+  "cards/abilities/keywords/FlashbackTest.java::testAltarsReap": {
+    "hash": "9988afc8d9f3",
+    "unsupported": "unmatched_ability: Flashback"
+  },
+  "cards/abilities/keywords/FlashbackTest.java::testCombinedFlashbackCosts": {
+    "hash": "704ab0092a09",
+    "unsupported": "unmatched_ability: Flashback"
+  },
+  "cards/abilities/keywords/FlashbackTest.java::testConflagrate": {
+    "hash": "88e4a47e520e",
+    "unsupported": "unanswered: Target"
+  },
+  "cards/abilities/keywords/FlashbackTest.java::testFlashbackAncestralVision": {
+    "hash": "68ee74e39511",
+    "unsupported": "no card with the ability Flashback"
+  },
+  "cards/abilities/keywords/FlashbackTest.java::testFlashbackReturnToHandAndCastAgain": {
+    "hash": "50df234cb4ad",
+    "unsupported": "unmatched_ability: Flashback"
+  },
+  "cards/abilities/keywords/FlashbackTest.java::testFlashbackWithConverge": {
+    "hash": "7aab2966072e",
+    "unsupported": "unknown card Kor Ally Token"
+  },
+  "cards/abilities/keywords/FlashbackTest.java::testNormalWildHunger": {
+    "hash": "edb4860493ab",
+    "unsupported": "unmatched_ability: Flashback"
+  },
+  "cards/abilities/keywords/FlashbackTest.java::testReduceMixedFlashbackCosts": {
+    "hash": "e1e6dbd97987",
+    "unsupported": "unanswered: Target"
+  },
+  "cards/abilities/keywords/FlashbackTest.java::testSnapcasterMageSpellWithAlternateCost": {
+    "hash": "1eb6a8eb614d",
+    "unsupported": "unsupported: branch"
+  },
+  "cards/abilities/keywords/FlashbackTest.java::testSnapcasterMageWithBlaze": {
+    "hash": "d8f60125186b",
+    "unsupported": "unmatched_ability: Flashback"
+  },
+  "cards/abilities/keywords/FlashbackTest.java::testSnapcasterMageWithBuyback": {
+    "hash": "255c3e45006a",
+    "unsupported": "unmatched_ability: Flashback"
+  },
+  "cards/abilities/keywords/FlashbackTest.java::testSnapcasterMageWithFracturingGust": {
+    "hash": "b5b79ea28ca4",
+    "unsupported": "unmatched_ability: Flashback {2}{G/W}{G/W}{G/W}"
+  },
+  "cards/abilities/keywords/FlashbackTest.java::testSnapcasterMageWithIcefallRegent": {
+    "hash": "256ca12a30c7",
+    "unsupported": "unmatched_ability: Flashback"
+  },
+  "cards/abilities/keywords/FlashbackTest.java::testSnapcasterMageWithRepeal": {
+    "hash": "ed6e0d84b9fd",
+    "unsupported": "unmatched_ability: Flashback"
+  },
+  "cards/abilities/keywords/FlashbackTest.java::testUnburialRites": {
+    "hash": "1ce17bdb233f",
+    "unsupported": "unanswered: ChooseObject"
+  },
+  "cards/abilities/keywords/FlashbackTest.java::test_SplitCards_EachPartMustGainFlashback": {
+    "hash": "4438de782eda",
+    "unsupported": "unsupported: lambda"
+  },
+  "cards/abilities/keywords/ForecastTest.java::testPaladinOfPrahv": {
+    "hash": "f691bd28b2c5",
+    "passes": true
+  },
+  "cards/abilities/keywords/ForetellTest.java::testAlrund": {
+    "hash": "837f7f46eb9a",
+    "unsupported": "unmatched_ability: Exile a card from your hand: Add {B}{B}"
+  },
+  "cards/abilities/keywords/ForetellTest.java::testCosmosCharger": {
+    "hash": "6f2c6b248aab",
+    "harness": "The player matches XMage's 'Foretell' text only on Cosmos Charger's own ability, not on the special action of the card in hand."
+  },
+  "cards/abilities/keywords/ForetellTest.java::testDreamDevourerTrigger": {
+    "hash": "762f5ab222c7",
+    "unsupported": "unmatched_ability: Fore"
+  },
+  "cards/abilities/keywords/ForetellTest.java::testEtherealValkyrie": {
+    "hash": "7847ee0c7d07",
+    "unsupported": "unanswered: ChooseObject"
+  },
+  "cards/abilities/keywords/ForetellTest.java::testForetellKeyword": {
+    "hash": "2c998b49bb7c",
+    "unsupported": "unmatched_ability: Fore"
+  },
+  "cards/abilities/keywords/ForetellTest.java::testForetellWatcherPlayerA": {
+    "hash": "342413a17908",
+    "unsupported": "unmatched_ability: Foretell"
+  },
+  "cards/abilities/keywords/ForetellTest.java::testForetellWatcherPlayerB": {
+    "hash": "4ef9a8fae015",
+    "unsupported": "unmatched_ability: Foretell"
+  },
+  "cards/abilities/keywords/ForetellTest.java::testForetoldCastOtherTurnAsForetold": {
+    "hash": "55fd484d3161",
+    "unsupported": "unmatched_ability: Fore"
+  },
+  "cards/abilities/keywords/ForetellTest.java::testForetoldCastSameTurnAsForetold": {
+    "hash": "6974b474c458",
+    "unsupported": "no card with the ability Foretell {1}{U}"
+  },
+  "cards/abilities/keywords/ForetellTest.java::testForetoldNotForetell": {
+    "hash": "457c7ea5444b",
+    "unsupported": "unanswered: ChooseObject"
+  },
+  "cards/abilities/keywords/ForetellTest.java::testRanar": {
+    "hash": "1c3f66bf0b07",
+    "unsupported": "no card with the ability Foretell"
+  },
+  "cards/abilities/keywords/FreerunningTest.java::testAssassin": {
+    "hash": "f35aa07e3b7e",
+    "harness": "XMage asks which alternative cost to cast with; Vellum offers one way, so the answer goes unused."
+  },
+  "cards/abilities/keywords/FreerunningTest.java::testCommander": {
+    "hash": "7ca7cfaaf525",
+    "harness": "XMage asks which alternative cost to cast with; Vellum offers one way, so the answer goes unused."
+  },
+  "cards/abilities/keywords/FreerunningTest.java::testNeither": {
+    "hash": "a5b6ace71ce4",
+    "scenario": [
+      "Eagle Vision is cast for its mana cost without freerunning"
+    ]
+  },
+  "cards/abilities/keywords/FreerunningTest.java::testRegular": {
+    "hash": "d9552ed82411",
+    "passes": true
+  },
+  "cards/abilities/keywords/GiftTest.java::testGerbilGift": {
+    "hash": "eeaabb5cb7e9",
+    "unsupported": "unsupported: unresolved value, ability count"
+  },
+  "cards/abilities/keywords/GiftTest.java::testGerbilNoGift": {
+    "hash": "3ca3617be68f",
+    "unsupported": "unsupported: ability count"
+  },
+  "cards/abilities/keywords/GiftTest.java::testGift": {
+    "hash": "c7782dfff515",
+    "unsupported": "unsupported: unresolved value, ability count"
+  },
+  "cards/abilities/keywords/GiftTest.java::testGiftExtraTarget": {
+    "hash": "a4ffeeeb98c7",
+    "unsupported": "unsupported: unresolved value"
+  },
+  "cards/abilities/keywords/GiftTest.java::testGiftToken": {
+    "hash": "d3fe0e89522e",
+    "unsupported": "unsupported: unresolved value"
+  },
+  "cards/abilities/keywords/GiftTest.java::testLongRiversPull": {
+    "hash": "60ba0dd2acfe",
+    "unsupported": "unsupported: unresolved value"
+  },
+  "cards/abilities/keywords/GiftTest.java::testNoGift": {
+    "hash": "0a9f5bba12b6",
+    "unsupported": "unsupported: ability count"
+  },
+  "cards/abilities/keywords/GiftTest.java::testNoGiftExtraTarget": {
+    "hash": "97cdc0cca549",
+    "unsupported": "unknown card Food Token"
+  },
+  "cards/abilities/keywords/GiftTest.java::testNoGiftToken": {
+    "hash": "d91e84a9a4a3",
+    "unsupported": "unknown card Food Token"
+  },
+  "cards/abilities/keywords/GiftTest.java::testPermanentGift": {
+    "hash": "349ec67f978f",
+    "unsupported": "unsupported: unresolved value"
+  },
+  "cards/abilities/keywords/GiftTest.java::testPermanentNoGift": {
+    "hash": "5c19e5cb9de1",
+    "passes": true
+  },
+  "cards/abilities/keywords/GiftTest.java::test_CastWithConvoke_NotPromisedGift": {
+    "hash": "4e118ce63d00",
+    "unsupported": "unknown card Treasure Token"
+  },
+  "cards/abilities/keywords/GiftTest.java::test_CastWithConvoke_PromisedGift": {
+    "hash": "c77aa3c0625b",
+    "unsupported": "unsupported: unresolved value"
+  },
+  "cards/abilities/keywords/GiftTest.java::test_Rollback_MustNotLostGift_ManaAbilityCanceledWhilePaying": {
+    "hash": "7464fa58171c",
+    "unsupported": "unsupported: custom card, unresolved value"
+  },
+  "cards/abilities/keywords/GiftTest.java::test_Rollback_MustNotLostGift_ManaAbilityFailedWhilePaying": {
+    "hash": "ea91b0c175a9",
+    "unsupported": "unsupported: unresolved value"
+  },
+  "cards/abilities/keywords/GiftTest.java::test_Rollback_MustNotLostGift_PermanentManaAbilityFailedWhilePaying": {
+    "hash": "5a3275190814",
+    "unsupported": "unsupported: unresolved value"
+  },
+  "cards/abilities/keywords/GoadTest.java::goadAllCorrectAffect": {
+    "hash": "55f79d298d7f",
+    "unsupported": "unsupported: call Assert.assertTrue, local variable, lambda"
+  },
+  "cards/abilities/keywords/GoadTest.java::testCanOnlyAttackOnePlayer": {
+    "hash": "9925994e94da",
+    "unsupported": "unsupported: call Assert.assertTrue, local variable, lambda"
+  },
+  "cards/abilities/keywords/GoadTest.java::testCantAttackGoadingPlayer": {
+    "hash": "6f214354923e",
+    "unsupported": "unsupported: call Assert.assertTrue, local variable, lambda, helper method"
+  },
+  "cards/abilities/keywords/GoadTest.java::testMultipleGoad": {
+    "hash": "b1cc8e305168",
+    "unsupported": "unsupported: helper method, call Assert.assertTrue, local variable, lambda"
+  },
+  "cards/abilities/keywords/GoadTest.java::testMultipleGoadRestriction": {
+    "hash": "9788caf9888a",
+    "unsupported": "unsupported: helper method"
+  },
+  "cards/abilities/keywords/GoadTest.java::testMustAttackGoader": {
+    "hash": "c88b5c69d587",
+    "unsupported": "unsupported: call Assert.assertTrue, local variable, lambda"
+  },
+  "cards/abilities/keywords/GoadTest.java::testRegularCombatRequirement": {
+    "hash": "9a027fcb0ed2",
+    "unsupported": "unsupported: helper method"
+  },
+  "cards/abilities/keywords/GraftTest.java::testDontMoveCounters": {
+    "hash": "e426861ea1c1",
+    "passes": true
+  },
+  "cards/abilities/keywords/GraftTest.java::testGraft": {
+    "hash": "95490260a544",
+    "passes": true
+  },
+  "cards/abilities/keywords/GraftTest.java::testMoveCounters": {
+    "hash": "84ec0e35bd46",
+    "passes": true
+  },
+  "cards/abilities/keywords/HarmonizeTest.java::testNoTap": {
+    "hash": "14cb3f12921e",
+    "unsupported": "unmatched_ability: Harmonize"
+  },
+  "cards/abilities/keywords/HarmonizeTest.java::testTap": {
+    "hash": "d7b535f9f883",
+    "unsupported": "unmatched_ability: Harmonize"
+  },
+  "cards/abilities/keywords/HauntTest.java::testAddHaunt": {
+    "hash": "a26b80f8cdf1",
+    "unsupported": "unsupported: loop, call Assert.assertTrue, assignment"
+  },
+  "cards/abilities/keywords/HauntTest.java::testHauntToken": {
+    "hash": "68e99cba1691",
+    "unsupported": "unanswered: Target"
+  },
+  "cards/abilities/keywords/HauntTest.java::testRemoveHaunt": {
+    "hash": "d7ebf0e9ac95",
+    "unsupported": "unsupported: loop, call Assert.assertFalse"
+  },
+  "cards/abilities/keywords/HeroicTest.java::testHeroicWithModal": {
+    "hash": "89769c2f3d6f",
+    "unsupported": "unsupported: mode target"
+  },
+  "cards/abilities/keywords/HexproofTest.java::testHexproofFromColorOpponentSpells": {
+    "hash": "7da031e3fcf7",
+    "unsupported": "unsupported: base class CardTestPlayerBaseWithAIHelps"
+  },
+  "cards/abilities/keywords/HexproofTest.java::testHexproofFromColorOwnSpells": {
+    "hash": "7954d3e770ae",
+    "unsupported": "unsupported: base class CardTestPlayerBaseWithAIHelps"
+  },
+  "cards/abilities/keywords/HexproofTest.java::testOneTargetOneGainingHexproof": {
+    "hash": "2efdbddebb27",
+    "unsupported": "unsupported: base class CardTestPlayerBaseWithAIHelps"
+  },
+  "cards/abilities/keywords/HexproofTest.java::testTwoTargetsOneGainingHexproof": {
+    "hash": "c86a36436ff1",
+    "unsupported": "unsupported: base class CardTestPlayerBaseWithAIHelps"
+  },
+  "cards/abilities/keywords/HexproofTest.java::test_AI_Logs": {
+    "hash": "313698898cdb",
+    "unsupported": "unsupported: base class CardTestPlayerBaseWithAIHelps, AI play"
+  },
+  "cards/abilities/keywords/HexproofTest.java::test_AI_MustTargetOnlyValid_1": {
+    "hash": "2ca12dcdf8fc",
+    "unsupported": "unsupported: base class CardTestPlayerBaseWithAIHelps, AI play"
+  },
+  "cards/abilities/keywords/HexproofTest.java::test_AI_MustTargetOnlyValid_2": {
+    "hash": "f22606ca1104",
+    "unsupported": "unsupported: base class CardTestPlayerBaseWithAIHelps, AI play"
+  },
+  "cards/abilities/keywords/HexproofTest.java::test_Human_CanTargetValid": {
+    "hash": "c77a2041ca92",
+    "unsupported": "unsupported: base class CardTestPlayerBaseWithAIHelps"
+  },
+  "cards/abilities/keywords/HexproofTest.java::test_Human_CantTargetInvalid": {
+    "hash": "9868b48c6e10",
+    "unsupported": "unsupported: base class CardTestPlayerBaseWithAIHelps, branch"
+  },
+  "cards/abilities/keywords/HexproofTest.java::test_RulesModificationForPlayers": {
+    "hash": "bd2120a240a4",
+    "unsupported": "unsupported: base class CardTestPlayerBaseWithAIHelps, AI play"
+  },
+  "cards/abilities/keywords/HideawayTest.java::testBlinkWatcherForTomorrow": {
+    "hash": "787ea1ca2acc",
+    "unsupported": "unanswered: TriggerOrder"
+  },
+  "cards/abilities/keywords/HideawayTest.java::testCanPlayLandIfNotPlayedLand": {
+    "hash": "668890c8ce12",
+    "unsupported": "unsupported: call Assert.assertEquals"
+  },
+  "cards/abilities/keywords/HideawayTest.java::testCanPlayMoreLandsIfAble": {
+    "hash": "8c6dc081df03",
+    "unsupported": "unsupported: call Assert.assertEquals"
+  },
+  "cards/abilities/keywords/HideawayTest.java::testCannotPlayLandIfNotOwnTurn": {
+    "hash": "b3251dd62076",
+    "harness": "The test's answer is for a play that may not be made, so Vellum never asks for it."
+  },
+  "cards/abilities/keywords/HideawayTest.java::testCannotPlayLandIfPlayedLand": {
+    "hash": "f9bbf855979d",
+    "harness": "The test's answer is for a play that may not be made, so Vellum never asks for it."
+  },
+  "cards/abilities/keywords/HideawayTest.java::testHideaway": {
+    "hash": "37dd4d5962df",
+    "unsupported": "unsupported: loop"
+  },
+  "cards/abilities/keywords/HideawayTest.java::testMosswortBridge": {
+    "hash": "06dba46c66b9",
+    "unsupported": "unsupported: local variable, call Assert.assertFalse"
+  },
+  "cards/abilities/keywords/HideawayTest.java::testMultipleHideawayTriggers": {
+    "hash": "a3a83676ac86",
+    "failing": "A hideaway land with two exiled cards offers to play only one of them, though CR 607.3 applies the ability to each.",
+    "bug": true
+  },
+  "cards/abilities/keywords/HideawayTest.java::testMultipleHideawayTriggersPlayMultipleLands": {
+    "hash": "3ebffbbd3924",
+    "unsupported": "unsupported: call Assert.assertEquals"
+  },
+  "cards/abilities/keywords/HideawayTest.java::testMultipleHideawayTriggersPlayOneLand": {
+    "hash": "4713a90eeda2",
+    "unsupported": "unsupported: call Assert.assertEquals"
+  },
+  "cards/abilities/keywords/HideawayTest.java::testShelldockIsleHideawayConditionOpponentsLibrary": {
+    "hash": "d46dec7fcccf",
+    "scenario": [
+      "Shelldock Isle plays its card when an opponent's library is small"
+    ]
+  },
+  "cards/abilities/keywords/HideawayTest.java::testShelldockIsleHideawayConditionOwnLibrary": {
+    "hash": "f9ec7066ffe2",
+    "unsupported": "no permanents to read: the game is over (Win(P0))"
+  },
+  "cards/abilities/keywords/HideawayTest.java::testWatcherForTomorrowLeft": {
+    "hash": "bd53fba4ac32",
+    "unsupported": "unanswered: TriggerOrder"
+  },
+  "cards/abilities/keywords/ImpendingTest.java::testCastImpending": {
+    "hash": "6f98c47a641c",
+    "unsupported": "unsupported: local variable, call Assert.assertEquals"
+  },
+  "cards/abilities/keywords/ImpendingTest.java::testCastImpendingHexmage": {
+    "hash": "6049de16200f",
+    "unsupported": "unsupported: local variable, call Assert.assertEquals"
+  },
+  "cards/abilities/keywords/ImpendingTest.java::testCastImpendingHexmageNextTurn": {
+    "hash": "c318e2f29af1",
+    "unsupported": "unsupported: local variable, call Assert.assertEquals"
+  },
+  "cards/abilities/keywords/ImpendingTest.java::testCastImpendingRemoveAllCounters": {
+    "hash": "ae95d92f5f2d",
+    "unsupported": "unsupported: local variable, call Assert.assertEquals"
+  },
+  "cards/abilities/keywords/ImpendingTest.java::testCastImpendingSolemnity": {
+    "hash": "0ba9bd252431",
+    "unsupported": "unsupported: local variable, call Assert.assertEquals"
+  },
+  "cards/abilities/keywords/ImpendingTest.java::testCastImpendingSolemnityNextTurn": {
+    "hash": "0e02cb05b20e",
+    "unsupported": "unsupported: local variable, call Assert.assertEquals"
+  },
+  "cards/abilities/keywords/ImpendingTest.java::testCastRegular": {
+    "hash": "c8a1b360c9f6",
+    "unsupported": "unsupported: local variable, call Assert.assertEquals"
+  },
+  "cards/abilities/keywords/ImpendingTest.java::testImpendingRemoveCounter": {
+    "hash": "24841f59c96b",
+    "unsupported": "unsupported: local variable, call Assert.assertEquals"
+  },
+  "cards/abilities/keywords/ImproviseTest.java::test_PlayImprovise_AI_AutoPay": {
+    "hash": "6e035c59822d",
+    "unsupported": "unsupported: base class CardTestPlayerBaseWithAIHelps"
+  },
+  "cards/abilities/keywords/ImproviseTest.java::test_PlayImprovise_AI_FullPlay": {
+    "hash": "46717bba86d2",
+    "unsupported": "unsupported: base class CardTestPlayerBaseWithAIHelps, AI play"
+  },
+  "cards/abilities/keywords/ImproviseTest.java::test_PlayImprovise_Manual": {
+    "hash": "3d5508940280",
+    "unsupported": "unsupported: base class CardTestPlayerBaseWithAIHelps, call disableManaAutoPayment"
+  },
+  "cards/abilities/keywords/IncubateTest.java::test_Abilities_BackFaceOfIncubatorTokenMustNotHaveTransform": {
+    "hash": "47e7d93386c3",
+    "unsupported": "unknown card Incubator Token"
+  },
+  "cards/abilities/keywords/IncubateTest.java::test_Transform_CopiedByPermanent_BackSide": {
+    "hash": "50686b25ec2d",
+    "unsupported": "unsupported: custom card"
+  },
+  "cards/abilities/keywords/IncubateTest.java::test_Transform_CopiedByPermanent_FrontSide": {
+    "hash": "a3853793df86",
+    "unsupported": "unsupported: custom card, copy mark"
+  },
+  "cards/abilities/keywords/IncubateTest.java::test_Transform_Custom": {
+    "hash": "14b834110e70",
+    "unsupported": "unsupported: custom card"
+  },
+  "cards/abilities/keywords/IncubateTest.java::test_Transform_IncubatorToken": {
+    "hash": "5c1c3cc40bf6",
+    "unsupported": "unsupported: custom card"
+  },
+  "cards/abilities/keywords/IncubateTest.java::test_Transform_Normal": {
+    "hash": "bea2c4ed345b",
+    "unsupported": "unknown card Incubator Token"
+  },
+  "cards/abilities/keywords/InfectTest.java::GainedInfectByEnchantment": {
+    "hash": "184c8dd79ce6",
+    "scenario": [
+      "Control of an infected creature changes and its infect stays"
+    ]
+  },
+  "cards/abilities/keywords/InfectTest.java::testInkmothNexusLoseInfect": {
+    "hash": "11892d48a3aa",
+    "scenario": [
+      "An attacking Inkmoth Nexus gives Melira's controller no poison"
+    ]
+  },
+  "cards/abilities/keywords/InfectTest.java::testInkmothPumpedByBecomeImmense1": {
+    "hash": "8b8ce913bfa4",
+    "scenario": [
+      "A pumped Inkmoth Nexus poisons with infect"
+    ]
+  },
+  "cards/abilities/keywords/InfectTest.java::testInkmothPumpedByBecomeImmense2": {
+    "hash": "0f340de6740e",
+    "unsupported": "unanswered: Mode"
+  },
+  "cards/abilities/keywords/InfectTest.java::testLoseInfectUse": {
+    "hash": "01c4e575b087",
+    "scenario": [
+      "A creature that loses infect deals ordinary damage"
+    ]
+  },
+  "cards/abilities/keywords/InfectTest.java::testNormalUse": {
+    "hash": "6cf22e44c022",
+    "passes": true
+  },
+  "cards/abilities/keywords/InvestigateTest.java::testBriarbridgePatrol": {
+    "hash": "23ef771faa08",
+    "unsupported": "unknown card Clue Token"
+  },
+  "cards/abilities/keywords/InvestigateTest.java::testInvestigatingBothPlayers": {
+    "hash": "60aaa3503a3b",
+    "unsupported": "unknown card Wernog, Rider's Chaplain"
+  },
+  "cards/abilities/keywords/JumpStartTest.java::testCastFromGraveyardCountered": {
+    "hash": "ef46889244f1",
+    "unsupported": "unknown card Direct Current with jump-start"
+  },
+  "cards/abilities/keywords/JumpStartTest.java::testNormalUse": {
+    "hash": "e1c4e33a30cc",
+    "unsupported": "unknown card Direct Current with jump-start"
+  },
+  "cards/abilities/keywords/JumpStartTest.java::testWithExperimentalFrenzy": {
+    "hash": "5b0de4311978",
+    "unsupported": "unknown card Direct Current with jump-start"
+  },
+  "cards/abilities/keywords/KickerTest.java::testSkizzikKicked": {
+    "hash": "356cd4adfe6f",
+    "passes": true
+  },
+  "cards/abilities/keywords/KickerTest.java::testSkizzikNotKicked": {
+    "hash": "2ca5c58cba96",
+    "passes": true
+  },
+  "cards/abilities/keywords/KickerTest.java::testWastescapeBattlemage": {
+    "hash": "6a2b8bec4073",
+    "unsupported": "unanswered: TriggerOrder"
+  },
+  "cards/abilities/keywords/KickerTest.java::test_AndOr_UseAnd": {
+    "hash": "2d3ae4e10111",
+    "unsupported": "unanswered: TriggerOrder"
+  },
+  "cards/abilities/keywords/KickerTest.java::test_AndOr_UseOr": {
+    "hash": "f62195d714a6",
+    "passes": true
+  },
+  "cards/abilities/keywords/KickerTest.java::test_ConditionOnStackKicked": {
+    "hash": "7154804e3287",
+    "passes": true
+  },
+  "cards/abilities/keywords/KickerTest.java::test_ConditionOnStackNotKicked": {
+    "hash": "dbc0c0a85448",
+    "passes": true
+  },
+  "cards/abilities/keywords/KickerTest.java::test_Conditional_MustWorkWithMultipleKickerOptions": {
+    "hash": "47fba02ea070",
+    "scenario": [
+      "Ertai's Trickery counters a Battlemage cast with both kickers"
+    ]
+  },
+  "cards/abilities/keywords/KickerTest.java::test_Conditional_TriggeredAbilityMustSeeMultikickedStatus": {
+    "hash": "fa5992bcb65e",
+    "scenario": [
+      "A cast trigger sees that a two-kicker creature was kicked"
+    ]
+  },
+  "cards/abilities/keywords/KickerTest.java::test_DontUse_AI": {
+    "hash": "66c30e51bbb8",
+    "unsupported": "unsupported: ignored by XMage"
+  },
+  "cards/abilities/keywords/KickerTest.java::test_DontUse_Manual": {
+    "hash": "e6a649ba77c8",
+    "passes": true
+  },
+  "cards/abilities/keywords/KickerTest.java::test_FreeCast_MinXValueMustWork": {
+    "hash": "9fffe133c5e3",
+    "unsupported": "unanswered: CastOffer"
+  },
+  "cards/abilities/keywords/KickerTest.java::test_FreeCast_Normal": {
+    "hash": "40ef40623653",
+    "unsupported": "unanswered: CastOffer"
+  },
+  "cards/abilities/keywords/KickerTest.java::test_Multikicker_DontUse": {
+    "hash": "5d0e93a458ec",
+    "unsupported": "unanswered: Mode"
+  },
+  "cards/abilities/keywords/KickerTest.java::test_Multikicker_UseOnce": {
+    "hash": "66599cfe1fe1",
+    "unsupported": "unanswered: Mode"
+  },
+  "cards/abilities/keywords/KickerTest.java::test_Multikicker_UseTwice": {
+    "hash": "c15a74cd8104",
+    "unsupported": "unanswered: Mode"
+  },
+  "cards/abilities/keywords/KickerTest.java::test_Single_BloodhuskRitualist": {
+    "hash": "2a9544a15180",
+    "unsupported": "unsupported: call Assert.assertEquals"
+  },
+  "cards/abilities/keywords/KickerTest.java::test_Single_MarshCasualties": {
+    "hash": "c0b7dfed5d7e",
+    "passes": true
+  },
+  "cards/abilities/keywords/KickerTest.java::test_Single_OrimsChants": {
+    "hash": "d800340f5cd0",
+    "unsupported": "unsupported: branch, assert before execute"
+  },
+  "cards/abilities/keywords/KickerTest.java::test_Use_AI": {
+    "hash": "31c6b8faa3d2",
+    "unsupported": "unsupported: ignored by XMage"
+  },
+  "cards/abilities/keywords/KickerTest.java::test_Use_Manual": {
+    "hash": "b56c40fc6d55",
+    "passes": true
+  },
+  "cards/abilities/keywords/KickerTest.java::test_ZCC_CopiedCreaturesSpellMustWork": {
+    "hash": "7a3fde17f7eb",
+    "unsupported": "unanswered: Mode"
+  },
+  "cards/abilities/keywords/KickerTest.java::test_ZCC_CopiedSpellMustHaveIndependentZCC_InSpell": {
+    "hash": "e23951646607",
+    "unsupported": "unsupported: alias, call checkStackObject, copy mark"
+  },
+  "cards/abilities/keywords/KickerTest.java::test_ZCC_CopiedSpellMustHaveIndependentZCC_InStaticAbility": {
+    "hash": "b56d4e32e1ca",
+    "unsupported": "unsupported: call checkStackObject, copy mark"
+  },
+  "cards/abilities/keywords/KickerTest.java::test_ZCC_CopiedSpellMustKeepKickerStatus": {
+    "hash": "92be2030e151",
+    "unsupported": "unsupported: alias, call checkStackObject"
+  },
+  "cards/abilities/keywords/KickerTest.java::test_ZCC_ReturnedPermanentMustNotBeKicked": {
+    "hash": "c75925270256",
+    "passes": true
+  },
+  "cards/abilities/keywords/KickerWithAnyNumberModesAbilityTest.java::test_Kicker_CostIncreasing": {
+    "hash": "e13b2770dbe8",
+    "unsupported": "unsupported: custom card"
+  },
+  "cards/abilities/keywords/KickerWithAnyNumberModesAbilityTest.java::test_Kicker_CostReduction": {
+    "hash": "6126a608ecd3",
+    "unsupported": "unsupported: custom card"
+  },
+  "cards/abilities/keywords/KickerWithAnyNumberModesAbilityTest.java::test_Kicker_FreeFromHand": {
+    "hash": "6ff91057ffd8",
+    "unsupported": "unanswered: which way to cast Inscription of Abundance"
+  },
+  "cards/abilities/keywords/KickerWithAnyNumberModesAbilityTest.java::test_Kicker_Normal": {
+    "hash": "1f54b56d7c30",
+    "passes": true
+  },
+  "cards/abilities/keywords/KickerWithAnyNumberModesAbilityTest.java::test_WithoutKicker": {
+    "hash": "429c0d69f0e5",
+    "passes": true
+  },
+  "cards/abilities/keywords/KickerWithFlashbackTest.java::test_KickerWithFlashback": {
+    "hash": "d676488b9737",
+    "unsupported": "unmatched_ability: Flashback"
+  },
+  "cards/abilities/keywords/KickerWithFlashbackTest.java::test_SimpleFlashback": {
+    "hash": "6fbe59affb59",
+    "unsupported": "unmatched_ability: Flashback"
+  },
+  "cards/abilities/keywords/KickerWithFlashbackTest.java::test_SimpleKicker": {
+    "hash": "c509fb58348e",
+    "passes": true
+  },
+  "cards/abilities/keywords/LandfallTest.java::testGroundswellWithLandfall": {
+    "hash": "c041e34c11a5",
+    "passes": true
+  },
+  "cards/abilities/keywords/LandfallTest.java::testGroundswellWithoutLandfall": {
+    "hash": "e320b9a6fdcc",
+    "passes": true
+  },
+  "cards/abilities/keywords/LandfallTest.java::testHiveMind": {
+    "hash": "8c754dd68ba9",
+    "scenario": [
+      "Hive Mind copies a spell that gains life from landfall"
+    ]
+  },
+  "cards/abilities/keywords/LandfallTest.java::testNormalUse": {
+    "hash": "756b68ce9f8e",
+    "passes": true
+  },
+  "cards/abilities/keywords/LandfallTest.java::testSearingBlaze": {
+    "hash": "c1a9b143e8bf",
+    "passes": true
+  },
+  "cards/abilities/keywords/LandfallTest.java::testSurrakarMarauder": {
+    "hash": "6740ac885e63",
+    "passes": true
+  },
+  "cards/abilities/keywords/MadnessTest.java::testAvacynsJudgment": {
+    "hash": "a7774cc5856d",
+    "unsupported": "unanswered: Target"
+  },
+  "cards/abilities/keywords/MadnessTest.java::testFalkenrathGorger": {
+    "hash": "16fb76c0a02e",
+    "scenario": [
+      "Falkenrath Gorger gives a discarded Vampire madness"
+    ]
+  },
+  "cards/abilities/keywords/MadnessTest.java::testFalkenrathGorgerWithAsylumVisitor": {
+    "hash": "5aadccc90cef",
+    "harness": "XMage asks for the order of triggers that are copies of one ability; Vellum orders them itself."
+  },
+  "cards/abilities/keywords/MadnessTest.java::testMadness": {
+    "hash": "85a8f92d5061",
+    "scenario": [
+      "Discarding Arrogant Wurm lets it be cast for its madness cost"
+    ]
+  },
+  "cards/abilities/keywords/MadnessTest.java::testNoMadness": {
+    "hash": "1cdf989065d0",
+    "passes": true
+  },
+  "cards/abilities/keywords/ManifestTest.java::testCardGetsExiledFaceUp": {
+    "hash": "30c6fdd9eb4c",
+    "unsupported": "unsupported: unresolved value, loop"
+  },
+  "cards/abilities/keywords/ManifestTest.java::testColorOfManifestedCardDoesNotCount": {
+    "hash": "e523a716e530",
+    "unsupported": "unsupported: unresolved value"
+  },
+  "cards/abilities/keywords/ManifestTest.java::testDiesTriggeredAbilitiesOfManifestedCreatures": {
+    "hash": "2e034876be4a",
+    "unsupported": "unsupported: unresolved value"
+  },
+  "cards/abilities/keywords/ManifestTest.java::testETBTriggeredAbilities": {
+    "hash": "d788a01a4b23",
+    "unsupported": "unsupported: unresolved value"
+  },
+  "cards/abilities/keywords/ManifestTest.java::testETBTriggeredAbilities2": {
+    "hash": "bc7f68604eda",
+    "unsupported": "unsupported: unresolved value"
+  },
+  "cards/abilities/keywords/ManifestTest.java::testETBTriggeredAbilities3": {
+    "hash": "f183d40bd3d1",
+    "unsupported": "unsupported: unresolved value"
+  },
+  "cards/abilities/keywords/ManifestTest.java::testJeskaiInfiltrator": {
+    "hash": "8ae17a9e0b8a",
+    "unsupported": "unsupported: unresolved value"
+  },
+  "cards/abilities/keywords/ManifestTest.java::testManifestAura": {
+    "hash": "670b9c623681",
+    "unsupported": "unsupported: unresolved value"
+  },
+  "cards/abilities/keywords/ManifestTest.java::testManifestForest": {
+    "hash": "db16e03dab73",
+    "unsupported": "unsupported: unresolved value"
+  },
+  "cards/abilities/keywords/ManifestTest.java::testManifestMegamorph_TurnUpByMegamorphCost": {
+    "hash": "bb9762227fa5",
+    "unsupported": "unsupported: unresolved value, local variable, call Assert.assertTrue"
+  },
+  "cards/abilities/keywords/ManifestTest.java::testManifestMegamorph_TurnUpBySimpleCost": {
+    "hash": "902ac53bc008",
+    "unsupported": "unsupported: unresolved value, local variable, call Assert.assertTrue"
+  },
+  "cards/abilities/keywords/ManifestTest.java::testNylea": {
+    "hash": "caf05514d253",
+    "unsupported": "unsupported: unresolved value"
+  },
+  "cards/abilities/keywords/ManifestTest.java::testWhisperwoodElemental": {
+    "hash": "d8fcbb1cf6fa",
+    "unsupported": "unsupported: unresolved value"
+  },
+  "cards/abilities/keywords/ManifestTest.java::test_FaceDownCardsMustBeVisibleOnGameEnd": {
+    "hash": "848151cc5621",
+    "unsupported": "unsupported: helper method, call playerA.won, call Assert.assertTrue, unresolved value"
+  },
+  "cards/abilities/keywords/ManifestTest.java::test_ManifestNonPermanentWithCounters": {
+    "hash": "547700310a23",
+    "unsupported": "unsupported: unresolved value"
+  },
+  "cards/abilities/keywords/ManifestTest.java::test_ManifestSorceryAndBlinkIt": {
+    "hash": "3b6f8b7187ee",
+    "unsupported": "unsupported: unresolved value"
+  },
+  "cards/abilities/keywords/ManifestTest.java::test_ManifestThenBlink_Adventure": {
+    "hash": "b538c8273e25",
+    "unsupported": "unsupported: unresolved value, lambda"
+  },
+  "cards/abilities/keywords/ManifestTest.java::test_ManifestThenBlink_Creature": {
+    "hash": "8ab6e9b54500",
+    "unsupported": "unsupported: unresolved value, lambda"
+  },
+  "cards/abilities/keywords/ManifestTest.java::test_ManifestThenBlink_Instant": {
+    "hash": "b7aca511ab43",
+    "unsupported": "unsupported: unresolved value, lambda"
+  },
+  "cards/abilities/keywords/ManifestTest.java::test_ManifestThenBlink_MDFC_Creature": {
+    "hash": "c92ada150f17",
+    "unsupported": "unsupported: unresolved value, lambda"
+  },
+  "cards/abilities/keywords/ManifestTest.java::test_ManifestThenBlink_MDFC_LandOnMainSide": {
+    "hash": "a1778e59f092",
+    "unsupported": "unsupported: unresolved value, lambda"
+  },
+  "cards/abilities/keywords/ManifestTest.java::test_ManifestThenBlink_MDFC_LandOnSecondSide": {
+    "hash": "d950c6f43e7e",
+    "unsupported": "unsupported: unresolved value, lambda"
+  },
+  "cards/abilities/keywords/ManifestTest.java::test_ManifestThenBlink_Meld": {
+    "hash": "7772f1ab4f3e",
+    "unsupported": "unsupported: unresolved value, lambda"
+  },
+  "cards/abilities/keywords/ManifestTest.java::test_ManifestThenBlink_Split_Aftermath": {
+    "hash": "99ff55190200",
+    "unsupported": "unsupported: unresolved value, lambda"
+  },
+  "cards/abilities/keywords/ManifestTest.java::test_ManifestThenBlink_Split_Fused": {
+    "hash": "fe401415d474",
+    "unsupported": "unsupported: unresolved value, lambda"
+  },
+  "cards/abilities/keywords/ManifestTest.java::test_ManifestThenBlink_Split_Normal": {
+    "hash": "cb8d5f8afff3",
+    "unsupported": "unsupported: unresolved value, lambda"
+  },
+  "cards/abilities/keywords/ManifestTest.java::test_Simple_ManifestFromHand": {
+    "hash": "dea2483cf4b9",
+    "unsupported": "unsupported: unresolved value"
+  },
+  "cards/abilities/keywords/ManifestTest.java::test_Simple_ManifestFromOpponentLibrary": {
+    "hash": "44c571d110f9",
+    "unsupported": "unsupported: lambda, unresolved value, call Assert.assertEquals"
+  },
+  "cards/abilities/keywords/ManifestTest.java::test_Simple_ManifestFromOwnLibrary": {
+    "hash": "bf3da69837e3",
+    "unsupported": "unsupported: unresolved value"
+  },
+  "cards/abilities/keywords/ManifestTest.java::test_Simple_ManifestTargetPlayer": {
+    "hash": "0c0e03a39776",
+    "unsupported": "unsupported: unresolved value"
+  },
+  "cards/abilities/keywords/MayhemTest.java::testCantCastDiscardedPreviously": {
+    "hash": "4925731e1c74",
+    "unsupported": "unsupported: branch"
+  },
+  "cards/abilities/keywords/MayhemTest.java::testCantCastGraveyard": {
+    "hash": "72a9ddd6946a",
+    "unsupported": "unsupported: branch"
+  },
+  "cards/abilities/keywords/MayhemTest.java::testCastDiscarded": {
+    "hash": "d30e310e0618",
+    "unsupported": "unknown card Spider-Islanders with Mayhem"
+  },
+  "cards/abilities/keywords/MayhemTest.java::testCastRegular": {
+    "hash": "8ac6ac60bb91",
+    "passes": true
+  },
+  "cards/abilities/keywords/MegamorphTest.java::testManifestMegamorph": {
+    "hash": "825e632efe5e",
+    "unsupported": "unsupported: local variable, call Assert.assertTrue"
+  },
+  "cards/abilities/keywords/MeldTest.java::testMeld3": {
+    "hash": "5a7959868efe",
+    "passes": true
+  },
+  "cards/abilities/keywords/MeldTest.java::testMeldAndRestrict": {
+    "hash": "969fe50a9dc7",
+    "unsupported": "unsupported: branch, assert before execute"
+  },
+  "cards/abilities/keywords/MeldTest.java::testMeldAndStopRestrictIfMeldCreatureLeftBattlefield": {
+    "hash": "cf94788e6bff",
+    "passes": true
+  },
+  "cards/abilities/keywords/MeldTest.java::testMeldManaValue": {
+    "hash": "bce8b4b2a15e",
+    "unsupported": "unsupported: local variable, call Assert.assertEquals, call after execute, second execute, assignment"
+  },
+  "cards/abilities/keywords/MeldTest.java::testMeldManaValue_Urza": {
+    "hash": "4ae92db40eed",
+    "unsupported": "unsupported: local variable, call Assert.assertEquals, call after execute, second execute, assignment"
+  },
+  "cards/abilities/keywords/MeldTest.java::testMeld_Urza_Eliminate": {
+    "hash": "82c6e0e079a9",
+    "unsupported": "unsupported: call after execute, branch"
+  },
+  "cards/abilities/keywords/MeldTest.java::testMeld_Urza_Eliminate_After_Rollback": {
+    "hash": "542ee2866de3",
+    "unsupported": "unsupported: rollback, call after execute, second execute, local variable, call Assert.assertEquals"
+  },
+  "cards/abilities/keywords/MeldTest.java::testReturnToHand": {
+    "hash": "0da0d7e56458",
+    "unsupported": "unknown card {3}{R}{R}"
+  },
+  "cards/abilities/keywords/MeldTest.java::testUnmeldAfterRollback": {
+    "hash": "fafcc78bb14e",
+    "unsupported": "unsupported: rollback"
+  },
+  "cards/abilities/keywords/MetalcraftTest.java::testMetalcraftFromBlinkmoth": {
+    "hash": "bde4fa19bc4a",
+    "passes": true
+  },
+  "cards/abilities/keywords/MiracleTest.java::testMiracleCost": {
+    "hash": "e9b5105c439c",
+    "unsupported": "unanswered: YesNo"
+  },
+  "cards/abilities/keywords/MiracleTest.java::testMiracleOnExtraTurn": {
+    "hash": "d0017e6785cf",
+    "unsupported": "unanswered: YesNo"
+  },
+  "cards/abilities/keywords/MiracleTest.java::testMiracleWillWorkFromHand": {
+    "hash": "54d97ecb4d20",
+    "unsupported": "unanswered: YesNo"
+  },
+  "cards/abilities/keywords/ModularTest.java::testInkmothNexus": {
+    "hash": "63917840dff3",
+    "unsupported": "unanswered: YesNo"
+  },
+  "cards/abilities/keywords/ModularTest.java::testMinusCounters": {
+    "hash": "b978dbc45649",
+    "passes": true
+  },
+  "cards/abilities/keywords/ModularTest.java::testModularEnters": {
+    "hash": "8c13f63cd0c6",
+    "scenario": [
+      "Modular creatures enter with their counters"
+    ]
+  },
+  "cards/abilities/keywords/ModularTest.java::testModularLeaves": {
+    "hash": "0097d607aba2",
+    "passes": true
+  },
+  "cards/abilities/keywords/ModularTest.java::testReturnedAndKilledAgain": {
+    "hash": "9febc0645107",
+    "unsupported": "unknown card When it dies"
+  },
+  "cards/abilities/keywords/MorphTest.java::testBecomeTreasure": {
+    "hash": "eb6b6a4651f1",
+    "unsupported": "unsupported: unresolved value"
+  },
+  "cards/abilities/keywords/MorphTest.java::testCMCofFaceDownCreature": {
+    "hash": "714a2136c6cd",
+    "unsupported": "unsupported: unresolved value"
+  },
+  "cards/abilities/keywords/MorphTest.java::testCastFaceDown": {
+    "hash": "09d4d99489bb",
+    "unsupported": "unsupported: unresolved value"
+  },
+  "cards/abilities/keywords/MorphTest.java::testCastMorphCreatureWithoutMorph": {
+    "hash": "846849898dc7",
+    "passes": true
+  },
+  "cards/abilities/keywords/MorphTest.java::testCloneFaceUpMorphEffect": {
+    "hash": "5e4b6d0c8ab7",
+    "unsupported": "unknown card Sagu Mauler using Morph"
+  },
+  "cards/abilities/keywords/MorphTest.java::testCopyAMorphedCreature": {
+    "hash": "fc690013af90",
+    "unsupported": "unsupported: unresolved value"
+  },
+  "cards/abilities/keywords/MorphTest.java::testCounterCastWithMorphEffect": {
+    "hash": "a47d4600ed0c",
+    "unsupported": "unsupported: unresolved value"
+  },
+  "cards/abilities/keywords/MorphTest.java::testDiesTriggeredDoesNotTriggerIfFaceDown": {
+    "hash": "acdad84725f7",
+    "unsupported": "unsupported: unresolved value, loop"
+  },
+  "cards/abilities/keywords/MorphTest.java::testDiesTriggeredDoesNotTriggerInCombatIfFaceDown": {
+    "hash": "789dfc86f0cb",
+    "unsupported": "unsupported: unresolved value, loop"
+  },
+  "cards/abilities/keywords/MorphTest.java::testDoesNotTriggerFaceDown": {
+    "hash": "c738abce03c4",
+    "unsupported": "unsupported: stack clause, unresolved value"
+  },
+  "cards/abilities/keywords/MorphTest.java::testDoomwakeGiantEffect": {
+    "hash": "2536b9a46dfc",
+    "unsupported": "unsupported: unresolved value"
+  },
+  "cards/abilities/keywords/MorphTest.java::testDragonlordKolaghan": {
+    "hash": "b01554da85d8",
+    "unsupported": "unsupported: unresolved value"
+  },
+  "cards/abilities/keywords/MorphTest.java::testEchoingDecaySameNameEffect": {
+    "hash": "041c813947bf",
+    "unsupported": "unsupported: stack clause, unresolved value"
+  },
+  "cards/abilities/keywords/MorphTest.java::testExileFaceDownCreature": {
+    "hash": "ca0b36630f3f",
+    "unsupported": "unsupported: unresolved value, loop"
+  },
+  "cards/abilities/keywords/MorphTest.java::testLoseAbilities": {
+    "hash": "3abf59aef4ec",
+    "unsupported": "unsupported: unresolved value"
+  },
+  "cards/abilities/keywords/MorphTest.java::testMorphEndlessWhispers": {
+    "hash": "30e4ced3ddf6",
+    "unsupported": "unsupported: unresolved value"
+  },
+  "cards/abilities/keywords/MorphTest.java::testMorphedRemovesAttributesCreature": {
+    "hash": "9a1e4a9b6c7a",
+    "unsupported": "unsupported: unresolved value"
+  },
+  "cards/abilities/keywords/MorphTest.java::testMycosynthAfter": {
+    "hash": "afbcc5a61b06",
+    "unsupported": "unsupported: unresolved value"
+  },
+  "cards/abilities/keywords/MorphTest.java::testMycosynthBefore": {
+    "hash": "a5eb18d9a9e1",
+    "unsupported": "unsupported: unresolved value"
+  },
+  "cards/abilities/keywords/MorphTest.java::testNoCostReductionOfFaceDownCastCreature": {
+    "hash": "2d0cc99f8b36",
+    "unsupported": "unsupported: unresolved value"
+  },
+  "cards/abilities/keywords/MorphTest.java::testPineWalkerWithUnboostEffect": {
+    "hash": "76df38990c0b",
+    "unsupported": "unsupported: unresolved value"
+  },
+  "cards/abilities/keywords/MorphTest.java::testReflectorMageBouncesMorphCreatureReplayAsFaceup": {
+    "hash": "6edfbf8ba3a5",
+    "unsupported": "unknown card Rattleclaw Mystic using Morph"
+  },
+  "cards/abilities/keywords/MorphTest.java::testRuleModifyingEffectsFromManifestedCardWontBeAppliedAbilities": {
+    "hash": "a034d7750fa2",
+    "unsupported": "unknown card Akroma, Angel of Fury using Morph"
+  },
+  "cards/abilities/keywords/MorphTest.java::testSubTypesAfterTurningFaceUp": {
+    "hash": "717821e2dae3",
+    "unsupported": "unsupported: local variable, call Assert.assertTrue"
+  },
+  "cards/abilities/keywords/MorphTest.java::testSupplantFormWithMorphedCreature": {
+    "hash": "1e4d168cb244",
+    "unsupported": "unsupported: unresolved value"
+  },
+  "cards/abilities/keywords/MorphTest.java::testTurnFaceUpTrigger": {
+    "hash": "abf5f0ad8360",
+    "unsupported": "unsupported: unresolved value"
+  },
+  "cards/abilities/keywords/MorphTest.java::testTurnFaceUpWithLinvala": {
+    "hash": "a4ada1ccaa85",
+    "unsupported": "unsupported: unresolved value"
+  },
+  "cards/abilities/keywords/MorphTest.java::testVesuvanShapeshifter": {
+    "hash": "f2a03ce7f88e",
+    "unsupported": "unsupported: call Assert.assertEquals"
+  },
+  "cards/abilities/keywords/MorphTest.java::test_CantActivateOnOpponentTurn": {
+    "hash": "035063f33ebc",
+    "passes": true
+  },
+  "cards/abilities/keywords/MorphTest.java::test_LandWithMorph_Morph": {
+    "hash": "1da3ca5a4faf",
+    "unsupported": "unsupported: unresolved value"
+  },
+  "cards/abilities/keywords/MorphTest.java::test_LandWithMorph_MorphAfterLand": {
+    "hash": "f4a8b1a2dd8e",
+    "unsupported": "unsupported: unresolved value"
+  },
+  "cards/abilities/keywords/MorphTest.java::test_LandWithMorph_MorphFromLibrary": {
+    "hash": "3ea5c9fd8f87",
+    "unsupported": "unsupported: unresolved value"
+  },
+  "cards/abilities/keywords/MorphTest.java::test_LandWithMorph_PlayLand": {
+    "hash": "505169a30b82",
+    "unsupported": "no card with the ability Play Zoetic Cavern"
+  },
+  "cards/abilities/keywords/MorphTest.java::test_MorphIsColorlessFlash": {
+    "hash": "240101e112cd",
+    "unsupported": "unsupported: unresolved value"
+  },
+  "cards/abilities/keywords/MorphTest.java::test_MorphWithCostReductionMustBePlayable_MorphCondition1": {
+    "hash": "ff59bad0d8f6",
+    "unsupported": "unsupported: unresolved value"
+  },
+  "cards/abilities/keywords/MorphTest.java::test_MorphWithCostReductionMustBePlayable_MorphCondition2": {
+    "hash": "65965e3c1369",
+    "unsupported": "unsupported: unresolved value"
+  },
+  "cards/abilities/keywords/MorphTest.java::test_MorphWithCostReductionMustBePlayable_NormalCondition": {
+    "hash": "e65ce1a9c2fd",
+    "unsupported": "unsupported: unresolved value"
+  },
+  "cards/abilities/keywords/MorphTest.java::test_Morph_HoodedHydra": {
+    "hash": "bb6de8f17065",
+    "unsupported": "unknown card Hooded Hydra using Morph"
+  },
+  "cards/abilities/keywords/MorphTest.java::test_Morph_MustGetColor": {
+    "hash": "5b2838122ed8",
+    "unsupported": "unsupported: helper method"
+  },
+  "cards/abilities/keywords/MorphTest.java::test_ReflectorMageCantStopMorphToCast_TryMorph": {
+    "hash": "3c340f6e1f0d",
+    "unsupported": "unsupported: unresolved value"
+  },
+  "cards/abilities/keywords/MorphTest.java::test_ReflectorMageCantStopMorphToCast_TryNormalCast": {
+    "hash": "fbe8c54360e2",
+    "unsupported": "unsupported: branch, assert before execute, unresolved value"
+  },
+  "cards/abilities/keywords/MutateTest.java::setupTestMutateDiesReturnToHandOver": {
+    "hash": "af9e68a99677",
+    "unsupported": "unsupported: unresolved value"
+  },
+  "cards/abilities/keywords/MutateTest.java::setupTestMutateDiesReturnToHandUnder": {
+    "hash": "4cb182f86690",
+    "unsupported": "unsupported: unresolved value"
+  },
+  "cards/abilities/keywords/MutateTest.java::setupTestMutateDiesReturnToLibraryOver": {
+    "hash": "ebc89a162415",
+    "unsupported": "unsupported: unresolved value"
+  },
+  "cards/abilities/keywords/MutateTest.java::setupTestMutateDiesReturnToLibraryUnder": {
+    "hash": "e2030b943bbf",
+    "unsupported": "unsupported: unresolved value"
+  },
+  "cards/abilities/keywords/MutateTest.java::testCastWithoutUsingMutate": {
+    "hash": "277a7654de88",
+    "unsupported": "unanswered: which way to cast Dreamtail Heron"
+  },
+  "cards/abilities/keywords/MutateTest.java::testContinuousEffectAfterMutateOver": {
+    "hash": "171146f753fd",
+    "unsupported": "unsupported: unresolved value"
+  },
+  "cards/abilities/keywords/MutateTest.java::testLoseAbilitiesMutateCardOverThenUnder": {
+    "hash": "35343a0ae843",
+    "unsupported": "unsupported: branch, unresolved value"
+  },
+  "cards/abilities/keywords/MutateTest.java::testLoseAbilitiesMutateCardOverTwice": {
+    "hash": "343ea5eeac41",
+    "unsupported": "unsupported: branch, unresolved value"
+  },
+  "cards/abilities/keywords/MutateTest.java::testLoseAbilitiesMutateCardUnderThenOver": {
+    "hash": "e82cb1c92bf8",
+    "unsupported": "unsupported: branch, unresolved value"
+  },
+  "cards/abilities/keywords/MutateTest.java::testLoseAbilitiesMutateCardUnderTwice": {
+    "hash": "d2bfbfd85499",
+    "unsupported": "unsupported: branch, unresolved value"
+  },
+  "cards/abilities/keywords/MutateTest.java::testMutateBrokkosApexOfForeverOverCard": {
+    "hash": "423666ac2256",
+    "unsupported": "unsupported: unresolved value"
+  },
+  "cards/abilities/keywords/MutateTest.java::testMutateBrokkosApexOfForeverUnderCard": {
+    "hash": "43e842745e10",
+    "unsupported": "unsupported: unresolved value"
+  },
+  "cards/abilities/keywords/MutateTest.java::testMutateCardKilledBeforeResolve": {
+    "hash": "22b14da205fd",
+    "unsupported": "unknown card Dreamtail Heron using Mutate"
+  },
+  "cards/abilities/keywords/MutateTest.java::testMutateCardOverCardAttachment": {
+    "hash": "a84e4aac4d8b",
+    "unsupported": "unsupported: local variable, unresolved value"
+  },
+  "cards/abilities/keywords/MutateTest.java::testMutateCardOverCardBasic": {
+    "hash": "2370ee0717f8",
+    "unsupported": "unsupported: branch, unresolved value, local variable"
+  },
+  "cards/abilities/keywords/MutateTest.java::testMutateCardOverCardBoostedSource": {
+    "hash": "6af6076faece",
+    "unsupported": "unsupported: local variable, unresolved value"
+  },
+  "cards/abilities/keywords/MutateTest.java::testMutateCardOverCardClone": {
+    "hash": "c92babb8d7e6",
+    "unsupported": "unsupported: branch, unresolved value, local variable, call after execute, second execute"
+  },
+  "cards/abilities/keywords/MutateTest.java::testMutateCardOverCardConditionalFalse": {
+    "hash": "452ce043dcd0",
+    "unsupported": "unsupported: unresolved value"
+  },
+  "cards/abilities/keywords/MutateTest.java::testMutateCardOverCardConditionalTrue": {
+    "hash": "63ba44a39152",
+    "unsupported": "unsupported: unresolved value"
+  },
+  "cards/abilities/keywords/MutateTest.java::testMutateCardOverCardCopySpell": {
+    "hash": "b28ee079fb61",
+    "unsupported": "unsupported: branch, unresolved value"
+  },
+  "cards/abilities/keywords/MutateTest.java::testMutateCardOverCardFlicker": {
+    "hash": "eb3aaf6b10e9",
+    "unsupported": "unsupported: local variable, unresolved value"
+  },
+  "cards/abilities/keywords/MutateTest.java::testMutateCardOverCardFlip": {
+    "hash": "a3217177f9fb",
+    "unsupported": "unsupported: ignored by XMage, local variable, unresolved value, call after execute, second execute, assignment"
+  },
+  "cards/abilities/keywords/MutateTest.java::testMutateCardOverCardImprint": {
+    "hash": "bed5c919f5f8",
+    "unsupported": "unsupported: branch, local variable, unresolved value"
+  },
+  "cards/abilities/keywords/MutateTest.java::testMutateCardOverCardLuminousBroodmoth": {
+    "hash": "a1c29366fa30",
+    "unsupported": "unsupported: local variable, unresolved value"
+  },
+  "cards/abilities/keywords/MutateTest.java::testMutateCardOverCardMonstrous": {
+    "hash": "c409b35694b4",
+    "unsupported": "unsupported: local variable, branch, unresolved value, call after execute, second execute"
+  },
+  "cards/abilities/keywords/MutateTest.java::testMutateCardOverCardMorph": {
+    "hash": "d41679496054",
+    "unsupported": "unsupported: unresolved value, branch"
+  },
+  "cards/abilities/keywords/MutateTest.java::testMutateCardOverCardPhasing": {
+    "hash": "a14d1bc1890f",
+    "unsupported": "unsupported: branch, unresolved value, local variable, call after execute, second execute"
+  },
+  "cards/abilities/keywords/MutateTest.java::testMutateCardOverCardRenown": {
+    "hash": "f8b26d1cb965",
+    "unsupported": "unsupported: branch, unresolved value, local variable"
+  },
+  "cards/abilities/keywords/MutateTest.java::testMutateCardOverCardSlowFlicker": {
+    "hash": "d9ce72645a71",
+    "unsupported": "unsupported: local variable, unresolved value"
+  },
+  "cards/abilities/keywords/MutateTest.java::testMutateCardOverCardSoulbond": {
+    "hash": "9f0219076b07",
+    "unsupported": "unsupported: unresolved value, local variable"
+  },
+  "cards/abilities/keywords/MutateTest.java::testMutateCardOverCardSymbiote": {
+    "hash": "179ba2611b5a",
+    "unsupported": "unsupported: branch, unresolved value, local variable"
+  },
+  "cards/abilities/keywords/MutateTest.java::testMutateCardOverCardToExileAndBack": {
+    "hash": "02f319c3d519",
+    "unsupported": "unsupported: branch, unresolved value, call after execute, second execute"
+  },
+  "cards/abilities/keywords/MutateTest.java::testMutateCardOverCardToGraveyard": {
+    "hash": "6d0acdb05c74",
+    "unsupported": "unsupported: branch, unresolved value"
+  },
+  "cards/abilities/keywords/MutateTest.java::testMutateCardOverCardToHand": {
+    "hash": "49773775752c",
+    "unsupported": "unsupported: branch, unresolved value"
+  },
+  "cards/abilities/keywords/MutateTest.java::testMutateCardOverCardToLibrary": {
+    "hash": "6a9afc291245",
+    "unsupported": "unsupported: branch, unresolved value"
+  },
+  "cards/abilities/keywords/MutateTest.java::testMutateCardOverCardTransform": {
+    "hash": "cd348aa91b35",
+    "unsupported": "unsupported: branch, unresolved value, local variable"
+  },
+  "cards/abilities/keywords/MutateTest.java::testMutateCardOverCardTriggered": {
+    "hash": "a850227092c3",
+    "unsupported": "unsupported: unresolved value"
+  },
+  "cards/abilities/keywords/MutateTest.java::testMutateCardOverImprintedCardImprint": {
+    "hash": "9c95d877d98a",
+    "unsupported": "unsupported: branch, local variable, unresolved value"
+  },
+  "cards/abilities/keywords/MutateTest.java::testMutateCardOverMonstrousCardMonstrous": {
+    "hash": "cf0bdc6adcf8",
+    "unsupported": "unsupported: local variable, branch, unresolved value, call after execute, second execute"
+  },
+  "cards/abilities/keywords/MutateTest.java::testMutateCardOverNonPrototypedCard": {
+    "hash": "290965010904",
+    "unsupported": "unsupported: unresolved value, local variable, branch"
+  },
+  "cards/abilities/keywords/MutateTest.java::testMutateCardOverPersistCard": {
+    "hash": "5390d0f81a96",
+    "unsupported": "unsupported: unresolved value"
+  },
+  "cards/abilities/keywords/MutateTest.java::testMutateCardOverPrototypedCard": {
+    "hash": "132af6b8b563",
+    "unsupported": "unsupported: unresolved value, local variable, branch"
+  },
+  "cards/abilities/keywords/MutateTest.java::testMutateCardOverRegeneratedCard": {
+    "hash": "cfd903482fd1",
+    "unsupported": "unsupported: local variable, unresolved value"
+  },
+  "cards/abilities/keywords/MutateTest.java::testMutateCardOverRenownedCardRenown": {
+    "hash": "c5a5b3331727",
+    "unsupported": "unsupported: branch, unresolved value, local variable"
+  },
+  "cards/abilities/keywords/MutateTest.java::testMutateCardOverReptilianReflection": {
+    "hash": "ee9b944568e7",
+    "unsupported": "unsupported: unresolved value"
+  },
+  "cards/abilities/keywords/MutateTest.java::testMutateCardOverReptilianReflectionCopy": {
+    "hash": "bc0ecaacdfa5",
+    "unsupported": "unknown card Dreamtail Heron using Mutate"
+  },
+  "cards/abilities/keywords/MutateTest.java::testMutateCardOverReturnEnchanted": {
+    "hash": "8ee001716fca",
+    "unsupported": "unsupported: local variable, unresolved value"
+  },
+  "cards/abilities/keywords/MutateTest.java::testMutateCardOverSoulbondCardSoulbond": {
+    "hash": "5ba5f726201c",
+    "unsupported": "unsupported: unresolved value, local variable"
+  },
+  "cards/abilities/keywords/MutateTest.java::testMutateCardOverTokenBasic": {
+    "hash": "a3a4912aed3f",
+    "unsupported": "unsupported: branch, unresolved value, local variable"
+  },
+  "cards/abilities/keywords/MutateTest.java::testMutateCardOverTokenClone": {
+    "hash": "3336c509be10",
+    "unsupported": "unsupported: branch, unresolved value, local variable, call after execute, second execute"
+  },
+  "cards/abilities/keywords/MutateTest.java::testMutateCardOverTokenCopySpell": {
+    "hash": "5853767c2d21",
+    "unsupported": "unsupported: branch, unresolved value"
+  },
+  "cards/abilities/keywords/MutateTest.java::testMutateCardOverTokenPhasing": {
+    "hash": "4c994687e1c9",
+    "unsupported": "unsupported: branch, unresolved value, local variable, call after execute, second execute"
+  },
+  "cards/abilities/keywords/MutateTest.java::testMutateCardOverTokenSymbiote": {
+    "hash": "4e390b0aafbc",
+    "unsupported": "unsupported: branch, unresolved value, local variable"
+  },
+  "cards/abilities/keywords/MutateTest.java::testMutateCardOverTokenToExileAndBack": {
+    "hash": "c9dbb29e1cc6",
+    "unsupported": "unsupported: branch, unresolved value, call after execute, second execute"
+  },
+  "cards/abilities/keywords/MutateTest.java::testMutateCardOverTokenToGraveyard": {
+    "hash": "8265f4983544",
+    "unsupported": "unsupported: branch, unresolved value"
+  },
+  "cards/abilities/keywords/MutateTest.java::testMutateCardOverTokenToHand": {
+    "hash": "099d6b34902c",
+    "unsupported": "unsupported: branch, unresolved value"
+  },
+  "cards/abilities/keywords/MutateTest.java::testMutateCardOverTokenToLibrary": {
+    "hash": "b3aba5541796",
+    "unsupported": "unsupported: branch, unresolved value"
+  },
+  "cards/abilities/keywords/MutateTest.java::testMutateCardOverTransformedCardTransform": {
+    "hash": "354f74c1d372",
+    "unsupported": "unsupported: branch, unresolved value, local variable"
+  },
+  "cards/abilities/keywords/MutateTest.java::testMutateCardOverUndyingCard": {
+    "hash": "4ffa0ef3fbe6",
+    "unsupported": "unsupported: unresolved value"
+  },
+  "cards/abilities/keywords/MutateTest.java::testMutateCardUnderCardAttachment": {
+    "hash": "47e252dd1fe3",
+    "unsupported": "unsupported: local variable, unresolved value"
+  },
+  "cards/abilities/keywords/MutateTest.java::testMutateCardUnderCardBasic": {
+    "hash": "6921537c0423",
+    "unsupported": "unsupported: branch, unresolved value, local variable"
+  },
+  "cards/abilities/keywords/MutateTest.java::testMutateCardUnderCardBoostedSource": {
+    "hash": "90fd4ea35a01",
+    "unsupported": "unsupported: local variable, unresolved value"
+  },
+  "cards/abilities/keywords/MutateTest.java::testMutateCardUnderCardClone": {
+    "hash": "1f882b368c81",
+    "unsupported": "unsupported: branch, unresolved value, local variable, call after execute, second execute"
+  },
+  "cards/abilities/keywords/MutateTest.java::testMutateCardUnderCardConditionalFalse": {
+    "hash": "879725a93808",
+    "unsupported": "unsupported: unresolved value"
+  },
+  "cards/abilities/keywords/MutateTest.java::testMutateCardUnderCardConditionalTrue": {
+    "hash": "e06c14f67d13",
+    "unsupported": "unsupported: unresolved value"
+  },
+  "cards/abilities/keywords/MutateTest.java::testMutateCardUnderCardCopySpell": {
+    "hash": "5ac835fae326",
+    "unsupported": "unsupported: branch, unresolved value"
+  },
+  "cards/abilities/keywords/MutateTest.java::testMutateCardUnderCardFlicker": {
+    "hash": "2161b9aa72e1",
+    "unsupported": "unsupported: local variable, unresolved value"
+  },
+  "cards/abilities/keywords/MutateTest.java::testMutateCardUnderCardFlip": {
+    "hash": "f047dd6f9823",
+    "unsupported": "unsupported: ignored by XMage, local variable, unresolved value, call after execute, second execute, assignment"
+  },
+  "cards/abilities/keywords/MutateTest.java::testMutateCardUnderCardImprint": {
+    "hash": "dd4c42e9c3fa",
+    "unsupported": "unsupported: branch, local variable, unresolved value"
+  },
+  "cards/abilities/keywords/MutateTest.java::testMutateCardUnderCardLuminousBroodmoth": {
+    "hash": "33b1bf780060",
+    "unsupported": "unsupported: local variable, unresolved value"
+  },
+  "cards/abilities/keywords/MutateTest.java::testMutateCardUnderCardMonstrous": {
+    "hash": "e02e60069be2",
+    "unsupported": "unsupported: local variable, branch, unresolved value, call after execute, second execute"
+  },
+  "cards/abilities/keywords/MutateTest.java::testMutateCardUnderCardMorph": {
+    "hash": "440706d0bb2f",
+    "unsupported": "unsupported: unresolved value, branch"
+  },
+  "cards/abilities/keywords/MutateTest.java::testMutateCardUnderCardPhasing": {
+    "hash": "6b2faa4e94f8",
+    "unsupported": "unsupported: branch, unresolved value, local variable, call after execute, second execute"
+  },
+  "cards/abilities/keywords/MutateTest.java::testMutateCardUnderCardRenown": {
+    "hash": "0dd3a4de0416",
+    "unsupported": "unsupported: branch, unresolved value, local variable"
+  },
+  "cards/abilities/keywords/MutateTest.java::testMutateCardUnderCardSlowFlicker": {
+    "hash": "4456afcee150",
+    "unsupported": "unsupported: local variable, unresolved value"
+  },
+  "cards/abilities/keywords/MutateTest.java::testMutateCardUnderCardSoulbond": {
+    "hash": "06960842fb2e",
+    "unsupported": "unsupported: unresolved value, local variable"
+  },
+  "cards/abilities/keywords/MutateTest.java::testMutateCardUnderCardSymbiote": {
+    "hash": "fc3c8df0b4eb",
+    "unsupported": "unsupported: branch, unresolved value, local variable"
+  },
+  "cards/abilities/keywords/MutateTest.java::testMutateCardUnderCardToExileAndBack": {
+    "hash": "9c854198c09b",
+    "unsupported": "unsupported: branch, unresolved value, call after execute, second execute"
+  },
+  "cards/abilities/keywords/MutateTest.java::testMutateCardUnderCardToGraveyard": {
+    "hash": "0ff9943dc984",
+    "unsupported": "unsupported: branch, unresolved value"
+  },
+  "cards/abilities/keywords/MutateTest.java::testMutateCardUnderCardToHand": {
+    "hash": "e396d9885cbe",
+    "unsupported": "unsupported: branch, unresolved value"
+  },
+  "cards/abilities/keywords/MutateTest.java::testMutateCardUnderCardToLibrary": {
+    "hash": "85be2e13392b",
+    "unsupported": "unsupported: branch, unresolved value"
+  },
+  "cards/abilities/keywords/MutateTest.java::testMutateCardUnderCardTransform": {
+    "hash": "f1c28540b390",
+    "unsupported": "unsupported: branch, unresolved value, local variable"
+  },
+  "cards/abilities/keywords/MutateTest.java::testMutateCardUnderCardTriggered": {
+    "hash": "e3521d38253e",
+    "unsupported": "unsupported: unresolved value"
+  },
+  "cards/abilities/keywords/MutateTest.java::testMutateCardUnderImprintedCardImprint": {
+    "hash": "23b4fd6bdf1b",
+    "unsupported": "unsupported: branch, local variable, unresolved value"
+  },
+  "cards/abilities/keywords/MutateTest.java::testMutateCardUnderMonstrousCardMonstrous": {
+    "hash": "2c82405c169d",
+    "unsupported": "unsupported: local variable, branch, unresolved value, call after execute, second execute"
+  },
+  "cards/abilities/keywords/MutateTest.java::testMutateCardUnderNonPrototypedCard": {
+    "hash": "4fe5a9483613",
+    "unsupported": "unsupported: unresolved value, local variable, branch"
+  },
+  "cards/abilities/keywords/MutateTest.java::testMutateCardUnderPersistCard": {
+    "hash": "84bd83a005c0",
+    "unsupported": "unsupported: unresolved value"
+  },
+  "cards/abilities/keywords/MutateTest.java::testMutateCardUnderPrototypedCard": {
+    "hash": "bc3f51243c84",
+    "unsupported": "unsupported: unresolved value, local variable, branch"
+  },
+  "cards/abilities/keywords/MutateTest.java::testMutateCardUnderRegeneratedCard": {
+    "hash": "df8e31dda055",
+    "unsupported": "unsupported: local variable, unresolved value"
+  },
+  "cards/abilities/keywords/MutateTest.java::testMutateCardUnderRenownedCardRenown": {
+    "hash": "3538d7f868fe",
+    "unsupported": "unsupported: branch, unresolved value, local variable"
+  },
+  "cards/abilities/keywords/MutateTest.java::testMutateCardUnderReptilianReflection": {
+    "hash": "75efd252063b",
+    "unsupported": "unsupported: unresolved value"
+  },
+  "cards/abilities/keywords/MutateTest.java::testMutateCardUnderReturnEnchanted": {
+    "hash": "1e73d0f7efed",
+    "unsupported": "unsupported: local variable, unresolved value"
+  },
+  "cards/abilities/keywords/MutateTest.java::testMutateCardUnderSoulbondCardSoulbond": {
+    "hash": "8448adcf0faa",
+    "unsupported": "unsupported: unresolved value, local variable"
+  },
+  "cards/abilities/keywords/MutateTest.java::testMutateCardUnderTokenBasic": {
+    "hash": "04db14bae16b",
+    "unsupported": "unsupported: branch, unresolved value, local variable"
+  },
+  "cards/abilities/keywords/MutateTest.java::testMutateCardUnderTokenClone": {
+    "hash": "0ddc2d1f7e86",
+    "unsupported": "unsupported: branch, unresolved value, local variable, call after execute, second execute"
+  },
+  "cards/abilities/keywords/MutateTest.java::testMutateCardUnderTokenCopySpell": {
+    "hash": "9d97b2ec3c7d",
+    "unsupported": "unsupported: branch, unresolved value"
+  },
+  "cards/abilities/keywords/MutateTest.java::testMutateCardUnderTokenPhasing": {
+    "hash": "359de24b55a4",
+    "unsupported": "unsupported: branch, unresolved value, local variable, call after execute, second execute"
+  },
+  "cards/abilities/keywords/MutateTest.java::testMutateCardUnderTokenSymbiote": {
+    "hash": "cbf077b9ba49",
+    "unsupported": "unsupported: branch, unresolved value, local variable"
+  },
+  "cards/abilities/keywords/MutateTest.java::testMutateCardUnderTokenToExileAndBack": {
+    "hash": "9130b458d7ab",
+    "unsupported": "unsupported: branch, unresolved value, call after execute, second execute"
+  },
+  "cards/abilities/keywords/MutateTest.java::testMutateCardUnderTokenToGraveyard": {
+    "hash": "ff0023dc5d66",
+    "unsupported": "unsupported: branch, unresolved value"
+  },
+  "cards/abilities/keywords/MutateTest.java::testMutateCardUnderTokenToHand": {
+    "hash": "edf6ec0a57b1",
+    "unsupported": "unsupported: branch, unresolved value"
+  },
+  "cards/abilities/keywords/MutateTest.java::testMutateCardUnderTokenToLibrary": {
+    "hash": "6560b49d0e65",
+    "unsupported": "unsupported: branch, unresolved value"
+  },
+  "cards/abilities/keywords/MutateTest.java::testMutateCardUnderTransformedCardTransform": {
+    "hash": "c4e733f499aa",
+    "unsupported": "unsupported: branch, unresolved value, local variable"
+  },
+  "cards/abilities/keywords/MutateTest.java::testMutateCardUnderUndyingCard": {
+    "hash": "75052b2a937b",
+    "unsupported": "unsupported: unresolved value"
+  },
+  "cards/abilities/keywords/MutateTest.java::testMutateCountCardOverCard": {
+    "hash": "fc886e98f624",
+    "unsupported": "unsupported: branch, unresolved value"
+  },
+  "cards/abilities/keywords/MutateTest.java::testMutateCountCardOverToken": {
+    "hash": "b797984ccb03",
+    "unsupported": "unsupported: branch, unresolved value"
+  },
+  "cards/abilities/keywords/MutateTest.java::testMutateCountCardUnderCard": {
+    "hash": "b98c9eca6b1a",
+    "unsupported": "unsupported: branch, unresolved value"
+  },
+  "cards/abilities/keywords/MutateTest.java::testMutateCountCardUnderToken": {
+    "hash": "ad1149e8fb01",
+    "unsupported": "unsupported: branch, unresolved value"
+  },
+  "cards/abilities/keywords/MutateTest.java::testMutateEtrataExile": {
+    "hash": "b27814e7c866",
+    "unsupported": "unsupported: call assertWonTheGame"
+  },
+  "cards/abilities/keywords/MutateTest.java::testMutateFaceDownOverCard": {
+    "hash": "fccd00563ad7",
+    "unsupported": "unsupported: local variable, unresolved value, call after execute, second execute"
+  },
+  "cards/abilities/keywords/MutateTest.java::testMutateFaceDownUnderCard": {
+    "hash": "970057b98801",
+    "unsupported": "unsupported: local variable, unresolved value, call after execute, second execute"
+  },
+  "cards/abilities/keywords/MutateTest.java::testMutateGodEternalOverCard": {
+    "hash": "6d0a31f1d9e3",
+    "unsupported": "unsupported: unresolved value, call after execute, second execute"
+  },
+  "cards/abilities/keywords/MutateTest.java::testMutateGodEternalUnderCard": {
+    "hash": "16bae0841137",
+    "unsupported": "unsupported: unresolved value, call after execute, second execute"
+  },
+  "cards/abilities/keywords/MutateTest.java::testMutateMimicVatCardOverCardMimicOver": {
+    "hash": "c3ef9f61c062",
+    "unsupported": "unsupported: branch, unresolved value, local variable"
+  },
+  "cards/abilities/keywords/MutateTest.java::testMutateMimicVatCardOverCardMimicUnder": {
+    "hash": "173236bb41c6",
+    "unsupported": "unsupported: branch, unresolved value, local variable"
+  },
+  "cards/abilities/keywords/MutateTest.java::testMutateMimicVatCardOverToken": {
+    "hash": "6c0fe5c03502",
+    "unsupported": "unsupported: branch, unresolved value, local variable"
+  },
+  "cards/abilities/keywords/MutateTest.java::testMutateMimicVatCardUnderCardMimicOver": {
+    "hash": "15a93dfbf7cf",
+    "unsupported": "unsupported: branch, unresolved value, local variable"
+  },
+  "cards/abilities/keywords/MutateTest.java::testMutateMimicVatCardUnderCardMimicUnder": {
+    "hash": "c9024d68313d",
+    "unsupported": "unsupported: branch, unresolved value, local variable"
+  },
+  "cards/abilities/keywords/MutateTest.java::testMutateMimicVatCardUnderToken": {
+    "hash": "9782b4479f63",
+    "unsupported": "unsupported: branch, unresolved value, local variable"
+  },
+  "cards/abilities/keywords/MutateTest.java::testMutateNightmareShepherdOverCard": {
+    "hash": "de3f22d05f00",
+    "unsupported": "unsupported: unresolved value, local variable"
+  },
+  "cards/abilities/keywords/MutateTest.java::testMutateNightmareShepherdUnderCard": {
+    "hash": "bf9124ac4088",
+    "unsupported": "unsupported: unresolved value, local variable"
+  },
+  "cards/abilities/keywords/MutateTest.java::testSpellMultipleSameTargetOnStackMutateOver": {
+    "hash": "0db5b24b2935",
+    "unsupported": "unsupported: unresolved value"
+  },
+  "cards/abilities/keywords/MutateTest.java::testTokenCopyMutateCardOverCard": {
+    "hash": "a68f45a88ded",
+    "unsupported": "unsupported: branch, unresolved value, local variable"
+  },
+  "cards/abilities/keywords/MutateTest.java::testTokenCopyMutateCardOverToken": {
+    "hash": "1bdbb9d9ef2f",
+    "unsupported": "unsupported: branch, unresolved value, local variable"
+  },
+  "cards/abilities/keywords/MutateTest.java::testTokenCopyMutateCardUnderCard": {
+    "hash": "f52b6a2e1b17",
+    "unsupported": "unsupported: branch, unresolved value, local variable"
+  },
+  "cards/abilities/keywords/MutateTest.java::testTokenCopyMutateCardUnderToken": {
+    "hash": "c336079b26d6",
+    "unsupported": "unsupported: branch, unresolved value, local variable"
+  },
+  "cards/abilities/keywords/MutateTest.java::testTripleMutateOverOverOver": {
+    "hash": "8a5d2aaefed3",
+    "unsupported": "unsupported: branch"
+  },
+  "cards/abilities/keywords/MutateTest.java::testTripleMutateOverOverUnder": {
+    "hash": "80b9cba41c5a",
+    "unsupported": "unsupported: branch"
+  },
+  "cards/abilities/keywords/MutateTest.java::testTripleMutateOverUnderOver": {
+    "hash": "d741452f43d2",
+    "unsupported": "unsupported: branch"
+  },
+  "cards/abilities/keywords/MutateTest.java::testTripleMutateOverUnderUnder": {
+    "hash": "ea9188d2b04d",
+    "unsupported": "unsupported: branch"
+  },
+  "cards/abilities/keywords/MutateTest.java::testTripleMutateUnderOverOver": {
+    "hash": "9fe43bd19979",
+    "unsupported": "unsupported: branch"
+  },
+  "cards/abilities/keywords/MutateTest.java::testTripleMutateUnderOverUnder": {
+    "hash": "fd1569efe054",
+    "unsupported": "unsupported: branch"
+  },
+  "cards/abilities/keywords/MutateTest.java::testTripleMutateUnderUnderOver": {
+    "hash": "3777e4c33005",
+    "unsupported": "unsupported: branch"
+  },
+  "cards/abilities/keywords/MutateTest.java::testTripleMutateUnderUnderUnder": {
+    "hash": "6029d95d3458",
+    "unsupported": "unsupported: branch"
+  },
+  "cards/abilities/keywords/NinjutsuTest.java::testMultipleUsage": {
+    "hash": "dd8e421331a0",
+    "unsupported": "unknown card Illusion Token"
+  },
+  "cards/abilities/keywords/OfferingTest.java::test_CastWithBorosRecruit": {
+    "hash": "8c34d2958dbf",
+    "harness": "XMage asks whether to use offering; Vellum offers that way of casting by itself, so the answer goes unused."
+  },
+  "cards/abilities/keywords/OfferingTest.java::test_CastWithMinimalMana": {
+    "hash": "feca29855e2a",
+    "harness": "XMage asks whether to use offering; Vellum offers that way of casting by itself, so the answer goes unused."
+  },
+  "cards/abilities/keywords/OfferingTest.java::test_CastWithMultipleOptions": {
+    "hash": "d755521c49d5",
+    "harness": "XMage asks whether to use offering; Vellum offers that way of casting by itself, so the answer goes unused."
+  },
+  "cards/abilities/keywords/OfferingTest.java::test_DontOfferRatNotDecreaseCC": {
+    "hash": "9d3fe40f1ed5",
+    "passes": true
+  },
+  "cards/abilities/keywords/OfferingTest.java::test_OfferRatDecreaseCC": {
+    "hash": "e32dbbc14ac1",
+    "scenario": [
+      "A Rat offering reduces the Patron's cost"
+    ]
+  },
+  "cards/abilities/keywords/OfferingTest.java::test_SacrificeLand": {
+    "hash": "777205ff340f",
+    "passes": true
+  },
+  "cards/abilities/keywords/OffspringTest.java::testNoPay": {
+    "hash": "3364f9e8b00f",
+    "unsupported": "unsupported: unresolved value, helper method, call Assert.assertEquals, branch"
+  },
+  "cards/abilities/keywords/OffspringTest.java::testPay": {
+    "hash": "17459b99980c",
+    "unsupported": "unsupported: unresolved value, helper method, call Assert.assertEquals, branch"
+  },
+  "cards/abilities/keywords/OverloadTest.java::test_CastByOverloadDoesNotChangeCMC": {
+    "hash": "2eed13087a24",
+    "unsupported": "unknown card Vandalblast with overload"
+  },
+  "cards/abilities/keywords/OverloadTest.java::test_CyclonicRift_CantUseAlternativeSpellOnAlternateCast": {
+    "hash": "cde24684076b",
+    "unsupported": "unknown card Cyclonic Rift with overload"
+  },
+  "cards/abilities/keywords/OverloadTest.java::test_CyclonicRift_CantUseAlternativeSpellOnFreeCast": {
+    "hash": "b5f10d19e7a6",
+    "unsupported": "unanswered: CastOffer"
+  },
+  "cards/abilities/keywords/OverloadTest.java::test_CyclonicRift_NormalPlay": {
+    "hash": "dfc0293e1231",
+    "unsupported": "unknown card Cyclonic Rift with overload"
+  },
+  "cards/abilities/keywords/OverloadTest.java::test_CyclonicRift_OverloadPlay": {
+    "hash": "968905215578",
+    "unsupported": "unknown card Cyclonic Rift with overload"
+  },
+  "cards/abilities/keywords/OverloadTest.java::test_MarchOfProgress_SingleEvent": {
+    "hash": "a065ff6c9e04",
+    "unsupported": "unknown card March of Progress with overload"
+  },
+  "cards/abilities/keywords/OverloadTest.java::test_OverloadTargetPlayer": {
+    "hash": "1b9809de22d6",
+    "unsupported": "unknown card Mind Rake with overload"
+  },
+  "cards/abilities/keywords/ParleyTest.java::testNothingHappens": {
+    "hash": "271a0553b3b6",
+    "passes": true
+  },
+  "cards/abilities/keywords/ParleyTest.java::testTwoMana": {
+    "hash": "e90eb1d76310",
+    "unsupported": "unmatched_ability: <i>Parley"
+  },
+  "cards/abilities/keywords/PersistTest.java::testCopiedCreatureWithPersists": {
+    "hash": "41c5ff6f0e61",
+    "scenario": [
+      "A board wipe leaves only the persist creature, not the copy of it"
+    ]
+  },
+  "cards/abilities/keywords/PersistTest.java::testInteractionWithLifelink": {
+    "hash": "974eeead2f97",
+    "scenario": [
+      "Persist and lifelink both apply when Kitchen Finks dies blocking"
+    ]
+  },
+  "cards/abilities/keywords/PersistTest.java::testInteractionWithToporOrb": {
+    "hash": "7a221e3e67cc",
+    "unsupported": "unsupported: alias, comparison scope"
+  },
+  "cards/abilities/keywords/PersistTest.java::testMeliraSylvokOutcast": {
+    "hash": "263d8945b025",
+    "passes": true
+  },
+  "cards/abilities/keywords/PersistTest.java::testUndyingdoesntTriggerWithMinusCounter": {
+    "hash": "1c2a260350ba",
+    "unsupported": "unsupported: call Assert.assertEquals"
+  },
+  "cards/abilities/keywords/PersistTest.java::testWontTriggerIfPersistCardIsRemovedFromGraveyard": {
+    "hash": "80a4bf8db0ee",
+    "unsupported": "unknown card persist"
+  },
+  "cards/abilities/keywords/PhasingLastKnownInformationTest.java::test_Connive_PhasedOutBeforeConniving": {
+    "hash": "cca3eee468b1",
+    "scenario": [
+      "A creature phased out before it connives still draws and discards"
+    ]
+  },
+  "cards/abilities/keywords/PhasingLastKnownInformationTest.java::test_Damage_PhasedOutSource_DeathtouchAndLifelinkFromEquipment": {
+    "hash": "189c0adf76c5",
+    "passes": true
+  },
+  "cards/abilities/keywords/PhasingLastKnownInformationTest.java::test_Damage_PhasedOutSource_InfectFromEquipment": {
+    "hash": "ff94ab247291",
+    "passes": true
+  },
+  "cards/abilities/keywords/PhasingLastKnownInformationTest.java::test_Damage_PhasedOutSource_InfectFromEquipmentToCreature": {
+    "hash": "601e46e6eeef",
+    "passes": true
+  },
+  "cards/abilities/keywords/PhasingLastKnownInformationTest.java::test_Explore_PhasedOutBeforeExploring": {
+    "hash": "57384cea006e",
+    "failing": "An effect reads nothing, or the wrong power, from a permanent that has phased out: it must use last known information.",
+    "bug": true
+  },
+  "cards/abilities/keywords/PhasingLastKnownInformationTest.java::test_Power_PhasedOutSource_CardOwnLookup": {
+    "hash": "fbdc940cbc3c",
+    "failing": "An effect reads nothing, or the wrong power, from a permanent that has phased out: it must use last known information.",
+    "bug": true
+  },
+  "cards/abilities/keywords/PhasingLastKnownInformationTest.java::test_Power_PhasedOutSource_SourcePermanentOrLKI": {
+    "hash": "55d48925eb61",
+    "failing": "An effect reads nothing, or the wrong power, from a permanent that has phased out: it must use last known information.",
+    "bug": true
+  },
+  "cards/abilities/keywords/PhasingLastKnownInformationTest.java::test_Power_PhasedOutTarget_FixedTarget": {
+    "hash": "2344f7e0c7e1",
+    "failing": "An effect reads nothing, or the wrong power, from a permanent that has phased out: it must use last known information.",
+    "bug": true
+  },
+  "cards/abilities/keywords/PhasingTest.java::TestAbilitiesOfPhasedOutAreNotApplied": {
+    "hash": "757fdf8162be",
+    "unsupported": "unanswered: Mode"
+  },
+  "cards/abilities/keywords/PhasingTest.java::TestIndirectPhasing": {
+    "hash": "df9db7dd0f9d",
+    "scenario": [
+      "An Aura phases out with the creature it enchants"
+    ]
+  },
+  "cards/abilities/keywords/PhasingTest.java::TestIndirectPhasingAgainPhasedIn": {
+    "hash": "cad627eea654",
+    "passes": true
+  },
+  "cards/abilities/keywords/PhasingTest.java::TestTokenPhaseBackIn": {
+    "hash": "8486d0091a16",
+    "scenario": [
+      "A token that phased out phases back in"
+    ]
+  },
+  "cards/abilities/keywords/PhasingTest.java::testForcedPhaseIn": {
+    "hash": "45612e0e242d",
+    "passes": true
+  },
   "cards/abilities/keywords/PlotTest.java::TestKellanJoinsUpTriggerSharpshooter": {
     "hash": "709a4c8949cb",
     "unsupported": "unknown card Longhorn Sharpshooter using Plot"

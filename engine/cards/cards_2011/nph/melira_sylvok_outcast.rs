@@ -43,5 +43,51 @@ pub static CARD: CardDef = Printed::MeliraSylvokOutcast
 pub mod scenarios {
     use crate::prelude::*;
 
-    pub const SCENARIOS: &[Scenario] = &[];
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("A creature that loses infect deals ordinary damage")
+                .interaction(&["Tine Shrike"])
+                .seed(0)
+                .at(1, P0, TurnStep::Upkeep)
+                .battlefield(P0, &["Melira, Sylvok Outcast"])
+                .library(
+                    P0,
+                    &[
+                        "Island", "Island", "Island", "Island", "Island", "Island", "Island",
+                        "Island", "Island", "Island", "Island", "Island", "Island", "Island",
+                        "Island", "Island", "Island", "Island", "Island", "Island",
+                    ],
+                )
+                .battlefield(P1, &["Tine Shrike"])
+                .library(
+                    P1,
+                    &[
+                        "Island", "Island", "Island", "Island", "Island", "Island", "Island",
+                        "Island", "Island", "Island", "Island", "Island", "Island", "Island",
+                        "Island", "Island", "Island", "Island", "Island", "Island",
+                    ],
+                )
+                .actions(&[
+                    Action::answer(P0, DecisionKind::Attacker, Pick::Done),
+                    Action::pass(P1),
+                    Action::choose(P1, DecisionKind::Attacker, "Tine Shrike"),
+                    Action::AdvanceTo {
+                        turn: 2,
+                        step: TurnStep::PostcombatMain,
+                    },
+                    Action::assert(Assertion::PlayerCounters {
+                        player: P0,
+                        kind: CounterKind::Poison,
+                        count: 0,
+                    }),
+                    Action::assert(Assertion::Life {
+                        player: P0,
+                        life: 18,
+                    }),
+                    Action::assert(Assertion::Life {
+                        player: P1,
+                        life: 20,
+                    }),
+                ]),
+        ];
 }

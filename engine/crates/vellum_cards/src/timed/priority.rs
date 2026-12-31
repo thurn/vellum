@@ -414,6 +414,22 @@ impl<'r, L: Layout> Game<'r, L> {
         })
     }
 
+    /// The places of the kickers that are paid at most once, among the casting options of the
+    /// face that `offered` casts.
+    fn kickers(&self, offered: Option<&Action>) -> Vec<u8> {
+        let Some(&Action::Cast { card, face, .. }) = offered else {
+            return Vec::new();
+        };
+        let Some(def) = self.cards.get(card) else {
+            return Vec::new();
+        };
+        (0u8..)
+            .zip(def.face(face).casting)
+            .filter(|(_, option)| matches!(option, vellum_card::CastingOption::Kicker { .. }))
+            .map(|(i, _)| i)
+            .collect()
+    }
+
     fn try_card(&mut self, action: &TimedAction, d: &Decision<L>) -> Result<bool, Stop> {
         let wanted = action.card.as_deref().unwrap_or_default();
         // XMage casts an adventure or one half of a split card by that face's own name.
@@ -434,6 +450,35 @@ impl<'r, L: Layout> Game<'r, L> {
                 _ => false,
             })
             .collect();
+        // XMage asks a yes or no for each kicker a spell lists, payable or not, and Vellum
+        // offers one cast for each set of them that can be paid.
+        let kickers = self.kickers(offered.first());
+        if !kickers.is_empty() {
+            let mut paid = vellum_card::Castings::NONE;
+            let mut answered = 0;
+            let before = self.answers.choices(d.decider);
+            for &i in &kickers {
+                let Some(yes) = self.answers.optional_cost(d.decider) else {
+                    break;
+                };
+                answered += 1;
+                if yes {
+                    paid = paid.with(i);
+                }
+            }
+            if answered == kickers.len() {
+                let wanted_cast = offered
+                    .iter()
+                    .find(|o| matches!(o, Action::Cast { costs, .. } if *costs == paid));
+                let Some(&cast) = wanted_cast else {
+                    self.answers.restore_choices(d.decider, before);
+                    return Ok(false);
+                };
+                self.answers.aim(d.decider, &action.targets);
+                self.act(cast).map_err(Stop::Unplayable)?;
+                return Ok(true);
+            }
+        }
         let plain = offered.iter().position(|offered| {
             !matches!(offered, Action::Cast { costs, .. } if *costs != vellum_card::Castings::NONE)
         });

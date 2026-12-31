@@ -20,3 +20,60 @@ pub static CARD: CardDef = Printed::WildgrowthWalker
         ])),
     ])
     .card();
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("Exploring a land still triggers Wildgrowth Walker")
+                .interaction(&["Merfolk Branchwalker", "Quicksand"])
+                .seed(0)
+                .battlefield(P0, &["Wildgrowth Walker", "Forest", "Forest"])
+                .hand(P0, &["Merfolk Branchwalker"])
+                .library(P0, &["Quicksand"])
+                .actions(&[
+                    Action::cast(P0, "Merfolk Branchwalker"),
+                    Action::pass(P0),
+                    Action::AdvanceTo {
+                        turn: 1,
+                        step: TurnStep::BeginningOfCombat,
+                    },
+                    Action::assert(Assertion::Counters {
+                        player: P0,
+                        card: "Merfolk Branchwalker",
+                        kind: CounterKind::PlusOne,
+                        count: 0,
+                    }),
+                    Action::assert(Assertion::Counters {
+                        player: P0,
+                        card: "Wildgrowth Walker",
+                        kind: CounterKind::PlusOne,
+                        count: 1,
+                    }),
+                    Action::assert(Assertion::Life {
+                        player: P0,
+                        life: 23,
+                    }),
+                    Action::assert(Assertion::Count {
+                        player: P0,
+                        zone: Zone::Hand,
+                        card: Some("Quicksand"),
+                        count: 1,
+                    }),
+                    Action::assert(Assertion::Count {
+                        player: P0,
+                        zone: Zone::Graveyard,
+                        card: None,
+                        count: 0,
+                    }),
+                    Action::assert(Assertion::Count {
+                        player: P0,
+                        zone: Zone::Library,
+                        card: None,
+                        count: 0,
+                    }),
+                ]),
+        ];
+}

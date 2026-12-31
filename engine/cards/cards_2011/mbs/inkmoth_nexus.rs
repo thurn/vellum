@@ -7,7 +7,7 @@
 //! end of turn. It's still a land. (It deals damage to creatures in the form of -1/-1 counters and
 //! to players in the form of poison counters.)
 // End of the generated card header.
-// Provisional (unread afd2c8eeb055, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
@@ -27,3 +27,97 @@ pub static CARD: CardDef = Printed::InkmothNexus
         )),
     ])
     .card();
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("An attacking Inkmoth Nexus gives Melira's controller no poison")
+                .interaction(&["Melira, Sylvok Outcast", "Virulent Wound"])
+                .seed(0)
+                .at(1, P0, TurnStep::Upkeep)
+                .battlefield(P0, &["Melira, Sylvok Outcast", "Swamp"])
+                .hand(P0, &["Virulent Wound"])
+                .library(
+                    P0,
+                    &[
+                        "Island", "Island", "Island", "Island", "Island", "Island", "Island",
+                        "Island", "Island", "Island", "Island", "Island", "Island", "Island",
+                        "Island", "Island", "Island", "Island", "Island", "Island",
+                    ],
+                )
+                .battlefield(P1, &["Plains", "Inkmoth Nexus"])
+                .library(
+                    P1,
+                    &[
+                        "Island", "Island", "Island", "Island", "Island", "Island", "Island",
+                        "Island", "Island", "Island", "Island", "Island", "Island", "Island",
+                        "Island", "Island", "Island", "Island", "Island", "Island",
+                    ],
+                )
+                .actions(&[
+                    Action::pass(P0),
+                    Action::pass(P1),
+                    Action::pass(P0),
+                    Action::pass(P1),
+                    Action::cast(P0, "Virulent Wound"),
+                    Action::pass(P1),
+                    Action::pass(P1),
+                    Action::pass(P1),
+                    Action::answer(P0, DecisionKind::Attacker, Pick::Done),
+                    Action::pass(P1),
+                    Action::pass(P1),
+                    Action::pass(P1),
+                    Action::pass(P1),
+                    Action::pass(P1),
+                    Action::pass(P1),
+                    Action::activate(P1, "Inkmoth Nexus", 1),
+                    Action::pass(P1),
+                    Action::pass(P1),
+                    Action::pass(P1),
+                    Action::choose(P1, DecisionKind::Attacker, "Inkmoth Nexus"),
+                    Action::AdvanceTo {
+                        turn: 2,
+                        step: TurnStep::PostcombatMain,
+                    },
+                    Action::assert(Assertion::Count {
+                        player: P0,
+                        zone: Zone::Graveyard,
+                        card: Some("Virulent Wound"),
+                        count: 1,
+                    }),
+                    Action::assert(Assertion::Pt {
+                        player: P0,
+                        card: "Melira, Sylvok Outcast",
+                        token: false,
+                        power: 2,
+                        toughness: 2,
+                    }),
+                    Action::assert(Assertion::Tapped {
+                        player: P1,
+                        card: "Plains",
+                        count: 1,
+                    }),
+                    Action::assert(Assertion::Tapped {
+                        player: P1,
+                        card: "Inkmoth Nexus",
+                        count: 1,
+                    }),
+                    Action::assert(Assertion::PlayerCounters {
+                        player: P0,
+                        kind: CounterKind::Poison,
+                        count: 0,
+                    }),
+                    Action::assert(Assertion::Life {
+                        player: P0,
+                        life: 20,
+                    }),
+                    Action::assert(Assertion::Life {
+                        player: P1,
+                        life: 20,
+                    }),
+                ]),
+        ];
+}
