@@ -365,14 +365,6 @@ pub mod scenarios {
             .hand(P1, &[Card::LightningBolt])
             .library(P1, &[Card::Island; 20])
             .actions(&[
-                Action::pass(P0),
-                Action::pass(P1),
-                Action::pass(P0),
-                Action::pass(P1),
-                Action::AdvanceTo {
-                    turn: 1,
-                    step: TurnStep::PrecombatMain,
-                },
                 Action::activate(P0, Card::Island, 0),
                 Action::AdvanceTo {
                     turn: 1,

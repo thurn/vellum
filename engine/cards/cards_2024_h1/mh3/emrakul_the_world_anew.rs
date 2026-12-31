@@ -70,14 +70,6 @@ pub mod scenarios {
                 .hand(P1, &[Card::DiabolicEdict])
                 .library(P1, &[Card::Island; 20])
                 .actions(&[
-                    Action::pass(P0),
-                    Action::pass(P1),
-                    Action::pass(P0),
-                    Action::pass(P1),
-                    Action::AdvanceTo {
-                        turn: 1,
-                        step: TurnStep::PrecombatMain,
-                    },
                     Action::cast(P0, Card::OneWithNothing),
                     Action::AdvanceTo {
                         turn: 1,

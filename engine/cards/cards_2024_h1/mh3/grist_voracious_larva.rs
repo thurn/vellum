@@ -102,8 +102,6 @@ pub mod scenarios {
             .library(P0, &[Card::Island; 20])
             .library(P1, &[Card::Island; 20])
             .actions(&[
-                Action::pass(P0),
-                Action::pass(P0),
                 Action::cast(P0, Card::Unearth),
                 Action::answer(P0, DecisionKind::YesNo, Pick::Yes),
                 Action::pass(P0),

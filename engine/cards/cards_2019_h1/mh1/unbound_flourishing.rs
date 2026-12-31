@@ -139,12 +139,6 @@ pub mod scenarios {
             .library(P0, &[Card::Island; 20])
             .library(P1, &[Card::Island; 20])
             .actions(&[
-                Action::pass(P0),
-                Action::pass(P0),
-                Action::AdvanceTo {
-                    turn: 1,
-                    step: TurnStep::PrecombatMain,
-                },
                 Action::cast(P0, Card::WanShiTongLibrarian),
                 Action::answer(P0, DecisionKind::X, Pick::Number { n: 2 }),
                 Action::AdvanceTo {

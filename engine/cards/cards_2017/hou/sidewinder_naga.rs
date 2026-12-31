@@ -5,7 +5,7 @@
 //! As long as you control a Desert or there is a Desert card in your graveyard, this creature gets
 //! +1/+0 and has trample.
 // End of the generated card header.
-// Provisional (unread 36cd7249b24f, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
@@ -57,10 +57,6 @@ pub mod scenarios {
                 .library(P0, &[Card::Island; 20])
                 .library(P1, &[Card::Island; 20])
                 .actions(&[
-                    Action::AdvanceTo {
-                        turn: 1,
-                        step: TurnStep::PrecombatMain,
-                    },
                     Action::assert(Assertion::Pt {
                         player: P0,
                         card: Card::SidewinderNaga,

@@ -262,10 +262,6 @@ pub mod scenarios {
             .library(P0, &[Card::Island; 20])
             .library(P1, &[Card::Island; 20])
             .actions(&[
-                Action::AdvanceTo {
-                    turn: 1,
-                    step: TurnStep::PrecombatMain,
-                },
                 Action::cast(P0, Card::Divination),
                 Action::AdvanceTo {
                     turn: 1,
