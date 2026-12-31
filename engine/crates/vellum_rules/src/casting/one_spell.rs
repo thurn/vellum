@@ -59,7 +59,7 @@ fn on_mana_cost(t: &GameTable, face: &Face, costs: Castings) -> Option<Spends> {
     let instead = costs.is_free()
         || costs
             .paid(face, t.keyed_grants())
-            .any(|o| o.is_alternative());
+            .any(vellum_card::CastingOption::is_alternative);
     // {S} is no type of mana.
     if instead || !face.has_mana_cost || cost.payment_symbols() == u64::from(cost.snow()) {
         return None;

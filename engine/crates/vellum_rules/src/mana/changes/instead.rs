@@ -36,8 +36,9 @@ pub(in crate::mana) const fn recolor_kinds(recolored: u8, kinds: u8) -> u8 {
 }
 
 /// What [`Product::recolored`] is where all colored mana becomes `color`, one bit.
-const fn recoloring(color: u8) -> u8 {
-    (color.trailing_zeros() as u8 + 1) << BECOMES
+fn recoloring(color: u8) -> u8 {
+    let place = u8::try_from(color.trailing_zeros()).expect("a color's bit fits in u8");
+    (place + 1) << BECOMES
 }
 
 /// What a replacement has a tap make in place of its own mana: `amount` mana of one of `colors`.

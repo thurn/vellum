@@ -37,7 +37,7 @@ impl TriggerModes {
 
     /// The modes as picks, in printed order.
     fn picks(self) -> ModePicks {
-        (0..Self::SOURCE_UNTAPPED.trailing_zeros() as u8)
+        (0..Self::SOURCE_UNTAPPED_BIT)
             .filter(|mode| self.0 & (1 << mode) != 0)
             .fold(ModePicks::default(), |picks, mode| {
                 picks.with(ModeIx::new(mode))
@@ -49,7 +49,8 @@ impl TriggerModes {
         self.0 & !Self::SOURCE_UNTAPPED == 0
     }
 
-    const SOURCE_UNTAPPED: u8 = 1 << 7;
+    const SOURCE_UNTAPPED_BIT: u8 = 7;
+    const SOURCE_UNTAPPED: u8 = 1 << Self::SOURCE_UNTAPPED_BIT;
 
     /// Whether the ability's source became untapped after the ability was put on the stack
     /// ([`State::note_source_untapped`]), so that nothing it starts "for as long as [the source]

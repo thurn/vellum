@@ -4,6 +4,7 @@ use crate::Subtype;
 use crate::continuous::{Duration, Modification};
 use crate::effect::Objects;
 use crate::render::Ctx;
+use crate::render::while_it_has::{while_it_is, while_tapped_and_weaker};
 use crate::render::words::duration_suffix;
 
 impl Ctx {
@@ -81,12 +82,11 @@ impl Ctx {
         }
         let text = self.modify_lasting(objects, modifications, duration);
         if matches!(duration, Duration::WhileSourceTappedAnd(_)) {
-            let lasts = crate::render::while_it_has::while_tapped_and_weaker(&self.this);
-            return vec![format!("{text} {lasts}")];
+            return vec![format!("{text} {}", while_tapped_and_weaker(&self.this))];
         }
         if let Duration::WhileAffectedMatches(filter) = duration {
             let who = self.affected_again(objects);
-            let lasts = crate::render::while_it_has::while_it_is(filter, &who);
+            let lasts = while_it_is(filter, &who);
             return vec![format!("{text} {lasts}")];
         }
         if let Some(text) = crate::render::combined::leading_duration(&text, duration) {
