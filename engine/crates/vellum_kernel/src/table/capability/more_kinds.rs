@@ -408,7 +408,7 @@ macro_rules! with_first_capabilities {
             ReadsSoleTargets = 210,
             /// A replacement of damage asks what the spell that deals it targets
             /// ([`crate::Memo::ResolvingTarget`]).
-            ReadsResolvingTargets = 448,
+            ReadsResolvingTargets = 406,
             /// A prevention shield asks what a source is ([`crate::State::record_departing_sources`]).
             ShieldsReadSource = 211,
             /// A card grants a replacement of damage ([`crate::listener::replaces_own_damage`]).
