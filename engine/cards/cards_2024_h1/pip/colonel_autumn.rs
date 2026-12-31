@@ -37,3 +37,38 @@ pub static CARD: CardDef = Printed::ColonelAutumn
     ])
     .grants(&[Ability::exploit()])
     .card();
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    const AUTUMN: &str = Card::ColonelAutumn;
+    const HUNDING: &str = Card::HundingGjornersen;
+
+    pub const SCENARIOS: &[Scenario] = &[
+        // Autumn gives the legendary creature exploit, and it sacrifices itself: one exploit,
+        // so one counter.
+        Scenario::new("Colonel Autumn triggers once when a creature exploits itself")
+            .battlefield(
+                P0,
+                &[
+                    AUTUMN,
+                    Card::Plains,
+                    Card::Island,
+                    Card::Island,
+                    Card::Plains,
+                    Card::Plains,
+                    Card::Plains,
+                ],
+            )
+            .hand(P0, &[HUNDING])
+            .actions(&[
+                ME.casts(HUNDING),
+                Resolve,
+                Resolve,
+                ME.picks_up_to(HUNDING),
+                Resolve,
+                ME.counters(AUTUMN, CounterKind::PlusOne, 1),
+            ]),
+    ];
+}

@@ -731,7 +731,15 @@ def queue_answer(
         # XMage removes the target of "up to X target" or "up to that many target" when the number
         # is 0, so it asks nothing.
         elif n == 0 and counted != 0 and (most > 0 or exporter.announced_x != 0):
-            exporter.emit(f"addTarget({who}, TestPlayer.TARGET_SKIP);")
+            skip = f"addTarget({who}, TestPlayer.TARGET_SKIP);"
+            # A card per color is one target choice in XMage (Rogues' Gallery), so it takes one
+            # skip for all of Vellum's five.
+            if not (
+                source
+                and xmage_classes.uses(source, "ColorAssignment")
+                and exporter.lines[-1:] == [skip]
+            ):
+                exporter.emit(skip)
         elif n < most:
             exporter.targets_short = exporter.targets_announced = n
     elif kind in (

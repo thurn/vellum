@@ -15,6 +15,12 @@
     "counts_every_players": "Mountain",
     "sacrifices_nothing_as_it_leaves": true
   },
+  "Restricted Office // Lecture Hall": {
+    "gives_both_doors_colors": true
+  },
+  "Soul Sculptor": {
+    "effect_ends_with_an_empty_stack": true
+  },
   "Territorial Aetherkite": {
     "missing_reflexive_trigger": true
   }

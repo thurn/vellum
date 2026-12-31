@@ -84,7 +84,10 @@ def queue_word_answer(
         and what == "Named"
     ):
         xmage_commander.queue_looked_at_opponent(exporter, who, source)
-        exporter.emit(f"setChoice({who}, {java_string(cast(str, pick['name']))});")
+        name = cast(str, pick["name"])
+        if xmage_classes.uses(resolving, 'choices.add("Lands")'):
+            name += "s"
+        exporter.emit(f"setChoice({who}, {java_string(name)});")
     elif (
         action.get("purpose", p.purpose) in ("creature-type", "replace-creature-type")
         and what == "Named"
