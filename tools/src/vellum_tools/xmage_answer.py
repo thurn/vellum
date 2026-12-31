@@ -699,7 +699,7 @@ def queue_answer(
             name = ability_target(exporter, p, source, target)
         xmage_commander.queue_opponent_who_targets(exporter, who, p, source)
         xmage_piles.skip_empty_own_graveyard_target(exporter, who, source, action, card)
-        exporter.targeted.append((source, name))
+        exporter.card_targets.append((source, name))
         exporter.emit(f"addTarget({who}, {java_string(name)});")
         stop_short_of_most(exporter, who, action, p, source)
     elif kind == "Target" and what == "Player":

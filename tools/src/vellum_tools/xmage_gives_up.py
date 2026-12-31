@@ -115,7 +115,7 @@ def queue_first_of_two(
         or not xmage_classes.uses(resolving, '"Choose which permanent to sacrifice"')
     ):
         return False
-    targets = [name for spell, name in exporter.targeted if spell == resolving][-2:]
+    targets = [name for spell, name in exporter.card_targets if spell == resolving][-2:]
     if len(set(targets)) != 2:
         raise Unsupported("a pick between two targets of one name")
     first = p.object_name(card) == targets[0]

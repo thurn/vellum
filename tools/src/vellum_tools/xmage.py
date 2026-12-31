@@ -152,7 +152,7 @@ class Exporter:
         # The printed index of the last modal spell's one mode, or None if it had several.
         self.mode_picked: int | None = None
         self.announced_x: int | None = None  # The last X, which a target may count.
-        self.targeted: list[tuple[str | None, str]] = []  # Each card target's spell.
+        self.card_targets: list[tuple[str | None, str]] = []  # With its spell.
         # Conspire's taps, and those of a replicate cost, use XMage's choice queue after the answer
         # that pays the cost.
         self.conspire_taps_pending = 0
