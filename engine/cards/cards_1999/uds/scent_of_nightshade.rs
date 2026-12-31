@@ -26,3 +26,31 @@ pub static CARD: CardDef = Printed::ScentOfNightshade
             ),
         ]))])
     .card();
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("Scent counts the black cards revealed during resolution")
+                .battlefield(P0, &[Card::Swamp; 2])
+                .hand(
+                    P0,
+                    &[
+                        Card::ScentOfNightshade,
+                        Card::ScentOfNightshade,
+                        Card::Island,
+                    ],
+                )
+                .battlefield(P1, &[Prop::GreenCreature])
+                .actions(&[
+                    ME.casts(Card::ScentOfNightshade),
+                    Resolve,
+                    ME.picks_up_to(Card::ScentOfNightshade),
+                    THEM.pt(Prop::GreenCreature, 1, 1),
+                    advance_to(2, TurnStep::Upkeep),
+                    THEM.pt(Prop::GreenCreature, 2, 2),
+                ]),
+        ];
+}

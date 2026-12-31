@@ -3940,6 +3940,36 @@
       "untestable": "It is about which physical dice and substitutes players may use."
     }
   ],
+  "Chain Lightning": [
+    {
+      "published_at": "2022-12-08",
+      "hash": "f029c9797099",
+      "scenario": [
+        "Making the copy does not trigger Guttersnipe"
+      ]
+    },
+    {
+      "published_at": "2022-12-08",
+      "hash": "9649cf91fc3e",
+      "scenario": [
+        "A lethal Chain Lightning removes the copy its victim just made"
+      ]
+    },
+    {
+      "published_at": "2022-12-08",
+      "hash": "3bfe57e7b8d3",
+      "scenario": [
+        "The creature's controller can pay to send Chain Lightning back"
+      ]
+    },
+    {
+      "published_at": "2022-12-08",
+      "hash": "ce7deb2eb13f",
+      "scenario": [
+        "Bouncing the only target leaves no option to copy Chain Lightning"
+      ]
+    }
+  ],
   "Chains of Mephistopheles": [
     {
       "published_at": "2004-10-04",
@@ -14784,6 +14814,15 @@
     }
   ],
   "Scalding Tarn": [],
+  "Scent of Nightshade": [
+    {
+      "published_at": "2004-10-04",
+      "hash": "b5ed53ff377a",
+      "scenario": [
+        "Scent counts the black cards revealed during resolution"
+      ]
+    }
+  ],
   "Scrapshooter": [
     {
       "published_at": "2024-07-26",

@@ -25532,5 +25532,82 @@
       "tap a permanent, turn it sideways from an upright position. Only ",
       "untapped permanents can be tapped.\""
     ]
+  },
+  {
+    "oracle": "forge",
+    "card": "Blood Tyrant",
+    "scenario": [
+      "Blood Tyrant returns without counters when its temporary controller ",
+      "loses"
+    ],
+    "reason": [
+      "onPlayerLost first gives each permanent the departing player had ",
+      "stolen back to its owner with removeTempController and ",
+      "controllerChangeZoneCorrection, and only then runs the LosesGame ",
+      "trigger. The returned Blood Tyrant therefore triggers for its owner ",
+      "and gets five +1/+1 counters. The ability must look back to the moment ",
+      "the player lost, when that player controlled it, so its trigger leaves ",
+      "the game with them."
+    ],
+    "code": "forge-game/src/main/java/forge/game/Game.java#onPlayerLost",
+    "cr": [
+      "CR 603.10f (https://yawgatog.com/resources/magic-rules/#R60310f): ",
+      "\"Abilities that trigger when a player loses the game look back in ",
+      "time.\""
+    ]
+  },
+  {
+    "oracle": "forge",
+    "card": "Grothama, All-Devouring",
+    "scenario": [
+      "Humbling Grothama leaves only Sakashima's copy to fight an attacker"
+    ],
+    "reason": [
+      "copyHelper gives a copied ability the card state of the object it was ",
+      "copied from, and getOriginalHost reads the card from that state. The ",
+      "attack trigger that the copy of Grothama grants therefore names the ",
+      "copied card in its OriginalHost fight, not the permanent that grants ",
+      "it, so the attacker fights the humbled 0/1 Grothama instead of ",
+      "Sakashima."
+    ],
+    "code": "forge-game/src/main/java/forge/game/CardTraitBase.java#copyHelper",
+    "cr": [
+      "CR 201.5a (https://yawgatog.com/resources/magic-rules/#R2015a): \"If ",
+      "an ability's effect grants another ability to an object, and that ",
+      "second ability refers to that first ability's source by name, the name ",
+      "refers only to the specific object which is that first ability's ",
+      "source. The second ability does not refer to any other object with the ",
+      "same name as the first ability's source. However, if the second ",
+      "ability also moved the first ability's source to a different public ",
+      "zone, the name refers to the object the source became in its new zone. ",
+      "This is also true if the second ability is copied onto a new object.\""
+    ]
+  },
+  {
+    "oracle": "forge",
+    "card": "Lazav, Dimir Mastermind",
+    "scenario": [
+      "An attacker may fight the hexproof Lazav that has become Grothama"
+    ],
+    "reason": [
+      "copyHelper gives a copied ability the card state of the object it was ",
+      "copied from, and getOriginalHost reads the card from that state. The ",
+      "attack trigger that the copy of Grothama grants therefore names the ",
+      "copied card in its OriginalHost fight, not the permanent that grants ",
+      "it, so the attacker is told to fight the Grothama card in the ",
+      "graveyard and no fight happens."
+    ],
+    "code": "forge-game/src/main/java/forge/game/CardTraitBase.java#copyHelper",
+    "cr": [
+      "CR 201.5a (https://yawgatog.com/resources/magic-rules/#R2015a): \"If ",
+      "an ability's effect grants another ability to an object, and that ",
+      "second ability refers to that first ability's source by name, the name ",
+      "refers only to the specific object which is that first ability's ",
+      "source. The second ability does not refer to any other object with the ",
+      "same name as the first ability's source. However, if the second ",
+      "ability also moved the first ability's source to a different public ",
+      "zone, the name refers to the object the source became in its new zone. ",
+      "This is also true if the second ability is copied onto a new object.\""
+    ]
   }
 ]

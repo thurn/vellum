@@ -25,3 +25,62 @@ pub static CARD: CardDef = Printed::ChainLightning
             ),
         ]))])
     .card();
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    pub const SCENARIOS: &[Scenario] = &[
+        Scenario::new("The creature's controller can pay to send Chain Lightning back")
+            .battlefield(P0, &[Card::Mountain])
+            .hand(P0, &[Card::ChainLightning])
+            .battlefield(P1, &[Card::Mountain, Card::Mountain, Prop::Vanilla])
+            .actions(&[
+                ME.casts(Card::ChainLightning),
+                ME.targets(Prop::Vanilla),
+                Resolve,
+                THEM.yes(),
+                THEM.yes(),
+                THEM.targets_player(ME),
+                stack(1),
+                Resolve,
+                ME.life(17),
+                THEM.has(Zone::Graveyard, Prop::Vanilla, 1),
+            ]),
+        Scenario::new("Bouncing the only target leaves no option to copy Chain Lightning")
+            .interaction(&[Card::Unsummon])
+            .battlefield(P0, &[Card::Mountain])
+            .hand(P0, &[Card::ChainLightning])
+            .battlefield(
+                P1,
+                &[Card::Mountain, Card::Mountain, Card::Island, Prop::Vanilla],
+            )
+            .hand(P1, &[Card::Unsummon])
+            .actions(&[
+                ME.casts(Card::ChainLightning),
+                ME.targets(Prop::Vanilla),
+                THEM.casts(Card::Unsummon),
+                Resolve,
+                stack(0),
+                THEM.has(Zone::Hand, Prop::Vanilla, 1),
+                ME.has(Zone::Graveyard, Card::ChainLightning, 1),
+            ]),
+        Scenario::new("Making the copy does not trigger Guttersnipe")
+            .interaction(&[Card::Guttersnipe])
+            .battlefield(P0, &[Card::Mountain])
+            .hand(P0, &[Card::ChainLightning])
+            .battlefield(P1, &[Card::Mountain, Card::Mountain, Card::Guttersnipe])
+            .actions(&[
+                ME.casts(Card::ChainLightning),
+                ME.targets_player(THEM),
+                Resolve,
+                THEM.yes(),
+                THEM.yes(),
+                THEM.targets_player(ME),
+                stack(1),
+                Resolve,
+                ME.life(17),
+                THEM.life(17),
+            ]),
+    ];
+}
