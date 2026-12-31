@@ -57,5 +57,62 @@ pub mod scenarios {
                 ME.has_subtype(LAND, Subtype::Mountain, true),
                 ME.deciding(DecisionKind::Priority, 2),
             ]),
+        Scenario::new("Last Breath's controller, not the Act of Treason thief, gains the life")
+            .interaction(&["Act of Treason", "Last Breath"])
+            .seed(0)
+            .at(1, P0, TurnStep::PrecombatMain)
+            .battlefield(P0, &["Plateau", "Plateau", "Plateau", "Plateau", "Plateau"])
+            .hand(P0, &["Last Breath", "Act of Treason"])
+            .library(
+                P0,
+                &[
+                    "Island", "Island", "Island", "Island", "Island", "Island", "Island", "Island",
+                    "Island", "Island", "Island", "Island", "Island", "Island", "Island", "Island",
+                    "Island", "Island", "Island", "Island",
+                ],
+            )
+            .battlefield(P1, &["Wind Drake"])
+            .library(
+                P1,
+                &[
+                    "Island", "Island", "Island", "Island", "Island", "Island", "Island", "Island",
+                    "Island", "Island", "Island", "Island", "Island", "Island", "Island", "Island",
+                    "Island", "Island", "Island", "Island",
+                ],
+            )
+            .actions(&[
+                Action::cast(P0, "Act of Treason"),
+                Action::pass(P0),
+                Action::pass(P0),
+                Action::pass(P0),
+                Action::answer(P0, DecisionKind::Attacker, Pick::Done),
+                Action::pass(P0),
+                Action::pass(P0),
+                Action::cast(P0, "Last Breath"),
+                Action::AdvanceTo {
+                    turn: 1,
+                    step: TurnStep::End,
+                },
+                Action::assert(Assertion::Count {
+                    player: P0,
+                    zone: Zone::Graveyard,
+                    card: Some("Last Breath"),
+                    count: 1,
+                }),
+                Action::assert(Assertion::Count {
+                    player: P1,
+                    zone: Zone::Exile,
+                    card: Some("Wind Drake"),
+                    count: 1,
+                }),
+                Action::assert(Assertion::Life {
+                    player: P0,
+                    life: 24,
+                }),
+                Action::assert(Assertion::Life {
+                    player: P1,
+                    life: 20,
+                }),
+            ]),
     ];
 }

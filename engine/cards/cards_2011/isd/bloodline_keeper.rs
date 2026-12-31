@@ -56,3 +56,75 @@ pub static CARD: CardDef = card_with_shape(
     ],
 )
 .creating(&[&VAMPIRE]);
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("Soul Foundry makes a copy of the imprinted Bloodline Keeper")
+                .interaction(&["Soul Foundry"])
+                .seed(0)
+                .at(1, P0, TurnStep::PrecombatMain)
+                .battlefield(
+                    P0,
+                    &[
+                        "Island", "Island", "Island", "Island", "Island", "Island", "Island",
+                        "Island",
+                    ],
+                )
+                .hand(P0, &["Soul Foundry", "Bloodline Keeper"])
+                .library(
+                    P0,
+                    &[
+                        "Island", "Island", "Island", "Island", "Island", "Island", "Island",
+                        "Island", "Island", "Island", "Island", "Island", "Island", "Island",
+                        "Island", "Island", "Island", "Island", "Island", "Island",
+                    ],
+                )
+                .library(
+                    P1,
+                    &[
+                        "Island", "Island", "Island", "Island", "Island", "Island", "Island",
+                        "Island", "Island", "Island", "Island", "Island", "Island", "Island",
+                        "Island", "Island", "Island", "Island", "Island", "Island",
+                    ],
+                )
+                .actions(&[
+                    Action::cast(P0, "Soul Foundry"),
+                    Action::answer(P0, DecisionKind::YesNo, Pick::Yes),
+                    Action::pass(P0),
+                    Action::pass(P0),
+                    Action::pass(P0),
+                    Action::pass(P0),
+                    Action::activate(P0, "Soul Foundry", 1),
+                    Action::AdvanceTo {
+                        turn: 1,
+                        step: TurnStep::End,
+                    },
+                    Action::assert(Assertion::Controls {
+                        player: P0,
+                        card: "Soul Foundry",
+                        count: 1,
+                    }),
+                    Action::assert(Assertion::Count {
+                        player: P0,
+                        zone: Zone::Exile,
+                        card: Some("Bloodline Keeper"),
+                        count: 1,
+                    }),
+                    Action::assert(Assertion::Count {
+                        player: P1,
+                        zone: Zone::Exile,
+                        card: Some("Bloodline Keeper"),
+                        count: 0,
+                    }),
+                    Action::assert(Assertion::Controls {
+                        player: P0,
+                        card: "Bloodline Keeper",
+                        count: 1,
+                    }),
+                ]),
+        ];
+}

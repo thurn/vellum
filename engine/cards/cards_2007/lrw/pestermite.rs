@@ -89,5 +89,48 @@ pub mod scenarios {
                 ME.no(),
                 THEM.tapped(Prop::GreenCreature, 0),
             ]),
+        Scenario::new("Stinkdrinker Bandit pumps an unblocked Pestermite")
+            .interaction(&["Stinkdrinker Bandit"])
+            .seed(0)
+            .at(1, P0, TurnStep::Upkeep)
+            .battlefield(P0, &["Stinkdrinker Bandit", "Pestermite"])
+            .library(
+                P0,
+                &[
+                    "Island", "Island", "Island", "Island", "Island", "Island", "Island", "Island",
+                    "Island", "Island", "Island", "Island", "Island", "Island", "Island", "Island",
+                    "Island", "Island", "Island", "Island",
+                ],
+            )
+            .library(
+                P1,
+                &[
+                    "Island", "Island", "Island", "Island", "Island", "Island", "Island", "Island",
+                    "Island", "Island", "Island", "Island", "Island", "Island", "Island", "Island",
+                    "Island", "Island", "Island", "Island",
+                ],
+            )
+            .actions(&[
+                Action::choose(P0, DecisionKind::Attacker, "Pestermite"),
+                Action::answer(P0, DecisionKind::Attacker, Pick::Done),
+                Action::AdvanceTo {
+                    turn: 1,
+                    step: TurnStep::PostcombatMain,
+                },
+                Action::assert(Assertion::Pt {
+                    player: P0,
+                    card: "Pestermite",
+                    token: false,
+                    power: 4,
+                    toughness: 2,
+                }),
+                Action::assert(Assertion::Pt {
+                    player: P0,
+                    card: "Stinkdrinker Bandit",
+                    token: false,
+                    power: 2,
+                    toughness: 1,
+                }),
+            ]),
     ];
 }

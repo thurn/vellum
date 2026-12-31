@@ -17,3 +17,83 @@ pub static CARD: CardDef = Printed::SlipOutTheBack
             phase_out(target()),
         ]))])
     .card();
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("Spatial Binding stops Slip Out the Back from phasing the creature out")
+                .interaction(&["Ertai's Familiar", "Spatial Binding"])
+                .seed(0)
+                .at(1, P0, TurnStep::PrecombatMain)
+                .battlefield(P0, &["Spatial Binding", "Island", "Island", "Island"])
+                .hand(P0, &["Ertai's Familiar", "Slip Out the Back"])
+                .library(
+                    P0,
+                    &[
+                        "Island", "Island", "Island", "Island", "Island", "Island", "Island",
+                        "Island", "Island", "Island", "Island", "Island", "Island", "Island",
+                        "Island", "Island", "Island", "Island", "Island", "Island",
+                    ],
+                )
+                .library(
+                    P1,
+                    &[
+                        "Island", "Island", "Island", "Island", "Island", "Island", "Island",
+                        "Island", "Island", "Island", "Island", "Island", "Island", "Island",
+                        "Island", "Island", "Island", "Island", "Island", "Island",
+                    ],
+                )
+                .actions(&[
+                    Action::cast(P0, "Ertai's Familiar"),
+                    Action::pass(P0),
+                    Action::pass(P0),
+                    Action::activate(P0, "Spatial Binding", 0),
+                    Action::choose(P0, DecisionKind::Target, "Ertai's Familiar"),
+                    Action::pass(P0),
+                    Action::pass(P0),
+                    Action::pass(P0),
+                    Action::pass(P0),
+                    Action::cast(P0, "Slip Out the Back"),
+                    Action::pass(P0),
+                    Action::pass(P0),
+                    Action::pass(P0),
+                    Action::pass(P0),
+                    Action::pass(P0),
+                    Action::pass(P1),
+                    Action::pass(P0),
+                    Action::pass(P0),
+                    Action::pass(P0),
+                    Action::pass(P0),
+                    Action::pass(P1),
+                    Action::pass(P0),
+                    Action::pass(P0),
+                    Action::pass(P0),
+                    Action::pass(P0),
+                    Action::AdvanceTo {
+                        turn: 3,
+                        step: TurnStep::PrecombatMain,
+                    },
+                    Action::assert(Assertion::Count {
+                        player: P0,
+                        zone: Zone::Graveyard,
+                        card: None,
+                        count: 1,
+                    }),
+                    Action::assert(Assertion::Controls {
+                        player: P0,
+                        card: "Ertai's Familiar",
+                        count: 1,
+                    }),
+                    Action::assert(Assertion::Pt {
+                        player: P0,
+                        card: "Ertai's Familiar",
+                        token: false,
+                        power: 3,
+                        toughness: 3,
+                    }),
+                ]),
+        ];
+}

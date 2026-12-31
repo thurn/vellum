@@ -3,7 +3,7 @@
 //!
 //! Implements: none. Dispatches each effect instruction to its module.
 
-use vellum_card::{Effect, Objects};
+use vellum_card::{Effect, Objects, Recipients};
 
 use crate::actions::{
     airbend, amass, assimilate, attach, choose_cards, coins, counter, destroy, dice, discard,
@@ -523,7 +523,27 @@ impl<L: Layout> Run<'_, '_, L> {
             | Effect::DealDamageToEach { .. }
             | Effect::DealDamageToPlayerOrPlaneswalker { .. }
             | Effect::DealDamageSplit { .. }
-            | Effect::DamageTargetAndCreatures { .. } => self.damage_in_one_window(effect)?,
+            | Effect::DamageTargetAndCreatures { .. } => {
+                // [CR 608.2c]: "The controller of the spell or ability follows its
+                // instructions in the order written." Damage to players alone names no
+                // object, so "that card" after it is still the one the instruction before
+                // named, as in "exile the top card of your library. Daredevil deals damage
+                // to you equal to that card's mana value. You may play it this turn."
+                //
+                // [CR 608.2c]: https://yawgatog.com/resources/magic-rules/#R6082c
+                let those = self.outcome().objects;
+                let dealt = self.damage_in_one_window(effect)?;
+                match effect {
+                    Effect::DealDamage {
+                        to: Recipients::Players(_),
+                        ..
+                    } => Outcome {
+                        objects: those,
+                        ..dealt
+                    },
+                    _ => dealt,
+                }
+            }
             Effect::DealDamageFrom { .. }
             | Effect::DealDamageToThemselves(_)
             | Effect::DealDamageByEach { .. } => {

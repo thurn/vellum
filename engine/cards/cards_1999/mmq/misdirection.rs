@@ -102,5 +102,79 @@ pub mod scenarios {
                 THEM.controls(Prop::GreenCreature, 1),
                 THEM.controls(KAPPA, 1),
             ]),
+        Scenario::new("Misdirection moves Public Execution to another creature")
+            .interaction(&["Public Execution", "Custodian of the Trove"])
+            .seed(0)
+            .at(1, P0, TurnStep::PrecombatMain)
+            .battlefield(P0, &["Swamp", "Swamp", "Swamp", "Swamp", "Swamp", "Swamp"])
+            .hand(P0, &["Public Execution"])
+            .library(
+                P0,
+                &[
+                    "Island", "Island", "Island", "Island", "Island", "Island", "Island", "Island",
+                    "Island", "Island", "Island", "Island", "Island", "Island", "Island", "Island",
+                    "Island", "Island", "Island", "Island",
+                ],
+            )
+            .battlefield(
+                P1,
+                &[
+                    "Pillarfield Ox",
+                    "Custodian of the Trove",
+                    "Island",
+                    "Island",
+                    "Island",
+                    "Island",
+                    "Island",
+                ],
+            )
+            .hand(P1, &["Misdirection"])
+            .library(
+                P1,
+                &[
+                    "Island", "Island", "Island", "Island", "Island", "Island", "Island", "Island",
+                    "Island", "Island", "Island", "Island", "Island", "Island", "Island", "Island",
+                    "Island", "Island", "Island", "Island",
+                ],
+            )
+            .actions(&[
+                Action::cast(P0, "Public Execution"),
+                Action::choose(P0, DecisionKind::Target, "Pillarfield Ox"),
+                Action::cast(P1, "Misdirection"),
+                Action::AdvanceTo {
+                    turn: 1,
+                    step: TurnStep::BeginningOfCombat,
+                },
+                Action::assert(Assertion::Count {
+                    player: P0,
+                    zone: Zone::Graveyard,
+                    card: Some("Public Execution"),
+                    count: 1,
+                }),
+                Action::assert(Assertion::Count {
+                    player: P1,
+                    zone: Zone::Graveyard,
+                    card: Some("Misdirection"),
+                    count: 1,
+                }),
+                Action::assert(Assertion::Count {
+                    player: P1,
+                    zone: Zone::Graveyard,
+                    card: Some("Custodian of the Trove"),
+                    count: 1,
+                }),
+                Action::assert(Assertion::Controls {
+                    player: P1,
+                    card: "Pillarfield Ox",
+                    count: 1,
+                }),
+                Action::assert(Assertion::Pt {
+                    player: P1,
+                    card: "Pillarfield Ox",
+                    token: false,
+                    power: 0,
+                    toughness: 4,
+                }),
+            ]),
     ];
 }

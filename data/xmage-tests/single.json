@@ -4399,6 +4399,20 @@
     "hash": "e25b0ff16890",
     "unsupported": "unknown card Bird Token"
   },
+  "cards/single/mid/SigardasSplendorTest.java::sigardasSplendorTestBasic": {
+    "hash": "8627683f1cde",
+    "harness": "Vellum orders copies of one triggered ability itself, so the answer that orders them goes unused"
+  },
+  "cards/single/mid/SigardasSplendorTest.java::sigardasSplendorTestDamaged": {
+    "hash": "7f2ba68ac956",
+    "harness": "Vellum orders copies of one triggered ability itself, so the answer that orders them goes unused"
+  },
+  "cards/single/mir/BindingAgonyTest.java::test_NonCombat_NoTrigger": {
+    "hash": "51c349e21075",
+    "scenario": [
+      "Binding Agony stays quiet for noncombat damage to another creature"
+    ]
+  },
   "cards/single/mir/BindingAgonyTest.java::test_Trigger_Once_DoubleBlocked": {
     "hash": "637c1141533f",
     "unsupported": "unsupported: unresolved value"
@@ -4430,6 +4444,12 @@
   "cards/single/mir/GrinningTotemTest.java::testCardsGoToGraveyard": {
     "hash": "17e83cbdb95e",
     "passes": true
+  },
+  "cards/single/mir/GrinningTotemTest.java::testCardsGoToGraveyard2": {
+    "hash": "0a59be624fa9",
+    "scenario": [
+      "Tormod's Crypt exiles what Grinning Totem puts into the graveyard"
+    ]
   },
   "cards/single/mir/LightningCoilsTest.java::sacrificeSixCreaturesProducesSixElementals": {
     "hash": "613b48c2cab3",
@@ -4467,6 +4487,18 @@
     "hash": "c92127065cfd",
     "unsupported": "unsupported: call assertDamageReceived"
   },
+  "cards/single/mir/ShadowbaneTest.java::test_SpellDamage_Prevent_FieryConfluence": {
+    "hash": "7366730376c4",
+    "scenario": [
+      "Shadowbane prevents only one of Fiery Confluence's three instances of damage"
+    ]
+  },
+  "cards/single/mir/ShadowbaneTest.java::test_SpellDamage_Prevent_SourceBlack": {
+    "hash": "4191b110a308",
+    "scenario": [
+      "Shadowbane gains life from a black spell it prevents"
+    ]
+  },
   "cards/single/mir/ShadowbaneTest.java::test_SpellDamage_Prevent_SourceNotBlack": {
     "hash": "294ed75bd434",
     "passes": true
@@ -4474,6 +4506,18 @@
   "cards/single/mir/SpatialBindingTest.java::test_activate_binding": {
     "hash": "c67cec9b96f8",
     "passes": true
+  },
+  "cards/single/mir/SpatialBindingTest.java::test_activate_cant_phaseout_other_effect": {
+    "hash": "a63608f1d9e2",
+    "scenario": [
+      "Spatial Binding stops Slip Out the Back from phasing the creature out"
+    ]
+  },
+  "cards/single/mir/SpatialBindingTest.java::test_activate_cant_phaseout_then_blink": {
+    "hash": "9362340441f7",
+    "scenario": [
+      "blinking a creature ends Spatial Binding's ban on it"
+    ]
   },
   "cards/single/mir/SunDropletTest.java::test_NoTrigger_OtherPlayer": {
     "hash": "847444f8f222",
@@ -4495,9 +4539,19 @@
     "hash": "55a4da176241",
     "unsupported": "unsupported: custom card, call checkPermanentTapped"
   },
+  "cards/single/mir/WarElementalTest.java::test_NoTrigger_You": {
+    "hash": "c7d7652d5f61",
+    "passes": true
+  },
   "cards/single/mir/WarElementalTest.java::test_Trigger_Combat": {
     "hash": "0ec2811f079d",
     "passes": true
+  },
+  "cards/single/mir/WarElementalTest.java::test_Trigger_NonCombat": {
+    "hash": "88912d07a2b0",
+    "scenario": [
+      "War Elemental grows from noncombat damage to an opponent"
+    ]
   },
   "cards/single/mkc/NellyBorcaImpulsiveAccuserTest.java::testNellyAttacks": {
     "hash": "30b2d6938594",
@@ -4562,6 +4616,10 @@
   "cards/single/mkc/UnshakableTailTest.java::test_CreatureCardsMilled_OneTrigger": {
     "hash": "43d1a1a7149a",
     "unsupported": "unknown card Clue Token"
+  },
+  "cards/single/mkc/VeiledAscensionTest.java::testCloakTheTopCardOfYourLibrary": {
+    "hash": "5a3960777acd",
+    "harness": "the player starts in the first upkeep with the step already begun, so turn 1's upkeep triggers do not happen"
   },
   "cards/single/mkc/VeiledAscensionTest.java::testFaceDownCreatureEnterWithFlyingCounter": {
     "hash": "4702fc068738",
@@ -4655,6 +4713,12 @@
     "hash": "17f231546a5d",
     "unsupported": "unknown card Mileva, the Stalwart"
   },
+  "cards/single/mkm/VojaJawsOfTheConclaveTest.java::test_2_Elves": {
+    "hash": "965e9200bff6",
+    "scenario": [
+      "Voja counts each Elf as it attacks"
+    ]
+  },
   "cards/single/mkm/VojaJawsOfTheConclaveTest.java::test_NoElves": {
     "hash": "d98a30a398e9",
     "passes": true
@@ -4670,6 +4734,48 @@
   "cards/single/mmq/ChoArrimAlchemistTest.java::test_DamageOnCreature_NoPrevent": {
     "hash": "b5059d2aa994",
     "unsupported": "unsupported: call assertDamageReceived"
+  },
+  "cards/single/mmq/ChoArrimAlchemistTest.java::test_DamageOnYou_Prevent": {
+    "hash": "578446a25bfa",
+    "scenario": [
+      "Cho-Arrim Alchemist turns a prevented Bolt into life"
+    ]
+  },
+  "cards/single/mmq/ChoArrimAlchemistTest.java::test_DoubleStrike_Prevent_ThenConsumedAndNoPrevent": {
+    "hash": "0f8a50dd6240",
+    "passes": true
+  },
+  "cards/single/mmq/LastBreathTest.java::testControllerChanged": {
+    "hash": "90d2f52dbec9",
+    "scenario": [
+      "Last Breath's controller, not the Act of Treason thief, gains the life"
+    ]
+  },
+  "cards/single/mmq/LastBreathTest.java::testControllerGains": {
+    "hash": "19b935c477c3",
+    "passes": true
+  },
+  "cards/single/mmq/MisdirectionTest.java::test_ChangePublicExecution": {
+    "hash": "7143a735dd81",
+    "scenario": [
+      "Misdirection moves Public Execution to another creature"
+    ]
+  },
+  "cards/single/mmq/MisdirectionTest.java::test_MisdirectionCantTargetToIllegal": {
+    "hash": "6683fab3a6e5",
+    "harness": "the spell has one legal target, so Vellum asks for no new one and the answer goes unused"
+  },
+  "cards/single/mmq/MisdirectionTest.java::test_MisdirectionRetargetWorks": {
+    "hash": "6c9acff4c4e1",
+    "scenario": [
+      "Misdirection moves Boomerang to another permanent"
+    ]
+  },
+  "cards/single/mmq/MisdirectionTest.java::test_RakshaDiscardWorks": {
+    "hash": "5d930e38490a",
+    "scenario": [
+      "Rakshasa's Secret makes the targeted opponent discard two cards"
+    ]
   },
   "cards/single/mmq/StoryCircleTest.java::test_ActivationDamageOnYou_Prevent": {
     "hash": "8a00aa384c0e",
@@ -4775,6 +4881,24 @@
     "hash": "c83d67c6b70e",
     "passes": true
   },
+  "cards/single/mor/SharedAnimosityTest.java::attackingWithOthers": {
+    "hash": "f8f6ef7ea5c9",
+    "scenario": [
+      "Shared Animosity counts attackers that share a creature type"
+    ]
+  },
+  "cards/single/mor/StinkdrinkerBanditTest.java::stinkDrinkerPesterMite": {
+    "hash": "f4b7fd8c719f",
+    "scenario": [
+      "Stinkdrinker Bandit pumps an unblocked Pestermite"
+    ]
+  },
+  "cards/single/mor/StinkdrinkerBanditTest.java::unblockedRoguesTest": {
+    "hash": "5c6772d042ad",
+    "scenario": [
+      "an unblocked Rogue keeps its damage past Wall of Omens"
+    ]
+  },
   "cards/single/mrd/ChaliceOfTheVoidTest.java::testCantBeCounteredByMentalMisstep": {
     "hash": "7fde6577eb86",
     "unsupported": "the game never stops at turn 1 BeginningOfCombat"
@@ -4787,9 +4911,19 @@
     "hash": "ea3a0473787c",
     "passes": true
   },
+  "cards/single/mrd/CullingScalesTest.java::testCullingScalesBasic": {
+    "hash": "b4162ca91b12",
+    "harness": "the player starts in the first upkeep with the step already begun, so turn 1's upkeep triggers do not happen"
+  },
   "cards/single/mrd/CullingScalesTest.java::testCullingScalesFizzleByMakingLowerCostedPermanent": {
     "hash": "8ee1fea30ca3",
     "unsupported": "unknown card At the beginning of"
+  },
+  "cards/single/mrd/CullingScalesTest.java::testCullingScalesPlusHexproof": {
+    "hash": "b20b6ef227fb",
+    "scenario": [
+      "Culling Scales cannot target the hexproof permanent with the lowest mana value"
+    ]
   },
   "cards/single/mrd/KembaKhaRegentTest.java::testKembaRemovedInResponse": {
     "hash": "bf65c7d62fe7",
@@ -4815,6 +4949,12 @@
     "hash": "9b9fb05e8f36",
     "unsupported": "unsupported: call assertDamageReceived"
   },
+  "cards/single/mrd/SoulFoundryTest.java::testBloodlineKeeper": {
+    "hash": "ad50cca249e8",
+    "scenario": [
+      "Soul Foundry makes a copy of the imprinted Bloodline Keeper"
+    ]
+  },
   "cards/single/msc/AlexWilderRunawayTest.java::test_Bonus_WhenAnotherCreatureCastFromNonHand": {
     "hash": "1daea88f9935",
     "unsupported": "unknown card Skyway Robber with Escape"
@@ -4827,6 +4967,13 @@
     "hash": "f950af7754e8",
     "unsupported": "unsupported: call checkPlayerInGame"
   },
+  "cards/single/msc/AvengeMultiplayerTest.java::test_AttackerLeftGame_NoCostReductionAfterTheirNextTurnWouldHaveBegun": {
+    "hash": "7683f0608ada",
+    "scenario": [
+      "once that turn would have begun the attacker no longer counts"
+    ],
+    "bug": true
+  },
   "cards/single/msc/AvengeTest.java::test_AttackedLastTurn_CostReducedAndGainLife": {
     "hash": "aef53a8c2c57",
     "passes": true
@@ -4837,6 +4984,25 @@
   },
   "cards/single/msc/AvengeTest.java::test_NoAttack_NoCostReduction": {
     "hash": "1d7edc4cfee0",
+    "passes": true
+  },
+  "cards/single/msc/DaredevilFearlessFighterTest.java::test_AttackExilesDealsDamageAndPlayThisTurn": {
+    "hash": "7d870df17e22",
+    "scenario": [
+      "the card it exiles as it attacks can be cast after its damage"
+    ],
+    "bug": true
+  },
+  "cards/single/msc/DaredevilFearlessFighterTest.java::test_CantPlayNextTurn": {
+    "hash": "6d951e254e79",
+    "harness": "removing one player's library from the test empties both, so the opponent loses on turn 2"
+  },
+  "cards/single/msc/DaredevilFearlessFighterTest.java::test_ManaValueZeroDealsNoDamage": {
+    "hash": "f67566a66bf2",
+    "passes": true
+  },
+  "cards/single/msc/DaredevilFearlessFighterTest.java::test_OtherSourceYouControl": {
+    "hash": "45fea5e2d579",
     "passes": true
   },
   "cards/single/msc/FightForTheThroneTest.java::test_OpponentCreatureDiesInFight_CommanderNotOnBattlefield_NoMonarch": {
@@ -4867,9 +5033,19 @@
     "hash": "49b999bc712b",
     "unsupported": "unsupported: call checkMonarch"
   },
+  "cards/single/msc/FlyingDroneTest.java::test_FullCost": {
+    "hash": "fdc70b0855e6",
+    "passes": true
+  },
   "cards/single/msc/FlyingDroneTest.java::test_NonFlyingCreatureDoesNotReduce": {
     "hash": "6dbcf7765ac3",
     "passes": true
+  },
+  "cards/single/msc/FlyingDroneTest.java::test_ReducedAfterAnotherFlyingCreatureEntered": {
+    "hash": "3798dc3bc590",
+    "scenario": [
+      "Flying Drone costs less after another flyer entered"
+    ]
   },
   "cards/single/msc/FlyingDroneTest.java::test_SelfEnteringDoesNotReduce_NoMana": {
     "hash": "410488380342",
@@ -4883,6 +5059,12 @@
     "hash": "64210a235932",
     "unsupported": "unsupported: call Assert.assertNull"
   },
+  "cards/single/msc/HeartShapedHerbTest.java::testPreventsOneDamageFromOpponentSource": {
+    "hash": "5d759172911b",
+    "scenario": [
+      "Heart-Shaped Herb prevents one damage from an opponent's Bolt"
+    ]
+  },
   "cards/single/msc/HeartShapedHerbTest.java::testSacrificeCreatureReturnsItWithCountersAndMonarch": {
     "hash": "bf3168361874",
     "unsupported": "unsupported: call Assert.assertEquals"
@@ -4894,6 +5076,12 @@
   "cards/single/msc/HeartShapedHerbTest.java::testSacrificeMutatedTokenReturnsOnlyCard": {
     "hash": "d063c2121391",
     "unsupported": "unsupported: call Assert.assertEquals"
+  },
+  "cards/single/msc/HeroicReturnTest.java::test_Attacked_CostReducedAndHeroGetsCounters": {
+    "hash": "1db5ed8950fe",
+    "scenario": [
+      "Heroic Return is cheaper after an attack and counters a returned Hero"
+    ]
   },
   "cards/single/msc/HeroicReturnTest.java::test_Attacked_NonHeroGetsNoCounters": {
     "hash": "965fbc8ff249",
@@ -4911,6 +5099,14 @@
     "hash": "f987d1913658",
     "unsupported": "unsupported: call checkPermanentTapped, call Assert.assertTrue"
   },
+  "cards/single/msc/KangDynastyTest.java::test_ChapterIAndII_SameCreatureInOneTurn_DrawTwice": {
+    "hash": "7707a1d1e442",
+    "harness": "Vellum orders copies of one triggered ability itself, so the answer that orders them goes unused"
+  },
+  "cards/single/msc/KangDynastyTest.java::test_ChapterIII_BoostLockedInAndCantBeBlocked": {
+    "hash": "bf0fd0f0a19c",
+    "harness": "the creature cannot be blocked, so Vellum offers no block and the scripted one goes unused"
+  },
   "cards/single/msc/KangDynastyTest.java::test_ChapterII_TapGoadAndDraw": {
     "hash": "1c71b2375462",
     "unsupported": "unsupported: call checkPermanentTapped, call Assert.assertTrue, call Assert.assertFalse"
@@ -4918,6 +5114,12 @@
   "cards/single/msc/KangDynastyTest.java::test_ChapterI_CreatureLeftAndReturned_NoDraw": {
     "hash": "ff2ce3a584f4",
     "unsupported": "unsupported: custom card, call Assert.assertTrue"
+  },
+  "cards/single/msc/KangDynastyTest.java::test_ChapterI_DoubleStrike_DrawTwice": {
+    "hash": "f3d16b3e97cd",
+    "scenario": [
+      "Kang Dynasty draws once for each combat damage step of a double striker"
+    ]
   },
   "cards/single/msc/KangDynastyTest.java::test_ChapterI_DrawEndsOnYourNextTurn": {
     "hash": "48288e5f009f",
@@ -4931,6 +5133,12 @@
     "hash": "a8a8ada4c365",
     "passes": true
   },
+  "cards/single/msc/KangDynastyTest.java::test_ChapterI_NoDrawForNoncombatDamage": {
+    "hash": "2e0100848561",
+    "scenario": [
+      "Kang Dynasty draws nothing for noncombat damage"
+    ]
+  },
   "cards/single/msc/KangDynastyTest.java::test_ChapterI_SagaLeftBattlefield_StillDraw": {
     "hash": "d81eeed14d58",
     "unsupported": "unsupported: custom card"
@@ -4943,9 +5151,25 @@
     "hash": "b7d27218482e",
     "unsupported": "unsupported: call checkMonarch"
   },
+  "cards/single/msc/KingSolomonsFrogsTest.java::test_Cast_ExileOnePermanentPerOpponent": {
+    "hash": "7ab90300f735",
+    "harness": "XMage asks for a target for each opponent and Vellum once for a number of targets, so the skip for the opponent with nothing legal is read as no targets at all"
+  },
   "cards/single/msc/KingSolomonsFrogsTest.java::test_Cast_TargetIllegalOnResolution_NoDraw": {
     "hash": "37a831deb6bc",
     "unsupported": "unknown card When"
+  },
+  "cards/single/msc/KingSolomonsFrogsTest.java::test_NotCast_NoTrigger": {
+    "hash": "c327861935b7",
+    "scenario": [
+      "King Solomon's Frogs exiles nothing when Ghostly Flicker returns it"
+    ]
+  },
+  "cards/single/msc/LadyLokiAgentOfChaosTest.java::test_FirstSpellCastBeforeLokiEntered_NoTrigger": {
+    "hash": "3aad76b1b020",
+    "scenario": [
+      "Lady Loki ignores a turn's second spell she did not see begin"
+    ]
   },
   "cards/single/msc/LadyLokiAgentOfChaosTest.java::test_Instant_LowerManaValue_CastFree": {
     "hash": "2569cc76d56e",
@@ -4954,6 +5178,10 @@
   "cards/single/msc/LadyLokiAgentOfChaosTest.java::test_ManaValueOfSpellWithX": {
     "hash": "9c579d03e0fb",
     "unsupported": "unanswered: CastOffer"
+  },
+  "cards/single/msc/LadyLokiAgentOfChaosTest.java::test_NoNonlandCard_NoDamage": {
+    "hash": "867af24f7d58",
+    "passes": true
   },
   "cards/single/msc/LadyLokiAgentOfChaosTest.java::test_SameManaValue_NoDamage": {
     "hash": "636870b2f29e",
@@ -4974,6 +5202,12 @@
   "cards/single/msc/LokiTheDeceiverTest.java::test_CantTargetItself": {
     "hash": "3b8a09269262",
     "unsupported": "unsupported: call assertTokenCount"
+  },
+  "cards/single/msc/LokiTheDeceiverTest.java::test_DrawOnceForSeveralVillains": {
+    "hash": "c686023d788d",
+    "scenario": [
+      "Loki draws once when several Villains attack"
+    ]
   },
   "cards/single/msc/LokiTheDeceiverTest.java::test_NonVillainDamageDoesNotDraw": {
     "hash": "78ef1a133e64",
@@ -5031,6 +5265,12 @@
     "hash": "bd78a0151e76",
     "passes": true
   },
+  "cards/single/msc/OkoyeMightyAndAdoredTest.java::testAttackingTheMonarchGainsDoubleStrikeAndTrample": {
+    "hash": "9e39e32b2304",
+    "scenario": [
+      "Okoye gains double strike and trample attacking the monarch"
+    ]
+  },
   "cards/single/msc/PantherHabitTest.java::test_CombatDamageToEquippedCreature": {
     "hash": "5689b23eff1d",
     "passes": true
@@ -5038,6 +5278,12 @@
   "cards/single/msc/PantherHabitTest.java::test_DamageCantBePrevented_CountersAreStillPut": {
     "hash": "a1338e8ab056",
     "unsupported": "unsupported: call Assert.assertEquals"
+  },
+  "cards/single/msc/PantherHabitTest.java::test_OtherCreaturesAreNotProtected": {
+    "hash": "c4a330dc2948",
+    "scenario": [
+      "Panther Habit protects only the creature wearing it"
+    ]
   },
   "cards/single/msc/PantherHabitTest.java::test_PreventDamageToEquippedCreatureAndPutCounters": {
     "hash": "0433c4c3b37b",
@@ -5091,9 +5337,25 @@
     "hash": "0868229f700a",
     "passes": true
   },
+  "cards/single/msc/StormQueenOfWakandaTest.java::test_FlyingAttackerTakesDamage": {
+    "hash": "6ba6701a11d9",
+    "scenario": [
+      "Storm damages a flying attacker"
+    ]
+  },
+  "cards/single/msc/TheSpearOfBashengaTest.java::test_AttacksMonarch_DestroyTappedNonlandPermanent": {
+    "hash": "4865b34afb72",
+    "passes": true
+  },
   "cards/single/msc/TheSpearOfBashengaTest.java::test_AttacksNonMonarch_NoTrigger": {
     "hash": "2ba6d670b777",
     "unsupported": "unsupported: call checkMonarch"
+  },
+  "cards/single/msc/TheSpearOfBashengaTest.java::test_AttacksPlaneswalkerOfMonarch_NoTrigger": {
+    "hash": "538ec399b1e9",
+    "scenario": [
+      "The Spear of Bashenga ignores an attack on the monarch's planeswalker"
+    ]
   },
   "cards/single/msc/TheSpearOfBashengaTest.java::test_Enters_AlreadyMonarch_MonarchDoesNotChange": {
     "hash": "cca91b54a181",
@@ -5113,6 +5375,16 @@
   },
   "cards/single/msc/ThorAsgardsAvengerTest.java::test_OtherSourceDealsOneMore_ThorItselfDoesNot": {
     "hash": "b333efeef970",
+    "passes": true
+  },
+  "cards/single/msc/VoraciousBroodTest.java::test_CreatureCardsMilled_ThatManyCounters": {
+    "hash": "cb1430e8950b",
+    "scenario": [
+      "Voracious Brood gets a counter for each creature card milled"
+    ]
+  },
+  "cards/single/msc/VoraciousBroodTest.java::test_OpponentCreatureCardsMilled_NoTrigger": {
+    "hash": "cec65de5c248",
     "passes": true
   },
   "cards/single/msh/BaronHelmutZemoTest.java::test_Boast_FirstTime": {

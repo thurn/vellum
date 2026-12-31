@@ -61,5 +61,46 @@ pub static CARD: CardDef = Printed::LokiTheDeceiver
 pub mod scenarios {
     use crate::prelude::*;
 
-    pub const SCENARIOS: &[Scenario] = &[];
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("Loki draws once when several Villains attack")
+                .interaction(&["Ghost, Spectral Saboteur"])
+                .seed(0)
+                .at(1, P0, TurnStep::Upkeep)
+                .battlefield(
+                    P0,
+                    &[
+                        "Loki, the Deceiver",
+                        "Ghost, Spectral Saboteur",
+                        "Glamorous Grapplers",
+                    ],
+                )
+                .library(P0, &["Grizzly Bears", "Grizzly Bears", "Grizzly Bears"])
+                .actions(&[
+                    Action::choose(P0, DecisionKind::Attacker, "Loki, the Deceiver"),
+                    Action::choose(P0, DecisionKind::Attacker, "Ghost, Spectral Saboteur"),
+                    Action::choose(P0, DecisionKind::Attacker, "Glamorous Grapplers"),
+                    Action::choose(P0, DecisionKind::Target, "Glamorous Grapplers"),
+                    Action::AdvanceTo {
+                        turn: 1,
+                        step: TurnStep::PostcombatMain,
+                    },
+                    Action::assert(Assertion::Life {
+                        player: P1,
+                        life: 8,
+                    }),
+                    Action::assert(Assertion::Count {
+                        player: P0,
+                        zone: Zone::Hand,
+                        card: None,
+                        count: 1,
+                    }),
+                    Action::assert(Assertion::Count {
+                        player: P0,
+                        zone: Zone::Library,
+                        card: None,
+                        count: 2,
+                    }),
+                ]),
+        ];
 }

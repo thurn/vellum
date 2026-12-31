@@ -18075,5 +18075,11 @@
     "card": "Chain Lightning",
     "scenario": "The creature's controller can pay to send Chain Lightning back",
     "gap": "The Forge script stops before it answers the new target for the opponent's copy, as it does for Chain of Plasma."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Misdirection",
+    "scenario": "Misdirection moves Public Execution to another creature",
+    "gap": "XMage asks Misdirection's controller for the new target through a dialog that the harness's answer does not reach, so the target stays unchanged and the answer is left over."
   }
 ]

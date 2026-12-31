@@ -27,3 +27,50 @@ pub static CARD: CardDef = Printed::Avenge
         ])),
     ])
     .card();
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    const AVENGE: &str = Card::Avenge;
+
+    /// P1 attacks P0 and leaves the game in that turn. P0's next turn comes before P1's
+    /// would have, and the one after it comes after.
+    const BASE: Scenario = Scenario::setup()
+        .seats(3)
+        .at(2, P1, TurnStep::PrecombatMain)
+        .hand(P0, &[AVENGE])
+        .battlefield(P0, &["Plains", "Plains", "Plains", "Plains"])
+        .battlefield(P1, &[Prop::Vanilla])
+        .battlefield(P2, &["Wall of Wood", "Wall of Wood"])
+        .library(P0, &["Plains"; 4])
+        .library(P2, &["Plains"; 4]);
+
+    pub const SCENARIOS: &[Scenario] = &[
+        BASE.titled("an attacker who left still counts until their next turn would have begun")
+            .actions(&[
+                Player(P1).attacks_with(Prop::Vanilla),
+                Player(P1).answers(DecisionKind::AttackTarget, Pick::Player { player: P0 }),
+                advance_to(2, TurnStep::PostcombatMain),
+                Action::Concede { player: P1 },
+                advance_to(4, TurnStep::PrecombatMain),
+                ME.casts(AVENGE),
+                Resolve,
+                ME.life(20),
+            ]),
+        BASE.titled("once that turn would have begun the attacker no longer counts")
+            .actions(&[
+                Player(P1).attacks_with(Prop::Vanilla),
+                Player(P1).answers(DecisionKind::AttackTarget, Pick::Player { player: P0 }),
+                advance_to(2, TurnStep::PostcombatMain),
+                Action::Concede { player: P1 },
+                advance_to(6, TurnStep::PrecombatMain),
+                Action::assert(Assertion::CastAvailable {
+                    player: P0,
+                    zone: Zone::Hand,
+                    card: AVENGE,
+                    available: false,
+                }),
+            ]),
+    ];
+}

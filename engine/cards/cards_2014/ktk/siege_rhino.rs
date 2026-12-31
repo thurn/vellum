@@ -16,3 +16,54 @@ pub static CARD: CardDef = Printed::SiegeRhino
         gain_life(you(), 3),
     ]))])
     .card();
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    pub const SCENARIOS: &[Scenario] = &[Scenario::new(
+        "Culling Scales cannot target the hexproof permanent with the lowest mana value",
+    )
+    .interaction(&["Culling Scales"])
+    .seed(0)
+    .at(1, P0, TurnStep::Upkeep)
+    .battlefield(P0, &["Culling Scales"])
+    .library(
+        P0,
+        &[
+            "Island", "Island", "Island", "Island", "Island", "Island", "Island", "Island",
+            "Island", "Island", "Island", "Island", "Island", "Island", "Island", "Island",
+            "Island", "Island", "Island", "Island",
+        ],
+    )
+    .battlefield(P1, &["Bassara Tower Archer", "Siege Rhino"])
+    .library(
+        P1,
+        &[
+            "Island", "Island", "Island", "Island", "Island", "Island", "Island", "Island",
+            "Island", "Island", "Island", "Island", "Island", "Island", "Island", "Island",
+            "Island", "Island", "Island", "Island",
+        ],
+    )
+    .actions(&[
+        Action::AdvanceTo {
+            turn: 1,
+            step: TurnStep::PrecombatMain,
+        },
+        Action::assert(Assertion::Controls {
+            player: P1,
+            card: "Bassara Tower Archer",
+            count: 1,
+        }),
+        Action::assert(Assertion::Controls {
+            player: P0,
+            card: "Culling Scales",
+            count: 1,
+        }),
+        Action::assert(Assertion::Controls {
+            player: P1,
+            card: "Siege Rhino",
+            count: 1,
+        }),
+    ])];
+}

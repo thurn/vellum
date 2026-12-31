@@ -93,5 +93,18 @@ pub mod scenarios {
                 ME.controls(JUGGERNAUT, 1),
                 THEM.life(20),
             ]),
+        Scenario::new("King Solomon's Frogs exiles nothing when Ghostly Flicker returns it")
+            .interaction(&["King Solomon's Frogs", "Ghostly Flicker"])
+            .seats(4)
+            .battlefield(P0, &["King Solomon's Frogs", "Island", "Island", "Island"])
+            .hand(P0, &["Ghostly Flicker"])
+            .battlefield(P3, &["Juggernaut"])
+            .actions(&[
+                ME.casts("Ghostly Flicker"),
+                ME.targets("King Solomon's Frogs"),
+                Resolve,
+                ME.has(Zone::Battlefield, "King Solomon's Frogs", 1),
+                Player(P3).has(Zone::Battlefield, "Juggernaut", 1),
+            ]),
     ];
 }
