@@ -548,6 +548,20 @@ impl Ability {
             && self.names(|objects| matches!(objects, Objects::Carried))
     }
 
+    /// Whether its choosers pick permanents one after another and each is shown the earlier picks
+    /// ([`crate::ChoiceEffect::ClaimFromNext`], [`crate::ChoiceEffect::EachChoosesByType`]).
+    pub fn shows_earlier_picks(&self) -> bool {
+        matches!(self.body(), Behavior::Data(effect) if effect.any(&|instruction| {
+            matches!(
+                instruction,
+                Effect::Choice(
+                    crate::ChoiceEffect::ClaimFromNext { .. }
+                        | crate::ChoiceEffect::EachChoosesByType { .. }
+                )
+            )
+        }))
+    }
+
     /// Whether it has its controller choose one of the permanents that entered to copy
     /// ([`crate::ChoiceEffect::CreateCopyOfOne`]).
     pub fn copies_one_entrant(&self) -> bool {

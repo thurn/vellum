@@ -609,6 +609,9 @@ pub struct ModeOption {
     /// card as the option.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub face_down: bool,
+    /// For "Choose left or right", the player the direction names.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub player: Option<Side>,
 }
 
 impl ModeOption {

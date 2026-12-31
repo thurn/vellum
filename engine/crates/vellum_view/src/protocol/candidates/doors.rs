@@ -7,8 +7,9 @@ use vellum_engine::{
     Decision, GameTable, Layout, Number as _, Observation, Opt, UnsignedNumber as _,
 };
 use vellum_messages::{Arg, Msg};
-use vellum_protocol::protocol::DoorSide;
+use vellum_protocol::protocol::{DoorSide, Side};
 
+use super::super::build::side;
 use super::super::face_name;
 use super::super::{Candidate, ObjectId};
 use super::{card_arg, card_label};
@@ -146,6 +147,25 @@ fn returned_either_face<L: Layout>(
     obs: Observation<'_, L>,
 ) -> Option<vellum_card::Objects> {
     obs.resolving_ability(t)?.returned_either_face()
+}
+
+/// The player an option of "Choose left or right" names: the next one that way from the player
+/// whose spell or ability asks.
+pub(crate) fn direction_player<L: Layout>(
+    t: &GameTable,
+    obs: Observation<'_, L>,
+    option: Opt<L>,
+) -> Option<Side> {
+    let Opt::Number(place) = option else {
+        return None;
+    };
+    let left = direction(
+        t,
+        obs,
+        vellum_engine::UnsignedNumber::to_u8_saturating(place),
+    )?;
+    let you = obs.resolving_entry()?.controller();
+    Some(side(obs, obs.shown().seated_beside(you, left)?))
 }
 
 /// Whether the instruction at `place` of what is resolving goes to the left (`Some(false)`: to the

@@ -264,6 +264,8 @@ prompt-candidate-return-face-down = Face down
 # Fateshifter). No recording has a game of more than two players.
 prompt-candidate-left = Left
 prompt-candidate-right = Right
+# Composed: a direction with the player it names, as "Left (Opponent 1)".
+prompt-candidate-named = { $choice } ({ $player })
 # Composed: from "Pay {1} to put into hand" on Arena's companion button (_IBqPx0gcag 5:05).
 # `$card` is the companion's name, or `prompt-candidate-companion-unnamed`.
 prompt-candidate-companion = Put { $card } into your hand

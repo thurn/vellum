@@ -1,6 +1,7 @@
 //! Inputs to the furniture and overlays shown over a game.
 
 use vellum_protocol::prompt::PromptView;
+use vellum_protocol::protocol::Side;
 use vellum_protocol::script::{Subject, Turn};
 use vellum_protocol::{PlayerView, StopsSetting};
 
@@ -33,6 +34,8 @@ pub struct HudIn<'a> {
     /// The phone pager of a game of more than two players: the opponent whose board the table
     /// shows and where each opponent's badge stands, which take the place of their orbs.
     pub pager: Option<&'a Pager>,
+    /// The player the focused button names, whose orb or pager badge is highlighted.
+    pub named: Option<Side>,
     /// Battlefield rows whose members share a single hit target.
     pub rows: &'a game_table::table::Rows,
     pub prompt: Option<&'a PromptView>,

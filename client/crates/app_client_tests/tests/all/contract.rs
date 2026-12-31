@@ -255,6 +255,7 @@ mod milestone_three {
             badges: game_table::table::PerSide::filled(2, 0),
             speeds: game_table::table::PerSide::filled(2, 0),
             pager: None,
+            named: None,
             rows: &ROWS,
             prompt,
             proposing: None,

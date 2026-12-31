@@ -169,6 +169,7 @@ impl Objects {
             },
             cancel: cancel_cost(table, decision, purpose, own_hand, exile_cost),
             may_target: false,
+            marks_earlier: false,
             elsewhere: Vec::new(),
             evidence,
         })
