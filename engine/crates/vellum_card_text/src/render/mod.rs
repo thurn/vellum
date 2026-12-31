@@ -29,6 +29,7 @@ mod abilities;
 mod ability_costs;
 mod acts;
 mod added_phases;
+mod amount_passages;
 mod amounts;
 mod another;
 mod ante;

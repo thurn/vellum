@@ -361,7 +361,15 @@ impl Ctx {
             }
             (Some(power), Some(toughness)) if power == toughness => format!(
                 "{whose} power and toughness are each equal to {}",
-                self.amount(*power)
+                // "2 plus the number of Soldiers and Warriors you control": the number leads,
+                // and each permanent of either kind counts once.
+                match *power {
+                    Amount::Plus(n, count @ &Amount::Count(_)) if n > 0 => {
+                        let count = self.amount(*count).replacen(" and/or ", " and ", 1);
+                        format!("{n} plus {count}")
+                    }
+                    other => self.amount(other),
+                }
             ),
             (Some(power), Some(toughness)) => {
                 // "Its toughness is equal to that number plus 1": a toughness said from the

@@ -96,6 +96,11 @@ impl Ctx {
         modifications: &[Modification],
         duration: Duration,
     ) -> String {
+        if let &[modification] = modifications
+            && let Some(text) = self.base_becomes_read_from_target(objects, modification, duration)
+        {
+            return text;
+        }
         let varies = (modifications.iter()).any(|m| matches!(m, Modification::ModifyPtBy { .. }));
         let lasts = (duration == Duration::EndOfTurn).then_some(varies);
         let was = std::mem::replace(&mut self.lasts_turn, lasts);

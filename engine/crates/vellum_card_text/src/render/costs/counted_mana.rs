@@ -50,6 +50,16 @@ impl Ctx {
             && let Some(counted) = self.counted
         {
             format!("{{1}} for each {}", counted.each())
+        } else if let Amount::Counters(objects, kind) = amount
+            && !self.where_x
+        {
+            // "For each +1/+1 counter on it": the sentence has just named the source.
+            let on = if objects == Objects::This {
+                "it".to_owned()
+            } else {
+                self.objects(objects)
+            };
+            format!("{{1}} for each {} counter on {on}", kind.name())
         } else if let Amount::Count(objects) = amount {
             format!("{{1}} for each {}", self.one_of_counted(*objects))
         } else if let Amount::Counters(Objects::This, kind) = amount
