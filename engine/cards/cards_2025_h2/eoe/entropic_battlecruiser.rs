@@ -47,5 +47,59 @@ pub static CARD: CardDef = Printed::EntropicBattlecruiser
 pub mod scenarios {
     use crate::prelude::*;
 
-    pub const SCENARIOS: &[Scenario] = &[];
+    pub const SCENARIOS: &[Scenario] = &[Scenario::new(
+        "Specter's Wail discard makes a stationed Entropic Battlecruiser drain the opponent",
+    )
+    .interaction(&[Card::SpectersWail, Card::BalduvianBears])
+    .seed(0)
+    .at(1, P0, TurnStep::Upkeep)
+    .battlefield(
+        P0,
+        &[
+            Card::EntropicBattlecruiser,
+            Card::BalduvianBears,
+            Card::Swamp,
+            Card::Swamp,
+        ],
+    )
+    .hand(P0, &[Card::SpectersWail])
+    .library(P0, &[Card::Island; 20])
+    .hand(P1, &[Card::Wastes])
+    .library(P1, &[Card::Island; 20])
+    .actions(&[
+        Action::AdvanceTo {
+            turn: 1,
+            step: TurnStep::PrecombatMain,
+        },
+        Action::activate(P0, Card::EntropicBattlecruiser, 0),
+        Action::AdvanceTo {
+            turn: 1,
+            step: TurnStep::PrecombatMain,
+        },
+        Action::pass(P0),
+        Action::AdvanceTo {
+            turn: 1,
+            step: TurnStep::PrecombatMain,
+        },
+        Action::cast(P0, Card::SpectersWail),
+        Action::answer(P0, DecisionKind::Target, Pick::Player { player: P1 }),
+        Action::AdvanceTo {
+            turn: 1,
+            step: TurnStep::PrecombatMain,
+        },
+        Action::pass(P0),
+        Action::AdvanceTo {
+            turn: 1,
+            step: TurnStep::PrecombatMain,
+        },
+        Action::pass(P0),
+        Action::AdvanceTo {
+            turn: 1,
+            step: TurnStep::PrecombatMain,
+        },
+        Action::assert(Assertion::Life {
+            player: P1,
+            life: 17,
+        }),
+    ])];
 }

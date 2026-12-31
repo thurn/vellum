@@ -9,7 +9,7 @@
 //! dies, if it had no +1/+1 counters on it, return it to the battlefield under its owner's control
 //! with a +1/+1 counter on it.)
 // End of the generated card header.
-// Provisional (unread e463a546edfd, proof, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 use vellum_card::Subject;
@@ -35,3 +35,46 @@ pub static CARD: CardDef = Printed::MikaeusTheUnhallowed
     ])
     .grants(&[Ability::undying()])
     .card();
+
+pub mod scenarios {
+    use crate::prelude::*;
+
+    pub const SCENARIOS: &[Scenario] = &[Scenario::new(
+        "Silvercoat Lion killed beside Mikaeus returns through the undying he grants",
+    )
+    .interaction(&[Card::LightningBolt, Card::SilvercoatLion])
+    .seed(0)
+    .at(1, P0, TurnStep::PrecombatMain)
+    .battlefield(
+        P0,
+        &[
+            Card::Mountain,
+            Card::MikaeusTheUnhallowed,
+            Card::SilvercoatLion,
+        ],
+    )
+    .hand(P0, &[Card::LightningBolt])
+    .library(P0, &[Card::Island; 20])
+    .library(P1, &[Card::Island; 20])
+    .actions(&[
+        Action::cast(P0, Card::LightningBolt),
+        Action::choose(P0, DecisionKind::Target, Card::SilvercoatLion),
+        Action::AdvanceTo {
+            turn: 1,
+            step: TurnStep::BeginningOfCombat,
+        },
+        Action::assert(Assertion::Counters {
+            player: P0,
+            card: Card::SilvercoatLion,
+            kind: CounterKind::PlusOne,
+            count: 1,
+        }),
+        Action::assert(Assertion::Pt {
+            player: P0,
+            card: Card::SilvercoatLion,
+            token: false,
+            power: 4,
+            toughness: 4,
+        }),
+    ])];
+}

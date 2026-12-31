@@ -19,3 +19,41 @@ pub static CARD: CardDef = Printed::GeralfsMessenger
         Ability::undying(),
     ])
     .card();
+
+pub mod scenarios {
+    use crate::prelude::*;
+
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("Geralf's Messenger returns from Last Gasp with its undying counter")
+                .interaction(&[Card::LastGasp])
+                .seed(0)
+                .at(1, P0, TurnStep::PrecombatMain)
+                .battlefield(
+                    P0,
+                    &[
+                        Card::GeralfsMessenger,
+                        Card::Swamp,
+                        Card::Swamp,
+                        Card::Swamp,
+                    ],
+                )
+                .hand(P0, &[Card::LastGasp])
+                .library(P0, &[Card::Island; 20])
+                .library(P1, &[Card::Island; 20])
+                .actions(&[
+                    Action::cast(P0, Card::LastGasp),
+                    Action::AdvanceTo {
+                        turn: 1,
+                        step: TurnStep::BeginningOfCombat,
+                    },
+                    Action::assert(Assertion::Pt {
+                        player: P0,
+                        card: Card::GeralfsMessenger,
+                        token: false,
+                        power: 4,
+                        toughness: 3,
+                    }),
+                ]),
+        ];
+}

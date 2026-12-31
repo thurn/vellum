@@ -1,0 +1,1212 @@
+{
+  "cards/abilities/keywords/PlotTest.java::TestKellanJoinsUpTriggerSharpshooter": {
+    "hash": "709a4c8949cb",
+    "unsupported": "unknown card Longhorn Sharpshooter using Plot"
+  },
+  "cards/abilities/keywords/PlotTest.java::TestPlottingAdventure_CastAdventureSide": {
+    "hash": "c6468476ec4e",
+    "unsupported": "unknown card Fetch Quest using Plot"
+  },
+  "cards/abilities/keywords/PlotTest.java::TestPlottingAdventure_CastRegularSide": {
+    "hash": "f41c3affc9a1",
+    "unsupported": "unknown card Bramble Familiar using Plot"
+  },
+  "cards/abilities/keywords/PlotTest.java::TestPlottingInstant": {
+    "hash": "c90353655f2f",
+    "unsupported": "unknown card Lightning Bolt using Plot"
+  },
+  "cards/abilities/keywords/PlotTest.java::TestPlottingMDFC": {
+    "hash": "adf8853cfabc",
+    "unsupported": "unknown card Tangled Florahedron // Tangled Vale"
+  },
+  "cards/abilities/keywords/PlotTest.java::TestPlottingSplit_CastLeft": {
+    "hash": "dadcdb5597d2",
+    "unsupported": "unknown card Wear using Plot"
+  },
+  "cards/abilities/keywords/PlotTest.java::TestPlottingSplit_CastRight": {
+    "hash": "844a75476d1d",
+    "unsupported": "unknown card Tear using Plot"
+  },
+  "cards/abilities/keywords/PlotTest.java::TestSharpshooterTrigger": {
+    "hash": "6edf4f016d0c",
+    "passes": true
+  },
+  "cards/abilities/keywords/PlotTest.java::TestSimplePlot": {
+    "hash": "3ccdc0986eb6",
+    "unsupported": "unknown card Djinn of Fool's Fall using Plot"
+  },
+  "cards/abilities/keywords/PoisonousTest.java::testBlockedDamageDoesntAddPoisonCounters": {
+    "hash": "ef2c159070cb",
+    "passes": true
+  },
+  "cards/abilities/keywords/PoisonousTest.java::testCombatDamageAddsPoisonCounters": {
+    "hash": "7112f1751be3",
+    "passes": true
+  },
+  "cards/abilities/keywords/PoisonousTest.java::testMultipleInstancesAddMultipleCounters": {
+    "hash": "0675efe25ff4",
+    "unsupported": "unsupported: unresolved object"
+  },
+  "cards/abilities/keywords/PoisonousTest.java::testNormalCombatDamageIsDealt": {
+    "hash": "96167bcb8b3d",
+    "passes": true
+  },
+  "cards/abilities/keywords/PoisonousTest.java::testNumberOfCountersNotTiedToDamageDealt": {
+    "hash": "dac2d5234fb6",
+    "scenario": [
+      "Virulent Sliver's poisonous gives one poison counter however much damage Battle Sliver adds"
+    ]
+  },
+  "cards/abilities/keywords/PoisonousTest.java::testPreventedCombatDamageDoesntAddPoisonCounters": {
+    "hash": "f2fc6b6f12f5",
+    "scenario": [
+      "Fog leaves Virulent Sliver's poisonous with no damage to trigger on"
+    ]
+  },
+  "cards/abilities/keywords/PoisonousTest.java::testZeroCombatDamageDoesntAddPoisonCounters": {
+    "hash": "544ea842074e",
+    "scenario": [
+      "Virulent Sliver with its power cut below zero by Hydrosurge gives no poison counter"
+    ]
+  },
+  "cards/abilities/keywords/PrepareTest.java::alreadyPreparedPermanentCanStillPayPrepareAbilityCost": {
+    "hash": "b73e828d90c5",
+    "unsupported": "unknown card Lluwen, Exchange Student"
+  },
+  "cards/abilities/keywords/PrepareTest.java::becomingUnpreparedRemovesAssociatedCopy": {
+    "hash": "0bfcca8f9546",
+    "unsupported": "unknown card Goblin Glasswright"
+  },
+  "cards/abilities/keywords/PrepareTest.java::canChoosePrepareSpellAsCardName": {
+    "hash": "956fe3842071",
+    "unsupported": "unknown card Goblin Glasswright"
+  },
+  "cards/abilities/keywords/PrepareTest.java::cancelPreparedCastStillAvailable": {
+    "hash": "70d2c10626e5",
+    "unsupported": "unsupported: call disableManaAutoPayment, unresolved string, local variable, call Assert.assertNotNull, call Assert.assertTrue"
+  },
+  "cards/abilities/keywords/PrepareTest.java::cannotBecomePreparedTwiceAtTheSameTime": {
+    "hash": "cde019229262",
+    "unsupported": "unknown card Goblin Glasswright"
+  },
+  "cards/abilities/keywords/PrepareTest.java::changingPreparedPermanentCopyDoesNotChangePreparedSpellCopy": {
+    "hash": "15302a0b3d55",
+    "unsupported": "unknown card Goblin Glasswright"
+  },
+  "cards/abilities/keywords/PrepareTest.java::copiedPrepareSpellRemainsPrepareSpell": {
+    "hash": "346580073259",
+    "unsupported": "unsupported: lambda"
+  },
+  "cards/abilities/keywords/PrepareTest.java::costIncreaseAppliesToPrepareSpell": {
+    "hash": "d052cc04f59b",
+    "unsupported": "unknown card Goblin Glasswright"
+  },
+  "cards/abilities/keywords/PrepareTest.java::costReductionAppliesToPrepareSpell": {
+    "hash": "4f67c56ec84d",
+    "unsupported": "unknown card Quill-Blade Laureate"
+  },
+  "cards/abilities/keywords/PrepareTest.java::counteredPrepareSpellStillConsumesPreparedDesignation": {
+    "hash": "c8f271682230",
+    "unsupported": "unsupported: local variable, call Assert.assertNotNull, call Assert.assertFalse"
+  },
+  "cards/abilities/keywords/PrepareTest.java::creatingPreparedCopyDoesNotTriggerMagecraftOrTwinningStaff": {
+    "hash": "ee17906522e0",
+    "unsupported": "unknown card Goblin Glasswright"
+  },
+  "cards/abilities/keywords/PrepareTest.java::croakingCounterpartExceptionDoesNotAffectPreparedCopy": {
+    "hash": "b8b32ff13d9e",
+    "unsupported": "unsupported: lambda, call Assert.assertNotNull, call Assert.assertTrue, call Assert.assertFalse"
+  },
+  "cards/abilities/keywords/PrepareTest.java::currentControllerCanCastPrepareCopy": {
+    "hash": "860283264eb0",
+    "unsupported": "unknown card Goblin Glasswright"
+  },
+  "cards/abilities/keywords/PrepareTest.java::entersPreparedAndCastsPersistentExileCopy": {
+    "hash": "4e280f534723",
+    "unsupported": "unknown card Goblin Glasswright"
+  },
+  "cards/abilities/keywords/PrepareTest.java::gainingPrepareCharacteristicsLaterDoesNotRetroactivelyPrepareCreature": {
+    "hash": "09bb22b21215",
+    "unsupported": "unknown card Emeritus of Woe"
+  },
+  "cards/abilities/keywords/PrepareTest.java::losingAbilitiesDoesNotRemovePreparedOrItsExiledCopy": {
+    "hash": "8d965721c6e4",
+    "unsupported": "unsupported: local variable, call Assert.assertNotNull, call Assert.assertTrue"
+  },
+  "cards/abilities/keywords/PrepareTest.java::phasingPreparedCopyRecreatesSpellFromCurrentCharacteristics": {
+    "hash": "80cb4ac5a3c1",
+    "unsupported": "unknown card Goblin Glasswright"
+  },
+  "cards/abilities/keywords/PrepareTest.java::prepareCardAndPrepareSpellReturnTheirOwnNames": {
+    "hash": "b4d58714e4da",
+    "unsupported": "unknown card Goblin Glasswright"
+  },
+  "cards/abilities/keywords/PrepareTest.java::prepareCopyCeasesToExistWhenPermanentLeavesBattlefield": {
+    "hash": "35e8caaad2e8",
+    "unsupported": "unknown card Goblin Glasswright"
+  },
+  "cards/abilities/keywords/PrepareTest.java::prepareCopySurvivesStateBasedActions": {
+    "hash": "556bdbae435c",
+    "unsupported": "unknown card Goblin Glasswright"
+  },
+  "cards/abilities/keywords/PrepareTest.java::prepareSpellCannotBeCastFromHand": {
+    "hash": "1a8b75ecb986",
+    "unsupported": "unknown card Goblin Glasswright"
+  },
+  "cards/abilities/keywords/PrepareTest.java::prepareSpellIsIndependentOfPermanentOnceCast": {
+    "hash": "e6883278b8f9",
+    "unsupported": "unknown card Goblin Glasswright"
+  },
+  "cards/abilities/keywords/PrepareTest.java::preparedCopyCannotCastBaseCreature": {
+    "hash": "99432dd21dfb",
+    "unsupported": "unknown card Goblin Glasswright"
+  },
+  "cards/abilities/keywords/PrepareTest.java::preparedCopyCountsAsCastFromExile": {
+    "hash": "80aab3c4ae09",
+    "unsupported": "unknown card Goblin Glasswright"
+  },
+  "cards/abilities/keywords/PrepareTest.java::preparedCopyDoesNotTriggerEffectsThatRequireCastingACard": {
+    "hash": "b55097831dde",
+    "unsupported": "unknown card Goblin Glasswright"
+  },
+  "cards/abilities/keywords/PrepareTest.java::preparedCopyHasPrepareSpellAsNormalCharacteristics": {
+    "hash": "3f0f8951717a",
+    "unsupported": "unsupported: lambda, call Assert.assertNotNull, call Assert.assertEquals, call Assert.assertTrue, call Assert.assertFalse, local variable"
+  },
+  "cards/abilities/keywords/PrepareTest.java::sorceryPrepareSpellCannotBeCastAtInstantSpeed": {
+    "hash": "9c1bddf1ff17",
+    "unsupported": "unknown card Goblin Glasswright"
+  },
+  "cards/abilities/keywords/PrepareTest.java::tomekeeperCanRePrepareCreatureWithPrepareSpell": {
+    "hash": "fe9d9eb5b187",
+    "unsupported": "unsupported: local variable, call Assert.assertNotNull, call Assert.assertTrue"
+  },
+  "cards/abilities/keywords/PrepareTest.java::tomekeeperCanUnprepareCreatureWithPrepareSpell": {
+    "hash": "49fe152505b6",
+    "unsupported": "unsupported: local variable, call Assert.assertNotNull, call Assert.assertFalse"
+  },
+  "cards/abilities/keywords/PrepareTest.java::tomekeeperCannotPrepareCreatureWithoutPrepareSpell": {
+    "hash": "be0509d74a77",
+    "unsupported": "unsupported: local variable, call Assert.assertNotNull, call Assert.assertFalse"
+  },
+  "cards/abilities/keywords/ProliferateTest.java::testCastFromHandMovedToExile": {
+    "hash": "6d232429425a",
+    "scenario": [
+      "Volt Charge proliferates the loyalty counters of Chandra, Pyromaster"
+    ]
+  },
+  "cards/abilities/keywords/ProliferateTest.java::testValidTargets": {
+    "hash": "35de51572fc8",
+    "unsupported": "unanswered: ChooseUpTo"
+  },
+  "cards/abilities/keywords/PrototypeTest.java::testAbilityRemovalPost": {
+    "hash": "b18cd40fd3eb",
+    "unsupported": "unknown card Blitz Automaton using Prototype"
+  },
+  "cards/abilities/keywords/PrototypeTest.java::testAbilityRemovalPre": {
+    "hash": "b638b8ae8d50",
+    "unsupported": "unknown card Blitz Automaton using Prototype"
+  },
+  "cards/abilities/keywords/PrototypeTest.java::testBlink": {
+    "hash": "32891e543d7c",
+    "unsupported": "unsupported: helper method"
+  },
+  "cards/abilities/keywords/PrototypeTest.java::testChainer": {
+    "hash": "e005568b2b59",
+    "unsupported": "unsupported: helper method"
+  },
+  "cards/abilities/keywords/PrototypeTest.java::testClonePrototype": {
+    "hash": "bfd69cef55b9",
+    "unsupported": "unsupported: loop"
+  },
+  "cards/abilities/keywords/PrototypeTest.java::testCloneRegular": {
+    "hash": "cedc731248ee",
+    "unsupported": "unsupported: loop"
+  },
+  "cards/abilities/keywords/PrototypeTest.java::testColorCostReduction": {
+    "hash": "8c916eac8b25",
+    "unsupported": "unsupported: helper method"
+  },
+  "cards/abilities/keywords/PrototypeTest.java::testCopyOnStack": {
+    "hash": "aa2aa1f5a57a",
+    "unsupported": "unsupported: loop"
+  },
+  "cards/abilities/keywords/PrototypeTest.java::testEssenceOfWild": {
+    "hash": "09fbd79358fc",
+    "unsupported": "unknown card Blitz Automaton using Prototype"
+  },
+  "cards/abilities/keywords/PrototypeTest.java::testHumility": {
+    "hash": "e46137287a9e",
+    "unsupported": "unsupported: helper method"
+  },
+  "cards/abilities/keywords/PrototypeTest.java::testInstantaneousLKI": {
+    "hash": "f1dcbcd0397a",
+    "unsupported": "unknown card Blitz Automaton using Prototype"
+  },
+  "cards/abilities/keywords/PrototypeTest.java::testLeavesBattlefield": {
+    "hash": "a69f9d9d9edd",
+    "unsupported": "unsupported: lambda, call Assert.assertTrue, call Assert.assertEquals"
+  },
+  "cards/abilities/keywords/PrototypeTest.java::testManaValueWhenCasting": {
+    "hash": "ccd73cd234a1",
+    "unsupported": "unknown card Fallaji Dragon Engine using Prototype"
+  },
+  "cards/abilities/keywords/PrototypeTest.java::testMetamorphCopyA": {
+    "hash": "84ba2c8f853e",
+    "unsupported": "unknown card Blitz Automaton using Prototype"
+  },
+  "cards/abilities/keywords/PrototypeTest.java::testMetamorphCopyB": {
+    "hash": "74ed49ec064e",
+    "unsupported": "unknown card Hulking Metamorph using Prototype"
+  },
+  "cards/abilities/keywords/PrototypeTest.java::testNormal": {
+    "hash": "14de928d4827",
+    "unsupported": "unsupported: helper method"
+  },
+  "cards/abilities/keywords/PrototypeTest.java::testProgenitor": {
+    "hash": "47b2ea0bb8f0",
+    "unsupported": "unsupported: loop"
+  },
+  "cards/abilities/keywords/PrototypeTest.java::testPrototype": {
+    "hash": "f44218ac837d",
+    "unsupported": "unsupported: helper method"
+  },
+  "cards/abilities/keywords/PrototypeTest.java::testReanimate": {
+    "hash": "66951f5f73a4",
+    "unsupported": "unsupported: helper method"
+  },
+  "cards/abilities/keywords/PrototypeTest.java::testReflectionA": {
+    "hash": "1b59b41f8128",
+    "unsupported": "unsupported: loop"
+  },
+  "cards/abilities/keywords/PrototypeTest.java::testReflectionB": {
+    "hash": "bc02e54f269c",
+    "unsupported": "unsupported: loop"
+  },
+  "cards/abilities/keywords/PrototypeTest.java::testStackColorPrototyped": {
+    "hash": "3d014ac52b0c",
+    "unsupported": "unsupported: loop"
+  },
+  "cards/abilities/keywords/PrototypeTest.java::testStackManaValuePrototype": {
+    "hash": "55153b9150a7",
+    "unsupported": "unsupported: loop"
+  },
+  "cards/abilities/keywords/PrototypeTest.java::testStackManaValueRegular": {
+    "hash": "bdecf19c206a",
+    "unsupported": "unsupported: loop"
+  },
+  "cards/abilities/keywords/PrototypeTest.java::testStackToughnessPrototyped": {
+    "hash": "de6a3d3cc12f",
+    "unsupported": "unsupported: loop"
+  },
+  "cards/abilities/keywords/PrototypeTest.java::testTokenCopyPrototype": {
+    "hash": "e556aaf6d078",
+    "unsupported": "unsupported: loop"
+  },
+  "cards/abilities/keywords/PrototypeTest.java::testTokenCopyPrototypeLKI": {
+    "hash": "3ce2dfdf96cc",
+    "unsupported": "unsupported: loop"
+  },
+  "cards/abilities/keywords/PrototypeTest.java::testTokenCopyRegular": {
+    "hash": "117c22e03f25",
+    "unsupported": "unsupported: loop"
+  },
+  "cards/abilities/keywords/PrototypeTest.java::testTokenCopyRegularLKI": {
+    "hash": "f3587c9d15da",
+    "unsupported": "unsupported: loop"
+  },
+  "cards/abilities/keywords/PrototypeTest.java::testTrigger32Spell": {
+    "hash": "2d63291b9a54",
+    "unsupported": "unsupported: helper method"
+  },
+  "cards/abilities/keywords/PrototypeTest.java::testTrigger3MVSpell": {
+    "hash": "fa023efccc57",
+    "unsupported": "unsupported: unresolved object"
+  },
+  "cards/abilities/keywords/PrototypeTest.java::testTrigger64Spell": {
+    "hash": "65fd1a81ae72",
+    "unsupported": "unsupported: helper method"
+  },
+  "cards/abilities/keywords/PrototypeTest.java::testTrigger7MVSpell": {
+    "hash": "7e97533b6080",
+    "unsupported": "unsupported: unresolved object"
+  },
+  "cards/abilities/keywords/PrototypeTest.java::testTriggerColorlessSpell": {
+    "hash": "0d279e531dcb",
+    "unsupported": "unsupported: local variable, loop, custom card"
+  },
+  "cards/abilities/keywords/PrototypeTest.java::testTriggerRedSpell": {
+    "hash": "a801360d55d9",
+    "unsupported": "unsupported: unresolved object"
+  },
+  "cards/abilities/keywords/ProvokeTest.java::testProvokeCreatureThatCantBlock": {
+    "hash": "ae4cbcf6acee",
+    "unsupported": "unanswered: YesNo"
+  },
+  "cards/abilities/keywords/ProvokeTest.java::testProvokeTappedCreature": {
+    "hash": "3d2413804ff1",
+    "unsupported": "unanswered: YesNo"
+  },
+  "cards/abilities/keywords/ProwlTest.java::test_ProwlNormal": {
+    "hash": "b665a7bff617",
+    "harness": "Only the prowl cost can be paid, so Vellum does not ask which cost and the test's answer goes unused; every check holds."
+  },
+  "cards/abilities/keywords/ProwlTest.java::test_ProwlWithCostReduce": {
+    "hash": "2d131e2000cc",
+    "harness": "Only the prowl cost can be paid, so Vellum does not ask which cost and the test's answer goes unused; every check holds."
+  },
+  "cards/abilities/keywords/ProwlTest.java::test_ProwlWithGainAbilityControlledSpellsEffect": {
+    "hash": "4cbe09c0e59f",
+    "unsupported": "unsupported: unresolved value"
+  },
+  "cards/abilities/keywords/ReboundTest.java::testCastFromHandMovedToExile": {
+    "hash": "9a102115036c",
+    "passes": true
+  },
+  "cards/abilities/keywords/ReboundTest.java::testDontRecastAfterCounter": {
+    "hash": "8d7c7b8d5cfa",
+    "passes": true
+  },
+  "cards/abilities/keywords/ReboundTest.java::testDontRecastAfterFizzling": {
+    "hash": "c484e3bd8fa1",
+    "scenario": [
+      "Distortion Strike that loses its target goes to the graveyard without rebounding"
+    ]
+  },
+  "cards/abilities/keywords/ReboundTest.java::testRecastFromExile": {
+    "hash": "0300830a5000",
+    "unsupported": "unanswered: CastOffer"
+  },
+  "cards/abilities/keywords/RecoverTest.java::test_DieItselfAndMultiple_MustNotWork": {
+    "hash": "0f855c2d29cc",
+    "unsupported": "unsupported: custom card"
+  },
+  "cards/abilities/keywords/RecoverTest.java::test_DieItself_MustNotWork": {
+    "hash": "3a383862683e",
+    "unsupported": "unsupported: custom card"
+  },
+  "cards/abilities/keywords/RecoverTest.java::test_DieOther_Multiple_CanRecover": {
+    "hash": "c038d570fbb4",
+    "unsupported": "unsupported: custom card, call checkStackObject, unresolved value"
+  },
+  "cards/abilities/keywords/RecoverTest.java::test_DieOther_Single_CanRecover": {
+    "hash": "a95f0098b3f5",
+    "unsupported": "unsupported: custom card, unresolved value"
+  },
+  "cards/abilities/keywords/RecoverTest.java::test_Normal_ToExile": {
+    "hash": "aa52ad812ae5",
+    "scenario": [
+      "Sun's Bounty is exiled when its recover cost is not paid after Lightning Bolt"
+    ]
+  },
+  "cards/abilities/keywords/RecoverTest.java::test_Normal_ToHand": {
+    "hash": "b55c977dcf31",
+    "passes": true
+  },
+  "cards/abilities/keywords/RenownTest.java::testEnshroudingMist": {
+    "hash": "d25c7fd4b4e1",
+    "unsupported": "unsupported: local variable, call Assert.assertEquals"
+  },
+  "cards/abilities/keywords/RenownTest.java::testHonoredHierarch": {
+    "hash": "1c10a0cdd09e",
+    "passes": true
+  },
+  "cards/abilities/keywords/RenownTest.java::testKnightOfThePilgrimsRoad": {
+    "hash": "92a798fd2845",
+    "passes": true
+  },
+  "cards/abilities/keywords/RenownTest.java::testRelicSeeker": {
+    "hash": "9bb3dadafa77",
+    "unsupported": "unanswered: YesNo"
+  },
+  "cards/abilities/keywords/RenownTest.java::testRenownGainedGainAfterZoneChange": {
+    "hash": "d9f3abc1ad16",
+    "unsupported": "unsupported: local variable, call Assert.assertEquals"
+  },
+  "cards/abilities/keywords/RenownTest.java::testRenownGoneAfterZoneChange": {
+    "hash": "da631ac1ddb3",
+    "unsupported": "unsupported: local variable, call Assert.assertEquals"
+  },
+  "cards/abilities/keywords/RenownTest.java::testRhoxMaulers": {
+    "hash": "c43463453d60",
+    "passes": true
+  },
+  "cards/abilities/keywords/RenownTest.java::testScabClanBerserker": {
+    "hash": "df297b65670a",
+    "unsupported": "unsupported: local variable, call Assert.assertEquals"
+  },
+  "cards/abilities/keywords/ReplicateTest.java::testMultipleInstancesReplicate": {
+    "hash": "10ac96f658b5",
+    "unsupported": "unanswered: Mode"
+  },
+  "cards/abilities/keywords/ReplicateTest.java::testNotReplicate": {
+    "hash": "70627ac4d801",
+    "unsupported": "unanswered: Mode"
+  },
+  "cards/abilities/keywords/ReplicateTest.java::testReplicate1Time": {
+    "hash": "80e33ed87273",
+    "unsupported": "unanswered: Mode"
+  },
+  "cards/abilities/keywords/ReplicateTest.java::testReplicate2Times": {
+    "hash": "11d3d270c32a",
+    "unsupported": "unanswered: Mode"
+  },
+  "cards/abilities/keywords/ReplicateTest.java::testReplicateProperlyGranted": {
+    "hash": "cf7620a95503",
+    "unsupported": "unanswered: Mode"
+  },
+  "cards/abilities/keywords/ReplicateTest.java::testReplicate_AI": {
+    "hash": "e7866fa54b99",
+    "unsupported": "unsupported: ignored by XMage"
+  },
+  "cards/abilities/keywords/ReplicateTest.java::testReplicate_User": {
+    "hash": "24907432a6af",
+    "unsupported": "unanswered: Mode"
+  },
+  "cards/abilities/keywords/RetraceTest.java::RetraceCastFromGraveyard": {
+    "hash": "ed6b02716355",
+    "unsupported": "unknown card Worm Harvest with retrace"
+  },
+  "cards/abilities/keywords/RetraceTest.java::RetraceCostIncreaseCanPay": {
+    "hash": "eb44e312b20e",
+    "unsupported": "unknown card Raven's Crime with retrace"
+  },
+  "cards/abilities/keywords/RetraceTest.java::RetraceCostIncreaseCantPay": {
+    "hash": "977d9d2d9df4",
+    "unsupported": "unknown card Raven's"
+  },
+  "cards/abilities/keywords/RetraceTest.java::SimpleRetrace": {
+    "hash": "84a088867469",
+    "unsupported": "unknown card Raven's Crime with retrace"
+  },
+  "cards/abilities/keywords/RevoltTest.java::testFalseCondition": {
+    "hash": "ce51194e6328",
+    "passes": true
+  },
+  "cards/abilities/keywords/RevoltTest.java::testTrueCondition": {
+    "hash": "e056f5c46427",
+    "unsupported": "unanswered: ChooseUpTo"
+  },
+  "cards/abilities/keywords/RiotTest.java::RiotBoost": {
+    "hash": "e4e5a8423e1b",
+    "passes": true
+  },
+  "cards/abilities/keywords/RiotTest.java::RiotHaste": {
+    "hash": "925ce8aee085",
+    "passes": true
+  },
+  "cards/abilities/keywords/RiotTest.java::RiotRhythmOfTheWildBoost": {
+    "hash": "6719cd08443c",
+    "unsupported": "unsupported: ability that is not a keyword"
+  },
+  "cards/abilities/keywords/RiotTest.java::RiotRhythmOfTheWildDoubleBoost": {
+    "hash": "89a609df3c9e",
+    "unsupported": "unsupported: ability that is not a keyword"
+  },
+  "cards/abilities/keywords/RiotTest.java::RiotRhythmOfTheWildHaste": {
+    "hash": "8ce21cda837d",
+    "unsupported": "unsupported: ability that is not a keyword"
+  },
+  "cards/abilities/keywords/RiotTest.java::RiotRhythmOfTheWildNotCastBoost": {
+    "hash": "23c5a06f2cbe",
+    "unsupported": "unsupported: ability that is not a keyword"
+  },
+  "cards/abilities/keywords/RiotTest.java::RiotRhythmOfTheWildNotCastHaste": {
+    "hash": "f391c1faa101",
+    "unsupported": "unsupported: ability that is not a keyword"
+  },
+  "cards/abilities/keywords/RippleTest.java::testRippleWhenSameCardFoundMoreThanOnce": {
+    "hash": "003cbb1902db",
+    "unsupported": "unanswered: CastOffer"
+  },
+  "cards/abilities/keywords/RippleTest.java::testRippleWhenSameCardFoundOnce": {
+    "hash": "65a4bf5791b9",
+    "unsupported": "unanswered: CastOffer"
+  },
+  "cards/abilities/keywords/RippleTest.java::testRippleWhenSameCardNotFound": {
+    "hash": "a44bf374bf0c",
+    "passes": true
+  },
+  "cards/abilities/keywords/SaddleTest.java::testNoSaddle": {
+    "hash": "d393d40034a7",
+    "unsupported": "unsupported: local variable, call Assert.assertEquals"
+  },
+  "cards/abilities/keywords/SaddleTest.java::testSaddle": {
+    "hash": "56d4b747aae1",
+    "unsupported": "unsupported: helper method, local variable, call Assert.assertEquals"
+  },
+  "cards/abilities/keywords/SaddleTest.java::testSaddledThisTurn": {
+    "hash": "542c3ec8155b",
+    "unsupported": "unsupported: local variable, call Assert.assertEquals"
+  },
+  "cards/abilities/keywords/SaddleTest.java::testSaddledThisTurnFail": {
+    "hash": "522f9da9b51c",
+    "unsupported": "unsupported: branch, assert before execute, local variable, call Assert.assertEquals"
+  },
+  "cards/abilities/keywords/ScavengeTest.java::ScavengeWithVaroz": {
+    "hash": "5ef3d4e091c2",
+    "unsupported": "unmatched_ability: Scavenge"
+  },
+  "cards/abilities/keywords/ScavengeTest.java::ScavengeWithVarozAndCostReduction": {
+    "hash": "23702cfd7290",
+    "unsupported": "unmatched_ability: Scavenge"
+  },
+  "cards/abilities/keywords/ScavengeTest.java::SimpleScavenge": {
+    "hash": "1baa807ad835",
+    "passes": true
+  },
+  "cards/abilities/keywords/ScavengeTest.java::SimpleScavengeWithCostReduction": {
+    "hash": "8f78f910eb9a",
+    "scenario": [
+      "Embalmer's Tools makes Deadbridge Goliath's scavenge cost one less"
+    ]
+  },
+  "cards/abilities/keywords/SneakTest.java::test_SneakAndCopy_DoubleMajor": {
+    "hash": "ebd5346d2af8",
+    "unsupported": "unknown card Foot Ninjas with Sneak"
+  },
+  "cards/abilities/keywords/SneakTest.java::test_SneakAndEntersTrigger_TurncoatKunoichi": {
+    "hash": "68fe8d0a6018",
+    "unsupported": "unknown card Turncoat Kunoichi with Sneak"
+  },
+  "cards/abilities/keywords/SneakTest.java::test_SneakAndPlaneswalkerLeft_NotAttacking": {
+    "hash": "e297276049b2",
+    "unsupported": "unsupported: call assertAttacking"
+  },
+  "cards/abilities/keywords/SneakTest.java::test_SneakAndTokensAttackChosenDefenders_TheLastRoninsTechnique": {
+    "hash": "472b67361713",
+    "unsupported": "unknown card The Last Ronin's Technique with Sneak"
+  },
+  "cards/abilities/keywords/SneakTest.java::test_SneakFromGraveyardAndModalDoubleFaced_NinjaTeen": {
+    "hash": "1271de9dc295",
+    "unsupported": "unknown card Tergrid, God of Fright with Sneak"
+  },
+  "cards/abilities/keywords/SneakTest.java::test_SneakFromGraveyardAndTransformingDoubleFaced_NinjaTeen": {
+    "hash": "5e1fd3831a47",
+    "unsupported": "unknown card Delver of Secrets with Sneak"
+  },
+  "cards/abilities/keywords/SneakTest.java::test_SneakFromGraveyard_NinjaTeen": {
+    "hash": "54e9cfebb056",
+    "unsupported": "unknown card Hill Giant with Sneak"
+  },
+  "cards/abilities/keywords/SneakTest.java::test_Sneak_AttackSamePlaneswalker": {
+    "hash": "dae315028a4e",
+    "unsupported": "unknown card Foot Ninjas with Sneak"
+  },
+  "cards/abilities/keywords/SneakTest.java::test_Sneak_AttackSamePlayer": {
+    "hash": "67c3a2010041",
+    "unsupported": "unknown card Foot Ninjas with Sneak"
+  },
+  "cards/abilities/keywords/SoulbondKeywordTest.java::testAngelsTombAndAnother": {
+    "hash": "eae277d5df0c",
+    "unsupported": "unanswered: ChooseUpTo"
+  },
+  "cards/abilities/keywords/SoulbondKeywordTest.java::testAngelsTombOnly": {
+    "hash": "48fa3739d564",
+    "scenario": [
+      "Angel's Tomb becomes a creature too late to pair with the Trusted Forcemage that woke it"
+    ]
+  },
+  "cards/abilities/keywords/SoulbondKeywordTest.java::testBothPairedCreaturesChangeControl": {
+    "hash": "52d7f98df968",
+    "scenario": [
+      "Insurrection taking both paired creatures still unpairs Trusted Forcemage"
+    ]
+  },
+  "cards/abilities/keywords/SoulbondKeywordTest.java::testChangeControllerAndGettingBack": {
+    "hash": "ec9149e682fc",
+    "scenario": [
+      "Trusted Forcemage stays unpaired after Act of Treason gives it back"
+    ]
+  },
+  "cards/abilities/keywords/SoulbondKeywordTest.java::testChangeControllerForAnotherCreature": {
+    "hash": "b8ff25762520",
+    "passes": true
+  },
+  "cards/abilities/keywords/SoulbondKeywordTest.java::testChangeControllerForSoulbondCreature": {
+    "hash": "fd6112bb52bb",
+    "passes": true
+  },
+  "cards/abilities/keywords/SoulbondKeywordTest.java::testCreatureTypeLoss": {
+    "hash": "1c7bd9307378",
+    "passes": true
+  },
+  "cards/abilities/keywords/SoulbondKeywordTest.java::testExileAndReturnBack": {
+    "hash": "ccd64a61599d",
+    "unsupported": "unsupported: local variable, call Assert.assertNull"
+  },
+  "cards/abilities/keywords/SoulbondKeywordTest.java::testGrantingAbility": {
+    "hash": "744fe49251f9",
+    "unsupported": "unsupported: local variable, call abilities.add, unresolved value"
+  },
+  "cards/abilities/keywords/SoulbondKeywordTest.java::testJointAssault": {
+    "hash": "e268278de41b",
+    "scenario": [
+      "Joint Assault on one paired creature pumps Trusted Forcemage too"
+    ]
+  },
+  "cards/abilities/keywords/SoulbondKeywordTest.java::testNoPairOnSingleCreature": {
+    "hash": "81c21de3effa",
+    "passes": true
+  },
+  "cards/abilities/keywords/SoulbondKeywordTest.java::testPairOnAnimatedLand": {
+    "hash": "2c07f5d549ea",
+    "passes": true
+  },
+  "cards/abilities/keywords/SoulbondKeywordTest.java::testPairOnCast": {
+    "hash": "67861b942c50",
+    "passes": true
+  },
+  "cards/abilities/keywords/SoulbondKeywordTest.java::testPairOnEntersBattlefield": {
+    "hash": "ae13b6845fa7",
+    "passes": true
+  },
+  "cards/abilities/keywords/SoulbondKeywordTest.java::testPairOnPostAnimatedLand": {
+    "hash": "ab3f8696906e",
+    "passes": true
+  },
+  "cards/abilities/keywords/SoulbondKeywordTest.java::testRebondOnNextCreature": {
+    "hash": "5259a844a00d",
+    "scenario": [
+      "Trusted Forcemage pairs with Phantasmal Bear after Lightning Bolt kills its first partner"
+    ]
+  },
+  "cards/abilities/keywords/SoulbondKeywordTest.java::testRespondToSoulbondWithRemoval": {
+    "hash": "d255c8d93491",
+    "unsupported": "unsupported: local variable, call Assert.assertNull"
+  },
+  "cards/abilities/keywords/SoulbondKeywordTest.java::testReturnBack": {
+    "hash": "ebdc147c3d2b",
+    "passes": true
+  },
+  "cards/abilities/keywords/SoulbondKeywordTest.java::testSoulbondWorksOnControllerSide": {
+    "hash": "cfb1e431c2b4",
+    "passes": true
+  },
+  "cards/abilities/keywords/SoulbondKeywordTest.java::testThreeSoulbond": {
+    "hash": "baaf2914fbb2",
+    "unsupported": "unsupported: local variable, call Assert.assertNull"
+  },
+  "cards/abilities/keywords/SoulbondKeywordTest.java::testTwoSoulbondCreaturesFirstAbility": {
+    "hash": "634a531ded03",
+    "scenario": [
+      "Trusted Forcemage and Geist Trappers pair once and both get Forcemage's +1/+1"
+    ]
+  },
+  "cards/abilities/keywords/SoulbondKeywordTest.java::testTwoSoulbondCreaturesSecondAbility": {
+    "hash": "779c130388a1",
+    "passes": true
+  },
+  "cards/abilities/keywords/SoulbondKeywordTest.java::testUnpairWhenNoLongerCreature": {
+    "hash": "d5bf4da887ba",
+    "scenario": [
+      "Trusted Forcemage unpairs when Blinkmoth Nexus stops being a creature"
+    ]
+  },
+  "cards/abilities/keywords/SoulbondKeywordTest.java::testUnsummon": {
+    "hash": "e2f276f58d7f",
+    "scenario": [
+      "Unsummon returning the paired creature ends Trusted Forcemage's bonus"
+    ]
+  },
+  "cards/abilities/keywords/SpectacleTest.java::SnapcasterMageWithSpectacle": {
+    "hash": "9a95c337983b",
+    "unsupported": "no card with the ability Flashback"
+  },
+  "cards/abilities/keywords/SpectacleTest.java::testRafterDemonCopyClone": {
+    "hash": "6dba4c6eabea",
+    "unsupported": "unknown card Rafter Demon with spectacle"
+  },
+  "cards/abilities/keywords/SpectacleTest.java::testWithSpectacle": {
+    "hash": "994fee3c01b7",
+    "unsupported": "unknown card Spikewheel Acrobat with spectacle"
+  },
+  "cards/abilities/keywords/SpectacleTest.java::testWithoutSpectacleBasic": {
+    "hash": "c121f6ba1751",
+    "unsupported": "unknown card Spikewheel Acrobat with spectacle"
+  },
+  "cards/abilities/keywords/SpectacleTest.java::testWithoutSpectacleTriggerAfterDamage": {
+    "hash": "41c6866d0ffc",
+    "unsupported": "unanswered: which way to cast Rafter Demon"
+  },
+  "cards/abilities/keywords/SpliceOnArcaneTest.java::testCounteredBecauseOfNoLegalTarget": {
+    "hash": "c09df03a696a",
+    "unsupported": "unsupported: ignored by XMage"
+  },
+  "cards/abilities/keywords/SpliceOnArcaneTest.java::testSpliceThroughTheBreach": {
+    "hash": "41cae3d00689",
+    "unsupported": "unsupported: call Assert.assertEquals"
+  },
+  "cards/abilities/keywords/SpliceOnArcaneTest.java::testSpliceThroughTheBreach2": {
+    "hash": "e3efdff11d2d",
+    "unsupported": "unsupported: call Assert.assertEquals"
+  },
+  "cards/abilities/keywords/SpliceOnArcaneTest.java::testSpliceTorrentOfStone": {
+    "hash": "54e67078e15e",
+    "unsupported": "unsupported: call Assert.assertEquals"
+  },
+  "cards/abilities/keywords/SpreeTest.java::testBothModes": {
+    "hash": "3dc12566fa3e",
+    "unsupported": "unknown card Mercenary Token"
+  },
+  "cards/abilities/keywords/SpreeTest.java::testFirstMode": {
+    "hash": "ecea205346d0",
+    "unsupported": "unknown card Mercenary Token"
+  },
+  "cards/abilities/keywords/SpreeTest.java::testReduction": {
+    "hash": "c6548ffb33e4",
+    "unsupported": "unknown card Mercenary Token"
+  },
+  "cards/abilities/keywords/SpreeTest.java::testSecondMode": {
+    "hash": "a6883def6070",
+    "unsupported": "unknown card Mercenary Token"
+  },
+  "cards/abilities/keywords/SquadTest.java::test_CloneMustNotCopySquad": {
+    "hash": "dcc15a30667c",
+    "unsupported": "unsupported: alias"
+  },
+  "cards/abilities/keywords/SquadTest.java::test_CopyMustNotCopySquad": {
+    "hash": "aa0d299684ac",
+    "unsupported": "unsupported: alias"
+  },
+  "cards/abilities/keywords/SquadTest.java::test_CopyingETBTriggerMustKeepSquadStatus": {
+    "hash": "848aa558e4c5",
+    "unsupported": "unanswered: Mode"
+  },
+  "cards/abilities/keywords/SquadTest.java::test_CopyingSpellMustKeepSquadStatus": {
+    "hash": "9320d86cd39e",
+    "unsupported": "unanswered: Mode"
+  },
+  "cards/abilities/keywords/SquadTest.java::test_PanharmoniconDoubleSquadETBStatus": {
+    "hash": "56763e2387e5",
+    "unsupported": "unanswered: Mode"
+  },
+  "cards/abilities/keywords/SquadTest.java::test_Squad_FreeCast": {
+    "hash": "b5f6a11c98ca",
+    "unsupported": "no card with the ability Arco-Flagellant"
+  },
+  "cards/abilities/keywords/SquadTest.java::test_Squad_NotUsed_AI": {
+    "hash": "491146813edb",
+    "unsupported": "unsupported: ignored by XMage"
+  },
+  "cards/abilities/keywords/SquadTest.java::test_Squad_NotUsed_Manual": {
+    "hash": "5ee203565c03",
+    "unsupported": "unanswered: Mode"
+  },
+  "cards/abilities/keywords/SquadTest.java::test_Squad_UseOnce": {
+    "hash": "e37b1ebbd3c6",
+    "unsupported": "unanswered: Mode"
+  },
+  "cards/abilities/keywords/SquadTest.java::test_Squad_UseTwice": {
+    "hash": "81fd74df353c",
+    "unsupported": "unanswered: Mode"
+  },
+  "cards/abilities/keywords/SquadTest.java::test_ZCC_BlinkMustNotRememberSquad": {
+    "hash": "c1f123e3345b",
+    "unsupported": "unsupported: copy mark"
+  },
+  "cards/abilities/keywords/SquadTest.java::test_ZCC_ReturnedFromGraveyardMustNotRememberSquad": {
+    "hash": "e2af4d9d93de",
+    "unsupported": "unsupported: copy mark"
+  },
+  "cards/abilities/keywords/SquadTest.java::test_ZCC_ReturnedToHandPermanentMustNotRememberSquad": {
+    "hash": "41447ec939ce",
+    "unsupported": "unsupported: copy mark"
+  },
+  "cards/abilities/keywords/StationTest.java::testEntropicBattlecruiser": {
+    "hash": "bb8cd7c8f4e7",
+    "scenario": [
+      "Specter's Wail discard makes a stationed Entropic Battlecruiser drain the opponent"
+    ]
+  },
+  "cards/abilities/keywords/StationTest.java::testNoStation": {
+    "hash": "43d9b9679311",
+    "unsupported": "unsupported: local variable, unresolved value, branch"
+  },
+  "cards/abilities/keywords/StationTest.java::testStationInsufficient": {
+    "hash": "0b3c5618f50b",
+    "unsupported": "unsupported: local variable, unresolved value, branch"
+  },
+  "cards/abilities/keywords/StationTest.java::testStationSufficient": {
+    "hash": "f3331d11df86",
+    "unsupported": "unsupported: local variable, unresolved value, branch"
+  },
+  "cards/abilities/keywords/StationTest.java::testTapestryWarden": {
+    "hash": "85bce7861f49",
+    "unsupported": "unsupported: local variable, unresolved value, branch"
+  },
+  "cards/abilities/keywords/StormTest.java::testNoStorm": {
+    "hash": "935c426eed37",
+    "passes": true
+  },
+  "cards/abilities/keywords/StormTest.java::testStorm1x": {
+    "hash": "16ff8b82079b",
+    "unsupported": "unanswered: Target"
+  },
+  "cards/abilities/keywords/StormTest.java::testStorm2x": {
+    "hash": "821a1cc6c696",
+    "unsupported": "unanswered: Target"
+  },
+  "cards/abilities/keywords/StormTest.java::testStorm3x": {
+    "hash": "521daf74b179",
+    "unsupported": "unanswered: Target"
+  },
+  "cards/abilities/keywords/StormTest.java::testStorm4x": {
+    "hash": "c21b6b8fec90",
+    "unsupported": "unanswered: Target"
+  },
+  "cards/abilities/keywords/StormTest.java::testStormAndFlashback": {
+    "hash": "3f466cf7d1fc",
+    "unsupported": "unanswered: which way to cast Geistflame"
+  },
+  "cards/abilities/keywords/StormTest.java::testStormAndPyromancerAscension": {
+    "hash": "4c14af159d6c",
+    "unsupported": "unsupported: stack clause"
+  },
+  "cards/abilities/keywords/StormTest.java::testStormSpellCountered": {
+    "hash": "4f6f2a53d5dd",
+    "unsupported": "unanswered: Target"
+  },
+  "cards/abilities/keywords/StormTest.java::testStormYawgmothsWill": {
+    "hash": "83584d489471",
+    "unsupported": "unanswered: Target"
+  },
+  "cards/abilities/keywords/SupportTest.java::testCreatureSupport": {
+    "hash": "9191f745fa16",
+    "unsupported": "unsupported: base class CardTestPlayerBaseWithAIHelps, AI play"
+  },
+  "cards/abilities/keywords/SurgeTest.java::testContainmentMembrane": {
+    "hash": "d4e630dad3f9",
+    "unsupported": "unknown card Containment Membrane with surge"
+  },
+  "cards/abilities/keywords/SurgeTest.java::testTyrantOfValakut": {
+    "hash": "b62afac63f02",
+    "unsupported": "unknown card Tyrant of Valakut with surge"
+  },
+  "cards/abilities/keywords/SurgeTest.java::testWithSurge": {
+    "hash": "d44c8f279f35",
+    "unsupported": "unknown card Crush of Tentacles with surge"
+  },
+  "cards/abilities/keywords/SurgeTest.java::testWithoutSurge": {
+    "hash": "d6a52fe2ddfc",
+    "unsupported": "permanent_count with no card"
+  },
+  "cards/abilities/keywords/SurvivalTest.java::testExtraMainPhase": {
+    "hash": "43bf38c5f5c8",
+    "scenario": [
+      "Cautious Survivor's survival triggers in Relentless Assault's main phase and not again after it"
+    ]
+  },
+  "cards/abilities/keywords/SurvivalTest.java::testRegularAttack": {
+    "hash": "04875fbf2a49",
+    "passes": true
+  },
+  "cards/abilities/keywords/SurvivalTest.java::testRegularNoAttack": {
+    "hash": "441833e67d1e",
+    "passes": true
+  },
+  "cards/abilities/keywords/SurvivalTest.java::testUntap": {
+    "hash": "a23c79ded25b",
+    "scenario": [
+      "Ornamental Courage untapping Cautious Survivor stops its survival trigger"
+    ]
+  },
+  "cards/abilities/keywords/SuspendTest.java::test_CostManipulation": {
+    "hash": "83fdd276e328",
+    "passes": true
+  },
+  "cards/abilities/keywords/SuspendTest.java::test_Delay_SimpleSpell": {
+    "hash": "0c3a2654e8cd",
+    "unsupported": "unanswered: CastOffer"
+  },
+  "cards/abilities/keywords/SuspendTest.java::test_Delay_SplitFused": {
+    "hash": "a61cf37defbf",
+    "unsupported": "unknown card fused Wear // Tear"
+  },
+  "cards/abilities/keywords/SuspendTest.java::test_Delay_SplitSingle": {
+    "hash": "ba031ecfe82e",
+    "unsupported": "unanswered: CastOffer"
+  },
+  "cards/abilities/keywords/SuspendTest.java::test_OnlyOwnerCanActivateSuspend": {
+    "hash": "a7b5f9f041f3",
+    "unsupported": "no card with the ability Suspend 3"
+  },
+  "cards/abilities/keywords/SuspendTest.java::test_Single_AncestralVisionCantBeCastDirectly": {
+    "hash": "25d6f503e5c6",
+    "unsupported": "unknown card Ancestral"
+  },
+  "cards/abilities/keywords/SuspendTest.java::test_Single_DeepSeaKraken": {
+    "hash": "3b3d20684aef",
+    "unsupported": "unsupported: call assertCounterOnExiledCardCount"
+  },
+  "cards/abilities/keywords/SuspendTest.java::test_Single_Delay": {
+    "hash": "c274f619c816",
+    "unsupported": "unanswered: CastOffer"
+  },
+  "cards/abilities/keywords/SuspendTest.java::test_Single_Epochrasite": {
+    "hash": "735e20d3933e",
+    "unsupported": "unanswered: CastOffer"
+  },
+  "cards/abilities/keywords/SuspendTest.java::test_Single_Epochrasite_Recast_After_Suspend": {
+    "hash": "4781c4677c44",
+    "unsupported": "unanswered: CastOffer"
+  },
+  "cards/abilities/keywords/SuspendTest.java::test_Single_JhoiraOfTheGhitu": {
+    "hash": "b1764d278684",
+    "unsupported": "unmatched_ability: {2}, Exile a nonland card from your hand: Put four time counters on the exiled card. If it doesn't have suspend, it gains suspend"
+  },
+  "cards/abilities/keywords/SuspendTest.java::test_ThatNotCastFromHand": {
+    "hash": "e3d24814d820",
+    "unsupported": "unanswered: CastOffer"
+  },
+  "cards/abilities/keywords/TransformTest.java::LilianaHereticalHealer": {
+    "hash": "8338d9cada97",
+    "unsupported": "unknown card Zombie Token"
+  },
+  "cards/abilities/keywords/TransformTest.java::LilianaHereticalHealer2": {
+    "hash": "4412ea958105",
+    "unsupported": "unknown card Zombie Token"
+  },
+  "cards/abilities/keywords/TransformTest.java::NissaVastwoodSeerTest": {
+    "hash": "df9bdf4476f9",
+    "unsupported": "unanswered: YesNo"
+  },
+  "cards/abilities/keywords/TransformTest.java::TestEnchantmentToCreature": {
+    "hash": "319049fc7c9c",
+    "scenario": [
+      "Autumnal Gloom counts four card types in a graveyard and transforms"
+    ]
+  },
+  "cards/abilities/keywords/TransformTest.java::testCloneCantReturnTransformed": {
+    "hash": "e29d918728ed",
+    "unsupported": "unsupported: alias, call addCounters"
+  },
+  "cards/abilities/keywords/TransformTest.java::testCopyTransformedThingInTheIce": {
+    "hash": "1a9806b8818d",
+    "unsupported": "unanswered: ChooseUpTo"
+  },
+  "cards/abilities/keywords/TransformTest.java::testCultOfTheWaxingMoon": {
+    "hash": "8909f5c56ea5",
+    "unsupported": "unsupported: call assertAbilityCount"
+  },
+  "cards/abilities/keywords/TransformTest.java::testDiesTrigger": {
+    "hash": "e2f1e2d3336e",
+    "unsupported": "unsupported: unresolved value"
+  },
+  "cards/abilities/keywords/TransformTest.java::testDisturbExile": {
+    "hash": "881029bb06b3",
+    "unsupported": "unknown card Hook-Haunt Drifter using Disturb"
+  },
+  "cards/abilities/keywords/TransformTest.java::testFrontSaga": {
+    "hash": "9499cef7887a",
+    "unsupported": "unsupported: call assertAbilityCount"
+  },
+  "cards/abilities/keywords/TransformTest.java::testHuntmaster": {
+    "hash": "09c150d3b5ad",
+    "unsupported": "unanswered: TargetCount"
+  },
+  "cards/abilities/keywords/TransformTest.java::testHuntmasterTransformed": {
+    "hash": "0adff17b23fa",
+    "unsupported": "unknown card Wolf Token"
+  },
+  "cards/abilities/keywords/TransformTest.java::testMoonmistDelver": {
+    "hash": "8a10ceb962be",
+    "unsupported": "unsupported: call after execute, second execute"
+  },
+  "cards/abilities/keywords/TransformTest.java::testMoonmistHuntmasterDressdown": {
+    "hash": "929459b278bf",
+    "unsupported": "permanent_count with no card"
+  },
+  "cards/abilities/keywords/TransformTest.java::testNoSpellsCastLastTurnTransformDoesNotTriggerTurn1": {
+    "hash": "d782fbe95bf4",
+    "passes": true
+  },
+  "cards/abilities/keywords/TransformTest.java::testPersistentNightmareTrigger": {
+    "hash": "7a765705bf28",
+    "passes": true
+  },
+  "cards/abilities/keywords/TransformTest.java::testStartledAwake": {
+    "hash": "9cbd3a0a5ff7",
+    "unsupported": "no assertion for the type sorcery"
+  },
+  "cards/abilities/keywords/TransformTest.java::testStartledAwakeMoonmist": {
+    "hash": "1a30a9eb5cf6",
+    "unsupported": "no assertion for the type sorcery"
+  },
+  "cards/abilities/keywords/TransformTest.java::testTokenCopyTransformed": {
+    "hash": "dd149bad3450",
+    "unsupported": "unsupported: loop"
+  },
+  "cards/abilities/keywords/TransformTest.java::testTransformArchangelAvacyn": {
+    "hash": "645745220bce",
+    "scenario": [
+      "Archangel Avacyn blinked by Eldrazi Displacer does not transform from her old trigger"
+    ]
+  },
+  "cards/abilities/keywords/TransformTest.java::testTransformCopy": {
+    "hash": "9ff821764eb7",
+    "scenario": [
+      "A Clone of Lambholt Pacifist does not transform when the Pacifist does"
+    ]
+  },
+  "cards/abilities/keywords/TransformTest.java::testTransformCopyTransformed": {
+    "hash": "21358bb6380d",
+    "unsupported": "unanswered: YesNo"
+  },
+  "cards/abilities/keywords/TransformTest.java::testWildsongHowlerTrigger": {
+    "hash": "c8d9a2f4129e",
+    "harness": "The test empties only player A's library, but the record's keep_library flag also leaves player B with no filler, so B loses by drawing on turn 2; with a library for B every check holds."
+  },
+  "cards/abilities/keywords/TransmuteTest.java::searchSimpleOneManaCmcSpell": {
+    "hash": "1daa1c9633fe",
+    "unsupported": "unanswered: ChooseUpTo"
+  },
+  "cards/abilities/keywords/TransmuteTest.java::searchSplittedCardOneManaCmcSpell": {
+    "hash": "b6c91b296e2f",
+    "passes": true
+  },
+  "cards/abilities/keywords/TransmuteTest.java::searchSplittedCardThreeManaCmcSpell": {
+    "hash": "c475b2f21e64",
+    "unsupported": "unanswered: ChooseUpTo"
+  },
+  "cards/abilities/keywords/TributeTest.java::testPharagaxGiant": {
+    "hash": "0992445db488",
+    "unsupported": "unanswered: YesNo"
+  },
+  "cards/abilities/keywords/UndyingTest.java::testReplacementEffectPreventsReturnOfUndying": {
+    "hash": "f892c1ad19c3",
+    "scenario": [
+      "Anafenza exiles Butcher Ghoul killed by Lightning Bolt, so it does not undie"
+    ]
+  },
+  "cards/abilities/keywords/UndyingTest.java::testReplacementEffectPreventsReturnOfUndyingWrath": {
+    "hash": "d3cdb8beab3c",
+    "scenario": [
+      "Anafenza destroyed by Wrath of God still exiles Butcher Ghoul dying with her"
+    ]
+  },
+  "cards/abilities/keywords/UndyingTest.java::testUndyingControlledReturnsToOwner": {
+    "hash": "2b1637394f5b",
+    "scenario": [
+      "Strangleroot Geist stolen by Threads of Disloyalty undies back to its owner"
+    ]
+  },
+  "cards/abilities/keywords/UndyingTest.java::testUndyingCreatureReturnsUnderOwnersControl": {
+    "hash": "9c862583319e",
+    "scenario": [
+      "Vorapede taken by Act of Treason and destroyed returns to its owner"
+    ]
+  },
+  "cards/abilities/keywords/UndyingTest.java::testUndyingEvil": {
+    "hash": "49657244f080",
+    "scenario": [
+      "Undying Evil brings Elite Vanguard back from Last Gasp with a +1/+1 counter"
+    ]
+  },
+  "cards/abilities/keywords/UndyingTest.java::testUndyingMikaeusAndTatterkite": {
+    "hash": "8f796691b2c4",
+    "passes": true
+  },
+  "cards/abilities/keywords/UndyingTest.java::testUndyingMikaeusAndTatterkiteSacrifice": {
+    "hash": "ae0b6493ba61",
+    "unsupported": "unmatched_ability: Sacrifice a creature"
+  },
+  "cards/abilities/keywords/UndyingTest.java::testUndyingMikaeusTheUnhallowed": {
+    "hash": "af0ffd8d8ce2",
+    "scenario": [
+      "Silvercoat Lion killed beside Mikaeus returns through the undying he grants"
+    ]
+  },
+  "cards/abilities/keywords/UndyingTest.java::testWithBoost": {
+    "hash": "23a74444b4e3",
+    "scenario": [
+      "Geralf's Messenger returns from Last Gasp with its undying counter"
+    ]
+  },
+  "cards/abilities/keywords/UndyingTest.java::testWithMassBoost": {
+    "hash": "413d1bae612e",
+    "scenario": [
+      "Strangleroot Geist returns after Cower in Fear and is no longer shrunk"
+    ]
+  },
+  "cards/abilities/keywords/UnearthTest.java::testUndeadLeotau": {
+    "hash": "04720d3e64bd",
+    "unsupported": "the game never stops at turn 2 Untap"
+  },
+  "cards/abilities/keywords/UnearthTest.java::testUnearthAttackExile": {
+    "hash": "1f5fdaeeab5e",
+    "unsupported": "unanswered: TriggerOrder"
+  },
+  "cards/abilities/keywords/UnearthTest.java::testUnearthWithPhasing": {
+    "hash": "387c1204661d",
+    "scenario": [
+      "An unearthed Dregscape Zombie that phases out is not exiled"
+    ]
+  },
+  "cards/abilities/keywords/WardTest.java::wardMultipleAbilities": {
+    "hash": "36cd3ca8dbff",
+    "unsupported": "unanswered: TriggerOrder"
+  },
+  "cards/abilities/keywords/WardTest.java::wardPanharmonicon": {
+    "hash": "d6c979ec4aba",
+    "unsupported": "unsupported: call assertDamageReceived"
+  },
+  "cards/abilities/keywords/WardTest.java::wardPanharmoniconCounter": {
+    "hash": "7138b4f53d80",
+    "unsupported": "unsupported: call assertDamageReceived"
+  },
+  "cards/abilities/keywords/WardTest.java::wardRecastAuraNoPay": {
+    "hash": "0223a714dd56",
+    "passes": true
+  },
+  "cards/abilities/keywords/WardTest.java::wardRecastAuraPayBoth": {
+    "hash": "78903cc5d5e1",
+    "scenario": [
+      "Regrowth returns the Kenrith's Transformation that Beast Within destroyed, and ward asks again"
+    ]
+  },
+  "cards/abilities/keywords/WardTest.java::wardRecastAuraPaySecond": {
+    "hash": "5b2abbba03e4",
+    "passes": true
+  },
+  "cards/abilities/keywords/WarpTest.java::testFullBoreWithWarp": {
+    "hash": "ad2b259755e5",
+    "unsupported": "unknown card Bygone Colossus with Warp"
+  },
+  "cards/abilities/keywords/WarpTest.java::testFullBoreWithoutWarp": {
+    "hash": "117158916683",
+    "unsupported": "unanswered: which way to cast Bygone Colossus"
+  },
+  "cards/abilities/keywords/WarpTest.java::testNoVoid": {
+    "hash": "0bbe2b315ffe",
+    "unsupported": "unanswered: which way to cast Bygone Colossus"
+  },
+  "cards/abilities/keywords/WarpTest.java::testRegular": {
+    "hash": "715d761927eb",
+    "unsupported": "unanswered: which way to cast Bygone Colossus"
+  },
+  "cards/abilities/keywords/WarpTest.java::testTimelineCuller": {
+    "hash": "41d7304cbdb9",
+    "unsupported": "unknown card Timeline Culler with Warp"
+  },
+  "cards/abilities/keywords/WarpTest.java::testVoid": {
+    "hash": "7b63dbffddb3",
+    "unsupported": "unknown card Bygone Colossus with Warp"
+  },
+  "cards/abilities/keywords/WarpTest.java::testWarpExile": {
+    "hash": "40bce791ad8d",
+    "unsupported": "unknown card Bygone Colossus with Warp"
+  },
+  "cards/abilities/keywords/WarpTest.java::testWarpExileCast": {
+    "hash": "043486509d67",
+    "unsupported": "unknown card Bygone Colossus with Warp"
+  },
+  "cards/abilities/keywords/WarpTest.java::testWarpExileOptions": {
+    "hash": "99fa238bf494",
+    "unsupported": "unsupported: branch"
+  },
+  "cards/abilities/keywords/WarpTest.java::testWarpExileWhilePhasedOut": {
+    "hash": "65840452f3fd",
+    "unsupported": "unknown card Bygone Colossus with Warp"
+  }
+}
