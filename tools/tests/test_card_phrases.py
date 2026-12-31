@@ -422,16 +422,14 @@ def test_a_payment_deadline_may_name_its_step() -> None:
 
 def test_life_for_each_counter() -> None:
     assert card_words.spoken(
-        'you gain 1 life for each credit counter on ~ .'
+        "you gain 1 life for each credit counter on ~ ."
     ) == card_words.spoken(
-        'you gain life equal to the number of credit counters on ~ .'
+        "you gain life equal to the number of credit counters on ~ ."
     )
 
 
 def test_lands_no_longer_snow() -> None:
-    assert card_words.spoken(
-        'all lands are no longer snow .'
-    ) == card_words.spoken(
+    assert card_words.spoken("all lands are no longer snow .") == card_words.spoken(
         "all lands aren't snow ."
     )
 

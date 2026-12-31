@@ -16,15 +16,17 @@ const UNTAPPED_ISLANDS: Filter = Filter::All(&[
 
 pub static CARD: CardDef = Printed::Monsoon
     .abilities(&[
-        Ability::triggered(&Trigger::step(TurnStep::End, Players::EachPlayer)).effect(&sequence(&[
-            Effect::Tap(permanents_controlled_by(
-                &Players::ThatPlayer,
-                UNTAPPED_ISLANDS,
-            )),
-            Effect::DealDamage {
-                to: Recipients::Players(that_player()),
-                amount: Amount::Count(&Objects::Tapped),
-            },
-        ])),
+        Ability::triggered(&Trigger::step(TurnStep::End, Players::EachPlayer)).effect(&sequence(
+            &[
+                Effect::Tap(permanents_controlled_by(
+                    &Players::ThatPlayer,
+                    UNTAPPED_ISLANDS,
+                )),
+                Effect::DealDamage {
+                    to: Recipients::Players(that_player()),
+                    amount: Amount::Count(&Objects::Tapped),
+                },
+            ],
+        )),
     ])
     .card();
