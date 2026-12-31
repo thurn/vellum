@@ -222,6 +222,8 @@ impl ChosenKind {
             | Purpose::TapX
             | Purpose::UntapCost
             | Purpose::UnlessDiscardsAtRandom
+            | Purpose::UnlessMills
+            | Purpose::TapAnyNumber
             | Purpose::ChooseKeyword
             | Purpose::MaySacrifice
             | Purpose::Repeat

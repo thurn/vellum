@@ -36,6 +36,15 @@ pub(super) const fn held(choice: &ChoiceEffect) -> Operands<'_> {
         | ChoiceEffect::FlipUntilLossOrStop { .. }
         // The votes were counted already, and `then` has operands of its own.
         | ChoiceEffect::ForEachVote { .. } => Operands::NONE,
+        ChoiceEffect::ChooseAcrossPlayers {
+            players,
+            tap,
+            among,
+            ..
+        } => Operands {
+            also: Some(tap),
+            ..Operands::of_players(players).filter(Some(among))
+        },
         ChoiceEffect::ChooseForEachPlayer { players, among, .. }
         | ChoiceEffect::ChooseOneForEachPlayer { players, among, .. }
         | ChoiceEffect::Counters(CounterChoice::PutCounterSacrificeRest {

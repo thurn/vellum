@@ -91,6 +91,12 @@ pub(super) fn instruction<L: Layout>(
 ) -> Result<Outcome<L>, Stop> {
     match choice {
         ChoiceEffect::ChooseSecretly { kind, among } => secretly(run, kind, among),
+        ChoiceEffect::ChooseAcrossPlayers {
+            players,
+            tap,
+            each,
+            among,
+        } => multi_player::choose_across(run, players, *tap, each, *among),
         ChoiceEffect::RememberOpponentSecretly => secret_opponent(run),
         ChoiceEffect::ChooseForEachPlayer {
             players,

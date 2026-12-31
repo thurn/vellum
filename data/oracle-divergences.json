@@ -24862,5 +24862,88 @@
       "creates a replacement effect that protects the permanent the next time ",
       "it would be destroyed this turn.\""
     ]
+  },
+  {
+    "oracle": "forge",
+    "card": "Raiding Party",
+    "scenario": [
+      "generated 17: sacrifice exact fodder for ability 1 on the battlefield"
+    ],
+    "reason": [
+      "Forge's Tap effect clears the card's remembered objects for ",
+      "RememberTapped before it reads which creatures the repeated player ",
+      "controls, so it offers none, taps nothing and destroys every Plains."
+    ],
+    "code": [
+      "forge-game/src/main/java/forge/game/ability/effects/TapEffect.java",
+      "#resolve"
+    ],
+    "cr": [
+      "CR 608.2c (https://yawgatog.com/resources/magic-rules/#R6082c): \"The ",
+      "controller of the spell or ability follows its instructions in the ",
+      "order written. However, replacement effects may modify these actions. ",
+      "In some cases, later text on the card may modify the meaning of ",
+      "earlier text (for example, 'Destroy target creature. It can't be ",
+      "regenerated' or 'Counter target spell. If that spell is countered this ",
+      "way, put it on top of its owner's library instead of into its owner's ",
+      "graveyard.') Don't just apply effects step by step without thinking in ",
+      "these cases--read the whole text and apply the rules of English to the ",
+      "text.\""
+    ]
+  },
+  {
+    "oracle": "forge",
+    "card": "Raiding Party",
+    "scenario": "A player may stop at one Plains for a creature tapped",
+    "reason": [
+      "Forge's Tap effect clears the card's remembered objects for ",
+      "RememberTapped before it reads which creatures the repeated player ",
+      "controls, so it offers none, taps nothing and destroys every Plains."
+    ],
+    "code": [
+      "forge-game/src/main/java/forge/game/ability/effects/TapEffect.java",
+      "#resolve"
+    ],
+    "cr": [
+      "CR 608.2c (https://yawgatog.com/resources/magic-rules/#R6082c): \"The ",
+      "controller of the spell or ability follows its instructions in the ",
+      "order written. However, replacement effects may modify these actions. ",
+      "In some cases, later text on the card may modify the meaning of ",
+      "earlier text (for example, 'Destroy target creature. It can't be ",
+      "regenerated' or 'Counter target spell. If that spell is countered this ",
+      "way, put it on top of its owner's library instead of into its owner's ",
+      "graveyard.') Don't just apply effects step by step without thinking in ",
+      "these cases--read the whole text and apply the rules of English to the ",
+      "text.\""
+    ]
+  },
+  {
+    "oracle": "forge",
+    "card": "Raiding Party",
+    "scenario": [
+      "generated 10: activate ability 1 on the battlefield with filter ",
+      "partners"
+    ],
+    "reason": [
+      "Forge's Tap effect clears the card's remembered objects for ",
+      "RememberTapped before it reads which creatures the repeated player ",
+      "controls, so it offers none, taps nothing and destroys every Plains."
+    ],
+    "code": [
+      "forge-game/src/main/java/forge/game/ability/effects/TapEffect.java",
+      "#resolve"
+    ],
+    "cr": [
+      "CR 608.2c (https://yawgatog.com/resources/magic-rules/#R6082c): \"The ",
+      "controller of the spell or ability follows its instructions in the ",
+      "order written. However, replacement effects may modify these actions. ",
+      "In some cases, later text on the card may modify the meaning of ",
+      "earlier text (for example, 'Destroy target creature. It can't be ",
+      "regenerated' or 'Counter target spell. If that spell is countered this ",
+      "way, put it on top of its owner's library instead of into its owner's ",
+      "graveyard.') Don't just apply effects step by step without thinking in ",
+      "these cases--read the whole text and apply the rules of English to the ",
+      "text.\""
+    ]
   }
 ]

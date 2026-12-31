@@ -429,8 +429,9 @@ const fn reflected(scope: super::Scope<'_>, effect: &Effect, then: AbilityIx) ->
     }
 }
 
-/// [`Prevention::NextTimeFromSources`] shields you from permanents of given characteristics, or from
-/// creatures of the type the source of the ability chose, which the shield keeps.
+/// [`Prevention::NextTimeFromSources`] shields you from permanents of given characteristics, from
+/// creatures of the type the source of the ability chose, which the shield keeps, or from the
+/// source of the ability itself.
 const fn next_time_from(effect: &Effect) -> Checked {
     if let Effect::PreventDamage {
         to: Recipients::Players(Players::You),
@@ -440,7 +441,9 @@ const fn next_time_from(effect: &Effect) -> Checked {
         then: None,
         ..
     } = effect
-        && (from.is_creature_of_the_chosen_type() || names_only_a_type(from))
+        && (from.is_creature_of_the_chosen_type()
+            || names_only_a_type(from)
+            || matches!(from, Filter::OneOf(Objects::This)))
     {
         Ok(())
     } else {

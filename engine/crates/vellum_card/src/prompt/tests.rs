@@ -253,6 +253,8 @@ const NUMBERED: &[&str] = &[
     "die-direction",
     "skip-step",
     "spend-any-type",
+    "unless-mills",
+    "tap-any-number",
 ];
 
 /// A purpose keeps its number. One added in the middle renumbers every later one, which changes

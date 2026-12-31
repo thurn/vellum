@@ -566,6 +566,9 @@ impl Holes<'_> {
                 Said::picks(Msg::prompt_encode_creature_unnamed()).declining()
             }
             // "Tap three untapped artifacts you control.", a cost that can't be declined.
+            Purpose::TapAnyNumber => {
+                Said::picks(Msg::prompt_tap_any_number_title(what.unwrap_or_default()))
+            }
             Purpose::TapX => Said::picks(Msg::prompt_tap_named_title(what.unwrap_or_default())),
             // "Untap two tapped creatures you control.", a cost that can't be declined.
             Purpose::UntapCost => {

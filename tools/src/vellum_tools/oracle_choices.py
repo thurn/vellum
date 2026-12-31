@@ -63,6 +63,9 @@ def chooses_color_set(oracle: Mapping[str, str], source: str) -> bool:
 
 def forge_purpose(oracle: Mapping[str, str], purpose: object, position: Json) -> object:
     """Distinguish choices that Forge asks in another form from choices of the same kind."""
+    # Forge asks which creatures to tap as any other choice of permanents.
+    if purpose == "tap-any-number":
+        return "choose"
     stack = cast(list[Json], position.get("stack", []))
     if purpose not in ("color", "remove-counter-kind") or not stack:
         return purpose

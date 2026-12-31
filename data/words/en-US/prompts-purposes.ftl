@@ -647,6 +647,10 @@ prompt-station-unnumbered = Tap a creature to add charge counters.
 
 # Composed: no recording shows harmonize. The pick of up to one creature to tap for its cost,
 # in the words of its rule (CR 702.180a), with Decline to tap none.
+# Composed: each player in turn may tap creatures, as Raiding Party asks.
+prompt-tap-any-number =
+    .title = Tap any number of { $what }.
+
 prompt-tap-cost =
     .title = Tap up to one untapped creature you control.
 
@@ -667,6 +671,15 @@ prompt-untap-named =
 
 # Composed: ward's "Discard a card at random." asked of the player who targeted, in the words of
 # the other costs they may decline.
+prompt-unless-mills =
+    .title = Mill { $count ->
+        [one] a card
+       *[other] { $count } cards
+    }?
+    .yes = Mill { $count ->
+        [one] a Card
+       *[other] { $count } Cards
+    }
 prompt-unless-discards-at-random =
     .title = Discard { $count ->
         [one] a card

@@ -228,7 +228,11 @@ impl Ctx {
         subject: &str,
         damage: &str,
     ) -> String {
-        let by = self.noun(from, Kind::Permanent).indefinite(Kind::Permanent);
+        let by = if let Filter::OneOf(Objects::This) = from {
+            self.this.clone()
+        } else {
+            self.noun(from, Kind::Permanent).indefinite(Kind::Permanent)
+        };
         format!(
             "the next time {by} would deal {damage} to {subject} this turn, prevent that damage"
         )

@@ -1579,6 +1579,18 @@
     "gap": "XMage asks for each new target of the copy in turn and offers only cards in the graveyard of the other target as it still is, so the script cannot move both to another graveyard."
   },
   {
+    "oracle": "forge",
+    "card": "Raiding Party",
+    "scenario": "A second player saves the Plains the first left, though all are alike",
+    "gap": "Forge's Tap effect clears the card's remembered player before it reads that player's creatures, so it never asks which to tap, and the answers that Vellum records have no counterpart."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Raiding Party",
+    "scenario": "A second player saves the Plains the first left, though all are alike",
+    "gap": "The exporter names a chosen permanent by its card name, so XMage gives the second player the Plains that the first chose already, and cannot be told to choose the others."
+  },
+  {
     "oracle": "xmage",
     "card": "Ravenous Gigantotherium",
     "scenario": "generated 10: cast from hand with a creature to sacrifice",

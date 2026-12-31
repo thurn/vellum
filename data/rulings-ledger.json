@@ -14150,6 +14150,27 @@
       ]
     }
   ],
+  "Raiding Party": [
+    {
+      "published_at": "2004-10-04",
+      "hash": "9d1241402457",
+      "scenario": [
+        "A player may stop at one Plains for a creature tapped"
+      ]
+    },
+    {
+      "published_at": "2004-10-04",
+      "hash": "2b0a0e5328cf",
+      "scenario": [
+        "A player may stop at one Plains for a creature tapped"
+      ]
+    },
+    {
+      "published_at": "2004-10-04",
+      "hash": "99cd8c57dfb8",
+      "covered": "Filter::ColorWords"
+    }
+  ],
   "Rampaging Ferocidon": [
     {
       "published_at": "2017-09-29",
@@ -17471,6 +17492,15 @@
       "hash": "30bd6ec26b03",
       "scenario": [
         "Through the Breach spliced onto Glacial Ray puts a creature in"
+      ]
+    }
+  ],
+  "Thrull Wizard": [
+    {
+      "published_at": "2004-10-04",
+      "hash": "31c97e5c05e6",
+      "scenario": [
+        "A second Thrull Wizard activation asks for another payment"
       ]
     }
   ],
