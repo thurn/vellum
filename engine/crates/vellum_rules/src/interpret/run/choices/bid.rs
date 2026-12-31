@@ -45,9 +45,10 @@ pub(super) fn life<L: Layout>(run: &mut Run<'_, '_, L>) -> Result<Outcome<L>, St
     Ok(Outcome::of(Bitboard::EMPTY, u32::from(high))?)
 }
 
-/// The controller opens with `opening`, and then they and the other player of `bidders` answer in
-/// turn with a number above the high bid to top it, or with any other to stop, until one stops
-/// (see CR 608.2d). A bid may be above the bidder's life total, as a number chosen is no payment.
+/// The controller opens with `opening`, and then the players of `bidders` answer in turn order
+/// with a number above the high bid to top it, or with any other to pass, until the turn comes
+/// back to the high bidder (see CR 608.2d). A player who passed is asked again if the high bid
+/// changes hands. A bid may be above the bidder's life total, as a number chosen is no payment.
 /// Without another player among `bidders` the opening bid stands.
 #[cold]
 #[inline(never)]
@@ -59,19 +60,20 @@ pub(super) fn between<L: Layout>(
     let Some(you) = run.one(Players::You) else {
         return Ok(Outcome::NOTHING);
     };
-    let other = run.in_turn_order(bidders).find(|&player| player != you);
     let (mut winner, mut high) = (you, opening);
     announce(run, winner, high);
-    if let Some(other) = other {
-        let mut player = other;
-        while high < MOST {
-            let bid = ask(run, player, u16::from(high) + 1)?;
-            if bid <= high {
+    let order = run.in_turn_order(bidders);
+    // The high bidder is always among `order`, so the rounds end there.
+    if order.clone().any(|player| player == you) {
+        for player in order.cycle().skip_while(|&player| player != you).skip(1) {
+            if player == winner || high == MOST {
                 break;
             }
-            (winner, high) = (player, bid);
-            announce(run, player, high);
-            player = if player == you { other } else { you };
+            let bid = ask(run, player, u16::from(high) + 1)?;
+            if bid > high {
+                (winner, high) = (player, bid);
+                announce(run, player, high);
+            }
         }
     }
     run.remember_chosen(ChosenValue::Player(winner));

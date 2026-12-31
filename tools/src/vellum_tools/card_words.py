@@ -63,6 +63,11 @@ PHRASES: list[tuple[str, str | Callable[[re.Match[str]], str]]] = [
         r"revealed into (?:your graveyard\b|their owners' graveyards)",
         r"\1put all other cards revealed this way into your graveyard",
     ),
+    # The high bidder of a bidding is the player it chose, and the high bid is "that much".
+    (
+        r"\bhigh bidder loses life equal to the high bid\b",
+        "chosen player loses that much life",
+    ),
     # A ban on playing lands for "this turn" ends at cleanup, as "until end of turn" does.
     (r"\b(can't play lands) this turn\b", r"\1 until end of turn"),
     # "If you do" after "you may reveal cards until you reveal a creature card" means "if you

@@ -1411,3 +1411,9 @@ def test_damage_a_player_may_take_to_stop_an_instruction() -> None:
 )
 def test_departures_and_optional_exiles(oracle: str, rendered: str, same: bool) -> None:
     assert (card_words.spoken(oracle) == card_words.spoken(rendered)) is same
+
+
+def test_the_high_bidder_loses_the_high_bid() -> None:
+    oracle = "The high bidder loses life equal to the high bid."
+    rendered = "The chosen player loses that much life."
+    assert card_words.spoken(oracle) == card_words.spoken(rendered)

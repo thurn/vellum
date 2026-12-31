@@ -592,7 +592,7 @@ fn player_source(text: &mut String, p: Seat, player: &crate::PlayerSetup, format
 }
 
 /// What a player noted in a draft as its setup's builder writes it, if they noted anything.
-fn draft_notes_source(text: &mut String, p: Seat, notes: vellum_card::DraftNotes) {
+fn draft_notes_source(text: &mut String, p: u8, notes: vellum_card::DraftNotes) {
     if notes == vellum_card::DraftNotes::NONE {
         return;
     }
