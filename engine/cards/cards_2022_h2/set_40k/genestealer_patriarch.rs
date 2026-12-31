@@ -39,3 +39,44 @@ pub static CARD: CardDef = Printed::GenestealerPatriarch
     ])
     .excepts(&[CopyException(&[CopyChange::AddSubtype(Subtype::Tyranid)])])
     .card();
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    const PATRIARCH: &str = Card::GenestealerPatriarch;
+    const GERALF: &str = Card::StitcherGeralf;
+    const CORPSE: &str = Card::WalkingCorpse;
+    const ZOMBIE: &str = "Zombie Token";
+
+    pub const SCENARIOS: &[Scenario] = &[
+        // The token's X is one of its copiable values (CR 707.2), and it has died by the time
+        // the trigger resolves.
+        Scenario::new("Genestealer Patriarch copies a dead X/X Zombie token with its X")
+            .interaction(&[Card::Murder, Card::StitcherGeralf])
+            .hand(P0, &[Card::Murder])
+            .battlefield(P0, &[PATRIARCH, Card::Swamp, Card::Swamp, Card::Swamp])
+            .battlefield(P1, &[GERALF, Card::Island, Card::Island, Card::Island])
+            .library(P0, &[Card::Island, Card::Island, Card::Island])
+            .library(P1, &[CORPSE, Card::Island, Card::Island])
+            .actions(&[
+                ME.passes(),
+                THEM.activates(GERALF, 0),
+                Resolve,
+                THEM.picks_up_to(CORPSE),
+                THEM.token_pt(ZOMBIE, 2, 2),
+                ME.passes(),
+                ME.attacks_with(PATRIARCH),
+                ME.done_attacking(),
+                ME.targets(ZOMBIE),
+                Resolve,
+                ME.casts(Card::Murder),
+                ME.targets(ZOMBIE),
+                Resolve,
+                THEM.controls(ZOMBIE, 0),
+                Resolve,
+                ME.controls(ZOMBIE, 1),
+                ME.token_pt(ZOMBIE, 2, 2),
+            ]),
+    ];
+}
