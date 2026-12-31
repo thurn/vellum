@@ -36,7 +36,8 @@ use vellum_card::{
 use vellum_kernel::memos::AbilityKey;
 use vellum_kernel::{Number as _, Seat};
 
-use super::attack_cost::attacking;
+use super::attack_cost::{self, attacking};
+use super::attack_parts;
 use crate::bitboard::Bitboard;
 use crate::decision::{Decision, DecisionKind, OPTIONS, Opt};
 use crate::fixed::Full;
@@ -281,13 +282,14 @@ fn exert_ability<L: Layout>(
 #[inline(never)]
 pub(crate) fn enlist_decision<L: Layout>(
     s: &State<L>,
+    t: &GameTable,
     attacker: L::Slot,
 ) -> Result<Decision<L>, Full> {
     let mut options = <L::Queue<Opt<L>, OPTIONS>>::default();
     let player = s.controller(attacker);
     let attackers = attacking(s);
     for &slot in s.battlefield() {
-        if can_enlist(s, player, attackers, slot) {
+        if can_enlist(s, player, attackers, slot) && leaves_attack_payable(s, t, attackers, slot) {
             options.push(Opt::Object(slot))?;
         }
     }
@@ -430,15 +432,43 @@ fn can_enlist<L: Layout>(
     !o.is_tapped() && (!o.is_summoning_sick() || derived.keywords.contains(Keywords::HASTE))
 }
 
+/// Whether the cost to attack can still be paid once `slot` is tapped for enlist. Optional costs
+/// are chosen before the total cost is paid (see [CR 508.1g]), and "Partial payments are not
+/// allowed" (see CR 508.1j), so a creature whose mana the cost needs, or that the cost itself
+/// has to tap, can't be enlisted.
+///
+/// [CR 508.1g]: https://yawgatog.com/resources/magic-rules/#R5081g
+fn leaves_attack_payable<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    attackers: Bitboard<L::Slot>,
+    slot: L::Slot,
+) -> bool {
+    if !attack_cost::possible(t) {
+        return true;
+    }
+    let mut enlisted = Bitboard::EMPTY;
+    enlisted.insert(slot);
+    attack_parts::leaves_mana(s, t, attackers, &|tapped| {
+        Ok(!tapped.contains(slot)
+            && attack_cost::pays_without(s, t, attackers, tapped | enlisted)?)
+    })
+    // A total too large for this layout is reported where it is paid.
+    .unwrap_or(true)
+}
+
 /// Whether `player` controls at least one creature eligible to be tapped for enlist.
 fn has_enlist_candidate<L: Layout>(
     s: &State<L>,
+    t: &GameTable,
     player: Seat,
     attackers: Bitboard<L::Slot>,
 ) -> bool {
     s.battlefield()
         .iter()
-        .any(|&slot| can_enlist(s, player, attackers, slot))
+        .any(|&slot| {
+            can_enlist(s, player, attackers, slot) && leaves_attack_payable(s, t, attackers, slot)
+        })
 }
 
 /// The `nth` enlist ability of `slot`, if it has one ([`vellum_card::Ability::enlist`]).
@@ -463,7 +493,7 @@ fn next_enlist<L: Layout>(
     from_seen: u8,
 ) -> Option<(L::Slot, u8)> {
     let attackers = attacking(s);
-    if !has_enlist_candidate(s, s.turn().active(), attackers) {
+    if !has_enlist_candidate(s, t, s.turn().active(), attackers) {
         return None;
     }
     let mut past = after.is_none();

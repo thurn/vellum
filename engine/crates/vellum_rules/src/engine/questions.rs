@@ -141,7 +141,7 @@ fn decision_of<L: Layout>(
         Pending::ChooseProtector { battle } => combat::battles::decision(s, t, battle),
         Pending::ChooseSector { creature } => sba::sectors::decision(s, creature),
         Pending::Exert { attacker } => combat::attack_choices::decision(s, attacker),
-        Pending::Enlist { attacker, .. } => combat::attack_choices::enlist_decision(s, attacker),
+        Pending::Enlist { attacker, .. } => combat::attack_choices::enlist_decision(s, t, attacker),
         Pending::KeepTapped {
             kept,
             types,
