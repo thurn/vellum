@@ -4,13 +4,13 @@
 //!
 //! Whenever you cast a spell from your graveyard, draw a card.
 // End of the generated card header.
-// Provisional (unread 3d1d11e6dbd3, proof, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::SecretsOfTheDead
     .abilities(&[Ability::triggered(
-        &const { Trigger::casts_from(Players::You, Filter::Any, Zone::Graveyard) },
+        &const { Trigger::casts_from(Players::You, Filter::Owned(&Players::You), Zone::Graveyard) },
     )
     .effect(&draw(you(), 1))])
     .card();

@@ -293,19 +293,25 @@ impl Ctx {
             let name = zone_name(zone);
             // "From your graveyard" for your own spells, but "from exile".
             // A card in your graveyard is one you own, so "a spell from your graveyard" says
-            // both (CR 404.1).
-            let spell = if zone == Zone::Graveyard && trigger.whose == Players::You {
+            // both (CR 404.1). A trigger that doesn't ask who owns the card also hears you cast
+            // one from an opponent's graveyard, so its words are "from a graveyard".
+            let yours = zone == Zone::Graveyard
+                && trigger.whose == Players::You
+                && spell.contains(" you own");
+            let spell = if yours {
                 spell.replacen(" you own", "", 1)
             } else {
                 spell
             };
-            if zone == Zone::Hand || zone == Zone::Graveyard && trigger.whose == Players::You {
+            if zone == Zone::Hand || yours {
                 let whose = if trigger.whose == Players::You {
                     "your"
                 } else {
                     "their"
                 };
                 format!("whenever {cast} {spell} from {whose} {name}")
+            } else if zone == Zone::Graveyard {
+                format!("whenever {cast} {spell} from a {name}")
             } else {
                 format!("whenever {cast} {spell} from {name}")
             }

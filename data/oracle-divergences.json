@@ -26093,5 +26093,81 @@
       "graveyard, and abilities that trigger when an object that all players ",
       "can see is put into a hand or library.\""
     ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Burning Vengeance",
+    "scenario": [
+      "Burning Vengeance ignores a spell cast from an opponent's graveyard"
+    ],
+    "reason": [
+      "XMage's Burning Vengeance triggers on any spell its controller casts ",
+      "whose zone was a graveyard, and never asks whose graveyard it was, so ",
+      "the Grizzly Bears cast from the opponent's graveyard trigger it."
+    ],
+    "code": "Mage.Sets/src/mage/cards/b/BurningVengeance.java#checkTrigger",
+    "cr": [
+      "CR 109.5 (https://yawgatog.com/resources/magic-rules/#R1095): \"The ",
+      "words 'you' and 'your' on an object refer to the object's controller, ",
+      "its would-be controller (if a player is attempting to play, cast, or ",
+      "activate it), or its owner (if it has no controller). For a static ",
+      "ability, this is the current controller of the object it's on. For an ",
+      "activated ability, this is the player who activated the ability. For a ",
+      "triggered ability, this is the controller of the object when the ",
+      "ability triggered, unless it's a delayed triggered ability. To ",
+      "determine the controller of a delayed triggered ability, see rules ",
+      "603.7d-g.\""
+    ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Thalia's Geistcaller",
+    "scenario": [
+      "Thalia's Geistcaller ignores a spell cast from an opponent's graveyard"
+    ],
+    "reason": [
+      "XMage's Thalia's Geistcaller triggers on any spell its controller ",
+      "casts whose zone was a graveyard, and never asks whose graveyard it ",
+      "was, so the Grizzly Bears cast from the opponent's graveyard trigger ",
+      "it."
+    ],
+    "code": "Mage.Sets/src/mage/cards/t/ThaliasGeistcaller.java#checkTrigger",
+    "cr": [
+      "CR 109.5 (https://yawgatog.com/resources/magic-rules/#R1095): \"The ",
+      "words 'you' and 'your' on an object refer to the object's controller, ",
+      "its would-be controller (if a player is attempting to play, cast, or ",
+      "activate it), or its owner (if it has no controller). For a static ",
+      "ability, this is the current controller of the object it's on. For an ",
+      "activated ability, this is the player who activated the ability. For a ",
+      "triggered ability, this is the controller of the object when the ",
+      "ability triggered, unless it's a delayed triggered ability. To ",
+      "determine the controller of a delayed triggered ability, see rules ",
+      "603.7d-g.\""
+    ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Secrets of the Dead",
+    "scenario": [
+      "Secrets of the Dead ignores a spell cast from an opponent's graveyard"
+    ],
+    "reason": [
+      "XMage's Secrets of the Dead triggers on any spell its controller casts ",
+      "whose zone was a graveyard, and never asks whose graveyard it was, so ",
+      "the Grizzly Bears cast from the opponent's graveyard trigger it."
+    ],
+    "code": "Mage.Sets/src/mage/cards/s/SecretsOfTheDead.java#SecretsOfTheDead",
+    "cr": [
+      "CR 109.5 (https://yawgatog.com/resources/magic-rules/#R1095): \"The ",
+      "words 'you' and 'your' on an object refer to the object's controller, ",
+      "its would-be controller (if a player is attempting to play, cast, or ",
+      "activate it), or its owner (if it has no controller). For a static ",
+      "ability, this is the current controller of the object it's on. For an ",
+      "activated ability, this is the player who activated the ability. For a ",
+      "triggered ability, this is the controller of the object when the ",
+      "ability triggered, unless it's a delayed triggered ability. To ",
+      "determine the controller of a delayed triggered ability, see rules ",
+      "603.7d-g.\""
+    ]
   }
 ]
