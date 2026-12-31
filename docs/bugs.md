@@ -402,6 +402,13 @@ was not found and fixed in the same session. Newest first.
   `Defiler of Vigor`'s file and "two Defilers of Dreams each take life for a
   spell with one symbol"; no type ties an offer to the rule that allows it.
   Found by XMage's Defiler tests.
+- **A doubled hideaway played only one of its two cards.** Under Elesh Norn,
+  Mother of Machines, Windbrisk Heights exiled two cards and its ability offered
+  one of them. `may_play_free` of `Objects::ExiledWithThis` made one offer, but
+  CR 607.3 has "the exiled card" act on each card exiled. The builders now set
+  `CastTerms::each_card`; a card that says "one of them" uses a builder that
+  casts one. Guard: the `hideaway` tests of two exiled cards, and the XMage
+  scenario `testMultipleHideawayTriggers`.
 - **Mind Extraction discarded nothing.** Its discard names the cards that share
   a color with the sacrificed creature, and `Filter::compares_with_paid` did not
   list `SharesColorWithObjects`, so the engine never recorded what the cost took
