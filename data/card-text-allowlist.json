@@ -11322,12 +11322,10 @@
     "note": "A permanent dying is being put into a graveyard from the battlefield, and paying 3 life or else returning the card is the same as returning it unless that opponent pays.",
     "missing": [
       "battlefield",
-      "graveyard",
       "player",
       "unless"
     ],
     "extra": [
-      "die",
       "may",
       "not"
     ]
