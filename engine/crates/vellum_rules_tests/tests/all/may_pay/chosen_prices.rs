@@ -179,11 +179,13 @@ fn no_more_objects_are_chosen_than_their_price_can_be_paid_for() {
     assert_eq!(game.s.object(bears[0]).zone(), Zone::Battlefield);
 }
 
-#[test]
-fn a_colored_price_for_each_object_keeps_the_objects_it_was_paid_for() {
+/// Resolves the blue device beside a Bear and, if `island`, a blue source.
+fn blue_device(island: bool) -> (Game, Slot) {
     let mut game = Game::with(&CARDS, DECK, Profile::EXACT);
     let device = game.give(game.me, BLUE_DEVICE.name, Zone::Battlefield);
-    game.give(game.me, ISLAND.name, Zone::Battlefield);
+    if island {
+        game.give(game.me, ISLAND.name, Zone::Battlefield);
+    }
     game.give(game.me, LAND.name, Zone::Battlefield);
     let bear = game.give(game.me, BEAR.name, Zone::Battlefield);
     game.pick(Opt::Activate {
@@ -191,10 +193,30 @@ fn a_colored_price_for_each_object_keeps_the_objects_it_was_paid_for() {
         ability: ObjectAbility::own(0),
     });
     game.pass_both();
-    game.pick(Opt::Object(bear));
-    let d = game.current();
-    assert_eq!(d.kind, DecisionKind::YesNo, "{d:?}");
-    assert_eq!(d.prompt.cost, BLUE);
-    game.pick(Opt::Yes);
-    assert_eq!(game.s.object(bear).zone(), Zone::Graveyard);
+    (game, bear)
+}
+
+#[test]
+fn a_colored_price_for_each_object_keeps_the_objects_it_was_paid_for() {
+    for pays in [true, false] {
+        let (mut game, bear) = blue_device(true);
+        game.pick(Opt::Object(bear));
+        let d = game.current();
+        assert_eq!(d.kind, DecisionKind::YesNo, "{d:?}");
+        assert_eq!(d.prompt.cost, BLUE);
+        game.pick(if pays { Opt::Yes } else { Opt::No });
+        let zone = if pays {
+            Zone::Graveyard
+        } else {
+            Zone::Battlefield
+        };
+        assert_eq!(game.s.object(bear).zone(), zone, "pays: {pays}");
+    }
+}
+
+#[test]
+fn an_object_whose_colored_price_cannot_be_paid_is_not_offered() {
+    let (mut game, bear) = blue_device(false);
+    assert_eq!(game.current().kind, DecisionKind::Priority);
+    assert_eq!(game.s.object(bear).zone(), Zone::Battlefield);
 }

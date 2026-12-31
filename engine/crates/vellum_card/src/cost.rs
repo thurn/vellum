@@ -138,9 +138,10 @@ pub enum CostPart {
     GenericFor(&'static Amount),
     /// "Pay {G} for each [counted object]": as many mana of the colour as the amount says when
     /// the cost is asked for, paid all at once or not at all, as Cyclone's "unless you pay {G}
-    /// for each wind counter on it". Only an [`crate::Effect::Unless`] takes it, as it resolves
-    /// ([CR 118.12]): "The action [do something] is a cost, paid when the spell or ability
-    /// resolves."
+    /// for each wind counter on it". Only an effect asks for it, as it resolves ([CR 118.12]):
+    /// "The action [do something] is a cost, paid when the spell or ability resolves." An
+    /// [`crate::Effect::Unless`] takes it, and so does an [`crate::Effect::MayPay`], as Thelon's
+    /// Curse's "pay {U} for each creature chosen this way".
     ///
     /// [CR 118.12]: https://yawgatog.com/resources/magic-rules/#R11812
     ManaForEach(crate::ManaColor, &'static Amount),

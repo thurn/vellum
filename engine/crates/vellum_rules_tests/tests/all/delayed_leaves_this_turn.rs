@@ -3,9 +3,9 @@
 //! turn (see CR 603.7b), and finds only what its controller still controls (see CR 701.21a).
 
 use vellum_card::effect::build::{
-    carried_objects_you_control, delay_with, destroy, sacrifice, target,
+    carried_objects_you_control, delay_with, destroy, sacrifice, sequence, target, this,
 };
-use vellum_card::{Cost, Duration, TargetSpec, Trigger, card};
+use vellum_card::{Cost, Duration, Filter, Subject, TargetSpec, Trigger, TriggerEvent, card};
 
 use super::LAND;
 use super::cast::{BEAR, Game};
@@ -15,7 +15,7 @@ use crate::facade::state::Zone;
 use crate::facade::{CardTable, Choice, Opt, Profile};
 
 /// "{T}: Choose target creature. When this creature leaves the battlefield this turn, sacrifice
-/// that creature."
+/// that creature. When that creature leaves the battlefield this turn, sacrifice this creature."
 static MOUNT: CardDef = card(
     "Test Mount",
     &[Face {
@@ -27,9 +27,19 @@ static MOUNT: CardDef = card(
     .abilities(&[
         Ability::activated(Cost::TAP)
             .targeting(&[TargetSpec::creature()])
-            .effect(&delay_with(1, target())),
+            .effect(&sequence(&[
+                delay_with(1, target()),
+                delay_with(2, target()),
+            ])),
         Ability::triggered(&Trigger::LEAVES.until(Duration::EndOfTurn))
             .effect(&sacrifice(carried_objects_you_control())),
+        Ability::triggered(
+            &const {
+                Trigger::of(TriggerEvent::Leaves, Subject::Carried(Filter::Any))
+                    .until(Duration::EndOfTurn)
+            },
+        )
+        .effect(&sacrifice(this())),
     ])],
 );
 
@@ -66,7 +76,7 @@ fn marked() -> (Game, Slot, Slot, Slot) {
     });
     g.pick_object(bear);
     g.pass_both();
-    assert_eq!(g.s.delayed().len(), 1);
+    assert_eq!(g.s.delayed().len(), 2);
     (g, mount, bear, axe)
 }
 
@@ -98,8 +108,14 @@ fn the_source_leaving_sacrifices_the_carried_creature_you_still_control() {
             Zone::Graveyard
         };
         assert_eq!(g.s.object(bear).zone(), zone, "stolen: {stolen}");
-        assert_eq!(g.s.delayed().len(), 0);
     }
+}
+
+#[test]
+fn the_carried_creature_leaving_sacrifices_the_source() {
+    let (mut g, mount, bear, axe) = marked();
+    kill(&mut g, axe, bear);
+    assert_eq!(g.s.object(mount).zone(), Zone::Graveyard);
 }
 
 #[test]
