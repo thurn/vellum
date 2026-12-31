@@ -6,11 +6,11 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
-- A creature with phasing also had hexproof from artifacts, and a permanent
-  with hexproof from artifacts phased out in its controller's untap step. Two
-  changes that landed close together each took keyword bit 58, and the merge of
-  the two added lines was clean. Guard: `bitset!` refuses two members with one
-  bit at compile time.
+- A creature with phasing also had hexproof from artifacts, and a permanent with
+  hexproof from artifacts phased out in its controller's untap step. Two changes
+  that landed close together each took keyword bit 58, and the merge of the two
+  added lines was clean. Guard: `bitset!` refuses two members with one bit at
+  compile time.
 
 - Red Elemental Blast could not counter a green spell that Thoughtlace had
   turned blue, and Blue Elemental Blast could not counter Fork's red copy of a
