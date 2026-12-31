@@ -10,10 +10,10 @@ use crate::fixed::Full;
 use crate::layout::Layout;
 
 use super::super::pool::pay_unit;
-use super::payability::exact_concrete_spend;
 use super::super::solver::RememberedSet;
 use super::super::sources::Sources;
 use super::super::{KINDS, Taps};
+use super::payability::exact_concrete_spend;
 use super::waste::Wastes;
 use super::{RichSupply, Step};
 

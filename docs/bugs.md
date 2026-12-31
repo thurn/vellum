@@ -15429,6 +15429,7 @@ was not found and fixed in the same session. Newest first.
   structure, and the list of instructions that do so did not have the new one.
   Guard: `phases_after_the_first_combat_follow_it_until_it_has_ended`, whose
   game has no other card that changes a turn.
+
 - A debug build of a four-player Commander game stopped with "the payability
   prefilter disagrees with the outlet reference": the exhaustive reference said
   Urza's controller could not pay a cost that the engine said they could.
@@ -15485,5 +15486,4 @@ was not found and fixed in the same session. Newest first.
   mana on the first hybrid symbol of its color, which left two symbols to the
   other green source. Where that rest goes unpaid, each hybrid symbol is now
   tried as either color. Guard:
-  `plans_pay_hybrid_symbols_with_mana_that_has_a_rider` in
-  `vellum_rules_tests`.
+  `plans_pay_hybrid_symbols_with_mana_that_has_a_rider` in `vellum_rules_tests`.

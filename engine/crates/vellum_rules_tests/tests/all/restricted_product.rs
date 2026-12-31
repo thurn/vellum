@@ -17,8 +17,8 @@ use crate::facade::mana::{self, Paying};
 use crate::facade::{CardTable, Choice, Opt, Payment, Profile, Replay, Scratch, State, apply};
 use vellum_card::{
     Ability, AbilityIx, AlsoPays, CardDef, Cost, CostPart, Face, FaceIx, Filter, Keywords,
-    LayerSpec, ManaChange, ManaColor, ManaRestriction, ManaSet, Modification,
-    ObjectAbility, Purpose, Rider, Term, Trigger, Types, Zone, ZoneSet, mana as cost,
+    LayerSpec, ManaChange, ManaColor, ManaRestriction, ManaSet, Modification, ObjectAbility,
+    Purpose, Rider, Term, Trigger, Types, Zone, ZoneSet, mana as cost,
 };
 
 static FOR_SORCERIES: ManaRestriction = ManaRestriction {
@@ -495,7 +495,9 @@ fn plans_pay_hybrid_symbols_with_mana_that_has_a_rider() {
             ..Profile::EXACT
         },
     );
-    for name in [RED.name, RED.name, GREEN.name, ORB.name, RED.name, BLACK.name] {
+    for name in [
+        RED.name, RED.name, GREEN.name, ORB.name, RED.name, BLACK.name,
+    ] {
         g.give(g.me, name, Zone::Battlefield);
     }
     let spell = g.give(g.me, HYBRID.name, Zone::Hand);
@@ -503,6 +505,9 @@ fn plans_pay_hybrid_symbols_with_mana_that_has_a_rider() {
     crate::facade::reference::check_references(&g.s, &g.t).unwrap();
     assert!(g.offers_cast(spell));
     g.pick(cast(spell));
-    let tapped = g.s.battlefield().iter().filter(|&&p| g.s.object(p).is_tapped());
+    let tapped =
+        g.s.battlefield()
+            .iter()
+            .filter(|&&p| g.s.object(p).is_tapped());
     assert_eq!(tapped.count(), 4);
 }
