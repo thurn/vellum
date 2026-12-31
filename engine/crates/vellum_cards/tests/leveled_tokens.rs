@@ -100,3 +100,36 @@ fn one_of_three_enclave_cryptologists_levels_up_alone() {
 fn one_of_three_kargan_dragonlords_levels_up_alone() {
     level_one_of_three(names::KARGAN_DRAGONLORD, names::MOUNTAIN, 4, (2, 2), (4, 4));
 }
+
+#[test]
+fn zz_probe_random_play() {
+    for name in [names::ENCLAVE_CRYPTOLOGIST, names::KARGAN_DRAGONLORD] {
+        let land = if name == names::KARGAN_DRAGONLORD { names::MOUNTAIN } else { names::ISLAND };
+        for seed in 1u64..200 {
+            let (t, mut s) = large_game(&[(1, name), (30, land)], &[(1, name), (30, land)]);
+            for p in [Seat::P0, Seat::P1] {
+                for _ in 0..8 {
+                    put_card(&t, &mut s, p, land, Zone::Battlefield);
+                }
+                put_token_stack(&t, &mut s, p, name, 3);
+            }
+            let mut rng = seed;
+            let mut trail = Vec::new();
+            for step in 0..600 {
+                let got = next(&mut s, &t, &mut Scratch::new(), &mut Replay);
+                if let Err(v) = check_references(&s, &t) {
+                    panic!("{name} seed {seed} step {step}: {v:?}\n{:?}", &trail[trail.len().saturating_sub(12)..]);
+                }
+                let Step::Decide(d) = got else { break };
+                rng = rng.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407);
+                let mut at = ((rng >> 33) as usize) % d.len();
+                let act = options(&d).position(|o| matches!(o, Opt::Activate { .. }));
+                if let Some(a) = act.filter(|_| (rng >> 20) & 1 == 0) {
+                    at = a;
+                }
+                trail.push((d.kind, d.candidates.option(Choice::at(at))));
+                apply(&mut s, &t, &mut Scratch::new(), &mut Replay, Choice::at(at));
+            }
+        }
+    }
+}
