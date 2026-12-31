@@ -57,6 +57,64 @@ pub mod scenarios {
         .command_zone(P1, &[THEIRS]);
 
     pub const SCENARIOS: &[Scenario] = &[
+        Scenario::new("the ur sphinx eminence cheapens a sphinx but no other creature")
+            .interaction(&[
+                "Curator of Mysteries",
+                "Talrand, Sky Summoner",
+                "Isamaru, Hound of Konda",
+            ])
+            .seed(0)
+            .at(1, P0, TurnStep::PrecombatMain)
+            .seats(4)
+            .format(GameFormat::Commander)
+            .life(P0, 20)
+            .battlefield(P0, &["The Ur-Sphinx", "Island", "Island", "Island"])
+            .hand(P0, &["Curator of Mysteries", "Talrand, Sky Summoner"])
+            .library(P0, &["Island"; 20])
+            .command_zone(P0, &["Isamaru, Hound of Konda"])
+            .life(P1, 20)
+            .library(P1, &["Island"; 20])
+            .command_zone(P1, &["Isamaru, Hound of Konda"])
+            .life(P2, 20)
+            .library(P2, &["Island"; 20])
+            .command_zone(P2, &["Isamaru, Hound of Konda"])
+            .life(P3, 20)
+            .library(P3, &["Island"; 20])
+            .command_zone(P3, &["Isamaru, Hound of Konda"])
+            .actions(&[
+                Action::AdvanceTo {
+                    turn: 1,
+                    step: TurnStep::PrecombatMain,
+                },
+                Action::assert(Assertion::CastAvailable {
+                    player: P0,
+                    zone: Zone::Hand,
+                    card: "Curator of Mysteries",
+                    available: true,
+                }),
+                Action::assert(Assertion::CastAvailable {
+                    player: P0,
+                    zone: Zone::Hand,
+                    card: "Talrand, Sky Summoner",
+                    available: false,
+                }),
+                Action::cast(P0, "Curator of Mysteries"),
+                Action::AdvanceTo {
+                    turn: 1,
+                    step: TurnStep::BeginningOfCombat,
+                },
+                Action::assert(Assertion::Controls {
+                    player: P0,
+                    card: "Curator of Mysteries",
+                    count: 1,
+                }),
+                Action::assert(Assertion::Count {
+                    player: P0,
+                    zone: Zone::Hand,
+                    card: Some("Talrand, Sky Summoner"),
+                    count: 1,
+                }),
+            ]),
         COMMANDED
             .titled("The Ur-Sphinx makes another Sphinx cheaper from the command zone")
             .interaction(&[OTHER_SPHINX])
