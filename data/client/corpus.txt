@@ -3961,6 +3961,9 @@ fatal-push/treats-x-as-zero-for-a-creature-on-the-battlefield
 fearless-skald/s-backup-gives-double-strike-until-end-of-turn-and-the-counter-stays
 fearless-skald/s-backup-gives-double-strike-until-end-of-turn-and-the-counter-stays-0
 fearless-skald/s-double-strike-is-gone-on-the-opponents-turn
+feint/leaves-noncombat-damage-alone
+feint/leaves-noncombat-damage-alone-3
+feint/taps-the-blockers-and-prevents-the-combat-damage-of-both-sides
 fertile-ground/generated-1-cast-from-hand
 fertile-ground/generated-2-cast-from-hand
 fertile-ground/generated-3-cast-from-hand-with-filter-partners
