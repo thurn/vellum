@@ -1454,6 +1454,12 @@
   },
   {
     "oracle": "xmage",
+    "card": "Rogue Elephant",
+    "scenario": "generated 2: cast from hand",
+    "gap": "The script's choice to skip sacrificing a Forest is left unused: XMage does not ask it in this position. Forge plays the scenario."
+  },
+  {
+    "oracle": "xmage",
     "card": "Rowan Kenrith",
     "scenario": "Rowan makes the targeted player's creatures attack during their next turn only",
     "gap": "XMage asks which player or planeswalker the creature that must attack attacks. The exporter has no answer to this choice for a forced attacker during the declare attackers step. Forge plays the scenario."

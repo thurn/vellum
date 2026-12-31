@@ -7,6 +7,7 @@
 //! Sacrifice this Aura: The next time a source of your choice would deal damage to enchanted
 //! creature this turn, prevent that damage.
 // End of the generated card header.
+// Provisional (proof, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

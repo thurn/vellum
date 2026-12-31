@@ -5,6 +5,7 @@
 //! Whenever this creature blocks or becomes blocked by a creature, this creature deals 1 damage to
 //! that creature at end of combat.
 // End of the generated card header.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

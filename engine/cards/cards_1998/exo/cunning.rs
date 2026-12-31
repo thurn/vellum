@@ -7,6 +7,7 @@
 //! When enchanted creature attacks or blocks, sacrifice this Aura at the beginning of the next
 //! cleanup step.
 // End of the generated card header.
+// Provisional (proof, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

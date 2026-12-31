@@ -5,6 +5,7 @@
 //! Enchant creature
 //! Enchanted creature gets +3/+0 as long as it's attacking. Otherwise, it gets -2/-1.
 // End of the generated card header.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

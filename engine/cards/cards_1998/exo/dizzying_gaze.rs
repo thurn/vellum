@@ -5,6 +5,7 @@
 //! Enchant creature you control
 //! {R}: Enchanted creature deals 1 damage to target creature with flying.
 // End of the generated card header.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

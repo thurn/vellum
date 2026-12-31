@@ -7,6 +7,7 @@
 //! card of their library. If that card is a land card, destroy that creature. Otherwise, it gets
 //! +3/+3 until end of turn.
 // End of the generated card header.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

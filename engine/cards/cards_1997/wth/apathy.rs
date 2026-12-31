@@ -7,6 +7,7 @@
 //! At the beginning of the upkeep of enchanted creature's controller, that player may discard a
 //! card at random. If the player does, untap that creature.
 // End of the generated card header.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

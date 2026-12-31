@@ -5,6 +5,7 @@
 //! {G}, Sacrifice a Forest: Put a +2/+2 counter on this creature. Activate only if this creature
 //! entered this turn.
 // End of the generated card header.
+// Provisional (ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

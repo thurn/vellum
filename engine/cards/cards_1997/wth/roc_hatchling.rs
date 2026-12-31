@@ -6,6 +6,7 @@
 //! At the beginning of your upkeep, remove a shell counter from this creature.
 //! As long as this creature has no shell counters on it, it gets +3/+2 and has flying.
 // End of the generated card header.
+// Provisional (ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

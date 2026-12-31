@@ -6,6 +6,7 @@
 //! Enchanted creature gets +1/-1.
 //! Sacrifice this Aura: Destroy all non-Wall creatures blocking enchanted creature.
 // End of the generated card header.
+// Provisional (proof, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
