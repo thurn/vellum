@@ -38,7 +38,7 @@ use crate::frame_trace::{Reason, Trace, Window};
 pub use crate::frame_writer::Attachment;
 use crate::frame_writer::{self, Message};
 use app_client::Input;
-use game_play::sound::NAMES;
+use game_play::sound::{EVENTS, NAMES};
 use kit_frame::frame::SoundId;
 use kit_ui::input::{Lifecycle, PointerPhase};
 use serde::{Deserialize, Serialize};
@@ -395,7 +395,7 @@ impl FrameLog {
             breakdown: FrameBreakdownTimes::default(),
             exited: None,
             waits: Box::new([0; WAIT_BUCKETS]),
-            sounds: vec![0; NAMES.len()].into_boxed_slice(),
+            sounds: vec![0; NAMES.len() + EVENTS.len()].into_boxed_slice(),
         })
     }
 
@@ -679,9 +679,10 @@ impl FrameLog {
         let worst = self.summary.worst_wait_ms;
         self.summary.median_wait_ms = percentile(&self.waits[..], 0.5).min(worst);
         self.summary.p95_wait_ms = percentile(&self.waits[..], 0.95).min(worst);
-        self.summary.sounds = (NAMES.iter().zip(&self.sounds))
+        self.summary.sounds = (0u16..)
+            .zip(&self.sounds)
             .filter(|(_, count)| **count > 0)
-            .map(|(name, count)| ((*name).to_owned(), *count))
+            .map(|(id, count)| (game_play::sound::name(SoundId(id)).to_owned(), *count))
             .collect();
         self.summary.clone()
     }

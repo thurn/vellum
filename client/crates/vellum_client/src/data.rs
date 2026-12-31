@@ -28,8 +28,7 @@ const TOUCH: Touch = if cfg!(any(target_os = "ios", target_os = "android")) {
 };
 const EFFECTS: &[(&str, &str)] = &include!(concat!(env!("OUT_DIR"), "/effects.rs"));
 /// The mechanics' records, whose sounds the audio thread plays.
-pub(crate) const MECHANICS: &[(&str, &str)] =
-    &include!(concat!(env!("OUT_DIR"), "/mechanics.rs"));
+pub(crate) const MECHANICS: &[(&str, &str)] = &include!(concat!(env!("OUT_DIR"), "/mechanics.rs"));
 
 pub(crate) fn embedded() -> Result<Arc<Data>, String> {
     static DATA: OnceLock<Result<Arc<Data>, String>> = OnceLock::new();

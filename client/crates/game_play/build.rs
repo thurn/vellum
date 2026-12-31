@@ -19,7 +19,10 @@ fn write_events(manifest: &Path, out_dir: &Path) {
     let mut paths: Vec<_> = fs::read_dir(&directory)
         .expect("the mechanics' records")
         .map(|entry| entry.expect("a record").path())
-        .filter(|path| path.extension().is_some_and(|extension| extension == "json"))
+        .filter(|path| {
+            path.extension()
+                .is_some_and(|extension| extension == "json")
+        })
         .collect();
     paths.sort();
     let mut events = Vec::new();

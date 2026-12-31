@@ -88,6 +88,7 @@ _CLIENT_DATA_INPUTS: list[str] = [
     "data/client/conventions/**",
     "data/client/corpus.txt",
     "data/client/effects/**",
+    "data/client/mechanics/**",
     "data/client/profiles/**",
     "data/design-tokens.json",
     "data/fonts.json",

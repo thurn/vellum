@@ -98,6 +98,7 @@ KEY_PATHS = (
     "data/client/tier-probe.json",
     "data/client/verbs.json",
     "data/client/effects",
+    "data/client/mechanics",
     "data/client/profiles",
     "data/design-tokens.json",
     "data/ui-conventions.json",
