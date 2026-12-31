@@ -174,14 +174,8 @@ impl Checks {
         let newest = self.latest_listing(name)?;
         let named: Option<HashSet<&CheckName>> =
             only.map(|only| only.iter().filter(|c| c.family() == name).collect());
-        let prepared = self.validate_listing(
-            ctx,
-            tree,
-            (name, family),
-            options,
-            named.as_ref(),
-            &newest,
-        )?;
+        let prepared =
+            self.validate_listing(ctx, tree, (name, family), options, named.as_ref(), &newest)?;
         self.all_needed_checks_cached(
             ctx,
             tree,
@@ -468,6 +462,9 @@ inputs = ["src"]
         assert_eq!(validate(&named).unwrap().keyed.len(), CHECKS);
         let new = CheckName::new("card:new").unwrap();
         named.insert(&new);
-        assert!(validate(&named).is_none(), "the listing lacks a named check");
+        assert!(
+            validate(&named).is_none(),
+            "the listing lacks a named check"
+        );
     }
 }
