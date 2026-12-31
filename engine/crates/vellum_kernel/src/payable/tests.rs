@@ -632,7 +632,7 @@ fn a_spell_and_an_ability_each_pay_their_own_parts() {
             Chosen {
                 zone: Zone::Hand,
                 filter: CREATURE,
-                other: false,
+                other: true,
                 measure: Measure::ExactlyX,
             },
         ),
@@ -649,6 +649,16 @@ fn a_spell_and_an_ability_each_pay_their_own_parts() {
         CostPart::Life(1),
         CostPart::discard(Filter::Any),
         CostPart::discard_x(),
+        // "Discard X creature cards" may be a spell's cost too.
+        CostPart::Chosen(
+            CostAction::Discard,
+            Chosen {
+                zone: Zone::Hand,
+                filter: CREATURE,
+                other: false,
+                measure: Measure::ExactlyX,
+            },
+        ),
         CostPart::exile_x_from_graveyard(Filter::Any),
         CostPart::sacrifice_x(CREATURE),
         CostPart::exile(3, Zone::Graveyard, Filter::Any),
