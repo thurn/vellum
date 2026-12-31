@@ -1,6 +1,3 @@
-use vellum_card_names::names;
-use vellum_engine::{Decklist, Format, GameTable, Large, Outcome, Profile, State};
-
 use super::score::discounted;
 use super::*;
 
@@ -195,25 +192,23 @@ fn a_paired_anchor_requires_the_margin_and_three_standard_errors() {
     assert!(!check(0.5, 0.0, 1).overrides());
 }
 
-/// A dealt game of two, whose players the scores are split between.
-fn two_players() -> State<Large> {
-    let decks: [&Decklist; 2] = [&[(40, names::SWAMP)]; 2];
-    let t = GameTable::new(Format::CONSTRUCTED, &vellum_cards::CARDS, decks).unwrap();
-    State::deal(&t, 1, Profile::EXACT).unwrap()
+/// The first seat's score for a game of two it `won`, lost or drew: 1, 0 or a half,
+/// discounted as a finished game's discounts it.
+fn scored(won: Option<bool>, turns: u16, bonus: bool) -> f64 {
+    discounted(won.map_or(0.5, f64::from), turns, bonus)
 }
 
 /// A win scores more the sooner it comes and a loss more the later, a draw even, and an
 /// evaluation on the same scale.
 #[test]
 fn sooner_wins_and_later_losses_score_higher() {
-    let end = two_players();
-    let value = |outcome, turns| value(outcome, &end, turns, false)[0];
-    let (win, loss) = (Outcome::Win(Seat::P0), Outcome::Win(Seat::P1));
+    let value = |won, turns| scored(won, turns, false);
+    let (win, loss) = (Some(true), Some(false));
     assert!((value(win, 0) - 1.0).abs() < 1e-12 && value(loss, 0).abs() < 1e-12);
     assert!(value(win, 3) > value(win, 8));
     assert!(value(loss, 8) > value(loss, 3));
     assert!(value(win, 40) > 0.5 && value(loss, 40) < 0.5);
-    assert!((value(Outcome::Draw, 7) - 0.5).abs() < 1e-12);
+    assert!((value(None, 7) - 0.5).abs() < 1e-12);
     assert!(
         (value(win, 5) + value(loss, 5) - 1.0).abs() < 1e-12,
         "zero-sum"
@@ -229,16 +224,15 @@ fn sooner_wins_and_later_losses_score_higher() {
 /// put off longer, which it does not under the full discount.
 #[test]
 fn the_speed_bonus_is_worth_at_most_a_hundredth_of_a_win() {
-    let end = two_players();
-    let value = |outcome, turns, bonus| value(outcome, &end, turns, bonus)[0];
-    let (win, loss) = (Outcome::Win(Seat::P0), Outcome::Win(Seat::P1));
+    let value = scored;
+    let (win, loss) = (Some(true), Some(false));
     for turns in [0, 1, 5, 40, 400, u16::MAX] {
         assert!(value(win, turns, true) >= 0.99, "a win on turn {turns}");
         assert!(value(loss, turns, true) <= 0.01, "a loss on turn {turns}");
     }
     assert!(value(win, 3, true) > value(win, 8, true));
     assert!(value(loss, 8, true) > value(loss, 3, true));
-    assert!((value(Outcome::Draw, 7, true) - 0.5).abs() < 1e-12);
+    assert!((value(None, 7, true) - 0.5).abs() < 1e-12);
     assert!((value(win, 5, true) + value(loss, 5, true) - 1.0).abs() < 1e-12);
     let outs = |bonus| 0.05 * value(win, 10, bonus) + 0.95 * value(loss, 3, bonus);
     assert!(outs(true) > value(loss, 8, true));
