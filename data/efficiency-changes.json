@@ -6230,5 +6230,10 @@
     "label": "The fix commands that a landing runs for a failed Clippy check of the engine or the client now exist, so a lint that Clippy can fix by machine no longer refuses the landing. The record of a refused Ignite Clippy check now holds its lint names.",
     "metric": "ignite.landing-minutes",
     "expect": "down"
+  },
+  {
+    "label": "Two changes that each add a wording or a test at one place of a Python card wording list are merged, where the second landing was refused. From 4:00 to 6:35 PM Pacific on December 30, 2026, 5 landings were refused for such a conflict.",
+    "metric": "ignite.landing-minutes",
+    "expect": "down"
   }
 ]

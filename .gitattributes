@@ -20,6 +20,12 @@ data/pytest-reads.json merge=efficiency-changes
 engine/crates/**/*.rs merge=rust-additions
 client/crates/**/*.rs merge=rust-additions
 ignite/crates/**/*.rs merge=rust-additions
+# The Python lists of card wording keep both additions too, when each is whole definitions or
+# entries (tools/src/vellum_tools/python_additions_merge.py).
+tools/src/vellum_tools/card_words.py merge=python-additions
+tools/tests/test_card_phrases.py merge=python-additions
+tools/tests/test_card_text.py merge=python-additions
+tools/tests/test_render_wordings.py merge=python-additions
 # Two changes that each add a capability both keep it, and the one that lands second takes the next
 # number (tools/src/vellum_tools/capability_merge.py).
 engine/crates/vellum_kernel/src/table/capability.rs merge=capability-numbers

@@ -390,6 +390,7 @@ class Fixture:
             "efficiency_merge",
             "merge_drivers",
             "oracle_lists",
+            "python_additions_merge",
         ):
             path = modules / f"{name}.py"
             shutil.copy2(SCRIPT.parents[2] / path, self.repo / path)
