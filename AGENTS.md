@@ -55,8 +55,9 @@ them, and every line you read is paid for again on each later request.
   Start here for a file you don't know, never with the file itself.
 - `just code show <symbol>...` prints whole definitions with their comments. A
   symbol is a `name`, an `Owner::name` (a method or an enum's variant) or a
-  `file.rs:line`, which prints the item around that line. Name every definition
-  you need in one command.
+  `file.rs:line`, which prints the lines near it. Name the definitions you will
+  use, not each one that might matter: a command prints about 12,000 characters
+  and only lists the rest.
 - `just code uses <name>...` lists where a name occurs, by file. Use it instead
   of `grep` to find callers and matches. `--in <path>` narrows `show` and
   `uses`.

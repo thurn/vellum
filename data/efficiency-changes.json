@@ -6180,5 +6180,10 @@
     "label": "A landing whose recheck is expected to take at most 30 seconds now gets its turn on `staging` before longer turns. On December 30, 2026, from 12:40 to 2:33 PM Pacific, 57 landings waited about 535 minutes for other landings' turns, one of them 37 minutes for a turn of 18 seconds.",
     "metric": "ignite.cycle-minutes",
     "expect": "down"
+  },
+  {
+    "label": "One `just code show` command prints about 12,000 characters of definitions and lists the rest, and `file.rs:line` prints the lines near it instead of the whole of a long item. In the 20 hours to 3:46 PM Pacific on December 30, 2026, its results were as large as the `sed` reads they replaced (about 4,700 tokens each on Opus 5.6). A `show` of several names also searches the checkout twice in all instead of up to four times a name: 4 seconds instead of 27 for five names.",
+    "metric": "bead.dollars",
+    "expect": "down"
   }
 ]

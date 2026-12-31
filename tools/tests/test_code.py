@@ -98,16 +98,22 @@ def tree(tmp_path: Path) -> Path:
     return tmp_path
 
 
+def show(tree: Path, *symbols: str, full: bool = False) -> str:
+    text, errors = code.show(tree, tree, list(symbols), None, full)
+    assert not errors
+    return text
+
+
 def test_show_prints_a_method_and_a_variant_with_their_comments(tree: Path) -> None:
-    method = code.show(tree, tree, "Seat::count", None, False)
+    method = show(tree, "Seat::count")
     assert method.startswith("== engine/crates/a/src/players.rs:25-32\n    /// Counts.")
     assert method.endswith("        by\n    }")
-    variant = code.show(tree, tree, "Players::You", None, False)
+    variant = show(tree, "Players::You")
     assert variant.endswith("    /// You.\n    You,")
 
 
 def test_show_finds_the_item_that_holds_a_line(tree: Path) -> None:
-    shown = code.show(tree, tree, "players.rs:30", None, False)
+    shown = show(tree, "players.rs:30")
     assert "pub(crate) const fn count(" in shown
     assert "ZERO" not in shown
 
@@ -116,15 +122,15 @@ def test_show_outlines_an_item_that_is_too_long(
     tree: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.setattr(code, "ITEM_CHARS", 100)
-    assert "variants You:11" in code.show(tree, tree, "Players", None, False)
-    assert "Clone," in code.show(tree, tree, "Players", None, True)
+    assert "variants You:11" in show(tree, "Players")
+    assert "Clone," in show(tree, "Players", full=True)
 
 
 def test_show_finds_a_name_given_with_the_wrong_owner_or_none(tree: Path) -> None:
-    wrong = code.show(tree, tree, "table::count", None, False)
+    wrong = show(tree, "table::count")
     assert wrong.startswith("code: no item table::count, but count is defined here:")
     assert "pub(crate) const fn count(" in wrong
-    variant = code.show(tree, tree, "Pair", None, False)
+    variant = show(tree, "Pair")
     assert variant.endswith("    Pair(u8, u8),")
 
 
@@ -133,14 +139,15 @@ def test_show_prefers_the_definition_under_a_given_owner(tree: Path) -> None:
         path = tree / f"engine/crates/{name}/src/lib.rs"
         path.parent.mkdir(parents=True)
         path.write_text(f"fn go_{name}() {{}}\nstruct Same;\n", encoding="utf-8")
-    shown = code.show(tree, tree, "b::Same", None, False)
+    shown = show(tree, "b::Same")
     assert "engine/crates/b/src/lib.rs:2-2" in shown
     assert "engine/crates/c" not in shown
 
 
 def test_a_name_with_no_definition_is_refused(tree: Path) -> None:
-    with pytest.raises(code.CodeError, match="no definition of Nobody"):
-        code.show(tree, tree, "Nobody", None, False)
+    text, errors = code.show(tree, tree, ["Nobody", "Unit"], None, False)
+    assert text.endswith("struct Unit;")
+    assert len(errors) == 1 and errors[0].startswith("no definition of Nobody")
 
 
 def test_uses_skips_imports_and_only_counts_cards(tree: Path) -> None:
@@ -152,3 +159,34 @@ def test_uses_skips_imports_and_only_counts_cards(tree: Path) -> None:
         printed = code.uses(tree, "Players", within)
         assert "const WHO" in printed
         assert "fn go" not in printed
+
+
+def test_show_lists_the_definitions_past_its_bound(
+    tree: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(code, "SHOW_CHARS", 260)
+    printed = show(tree, "Seat::count", "Players", "Unit")
+    assert "fn inner() {}" in printed
+    assert "Each {" not in printed
+    assert "engine/crates/a/src/players.rs:4-15: pub enum Players" in printed
+    assert "struct Unit;" in printed
+    assert "Each {" in show(tree, "Seat::count", "Players", full=True)
+
+
+def test_show_prints_only_the_lines_near_one_in_a_long_item(tree: Path) -> None:
+    path = tree / "engine/crates/a/src/long.rs"
+    lines = "".join(f"    step({n});\n" for n in range(200))
+    path.write_text(f"fn long() {{\n{lines}}}\n", encoding="utf-8")
+    printed = show(tree, "long.rs:100")
+    assert printed.startswith(
+        "== engine/crates/a/src/long.rs:80-120, part of 1-202: fn long()"
+    )
+    assert "step(98);" in printed and "step(150);" not in printed
+    assert "step(150);" in show(tree, "long.rs:100-152")
+    assert "step(199);" in show(tree, "long.rs:100", full=True)
+
+
+def test_uses_finds_a_method_given_with_its_owner(tree: Path) -> None:
+    printed = code.uses(tree, "Seat::count", None)
+    assert printed.startswith("code: no Seat::count as written, but count occurs here:")
+    assert "pub(crate) const fn count(" in printed

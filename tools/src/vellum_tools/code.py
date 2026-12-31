@@ -3,8 +3,10 @@
 A tool result stays in an agent's context and is read again on every later request, so reading
 400 lines to find one function costs far more than the function. `outline` lists a file's items
 with their lines, `show` prints whole definitions by name, and `uses` lists where a name occurs.
-Each bounds what it prints. The definitions come from `rust_items.py`, which reads the text of
-the source: nothing is compiled and no server runs.
+Each bounds what it prints, and `show` bounds a whole command: the definitions past the bound are
+listed with their lines instead. The definitions come from `rust_items.py`, which reads the text
+of the source: nothing is compiled and no server runs. A search reads every Rust file of the
+checkout, which takes a second or more, so `show` searches for all its names at once.
 """
 
 from __future__ import annotations
@@ -15,6 +17,8 @@ import subprocess
 import sys
 from collections import defaultdict
 from collections.abc import Iterable
+from concurrent.futures import ThreadPoolExecutor
+from dataclasses import dataclass
 from pathlib import Path
 
 from . import paths
@@ -23,6 +27,10 @@ from .rust_items import Item, bounded, outline, parse
 # About 5,000 tokens of Rust.
 OUTLINE_CHARS: int = 12_000
 ITEM_CHARS: int = 12_000
+# All the definitions of one `show` command, so that naming many does not print a file's worth.
+SHOW_CHARS: int = 12_000
+# The lines printed on each side of a `file.rs:line` that falls in a longer item.
+AROUND: int = 20
 USES_CHARS: int = 8_000
 # The list of a name that was asked for under the wrong owner, which is less likely to help.
 GUESS_CHARS: int = 1_500
@@ -32,8 +40,9 @@ LINE_CHARS: int = 160
 DEFINITIONS: int = 4
 CARDS: str = "engine/cards/"
 DEFINES: str = (
-    r"(fn|struct|enum|union|trait|type|const|static|mod|macro_rules!)[[:space:]]+(mut[[:space:]]+)?"
+    r"\b(?:fn|struct|enum|union|trait|type|const|static|mod|macro_rules!)\s+(?:mut\s+)?"
 )
+OWNS: str = r"\b(?:enum|impl|trait|mod)\b(?:.*\W)?"
 
 
 class CodeError(Exception):
@@ -110,12 +119,28 @@ def walk(items: list[Item], parent: str = "") -> list[tuple[str, Item]]:
     return found
 
 
+@dataclass
+class Shown:
+    """What `show` found for one symbol: the text to print, and the shorter line that stands for
+    it when the command has printed enough."""
+
+    text: str
+    brief: str
+
+
+def place_of(root: Path, path: Path, item: Item) -> str:
+    return f"{relative(root, path)}:{item.first}-{item.last}"
+
+
+def shown(root: Path, path: Path, item: Item, text: str) -> Shown:
+    return Shown(text, f"{place_of(root, path, item)}: {item.signature[:LINE_CHARS]}")
+
+
 def text_of(root: Path, path: Path, item: Item, full: bool) -> str:
     """An item's source under its path and lines. One that is too long becomes an outline of
     what it holds, or its first lines when it holds no items."""
-    name = relative(root, path)
     lines = read(path).split("\n")[item.first - 1 : item.last]
-    head = f"== {name}:{item.first}-{item.last}"
+    head = f"== {place_of(root, path, item)}"
     if full or sum(len(line) + 1 for line in lines) <= ITEM_CHARS:
         return "\n".join([head, *lines])
     if item.children:
@@ -124,40 +149,97 @@ def text_of(root: Path, path: Path, item: Item, full: bool) -> str:
     return f"{head}\n{bounded(lines, ITEM_CHARS, '--full prints them')}"
 
 
-def at_line(root: Path, path: Path, line: int, full: bool) -> str:
-    """The innermost item holding `line`; for a variant, the variant."""
-    holding = [i for _, i in walk(parse(read(path))) if i.first <= line <= i.last]
+def at_line(root: Path, path: Path, first: int, last: int, full: bool) -> Shown:
+    """The innermost item holding the line `first`; for a variant, the variant. Of an item much
+    longer than the lines asked for, only those lines and `AROUND` more on each side."""
+    text = read(path)
+    holding = [i for _, i in walk(parse(text)) if i.first <= first <= i.last]
     if not holding:
-        raise CodeError(f"no item at {relative(root, path)}:{line}")
-    return text_of(root, path, holding[-1], full)
+        raise CodeError(f"no item at {relative(root, path)}:{first}")
+    item = holding[-1]
+    start = max(item.first, first - AROUND)
+    end = min(item.last, max(first, last) + AROUND)
+    if full or (start, end) == (item.first, item.last):
+        return shown(root, path, item, text_of(root, path, item, full))
+    lines = text.split("\n")[start - 1 : end]
+    head = (
+        f"== {relative(root, path)}:{start}-{end}, part of {item.first}-{item.last}: "
+        f"{item.signature[:LINE_CHARS]}"
+    )
+    body = bounded(lines, ITEM_CHARS, "ask for a later line")
+    return shown(root, path, item, f"{head}\n{body}")
 
 
-def definitions(root: Path, symbol: str, within: str | None) -> list[tuple[Path, Item]]:
-    """The items `symbol` names. `Owner::name` is a method, associated item or variant of
-    `Owner`, or an item in the module file `owner.rs` or `owner/`."""
-    *owners, name = symbol.split("::")
-    owner = owners[-1] if owners else ""
-    if not re.fullmatch(r"\w+", name) or (owner and not re.fullmatch(r"\w+", owner)):
-        raise CodeError(f"{symbol} is not a name, Owner::name or file.rs:line")
-    files = set(grep(root, "-lwE", DEFINES + name, within))
-    if owner:
-        both = grep(
-            root,
-            "-lwE",
-            rf"(enum|impl|trait|mod)([^[:alnum:]_].*)?[^[:alnum:]_]{owner}",
-            within,
-        )
-        named = set(grep(root, "-lw", name, within))
-        files |= set(both) & named
-    found = named_in(root, files, name)
-    if not owner:
-        found = [f for f in found if f[2].kind != "variant"]
-    else:
-        exact = [f for f in found if f[0] == owner]
-        found = exact or [
-            f for f in found if owner in (f[1].stem, f[1].parent.name) and not f[0]
+def matches(root: Path, pattern: str, within: str | None) -> list[tuple[str, str]]:
+    """Each file and the text in it that `pattern`, a Perl regular expression, matches."""
+    found = (hit.partition(":") for hit in grep(root, "-oP", pattern, within))
+    return [(file, text) for file, _, text in found]
+
+
+def files_by_name(
+    root: Path, before: str, names: set[str], within: str | None
+) -> dict[str, set[str]]:
+    """The files in which each of `names` follows a match of `before`, from one search."""
+    files: dict[str, set[str]] = defaultdict(set)
+    if names:
+        either = "|".join(sorted(names))
+        for file, text in matches(root, rf"{before}(?:{either})\b", within):
+            for name in names.intersection(re.findall(r"\w+", text)):
+                files[name].add(file)
+    return files
+
+
+class Index:
+    """The files that may define the symbols of one command."""
+
+    def __init__(self, root: Path, symbols: list[str], within: str | None) -> None:
+        self.root = root
+        self.within = within
+        split = [s.split("::") for s in symbols if re.fullmatch(r"\w+(::\w+)*", s)]
+        names = {parts[-1] for parts in split}
+        owners = {parts[-2] for parts in split if len(parts) > 1}
+        with ThreadPoolExecutor(2) as pool:
+            defined = pool.submit(files_by_name, root, DEFINES, names, within)
+            owned = pool.submit(files_by_name, root, OWNS, owners, within)
+            self.defined: dict[str, set[str]] = defined.result()
+            self.owned: dict[str, set[str]] = owned.result()
+
+    def definitions(self, symbol: str) -> list[tuple[Path, Item]]:
+        """The items `symbol` names. `Owner::name` is a method, associated item or variant of
+        `Owner`, or an item in the module file `owner.rs` or `owner/`."""
+        *owners, name = symbol.split("::")
+        files = set(self.defined.get(name, ()))
+        if not owners:
+            found = named_in(self.root, files, name)
+            return [(path, i) for _, path, i in found if i.kind != "variant"]
+        owner = owners[-1]
+        word = re.compile(rf"\b{name}\b")
+        files |= {
+            f for f in self.owned.get(owner, ()) if word.search(read(self.root / f))
+        }
+        found = named_in(self.root, files, name)
+        exact = [(path, item) for parent, path, item in found if parent == owner]
+        return exact or [
+            (path, item)
+            for parent, path, item in found
+            if owner in (path.stem, path.parent.name) and not parent
         ]
-    return [(path, item) for _, path, item in found]
+
+    def elsewhere(self, symbol: str) -> list[tuple[Path, Item]]:
+        """The items `symbol` may mean when `definitions` finds none: variants given without
+        their enum, or items whose owner was guessed wrong. Prefers the items with the most of
+        the given owners in their path or their parent, such as the crate in
+        `vellum_card::OneAtATime`."""
+        *owners, name = symbol.split("::")
+        files = self.defined.get(name, set())
+        if not files and name[0].isupper():
+            # A variant has no keyword to search for.
+            files = files_by_name(self.root, r"^\s+", {name}, self.within)[name]
+        ranked: dict[int, list[tuple[Path, Item]]] = defaultdict(list)
+        for parent, path, item in named_in(self.root, files, name):
+            places = {parent, path.stem, *Path(relative(self.root, path)).parts}
+            ranked[sum(owner in places for owner in owners)].append((path, item))
+        return ranked[max(ranked)] if ranked else []
 
 
 def named_in(
@@ -172,32 +254,21 @@ def named_in(
     ]
 
 
-def elsewhere(root: Path, symbol: str, within: str | None) -> list[tuple[Path, Item]]:
-    """The items `symbol` may mean when `definitions` finds none: variants given without their
-    enum, or items whose owner was guessed wrong. Prefers the items with the most of the given
-    owners in their path or their parent, such as the crate in `vellum_card::OneAtATime`.
-    """
-    *owners, name = symbol.split("::")
-    files = set(grep(root, "-lwE", DEFINES + name, within))
-    if not files:
-        # A variant has no keyword to search for.
-        files = set(grep(root, "-lwE", rf"^[[:space:]]+{name}", within))
-    ranked: dict[int, list[tuple[Path, Item]]] = defaultdict(list)
-    for parent, path, item in named_in(root, files, name):
-        places = {parent, path.stem, *Path(relative(root, path)).parts}
-        ranked[sum(owner in places for owner in owners)].append((path, item))
-    return ranked[max(ranked)] if ranked else []
-
-
-def show(root: Path, cwd: Path, symbol: str, within: str | None, full: bool) -> str:
-    place = re.fullmatch(r"(.+\.rs):(\d+)(?:-\d+)?", symbol)
+def find(index: Index, cwd: Path, symbol: str, full: bool) -> list[Shown]:
+    """What `show` prints for one symbol."""
+    root = index.root
+    place = re.fullmatch(r"(.+\.rs):(\d+)(?:-(\d+))?", symbol)
     if place:
-        return at_line(root, find_file(root, cwd, place[1]), int(place[2]), full)
-    found = definitions(root, symbol, within)
+        first = int(place[2])
+        path = find_file(root, cwd, place[1])
+        return [at_line(root, path, first, int(place[3] or first), full)]
+    if not re.fullmatch(r"\w+(::\w+)*", symbol):
+        raise CodeError(f"{symbol} is not a name, Owner::name or file.rs:line")
+    found = index.definitions(symbol)
+    name = symbol.split("::")[-1]
     note = ""
     if not found:
-        found = elsewhere(root, symbol, within)
-        name = symbol.split("::")[-1]
+        found = index.elsewhere(symbol)
         note = (
             f"code: no item {symbol}, but {name} is defined here:\n"
             if name != symbol
@@ -206,10 +277,15 @@ def show(root: Path, cwd: Path, symbol: str, within: str | None, full: bool) -> 
     if not found:
         raise CodeError(
             f"no definition of {symbol}: a macro may generate it, "
-            f"so try just code uses {symbol.split('::')[-1]}"
+            f"so try just code uses {name}"
         )
     if len(found) <= DEFINITIONS:
-        return note + "\n".join(text_of(root, path, item, full) for path, item in found)
+        printed = [
+            shown(root, path, item, text_of(root, path, item, full))
+            for path, item in found
+        ]
+        printed[0].text = note + printed[0].text
+        return printed
     lines = [
         f"{relative(root, path)}:{item.line}: {item.signature[:LINE_CHARS]}"
         for path, item in found
@@ -217,11 +293,58 @@ def show(root: Path, cwd: Path, symbol: str, within: str | None, full: bool) -> 
     listed = bounded(
         lines, GUESS_CHARS if note else USES_CHARS, "narrow with --in <path>"
     )
-    return (
-        f"{note}== {symbol.split('::')[-1] if note else symbol} has {len(found)} "
-        "definitions; name one with "
-        f"Owner::name, <file>:<line> or --in <path>\n{listed}"
+    head = f"{name if note else symbol} has {len(found)} definitions"
+    text = (
+        f"{note}== {head}; name one with Owner::name, <file>:<line> or --in <path>\n"
+        f"{listed}"
     )
+    return [Shown(text, head)]
+
+
+def show(
+    root: Path, cwd: Path, symbols: list[str], within: str | None, full: bool
+) -> tuple[str, list[str]]:
+    """The definitions of `symbols`, and what was wrong with those that have none. Prints whole
+    definitions while they fit in `SHOW_CHARS`, and lists the others."""
+    index = Index(root, [s for s in symbols if ".rs:" not in s], within)
+    kept: list[str] = []
+    left: list[str] = []
+    errors: list[str] = []
+    seen: set[str] = set()
+    size = 0
+    for symbol in symbols:
+        try:
+            found = find(index, cwd, symbol, full)
+        except CodeError as error:
+            errors.append(str(error))
+            continue
+        for one in found:
+            if one.text in seen:
+                continue
+            seen.add(one.text)
+            if full or not kept or size + len(one.text) <= SHOW_CHARS:
+                kept.append(one.text)
+                size += len(one.text) + 1
+            else:
+                left.append(one.brief)
+    if left:
+        kept.append(
+            f"== {len(left)} not printed, because one command prints about {SHOW_CHARS:,} "
+            "characters; ask for those you still need:"
+        )
+        kept.append(bounded(left, USES_CHARS, "name fewer symbols"))
+    return "\n".join(kept), errors
+
+
+def lines_with(root: Path, symbol: str, within: str | None) -> dict[str, list[str]]:
+    """The lines of each file that hold `symbol`, outside imports and comments."""
+    by_file: dict[str, list[str]] = defaultdict(list)
+    for hit in grep(root, "-nw", symbol, within):
+        file, line, text = hit.split(":", 2)
+        text = text.strip()
+        if not text.startswith(("//", "use ", "pub use ", "pub(crate) use ")):
+            by_file[file].append(f"  {line}: {text[:LINE_CHARS]}")
+    return by_file
 
 
 def uses(root: Path, symbol: str, within: str | None) -> str:
@@ -229,42 +352,54 @@ def uses(root: Path, symbol: str, within: str | None) -> str:
     only counted unless `within` asks for them."""
     if not re.fullmatch(r"\w+(::\w+)*", symbol):
         raise CodeError(f"{symbol} is not a name")
-    by_file: dict[str, list[str]] = defaultdict(list)
-    for hit in grep(root, "-nw", symbol, within):
-        file, line, text = hit.split(":", 2)
-        text = text.strip()
-        if not text.startswith(("//", "use ", "pub use ", "pub(crate) use ")):
-            by_file[file].append(f"  {line}: {text[:LINE_CHARS]}")
+    by_file = lines_with(root, symbol, within)
+    name = symbol.split("::")[-1]
+    note = ""
+    if not by_file and name != symbol:
+        # A method is called as `value.name()`, without its owner.
+        by_file = lines_with(root, name, within)
+        note = f"code: no {symbol} as written, but {name} occurs here:\n"
     if not by_file:
         raise CodeError(f"no use of {symbol}")
     cards = sorted(f for f in by_file if f.startswith(CARDS) and not within)
     others = sorted(set(by_file) - set(cards))
     total = sum(map(len, by_file.values()))
-    lines = [f"== {symbol}: {total} uses in {len(by_file)} files"]
+    lines = [f"== {name if note else symbol}: {total} uses in {len(by_file)} files"]
     if cards:
         lines.append(f"{len(cards)} card files, such as {' '.join(cards[:3])}")
     for file in others:
         hits = by_file[file]
         lines.append(f"{file} ({len(hits)})")
         lines.extend(hits[: None if len(others) == 1 else USES_PER_FILE])
-    return bounded(lines, USES_CHARS, "narrow with --in <path>")
+    limit = GUESS_CHARS if note else USES_CHARS
+    return note + bounded(lines, limit, "narrow with --in <path>")
 
 
 def run(args: argparse.Namespace) -> int:
-    root, cwd = paths.REPO, Path.cwd()
-    failed = 0
-    for target in args.targets:
+    root: Path = paths.REPO
+    cwd: Path = Path.cwd()
+    if args.action == "show":
+        text, errors = show(root, cwd, args.targets, args.within, args.full)
+        if text:
+            print(text)
+        for error in errors:
+            print(f"code: {error}", file=sys.stderr)
+        return 1 if errors else 0
+
+    def one(target: str) -> tuple[str, bool]:
         try:
             if args.action == "outline":
-                print(outline_file(root, find_file(root, cwd, target)))
-            elif args.action == "show":
-                print(show(root, cwd, target, args.within, args.full))
-            else:
-                print(uses(root, target, args.within))
+                return outline_file(root, find_file(root, cwd, target)), True
+            return uses(root, target, args.within), True
         except CodeError as error:
-            print(f"code: {error}", file=sys.stderr)
-            failed = 1
-    return failed
+            return f"code: {error}", False
+
+    # Each target waits for a search of its own.
+    with ThreadPoolExecutor(4) as pool:
+        printed = list(pool.map(one, args.targets))
+    for text, good in printed:
+        print(text, file=sys.stdout if good else sys.stderr)
+    return 0 if all(good for _, good in printed) else 1
 
 
 def register(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> None:
@@ -277,7 +412,9 @@ def register(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> None:
     shown.add_argument(
         "targets", nargs="+", metavar="symbol", help="name, Owner::name or file.rs:line"
     )
-    shown.add_argument("--full", action="store_true", help="print a long item whole")
+    shown.add_argument(
+        "--full", action="store_true", help="print every item whole, however long"
+    )
     used = actions.add_parser("uses", help="where a name occurs, by file")
     used.add_argument("targets", nargs="+", metavar="symbol")
     for parser in (shown, used):
