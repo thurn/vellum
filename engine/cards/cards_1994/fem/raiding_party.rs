@@ -49,43 +49,42 @@ pub mod scenarios {
     const PARTY: &str = Card::RaidingParty;
     const ORC: &str = Card::BrassclawOrcs;
 
-    pub const SCENARIOS: &[Scenario] =
-        &[
-            Scenario::new("A second player saves the Plains the first left, though all are alike")
-                .battlefield(P0, &[PARTY, ORC, Prop::Flier])
-                .battlefield(
-                    P1,
-                    &[
-                        Prop::Flier,
-                        Card::Plains,
-                        Card::Plains,
-                        Card::Plains,
-                        Card::Plains,
-                    ],
-                )
-                .actions(&[
-                    ME.activates(PARTY, 1),
-                    Resolve,
-                    ME.picks_up_to(Prop::Flier),
-                    ME.picks_up_to(Card::Plains),
-                    ME.picks_up_to(Card::Plains),
-                    THEM.picks_up_to(Prop::Flier),
-                    THEM.picks_up_to(Card::Plains),
-                    THEM.picks_up_to(Card::Plains),
-                    THEM.controls(Card::Plains, 4),
-                ])
-                .interaction(&[ORC]),
-            Scenario::new("A player may stop at one Plains for a creature tapped")
-                .battlefield(P0, &[PARTY, ORC, Prop::Flier])
-                .battlefield(P1, &[Card::Plains, Card::Plains])
-                .actions(&[
-                    ME.activates(PARTY, 1),
-                    Resolve,
-                    ME.picks_up_to(Prop::Flier),
-                    ME.picks_up_to(Card::Plains),
-                    ME.done_picking(),
-                    THEM.controls(Card::Plains, 1),
-                ])
-                .interaction(&[ORC]),
-        ];
+    pub const SCENARIOS: &[Scenario] = &[
+        Scenario::new("A second player saves the Plains the first left, though all are alike")
+            .battlefield(P0, &[PARTY, ORC, Prop::Flier])
+            .battlefield(
+                P1,
+                &[
+                    Prop::Flier,
+                    Card::Plains,
+                    Card::Plains,
+                    Card::Plains,
+                    Card::Plains,
+                ],
+            )
+            .actions(&[
+                ME.activates(PARTY, 1),
+                Resolve,
+                ME.picks_up_to(Prop::Flier),
+                ME.picks_up_to(Card::Plains),
+                ME.picks_up_to(Card::Plains),
+                THEM.picks_up_to(Prop::Flier),
+                THEM.picks_up_to(Card::Plains),
+                THEM.picks_up_to(Card::Plains),
+                THEM.controls(Card::Plains, 4),
+            ])
+            .interaction(&[ORC]),
+        Scenario::new("A player may stop at one Plains for a creature tapped")
+            .battlefield(P0, &[PARTY, ORC, Prop::Flier])
+            .battlefield(P1, &[Card::Plains, Card::Plains])
+            .actions(&[
+                ME.activates(PARTY, 1),
+                Resolve,
+                ME.picks_up_to(Prop::Flier),
+                ME.picks_up_to(Card::Plains),
+                ME.done_picking(),
+                THEM.controls(Card::Plains, 1),
+            ])
+            .interaction(&[ORC]),
+    ];
 }
