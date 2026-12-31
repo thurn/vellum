@@ -24612,16 +24612,19 @@
   {
     "oracle": "xmage",
     "card": "Gauntlets of Chaos",
-    "scenario": "generated 26: activate ability 0 on the battlefield with a regeneration shield on an attached Aura",
+    "scenario": [
+      "generated 26: activate ability 0 on the battlefield with a ",
+      "regeneration shield on an attached Aura"
+    ],
     "reason": [
       "XMage destroys the attached Auras inside the continuous control ",
       "effect's apply, which runs again each time layers are applied, so a ",
-      "regeneration shield is used up and the Aura is destroyed anyway. The card ",
-      "destroys them once."
+      "regeneration shield is used up and the Aura is destroyed anyway. The ",
+      "card destroys them once."
     ],
     "code": [
-      "Mage/src/main/java/mage/abilities/effects/common/continuous/ExchangeControlTargetEffect.java",
-      "#ExchangeControlTargetEffect.apply"
+      "Mage/src/main/java/mage/abilities/effects/common/continuous/",
+      "ExchangeControlTargetEffect.java#ExchangeControlTargetEffect.apply"
     ],
     "cr": [
       "CR 701.19a (https://yawgatog.com/resources/magic-rules/#R70119a): \"If ",
