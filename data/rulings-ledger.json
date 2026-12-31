@@ -1,4 +1,34 @@
 {
+  "A Killer Among Us": [
+    {
+      "published_at": "2024-02-02",
+      "hash": "75f0d34d8e2e",
+      "scenario": [
+        "two copies of A Killer Among Us keep different chosen types"
+      ]
+    },
+    {
+      "published_at": "2024-02-02",
+      "hash": "7ed68e8af502",
+      "scenario": [
+        "an opponent's attacking token of the chosen type gets the counters",
+        "an attacking token that isn't the chosen type is a legal target",
+        "Maskwood Nexus makes a Human token the chosen Goblin"
+      ]
+    },
+    {
+      "published_at": "2024-02-02",
+      "hash": "eb9c8f1b9ccf",
+      "untestable": "It says how players at a table can write down a hidden choice. The game stores the choice and shows it only to the player who made it."
+    },
+    {
+      "published_at": "2024-02-02",
+      "hash": "f3750537d31e",
+      "scenario": [
+        "a player who steals A Killer Among Us can't reveal its chosen type"
+      ]
+    }
+  ],
   "A Little Chat": [
     {
       "published_at": "2022-04-29",
@@ -114,6 +144,71 @@
       ]
     }
   ],
+  "Aang, A Lot to Learn": [
+    {
+      "published_at": "2025-10-02",
+      "hash": "074325b51330",
+      "scenario": [
+        "a Lesson that resolves after Aang attacked doesn't untap him",
+        "losing the only Lesson after Aang attacked doesn't tap him"
+      ]
+    }
+  ],
+  "Aang, Airbending Master": [
+    {
+      "published_at": "2025-10-02",
+      "hash": "e63ee3f841ba",
+      "scenario": [
+        "An airbent Makeshift Mauler still exiles a creature card from the graveyard",
+        "An airbent Makeshift Mauler can't be cast without a creature card to exile",
+        "An airbent Urborg Emissary is kicked for {2} and its kicker",
+        "An airbent Grief is offered for {2} but not for its evoke cost"
+      ]
+    },
+    {
+      "published_at": "2025-10-02",
+      "hash": "9a870cce59bd",
+      "scenario": [
+        "An airbent Walking Ballista is cast with X 0 and dies"
+      ]
+    },
+    {
+      "published_at": "2025-10-02",
+      "hash": "5b43b74d4d75",
+      "scenario": [
+        "An airbent Mutavault can't be played from exile",
+        "An airbent earthbent land returns to the battlefield tapped"
+      ]
+    },
+    {
+      "published_at": "2025-10-02",
+      "hash": "2dbb4cedff39",
+      "scenario": [
+        "the experience counter stays when Aang, Airbending Master dies"
+      ]
+    },
+    {
+      "published_at": "2025-10-02",
+      "hash": "caf5342825a9",
+      "scenario": [
+        "Aang makes an Ally for each experience counter, whoever gave it"
+      ]
+    },
+    {
+      "published_at": "2025-10-02",
+      "hash": "3fdab59e5bb4",
+      "scenario": [
+        "an airbent borrowed creature is its owner's to cast"
+      ]
+    },
+    {
+      "published_at": "2025-10-02",
+      "hash": "2a7215bde5cb",
+      "scenario": [
+        "an airbent token gives an experience counter and ceases to exist"
+      ]
+    }
+  ],
   "Aang, Swift Savior // Aang and La, Ocean's Fury": [
     {
       "published_at": "2025-10-02",
@@ -126,53 +221,96 @@
       "published_at": "2025-10-02",
       "hash": "3fdab59e5bb4",
       "scenario": [
-        "A creature spell that can't be countered is airbent and cast again for two mana"
+        "A creature spell that can't be countered is airbent and cast again for two mana",
+        "An airbent instant is cast again from exile for two mana"
       ]
     },
     {
       "published_at": "2025-10-02",
       "hash": "9a870cce59bd",
-      "covered": "Effect::Airbend"
+      "scenario": [
+        "An airbent Walking Ballista is cast with X 0 and dies"
+      ]
     },
     {
       "published_at": "2025-10-02",
       "hash": "5b43b74d4d75",
-      "covered": "Effect::Airbend"
+      "scenario": [
+        "An airbent Mutavault can't be played from exile",
+        "An airbent earthbent land returns to the battlefield tapped"
+      ]
     },
     {
       "published_at": "2025-10-02",
       "hash": "e63ee3f841ba",
-      "covered": "Effect::Airbend"
+      "scenario": [
+        "An airbent Makeshift Mauler still exiles a creature card from the graveyard",
+        "An airbent Makeshift Mauler can't be cast without a creature card to exile",
+        "An airbent Urborg Emissary is kicked for {2} and its kicker",
+        "An airbent Grief is offered for {2} but not for its evoke cost"
+      ]
     },
     {
       "published_at": "2025-10-02",
       "hash": "2a7215bde5cb",
-      "covered": "Effect::Airbend"
+      "scenario": [
+        "An airbent token ceases to exist"
+      ]
     },
     {
       "published_at": "2025-10-02",
       "hash": "544f7599f405",
-      "covered": "CostPart::waterbend"
+      "scenario": [
+        "Mana Crypt cannot both produce two mana and tap for waterbend"
+      ]
     },
     {
       "published_at": "2025-10-02",
       "hash": "d0a6c70d9904",
-      "covered": "CostPart::waterbend"
+      "scenario": [
+        "creatures pay no more than the waterbend cost",
+        "Power Artifact reduces waterbend to one tap on an artifact Iceberg"
+      ]
     },
     {
       "published_at": "2025-10-02",
       "hash": "bb029ff2f801",
-      "covered": "CostPart::waterbend"
+      "scenario": [
+        "Waterbending {X} taps creatures, one of them summoning sick, and an artifact"
+      ]
     },
     {
       "published_at": "2025-10-02",
       "hash": "50a8012ecdb5",
-      "covered": "CostPart::waterbend"
+      "scenario": [
+        "creatures pay no more than the waterbend cost",
+        "three Islands and four creatures cast a spell with waterbend {5}"
+      ]
     },
     {
       "published_at": "2025-10-02",
       "hash": "5e706e4c73b5",
-      "covered": "CostPart::waterbend"
+      "scenario": [
+        "A creature that just entered can pay for waterbend"
+      ]
+    }
+  ],
+  "Aang, at the Crossroads // Aang, Destined Savior": [
+    {
+      "published_at": "2025-10-02",
+      "hash": "f949e2b483c2",
+      "scenario": [
+        "two creatures that left in one turn transform Aang only once",
+        "a creature that leaves in response doesn't turn Aang back a turn later"
+      ]
+    },
+    {
+      "published_at": "2025-10-02",
+      "hash": "ca7d059c8449",
+      "scenario": [
+        "two creatures that left in one turn transform Aang only once",
+        "a creature that leaves during an upkeep transforms Aang at the next one"
+      ]
     }
   ],
   "Abandon Reason": [
