@@ -259,7 +259,10 @@ pub(super) const fn cast_terms(terms: &CastTerms) -> Checked {
     {
         return Err(Malformed::Permitted);
     }
-    // Only an offer made as an effect resolves reads it ([`offered_terms`]).
+    // Only offers made as an effect resolves read these two ([`offered_terms`]).
+    if terms.each_card {
+        return Err(Malformed::Permitted);
+    }
     if terms.exiled_if.is_some() {
         return Err(Malformed::NotYet(
             "a lasting permission that exiles one kind of spell alone",
@@ -375,6 +378,7 @@ pub(super) const fn offered_terms(terms: &CastTerms, limited: bool) -> Checked {
         adventure_only,
         max_casts,
         affinity,
+        each_card: _,
     } = *terms;
     if (free && (counters_for_mana_value.is_some() || pay_life_mana_value))
         || (pay_life_mana_value && counters_for_mana_value.is_some())
@@ -418,7 +422,8 @@ pub(super) const fn offered_terms(terms: &CastTerms, limited: bool) -> Checked {
 /// [`offered_terms`] for [`crate::Effect::MayCastUpTo`], whose reader evaluates no amount for the
 /// kind of spell.
 pub(super) const fn offered_up_to_terms(terms: &CastTerms) -> Checked {
-    if matches!(terms.spell, Some(kind) if kind.reads_amount().is_some()) {
+    // "Up to" already says how many of the cards are cast.
+    if terms.each_card || matches!(terms.spell, Some(kind) if kind.reads_amount().is_some()) {
         return Err(Malformed::OfferTerms);
     }
     offered_terms(terms, false)
