@@ -32,6 +32,7 @@ pub(crate) mod colorless;
 mod destroy_next;
 mod divided;
 mod heals_prior;
+pub(crate) mod limited;
 mod limits;
 pub(crate) use heals_prior::heals_prior;
 pub(crate) mod lasting;
@@ -277,6 +278,7 @@ fn replaced<L: Layout>(
         None => own.insert(Prevented::new(game.state())),
     };
     let (to, source, combat) = (p.to, p.source, p.combat);
+    counters.takes_its_share(source, to);
     let p = rewritten(game, p, counters, Applied::<L>::default())?;
     // "Prevent X of that damage" says nothing about other damage, so a shield on this damage ends
     // with it even where another effect left nothing for it to prevent.
@@ -572,6 +574,11 @@ fn prevented_by_shield<L: Layout>(
         counters.used_up(shield.timestamp);
         amount
     } else {
+        // What the player kept for other damage of the same time stays in the shield.
+        let by = shield.map(|shield| Key::Shield(shield.timestamp));
+        let amount = by.map_or(amount, |by| {
+            counters.not_kept(game.state(), (by, at), amount)
+        });
         game.state.prevent_with(at, amount)
     };
     let Some(shield) = shield else {
@@ -605,7 +612,12 @@ fn candidates<L: Layout>(
     let mut found = Candidates::<L>::default();
     let held = p.preventable.holds(s, t, p.to);
     let mut add = |c: Candidate<L::Slot>| {
-        if applied.contains(&Some(c.key)) || (held && c.change.redirects()) {
+        // All that is left of a shield may be kept for other damage dealt at the same time.
+        let kept = || {
+            let most = counters.not_kept(s, (c.key, c.at), p.amount);
+            most == L::Count::default() && most < p.amount
+        };
+        if applied.contains(&Some(c.key)) || (held && c.change.redirects()) || kept() {
             Ok(())
         } else {
             found.push(Some(c))

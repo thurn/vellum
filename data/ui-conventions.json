@@ -5804,6 +5804,11 @@
     },
     {
       "kind": "not-seen",
+      "name": "Damage shared out to a shield",
+      "rule": "Where more damage is dealt at one time than a shield of an amount can prevent (Divine Deflection), or than an effect can deal to something else (Harm's Way), its player says how much of it is before any of the damage is dealt. Each question sets a number for one source of the damage, or for one permanent that a single source would damage, and that object is highlighted. The prompt reads \"Prevent how much of the 2 damage from Grizzly Bears?\", or \"Redirect how much\", with the control of any other number and a \"Submit\" button. The last source or recipient gets what is left without a question."
+    },
+    {
+      "kind": "not-seen",
       "name": "Dealing a fair game",
       "rule": "Each deck screen of Single Player has a Fair deal row with an info button beside its label. Hovering or pressing the button shows one sentence about how Vellum chooses a deal. No seed is displayed. A game's seed comes from the command line or from an earlier version's handoff, and is otherwise dealt from the clock. With Fair deal checked, Single Player shows \"Dealing…\" while the session judges candidate deals. The game opens when its first view arrives. Arena has no fair deal."
     },

@@ -6897,6 +6897,45 @@ public final class VellumForgeHarness {
             return type;
         }
 
+        /**
+         * Vellum's answers to "damage-share": how much of a shield of an amount (Divine Deflection),
+         * or of a redirection of one (Harm's Way), applies to the damage of one source to each thing.
+         * Forge asks for all of the amounts at once. Vellum asks for each in the order of the
+         * battlefield and then the player, but not for one that the others settle.
+         */
+        @Override
+        public Map<GameEntity, Integer> divideShield(Card effectSource, Map<GameEntity, Integer> affected, int shieldAmount) {
+            List<GameEntity> waiting = new ArrayList<>();
+            for (Card card : getGame().getCardsIn(ZoneType.Battlefield)) {
+                if (affected.containsKey(card)) {
+                    waiting.add(card);
+                }
+            }
+            for (GameEntity entity : affected.keySet()) {
+                if (!waiting.contains(entity)) {
+                    waiting.add(entity);
+                }
+            }
+            int others = affected.values().stream().mapToInt(Integer::intValue).sum();
+            int left = shieldAmount;
+            Map<GameEntity, Integer> shares = new LinkedHashMap<>();
+            for (GameEntity entity : waiting) {
+                int damage = affected.get(entity);
+                others -= damage;
+                int most = Math.min(damage, left);
+                int share = Math.min(Math.max(left - others, 0), most);
+                if (share < most) {
+                    JsonObject pick = run.takeFor(player, "damage-share");
+                    if (pick != null) {
+                        share = pick.get("n").getAsInt();
+                    }
+                }
+                shares.put(entity, share);
+                left -= share;
+            }
+            return shares;
+        }
+
         /** The creature whose naming Forge asks next, after it asked whether to assign to one. */
         private JsonObject defenderChosen;
 

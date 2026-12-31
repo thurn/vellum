@@ -326,6 +326,7 @@ fn word_selection<L: Layout>(
         }
         Purpose::May if super::attacked::names(&d.prompt) => super::attacked::word(view, obs, d),
         Purpose::MayPrevent | Purpose::MayTakeDamage => super::prevention::word(view, t, obs, d),
+        Purpose::DamageShare => super::prevention::share(view, t, obs, d),
         Purpose::GuessCardInHand => super::named_guess::word(view, t, d),
         Purpose::ChoosePlayer => super::redistribution::word(view, obs, d),
         Purpose::OneOf => super::redistribution::word_option(view, t, obs, d),

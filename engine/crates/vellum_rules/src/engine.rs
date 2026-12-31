@@ -814,6 +814,7 @@ fn pass<L: Layout>(
             || crate::combat::damage_may_ask(t)
             || crate::objects::face_down::use_may_ask(s, t)
             || crate::replacement::turn_start_may_ask(t)
+            || s.limits_next_damage()
         {
             paused_step::end_step(s, t, x, a)
         } else {

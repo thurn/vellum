@@ -194,6 +194,11 @@ impl Holes<'_> {
             }
             Purpose::MayPrevent => Said::may(Msg::prompt_may_prevent_you(count)),
             Purpose::MayTakeDamage => Said::may(Msg::prompt_may_take_damage_title(count)),
+            Purpose::DamageShare => Said {
+                title: Msg::prompt_damage_share_unnamed(count),
+                confirm: Msg::prompt_submit_alone(),
+                ..Said::default()
+            },
             Purpose::SkipStep => Said {
                 title: Msg::prompt_skip_step_title(),
                 yes: Msg::prompt_skip_step_skip(count),

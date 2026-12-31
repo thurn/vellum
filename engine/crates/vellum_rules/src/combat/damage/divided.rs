@@ -10,7 +10,9 @@ use crate::bitboard::Bitboard;
 use crate::fixed::Full;
 use crate::interpret::{Outcome, Run};
 use crate::layout::{Layout, Queue};
+use crate::replacement::Preventable;
 use crate::replacement::event::Recipient;
+use crate::state::Target;
 
 /// Deals the announced shares. The share at an illegal target's place is lost (see [CR 608.2b]):
 /// "Illegal targets, if any, won't be affected by parts of a resolving spell's effect for which
@@ -64,13 +66,18 @@ pub(super) fn divided<L: Layout>(
     let mut gain = OneGain::new(run.game());
     let mut excess = excess::Excess::new(run.game().table);
     let mut to_players = PlayerSet::NOBODY;
-    for &(target, share) in allocated.as_slice() {
-        let to = if let Some(player) = target.as_player() {
+    let recipient = |target: Target<L>| {
+        if let Some(player) = target.as_player() {
             Recipient::Player(player)
         } else {
-            let object = target.as_object().expect("a permanent target");
-            Recipient::Permanent(object)
-        };
+            Recipient::Permanent(target.as_object().expect("a permanent target"))
+        }
+    };
+    let mut each =
+        (allocated.as_slice().iter()).map(|&(target, share)| (source, recipient(target), share, 1));
+    gain.share_limited(run.game(), Preventable::Yes, &mut each)?;
+    for &(target, share) in allocated.as_slice() {
+        let to = recipient(target);
         let game = run.game();
         let lethal = gain.lethal(&excess, game, source, to);
         let (damage, to) = gain.deal(game, source, to, share)?;

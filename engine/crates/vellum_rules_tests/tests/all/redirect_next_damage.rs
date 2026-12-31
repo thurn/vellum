@@ -428,8 +428,8 @@ fn the_affected_player_orders_two_redirections_of_one_spells_damage() {
     }
 }
 
-/// All the damage of an instruction is replaced before any of it is dealt. P0 is dealt the damage
-/// first, so theirs is redirected and their creature's is not.
+/// All the damage of an instruction is replaced before any of it is dealt, and its player says which 2
+/// of it is redirected.
 #[test]
 fn one_instruction_redirects_only_the_amount_in_all() {
     let mut g = game();
@@ -440,9 +440,8 @@ fn one_instruction_redirects_only_the_amount_in_all() {
     g.pick(cast(quake));
     casts(&mut g, DETOUR.name, Opt::Object(target), quake);
     g.pass_both();
-    let dealt =
-        u32::from(g.s.object(mine).damage()) + u32::try_from(20 - g.s.player(me).life()).unwrap();
-    assert_eq!(dealt, 2, "2 of the 4 damage to you and yours");
+    g.pick(Opt::Number(1));
+    assert_eq!((g.s.object(mine).damage(), g.s.player(me).life()), (1, 19));
     assert_eq!(g.s.object(target).damage(), 4);
     assert_eq!(g.s.player(them).life(), 18);
 }

@@ -1,8 +1,11 @@
 //! The question whether to prevent some of the damage a source would deal to a player
 //! ([`Purpose::MayPrevent`](vellum_engine::card::Purpose::MayPrevent)), and whether to be dealt the
 //! damage of a creature instead
-//! ([`Purpose::MayTakeDamage`](vellum_engine::card::Purpose::MayTakeDamage)).
+//! ([`Purpose::MayTakeDamage`](vellum_engine::card::Purpose::MayTakeDamage)), and how much of some
+//! damage a shield or a redirection applies to
+//! ([`Purpose::DamageShare`](vellum_engine::card::Purpose::DamageShare)).
 
+use vellum_engine::card::DamageSharePart;
 use vellum_engine::{Decision, GameTable, Layout, Observation};
 use vellum_messages::Msg;
 
@@ -43,4 +46,47 @@ fn take<L: Layout>(view: &mut PromptView, t: &GameTable, obs: Observation<'_, L>
     if let Some(creature) = d.about.sole().and_then(|slot| obs.copiable(slot)) {
         view.subtitle = Msg::prompt_may_take_damage_instead(creature.name(t));
     }
+}
+
+/// "Prevent how much of the 2 damage from Grizzly Bears?", or of the damage to a permanent or a
+/// player, and "Redirect" for an effect that deals it to something else.
+pub(super) fn share<L: Layout>(
+    view: &mut PromptView,
+    t: &GameTable,
+    obs: Observation<'_, L>,
+    d: &Decision<L>,
+) {
+    let Some((part, redirects)) = d.prompt.damage_share_of() else {
+        return;
+    };
+    let count = i64::from(d.prompt.count);
+    let name = || (d.about.sole().and_then(|slot| obs.copiable(slot))).map(|object| object.name(t));
+    view.title = match (part, redirects) {
+        (DamageSharePart::From, false) if let Some(source) = name() => {
+            Msg::prompt_damage_share_from(count, source)
+        }
+        (DamageSharePart::From, true) if let Some(source) = name() => {
+            Msg::prompt_redirect_share_from(count, source)
+        }
+        (DamageSharePart::To, false) if let Some(permanent) = name() => {
+            Msg::prompt_damage_share_to(count, permanent)
+        }
+        (DamageSharePart::To, true) if let Some(permanent) = name() => {
+            Msg::prompt_redirect_share_to(count, permanent)
+        }
+        (DamageSharePart::ToPlayer(player), _) => match (side(obs, player), redirects) {
+            (Side::YOU, false) => Msg::prompt_damage_share_you(count),
+            (Side::YOU, true) => Msg::prompt_redirect_share_you(count),
+            (other, _) => {
+                let seat = Msg::hud_shortcut_seat(i64::try_from(other.index()).unwrap_or(i64::MAX));
+                if redirects {
+                    Msg::prompt_redirect_share_to(count, seat)
+                } else {
+                    Msg::prompt_damage_share_to(count, seat)
+                }
+            }
+        },
+        (_, false) => Msg::prompt_damage_share_unnamed(count),
+        (_, true) => Msg::prompt_redirect_share_unnamed(count),
+    };
 }

@@ -129,11 +129,14 @@ pub(crate) fn turn_start_may_ask(t: &GameTable) -> bool {
 /// whether a blocked creature assigns its damage as though it weren't blocked, in a game with
 /// a card that says so ([`crate::combat::damage_may_ask`]), or what a creature turned face up as it
 /// assigns or is dealt that damage chooses ([`crate::objects::face_down::use_may_ask`]). A declare blockers step may ask for the
-/// piles that replace the declaration ([`crate::combat::blocks::random_piles`]). Every other step of a game whose
+/// piles that replace the declaration ([`crate::combat::blocks::random_piles`]). Any step may ask which
+/// damage a shield or a redirection of a limited amount applies to while one is in force
+/// ([`State::limits_next_damage`]). Every other step of a game whose
 /// only such cards have miracle or dredge runs on the state itself, as in a game with none.
 #[inline]
 pub(crate) fn step_may_ask<L: Layout>(s: &State<L>, t: &GameTable, sink: &Sink<L>) -> bool {
     may_ask_in_run(s, t, || false)
+        || s.limits_next_damage()
         || commanders_may_ask::<L>(t)
         || (t.can(Capability::Miracle) && miracle_may_ask_in_step(s, t, sink))
         || (t.can(Capability::Dredge) && dredge_may_ask_in_step(s, t, sink))
@@ -180,8 +183,10 @@ pub(crate) fn step_may_ask<L: Layout>(s: &State<L>, t: &GameTable, sink: &Sink<L
 /// permanent or put one onto the battlefield what it chooses as it becomes attached ([`Capability::ActsAsAttached`]). A spell to be
 /// plotted as it resolves may ask whether that or its buyback, its rebound or its Adventure
 /// says where it goes ([`State::plots_as_resolves`]). A permanent turned face up may ask what it
-/// chooses as it turns ([`crate::objects::face_down::turning_up_may_ask`]). A game with none of
-/// them pays the ANDs [`may_ask`] does and eleven more.
+/// chooses as it turns ([`crate::objects::face_down::turning_up_may_ask`]). While a shield or a
+/// redirection of a limited amount is in force ([`State::limits_next_damage`]), any resolution may ask
+/// which of the damage it deals at one time that applies to. A game with none of them pays the ANDs
+/// [`may_ask`] does and twelve more.
 #[inline]
 pub(crate) fn resolution_may_ask<L: Layout>(
     s: &State<L>,
@@ -190,6 +195,7 @@ pub(crate) fn resolution_may_ask<L: Layout>(
     ability: Option<&Ability>,
 ) -> bool {
     may_ask_in_run(s, t, || ability.is_none_or(Ability::may_enter_permanent))
+        || s.limits_next_damage()
         || commanders_may_ask::<L>(t)
         || (t.can(Capability::Miracle) && miracle_may_ask(s, t, entry, ability))
         || (t.can(Capability::Dredge) && dredge_may_ask(ability))

@@ -311,6 +311,11 @@ macro_rules! with_later_purposes {
             /// toughness, for option 1, of the permanent the question is about. The prompt says both
             /// numbers ([`Prompt::exchanged_base_stats`](super::Prompt::exchanged_base_stats)).
             ExchangeBaseStat = "exchange-base-stat" => Mode,
+            /// How much of some damage a shield or a redirection of a limited amount applies to, where
+            /// more damage is dealt at one time than it can apply to (see CR 615.7). The prompt says
+            /// how much that damage is and whose ([`Prompt::damage_share_of`](super::Prompt::damage_share_of)).
+            /// The question is about its source, or about the permanent it would be dealt to.
+            DamageShare = "damage-share" => Number,
         }
     };
 }

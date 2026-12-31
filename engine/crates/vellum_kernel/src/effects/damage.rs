@@ -20,7 +20,7 @@ use crate::relayout::slot;
 use crate::stack::AS_PRINTED;
 use crate::state::{ObjectRef, State};
 
-use super::{Affects, Kinds, Payload};
+use super::{Affects, Kinds, Payload, ShieldLimit};
 
 /// A resolved [`vellum_card::Effect::ReplaceDamage`]: the instruction, by the face, ability (none
 /// for the face's spell) and place among such instructions
@@ -315,6 +315,36 @@ impl<L: Layout> State<L> {
         if let Some(at) = at {
             self.end_entry(at);
         }
+    }
+
+    /// Whether a shield or a redirection in force applies to the next N damage, so a player may choose
+    /// which of the damage dealt at one time it applies to (see CR 615.7). One AND while no resolved
+    /// effect prevents or changes damage.
+    #[inline]
+    pub fn limits_next_damage(&self) -> bool {
+        self.has_damage_effects()
+            && (0..self.effects.entries.as_slice().len())
+                .any(|at| self.left_of_next_damage(at).is_some())
+    }
+
+    /// How much is left of the shield or redirection at `at` that applies to the next N damage, or none
+    /// for an effect with no such amount.
+    pub fn left_of_next_damage(&self, at: usize) -> Option<L::Count> {
+        let payload = &self.effects.entries.as_slice().get(at)?.payload;
+        if let Payload::Prevent(shield) = payload {
+            return match shield.limit {
+                ShieldLimit::Next(left) => Some(left),
+                ShieldLimit::All
+                | ShieldLimit::NextTime
+                | ShieldLimit::NextTimeAllBut(_)
+                | ShieldLimit::NextTimeHalf
+                | ShieldLimit::NextTimeUpTo(_) => None,
+            };
+        }
+        let Payload::Damage(effect) = payload else {
+            return None;
+        };
+        (effect.left > 0).then(|| L::Count::from(effect.left))
     }
 
     /// Uses the redirection of the next damage at `at` ([`DamageEffectAt::at`]) for `amount`

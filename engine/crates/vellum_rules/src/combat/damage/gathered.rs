@@ -38,6 +38,7 @@ use crate::game::life;
 use crate::ids::Seat;
 use crate::layout::Layout;
 use crate::replacement::Preventable;
+use crate::replacement::damage::limited::Dealing;
 use crate::replacement::event::Dealers;
 use crate::replacement::{self, Prevented};
 use crate::stack::trigger::damage::{AtOnce, SourceTotal};
@@ -132,6 +133,17 @@ impl<L: Layout> Gathered<L> {
         self.prevented.expects(source, to, amount);
     }
 
+    /// Asks how each shield or redirection of a limited amount is shared out among the damage `dealt`
+    /// at this time ([`Prevented::share_limited`]), before any of it is added.
+    pub(crate) fn share_limited(
+        &mut self,
+        game: &mut Game<'_, L>,
+        preventable: Preventable,
+        dealt: &mut dyn Iterator<Item = Dealing<L>>,
+    ) -> Result<(), Full> {
+        (self.prevented).share_limited(game, (self.combat, preventable), dealt)
+    }
+
     /// Replaces the damage `source` would deal to `to`, `per_token` for each of the `mult`
     /// tokens of a stack, and keeps what is left of it to deal ([`Gathered::deal`]). Returns
     /// how much that is, and to what: all of it with what most of it is dealt to, where part of it
@@ -151,6 +163,7 @@ impl<L: Layout> Gathered<L> {
             super::shared_shield::deal_each(game, (source, preventable), to, &mut |game, one| {
                 if let (Recipient::Permanent(of), Recipient::Permanent(one)) = (to, one) {
                     self.prevented.splits(of, one);
+                    self.prevented.takes_its_share(source, to);
                 }
                 let (dealt, to) = self.add(game, source, one, per_token, mult, preventable)?;
                 if dealt.is_zero() {
@@ -478,6 +491,8 @@ impl<L: Layout> Gathered<L> {
                 self.prevented
                     .expects(hit.source, hit.to, hit.amount.to_u64());
             }
+            let mut dealt = shares.iter().map(|hit| (hit.source, hit.to, hit.amount, 1));
+            self.share_limited(game, Preventable::Yes, &mut dealt)?;
             for mut hit in shares {
                 self.prevented.meets(hit.source, hit.to);
                 hit.shielded = self.prevented.shielded(hit.to);
@@ -492,6 +507,7 @@ impl<L: Layout> Gathered<L> {
                     self.expects(source, to, per_token, mult);
                 }
             }
+            self.share_limited(game, Preventable::Yes, &mut assigned.clone())?;
             for (source, to, per_token, mult) in assigned {
                 self.add(game, source, to, per_token, mult, Preventable::Yes)?;
             }

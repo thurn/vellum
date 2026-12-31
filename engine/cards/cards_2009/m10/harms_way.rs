@@ -98,7 +98,29 @@ pub mod scenarios {
                 Resolve,
                 ME.picks(Card::Pyroclasm),
                 Resolve,
+                ME.chooses_number(2),
                 ME.controls(BEARS, 1),
+                THEM.life(18),
+            ]),
+        // "If you like, you can choose to redirect 1 damage that would be dealt by the chosen source
+        // to each of two different recipients."
+        Scenario::new("One damage to each of two creatures is redirected")
+            .interaction(&[Card::Pyroclasm])
+            .at(2, P1, TurnStep::PrecombatMain)
+            .battlefield(P0, &[Card::Plains, BEARS, Card::RuneclawBear])
+            .hand(P0, &[Card::HarmsWay])
+            .battlefield(P1, &[Card::Mountain, Card::Mountain])
+            .hand(P1, &[Card::Pyroclasm])
+            .actions(&[
+                THEM.casts(Card::Pyroclasm),
+                ME.casts(Card::HarmsWay),
+                ME.targets_player(THEM),
+                Resolve,
+                ME.picks(Card::Pyroclasm),
+                Resolve,
+                ME.chooses_number(1),
+                ME.controls(BEARS, 1),
+                ME.controls(Card::RuneclawBear, 1),
                 THEM.life(18),
             ]),
         // Damage that can't be redirected is dealt to its original recipient.

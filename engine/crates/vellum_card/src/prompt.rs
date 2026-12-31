@@ -151,7 +151,7 @@ macro_rules! purposes {
 
 mod particulars;
 mod purposes;
-pub use particulars::StickerAsked;
+pub use particulars::{DamageSharePart, StickerAsked};
 pub use purposes::Purpose;
 
 impl Purpose {

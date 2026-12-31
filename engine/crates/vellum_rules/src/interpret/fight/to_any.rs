@@ -146,6 +146,15 @@ pub(super) fn deal_from_to_any<L: Layout>(
         let mut gain = OneGain::new(run.game());
         gain.after(prevented.take());
         gain.gather_after(gathered.take());
+        if at == 0 {
+            let named = among.map(|found| run.state().permanents_in(found));
+            let left = named.or_else(|| permanents.map(|objects| run.permanents(objects)));
+            let mut to = players.map_or(PlayerSet::NOBODY, |who| run.scene().players(who));
+            if let Some(player) = only_player {
+                to.insert(player);
+            }
+            gain.share_among(run.game(), sources.as_slice(), (Some(to), left))?;
+        }
         if let Some(player) = only_player {
             let (dealt, to) =
                 gain.deal_from(run.game(), source, Recipient::Player(player), n, tokens)?;

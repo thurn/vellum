@@ -3242,6 +3242,15 @@ recordings do not show them.
 - **Damage dealt to a creature instead of its controller.** Damage that would be
   dealt to a player and is dealt to a creature instead flies or strikes at that
   creature from the start. It never goes to the player first.
+- **Damage shared out to a shield.** Where more damage is dealt at one time than
+  a shield of an amount can prevent (Divine Deflection), or than an effect can
+  deal to something else (Harm's Way), its player says how much of it is before
+  any of the damage is dealt. Each question sets a number for one source of the
+  damage, or for one permanent that a single source would damage, and that
+  object is highlighted. The prompt reads "Prevent how much of the 2 damage from
+  Grizzly Bears?", or "Redirect how much", with the control of any other number
+  and a "Submit" button. The last source or recipient gets what is left without
+  a question.
 - **Dealing a fair game.** Each deck screen of Single Player has a Fair deal row
   with an info button beside its label. Hovering or pressing the button shows
   one sentence about how Vellum chooses a deal. No seed is displayed. A game's

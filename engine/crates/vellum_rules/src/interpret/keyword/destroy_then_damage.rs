@@ -81,6 +81,7 @@ pub(super) fn instruction<L: Layout>(
     };
     let lost = run.sum_life_lost();
     let mut gain = OneGain::new(run.game());
+    gain.share_among(run.game(), &[(source, amount, 1)], (Some(players), None))?;
     let mut to_players = PlayerSet::NOBODY;
     for player in run.state().players_in_turn_order(players) {
         let (damage, to) = gain.deal(run.game(), source, Recipient::Player(player), amount)?;

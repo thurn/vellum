@@ -19,9 +19,11 @@ use vellum_card::{
     Recipients, Types,
 };
 use vellum_kernel::format::SimultaneousDraws;
+use vellum_kernel::reference::Permanents;
 use vellum_kernel::stacks::{MAX_MULTIPLICITY, TriggerBatch as _};
 use vellum_kernel::{Number as _, UnsignedNumber as _};
 
+use crate::PlayerSet;
 use crate::actions::mill;
 use crate::additions::Addition;
 use crate::casting;
@@ -35,7 +37,7 @@ use crate::query::Copiable;
 use crate::replacement::event::{Event, EventKind, Reason, Recipient, ReplacementKind, Sink};
 use crate::resolution::Resolution;
 use crate::stack::resolve::{condition_fails, finish_spell, legal_targets, mutating};
-use crate::state::{StackEntry, StackItem, State, TargetPlaces, Zone};
+use crate::state::{ObjectRef, StackEntry, StackItem, State, TargetPlaces, Zone};
 use crate::table::{Capability, GameTable};
 use crate::zones::tokens::{self, TokenEntry};
 use crate::zones::{counters, drawing};
@@ -419,24 +421,11 @@ fn resolve_linear<L: Layout>(
             let total_count = L::Count::try_from_u64(total).ok_or(Full::here())?;
             let popped = pop_or_shrink(s, t, sink, count, k);
             crate::coverage::hit(ability);
-            {
-                let mut game = Game::new(s, t, sink);
-                // One source's damage to every recipient is one life gain event for its
-                // lifelink (see CR 702.15e).
-                let mut gain = damage::OneGain::new(&game);
-                if let Some(ap) = affected_players {
-                    for p in game.state.players_in_turn_order(ap) {
-                        gain.deal(&mut game, source, Recipient::Player(p), total_count)?;
-                    }
-                }
-                if let Some(mut perms) = affected_perms {
-                    while let Some(perm) = game.state.next_permanent(&mut perms) {
-                        let to = Recipient::Permanent(perm.into());
-                        gain.deal(&mut game, source, to, total_count)?;
-                    }
-                }
-                gain.gain(&mut game, &mut damage::excess::Excess::new(t))?;
-            }
+            deal_to_all(
+                &mut Game::new(s, t, sink),
+                (source, total_count),
+                (affected_players, affected_perms),
+            )?;
             finish_batch(s, t, sink, entry, popped)?;
             Ok(BatchOutcome::Resolved)
         }
@@ -763,4 +752,27 @@ fn multiplied_alone<L: Layout>(
     !s.has_lasting_replacements()
         && (!replaces.replaces(ReplacementKind::Tokens)
             || crate::replacement::only_multiplied(s, t))
+}
+
+/// Deals `amount` damage from `source` to each of the players and permanents at one time. That is one
+/// life gain event for its lifelink (see CR 702.15e).
+fn deal_to_all<L: Layout>(
+    game: &mut Game<'_, L>,
+    (source, amount): (ObjectRef<L>, L::Count),
+    (players, permanents): (Option<PlayerSet>, Option<Permanents<L>>),
+) -> Result<(), Full> {
+    let mut gain = damage::OneGain::new(game);
+    gain.share_among(game, &[(source, amount, 1)], (players, permanents))?;
+    if let Some(players) = players {
+        for player in game.state.players_in_turn_order(players) {
+            gain.deal(game, source, Recipient::Player(player), amount)?;
+        }
+    }
+    if let Some(mut left) = permanents {
+        while let Some(permanent) = game.state.next_permanent(&mut left) {
+            let to = Recipient::Permanent(permanent.into());
+            gain.deal(game, source, to, amount)?;
+        }
+    }
+    gain.gain(game, &mut damage::excess::Excess::new(game.table))
 }

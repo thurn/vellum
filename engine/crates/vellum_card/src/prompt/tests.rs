@@ -259,6 +259,7 @@ const NUMBERED: &[&str] = &[
     "assign-to-defender",
     "exchange-die",
     "exchange-base-stat",
+    "damage-share",
 ];
 
 /// A purpose keeps its number. One added in the middle renumbers every later one, which changes
