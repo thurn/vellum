@@ -148,7 +148,9 @@ impl Table {
         let (shape, shows_speed) = (self.layout.shape, self.layout.shows_speed);
         let attraction_piles = self.layout.attraction_piles;
         let shows_ante = self.layout.shows_ante;
-        let profile = profile.with_ante(shows_ante);
+        let profile = profile
+            .with_ante(shows_ante)
+            .with_attractions(attraction_piles.is_some());
         self.screen_projection = profile.screen_projection();
         self.bands = profile.bands();
         self.layout = profile.seated_layout(self.seats, self.focus.side);

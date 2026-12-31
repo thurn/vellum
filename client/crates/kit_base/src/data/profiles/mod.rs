@@ -24,7 +24,7 @@ pub use hud::{
     FloatingPrompt, Heading, Hud, Incoming, Inspector, InspectorPlace, Piece, ResultLayout,
     SingleRow, WrappedHand,
 };
-pub use pile::PileGeometry;
+pub use pile::{AttractionPiles, PileGeometry};
 pub use set::{FILES, Orientation, Profiles, Touch};
 pub use slot::{PlayerSlot, SlotName};
 pub use tray::{Fan, PutBack, TrayTuning};
