@@ -50,7 +50,6 @@ pub mod scenarios {
                     ME.answers(DecisionKind::Mode, Pick::Number { n: 2 }),
                     ME.targets(Card::GrizzlyBears),
                     ME.targets_player(THEM),
-                    ME.targets_player(ME),
                     Resolve,
                     THEM.life(17),
                     ME.life(17),
