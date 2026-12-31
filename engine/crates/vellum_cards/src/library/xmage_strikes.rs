@@ -50,6 +50,10 @@ const DARKSTEEL_GARGOYLE: &[Scenario] = &[Scenario::new(
 .at(1, P0, TurnStep::Upkeep)
 .battlefield(P0, &[names::DARKSTEEL_GARGOYLE])
 .battlefield(P1, &[names::DROGSKOL_REAVER, names::PRIMAL_RAGE])
+.library(
+    P1,
+    &[names::ISLAND, names::ISLAND, names::ISLAND, names::ISLAND],
+)
 .actions(&[
     Action::answer(P0, DecisionKind::Attacker, Pick::Done),
     Action::pass(P1),
