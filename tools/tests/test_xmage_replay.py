@@ -28,7 +28,9 @@ from vellum_tools.xmage import Exporter
 from vellum_tools.xmage_assert import leave_stack_unscripted
 from vellum_tools.xmage_automatic import AutomaticTake
 from vellum_tools.xmage_optional import optional_pick, pays_without_asking
-from vellum_tools.xmage_guards import refuse_card_bugs, refuse_copied_changeling
+from vellum_tools import xmage_classes
+from vellum_tools.xmage_card_bugs import refuse_card_bugs
+from vellum_tools.xmage_guards import refuse_copied_changeling
 from vellum_tools.xmage_take import (
     automatic_take,
     exiles_one_looked_at,
@@ -1196,3 +1198,23 @@ def test_optional_card_picks_use_one_choice_without_a_boolean(
     cards = facts(name, "", [{"instructions": instructions}])
     writer = cast(Exporter, SimpleNamespace(cards=cards))
     assert optional_pick(writer, name) == (False, "setChoice")
+
+
+def test_a_random_scenario_that_casts_a_card_xmage_gets_wrong_is_refused() -> None:
+    setup: Json = {"players": [{}, {}]}
+    cast_it: Json = {"action": "Cast", "card": "Wild Shape"}
+    refuse_card_bugs(setup, [cast_it])
+    with pytest.raises(Unsupported, match="makes every creature a Human"):
+        refuse_card_bugs(setup, [cast_it], [{}])
+
+
+def test_a_random_scenario_that_starts_with_a_phasing_permanent_is_refused(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(
+        xmage_classes, "uses", lambda card, name: card == "Teferi's Isle"
+    )
+    setup: Json = {"players": [{"battlefield": [{"card": "Teferi's Isle"}]}, {}]}
+    refuse_card_bugs(setup, [])
+    with pytest.raises(Unsupported, match="phases Teferi's Isle out"):
+        refuse_card_bugs(setup, [], [{}])

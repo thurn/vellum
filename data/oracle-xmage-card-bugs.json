@@ -15,13 +15,22 @@
     "counts_every_players": "Mountain",
     "sacrifices_nothing_as_it_leaves": true
   },
+  "Predator's Gambit": {
+    "differs_once_cast": "counts the creatures of the Aura's controller for intimidate, not of the enchanted creature's"
+  },
   "Restricted Office // Lecture Hall": {
     "gives_both_doors_colors": true
   },
   "Soul Sculptor": {
     "effect_ends_with_an_empty_stack": true
   },
+  "Swift Reconfiguration": {
+    "differs_once_cast": "leaves a creature that stops being one its creature types (CR 205.1a)"
+  },
   "Territorial Aetherkite": {
     "missing_reflexive_trigger": true
+  },
+  "Wild Shape": {
+    "differs_once_cast": "makes every creature a Human, not the chosen mode's creature type"
   }
 }

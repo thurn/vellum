@@ -10,7 +10,7 @@ from typing import TYPE_CHECKING, cast
 
 from . import oracle_names, xmage_classes
 from .card_facts import Cards, Json, Unsupported
-from .xmage_guards import CARD_BUGS
+from .xmage_card_bugs import CARD_BUGS
 from .xmage_java import java_string, setup_cards
 from .xmage_trace import Position
 

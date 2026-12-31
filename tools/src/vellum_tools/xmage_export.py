@@ -18,7 +18,7 @@ from .random_choices import (
     refuse_random_piles,
 )
 from .xmage import Exporter
-from .xmage_guards import refuse_card_bugs
+from .xmage_card_bugs import refuse_card_bugs
 from .xmage_optional import leave_out_exile_offers
 from .xmage_java import (
     Export,
