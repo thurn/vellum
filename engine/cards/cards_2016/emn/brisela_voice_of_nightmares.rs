@@ -110,7 +110,7 @@ pub mod scenarios {
                 THEM.casts(Card::Fireball),
                 THEM.deciding(DecisionKind::X, 2),
                 THEM.x(4),
-                THEM.targets_player(P0),
+                THEM.targets_player(ME),
                 Resolve,
                 ME.life(16),
             ]),
