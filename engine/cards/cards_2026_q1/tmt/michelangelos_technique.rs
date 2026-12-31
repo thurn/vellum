@@ -19,7 +19,7 @@ pub static CARD: CardDef = Printed::MichelangelosTechnique
             you(),
             Objects::Matching(&Objects::LookedAt, creature()),
             2,
-            (Stat::ManaValue, 6),
+            (Stat::ManaValue, &Amount::Fixed(6)),
             Prompt::new(Purpose::Look).places(Place::Battlefield, Place::None),
         ),
         put_onto_battlefield(&onto_battlefield_under(those(), you())),

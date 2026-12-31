@@ -497,8 +497,15 @@ impl Effect {
                 player,
                 among,
                 count,
+                limit,
                 ..
-            } => Operands::of_players(player).objects(among).amount(count),
+            } => Operands {
+                size: match limit {
+                    crate::PickLimit::UpToTotal(_, total) => Some(total),
+                    _ => None,
+                },
+                ..Operands::of_players(player).objects(among).amount(count)
+            },
             Effect::Keep(KeepEffect::ByPower { players, among, .. } | KeepEffect::Exactly { players, among, .. } | KeepEffect::ByType { players, among, .. } | KeepEffect::DestroyRestByType { players, among, .. }) => Operands::of_players(players).filter(Some(among)),
             Effect::Choice(choice) => choices::held(choice),
             Effect::SacrificeChosen {

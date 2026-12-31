@@ -349,7 +349,7 @@ pub const fn choose_up_to_total(
     player: Players,
     among: Objects,
     count: u8,
-    (stat, total): (Stat, u8),
+    (stat, total): (Stat, &'static Amount),
     prompt: Prompt,
 ) -> Effect {
     Effect::ChooseCards {

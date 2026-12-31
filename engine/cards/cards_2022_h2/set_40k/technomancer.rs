@@ -20,7 +20,7 @@ pub static CARD: CardDef = Printed::Technomancer
                 Filter::All(&[Filter::Types(Types::ARTIFACT), creature()]),
             ),
             u8::MAX,
-            (Stat::ManaValue, 6),
+            (Stat::ManaValue, &Amount::Fixed(6)),
             Prompt::new(Purpose::Choose).places(Place::Battlefield, Place::None),
         ),
         return_to_battlefield(those()),

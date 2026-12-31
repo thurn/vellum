@@ -20,7 +20,7 @@ pub static CARD: CardDef = Printed::LivelyDirge
                     you(),
                     cards_in(Zone::Graveyard, &you(), creature()),
                     2,
-                    (Stat::ManaValue, 4),
+                    (Stat::ManaValue, &Amount::Fixed(4)),
                     Prompt::new(Purpose::Choose).places(Place::Battlefield, Place::None),
                 ),
                 return_to_battlefield(those()),

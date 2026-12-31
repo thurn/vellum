@@ -307,13 +307,14 @@ impl Ctx {
                     // "Choose up to that many creatures tapped this way".
                     format!("up to that many {among}")
                 } else {
-                    let total = if let PickLimit::UpToTotal(stat, total) = limit {
-                        format!(" with total {} {total} or less", stat.name())
+                    let (total, where_x) = if let PickLimit::UpToTotal(stat, total) = limit {
+                        let (bound, where_x) = c.total_bound(*total);
+                        (format!(" with total {} {bound} or less", stat.name()), where_x)
                     } else {
-                        String::new()
+                        (String::new(), String::new())
                     };
                     let count = c.count_of(count, "one", "");
-                    format!("up to {count} from among {among}{total}")
+                    format!("up to {count} from among {among}{total}{where_x}")
                 }
             })];
         }
