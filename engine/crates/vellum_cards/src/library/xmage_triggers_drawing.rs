@@ -1,4 +1,4 @@
-//! Interactions translated from XMage's trigger tests: draws and deaths.
+//! Interactions translated from `XMage`'s trigger tests: draws and deaths.
 
 use crate::names;
 use vellum_card::{DecisionKind, TurnStep, Zone};

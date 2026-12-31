@@ -1,4 +1,4 @@
-//! Interactions translated from XMage's trigger tests: exiles, combat and destruction.
+//! Interactions translated from `XMage`'s trigger tests: exiles, combat and destruction.
 
 use crate::names;
 use vellum_card::{DecisionKind, TurnStep, Zone};

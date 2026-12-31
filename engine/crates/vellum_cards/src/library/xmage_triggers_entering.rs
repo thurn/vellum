@@ -1,4 +1,4 @@
-//! Interactions translated from XMage's trigger tests: permanents entering and mana spent.
+//! Interactions translated from `XMage`'s trigger tests: permanents entering and mana spent.
 
 use crate::names;
 use vellum_card::{Castings, CounterKind, DecisionKind, FaceIx, TurnStep, Zone};

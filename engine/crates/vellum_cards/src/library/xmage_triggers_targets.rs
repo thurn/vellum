@@ -1,4 +1,4 @@
-//! Interactions translated from XMage's trigger tests: becoming a target, blocking and damage sent back.
+//! Interactions translated from `XMage`'s trigger tests: becoming a target, blocking and damage sent back.
 
 use crate::names;
 use vellum_card::{CounterKind, DecisionKind, TurnStep, Zone};
@@ -589,6 +589,40 @@ const DOCTOR_DOOM_KING_OF_LATVERIA: &[Scenario] =
             ]),
     ];
 
+const FAITHLESS_LOOTING: &[Scenario] =
+    &[
+        Scenario::new("Sneaky Snacker returns on the third card drawn in a turn")
+            .interaction(&[
+                names::REACH_THROUGH_MISTS,
+                names::SNEAKY_SNACKER,
+                names::VOLCANIC_ISLAND,
+            ])
+            .seed(0)
+            .at(1, P0, TurnStep::Upkeep)
+            .battlefield(P0, &[names::VOLCANIC_ISLAND, names::VOLCANIC_ISLAND])
+            .hand(P0, &[names::REACH_THROUGH_MISTS, names::FAITHLESS_LOOTING])
+            .graveyard(P0, &[names::SNEAKY_SNACKER])
+            .library(P0, &[names::ISLAND; 20])
+            .library(P1, &[names::ISLAND; 20])
+            .actions(&[
+                Action::pass(P0),
+                Action::pass(P0),
+                Action::cast(P0, names::REACH_THROUGH_MISTS),
+                Action::pass(P0),
+                Action::cast(P0, names::FAITHLESS_LOOTING),
+                Action::pass(P0),
+                Action::AdvanceTo {
+                    turn: 1,
+                    step: TurnStep::End,
+                },
+                Action::assert(Assertion::Tapped {
+                    player: P0,
+                    card: names::SNEAKY_SNACKER,
+                    count: 1,
+                }),
+            ]),
+    ];
+
 pub(super) const BY_CARD: &[(&str, &[Scenario])] = &[
     (names::ASHENMOOR_LIEGE, ASHENMOOR_LIEGE),
     (names::CLOUD_COVER, CLOUD_COVER),
@@ -604,4 +638,5 @@ pub(super) const BY_CARD: &[(&str, &[Scenario])] = &[
         names::DOCTOR_DOOM_KING_OF_LATVERIA,
         DOCTOR_DOOM_KING_OF_LATVERIA,
     ),
+    (names::FAITHLESS_LOOTING, FAITHLESS_LOOTING),
 ];

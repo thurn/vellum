@@ -1,4 +1,4 @@
-//! Interactions translated from XMage's trigger tests: returns, shuffles and copies.
+//! Interactions translated from `XMage`'s trigger tests: returns, shuffles and copies.
 
 use crate::names;
 use vellum_card::{DecisionKind, TurnStep, Zone};
