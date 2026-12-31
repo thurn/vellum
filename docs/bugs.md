@@ -6,6 +6,16 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
+- **A divided or attached search of another library gave the card to its
+  owner.** A search of a named player's zones that divided what it found between
+  two places, or put it onto the battlefield attached to something, would have
+  put it under its owner's control, not the searching player's (CR 110.2a). No
+  card has such a search, so no game was affected. These destinations go through
+  helpers that the earlier fix for plain "put onto the battlefield" searches did
+  not reach (7928c11d37). Guard: the `a_searcher_controls_...` scenarios in
+  `search_zones.rs`, one for each way onto the battlefield. No type yet requires
+  a move onto the battlefield to name its controller.
+
 - **A suspendable card named by Pithing Needle was also reported as refused.** A
   player whose opponent named Rift Bolt was offered suspending it, and at the
   same time told why the card could not be played. The check for whether a
