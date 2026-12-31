@@ -170,9 +170,7 @@ def worktree(repo: Path, revision: str, folder: Path) -> Iterator[Path]:
 
 
 def _run(command: list[str], cwd: Path) -> str:
-    done = subprocess.run(
-        command, cwd=cwd, capture_output=True, text=True, check=False
-    )
+    done = subprocess.run(command, cwd=cwd, capture_output=True, text=True, check=False)
     if done.returncode != 0:
         lines = done.stderr.strip().splitlines()
         raise FilmError("\n".join(lines[-3:]) or f"{command[0]} failed")
@@ -422,7 +420,9 @@ def fit(
     while len((text := build()).encode()) > limit:
         longest = max(range(len(films)), key=lambda i: films[i].count, default=None)
         if longest is None or films[longest].count <= 1:
-            raise ValueError(f"the page is over {limit} bytes with its films at 1 frame")
+            raise ValueError(
+                f"the page is over {limit} bytes with its films at 1 frame"
+            )
         shorter = replace(films[longest], count=films[longest].count * 3 // 4 or 1)
         films[longest] = _encoded(shorter, encoder)
     return text
