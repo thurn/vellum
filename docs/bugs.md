@@ -23,6 +23,12 @@ was not found and fixed in the same session. Newest first.
   `a_card_that_reads_its_exiled_cards_links_what_it_exiles`, which passes over a
   card that links any of its exiles, and the scenarios beside it.
 
+- **Rakdos Charm's creatures dealt their damage one at a time.** Vampire
+  Angelheart Vial triggered once for each creature instead of once, because the
+  card dealt the damage inside a "for each creature" instruction. The Akroan
+  War's third chapter did the same. Guard: the card definition check refuses a
+  "for each object" whose whole instruction is that object dealing damage.
+
 - **Mind Extraction discarded nothing.** Its discard names the cards that share
   a color with the sacrificed creature, and `Filter::compares_with_paid` did not
   list `SharesColorWithObjects`, so the engine never recorded what the cost took

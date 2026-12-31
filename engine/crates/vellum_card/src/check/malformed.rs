@@ -57,7 +57,9 @@ pub enum Malformed {
     /// instruction can refer to. In a mana-value casting prohibition it refers to the caster.
     ThatPlayer,
     /// An [`Effect::ForEachPlayer`] that only has each player discard or sacrifice of their
-    /// choice: a later player would choose after an earlier one's cards had moved.
+    /// choice: a later player would choose after an earlier one's cards had moved. Or an
+    /// [`Effect::ForEachObject`] that only has each object deal damage: the damage would not be
+    /// dealt at once.
     OneAtATime,
     /// [`Objects::Each`] outside an [`Effect::ForEachObject`]: no object it can refer to.
     Each,

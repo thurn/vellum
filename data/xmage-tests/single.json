@@ -5979,6 +5979,10 @@
     "hash": "8b32db90d672",
     "passes": true
   },
+  "cards/single/rtr/JaceArchitectOfThoughtTest.java::test_DelayedTrigger_TriggerTwice": {
+    "hash": "a68fa775f26a",
+    "harness": "XMage asks in which order identical effects or triggers apply, which Vellum does not ask."
+  },
   "cards/single/rtr/NivmagusElementalTest.java::testNivmagusElemental": {
     "hash": "83f19164cd7c",
     "passes": true
@@ -5994,6 +5998,10 @@
   "cards/single/scg/DecreeOfPainTest.java::testDrawHappensAfterDestruction": {
     "hash": "75d319d49862",
     "unsupported": "the game never stops at turn 2 Untap"
+  },
+  "cards/single/scg/LethalVaporsTest.java::testPlayerADestroys": {
+    "hash": "c5d40bcf416a",
+    "harness": "A scenario starts in a step that has begun, so the first turn upkeep triggers nothing (CR 503.1a)."
   },
   "cards/single/scg/LethalVaporsTest.java::testPlayerBDestroys": {
     "hash": "9eb12c5d12d5",
@@ -6026,6 +6034,10 @@
   "cards/single/shm/MemoryPlunderTest.java::test_Divination_No_Cast": {
     "hash": "ec8f777387de",
     "unsupported": "unanswered: CastOffer"
+  },
+  "cards/single/shm/RiverKelpieTest.java::test_Panharmonicon_TriggersAdditionalTime": {
+    "hash": "a417d87c3e45",
+    "harness": "XMage asks in which order identical effects or triggers apply, which Vellum does not ask."
   },
   "cards/single/sir/BrainInAJarTest.java::test_scry2": {
     "hash": "9c23f27c137a",
@@ -6115,6 +6127,11 @@
     "hash": "8d2c9ec1dfa7",
     "unsupported": "unmatched_ability: {T}: Add {R}"
   },
+  "cards/single/snc/VampireScrivenerTest.java::test_RakdosCharm": {
+    "hash": "ae66903cb910",
+    "failing": "Creatures that deal damage to one player at once make that player lose life once for each creature, so Vampire Scrivener gets a counter for each (CR 120.3a).",
+    "bug": true
+  },
   "cards/single/soc/SpiritOfResilienceTest.java::test_CardsLeaveGraveyard_BecomeCopy": {
     "hash": "402e154a8c50",
     "unsupported": "unanswered: ChooseUpTo"
@@ -6134,6 +6151,10 @@
   "cards/single/soi/AsylumVisitorTest.java::testNoCardsInOpponentsHand": {
     "hash": "fcaa894b6369",
     "passes": true
+  },
+  "cards/single/soi/AsylumVisitorTest.java::testNoCardsInOwnHand": {
+    "hash": "32153e00abea",
+    "harness": "A scenario starts in a step that has begun, so the first turn upkeep triggers nothing (CR 503.1a)."
   },
   "cards/single/soi/BriarbridgePatrolTest.java::dealtDamageToCreatureInvestigate": {
     "hash": "642810493b53",
@@ -6211,6 +6232,10 @@
     "hash": "46830881e26f",
     "unsupported": "unsupported: branch, assert before execute"
   },
+  "cards/single/soi/NightSideCMCTest.java::insectileAbberationRepealXis1Test": {
+    "hash": "77001c2b44d7",
+    "harness": "XMage asks for X, which Vellum takes from the chosen target."
+  },
   "cards/single/soi/PrizedAmalgamTest.java::testOpponentReturnsCreatureFromGrave": {
     "hash": "150d319c1edd",
     "passes": true
@@ -6258,6 +6283,10 @@
   "cards/single/soi/TirelessTrackerTest.java::landfallUnderOwnControlTriggers": {
     "hash": "4f04f676924d",
     "unsupported": "unknown card Clue Token"
+  },
+  "cards/single/soi/WolfOfDevilsBreachTest.java::attackChooseToPay": {
+    "hash": "c37adef48b47",
+    "harness": "XMage asks which card to discard from a hand of one, which Vellum does not ask."
   },
   "cards/single/soi/WolfOfDevilsBreachTest.java::attackDoNotPay": {
     "hash": "cb858f9d860c",
@@ -6367,6 +6396,10 @@
     "hash": "565e6b7d2653",
     "unsupported": "unsupported: call addCounters"
   },
+  "cards/single/spm/GwenomRemorselessTest.java::testGwenomRemorseless": {
+    "hash": "fbae247ad96e",
+    "harness": "The can't-play check is in the step the test stops in, so the player never evaluates it."
+  },
   "cards/single/spm/HydroManFluidFelonTest.java::testHydroManFluidFelon": {
     "hash": "219c49882dc2",
     "passes": true
@@ -6415,6 +6448,10 @@
     "hash": "608b2203caa7",
     "unsupported": "the game never stops at turn 1 Cleanup"
   },
+  "cards/single/spm/ParkerLuckTest.java::testParkerLuckOneLibraryEmpty": {
+    "hash": "4a2a6d81f7ce",
+    "harness": "XMage empties one player's library; the translation leaves every library empty, so the starting player loses on the first draw."
+  },
   "cards/single/spm/PeterParkerTest.java::testAmazingSpiderMan": {
     "hash": "0c8ca4b91876",
     "unsupported": "unsupported: custom card"
@@ -6455,6 +6492,10 @@
     "hash": "5538df9cfca5",
     "unsupported": "unsupported: zone exiled"
   },
+  "cards/single/spm/ShadowOfTheGoblinTest.java::testShadowOfTheGoblinFromHand": {
+    "hash": "a2b6fcbd97ee",
+    "harness": "XMage draws a Mountain from its own library and plays it; Vellum's filler library holds Islands."
+  },
   "cards/single/spm/SpiderManNoirTest.java::testBasic": {
     "hash": "d2f89f1958af",
     "unsupported": "unanswered: ChooseUpTo"
@@ -6474,6 +6515,10 @@
   "cards/single/spm/TheCloneSagaTest.java::test_Normal": {
     "hash": "294181911858",
     "unsupported": "unanswered: ChooseUpTo"
+  },
+  "cards/single/spm/TheDeathOfGwenStacyTest.java::testTheDeathOfGwenStacy": {
+    "hash": "0476e4dc061f",
+    "harness": "XMage's Saga enters with a lore counter and reaches chapter II in the first main phase; a scenario gives it no lore counter."
   },
   "cards/single/spm/TheSoulStoneTest.java::testBlinkSoulStone": {
     "hash": "d1c5bfcc352b",
@@ -6510,6 +6555,10 @@
   "cards/single/sth/WallOfEssenceTest.java::test_Trigger": {
     "hash": "ff43c888e338",
     "unsupported": "unsupported: call assertDamageReceived"
+  },
+  "cards/single/stx/BalefulMasteryTest.java::test_BalefulMastery_AlternativeCost": {
+    "hash": "6847252d7e55",
+    "harness": "XMage asks for the only payable cost and the only opponent, which Vellum does not ask."
   },
   "cards/single/stx/BalefulMasteryTest.java::test_BalefulMastery_BlinkMustResetAlternativeCost": {
     "hash": "934cfde11f22",
@@ -6562,6 +6611,10 @@
   "cards/single/stx/PlumbTheForbiddenTest.java::testPlumbTheForbidden": {
     "hash": "05851f726be9",
     "unsupported": "unsupported: unresolved value"
+  },
+  "cards/single/stx/RadiantScrollwielderTest.java::testExileCastExile": {
+    "hash": "441f667ae578",
+    "harness": "A scenario starts in a step that has begun, so the first turn upkeep triggers nothing (CR 503.1a)."
   },
   "cards/single/stx/ShowOfConfidenceTest.java::test_SpellsCastWatcher": {
     "hash": "7099784d9048",
@@ -6686,6 +6739,10 @@
   "cards/single/ths/AshiokNightmareWeaverTest.java::testSecondAbility": {
     "hash": "35c134f59cc6",
     "unsupported": "unmatched_ability: +2: Exile the top three cards of target opponent's library."
+  },
+  "cards/single/ths/GrayMerchantOfAsphodelTest.java::testDevotionLifeDrain": {
+    "hash": "6167b5d95fc8",
+    "harness": "XMage plays this game with a range of influence of 1 (CR 801), which the translation does not carry."
   },
   "cards/single/ths/HeliodGodOfTheSun.java::testHeliodBecomesCreature": {
     "hash": "5cf07cdfbfba",

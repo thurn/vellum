@@ -27,17 +27,7 @@ pub static CARD: CardDef = Printed::RakdosCharm
                 )],
             ),
             Mode::new(
-                &for_each_object(
-                    Objects::All {
-                        zone: Zone::Battlefield,
-                        filter: Filter::Types(Types::CREATURE),
-                    },
-                    &damage_from(
-                        Objects::Each,
-                        &Recipients::Players(Players::ControllerOf(Objects::Each)),
-                        Amount::Fixed(1),
-                    ),
-                ),
+                &damage_by_each(permanents(creature()), OwnRecipient::Controller, 1),
                 &[],
             ),
         ],
@@ -48,5 +38,34 @@ pub static CARD: CardDef = Printed::RakdosCharm
 pub mod scenarios {
     use crate::prelude::*;
 
-    pub const SCENARIOS: &[Scenario] = &[];
+    pub const SCENARIOS: &[Scenario] = &[Scenario::new(
+        "Rakdos Charm's creatures deal their damage at once, so Angelheart Vial triggers once",
+    )
+    .interaction(&[Card::AngelheartVial])
+    .battlefield(
+        P0,
+        &[
+            Card::AngelheartVial,
+            Prop::Vanilla,
+            Prop::Vanilla,
+            Card::Swamp,
+            Card::Mountain,
+        ],
+    )
+    .hand(P0, &[Card::RakdosCharm])
+    .actions(&[
+        Action::cast(P0, Card::RakdosCharm),
+        Action::answer(P0, DecisionKind::Mode, Pick::Number { n: 2 }),
+        Action::answer(P0, DecisionKind::YesNo, Pick::Yes),
+        Action::assert(Assertion::Life {
+            player: P0,
+            life: 18,
+        }),
+        Action::assert(Assertion::Counters {
+            player: P0,
+            card: Card::AngelheartVial,
+            kind: CounterKind::Charge,
+            count: 2,
+        }),
+    ])];
 }
