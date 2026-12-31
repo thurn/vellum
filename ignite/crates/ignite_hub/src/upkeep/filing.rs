@@ -43,9 +43,9 @@ use std::collections::BTreeMap;
 use rusqlite::{Connection, Transaction, TransactionBehavior, params};
 use serde_json::Value;
 
+pub use broken_build::file_broken_build;
 pub(super) use matches::{Match, lasting_evidence, open_match, open_with_label};
 use matches::{load_matches, matching};
-pub use broken_build::file_broken_build;
 
 use ignite_core::config::Os;
 use ignite_core::pins::{from_labels, machine_label};

@@ -10,8 +10,8 @@ use ignite_core::protocol::client::{Exit, Reply};
 use ignite_core::protocol::hub::ResultKey;
 use ignite_core::traits::Error;
 
-use super::super::broken_build;
 use super::super::base::{ConfirmError, file_confirmed_failures, verify_superseded};
+use super::super::broken_build;
 use super::super::build_errors::{Blame, blame};
 use super::super::comparison::{Compared, Question, Retry, fails_by_regression};
 use super::super::env::CheckVerdict;

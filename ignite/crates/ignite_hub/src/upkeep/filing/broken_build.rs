@@ -125,7 +125,11 @@ mod tests {
         let ticket = tickets::load(&conn, &filed).unwrap().unwrap();
         assert_eq!(ticket.priority, 0);
         assert!(ticket.labels.iter().any(|label| label == "tier:light"));
-        assert!(ticket.body.contains("error: two is missing"), "{}", ticket.body);
+        assert!(
+            ticket.body.contains("error: two is missing"),
+            "{}",
+            ticket.body
+        );
         assert!(ticket.body.contains(&"a".repeat(40)));
         assert_eq!(ticket.defer_until, None);
 
