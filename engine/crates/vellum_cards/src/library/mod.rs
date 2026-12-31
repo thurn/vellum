@@ -14,6 +14,7 @@ mod ability_copies;
 pub mod ability_costs;
 mod ability_shield;
 pub mod actions;
+mod activations_and_lost_abilities;
 pub mod adventures;
 pub mod again;
 pub mod aggregates;
