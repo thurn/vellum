@@ -138,7 +138,12 @@ def test_digest_lines_are_posted_once(session: Session, hub: FakeHub) -> None:
 
 def test_a_long_command_is_posted_whole(session: Session, hub: FakeHub) -> None:
     command = "\n".join(f"echo line {number}" for number in range(300))
-    block = {"type": "tool_use", "id": "a", "name": "Bash", "input": {"command": command}}
+    block = {
+        "type": "tool_use",
+        "id": "a",
+        "name": "Bash",
+        "input": {"command": command},
+    }
     event = {"type": "assistant", "message": {"content": [block]}}
     session.transcript.write_text(json.dumps(event) + "\n")
     session.call()
