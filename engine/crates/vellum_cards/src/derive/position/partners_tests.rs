@@ -176,6 +176,7 @@ fn printed_outcomes(filter: Filter) -> (bool, bool) {
         | Filter::DealtDamageThisTurn
         | Filter::DealtNoncombatDamageThisTurn
         | Filter::WasCast
+        | Filter::CastThisTurnByYou
         | Filter::PaidWithManaFrom(_)
         | Filter::SpellCastOrdinalThisTurn(_)
         | Filter::HasDealtDamage

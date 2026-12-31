@@ -608,4 +608,8 @@ with_first_capabilities! {
     /// A permanent sacrifices others as it enters ([`vellum_card::Rewrite::SacrificeAllFirst`]),
     /// so each permanent about to enter is asked whether it does.
     SacrificesNamesakes = 406,
+    /// A target filter asks who cast a permanent this turn
+    /// ([`vellum_card::Filter::CastThisTurnByYou`]), so each permanent spell notes its caster as it
+    /// resolves ([`crate::Memo::CastThisTurn`]).
+    NotesCasters = 436,
 }

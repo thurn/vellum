@@ -25276,5 +25276,25 @@
       "these cases--read the whole text and apply the rules of English to the ",
       "text.\""
     ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Cycle of Life",
+    "scenario": "Cycle of Life: a creature you cast grows at your next upkeep",
+    "reason": [
+      "The delayed ability is made with a copy of the activated ability's ",
+      "target, 'creature you cast this turn', which the creature no longer is ",
+      "at the next upkeep, so it is countered for an illegal target; the ",
+      "card's delayed sentence has no target."
+    ],
+    "code": "Mage.Sets/src/mage/cards/c/CycleOfLife.java#CycleOfLife",
+    "cr": [
+      "CR 115.10a (https://yawgatog.com/resources/magic-rules/#R11510a): ",
+      "\"Just because an object or player is being affected by a spell or ",
+      "ability doesn't make that object or player a target of that spell or ",
+      "ability. Unless that object or player is identified by the word ",
+      "'target' in the text of that spell or ability, or the rule for that ",
+      "keyword ability, it's not a target.\""
+    ]
   }
 ]

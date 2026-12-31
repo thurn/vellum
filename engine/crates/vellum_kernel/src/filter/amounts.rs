@@ -214,6 +214,7 @@ fn direct_equals_amount(filter: &Filter) -> usize {
         | Filter::DealtDamageThisTurn
         | Filter::DealtNoncombatDamageThisTurn
         | Filter::WasCast
+        | Filter::CastThisTurnByYou
         | Filter::RepresentedByCard
         | Filter::PaidWithManaFrom(_)
         | Filter::SpellCastOrdinalThisTurn(_)

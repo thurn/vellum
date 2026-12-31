@@ -106,6 +106,10 @@ pub enum Filter {
     ///
     /// [CR 707.10]: https://yawgatog.com/resources/magic-rules/#R70710
     WasCast,
+    /// "[A creature] you cast this turn": a permanent that was a spell you cast this turn, whoever
+    /// controls it now. One put onto the battlefield without being cast never was, and a card that
+    /// left the battlefield is a new object. Cycle of Life.
+    CastThisTurnByYou,
     /// Is a spell on the stack that is a card and no copy ([`represented_by_card`]).
     RepresentedByCard,
     /// Has dealt damage, combat damage or any other, since it became the object it is
@@ -756,6 +760,7 @@ mod shared_quality;
 mod source_name;
 mod source_quality;
 pub mod stat;
+mod stat_reads;
 mod triggering_power;
 
 pub use builders::*;

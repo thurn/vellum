@@ -73,6 +73,7 @@ fn typecycling_type(filter: Filter, words: &Words) -> String {
         | Filter::DealtDamageThisTurn
         | Filter::DealtNoncombatDamageThisTurn
         | Filter::WasCast
+        | Filter::CastThisTurnByYou
         | Filter::RepresentedByCard
         | Filter::PaidWithManaFrom(_)
         | Filter::SpellCastOrdinalThisTurn(_)

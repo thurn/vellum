@@ -72,6 +72,8 @@ pub(super) fn passes<L: Layout>(
         // Noted as the permanent entered, and forgotten as the next turn begins.
         Filter::EnteredThisTurn => s.tracked(Tracker::EnteredThisTurn, s.battlefield()[i]),
         Filter::CameUnderControlThisTurn => s.came_under_control_this_turn(s.battlefield()[i]),
+        // Noted as the spell resolved, and forgotten as the next turn begins.
+        Filter::CastThisTurnByYou => s.cast_this_turn_by(s.battlefield()[i], by.you),
         // Noted as the attack was declared, and forgotten as the next turn begins or the permanent
         // leaves. One put onto the battlefield attacking was never declared (see CR 508.4).
         Filter::AttackedThisTurn => s.tracked(Tracker::AttackedThisTurn, s.battlefield()[i]),
@@ -512,6 +514,7 @@ pub(crate) fn filter_reads(filter: Filter) -> Characteristics {
         | Filter::DealtDamageThisTurn
         | Filter::DealtNoncombatDamageThisTurn
         | Filter::WasCast
+        | Filter::CastThisTurnByYou
         | Filter::RepresentedByCard
         | Filter::PaidWithManaFrom(_)
         | Filter::SpellCastOrdinalThisTurn(_)

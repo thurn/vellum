@@ -138,7 +138,7 @@ impl<L: Layout> Memo<L> {
             | Memo::TributePaid
             | Memo::CastRank(..)
             | Memo::CastOrdinal(..)
-            | Memo::FirstCast(..)
+            | Memo::CastThisTurn(..)
             | Memo::PutIntoGraveyardThisCombat
             | Memo::BlockedThisTurn
             | Memo::CameUnderControlThisTurn

@@ -4,6 +4,7 @@
 //! Implements: none. The rules cited are its parent module's and others'.
 
 use vellum_card::definition::Shape;
+use vellum_kernel::Number as _;
 use vellum_kernel::memos::Memo;
 
 use super::cast_for;
@@ -174,6 +175,10 @@ pub(in crate::stack) fn enter_battlefield<L: Layout>(
     let first_cast = (t.tallies().ranks_casts())
         .then(|| s.first_cast_kinds(spell.slot))
         .flatten();
+    // A copy of a spell, which is a token, was not cast (see CR 707.10: "a copy of a spell isn't
+    // cast"), though a cast copy of a card remembers that it was (see CR 707.12).
+    let noted = t.can(Capability::NotesCasters)
+        && (!s.object(spell.slot).is_token() || s.was_cast(spell.slot));
     // Who cast it, whoever controls it now: read before the move, which ends the memo.
     let caster = s.spell_taken_from(spell.slot).unwrap_or(entry.controller());
     if t.can(Capability::SneakWindow) && how.paid.contains(CastingKind::Sneak) {
@@ -210,10 +215,10 @@ pub(in crate::stack) fn enter_battlefield<L: Layout>(
     if let Some(opponent) = gift {
         casting::gift::remember(s, spell.slot, opponent)?;
     }
-    if let Some(kinds) = first_cast
+    if let Some(kinds) = first_cast.or_else(|| noted.then_some(L::Count::ZERO))
         && let Some(permanent) = s.permanent_at(spell.slot)
     {
-        s.remember(permanent.slot(), Memo::FirstCast(caster, kinds))?;
+        s.remember(permanent.slot(), Memo::CastThisTurn(caster, kinds))?;
     }
     Ok(())
 }

@@ -386,7 +386,7 @@ impl<L: Layout> State<L> {
                 | Memo::GrantedReplicateCost(..)
                 | Memo::GrantedReplicateLife(_)
                 | Memo::AddedParts(_)
-                | Memo::FirstCast(..)
+                | Memo::CastThisTurn(..)
                 | Memo::FirstEntry(..)
                 | Memo::FirstEntryLastTurn(..)
                 | Memo::ModeChosenThisTurn { .. }
