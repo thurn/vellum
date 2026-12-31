@@ -49,7 +49,7 @@ pub(super) struct Game<'r> {
 
 impl<'r> Game<'r> {
     pub(super) fn deal(cards: &'static CardTable, record: &'r Record) -> Result<Game<'r>, String> {
-        let scenario = scenario(cards, record)?;
+        let (scenario, used) = scenario(cards, record)?;
         if record.stop.is_none() {
             return Err("the test has no stop".to_owned());
         }
@@ -79,6 +79,10 @@ impl<'r> Game<'r> {
             queue.sort_by_key(|&(position, kind, _)| (position, kind));
             queue.into_iter().map(|(_, _, item)| item).collect()
         });
+        let mut answers = Answers::new(record);
+        for (seat, name) in used {
+            answers.choose(seat, name);
+        }
         Ok(Game {
             cards,
             record,
@@ -87,7 +91,7 @@ impl<'r> Game<'r> {
             script: Vec::new(),
             failed: Vec::new(),
             first_failure: None,
-            answers: Answers::new(record),
+            answers,
             queues,
         })
     }
