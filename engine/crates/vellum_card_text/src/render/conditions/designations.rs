@@ -76,7 +76,7 @@ impl Ctx {
             let controls = if did {
                 controls
             } else {
-                controls.replacen("control", "don't control", 1)
+                super::controls::without_control(&controls, "control", "don't control")
             };
             return format!("{controls} that fought this turn");
         }

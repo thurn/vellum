@@ -31,7 +31,7 @@ impl Ctx {
                 if self.controls_one(*objects).is_some() =>
             {
                 let controls = self.controls_one(*objects).unwrap_or_default();
-                controls.replacen("you control", "you don't control", 1)
+                super::controls::without_control(&controls, "you control", "you don't control")
             }
             Condition::EchoDue => format!("it's not the case that {ECHO_DUE}"),
             Condition::HasAnotherActivatedAbility => {

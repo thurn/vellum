@@ -67,7 +67,13 @@ impl Ctx {
             crate::effect::DividedTotal::Fixed(n) => format!("{n}"),
             crate::effect::DividedTotal::X | crate::effect::DividedTotal::Carried => "X".to_owned(),
             crate::effect::DividedTotal::Of(of) | crate::effect::DividedTotal::UpTo(of) => {
-                self.announce_x(*of);
+                // A source that was sacrificed for this has the counters it had, so no time is
+                // said: "where X is the number of verse counters on this enchantment".
+                if let crate::Amount::Counters(crate::Objects::This, _) = of {
+                    self.x_is = Some(self.amount(*of));
+                } else {
+                    self.announce_x(*of);
+                }
                 "X".to_owned()
             }
         };

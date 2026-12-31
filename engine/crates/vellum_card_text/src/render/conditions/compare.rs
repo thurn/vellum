@@ -1,6 +1,7 @@
 //! The words of a condition that compares two amounts: "if you control more creatures than
 //! each other player".
 
+use super::super::filters::Kind;
 use super::super::Ctx;
 use crate::effect::{Amount, Comparison, Condition, Objects, PaidAmount, Players};
 
@@ -112,6 +113,31 @@ impl Ctx {
         {
             let whose = self.speed_owner(player);
             return format!("{whose} speed is greater than each other player's speed");
+        }
+        // "That player controls more lands than each other player".
+        if let (
+            Amount::Count(Objects::InZoneOf {
+                zone: crate::Zone::Battlefield,
+                players,
+                filter,
+            }),
+            Comparison::MoreThan,
+            Amount::Most(
+                Players::EachOther(other),
+                &Amount::Count(Objects::InZoneOf {
+                    zone: crate::Zone::Battlefield,
+                    players: Players::You,
+                    filter: theirs,
+                }),
+            ),
+        ) = (left, comparison, right)
+            && other == *players
+            && filter == theirs
+            && **players != Players::You
+        {
+            let who = self.player(**players);
+            let noun = self.noun(*filter, Kind::Permanent).plural(Kind::Permanent);
+            return format!("{who} controls more {noun} than each other player");
         }
         if let Some(phrase) = self.compared_in_their_words(left, comparison, right) {
             return phrase;

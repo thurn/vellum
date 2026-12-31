@@ -25450,5 +25450,22 @@
     "extra": [
       "control"
     ]
+  },
+  "Electryte": {
+    "reason": "wording",
+    "note": "A creature deals combat damage to a player only while it attacks, and that player is the defending player unless an effect redirects the damage.",
+    "missing": [
+      "defending"
+    ],
+    "extra": []
+  },
+  "Lifeline": {
+    "reason": "wording",
+    "note": "The ability speaks of one card, so \"the first card\" is the card the renderer calls \"it\".",
+    "missing": [
+      "card",
+      "first"
+    ],
+    "extra": []
   }
 }
