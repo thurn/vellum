@@ -532,8 +532,8 @@ def opponent_picks_revealed(
         and player != p.stack[-1].get("controller")
         and any(
             i["kind"] == "Choose"
-            and i.get("player") == "EachOpponent"
-            and i.get("objects") == "RevealedBy"
+            # "Each opponent chooses" and "target opponent chooses" alike.
+            and i.get("player") != "You" and i.get("objects") == "RevealedBy"
             for i in cards.instructions(source)
         )
         and xmage_classes.uses(source, "opponent.chooseTarget(")

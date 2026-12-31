@@ -259,6 +259,18 @@
   },
   {
     "oracle": "forge",
+    "card": "Cleansing",
+    "scenario": "generated 10: cast from hand with no shared names",
+    "gap": "Forge does not ask the caster which land is next, so the answers that Vellum records for that choice have no counterpart and the game ends early."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Cleansing",
+    "scenario": "generated 10: cast from hand with no shared names",
+    "gap": "XMage does not ask the caster which land is next, so the recorded answers go to other questions and the life totals come out different."
+  },
+  {
+    "oracle": "forge",
     "card": "Coat of Arms",
     "scenario": "Coat of Arms counts a changeling for a creature type that no card names",
     "gap": "The harness stands Kithkin in for every creature type no card of the game names, so two creatures given such types share one there, where Vellum's two may have different types."
@@ -2189,6 +2201,12 @@
     "card": "Big Winner",
     "scenario": "another player's stickered permanent gives Big Winner nothing",
     "gap": "The harness gives Forge no sticker sheets, so Forge never asks which sticker to put on the permanent, and Vellum's answer to that question has none to match."
+  },
+  {
+    "oracle": "forge",
+    "card": "Tusk and Whiskers",
+    "scenario": "its owner can sticker a stolen creature, and art stickers give no counter",
+    "gap": "After the sticker goes on, Forge no longer has the opponent controlling the Grizzly Bears that Act of Treason took, so the power and toughness assertion finds no creature."
   },
   {
     "oracle": "forge",

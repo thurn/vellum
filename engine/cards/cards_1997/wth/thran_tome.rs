@@ -52,7 +52,9 @@ pub mod scenarios {
                 &[Card::Swamp, Card::Forest, Card::Plains, Card::Mountain],
             )
             .actions(&[ME.activates(TOME, 0), Resolve]),
+        // A third player makes the ability's target a choice the script answers.
         Scenario::new("Thran Tome: the opponent chooses one of the three revealed cards")
+            .seats(3)
             .battlefield(
                 P0,
                 &[
@@ -70,6 +72,7 @@ pub mod scenarios {
             )
             .actions(&[
                 ME.activates(TOME, 0),
+                ME.targets_player(THEM),
                 Resolve,
                 THEM.picks(Card::Forest),
                 ME.has(Zone::Graveyard, Card::Forest, 1),
