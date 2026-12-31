@@ -16,10 +16,12 @@ from .xmage_test_format import (
     SEATS,
     Action,
     Answer,
+    Amount,
     Answers,
     Attack,
     Block,
     Check,
+    PlayerRef,
     Setup,
     Single,
     Target,
@@ -446,9 +448,10 @@ def _activate(game: Game, args: list[Value]) -> None:
     if len(args) < 4:
         raise Unsupported("unknown overload")
     action = _action(args, "activate")
-    action["ability"] = _text(args[3])
-    if "$" in action["ability"] or "@" in action["ability"]:
+    ability = _text(args[3])
+    if "$" in ability or "@" in ability:
         raise Unsupported("inline command")
+    action["ability"] = ability
     targets: list[Target] = []
     rest = args[4:]
     first = rest[0] if rest else None
@@ -480,9 +483,10 @@ def _mana(game: Game, args: list[Value]) -> None:
 def _wait_stack(game: Game, args: list[Value]) -> None:
     _arity(args, 2, 3, 4)
     turn, step = _int(args[0]), _step(args[1])
-    if len(args) > 2 and isinstance(args[2], Player):
+    third = args[2] if len(args) > 2 else None
+    if isinstance(third, Player):
         one = _bool(args[3]) if len(args) > 3 else False
-        game.actions.append(_wait(args[2].seat, turn, step, one))
+        game.actions.append(_wait(third.seat, turn, step, one))
         return
     # Without a player both players wait, once for each resolution asked for.
     _arity(args, 2, 3)
@@ -507,7 +511,7 @@ def _attack(game: Game, args: list[Value]) -> None:
     if len(args) > 3:
         defender = args[3]
         attack["defender"] = (
-            {"player": defender.seat}
+            PlayerRef(player=defender.seat)
             if isinstance(defender, Player)
             else _name(defender)
         )
@@ -535,7 +539,8 @@ def _block(game: Game, args: list[Value]) -> None:
 def _set_choice(game: Game, args: list[Value]) -> None:
     _arity(args, 2, 3)
     seat = _seat(args[0])
-    answer = args[1] if isinstance(args[1], bool) else _answer(args[1])
+    choice = args[1]
+    answer: Answer = choice if isinstance(choice, bool) else _answer(choice)
     times = _int(args[2]) if len(args) > 2 else 1
     _queue(game, seat, "choices", [answer] * times)
 
@@ -544,7 +549,8 @@ def _set_amounts(game: Game, args: list[Value]) -> None:
     if len(args) < 2:
         raise Unsupported("unknown overload")
     seat = _seat(args[0])
-    _queue(game, seat, "choices", [{"amount": _int(value)} for value in args[1:]])
+    amounts: list[Answer] = [Amount(amount=_int(value)) for value in args[1:]]
+    _queue(game, seat, "choices", amounts)
 
 
 def _set_mode(game: Game, args: list[Value]) -> None:
@@ -557,7 +563,9 @@ def _add_target(game: Game, args: list[Value]) -> None:
     seat = _seat(args[0])
     target = args[1]
     answer: Answer = (
-        {"player": target.seat} if isinstance(target, Player) else _answer(target)
+        PlayerRef(player=target.seat)
+        if isinstance(target, Player)
+        else _answer(target)
     )
     times = _int(args[2]) if len(args) > 2 else 1
     _queue(game, seat, "targets", [answer] * times)
@@ -572,11 +580,12 @@ def _add_target_amount(game: Game, args: list[Value]) -> None:
         return
     _arity(args, 3)
     entry: Single = (
-        {"player": target.seat}
+        PlayerRef(player=target.seat)
         if isinstance(target, Player)
         else _single(_text(target))
     )
-    _queue(game, seat, "targets", [[entry, {"amount": _int(args[2])}]])
+    split: list[Single] = [entry, Amount(amount=_int(args[2]))]
+    _queue(game, seat, "targets", [split])
 
 
 Handler = Callable[[Game, list[Value]], None]
@@ -669,8 +678,9 @@ def _power_toughness(args: list[Value]) -> list[Check]:
 def _counters(args: list[Value]) -> list[Check]:
     _arity(args, 3, 4)
     player = None
-    if isinstance(args[0], Player):
-        player, args = args[0].seat, args[1:]
+    first = args[0]
+    if isinstance(first, Player):
+        player, args = first.seat, args[1:]
     elif len(args) == 4 and args[0] is None:
         args = args[1:]
     card = _name(args[0]) if len(args) == 3 else None
@@ -704,11 +714,12 @@ def _card_type(args: list[Value]) -> list[Check]:
     _arity(args, 3)
     card = _name(args[0])
     kind = _check("type", card=card, value=_type(args[1]))
-    if isinstance(args[2], bool):
-        return [_unless(kind, args[2])]
-    if args[2] is None:
+    last = args[2]
+    if isinstance(last, bool):
+        return [_unless(kind, last)]
+    if last is None:
         return [kind]
-    return [kind, _check("subtype", card=card, value=_subtype(args[2]))]
+    return [kind, _check("subtype", card=card, value=_subtype(last))]
 
 
 def _of_card(kind: str, read: Callable[[Value], str], holds: bool) -> Make:
