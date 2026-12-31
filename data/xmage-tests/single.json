@@ -9473,6 +9473,18 @@
     "hash": "664d6205f6ad",
     "passes": true
   },
+  "cards/single/roe/ArrogantBloodlordTest.java::testCardBlocker": {
+    "hash": "8aea49d6f45f",
+    "scenario": [
+      "Arrogant Bloodlord is destroyed after blocking Caravan Hurda, whose power is 1"
+    ]
+  },
+  "cards/single/roe/ArrogantBloodlordTest.java::testCardBlocksNonTrigger": {
+    "hash": "91fd50c42c84",
+    "scenario": [
+      "Arrogant Bloodlord survives blocking Acid Web Spider, whose power is 3"
+    ]
+  },
   "cards/single/roe/CastThroughTimeTest.java::testCastWithDoubleRebound": {
     "hash": "8c44c54bd204",
     "unsupported": "unanswered: CastOffer"
@@ -9481,6 +9493,12 @@
     "hash": "ee772a6b2ff2",
     "unsupported": "unanswered: CastOffer"
   },
+  "cards/single/roe/CastThroughTimeTest.java::testCastWithoutRebound": {
+    "hash": "aba1556f2557",
+    "scenario": [
+      "Lightning Bolt gets no rebound once Cast Through Time is destroyed"
+    ]
+  },
   "cards/single/roe/CastThroughTimeTest.java::testInAnotherZone": {
     "hash": "d112fb56d0c8",
     "passes": true
@@ -9488,6 +9506,12 @@
   "cards/single/roe/CastThroughTimeTest.java::testReboundTooltipExists": {
     "hash": "6a035b4d9451",
     "unsupported": "unsupported: loop, call Assert.assertTrue"
+  },
+  "cards/single/roe/ChampionsDrakeTest.java::testCondition": {
+    "hash": "60a64f87c36c",
+    "scenario": [
+      "Champion's Drake grows only once Halimar Wavewatch has three level counters"
+    ]
   },
   "cards/single/roe/WorldAtWarTest.java::testCard": {
     "hash": "f37fdc6f00b8",
@@ -9513,6 +9537,12 @@
     "hash": "f31bbe4cc09f",
     "passes": true
   },
+  "cards/single/rtr/JaceArchitectOfThoughtTest.java::testAbility1AfterJacesWasExiled": {
+    "hash": "19924869d825",
+    "scenario": [
+      "Jace's +1 still weakens an attacker after Dreadbore destroys Jace in response"
+    ]
+  },
   "cards/single/rtr/JaceArchitectOfThoughtTest.java::testAbility1normal": {
     "hash": "8b32db90d672",
     "passes": true
@@ -9520,6 +9550,12 @@
   "cards/single/rtr/JaceArchitectOfThoughtTest.java::test_DelayedTrigger_TriggerTwice": {
     "hash": "a68fa775f26a",
     "harness": "XMage asks in which order identical effects or triggers apply, which Vellum does not ask."
+  },
+  "cards/single/rtr/KarlovOfTheGhostCouncilTest.java::test_GainLifeAddsCounters": {
+    "hash": "430fee1c25b4",
+    "scenario": [
+      "Chaplain's Blessing gives Karlov of the Ghost Council two +1/+1 counters"
+    ]
   },
   "cards/single/rtr/NivmagusElementalTest.java::testNivmagusElemental": {
     "hash": "83f19164cd7c",
@@ -9529,13 +9565,41 @@
     "hash": "b8c2d10788ba",
     "unsupported": "unanswered: Target"
   },
+  "cards/single/rtr/VraskaTheUnseenTest.java::test_OnlyCombat": {
+    "hash": "685c700a0140",
+    "scenario": [
+      "Vraska the Unseen destroys a combat attacker but not Cinder Pyromancer for its ping"
+    ]
+  },
   "cards/single/rtr/VraskaTheUnseenTest.java::test_SingleOpponentMustAttack": {
     "hash": "5c8805f6de68",
     "passes": true
   },
+  "cards/single/scg/AcceleratedMutationTest.java::test_simple": {
+    "hash": "140825989677",
+    "scenario": [
+      "Accelerated Mutation counts Ingenuity Engine's mana value until end of turn"
+    ]
+  },
   "cards/single/scg/DecreeOfPainTest.java::testDrawHappensAfterDestruction": {
     "hash": "75d319d49862",
     "unsupported": "the game never stops at turn 2 Untap"
+  },
+  "cards/single/scg/FinalPunishmentTest.java::lifelossBecauseOfCombat": {
+    "hash": "b54c28e4775a",
+    "scenario": [
+      "Final Punishment counts the combat damage Dark Confidant dealt"
+    ]
+  },
+  "cards/single/scg/FinalPunishmentTest.java::lifelossBecauseOfDirectDamage": {
+    "hash": "b9f71ed5d93b",
+    "scenario": [
+      "Final Punishment counts the damage Shock dealt earlier in the turn"
+    ]
+  },
+  "cards/single/scg/FinalPunishmentTest.java::nolifelossInNextTurn": {
+    "hash": "06128218cf0b",
+    "passes": true
   },
   "cards/single/scg/LethalVaporsTest.java::testPlayerADestroys": {
     "hash": "c5d40bcf416a",
@@ -9565,6 +9629,36 @@
     "hash": "1a2aeb0d41dd",
     "passes": true
   },
+  "cards/single/shm/FracturingGustTest.java::testWithIndestructible": {
+    "hash": "2a48ad016716",
+    "scenario": [
+      "Fracturing Gust gains no life for a Darksteel Gargoyle that survives it"
+    ]
+  },
+  "cards/single/shm/FracturingGustTest.java::testWithRestInPeace": {
+    "hash": "832904009aee",
+    "scenario": [
+      "Fracturing Gust counts permanents that Rest in Peace sends to exile"
+    ]
+  },
+  "cards/single/shm/FracturingGustTest.java::testWithStaticAbility": {
+    "hash": "b2eb0d636218",
+    "scenario": [
+      "Fracturing Gust destroys Witch Hunt and gains 2 life for it"
+    ]
+  },
+  "cards/single/shm/FracturingGustTest.java::testWithTriggerdAbility": {
+    "hash": "01dc1c2da3f5",
+    "scenario": [
+      "Guardian Automaton's death trigger adds to the life Fracturing Gust gains"
+    ]
+  },
+  "cards/single/shm/GlamerSpinnersTest.java::testGlamerSpinners": {
+    "hash": "4d92cd0adb96",
+    "scenario": [
+      "Glamer Spinners moves Feral Invocation from Memnite to another creature"
+    ]
+  },
   "cards/single/shm/MemoryPlunderTest.java::test_Divination_Cast": {
     "hash": "1514efecb45c",
     "passes": true
@@ -9576,6 +9670,12 @@
   "cards/single/shm/RiverKelpieTest.java::test_Panharmonicon_TriggersAdditionalTime": {
     "hash": "a417d87c3e45",
     "harness": "XMage asks in which order identical effects or triggers apply, which Vellum does not ask."
+  },
+  "cards/single/shm/RiverKelpieTest.java::test_PutOntoBattlefieldFromGraveyard": {
+    "hash": "49234525f4fc",
+    "scenario": [
+      "River Kelpie draws when Reanimate returns a creature from a graveyard"
+    ]
   },
   "cards/single/sir/BrainInAJarTest.java::test_scry2": {
     "hash": "9c23f27c137a",
@@ -9645,6 +9745,12 @@
     "hash": "0c8df432d386",
     "unsupported": "unanswered: Mode"
   },
+  "cards/single/snc/UnleashTheInfernoTest.java::testExcessDamage": {
+    "hash": "7668eb9e0eae",
+    "scenario": [
+      "Unleash the Inferno's excess damage reaches Crucible of Worlds, not Vedalken Orrery"
+    ]
+  },
   "cards/single/snc/UnlicensedHearseTest.java::testExileOneCardFromGraveyard": {
     "hash": "15db8fc8ec9e",
     "unsupported": "the game never stops at turn 2 Untap"
@@ -9672,9 +9778,33 @@
     ],
     "bug": true
   },
+  "cards/single/snc/VampireScrivenerTest.java::test_RakdosCharm_NotYourTurn": {
+    "hash": "f9576ca27769",
+    "scenario": [
+      "Vampire Scrivener ignores Rakdos Charm's damage on another player's turn"
+    ]
+  },
   "cards/single/soc/SpiritOfResilienceTest.java::test_CardsLeaveGraveyard_BecomeCopy": {
     "hash": "402e154a8c50",
     "unsupported": "unanswered: ChooseUpTo"
+  },
+  "cards/single/soc/SpiritOfResilienceTest.java::test_CardsLeaveGraveyard_CounterOnly": {
+    "hash": "47691552b72a",
+    "scenario": [
+      "Spirit of Resilience gets one counter when Morbid Plunder returns two cards"
+    ]
+  },
+  "cards/single/soc/SpiritOfResilienceTest.java::test_OpponentCardsLeaveGraveyard_NoTrigger": {
+    "hash": "cdc481278332",
+    "scenario": [
+      "Spirit of Resilience ignores Bojuka Bog exiling an opponent's graveyard"
+    ]
+  },
+  "cards/single/soi/ArchangelAvacynTest.java::TransformOnlyOnceTest": {
+    "hash": "2675fa4c124f",
+    "scenario": [
+      "Three creatures dying at once transform Archangel Avacyn only once"
+    ]
   },
   "cards/single/soi/ArchangelAvacynTest.java::basicTransformTest": {
     "hash": "90b7385aca24",
@@ -9736,6 +9866,12 @@
     "hash": "a870830ea23e",
     "unsupported": "unknown card Clue Token"
   },
+  "cards/single/soi/EssenceFluxTest.java::test_ExileSpiritNonSpirit": {
+    "hash": "0484f7db88c3",
+    "scenario": [
+      "Essence Flux adds a counter to Abuelo, a Spirit, but not to Memnite"
+    ]
+  },
   "cards/single/soi/FlamebladeAngelTest.java::testCombatDamageToCreatures": {
     "hash": "abd2b6c0aafd",
     "unsupported": "unsupported: local variable, call Assert.assertEquals"
@@ -9772,13 +9908,29 @@
     "hash": "46830881e26f",
     "unsupported": "unsupported: branch, assert before execute"
   },
+  "cards/single/soi/NightSideCMCTest.java::insectileAbberationEngeeredExplosivesSunburstIs1Test": {
+    "hash": "e76035fb8a62",
+    "unsupported": "unanswered: YesNo"
+  },
   "cards/single/soi/NightSideCMCTest.java::insectileAbberationRepealXis1Test": {
     "hash": "77001c2b44d7",
     "harness": "XMage asks for X, which Vellum takes from the chosen target."
   },
+  "cards/single/soi/PrizedAmalgamTest.java::testGravecrawlerCastFromGrave": {
+    "hash": "f5a0971468aa",
+    "scenario": [
+      "Prized Amalgam returns after Gravecrawler is cast from the graveyard"
+    ]
+  },
   "cards/single/soi/PrizedAmalgamTest.java::testOpponentReturnsCreatureFromGrave": {
     "hash": "150d319c1edd",
     "passes": true
+  },
+  "cards/single/soi/PrizedAmalgamTest.java::testOpponentReturnsCreatureFromYourGrave": {
+    "hash": "36cb0f34730e",
+    "scenario": [
+      "Prized Amalgam returns after an opponent reanimates a card from its graveyard"
+    ]
   },
   "cards/single/soi/PrizedAmalgamTest.java::testReanimation": {
     "hash": "bfc62ea16654",
@@ -9808,6 +9960,12 @@
   "cards/single/soi/TheGitrogMonsterTest.java::boardSweeperWithTokens": {
     "hash": "06569d473f4a",
     "passes": true
+  },
+  "cards/single/soi/TheGitrogMonsterTest.java::controlChange": {
+    "hash": "19a819f803a2",
+    "scenario": [
+      "A taken Gitrog Monster draws nothing for its owner's land dying with it"
+    ]
   },
   "cards/single/soi/TheGitrogMonsterTest.java::hasLandsSacrificeLand": {
     "hash": "a9d19344e36b",
@@ -9845,6 +10003,30 @@
     "hash": "862ca8219040",
     "unsupported": "permanent_count with no card"
   },
+  "cards/single/som/ContagionEngineTest.java::testCountersArePut": {
+    "hash": "6d8b8a20cbc5",
+    "scenario": [
+      "Contagion Engine puts counters on creatures that have shroud or protection"
+    ]
+  },
+  "cards/single/som/ContagionEngineTest.java::testCountersDoubledByProliferate": {
+    "hash": "f47a8a1a677e",
+    "scenario": [
+      "Contagion Engine proliferates twice over creatures and a planeswalker"
+    ]
+  },
+  "cards/single/som/DissipationFieldTest.java::testDamageTrigger": {
+    "hash": "d1b2075641bf",
+    "scenario": [
+      "Dissipation Field returns Rod of Ruin after the Rod deals damage"
+    ]
+  },
+  "cards/single/som/NimDeathmantleTest.java::test_Basic": {
+    "hash": "37d77b217965",
+    "scenario": [
+      "Nim Deathmantle returns a creature Lightning Bolt killed and attaches to it"
+    ]
+  },
   "cards/single/sos/AmbitiousAugmenterTest.java::test_Condition": {
     "hash": "020466172751",
     "unsupported": "unknown card Fractal Token"
@@ -9860,6 +10042,16 @@
   "cards/single/sos/AmbitiousAugmenterTest.java::test_Simple": {
     "hash": "61b8c5b26d05",
     "unsupported": "unknown card Fractal Token"
+  },
+  "cards/single/sos/ExhibitionTidecallerTest.java::testBig": {
+    "hash": "ade623239219",
+    "scenario": [
+      "Exhibition Tidecaller mills ten when Aether Snap is cast"
+    ]
+  },
+  "cards/single/sos/ExhibitionTidecallerTest.java::testSmall": {
+    "hash": "57508cd21ae8",
+    "passes": true
   },
   "cards/single/sos/MoseoVeinsNewDeanTest.java::test_Gain5_NoValidTarget": {
     "hash": "70deb76a8612",
@@ -9880,6 +10072,12 @@
   "cards/single/sos/SilverquillTheDisputantTest.java::test_SacSilverquill": {
     "hash": "cfe8f736b5c0",
     "unsupported": "unsupported: ignored by XMage"
+  },
+  "cards/single/sos/SilverquillTheDisputantTest.java::test_Simple": {
+    "hash": "698bb9b450da",
+    "scenario": [
+      "Casualty from Silverquill copies Chaplain's Blessing for 5 more life"
+    ]
   },
   "cards/single/sos/SlumberingTrudgeTest.java::test_X_0": {
     "hash": "3e989d6d3bf2",
@@ -9969,6 +10167,14 @@
     "hash": "3989c72fb95d",
     "unsupported": "unsupported: branch"
   },
+  "cards/single/spm/MisterNegativeTest.java::testMisterNegative": {
+    "hash": "86ed7af18bf7",
+    "passes": true
+  },
+  "cards/single/spm/MisterNegativeTest.java::testMisterNegativeNoDraw": {
+    "hash": "55b58378f418",
+    "passes": true
+  },
   "cards/single/spm/MultiversalPassageTest.java::testMultiversalPassage": {
     "hash": "64bd8a789f1b",
     "passes": true
@@ -9976,6 +10182,12 @@
   "cards/single/spm/OscorpIndustriesTest.java::testCantPlayWithoutDiscard": {
     "hash": "de9ec2701218",
     "unsupported": "no card with the ability Play Oscorp Industries"
+  },
+  "cards/single/spm/OscorpIndustriesTest.java::testOscorpIndustries": {
+    "hash": "7dbed786f7e9",
+    "scenario": [
+      "Oscorp Industries discarded to Thought Courier is played with mayhem"
+    ]
   },
   "cards/single/spm/OscorpIndustriesTest.java::testOscorpIndustriesNextTurn": {
     "hash": "21aab08933e4",
@@ -10009,6 +10221,16 @@
     "hash": "14173d903a78",
     "unsupported": "unsupported: custom card"
   },
+  "cards/single/spm/RhinosRampageTest.java::testRhinosRampageExcess": {
+    "hash": "d9cddc69d527",
+    "scenario": [
+      "Excess damage from Rhino's Rampage destroys Tormod's Crypt"
+    ]
+  },
+  "cards/single/spm/RhinosRampageTest.java::testRhinosRampageNoExcess": {
+    "hash": "7309403f97e7",
+    "passes": true
+  },
   "cards/single/spm/RocketPoweredGoblinGliderTest.java::testCastFromHandDoesNotAttach": {
     "hash": "35957a6c9285",
     "passes": true
@@ -10016,6 +10238,10 @@
   "cards/single/spm/RocketPoweredGoblinGliderTest.java::testCastWithMayhemAttaches": {
     "hash": "526e7c78451e",
     "unsupported": "unknown card Rocket-Powered Goblin Glider with Mayhem"
+  },
+  "cards/single/spm/SPDrPilotedByPeniTest.java::testBasic": {
+    "hash": "0dca3e24a777",
+    "passes": true
   },
   "cards/single/spm/SandmansQuicksandTest.java::testSandmansQuicksand": {
     "hash": "6069c4d4c46a",
@@ -10037,6 +10263,12 @@
     "hash": "a2b6fcbd97ee",
     "harness": "XMage draws a Mountain from its own library and plays it; Vellum's filler library holds Islands."
   },
+  "cards/single/spm/ShadowOfTheGoblinTest.java::testShadowOfTheGoblinFromLibrary": {
+    "hash": "79e7700b21d1",
+    "scenario": [
+      "Shadow of the Goblin sees a land and a spell that Glarb plays from the library"
+    ]
+  },
   "cards/single/spm/SpiderManNoirTest.java::testBasic": {
     "hash": "d2f89f1958af",
     "unsupported": "unanswered: ChooseUpTo"
@@ -10048,6 +10280,12 @@
   "cards/single/spm/SpiderVerseTest.java::testSpiderVerse": {
     "hash": "f942edf6c198",
     "unsupported": "unsupported: zone exiled, call addCounters"
+  },
+  "cards/single/spm/SuperiorSpiderManTest.java::testSuperiorSpiderMan": {
+    "hash": "271cc7c35337",
+    "scenario": [
+      "Superior Spider-Man copying Adelbert Steiner stays a 4/4 Spider Human Hero"
+    ]
   },
   "cards/single/spm/TerrificTeamUpTest.java::testTerrificTeamUp": {
     "hash": "8235f9e98606",
@@ -10149,6 +10387,16 @@
     "hash": "7959a23304d3",
     "unsupported": "unsupported: call assertManaPool"
   },
+  "cards/single/stx/MageDuelTest.java::testInstantCostReduction": {
+    "hash": "c782a172161d",
+    "scenario": [
+      "Blossoming Calm cast first lets Mage Duel cost {2} less"
+    ]
+  },
+  "cards/single/stx/MageDuelTest.java::testSorceryCostReduction": {
+    "hash": "8b17cf5a6944",
+    "passes": true
+  },
   "cards/single/stx/PlumbTheForbiddenTest.java::testPlumbTheForbidden": {
     "hash": "05851f726be9",
     "unsupported": "unsupported: unresolved value"
@@ -10161,9 +10409,27 @@
     "hash": "7099784d9048",
     "unsupported": "unsupported: lambda"
   },
+  "cards/single/stx/SpitefulSquadTest.java::test_Simple": {
+    "hash": "bab63f4d8c32",
+    "scenario": [
+      "Spiteful Squad passes its counters on when Murder destroys it"
+    ]
+  },
+  "cards/single/stx/StarPupilTest.java::testPupil": {
+    "hash": "806fb7cb36b8",
+    "scenario": [
+      "Star Pupil passes its counter on when Murder destroys it"
+    ]
+  },
   "cards/single/sws/ImagesOfThePastTest.java::test_Playable": {
     "hash": "593c7a79eb21",
     "unsupported": "unknown card Images of the Past"
+  },
+  "cards/single/tdc/BetorAncestorsVoiceTest.java::test_RhowFaithmender": {
+    "hash": "359246d34b94",
+    "scenario": [
+      "Betor counts the life gain that Rhox Faithmender doubled"
+    ]
   },
   "cards/single/tdc/ParapetThrasherTest.java::testParapetThrasherMode1": {
     "hash": "d8f279fb6fd9",
@@ -10176,6 +10442,28 @@
   "cards/single/tdc/ParapetThrasherTest.java::testParapetThrasherMode3": {
     "hash": "e5476976d4fa",
     "unsupported": "unanswered: AttackTarget"
+  },
+  "cards/single/tdm/DragonfireBladeTest.java::colorsTest": {
+    "hash": "0521a943ab52",
+    "scenario": [
+      "Dragonfire Blade's equip costs {1} less for each color of its target"
+    ]
+  },
+  "cards/single/tdm/HostOfTheHereafterTest.java::exileNoCounters": {
+    "hash": "89fbcae0331c",
+    "scenario": [
+      "Host of the Hereafter moves no counters when Feed the Serpent exiles it"
+    ]
+  },
+  "cards/single/tdm/HostOfTheHereafterTest.java::testDiesMoveCounters": {
+    "hash": "7d103e8edf35",
+    "scenario": [
+      "Host of the Hereafter moves its counters when Hero's Downfall destroys it"
+    ]
+  },
+  "cards/single/tdm/HostOfTheHereafterTest.java::testEntersWithCounters": {
+    "hash": "ff4d22905a69",
+    "passes": true
   },
   "cards/single/tdm/HostOfTheHereafterTest.java::testOtherCounters": {
     "hash": "05075069c7b6",
@@ -10213,6 +10501,20 @@
     "hash": "8b02d478dbe3",
     "unsupported": "unsupported: call assertDamageReceived"
   },
+  "cards/single/tdm/NewWayForwardTest.java::test_DamageOnYou_Prevent": {
+    "hash": "6b3dfdc888f9",
+    "passes": true
+  },
+  "cards/single/tdm/NewWayForwardTest.java::test_DoubleStrike_Prevent_ThenConsumedAndNoPrevent": {
+    "hash": "e56c814a1138",
+    "passes": true
+  },
+  "cards/single/tdm/StalwartSuccessorTest.java::testStalwartSuccessor": {
+    "hash": "8d754ae47c01",
+    "scenario": [
+      "Stalwart Successor adds a counter to a Purestrain Genestealer that enters with some"
+    ]
+  },
   "cards/single/tdm/TaigamMasterOpportunistTest.java::test": {
     "hash": "f5a0c00e8034",
     "unsupported": "unanswered: CastOffer"
@@ -10235,6 +10537,16 @@
   },
   "cards/single/thb/AspectOfManticoreTest.java::test_GivesFirstStrikeTemporary": {
     "hash": "ff591710ffaa",
+    "passes": true
+  },
+  "cards/single/thb/DevourerOfMemoryTest.java::test_CardsMilled_OneTrigger": {
+    "hash": "22c1f5ed1471",
+    "scenario": [
+      "Devourer of Memory grows once when Glimpse the Unthinkable mills ten cards"
+    ]
+  },
+  "cards/single/thb/DevourerOfMemoryTest.java::test_OpponentCardsMilled_NoTrigger": {
+    "hash": "29f2862b4a3d",
     "passes": true
   },
   "cards/single/thb/OneWithTheStarsTest.java::testBitterblossom": {
@@ -10289,6 +10601,12 @@
     "hash": "5cf07cdfbfba",
     "unsupported": "unsupported: local variable, call Assert.assertTrue"
   },
+  "cards/single/ths/KeranosGodOfStormsTest.java::testKeranosCastAfterFirstDraw": {
+    "hash": "49d8c5c8bc9c",
+    "scenario": [
+      "Keranos ignores Peek's draw when Keranos arrived after the turn's first draw"
+    ]
+  },
   "cards/single/ths/KeranosGodOfStormsTest.java::testKeranosNormal": {
     "hash": "4dec47e1b1d9",
     "passes": true
@@ -10316,6 +10634,18 @@
   "cards/single/tla/DestinedConfrontationTest.java::test_SacrificesCreaturesNotChosen": {
     "hash": "54dc96299cce",
     "passes": true
+  },
+  "cards/single/tla/SouthPoleVoyagerTest.java::testSecondResolutionDrawsCard": {
+    "hash": "1d2d38f3072b",
+    "scenario": [
+      "South Pole Voyager draws a card when its trigger resolves a second time"
+    ]
+  },
+  "cards/single/tle/FangRokusCompanionTest.java::test_NoReturnIfExiledInResponse": {
+    "hash": "0161f4861d54",
+    "scenario": [
+      "Tormod's Crypt exiling Fang in response stops Fang returning"
+    ]
   },
   "cards/single/tle/FangRokusCompanionTest.java::test_ReturnsOnceAsUntappedSpirit": {
     "hash": "69c979532a96",
@@ -10353,21 +10683,51 @@
     "hash": "372f5e78d081",
     "unsupported": "unsupported: branch, assert before execute"
   },
+  "cards/single/tmc/CaseyAndRaphHotheadsTest.java::testExileModeCastOnAnotherPlayersTurn": {
+    "hash": "4cacda168f2d",
+    "passes": true
+  },
   "cards/single/tmc/CaseyAndRaphHotheadsTest.java::testExileModeCastSpellForFree": {
     "hash": "ead18c40fd0f",
     "unsupported": "unknown card Treasure Token"
+  },
+  "cards/single/tmc/CaseyAndRaphHotheadsTest.java::testExileModeEndsAtThatPlayersEndStep": {
+    "hash": "a470f831d31c",
+    "passes": true
+  },
+  "cards/single/tmc/CaseyAndRaphHotheadsTest.java::testExileModeOnControllerEndsThisTurn": {
+    "hash": "776a8c635cc8",
+    "passes": true
   },
   "cards/single/tmc/CaseyAndRaphHotheadsTest.java::testExileModePlayLand": {
     "hash": "b10c56d068ff",
     "passes": true
   },
+  "cards/single/tmc/CaseyAndRaphHotheadsTest.java::testOnlyTargetPlayerCanPlay": {
+    "hash": "0d670e0a4054",
+    "scenario": [
+      "Only the player Casey & Raph chose may cast the exiled Lightning Bolt"
+    ]
+  },
   "cards/single/tmc/CaseyAndRaphHotheadsTest.java::testTreasureMode": {
     "hash": "f70fdcaa3c7c",
     "unsupported": "unknown card Treasure Token"
   },
+  "cards/single/tmc/IrmaPartTimeMutantTest.java::testCopyCloneCopyingCreature": {
+    "hash": "f36f2bf38078",
+    "scenario": [
+      "Irma copying a Clone of Craw Wurm becomes a Wurm with a +1/+1 counter"
+    ]
+  },
   "cards/single/tmc/IrmaPartTimeMutantTest.java::testCopyCreatureKeepsAbility": {
     "hash": "bd5be1d300d2",
     "passes": true
+  },
+  "cards/single/tmc/IrmaPartTimeMutantTest.java::testCopySynthInfiltratorCopyingCreature": {
+    "hash": "06507dc85d04",
+    "scenario": [
+      "Irma copying a Synth Infiltrator copy of Craw Wurm is a Synth Wurm"
+    ]
   },
   "cards/single/tmp/AlurenTest.java::testAluren": {
     "hash": "befedf60d579",
