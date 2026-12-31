@@ -66,19 +66,19 @@ fn untapping_one_source_ends_its_effect_on_the_token_it_named_alone() {
             if activated && d.kind == DecisionKind::Priority && s.stack().is_empty() {
                 break;
             }
-            let options: Vec<_> = (0..d.len())
-                .map(|i| d.candidates.option(Choice::at(i)))
-                .collect();
-            let wanted = |option: &Option<Opt<_>>| match *option {
-                Some(Opt::Activate { slot, .. }) => !activated && slot == banner,
-                Some(Opt::Object(slot)) => slot == soldier,
-                _ => false,
+            let choices = || (0..d.len()).map(Choice::at);
+            let wanted = |&choice: &Choice| {
+                d.candidates.object(choice) == Some(soldier)
+                    || matches!(d.candidates.option(choice), Some(Opt::Activate { slot, .. })
+                        if !activated && slot == banner)
             };
-            let at = (options.iter().position(wanted))
-                .or_else(|| options.iter().position(|&option| option == Some(Opt::Pass)))
-                .unwrap_or_else(|| panic!("no banner, target or pass in {d:?}: {options:?}"));
-            activated |= matches!(options[at], Some(Opt::Activate { .. }));
-            apply(&mut s, &t, &mut x, &mut Replay, Choice::at(at));
+            let choice = (choices().find(wanted))
+                .or_else(|| {
+                    choices().find(|&choice| d.candidates.option(choice) == Some(Opt::Pass))
+                })
+                .unwrap_or_else(|| panic!("no banner, target or pass in {d:?}"));
+            activated |= matches!(d.candidates.option(choice), Some(Opt::Activate { .. }));
+            apply(&mut s, &t, &mut x, &mut Replay, choice);
         }
     }
     layers::refresh(&mut s, &t, &mut Sink::off()).unwrap();
