@@ -98,6 +98,8 @@ impl Count {
             | Rewrite::RemoveCounterToUntap(_)
             | Rewrite::RemoveAllCountersInsteadOfUntapping(_)
             | Rewrite::Instead
+            | Rewrite::MaySkipStepForLife(_)
+            | Rewrite::ToHandRevealedUnplayable
             | Rewrite::MayInstead
             | Rewrite::ToLibraryBottom
             | Rewrite::MayToLibraryTop
@@ -253,6 +255,7 @@ impl Ctx {
             | Replaced::Destroyed(_)
             | Replaced::DestroyedMatching(_)
             | Replaced::NextEnter(_)
+            | Replaced::BeginStep(_)
             | Replaced::BeginTurn
             | Replaced::BeginExtraTurn(_)
             | Replaced::ThisUntapsInUntapStep

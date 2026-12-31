@@ -42,6 +42,7 @@ pub(super) fn walked_capabilities(effect: &Effect) -> Capabilities {
                         | vellum_card::effect::NextTime::KeepAllTapped(..)
                         | vellum_card::effect::NextTime::TapAndSkipUntapOf { .. }
                         | vellum_card::effect::NextTime::SkipUntapOf { .. }
+                        | vellum_card::effect::NextTime::SkipUntaps { .. }
                         | vellum_card::effect::NextTime::ReturnAsYouUntap(_)
                 ))
         ) {
@@ -406,6 +407,7 @@ fn duration_capabilities(duration: vellum_card::Duration, changes_control: bool)
                 | Duration::WhileAffectedHas(_)
                 | Duration::WhileAffectedTapped
                 | Duration::WhileAffectedMatches(_)
+                | Duration::WhileSourceTappedAnd(_)
                 | Duration::WhileAttachedToIt(_)
                 | vellum_card::Duration::WhileTapped(_)
                 | Duration::EndOfCombat
@@ -418,7 +420,10 @@ fn duration_capabilities(duration: vellum_card::Duration, changes_control: bool)
             Capability::UntilNextEndStep,
         )
         | Capabilities::when(
-            duration == Duration::UntilYourNextUpkeep,
+            matches!(
+                duration,
+                Duration::UntilYourNextUpkeep | Duration::UntilEndOfYourNextUpkeep
+            ),
             Capability::UntilYourNextUpkeep,
         )
         | Capabilities::when(

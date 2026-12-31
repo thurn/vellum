@@ -52,6 +52,8 @@ impl YesNo {
             // Myriad's offer of a token that attacks one more player: the player declares each such
             // attack rather than confirming it by default.
             _ if super::attacked::names(&table.record) => Some(no),
+            // The spell can be paid for without using the effect up.
+            Purpose::SpendAnyType => Some(no),
             Purpose::PayLife if !worth_paying(table, yes, no) => Some(no),
             _ => Some(yes),
         };

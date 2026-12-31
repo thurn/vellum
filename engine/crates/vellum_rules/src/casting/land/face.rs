@@ -57,8 +57,9 @@ pub(super) fn land_faces<L: Layout>(
 }
 
 /// Whether each face of the card in `slot` that is a land has a name that `player` can't play lands
-/// with ([`vellum_card::Governed::PlayLandsNamed`]), so that nothing lets them play it. One test
-/// while no card of the game says that.
+/// with ([`vellum_card::Governed::PlayLandsNamed`]), so that nothing lets them play it, or an effect
+/// keeps that very card from being played ([`State::is_barred_from_play`]). Two tests
+/// while no card of the game says either.
 #[inline]
 pub(crate) fn only_prohibited_names<L: Layout>(
     s: &State<L>,
@@ -66,9 +67,10 @@ pub(crate) fn only_prohibited_names<L: Layout>(
     player: Seat,
     slot: L::Slot,
 ) -> bool {
-    !(t.rules_of(RuleKind::CantPlayLandsNamed)).is_empty()
-        && (land_faces(s, t, slot).into_iter().flatten())
-            .all(|face| plays_a_prohibited_name(s, t, player, slot, face))
+    s.is_barred_from_play(slot)
+        || !(t.rules_of(RuleKind::CantPlayLandsNamed)).is_empty()
+            && (land_faces(s, t, slot).into_iter().flatten())
+                .all(|face| plays_a_prohibited_name(s, t, player, slot, face))
 }
 
 /// Lists each way to play the cards in `slots` as lands, in a game with a card that has two land

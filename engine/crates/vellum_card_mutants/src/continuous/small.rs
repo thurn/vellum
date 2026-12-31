@@ -589,6 +589,15 @@ pub(super) fn permanent_rules(what: Governed) -> Neighbours<Governed> {
                 (name, Governed::OfPermanents { permanents, rule })
             })
             .collect(),
+        PermanentRule::CountersAtMost(kind, limit) => costs::unsigned(limit)
+            .map(|limit| {
+                let rule = PermanentRule::CountersAtMost(kind, limit);
+                (
+                    format!("at most {limit} counters"),
+                    Governed::OfPermanents { permanents, rule },
+                )
+            })
+            .collect(),
         // The permanent without the ability is a mutant of its own.
         PermanentRule::CantBeEquipped
         | PermanentRule::LethalDamageFromOneSource

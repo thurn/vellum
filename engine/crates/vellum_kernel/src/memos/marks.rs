@@ -3,6 +3,7 @@
 
 use super::{Ended, Full, Kinds, Layout, Memo, Memos, Queue, Seat, State};
 use crate::bitboard::Bitboard;
+use crate::object::Flag;
 
 /// Statuses of a permanent, a bit each. A status ends with its object, as every memo does
 /// (see CR 400.7), or earlier where the rule that reads it clears it. Two bytes rather than a
@@ -283,6 +284,39 @@ impl<L: Layout> State<L> {
                 slot,
                 ObjectMarks::COUNTERS_PUT.union(ObjectMarks::PLUS_ONE_PUT),
             );
+        }
+    }
+
+    /// Has the permanent in `slot` stay tapped through its controller's next `steps` untap steps
+    /// (see CR 502.3), one or two, whoever controls it at each. Two such effects at once use up the
+    /// same steps.
+    ///
+    /// # Errors
+    ///
+    /// If the memo store has no room.
+    pub fn skip_untaps(&mut self, slot: L::Slot, steps: u8) -> Result<(), Full> {
+        debug_assert!((1..=2).contains(&steps));
+        self.mark(slot, ObjectMarks::SKIPS_NEXT_UNTAP)?;
+        if steps > 1 {
+            (self.object_mut(slot).flags).set(Flag::SkipsUntapAfterNext, true);
+        }
+        Ok(())
+    }
+
+    /// Whether the permanent in `slot` stays tapped through two untap steps of its controller yet
+    /// ([`State::skip_untaps`]).
+    #[inline]
+    pub fn skips_untap_after_next(&self, slot: L::Slot) -> bool {
+        self.object(slot).flags.has(Flag::SkipsUntapAfterNext)
+    }
+
+    /// Counts the untap step in progress as one that the permanent in `slot`, which
+    /// [`ObjectMarks::SKIPS_NEXT_UNTAP`] marks, didn't untap in.
+    pub fn use_up_untap_skip(&mut self, slot: L::Slot) {
+        if self.skips_untap_after_next(slot) {
+            (self.object_mut(slot).flags).set(Flag::SkipsUntapAfterNext, false);
+        } else {
+            self.unmark(slot, ObjectMarks::SKIPS_NEXT_UNTAP);
         }
     }
 

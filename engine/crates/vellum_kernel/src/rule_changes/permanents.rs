@@ -217,6 +217,8 @@ pub(super) fn of_permanents(
         (PermanentRule::CantBeBeamedUp, Objects::This | Objects::AttachedTo) => {
             Ok(RuleKind::CantBeBeamedUp)
         }
+        // Asked of the permanent itself, as counters are put on it and by the state-based actions.
+        (PermanentRule::CountersAtMost(..), Objects::This) => Ok(RuleKind::CountersAtMost),
         // Asked of the planeswalker itself.
         (PermanentRule::AttackedByAtMost(_), Objects::This) => Ok(RuleKind::AttackersLimited),
         (PermanentRule::ActivateLoyaltyTwice, Objects::This) => Ok(RuleKind::ActivatesLoyaltyTwice),
@@ -270,6 +272,7 @@ pub(super) fn of_permanents(
             | PermanentRule::CantBeEnchantedByOthers
             | PermanentRule::CantBeBeamedUp
             | PermanentRule::CantGetCounters(_)
+            | PermanentRule::CountersAtMost(..)
             | PermanentRule::CantGetAnyCounters,
             _,
         ) => Err(Unchecked::Rule),

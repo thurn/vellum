@@ -45,6 +45,10 @@ pub(super) fn of_play(rule: &RuleChange) -> Result<RuleKind, Unchecked> {
             Governed::Equip(EquipRule::FirstIsFree | EquipRule::FirstEachTurnIsFree),
             When::AsUsual,
         ) => for_controller(RuleKind::FirstEquipIsFree),
+        // A resolved effect alone says it, whose entry one spell uses up.
+        (Governed::SpendAnyTypeForOneSpell, When::AsUsual) => {
+            for_controller(RuleKind::SpendAnyTypeForOneSpell)
+        }
         (Governed::SpendAnyTypeToCast(spells), When::AsUsual) => {
             of_spells(spells, for_controller(RuleKind::SpendAnyTypeToCast))
         }

@@ -311,6 +311,7 @@ pub(crate) fn without_a_scene<L: Layout>(
         | Condition::FirstCountersOfKindThisTurn(..)
         | Condition::ReceivedCounterThisTurn(_)
         | Condition::PutCounterThisTurn(..)
+        | Condition::StartedTurnUntapped(_)
         | Condition::OnBattlefield(_)
         | Condition::StrictlyGreatestPower(_)
         | Condition::Token(_)

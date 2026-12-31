@@ -44,6 +44,8 @@ macro_rules! permanent {
     };
 }
 
+mod odd_spans;
+
 const CREATURE: &[TargetSpec] = &[TargetSpec::creature()];
 
 /// "{T}: Gain control of target creature for as long as this creature remains on the

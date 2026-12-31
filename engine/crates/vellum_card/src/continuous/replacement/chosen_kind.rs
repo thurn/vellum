@@ -287,6 +287,8 @@ impl ChosenKind {
             | Purpose::RevealFirstDraw
             | Purpose::Miracle
             | Purpose::Explore
+            | Purpose::SkipStep
+            | Purpose::SpendAnyType
             | Purpose::ChooseLandOrNonland
             | Purpose::GuessTopCardKind
             | Purpose::GuessCardInHand

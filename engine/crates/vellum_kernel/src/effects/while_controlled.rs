@@ -166,7 +166,10 @@ impl<L: Layout> State<L> {
         self.end_lapsed(&|_, e| {
             matches!(
                 e.duration,
-                Duration::WhileTapped | Duration::WhileCounter | Duration::WhileMatches
+                Duration::WhileTapped
+                    | Duration::WhileCounter
+                    | Duration::WhileMatches
+                    | Duration::WhileSourceTappedAndMatches
             ) && (e.affected.as_object()).is_some_and(|o| phasing.contains(o.slot))
         });
     }
@@ -263,7 +266,8 @@ impl<L: Layout> State<L> {
         })
     }
 
-    /// Ends each effect of [`Duration::WhileMatches`] on a permanent that no longer passes the
+    /// Ends each effect of [`Duration::WhileMatches`] or [`Duration::WhileSourceTappedAndMatches`]
+    /// on a permanent that no longer passes the
     /// filter the effect's source card names (see CR 611.2b in the module's comment). One that
     /// ended never starts again, even if the permanent passes again. Says whether any ended. The
     /// rules call it with the layer results fresh, as they call [`State::end_unbound`], and also as
@@ -273,9 +277,44 @@ impl<L: Layout> State<L> {
     #[inline(never)]
     pub fn end_unmatched(&mut self, t: &GameTable) -> bool {
         self.end_lapsed(&|s, e| {
-            e.duration == Duration::WhileMatches
-                && (e.affected.as_object())
-                    .is_some_and(|object| !s.keeps_matching(t, e.source, object.slot))
+            let Some(object) = e.affected.as_object() else {
+                return false;
+            };
+            if e.duration == Duration::WhileSourceTappedAndMatches {
+                // One that nothing holds any more ends in `State::end_unbound`.
+                return (s.memos.held())
+                    .find(|&(_, timestamp)| timestamp == e.timestamp)
+                    .is_some_and(|(source, _)| {
+                        !s.keeps_matching_source(t, e.source, source, object.slot)
+                    });
+            }
+            e.duration == Duration::WhileMatches && !s.keeps_matching(t, e.source, object.slot)
+        })
+    }
+
+    /// Whether the permanent in `slot` compares with the one in `source` as the filter that keeps an
+    /// effect of `card` going says ([`GameTable::kept_by_filter`]): the definition check takes only
+    /// a comparison of its power with the source's. A permanent that is no creature has power 0.
+    pub fn keeps_matching_source(
+        &self,
+        t: &GameTable,
+        card: L::Card,
+        source: L::Slot,
+        slot: L::Slot,
+    ) -> bool {
+        let power = |slot: L::Slot| {
+            let derived = self.derived(slot);
+            if derived.types.intersects(vellum_card::Types::CREATURE) {
+                derived.power.to_i64()
+            } else {
+                0
+            }
+        };
+        t.kept_by_filter(card).is_some_and(|filter| {
+            matches!(
+                filter,
+                vellum_card::Filter::Stat { cmp, .. } if cmp.holds_wide(power(slot), power(source))
+            )
         })
     }
 
@@ -411,7 +450,9 @@ impl<L: Layout> State<L> {
                 self.effects.entries.iter().any(|e| {
                     e.timestamp == timestamp
                         && match e.duration {
-                            Duration::WhileSourceTapped => true,
+                            Duration::WhileSourceTapped | Duration::WhileSourceTappedAndMatches => {
+                                true
+                            }
                             Duration::Seated(bound) => {
                                 bound.kind() == SeatBoundKind::YouControlSourceTapped
                             }
@@ -431,6 +472,7 @@ impl<L: Layout> State<L> {
                             | Duration::ControllersNextCombat
                             | Duration::AddedCombat
                             | Duration::EndOfNextTurn
+                            | Duration::EndOfThisUpkeep
                             | Duration::EndOfThisTurnsCombat
                             | Duration::UntilPlayerCasts
                             | Duration::WhileTopOfLibrary
@@ -467,7 +509,9 @@ impl<L: Layout> State<L> {
             let lapsed = match effect.map(|e| e.duration) {
                 // An effect that ended another way (its object left) leaves a memo behind.
                 None => true,
-                Some(Duration::WhileSourceTapped) => !self.object(slot).is_tapped(),
+                Some(Duration::WhileSourceTapped | Duration::WhileSourceTappedAndMatches) => {
+                    !self.object(slot).is_tapped()
+                }
                 Some(Duration::Seated(bound)) => match bound.kind() {
                     SeatBoundKind::YouControlSource => self.controller(slot) != bound.seat(),
                     SeatBoundKind::YouControlSourceTapped => {
@@ -477,6 +521,7 @@ impl<L: Layout> State<L> {
                     | SeatBoundKind::NextEndStep
                     | SeatBoundKind::EndOfNextTurn
                     | SeatBoundKind::DuringNextTurn
+                    | SeatBoundKind::EndOfNextUpkeep
                     | SeatBoundKind::NextUpkeep
                     | SeatBoundKind::NextUntapStep
                     | SeatBoundKind::NextTurnsCombat

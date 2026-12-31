@@ -182,6 +182,19 @@ impl Holes<'_> {
             }
             Purpose::MayPrevent => Said::may(Msg::prompt_may_prevent_you(count)),
             Purpose::MayTakeDamage => Said::may(Msg::prompt_may_take_damage_title(count)),
+            Purpose::SkipStep => Said {
+                title: Msg::prompt_skip_step_title(),
+                yes: Msg::prompt_skip_step_skip(count),
+                no: Msg::prompt_skip_step_keep(),
+                ..Said::default()
+            },
+            // The answers say that a yes uses the effect up.
+            Purpose::SpendAnyType => Said {
+                title: Msg::prompt_spend_any_type_title(),
+                yes: Msg::prompt_spend_any_type_use(),
+                no: Msg::prompt_spend_any_type_keep(),
+                ..Said::default()
+            },
             // Composed: the two kinds are the two buttons.
             Purpose::ChooseLandOrNonland => Said {
                 title: Msg::prompt_choose_land_or_nonland_title(),

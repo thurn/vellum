@@ -21,6 +21,16 @@ pub(super) fn while_it_is(filter: &Filter, who: &str) -> String {
     format!("for as long as {who} is {quality}")
 }
 
+/// How long an effect lasts that ends once `this`, its source, untaps or the creature it affects is
+/// the stronger ([`crate::Duration::WhileSourceTappedAnd`]).
+pub(super) fn while_tapped_and_weaker(this: &str) -> String {
+    let power = super::words::possessive(this);
+    format!(
+        "for as long as {this} remains tapped and that creature's power remains less than or \
+         equal to {power} power"
+    )
+}
+
 /// How long an effect lasts that waits for a player to cast a spell, "until a player casts a
 /// creature spell" ([`crate::Duration::UntilPlayerCasts`]), or for a card to leave the top of a
 /// library ([`crate::Duration::WhileTopOfLibrary`]).

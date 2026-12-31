@@ -411,6 +411,12 @@ pub enum Rewrite {
     /// "Put it on the bottom of its owner's library instead"
     /// ([`Replacement::THIS_DIES_TO_LIBRARY_BOTTOM`]).
     ToLibraryBottom,
+    /// The permanent returns to its owner's hand, where every player sees it and nobody can play that
+    /// very card until its owner's next turn ([`Replacement::THIS_DIES_TO_HAND_UNPLAYABLE`]).
+    ToHandRevealedUnplayable,
+    /// "You may skip that step instead. If you do, you gain [n] life." of [`Replaced::BeginStep`],
+    /// as the next step begins (see CR 614.10b, [`Replacement::may_skip_draw_step`]).
+    MaySkipStepForLife(u8),
     /// [Rules](other_docs#maytolibrarytop).
     MayToLibraryTop,
     /// [Rules](other_docs#revealandputonbottom).

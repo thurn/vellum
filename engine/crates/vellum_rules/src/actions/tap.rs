@@ -15,7 +15,7 @@ use crate::interpret::{Outcome, Run};
 use crate::layout::{Layout, Queue};
 use crate::replacement::event;
 use crate::resolution::Resolution;
-use crate::state::{ObjectMarks, State};
+use crate::state::State;
 use crate::table::Capability;
 use vellum_kernel::reference::{Permanent, Permanents};
 
@@ -87,19 +87,21 @@ fn turned<L: Layout>(
 /// [`Effect::SkipNextUntap`](vellum_card::Effect::SkipNextUntap): "[permanents] don't untap
 /// during their controller's next untap step", a mark on each permanent the instruction names
 /// that the untap step reads (`turn`'s `skip_marked_untaps`). A second such effect before
-/// that step adds nothing: the permanent still skips one untap step. The outcome is the
+/// that step adds nothing: the permanent still skips one untap step. With 2 `steps`, "its
+/// controller's next two untap steps" ([`State::skip_untaps`]). The outcome is the
 /// permanents marked.
 #[cold]
 #[inline(never)]
 pub(crate) fn skip_next_untap_instruction<L: Layout>(
     run: &mut Run<'_, '_, L>,
     objects: Objects,
+    steps: u8,
 ) -> Result<Outcome<L>, Full> {
     let mut left = run.permanents(objects);
     let mut marked = Bitboard::EMPTY;
     while let Some(permanent) = run.state().next_permanent(&mut left) {
         let slot = permanent.slot();
-        run.game().state.mark(slot, ObjectMarks::SKIPS_NEXT_UNTAP)?;
+        run.game().state.skip_untaps(slot, steps)?;
         marked.insert(slot);
     }
     Ok(Outcome::acted_on(run.state(), marked))

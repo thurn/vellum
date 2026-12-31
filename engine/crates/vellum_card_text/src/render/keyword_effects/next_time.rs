@@ -84,6 +84,11 @@ impl Ctx {
                     "{subject} {verb} untap during {possessive} next untap step"
                 )]
             }
+            NextTime::SkipUntaps { objects, steps } => {
+                let clause = self.skip_next_untap(objects);
+                let steps = crate::render::words::number(steps);
+                vec![clause.replace("next untap step", &format!("next {steps} untap steps"))]
+            }
             NextTime::ReturnAsYouUntap(objects) => {
                 vec![self.returns_as_you_untap(objects)]
             }

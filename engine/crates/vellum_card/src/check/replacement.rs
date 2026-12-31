@@ -262,6 +262,8 @@ impl Scope<'_> {
                     ),
                 )
                 | Rewrite::Instead
+                | Rewrite::MaySkipStepForLife(_)
+                | Rewrite::ToHandRevealedUnplayable
                 | Rewrite::MayInstead
                 | Rewrite::ToLibraryBottom
                 | Rewrite::MayToLibraryTop

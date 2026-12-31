@@ -258,6 +258,7 @@ pub(super) fn mana_change_capabilities(change: &vellum_card::ManaChange) -> Capa
             change,
             ManaChange::ReplaceWithChosen { .. }
                 | ManaChange::ReplaceType { .. }
+                | ManaChange::ColorlessOf { .. }
                 | ManaChange::ChosenColorInstead { .. }
         ) {
             found |= Capability::ManaReplacementOrder.bit();

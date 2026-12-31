@@ -16,7 +16,9 @@ use crate::state::{AbilityRef, State, TriggeredAbility};
 /// The modes chosen for a modal triggered ability on the stack ([`StackEntry::modes`]), a bit
 /// each by the mode's printed place. A triggered ability chooses each mode at most once (the
 /// card table refuses one that may repeat a mode), so one byte says them all, which fits where
-/// a [`ModePicks`] would make every entry larger.
+/// a [`ModePicks`] would make every entry larger. The last bit is no mode, since the card table
+/// refuses a triggered ability of eight: it says of any ability whether its source became untapped
+/// after it was put on the stack.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
 pub struct TriggerModes(u8);
 
@@ -24,12 +26,18 @@ const _: () = assert!(ModePicks::MAX_MODES == 8);
 
 impl TriggerModes {
     fn of(picks: ModePicks) -> Self {
-        Self(picks.iter().fold(0, |modes, mode| modes | 1 << mode.get()))
+        let modes = picks.iter().fold(0, |modes, mode| modes | 1 << mode.get());
+        debug_assert_eq!(
+            modes & Self::SOURCE_UNTAPPED,
+            0,
+            "a triggered ability of eight modes"
+        );
+        Self(modes)
     }
 
     /// The modes as picks, in printed order.
     fn picks(self) -> ModePicks {
-        (0..8)
+        (0..Self::SOURCE_UNTAPPED_BIT)
             .filter(|mode| self.0 & (1 << mode) != 0)
             .fold(ModePicks::default(), |picks, mode| {
                 picks.with(ModeIx::new(mode))
@@ -38,7 +46,23 @@ impl TriggerModes {
 
     #[inline]
     pub fn is_empty(self) -> bool {
-        self.0 == 0
+        self.0 & !Self::SOURCE_UNTAPPED == 0
+    }
+
+    const SOURCE_UNTAPPED_BIT: u8 = 7;
+    const SOURCE_UNTAPPED: u8 = 1 << Self::SOURCE_UNTAPPED_BIT;
+
+    /// Whether the ability's source became untapped after the ability was put on the stack
+    /// ([`State::note_source_untapped`]), so that nothing it starts "for as long as [the source]
+    /// remains tapped" begins (see CR 611.2b). Noted only in a game with
+    /// [`crate::Capability::BoundDurations`].
+    #[inline]
+    pub fn source_untapped(self) -> bool {
+        self.0 & Self::SOURCE_UNTAPPED != 0
+    }
+
+    pub(super) fn with_source_untapped(self) -> Self {
+        Self(self.0 | Self::SOURCE_UNTAPPED)
     }
 }
 
@@ -114,7 +138,11 @@ impl<L: Layout> State<L> {
                 Ok(())
             }
             StackItem::Triggered { .. } => {
+                let untapped = entry.modes.source_untapped();
                 entry.modes = TriggerModes::of(picks);
+                if untapped {
+                    entry.modes = entry.modes.with_source_untapped();
+                }
                 Ok(())
             }
         }

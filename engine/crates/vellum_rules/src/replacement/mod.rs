@@ -93,6 +93,7 @@ mod regeneration_shields;
 mod returned_later;
 pub(crate) mod run_asks;
 mod searched;
+pub(crate) mod steps;
 pub(crate) use searched::library_searched;
 pub mod turns;
 mod whose_exile;
@@ -238,7 +239,7 @@ struct Destination<S> {
     then: Option<Then<S>>,
 }
 
-/// What follows once an object is exiled instead ([`Destination::then`]).
+/// What follows once an object is put somewhere else instead ([`Destination::then`]).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Then<S> {
     /// This ability of the permanent in the slot does something more, or links the card.
@@ -246,6 +247,9 @@ enum Then<S> {
     /// The lasting effect that began at this timestamp returns it at the next end step
     /// ([`vellum_card::Rewrite::ExileUntilNextEndStep`]).
     Return(u16),
+    /// Nobody can play the card in its owner's hand until that player's next turn
+    /// ([`vellum_card::Rewrite::ToHandRevealedUnplayable`]).
+    BarFromPlay,
 }
 
 impl<S> From<Zone> for Destination<S> {
@@ -453,6 +457,7 @@ fn moving_with_replacements<L: Layout>(
                 exiled_by::note(s, t, sink, slot, permanent, ability);
             }
             Some(Then::Return(since)) => returned_later::note(s, t, sink, slot, since),
+            Some(Then::BarFromPlay) => returned_later::note_barred(s, t, sink, slot),
         }
         if instead.zone == Zone::Exile
             && proposal.from == Zone::Battlefield

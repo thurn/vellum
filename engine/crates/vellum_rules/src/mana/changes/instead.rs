@@ -10,14 +10,35 @@ use crate::mana::KINDS;
 
 const COLORLESS: u8 = 1 << ManaColor::Colorless.index();
 
-/// The kinds that `kinds`, a choice of an ability's own mana, are where `recolored` is the color
-/// that all colored mana becomes, or 0 for none: its colors become that one, and colorless stays.
+/// The bits of [`Product::recolored`] for the colors whose mana becomes colorless. The three bits
+/// above them hold the color that all other colored mana becomes, by its index and one, or 0 for none.
+const FADED: u8 = 0b1_1111;
+const BECOMES: u32 = 5;
+
+/// The kinds that `kinds`, a choice of an ability's own mana, are once effects have changed its colors
+/// as `recolored` says ([`Product::recolored`]). Colorless mana stays.
 pub(in crate::mana) const fn recolor_kinds(recolored: u8, kinds: u8) -> u8 {
-    if recolored == 0 || kinds & !COLORLESS == 0 {
-        kinds
-    } else {
-        kinds & COLORLESS | recolored
+    let faded = kinds & recolored & FADED;
+    let colored = kinds & FADED & !recolored;
+    let becomes = recolored >> BECOMES;
+    let mut out = kinds & COLORLESS;
+    if faded != 0 {
+        out |= COLORLESS;
     }
+    if colored != 0 {
+        out |= if becomes == 0 {
+            colored
+        } else {
+            1 << (becomes - 1)
+        };
+    }
+    out
+}
+
+/// What [`Product::recolored`] is where all colored mana becomes `color`, one bit.
+fn recoloring(color: u8) -> u8 {
+    let place = u8::try_from(color.trailing_zeros()).expect("a color's bit fits in u8");
+    (place + 1) << BECOMES
 }
 
 /// What a replacement has a tap make in place of its own mana: `amount` mana of one of `colors`.
@@ -42,12 +63,40 @@ impl Product {
     /// make colorless mana alone, which the change does not apply to.
     pub(super) fn recolor(self, color: u8, original_kinds: u8) -> Option<Product> {
         let Some(mana) = self.mana else {
-            return (original_kinds != COLORLESS).then_some(Product {
-                recolored: color,
+            let own = self.own_kinds(original_kinds);
+            return (original_kinds == 0 || own != COLORLESS).then(|| Product {
+                recolored: self.recolored & FADED | recoloring(color),
                 ..self
             });
         };
         (mana.colors & !COLORLESS != 0).then(|| Product {
+            mana: Some(Instead {
+                colors: recolor_kinds(recoloring(color), mana.colors),
+                ..mana
+            }),
+            ..self
+        })
+    }
+
+    /// This product once its mana of `color`, one bit, becomes colorless
+    /// ([`super::ManaChange::ColorlessOf`]). `None` where it is known to make none of that color.
+    pub(super) fn fade(self, color: u8, original_kinds: u8) -> Option<Product> {
+        let Some(mana) = self.mana else {
+            let known = original_kinds != 0;
+            if known && self.own_kinds(original_kinds) & color == 0 {
+                return None;
+            }
+            let recolored = if self.recolored & !FADED == 0 {
+                self.recolored | color
+            } else if self.recolored & !FADED == recoloring(color) {
+                // Every color had become this one.
+                FADED
+            } else {
+                self.recolored
+            };
+            return Some(Product { recolored, ..self });
+        };
+        (mana.colors & color != 0).then(|| Product {
             mana: Some(Instead {
                 colors: recolor_kinds(color, mana.colors),
                 ..mana
@@ -63,11 +112,8 @@ impl Product {
 
     /// The kind that the ability's own mana of `color` is in this product.
     pub(in crate::mana) fn own_color(self, color: ManaColor) -> ManaColor {
-        if self.recolored == 0 || color == ManaColor::Colorless {
-            color
-        } else {
-            ManaColor::ALL[self.recolored.trailing_zeros() as usize]
-        }
+        let own = recolor_kinds(self.recolored, 1 << color.index());
+        ManaColor::ALL[own.trailing_zeros() as usize]
     }
 
     /// Has each of `units`, a color of the ability's own mana and how much of it, be as this product
@@ -86,6 +132,10 @@ impl Product {
             return self;
         }
         let own = self.own_color(color);
+        if own == color && self.recolored & !FADED == 0 {
+            // No effect says anything of this color.
+            return self;
+        }
         Product {
             mana: Some(Instead {
                 colors: 1 << own.index(),
@@ -99,7 +149,9 @@ impl Product {
     /// Whether this product makes mana other than the kinds the ability names, so that which of
     /// two basic land types' abilities is activated makes no difference.
     pub(in crate::mana) const fn hides_own_kinds(self) -> bool {
-        self.mana.is_some() || self.recolored != 0
+        self.mana.is_some()
+            || self.recolored == FADED
+            || self.recolored & FADED == 0 && self.recolored != 0
     }
 
     /// This product for each kind that its player may choose for it.

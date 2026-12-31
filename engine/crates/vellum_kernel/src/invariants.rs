@@ -597,8 +597,9 @@ impl<L: Layout> State<L> {
         let t = self.turn;
         let (passes, players) = (u32::from(t.passes), self.players().count());
         // Every player has passed in succession while the top of the stack resolves, and a
-        // resolution paused for an answer is still resolving (§7.3).
-        let resolving = matches!(self.pending, Pending::Resolving(_));
+        // resolution paused for an answer is still resolving (§7.3). So they have where the end of
+        // the step they passed in asks whether the next one is skipped.
+        let resolving = matches!(self.pending, Pending::Resolving(_) | Pending::TurnStart(_));
         check(
             passes < players || (passes == players && resolving),
             "a bad turn",

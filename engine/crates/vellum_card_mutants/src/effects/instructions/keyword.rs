@@ -381,6 +381,13 @@ pub(super) fn keyword(effect: &'static KeywordEffect, add: &mut impl FnMut(Kind,
             let skips = |player| KeywordEffect::NextTime(NextTime::SkipUntapOf { objects, player });
             other_players(player, skips, add);
         }
+        KeywordEffect::NextTime(NextTime::SkipUntaps { objects, .. }) => {
+            add(
+                Kind::Keyword,
+                "one untap step".to_owned(),
+                Effect::SkipNextUntap(objects),
+            );
+        }
         KeywordEffect::ExileOnResolve(spells) => {
             let with = vellum_card::StackEffect::ExileOnResolveWith(
                 spells,

@@ -113,6 +113,10 @@ pub enum CastStep<L: Layout = Small> {
     /// offers, before the total cost is determined (see CR 601.2b and see CR 601.2f), in a game
     /// whose cards have one.
     CostChoice,
+    /// Choosing whether the spell uses up an effect that lets mana of any type pay the mana cost of
+    /// one spell ([`vellum_card::Governed::SpendAnyTypeForOneSpell`]), once its total cost is known
+    /// and before any of it is paid (see CR 601.2h).
+    SpendAnyType,
     /// Choosing a plan after a mana ability may have changed what the spell would cost.
     /// The cost was locked in before the ability was activated (see CR 601.2f).
     PlanAfterMana { cost: PaymentCost<L> },
@@ -374,7 +378,8 @@ pub enum Pending<L: Layout = Small> {
         ability: vellum_card::ObjectAbility,
         paid: OutletPaid<L>,
     },
-    /// Beginning the next turn, paused to ask about replacing that event (see CR 614.10).
+    /// Beginning the next turn, or the next step of this one where the current step is no cleanup
+    /// step, paused to ask about replacing that event (see CR 614.10).
     TurnStart(Resolving<L>),
     /// Combat that has banding assigns exact amounts before damage is dealt.
     ExactCombatDamage(DamageDivision<L>),

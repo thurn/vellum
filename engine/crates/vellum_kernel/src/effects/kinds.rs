@@ -85,9 +85,10 @@ impl<L: Layout> Payload<L> {
             | Payload::DamageToPlayer(..)
             | Payload::DamageBy(..)
             | Payload::TurnFact(_) => Kinds::DAMAGE_SOURCE,
-            Payload::CardAbility(_) | Payload::CardJumpStart | Payload::CardEscape(_) => {
-                Kinds::CARD_ABILITY
-            }
+            Payload::CardAbility(_)
+            | Payload::CardJumpStart
+            | Payload::CardBarred
+            | Payload::CardEscape(_) => Kinds::CARD_ABILITY,
             Payload::NextDraw(_) => Kinds::NEXT_DRAW,
             Payload::NextLoss(_) => Kinds::NEXT_LOSS,
             Payload::EntryChoice(_) => Kinds::ENTRY_CHOICE,

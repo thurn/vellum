@@ -54,16 +54,46 @@ pub(crate) fn change_mana_instruction<L: Layout>(
     let part = root
         .mana_change_part(change)
         .expect("resolving ChangeMana is in its ability's body");
-    let effect = Continuous::Mana(crate::state::ManaEffect {
+    let effect = crate::state::ManaEffect {
         face,
         ability,
         part,
         controller,
         words: game.state.capture_ability_words(words)?,
         chosen,
-    });
+    };
+    if let vellum_card::ManaChange::ColorlessOf { permanents, .. } = *change {
+        return change_mana_of(run, permanents, effect, duration);
+    }
+    let effect = Continuous::Mana(effect);
     start(game, resolution, effect, duration)?;
     Outcome::of(Bitboard::EMPTY, 1)
+}
+
+/// Starts the change to mana `effect` on each of `permanents` that is on the battlefield, as "if
+/// target Plains is tapped for mana" says, each an effect of its own that ends as that permanent leaves
+/// (see CR 611.2c).
+#[cold]
+#[inline(never)]
+fn change_mana_of<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    permanents: Objects,
+    effect: crate::state::ManaEffect,
+    duration: Duration,
+) -> Result<Outcome<L>, Full> {
+    let mut left = run.permanents(permanents);
+    let mut changed = Bitboard::EMPTY;
+    while let Some(permanent) = run.state().next_permanent(&mut left) {
+        changed.insert(permanent.slot());
+        let (game, resolution) = run.resolving();
+        start(
+            game,
+            resolution,
+            Continuous::ManaOf(permanent, effect),
+            duration,
+        )?;
+    }
+    Ok(Outcome::acted_on(run.state(), changed))
 }
 
 /// [`Effect::BecomeCopy`](vellum_card::Effect::BecomeCopy): "[objects] become a copy of [of],

@@ -445,6 +445,7 @@ impl crate::RuleChange {
             | Governed::CountedAsNamedBySpell { .. }
             | Governed::Ignored
             | Governed::EndedFor(_)
+            | Governed::SpendAnyTypeForOneSpell
             | Governed::SpendAsAnyColorForAnything
             | Governed::SpendOnlyAs { .. }
             | Governed::SpendColorAsColor { .. }

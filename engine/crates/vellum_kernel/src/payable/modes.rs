@@ -148,6 +148,9 @@ pub(super) fn check_modes(
         || !escalation_supported(face, ability)
         || !ability.targets().is_empty()
         || !(2..=ModePicks::MAX_MODES).contains(&modal.modes.len())
+        // A triggered ability on the stack keeps its modes and one more fact in eight bits
+        // (`TriggerModes`).
+        || (ability.trigger().is_some() && modal.modes.len() >= ModePicks::MAX_MODES)
         || (!modal.spree && !(1..=ModePicks::MAX_PICKS).contains(&modal.choose.max))
         || (!modal.repeat && usize::from(modal.choose.max) > modal.modes.len())
         || modal.extra.is_some_and(|extra| {

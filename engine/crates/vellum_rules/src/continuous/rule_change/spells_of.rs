@@ -162,6 +162,7 @@ pub(super) fn spells_of(rule: &RuleChange) -> Filter {
         | Governed::SpendColorAsAnyColor(..)
         | Governed::Equip(_)
         | Governed::SpendAsAnyColorToCast(_)
+        | Governed::SpendAnyTypeForOneSpell
         | Governed::SpendAsAnyColorForAnything
         | Governed::SpendOnlyAs { .. }
         | Governed::SpendColorAsColor { .. }

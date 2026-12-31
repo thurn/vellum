@@ -17,6 +17,7 @@ use std::hash::{Hash, Hasher};
 use crate::ids::Seat;
 use crate::invariants::{Violation, check};
 use crate::layout::{Layout, Table};
+use crate::object::Flag;
 use crate::player_set::PlayerSet;
 use crate::state::State;
 use crate::table::{Capability, GameTable};
@@ -106,7 +107,7 @@ impl<L: Layout> State<L> {
 
     /// Records what a card of the game asks about the start of the turn: each player's life total
     /// (see [CR 119.3](https://yawgatog.com/resources/magic-rules/#R1193)) and how many untapped
-    /// lands each controls, counted before anything untaps.
+    /// lands each controls and which permanents are untapped, read before anything untaps.
     #[cold]
     #[inline(never)]
     pub fn note_turn_start(&mut self, t: &GameTable) {
@@ -129,7 +130,23 @@ impl<L: Layout> State<L> {
                 self.trackers
                     .note_began_untapped_lands(player, lands.into());
             }
+            // A permanent that is phased out is treated as though it doesn't exist (see CR 702.26b).
+            for slot in self.phased_out.iter() {
+                (self.object_mut(slot).flags).set(Flag::BeganTurnUntapped, false);
+            }
+            for index in 0..self.battlefield().len() {
+                let slot = self.battlefield()[index];
+                let untapped = !self.object(slot).is_tapped();
+                (self.object_mut(slot).flags).set(Flag::BeganTurnUntapped, untapped);
+            }
         }
+    }
+
+    /// Whether the permanent in `slot` was on the battlefield and untapped as this turn began, in a
+    /// game with [`Capability::BeganUntappedLands`]. One that entered since was not.
+    #[inline]
+    pub fn began_turn_untapped(&self, slot: L::Slot) -> bool {
+        self.object(slot).flags.has(Flag::BeganTurnUntapped)
     }
 
     /// The player's life total as this turn began, in a game with

@@ -35,6 +35,16 @@
 //! [`Governed::SpendAnyTypeToCast`] otherwise: whatever zone and cost the spell is cast from
 //! and for. Made with [`When::AsUsual`] for "you". Case File Auditor.
 //!
+//! # `SpendAnyTypeForOneSpell`
+//!
+//! "For one spell this turn, you may spend mana as though it were mana of any type to pay that
+//! spell's mana cost. (Additional costs are still paid normally.)" ([CR 609.4b]): a permission of a
+//! resolved effect that one spell uses up. It need not be the next spell: the player is asked as they
+//! pay for each spell whose mana cost it would let other mana pay, until they use it. `{C}` symbols
+//! are of a type too, and `{S}` symbols still ask for a snow source. It pays no alternative cost and
+//! no additional one. Two such effects serve two spells. Made with [`When::AsUsual`] for "you", of
+//! [`crate::Effect::ChangeRule`]. North Star.
+//!
 //! # `TapOthersLandsForMana`
 //!
 //! "You may tap lands you don't control for mana. Spend this mana only to cast spells.": these

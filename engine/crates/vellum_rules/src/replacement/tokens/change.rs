@@ -173,6 +173,8 @@ impl Change {
             | Rewrite::RemoveCounterToUntap(_)
             | Rewrite::RemoveAllCountersInsteadOfUntapping(_)
             | Rewrite::Instead
+            | Rewrite::MaySkipStepForLife(_)
+            | Rewrite::ToHandRevealedUnplayable
             | Rewrite::MayInstead
             | Rewrite::ToLibraryBottom
             | Rewrite::MayToLibraryTop

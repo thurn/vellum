@@ -5,7 +5,7 @@
 use vellum_card::{CounterKind, ManaColor};
 
 use super::{Affects, Kinds, Payload};
-use crate::layout::Layout;
+use crate::layout::{Layout, Queue as _};
 use crate::object::ObjectRef;
 use crate::rule_changes::RuleId;
 use crate::state::State;
@@ -28,6 +28,10 @@ pub enum CostChange {
     /// "Mana of any type can be spent to cast" it: every symbol of its cost may be paid with any
     /// mana ([`vellum_card::ManaCost::as_any_type`]).
     AnyType,
+    /// "You may spend mana as though it were mana of any type to pay that spell's mana cost": the
+    /// symbols of its mana cost, and of no additional cost, may be paid with any mana. With `used`
+    /// its caster chose it, which used the effect up, and before that they still may.
+    AnyTypeOnce { used: bool },
     /// Colorless mana can be spent to cast it "as though it were mana of any color": it may pay
     /// each colored symbol of its cost ([`vellum_card::ManaCost::paid_with_colorless`]).
     ColorlessAnyColor,
@@ -175,6 +179,42 @@ impl<L: Layout> State<L> {
     #[inline]
     pub fn paid_with_any_type(&self, object: ObjectRef<L>) -> bool {
         self.has_cost_change(object, CostChange::AnyType)
+    }
+
+    /// Whether mana of any type may pay the mana cost of the spell `object`, by an effect that serves
+    /// one spell ([`CostChange::AnyTypeOnce`]), and if so whether its caster has chosen that. With no
+    /// cost change live on any object, one AND.
+    #[inline]
+    pub fn paid_with_any_type_once(&self, object: ObjectRef<L>) -> Option<bool> {
+        let affected = Affects::object(object);
+        (self.effects.of(Kinds::COST).iter())
+            .filter(|e| e.affected == affected)
+            .find_map(|e| {
+                if let Payload::Cost(CostChange::AnyTypeOnce { used }) = e.payload {
+                    Some(used)
+                } else {
+                    None
+                }
+            })
+    }
+
+    /// Settles for the spell `object` whether its caster uses the effect that serves one spell
+    /// ([`CostChange::AnyTypeOnce`]). The effect itself is the caller's to end.
+    #[cold]
+    #[inline(never)]
+    pub fn settle_any_type_once(&mut self, object: ObjectRef<L>, used: bool) {
+        let affected = Affects::object(object);
+        let undecided = Payload::<L>::Cost(CostChange::AnyTypeOnce { used: false });
+        if used {
+            for e in self.effects.entries.as_mut_slice() {
+                if e.affected == affected && e.payload == undecided {
+                    e.payload = Payload::Cost(CostChange::AnyTypeOnce { used: true });
+                }
+            }
+        } else {
+            let done = (self.effects).end(|e| !(e.affected == affected && e.payload == undecided));
+            self.settle_ended(done);
+        }
     }
 
     /// Whether colorless mana can be spent as though it were mana of any color to cast the spell

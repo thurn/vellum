@@ -39,6 +39,7 @@ impl<L: Layout> Continuous<L> {
             | Continuous::Regeneration(permanent, _)
             | Continuous::EntryChoice(permanent, _)
             | Continuous::RulesText(permanent, _)
+            | Continuous::ManaOf(permanent, _)
             | Continuous::NextTimeOf(permanent, _) => Affects::object(permanent.into()),
             Continuous::Cost(spell, _)
             | Continuous::EntersWith(spell, ..)
@@ -50,6 +51,7 @@ impl<L: Layout> Continuous<L> {
             | Continuous::Text(object, _)
             | Continuous::CardAbility(object, _)
             | Continuous::CardJumpStart(object)
+            | Continuous::CardBarred(object)
             | Continuous::CardEscape(object, _)
             | Continuous::RuleWith(object, ..) => Affects::object(object),
             Continuous::Rule(subject, _)
@@ -104,7 +106,7 @@ impl<L: Layout> Continuous<L> {
                 ..
             } => Payload::Control(controller, Controlling::AsItResolves(controlled)),
             Continuous::ExtraTurn(_, trigger, rule) => Payload::ExtraTurn(trigger, rule),
-            Continuous::Mana(effect) => Payload::Mana(effect),
+            Continuous::Mana(effect) | Continuous::ManaOf(_, effect) => Payload::Mana(effect),
             Continuous::RuleWith(_, rule, other) | Continuous::PlayerRuleWith(_, rule, other) => {
                 Payload::RuleWith(rule, other)
             }
@@ -132,6 +134,7 @@ impl<L: Layout> Continuous<L> {
             Continuous::SpellResolved(_, values) => Payload::SpellResolved(values),
             Continuous::CardAbility(_, grant) => Payload::CardAbility(grant),
             Continuous::CardJumpStart(_) => Payload::CardJumpStart,
+            Continuous::CardBarred(_) => Payload::CardBarred,
             Continuous::CardEscape(_, n) => Payload::CardEscape(n),
             Continuous::CastOncePerType(_, source) => {
                 Payload::CastOncePerType(source, vellum_card::Types::NONE)

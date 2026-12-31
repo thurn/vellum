@@ -4,7 +4,7 @@
 
 use vellum_card::Kinds;
 
-use super::changes::{colored_as, live_mana_changes, replaced_kinds};
+use super::changes::{OwnColors, ending_as, live_mana_changes, replaced_kinds};
 use crate::card::{AbilityKind, Amount, CostAction, Words};
 use crate::filter::Evaluate;
 use crate::ids::Seat;
@@ -42,14 +42,11 @@ pub(super) fn reference_colors_among<L: Layout>(
 }
 
 /// What an ability's own `kinds` can be, given whether some order of the replacements leaves them
-/// as they are and the colors that other orders make all of its colors.
-fn own_after(own: bool, recolored: u8, kinds: u8) -> u8 {
-    (0..5)
-        .map(|k| 1u8 << k)
-        .filter(|color| recolored & color != 0)
-        .fold(if own { kinds } else { 0 }, |all, color| {
-            all | colored_as(color, kinds)
-        })
+/// as they are and what other orders make each of its colors.
+fn own_after(own: bool, recolored: &[OwnColors], kinds: u8) -> u8 {
+    (recolored.iter()).fold(if own { kinds } else { 0 }, |all, &colors| {
+        all | ending_as(colors, kinds)
+    })
 }
 
 /// Independent least-fixed-point computation of the mana types permanents matching `filter`
@@ -84,7 +81,7 @@ pub(super) fn reference_could_produce<L: Layout>(
     // What the replacements make of an ability's mana, and whether it can keep its own types.
     let replaced = |i: usize, ability, a: &crate::card::Ability| {
         if !a.cost().does(CostAction::Tap) {
-            return (0, true, 0);
+            return (0, true, Vec::new());
         }
         let amounts = a
             .product()
@@ -97,7 +94,7 @@ pub(super) fn reference_could_produce<L: Layout>(
         let intrinsic = s.intrinsic_mana(t, slot);
         if intrinsic != 0 {
             let (made, own, recolored) = replaced_kinds(&live[i], 1);
-            mask |= made | own_after(own, recolored, intrinsic);
+            mask |= made | own_after(own, &recolored, intrinsic);
         }
         for (ability, a) in s.abilities(t, slot) {
             if a.kind() != AbilityKind::Mana {
@@ -105,7 +102,7 @@ pub(super) fn reference_could_produce<L: Layout>(
             }
             let (made, own, recolored) = replaced(i, ability, a);
             mask |= made;
-            if !own && recolored == 0 {
+            if !own && recolored.is_empty() {
                 continue;
             }
             let mut kept = 0;
@@ -154,7 +151,7 @@ pub(super) fn reference_could_produce<L: Layout>(
                     Kinds::DevotionColor | Kinds::DifferentColors => 0b1_1111,
                 };
             }
-            mask |= own_after(own, recolored, kept);
+            mask |= own_after(own, &recolored, kept);
         }
         kinds[i] = mask;
     }
@@ -165,7 +162,7 @@ pub(super) fn reference_could_produce<L: Layout>(
             let c = s.controller(slot);
             for (ability, a) in s.abilities(t, slot) {
                 let (_, own, recolored) = replaced(i, ability, a);
-                if a.kind() != AbilityKind::Mana || (!own && recolored == 0) {
+                if a.kind() != AbilityKind::Mana || (!own && recolored.is_empty()) {
                     continue;
                 }
                 let mut kept = 0;
@@ -193,7 +190,7 @@ pub(super) fn reference_could_produce<L: Layout>(
                         }
                     }
                 }
-                extra |= own_after(own, recolored, kept);
+                extra |= own_after(own, &recolored, kept);
             }
             if kinds[i] | extra != kinds[i] {
                 kinds[i] |= extra;

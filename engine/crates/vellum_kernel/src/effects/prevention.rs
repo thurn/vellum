@@ -667,6 +667,7 @@ impl<L: Layout> State<L> {
                 | Payload::SpellCast(_)
                 | Payload::SpellResolved(_)
                 | Payload::CardAbility(..)
+                | Payload::CardBarred
                 | Payload::CardJumpStart
                 | Payload::CardEscape(_)
                 | Payload::Lingering(_)

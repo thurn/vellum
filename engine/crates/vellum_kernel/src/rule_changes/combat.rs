@@ -388,6 +388,7 @@ pub(super) fn of_combat(rule: &RuleChange) -> Result<RuleKind, Unchecked> {
         | Governed::SpendColorAsAnyColor(..)
         | Governed::Equip(_)
         | Governed::SpendAsAnyColorToCast(_)
+        | Governed::SpendAnyTypeForOneSpell
         | Governed::SpendAsAnyColorForAnything
         | Governed::SpendOnlyAs { .. }
         | Governed::SpendColorAsColor { .. }

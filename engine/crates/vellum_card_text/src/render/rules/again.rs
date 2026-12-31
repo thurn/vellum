@@ -258,6 +258,12 @@ impl Ctx {
                 self.group(permanents),
                 kind.name()
             ),
+            PermanentRule::CountersAtMost(kind, limit) => format!(
+                "{} can't have more than {} {} counters on it",
+                self.objects(permanents),
+                super::super::words::number(limit),
+                kind.name()
+            ),
             // "Counters can't be put on artifacts, creatures, enchantments, or lands."
             PermanentRule::CantGetAnyCounters if matches!(permanents, Objects::All { .. }) => {
                 let permanents = self.group(permanents).replace(", and ", ", or ");

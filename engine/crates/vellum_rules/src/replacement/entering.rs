@@ -541,6 +541,8 @@ pub(super) fn entering<L: Layout>(
             | Rewrite::ExileThenTrigger(_)
             | Rewrite::ExileUntilNextEndStep(_)
             | Rewrite::Instead
+            | Rewrite::MaySkipStepForLife(_)
+            | Rewrite::ToHandRevealedUnplayable
             | Rewrite::MayInstead
             | Rewrite::ToLibraryBottom
             | Rewrite::MayToLibraryTop

@@ -192,6 +192,9 @@ pub enum Governed {
     SpendColorAsAnyColor(crate::ManaColor, Objects),
     Equip(EquipRule),
     SpendAnyTypeToCast(Filter),
+    /// "For one spell this turn, you may spend mana as though it were mana of any type to pay that
+    /// spell's mana cost." [Rules](mana_docs#spendanytypeforonespell).
+    SpendAnyTypeForOneSpell,
     SpendAsAnyColorToCast(Filter),
     SpendAsAnyColorForAnything,
     SpendOnlyAs {

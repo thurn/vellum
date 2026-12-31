@@ -120,6 +120,9 @@ impl Ctx {
             (Some(Duration::UntilYourNextTurn), _) => "until your next turn".to_owned(),
             (Some(Duration::UntilYourNextEndStep), _) => "until your next end step".to_owned(),
             (Some(Duration::UntilYourNextUpkeep), _) => "until your next upkeep".to_owned(),
+            (Some(Duration::UntilEndOfYourNextUpkeep), _) => {
+                "until the end of your next upkeep".to_owned()
+            }
             (Some(Duration::EndOfNextTurn), _) => "this turn and next turn".to_owned(),
             (Some(Duration::UntilTheirNextUntapStep(_)), _) => {
                 "until its controller's next untap step".to_owned()
@@ -161,6 +164,9 @@ impl Ctx {
                 format!("until {} is cast from exile", self.this)
             }
             (Some(Duration::WhileAffectedHas(kind)), _) => super::words::while_it_has(kind, "it"),
+            (Some(Duration::WhileSourceTappedAnd(_)), _) => {
+                super::while_it_has::while_tapped_and_weaker(&self.this)
+            }
             (Some(Duration::WhileAffectedMatches(filter)), _) => {
                 super::while_it_has::while_it_is(filter, "it")
             }

@@ -51,6 +51,11 @@ pub(crate) fn set_tapped_by<L: Layout>(
     if tapped {
         crate::objects::face_down::before_use(s, t, sink, permanent.slot())?;
     }
+    // See CR 611.2b: an ability's "for as long as [it] remains tapped" is over once it untaps, even
+    // before the ability resolves.
+    if !tapped && t.can(Capability::BoundDurations) && !s.stack().is_empty() {
+        s.note_source_untapped(permanent.slot());
+    }
     let mut e = s.set_tapped(permanent, tapped);
     if let Event::Tap { by: tapper, .. } = &mut e {
         *tapper = by;

@@ -52,6 +52,7 @@ fn every_event_has_a_recipe() {
             not_cast: true,
         },
         Replaced::BeginTurn,
+        Replaced::BeginStep(vellum_card::TurnStep::Draw),
         Replaced::ThisDies,
         Replaced::ThisLeaves,
         Replaced::ThisUntapsInUntapStep,

@@ -22,7 +22,9 @@ impl Scope<'_> {
                 (Ok(()), Some((filter, _))) => self.filter(filter),
                 (checked, _) => checked,
             },
-            ManaChange::Adds {
+            // Only an instruction has permanents to name.
+            ManaChange::ColorlessOf { .. }
+            | ManaChange::Adds {
                 added: crate::Added::AnyColor(0),
                 ..
             } => Err(Malformed::ManaChange),

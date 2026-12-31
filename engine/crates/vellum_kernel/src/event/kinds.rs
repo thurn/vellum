@@ -503,6 +503,9 @@ vellum_card::bit_kinds! {
         /// A player copying a spell (`vellum_card`'s `Replaced::CopySpell`), whose extra copy may be
         /// given new targets.
         CopySpell,
+        /// A player beginning a step of their turn (`vellum_card`'s `Replaced::BeginStep`), which
+        /// they may skip instead.
+        BeginStep,
     }
     /// The kind's bit in a [`Replaces`] mask.
     const fn bit(self) -> u64;

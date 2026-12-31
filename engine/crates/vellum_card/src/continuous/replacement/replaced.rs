@@ -74,6 +74,12 @@ pub enum Replaced {
     EntersFromExile(&'static Filter),
     /// The controller of this permanent beginning their turn.
     BeginTurn,
+    /// "If you would begin your [draw] step": the controller of this permanent beginning this step of
+    /// their turn, each time ([CR 614.10](https://yawgatog.com/resources/magic-rules/#R61410)):
+    /// "Once a step, phase, or turn has started, it can no longer be skipped". The engine asks of
+    /// the draw step alone. A player who skips the draw step of their first turn does not begin it
+    /// ([`Replacement::may_skip_draw_step`]).
+    BeginStep(crate::TurnStep),
     /// One of these players beginning an extra turn ([`Replacement::skips_extra_turns`]).
     BeginExtraTurn(Players),
     /// Damage a source would deal to a permanent or a player, of the sources, recipients and

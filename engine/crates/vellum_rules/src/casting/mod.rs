@@ -60,6 +60,7 @@ mod mandatory;
 pub(crate) use mana_payment::OpenPlans;
 pub(crate) mod modal;
 mod omen;
+mod one_spell;
 mod option_triggers;
 pub(crate) mod outlets;
 pub(crate) mod owed;

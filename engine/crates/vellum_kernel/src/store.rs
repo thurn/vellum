@@ -153,6 +153,16 @@ pub enum Duration {
     /// the turn's combat phase ends, and in the cleanup step of a turn whose combat phase was
     /// skipped. Before then it is [`SeatBoundKind::NextTurnsCombat`].
     EndOfThisTurnsCombat,
+    /// "Until the end of your next upkeep" (see CR 611.2a), once that upkeep step has begun: it ends
+    /// as the step ends. Before then it is [`SeatBoundKind::EndOfNextUpkeep`], so that an effect
+    /// the same ability starts in that upkeep outlasts it.
+    EndOfThisUpkeep,
+    /// "For as long as [the source] remains tapped and that creature's power remains less than or
+    /// equal to [the source's] power" (see CR 611.2b), of a layer change on one permanent: the source
+    /// holds it, and it ends as the source untaps ([`State::end_unbound`]) or leaves, or once the
+    /// permanent no longer passes the filter that the effect's source card names
+    /// ([`State::end_unmatched`]).
+    WhileSourceTappedAndMatches,
 }
 
 const _: () = assert!(size_of::<Duration>() == 1);
@@ -177,6 +187,13 @@ impl Duration {
     #[must_use]
     pub const fn until_your_next_upkeep(seat: Seat) -> Duration {
         Duration::Seated(SeatBound::new(SeatBoundKind::NextUpkeep, seat))
+    }
+
+    /// "Until the end of your next upkeep", of the player in `seat`, before that step begins.
+    #[inline]
+    #[must_use]
+    pub const fn end_of_your_next_upkeep(seat: Seat) -> Duration {
+        Duration::Seated(SeatBound::new(SeatBoundKind::EndOfNextUpkeep, seat))
     }
 
     /// "Until that player's next untap step", of the player in `seat`.
@@ -264,6 +281,7 @@ impl Duration {
             Duration::WhileSourceHere
             | Duration::UntilSourceLeaves
             | Duration::WhileSourceTapped
+            | Duration::WhileSourceTappedAndMatches
             | Duration::WhileHolderAttached => true,
             Duration::Seated(bound) => matches!(
                 bound.kind(),
@@ -288,6 +306,7 @@ impl Duration {
             | Duration::UntilTurnedFaceDown
             | Duration::AddedCombat
             | Duration::EndOfNextTurn
+            | Duration::EndOfThisUpkeep
             | Duration::EndOfThisTurnsCombat
             | Duration::UntilPlayerCasts
             | Duration::WhileTopOfLibrary => false,
@@ -319,6 +338,9 @@ impl Duration {
                     SeatBoundKind::NextEndStep => format!("until player {p}'s next end step"),
                     SeatBoundKind::NextUpkeep => format!("until player {p}'s next upkeep"),
                     SeatBoundKind::NextUntapStep => format!("until player {p}'s next untap step"),
+                    SeatBoundKind::EndOfNextUpkeep => {
+                        format!("until the end of player {p}'s next upkeep")
+                    }
                     SeatBoundKind::EndOfNextTurn => {
                         format!("until the end of player {p}'s next turn")
                     }
@@ -359,6 +381,10 @@ impl Duration {
             Duration::EndOfNextTurn => "until the end of the next turn".to_owned(),
             Duration::UntilPlayerCasts => "until a player casts such a spell".to_owned(),
             Duration::WhileTopOfLibrary => "this turn while its card is on top".to_owned(),
+            Duration::EndOfThisUpkeep => "until the end of this upkeep".to_owned(),
+            Duration::WhileSourceTappedAndMatches => {
+                "while its source stays tapped and at least as powerful".to_owned()
+            }
             Duration::EndOfThisTurnsCombat => "until end of combat this turn".to_owned(),
         }
     }

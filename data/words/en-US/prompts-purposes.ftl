@@ -156,6 +156,20 @@ prompt-choose-land-or-nonland =
     .land = Land
     .nonland = Nonland
 
+# Composed: no recording shows a player skipping a step they would begin. `$count` is the life that
+# skipping it gains.
+prompt-skip-step =
+    .title = Skip your draw step?
+    .skip = Skip (Gain { $count } life)
+    .keep = Draw
+
+# Composed: no recording shows an effect that lets one spell be paid with mana of any type. The
+# buttons say whether this spell uses the effect up.
+prompt-spend-any-type =
+    .title = Spend mana of any type?
+    .use = Use on this spell
+    .keep = Save for later
+
 # Composed: no recording shows a player choosing which of the coins they flipped to ignore. The two
 # buttons name the results: of a flip that is won or lost, or of one where only the face matters.
 prompt-keep-flip =

@@ -438,7 +438,8 @@ fn takes_cards<L: Layout>(
 /// Checks the full cost with the same alternative `choice` that contributed to `mana`.
 /// Mana abilities must leave enough life for symbols paid with life (`life`) and
 /// for the targets being tried (`target_life`), and `counters` counters for a cost that removing
-/// them lowers ([`super::counters_for_less`]).
+/// them lowers ([`super::counters_for_less`]). `once` is what an effect that serves one spell lets the
+/// player spend ([`super::one_spell`]).
 #[cold]
 #[inline(never)]
 #[allow(clippy::too_many_arguments)]
@@ -457,6 +458,7 @@ pub(super) fn whole_cost_payable<L: Layout>(
     life: u16,
     target_life: u8,
     counters: u64,
+    once: Option<super::any_mana::Spends>,
 ) -> Result<bool, Full> {
     let life = life.saturating_add(target_life.into());
     // No mode is chosen yet, so nothing is owed for escalate.
@@ -489,7 +491,7 @@ pub(super) fn whole_cost_payable<L: Layout>(
                         .into(),
                 ),
         );
-    let mana = super::legal::permitted(s, t, player, slot, face_index, from, mana);
+    let mana = super::legal::permitted(s, t, player, slot, face_index, from, mana, once);
     let paying = mana.paying(t, paying);
     Ok(
         other.payable(s, t, mana.by_mana(s, t, player, || paying), exclude, paying)?

@@ -236,6 +236,10 @@ pub(super) fn modify_neighbours(
         Duration::EndOfTurn => &[Duration::UntilYourNextTurn, Duration::Indefinite],
         // Ending a turn sooner shows in that turn, and ending as it begins in its main phase.
         Duration::EndOfYourNextTurn => &[Duration::EndOfTurn, Duration::UntilYourNextTurn],
+        // Ending as the upkeep begins shows in that upkeep, and lasting for good after it.
+        Duration::UntilEndOfYourNextUpkeep => {
+            &[Duration::UntilYourNextUpkeep, Duration::Indefinite]
+        }
         // "Until end of combat" lasting the turn shows in the second main phase.
         Duration::EndOfCombat | Duration::ControllersNextCombat => &[Duration::EndOfTurn],
         // Lasting for good shows once what the duration follows (a source, counter or card) is gone.
@@ -244,6 +248,7 @@ pub(super) fn modify_neighbours(
         | Duration::WhileAffectedTapped
         | Duration::WhileMonarch(_)
         | Duration::WhileAffectedMatches(_)
+        | Duration::WhileSourceTappedAnd(_)
         | Duration::WhileAttachedToIt(_)
         | vellum_card::Duration::WhileTapped(_)
         | Duration::UntilAnotherExiledWithThis

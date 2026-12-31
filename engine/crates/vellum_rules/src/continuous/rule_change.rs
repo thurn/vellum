@@ -109,9 +109,9 @@ pub(crate) use own_triggers::without_protected_tokens;
 pub use permanent_rules::loyalty_as_instant;
 pub(crate) use permanent_rules::{
     attackers_allowed, boasts_again, cant_get_counters, costs_a_barred_counter, count_loyalty,
-    entering_cant_get_counters, loyalty_again, loyalty_begun_again, may_be_attached_to,
-    may_join_auras, permanent_cant_get_counters, permanent_cant_remove_counters,
-    tap_abilities_banned, too_new_to_tap,
+    counter_limit, counter_limits, entering_cant_get_counters, loyalty_again, loyalty_begun_again,
+    may_be_attached_to, may_join_auras, permanent_cant_get_counters,
+    permanent_cant_remove_counters, tap_abilities_banned, too_new_to_tap,
 };
 use player::player_rules_of;
 pub use player::{
@@ -195,6 +195,10 @@ pub(crate) fn prohibits_cast<L: Layout>(
     let cant = t.rules_of(RuleKind::CantCast);
     let named = t.rules_of(RuleKind::CantCastNamed);
     let zones = t.rules_of(RuleKind::CantCastFromZone);
+    // "Can't play it", of that very card.
+    if s.is_barred_from_play(slot) {
+        return true;
+    }
     if cant.union(named).union(zones).is_empty() {
         return false;
     }

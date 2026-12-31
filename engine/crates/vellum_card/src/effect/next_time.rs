@@ -65,6 +65,13 @@ pub enum NextTime {
     ///
     /// [CR 502.3]: https://yawgatog.com/resources/magic-rules/#R5023
     SkipUntapOf { objects: Objects, player: Players },
+    /// "[Objects] doesn't/don't untap during its/their controller's next two untap steps" (see
+    /// [CR 502.3]), `steps` of them, one or two. Each untap step of whoever controls the permanent
+    /// then counts, also one in which it was untapped already, and two such effects at once use up
+    /// the same steps. [`crate::Effect::SkipNextUntap`] says one step. Telekinesis.
+    ///
+    /// [CR 502.3]: https://yawgatog.com/resources/magic-rules/#R5023
+    SkipUntaps { objects: Objects, steps: u8 },
     /// "[Permanents of these types] [player] controls don't untap during that player's next untap
     /// step" (see [CR 502.3]). Unlike [`crate::Effect::SkipNextUntap`], it names no objects: a
     /// permanent that arrives or changes controller before the step stays tapped too. One step

@@ -136,4 +136,16 @@ impl<L: Layout> State<L> {
         }
         among.filter(|slot| self.card_grant(t, slot, 0).is_some())
     }
+
+    /// Whether an effect keeps the card in `slot`, in a hand, from being played
+    /// ([`Continuous::CardBarred`](super::Continuous::CardBarred)): "that player ... can't play it".
+    /// It may still be put onto the battlefield, discarded or cycled. With no card given anything by
+    /// an effect, one AND.
+    #[inline]
+    pub fn is_barred_from_play(&self, slot: L::Slot) -> bool {
+        self.effects.of(Kinds::CARD_ABILITY).iter().any(|e| {
+            matches!(e.payload, Payload::CardBarred)
+                && e.affected.as_object() == Some(self.object_ref(slot))
+        })
+    }
 }

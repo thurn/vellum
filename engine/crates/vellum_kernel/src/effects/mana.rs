@@ -41,12 +41,19 @@ impl<L: Layout> State<L> {
     }
 
     /// The live mana-changing continuous effects, each with the card that created it, in the
-    /// order they began. With none live, one AND.
+    /// order they began, and the one permanent it is on if it is on one
+    /// ([`super::Continuous::ManaOf`]). With none live, one AND.
     #[inline]
-    pub fn mana_effects(&self) -> impl Iterator<Item = (L::Card, ManaEffect)> + '_ {
+    pub fn mana_effects(
+        &self,
+    ) -> impl Iterator<Item = (L::Card, ManaEffect, Option<L::Slot>)> + '_ {
         self.effects.of(Kinds::MANA).iter().filter_map(|e| {
             if let Payload::Mana(effect) = e.payload {
-                Some((e.source, effect))
+                Some((
+                    e.source,
+                    effect,
+                    e.affected.as_object().map(|object| object.slot),
+                ))
             } else {
                 None
             }

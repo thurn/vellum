@@ -41,10 +41,12 @@ pub(super) fn bound_source<L: Layout>(
         return None;
     }
     let permanent = s.permanent_at(source.slot)?;
-    let tapped = s.object(source.slot).is_tapped();
+    // "If [it] stops being tapped before its ability resolves, even if it becomes tapped again right
+    // away", the duration ended before the effect would first be applied.
+    let tapped = s.object(source.slot).is_tapped() && !resolution.entry.modes.source_untapped();
     let holds = match duration {
         Duration::WhileSourceHere | Duration::UntilSourceLeaves => true,
-        Duration::WhileSourceTapped => tapped,
+        Duration::WhileSourceTapped | Duration::WhileSourceTappedAndMatches => tapped,
         Duration::Seated(bound) => {
             let controls = s.controller(source.slot) == bound.seat();
             match bound.kind() {
@@ -54,6 +56,7 @@ pub(super) fn bound_source<L: Layout>(
                 | SeatBoundKind::NextEndStep
                 | SeatBoundKind::EndOfNextTurn
                 | SeatBoundKind::DuringNextTurn
+                | SeatBoundKind::EndOfNextUpkeep
                 | SeatBoundKind::NextUpkeep
                 | SeatBoundKind::NextUntapStep
                 | SeatBoundKind::NextTurnsCombat
@@ -80,6 +83,7 @@ pub(super) fn bound_source<L: Layout>(
         | Duration::UntilTurnedFaceDown
         | Duration::AddedCombat
         | Duration::EndOfNextTurn
+        | Duration::EndOfThisUpkeep
         | Duration::EndOfThisTurnsCombat
         | Duration::UntilPlayerCasts
         | Duration::WhileTopOfLibrary
@@ -124,7 +128,8 @@ pub(super) fn start_held<L: Layout>(
 
 /// Those of `permanents` for which `duration` begins now (see CR 611.2b at [`bound_source`]),
 /// asked before the instruction does anything, out of line: all or none for a duration bound to
-/// the source, for one that a counter keeps going ([`Duration::WhileCounter`]) each that has such
+/// the source, or those that also compare with it as they must
+/// ([`Duration::WhileSourceTappedAndMatches`]), for one that a counter keeps going ([`Duration::WhileCounter`]) each that has such
 /// a counter, for one that a quality keeps going ([`Duration::WhileMatches`]) each that has it, for
 /// one that a player's crown keeps going all if they are the monarch, and for one that an attachment, `holder`, keeps going
 /// ([`Duration::WhileHolderAttached`]) the permanent it is attached to.
@@ -150,6 +155,15 @@ pub(super) fn beginning_for<L: Layout>(
         let (game, resolution) = run.resolving();
         let (state, table, card) = (&*game.state, game.table, resolution.entry.card());
         return permanents.filter(|slot| state.keeps_matching(table, card, slot));
+    }
+    if duration == Duration::WhileSourceTappedAndMatches {
+        let (game, resolution) = run.resolving();
+        let Some(source) = bound_source(game, resolution, duration) else {
+            return Permanents::default();
+        };
+        let (state, table, card) = (&*game.state, game.table, resolution.entry.card());
+        return permanents
+            .filter(|slot| state.keeps_matching_source(table, card, source.slot(), slot));
     }
     if duration != Duration::WhileCounter {
         return if bound_source_begins(run, duration) {

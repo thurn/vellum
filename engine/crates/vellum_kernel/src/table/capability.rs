@@ -300,7 +300,8 @@ with_first_capabilities! {
     ReadsExiledThisTurn = 333,
     /// An effect lasts "until your next upkeep"
     /// ([`vellum_card::Duration::UntilYourNextUpkeep`]), so the beginning of every upkeep ends
-    /// the active player's.
+    /// the active player's, or "until the end of your next upkeep"
+    /// ([`vellum_card::Duration::UntilEndOfYourNextUpkeep`]), which that upkeep's end does.
     UntilYourNextUpkeep = 334,
     /// A card gives a player rad counters, so the table holds the triggered ability they cause
     /// ([`vellum_card::designations::RADIATION`]), which is matched as the active player's

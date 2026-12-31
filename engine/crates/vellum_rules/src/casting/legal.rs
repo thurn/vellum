@@ -16,7 +16,7 @@ use crate::fixed::Full;
 use crate::ids::Seat;
 use crate::layout::{Layout, Queue, Small};
 use crate::mana::{self, Funds};
-use crate::state::{CounterKind, State};
+use crate::state::{CounterKind, RuleKind, State};
 use crate::table::{Capabilities, Capability, GameTable};
 
 use super::costs::{From, base_spell_cost, option_sets, x_range_start};
@@ -121,6 +121,9 @@ pub(super) struct Situation<L: Layout = Small, const TARGETS: bool = true> {
     /// Whether the cast is offered for as much energy as the spell's mana value
     /// ([`super::counters_for_mana`]), which its mana abilities must leave.
     for_energy: bool,
+    /// What an effect that serves one spell would let the player spend on the one being checked
+    /// ([`super::one_spell`]): none but within [`refused_on_face`]'s check of it.
+    once: std::cell::Cell<Option<super::any_mana::Spends>>,
 }
 
 impl<L: Layout, const TARGETS: bool> Situation<L, TARGETS> {
@@ -134,6 +137,7 @@ impl<L: Layout, const TARGETS: bool> Situation<L, TARGETS> {
             probe: rule_change::CastProbe::new(),
             target_life: std::cell::Cell::new(0),
             for_energy: false,
+            once: std::cell::Cell::new(None),
         }
     }
 
@@ -224,6 +228,16 @@ fn refused_on_face<L: Layout, const TARGETS: bool>(
     prohibited: &mut bool,
 ) -> Option<Refusal<L>> {
     let player = now.player;
+    if !t.rules_of(RuleKind::SpendAnyTypeForOneSpell).is_empty() {
+        (now.once).set(super::one_spell::offered(
+            s,
+            t,
+            player,
+            face,
+            costs,
+            from.free(),
+        ));
+    }
     // A rule change that prohibits the cast (CR 601.3 above) is told as a timing refusal.
     let spell = || s.copiable(slot).turned(t, face_index);
     // The permission to cast it for its costs from the top of a library may ask for a larger X.
@@ -315,7 +329,7 @@ fn refused_on_face<L: Layout, const TARGETS: bool>(
     }
     // Whether `cost` can be paid beside `life` life already paid for symbols of the cost.
     let left_refusal = |x, choice, cost: PaymentCost<L>, life: u16| {
-        let cost = super::any_mana::left_as_paid(s, t, player, slot, face, cost);
+        let cost = super::any_mana::left_as_paid(s, t, player, slot, face, cost, now.once.get());
         if no_mana {
             if !pays_without_spending_mana(
                 s, t, now, slot, face_index, face, costs, cost, increase, free, x,
@@ -388,6 +402,7 @@ fn refused_on_face<L: Layout, const TARGETS: bool>(
                 life,
                 now.target_life.get(),
                 0,
+                now.once.get(),
             )
         } else {
             parts::spell_payable(s, t, player, slot, face, costs)

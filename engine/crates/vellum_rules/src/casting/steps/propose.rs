@@ -240,6 +240,15 @@ pub(crate) fn begin_cast<L: Layout>(
         offered.begin_on_spell(s, t, spell, face)?;
     }
     spends.begin_on_spell(s, spell, card)?;
+    if !t
+        .rules_of(crate::state::RuleKind::SpendAnyTypeForOneSpell)
+        .is_empty()
+    {
+        #[allow(clippy::disallowed_methods, reason = "reads the face being cast")]
+        let cast_face = t.def(card).face(face);
+        let free = costs.is_free() || resolving.is_some_and(|offered| offered.terms.free);
+        super::super::one_spell::note(s, t, player, (spell, card), (cast_face, costs, free))?;
+    }
     exiled::begin_on_spell(s, spell, card, counters, less)?;
     let asks_exiled_type = exiled::once_per_type::begin(s, spell, card, exiled_type)?;
     super::super::legal::begin_under(s, t, player, relied, spell)?;

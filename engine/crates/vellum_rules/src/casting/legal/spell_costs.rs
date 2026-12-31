@@ -39,6 +39,7 @@ impl<L: Layout, const TARGETS: bool> Situation<L, TARGETS> {
             spell,
             face,
             cost,
+            self.once.get(),
         ))
     }
 
@@ -68,6 +69,7 @@ impl<L: Layout, const TARGETS: bool> Situation<L, TARGETS> {
             spell,
             face,
             cost,
+            self.once.get(),
         ))
     }
 }

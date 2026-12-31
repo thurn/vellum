@@ -106,11 +106,13 @@ enum Replacement {
     /// All the colored mana becomes this color, its one bit, and colorless mana stays
     /// ([`ManaChange::ChosenColorInstead`]).
     Color(u8),
+    /// The mana of this color, its one bit, becomes colorless ([`ManaChange::ColorlessOf`]).
+    Fade(u8),
 }
 
 /// The resulting product. If a threshold effect replaced the original kinds, subsequent
 /// multipliers scale the replacement amount. Where `mana` is `None`, the ability makes its own
-/// mana, whose colored kinds are all the color of `recolored` if that is not 0 ([`Product::own_kinds`]).
+/// mana, whose colors change as `recolored` says if that is not 0 ([`Product::own_kinds`]).
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
 pub(crate) struct Product {
     pub(super) mana: Option<Instead>,
@@ -131,6 +133,7 @@ impl Replacement {
                 ..product
             }),
             Self::Color(color) => product.recolor(color, kinds),
+            Self::Fade(color) => product.fade(color, kinds),
             Self::Replace(minimum, mana) if total >= u64::from(minimum) => Some(Product {
                 mana: Some(Instead {
                     colors: mana.colors,
@@ -400,6 +403,8 @@ enum TapMatcher<L: Layout> {
     /// "A land with the same name as the exiled card" ([`Filter::is_named_as_exiled`]), of the cards
     /// exiled with the permanent that has the ability.
     NamedAsExiled(&'static Filter, Words, L::Slot),
+    /// The one permanent that a resolved effect is on.
+    One(L::Slot),
 }
 
 /// The filter and the inputs that depend on the effect or permanent that supplies it.
@@ -461,7 +466,7 @@ impl<L: Layout> ActiveChange<L> {
         }
         match &self.matcher {
             TapMatcher::Filter(filter, words) => filter.matches(s, t, slot, self.controller, words),
-            TapMatcher::AttachedTo(attached) => *attached == slot,
+            TapMatcher::AttachedTo(attached) | TapMatcher::One(attached) => *attached == slot,
             TapMatcher::NamedAsExiled(filter, words, source) => {
                 added::named_as_exiled(s, t, (slot, *source), filter, (self.controller, words))
             }
@@ -476,9 +481,11 @@ fn active<'a, L: Layout>(
     t: &'a GameTable,
     paying: Option<&'a Paying<L>>,
 ) -> impl Iterator<Item = ActiveChange<L>> + 'a {
-    let continuous = s.mana_effects().filter_map(move |(card, effect)| {
+    let continuous = s.mana_effects().filter_map(move |(card, effect, on)| {
         let change = read_mana_change(t, card, effect);
-        let filter = match change {
+        let words = || s.words_by(None, effect.words);
+        let matcher = match change {
+            ManaChange::ColorlessOf { .. } => TapMatcher::One(on?),
             ManaChange::Adds {
                 tapped: Tapped::A(filter) | Tapped::Your(filter) | Tapped::ForItsController(filter),
                 ..
@@ -490,7 +497,9 @@ fn active<'a, L: Layout>(
             | ManaChange::ChosenColorInstead { tapped: filter }
             | ManaChange::MayAddRestricted { tapped: filter, .. }
             | ManaChange::AddsChosenColor { source: filter }
-            | ManaChange::AddsWhenTappedForChosenColor { tapped: filter } => filter,
+            | ManaChange::AddsWhenTappedForChosenColor { tapped: filter } => {
+                TapMatcher::Filter(filter, words())
+            }
             ManaChange::Adds {
                 tapped: Tapped::AttachedTo,
                 ..
@@ -498,7 +507,7 @@ fn active<'a, L: Layout>(
         };
         Some(ActiveChange {
             change,
-            matcher: TapMatcher::Filter(filter, s.words_by(None, effect.words)),
+            matcher,
             controller: effect.controller,
             chosen: effect.chosen,
             printed: None,
@@ -545,6 +554,8 @@ fn active<'a, L: Layout>(
                         TapMatcher::Filter(filter, s.words_of(slot))
                     }
                 }
+                // Only a resolved effect makes it.
+                ManaChange::ColorlessOf { .. } => return None,
                 ManaChange::Adds {
                     tapped: Tapped::AttachedTo,
                     ..
@@ -669,6 +680,9 @@ fn apply<L: Layout, I: IntoIterator<Item = impl std::borrow::Borrow<ActiveChange
             ManaChange::ReplaceType { to, .. } => {
                 out.replacements
                     .push((change.source, Replacement::Type(1 << to.index())));
+            }
+            ManaChange::ColorlessOf { color, .. } => {
+                (out.replacements).push((change.source, Replacement::Fade(1 << color.index())));
             }
             ManaChange::ChosenColorInstead { .. } => {
                 if change.chosen != Colors::NONE {

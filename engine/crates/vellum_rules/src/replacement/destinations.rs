@@ -143,7 +143,7 @@ pub(super) fn static_destinations<'a, L: Layout>(
                 )
             ) || rewrite == Some(Rewrite::ToZone(Zone::Exile))
                 && may_replace(s, t, p, ReplacementKind::ExileLink);
-            let then = linked.then_some(Then::Ability(p, ability));
+            let then = (linked.then_some(Then::Ability(p, ability))).or(instead.then);
             Some((p, ability, Destination { then, ..instead }))
         },
     )
@@ -158,6 +158,11 @@ fn of_own_death<S>(rewrite: Rewrite) -> Option<Destination<S>> {
         Some(Destination::BOTTOM_OF_LIBRARY)
     } else if rewrite == Rewrite::MayToLibraryTop {
         Some(Destination::TOP_OF_LIBRARY)
+    } else if rewrite == Rewrite::ToHandRevealedUnplayable {
+        Some(Destination {
+            then: Some(Then::BarFromPlay),
+            ..Zone::Hand.into()
+        })
     } else {
         (rewrite == Rewrite::ExileAndTakeTurn).then_some(Zone::Exile.into())
     }

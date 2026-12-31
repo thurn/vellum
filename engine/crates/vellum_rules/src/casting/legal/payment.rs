@@ -256,7 +256,8 @@ pub(super) fn pays_with_any_type<L: Layout, const TARGETS: bool>(
     // A Phyrexian symbol paid with mana is an ordinary symbol of its color (see CR 107.4f), and
     // `phyrexian_cast_symbols` tries paying some with life.
     let printed = printed.paying_life(0);
-    let by_symbol = permitted(s, t, now.player, slot, face_index, from, printed);
+    let once = now.once.get();
+    let by_symbol = permitted(s, t, now.player, slot, face_index, from, printed, once);
     let cost = by_symbol.by_mana(s, t, now.player, || {
         mana::Paying::casting(s, t, slot, face_index)
     });
@@ -282,8 +283,10 @@ pub(super) fn pays_with_any_type<L: Layout, const TARGETS: bool>(
 
 /// `cost`, and the other mana that may be spent on its symbols where the permission `player` would cast
 /// the card in `slot` under, or a rule change about such spells, says so (see CR 609.4b). A cast during
-/// a resolution uses that effect's terms instead.
+/// a resolution uses that effect's terms instead. `once` is what an effect that serves one spell would
+/// add ([`super::super::one_spell`]).
 #[inline]
+#[allow(clippy::too_many_arguments)]
 pub(in crate::casting) fn permitted<L: Layout>(
     s: &State<L>,
     t: &GameTable,
@@ -292,9 +295,10 @@ pub(in crate::casting) fn permitted<L: Layout>(
     face: FaceIx,
     from: From,
     cost: PaymentCost<L>,
+    once: Option<Spends>,
 ) -> ForObjects<L> {
     if t.can_either(Capability::AnyTypeMana, Capability::CastsExiled) {
-        with_permission(s, t, player, slot, face, from, cost)
+        with_permission(s, t, player, slot, face, from, cost, once)
     } else {
         ForObjects::as_printed(cost)
     }
@@ -303,6 +307,7 @@ pub(in crate::casting) fn permitted<L: Layout>(
 /// [`permitted`] in a game whose cards let other mana be spent.
 #[cold]
 #[inline(never)]
+#[allow(clippy::too_many_arguments)]
 fn with_permission<L: Layout>(
     s: &State<L>,
     t: &GameTable,
@@ -311,6 +316,7 @@ fn with_permission<L: Layout>(
     face: FaceIx,
     from: From,
     cost: PaymentCost<L>,
+    once: Option<Spends>,
 ) -> ForObjects<L> {
     // As the spell notes it when it begins to be cast (`steps::begin_cast`).
     let (spends, standing) = match from {
@@ -321,7 +327,7 @@ fn with_permission<L: Layout>(
     };
     // The permission or a rule change, whichever allows more.
     let ruled = Spends::beginning(s, t, player, slot, face, standing);
-    let spends = Spends::permitted(spends).max(ruled);
+    let spends = Spends::permitted(spends).max(ruled).or_once(once);
     ForObjects::of(s, t, player, cost, spends)
 }
 
@@ -434,7 +440,8 @@ pub(super) fn phyrexian_cast_symbols<L: Layout, const TARGETS: bool>(
         paid.and_then(costs::fit_cost::<L>).is_ok_and(|cost| {
             if let Some(funds) = funds {
                 let from = From::Priority;
-                let by_symbol = permitted(s, t, player, slot, face_index, from, cost);
+                let once = now.once.get();
+                let by_symbol = permitted(s, t, player, slot, face_index, from, cost, once);
                 let cost = by_symbol.by_mana(s, t, player, || {
                     mana::Paying::casting(s, t, slot, face_index)
                 });
@@ -603,9 +610,10 @@ fn least_cast_symbols<L: Layout, const TARGETS: bool>(
         if no_mana {
             return delve::pays_without_mana(s, t, now.player, slot, face, costs, cost);
         }
-        let cost = any_mana::left_as_paid(s, t, now.player, slot, face, cost);
+        let cost = any_mana::left_as_paid(s, t, now.player, slot, face, cost, now.once.get());
         let from = From::Priority;
-        let by_symbol = permitted(s, t, now.player, slot, face_index, from, cost);
+        let once = now.once.get();
+        let by_symbol = permitted(s, t, now.player, slot, face_index, from, cost, once);
         let cost = by_symbol.by_mana(s, t, now.player, || {
             mana::Paying::casting(s, t, slot, face_index)
         });

@@ -108,6 +108,7 @@ impl RuleKind {
                 | RuleKind::DamageSourceIsColorless
                 | RuleKind::SkipStep
                 | RuleKind::SpendAsAnyColor
+                | RuleKind::SpendAnyTypeForOneSpell
                 | RuleKind::SpendAnyTypeToCast
                 | RuleKind::SpendAsAnyColorToCast
                 | RuleKind::SpendAsAnyColorForAnything

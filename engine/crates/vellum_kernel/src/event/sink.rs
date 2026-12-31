@@ -122,15 +122,26 @@ pub struct ExiledBy<L: Layout = Small> {
     pub controller: Seat,
 }
 
+/// What becomes of the cards of [`ReturnedLater`] once the batch has moved.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum AfterMoved<L: Layout = Small> {
+    /// This delayed ability, of the face whose spell or ability started the effect, returns them.
+    Returns(AbilityRef<L, TriggeredAbility>),
+    /// Nobody can play them in their owner's hand until that player's next turn
+    /// ([`vellum_card::Rewrite::ToHandRevealedUnplayable`]). The card is the permanent's, whose
+    /// ability says so.
+    Barred(L::Card),
+}
+
 /// The cards of one permanent that a lasting replacement effect exiles until the next end step
 /// ([`vellum_card::Rewrite::ExileUntilNextEndStep`]), kept from the choice of the effect until the
-/// batch has moved and a delayed ability waits to return them.
+/// batch has moved and a delayed ability waits to return them, or that its own ability returns to a
+/// hand instead of its dying ([`AfterMoved`]).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub struct ReturnedLater<L: Layout = Small> {
     /// The card that represents the permanent, and those under a merged one.
     pub cards: Bitboard<L::Slot>,
-    /// The delayed ability of the face whose spell or ability started the effect.
-    pub returns: AbilityRef<L, TriggeredAbility>,
+    pub then: AfterMoved<L>,
 }
 
 /// Where executed events go for the UI or a replay (§8.2, step 6). Search leaves it off.

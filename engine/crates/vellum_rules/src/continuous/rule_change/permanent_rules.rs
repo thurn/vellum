@@ -422,6 +422,48 @@ fn permanent_blocked_from_counters<L: Layout>(
     })
 }
 
+/// The most counters of `kind` that the permanent in `slot` can have, if a static ability of its own
+/// says so ([`PermanentRule::CountersAtMost`], see CR 704.5r). One test in a game with no such card.
+#[inline]
+pub(crate) fn counter_limit<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    slot: L::Slot,
+    kind: CounterKind,
+) -> Option<u8> {
+    if t.rules_of(RuleKind::CountersAtMost).is_empty() {
+        None
+    } else {
+        (counter_limits(s, t).into_iter())
+            .filter(|&(maker, of, _)| maker == slot && of == kind)
+            .map(|(_, _, limit)| limit)
+            .min()
+    }
+}
+
+/// Each permanent that can't have more than some number of counters of a kind, with both
+/// ([`PermanentRule::CountersAtMost`]).
+#[cold]
+#[inline(never)]
+pub(crate) fn counter_limits<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+) -> Vec<(L::Slot, CounterKind, u8)> {
+    makers(s, t, RuleKind::CountersAtMost)
+        .filter_map(|(maker, id, _)| {
+            if let Governed::OfPermanents {
+                rule: PermanentRule::CountersAtMost(kind, limit),
+                ..
+            } = t.rule(id).what
+            {
+                Some((maker, kind, limit))
+            } else {
+                None
+            }
+        })
+        .collect()
+}
+
 /// Whether a rule change in force keeps counters of `kind` from being removed from the permanent
 /// in `slot` ([`Governed::RemoveCounters`], see CR 122.1). The layers must be up to date. One
 /// test in a game with no such card.

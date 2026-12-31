@@ -140,6 +140,15 @@ fn parts_with(
             out
         }
         Condition::Token(which) => object_condition(which, Condition::Token, rebuild, valid),
+        Condition::StartedTurnUntapped(which) => {
+            let mut out = object_condition(which, Condition::StartedTurnUntapped, rebuild, valid);
+            // What is untapped now was untapped by the untap step, whatever it was before.
+            let now = Condition::OnBattlefield(which);
+            if valid(rebuild(now)) {
+                out.push(("whether or not it was untapped".to_owned(), now));
+            }
+            out
+        }
         Condition::OnBattlefield(which) => {
             object_condition(which, Condition::OnBattlefield, rebuild, valid)
         }
