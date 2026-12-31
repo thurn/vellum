@@ -3,6 +3,13 @@
 //! designated props ([`crate::props`]) and one card that has the effect.
 
 mod abilities_asked_for;
+mod abilities_attaching;
+mod abilities_blinks;
+mod abilities_countering;
+mod abilities_counters_and_searches;
+mod abilities_damage;
+mod abilities_destroying;
+mod abilities_entering;
 mod ability_copies;
 pub mod ability_costs;
 mod ability_shield;
