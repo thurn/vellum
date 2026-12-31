@@ -686,6 +686,7 @@ def test_a_stopped_run_puts_every_file_back(
 def test_seen_settles_the_ui_and_debt_lists_what_is_left(
     sources: card.Sources,
     tree: HandCommands,
+    tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
 ) -> None:
