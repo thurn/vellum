@@ -139,7 +139,9 @@ fn deals_damage(ability: &Ability) -> bool {
         effect.any(&|instruction| {
             matches!(
                 instruction,
-                Effect::DealDamage { .. } | Effect::DealDamageFrom { .. }
+                Effect::DealDamage { .. }
+                    | Effect::DealDamageFrom { .. }
+                    | Effect::DealDamageSplit { .. }
             )
         })
     })
@@ -158,19 +160,21 @@ fn damages_source(live: &Live, ability: &Ability) -> bool {
     };
     let seen = Observation::new(state, entry.controller());
     let words = seen.words_of(source.slot);
+    let hits = |to: &Recipients| match to {
+        Recipients::Permanents(objects) | Recipients::Both(_, objects) => match *objects {
+            Objects::This => true,
+            Objects::All {
+                zone: Zone::Battlefield,
+                filter,
+            } => seen.matches(live.table(), &filter, source.slot, &words),
+            _ => false,
+        },
+        _ => false,
+    };
     ability.data_effects().any(|effect| {
         effect.any(&|instruction| match instruction {
-            Effect::DealDamage {
-                to: Recipients::Permanents(objects) | Recipients::Both(_, objects),
-                ..
-            } => match *objects {
-                Objects::This => true,
-                Objects::All {
-                    zone: Zone::Battlefield,
-                    filter,
-                } => seen.matches(live.table(), &filter, source.slot, &words),
-                _ => false,
-            },
+            Effect::DealDamage { to, .. } => hits(to),
+            Effect::DealDamageSplit { parts, .. } => parts.iter().any(|(to, _)| hits(to)),
             _ => false,
         })
     })
