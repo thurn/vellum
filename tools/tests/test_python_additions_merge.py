@@ -27,9 +27,10 @@ CLASS: str = (
     "class Phrases:\n    def test_first(self):\n        check(1)\n%s\n\n"
     'if __name__ == "__main__":\n    main()\n'
 )
+METHODS: str = "class Phrases:\n    def test_first(self):\n        check(1)\n"
 
 
-def test(name: str) -> str:
+def added_test(name: str) -> str:
     return f"\n\ndef test_{name}():\n    check({name!r})\n"
 
 
@@ -86,7 +87,7 @@ def merged(path: Path, base: str, ours: str, theirs: str) -> tuple[int, str]:
         (LIST, entry("landed"), entry("mine")),
         (DICT, '    "landed": 2,\n', '    # Mine.\n    "mine": 2,\n'),
         (CASES, '        "landed",\n', '        "mine",\n'),
-        (TESTS, test("landed"), test("mine")),
+        (TESTS, added_test("landed"), added_test("mine")),
         (CLASS, method("landed"), method("mine")),
     ],
     ids=["list", "dict", "parametrize", "tests", "methods"],
@@ -104,16 +105,20 @@ def test_two_additions_at_one_place_are_both_kept(
     ("base", "ours", "theirs"),
     [
         # A line of the last function beside a new function, in either order.
-        (TESTS % "", TESTS % "    check(2)\n", TESTS % test("mine")),
-        (TESTS % "", TESTS % test("landed"), TESTS % "    check(2)\n"),
-        # A method beside a new class, which would move into it.
+        (TESTS % "", TESTS % "    check(2)\n", TESTS % added_test("mine")),
+        (TESTS % "", TESTS % added_test("landed"), TESTS % "    check(2)\n"),
+        # A method beside a new class at the end of the file, which would move into it.
         (
-            CLASS % "",
-            CLASS % "\n\nclass Other:\n    def test_other(self):\n        check(2)\n",
-            CLASS % method("mine"),
+            METHODS,
+            METHODS + "\n\nclass Other:\n    def test_other(self):\n        check(2)\n",
+            METHODS + method("mine"),
         ),
         # One name, key or entry added by both.
-        (TESTS % "", TESTS % test("same"), TESTS % test("same").replace("'", '"2')),
+        (
+            TESTS % "",
+            TESTS % added_test("same"),
+            TESTS % added_test("same").replace("'", '"2'),
+        ),
         (DICT % "", DICT % '    "same": 2,\n', DICT % '    "same": 3,\n'),
         (LIST % "", LIST % entry("a"), LIST % (entry("a") + entry("b"))),
         # Statements, whose order matters.
@@ -131,7 +136,7 @@ def test_everything_else_stays_a_conflict(
 
 def test_one_name_added_at_two_places_is_a_conflict(tmp_path: Path) -> None:
     """Git's text merge is clean, and the second function would replace the first."""
-    base = TESTS % (test("middle") + test("last"))
-    ours = TESTS % (test("same") + test("middle") + test("last"))
-    theirs = base + test("same")
+    base = TESTS % (added_test("middle") + added_test("last"))
+    ours = TESTS % (added_test("same") + added_test("middle") + added_test("last"))
+    theirs = base + added_test("same")
     assert merged(tmp_path, base, ours, theirs)[0] == 1
