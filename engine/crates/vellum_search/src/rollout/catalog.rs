@@ -166,7 +166,7 @@ fn life_total<L: Layout>(p: &Policy<'_, L>, d: &Decision<L>) -> Option<Seat> {
 
 /// How many permanents the player controls have the subtype numbered `n`, each token of a stack
 /// counted.
-fn controlled_of_subtype<L: Layout>(p: &Policy<'_, L>, n: u16) -> u64 {
+fn controlled_of_subtype<L: Layout>(p: &Policy<'_, L>, n: u8) -> u64 {
     (p.obs.battlefield().iter())
         .filter(|&&slot| {
             p.obs.controller(slot) == p.me && p.obs.derived(slot).subtypes.has_numbered(n)
