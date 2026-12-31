@@ -6,6 +6,12 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
+- Vedalken Outlander, which has protection from red, survived blocking Malignus,
+  whose damage can't be prevented (see CR 615.12). The check for "this can't be
+  prevented" read the rule's source, the permanent with the ability, as a filter
+  that cannot name it, so Malignus and Excruciator were both preventable. The
+  check now compares the dealer with that permanent. Guard: the scenario
+  "Malignus's damage kills a blocker with protection from red".
 - A creature card cast face down while an ability resolved (Illusionary Mask)
   was never offered with an additional cost that a permanent gives creature
   spells, such as the offspring of Zinnia, Valley's Voice, because that offer
@@ -15102,9 +15108,3 @@ was not found and fixed in the same session. Newest first.
   structure, and the list of instructions that do so did not have the new one.
   Guard: `phases_after_the_first_combat_follow_it_until_it_has_ended`, whose
   game has no other card that changes a turn.
-- Vedalken Outlander, which has protection from red, survived blocking Malignus,
-  whose damage can't be prevented (see CR 615.12). The check for "this can't be
-  prevented" read the rule's source, the permanent with the ability, as a filter
-  that cannot name it, so Malignus and Excruciator were both preventable. The
-  check now compares the dealer with that permanent. Guard: the scenario
-  "Malignus's damage kills a blocker with protection from red".
