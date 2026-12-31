@@ -1,0 +1,337 @@
+adamant
+adapt
+addendum
+affinity
+afflict
+afterlife
+aftermath
+airbend
+alliance
+amass
+amplify
+annihilator
+ascend
+assemble
+assimilate
+assist
+attraction
+aura swap
+awaken
+backup
+banding
+bargain
+basic landcycling
+battalion
+battle cry
+battlefront
+beam me up
+behold
+bestow
+blight
+blitz
+bloodrush
+bloodthirst
+boast
+bolster
+bushido
+buyback
+cascade
+casualty
+celebration
+champion
+changeling
+channel
+choose a background
+chroma
+cipher
+clash
+cleave
+cloak
+cohort
+collect evidence
+commander ninjutsu
+companion
+compleated
+connive
+conspire
+constellation
+converge
+convert
+convoke
+corrupted
+council's dilemma
+coven
+craft
+cumulative upkeep
+cycling
+dash
+daybound
+deathtouch
+decayed
+defender
+delirium
+delve
+demonstrate
+descend
+desertwalk
+detain
+dethrone
+devoid
+devour
+disappear
+discover
+disguise
+disturb
+doctor's companion
+domain
+double
+double strike
+dredge
+echo
+eerie
+embalm
+emerge
+eminence
+empower jace
+enchant
+encore
+endure
+enlist
+enrage
+entwine
+epic
+equip
+escalate
+escape
+eternalize
+evoke
+evolve
+exalted
+exert
+exhaust
+exploit
+explore
+extort
+fabricate
+face a dilemma
+fading
+fateful hour
+fateseal
+fathomless descent
+fear
+federation
+ferocious
+fight
+firebending
+first strike
+flanking
+flash
+flashback
+flurry
+flying
+food
+for mirrodin!
+forage
+forecast
+forestcycling
+forestwalk
+foretell
+formidable
+fortify
+freerunning
+fuse
+gift
+goad
+graft
+grandeur
+gravestorm
+halflingcycling
+harmonize
+haste
+haunt
+heal
+hellbent
+heroic
+hexproof
+hexproof from
+hideaway
+horsemanship
+impending
+imprint
+improvise
+increment
+incubate
+indestructible
+infect
+infusion
+ingest
+inspired
+intimidate
+investigate
+islandcycling
+islandwalk
+job select
+join forces
+jump-start
+kicker
+kinship
+landcycling
+landfall
+landwalk
+learn
+legendary landwalk
+level up
+licid
+lieutenant
+lifelink
+living metal
+living weapon
+madness
+magecraft
+manifest
+manifest dread
+max speed
+mayhem
+megamorph
+meld
+melee
+menace
+mentor
+metalcraft
+mill
+miracle
+mobilize
+modular
+monstrosity
+morbid
+more than meets the eye
+morph
+mountaincycling
+mountainwalk
+multikicker
+mutate
+myriad
+nightbound
+ninjutsu
+nonbasic landwalk
+offering
+offspring
+open an attraction
+opus
+outlast
+overload
+pack tactics
+paradigm
+paradox
+parley
+partner
+partner with
+persist
+phasing
+plainscycling
+plainswalk
+plot
+populate
+power-up
+prepared
+proliferate
+protection
+prototype
+provoke
+prowess
+prowl
+radiance
+raid
+rally
+rampage
+ravenous
+reach
+read ahead
+rebound
+reconfigure
+recover
+recruit
+regenerate
+reinforce
+renew
+renown
+repartee
+replicate
+retrace
+revolt
+riot
+ripple
+role token
+roll to visit your attractions
+saddle
+scavenge
+scry
+secret council
+seek
+seek out
+shadow
+shroud
+skulk
+slivercycling
+sneak
+solved
+soulbond
+soulshift
+spectacle
+spell mastery
+splice
+split second
+spree
+squad
+start your engines!
+station
+sticker
+storied
+storm
+strange new worlds
+strive
+sunburst
+support
+surge
+surveil
+survival
+suspect
+suspend
+swampcycling
+swampwalk
+sweep
+teamwork
+tempting offer
+threshold
+tiered
+time travel
+toxic
+training
+trample
+transfigure
+transform
+transmute
+treasure
+tribute
+triple
+typecycling
+umbra armor
+undaunted
+undergrowth
+undying
+unearth
+unleash
+valiant
+vanishing
+venture into the dungeon
+vigilance
+vivid
+void
+ward
+warp
+waterbend
+web-slinging
+will of the council
+will of the planeswalkers
+wither
+wizardcycling

@@ -1,0 +1,44 @@
+{
+  "name": "crew",
+  "covers": [
+    "crew"
+  ],
+  "level": "quiet",
+  "family": null,
+  "icon": null,
+  "act": {
+    "on": "card",
+    "click": "activates crew on the Vehicle"
+  },
+  "prompt": {
+    "shape": "pick",
+    "default": "nothing picked"
+  },
+  "events": [
+    {
+      "on": "resolve",
+      "effect": "crew",
+      "sound": [
+        {
+          "base": "resolve",
+          "pitch": 0,
+          "gain": 0,
+          "at_ms": 0
+        }
+      ]
+    }
+  ],
+  "refused": null,
+  "silent": [],
+  "arena": {
+    "recording": "5UHzpVvUkfI",
+    "at": "17:53.0"
+  },
+  "shown": [
+    {
+      "recording": "smugglers-copter/crews-and-loots-when-it-attacks",
+      "from": "start",
+      "to": "end"
+    }
+  ]
+}
