@@ -4,7 +4,7 @@
 use std::collections::BTreeSet;
 use std::sync::OnceLock;
 
-use vellum_card::Supertypes;
+use vellum_card::{Supertypes, Types};
 use vellum_engine::CardTable;
 
 use super::setup::named;
@@ -32,11 +32,30 @@ pub(super) fn report(cards: &'static CardTable, record: &Record, report: &mut Re
     report.new_pair = holds_new_pair(&report.load_bearing);
 }
 
-/// Basic lands have no rules text of their own, and nor does a creature with no abilities.
+/// A line that only says what mana a land taps for. On a land with basic land types that is
+/// reminder text for the types' intrinsic abilities (CR 305.6: "The basic land types are Plains,
+/// Island, Swamp, Mountain, and Forest. ... an object with the land card type and a basic land type
+/// has the intrinsic ability "{T}: Add [mana symbol]," even if the text box doesn't actually
+/// contain that text").
+fn only_mana(line: &str) -> bool {
+    let added = line
+        .strip_prefix("{T}: Add ")
+        .and_then(|l| l.strip_suffix('.'));
+    added.is_some_and(|mana| {
+        mana.split(" or ")
+            .all(|symbol| symbol.len() == 3 && symbol.starts_with('{'))
+    })
+}
+
+/// Basic lands have no rules text of their own, nor does a land that only taps for mana, such
+/// as a dual land, nor a creature with no abilities.
 fn has_rules_text(cards: &CardTable, name: &str) -> bool {
     cards.get(name).is_some_and(|def| {
         !def.front().supertypes.contains(Supertypes::BASIC)
-            && !vellum_card_text::render(def).trim().is_empty()
+            && vellum_card_text::render(def).lines().any(|line| {
+                let land = def.front().types.contains(Types::LAND);
+                !line.trim().is_empty() && !(land && only_mana(line.trim()))
+            })
     })
 }
 
