@@ -5,6 +5,7 @@
 //! {G}, {T}: Choose target opponent who controls more creatures than you do as you activate this
 //! ability. Create a 2/2 green Beast creature token.
 // End of the generated card header.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
