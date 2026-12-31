@@ -23,6 +23,10 @@ use crate::layout::Layout;
 use crate::state::{CounterKind, RuleKind, Rules, StackEntry, StackItem, State};
 use crate::table::{Capability, GameTable};
 
+mod aims;
+
+pub(crate) use aims::ActivationPrices;
+
 /// When the player begins to activate the ability whose cost is read, among those of the turn: what
 /// decides whether it is the first ([`CostedAbilities::FirstEachTurn`]).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

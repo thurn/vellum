@@ -22,13 +22,11 @@ use crate::ids::Seat;
 use crate::interpret;
 use crate::layout::{Layout, Number, Queue, UnsignedNumber};
 use crate::replacement::event::Sink;
-use crate::state::{
-    CastKind, CastStep, Casting, Shares, StackEntry, State, Target, TargetPlace, placed,
-};
+use crate::state::{CastStep, Casting, Shares, StackEntry, State, Target, TargetPlace, placed};
 use crate::table::{Capability, GameTable};
 
 use super::steps::{advance, finish_announcing, top};
-use super::targets::costs as target_costs;
+use super::targets::{aimed, costs as target_costs};
 
 /// The division, if any, announced for `spec` on `entry`: the prompt purpose and the total.
 fn division<L: Layout>(
@@ -282,20 +280,16 @@ pub(super) fn target_count_decision<L: Layout>(
     {
         most = most.min(total_of(s, t, entry, total)?.to_u8_saturating());
     }
-    let mut min = spec.minimum;
-    // An activated ability whose cost only a target makes payable needs one.
-    if min == 0
-        && most > 0
-        && c.kind == CastKind::Activation
-        && t.can(Capability::AbilityCostReduction)
-        && !super::targets::aimed::payable_without(s, t, c, entry)?
-    {
-        min = 1;
-    }
+    let min = spec.minimum;
     let mut list: L::Queue<Opt<L>, { crate::decision::OPTIONS }> = Default::default();
     if most > min && target_costs::priced(t) && entry.spell().is_some() {
         // Only the numbers of targets whose total cost is payable, as the targets change it.
         for n in target_costs::payable_counts(s, t, c, entry, min, most)? {
+            list.push(Opt::Number(L::Count::from(n)))?;
+        }
+    } else if most > min && aimed::may_price(t, c, entry) {
+        // The same for an activated ability, which may need a target to be payable at all.
+        for n in aimed::payable_counts(s, t, c, entry, min, most)? {
             list.push(Opt::Number(L::Count::from(n)))?;
         }
     } else {

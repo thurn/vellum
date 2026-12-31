@@ -32,6 +32,22 @@ was not found and fixed in the same session. Newest first.
   in `objects_beside_costs.rs`, which compares what is offered on seeded boards
   with a count and plays random answers to the end.
 
+- **An activated ability that its targets make cheaper was offered or refused by
+  the wrong cost.** Where abilities cost less by the power of what they target,
+  "{3}: Tap two target creatures" was not offered to a player with one Island
+  and two 1/1s, though both together leave {1} to pay. Where abilities that
+  target a large creature also cost more, "{4}: Tap target creature" was offered
+  at a cost that no target gives, and its player then had no target to choose.
+  Before the last target is chosen, the engine added the least increase of any
+  target to the largest reduction of any one target, which may be different
+  targets, and it counted only one target still to come. The choice of X left
+  the increases out. The offer, the modes, X, the number of targets and each
+  target now look for one legal choice of all the targets that can be paid for,
+  with the search that spells already used (`Completions` in
+  `vellum_rules/src/casting/targets/completion.rs`). Guard: the tests of
+  `reduced_costs.rs` ask each of those questions. No type can stop it, since any
+  number is a cost.
+
 - **Vazi, Keen Negotiator gave away four Treasure tokens for two.** In a `Large`
   game, where identical tokens share one slot, "the number of Treasure tokens
   you created this turn" counted two new Treasures as four, and three as nine.
@@ -15956,7 +15972,6 @@ was not found and fixed in the same session. Newest first.
   is paid for. Guard:
   `mana_for_spells_you_dont_own_does_not_offer_a_card_from_the_shared_graveyard`
   in `vellum_cards`.
-
 - A creature that entered with tribute counters was treated as if its controller
   had put them there, so Sigardian Paladin had trample and lifelink after an
   opponent paid tribute, and Iridescent Hornbeetle counted the counters. The
@@ -16013,7 +16028,6 @@ was not found and fixed in the same session. Newest first.
   `may_replace_token_entry` whether such a replacement can meet a token. Guard:
   `a_nontoken_entry_replacement_leaves_scute_swarm_triggers_batched` in
   `vellum_cards/tests/million_tokens.rs`.
-
 - **A token stack counted as one object outside combat.** In a `Large` game,
   identical tokens share one slot, and three places still read that slot as one
   token:
@@ -16038,7 +16052,6 @@ was not found and fixed in the same session. Newest first.
   twins. They now leave out one token (`State::others` and
   `State::each_other_token`). Guard: the `alike_others` scenarios in
   `vellum_cards`; no type stops code that removes a source's slot from a set.
-
 - **A second Saga's lore counter was worked out from stale layers.** A game of
   the Goblin Welder deck stopped a debug build with "derived read while dirty"
   as a main phase began. The step that puts a lore counter on each Saga placed
@@ -16049,7 +16062,6 @@ was not found and fixed in the same session. Newest first.
   assertion that found it, run by the scenario with two Sagas in
   `engine/cards/cards_2021_h1/mh2/urzas_saga.rs`; no type says whether the
   layers are fresh.
-
 - **A counter meant for one creature went on every token of a stack.** In a
   `Large` game, Sheltering Ancient's cumulative upkeep ("Put a +1/+1 counter on
   a creature an opponent controls") gave the counter to all of an opponent's

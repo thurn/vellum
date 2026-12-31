@@ -1,5 +1,6 @@
 //! Whether the targets a spell still requires can be chosen so that its caster can pay for it,
-//! where rules price the spell by what it targets ([`TargetPrices`]).
+//! where rules price the spell by what it targets ([`TargetPrices`]), and the same for an activated
+//! ability ([`ActivationPrices`]).
 //!
 //! A spell with X targets on a full battlefield has more choices than can be tried one by one,
 //! and an X that is too large has no choice to stop at. So the search tries one choice of those
@@ -12,6 +13,7 @@
 //! Implements: none. Searches the choices the parent module's rules allow.
 
 use crate::card::{SpecIx, TargetSpec, Words};
+use crate::continuous::ability_cost::ActivationPrices;
 use crate::continuous::spell_cost::{Raise, TargetPrices};
 use crate::fixed::Full;
 use crate::ids::Seat;
@@ -54,7 +56,7 @@ impl Need {
 /// answers the priced rules get for it, and whether each need could choose it.
 #[derive(PartialEq, Eq)]
 struct Class<L: Layout> {
-    answers: Vec<bool>,
+    answers: Vec<u32>,
     fits: Vec<bool>,
     /// Whose it is, where a need restricts its targets by the others chosen.
     key: Option<Key<L>>,
@@ -100,11 +102,40 @@ impl<L: Layout> Group<L> {
 /// specs are read through, as [`candidates_through`] takes them.
 pub(super) type Chooser<L> = (Seat, Itself<L>, u64, Option<ObjectRef<L>>, Words);
 
+/// What the targets of the spell or the activation change of its cost.
+pub(super) enum Prices<'a, L: Layout> {
+    Spell(TargetPrices<'a, L>),
+    Activation(ActivationPrices<'a, L>),
+}
+
+impl<L: Layout> Prices<'_, L> {
+    fn counts_targets(&self) -> bool {
+        match self {
+            Prices::Spell(prices) => prices.counts_targets(),
+            Prices::Activation(prices) => prices.counts_targets(),
+        }
+    }
+
+    fn raise(&self, targets: &[Target<L>]) -> Raise {
+        match self {
+            Prices::Spell(prices) => prices.raise(targets),
+            Prices::Activation(prices) => prices.raise(targets),
+        }
+    }
+
+    fn answers(&self, target: Target<L>) -> Vec<u32> {
+        match self {
+            Prices::Spell(prices) => prices.answers(target).into_iter().map(u32::from).collect(),
+            Prices::Activation(prices) => prices.answers(target),
+        }
+    }
+}
+
 /// The search for a payable choice of every target the `needs` ask for.
 pub(super) struct Completions<'a, 'p, L: Layout> {
     s: &'a State<L>,
     t: &'a GameTable,
-    prices: TargetPrices<'a, L>,
+    prices: Prices<'a, L>,
     needs: Vec<Need>,
     /// Whether a need restricts its targets by the others chosen ([`beside`]).
     restricted: bool,
@@ -117,6 +148,11 @@ pub(super) struct Completions<'a, 'p, L: Layout> {
     /// The members of each of `sets`.
     candidates: Vec<Vec<Candidate<L>>>,
     classes: Vec<Class<L>>,
+    /// What each target of an activation takes off alone, the most first, with how many times it can
+    /// be chosen ([`Completions::further`]).
+    alone: Vec<(u32, u64)>,
+    /// The raise of the last choice found payable.
+    found: Raise,
     /// Whether the cost is payable with a raise, asked by the caller's own check.
     payable: &'p mut dyn FnMut(Raise) -> Result<bool, Full>,
     /// What `payable` said of each raise it was asked.
@@ -131,7 +167,7 @@ impl<'a, 'p, L: Layout> Completions<'a, 'p, L> {
     pub(super) fn of(
         s: &'a State<L>,
         t: &'a GameTable,
-        prices: TargetPrices<'a, L>,
+        prices: Prices<'a, L>,
         mut needs: Vec<Need>,
         (you, itself, x, source, words): Chooser<L>,
         payable: &'p mut dyn FnMut(Raise) -> Result<bool, Full>,
@@ -171,6 +207,8 @@ impl<'a, 'p, L: Layout> Completions<'a, 'p, L> {
             sets,
             candidates: Vec::new(),
             classes: Vec::new(),
+            alone: Vec::new(),
+            found: Raise::NONE,
             payable,
             asked: Vec::new(),
             tried: Vec::new(),
@@ -189,7 +227,54 @@ impl<'a, 'p, L: Layout> Completions<'a, 'p, L> {
                 .collect();
             search.candidates.push(candidates);
         }
+        search.find_alone();
         search
+    }
+
+    /// Finds what each candidate takes off an activation alone.
+    fn find_alone(&mut self) {
+        let Prices::Activation(prices) = &self.prices else {
+            return;
+        };
+        let mut of_class: Vec<Option<u32>> = vec![None; self.classes.len()];
+        for candidate in self.candidates.iter().flatten() {
+            let less =
+                *of_class[candidate.class].get_or_insert_with(|| prices.alone(candidate.target));
+            if less > 0 {
+                self.alone.push((less, candidate.copies));
+            }
+        }
+        vellum_kernel::sorting::by_key(&mut self.alone, |&(less, _)| std::cmp::Reverse(less));
+    }
+
+    /// The most that `more` further targets take off an activation. Together, no targets take off
+    /// more than the sum of what each does alone.
+    fn further(&self, more: u32) -> u32 {
+        let mut left = u64::from(more);
+        let mut sum = 0u32;
+        for &(less, copies) in &self.alone {
+            if left == 0 {
+                break;
+            }
+            let taken = copies.min(left);
+            left -= taken;
+            sum = sum.saturating_add(less.saturating_mul(u32::try_from(taken).unwrap_or(u32::MAX)));
+        }
+        sum
+    }
+
+    /// The least that any choice of every target can raise the cost by.
+    pub(super) fn bound(&self) -> Raise {
+        (self.needs.first()).map_or(self.prices.raise(&[]), |need| {
+            self.least(0, need.most(), &[])
+        })
+    }
+
+    /// The raise of a choice that is payable with nothing chosen yet, by an answer of `payable` that
+    /// may have changed since it was last asked.
+    pub(super) fn cheap(&mut self) -> Result<Option<Raise>, Full> {
+        self.asked.clear();
+        Ok(self.any()?.then_some(self.found))
     }
 
     /// Whether some choice is payable with nothing chosen yet.
@@ -257,7 +342,10 @@ impl<'a, 'p, L: Layout> Completions<'a, 'p, L> {
     fn least(&self, at: usize, more: u64, chosen: &[Target<L>]) -> Raise {
         let later = self.needs[at + 1..].iter().map(Need::most).sum::<u64>();
         let more = u32::try_from(more.saturating_add(later)).unwrap_or(u32::MAX);
-        self.prices.least(chosen, more)
+        match &self.prices {
+            Prices::Spell(prices) => prices.least(chosen, more),
+            Prices::Activation(prices) => prices.least(chosen, self.further(more)),
+        }
     }
 
     /// Whether the need at `at` can have `target` beside those of `chosen` that restrict it.
@@ -277,7 +365,8 @@ impl<'a, 'p, L: Layout> Completions<'a, 'p, L> {
     /// Whether the needs from the one at `at` can be filled after `chosen`.
     fn fill(&mut self, at: usize, chosen: &mut Vec<Target<L>>) -> Result<bool, Full> {
         let Some(&need) = self.needs.get(at) else {
-            return self.pays(self.prices.raise(chosen));
+            self.found = self.prices.raise(chosen);
+            return self.pays(self.found);
         };
         if !self.pays(self.least(at, need.most(), chosen))? {
             return Ok(false);

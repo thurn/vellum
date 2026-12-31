@@ -14,7 +14,7 @@ use crate::decision::{OPTIONS, Opt};
 use crate::fixed::Full;
 use crate::layout::{Layout, Queue};
 use crate::mana;
-use crate::state::{Casting, StackItem, State};
+use crate::state::{Casting, StackEntry, StackItem, State};
 use crate::table::{Capability, GameTable};
 
 mod cover;
@@ -26,8 +26,8 @@ use cover::{life_covers, resources_taking_x, spell_life_beside_x};
 use values::{canonical_x_values, find_max_x};
 
 use super::costs::{
-    Payability, defined_x, spent_by_entry, total_cost, total_cost_raised, within_x_max,
-    x_range_start,
+    Payability, defined_x, spent_by_entry, total_cost, total_cost_raised, with_aimed_increase,
+    within_x_max, x_range_start,
 };
 use super::graveyard;
 use super::parts;
@@ -79,6 +79,33 @@ fn raised_least<L: Layout>(s: &State<L>, t: &GameTable, c: &Casting<L>, least: u
     } else {
         least
     }
+}
+
+/// Whether what the optional costs of the spell `entry` ask for by its X can be paid with `x`. An
+/// ability has no such costs.
+#[allow(
+    clippy::disallowed_methods,
+    reason = "reads the face being cast (see CR 709.3b)"
+)]
+fn added_parts_cover_x<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    c: &Casting<L>,
+    entry: &StackEntry<L>,
+    x: u64,
+) -> Result<bool, Full> {
+    let StackItem::Spell {
+        card, face, costs, ..
+    } = entry.item
+    else {
+        return Ok(true);
+    };
+    let Some(object) = entry.object().filter(|_| !costs.is_empty()) else {
+        return Ok(true);
+    };
+    let (slot, face, words) = (object.slot, t.def(card).face(face), s.entry_words(entry));
+    Ok(parts::x_payable(s, t, c.player, slot, face, costs, x)?
+        && parts::among_counters_x_covers(s, t, c.player, slot, face, costs, words, x))
 }
 
 /// The X values the payment can still cover, with convoke and improvise, from the least allowed.
@@ -137,7 +164,9 @@ pub(super) fn x_options_with<L: Layout>(
     // printed.
     let zero_is_free = super::cost_choice::offered_free(s, t, entry).is_some();
     let defines_x = spell.is_some_and(|(face, ..)| face.defined_x().is_some());
-    let pay_at = |x: u64, raise: Raise| -> Result<bool, Full> {
+    // The targets that an ability may choose may change its cost.
+    let aims = aimed::may_price(t, c, entry);
+    let pay_raised = |x: u64, raise: Raise| -> Result<bool, Full> {
         if flash_max.is_some_and(|max| x > u64::from(max)) {
             return Ok(false);
         }
@@ -151,16 +180,7 @@ pub(super) fn x_options_with<L: Layout>(
         {
             return Ok(false);
         }
-        if let StackItem::Spell {
-            card, face, costs, ..
-        } = entry.item
-            && !costs.is_empty()
-            && let Some(object) = entry.object()
-            && let (slot, face) = (object.slot, t.def(card).face(face))
-            && let words = s.entry_words(entry)
-            && !(parts::x_payable(s, t, c.player, slot, face, costs, x)?
-                && parts::among_counters_x_covers(s, t, c.player, slot, face, costs, words, x))
-        {
+        if !added_parts_cover_x(s, t, c, entry, x)? {
             return Ok(false);
         }
         if spell_life.is_some_and(|life| !life_covers(s, t, c.player, x.saturating_add(life))) {
@@ -189,9 +209,7 @@ pub(super) fn x_options_with<L: Layout>(
         if zero_is_free && x == 0 {
             c.pay_nothing();
         }
-        let c = &c;
-        // The targets that an ability may choose with this X may lower its cost.
-        let less = aimed::reduction_to_come(s, t, c.player, entry, c.spec, &[], x);
+        let c = &with_aimed_increase(s, t, &c, raise.added)?;
         let cost = match total_cost_raised(s, t, &probe, c, 0, raise.mana) {
             Ok(cost) => cost,
             // A small layout has no room for so many hybrid symbols, which stand for an X that mana
@@ -205,13 +223,23 @@ pub(super) fn x_options_with<L: Layout>(
             }
             Err(_) => return Ok(false),
         };
-        let cost = target_costs::raised(cost, -i64::from(less));
+        // The cost of a spell has the raise already.
+        let cost = target_costs::raised(cost, i64::from(aims) * raise.lowered());
         if payability.covers(s, t, c, &probe, cost)? {
             return Ok(true);
         }
         // Emerge's and harmonize's object is chosen after X and reduces the cost too.
         Ok(t.can(Capability::UsesPermanentToCast)
             && super::reduced::pays(s, t, c, &probe, raise.mana)?)
+    };
+    let pay_at = |x: u64, raise: Raise| {
+        if aims {
+            aimed::some_payable(s, t, c, entry, (picks, x), &mut |raise| {
+                pay_raised(x, raise)
+            })
+        } else {
+            pay_raised(x, raise)
+        }
     };
 
     let defined = match spell {
