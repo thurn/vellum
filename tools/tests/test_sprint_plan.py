@@ -134,6 +134,24 @@ def test_vocabulary_is_read_from_the_definition_and_the_bug_history() -> None:
     assert depth.suspects(f"# H\n\n{bug * 3}{once * 2}") == {"Filter::Token"}
 
 
+def test_nothing_of_the_first_night_is_handed_out_before_the_sprint_starts(
+    tmp_path: Path,
+) -> None:
+    ready = [
+        op
+        for op in start_ops(tmp_path)
+        if op["fields"].get("type") == "task"
+        and op["fields"].get("allocation") != 0
+        and not op.get("deps")
+    ]
+    waits = sorted(str(op["fields"].get("defer_until")) for op in ready)
+    # The card batches and the design at 10:00 PM, and the steward's Monday run.
+    assert waits == ["2027-01-04T06:00:00Z"] * (len(ready) - 1) + [
+        "2027-01-04T14:00:00Z"
+    ]
+    assert len(ready) > 2
+
+
 def test_each_kind_has_its_labels_estimate_and_dependencies(tmp_path: Path) -> None:
     ops = start_ops(tmp_path)
     for kind, (extra, estimate) in plan.KINDS.items():

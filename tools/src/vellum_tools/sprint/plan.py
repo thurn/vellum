@@ -17,7 +17,7 @@ import string
 import sys
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass, field, replace
-from datetime import UTC, timedelta
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any, cast
 
@@ -217,6 +217,11 @@ def template(kind: str, **values: object) -> str:
     return string.Template(text).substitute({k: str(v) for k, v in values.items()})
 
 
+def deferred(until: datetime) -> Json:
+    """The field that keeps a ticket from any worker until `until`."""
+    return {"defer_until": until.astimezone(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")}
+
+
 class Ops:
     """The operations of one batch file."""
 
@@ -285,16 +290,23 @@ def day_tickets(
     found: list[Batch],
     parent: str,
     plan: Path,
-    start: bool,
+    begins: datetime | None,
 ) -> None:
-    """The day's epic and its tickets. With `start`, what runs on the first night is three
-    batches of day 1, one of each level, and the design of day 3; the steward opens the rest.
+    """The day's epic and its tickets. `begins` is the start of the sprint when it is being
+    filed: what runs on the first night is then three batches of day 1, one of each level, and
+    the design of day 3, all deferred to that time; the steward opens the rest.
     """
+    start = begins is not None
+    at_start = None if begins is None else deferred(begins)
     n, family = day.number, day.family
+    themes = [
+        "cards with no mechanic" if theme == calendar.NONE else theme
+        for theme in day.themes
+    ]
     sections = [
         f"## common. Day {n}: {family}\n\nThe plan is `docs/proven-sprint.md`. Mechanics that "
         f"lead the day: {', '.join(day.mechanics) or 'none'}. Themes: "
-        f"{', '.join(day.themes) or 'none'}.",
+        f"{', '.join(themes) or 'none'}.",
         *shared_design(plan),
     ]
     for number, batch in enumerate(found, 1):
@@ -324,6 +336,7 @@ def day_tickets(
         epic,
         sections=("principles", "critic"),
         parked=start and n != 3,
+        extra=at_start if n == 3 else None,
     )
     vocabulary = ops.ticket(
         "vocabulary",
@@ -358,6 +371,7 @@ def day_tickets(
                 deps=() if first_night else (vocabulary,),
                 sections=(f"cards-{number}", "reading"),
                 parked=start and n == 1 and not first_night,
+                extra=at_start if first_night else None,
             )
         )
     ops.ticket(
@@ -421,7 +435,7 @@ def sprint_tickets(ops: Ops, sources: Sources) -> str:
         ),
         "The first three batches are compared, and the rest of day 1 is open.",
         epic,
-        extra={"defer_until": monday.astimezone(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")},
+        extra=deferred(monday),
     )
     return epic
 
@@ -444,8 +458,9 @@ def operations(
             raise ValueError("the sprint's epic is not filed yet: file --start first")
         days = schedule((day,), sources, held)
         parent = held.epic
+    begins = calendar.start(sources.sprint) if start else None
     for found, parts in days:
-        day_tickets(ops, found, parts, parent, sources.plan, start)
+        day_tickets(ops, found, parts, parent, sources.plan, begins)
     return ops.ops, [listing(found, parts) for found, parts in days]
 
 

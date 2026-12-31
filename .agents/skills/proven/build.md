@@ -45,7 +45,7 @@ A record alone shows and sounds nothing: wire each of its events.
   `open`. Follow the two mechanics that already have a record.
 
 Show each moment with a spec moment of a real card or a story. Look from both
-seats, on desktop and phone, with effects and in Baseline (no `--tier`):
+seats, on desktop and phone, with effects (`enhanced`) and in Baseline:
 
 ```sh
 just client spec <card> --layout both
