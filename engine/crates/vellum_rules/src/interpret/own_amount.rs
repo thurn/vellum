@@ -226,6 +226,7 @@ fn own_amount<L: Layout>(s: &State<L>, slot: L::Slot, you: Seat, amount: Amount)
         | Amount::DamageTakenThisTurn(_)
         | Amount::TimesRegeneratedThisTurn(_)
         | Amount::DamageTakenFromThisTurn { .. }
+        | Amount::DamageTakenThisTurnFrom(..)
         | Amount::DamageBySourceThisTurn(_)
         | Amount::AttacksThisTurn(_)
         | Amount::GreatestExiledThisTurn(_)

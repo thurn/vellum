@@ -96,6 +96,18 @@ pub(super) fn instruction<L: Layout>(
             }
             Ok(Outcome::acted_on(run.state(), named))
         }
+        // A replacement effect of its own that is no regeneration (see CR 614.8).
+        NextTime::SurviveDestruction(objects) => {
+            let mut left = run.permanents(objects);
+            let mut named = Bitboard::EMPTY;
+            while let Some(permanent) = run.state().next_permanent(&mut left) {
+                let (game, resolution) = run.resolving();
+                let shield = Continuous::NextTimeOf(permanent, OneTime::SurviveDestruction);
+                start(game, resolution, shield, Duration::EndOfTurn)?;
+                named.insert(permanent.slot());
+            }
+            Ok(Outcome::acted_on(run.state(), named))
+        }
         // "Your next untap step" is that of the player whose ability this is, whoever controls the
         // permanent then ([`crate::turn`] returns it).
         NextTime::ReturnAsYouUntap(objects) => {

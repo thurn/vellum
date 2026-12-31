@@ -125,6 +125,7 @@ impl NextTime {
             | NextTime::SkipUntapOf { .. }
             | NextTime::KeepTapped(..)
             | NextTime::KeepAllTapped(..)
+            | NextTime::SurviveDestruction(_)
             | NextTime::LoseGame { .. } => Foreseen::CarriedOut,
         }
     }
@@ -319,6 +320,7 @@ impl ChoiceEffect {
             | ChoiceEffect::SacrificeInChosenOrder { .. }
             | ChoiceEffect::DealDividedDamage { .. }
             | ChoiceEffect::DealDamageToCreatureOrPlayer { .. }
+            | ChoiceEffect::DealHalfOfSpellsDamage { .. }
             | ChoiceEffect::ChooseSource(_)
             | ChoiceEffect::MayRevealAnyNumberFromHand { .. }
             | ChoiceEffect::RevealHandAndTopChooseBottom { .. }

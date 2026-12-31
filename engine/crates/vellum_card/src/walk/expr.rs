@@ -290,6 +290,10 @@ impl Amount {
                 victim.walk(visit);
                 by.walk(visit);
             }
+            Amount::DamageTakenThisTurnFrom(victim, sources) => {
+                victim.walk(visit);
+                sources.walk(visit);
+            }
             Amount::Times(_, amount)
             | Amount::Plus(_, amount)
             | Amount::AtMost(_, amount)
@@ -345,6 +349,7 @@ impl Amount {
                 if let Tally::EnteredMatching(filter)
                 | Tally::CreatedMatching(filter)
                 | Tally::SpellsCastMatching(filter)
+                | Tally::DamageTakenFrom(filter)
                 | Tally::GreatestCastManaValue(filter)
                 | Tally::SacrificedMatching(filter)
                 | Tally::PowerDied(filter)

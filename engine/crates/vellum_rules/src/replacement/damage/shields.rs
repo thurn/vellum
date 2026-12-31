@@ -93,6 +93,9 @@ pub(super) fn applies<L: Layout>(
                 )
         }
         ShieldFilter::FromObject(source) => p.source == source,
+        // What resolves now deals the damage or has another object deal it. No spell or ability
+        // causes combat damage (see CR 510.2).
+        ShieldFilter::Targeting { resolving } => resolving && !p.combat,
         ShieldFilter::DealsBack(rider) => p.source == rider.source(),
         ShieldFilter::ByObject(rider) => p.source == rider.target(),
         // See CR 611.2c. Who blocks what is read as the damage would be dealt. An object that
@@ -500,6 +503,7 @@ pub(super) fn with_rider<L: Layout>(t: &GameTable, mut shield: ShieldAt<L>) -> S
         }
         filter @ (ShieldFilter::Any
         | ShieldFilter::CreatedBy(_)
+        | ShieldFilter::Targeting { .. }
         | ShieldFilter::Source(_)
         | ShieldFilter::SourceOfColors(..)
         | ShieldFilter::FromObject(_)
@@ -577,6 +581,7 @@ pub(super) fn candidate<L: Layout>(
         ),
         ShieldFilter::Any
         | ShieldFilter::CreatedBy(_)
+        | ShieldFilter::Targeting { .. }
         | ShieldFilter::Source(_)
         | ShieldFilter::SourceOfColors(..)
         | ShieldFilter::FromObject(_)
@@ -594,6 +599,7 @@ pub(super) fn candidate<L: Layout>(
             ShieldLimit::NextTime => (Change::PreventNextTime, None),
             ShieldLimit::Next(_)
             | ShieldLimit::NextTimeAllBut(_)
+            | ShieldLimit::NextTimeHalf
             | ShieldLimit::NextTimeUpTo(_) => {
                 (Change::PreventSome, super::shown(s, t, shield.source)?)
             }

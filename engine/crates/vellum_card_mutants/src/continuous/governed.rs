@@ -146,6 +146,7 @@ fn governed(what: Governed, is_static: bool) -> Neighbours<Governed> {
         G::RemoveDamageInCleanup(o) => objects_of(o, G::RemoveDamageInCleanup),
         G::BeSacrificed(o) => objects_of(o, G::BeSacrificed),
         G::Regenerate(o) => objects_of(o, G::Regenerate),
+        G::PreventOrRedirectDamageTo(o) => objects_of(o, G::PreventOrRedirectDamageTo),
         G::CantPhaseIn(o) => objects_of(o, G::CantPhaseIn),
         G::CantPhaseOut(o) => objects_of(o, G::CantPhaseOut),
         G::CantUntap(o) => objects_of(o, G::CantUntap),

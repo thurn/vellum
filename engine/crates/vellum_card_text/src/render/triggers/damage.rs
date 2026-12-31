@@ -66,6 +66,20 @@ impl Ctx {
                 "whenever {damage} is dealt to {whom} or a planeswalker {whom} {control}"
             );
         }
+        if let DamageTaker::PermanentByMatching(sources) = to {
+            let subject = match trigger.subject {
+                Subject::Carried(_) => "that creature".to_owned(),
+                other => self.damaged_permanent(other),
+            };
+            let source = self
+                .noun(*sources, Kind::Permanent)
+                .indefinite(Kind::Permanent);
+            let when = match trigger.until {
+                Some(Duration::EndOfTurn) => " this turn",
+                _ => "",
+            };
+            return format!("whenever {subject} is dealt {damage} by {source}{when}");
+        }
         if to == DamageTaker::PermanentBySource {
             let subject = self.damaged_permanent(trigger.subject);
             // Only a creature deals combat damage (CR 510.1).

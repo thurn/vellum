@@ -711,6 +711,10 @@ fn facts_read_by_node(node: Node<'_>, works_on_stack: bool) -> Capabilities {
         }
         Node::Amount(Amount::TimesRegeneratedThisTurn(_)) => Capability::CountsRegenerations.bit(),
         Node::Amount(Amount::DamageTakenFromThisTurn { .. }) => Capability::DamageTakenFrom.bit(),
+        // A source that has left is asked about as it last existed (see CR 608.2h).
+        Node::Amount(Amount::DamageTakenThisTurnFrom(..)) => {
+            Capability::AddsUpDamageFrom.bit() | Capability::DamageTriggersReadSource.bit()
+        }
         Node::Filter(Filter::ControlledByDealtCombatDamageBy { .. }) => {
             Capability::CombatDamageDealt.bit()
         }

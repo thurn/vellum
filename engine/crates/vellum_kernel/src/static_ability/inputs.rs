@@ -477,6 +477,7 @@ fn counts_own_counters(spec: &vellum_card::LayerSpec, kind: Option<CounterKind>)
             | Amount::DamageTakenThisTurn(_)
             | Amount::TimesRegeneratedThisTurn(_)
             | Amount::DamageTakenFromThisTurn { .. }
+            | Amount::DamageTakenThisTurnFrom(..)
             | Amount::DamageBySourceThisTurn(_)
             | Amount::AttacksThisTurn(_)
             | Amount::GreatestExiledThisTurn(_)
@@ -685,6 +686,7 @@ fn reads_life(amount: &Amount) -> bool {
         | Amount::DamageTakenThisTurn(_)
         | Amount::TimesRegeneratedThisTurn(_)
         | Amount::DamageTakenFromThisTurn { .. }
+        | Amount::DamageTakenThisTurnFrom(..)
         | Amount::DamageBySourceThisTurn(_)
         | Amount::AttacksThisTurn(_)
         | Amount::GreatestExiledThisTurn(_)

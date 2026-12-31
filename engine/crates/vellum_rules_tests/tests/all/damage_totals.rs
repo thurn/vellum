@@ -4,6 +4,8 @@
 //! opponent" counts what one source deals that player at one time, and "all damage that would be
 //! dealt to you is dealt to enchanted creature instead" (CR 614.9) moves combat damage.
 
+mod by_source;
+
 use vellum_card::effect::build::{gain_life, if_then, permanents, sequence, you};
 use vellum_card::{
     Amount, Condition, DamageMatch, Dealing, Recipients, Regeneration, Replacement, Stat,

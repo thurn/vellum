@@ -116,6 +116,19 @@ static COMRADE: CardDef = vellum_card::definition::card(
         .effect(&gain_life(you(), 1))])],
 );
 
+/// "You gain life equal to the damage this enchantment has dealt this turn."
+static LEDGER: CardDef = vellum_card::definition::card(
+    "Ledger",
+    &[Face::EMPTY
+        .types(Types::ENCHANTMENT)
+        .abilities(&[Ability::activated(vellum_card::Cost::NONE).effect(
+            &vellum_card::Effect::GainLife {
+                player: you(),
+                amount: vellum_card::Amount::DamageBySourceThisTurn(vellum_card::Objects::This),
+            },
+        )])],
+);
+
 static CARDS: CardTable = CardTable::new(&[
     &LAND,
     &SOLDIER,
@@ -124,6 +137,7 @@ static CARDS: CardTable = CardTable::new(&[
     &LOOKOUT,
     &CHRONICLER,
     &PLUNDER,
+    &LEDGER,
 ]);
 const DECK: &Decklist = &[
     (45, "Plains"),
@@ -131,6 +145,7 @@ const DECK: &Decklist = &[
     (5, "Lookout"),
     (5, "Chronicler"),
     (1, "Plunder"),
+    (1, "Ledger"),
 ];
 
 struct Game {
@@ -202,6 +217,19 @@ impl Game {
     fn waiting(&self) -> u64 {
         self.s.triggers().iter().map(|tr| tr.batch.count()).sum()
     }
+}
+
+/// Each token of a stack is dealt noncombat damage of its own, and all of it is what the source dealt.
+#[test]
+fn each_token_of_a_stack_is_dealt_it() {
+    use vellum_kernel::UnsignedNumber as _;
+    let mut g = Game::new();
+    let ledger = g.enchantment(Seat::P0, LEDGER.name);
+    let theirs = g.tokens(SOLDIER.name, Seat::P1, 10);
+    let to = Recipient::Permanent(g.s.object_ref(theirs));
+    g.triggers(ledger, to, 1, false);
+    let source = g.s.object_ref(ledger);
+    assert_eq!(g.s.damage_dealt_by(source).to_u64(), 10);
 }
 
 #[test]

@@ -234,6 +234,7 @@ impl Ctx {
             | Amount::DamageTakenThisTurn(_)
             | Amount::TimesRegeneratedThisTurn(_)
             | Amount::DamageTakenFromThisTurn { .. }
+            | Amount::DamageTakenThisTurnFrom(..)
             | Amount::DamageBySourceThisTurn(_)
             | Amount::AttacksThisTurn(_)
             | Amount::GreatestExiledThisTurn(_)
@@ -305,6 +306,18 @@ impl Ctx {
             other => self.player(other),
         };
         format!("the amount of damage dealt to {victim} this turn by sources {who} controlled")
+    }
+
+    /// "The amount of damage dealt to [victim] this turn by other sources [named ...]".
+    pub(super) fn damage_from_others(
+        &mut self,
+        victim: &'static Objects,
+        sources: &'static vellum_card::Filter,
+    ) -> String {
+        let victim = self.objects(*victim);
+        let kind = crate::render::filters::Kind::Source;
+        let sources = self.noun(*sources, kind).some_of_each(kind);
+        format!("the amount of damage dealt to {victim} this turn by other {sources}")
     }
 }
 

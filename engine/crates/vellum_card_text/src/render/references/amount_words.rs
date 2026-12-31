@@ -146,6 +146,9 @@ impl Ctx {
                 "the number of times it regenerated this turn".into()
             }
             Amount::DamageTakenFromThisTurn { victim, by } => self.damage_taken_from(victim, by),
+            Amount::DamageTakenThisTurnFrom(victim, sources) => {
+                self.damage_from_others(victim, sources)
+            }
             Amount::DamageBySourceThisTurn(_) => format!(
                 "the amount of damage {} has dealt this turn",
                 self.this_word()

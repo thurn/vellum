@@ -54,7 +54,11 @@ impl<L: Layout> Payload<L> {
     pub(super) fn is_of_the_game(self) -> bool {
         matches!(
             self,
-            Payload::Mana(_) | Payload::DamageBy(..) | Payload::Text(_) | Payload::Lingering(_)
+            Payload::Mana(_)
+                | Payload::DamageBy(..)
+                | Payload::TurnFact(super::damage_sources::TurnFact::PermanentDamagedBy(..))
+                | Payload::Text(_)
+                | Payload::Lingering(_)
         )
     }
 

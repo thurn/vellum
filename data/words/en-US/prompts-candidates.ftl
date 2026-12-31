@@ -11,6 +11,9 @@ prompt-candidate-previous-source = { $card } (previous source { $number })
 # Composed: as above when no public name is available.
 prompt-candidate-previous-object = Previous source { $number }
 
+# Composed: a spell cast earlier in the turn, with the damage it has dealt since.
+prompt-candidate-spell-damage = { $card }: { $damage } damage
+
 # Composed: a card the viewer cannot see, named where a choice names a card.
 prompt-candidate-hidden-card = a hidden card
 

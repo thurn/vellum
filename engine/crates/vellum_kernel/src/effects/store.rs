@@ -153,7 +153,9 @@ impl<L: Layout> Store<L> for Effects<L> {
                 Payload::DamageBy(_, amount)
                 | Payload::TurnFact(
                     super::damage_sources::TurnFact::DamageTakenFrom(_, amount)
-                    | super::damage_sources::TurnFact::MarkedBy(_, amount),
+                    | super::damage_sources::TurnFact::MarkedBy(_, amount)
+                    | super::damage_sources::TurnFact::PlayerDamagedBy(.., amount)
+                    | super::damage_sources::TurnFact::PermanentDamagedBy(.., amount),
                 ) => {
                     fits_number::<M::Count>("damage dealt this turn", amount.to_i64())?;
                 }
@@ -210,7 +212,8 @@ impl<L: Layout> Store<L> for Effects<L> {
                     | super::damage_sources::TurnFact::Visited(_)
                     | super::damage_sources::TurnFact::WasBlocked(_)
                     | super::damage_sources::TurnFact::Damaged(_)
-                    | super::damage_sources::TurnFact::SpellDamage(..),
+                    | super::damage_sources::TurnFact::SpellDamage(..)
+                    | super::damage_sources::TurnFact::CastMatching(..),
                 )
                 | Payload::Mana(_) => {}
             }
@@ -631,6 +634,9 @@ fn is_player_payload<L: Layout>(payload: Payload<L>) -> bool {
                     | super::damage_sources::TurnFact::Regenerated(..)
                     | super::damage_sources::TurnFact::WasBlocked(_)
                     | super::damage_sources::TurnFact::SpellDamage(..)
+                    | super::damage_sources::TurnFact::PlayerDamagedBy(..)
+                    | super::damage_sources::TurnFact::PermanentDamagedBy(..)
+                    | super::damage_sources::TurnFact::CastMatching(..)
                     | super::damage_sources::TurnFact::ActionTaken(..)
             )
             | Payload::SpellCast(_)

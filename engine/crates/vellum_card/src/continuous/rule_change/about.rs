@@ -307,6 +307,7 @@ impl Governed {
             | Governed::BeAttacked(objects)
             | Governed::BeSacrificed(objects)
             | Governed::Regenerate(objects)
+            | Governed::PreventOrRedirectDamageTo(objects)
             | Governed::CantPhaseIn(objects)
             | Governed::CantPhaseOut(objects)
             | Governed::CantUntap(objects)

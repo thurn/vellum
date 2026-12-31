@@ -183,6 +183,13 @@ impl Ability {
             {
                 filter.walk(visit);
             }
+            if let crate::TriggerEvent::IsDealtDamage {
+                to: crate::DamageTaker::PermanentByMatching(filter),
+                ..
+            } = trigger.event
+            {
+                filter.walk(visit);
+            }
             trigger.whose.walk(visit);
         }
         let state = self.trigger().and_then(crate::Trigger::state_condition);

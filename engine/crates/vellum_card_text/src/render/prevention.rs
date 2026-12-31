@@ -663,6 +663,18 @@ impl Ctx {
                      {n} of that damage"
                 )
             }
+            Prevention::NextTimeHalfRoundedDown => {
+                let source = source.unwrap_or("a source");
+                format!(
+                    "the next time {source} would deal {damage}{whom} this turn, prevent half that \
+                     damage, rounded down"
+                )
+            }
+            // "Choose target creature. If a spell or ability that targets that creature ..."
+            Prevention::CausedByTargeting => format!(
+                "choose {subject}. If a spell or ability that targets that creature would cause a \
+                 source to deal {damage} to that creature this turn, prevent that damage"
+            ),
             Prevention::OfThisDamage(amount) => self.of_this_damage(*amount),
             Prevention::NextTime
             | Prevention::NextTimeThen(_)

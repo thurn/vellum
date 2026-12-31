@@ -112,15 +112,17 @@ pub(super) fn watches_each_departure(trigger: &Trigger, kind: EventKind) -> bool
 
 /// Whether `trigger` is on each source that deals damage to the permanent with the ability:
 /// "whenever a creature deals combat damage to [this]". The delayed-trigger store compares the
-/// permanent dealt the damage with the ability's source, as the object it was.
+/// permanent dealt the damage with the ability's source, or with the permanent it carries, as the
+/// object it was: "whenever that creature is dealt damage by an attacking creature this turn".
 pub(super) const fn damages_its_source(trigger: &Trigger) -> bool {
     matches!(
         trigger.event,
         TriggerEvent::IsDealtDamage {
-            to: vellum_card::DamageTaker::PermanentBySource,
+            to: vellum_card::DamageTaker::PermanentBySource
+                | vellum_card::DamageTaker::PermanentByMatching(_),
             ..
         }
-    ) && matches!(trigger.subject, Subject::This)
+    ) && matches!(trigger.subject, Subject::This | Subject::Carried(_))
 }
 
 /// Whether `trigger` counts each source of the damage a recipient is dealt at one time. Of the

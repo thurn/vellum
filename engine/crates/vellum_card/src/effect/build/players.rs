@@ -38,6 +38,13 @@ pub const fn choose_player_with_most_life(among: Players) -> Effect {
     Effect::Choice(crate::ChoiceEffect::ChooseWithMostLife(among))
 }
 
+/// "Choose a player who cast one or more [spells] this turn. [This] deals damage to that player equal
+/// to half the damage dealt by one of those spells this turn, rounded down"
+/// ([`crate::ChoiceEffect::DealHalfOfSpellsDamage`]). Backdraft.
+pub const fn deal_half_of_spells_damage(spells: &'static crate::Filter) -> Effect {
+    Effect::Choice(crate::ChoiceEffect::DealHalfOfSpellsDamage { spells })
+}
+
 /// [`PlayersEffect::KeepInHandShuffleRest`]: "Each player chooses up to [most] cards in their
 /// hand, then shuffles the rest into their library."
 pub const fn keep_in_hand_shuffle_rest(players: Players, most: u8) -> KeywordEffect {

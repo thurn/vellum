@@ -202,6 +202,36 @@ pub const fn prevent_next_damage_from_chosen_source(
     }
 }
 
+/// "The next time a source of your choice would deal damage to you this turn, prevent half that
+/// damage, rounded down" ([`Prevention::NextTimeHalfRoundedDown`]), of a source that `filter`
+/// accepts. The source is chosen as this resolves. Dark Sphere.
+pub const fn prevent_half_next_damage_from_chosen_source(
+    players: Players,
+    filter: &'static Filter,
+) -> Effect {
+    Effect::PreventDamage {
+        to: Recipients::Players(players),
+        prevention: Prevention::NextTimeHalfRoundedDown,
+        from: Some(filter),
+        side: PreventSide::To,
+        combat_only: false,
+        then: None,
+    }
+}
+
+/// "If a spell or ability that targets [object] would cause a source to deal damage to that creature
+/// this turn, prevent that damage" ([`Prevention::CausedByTargeting`]). Silhouette.
+pub const fn prevent_damage_caused_by_targeting(object: Objects) -> Effect {
+    Effect::PreventDamage {
+        to: Recipients::Permanents(object),
+        prevention: Prevention::CausedByTargeting,
+        from: None,
+        side: PreventSide::To,
+        combat_only: false,
+        then: None,
+    }
+}
+
 /// [`prevent_next_damage_from_chosen_source`] to you with "When damage is prevented this way,
 /// [effect]" ([`Effect::PreventDamage`]'s `then`), as New Way Forward says. `then` is the index
 /// of a [`crate::Trigger::REFLEXIVE`] ability of the face (see [CR 603.12]): "“when [something

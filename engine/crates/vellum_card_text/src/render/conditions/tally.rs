@@ -567,6 +567,7 @@ impl Ctx {
             | Tally::Scried
             | Tally::EnteredMatching(_)
             | Tally::CreatedMatching(_)
+            | Tally::DamageTakenFrom(_)
             | Tally::ZoneMoves(_)
             | Tally::CardsPutIntoExile
             | Tally::SacrificedMatching(_)

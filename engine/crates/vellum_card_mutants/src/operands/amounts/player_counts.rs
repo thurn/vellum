@@ -82,8 +82,8 @@ pub(super) fn other(amount: Amount) -> Option<Neighbours<Amount>> {
                 }
                 // Combat damage alone.
                 Tally::DamageTaken => Some(Tally::CombatDamageTaken),
-                // Combat damage too.
-                Tally::NoncombatDamageTaken => Some(Tally::DamageTaken),
+                // Combat damage too, or damage from any source.
+                Tally::NoncombatDamageTaken | Tally::DamageTakenFrom(_) => Some(Tally::DamageTaken),
                 // Counters that anyone put on a permanent of the player's.
                 Tally::PutCounterOnCreature(kind) => {
                     Some(Tally::CountersPutOnYourPermanents(Some(kind)))
@@ -169,6 +169,14 @@ pub(super) fn other(amount: Amount) -> Option<Neighbours<Amount>> {
                 out.extend(filters_in(*filter, Scope::Battlefield).into_iter().map(
                     |(name, filter)| {
                         let tally = Tally::CreatedMatching(leak(filter));
+                        (name, Amount::Tally(who, tally, span))
+                    },
+                ));
+            }
+            if let Tally::DamageTakenFrom(filter) = tally {
+                out.extend(filters_in(*filter, Scope::Battlefield).into_iter().map(
+                    |(name, filter)| {
+                        let tally = Tally::DamageTakenFrom(leak(filter));
                         (name, Amount::Tally(who, tally, span))
                     },
                 ));

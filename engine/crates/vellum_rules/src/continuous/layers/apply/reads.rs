@@ -344,6 +344,7 @@ pub(in crate::continuous::layers) fn amount_reads<L: Layout>(
             | Amount::DamageTakenThisTurn(_)
             | Amount::TimesRegeneratedThisTurn(_)
             | Amount::DamageTakenFromThisTurn { .. }
+            | Amount::DamageTakenThisTurnFrom(..)
             | Amount::DamageBySourceThisTurn(_)
             | Amount::AttacksThisTurn(_)
             | Amount::GreatestExiledThisTurn(_)

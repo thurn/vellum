@@ -114,6 +114,9 @@ pub(super) fn count_spell<L: Layout>(
     if t.can(Capability::NamedCastsThisGame) {
         s.note_named_cast(t, controller, object.slot)?;
     }
+    if t.can(Capability::NotesSpellsCast) {
+        s.note_cast_as(t, controller, object.slot)?;
+    }
     if t.can(Capability::TracksSpellNamesCastThisTurn) {
         s.note_spell_names(t, controller, object.slot)?;
     }

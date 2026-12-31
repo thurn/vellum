@@ -693,6 +693,9 @@ pub enum RuleKind {
     /// on it is applied. A resolving effect starts it on a permanent, or a static ability says it of
     /// the permanents a filter accepts, which is read as a shield would be applied.
     CantBeRegenerated,
+    /// Damage to the permanent this is on can't be prevented or dealt instead to another permanent or
+    /// player (see CR 614.9, see CR 615.12). Only a resolving effect starts it.
+    DamageStaysOn,
     /// The Equipment with this ability can be attached only to the creatures a filter accepts (see
     /// CR 701.3b). Only a static ability makes it. Asked as the Equipment would be attached to
     /// something, and by the state-based actions while it is (see CR 704.5n).

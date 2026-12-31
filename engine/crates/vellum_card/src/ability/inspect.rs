@@ -598,6 +598,24 @@ impl Ability {
         found.get()
     }
 
+    /// The spells of which it deals half the damage that one dealt
+    /// ([`crate::ChoiceEffect::DealHalfOfSpellsDamage`]), if it does.
+    pub fn halves_damage_of(&self) -> Option<&'static crate::Filter> {
+        let Behavior::Data(effect) = self.body() else {
+            return None;
+        };
+        let found = core::cell::Cell::new(None);
+        let _ = effect.any(&|instruction| {
+            if let Effect::Choice(crate::ChoiceEffect::DealHalfOfSpellsDamage { spells }) =
+                instruction
+            {
+                found.set(Some(*spells));
+            }
+            found.get().is_some()
+        });
+        found.get()
+    }
+
     /// Whether its effect reads the greatest mana value among the cards of the batch that left a
     /// graveyard ([`crate::Amount::GreatestMovedManaValue`]).
     pub fn reads_greatest_moved_mana_value(&self) -> bool {

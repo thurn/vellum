@@ -244,7 +244,7 @@ pub(super) fn watched(
         // players. A trigger on each
         // source that damages a permanent is about that permanent.
         ClassifiedTrigger::DealtDamage { to, .. } => match to {
-            DamageTaker::Permanent | DamageTaker::PermanentBySource => (About::Either, false),
+            DamageTaker::Permanent | DamageTaker::PermanentBySource | DamageTaker::PermanentByMatching(_) => (About::Either, false),
             DamageTaker::Player | DamageTaker::PlayerOrPlaneswalker => (About::Nothing, true),
             DamageTaker::PlayerBySource
             | DamageTaker::PlayerOrPermanentBySource

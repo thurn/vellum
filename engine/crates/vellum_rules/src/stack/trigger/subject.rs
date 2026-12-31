@@ -198,6 +198,24 @@ impl<L: Layout> MatchSubject<'_, L> {
         (self.source).map_or(0, |source| self.state.chosen_x(self.table, source, filter))
     }
 
+    /// Whether `filter`, which is no part of the subject, accepts `source` as a source of damage, read
+    /// for the ability's controller. One that has left is read as it last existed (see CR 608.2h).
+    pub(super) fn accepts_dealer(
+        &self,
+        filter: &Filter,
+        source: ObjectRef<L>,
+        words: Words,
+    ) -> bool {
+        crate::replacement::damage::accepts_source(
+            self.state,
+            self.table,
+            *filter,
+            source,
+            self.controller,
+            &words,
+        )
+    }
+
     /// [`MatchSubject::matches`] for the source of damage, which may have left before it dealt
     /// the damage: a creature sacrificed to pay for its own ability still deals it
     /// (see [CR 113.7a]): "Once activated or triggered, an ability exists on the stack

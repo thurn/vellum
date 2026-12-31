@@ -14,6 +14,7 @@ use vellum_card::{TurnPhase, TurnStep, Types};
 use super::{Affects, Kinds, Payload};
 use crate::ids::Seat;
 use crate::layout::{Layout, Queue as _};
+use crate::reference::Permanent;
 use crate::state::State;
 
 /// A part of the turn, or a whole turn, that an effect has a player skip.
@@ -45,6 +46,9 @@ pub enum OneTime {
     /// The affected permanent returns to its owner's hand in this player's next untap step, as
     /// they untap their permanents.
     ReturnAsUntaps(Seat),
+    /// Damage marked on the affected permanent is removed instead of its destruction
+    /// ([`vellum_card::effect::NextTime::SurviveDestruction`]).
+    SurviveDestruction,
 }
 
 impl<L: Layout> State<L> {
@@ -106,6 +110,7 @@ impl<L: Layout> State<L> {
             OneTime::KeepTapped(types) | OneTime::KeepAllTapped(types) => types,
             OneTime::Skip(_)
             | OneTime::AdaptAsBare
+            | OneTime::SurviveDestruction
             | OneTime::SkipUntapOf(_)
             | OneTime::ReturnAsUntaps(_) => Types::NONE,
         })
@@ -121,6 +126,7 @@ impl<L: Layout> State<L> {
             OneTime::KeepTapped(_)
             | OneTime::Skip(_)
             | OneTime::AdaptAsBare
+            | OneTime::SurviveDestruction
             | OneTime::SkipUntapOf(_)
             | OneTime::ReturnAsUntaps(_) => Types::NONE,
         })
@@ -213,6 +219,25 @@ impl<L: Layout> State<L> {
                 OneTime::AdaptAsBare,
                 true,
             )
+    }
+
+    /// The card of the effect that would remove the damage marked on `permanent` instead of the next
+    /// destruction of it, the first to have begun of several. With none in the game, one AND.
+    #[inline]
+    pub fn survives_destruction(&self, permanent: Permanent<L>) -> Option<L::Card> {
+        let affected = Affects::object(permanent.into());
+        (self.effects.of(Kinds::ONE_TIME).iter())
+            .find(|e| {
+                e.payload == Payload::OneTime(OneTime::SurviveDestruction) && e.affected == affected
+            })
+            .map(|e| e.source)
+    }
+
+    /// Uses up the effect that [`State::survives_destruction`] finds, and leaves any other. Returns
+    /// whether there was one.
+    pub fn use_survival(&mut self, permanent: Permanent<L>) -> bool {
+        let affected = Affects::object(permanent.into());
+        self.use_up_one_time(affected, OneTime::SurviveDestruction, false)
     }
 
     /// Ends the first effect to have begun that does `what` to `affected`, or `all` of them, and

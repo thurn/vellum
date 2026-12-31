@@ -197,6 +197,7 @@ impl Change {
             Self::RedirectTo { .. }
                 | Self::RedirectToChosen
                 | Self::RedirectToController
+                | Self::RedirectToSourceController
                 | Self::RedirectNext
                 | Self::RedirectNextEvent
                 | Self::MayTake

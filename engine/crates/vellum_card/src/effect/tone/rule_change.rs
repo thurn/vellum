@@ -108,6 +108,7 @@ pub(super) fn rule_change_tone(rule: &RuleChange, target: Option<SpecIx>) -> Ton
         | Governed::RemoveDamageInCleanup(_)
         | Governed::BeSacrificed(_)
         | Governed::Regenerate(_)
+        | Governed::PreventOrRedirectDamageTo(_)
         | Governed::CantPhaseIn(_)
         | Governed::CantPhaseOut(_)
         | Governed::CantUntap(_)

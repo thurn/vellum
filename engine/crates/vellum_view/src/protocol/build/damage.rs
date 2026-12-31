@@ -64,6 +64,7 @@ pub(super) fn waiting<L: Layout>(
                 let line = match shield.limit {
                     ShieldLimit::NextTime
                     | ShieldLimit::NextTimeAllBut(_)
+                    | ShieldLimit::NextTimeHalf
                     | ShieldLimit::NextTimeUpTo(_) => Msg::hud_inspector_damage_next(card, by, to),
                     ShieldLimit::All => Msg::hud_inspector_damage_all(card, by, to),
                     ShieldLimit::Next(n) => {

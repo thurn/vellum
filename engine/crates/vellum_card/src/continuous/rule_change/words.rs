@@ -79,6 +79,9 @@ impl RuleChange {
             (Governed::CantUntap(_), _) => "with permanents that can't untap".to_owned(),
             (Governed::BeSacrificed(_), _) => "with permanents that can't be sacrificed".to_owned(),
             (Governed::Regenerate(_), _) => "with permanents that can't be regenerated".to_owned(),
+            (Governed::PreventOrRedirectDamageTo(_), _) => {
+                "with permanents whose damage can't be prevented or redirected".to_owned()
+            }
             (Governed::BecomeSuspected(_), _) => {
                 "with creatures that can't become suspected".to_owned()
             }

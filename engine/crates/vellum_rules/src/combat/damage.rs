@@ -32,6 +32,7 @@ pub(crate) mod excess;
 pub(crate) mod excess_in_combat;
 pub(crate) mod excess_this_turn;
 mod gathered;
+pub(crate) mod halved;
 pub(crate) mod held_poison;
 mod in_combat;
 mod life_floor;
@@ -450,10 +451,12 @@ fn apply<L: Layout, const GAIN: bool>(
         dealer::record(game, source, player)?;
     }
     if game.table.can(Capability::DamageBySource) {
-        records::note_dealt(game.state, source, amount)?;
+        let total = records::to_each_token(game.state, to, amount, combat);
+        records::note_dealt(game.state, source, total)?;
     }
     if game.table.can(Capability::DamageByControlledSource) {
-        records::note_dealt_for_controller(game.state, source, amount)?;
+        let total = records::to_each_token(game.state, to, amount, combat);
+        records::note_dealt_for_controller(game.state, source, total)?;
     }
     if game.table.can(Capability::GreatestDamage) {
         records::note_greatest(game, amount, dealers, on_stack)?;

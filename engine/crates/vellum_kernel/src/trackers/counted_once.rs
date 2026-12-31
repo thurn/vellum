@@ -20,11 +20,16 @@ use crate::state::State;
 use crate::table::GameTable;
 
 impl HistoryFilters {
-    /// Has the game count the permanents that `met` is true of, each once.
-    pub(crate) fn count_once(&mut self, met: Met) {
+    /// Has the game ask `met`, once however many cards do.
+    pub(crate) fn ask(&mut self, met: Met) {
         if !self.met.contains(&met) {
             self.met.push(met);
         }
+    }
+
+    /// Has the game count the permanents that `met` is true of, each once.
+    pub(crate) fn count_once(&mut self, met: Met) {
+        self.ask(met);
         if !self.met_counts.contains(&met) {
             self.met_counts.push(met);
         }
@@ -68,7 +73,9 @@ impl<L: Layout> State<L> {
                 | Met::BecameTapped
                 | Met::Fought
                 | Met::ReceivedExcess
-                | Met::SpellDamage(_) => {}
+                | Met::SpellDamage(_)
+                | Met::DamageFrom(_)
+                | Met::CastAs(_) => {}
             }
         }
         Ok(())

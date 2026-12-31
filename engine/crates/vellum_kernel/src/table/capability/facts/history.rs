@@ -10,8 +10,8 @@ use crate::memos::Met;
 use crate::rule_changes::Unchecked;
 use crate::trackers::{AsCast, Count, HistoryFilters};
 use vellum_card::{
-    Ability, Amount, CardDef, Condition, CostKeyword, CostedAbilities, EquipRule, Filter, Governed,
-    ManaEvent, Node, Players, Span, Tally, TriggerEvent,
+    Ability, Amount, Behavior, CardDef, ChoiceEffect, Condition, CostKeyword, CostedAbilities,
+    Effect, EquipRule, Filter, Governed, ManaEvent, Node, Players, Span, Tally, TriggerEvent,
 };
 
 /// The conditions of the keywords whose costs `ability` gives spells ([`Governed::KeyedCost`]),
@@ -129,6 +129,27 @@ pub(in crate::table) fn tallies_read(defs: &[&CardDef]) -> (Vec<(Count, Span)>, 
     (reads, layers)
 }
 
+/// The spells of which `def` deals half the damage that one dealt
+/// ([`ChoiceEffect::DealHalfOfSpellsDamage`]).
+fn spells_of_halved_damage(def: &CardDef) -> Vec<&'static Filter> {
+    let found = std::cell::RefCell::new(Vec::new());
+    let note = |instruction: &Effect| {
+        if let Effect::Choice(ChoiceEffect::DealHalfOfSpellsDamage { spells }) = instruction {
+            found.borrow_mut().push(*spells);
+        }
+        false
+    };
+    for ability in (def.faces.iter()).flat_map(|face| face.abilities.iter().chain(face.grants)) {
+        if let Behavior::Data(effect) = ability.body() {
+            effect.any(&note);
+        }
+        for mode in ability.modes().into_iter().flat_map(|modal| modal.modes) {
+            mode.effect.any(&note);
+        }
+    }
+    found.into_inner()
+}
+
 /// What the cards of `defs` ask about what happened earlier in the turn: the filters of the
 /// spells cast ([`Condition::CastSpellThisTurn`], [`Condition::FirstCastThisTurn`]), of the
 /// attackers declared ([`Condition::AttackedWith`], [`Condition::AttackedWithThisCombat`],
@@ -240,6 +261,10 @@ pub(in crate::table) fn history_filters(defs: &[&CardDef]) -> Result<HistoryFilt
                     found.paid_from.push(subtype);
                 }
             }
+            Node::Amount(
+                &(Amount::Tally(_, Tally::DamageTakenFrom(sources), _)
+                | Amount::DamageTakenThisTurnFrom(_, sources)),
+            ) => found.ask(Met::DamageFrom(sources)),
             Node::Amount(&Amount::Tally(_, Tally::ZoneMoves(moves), _))
                 if !found.moves.contains(&moves) =>
             {
@@ -296,6 +321,9 @@ pub(in crate::table) fn history_filters(defs: &[&CardDef]) -> Result<HistoryFilt
         def.walk(&mut visit);
         for condition in keyword_conditions(def) {
             condition.walk(&mut visit);
+        }
+        for spells in spells_of_halved_damage(def) {
+            found.ask(Met::CastAs(spells));
         }
         found.payments |= triggers::watches_payments(def);
         found.activation_mana |= triggers::counts_activation_mana(def);

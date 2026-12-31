@@ -138,6 +138,7 @@ impl TriggerEvent {
                             | DamageTaker::PlayerBySource
                             // The source's controller.
                             | DamageTaker::PermanentBySource
+                            | DamageTaker::PermanentByMatching(_)
                             | DamageTaker::PlayerOrPermanentBySource
                             | DamageTaker::PlayersByController,
                         ..

@@ -379,6 +379,11 @@ pub(super) fn recipient_side<L: Layout>(
         (DamageTaker::PermanentBySource, Recipient::Permanent(object)) => {
             (subject.matches(object, words)).then(|| by_its_controller(s, dealt))
         }
+        // "Is dealt damage by an attacking creature": the source is read as the damage was dealt.
+        (DamageTaker::PermanentByMatching(sources), Recipient::Permanent(object)) => (subject
+            .accepts_dealer(sources, dealt.source, words())
+            && subject.matches(object, words))
+        .then(|| by_its_controller(s, dealt)),
         (DamageTaker::PlayerOrPermanentBySource, to) => {
             let harmed = match to {
                 Recipient::Player(player) => player,
@@ -394,7 +399,12 @@ pub(super) fn recipient_side<L: Layout>(
                 TriggerInfo::new(None, controller, L::Count::ZERO)
             })
         }
-        (DamageTaker::Permanent | DamageTaker::PermanentBySource, Recipient::Player(_))
+        (
+            DamageTaker::Permanent
+            | DamageTaker::PermanentBySource
+            | DamageTaker::PermanentByMatching(_),
+            Recipient::Player(_),
+        )
         | (
             DamageTaker::Player | DamageTaker::PlayerBySource | DamageTaker::PlayersByController,
             Recipient::Permanent(_),

@@ -92,6 +92,13 @@ impl Ctx {
             NextTime::ReturnAsYouUntap(objects) => {
                 vec![self.returns_as_you_untap(objects)]
             }
+            NextTime::SurviveDestruction(objects) => {
+                let what = self.objects(objects);
+                vec![format!(
+                    "the next time {what} would be destroyed this turn, remove all damage marked on \
+                     it instead"
+                )]
+            }
             NextTime::AdaptAsBare(objects) => {
                 let what = self.objects(objects);
                 vec![format!(

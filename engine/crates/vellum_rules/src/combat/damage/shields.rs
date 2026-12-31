@@ -91,6 +91,15 @@ pub(crate) fn prevent_instruction<L: Layout>(
         to
     };
     let (then, delays) = delayed_rider::of(run, to, then);
+    if let (Prevention::CausedByTargeting, Recipients::Permanents(objects)) = (prevention, to) {
+        // What resolves now targets the permanent, so its own damage would be prevented too.
+        let shield = Shield {
+            limit: ShieldLimit::All,
+            scope: ShieldScope::To,
+            filter: ShieldFilter::Targeting { resolving: true },
+        };
+        return shield_objects(run, objects, shield, Duration::EndOfTurn, false);
+    }
     if prevention == Prevention::AllFromOthersToYouAndYours {
         return linked_shield(run, then.expect("checked prevention rider"));
     }
@@ -752,6 +761,7 @@ fn limit_of<L: Layout>(
         | Prevention::AllFromAnySource
         | Prevention::AllFromOthersToYouAndYours
         | Prevention::AllThen(_)
+        | Prevention::CausedByTargeting
         | Prevention::AllThisCombat
         | Prevention::AllUntilYourNextTurn
         | Prevention::AllWhileSourceRemains => ShieldLimit::All,
@@ -762,6 +772,7 @@ fn limit_of<L: Layout>(
         | Prevention::NextTimeThen(_)
         | Prevention::NextTimeThisCombat => ShieldLimit::NextTime,
         Prevention::Next(n) | Prevention::NextAndGainLife(n) => ShieldLimit::Next(n.into()),
+        Prevention::NextTimeHalfRoundedDown => ShieldLimit::NextTimeHalf,
         Prevention::NextTimeAllBut(n) => ShieldLimit::NextTimeAllBut(n.into()),
         Prevention::OfThisDamage(amount) => ShieldLimit::NextTimeUpTo(run.scene().amount(*amount)?),
         Prevention::NextAmount(amount) => ShieldLimit::Next(run.scene().amount(*amount)?),

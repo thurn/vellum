@@ -170,7 +170,7 @@ pub(super) fn happened_phrase(who: &str, you: bool, tally: Tally, span: Span) ->
             "a permanent entered under {} control {when}",
             whose(who, you)
         ),
-        Tally::DealtDamage => format!("{who} was dealt damage {when}"),
+        Tally::DealtDamage | Tally::DamageTakenFrom(_) => format!("{who} was dealt damage {when}"),
         Tally::DamageTaken => format!(
             "{who} {} dealt damage {when}",
             if you { "were" } else { "was" }
@@ -321,6 +321,7 @@ pub(super) const fn base_verb(tally: Tally) -> Option<&'static str> {
         | Tally::CreatureSpellCounteredByOpponent
         | Tally::DistinctCreaturesDealtDamageTo
         | Tally::CombatSourcesToPlayers
+        | Tally::DamageTakenFrom(_)
         | Tally::SacrificedMatching(_)
         | Tally::GreatestCastManaValue(_)
         | Tally::PowerDied(_)

@@ -43,7 +43,7 @@ use crate::card::{Ability, Behavior, Flow, ManaColor, Stop, Words};
 use crate::continuous::layers;
 use crate::fixed::Full;
 use crate::game::Game;
-use crate::layout::Layout;
+use crate::layout::{Layout, Queue as _};
 use crate::replacement::event::{self, Sink};
 use crate::resolution::Resolution;
 use crate::state::{PendingTrigger, State};
@@ -77,12 +77,20 @@ pub(crate) use widths::{counted_amount_for, counted_amount_through, mana_product
 ///
 /// Until it ends, the sink names the spell that causes what happens
 /// ([`Sink::resolving_spell`](crate::replacement::event::Sink::resolving_spell)) and who controls the
-/// spell or ability ([`Sink::resolving_for`](crate::replacement::event::Sink::resolving_for)).
+/// spell or ability ([`Sink::resolving_for`](crate::replacement::event::Sink::resolving_for)), and a
+/// shield against what a spell or ability that targets its permanent does applies if this one does
+/// ([`State::wake_targeting_shields`]).
 #[inline]
 pub fn resolve<'a, L: Layout>(game: &mut Game<'a, L>, resolution: &mut Resolution<'a, L>) -> Flow {
     let spell = resolution.entry.spell();
     let outer = std::mem::replace(&mut game.sink.resolving_spell, spell);
     let outer_for = (game.sink.resolving_for).replace(resolution.entry.controller());
+    let shielded = (game.table.can(crate::table::Capability::ShieldsReadTargets)).then(|| {
+        let targets = &resolution.entry.targets;
+        (game.state).wake_targeting_shields(&|object| {
+            (targets.as_slice().iter()).any(|target| target.as_object() == Some(object))
+        })
+    });
     let flow = if let Some(spell) = spell
         && crate::casting::splice::has_spliced(game.state, game.table, spell.slot)
     {
@@ -92,6 +100,10 @@ pub fn resolve<'a, L: Layout>(game: &mut Game<'a, L>, resolution: &mut Resolutio
     };
     game.sink.resolving_spell = outer;
     game.sink.resolving_for = outer_for;
+    if let Some(shielded) = shielded {
+        game.state
+            .wake_targeting_shields(&|object| shielded.contains(&object));
+    }
     flow
 }
 

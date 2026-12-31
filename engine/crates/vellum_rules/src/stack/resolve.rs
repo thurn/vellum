@@ -176,6 +176,8 @@ fn resolve_top<L: Layout>(
         && entry.batch.is_batched()
         && !may_play_subgame
         && !ability.is_some_and(Ability::asks)
+        // Each of the batch has targets of its own, which such a shield reads one at a time.
+        && !t.can(Capability::ShieldsReadTargets)
         && record.is_empty()
     {
         let (spell, controller) = (entry.spell(), entry.controller());

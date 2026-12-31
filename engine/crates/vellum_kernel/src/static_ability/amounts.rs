@@ -347,6 +347,7 @@ pub(super) fn read_as_the_layer_applies(
         | Amount::DamageTakenThisTurn(_)
         | Amount::TimesRegeneratedThisTurn(_)
         | Amount::DamageTakenFromThisTurn { .. }
+        | Amount::DamageTakenThisTurnFrom(..)
         | Amount::DamageBySourceThisTurn(_)
         | Amount::AttacksThisTurn(_)
         | Amount::GreatestExiledThisTurn(_)

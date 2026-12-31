@@ -331,6 +331,7 @@ impl Ctx {
             | Amount::DamageTakenThisTurn(_)
             | Amount::TimesRegeneratedThisTurn(_)
             | Amount::DamageTakenFromThisTurn { .. }
+            | Amount::DamageTakenThisTurnFrom(..)
             | Amount::DamageBySourceThisTurn(_)
             | Amount::AttacksThisTurn(_)
             | Amount::GreatestExiledThisTurn(_)
@@ -489,6 +490,7 @@ impl Ctx {
             | Amount::DamageTakenThisTurn(_)
             | Amount::TimesRegeneratedThisTurn(_)
             | Amount::DamageTakenFromThisTurn { .. }
+            | Amount::DamageTakenThisTurnFrom(..)
             | Amount::DamageBySourceThisTurn(_)
             | Amount::AttacksThisTurn(_)
             | Amount::GreatestExiledThisTurn(_)
@@ -666,6 +668,7 @@ impl Ctx {
                         | Amount::DamageTakenThisTurn(_)
                         | Amount::TimesRegeneratedThisTurn(_)
                         | Amount::DamageTakenFromThisTurn { .. }
+                        | Amount::DamageTakenThisTurnFrom(..)
                         | Amount::DamageBySourceThisTurn(_)
                         | Amount::AttacksThisTurn(_)
                         | Amount::GreatestExiledThisTurn(_)

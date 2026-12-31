@@ -310,6 +310,7 @@ impl RuleKind {
                 | RuleKind::CantPhaseOut
                 | RuleKind::CantUntap
                 | RuleKind::CantBeRegenerated
+                | RuleKind::DamageStaysOn
                 | RuleKind::PermanentCantGetAnyCounters
                 | RuleKind::CantActivateOn
                 | RuleKind::ActivatesLoyaltyTwice

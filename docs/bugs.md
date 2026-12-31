@@ -87,6 +87,14 @@ was not found and fixed in the same session. Newest first.
   targets. No type says which filters a reader can answer once a spell is
   resolving.
 
+- A spell or a permanent that dealt noncombat damage to a stack of identical
+  tokens was noted as having dealt it once, and not once for each token, so an
+  amount such as "damage it has dealt this turn" was too low. The engine keeps
+  the damage marked on a stack for each token, and the note of what a source
+  dealt read that number as a total. Guard: `each_token_of_a_stack_is_dealt_it`
+  in `vellum_rules_tests`. No type tells the damage of one token from that of a
+  whole stack.
+
 - The game panicked when a resolving effect started a rule for the defending
   player, as Stromgald Spy's does. The kernel's check of rule changes had just
   begun to accept such a rule, but the function that finds a starting rule's

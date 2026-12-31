@@ -191,6 +191,12 @@ pub(super) fn tally_capabilities(tally: Tally, span: Span) -> Capabilities {
     if matches!(tally, Tally::DamageTaken | Tally::NoncombatDamageTaken) {
         return Capability::DealtDamageThisTurn.bit();
     }
+    // A source that has left is asked about as it last existed (see CR 608.2h).
+    if matches!(tally, Tally::DamageTakenFrom(_)) {
+        return Capability::DealtDamageThisTurn.bit()
+            | Capability::AddsUpDamageFrom.bit()
+            | Capability::DamageTriggersReadSource.bit();
+    }
     // Which creatures did is noted with the damage each source dealt a player.
     if tally == Tally::DistinctCreaturesDealtDamageTo {
         return Capability::DealtDamageThisTurn.bit()

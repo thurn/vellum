@@ -101,7 +101,8 @@ pub(super) const fn held(choice: &ChoiceEffect) -> Operands<'_> {
             .amount(count)
             .filter(Some(filter)),
         ChoiceEffect::DealDamageToCreatureOrPlayer { amount } => Operands::NONE.amount(amount),
-        ChoiceEffect::ChooseSource(filter) => {
+        ChoiceEffect::ChooseSource(filter)
+        | ChoiceEffect::DealHalfOfSpellsDamage { spells: filter } => {
             Operands::of_players(&crate::Players::You).filter(Some(filter))
         }
         ChoiceEffect::NoteUnnotedTypeOf(objects)

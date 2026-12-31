@@ -402,6 +402,7 @@ pub(super) fn of_combat(rule: &RuleChange) -> Result<RuleKind, Unchecked> {
         | Governed::RemoveDamageInCleanup(_)
         | Governed::BeSacrificed(_)
         | Governed::Regenerate(_)
+        | Governed::PreventOrRedirectDamageTo(_)
         | Governed::CantPhaseIn(_)
         | Governed::CantPhaseOut(_)
         | Governed::CantUntap(_)

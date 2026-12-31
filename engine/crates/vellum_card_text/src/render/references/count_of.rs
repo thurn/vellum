@@ -580,7 +580,8 @@ impl Ctx {
             other @ (Amount::Greatest(..)
             | Amount::ManaValueDestroyed
             | Amount::Least(..)
-            | Amount::DamageTakenFromThisTurn { .. })
+            | Amount::DamageTakenFromThisTurn { .. }
+            | Amount::DamageTakenThisTurnFrom(..))
                 if singular == "card" =>
             {
                 format!("{plural} equal to {}", self.amount(other))
@@ -593,6 +594,7 @@ impl Ctx {
             | Amount::ExcessDamage(_)
             | Amount::DamageTakenThisTurn(_)
             | Amount::DamageTakenFromThisTurn { .. }
+            | Amount::DamageTakenThisTurnFrom(..)
             | Amount::DamageBySourceThisTurn(_)
             | Amount::AttacksThisTurn(_)
             | Amount::GreatestExiledThisTurn(_)
