@@ -1,12 +1,11 @@
-//! The power of a card that counts the cards in its owner's hand, where the card is not a
-//! permanent. A characteristic-defining ability works in every zone ([CR 604.3]):
+//! The power of a card that counts cards or permanents, where the card is not a permanent. A characteristic-defining ability works in every zone ([CR 604.3]):
 //! "Characteristic-defining abilities function in all zones."
 //!
 //! [CR 604.3]: https://yawgatog.com/resources/magic-rules/#R6043
 
 use vellum_engine::{GameTable, State, Zone};
 use vellum_scenario::{P0, P1, Scenario};
-use vellum_scenario_types::prelude::ME;
+use vellum_scenario_types::prelude::{ME, Resolve};
 
 use crate::{CARDS, names};
 
@@ -54,4 +53,28 @@ fn a_power_that_counts_a_hand_is_read_off_the_battlefield() {
     let state = last.unwrap();
     // On the stack it has left the hand it counts.
     assert_eq!(crawler(&table, &state, Zone::Stack), (3, 3));
+}
+
+/// Dauthi Warlord off the battlefield counts the permanents that have shadow, printed or given
+/// by layer 6.
+#[test]
+fn a_power_that_counts_a_keyword_is_read_off_the_battlefield() {
+    const BOARD: Scenario = Scenario::new("shadow counted")
+        .hand(P0, &[names::DAUTHI_WARLORD])
+        .battlefield(P0, &[names::SOLTARI_EMISSARY, names::PLAINS])
+        .battlefield(P1, &[names::DAUTHI_SLAYER]);
+    const PRINTED: Scenario = BOARD.actions(&[ME.controls(names::PLAINS, 1)]);
+    const GAINED: Scenario = BOARD.actions(&[ME.activates(names::SOLTARI_EMISSARY, 0), Resolve]);
+    for (scenario, expected) in [(PRINTED, 1), (GAINED, 2)] {
+        let (table, _) = vellum_scenario::position(&CARDS, &scenario).unwrap();
+        let mut last = None;
+        vellum_scenario::watch(&CARDS, &scenario, |state, _| last = Some(*state))
+            .unwrap_or_else(|error| panic!("{error}"));
+        let state = last.unwrap();
+        let slot = (state.in_zone(Zone::Hand))
+            .filter(|slot| state.definition_name(&table, slot) == names::DAUTHI_WARLORD)
+            .sole()
+            .expect("the hand holds the card");
+        assert_eq!(i64::from(state.power(&table, slot)), expected);
+    }
 }
