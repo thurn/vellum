@@ -6,6 +6,7 @@ use super::filters::{Kind, chosen_pronoun, zone_name, zone_of};
 use super::noted;
 use super::words::{list, plural};
 use crate::effect::{Amount, CarriedPart, Objects, Players};
+use crate::characteristics::Types;
 use crate::filter::Filter;
 use crate::ids::Zone;
 use crate::index::SpecIx;
@@ -111,7 +112,11 @@ impl Ctx {
             Objects::Matching(&Objects::Carried, Filter::Not(&Filter::AttackedThisTurn))
                 if matches!(
                     self.carried_object(),
-                    Some(Objects::All { zone: Zone::Battlefield, .. })
+                    Some(Objects::All {
+                        zone: Zone::Battlefield,
+                        filter: Filter::Types(Types::CREATURE)
+                            | Filter::All([Filter::Types(Types::CREATURE), ..]),
+                    })
                 ) =>
             {
                 "each of those creatures that didn't attack this turn".to_owned()
