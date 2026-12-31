@@ -16,7 +16,7 @@ pub static CARD: CardDef = Printed::PhantasmalMount
         Ability::activated(Cost::TAP)
             .target(&TargetSpec::permanent(Filter::All(&[
                 creature_you_control(),
-                Filter::stat(Stat::Toughness, Comparison::AtMost, StatValue::Fixed(2)),
+                Filter::stat(Stat::Toughness, Comparison::AtMost, StatValue::Number(2)),
             ])))
             .effect(&sequence(&[
                 modify(
