@@ -444,8 +444,8 @@ def make(
 ) -> str:
     """The page's HTML. `scratch` is an empty folder for the frames and the worktree."""
     before = revision_before(repo, since)
-    mechanics = chosen(repo, before)
-    existed = recordings_at(repo, before) if mechanics else set[str]()
+    mechanics: list[Mechanic] = chosen(repo, before)
+    existed: set[str] = recordings_at(repo, before) if mechanics else set()
     films: list[Film] = []
 
     def cell(caption: str, tree: Path, shown: Shown, layout: str) -> Cell:
