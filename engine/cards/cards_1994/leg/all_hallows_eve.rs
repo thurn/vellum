@@ -13,7 +13,10 @@ use crate::prelude::*;
 
 const EXILED_SCREAMING: Condition = Condition::Is(
     Objects::This,
-    Filter::All(&[Filter::InZone(Zone::Exile), with_counter(CounterKind::Scream)]),
+    Filter::All(&[
+        Filter::InZone(Zone::Exile),
+        with_counter(CounterKind::Scream),
+    ]),
 );
 
 pub static CARD: CardDef = Printed::AllHallowsEve
