@@ -169,8 +169,6 @@ pub(super) fn apply<L: Layout>(
     };
     if takes {
         p.to = Recipient::Player(you);
-        p.amount = L::Count::try_from_u64(p.amount.to_u64().saturating_mul(tokens))
-            .ok_or_else(Full::here)?;
         p.shielded = counters.shielded(p.to);
     }
     Ok(())

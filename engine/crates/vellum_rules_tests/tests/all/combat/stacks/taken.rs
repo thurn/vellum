@@ -1,11 +1,14 @@
 //! "If damage would be dealt to any creature, you may have that damage dealt to you instead"
-//! ([`vellum_card::Rewrite::MayBeDealtToYou`]) where a stack of tokens is dealt the damage.
+//! ([`vellum_card::Rewrite::MayBeDealtToYou`]) where a stack of tokens is dealt the damage, and
+//! damage to such a stack that is all dealt to one creature instead
+//! ([`vellum_card::Rewrite::DealtTo`]).
 
 use vellum_card::effect::build::may_take_damage_to_creatures;
-use vellum_card::{FaceIx, Objects, Recipients};
-use vellum_kernel::state::{Continuous, DamageEffect, Duration};
+use vellum_card::{DamageMatch, FaceIx, Objects, Recipients, Replacement, Rewrite};
+use vellum_kernel::state::{Continuous, DamageEffect, Duration, Subject, ZoneKey};
 
 use super::*;
+use vellum_kernel::UnsignedNumber as _;
 
 static OFFER: CardDef = vellum_card::definition::card(
     "Test Offer",
@@ -32,16 +35,67 @@ static GIANT: CardDef = vellum_card::definition::card(
     "Test Giant",
     &[Face::EMPTY.types(Types::CREATURE).power_toughness(6, 6)],
 );
+/// "All damage that would be dealt to you and other permanents you control".
+static YOURS: DamageMatch = DamageMatch {
+    to: Some(Recipients::Both(
+        Players::You,
+        Objects::Other(&Objects::All {
+            zone: vellum_card::Zone::Battlefield,
+            filter: vellum_card::Filter::Whose(&Players::You),
+        }),
+    )),
+    ..DamageMatch::ANY
+};
+/// "All damage that would be dealt this turn to you and permanents you control is dealt to the
+/// chosen permanent instead."
+static SACRIFICE: CardDef = vellum_card::definition::card(
+    "Test Sacrifice",
+    &[Face::EMPTY
+        .types(Types::INSTANT)
+        .abilities(&[Ability::spell().effect(&Effect::ReplaceDamage {
+            matching: &YOURS,
+            rewrite: Rewrite::DealtTo(Objects::Those),
+            duration: vellum_card::Duration::EndOfTurn,
+        })])],
+);
+static BULWARK: CardDef = vellum_card::definition::card(
+    "Test Bulwark",
+    &[Face::EMPTY.types(Types::CREATURE).power_toughness(6, 16)],
+);
+/// "All damage that would be dealt to you and other permanents you control is dealt to this creature
+/// instead."
+static WARDEN: CardDef = vellum_card::definition::card(
+    "Test Warden",
+    &[Face::EMPTY
+        .types(Types::CREATURE)
+        .power_toughness(6, 16)
+        .abilities(&[Ability::replacing(&Replacement::redirects_damage_matching(
+            &YOURS,
+            Objects::This,
+        ))])],
+);
 const EACH_CREATURE: Objects = Objects::All {
     zone: vellum_card::Zone::Battlefield,
     filter: vellum_card::Filter::Types(Types::CREATURE),
 };
-static CARDS: CardTable = CardTable::new(&[&LAND, &KNIGHT_TOKEN, &OFFER, &BRAWL, &GIANT]);
+static CARDS: CardTable = CardTable::new(&[
+    &LAND,
+    &KNIGHT_TOKEN,
+    &OFFER,
+    &BRAWL,
+    &GIANT,
+    &SACRIFICE,
+    &BULWARK,
+    &WARDEN,
+]);
 const CARDS_DECK: &Decklist = &[
-    (54, "Plains"),
+    (48, "Plains"),
     (2, "Test Offer"),
     (2, "Test Brawl"),
     (2, "Test Giant"),
+    (2, "Test Sacrifice"),
+    (2, "Test Bulwark"),
+    (2, "Test Warden"),
 ];
 
 /// A game in which the attacking player may be dealt the damage of any creature this turn.
@@ -114,6 +168,38 @@ fn a_large_stack_is_asked_about_once_for_all_of_its_damage() {
         let turn = |g: &LargeGame| g.s.turn().active() != g.attacker;
         assert_eq!(answers(&mut g, taken, None, turn), [400]);
         assert_eq!(g.s.player(you).life(), left);
+    }
+}
+
+/// The 1 damage that each of three tokens and the creature is dealt by each of the four is all dealt
+/// to the creature, which dies of the 16.
+#[test]
+fn all_the_damage_of_a_stack_is_dealt_to_the_creature_it_is_redirected_to() {
+    for (creature, resolved) in [(&BULWARK, true), (&WARDEN, false)] {
+        let mut g = LargeGame::with(&CARDS, CARDS_DECK, 1);
+        let you = g.attacker;
+        g.put_card(you, BRAWL.name);
+        let taker = g.put_card(you, creature.name);
+        g.put_token_stack(you, &KNIGHT_TOKEN, 3);
+        if resolved {
+            let effect = DamageEffect::new(FaceIx::FRONT, None, 0, 0, you);
+            let card = g.t.index_named(SACRIFICE.name).unwrap();
+            let chosen = g.s.permanent_at(taker).unwrap();
+            let redirect = Continuous::DamageTo(Subject::Object(chosen.into()), effect);
+            g.s.start_effect(card, redirect, Duration::EndOfTurn)
+                .unwrap();
+        }
+        let turn = |g: &LargeGame| g.s.turn().active() != g.attacker;
+        answers(&mut g, 0, None, turn);
+        let dead = g.s.zone(ZoneKey::Of(you, Zone::Graveyard));
+        let dead = dead.filter(|slot| g.s.definition_name(&g.t, slot) == creature.name);
+        assert_eq!(g.s.count_objects(dead).to_u64(), 1, "{}", creature.name);
+        let tokens: u64 =
+            (g.s.battlefield().iter())
+                .filter(|&&slot| g.s.object(slot).is_token())
+                .map(|&slot| g.s.multiplicity(slot))
+                .sum();
+        assert_eq!(tokens, 3, "{}", creature.name);
     }
 }
 

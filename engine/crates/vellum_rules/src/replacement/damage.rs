@@ -20,6 +20,8 @@ use crate::state::{
     CounterKind, ObjectRef, RuleKind, ShieldFilter, ShieldFollow, ShieldLimit, State, Subject,
 };
 use crate::table::{Capability, GameTable};
+use vellum_kernel::Number as _;
+use vellum_kernel::stacks::TokenMultiplicity as _;
 use vellum_card::Types;
 
 mod alike;
@@ -306,7 +308,7 @@ fn rewritten<L: Layout>(
         };
         applied.push(Some(c.key))?;
         // What an effect that prevents the damage leaves of it, where it can be prevented.
-        let amount = p.amount;
+        let (amount, to) = (p.amount, p.to);
         let left = |prevents| {
             if prevents {
                 L::Count::default()
@@ -506,8 +508,25 @@ fn rewritten<L: Layout>(
         };
         counters.redivide(c.change, amount, &mut p);
         counters.count_prevented(game.table(), p.to, &c, (amount, p.amount))?;
+        if L::Multiplicity::SUPPORTED && p.to != to {
+            every_token(game.state(), to, &mut p)?;
+        }
     }
     Ok(p)
+}
+
+/// Combat damage to a stack of tokens is one amount for them all, and other damage is what each
+/// token is dealt. A redirection has just moved `p` off `from`, so where `from` is a stack and the
+/// damage isn't combat damage, the new recipient is dealt what every token of it would have been:
+/// a redirection deals "the same damage" elsewhere (see CR 614.9).
+fn every_token<L: Layout>(s: &State<L>, from: Recipient<L>, p: &mut Damage<L>) -> Result<(), Full> {
+    if let Recipient::Permanent(stack) = from
+        && !p.combat
+    {
+        let amount = (p.amount.to_u64()).saturating_mul(crate::combat::damage::tokens_of(s, stack));
+        p.amount = L::Count::try_from_u64(amount).ok_or_else(Full::here)?;
+    }
+    Ok(())
 }
 
 /// Whether `shield` is for the next time one source would deal damage, which ends once all that the
