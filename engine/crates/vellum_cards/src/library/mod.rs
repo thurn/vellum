@@ -529,6 +529,7 @@ mod standing_reads;
 pub mod standing_rules;
 pub mod statics_reads;
 pub mod station;
+mod sticker_abilities;
 mod stickers;
 mod stored_dice;
 mod successive_types;
