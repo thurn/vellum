@@ -2,7 +2,7 @@
 //! ([`LandTrees`]) and the gate ([`LandGate`]), with their real implementations over
 //! [`Trees`] and [`Checks`]. Tests replace both with fakes.
 
-use std::collections::{BTreeMap, HashSet};
+use std::collections::{BTreeMap, BTreeSet, HashSet};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
@@ -253,6 +253,9 @@ pub struct CheckVerdict {
     /// The check is incomplete because a product it needs failed to build: for a family
     /// declared `builds = true`, the code does not compile.
     pub build_failed: bool,
+    /// The compiler errors of that build (see `super::build_errors`). Empty when they are not
+    /// known, and then the failure is never taken for the same one as another tree's.
+    pub compile_errors: BTreeSet<String>,
     /// The older `staging` commit where another landing saw this failure, when it was not run at
     /// the commit compared. `failed_key` is then the check's key at that older commit.
     pub seen_at: Option<Commit>,

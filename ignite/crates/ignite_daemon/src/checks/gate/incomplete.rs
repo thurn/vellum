@@ -46,6 +46,15 @@ impl GateRun {
                 .any(|(name, _)| self.scoped.contains(name))
     }
 
+    /// The checks that could not run because a build they need failed.
+    pub(crate) fn unbuilt_checks(&self) -> Vec<CheckName> {
+        let failures = self.run.failures.iter();
+        failures
+            .filter(|failure| failure.reason == Some(IncompleteReason::BuildFailed))
+            .map(|failure| failure.check.clone())
+            .collect()
+    }
+
     /// The incomplete checks when each could run again alone, on the replayed commit: every
     /// family was listed and every build succeeded. Checks that wait on a failed build are left
     /// out of this, because a gate without them would choose others that need the same build.

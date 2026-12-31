@@ -179,7 +179,8 @@ fn an_independent_package_move_keeps_the_other_release_tests_on_the_exact_tip() 
 }
 
 /// A landing by verdict with a daemon database, on a base where `unit:build` does not build.
-/// Its first landing is refused for that build, and the repair lands while its gate runs.
+/// The build does not say why, so its first landing is refused, and the repair lands while its
+/// gate runs.
 fn refused_on_a_broken_base() -> super::World {
     use super::verdict::in_verdict_mode;
     let mut world = in_verdict_mode(super::world_with_checks(vec![
@@ -198,6 +199,7 @@ fn refused_on_a_broken_base() -> super::World {
         emergency_db: Some(Arc::new(Mutex::new(db))),
     });
     world.hub.hub.set_open_regressions(Vec::new());
+    world.gate.silent_builds.store(true, Ordering::SeqCst);
     world
         .gate
         .unbuildable_with
@@ -521,7 +523,7 @@ fn a_gate_that_passed_before_the_conflict_does_not_vouch_for_the_newest_tip() {
 }
 
 /// A landing by verdict that meets two failed builds on two tips. The library does not build on
-/// its first base. The next tip repairs that and breaks the client, which refuses the landing.
+/// its first base. The next tip repairs that and breaks the client. Its build does not say why, which refuses the landing.
 fn refused_by_a_second_broken_build() -> World {
     let mut world = super::verdict::in_verdict_mode(super::world_with_checks(vec![
         ("lint:style", vec!["a.txt"]),
@@ -534,6 +536,7 @@ fn refused_by_a_second_broken_build() -> World {
     Arc::get_mut(&mut world.landing).unwrap().emergency_db = Some(Arc::new(Mutex::new(db)));
     let builds = ["unit", "library", "client"];
     world.gate.builds.lock().unwrap().extend(builds);
+    world.gate.silent_builds.store(true, Ordering::SeqCst);
     world.gate.unbuildable_with.lock().unwrap().extend([
         ("library:build", vec![("c.txt", "broken")]),
         ("client:build", vec![("d.txt", "broken")]),

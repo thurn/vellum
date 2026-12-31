@@ -9,12 +9,12 @@ use std::sync::{Arc, Mutex};
 
 use ignite_core::protocol::hub::RunStage;
 use ignite_core::protocol::{Class, Usage};
-use ignite_core::traits::{Builds as _, CommandSpec, Launcher, RunResult};
+use ignite_core::traits::{BuildResult, Builds as _, CommandSpec, Launcher, RunResult};
 use ignite_store::local::land_refusals;
 
 use super::super::super::env::{ChecksGate, GateTree, LandGate as _};
 use super::super::{Landing, Records, world};
-use crate::checks::{Excused, RunOptions};
+use crate::checks::{Excused, GateRun, RunOptions};
 
 /// A minimal launcher that returns a fixed JSONL listing and fails the named checks.
 struct Scripted {
@@ -344,4 +344,66 @@ fn a_retry_reports_all_early_source_and_build_lint_failures_before_heavy_builds(
         !built.iter().any(|(_, product, _)| product == "deps"),
         "heavy test-binary build must not start when early checks fail: {built:?}"
     );
+}
+
+/// On December 30, 2026 a landing that had been refused once for a lint was run again with code
+/// that did not compile. The early pass of the retry kept the failure of each lint, but neither
+/// its outcome nor the failed build, so the gate said "all passed" and the landing pushed.
+#[test]
+fn a_retry_whose_lint_build_fails_has_not_passed() {
+    let manifest = "\
+        [product.lint-bin]\nbuild = \"make lint\"\ninputs = [\"src\"]\noutputs = [\"lint-bin\"]\n\
+        [family.clippy]\nkind = \"regression\"\nadapter = \"jsonl\"\nplatforms = \"any\"\n\
+        always = true\nearly = true\nbuilds = true\nneeds = [\"lint-bin\"]\nlist_needs = []\n\
+        inputs = [\"src\"]\nlist = \"lister\"\nrun = \"runner {checks}\"\n";
+    let listing = "{\"check\":\"clippy:b\"}\n";
+    let (mut ctx, checks, git, hub, builds) =
+        crate::checks::tests::tip_test_world(manifest, &["src/a.rs"], listing);
+    ctx.config.land.recheck_failures_first = true;
+    hub.set_open_regressions(Vec::new());
+    ctx.launcher = Scripted::new(ctx.repo.join("out"), listing, &[]);
+    std::fs::create_dir_all(ctx.repo.join("src")).unwrap();
+    std::fs::write(ctx.repo.join("src/a.rs"), "broken").unwrap();
+    git.set_tree_id(&ctx.repo, "tree-2");
+    let log = ctx.repo.join("build.log");
+    std::fs::write(&log, "error[E0425]: cannot find value `x`\n").unwrap();
+    let failed = BuildResult::Failed {
+        output: log,
+        usage: Usage::default(),
+    };
+    let tree = GateTree {
+        tree: "tree-01".parse().unwrap(),
+        path: ctx.repo.clone(),
+    };
+    builds.script(&tree.tree, "lint-bin", failed);
+
+    let world = world();
+    let db = ignite_store::local::open_in_memory().unwrap();
+    land_refusals::record(&db, "t.1", "clippy:b", &"a".repeat(40), 0).unwrap();
+    let clock = world.clock.clone();
+    let landing = Landing {
+        trees: world.trees.clone(),
+        gate: Arc::new(ChecksGate { checks }),
+        records: Records::new(&world.records),
+        express: None,
+        format: None,
+        pause: Arc::new(move |seconds| clock.advance(seconds)),
+        emergency_db: Some(Arc::new(Mutex::new(db))),
+    };
+    let none = Excused::new();
+
+    let early = (landing.gate).recheck_early_prepass(&ctx, &tree, &land_options(), &[], &none);
+    assert!(!early.passed(), "{early:?}");
+    assert_eq!(early.build_failures.len(), 1, "{early:?}");
+    let gated = GateRun {
+        run: early,
+        ..GateRun::default()
+    };
+    let said = format!("{:?}", crate::checks::verbs::gate_lines(&gated));
+    assert!(said.contains("INCOMPLETE"), "{said}");
+    assert!(!said.contains("all passed"), "{said}");
+
+    let head = "b".repeat(40).parse().unwrap();
+    let refused = landing.recheck_first(&ctx, &tree, &head, &land_options(), &none);
+    assert!(refused.is_some_and(|gated| !gated.run.passed()));
 }

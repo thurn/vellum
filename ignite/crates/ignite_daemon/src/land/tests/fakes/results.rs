@@ -1,6 +1,8 @@
 //! The result keys and cached results of [`super::CacheGate`].
 
+use std::collections::BTreeSet;
 use std::path::Path;
+use std::sync::atomic::Ordering;
 
 use ignite_core::ids::{CheckName, InputHash, RecordId};
 use ignite_core::protocol::Outcome;
@@ -40,6 +42,46 @@ pub fn store(ctx: &Context, key: &ResultKey, outcome: Outcome) {
 }
 
 impl CacheGate {
+    /// Whether every file an `unbuildable_with` rule for `name` names holds its text in the
+    /// tree at `path`.
+    pub(super) fn unbuildable(&self, ctx: &Context, path: &Path, name: &str) -> bool {
+        !self.broken_rules(ctx, path, name).is_empty()
+    }
+
+    /// What the compiler says of each such rule.
+    pub(super) fn compile_errors(
+        &self,
+        ctx: &Context,
+        path: &Path,
+        name: &str,
+    ) -> BTreeSet<String> {
+        if self.silent_builds.load(Ordering::SeqCst) {
+            return BTreeSet::new();
+        }
+        self.broken_rules(ctx, path, name)
+    }
+
+    /// A compiler error for each such rule, which names its files.
+    fn broken_rules(&self, ctx: &Context, path: &Path, name: &str) -> BTreeSet<String> {
+        let rules = self.unbuildable_with.lock().unwrap();
+        let holds = rules.iter().filter(|(check, files)| {
+            *check == name
+                && files.iter().all(|(file, text)| {
+                    ctx.git
+                        .object_ids(path, &[(*file).to_owned()])
+                        .unwrap()
+                        .iter()
+                        .any(|(_, oid)| oid.as_str() == hex(text))
+                })
+        });
+        holds
+            .map(|(_, files)| {
+                let files: Vec<&str> = files.iter().map(|(file, _)| *file).collect();
+                format!("error: {} does not compile", files.join(" with "))
+            })
+            .collect()
+    }
+
     /// Only selected checks publish inputs and run, just as in the real replay.
     pub(super) fn selected(
         &self,
@@ -136,6 +178,7 @@ impl CacheGate {
                     comparison_patterns: None,
                     output: String::new(),
                     build_failed: false,
+                    compile_errors: BTreeSet::new(),
                     seen_at: None,
                     took_ms: 0,
                 });
@@ -152,8 +195,13 @@ impl CacheGate {
                     platform: None,
                     inputs: paths.iter().map(|path| (*path).to_owned()).collect(),
                     comparison_patterns: None,
-                    output: format!("{name} does not compile at {}", tree.path.display()),
+                    output: format!(
+                        "{name} does not compile at {}\n{}",
+                        tree.path.display(),
+                        Vec::from_iter(self.compile_errors(ctx, &tree.path, name)).join("\n\n")
+                    ),
                     build_failed: true,
+                    compile_errors: self.compile_errors(ctx, &tree.path, name),
                     seen_at: None,
                     took_ms: took_ms(name),
                 });
@@ -193,6 +241,7 @@ impl CacheGate {
                     .then_some([].into()),
                 output,
                 build_failed: false,
+                compile_errors: BTreeSet::new(),
                 seen_at: None,
                 took_ms: took_ms(name),
             });

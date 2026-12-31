@@ -385,9 +385,7 @@ impl Landing {
                     || {
                         timeline.start_gate(ctx, &self.records);
                         steps::step(format!("running the gate in {}", held.tree));
-                        if let Some(refused) =
-                            self.recheck_first(ctx, &tree, &at.head, &options, &excused)
-                        {
+                        if let Some(refused) = self.recheck_before_gate(ctx, &pass, &excused) {
                             return Ok(refused);
                         }
                         self.gate_pass(ctx, &pass, &mut excused, Some(&seed))

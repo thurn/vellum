@@ -38,6 +38,7 @@ pub(super) fn from_shared(verdict: ComparedCheck) -> CheckVerdict {
         comparison_patterns: None,
         output: verdict.output,
         build_failed: false,
+        compile_errors: std::collections::BTreeSet::new(),
         seen_at: None,
         took_ms: 0,
     }

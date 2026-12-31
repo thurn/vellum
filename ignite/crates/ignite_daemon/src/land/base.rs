@@ -45,6 +45,7 @@ use ignite_core::tipround::CulpritSearch;
 use ignite_core::traits::Error;
 
 use super::both_sides::Sides;
+use super::build_errors::{Builds, LeftBuilds};
 use super::by_verdict::in_tree::TREE_WAIT_S;
 use super::comparison::left_out_as_known;
 use super::env::{CheckVerdict, GateTree};
@@ -125,6 +126,7 @@ impl Landing {
         mut seed: Option<crate::checks::SeedGate<'_>>,
     ) -> Result<GateRun, MovedTip> {
         let mut left_incomplete = 0;
+        let mut left_builds = LeftBuilds::default();
         loop {
             let gated = self.gate.run_with_history(
                 ctx,
@@ -135,7 +137,7 @@ impl Landing {
                 crate::checks::GatePreparation {
                     history: pass.history,
                     seed: seed.take(),
-                    ends_at_fault: on_older_base(pass, excused),
+                    ends_at_fault: on_older_base(pass, &left_builds.others(excused)),
                 },
             );
             let mut gated = match pass.earlier {
@@ -144,6 +146,11 @@ impl Landing {
             };
             if let Some(turns) = pass.turns.filter(|_| !gated.run.passed()) {
                 turns.end();
+            }
+            match self.judge_builds(ctx, pass, &mut gated, excused, &mut left_builds) {
+                Builds::LeftOut => continue,
+                Builds::Refused => return Ok(gated),
+                Builds::Unjudged => {}
             }
             // A check left out as known to fail still runs when the change edits its own
             // file, and then its failure is the change's. One left to the replay never does.
@@ -157,7 +164,7 @@ impl Landing {
                     left_incomplete += 1;
                     continue;
                 }
-                note_older_base(pass, &mut gated, excused);
+                note_older_base(pass, &mut gated, &left_builds.others(excused));
                 return Ok(gated);
             };
             // Only train verifiers attribute repair failures. Never file them on staging.
