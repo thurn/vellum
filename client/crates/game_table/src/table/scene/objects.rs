@@ -45,13 +45,29 @@ impl Objects {
         Some(bounds.fold(first, |(low, high), (a, b)| (low.min(a), high.max(b))))
     }
 
-    /// The slot of the creature the card in `slot` is paired with by soulbond, if it is paired
-    /// and the partner has a place on the table.
-    #[must_use]
-    pub fn partner(&self, slot: usize) -> Option<usize> {
-        let partner = usize::from(self.cards.get(slot)?.as_ref()?.partner?);
-        self.cards.get(partner)?.as_ref()?;
-        Some(partner)
+    /// Calls `with` with the slot of each card on the table that pointing at the card in `slot`
+    /// outlines too: the creature it is paired with by soulbond, each permanent it holds while
+    /// it stays tapped, and each tapped source that holds it.
+    pub fn related(&self, slot: usize, with: &mut dyn FnMut(usize)) {
+        let card = |other: u16| {
+            let other = usize::from(other);
+            self.cards.get(other)?.as_ref().map(|_| other)
+        };
+        let partner = self
+            .cards
+            .get(slot)
+            .and_then(|object| object.as_ref()?.partner);
+        partner.and_then(card).into_iter().for_each(&mut *with);
+        for &(source, held) in &self.holds {
+            let other = if usize::from(source) == slot {
+                held
+            } else if usize::from(held) == slot {
+                source
+            } else {
+                continue;
+            };
+            card(other).into_iter().for_each(&mut *with);
+        }
     }
 
     /// The table container of a card, including when a screen box shows it.
@@ -95,9 +111,14 @@ impl Table {
         }
         abilities.sort_unstable_by_key(|(id, _)| *id);
         let cards = Self::cards_for(view, placement);
+        let holds = view.objects.iter().flat_map(|object| {
+            let source = object.slot.0;
+            object.holds.iter().map(move |held| (source, held.0))
+        });
         Objects {
             floors: Floors::of(&cards, self.camera().data.card),
             cards,
+            holds: holds.collect(),
             abilities,
             numbers,
             piles: placement.piles,

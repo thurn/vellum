@@ -575,6 +575,13 @@ pub struct ObjectRecord {
     /// [CR 702.95e]: https://yawgatog.com/resources/magic-rules/#R70295e
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub paired_with: Option<ObjectId>,
+    /// On the battlefield, while it stays tapped: the other permanents an effect it holds lasts on
+    /// only that long ([CR 611.2b]): the creature it took control of, or one it keeps tapped. A
+    /// table outlines them with it when either is pointed at.
+    ///
+    /// [CR 611.2b]: https://yawgatog.com/resources/magic-rules/#R6112b
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub holds: Vec<ObjectId>,
     /// In the viewer's own hand: the viewer picked it in a hidden pick of the resolution that
     /// is paused, which moves the picked cards once every player has picked ([CR 101.4a]).
     /// The card remains in the hand; never set for an opponent's card, so the other seat cannot

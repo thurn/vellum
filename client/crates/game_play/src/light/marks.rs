@@ -278,9 +278,7 @@ pub fn write(
     if let Some((slot, since)) = hover {
         write_hover(lit, (now, slot, since), scene, builder);
     }
-    if let Some(focused) = focused {
-        write_focus(focused, scene, builder);
-    }
+    write_rings(focused, hover, scene, builder);
 }
 
 /// How far the mark `of` on `marked`, drawn on the face `on`, has come up. A creature and the
@@ -351,10 +349,47 @@ fn focus_target(
     }
 }
 
-/// Draws the keyboard focus outline ring on the focused table card, ability plate or pile.
-/// Uses the existing hover highlight color and `LIT` outline shadows in both visual tiers;
-/// player focus is drawn on the life orb by `game_hud::hud::orb_marks::write`.
-fn write_focus(focused: Focused, scene: &Scene<'_>, builder: &mut FrameBuilder<'_>) {
+/// Draws the outline rings: the cards tied to the hovered card, then the keyboard focus.
+fn write_rings(
+    focused: Option<Focused>,
+    hover: Option<(usize, u64)>,
+    scene: &Scene<'_>,
+    builder: &mut FrameBuilder<'_>,
+) {
+    if let Some((slot, _)) = hover {
+        write_tied(slot, scene, builder);
+    }
+    if let Some(focused) = focused {
+        write_ring(focused, (FOCUS_MARK_ID, "focused"), scene, builder);
+    }
+}
+
+/// Outlines each card tied to the hovered card in `slot` (`Objects::related`): its soulbond
+/// partner, what it holds while it stays tapped, and each tapped source holding it.
+fn write_tied(slot: usize, scene: &Scene<'_>, builder: &mut FrameBuilder<'_>) {
+    let mut id = FOCUS_MARK_ID.0;
+    scene.table().objects().related(slot, &mut |other| {
+        let Ok(other) = u16::try_from(other) else {
+            return;
+        };
+        let on = Focused::Subject(Subject::Object {
+            slot: ObjectId(other),
+        });
+        id += 1;
+        write_ring(on, (ElementId(id), "tied"), scene, builder);
+    });
+}
+
+/// Draws an outline ring on a table card, ability plate or pile: the keyboard focus, or a card
+/// tied to the hovered one. Uses the existing hover highlight color and `LIT` outline shadows in
+/// both visual tiers; player focus is drawn on the life orb by
+/// `game_hud::hud::orb_marks::write`.
+fn write_ring(
+    focused: Focused,
+    (id, name): (ElementId, &'static str),
+    scene: &Scene<'_>,
+    builder: &mut FrameBuilder<'_>,
+) {
     let Some((target, band)) = focus_target(focused, scene, builder) else {
         return;
     };
@@ -386,8 +421,8 @@ fn write_focus(focused: Focused, scene: &Scene<'_>, builder: &mut FrameBuilder<'
     let model = rows(placed(size));
     let line = [0.5, 0.5];
     let element = register_mark(
-        FOCUS_MARK_ID,
-        "focused",
+        id,
+        name,
         (target, 1.0, camera),
         (model, line),
         ShapeAnchor::Outline(target.id),
@@ -428,7 +463,7 @@ fn write_focus(focused: Focused, scene: &Scene<'_>, builder: &mut FrameBuilder<'
     let outer = Vec2::splat(0.5) + Vec2::splat(farthest) / size.max(Vec2::splat(f32::EPSILON));
     builder.ring(Ring {
         element,
-        name: "focused",
+        name,
         model,
         line,
         outer: outer.to_array(),

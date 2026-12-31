@@ -526,6 +526,15 @@ pub(super) fn station<L: Layout>(
     StationView::of(counters, thresholds)
 }
 
+/// The permanents the tapped permanent in `slot` holds (`ObjectView::holds`). Only a permanent
+/// holds an effect, so any other object answers none.
+pub(super) fn holds<L: Layout>(obs: Observation<'_, L>, slot: L::Slot) -> Vec<ObjectId> {
+    obs.shown()
+        .held_while_tapped(slot)
+        .map(|held| ObjectId(held.num()))
+        .collect()
+}
+
 /// Whether the table marks a permanent as staying tapped, as MTG Arena chains it.
 /// A rule or effect can keep it tapped in its controller's untap step. A stun counter also
 /// replaces untapping ([CR 122.1d]: "If a permanent with a stun counter on it would become

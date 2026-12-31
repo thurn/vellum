@@ -3844,8 +3844,11 @@ recordings do not show them.
   Spirit cards in the graveyard. No recording shows soulshift.
 - **Source-bound untap and control effects.** A permanent kept tapped or
   controlled by another permanent’s effect for as long as that source stays in
-  place has no extra mark. The source explains the effect. When it ends, a
-  creature that changes controllers moves back to its controller’s side.
+  place has no extra mark. The source explains the effect. Pointing at a tapped
+  source outlines each permanent it holds while it stays tapped, and pointing at
+  a held permanent outlines its source; a controller’s or keyboard’s focus and a
+  press on a phone do the same. When it ends, a creature that changes
+  controllers moves back to its controller’s side.
 - **Special actions from the hand.** Pressing a hand card with foretell or
   suspend opens the choice of ways to use it, as plot does: its cast face as a
   card, dimmed when it cannot be cast now, beside one card for each special

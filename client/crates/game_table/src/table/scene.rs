@@ -65,6 +65,9 @@ pub(super) struct SceneObject {
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Objects {
     pub(super) cards: Vec<Option<SceneObject>>,
+    /// Each permanent that holds another while it stays tapped (`ObjectView::holds`), then the
+    /// one it holds.
+    holds: Vec<(u16, u16)>,
     /// Sorted by number.
     abilities: Vec<(u32, SceneObject)>,
     /// The numbers assigned to the stack's abilities, bottom first.

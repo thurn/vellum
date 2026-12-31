@@ -447,44 +447,41 @@ impl<L: Layout> State<L> {
             .held()
             .filter(|&(holder, _)| holder == slot)
             .any(|(_, timestamp)| {
-                self.effects.entries.iter().any(|e| {
-                    e.timestamp == timestamp
-                        && match e.duration {
-                            Duration::WhileSourceTapped | Duration::WhileSourceTappedAndMatches => {
-                                true
-                            }
-                            Duration::Seated(bound) => {
-                                bound.kind() == SeatBoundKind::YouControlSourceTapped
-                            }
-                            Duration::EndOfTurn
-                            | Duration::Indefinite
-                            | Duration::WhileControlled
-                            | Duration::WhileAttached
-                            | Duration::EndOfCombat
-                            | Duration::WhileSourceHere
-                            | Duration::UntilSourceLeaves
-                            | Duration::UntilAnotherExiled
-                            | Duration::UntilCastFromExile
-                            | Duration::UntilNextEndStep
-                            | Duration::WhileCounter
-                            | Duration::WhileTapped
-                            | Duration::WhileSuspected
-                            | Duration::ControllersNextCombat
-                            | Duration::AddedCombat
-                            | Duration::EndOfNextTurn
-                            | Duration::EndOfThisUpkeep
-                            | Duration::EndOfThisTurnsCombat
-                            | Duration::UntilPlayerCasts
-                            | Duration::WhileTopOfLibrary
-                            | Duration::ControllersNextTurn
-                            | Duration::WhileStaticApplies
-                            | Duration::WhileFullText
-                            | Duration::WhileMatches
-                            | Duration::UntilTurnedFaceDown
-                            | Duration::WhileHolderAttached => false,
-                        }
-                })
+                self.effects
+                    .entries
+                    .iter()
+                    .any(|e| e.timestamp == timestamp && while_tapped(e.duration))
             })
+    }
+
+    /// The permanents other than itself that the permanent in `slot` holds by an effect lasting
+    /// only while it stays tapped: "for as long as [this] remains tapped" (see CR 611.2b in
+    /// the module's comment). Public, since every such effect changes a permanent on the
+    /// battlefield. A table outlines them with their source.
+    pub fn held_while_tapped(&self, slot: L::Slot) -> impl Iterator<Item = L::Slot> + '_ {
+        let mut held = Bitboard::EMPTY;
+        let memos = self.memos.any_holds().then(|| self.memos.held());
+        for (holder, timestamp) in memos.into_iter().flatten() {
+            if holder != slot {
+                continue;
+            }
+            for e in self.effects.entries.iter() {
+                if e.timestamp != timestamp || !while_tapped(e.duration) {
+                    continue;
+                }
+                match e.affected {
+                    Affects::Object { slot, incarnation } => {
+                        if self.is_current(ObjectRef { slot, incarnation }) {
+                            held.insert(slot);
+                        }
+                    }
+                    Affects::Set(set) => held |= self.effects.sets.members(set),
+                    Affects::Player(_) | Affects::Game => {}
+                }
+            }
+        }
+        held.filter(|other| other != slot && self.permanent_at(other).is_some())
+            .iter()
     }
 
     /// Ends each effect bound to a source that its source no longer keeps going: "for as long
@@ -541,5 +538,40 @@ impl<L: Layout> State<L> {
             .and(self.memos.end_holds(|timestamp| ended.contains(&timestamp)));
         self.settle_ended(done);
         done.any
+    }
+}
+
+/// Whether an effect that its source holds with `duration` ends once the source untaps (see CR
+/// 611.2b in the module's comment).
+fn while_tapped(duration: Duration) -> bool {
+    match duration {
+        Duration::WhileSourceTapped | Duration::WhileSourceTappedAndMatches => true,
+        Duration::Seated(bound) => bound.kind() == SeatBoundKind::YouControlSourceTapped,
+        Duration::EndOfTurn
+        | Duration::Indefinite
+        | Duration::WhileControlled
+        | Duration::WhileAttached
+        | Duration::EndOfCombat
+        | Duration::WhileSourceHere
+        | Duration::UntilSourceLeaves
+        | Duration::UntilAnotherExiled
+        | Duration::UntilCastFromExile
+        | Duration::UntilNextEndStep
+        | Duration::WhileCounter
+        | Duration::WhileTapped
+        | Duration::WhileSuspected
+        | Duration::ControllersNextCombat
+        | Duration::AddedCombat
+        | Duration::EndOfNextTurn
+        | Duration::EndOfThisUpkeep
+        | Duration::EndOfThisTurnsCombat
+        | Duration::UntilPlayerCasts
+        | Duration::WhileTopOfLibrary
+        | Duration::ControllersNextTurn
+        | Duration::WhileStaticApplies
+        | Duration::WhileFullText
+        | Duration::WhileMatches
+        | Duration::UntilTurnedFaceDown
+        | Duration::WhileHolderAttached => false,
     }
 }

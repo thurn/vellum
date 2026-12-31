@@ -643,6 +643,7 @@ fn object_view<L: Layout>(t: &GameTable, obs: Observation<'_, L>, slot: L::Slot)
             .then(|| obs.shown().paired_with(slot))
             .flatten()
             .map(|partner| ObjectId(partner.num())),
+        holds: objects::holds(obs, slot),
         hidden_pick: (owner == Side::YOU || on_battlefield) && obs.hidden_picks().contains(slot),
         private: private(obs, slot, owner),
         revealed_top: false,
