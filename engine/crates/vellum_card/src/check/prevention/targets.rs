@@ -62,7 +62,7 @@ pub(super) const fn about_a_target(
             permanent
                 && matches!(prevention, Prevention::Next(_) | Prevention::NextAmount(_))
                 && !matches!(prevention, Prevention::NextAmount(Amount::Divided { .. }))
-                && puts_prevented_counters(rider)
+                && (puts_prevented_counters(rider) || delays_prevented_damage(rider))
         }
         PreventSide::ToAndBy | PreventSide::ByToPlayers => false,
     }

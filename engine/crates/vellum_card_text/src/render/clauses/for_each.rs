@@ -261,7 +261,7 @@ impl Ctx {
 }
 
 /// Whether `filter` is "creature", "creature you control" or "creature you don't control".
-fn names_only_creatures(filter: Filter) -> bool {
+pub(in crate::render) fn names_only_creatures(filter: Filter) -> bool {
     matches!(
         filter,
         Filter::Types(Types::CREATURE)

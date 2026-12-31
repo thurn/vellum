@@ -458,6 +458,37 @@
           }
         ]
       }
+    },
+    {
+      "makers": [
+        "Tombstone Stairwell"
+      ],
+      "record": {
+        "name": "Tombspawn",
+        "oracle_id": "84df6e73-49c3-5426-b61e-ad40e3e5fd42",
+        "scryfall_id": "0d29df3b-8f6e-552e-a59b-b4a9cbf54758",
+        "set": "mir",
+        "collector_number": "",
+        "layout": "token",
+        "artist": "",
+        "keywords": [
+          "Haste"
+        ],
+        "faces": [
+          {
+            "name": "Tombspawn",
+            "mana_cost": "",
+            "type_line": "Token Creature — Zombie",
+            "oracle_text": "Haste",
+            "power": "2",
+            "toughness": "2",
+            "colors": [
+              "B"
+            ],
+            "side": "front"
+          }
+        ]
+      }
     }
   ],
   "type_lines": {

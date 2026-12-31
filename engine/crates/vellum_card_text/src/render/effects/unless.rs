@@ -40,6 +40,16 @@ impl Ctx {
             let discards = if bare_verb { "discard" } else { "discards" };
             return format!("{who} {discards} their hand");
         }
+        // "Unless its controller pays {1} and 1 life": one payment of both.
+        if let [CostPart::Life(life)] = cost.parts()
+            && !cost.mana.is_zero()
+        {
+            let pays = if bare_verb { "pay" } else { "pays" };
+            return format!(
+                "{who} {pays} {} and {life} life",
+                words::mana_text(cost.mana)
+            );
+        }
         let actions = self.cost_actions(cost);
         let actions = if bare_verb {
             actions

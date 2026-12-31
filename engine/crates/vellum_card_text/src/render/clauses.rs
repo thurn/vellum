@@ -31,7 +31,7 @@ mod drained_mana;
 mod exchange;
 mod exile;
 mod exiled_from_hand;
-mod for_each;
+pub(in crate::render) mod for_each;
 mod instead;
 mod looks;
 mod mastery;

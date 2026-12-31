@@ -529,6 +529,13 @@ impl Scope<'_> {
                     && super::costs::no_mana(cost)
                 {
                     self.amount(amount)
+                } else if let (Effect::Unless { .. }, [crate::CostPart::Life(1..)]) =
+                    (effect, cost.parts())
+                    && cost.mana.x == 0
+                {
+                    // "Unless its controller pays {1} and 1 life": paid together (see CR
+                    // 118.12a). A cumulative upkeep's life and mana are never both.
+                    super::snow::as_it_resolves(cost)
                 } else {
                     self.resolution_cost(cost)
                 };

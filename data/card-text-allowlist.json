@@ -25710,5 +25710,12 @@
     "diff": [
       "Pick-a-Beeble: visit — roll a [-six-sided die-] {+d6+} . put [-a number of-] {+that many+} luck counters on ~ [-equal to the result-] and create a Treasure token . then if ~ has six or more luck counters on it , claim the prize !"
     ]
+  },
+  "Tombstone Stairwell": {
+    "reason": "wording",
+    "note": "\"It's on the battlefield\" names the same enchantment as \"this enchantment is on the battlefield\".",
+    "diff": [
+      "Tombstone Stairwell: at the beginning of each upkeep , if [-~ is-] {+it's+} on the battlefield , each player creates a 2/2 black Zombie creature token with haste named Tombspawn for each creature card in their graveyard ."
+    ]
   }
 }
