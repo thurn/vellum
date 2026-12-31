@@ -6,6 +6,19 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
+- **A player who gained control of a permanent could not take an action that its
+  last controller had taken.** With Screeching Scorchbeast ("you may create that
+  many tokens. Do this only once each turn"), one player made the tokens, and an
+  opponent then took the creature with Word of Seizing. The next mill of that
+  turn gave the opponent no trigger, although CR 603.2h asks only whether the
+  ability's own controller has taken the action. Both records of the action, the
+  memo on the permanent and the `TurnFact::ActionTaken` that outlasts it, were
+  read without the player. They are now kept and read for one player: the memo's
+  key is `AbilityKey::used_by`, as for "You can't cast more than one spell this
+  way each turn". Guard: the scenarios of a stolen Screeching Scorchbeast in
+  `engine/crates/vellum_cards/src/library/milled_cards.rs`, and
+  `State::action_taken` now takes the player, so a caller can't leave it out.
+
 - **Vazi, Keen Negotiator gave away four Treasure tokens for two.** In a `Large`
   game, where identical tokens share one slot, "the number of Treasure tokens
   you created this turn" counted two new Treasures as four, and three as nine.

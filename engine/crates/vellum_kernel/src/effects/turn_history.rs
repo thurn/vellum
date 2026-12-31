@@ -390,8 +390,8 @@ impl<L: Layout> State<L> {
 
     /// Notes that `player` took the action of `ability` of `card`, which says "Do this only once each
     /// turn", for the object `source` that had it. The permanent's own memo of the use ends as it
-    /// leaves the battlefield. This does not, so another trigger of the same object that is still
-    /// waiting to resolve finds that the action was taken.
+    /// leaves the battlefield. This does not, so another trigger of the same object and player that
+    /// is still waiting to resolve finds that the action was taken.
     ///
     /// # Errors
     ///
@@ -403,18 +403,26 @@ impl<L: Layout> State<L> {
         card: L::Card,
         ability: u8,
     ) -> Result<(), Full> {
-        if self.action_taken(source, card, ability) {
+        if self.action_taken(player, source, card, ability) {
             return Ok(());
         }
         let fact = TurnFact::ActionTaken(source, card, ability);
         self.note_turn_fact(card, Affects::Player(player), fact)
     }
 
-    /// Whether the action of `ability` of `card` was noted as taken this turn for the object
-    /// `source` ([`State::note_action_taken`]).
-    pub fn action_taken(&self, source: ObjectRef<L>, card: L::Card, ability: u8) -> bool {
+    /// Whether `player` was noted as having taken the action of `ability` of `card` this turn for
+    /// the object `source` ([`State::note_action_taken`]).
+    pub fn action_taken(
+        &self,
+        player: Seat,
+        source: ObjectRef<L>,
+        card: L::Card,
+        ability: u8,
+    ) -> bool {
+        let by = Affects::Player(player);
         let taken = Payload::TurnFact(TurnFact::ActionTaken(source, card, ability));
-        (self.effects.of(Kinds::DAMAGE_SOURCE).iter()).any(|e| e.payload == taken)
+        (self.effects.of(Kinds::DAMAGE_SOURCE).iter())
+            .any(|e| e.affected == by && e.payload == taken)
     }
 
     /// Notes that the ability `ability` of `card` that `granter` grants the permanent in `slot`, one

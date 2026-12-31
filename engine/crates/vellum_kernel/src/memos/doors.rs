@@ -4,7 +4,7 @@
 
 use vellum_card::FaceIx;
 
-use super::{AbilityKey, Kinds, Layout, Memo, Memos, Queue, State};
+use super::{Kinds, Layout, Memo, Memos, Queue, State};
 use crate::store::Ended;
 
 impl<L: Layout> State<L> {
@@ -94,10 +94,10 @@ fn own_ability<L: Layout>(memo: Memo<L>) -> Option<u8> {
 
 /// `memo`, which names one of the permanent's own abilities, naming the one at `index`.
 fn naming<L: Layout>(memo: Memo<L>, index: u8) -> Memo<L> {
-    if let Memo::AbilityUsedThisTurn(_) = memo {
-        Memo::AbilityUsedThisTurn(AbilityKey::numbered(index))
-    } else if let Memo::AbilityUsedOnce(_) = memo {
-        Memo::AbilityUsedOnce(AbilityKey::numbered(index))
+    if let Memo::AbilityUsedThisTurn(key) = memo {
+        Memo::AbilityUsedThisTurn(key.renumbered(index))
+    } else if let Memo::AbilityUsedOnce(key) = memo {
+        Memo::AbilityUsedOnce(key.renumbered(index))
     } else if let Memo::Resolutions(_, count) = memo {
         Memo::Resolutions(index, count)
     } else if let Memo::ModeChosen { mode, .. } = memo {

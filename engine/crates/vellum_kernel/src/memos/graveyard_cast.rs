@@ -77,13 +77,22 @@ impl<L: Layout> AbilityKey<L> {
     }
 
     /// The number of the ability its face gives it, for an own ability
-    /// ([`AbilityKey::numbered`]).
+    /// ([`AbilityKey::numbered`]), whether the key is of its use by the object or by one player
+    /// ([`AbilityKey::used_by`]).
     pub(super) fn own(self) -> Option<u8> {
-        if self.kind == 0 {
+        // Above the kind are a player's seat, and the bits of a merged or a lent ability.
+        let kind = self.kind & (Self::MERGED | Self::LENT | 0b111);
+        if kind == 0 {
             u8::try_from(Into::<usize>::into(self.index)).ok()
         } else {
             None
         }
+    }
+
+    /// This key of an own ability with the number `number` in place of its own, for the same
+    /// player if it is of one player's use.
+    pub(super) fn renumbered(self, number: u8) -> Self {
+        Self::new(self.kind, usize::from(number))
     }
 
     /// The key of a lent ability by the object that lends it and which of its abilities it is, as
