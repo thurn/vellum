@@ -14,55 +14,14 @@ pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
         &[
             Scenario::new("A blinked creature can block after Fervent Cathar said it couldn't")
                 .interaction(&["Fervent Cathar", "Timberland Guide"])
-                .at(1, P0, TurnStep::PrecombatMain)
+                .at(2, P1, TurnStep::PrecombatMain)
                 .battlefield(P0, &["Plains", "Timberland Guide"])
                 .hand(P0, &["Cloudshift"])
                 .library(P0, &[ISLAND; 20])
                 .battlefield(P1, &[MOUNTAIN; 3])
                 .hand(P1, &["Fervent Cathar"])
                 .library(P1, &[ISLAND; 20])
-                .actions(&[
-                    Action::answer(P0, DecisionKind::Attacker, Pick::Done),
-                    Action::pass(P0),
-                    Action::pass(P0),
-                    Action::pass(P0),
-                    Action::pass(P0),
-                    Action::pass(P0),
-                    Action::pass(P0),
-                    Action::cast(P1, "Fervent Cathar"),
-                    Action::pass(P0),
-                    Action::choose(P1, DecisionKind::Target, "Timberland Guide"),
-                    Action::pass(P0),
-                    Action::pass(P1),
-                    Action::pass(P0),
-                    Action::pass(P0),
-                    Action::choose(P1, DecisionKind::Attacker, "Fervent Cathar"),
-                    Action::cast(P0, "Cloudshift"),
-                    Action::choose(P0, DecisionKind::Target, "Timberland Guide"),
-                    Action::choose(P0, DecisionKind::Blocker, "Timberland Guide"),
-                    Action::AdvanceTo {
-                        turn: 2,
-                        step: TurnStep::PostcombatMain,
-                    },
-                    Action::assert(Assertion::Life {
-                        player: P0,
-                        life: 20,
-                    }),
-                    Action::assert(Assertion::Life {
-                        player: P1,
-                        life: 20,
-                    }),
-                    Action::assert(Assertion::Controls {
-                        player: P1,
-                        card: "Fervent Cathar",
-                        count: 0,
-                    }),
-                    Action::assert(Assertion::Controls {
-                        player: P0,
-                        card: "Timberland Guide",
-                        count: 0,
-                    }),
-                ]),
+                .actions(&[THEM.casts("Fervent Cathar"), Resolve, Resolve, advance_to(2, TurnStep::DeclareAttackers), THEM.attacks_with("Fervent Cathar"), THEM.passes(), ME.casts("Cloudshift"), Resolve, THEM.passes(), ME.passes(), ME.chooses(DecisionKind::Blocker, "Timberland Guide"), advance_to(2, TurnStep::PostcombatMain), ME.life(20), ME.controls("Timberland Guide", 0), THEM.controls("Fervent Cathar", 0),]),
             Scenario::new(
                 "Cloudshift returns a stolen creature under the control of the player who cast it",
             )
@@ -123,10 +82,6 @@ pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
             .library(P0, &[ISLAND; 20])
             .library(P1, &[ISLAND; 20])
             .actions(&[
-                Action::AdvanceTo {
-                    turn: 1,
-                    step: TurnStep::Upkeep,
-                },
                 Action::assert(Assertion::Pt {
                     player: P0,
                     card: "Lone Missionary",
@@ -207,10 +162,6 @@ pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
                 .library(P0, &[ISLAND; 20])
                 .library(P1, &[ISLAND; 20])
                 .actions(&[
-                    Action::AdvanceTo {
-                        turn: 1,
-                        step: TurnStep::Upkeep,
-                    },
                     Action::assert(Assertion::Pt {
                         player: P0,
                         card: "Elvish Mystic",
@@ -343,10 +294,6 @@ pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
         .library(P0, &[ISLAND; 20])
         .library(P1, &[ISLAND; 20])
         .actions(&[
-            Action::AdvanceTo {
-                turn: 1,
-                step: TurnStep::Upkeep,
-            },
             Action::assert(Assertion::Pt {
                 player: P0,
                 card: "Lone Missionary",

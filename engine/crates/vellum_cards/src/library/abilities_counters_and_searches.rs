@@ -293,7 +293,7 @@ pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
         &[
             Scenario::new("A creature exiled by Roon returns under its owner's control")
                 .interaction(&["Perplexing Chimera"])
-                .at(1, P0, TurnStep::PrecombatMain)
+                .at(2, P1, TurnStep::PrecombatMain)
                 .battlefield(
                     P0,
                     &[
@@ -307,62 +307,7 @@ pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
                 .battlefield(P1, &["Plains", "Plains"])
                 .hand(P1, &["Silvercoat Lion"])
                 .library(P1, &[ISLAND; 20])
-                .actions(&[
-                    Action::answer(P0, DecisionKind::Attacker, Pick::Done),
-                    Action::pass(P0),
-                    Action::pass(P0),
-                    Action::pass(P0),
-                    Action::pass(P0),
-                    Action::pass(P0),
-                    Action::pass(P0),
-                    Action::cast(P1, "Silvercoat Lion"),
-                    Action::pass(P0),
-                    Action::answer(P0, DecisionKind::YesNo, Pick::Yes),
-                    Action::pass(P0),
-                    Action::pass(P1),
-                    Action::pass(P0),
-                    Action::pass(P0),
-                    Action::pass(P0),
-                    Action::pass(P0),
-                    Action::pass(P1),
-                    Action::activate(P0, "Roon of the Hidden Realm", 0),
-                    Action::choose(P0, DecisionKind::Target, "Perplexing Chimera"),
-                    Action::pass(P1),
-                    Action::AdvanceTo {
-                        turn: 2,
-                        step: TurnStep::End,
-                    },
-                    Action::pass(P1),
-                    Action::AdvanceTo {
-                        turn: 2,
-                        step: TurnStep::End,
-                    },
-                    Action::assert(Assertion::Tapped {
-                        player: P0,
-                        card: "Roon of the Hidden Realm",
-                        count: 1,
-                    }),
-                    Action::assert(Assertion::Controls {
-                        player: P0,
-                        card: "Roon of the Hidden Realm",
-                        count: 1,
-                    }),
-                    Action::assert(Assertion::Controls {
-                        player: P0,
-                        card: "Silvercoat Lion",
-                        count: 1,
-                    }),
-                    Action::assert(Assertion::Controls {
-                        player: P1,
-                        card: "Perplexing Chimera",
-                        count: 0,
-                    }),
-                    Action::assert(Assertion::Controls {
-                        player: P0,
-                        card: "Perplexing Chimera",
-                        count: 1,
-                    }),
-                ]),
+                .actions(&[THEM.casts("Silvercoat Lion"), Resolve, ME.yes(), Resolve, THEM.passes(), ME.activates("Roon of the Hidden Realm", 0), ME.targets("Perplexing Chimera"), Resolve, advance_to(2, TurnStep::End), Resolve, ME.tapped("Roon of the Hidden Realm", 1), ME.controls("Silvercoat Lion", 1), THEM.controls("Perplexing Chimera", 0), ME.controls("Perplexing Chimera", 1),]),
         ],
     ),
     (

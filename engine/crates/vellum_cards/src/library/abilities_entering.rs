@@ -120,7 +120,7 @@ pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
                 "Gather Specimens takes a creature that Dread Return puts onto the battlefield",
             )
             .interaction(&["Dread Return"])
-            .at(1, P0, TurnStep::PrecombatMain)
+            .at(2, P1, TurnStep::Upkeep)
             .battlefield(P0, &[ISLAND; 6])
             .hand(P0, &["Gather Specimens"])
             .library(
@@ -144,26 +144,7 @@ pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
                     "Island", "Island", "Island", "Island", "Island", "Island",
                 ],
             )
-            .actions(&[
-                Action::cast(P0, "Gather Specimens"),
-                Action::cast(P1, "Dread Return"),
-                Action::pass(P1),
-                Action::pass(P1),
-                Action::AdvanceTo {
-                    turn: 2,
-                    step: TurnStep::End,
-                },
-                Action::assert(Assertion::Controls {
-                    player: P0,
-                    card: "Memnite",
-                    count: 1,
-                }),
-                Action::assert(Assertion::Controls {
-                    player: P1,
-                    card: "Memnite",
-                    count: 0,
-                }),
-            ]),
+            .actions(&[THEM.passes(), ME.casts("Gather Specimens"), Resolve, advance_to(2, TurnStep::PrecombatMain), THEM.casts("Dread Return"), Resolve, ME.controls("Memnite", 1), THEM.controls("Memnite", 0),]),
             Scenario::new(
                 "A creature taken by Gather Specimens stays taken when it returns from exile",
             )
@@ -197,34 +178,7 @@ pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
                     "Island", "Island", "Island", "Island", "Island", "Island",
                 ],
             )
-            .actions(&[
-                Action::cast(P0, "Gather Specimens"),
-                Action::pass(P0),
-                Action::pass(P0),
-                Action::pass(P0),
-                Action::cast(P0, "Oblivion Ring"),
-                Action::pass(P0),
-                Action::pass(P0),
-                Action::pass(P0),
-                Action::pass(P0),
-                Action::pass(P0),
-                Action::pass(P0),
-                Action::cast(P0, "Disenchant"),
-                Action::AdvanceTo {
-                    turn: 1,
-                    step: TurnStep::End,
-                },
-                Action::assert(Assertion::Controls {
-                    player: P1,
-                    card: "Memnite",
-                    count: 0,
-                }),
-                Action::assert(Assertion::Controls {
-                    player: P0,
-                    card: "Memnite",
-                    count: 1,
-                }),
-            ]),
+            .actions(&[ME.casts("Gather Specimens"), Resolve, ME.casts("Oblivion Ring"), Resolve, Resolve, ME.casts("Disenchant"), Resolve, Resolve, THEM.controls("Memnite", 0), ME.controls("Memnite", 1),]),
         ],
     ),
     (
