@@ -4,7 +4,7 @@ use vellum_engine::card::{Castings, FaceIx};
 use vellum_engine::state::CounterKind;
 use vellum_engine::{DecisionKind, TurnStep, Zone};
 use vellum_scenario::{Action, P0, P1, Pick, Scenario};
-use vellum_scenario_types::Assertion;
+use vellum_scenario_types::{Assertion, ME, Resolve, THEM, advance_to};
 
 use crate::names::{FOREST, ISLAND, SWAMP};
 
@@ -307,7 +307,21 @@ pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
                 .battlefield(P1, &["Plains", "Plains"])
                 .hand(P1, &["Silvercoat Lion"])
                 .library(P1, &[ISLAND; 20])
-                .actions(&[THEM.casts("Silvercoat Lion"), Resolve, ME.yes(), Resolve, THEM.passes(), ME.activates("Roon of the Hidden Realm", 0), ME.targets("Perplexing Chimera"), Resolve, advance_to(2, TurnStep::End), Resolve, ME.tapped("Roon of the Hidden Realm", 1), ME.controls("Silvercoat Lion", 1), THEM.controls("Perplexing Chimera", 0), ME.controls("Perplexing Chimera", 1),]),
+                .actions(&[
+                    THEM.casts("Silvercoat Lion"),
+                    Resolve,
+                    ME.yes(),
+                    Resolve,
+                    THEM.passes(),
+                    ME.activates("Roon of the Hidden Realm", 0),
+                    ME.targets("Perplexing Chimera"),
+                    advance_to(2, TurnStep::End),
+                    Resolve,
+                    ME.tapped("Roon of the Hidden Realm", 1),
+                    ME.controls("Silvercoat Lion", 1),
+                    THEM.controls("Perplexing Chimera", 0),
+                    ME.controls("Perplexing Chimera", 1),
+                ]),
         ],
     ),
     (

@@ -2,7 +2,7 @@
 
 use vellum_engine::{DecisionKind, TurnStep, Zone};
 use vellum_scenario::{Action, P0, P1, Pick, Scenario};
-use vellum_scenario_types::Assertion;
+use vellum_scenario_types::{Assertion, ME, Resolve, THEM, advance_to};
 
 use crate::names::{ISLAND, MOUNTAIN};
 
@@ -21,7 +21,24 @@ pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
                 .battlefield(P1, &[MOUNTAIN; 3])
                 .hand(P1, &["Fervent Cathar"])
                 .library(P1, &[ISLAND; 20])
-                .actions(&[THEM.casts("Fervent Cathar"), Resolve, Resolve, advance_to(2, TurnStep::DeclareAttackers), THEM.attacks_with("Fervent Cathar"), THEM.passes(), ME.casts("Cloudshift"), Resolve, THEM.passes(), ME.passes(), ME.chooses(DecisionKind::Blocker, "Timberland Guide"), advance_to(2, TurnStep::PostcombatMain), ME.life(20), ME.controls("Timberland Guide", 0), THEM.controls("Fervent Cathar", 0),]),
+                .actions(&[
+                    THEM.casts("Fervent Cathar"),
+                    Resolve,
+                    THEM.targets("Timberland Guide"),
+                    Resolve,
+                    THEM.passes(),
+                    THEM.attacks_with("Fervent Cathar"),
+                    THEM.passes(),
+                    ME.casts("Cloudshift"),
+                    Resolve,
+                    THEM.passes(),
+                    ME.passes(),
+                    ME.chooses(DecisionKind::Blocker, "Timberland Guide"),
+                    advance_to(2, TurnStep::PostcombatMain),
+                    ME.life(20),
+                    ME.controls("Timberland Guide", 0),
+                    THEM.controls("Fervent Cathar", 0),
+                ]),
             Scenario::new(
                 "Cloudshift returns a stolen creature under the control of the player who cast it",
             )
@@ -82,22 +99,8 @@ pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
             .library(P0, &[ISLAND; 20])
             .library(P1, &[ISLAND; 20])
             .actions(&[
-                Action::assert(Assertion::Pt {
-                    player: P0,
-                    card: "Lone Missionary",
-                    token: false,
-                    power: 2,
-                    toughness: 1,
-                }),
-                Action::pass(P0),
-                Action::pass(P0),
-                Action::cast(P0, "Lignify"),
-                Action::pass(P0),
-                Action::pass(P0),
-                Action::AdvanceTo {
-                    turn: 1,
-                    step: TurnStep::BeginningOfCombat,
-                },
+                ME.casts("Lignify"),
+                Resolve,
                 Action::assert(Assertion::Pt {
                     player: P0,
                     card: "Lone Missionary",
@@ -105,27 +108,11 @@ pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
                     power: 0,
                     toughness: 4,
                 }),
-                Action::pass(P0),
-                Action::answer(P0, DecisionKind::Attacker, Pick::Done),
-                Action::pass(P0),
-                Action::pass(P0),
-                Action::cast(P0, "Cloudshift"),
-                Action::AdvanceTo {
-                    turn: 2,
-                    step: TurnStep::Upkeep,
-                },
-                Action::assert(Assertion::Count {
-                    player: P0,
-                    zone: Zone::Graveyard,
-                    card: Some("Cloudshift"),
-                    count: 1,
-                }),
-                Action::assert(Assertion::Count {
-                    player: P0,
-                    zone: Zone::Graveyard,
-                    card: Some("Lignify"),
-                    count: 1,
-                }),
+                ME.casts("Cloudshift"),
+                Resolve,
+                Resolve,
+                ME.has(Zone::Graveyard, "Cloudshift", 1),
+                ME.has(Zone::Graveyard, "Lignify", 1),
                 Action::assert(Assertion::Pt {
                     player: P0,
                     card: "Lone Missionary",
@@ -133,10 +120,7 @@ pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
                     power: 2,
                     toughness: 1,
                 }),
-                Action::assert(Assertion::Life {
-                    player: P0,
-                    life: 24,
-                }),
+                ME.life(24),
             ]),
             Scenario::new("A blinked Elvish Mystic is an Elf again after Lignify falls off")
                 .interaction(&[
@@ -162,23 +146,9 @@ pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
                 .library(P0, &[ISLAND; 20])
                 .library(P1, &[ISLAND; 20])
                 .actions(&[
-                    Action::assert(Assertion::Pt {
-                        player: P0,
-                        card: "Elvish Mystic",
-                        token: false,
-                        power: 1,
-                        toughness: 1,
-                    }),
-                    Action::pass(P0),
-                    Action::pass(P0),
-                    Action::cast(P0, "Lignify"),
-                    Action::choose(P0, DecisionKind::Target, "Elvish Mystic"),
-                    Action::pass(P0),
-                    Action::pass(P0),
-                    Action::AdvanceTo {
-                        turn: 1,
-                        step: TurnStep::BeginningOfCombat,
-                    },
+                    ME.casts("Lignify"),
+                    ME.targets("Elvish Mystic"),
+                    Resolve,
                     Action::assert(Assertion::Pt {
                         player: P0,
                         card: "Elvish Mystic",
@@ -186,28 +156,12 @@ pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
                         power: 0,
                         toughness: 4,
                     }),
-                    Action::pass(P0),
-                    Action::answer(P0, DecisionKind::Attacker, Pick::Done),
-                    Action::pass(P0),
-                    Action::pass(P0),
-                    Action::cast(P0, "Cloudshift"),
-                    Action::choose(P0, DecisionKind::Target, "Elvish Mystic"),
-                    Action::AdvanceTo {
-                        turn: 2,
-                        step: TurnStep::Upkeep,
-                    },
-                    Action::assert(Assertion::Count {
-                        player: P0,
-                        zone: Zone::Graveyard,
-                        card: Some("Cloudshift"),
-                        count: 1,
-                    }),
-                    Action::assert(Assertion::Count {
-                        player: P0,
-                        zone: Zone::Graveyard,
-                        card: Some("Lignify"),
-                        count: 1,
-                    }),
+                    ME.casts("Cloudshift"),
+                    ME.targets("Elvish Mystic"),
+                    Resolve,
+                    Resolve,
+                    ME.has(Zone::Graveyard, "Cloudshift", 1),
+                    ME.has(Zone::Graveyard, "Lignify", 1),
                     Action::assert(Assertion::Pt {
                         player: P0,
                         card: "Elvish Mystic",
@@ -294,22 +248,8 @@ pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
         .library(P0, &[ISLAND; 20])
         .library(P1, &[ISLAND; 20])
         .actions(&[
-            Action::assert(Assertion::Pt {
-                player: P0,
-                card: "Lone Missionary",
-                token: false,
-                power: 2,
-                toughness: 1,
-            }),
-            Action::pass(P0),
-            Action::pass(P0),
-            Action::cast(P0, "Lignify"),
-            Action::pass(P0),
-            Action::pass(P0),
-            Action::AdvanceTo {
-                turn: 1,
-                step: TurnStep::BeginningOfCombat,
-            },
+            ME.casts("Lignify"),
+            Resolve,
             Action::assert(Assertion::Pt {
                 player: P0,
                 card: "Lone Missionary",
@@ -317,27 +257,13 @@ pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
                 power: 0,
                 toughness: 4,
             }),
-            Action::pass(P0),
-            Action::answer(P0, DecisionKind::Attacker, Pick::Done),
-            Action::pass(P0),
-            Action::pass(P0),
-            Action::cast(P0, "Turn to Mist"),
-            Action::AdvanceTo {
-                turn: 2,
-                step: TurnStep::Upkeep,
-            },
-            Action::assert(Assertion::Count {
-                player: P0,
-                zone: Zone::Graveyard,
-                card: Some("Turn to Mist"),
-                count: 1,
-            }),
-            Action::assert(Assertion::Count {
-                player: P0,
-                zone: Zone::Graveyard,
-                card: Some("Lignify"),
-                count: 1,
-            }),
+            ME.casts("Turn to Mist"),
+            Resolve,
+            advance_to(1, TurnStep::End),
+            Resolve,
+            Resolve,
+            ME.has(Zone::Graveyard, "Turn to Mist", 1),
+            ME.has(Zone::Graveyard, "Lignify", 1),
             Action::assert(Assertion::Pt {
                 player: P0,
                 card: "Lone Missionary",
@@ -345,10 +271,7 @@ pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
                 power: 2,
                 toughness: 1,
             }),
-            Action::assert(Assertion::Life {
-                player: P0,
-                life: 24,
-            }),
+            ME.life(24),
         ])],
     ),
     (

@@ -4,7 +4,7 @@
 use vellum_engine::state::CounterKind;
 use vellum_engine::{DecisionKind, TurnStep, Zone};
 use vellum_scenario::{Action, P0, P1, Pick, Scenario};
-use vellum_scenario_types::Assertion;
+use vellum_scenario_types::{Assertion, ME, Resolve, THEM, advance_to};
 
 use crate::names::{ISLAND, PLAINS, SWAMP};
 
@@ -144,7 +144,14 @@ pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
                     "Island", "Island", "Island", "Island", "Island", "Island",
                 ],
             )
-            .actions(&[THEM.passes(), ME.casts("Gather Specimens"), Resolve, advance_to(2, TurnStep::PrecombatMain), THEM.casts("Dread Return"), Resolve, ME.controls("Memnite", 1), THEM.controls("Memnite", 0),]),
+            .actions(&[
+                ME.casts("Gather Specimens"),
+                advance_to(2, TurnStep::PrecombatMain),
+                THEM.casts("Dread Return"),
+                Resolve,
+                ME.controls("Memnite", 1),
+                THEM.controls("Memnite", 0),
+            ]),
             Scenario::new(
                 "A creature taken by Gather Specimens stays taken when it returns from exile",
             )
@@ -178,7 +185,18 @@ pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
                     "Island", "Island", "Island", "Island", "Island", "Island",
                 ],
             )
-            .actions(&[ME.casts("Gather Specimens"), Resolve, ME.casts("Oblivion Ring"), Resolve, Resolve, ME.casts("Disenchant"), Resolve, Resolve, THEM.controls("Memnite", 0), ME.controls("Memnite", 1),]),
+            .actions(&[
+                ME.casts("Gather Specimens"),
+                Resolve,
+                ME.casts("Oblivion Ring"),
+                Resolve,
+                Resolve,
+                ME.casts("Disenchant"),
+                Resolve,
+                Resolve,
+                THEM.controls("Memnite", 0),
+                ME.controls("Memnite", 1),
+            ]),
         ],
     ),
     (
