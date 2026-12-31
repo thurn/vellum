@@ -24,7 +24,9 @@ mod nothing;
 pub(crate) use accept::agrees;
 pub(super) use accept::asks_plainly;
 pub(super) use first_willing::first_willing;
-use nothing::{all_barred, cant_search, draws_nothing, gets_nothing, no_target_to_copy};
+use nothing::{
+    all_barred, cant_remove, cant_search, draws_nothing, gets_nothing, no_target_to_copy,
+};
 
 /// The yes or no of an [`Effect::May`], about nothing but the effect.
 const MAY: Prompt = Prompt::new(Purpose::May);
@@ -360,6 +362,30 @@ pub(super) fn instruction<L: Layout>(
         } if gets_nothing(run, getters, kind)? => {
             return run.carry_out_or_nothing(None);
         }
+        // Nor about removing counters that aren't there: "you may remove a charge counter from
+        // this artifact" with none on it.
+        Effect::RemoveCounters {
+            objects,
+            kind,
+            count,
+            up_to,
+        }
+        | Effect::Sequence(
+            &[
+                Effect::RemoveCounters {
+                    objects,
+                    kind,
+                    count,
+                    up_to,
+                },
+                ..,
+            ],
+        ) => {
+            if cant_remove(run, objects, kind, count, up_to)? {
+                return run.carry_out_or_nothing(None);
+            }
+            (MAY, Bitboard::EMPTY)
+        }
         // "You may have target opponent gain control of target permanent you control" is no
         // choice once either target is illegal (see CR 608.2d).
         Effect::Modify {
@@ -628,7 +654,6 @@ pub(super) fn instruction<L: Layout>(
         | Effect::MayPayBoundedX { .. }
         | Effect::MayPayAnyCounters { .. }
         | Effect::MayPay { .. }
-        | Effect::RemoveCounters { .. }
         | Effect::RemovePlayerCounters { .. }
         | Effect::RemoveAllCounters(_)
         | Effect::RemoveAllCountersFrom(_)

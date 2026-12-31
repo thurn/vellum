@@ -56,5 +56,10 @@ pub mod scenarios {
                     ME.life(18),
                     ME.counters(DROPLET, CounterKind::Charge, 2),
                 ]),
+            Scenario::new("an upkeep with no charge counter asks nothing")
+                .battlefield(P0, &[DROPLET])
+                .library(P0, &[Card::Island; 4])
+                .library(P1, &[Card::Island; 4])
+                .actions(&[advance_to(2, TurnStep::Upkeep), Resolve, ME.life(20)]),
         ];
 }
