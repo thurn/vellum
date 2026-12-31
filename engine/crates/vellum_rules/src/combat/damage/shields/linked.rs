@@ -44,6 +44,7 @@ pub(super) fn durations(prevention: Prevention, controller: Seat) -> (Duration, 
         | Prevention::NextTimeDealtBack
         | Prevention::NextTimeDealtBackIf(_)
         | Prevention::NextTimeFromSources
+        | Prevention::NextTimeThen(_)
         | Prevention::Next(_)
         | Prevention::NextAndGainLife(_)
         | Prevention::NextAmount(_) => (Duration::EndOfTurn, Duration::EndOfTurn),

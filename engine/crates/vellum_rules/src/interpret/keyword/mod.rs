@@ -160,6 +160,9 @@ pub(crate) fn keyword<L: Layout>(
         KeywordEffect::PairedWith(objects) => Ok(pair::partners(run, objects)),
         // Converting follows the rules of transforming (see CR 701.28a).
         KeywordEffect::Convert(objects) => crate::actions::transform::instruction(run, objects),
+        KeywordEffect::PhaseSwap { filter } => {
+            Ok(crate::objects::phasing::swap_instruction(run, filter)?)
+        }
         // The definition check takes only the permanents the ability carries.
         KeywordEffect::PhaseIn(_) => Ok(crate::objects::phasing::phase_in_instruction(run)?),
         // No supported format has a planar die (see CR 901.3), and an effect does only as much

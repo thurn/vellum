@@ -31,7 +31,8 @@ pub enum PlayersEffect {
     /// [CR 101.4]: https://yawgatog.com/resources/magic-rules/#R1014
     KeepInHandShuffleRest { players: Players, most: u8 },
     /// "Each player loses all unspent mana." It isn't the end of a step or phase, so an effect
-    /// that keeps mana as those end doesn't stop it. Worldpurge.
+    /// that keeps mana as those end doesn't stop it. [`crate::Amount::ThatMany`] after it is how much
+    /// mana they lost. Worldpurge.
     LoseUnspentMana(Players),
     /// "That player exiles the top card of one of their opponents' libraries face down." Each player
     /// chooses the opponent, who is not targeted, and alone may look at the card for as long as it

@@ -11,10 +11,11 @@
 //!
 //! Implements: CR 502.1, CR 702.26
 
-use vellum_card::{Keywords, Objects, RuleChange};
+use vellum_card::{Filter, Keywords, Objects, RuleChange};
 
 use crate::bitboard::Bitboard;
 use crate::continuous::{self, layers, rule_change};
+use crate::filter::Evaluate as _;
 use crate::fixed::Full;
 use crate::ids::Seat;
 use crate::interpret::{Outcome, Run};
@@ -182,6 +183,46 @@ pub(crate) fn phase_in_instruction<L: Layout>(
     bring_in(s, t, sink, phasing_in)?;
     tell_phased_in(s, t, phasing_in)?;
     Ok(Outcome::acted_on(run.state(), direct))
+}
+
+/// [`KeywordEffect::PhaseSwap`](vellum_card::KeywordEffect::PhaseSwap): "Simultaneously, all
+/// phased-out creatures phase in and all creatures with phasing phase out", whoever controls them.
+/// Both groups are settled before either changes, as in the untap step ([`phase_for_active`]). The
+/// filter reads a phased-out permanent as the face it is printed with or copies, since no layer results
+/// are kept for it: one that only an effect made a creature is none. One that phased out attached to
+/// another that is phased out comes back only with that one (see CR 702.26g). The outcome is the permanents that phased directly.
+#[cold]
+#[inline(never)]
+pub(crate) fn swap_instruction<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    filter: &Filter,
+) -> Result<Outcome<L>, Full> {
+    let you = run.resolution().controller();
+    let words = run.scene().words();
+    let game = run.game();
+    let (s, t, sink) = (&mut *game.state, game.table, &mut *game.sink);
+    layers::refresh(s, t, sink)?;
+    let held = held_out(s, t, sink)?;
+    let direct = (s.phased_out() & !held)
+        .filter(|slot| !s.phased_out_indirectly(slot) && filter.matches(s, t, slot, you, &words));
+    let phasing_in = s.phasing_in_among(direct);
+    let phasing = s.in_zone(Zone::Battlefield).filter(|slot| {
+        s.derived(slot).keywords.contains(Keywords::PHASING)
+            && filter.matches(s, t, slot, you, &words)
+    });
+    let phasing_out = free_to_phase_out(s, t, s.permanents_in(phasing));
+    let changed = direct | phasing_out.slots();
+    if changed.is_empty() {
+        return Ok(Outcome::NOTHING);
+    }
+    if !phasing_out.is_empty() {
+        send_out(s, t, phasing_out)?;
+    }
+    // "Tap that creature as it phases in this way" is said of its return as another permanent leaves.
+    s.forget_phased_out_until(phasing_in.slots());
+    bring_in(s, t, sink, phasing_in)?;
+    tell_phased_in(s, t, phasing_in)?;
+    Ok(Outcome::acted_on(run.state(), changed))
 }
 
 /// "[Permanents] can't phase in [duration]" ([`vellum_card::Governed::CantPhaseIn`]), as an effect

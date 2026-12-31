@@ -26,6 +26,14 @@ impl Ctx {
             (Prevention::Next(_) | Prevention::NextAmount(_), _) if to.is_you_and_yours() => {
                 "you and/or permanents you control".to_owned()
             }
+            // "To you and/or creatures you control".
+            (
+                Prevention::NextTimeThen(_),
+                Recipients::Both(Players::You, Objects::All { filter, .. }),
+            ) => {
+                let yours = self.noun(filter, Kind::Permanent).plural(Kind::Permanent);
+                format!("you and/or {yours}")
+            }
             // "Dealt to creatures you control": those a player controls go without "all".
             (
                 Prevention::All,

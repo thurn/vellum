@@ -11,8 +11,8 @@ use vellum_card::prelude::{
     Ability, AlsoPays, Amount, CardDef, Comparison, Condition, Cost, CostPart, Effect, Face,
     Filter, Governed, ManaColor, ManaCost, ManaGain, ManaRestriction, ManaSet, PlayerRules,
     Players, RuleChange, TargetSpec, Term, Types, When, ZoneSet, activate_mana_ability_of_each,
-    card, each_opponent, each_player, lose_unspent_mana, mana, permanents, sequence,
-    take_unspent_mana, tap_and_sacrifice, target_player, you,
+    add_mana_of_kind, card, each_opponent, each_player, lose_unspent_mana, mana, permanents,
+    sequence, take_unspent_mana, tap_and_sacrifice, target_player, you,
 };
 
 use super::LAND;
@@ -36,6 +36,17 @@ static DRAIN: CardDef = card(
         .abilities(
             &[Ability::spell().effect(&Effect::Keyword(&lose_unspent_mana(each_player())))],
         )],
+);
+/// "Each player loses all unspent mana. You add an amount of {C} equal to the mana lost this way."
+static CONVERTER: CardDef = card(
+    "Test Mana Converter",
+    &[Face::EMPTY
+        .cost(ManaCost::NONE)
+        .types(Types::SORCERY)
+        .abilities(&[Ability::spell().effect(&sequence(&[
+            Effect::Keyword(&lose_unspent_mana(each_player())),
+            add_mana_of_kind(you(), ManaColor::Colorless, Amount::ThatMany),
+        ]))])],
 );
 /// "You don't lose unspent green mana as steps and phases end."
 static KEEPER: CardDef = card(
@@ -195,6 +206,7 @@ static CREATURE_FOR_ONE: CardDef = card(
 static CARDS: CardTable = CardTable::new(&[
     &LAND,
     &DRAIN,
+    &CONVERTER,
     &KEEPER,
     &BURNER,
     &TAKER,
@@ -214,6 +226,7 @@ static CARDS: CardTable = CardTable::new(&[
 const DECK: &Decklist = &[
     (20, LAND.name),
     (4, DRAIN.name),
+    (4, CONVERTER.name),
     (4, KEEPER.name),
     (4, BURNER.name),
     (4, TAKER.name),
@@ -560,4 +573,29 @@ fn three_players_each_lose_life_for_their_own_mana() {
         .map(|player| vellum_kernel::Number::to_i64(s.player(player).life()))
         .collect();
     assert_eq!(lives, [19, 18, 17]);
+}
+
+/// The next instruction reads how much mana was lost, what was in each pool before included. Mana that
+/// becomes colorless instead isn't lost.
+#[test]
+fn the_mana_lost_is_counted() {
+    for (bleached, added) in [(false, 5), (true, 3)] {
+        let mut g = with(
+            &[],
+            if bleached {
+                const { &[&BLEACHER] }
+            } else {
+                &[]
+            },
+        );
+        let (me, them) = (g.me, g.them);
+        let spell = g.give(me, CONVERTER.name, Zone::Hand);
+        let board = &mut g.s.board();
+        board.set_mana(me, pool(&[(ManaColor::Red, 1), (ManaColor::Green, 2)]));
+        board.set_mana(them, pool(&[(ManaColor::Blue, 2)]));
+        g.pick(cast(spell));
+        g.pass_both();
+        assert_eq!(amounts(&g, me), [0, 0, 0, 0, 0, added]);
+        assert_eq!(amounts(&g, them)[5], if bleached { 2 } else { 0 });
+    }
 }

@@ -6,12 +6,14 @@
 //! [CR 502.1]: https://yawgatog.com/resources/magic-rules/#R5021
 
 use vellum_card::definition::card;
+use vellum_card::effect::build::{creature as creature_filter, phase_swap};
 use vellum_card::{
-    Ability, CardDef, Face, Filter, Keywords, LayerSpec, Modification, Objects, Types,
+    Ability, CardDef, Effect, Face, Filter, Keywords, LayerSpec, ManaCost, Modification, Objects,
+    Types,
 };
 
 use super::LAND;
-use super::cast::Game;
+use super::cast::{Game, cast};
 use crate::facade::bitboard::Bitboard;
 use crate::facade::continuous::layers;
 use crate::facade::ids::{Seat, Slot};
@@ -63,7 +65,16 @@ static GIVER: CardDef = card(
     }],
 );
 
-static KEYWORD: CardTable = CardTable::new(&[&LAND, &BEAR, &PHASER, &WORN]);
+/// "Simultaneously, all phased-out creatures phase in and all creatures with phasing phase out."
+static SWAP: CardDef = card(
+    "Test Swap",
+    &[Face::EMPTY
+        .cost(ManaCost::NONE)
+        .types(Types::INSTANT)
+        .abilities(&[Ability::spell().effect(&Effect::Keyword(&phase_swap(&creature_filter())))])],
+);
+
+static KEYWORD: CardTable = CardTable::new(&[&LAND, &BEAR, &PHASER, &WORN, &SWAP]);
 static GIVEN: CardTable = CardTable::new(&[&LAND, &BEAR, &GIVER]);
 static NEITHER: CardTable = CardTable::new(&[&LAND, &BEAR]);
 
@@ -73,6 +84,7 @@ fn game() -> Game {
         &[
             (32, LAND.name),
             (4, BEAR.name),
+            (4, SWAP.name),
             (2, PHASER.name),
             (2, WORN.name),
         ],
@@ -240,4 +252,82 @@ fn a_game_without_the_keyword_does_not_look_for_it() {
     assert!(given().t.can(Capability::Phasing));
     let plain = Game::with(&NEITHER, &[(36, LAND.name), (4, BEAR.name)], Profile::EXACT);
     assert!(!plain.t.can(Capability::Phasing));
+}
+
+/// The player casts Test Swap and it resolves.
+fn swap(g: &mut Game) {
+    let spell = g.give(g.me, SWAP.name, Zone::Hand);
+    settle(g);
+    g.pick(cast(spell));
+    g.pass_both();
+    settle(g);
+}
+
+fn send_out(g: &mut Game, slot: Slot) {
+    g.s.phase_out(&g.t, g.s.permanents_in(Bitboard::single(slot)))
+        .unwrap();
+    settle(g);
+}
+
+/// Creatures of every player change places. A noncreature stays out, and one with phasing stays in.
+#[test]
+fn a_swap_changes_both_groups_at_once() {
+    let mut g = game();
+    let (me, them) = (g.me, g.them);
+    let mine = g.give(me, PHASER.name, Zone::Battlefield);
+    let theirs = g.give(them, PHASER.name, Zone::Battlefield);
+    let bear = g.give(them, BEAR.name, Zone::Battlefield);
+    let phased = g.give(me, PHASER.name, Zone::Battlefield);
+    let land = g.give(me, LAND.name, Zone::Battlefield);
+    let worn = g.give(me, WORN.name, Zone::Battlefield);
+    settle(&mut g);
+    for slot in [bear, phased, land] {
+        send_out(&mut g, slot);
+    }
+    swap(&mut g);
+    // The one with phasing that came back didn't phase out again.
+    let out: Bitboard<_> = [mine, theirs, land].into_iter().collect();
+    assert_eq!(g.s.phased_out(), out);
+    assert!(g.s.permanent_at(worn).is_some());
+    swap(&mut g);
+    let out: Bitboard<_> = [phased, land].into_iter().collect();
+    assert_eq!(g.s.phased_out(), out);
+}
+
+/// What phased out indirectly goes with its host each way, and stays out while its host does
+/// (see [CR 702.26g]): "An Aura, Equipment, or Fortification that phased out indirectly won't phase in
+/// by itself, but instead phases in along with the permanent it's attached to."
+///
+/// [CR 702.26g]: https://yawgatog.com/resources/magic-rules/#R70226g
+#[test]
+fn a_swap_takes_attachments_with_their_hosts() {
+    let mut g = game();
+    let me = g.me;
+    let host = g.give(me, PHASER.name, Zone::Battlefield);
+    let worn = g.give(me, WORN.name, Zone::Battlefield);
+    attach(&mut g, worn, host);
+    swap(&mut g);
+    assert!(g.s.phased_out().contains(host) && g.s.phased_out().contains(worn));
+    swap(&mut g);
+    assert!(g.s.phased_out().is_empty());
+    assert_eq!(g.s.object(worn).attached_to(), Some(host));
+
+    // A creature attached to a land that phased out waits for the land.
+    let land = g.give(me, LAND.name, Zone::Battlefield);
+    let bear = g.give(me, BEAR.name, Zone::Battlefield);
+    attach(&mut g, bear, land);
+    send_out(&mut g, land);
+    assert!(g.s.phased_out().contains(bear));
+    swap(&mut g);
+    assert!(g.s.phased_out().contains(land) && g.s.phased_out().contains(bear));
+}
+
+/// With nothing to phase, the spell does nothing.
+#[test]
+fn a_swap_of_nothing_changes_nothing() {
+    let mut g = game();
+    let bear = g.give(g.me, BEAR.name, Zone::Battlefield);
+    swap(&mut g);
+    assert!(g.s.phased_out().is_empty());
+    assert!(g.s.permanent_at(bear).is_some());
 }

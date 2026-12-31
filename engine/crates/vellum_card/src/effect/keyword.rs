@@ -562,6 +562,15 @@ pub enum KeywordEffect {
     ///
     /// [CR 702.26c]: https://yawgatog.com/resources/magic-rules/#R70226c
     PhaseIn(Objects),
+    /// "Simultaneously, all phased-out [matching permanents] phase in and all [matching permanents]
+    /// with phasing phase out." Both groups are chosen before either changes, whoever controls them,
+    /// so nothing phases out and in again. What phased out indirectly, with what it was attached to,
+    /// comes back with that permanent alone ([CR 702.26g]). One that can't phase in stays out, one that can't phase
+    /// out stays, and one that phased out until something leaves comes back too. The outcome is the
+    /// permanents that phased in or out directly. Time and Tide.
+    ///
+    /// [CR 702.26g]: https://yawgatog.com/resources/magic-rules/#R70226g
+    PhaseSwap { filter: &'static Filter },
     /// "Only [objects] can attack during that combat phase" ([CR 508.1c]), of the combat phase that
     /// the [`Effect::AdditionalPhases`] just before it added. The creatures are those it names now,
     /// so one that leaves and returns is not among them, and no other creature can attack then

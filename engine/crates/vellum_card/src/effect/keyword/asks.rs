@@ -66,6 +66,7 @@ impl KeywordEffect {
             | KeywordEffect::MayPayToEnd(_)
             | KeywordEffect::Convert(_)
             | KeywordEffect::PhaseIn(_)
+            | KeywordEffect::PhaseSwap { .. }
             | KeywordEffect::CombatOnly(_)
             | KeywordEffect::RollPlanarDie
             | KeywordEffect::ReturnConverted(_)

@@ -63,19 +63,18 @@ impl ShieldScope {
         }
     }
 
-    /// Whether a shield for the next time is about what deals the damage, and not about what is dealt
-    /// it: all that the source deals at that time is prevented, to however many recipients. "The next
-    /// time that creature would deal combat damage" (see CR 510.2, CR 615.8).
+    /// Whether a shield for the next time is about what deals the damage, or is shared by all it is
+    /// dealt to ([`ShieldScope::ToYours`]), and not about one recipient: all that the source deals at
+    /// that time is prevented, to however many recipients. "The next time that creature would deal combat damage" (see CR 510.2, CR 615.8).
     pub const fn spans_recipients(self) -> bool {
         match self {
             Self::By
             | Self::CombatBy
             | Self::ByToPlayers
             | Self::CombatByToPlayers
+            | Self::ToYours
             | Self::ToAnything => true,
-            Self::To | Self::CombatTo | Self::ToYours | Self::ToAndBy | Self::CombatToAndBy => {
-                false
-            }
+            Self::To | Self::CombatTo | Self::ToAndBy | Self::CombatToAndBy => false,
         }
     }
 }

@@ -114,6 +114,10 @@ pub(super) const fn rider(scope: super::Scope<'_>, effect: &Effect) -> Checked {
             ..
         } => all_from(effect),
         Effect::PreventDamage {
+            prevention: Prevention::NextTimeThen(_),
+            ..
+        } => next_time_to_yours(effect),
+        Effect::PreventDamage {
             to,
             prevention: Prevention::NextTime,
             then: None,
@@ -269,6 +273,34 @@ const fn all_from(effect: &Effect) -> Checked {
     } else {
         Err(Malformed::NotYet(
             "`Prevention::AllFrom` or `Prevention::NextFrom` but of damage to permanents, with no `from` filter or rider",
+        ))
+    }
+}
+
+/// [`Prevention::NextTimeThen`] gives you life for damage from a source of your choice to you and
+/// permanents you control.
+const fn next_time_to_yours(effect: &Effect) -> Checked {
+    if matches!(
+        effect,
+        Effect::PreventDamage {
+            to: Recipients::Both(
+                Players::You,
+                Objects::All {
+                    zone: Zone::Battlefield,
+                    ..
+                }
+            ),
+            prevention: Prevention::NextTimeThen(Follow::GainLifeFromColors(_)),
+            from: Some(Filter::Any),
+            side: PreventSide::To,
+            combat_only: false,
+            then: None,
+        }
+    ) {
+        Ok(())
+    } else {
+        Err(Malformed::NotYet(
+            "`Prevention::NextTimeThen` but of damage from a chosen source to you and your permanents, for life",
         ))
     }
 }

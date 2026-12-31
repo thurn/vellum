@@ -313,6 +313,15 @@ impl Ctx {
         format!("{} {phase} in", self.objects(objects))
     }
 
+    /// "Simultaneously, all phased-out creatures phase in and all creatures with phasing phase out"
+    /// ([`vellum_card::KeywordEffect::PhaseSwap`]).
+    pub(in crate::render) fn phase_swap(&mut self, filter: Filter) -> String {
+        let those = self.noun(filter, Kind::Permanent).plural(Kind::Permanent);
+        format!(
+            "simultaneously, all phased-out {those} phase in and all {those} with phasing phase out"
+        )
+    }
+
     /// "Creatures you control can't attack", "creatures without flying can't block this turn": a
     /// rule about a set names it without "all".
     pub(in crate::render) fn banned_creatures(&mut self, creatures: Objects) -> String {

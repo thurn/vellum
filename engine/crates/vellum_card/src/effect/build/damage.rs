@@ -713,6 +713,26 @@ pub const fn prevent_all_from_chosen_source_and_gain_life(colors: crate::Colors)
     )
 }
 
+/// "The next time a source of your choice would deal damage to you and/or [permanents you control]
+/// this turn, prevent that damage. If damage from a source of `colors` is prevented this way, you
+/// gain that much life." One shield covers you and what `yours` accepts as the damage would be
+/// dealt, and the life is for all that it prevented. Shadowbane.
+pub const fn prevent_next_time_to_yours(yours: Filter, colors: crate::Colors) -> Effect {
+    prevent_damage(
+        Recipients::Both(
+            Players::You,
+            Objects::All {
+                zone: crate::Zone::Battlefield,
+                filter: yours,
+            },
+        ),
+        Prevention::NextTimeThen(Follow::GainLifeFromColors(colors)),
+        Some(&Filter::Any),
+        PreventSide::To,
+        false,
+    )
+}
+
 /// "Prevent all damage that would be dealt to [recipients] this turn by a source of your choice",
 /// as Consulate Surveillance says. The controller chooses one source as this resolves, which is no
 /// target, and every damage that source would deal to `to` this turn is prevented. Another source

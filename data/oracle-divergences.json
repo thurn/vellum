@@ -24770,5 +24770,24 @@
       "amount and division were determined as the spell or ability was put ",
       "onto the stack rather than at this time; see rule 601.2d.)\""
     ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Time and Tide",
+    "scenario": "a creature that Oubliette phased out comes back untapped",
+    "reason": [
+      "XMage keeps the creature phased out while Oubliette remains, whatever ",
+      "would phase it in. Oubliette doesn't say that the creature can't phase ",
+      "in, so another effect that phases it in does, as Forge plays it."
+    ],
+    "code": [
+      "Mage.Sets/src/mage/cards/o/Oubliette.java#OubliettePhasePreventEffect",
+      ".applies"
+    ],
+    "cr": [
+      "CR 702.26c (https://yawgatog.com/resources/magic-rules/#R70226c): \"If ",
+      "a permanent phases in, its status changes to 'phased in.' The game ",
+      "once again treats it as though it exists.\""
+    ]
   }
 ]

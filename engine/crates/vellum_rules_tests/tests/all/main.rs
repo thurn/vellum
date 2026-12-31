@@ -598,6 +598,7 @@ mod shadow;
 mod shared_card_types;
 mod shared_color_costs;
 mod shared_names;
+mod shared_next_time;
 mod shared_shield;
 mod shared_shield_source;
 mod shared_zones;

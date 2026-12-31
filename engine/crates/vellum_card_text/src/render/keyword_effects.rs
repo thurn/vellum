@@ -109,6 +109,7 @@ impl Ctx {
                 vec![self.acts(("convert", "converts"), objects, "")]
             }
             KeywordEffect::PhaseIn(objects) => vec![self.phase_in(objects)],
+            KeywordEffect::PhaseSwap { filter } => vec![self.phase_swap(*filter)],
             KeywordEffect::CombatOnly(objects) => {
                 let creatures = if self.is_plural(objects) {
                     "creatures"

@@ -27,6 +27,16 @@ static TO_YOUR_CREATURES: DamageMatch = DamageMatch {
 
 static LESS: Replacement = Replacement::deals_less(&TO_YOUR_CREATURES, 1);
 
+/// "If a spell would deal damage to a permanent or player, it deals that much damage minus 1 to that
+/// permanent or player instead."
+static LESS_BY_SPELLS: Replacement = Replacement::deals_less(
+    &DamageMatch {
+        source: Filter::InZone(vellum_card::Zone::Stack),
+        ..DamageMatch::ANY
+    },
+    1,
+);
+
 const fn enchantment(abilities: &'static [Ability]) -> Face {
     Face {
         types: Types::ENCHANTMENT,
@@ -169,5 +179,10 @@ fn it_renders_as_oracle_text() {
         vellum_card_text::render_ability(&Ability::replacing(&LESS)),
         "If a source would deal damage to a creature you control, it deals that much damage \
          minus 1 to that creature instead."
+    );
+    assert_eq!(
+        vellum_card_text::render_ability(&Ability::replacing(&LESS_BY_SPELLS)),
+        "If a spell would deal damage to a permanent or player, it deals that much damage minus 1 to \
+         that permanent or player instead."
     );
 }

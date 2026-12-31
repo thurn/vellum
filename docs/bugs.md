@@ -119,6 +119,12 @@ was not found and fixed in the same session. Newest first.
   `the_choice_of_a_blinked_merged_permanent_waits_for_the_cards_it_became` and
   `six_stickers_go_along_in_order` in `vellum_rules_tests`.
 
+- Time and Tide, while it was being added, brought a creature that Oubliette had
+  phased out back tapped. `State::phase_in` taps every permanent that remembers
+  to phase in tapped, but Oubliette says so only of the creature's return as
+  Oubliette leaves. The instruction now ends that note first. Guard: the
+  Oubliette scenario in the card file of Time and Tide.
+
 - A creature with phasing also had hexproof from artifacts, and a permanent with
   hexproof from artifacts phased out in its controller's untap step. Two changes
   that landed close together each took keyword bit 58, and the merge of the two

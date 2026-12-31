@@ -151,7 +151,10 @@ pub(crate) fn prevent_instruction<L: Layout>(
             },
         );
     }
-    if any_damage_to && matches!(limit, ShieldLimit::Next(_)) && to.is_you_and_yours() {
+    if any_damage_to
+        && (matches!(limit, ShieldLimit::Next(_)) && to.is_you_and_yours()
+            || matches!(prevention, Prevention::NextTimeThen(_)))
+    {
         let source = chosen.map(|object| ChosenSource::new(object, written));
         return shared_shield(run, limit, source, then);
     }
@@ -593,7 +596,8 @@ fn is_inline_player_rider<L: Layout>(run: &mut Run<'_, '_, L>, then: Option<Abil
 /// "Prevent the next X damage that would be dealt to you and/or permanents you control this turn", or
 /// only that a `source` of the controller's choice would deal: one shield on the controller
 /// ([`ShieldScope::ToYours`]), which damage to any of them uses up (see CR 615.7), and what its spell
-/// deals with it.
+/// deals with it. "The next time a source of your choice would deal damage to you and/or creatures you
+/// control" is one shield as well ([`Prevention::NextTimeThen`]).
 #[cold]
 #[inline(never)]
 fn shared_shield<L: Layout>(
@@ -685,6 +689,7 @@ fn limit_of<L: Layout>(
         | Prevention::NextTimeDealtBack
         | Prevention::NextTimeDealtBackIf(_)
         | Prevention::NextTimeFromSources
+        | Prevention::NextTimeThen(_)
         | Prevention::NextTimeThisCombat => ShieldLimit::NextTime,
         Prevention::Next(n) | Prevention::NextAndGainLife(n) => ShieldLimit::Next(n.into()),
         Prevention::NextTimeAllBut(n) => ShieldLimit::NextTimeAllBut(n.into()),

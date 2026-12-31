@@ -45,6 +45,7 @@ impl KeywordEffect {
             | KeywordEffect::MayPayToEnd(_)
             | KeywordEffect::Convert(_)
             | KeywordEffect::PhaseIn(Objects::Carried)
+            | KeywordEffect::PhaseSwap { .. }
             | KeywordEffect::RollPlanarDie
             | KeywordEffect::ReturnConverted(_)
             | KeywordEffect::RepeatDamageWatch(_, _)

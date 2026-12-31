@@ -47,6 +47,14 @@ impl Ctx {
                      much life"
                 )];
             }
+            Prevention::NextTimeThen(Follow::GainLifeFromColors(colors)) => {
+                let source = self
+                    .noun(crate::Filter::Colors(colors), Kind::Source)
+                    .indefinite(Kind::Source);
+                return vec![format!(
+                    "if damage from {source} is prevented this way, you gain that much life"
+                )];
+            }
             Prevention::AllThen(Follow::CountersOfDamage(_)) => {
                 return Vec::new();
             }

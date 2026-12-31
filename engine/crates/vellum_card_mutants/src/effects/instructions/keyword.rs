@@ -204,6 +204,11 @@ pub(super) fn keyword(effect: &'static KeywordEffect, add: &mut impl FnMut(Kind,
             "stays phased out".to_owned(),
             Effect::NOTHING,
         ),
+        KeywordEffect::PhaseSwap { .. } => add(
+            Kind::Keyword,
+            "nothing phases".to_owned(),
+            Effect::NOTHING,
+        ),
         KeywordEffect::CombatOnly(objects) => {
             add(
                 Kind::SequenceStep,

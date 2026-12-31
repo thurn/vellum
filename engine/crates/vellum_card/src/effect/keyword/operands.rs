@@ -202,6 +202,7 @@ impl KeywordEffect {
                 ..Operands::NONE
             },
             KeywordEffect::Behold { filter }
+            | KeywordEffect::PhaseSwap { filter }
             | KeywordEffect::Champion { filter } => Operands {
                 filter: Some(filter),
                 ..Operands::NONE

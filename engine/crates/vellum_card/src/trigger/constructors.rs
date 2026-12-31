@@ -497,6 +497,9 @@ impl Trigger {
     /// [CR 603.10b]: https://yawgatog.com/resources/magic-rules/#R60310b
     pub const PHASES_OUT: Trigger = Trigger::of(TriggerEvent::PhasesOut, Subject::This);
 
+    /// "Whenever this creature phases in" ([`TriggerEvent::PhasesIn`]).
+    pub const PHASES_IN: Trigger = Trigger::of(TriggerEvent::PhasesIn, Subject::This);
+
     /// "When this is exiled from the battlefield while you're activating a craft ability"
     /// ([`TriggerEvent::ExiledToCraft`]).
     pub const EXILED_TO_CRAFT: Trigger = Trigger::of(TriggerEvent::ExiledToCraft, Subject::This);

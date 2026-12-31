@@ -5,6 +5,7 @@
 //! Implements: none. The kernel empties the pool (see CR 106.4) and moves the mana (see CR 106.13).
 
 use vellum_card::Players;
+use vellum_kernel::Number as _;
 
 use crate::fixed::Full;
 use crate::interpret::{Outcome, Run};
@@ -12,17 +13,26 @@ use crate::layout::Layout;
 use crate::turn::unspent;
 
 /// Empties the mana pool of each of `players`. No step or phase ends, so what keeps mana as those
-/// end keeps none of it. The outcome of the instruction before is kept.
+/// end keeps none of it. The outcome counts the mana that was lost, which
+/// [`vellum_card::Amount::ThatMany`] reads, and says that it was done even if there was none.
 #[cold]
 #[inline(never)]
 pub(super) fn instruction<L: Layout>(
     run: &mut Run<'_, '_, L>,
     players: Players,
 ) -> Result<Outcome<L>, Full> {
+    let mut lost = 0;
     for player in run.in_turn_order(players) {
+        let before = run.state().player(player).unspent_mana();
         unspent::lose_all(run.game(), player)?;
+        // Mana that becomes another color instead isn't lost.
+        lost += before - run.state().player(player).unspent_mana();
     }
-    Ok(run.outcome())
+    Ok(Outcome {
+        number: L::Count::try_from_i64(lost).ok_or(Full::here())?,
+        did: true,
+        ..Outcome::NOTHING
+    })
 }
 
 /// Empties the mana pool of each of `players` and puts the mana into the controller's. The outcome of

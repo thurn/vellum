@@ -214,6 +214,12 @@ pub const fn phase_out(objects: Objects) -> Effect {
     Effect::PhaseOut(objects)
 }
 
+/// [`crate::KeywordEffect::PhaseSwap`]: "Simultaneously, all phased-out [matching permanents] phase in
+/// and all [matching permanents] with phasing phase out."
+pub const fn phase_swap(filter: &'static Filter) -> crate::KeywordEffect {
+    crate::KeywordEffect::PhaseSwap { filter }
+}
+
 /// [`Effect::PhaseOutUntilThisLeaves`]: "[permanents] phase out until this leaves the
 /// battlefield". What the instruction acted on, as `those()` and "that many", is the permanents
 /// it phased out.

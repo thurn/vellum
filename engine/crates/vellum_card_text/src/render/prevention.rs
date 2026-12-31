@@ -611,6 +611,7 @@ impl Ctx {
                 format!("prevent the next X {damage} that {event} this turn{x}")
             }
             Prevention::NextTime
+            | Prevention::NextTimeThen(_)
             | Prevention::NextTimeDealtBack
             | Prevention::NextTimeDealtBackIf(_)
                 if side == PreventSide::To =>
@@ -650,6 +651,7 @@ impl Ctx {
             }
             Prevention::OfThisDamage(amount) => self.of_this_damage(*amount),
             Prevention::NextTime
+            | Prevention::NextTimeThen(_)
             | Prevention::NextTimeDealtBack
             | Prevention::NextTimeDealtBackIf(_)
             | Prevention::NextTimeFromSources => {

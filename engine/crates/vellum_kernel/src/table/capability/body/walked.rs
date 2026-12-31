@@ -172,6 +172,7 @@ pub(super) fn walked_capabilities(effect: &Effect) -> Capabilities {
         } else if let Effect::PreventDamage {
             prevention:
                 vellum_card::Prevention::AllThen(_)
+                | vellum_card::Prevention::NextTimeThen(_)
                 | vellum_card::Prevention::NextTimeDealtBack
                 | vellum_card::Prevention::NextTimeDealtBackIf(_),
             ..

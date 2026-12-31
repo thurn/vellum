@@ -83,6 +83,7 @@ pub(super) fn applies<L: Layout>(
         ShieldFilter::Source(chosen) => {
             let words = s.words_by(None, chosen.filter().words);
             chosen.object() == p.source
+                && covers_recipient(s, t, p, shield, chosen.filter(), &words)
                 && filter_at::<L, _>(t, shield.source, chosen.filter(), source_filter).is_none_or(
                     // "That source", chosen before the shield began, is asked for no quality.
                     |filter| {
@@ -209,6 +210,26 @@ fn protects<L: Layout>(s: &State<L>, you: Seat, to: Recipient<L>) -> bool {
     }
 }
 
+/// Whether a shield over a player and their permanents ([`ShieldScope::ToYours`]) that names only some
+/// of those, "you and/or creatures you control", covers what `p` would be dealt to. The filter is
+/// written `at` the instruction that made the shield, and read as the damage would be dealt.
+fn covers_recipient<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    p: &Damage<L>,
+    shield: ShieldAt<L>,
+    at: FilterAt,
+    words: &Words,
+) -> bool {
+    let (ShieldScope::ToYours, Recipient::Permanent(to), Some(you)) =
+        (shield.shield.scope, p.to, shield.player)
+    else {
+        return true;
+    };
+    filter_at::<L, _>(t, shield.source, at, permanent_filter)
+        .is_none_or(|filter| filter.matches(s, t, to.slot, you, words))
+}
+
 /// Whether a shield with no source chosen, which the instruction `written` made, covers damage
 /// from `source`: any source `from` accepts where the instruction says "sources"
 /// ([`Prevention::AllFromAnySource`]), whatever zone it is in, and only a permanent otherwise
@@ -277,7 +298,8 @@ fn life_colors(
     prevention: Prevention,
 ) -> Option<Colors> {
     match prevention {
-        Prevention::AllThen(Follow::GainLifeFromColors(colors)) => Some(colors),
+        Prevention::AllThen(Follow::GainLifeFromColors(colors))
+        | Prevention::NextTimeThen(Follow::GainLifeFromColors(colors)) => Some(colors),
         _ => None,
     }
 }

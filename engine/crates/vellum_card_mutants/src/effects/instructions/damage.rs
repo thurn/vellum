@@ -1,8 +1,8 @@
 //! Neighbouring values of damage and prevention instructions.
 
 use vellum_card::{
-    AbilityIx, Amount, DamageMatch, Duration, Effect, Filter, Objects, Players, PreventSide,
-    Prevention, Recipients, RedirectedAmount, Rewrite,
+    AbilityIx, Amount, Colors, DamageMatch, Duration, Effect, Filter, Follow, Objects, Players,
+    PreventSide, Prevention, Recipients, RedirectedAmount, Rewrite,
 };
 
 use super::super::super::operands::{self, conditions_matching, objects_in, recipient_players};
@@ -123,6 +123,14 @@ pub(super) fn preventing(
         }
         // Nothing follows.
         Prevention::AllThen(_) => vec![("prevented alone".to_owned(), Prevention::All)],
+        Prevention::NextTimeThen(_) => {
+            // One shield still covers all of them, and no source is of no color.
+            let nothing = Follow::GainLifeFromColors(Colors::NONE);
+            vec![(
+                "prevented alone".to_owned(),
+                Prevention::NextTimeThen(nothing),
+            )]
+        }
         // Nothing is dealt back.
         Prevention::NextTimeDealtBack => vec![("prevented alone".to_owned(), Prevention::NextTime)],
         // Nothing is dealt back, or it is whatever the source is, or for other sources.

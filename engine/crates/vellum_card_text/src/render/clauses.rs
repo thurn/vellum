@@ -27,6 +27,7 @@ mod chosen_returned;
 mod conditional;
 mod conditionals;
 mod delayed_tokens;
+mod drained_mana;
 mod exchange;
 mod exile;
 mod exiled_from_hand;
@@ -82,6 +83,7 @@ impl Ctx {
         }
         if let Some(clauses) = self
             .proliferated(effects)
+            .or_else(|| self.mana_drained_for_later(effects))
             .or_else(|| self.lose_and_discard_alike(effects))
             .or_else(|| self.keyword_counter_process(effects))
             .or_else(|| self.whole_shape(effects))
