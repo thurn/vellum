@@ -8043,14 +8043,6 @@
       "permanent"
     ]
   },
-  "Aetherworks Marvel": {
-    "reason": "wording",
-    "note": "A permanent can only be put into a graveyard from the battlefield, so naming that zone adds nothing.",
-    "missing": [],
-    "extra": [
-      "battlefield"
-    ]
-  },
   "Hydroid Krasis": {
     "reason": "wording",
     "note": "The renderer says \"rounded down\" after each half X, where the card says \"round down each time\" once. Both halves round down.",
@@ -10950,11 +10942,14 @@
   },
   "Profaner of the Dead": {
     "reason": "wording",
-    "note": "\"Its toughness\" is the toughness of the exploited creature, which the definition reads as Toughness(TriggeredOn).",
+    "note": "The renderer says \"with lesser toughness\", which the definition compares with the exploited creature's toughness, Toughness(TriggeredOn).",
     "missing": [
-      "exploited"
+      "exploited",
+      "less"
     ],
-    "extra": []
+    "extra": [
+      "lesser"
+    ]
   },
   "Chained Throatseeker": {
     "reason": "wording",
@@ -21550,15 +21545,9 @@
   "Angelic Renewal": {
     "reason": "wording",
     "note": "A creature you own dying is one put into your graveyard from the battlefield, and it returns under its owner's control, which is yours.",
-    "missing": [
-      "battlefield",
-      "graveyard",
-      "your"
-    ],
+    "missing": [],
     "extra": [
       "control",
-      "die",
-      "own",
       "owner"
     ]
   },
@@ -24899,7 +24888,6 @@
       "you"
     ],
     "extra": [
-      "chosen",
       "owner"
     ]
   },

@@ -15264,3 +15264,11 @@ was not found and fixed in the same session. Newest first.
   answered `Filter::AttachedTo` only for "attached to a permanent" and said no
   to every other host filter. It now tests the host against that filter. Guard:
   the Devout Harpist scenario in its card file.
+
+- The prompt that asks for left or right (Mystic Barrier) was added in the
+  middle of the list of prompt purposes, so every later purpose had a new number
+  and each game state with such a question pending had a new hash. The prompts
+  for skipping a step and for spending mana of any type were then added before
+  it, which renumbered it again. All three now follow the purposes that had
+  numbers before them. Guard: `purposes_keep_their_numbers` in `vellum_card`,
+  which already existed and found it on the release train.

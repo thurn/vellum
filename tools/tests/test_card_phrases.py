@@ -104,6 +104,20 @@ class Phrases(unittest.TestCase):
             "whenever ~ or another nonland permanent you control dies , draw a card .",
         )
 
+    def test_a_permanent_put_into_a_players_graveyard_dies(self) -> None:
+        self.assert_same_words(
+            "whenever a nontoken permanent is put into a player's graveyard from the battlefield ,"
+            " that player loses 1 life .",
+            "whenever a nontoken permanent dies , that player loses 1 life .",
+        )
+
+    def test_a_permanent_put_into_a_graveyard_dies_with_no_zone_named(self) -> None:
+        self.assert_same_words(
+            "whenever a permanent you control is put into a graveyard , you get {e} .",
+            "whenever a permanent you control is put into a graveyard from the battlefield ,"
+            " you get {e} .",
+        )
+
     def test_a_chosen_player_adds_mana(self) -> None:
         self.assert_same_words(
             "choose a player . that player adds two mana of any one color they choose .",

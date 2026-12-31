@@ -247,14 +247,6 @@ macro_rules! with_later_purposes {
             KeepStickers = "keep-stickers" => Pick,
             /// A letter of the alphabet, A to Z.
             ChooseLetter = "choose-letter" => Mode,
-            /// Whether to skip the step that would begin ([`crate::Replaced::BeginStep`]). The prompt's
-            /// count is the life that skipping it gains, and the question is about the permanent that
-            /// lets the player.
-            SkipStep = "skip-step" => YesNo,
-            /// Whether to use up an effect that lets mana of any type be spent on the mana cost of
-            /// one spell ([`crate::Governed::SpendAnyTypeForOneSpell`]), for the spell being cast,
-            /// which the question is about.
-            SpendAnyType = "spend-any-type" => YesNo,
             /// Left or right, chosen as an ability resolves ([`crate::ChosenKind::Direction`]): Mystic
             /// Barrier's "choose left or right".
             Direction = "direction" => Catalog,
@@ -278,6 +270,14 @@ macro_rules! with_later_purposes {
             /// [`Prompt::count`](super::Prompt::count) is the result as it stands, raised by
             /// [`Prompt::most`](super::Prompt::most) as in [`Purpose::AdjustDie`].
             DieDirection = "die-direction" => Mode,
+            /// Whether to skip the step that would begin ([`crate::Replaced::BeginStep`]). The prompt's
+            /// count is the life that skipping it gains, and the question is about the permanent that
+            /// lets the player.
+            SkipStep = "skip-step" => YesNo,
+            /// Whether to use up an effect that lets mana of any type be spent on the mana cost of
+            /// one spell ([`crate::Governed::SpendAnyTypeForOneSpell`]), for the spell being cast,
+            /// which the question is about.
+            SpendAnyType = "spend-any-type" => YesNo,
         }
     };
 }

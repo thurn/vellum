@@ -251,6 +251,8 @@ const NUMBERED: &[&str] = &[
     "die-modifier",
     "adjust-die",
     "die-direction",
+    "skip-step",
+    "spend-any-type",
 ];
 
 /// A purpose keeps its number. One added in the middle renumbers every later one, which changes
