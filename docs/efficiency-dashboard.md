@@ -1551,7 +1551,8 @@ just efficiency coverage
   dollars and requests already include theirs, and each subagent goes to the
   ticket its parent session was working when it first ran.
 - `time` takes `--by` with any of: `kind`, `model`, `tier`, `role`, `lane`,
-  `epic`, `day`. `dollars` takes those and `class`, `source`, `purpose` and `account`.
+  `epic`, `day`. `dollars` takes those and `class`, `source`, `purpose` and
+  `account`.
 - `machine` shows cores in use, saturation, queued core hours and shared CPU.
 - `cpu` shows [fleet CPU efficiency](#fleet-cpu-efficiency) (trillions of
   instructions per estimated agent-hour of delivered work) for the last 7 days,
