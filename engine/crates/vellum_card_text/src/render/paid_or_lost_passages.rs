@@ -2,8 +2,8 @@
 //! and Oracle words the instructions as one.
 
 use super::Ctx;
-use crate::cost::CostPart;
 use crate::Zone;
+use crate::cost::CostPart;
 use crate::effect::{
     Amount, Comparison, Condition, Effect, Found, Objects, Players, PutOnto, Regeneration, build,
 };
@@ -34,9 +34,7 @@ const YOUR_ENCHANTMENTS: Filter = Filter::All(&[
 
 const AURAS_ON_YOURS: Filter = Filter::All(&[
     Filter::Subtype(Subtype::Aura),
-    Filter::AttachedTo(&build::permanents(Filter::Whose(
-        &Players::You,
-    ))),
+    Filter::AttachedTo(&build::permanents(Filter::Whose(&Players::You))),
 ]);
 
 const AURAS_ON_THEIR_ATTACKERS: Filter = Filter::All(&[
@@ -81,19 +79,17 @@ impl Ctx {
                                     Effect::If {
                                         condition: Condition::Is(Objects::Those, dearness),
                                         then:
-                                            Effect::PutOntoBattlefield(
-                                                PutOnto {
-                                                    objects: Objects::Those,
-                                                    under: None,
-                                                    tapped: false,
-                                                    linked: false,
-                                                    attacking: None,
-                                                    counters: [],
-                                                    changed: [],
-                                                    attacking_if: None,
-                                                    counters_if: None,
-                                                },
-                                            ),
+                                            Effect::PutOntoBattlefield(PutOnto {
+                                                objects: Objects::Those,
+                                                under: None,
+                                                tapped: false,
+                                                linked: false,
+                                                attacking: None,
+                                                counters: [],
+                                                changed: [],
+                                                attacking_if: None,
+                                                counters_if: None,
+                                            }),
                                         otherwise:
                                             Some(Effect::Sequence(
                                                 [
@@ -104,19 +100,17 @@ impl Ctx {
                                                     Effect::If {
                                                         condition: Condition::Did,
                                                         then:
-                                                            Effect::PutOntoBattlefield(
-                                                                PutOnto {
-                                                    objects: Objects::Those,
-                                                    under: None,
-                                                    tapped: false,
-                                                    linked: false,
-                                                    attacking: None,
-                                                    counters: [],
-                                                    changed: [],
-                                                    attacking_if: None,
-                                                    counters_if: None,
-                                                },
-                                                            ),
+                                                            Effect::PutOntoBattlefield(PutOnto {
+                                                                objects: Objects::Those,
+                                                                under: None,
+                                                                tapped: false,
+                                                                linked: false,
+                                                                attacking: None,
+                                                                counters: [],
+                                                                changed: [],
+                                                                attacking_if: None,
+                                                                counters_if: None,
+                                                            }),
                                                         otherwise:
                                                             Some(Effect::PutIntoGraveyard(
                                                                 Objects::Those,
@@ -266,10 +260,7 @@ impl Ctx {
         else {
             return None;
         };
-        let owned = build::permanents(Filter::All(&[
-            Filter::Owned(&Players::You),
-            THREE_KINDS,
-        ]));
+        let owned = build::permanents(Filter::All(&[Filter::Owned(&Players::You), THREE_KINDS]));
         if *returned != owned || *destroyed != build::permanents(THREE_KINDS) {
             return None;
         }
