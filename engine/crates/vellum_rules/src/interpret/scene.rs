@@ -11,7 +11,7 @@
 mod amounts;
 mod attacked;
 mod blocks;
-pub(crate) use amounts::{known_mana_value, returned_mana_value};
+pub(crate) use amounts::returned_mana_value;
 mod carried;
 mod conditions;
 mod discarded;

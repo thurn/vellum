@@ -207,11 +207,13 @@ fn protection_capabilities(protection: Protection) -> Capabilities {
         Protection::From(filter) if filter.is_lost_by_leaving() => {
             Capability::ClassProtection.bit() | Capability::ReadsSourceStats.bit()
         }
+        Protection::ManaValuesOf(_) => {
+            Capability::ClassProtection.bit() | Capability::ReadsSourceStats.bit()
+        }
         // Colorless has a bit beside those of the card types, read with them.
         Protection::From(_)
         | Protection::ColorsOf(_)
         | Protection::CardTypesOf(_)
-        | Protection::ManaValuesOf(_)
         | Protection::OutsideCommanderIdentity
         | Protection::ColorlessOrChosenColor
         | Protection::ArtifactOrChosenColor => Capability::ClassProtection.bit(),

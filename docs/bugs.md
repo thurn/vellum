@@ -6,6 +6,22 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
+- **Protection from a mana value forgot the X of a countered spell.** A spell
+  with {X} in its cost whose "when you cast this spell" ability dealt damage was
+  countered under that ability, and the damage was judged with an X of 0 (see CR
+  608.2h). The last-known row had no mana value, so readers worked it out from
+  the card, and no row was kept for such a spell. The row now records the mana
+  value as it is captured, before the spell's stack entry goes. Guard: the test
+  `a_departed_spell_keeps_the_mana_value_of_its_x`, and no reader works a last
+  known mana value out from a card any more.
+
+- **Protection from a mana value forgot the X of a resolving spell.** A spell
+  with {X} in its cost that dealt damage to each creature was judged with an X
+  of 0, because a spell loses its stack entry, which holds the X, as it starts
+  to resolve (see CR 202.3e). In a game with such a protection its last-known
+  row is now kept just before, and `State::mana_value` reads it. Guard: the test
+  `a_resolving_spell_keeps_the_mana_value_of_its_x`.
+
 - **Erg Raiders dealt damage after leaving the turn it arrived.** Returned to
   its owner's hand in response to its end step ability, it still dealt 2 damage
   to its controller, though it had come under their control that turn (see CR
@@ -57,6 +73,7 @@ was not found and fixed in the same session. Newest first.
   that cannot name it, so Malignus and Excruciator were both preventable. The
   check now compares the dealer with that permanent. Guard: the scenario
   "Malignus's damage kills a blocker with protection from red".
+
 - `Worms of the Earth` asked each player "do you want to?" and then, after a
   yes, which of the two things to do. It now asks one question, the choice with
   declining among its answers. Guard: the test
@@ -85,6 +102,7 @@ was not found and fixed in the same session. Newest first.
   reconfigure from the printed card even after an effect removed the creature's
   abilities. Guard: the scenario in `Darksteel Mutation`'s file. Found by
   XMage's attachment tests.
+
 - A token copy of a targeted creature card in a graveyard was never created, so
   Feldon of the Third Path's ability paid its cost and did nothing. The copy
   collected a targeted card only when it was in exile. It now takes one in a
@@ -284,6 +302,7 @@ was not found and fixed in the same session. Newest first.
   card's file, and `a_shield_covers_what_its_own_instruction_names` in
   `vellum_rules_tests`. No type stops an effect in the store from naming only
   the ability that made it.
+
 - `Jester's Mask` and `Head Games` left their target's library unshuffled when
   that player's hand was empty, so a known top card stayed on top. A search of a
   named player's zones stopped before the search and the shuffle when the number
@@ -292,6 +311,7 @@ was not found and fixed in the same session. Newest first.
   `Nightmare Incursion` had listed only the kinds of amount then seen to be 0.
   Guard: `Jester's Mask`'s scenario with an empty hand, in which
   `Cosi's Trickster` triggers on the shuffle. Found by reading the code.
+
 - With three or more players, a cascade into Spoils of War, whose text defines
   X, offered an X that took the spell's mana value past cascade's limit when the
   opponents' graveyards differed. The limit was applied to the smallest X as the
@@ -15193,6 +15213,7 @@ was not found and fixed in the same session. Newest first.
   token that receives is now split off, each attacker is asked for itself, and a
   chosen creature is offered apart from its twins. Guard: the `stacked_choosers`
   tests in `vellum_rules_tests`.
+
 - A creature that had mutated, exiled by Tawnos's Coffin and returned, came back
   without the counters it had, while the card was being added. The counters are
   noted on one of its cards, and the return looked for them only when it moved
@@ -15200,18 +15221,21 @@ was not found and fixed in the same session. Newest first.
   what was noted. Guard:
   `each_card_of_a_merged_permanent_returns_with_the_counters_noted` in
   `vellum_rules_tests`.
+
 - **A copied ability believed what happened before the copy was made.** With a
   Ferris Wheel ability on the stack, its controller rolled a 2 to visit, so that
   ability did nothing (see CR 610.4c). A copy of it made afterwards did nothing
   either, because it kept the original's note that the roll had happened. A copy
   now starts without the note. Guard: the scenario "a copy of a Ferris Wheel
   ability made after the roll still starts a ride" in the rules library.
+
 - In a game whose only card that adds phases was Swinging Ship, its extra
   combat, while it was being added, was put into the turn's plan but never
   played. A game follows that plan only if a card in it can change the turn's
   structure, and the list of instructions that do so did not have the new one.
   Guard: `phases_after_the_first_combat_follow_it_until_it_has_ended`, whose
   game has no other card that changes a turn.
+
 - A debug build of a four-player Commander game stopped with "the payability
   prefilter disagrees with the outlet reference": the exhaustive reference said
   Urza's controller could not pay a cost that the engine said they could.

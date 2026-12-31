@@ -103,7 +103,8 @@ impl Filter {
 
     /// Whether this quality of a source that has left the battlefield is known only from what that last
     /// was (see CR 608.2h), itself or through a filter it is made of: a counter on it, that it was a
-    /// permanent, or how many creature types it had. The card it became doesn't say.
+    /// permanent, how many creature types it had, or its mana value, which a copy takes from what it
+    /// copied and a spell from its X. The card it became doesn't say.
     pub fn is_lost_by_leaving(&self) -> bool {
         if let Filter::Not(filter) = self {
             filter.is_lost_by_leaving()
@@ -113,7 +114,14 @@ impl Filter {
             self.asks_for_counters()
                 || matches!(
                     self,
-                    Filter::InZone(Zone::Battlefield) | Filter::CreatureTypeCountAtLeast(_)
+                    Filter::InZone(Zone::Battlefield)
+                        | Filter::CreatureTypeCountAtLeast(_)
+                        | Filter::Chosen(ChosenKind::Parity)
+                        | Filter::ChosenNumberIs([Stat::ManaValue])
+                        | Filter::Stat {
+                            stat: Stat::ManaValue,
+                            ..
+                        }
                 )
         }
     }

@@ -9,7 +9,7 @@ use vellum_card::filter::stat::{mana_value_at_least, mana_value_odd};
 use vellum_card::{
     Ability, Amount, CardDef, Colors, Cost, Duration, Effect, Face, LayerSpec, Modification,
     ObjectAbility, Objects, Players, Protection, Recipients, SparedAuras, Subtype, SubtypeWords,
-    Subtypes, TargetKind, TargetSpec, Types, mana,
+    Subtypes, TargetKind, TargetSpec, Trigger, Types, mana,
 };
 
 use super::LAND;
@@ -255,6 +255,46 @@ static HUSH: CardDef = card(
     )],
 );
 
+/// "When you cast this spell, it deals 1 damage to each creature." With {X} for its cost.
+static FORERUNNER: CardDef = card(
+    "Test Forerunner",
+    &[Face {
+        cost: mana("{X}"),
+        ..face(
+            Types::SORCERY,
+            Colors::NONE,
+            &[Ability::triggered(&Trigger::CAST)
+                .on_the_stack()
+                .effect(&TO_EACH)],
+        )
+    }],
+);
+
+/// "{X}: This spell deals 1 damage to each creature."
+static STORM: CardDef = card(
+    "Test Storm",
+    &[Face {
+        cost: mana("{X}"),
+        ..face(
+            Types::SORCERY,
+            Colors::NONE,
+            &[Ability::spell().effect(&TO_EACH)],
+        )
+    }],
+);
+
+/// A free instant: "Counter target spell."
+static COUNTER: CardDef = card(
+    "Test Counter",
+    &[face(
+        Types::INSTANT,
+        Colors::NONE,
+        &[Ability::spell()
+            .target(&TargetSpec::spell())
+            .effect(&Effect::Counter(target()))],
+    )],
+);
+
 static CARDS: CardTable = CardTable::new(&[
     &LAND,
     &WARY,
@@ -273,6 +313,9 @@ static CARDS: CardTable = CardTable::new(&[
     &RESCUE,
     &HUSH,
     &BLAZE,
+    &FORERUNNER,
+    &STORM,
+    &COUNTER,
 ]);
 
 fn game() -> Game {
@@ -296,6 +339,9 @@ fn game() -> Game {
             (2, RESCUE.name),
             (1, HUSH.name),
             (1, BLAZE.name),
+            (1, FORERUNNER.name),
+            (1, STORM.name),
+            (1, COUNTER.name),
         ],
         Profile::EXACT,
     )
@@ -464,6 +510,57 @@ fn an_x_that_gives_the_spell_the_mana_value_has_no_target() {
     choose_target(&mut g, humble);
     g.pass_both();
     assert_eq!(g.s.object(humble).damage(), 2);
+}
+
+/// A spell that has left the stack is a source of damage as it last was there (see CR 608.2h),
+/// so its mana value still counts the X announced for it. Its card in the graveyard has an X of 0.
+#[test]
+fn a_departed_spell_keeps_the_mana_value_of_its_x() {
+    for (x, damage) in [(2, 1), (3, 0)] {
+        let mut g = game();
+        let humble = g.give(g.me, HUMBLE.name, Zone::Battlefield);
+        let plain = g.give(g.me, PLAIN.name, Zone::Battlefield);
+        for _ in 0..4 {
+            g.give(g.me, LAND.name, Zone::Battlefield);
+        }
+        let spell = g.give(g.me, FORERUNNER.name, Zone::Hand);
+        let counter = g.give(g.them, COUNTER.name, Zone::Hand);
+        refresh(&mut g);
+        g.pick(cast(spell));
+        assert_eq!(g.current().kind, DecisionKind::X);
+        g.choose(Choice(x));
+        choose_target(&mut g, spell);
+        assert_eq!(g.s.stack().len(), 2, "the spell and its trigger");
+        g.choose(Choice(0));
+        g.pick(cast(counter));
+        choose_target(&mut g, spell);
+        g.pass_both();
+        assert_eq!(g.s.object(spell).zone(), Zone::Graveyard, "countered");
+        assert_eq!(g.s.stack().len(), 1, "the trigger waits");
+        g.pass_both();
+        assert_eq!(g.s.object(plain).damage(), 1);
+        assert_eq!(g.s.object(humble).damage(), damage, "X is {x}");
+    }
+}
+
+/// A resolving spell still counts its X (see CR 202.3e).
+#[test]
+fn a_resolving_spell_keeps_the_mana_value_of_its_x() {
+    for (x, damage) in [(2, 1), (3, 0)] {
+        let mut g = game();
+        let humble = g.give(g.me, HUMBLE.name, Zone::Battlefield);
+        for _ in 0..4 {
+            g.give(g.me, LAND.name, Zone::Battlefield);
+        }
+        let spell = g.give(g.me, STORM.name, Zone::Hand);
+        refresh(&mut g);
+        g.pick(cast(spell));
+        assert_eq!(g.current().kind, DecisionKind::X);
+        g.choose(Choice(x));
+        choose_target(&mut g, spell);
+        g.pass_both();
+        assert_eq!(g.s.object(humble).damage(), damage, "X is {x}");
+    }
 }
 
 /// Zero is even, so protection from odd mana values lets a spell with {X} for its cost target the

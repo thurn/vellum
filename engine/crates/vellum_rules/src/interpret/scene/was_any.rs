@@ -4,7 +4,6 @@
 //! Implements: none. The rule is CR 608.2h, see `scene`.
 
 use super::Scene;
-use super::amounts::known_mana_value;
 use crate::layout::Layout;
 use crate::state::ObjectRef;
 use vellum_card::{Amount, Filter, Players};
@@ -92,7 +91,7 @@ impl<L: Layout> Scene<'_, L> {
             .filter_map(|&(object, tokens)| Some((self.s.last_known(object)?, tokens)))
             .fold(0i64, |sum, (row, tokens)| {
                 let tokens = i64::try_from(tokens).unwrap_or(i64::MAX);
-                sum.saturating_add(known_mana_value(self.t, row).saturating_mul(tokens))
+                sum.saturating_add(row.mana_value.to_i64().saturating_mul(tokens))
             })
     }
 }

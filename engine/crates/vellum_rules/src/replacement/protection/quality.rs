@@ -11,10 +11,10 @@ use vellum_card::{
 use super::Source;
 use crate::filter::Evaluate;
 use crate::ids::Seat;
-use crate::interpret::known_mana_value;
 use crate::layout::Layout;
 use crate::state::State;
 use crate::table::GameTable;
+use vellum_kernel::UnsignedNumber as _;
 use vellum_kernel::chosen::ChosenValue;
 use vellum_kernel::filter::parity_holds;
 use vellum_kernel::query::face_mana_value;
@@ -139,8 +139,9 @@ impl<L: Layout> Qualities<L> {
                 } else {
                     row.colors
                 },
-                // As it last was: a copy has the mana value of what it copied, whatever its card.
-                mana_value: u64::try_from(known_mana_value(t, known)).unwrap_or(0),
+                // As it last was: a copy has the mana value of what it copied, whatever its card,
+                // and a spell that of its face and X.
+                mana_value: known.mana_value.to_u64(),
                 player: source.player.or(Some(row.controller)),
                 is_spell: false,
                 is_permanent: known.was_permanent(),

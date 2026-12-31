@@ -20,7 +20,7 @@ use crate::object::ObjectRef;
 use crate::reference::Spell;
 use crate::stacks::TriggerBatch;
 use crate::state::State;
-use crate::table::GameTable;
+use crate::table::{Capability, GameTable};
 
 mod carried;
 mod damage;
@@ -448,6 +448,10 @@ impl<L: Layout> State<L> {
         let Some(i) = self.spell_position(spell) else {
             return Ok(None);
         };
+        // The entry holds the X that a protection from mana values asks of the spell as a source.
+        if t.can(Capability::ClassProtection) && t.can(Capability::ReadsSourceStats) {
+            self.record_departing_spell(t, spell)?;
+        }
         let (entry, shares) = self.remove_from_stack(sink, i);
         self.keep_departed_spell(t, spell, &entry, shares)?;
         Ok(Some(entry))

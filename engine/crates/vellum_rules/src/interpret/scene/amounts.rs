@@ -741,37 +741,11 @@ impl<L: Layout> Scene<'_, L> {
 #[inline(never)]
 pub(crate) fn returned_mana_value<L: Layout>(
     s: &State<L>,
-    t: &crate::table::GameTable,
     entry: &crate::state::StackEntry<L>,
-) -> Result<L::Count, Full> {
-    let value = entry
-        .paid()
+) -> L::Count {
+    (entry.paid())
         .and_then(|object| s.last_known(object))
-        .map_or(0, |row| known_mana_value(t, row));
-    L::Count::try_from_i64(value).ok_or(Full::here())
-}
-
-/// The mana value of an object as it last existed, from the mana cost of its copiable values' face
-/// up (see CR 202.3). A permanent has one face up, so no halves combine, but a split card discarded
-/// from a hand had the cost of both (see CR 709.4b).
-///
-/// A nonmodal double-faced permanent with its back face up counts its front face's mana cost
-/// (see CR 712.6d). A token has no card to count, so its mana value is 0.
-#[allow(
-    clippy::disallowed_methods,
-    reason = "a permanent's last known mana value is that of the one face it had up"
-)]
-pub(crate) fn known_mana_value<L: Layout>(
-    t: &crate::table::GameTable,
-    row: &vellum_kernel::state::LastKnown<L>,
-) -> i64 {
-    let up = row.copiable.face(t);
-    let cost = if !up.uses_front_mana_value() || row.is_token() || up.is_melded() {
-        row.copiable.mana_cost(t).mana_value_with_x(0)
-    } else {
-        row.copiable.front_face(t).cost.mana_value_with_x(0)
-    };
-    i64::try_from(cost).unwrap_or(i64::MAX)
+        .map_or(L::Count::ZERO, |row| row.mana_value)
 }
 
 /// How many of the five colors `colors` has (see CR 105.2).

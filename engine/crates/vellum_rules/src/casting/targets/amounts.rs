@@ -10,7 +10,6 @@ use vellum_kernel::{Number as _, UnsignedNumber as _};
 use crate::card::Words;
 use crate::filter::Evaluate;
 use crate::ids::Seat;
-use crate::interpret::known_mana_value;
 use crate::layout::Layout;
 use crate::state::{ObjectRef, State, Zone};
 use crate::table::GameTable;
@@ -162,7 +161,7 @@ pub(super) fn mana_value_of<L: Layout>(
     if let Some(spell) = s.departed_spell(that) {
         return Some(vellum_kernel::query::spell_mana_value(t, &spell.entry));
     }
-    u64::try_from(known_mana_value(t, s.last_known(that)?)).ok()
+    Some(s.last_known(that)?.mana_value.to_u64())
 }
 
 /// Where the object an ability triggered on is, for a target "other than that creature": itself

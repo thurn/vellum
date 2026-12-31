@@ -66,9 +66,9 @@ pub(crate) use run::no_primitive;
 pub(crate) use scene::DieGroup;
 pub(crate) use scene::Scene;
 pub(crate) use scene::distinct;
+pub(crate) use scene::returned_mana_value;
 pub(crate) use scene::static_players_against;
 pub(crate) use scene::{Outcome, Putter};
-pub(crate) use scene::{known_mana_value, returned_mana_value};
 pub(crate) use widths::{counted_amount_for, counted_amount_through, mana_product_amount};
 
 /// Resolves the ability `resolution` is of
