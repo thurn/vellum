@@ -120,6 +120,24 @@ def test_entries_added_to_the_record_of_reads_are_all_kept() -> None:
     assert merged == reads(a=["x"], b=["a", "p", "r"], c=["y"], d=["m", "n"])
 
 
+def tokens(*names: str) -> str:
+    """The shape of `data/unprinted-tokens.json`: a list of records under one key."""
+    records = [{"makers": [name], "record": {"name": name}} for name in names]
+    return json.dumps({"unprinted": records, "colors": {}}, indent=2) + "\n"
+
+
+def test_two_changes_that_each_add_a_token_keep_both() -> None:
+    merged = efficiency_merge.merge(
+        tokens("a"), tokens("a", "mine"), tokens("a", "other")
+    )
+    assert merged == tokens("a", "mine", "other")
+
+
+def test_two_changes_to_one_token_record_conflict() -> None:
+    with pytest.raises(efficiency_merge.Conflict):
+        efficiency_merge.merge(tokens("a"), tokens("mine"), tokens("other"))
+
+
 def test_different_edits_to_lists_that_are_not_sorted_conflict() -> None:
     with pytest.raises(efficiency_merge.Conflict):
         efficiency_merge.merge(reads(a=["b"]), reads(a=["b", "a"]), reads(a=["c"]))

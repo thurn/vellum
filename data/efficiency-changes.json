@@ -6260,5 +6260,10 @@
     "label": "The count gate builds with two compilers instead of one in the Macs' Lima VM, which grows from 6 to 8 GiB. A cold build in the VM on jarvis fell from 13 to 15 minutes to 6.3, and a run over the bar builds twice.",
     "metric": "ignite.gate-wait-seconds",
     "expect": "down"
+  },
+  {
+    "label": "Changes that grow or shrink `State<Small>` no longer each edit its exact size, which was written in `state.rs`, `layout_contract.rs` and the crate docs: the one assertion is now a 22 KiB ceiling. Two changes that each add a token to `data/unprinted-tokens.json` are merged. On December 30, 2026, the size line was named in 7 refused landings and the token file in 5.",
+    "metric": "ignite.landing-minutes",
+    "expect": "down"
   }
 ]

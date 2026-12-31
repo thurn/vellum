@@ -13,7 +13,6 @@ from .modules import graph, manifest
 KERNEL = "engine/crates/vellum_kernel/src"
 STATE = f"{KERNEL}/state.rs"
 LAYOUT = f"{KERNEL}/layout.rs"
-LAYOUT_TEST = f"{KERNEL}/table/tests/layout_contract.rs"
 RUNTIME_TYPES: dict[str, tuple[str, ...]] = {
     STATE: ("State",),
     LAYOUT: ("Small",),
@@ -55,7 +54,6 @@ INPUTS: tuple[str, ...] = (
     "client/**/Cargo.toml",
     "modules/**/Cargo.toml",
     *RUNTIME_TYPES,
-    LAYOUT_TEST,
 )
 
 
@@ -126,11 +124,10 @@ def contains(haystack: list[str], needle: list[str]) -> bool:
 
 
 def check_source(root: Path) -> list[str]:
-    """Check the runtime declarations and both size assertions in the shipped sources."""
+    """Check the runtime declarations and the size assertion in the shipped sources."""
     found = []
     sources = {
-        path: (root / path).read_text(encoding="utf-8")
-        for path in (*RUNTIME_TYPES, LAYOUT_TEST)
+        path: (root / path).read_text(encoding="utf-8") for path in RUNTIME_TYPES
     }
     for path, names in RUNTIME_TYPES.items():
         source = sources[path]
@@ -181,24 +178,16 @@ def check_source(root: Path) -> list[str]:
                 f"{LAYOUT}:{item.line}: module-idle/small-hooks: {item.name} must be ()"
             )
 
-    for path, kind, name, assertion in (
-        (STATE, "const", "_", "assert!(size_of::<State<Small>>() == 21_608);"),
-        (
-            LAYOUT_TEST,
-            "fn",
-            "layout_contract",
-            "assert_eq!(size_of::<State<Small>>(), 21_608);",
-        ),
+    assertion = "assert!(size_of::<State<Small>>() <= 22 * 1024);"
+    source = sources[STATE]
+    if not any(
+        contains(item_tokens(source, item), tokens(assertion))
+        for item in rust_items.parse(source)
+        if item.kind == "const" and item.name == "_"
     ):
-        source = sources[path]
-        if not any(
-            contains(item_tokens(source, item), tokens(assertion))
-            for item in rust_items.parse(source)
-            if item.kind == kind and item.name == name
-        ):
-            found.append(
-                f"{path}: module-idle/small-size: keep the State<Small> size assertion"
-            )
+        found.append(
+            f"{STATE}: module-idle/small-size: keep the State<Small> size assertion"
+        )
     return found
 
 

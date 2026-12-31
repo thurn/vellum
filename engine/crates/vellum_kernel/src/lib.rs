@@ -309,9 +309,9 @@
 //! abilities do not fit the index, still read their donors from the zones. A mask names the
 //! rows that may grant mana, so the mana solver checks the borrower's mask against it.
 //!
-//! `size_of::<State<Small>>()` is 21,608 bytes, which [`State`] asserts exactly. A change
-//! that grows it reports the new size when it lands. New card state goes to a store, so a
-//! mechanism that needs a field of its own must take bytes back first.
+//! `size_of::<State<Small>>()` is at most 22 KiB, which [`State`] asserts. New card state goes
+//! to a store, so a mechanism that needs a field of its own must take bytes back first. The
+//! room under the ceiling is not for card state.
 //!
 //! ### Affected sides and payloads
 //!

@@ -18,7 +18,8 @@ stay sorted. Two different edits are a conflict, which falls back to
 git's text merge with conflict markers, except where the two values can be merged themselves.
 Objects are merged key by key, as `data/pytest-reads.json` holds its entries under one key, and
 sorted lists of strings are merged as sets: what either side added is in, and what either side
-removed is out. The entries of the two lists that `oracle_lists` wraps at 80 columns are compared
+removed is out. Lists of objects, as `data/unprinted-tokens.json` holds under one key, are
+merged entry by entry, as a file that is one array is. The entries of the two lists that `oracle_lists` wraps at 80 columns are compared
 by what they say, so a side that only wrapped them differently has not edited them.
 
 Git runs it from the worktree's top folder as `python3 <this file> %O %A %B %P`
@@ -129,6 +130,13 @@ def string_set(value: object) -> set[str] | None:
     return strings if value == sorted(strings) else None
 
 
+def object_list(value: object) -> list[object] | None:
+    """A list that holds only objects, or None for anything else."""
+    if isinstance(value, list) and all(isinstance(entry, dict) for entry in value):
+        return value
+    return None
+
+
 def merge_values(key: str, was: object, a: object, b: object) -> object:
     """The merge of two different edits of one key's value, which was None if the key is new."""
     if isinstance(a, dict) and isinstance(b, dict):
@@ -136,6 +144,9 @@ def merge_values(key: str, was: object, a: object, b: object) -> object:
             return merge_objects({}, a, b)
         if isinstance(was, dict):
             return merge_objects(was, a, b)
+    entries = [object_list(side) for side in ([] if was is None else was, a, b)]
+    if entries[0] is not None and entries[1] is not None and entries[2] is not None:
+        return merge_arrays(entries[0], entries[1], entries[2])
     old = string_set([] if was is None else was)
     mine, other = string_set(a), string_set(b)
     if old is None or mine is None or other is None:

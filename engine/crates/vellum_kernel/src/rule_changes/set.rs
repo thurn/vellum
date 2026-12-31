@@ -4,7 +4,7 @@
 
 /// The number of a rule change in a game: its place among those the game's cards name, in
 /// order of first appearance ([`crate::GameTable::rule`]).
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
 pub struct RuleId(pub(super) u8);
 
 impl RuleId {

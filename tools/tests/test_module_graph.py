@@ -263,15 +263,10 @@ def idle_sources(tmp_path: Path) -> Path:
         )
     (tmp_path / module_idle.STATE).write_text(
         "struct State<L> { value: L }\n"
-        "const _: () = { assert!(size_of::<State<Small>>() == 21_608); };\n"
+        "const _: () = { assert!(size_of::<State<Small>>() <= 22 * 1024); };\n"
     )
     (tmp_path / module_idle.LAYOUT).write_text(
         "struct Small;\nimpl Layout for Small {\n    type Hooks = ();\n}\n"
-    )
-    contract = tmp_path / module_idle.LAYOUT_TEST
-    contract.parent.mkdir(parents=True)
-    contract.write_text(
-        "fn layout_contract() { assert_eq!(size_of::<State<Small>>(), 21_608); }\n"
     )
     return tmp_path
 
@@ -305,8 +300,7 @@ def test_module_idle_accepts_runtime_data_and_unit_hooks(idle_sources: Path) -> 
         ),
         (module_idle.LAYOUT, "Hooks = ()", "Hooks = usize", "small-hooks"),
         (module_idle.STATE, "value: L", "hooks: u32", "small-hooks"),
-        (module_idle.STATE, "== 21_608", "== 21_616", "small-size"),
-        (module_idle.LAYOUT_TEST, ", 21_608", ", 21_616", "small-size"),
+        (module_idle.STATE, "22 * 1024", "23 * 1024", "small-size"),
     ],
 )
 def test_module_idle_source_violations_name_the_rule(

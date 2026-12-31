@@ -14,6 +14,8 @@ data/oracle-exporter-gaps.json merge=efficiency-changes
 data/rulings-ledger.json merge=efficiency-changes
 # And for what each Python test file reads, which every change that adds a test file adds to.
 data/pytest-reads.json merge=efficiency-changes
+# And for the token records, which every card that makes a token Scryfall lacks adds to.
+data/unprinted-tokens.json merge=efficiency-changes
 # Two changes to the engine, the client or Ignite that each add a variant, a match arm, a function or a test at the same
 # place keep both (tools/src/vellum_tools/additions_merge.py). The last matching line decides, so
 # these stay above the files under engine/crates/ that have a driver of their own.

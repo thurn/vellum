@@ -108,7 +108,7 @@ impl<L: Layout> State<L> {
 
 /// Whether a permanent attacked in the latest turn of one player that has begun, and in the turn of
 /// that player before it.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
 pub struct TurnsAttacked(u8);
 
 impl TurnsAttacked {

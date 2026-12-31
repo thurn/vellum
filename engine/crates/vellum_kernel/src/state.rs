@@ -338,9 +338,11 @@ pub struct State<L: Layout = Small> {
     pub(crate) before_cast: L::Outer,
 }
 
-// Large-only fields occupy no space in Small.
+// Every rollout copies a `State<Small>`, and two of them fit a 64 KiB first-level cache. The size
+// is a ceiling rather than the exact count, so that changes which grow or shrink the state don't
+// each edit this line. Large-only fields occupy no space in Small.
 const _: () = {
-    assert!(size_of::<State<Small>>() == 21_608);
+    assert!(size_of::<State<Small>>() <= 22 * 1024);
     assert!(size_of::<<Small as Layout>::Outer>() == 0);
     assert!(size_of::<<Small as Layout>::SubgameTurns>() == 0);
     assert!(size_of::<<Small as Layout>::Seating>() == 0);
