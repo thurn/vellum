@@ -212,6 +212,15 @@ impl Ctx {
         ])
     }
 
+    /// Whether an ability of the face exiles every creature this one blocked.
+    fn exiles_what_it_blocked(&self) -> bool {
+        let blocked = Objects::BlockedEarlierBy(&Objects::This);
+        (self.face.into_iter().flat_map(|face| face.abilities)).any(|ability| {
+            matches!(ability.body(), crate::Behavior::Data(effect)
+                if effect.any(&|instruction| *instruction == Effect::ExileLinked(blocked)))
+        })
+    }
+
     /// Whether the face exiles cards with this object by more than one instruction, so that
     /// "the exiled cards" may be several.
     fn exiles_several(&self) -> bool {
@@ -477,6 +486,18 @@ impl Ctx {
         under: Option<Players>,
     ) -> Vec<String> {
         let transformed = !how.is_empty();
+        // "Return all cards exiled with it", where what was exiled was every creature of a
+        // group, so none of them is "the exiled card".
+        if !transformed
+            && under.is_none()
+            && objects == Objects::ExiledWithThis
+            && self.exiles_what_it_blocked()
+        {
+            return vec![
+                "return all cards exiled with it to the battlefield under their owners' control"
+                    .to_owned(),
+            ];
+        }
         if !transformed
             && under.is_none()
             && let Some(said) = self.returns_all_from_your_graveyard(objects)

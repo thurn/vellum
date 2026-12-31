@@ -452,29 +452,7 @@ impl Ctx {
         let mut clauses = self.effect(effect);
         if std::mem::take(&mut self.may) {
             let who = self.player(player);
-            // "You may tap target creature": you tap it yourself, so nothing is had done.
-            let yours = matches!(
-                effect,
-                Effect::Tap(_)
-                    | Effect::ExchangeControl(..)
-                    | Effect::ExchangeRulesText(..)
-                    // "You may goad target creature": you are the one who goads it.
-                    | Effect::Goad(_)
-                    // "You may shuffle it into its owner's library": you shuffle it yourself.
-                    | Effect::ShuffleInto {
-                        player: Players::OwnerOf(Objects::This),
-                        cards: Objects::This,
-                    }
-                    | Effect::Dig {
-                        player: Players::You,
-                        ..
-                    }
-                    | Effect::OnStack(crate::StackEffect::CopyTargeting { .. })
-                    | Effect::Choice(crate::ChoiceEffect::Counters(
-                        crate::CounterChoice::MoveAnyNumber { .. }
-                    ))
-            );
-            let have = if player == Players::You && yours {
+            let have = if player == Players::You && done_by_you(effect) {
                 ""
             } else {
                 "have "
@@ -486,13 +464,6 @@ impl Ctx {
                 && let Some(first) = clauses.first_mut()
             {
                 *first = bare_verbs(first);
-            }
-            // "Look at the top card of target opponent's library. If you do, you may put that
-            // card on the bottom": what is put there is what the first "may" looked at.
-            if matches!(effect, Effect::Fateseal { .. })
-                && let Some(puts) = clauses.get_mut(1)
-            {
-                puts.insert_str(0, "if you do, ");
             }
         } else if player != Players::You
             && matches!(
@@ -538,6 +509,31 @@ impl Ctx {
         }
         clauses
     }
+}
+
+/// "You may tap target creature": you tap it yourself, so nothing is had done.
+fn done_by_you(effect: &Effect) -> bool {
+    matches!(
+                effect,
+                Effect::Tap(_)
+                    | Effect::ExchangeControl(..)
+                    | Effect::ExchangeRulesText(..)
+                    // "You may goad target creature": you are the one who goads it.
+                    | Effect::Goad(_)
+                    // "You may shuffle it into its owner's library": you shuffle it yourself.
+                    | Effect::ShuffleInto {
+                        player: Players::OwnerOf(Objects::This),
+                        cards: Objects::This,
+                    }
+                    | Effect::Dig {
+                        player: Players::You,
+                        ..
+                    }
+                    | Effect::OnStack(crate::StackEffect::CopyTargeting { .. })
+                    | Effect::Choice(crate::ChoiceEffect::Counters(
+                        crate::CounterChoice::MoveAnyNumber { .. }
+                    ))
+            )
 }
 
 /// The verbs of "may have it ..." in their bare form: "you may have target creature get +2/+0

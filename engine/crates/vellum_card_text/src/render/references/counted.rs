@@ -420,6 +420,18 @@ fn joined_pair(filter: Filter, text: String, words: &Words) -> String {
     let Filter::All(all) = filter else {
         return text;
     };
+    // "Untapped artifacts, creatures, and lands you control": one list of permanents, each
+    // counted once, so it takes "and".
+    let untapped_kinds = all.contains(&Filter::Not(&Filter::Tapped))
+        && all.iter().any(|part| {
+            matches!(
+                *part,
+                Filter::AnyOf(&[Filter::Types(_), Filter::Types(_), Filter::Types(_)])
+            )
+        });
+    if untapped_kinds {
+        return text.replacen(" and/or ", " and ", 1);
+    }
     let pair = all.iter().find_map(|part| match *part {
         Filter::AnyOf(&[first, second]) => Some((first, second)),
         _ => None,
