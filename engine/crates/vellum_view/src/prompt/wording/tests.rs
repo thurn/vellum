@@ -191,6 +191,9 @@ fn a_title_never_comes_out_empty_for_want_of_a_name() {
                 assert!(!named.subtitle.is_empty());
                 assert_eq!(nameless.title, named.subtitle);
                 assert!(nameless.subtitle.is_empty());
+            } else if purpose == Purpose::Repeat {
+                // The subtitle names the next stakes, so there is none without a number.
+                assert!(nameless.subtitle.is_empty(), "{purpose:?}");
             } else {
                 assert_eq!(
                     named.subtitle.is_empty(),
