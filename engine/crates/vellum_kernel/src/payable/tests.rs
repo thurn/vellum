@@ -625,16 +625,19 @@ fn a_spell_and_an_ability_each_pay_their_own_parts() {
     assert_eq!(of(&[EXILED]), Ok(()));
     let refused = of(&[DISCARDED, EXILED]);
     assert_eq!(refused, Err(Unpayable::Part(EXILED)));
-    for part in [
+    let discard_x_creatures = |other| {
         CostPart::Chosen(
             CostAction::Discard,
             Chosen {
                 zone: Zone::Hand,
                 filter: CREATURE,
-                other: false,
+                other,
                 measure: Measure::ExactlyX,
             },
-        ),
+        )
+    };
+    for part in [
+        discard_x_creatures(true), // A spell pays only without "other".
         CostPart::TAP,
         CostPart::EXERT,
         CostPart::Loyalty(1),
@@ -648,6 +651,7 @@ fn a_spell_and_an_ability_each_pay_their_own_parts() {
         CostPart::Life(1),
         CostPart::discard(Filter::Any),
         CostPart::discard_x(),
+        discard_x_creatures(false),
         CostPart::exile_x_from_graveyard(Filter::Any),
         CostPart::sacrifice_x(CREATURE),
         CostPart::exile(3, Zone::Graveyard, Filter::Any),

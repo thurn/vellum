@@ -1,13 +1,15 @@
 //! Casts that wait for the time a card's casting restriction names, for a card that no other
 //! opening could cast.
 
-use vellum_card::{CardDef, Condition, PlayerDamage, Players, TurnPoint, TurnStep};
+use vellum_card::{
+    CardDef, Condition, PlayerDamage, Players, TargetKind, TurnPhase, TurnPoint, TurnStep,
+};
 use vellum_scenario::{P0, P1};
 use vellum_scenario_types::{ME, THEM};
 
 use super::{CombatAction, Opening, Recipe, open_recipe};
 use crate::derive::play::Stimulus;
-use crate::derive::position::{LAST_TURN, Place};
+use crate::derive::position::{LAST_TURN, Place, TURN};
 use crate::names;
 
 /// The openings that wait for the casting restriction of `def`'s front face.
@@ -53,6 +55,35 @@ pub(in crate::derive) fn timed_openings(def: &'static CardDef) -> Vec<Opening> {
                 through_damage: true,
             },
         ));
+    }
+    // "Cast this spell only during combat. Return target creature card from your graveyard to the
+    // battlefield" (Cauldron Dance): the opening that waits for combat has no such card there.
+    if has(|c| {
+        matches!(
+            c,
+            Condition::During {
+                turn: None | Some(Players::You),
+                point: TurnPoint::Phase(TurnPhase::Combat),
+            }
+        )
+    }) {
+        let targets = def.front().abilities.iter().flat_map(|a| a.targets());
+        let buried: Vec<_> = targets
+            .filter(|target| target.kind == TargetKind::GraveyardCard)
+            .collect();
+        if !buried.is_empty() {
+            let label = "cast during combat on a card in a graveyard";
+            let mut out = Opening::new(def, Place::Hand, label);
+            for target in buried {
+                out.graveyard_target(def, target.filter);
+            }
+            out.stimuli.extend([
+                Stimulus::PassUntil(TURN, TurnStep::BeginningOfCombat),
+                Stimulus::PassPriorityTo(P0),
+            ]);
+            out.cast(def, P0, def.name);
+            openings.push(out);
+        }
     }
     // "Only after combat", for which the opponent has attacked by the end step.
     if has(|c| {
