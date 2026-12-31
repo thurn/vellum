@@ -1,0 +1,72 @@
+[package]
+name = "vellum_session_cardless_tests"
+version = "0.1.0"
+description = "Tests of vellum_session, vellum_view and vellum_save that need no card pool"
+edition.workspace = true
+license.workspace = true
+publish = false
+autotests = false
+
+[lints]
+workspace = true
+
+[lib]
+test = false
+bench = false
+doctest = false
+
+# A test belongs here when it needs no card of the pool: this package must not depend on
+# `vellum_cards`, so that a run of its tests builds no card crate. A test that plays real
+# cards belongs in `vellum_session_tests`.
+
+# Compile the private unit tests from the same crate root as Cargo's default library
+# test target. They can still reach private items without exposing a testing API.
+[[test]]
+name = "session_unit"
+path = "../vellum_session/src/lib.rs"
+
+# The views, prompts and scripts moved to `vellum_view`; their private unit tests build the same way.
+[[test]]
+name = "view_unit"
+path = "../vellum_view/src/lib.rs"
+
+# The saved answers and checkpoints are in `vellum_save`, whose unit tests build the same way.
+[[test]]
+name = "save_unit"
+path = "../vellum_save/src/lib.rs"
+
+# The integration tests whose games deal cards they define themselves.
+[[test]]
+name = "session_cardless"
+path = "tests/main.rs"
+
+[dev-dependencies]
+vellum_session = { path = "../vellum_session" }
+# The unit targets use the dependencies of the libraries they compile.
+vellum_card = { path = "../vellum_card" }
+vellum_card_text = { path = "../vellum_card_text" }
+vellum_card_names = { path = "../vellum_card_names" }
+vellum_card_records = { path = "../vellum_card_records" }
+vellum_card_store = { path = "../vellum_card_store" }
+vellum_console = { path = "../vellum_console" }
+vellum_engine = { path = "../vellum_engine" }
+vellum_messages = { path = "../vellum_messages", features = ["serde"] }
+vellum_protocol = { path = "../vellum_protocol", features = ["testing"] }
+vellum_module = { path = "../vellum_module" }
+vellum_save = { path = "../vellum_save" }
+vellum_search = { path = "../vellum_search" }
+vellum_threads = { path = "../vellum_threads" }
+vellum_view = { path = "../vellum_view" }
+vellum_words = { path = "../vellum_words", features = ["pseudo"] }
+flate2 = "1.1.10"
+serde = { version = "1.0.229", features = ["derive"] }
+serde_json = "1.0.154"
+tempfile = "3"
+uuid = { version = "1", features = ["v4"] }
+zip = { version = "8.6", default-features = false, features = ["deflate-flate2-zlib-rs"] }
+
+# Opens repository files and records each read, so Ignite reruns the tests when one changes.
+vellum_test_files = { path = "../vellum_test_files" }
+# Every shared dependency with the whole workspace's features, so that a build of this
+# package's tests alone builds what the whole workspace's does (vellum_workspace_hack).
+vellum_workspace_hack = { path = "../vellum_workspace_hack" }

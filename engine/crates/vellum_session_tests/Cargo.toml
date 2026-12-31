@@ -1,7 +1,7 @@
 [package]
 name = "vellum_session_tests"
 version = "0.1.0"
-description = "Unit and integration tests for vellum_session"
+description = "Integration tests for vellum_session that play real cards"
 edition.workspace = true
 license.workspace = true
 publish = false
@@ -19,22 +19,6 @@ test = false
 bench = false
 doctest = false
 
-# Compile the private unit tests from the same crate root as Cargo's default library
-# test target. They can still reach private items without exposing a testing API.
-[[test]]
-name = "session_unit"
-path = "../vellum_session/src/lib.rs"
-
-# The views, prompts and scripts moved to `vellum_view`; their private unit tests build the same way.
-[[test]]
-name = "view_unit"
-path = "../vellum_view/src/lib.rs"
-
-# The saved answers and checkpoints are in `vellum_save`, whose unit tests build the same way.
-[[test]]
-name = "save_unit"
-path = "../vellum_save/src/lib.rs"
-
 # All integration tests share one binary and link the optimized library.
 [[test]]
 name = "session"
@@ -47,8 +31,7 @@ required-features = ["nightly-fuzz"]
 
 [dev-dependencies]
 vellum_session = { path = "../vellum_session" }
-# The unit target uses the session library's dependencies. The integration tests
-# also need the embedded store, protocol test helpers and pseudo-localization.
+# The tests also need the embedded store, protocol test helpers and pseudo-localization.
 vellum_card = { path = "../vellum_card" }
 vellum_card_text = { path = "../vellum_card_text" }
 vellum_card_names = { path = "../vellum_card_names" }
