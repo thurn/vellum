@@ -374,7 +374,6 @@ const fn happens_again(event: TriggerEvent) -> bool {
             | TriggerEvent::BecomesTargetOfSpellOf(_)
             | TriggerEvent::BecomesTargetOfSpellPermanentOf(_)
             | TriggerEvent::PhasesIn
-            | TriggerEvent::PhasesOut
             | TriggerEvent::BecomesTargetOfSpellOrAbility
             | TriggerEvent::BecomesTargetOfBackupAbility
             | TriggerEvent::PlayerOrPermanentBecomesTargetOfAbility

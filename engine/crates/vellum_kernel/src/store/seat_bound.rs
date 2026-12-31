@@ -292,6 +292,7 @@ mod tests {
             Duration::ControllersNextCombat,
             Duration::ControllersNextTurn,
             Duration::WhileStaticApplies,
+            Duration::WhileFullText,
             Duration::WhileMatches,
             Duration::UntilTurnedFaceDown,
             Duration::AddedCombat,

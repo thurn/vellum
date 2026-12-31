@@ -147,6 +147,7 @@ fn governed(what: Governed, is_static: bool) -> Neighbours<Governed> {
         G::BeSacrificed(o) => objects_of(o, G::BeSacrificed),
         G::Regenerate(o) => objects_of(o, G::Regenerate),
         G::CantPhaseIn(o) => objects_of(o, G::CantPhaseIn),
+        G::CantPhaseOut(o) => objects_of(o, G::CantPhaseOut),
         G::CantUntap(o) => objects_of(o, G::CantUntap),
         G::RemoveCounters { on, kind } => objects_of(on, |on| G::RemoveCounters { on, kind }),
         G::BecomeSuspected(_) | G::Crew(_) | G::Transform(_) => small::creature_ban(what),

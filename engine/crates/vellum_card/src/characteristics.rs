@@ -53,6 +53,23 @@ macro_rules! bitset {
                 $name(self.0 & !other.0)
             }
         }
+
+        // Two changes that each add a member can both take the next bit and merge without a
+        // conflict. An object with one member would then have the other too.
+        const _: () = {
+            let named = $name::NAMED;
+            let mut taken = $name::NONE;
+            let mut i = 0;
+            while i < named.len() {
+                let member = named[i].0;
+                assert!(
+                    taken.intersection(member).is_empty(),
+                    concat!("two members of ", stringify!($name), " have one bit: give the newer one a free bit"),
+                );
+                taken = taken.union(member);
+                i += 1;
+            }
+        };
     };
 }
 

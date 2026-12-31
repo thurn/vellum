@@ -56,7 +56,10 @@ pub(crate) fn create_copy_of_one<L: Layout>(
     let (what, remembered) = if let Opt::Number(place) = chosen {
         departed[place.to_usize() - 1]
     } else if let Opt::Object(slot) = chosen {
-        (run.state().copiable(slot), run.state().inherited(slot))
+        (
+            run.state().copiable_to_copy(slot),
+            run.state().inherited(slot),
+        )
     } else {
         unreachable!("only the permanents were offered");
     };

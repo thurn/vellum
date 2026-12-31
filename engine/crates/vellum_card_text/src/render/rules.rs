@@ -172,6 +172,7 @@ impl Ctx {
             Governed::UntapInUntapStep(_)
             | Governed::RemoveDamageInCleanup(_)
             | Governed::CantPhaseIn(_)
+            | Governed::CantPhaseOut(_)
             | Governed::CantUntap(_)
             | Governed::RemoveCounters { .. }
             | Governed::BeSacrificed(_)

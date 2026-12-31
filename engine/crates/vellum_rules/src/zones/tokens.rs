@@ -172,7 +172,7 @@ fn create_batch<L: Layout>(
     if let Some(host) = copied {
         // The tokens are copies instead (see CR 707.2): with the X or the creator of a token
         // copied, not that of the tokens replaced, and not attached to what those would have been.
-        what = as_copied(t, s.copiable(host));
+        what = as_copied(t, s.copiable_to_copy(host));
         entry.link = EntryLink::None;
         entry = entry.inheriting(inherited(t, what, s.inherited(host)));
         entry.attach = None;
@@ -655,7 +655,7 @@ pub(crate) fn create_copy_of<L: Layout>(
 ) -> Result<Bitboard<L::Slot>, Stop> {
     let t = run.game().table;
     let s = run.state();
-    let what = s.copiable(slot).with_flipped_status(t, false);
+    let what = s.copiable_to_copy(slot).with_flipped_status(t, false);
     let kept = inherited(t, what, s.inherited(slot));
     let counters = arrival::counters(run, arrival)?;
     let defending = attacked_players(run, arrival);

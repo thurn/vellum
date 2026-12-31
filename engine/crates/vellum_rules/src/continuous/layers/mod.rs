@@ -13,6 +13,7 @@ pub mod entering;
 mod entry_copies;
 mod exchanged_text;
 mod forbidden;
+mod full_text;
 mod granted;
 mod graveyards;
 pub mod inspect;
@@ -36,6 +37,7 @@ pub(crate) use entering::{entered, lost_entering};
 pub(crate) use entry_copies::copies_choice;
 pub(crate) use forbidden::lost_grant;
 pub(super) use forbidden::start_allowed;
+pub(crate) use full_text::as_it_enters;
 pub(crate) use player_rules::{
     controlling_more, controlling_most, listening, rule_of_permanent_applies,
 };
@@ -102,6 +104,13 @@ pub(crate) fn refresh_stale<L: Layout>(
     if t.can_either(Capability::CopiesEntryChoice, Capability::ChangesWordsOfAll) {
         let settled = settle_kept(s, t);
         let recomputed = recompute(s, t, &mut sink.work.dependency_trials, &mut ());
+        if t.can(Capability::TakesFullText) {
+            let texts = full_text::settle(s, t, &mut |s| {
+                let settled = settle_kept(s, t);
+                settled.and(recompute(s, t, &mut sink.work.dependency_trials, &mut ()))
+            });
+            return settled.and(recomputed).and(texts);
+        }
         return settled.and(recomputed);
     }
     recompute(s, t, &mut sink.work.dependency_trials, &mut ())
@@ -254,6 +263,12 @@ fn recompute<L: Layout>(
             granted_inputs.union(Inputs::COUNTERS)
         } else {
             granted_inputs
+        };
+        // The text a permanent has from a graveyard's top card doesn't say that it came from there.
+        let off_faces = if t.can(Capability::TakesFullText) {
+            off_faces.union(Inputs::GRAVEYARDS)
+        } else {
+            off_faces
         };
         let off_faces = graveyards::with_inputs(&s, t, off_faces);
         let merges = t.can(Capability::Merges);

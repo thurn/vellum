@@ -47,6 +47,8 @@ pub(super) fn watched(
         | ClassifiedTrigger::Mentors
         // The permanent that phased in, any player's.
         | ClassifiedTrigger::PhasesIn
+        // The permanents that phase out together, any player's, or "this" among them.
+        | ClassifiedTrigger::PhasesOut
         // The permanent that became renowned or fought, any player's.
         | ClassifiedTrigger::BecomesRenowned
         | ClassifiedTrigger::Fights
@@ -82,8 +84,6 @@ pub(super) fn watched(
         ClassifiedTrigger::TappedTogether | ClassifiedTrigger::ExcessDamage { .. }
         // The source of the damage, one the filter accepts, and any player's permanent or player.
         | ClassifiedTrigger::Damage(DamageTrigger::Source { to: Toward::Each, .. })
-        // The permanents phasing out together, any player's.
-        | ClassifiedTrigger::PhasesOut
         // The permanent whose own ability triggered as it entered, any player's.
         | ClassifiedTrigger::Enters(EntersTrigger::OwnAbilityTriggers)
         | ClassifiedTrigger::Attack(AttackTrigger::AbilityTriggers) => (About::Filtered, false),

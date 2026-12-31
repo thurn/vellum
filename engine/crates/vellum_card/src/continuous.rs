@@ -661,6 +661,23 @@ pub enum Modification {
     ///
     /// [CR 613.1a]: https://yawgatog.com/resources/magic-rules/#R6131a
     CopyEntryChoice,
+    /// Layer 3: "As long as the top card of your graveyard is a creature card, this creature has the
+    /// full text of that card and has the text “[ability]”" ([CR 613.1c]). It has what is printed on
+    /// that card in place of its own text: name, mana cost, color, types, abilities, power and
+    /// toughness, and the exception at `with` of the face's list after it, which gives the ability.
+    /// Only the very top card counts, and only while `card` accepts it. The rest of the time the
+    /// permanent has its own text. It is no copy effect, so a copy of the permanent has the text the
+    /// permanent was printed with, and looks at the graveyard of its own controller ([CR 707.2]).
+    /// The permanent doesn't enter again as its text changes, so nothing it now says about entering
+    /// happens. Only a static ability with no condition that affects [`Objects::This`] says it,
+    /// alone. Volrath's Shapeshifter.
+    ///
+    /// [CR 613.1c]: https://yawgatog.com/resources/magic-rules/#R6131c
+    /// [CR 707.2]: https://yawgatog.com/resources/magic-rules/#R7072
+    FullTextOfGraveyardTop {
+        card: &'static crate::Filter,
+        with: crate::ExceptIx,
+    },
     /// Layer 3: "All instances of color words in the text of spells and permanents are changed to
     /// the chosen color word." ([CR 613.1c]). The color is the one this permanent chose as it
     /// entered ([`ChosenKind::Color`]). Every permanent and every spell on the stack reads each of

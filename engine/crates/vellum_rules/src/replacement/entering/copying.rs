@@ -75,7 +75,8 @@ pub(super) fn entering_copy<L: Layout>(
         }
         asked = true;
         let (slot, entry) = (proposal.slot, proposal.entry);
-        let Some(chosen) = copy_to_enter(s, t, sink, slot, entry, copied, (None, batch))? else {
+        let says = layers::as_it_enters(s, t, slot, entry, copied)?;
+        let Some(chosen) = copy_to_enter(s, t, sink, slot, entry, says, (None, batch))? else {
             break;
         };
         let chosen = copy_again(s, t, sink, proposal, chosen, (None, batch))?;
@@ -672,7 +673,7 @@ impl<L: Layout> Offer<L> {
         copied: L::Slot,
     ) -> Result<Copied<L>, Full> {
         let mut copy = s
-            .copiable(copied)
+            .copiable_to_copy(copied)
             .recorded(t)
             .with_flipped_status(t, false)
             .as_entering(t);

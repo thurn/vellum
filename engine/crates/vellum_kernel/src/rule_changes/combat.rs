@@ -400,6 +400,7 @@ pub(super) fn of_combat(rule: &RuleChange) -> Result<RuleKind, Unchecked> {
         | Governed::BeSacrificed(_)
         | Governed::Regenerate(_)
         | Governed::CantPhaseIn(_)
+        | Governed::CantPhaseOut(_)
         | Governed::CantUntap(_)
         | Governed::BecomeSuspected(_)
         | Governed::Crew(_)

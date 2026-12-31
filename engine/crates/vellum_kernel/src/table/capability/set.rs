@@ -154,8 +154,12 @@ pub(super) const SPLICED_NAMES: Capabilities =
 pub(super) fn kept_by_layers(modification: &vellum_card::Modification) -> Capabilities {
     use vellum_card::Modification;
     let copies = matches!(modification, Modification::CopyEntryChoice);
+    let takes_text = matches!(modification, Modification::FullTextOfGraveyardTop { .. });
     let changes_words = matches!(modification, Modification::ReadColorWordsAsChosen);
-    Capabilities::when(copies, Capability::CopiesEntryChoice)
+    // The refresh of the layers asks for the kept effects by one test, which this answers too.
+    Capabilities::when(copies || takes_text, Capability::CopiesEntryChoice)
+        | Capabilities::when(takes_text, Capability::TakesFullText)
+        | Capabilities::when(takes_text, Capability::LayerInputs)
         | Capabilities::when(changes_words, Capability::ChangesWordsOfAll)
 }
 

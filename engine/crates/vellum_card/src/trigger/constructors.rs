@@ -488,6 +488,15 @@ impl Trigger {
         Trigger::of(TriggerEvent::PhasesOut, subject).batched()
     }
 
+    /// "When this creature phases out", directly or with what it is attached to, because of its
+    /// own phasing or of an effect. It looks back in time ([CR 603.10b]): "Abilities that trigger
+    /// when a permanent phases out look back in time." Phasing out is no leaving the battlefield
+    /// (CR 702.26d), so "phases out or leaves the battlefield" joins [`Trigger::LEAVES`] to it
+    /// with [`Trigger::also`]. Ertai's Familiar.
+    ///
+    /// [CR 603.10b]: https://yawgatog.com/resources/magic-rules/#R60310b
+    pub const PHASES_OUT: Trigger = Trigger::of(TriggerEvent::PhasesOut, Subject::This);
+
     /// "When this is exiled from the battlefield while you're activating a craft ability"
     /// ([`TriggerEvent::ExiledToCraft`]).
     pub const EXILED_TO_CRAFT: Trigger = Trigger::of(TriggerEvent::ExiledToCraft, Subject::This);

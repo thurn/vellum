@@ -275,11 +275,12 @@ pub(super) fn resolve_this_copiable<L: Layout>(
     if let Some(source) = run.resolution().entry.source()
         && run.state().permanent(source).is_some()
     {
-        return run.state().copiable(source.slot);
+        return run.state().copiable_to_copy(source.slot);
     }
-    scene
-        .departed_source_copiable()
-        .unwrap_or_else(|| Copiable::of_card(run.resolution().entry.card()))
+    scene.departed_source_copiable().map_or_else(
+        || Copiable::of_card(run.resolution().entry.card()),
+        |values| values.without_full_text(scene.t),
+    )
 }
 
 /// Whether `ability` mutates only `Objects::This`, so triggers from distinct token slots must

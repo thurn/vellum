@@ -36,6 +36,9 @@ impl Ctx {
             Governed::CantPhaseIn(objects) => {
                 format!("{} can't phase in", self.objects(objects))
             }
+            Governed::CantPhaseOut(objects) => {
+                format!("{} can't phase out", self.objects(objects))
+            }
             Governed::CantUntap(objects) => {
                 format!("{} can't become untapped", self.objects(objects))
             }

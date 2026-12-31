@@ -234,6 +234,7 @@ impl<L: Layout> State<L> {
                     | Modification::SetName(_)
                     | Modification::AllNames(_)
                     | Modification::CopyEntryChoice
+                    | Modification::FullTextOfGraveyardTop { .. }
                     | Modification::ReadColorWordsAsChosen
                     | Modification::ControlBy(_)
                     | Modification::ControlledByMonarch

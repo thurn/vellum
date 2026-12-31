@@ -498,6 +498,9 @@ impl Ctx {
                 format!("{has} all names of {cards} in addition to {its} name")
             }
             Modification::CopyEntryChoice => format!("{is} a copy of {}", self.chosen_permanent()),
+            Modification::FullTextOfGraveyardTop { card, with } => {
+                return Part::Clause(self.full_text_of_graveyard_top(who, *card, with));
+            }
             Modification::ControlBy(player) => {
                 return Part::Clause(
                     self.clause(*player, ("control", "controls"), |_| who.to_owned()),

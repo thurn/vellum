@@ -244,7 +244,9 @@ pub enum TriggerEvent {
     /// "Whenever [subject] phases in", once for each permanent (see CR 702.26c), which its
     /// controller's untap step does. The object is the permanent. King of the Oathbreakers.
     PhasesIn,
-    /// "Whenever one or more [subject] phase out" ([`Trigger::one_or_more_phase_out`]).
+    /// "Whenever one or more [subject] phase out" ([`Trigger::one_or_more_phase_out`]), or "when
+    /// this creature phases out" ([`Trigger::PHASES_OUT`]). Either looks back in time
+    /// (CR 603.10b).
     PhasesOut,
     /// "At the beginning of [whose] first [step] each turn" (see CR 500.6).
     FirstStep(TurnStep),

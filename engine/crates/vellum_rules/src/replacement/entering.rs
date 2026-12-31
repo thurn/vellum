@@ -173,6 +173,7 @@ pub(super) fn entering<L: Layout>(
     let copied = (taken.map(|(values, _)| values))
         .or_else(|| selected_copy(sink, slot))
         .filter(|_| !face_down);
+    let copied = layers::as_it_enters(s, t, slot, entry, copied)?;
     let controller = entering_player(s, slot, entry.controller);
     if let Some(asked) = entry.counters_if {
         entry = counters_if(s, t, slot, entry, copied, controller, asked)?;

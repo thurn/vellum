@@ -36,7 +36,10 @@ pub(crate) fn create_copy_attacking_each<L: Layout>(
     let you = run.you();
     let source = run.permanents(Objects::This).slots().min(|slot| slot);
     let (what, remembered) = match source {
-        Some(slot) => (run.state().copiable(slot), run.state().inherited(slot)),
+        Some(slot) => (
+            run.state().copiable_to_copy(slot),
+            run.state().inherited(slot),
+        ),
         None => (run.scene().departed_source_row()).map_or_else(
             || (this_card(run), Inherited::NOTHING),
             |row| (row.copiable, row.inherited),
@@ -65,7 +68,7 @@ pub(crate) fn create_copy_attacking_each<L: Layout>(
     }
     let entering = what.as_entering(game.table);
     let ordered = game.state.in_game_order(game.table, tokens)?;
-    let is_copy = |slot: L::Slot| game.state.copiable(slot) == entering;
+    let is_copy = |slot: L::Slot| game.state.copiable_to_copy(slot) == entering;
     let copies = ordered.iter().filter(|&&slot| is_copy(slot));
     let beside = ordered.iter().filter(|&&slot| !is_copy(slot));
     let players = each.len();

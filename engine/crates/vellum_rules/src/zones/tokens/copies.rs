@@ -160,7 +160,7 @@ pub(crate) fn create_copies_instruction<L: Layout>(
     });
     let scale_by_stack = !one_of_group && !matches!(of, Objects::This | Objects::AttachedTo);
     while let Some(object) = run.state().next_permanent(&mut originals) {
-        let what = run.state().copiable(object.slot());
+        let what = run.state().copiable_to_copy(object.slot());
         let copies = if scale_by_stack {
             of_each(count, run.state().multiplicity(object.slot()))?
         } else {
@@ -329,7 +329,8 @@ pub(super) fn of_each<C: vellum_kernel::UnsignedNumber>(count: C, n: u64) -> Res
 }
 
 /// The values a copy takes of an object whose copiable values are `what`: not its flipped
-/// status, nor that it is bestowed. Being bestowed is an effect on the permanent and not a
+/// status, nor that it is bestowed, nor the text of a graveyard's top card that a permanent had as it
+/// left ([`Copiable::without_full_text`]). Being bestowed is an effect on the permanent and not a
 /// copiable value (see [CR 702.103b]): "it becomes an Aura enchantment and gains enchant
 /// creature. ... These effects last until the spell or the permanent it becomes ceases to be
 /// bestowed". So a token that copies a bestowed Aura is the enchantment creature its card is.
@@ -340,7 +341,7 @@ pub(super) fn of_each<C: vellum_kernel::UnsignedNumber>(count: C, n: u64) -> Res
     reason = "whether the face is a bestowed one is asked of the values copied"
 )]
 pub(crate) fn as_copied<L: Layout>(t: &GameTable, what: Copiable<L>) -> Copiable<L> {
-    let what = what.with_flipped_status(t, false);
+    let what = (what.without_full_text(t)).with_flipped_status(t, false);
     if what.face(t).is_bestowed() {
         what.turned(t, FaceIx::FRONT)
     } else {

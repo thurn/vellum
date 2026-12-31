@@ -96,6 +96,16 @@ impl Ctx {
             {
                 (" fight", " become blocked", "fight or become blocked")
             }
+            // "When this creature phases out or leaves the battlefield".
+            (TriggerEvent::PhasesOut, TriggerEvent::Leaves)
+                if !first.batched && !second.batched =>
+            {
+                (
+                    " phases out",
+                    " leaves the battlefield",
+                    "phases out or leaves the battlefield",
+                )
+            }
             (TriggerEvent::Sacrifices, TriggerEvent::Destroyed)
                 if first.whose == Players::EachPlayer
                     && matches!((first.subject, second.subject),

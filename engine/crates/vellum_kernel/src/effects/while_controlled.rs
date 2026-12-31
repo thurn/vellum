@@ -436,6 +436,7 @@ impl<L: Layout> State<L> {
                             | Duration::WhileTopOfLibrary
                             | Duration::ControllersNextTurn
                             | Duration::WhileStaticApplies
+                            | Duration::WhileFullText
                             | Duration::WhileMatches
                             | Duration::UntilTurnedFaceDown
                             | Duration::WhileHolderAttached => false,

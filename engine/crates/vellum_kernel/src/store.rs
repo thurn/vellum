@@ -113,6 +113,10 @@ pub enum Duration {
     /// "enchanted creature is a copy of the chosen creature" makes. The rules say which apply now
     /// each time they recompute the layers ([`State::settle_entry_copies`]).
     WhileStaticApplies,
+    /// For as long as the top card of its controller's graveyard says so, of the text that a
+    /// permanent has from that card. The rules say which apply now each time they recompute the
+    /// layers ([`State::settle_full_texts`]). It is kept as a copy effect is, over every one.
+    WhileFullText,
     /// "For as long as that creature is enchanted" (see CR 611.2b), of a layer change on one
     /// permanent: it ends once that permanent no longer passes a filter ([`State::end_unmatched`])
     /// or phases out. The filter is the one the effect's source card names
@@ -279,6 +283,7 @@ impl Duration {
             | Duration::ControllersNextCombat
             | Duration::ControllersNextTurn
             | Duration::WhileStaticApplies
+            | Duration::WhileFullText
             | Duration::WhileMatches
             | Duration::UntilTurnedFaceDown
             | Duration::AddedCombat
@@ -347,6 +352,7 @@ impl Duration {
             Duration::ControllersNextCombat => "during its controller's next combat".to_owned(),
             Duration::ControllersNextTurn => "during its controller's next turn".to_owned(),
             Duration::WhileStaticApplies => "while its source is attached to it".to_owned(),
+            Duration::WhileFullText => "while a graveyard's top card gives its text".to_owned(),
             Duration::WhileMatches => "while it is as its source says".to_owned(),
             Duration::UntilTurnedFaceDown => "until it is turned face down".to_owned(),
             Duration::AddedCombat => "during an added combat".to_owned(),

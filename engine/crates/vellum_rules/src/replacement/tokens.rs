@@ -177,7 +177,7 @@ pub(crate) fn tokens<L: Layout>(
 /// permanent in `copied` that they are made copies of instead.
 fn shown<L: Layout>(game: &Game<'_, L>, what: &Copiable<L>, copied: Option<L::Slot>) -> usize {
     let (card, _) = match copied {
-        Some(host) => game.state().copiable(host).record(game.table()),
+        Some(host) => game.state().copiable_to_copy(host).record(game.table()),
         None => what.record(game.table()),
     };
     card.index()
@@ -188,7 +188,7 @@ fn shown<L: Layout>(game: &Game<'_, L>, what: &Copiable<L>, copied: Option<L::Sl
 /// for the tokens' types (see CR 616.1f), so it counts tokens with those of either.
 fn copied_kind<L: Layout>(game: &Game<'_, L>, copied: Option<L::Slot>) -> TokenKind {
     copied.map_or(TokenKind::NONE, |host| {
-        TokenKind::of(game.table(), &game.state().copiable(host))
+        TokenKind::of(game.table(), &game.state().copiable_to_copy(host))
     })
 }
 

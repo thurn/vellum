@@ -115,6 +115,9 @@ impl Malformed {
             Malformed::EntryChoice => {
                 "`Modification::CopyEntryChoice` belongs in a static ability with no condition whose `LayerSpec` affects `Objects::AttachedTo`"
             }
+            Malformed::FullText => {
+                "`Modification::FullTextOfGraveyardTop` belongs alone in a static ability with no condition whose `LayerSpec` affects `Objects::This`: its `card` reads only what is printed on a card, and its `with` names a `CopyException` of `CopyChange::Has` alone"
+            }
             Malformed::ColorWordsAsChosen => {
                 "`Modification::ReadColorWordsAsChosen` belongs alone in a static ability with no condition whose `LayerSpec` affects `permanents(Filter::Any)`: write `Ability::color_words_read_as_chosen()`"
             }

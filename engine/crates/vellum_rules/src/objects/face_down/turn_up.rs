@@ -238,7 +238,7 @@ fn apply_choice<L: Layout>(
             };
             crate::coverage::hit(ability);
             let (card, face_up) = s.copiable(slot).record(t);
-            let mut values = s.copiable(copied).recorded(t);
+            let mut values = s.copiable_to_copy(copied).recorded(t);
             let kept = crate::zones::tokens::inherited(t, values, s.inherited(copied));
             if let Some(except) = except {
                 let except = Addition::listed(t, card, face_up, except);

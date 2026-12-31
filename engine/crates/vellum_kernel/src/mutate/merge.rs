@@ -56,6 +56,8 @@ impl<L: Layout> State<L> {
         onto: Permanent<L>,
         top: bool,
     ) -> Result<(), Full> {
+        // What a merge keeps are copiable values, which the text of a graveyard's top card isn't.
+        self.end_full_text(onto.slot());
         let component = self.object(card.slot());
         let definition = component.card;
         let component_is_token = component.is_token();

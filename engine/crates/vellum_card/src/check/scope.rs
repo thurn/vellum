@@ -224,6 +224,8 @@ impl Scope<'_> {
                 super::modifications::last_chosen_name(layer, modification)
             } else if let Modification::CopyEntryChoice = modification {
                 super::modifications::copies_choice(layer)
+            } else if let Modification::FullTextOfGraveyardTop { card, with } = modification {
+                super::modifications::full_text(self.face, layer, card, *with)
             } else if let Modification::ReadColorWordsAsChosen = modification {
                 super::modifications::reads_words_as_chosen(layer)
             } else {

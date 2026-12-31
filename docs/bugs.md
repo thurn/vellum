@@ -140,6 +140,11 @@ was not found and fixed in the same session. Newest first.
   without a declaration did not. No type separates a stack from one creature.
   Guard: `each_copy_of_a_stack_of_attackers_blocks_one_of_its_tokens` in
   `vellum_rules_tests`.
+- Every creature with phasing also had hexproof from artifacts, and a permanent
+  given that hexproof phased out in its controller's untap step. Two changes had
+  each given their new `Keywords` member bit 58, and they merged without a
+  conflict. Guard: `bitset!` in `vellum_card` refuses to compile a set with two
+  members on one bit.
 
 - With Rest in Peace on the battlefield, Shadow Kin's controller could choose a
   milled creature card, but Shadow Kin did not become a copy of it. Every

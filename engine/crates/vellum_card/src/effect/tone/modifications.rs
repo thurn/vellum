@@ -79,6 +79,7 @@ pub(super) fn modifications_tone(modifications: &[Modification]) -> ToneAcc {
             | Modification::SetName(_)
             | Modification::AllNames(_)
             | Modification::CopyEntryChoice
+            | Modification::FullTextOfGraveyardTop { .. }
             | Modification::ReadColorWordsAsChosen
             | Modification::ControlBy(_)
             | Modification::ControlledByMonarch

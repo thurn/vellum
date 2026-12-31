@@ -208,7 +208,7 @@ pub(crate) fn create_copies_for_controllers<L: Layout>(
     let mut originals_read = Vec::new();
     while let Some(object) = run.state().next_permanent(&mut originals) {
         let slot = object.slot();
-        let what = run.state().copiable(slot);
+        let what = run.state().copiable_to_copy(slot);
         let kept = inherited(table, what, run.state().inherited(slot));
         let copies = super::of_each(L::Count::ONE, run.state().multiplicity(slot))?;
         originals_read.push((
@@ -544,7 +544,7 @@ fn replaced<L: Layout>(
             ),
             // Every one of them is a copy of this instead (see CR 707.2).
             (None, Some(host)) => {
-                let what = as_copied(game.table, game.state.copiable(host));
+                let what = as_copied(game.table, game.state.copiable_to_copy(host));
                 (
                     what,
                     count,
