@@ -19,3 +19,41 @@ pub static CARD: CardDef = Printed::DevoutHarpist
         ])))
         .effect(&destroy(target()))])
     .card();
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    const HARPIST: &str = Card::DevoutHarpist;
+    const STRENGTH: &str = Card::HolyStrength;
+    const GROWTH: &str = Card::WildGrowth;
+
+    const fn harpist_offered(available: bool) -> Action {
+        Action::assert(Assertion::ActivationAvailable {
+            player: P0,
+            card: HARPIST,
+            available,
+        })
+    }
+
+    pub const SCENARIOS: &[Scenario] = &[
+        Scenario::new("Devout Harpist destroys an Aura on a creature, not one on a land")
+            .interaction(&[GROWTH])
+            .battlefield(P0, &[HARPIST, Card::Plains, Card::Forest])
+            .hand(P0, &[STRENGTH, GROWTH])
+            .actions(&[
+                ME.casts(GROWTH),
+                ME.targets(Card::Forest),
+                Resolve,
+                harpist_offered(false),
+                ME.casts(STRENGTH),
+                ME.targets(HARPIST),
+                Resolve,
+                harpist_offered(true),
+                ME.activates(HARPIST, 0),
+                Resolve,
+                ME.has(Zone::Graveyard, STRENGTH, 1),
+                ME.controls(GROWTH, 1),
+            ]),
+    ];
+}
