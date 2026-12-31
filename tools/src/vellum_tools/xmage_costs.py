@@ -474,6 +474,17 @@ def mana_spent(floating_before: int, mana: list[Json], floating_after: int) -> i
     return floating_before + made - floating_after - taken
 
 
+def pays_phyrexian_later(exporter: Exporter) -> bool:
+    """Whether a later cast or activation is of a card with a Phyrexian symbol."""
+    return any(
+        a["action"] in ("Cast", "Activate")
+        and "/P}"
+        in exporter.faces.mana_cost.get(cast(str, a.get("card")), "")
+        + exporter.faces.oracle.get(cast(str, a.get("card")), "")
+        for a in exporter.actions[exporter.index + 1 :]
+    )
+
+
 def phyrexian_life(exporter: Exporter, who: str, cost: str) -> None:
     """A yes for each mana symbol Vellum paid with life (CR 107.4f: "a cost that
     can be paid either with one mana of its color or by paying 2 life"): as many as the player
@@ -499,6 +510,11 @@ def phyrexian_life(exporter: Exporter, who: str, cost: str) -> None:
             floating_after = sum(paid_at.pools.get(seat, []))
             paid = mana_spent(paid, paid_at.mana, floating_after)
         with_life = min(phyrexian, max(0, total - paid))
+    # XMage takes the next queued answer, so a yes queued for a later cost would be taken
+    # here without a no ahead of it (Birthing Pod cast with mana, then activated with life).
+    if "X" not in symbols and pays_phyrexian_later(exporter):
+        for _ in range(phyrexian - with_life):
+            exporter.emit(f"setChoice({who}, false);")
     colors = {symbol for symbol in symbols if symbol.endswith("/P")}
     if len(colors) > 1 and 0 < with_life < phyrexian:
         raise Unsupported("a choice of which Phyrexian mana symbols to pay with life")

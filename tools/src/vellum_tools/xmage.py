@@ -334,6 +334,9 @@ class Exporter:
                 xmage_devour.end_scry(self)
             if action["action"] != "Answer" or action.get("kind") != "ChooseUpTo":
                 flush_look_take(self)
+            if action["action"] not in ("Answer", "Assert"):
+                # A later resolution asks for its cards anew, even after a Done.
+                self.hidden_picks = 0
             p.check_simultaneous_emblem_triggers()
             self.act(action, p)
             if i + 1 < len(trace):
@@ -674,6 +677,7 @@ class Exporter:
         """Stops when XMage has completed the last scripted position."""
         xmage_guards.refuse_unresolved_may_trigger(self)
         xmage_guards.refuse_unresolved_targeted_enters_trigger(self)
+        xmage_guards.refuse_pending_after_last_action(self)
         xmage_assert.leave_stack_unscripted(self)
         turn, step = self.last
         later = [s for s in EVERY_TURN if ORDER.index(s) > step]
@@ -682,8 +686,11 @@ class Exporter:
         if ORDER[step] in ("DeclareBlockers", "EndOfCombat") or (
             ORDER[step] != "Untap"
             and later
-            and xmage_guards.targeted_trigger_at(
-                self, later[0], include_snapshot=True, include_copy_triggers=True
+            and (
+                xmage_guards.targeted_trigger_at(
+                    self, later[0], include_snapshot=True, include_copy_triggers=True
+                )
+                or xmage_guards.triggers_to_order(self, later[0])
             )
         ):
             # XMage pauses after playing the stop step. Advancing past main or into

@@ -5,7 +5,8 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, cast
 
-from .card_facts import Json, printed_mode
+from . import xmage_classes
+from .card_facts import Json, Unsupported, printed_mode
 
 if TYPE_CHECKING:
     from .xmage import Exporter
@@ -42,6 +43,13 @@ def answered(exporter: Exporter, who: str, action: Json, p: Position) -> bool:
         return True
     if passes:
         if not exporter.modes:
+            # Vellum passes unasked where no mode has a legal target, which "choose up to"
+            # allows (CR 700.2). XMage can't cast such a spell (Call Damage Control).
+            spell = cast(str, p.stack[-1]["name"]) if p.stack else ""
+            if any(action is forced for forced in p.forced) and xmage_classes.uses(
+                spell, "setMinModes(0)"
+            ):
+                raise Unsupported(f"XMage can't cast {spell} with no legal mode")
             # A budget of pawprints may be spent on no mode at all, and "choose up to X" may
             # choose none, which XMage asks about too.
             exporter.emit(f"setModeChoice({who}, TestPlayer.MODE_SKIP);")

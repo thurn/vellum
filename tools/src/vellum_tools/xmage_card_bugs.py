@@ -24,6 +24,28 @@ def targets_card(after: Sequence[Json]) -> bool:
     return False
 
 
+def returns_enterer(card: str, actions: Sequence[Json], trace: Sequence[Json]) -> bool:
+    """Whether a triggered ability of `card` that asked how many targets it has goes on to
+    target a permanent with an enters ability."""
+    asked = False
+    for action, position in zip(actions, trace):
+        stack = cast(list[Json], position.get("stack", []))
+        of_card = bool(stack) and stack[-1]["name"] == card
+        if of_card and action.get("kind") == "TargetCount":
+            asked = True
+        answers = [*cast(list[Json], position.get("forced", [])), action]
+        if asked and any(
+            a.get("kind") == "Target"
+            and "card" in (pick := cast(Json, a["pick"]))
+            and xmage_classes.uses(
+                cast(str, pick["card"]), "EntersBattlefieldTriggeredAbility"
+            )
+            for a in answers
+        ):
+            return True
+    return False
+
+
 def refuse_card_bugs(
     setup: Json, actions: list[Json], random_trace: Sequence[Json] = ()
 ) -> None:
@@ -38,6 +60,9 @@ def refuse_card_bugs(
     still available shows when the bug applies. Named scenarios record their own divergences.
     `xmage_optional.leave_out_exile_offers` reads `exiles_without_asking`.
     `differs_once_cast` says what XMage does instead of the card's text once it is cast.
+    `returns_without_enters_triggers` is a triggered exile and return after which XMage does
+    not trigger the returned creature's enters ability (CR 603.6a); it refuses only random
+    scenarios whose trigger returns a creature with one.
     `gives_both_doors_colors` is a Room that XMage gives both halves' colors with one door
     unlocked (CR 709.5), and `effect_ends_with_an_empty_stack` is an effect that XMage applies
     only while a spell or ability is on the stack. Those two and `differs_once_cast` refuse only
@@ -66,6 +91,12 @@ def refuse_card_bugs(
             and any(a["action"] == "Cast" and a.get("card") == card for a in actions)
         ):
             raise Unsupported(f"XMage's {card} {differs}")
+        if bug.get("returns_without_enters_triggers") and returns_enterer(
+            card, actions, random_trace
+        ):
+            raise Unsupported(
+                f"XMage's {card} returns a creature without its enters ability triggering"
+            )
         if subtype := bug.get("counts_every_players"):
             owners = {of["player"] for of, _ in states if of["name"] == card}
             if owners and any(

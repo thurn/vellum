@@ -11,6 +11,9 @@
   "Grave Consequences": {
     "loses_all_life_if_graveyard_nonempty": true
   },
+  "Kinetic Ooze": {
+    "differs_once_cast": "targets the creatures to double only when X is 10 or more, where the ability targets them whatever X is (CR 601.2c)"
+  },
   "Molten Man, Inferno Incarnate": {
     "counts_every_players": "Mountain",
     "sacrifices_nothing_as_it_leaves": true
@@ -27,10 +30,16 @@
   "Swift Reconfiguration": {
     "differs_once_cast": "leaves a creature that stops being one its creature types (CR 205.1a)"
   },
+  "Sword of Hearth and Home": {
+    "returns_without_enters_triggers": true
+  },
   "Territorial Aetherkite": {
     "missing_reflexive_trigger": true
   },
   "Wild Shape": {
     "differs_once_cast": "makes every creature a Human, not the chosen mode's creature type"
+  },
+  "Yotia Declares War": {
+    "differs_once_cast": "drops chapter II's reflexive trigger when no artifact is tapped, where it triggers and takes a target all the same (CR 603.12)"
   }
 }

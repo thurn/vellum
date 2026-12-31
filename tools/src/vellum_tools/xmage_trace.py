@@ -11,7 +11,7 @@ from typing import TYPE_CHECKING, cast
 
 from .card_facts import ESCAPE, Cards, Json, Unsupported
 from .trace_answers import xmage_as_their_own, xmage_decider
-from . import xmage_commander, xmage_pool
+from . import xmage_classes, xmage_commander, xmage_pool
 from .xmage_automatic import AutomaticTake
 from .casting_facts import GRANTED_HARMONIZE
 from .given_costs import escape_threshold, given_keyed
@@ -468,6 +468,49 @@ def resolution_skips(exporter: Exporter, before: Position) -> Iterable[str]:
         following is None or following.purpose != "wish"
     ):
         yield f'setOptionalChoice({player(top["controller"])}, {at}, "No");'
+    # XMage has the owner order the cards put on the bottom "in any order" even when all are
+    # alike, where Vellum asks nothing (Kaboom! revealing a library of Islands). The choices
+    # are optional, as fewer are asked once cards have left the library.
+    library: list[object] = []
+    text = exporter.faces.oracle.get(name, "")
+    if "bottom of your library in any order" in text and xmage_classes.uses(
+        name, "putCardsOnBottomOfLibrary(toReveal, game, source, true)"
+    ):
+        players = cast(list[Json], exporter.setup["players"])
+        seat = players[cast(int, top["controller"])]
+        library = cast(list[object], seat.get("library", []))
+    if len({str(card) for card in library}) == 1:
+        reveals = next(
+            (
+                cast(int, cast(Json, a["pick"])["n"])
+                for a in reversed(exporter.actions[: exporter.index])
+                if a["action"] == "Answer" and a.get("kind") == "TargetCount"
+            ),
+            1,
+        )
+        card = java_string(cast(str, library[0]))
+        for _ in range((len(library) - 1) * max(1, reveals)):
+            yield f'setOptionalChoice({player(top["controller"])}, {at}, {card});'
+    # XMage asks the targeted player for a card of their graveyard even when it is empty
+    # (Relic of Progenitus), a choice its test player has no answer for.
+    if (
+        before.graveyard_cards is not None
+        and "exiles a card from their graveyard" in exporter.faces.oracle.get(name, "")
+        and xmage_classes.uses(name, "targetPlayer.chooseTarget(")
+        and xmage_classes.uses(name, "new TargetCardInGraveyard(")
+    ):
+        targeted = next(
+            (
+                cast(Json, a["pick"]).get("player")
+                for a in reversed(exporter.actions[: exporter.index])
+                if a["action"] == "Answer" and a.get("kind") == "Target"
+            ),
+            None,
+        )
+        if targeted is not None and before.graveyard_cards[cast(int, targeted)] == 0:
+            raise Unsupported(
+                f"XMage's test player cannot answer {name}'s choice from an empty graveyard"
+            )
     # XMage's learn asks whether to reveal a Lesson and then whether to discard a card to draw
     # one, where Vellum asks nothing when it has neither to offer.
     # The spell of a permanent resolves without it; its triggered ability is what learns.

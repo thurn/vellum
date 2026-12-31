@@ -284,7 +284,13 @@ def automatic_take(exporter: Exporter, take: AutomaticTake) -> None:
         return
     if exporter.take_pending == source:
         exporter.take_pending = None
-    queue_take(exporter, exporter.player(take.player), take.cards)
+    # Skyclave Plunder takes its cards with `choose`, which reads the choice queue.
+    command = (
+        "setChoice"
+        if xmage_classes.uses(source, "player.choose(outcome, cards, target,")
+        else "addTarget"
+    )
+    queue_take(exporter, exporter.player(take.player), take.cards, command)
 
 
 def queue_take(
@@ -592,6 +598,13 @@ def choice_command(
         or (purpose == "choose" and chooses_for_each_player(source or ""))
         or (purpose == "choose" and chooses_to_counter(exporter.cards, source or ""))
         or (purpose == "arrange" and picks_by_look_effect(exporter.cards, source or ""))
+        # Landslide's "sacrifice any number" is a choice of targets to XMage.
+        or (
+            purpose == "sacrifice"
+            and xmage_classes.uses(
+                source or "", "you.chooseTarget(Outcome.Detriment, target,"
+            )
+        )
     )
     return "addTarget" if targets else "setChoice"
 

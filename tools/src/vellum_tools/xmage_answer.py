@@ -425,14 +425,21 @@ def queue_answer(
         # `exporter.hidden_picks` is 0 at the first pick, 1 at the second after a card and 2
         # at the second after a Done, which XMage does not ask for.
         state, exporter.hidden_picks = exporter.hidden_picks, 0
+        # Patron of the Moon takes its cards as targets from the hand, not as choices.
+        targets = xmage_classes.uses(
+            source or "", "controller.chooseTarget(outcome, controller.getHand()"
+        )
+        command = "addTarget" if targets else "setChoice"
         if card is not None:
             exporter.hidden_picks = 1 if state == 0 else 0
-            exporter.emit(f"setChoice({who}, {java_string(p.object_name(card))});")
+            exporter.emit(f"{command}({who}, {java_string(p.object_name(card))});")
         elif state != 2:
             exporter.hidden_picks = 2 if state == 0 else 0
             # XMage stops asking once no card of the hand fits, so the skip may go unasked.
             exporter.emit(
-                f"setOptionalChoice({who}, {exporter.at(p)}, TestPlayer.CHOICE_SKIP);"
+                f"addTarget({who}, TestPlayer.TARGET_SKIP);"
+                if targets
+                else f"setOptionalChoice({who}, {exporter.at(p)}, TestPlayer.CHOICE_SKIP);"
             )
         return
     if kind == "ChooseUpTo" and queue_hidden_pick(

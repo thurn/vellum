@@ -291,6 +291,52 @@ def asks_as_it_triggers(ability: Json) -> bool:
     return bool(ability.get("targets") or ability.get("modal"))
 
 
+def refuse_pending_after_last_action(exporter: Exporter) -> None:
+    """Refuses a random scenario that ends at a choice XMage has no answer to stop at: a
+    sacrifice that is a cost of the spell being cast, or a choice of a step's trigger in a
+    step after the last action's, whose targets XMage would be given and never asked for.
+    """
+    last = exporter.trace[-1] if exporter.trace else None
+    if exporter.export.card != "Generated" or last is None or last.kind == "Priority":
+        return
+    actions = [a["action"] for a in exporter.actions if a["action"] != "Assert"]
+    if actions[-1:] == ["Cast"] and last.purpose == "sacrifice":
+        raise Unsupported("the scenario ends while a spell's cost is being paid")
+    played = [
+        (p.turn, ORDER.index(p.step))
+        for a, p in zip(exporter.actions, exporter.trace)
+        if a["action"] != "Assert"
+    ]
+    if played and any(
+        (p.turn, ORDER.index(p.step)) > max(played)
+        and any(f.get("purpose") == "target" for f in p.forced)
+        for p in exporter.trace
+    ):
+        raise Unsupported("the scenario ends at a choice of a later step's trigger")
+
+
+def triggers_to_order(exporter: Exporter, step: str) -> bool:
+    """Whether a player ends the scenario with two or more triggers for the beginning of `step`,
+    which XMage asks them to order (CR 603.3b)."""
+    snapshot = cast("int | None", exporter.entry.get("snapshot"))
+    if snapshot is None:
+        return False
+    counts: dict[int, int] = {}
+    for action in exporter.actions[snapshot:]:
+        assertion = cast(Json, action.get("assertion", {}))
+        if assertion.get("assert") != "PermanentState":
+            continue
+        permanent = cast(Json, assertion["object"])
+        seat = cast(int, permanent["player"])
+        counts[seat] = counts.get(seat, 0) + sum(
+            a["kind"] == "Triggered"
+            and a.get("trigger") == "Step"
+            and a.get("trigger_step") == step
+            for a in exporter.cards.abilities(cast(str, permanent["name"]), 0)
+        )
+    return any(count > 1 for count in counts.values())
+
+
 def targeted_trigger_at(
     exporter: Exporter,
     step: str,

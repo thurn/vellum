@@ -192,6 +192,16 @@ def forced(exporter: Exporter, answer: Json, p: Position) -> None:
         # of that type", also where one alone can be paid for.
         exporter.answer(answer, p, top)
         return
+    if (
+        answer.get("purpose") == "creature-type"
+        and cast(Json, answer["pick"]).get("name") == "Another creature type"
+        and (source := top or resolved_last(exporter)) is not None
+        and xmage_classes.uses(source, "new ChoiceCreatureType(")
+    ):
+        # With no creature type to tell apart Vellum asks nothing, and XMage asks all the
+        # same (Defensive Maneuvers).
+        exporter.answer(answer, p, source)
+        return
     if answer.get("purpose") == "choose":
         source = top or resolved_last(exporter)
         if source is not None and chooses_creature(source):

@@ -121,6 +121,7 @@ def answered(
                 '"Silence", "Snitch", source, game',
                 "ChooseFriendsAndFoes",
                 '"Tap", "Untap", source, game',
+                "Set power? (otherwise toughness is set)",
             )
         ):
             # These implementations use yes for the first of two effects.
