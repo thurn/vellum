@@ -15279,3 +15279,8 @@ was not found and fixed in the same session. Newest first.
   it, which renumbered it again. All three now follow the purposes that had
   numbers before them. Guard: `purposes_keep_their_numbers` in `vellum_card`,
   which already existed and found it on the release train.
+- Activating Caller of the Untamed, while it was being added, crashed whatever
+  described its prompt. `objects_being_chosen` assumed that a cost which chooses
+  an object asks as its parts are paid, but this card is chosen earlier, as X is
+  announced. It now answers nothing at that step. Guard: the card's own
+  scenarios, which describe every position they reach.

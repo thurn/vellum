@@ -111,6 +111,7 @@ impl<L: Layout> ManaActionStart<L> {
             | Pending::ExactCombatDamage(_)
             | Pending::Companion { .. }
             | Pending::CommanderColor { .. }
+            | Pending::ExileBeforeShuffle { .. }
             | Pending::ArrangePiles { .. }
             | Pending::CommandZone { .. }
             | Pending::Exert { .. }

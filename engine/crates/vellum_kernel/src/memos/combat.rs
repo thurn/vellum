@@ -352,6 +352,7 @@ impl<L: Layout> State<L> {
                 | Memo::Manifested
                 | Memo::CraftMaterial
                 | Memo::ExiledByAbilityOf(_)
+                | Memo::ExiledBeforeShuffle(_)
                 | Memo::TurnedFaceDown
                 | Memo::CastFrom(_)
                 | Memo::EnteredFrom(_)

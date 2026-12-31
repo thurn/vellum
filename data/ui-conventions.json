@@ -5874,6 +5874,11 @@
     },
     {
       "kind": "not-seen",
+      "name": "Exiling drafted cards before the game",
+      "rule": "After companions are revealed, a player whose deck has a card such as Arcane Savant is asked \"Reveal {card} and exile cards you drafted?\" with Take Action and Decline. Then the sideboard catalog titled Choose a Card lists the cards they may exile. A card that exiles three or more is asked about one card at a time, and Done ends it."
+    },
+    {
+      "kind": "not-seen",
       "name": "Exiling one of your own permanents or cards",
       "rule": "An effect that exiles \"a permanent you control or a card from your hand or graveyard\", as Lich's Mastery's does, asks for one object at a time. The browser that asks for cards in a graveyard lays out everything the player may exile, headed \"Choose One\" over \"Exile a permanent or card.\", with Submit and no way to decline. When only permanents are left, each is picked where it lies. Each chosen object goes to exile before the next is asked for. No recording shows such a choice."
     },

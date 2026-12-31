@@ -469,6 +469,10 @@ impl Ctx {
     /// change or a restriction on spending mana for X, return `None`.
     #[allow(clippy::too_many_lines, reason = "one arm per kind of cost part")]
     pub(super) fn cost_part(&mut self, part: CostPart) -> Option<String> {
+        if part.chooses_exiled_x() {
+            // The effect names the card ([`Ctx::paid_noun`]).
+            return None;
+        }
         Some(match part {
             CostPart::This(CostAction::Tap) => "{T}".to_owned(),
             CostPart::This(CostAction::Untap) => "{Q}".to_owned(),

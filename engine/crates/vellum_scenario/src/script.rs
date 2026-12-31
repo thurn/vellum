@@ -595,7 +595,7 @@ fn draft_notes_source(text: &mut String, p: u8, notes: &[vellum_card::DraftNotes
                 .map(|noted| format!("Subtype::{noted:?}"))
                 .collect();
             format!(
-                "DraftNotes {{ card: {:?}, names: &{:?}, removed: {}, highest: {}, players: {}, colors: Colors({}), creature_types: &[{}], removed_face_up: &{:?}, guessed: {} }}",
+                "DraftNotes {{ card: {:?}, names: &{:?}, removed: {}, highest: {}, players: {}, colors: Colors({}), creature_types: &[{}], removed_face_up: &{:?}, guessed: {}, exiled: &{:?} }}",
                 noted.card,
                 noted.names,
                 noted.removed,
@@ -604,7 +604,8 @@ fn draft_notes_source(text: &mut String, p: u8, notes: &[vellum_card::DraftNotes
                 noted.colors.0,
                 types.join(", "),
                 noted.removed_face_up,
-                noted.guessed
+                noted.guessed,
+                noted.exiled
             )
         })
         .collect();

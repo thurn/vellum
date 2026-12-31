@@ -529,6 +529,7 @@ fn reads_its_maker(filter: Filter) -> bool {
         | Filter::AttackedYouThisTurn
         | Filter::DealtDamageToYouThisTurn
         | Filter::DiscardedByYouThisTurn
+        | Filter::ExiledWithCardsNamed(_)
         | Filter::GraveArrival(_)
         | Filter::EnteredSinceYourLastTurnEnded
         | Filter::EnteredUnderYouThisTurn

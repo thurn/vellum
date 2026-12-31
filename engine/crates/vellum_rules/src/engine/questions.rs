@@ -12,7 +12,9 @@ use crate::casting::land::{
 use crate::continuous::{land_plays, rule_change};
 use crate::decision::{Candidates, Decision, DecisionKind, OPTIONS, Opt, Refusal};
 use crate::fixed::Full;
-use crate::game::{cancel_delayed, commander_color, companion, mulligan_action, plot_top, start};
+use crate::game::{
+    before_shuffle, cancel_delayed, commander_color, companion, mulligan_action, plot_top, start,
+};
 use crate::ids::Seat;
 use crate::layout::{Layout, Queue};
 use crate::objects::room;
@@ -218,6 +220,9 @@ fn decision_of<L: Layout>(
         } => face_down::decision(s, t, sink, slot, cost, payment),
         Pending::Companion { chooser } => companion::decision(s, t, chooser),
         Pending::CommanderColor { slot } => commander_color::decision(s, t, slot),
+        Pending::ExileBeforeShuffle { player, card, asks } => {
+            before_shuffle::decision(s, t, (player, card, asks))
+        }
         Pending::CompanionPayment { player, remaining } => {
             companion::payment_decision(s, t, sink, player, remaining)
         }

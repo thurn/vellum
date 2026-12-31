@@ -103,6 +103,7 @@ fn typecycling_type(filter: Filter, words: &Words) -> String {
         | Filter::PutIntoGraveyardThisCombat
         | Filter::PutIntoGraveyardThisTurn { .. }
         | Filter::DiscardedByYouThisTurn
+        | Filter::ExiledWithCardsNamed(_)
         | Filter::GraveArrival(_)
         | Filter::WithCounter(_)
         | Filter::CountersAtLeast(..)

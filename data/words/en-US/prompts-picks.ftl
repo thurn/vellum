@@ -759,6 +759,11 @@ prompt-may-transform =
     .unnamed = Transform?
     .yes = Transform
 
+# Composed: no recording shows a card that exiles drafted cards before the game (Arcane Savant).
+prompt-may-exile-drafted =
+    .title = Reveal { $card } and exile cards you drafted?
+    .unnamed = Reveal it and exile cards you drafted?
+
 # Composed from the transform question. A voluntary conversion uses Take Action and Decline.
 prompt-may-convert =
     .title = Convert { $card }?

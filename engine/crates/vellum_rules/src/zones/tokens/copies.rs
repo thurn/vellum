@@ -238,9 +238,11 @@ fn collect_non_battlefield_and_moved<L: Layout>(
 ) -> Result<(), Full> {
     // "The exiled card", which the ability's cost took and which has left exile since, or "the
     // sacrificed creature", which left the battlefield as the cost was paid, as it last was there
-    // (see CR 608.2h).
-    if matches!(of, Objects::Paid(CostAction::Exile | CostAction::Sacrifice))
-        && let Some(paid) = run.scene().paid_object()
+    // (see CR 608.2h). A card in exile that was chosen as X was announced may have left too.
+    if matches!(
+        of,
+        Objects::Paid(CostAction::Exile | CostAction::Sacrifice | CostAction::Choose)
+    ) && let Some(paid) = run.scene().paid_object()
         && !run.state().is_current(paid)
         && let Some(row) = run.state().last_known(paid)
     {
@@ -255,7 +257,7 @@ fn collect_non_battlefield_and_moved<L: Layout>(
             | Objects::Matching(&Objects::Those, _)
             | Objects::ExiledWithThis
             | Objects::LastExiledCreatureWithThis
-            | Objects::Paid(CostAction::Exile)
+            | Objects::Paid(CostAction::Exile | CostAction::Choose)
             | Objects::Target(_)
             | Objects::All {
                 zone: Zone::Exile,

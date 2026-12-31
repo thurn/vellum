@@ -143,6 +143,7 @@ fn resolve_top<L: Layout>(
         | Pending::ManaPrice { .. }
         | Pending::Companion { .. }
         | Pending::CommanderColor { .. }
+        | Pending::ExileBeforeShuffle { .. }
         | Pending::CompanionPayment { .. }
         | Pending::CancelDelayedPayment { .. }
         | Pending::EndEffectPayment { .. }

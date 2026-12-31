@@ -24,10 +24,10 @@ pub use crate::object::{
     GrantSource, Object, ObjectFlags, ObjectRef, SlotSet,
 };
 pub use crate::pending::{
-    CastKind, CastStep, Casting, ColorForLife, DamageDivision, DamageShare, FaceUpPayment,
-    FirstColors, LethalAssignment, MOST_OUTLET_CARDS, ManaAction, ManaActionStart, ManaProduction,
-    ManaType, OutletPaid, OutletPayment, PausedRun, PayingObjects, Pending, Resolving, SpellCast,
-    hidden_pick_answer, hidden_pick_of,
+    BeforeShuffle, CastKind, CastStep, Casting, ColorForLife, DamageDivision, DamageShare,
+    FaceUpPayment, FirstColors, LethalAssignment, MOST_OUTLET_CARDS, ManaAction, ManaActionStart,
+    ManaProduction, ManaType, OutletPaid, OutletPayment, PausedRun, PayingObjects, Pending,
+    Resolving, SpellCast, hidden_pick_answer, hidden_pick_of,
 };
 pub use crate::player::{ManaPool, MulliganStatus, Player};
 pub use crate::stack::{

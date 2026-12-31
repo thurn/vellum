@@ -105,6 +105,9 @@ pub(super) fn decision_does<L: Layout>(
             Does::CastWithPower
         }
         Purpose::TapCost if taps_any_number(obs.shown(), t) => Does::AnyNumber,
+        Purpose::May if matches!(obs.shown().pending(), Pending::ExileBeforeShuffle { .. }) => {
+            Does::ExileDrafted
+        }
         Purpose::May => resolving
             .and_then(|entry| optional::does(entry.ability_in(t)?))
             .unwrap_or_else(|| asker_does(t, resolving)),

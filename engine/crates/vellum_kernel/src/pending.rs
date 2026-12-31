@@ -203,6 +203,8 @@ impl<L: Layout> PayingObjects<L> {
     }
 }
 
+mod before_shuffle;
+pub use before_shuffle::BeforeShuffle;
 mod casting;
 pub use casting::{CastKind, Casting, SpellCast};
 
@@ -593,6 +595,13 @@ pub enum Pending<L: Layout = Small> {
         effect: L::Index,
         remaining: ManaCost,
     },
+    /// Before the opening hands are drawn and after the commanders' colors are chosen, `player` may
+    /// reveal a `card` from their deck and exile cards they drafted ([`BeforeShuffle`]).
+    ExileBeforeShuffle {
+        player: Seat,
+        card: L::Card,
+        asks: BeforeShuffle,
+    },
 }
 
 impl Copy for Pending<Small> {}
@@ -644,6 +653,7 @@ impl<L: Layout> Pending<L> {
             | Pending::ManaPrice { .. }
             | Pending::Companion { .. }
             | Pending::CommanderColor { .. }
+            | Pending::ExileBeforeShuffle { .. }
             | Pending::CompanionPayment { .. }
             | Pending::CancelDelayedPayment { .. }
             | Pending::EndEffectPayment { .. }

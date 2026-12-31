@@ -29,6 +29,7 @@ impl Holes<'_> {
     }
 
     /// The question a player can answer or decline, in the words of its effect.
+    #[allow(clippy::too_many_lines, reason = "one arm for each question")]
     pub(super) fn optional_question(&self, purpose: Purpose) -> Said {
         let what = self.what;
         match purpose {
@@ -52,6 +53,11 @@ impl Holes<'_> {
             Purpose::May if self.does == Does::CopyThatSpell => {
                 Said::may(Msg::prompt_may_copy_spell_title())
             }
+            Purpose::May if self.does == Does::ExileDrafted => Said::may(named(
+                what,
+                |card| Msg::prompt_may_exile_drafted_title(card),
+                Msg::prompt_may_exile_drafted_unnamed(),
+            )),
             Purpose::May if self.does == Does::AnteTopCard => {
                 Said::may(Msg::prompt_may_ante_title())
             }

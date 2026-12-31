@@ -352,7 +352,7 @@ pub fn keeps_paid_object(a: &Ability) -> bool {
         return names_only(a, action) && asks_only_what_it_was(a);
     }
     // A permanent, card or spell exiled from the battlefield, a graveyard, a hand or the stack is
-    // recorded.
+    // recorded, and so is a card in exile that is chosen there as X is announced.
     let exiles_card = a.cost().parts().iter().any(|part| {
         matches!(
             part,
@@ -363,16 +363,17 @@ pub fn keeps_paid_object(a: &Ability) -> bool {
                     ..
                 }
             )
-        ) || matches!(
-            part,
-            CostPart::Chosen(
-                CostAction::Exile,
-                Chosen {
-                    zone: Zone::Battlefield,
-                    ..
-                }
-            )
-        ) && a.permits_paid()
+        ) || part.chooses_exiled_x()
+            || matches!(
+                part,
+                CostPart::Chosen(
+                    CostAction::Exile,
+                    Chosen {
+                        zone: Zone::Battlefield,
+                        ..
+                    }
+                )
+            ) && a.permits_paid()
     });
     if !(activation::keeps_one(action) || exiles_card) {
         return false;

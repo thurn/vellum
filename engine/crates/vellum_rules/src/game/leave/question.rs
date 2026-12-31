@@ -58,14 +58,7 @@ impl<L: Layout> Before<L> {
             }
         }
         combat::pass_over(s, t, player);
-        if matches!(*s.pending(), Pending::Companion { chooser } if chooser == player) {
-            game::companion::answer(s, t, sink, player, None)?;
-        }
-        if let Pending::CommanderColor { slot } = *s.pending()
-            && s.controller(slot) == player
-        {
-            game::commander_color::answer(s, t, sink, slot, None)?;
-        }
+        decline_before_the_game(s, t, sink, player)?;
         let asked = match *s.pending() {
             Pending::Casting(c) => Some(c.player),
             Pending::CompanionPayment { player, .. }
@@ -107,6 +100,7 @@ impl<L: Layout> Before<L> {
             | Pending::ExactCombatDamage(_)
             | Pending::Companion { .. }
             | Pending::CommanderColor { .. }
+            | Pending::ExileBeforeShuffle { .. }
             | Pending::ArrangePiles { .. }
             | Pending::PayingToAttack { .. }
             | Pending::PayingPartsToAttack { .. }
@@ -145,6 +139,34 @@ impl<L: Layout> Before<L> {
             ending: game::end_effect::being_ended(s),
         })
     }
+}
+
+/// Declines what `player`, who is leaving, is being asked before the opening hands are drawn: a
+/// companion, the color of their commander, or the cards they drafted. The next player is asked.
+fn decline_before_the_game<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    sink: &mut Sink<L>,
+    player: Seat,
+) -> Result<(), Full> {
+    if matches!(*s.pending(), Pending::Companion { chooser } if chooser == player) {
+        game::companion::answer(s, t, sink, player, None)?;
+    }
+    if let Pending::CommanderColor { slot } = *s.pending()
+        && s.controller(slot) == player
+    {
+        game::commander_color::answer(s, t, sink, slot, None)?;
+    }
+    if let Pending::ExileBeforeShuffle {
+        player: asked,
+        card,
+        asks,
+    } = *s.pending()
+        && asked == player
+    {
+        game::before_shuffle::answer(s, t, sink, (player, card, asks), None)?;
+    }
+    Ok(())
 }
 
 /// Goes on from the question that was open as a player left, now that their objects are gone
@@ -191,6 +213,7 @@ pub(super) fn settle<L: Layout>(
         | Pending::Mulligans
         | Pending::Companion { .. }
         | Pending::CommanderColor { .. }
+        | Pending::ExileBeforeShuffle { .. }
         | Pending::KeepTapped { .. }
         | Pending::LimitUntap { .. }
         | Pending::UntapOfType { .. } => Ok(()),

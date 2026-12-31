@@ -243,6 +243,15 @@
 //! [CR 903.3]: https://yawgatog.com/resources/magic-rules/#R9033
 //! [CR 903.3d]: https://yawgatog.com/resources/magic-rules/#R9033d
 //!
+//! # `ExiledWithCardsNamed` {#exiled-with-cards-named}
+//!
+//! "A card you exiled with cards named Arcane Savant": the cards that the player who is "you"
+//! exiled as the ability of any card of theirs with that name let them
+//! ([`crate::Drafting::ExileBeforeShuffle`]). The two abilities are linked ([CR 607.2]). No
+//! permanent existed then, so the link names the player and the name, and every object with the
+//! second ability finds all of those cards. One that has left exile is a new object, and is no
+//! longer among them (see CR 400.7).
+//!
 //! # `TargetedByAbilityOf`
 //!
 //! "That isn't the target of an ability from another creature named Goblin Artisans": on the stack

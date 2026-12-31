@@ -13,6 +13,7 @@ use crate::layout::{Layout, Small, Table};
 use crate::state::{State, Zone};
 use crate::table::GameTable;
 
+mod drafted;
 mod offered;
 
 /// One bit for each occurrence in each player's original list. A card may later

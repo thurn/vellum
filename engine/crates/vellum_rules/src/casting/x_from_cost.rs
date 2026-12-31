@@ -226,8 +226,8 @@ fn x_of<L: Layout>(s: &State<L>, t: &GameTable, chosen: &Chosen, slot: L::Slot) 
     u64::try_from(s.filter_stat(t, slot, stat)).ok()
 }
 
-/// The permanents `player` may sacrifice, or the cards in their hand or graveyard they may discard or
-/// exile, for the cost of `ability` of the object in `itself`:
+/// The permanents `player` may sacrifice, the cards in their hand or graveyard they may discard or
+/// exile, or the cards in exile they may choose, for the cost of `ability` of the object in `itself`:
 /// those the part accepts with the X each gives it, and, if `aimed`, with which the ability has a
 /// legal target. One that can't be sacrificed for a cost is not among them (see CR 118.3).
 fn choices<L: Layout>(
@@ -243,6 +243,8 @@ fn choices<L: Layout>(
     let from_hand = cards && chosen.zone == Zone::Hand;
     let from = if from_hand {
         s.only_cards(s.zone(ZoneKey::Of(player, Zone::Hand)))
+    } else if cards && chosen.zone == Zone::Exile {
+        s.only_cards(s.in_zone(Zone::Exile))
     } else if cards {
         s.only_cards(s.graveyard(player).iter().copied().collect())
     } else {
@@ -340,6 +342,7 @@ pub(super) fn decision<L: Layout>(
     let purpose = match part {
         Some((_, CostAction::Discard, _)) => Purpose::Discard,
         Some((_, CostAction::Exile, _)) => Purpose::ExileCost,
+        Some((_, CostAction::Choose, _)) => Purpose::Choose,
         _ => Purpose::Sacrifice,
     };
     let mut able = match (part, source) {

@@ -316,6 +316,9 @@ pub enum Filter {
     /// Is a card in a graveyard that you discarded this turn (cycling counts, CR 702.29a;
     /// madness not cast counts, CR 702.35c). Kept via `vellum_kernel`'s `Memo::DiscardedOn`.
     DiscardedByYouThisTurn,
+    /// "You exiled with cards named [this name]" (Arcane Savant): a card in exile that you exiled
+    /// before the game for a card of the name. [Rules](identity_docs#exiled-with-cards-named).
+    ExiledWithCardsNamed(&'static str),
     /// Match this graveyard incarnation by its move this turn ([`GraveArrival`]).
     GraveArrival(GraveArrival),
     /// Is renowned ([CR 702.112b]): "Renowned is a designation that has no rules meaning other
