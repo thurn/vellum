@@ -192,8 +192,7 @@ struct RolloutSummary {
 
 impl RolloutSummary {
     fn add(&mut self, team: PlayerSet, results: [(Outcome, u16, f64); 2]) {
-        self.wins
-            .add(results.map(|(outcome, _, _)| {
+        self.wins.add(results.map(|(outcome, _, _)| {
             f64::from(matches!(outcome, Outcome::Win(winner) if team.contains(winner)))
         }));
         self.scores.add(results.map(|(_, _, score)| score));

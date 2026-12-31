@@ -160,7 +160,9 @@ fn forward<L: Layout>(
             return Ahead::Unknown;
         }
         let d = match step {
-            Step::Over(Outcome::Win(winner)) if s.team(opponent).contains(winner) => return Ahead::Won,
+            Step::Over(Outcome::Win(winner)) if s.team(opponent).contains(winner) => {
+                return Ahead::Won;
+            }
             Step::Over(Outcome::Stalled(_)) => return Ahead::Unknown,
             Step::Over(_) => return Ahead::Safe,
             Step::Decide(d) => d,

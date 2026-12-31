@@ -2,8 +2,7 @@
 
 use vellum_engine::rng::SplitMix64;
 use vellum_engine::{
-    Choice, Decision, GameTable, Large, Layout, Observation, Outcome, Scratch, Seat,
-    State,
+    Choice, Decision, GameTable, Large, Layout, Observation, Outcome, Scratch, Seat, State,
 };
 
 use super::{

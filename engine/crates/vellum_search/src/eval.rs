@@ -252,7 +252,8 @@ pub fn even<L: Layout>(s: &State<L>) -> Values {
 #[inline(never)]
 fn even_teams<L: Layout>(s: &State<L>, players: PlayerSet) -> Values {
     // The first player still in of each team stands for it.
-    let first = players.filter(|p| s.team(p).intersection(players).in_seat_order().next() == Some(p));
+    let first =
+        players.filter(|p| s.team(p).intersection(players).in_seat_order().next() == Some(p));
     let share = 1.0 / f64::from(first.count().max(1));
     let mut shares = [0.0; Seat::MAX];
     for p in first.in_seat_order() {

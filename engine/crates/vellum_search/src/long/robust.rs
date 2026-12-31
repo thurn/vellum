@@ -340,7 +340,9 @@ impl<L: Layout> Check<'_, L> {
                 return Verdict::Unknown;
             }
             d = match step {
-                Step::Over(Outcome::Win(winner)) if s.team(self.me).contains(winner) => return Verdict::Held,
+                Step::Over(Outcome::Win(winner)) if s.team(self.me).contains(winner) => {
+                    return Verdict::Held;
+                }
                 Step::Over(_) => return Verdict::Failed,
                 Step::Decide(next) => next,
             };
@@ -427,7 +429,9 @@ impl<L: Layout> Check<'_, L> {
             return Verdict::Unknown;
         }
         let next = match step {
-            Step::Over(Outcome::Win(winner)) if s.team(self.me).contains(winner) => return Verdict::Held,
+            Step::Over(Outcome::Win(winner)) if s.team(self.me).contains(winner) => {
+                return Verdict::Held;
+            }
             Step::Over(_) => return Verdict::Failed,
             Step::Decide(next) => next,
         };

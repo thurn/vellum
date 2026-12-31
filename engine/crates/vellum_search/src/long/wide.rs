@@ -84,12 +84,7 @@ impl<L: Layout> Tree<L> {
                 let turns = self.turns_wide(game.elapsed_turns());
                 let (s, x) = game.into_large(&mut self.x);
                 charge(&mut self.x, &x);
-                return Some(value(
-                    outcome,
-                    &s,
-                    turns,
-                    self.family.options.bonus,
-                ));
+                return Some(value(outcome, &s, turns, self.family.options.bonus));
             }
             game.apply(t, c);
             if depth == 0 {

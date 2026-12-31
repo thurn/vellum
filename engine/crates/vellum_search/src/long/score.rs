@@ -8,9 +8,7 @@ use crate::eval::{Values, evaluate, even, first_two, outcome_values, pair};
 use crate::rollout::play::soft_rollout_capped;
 use crate::rollout::{RolloutPolicy, Softmax};
 use vellum_engine::rng::SplitMix64;
-use vellum_engine::{
-    GameTable, Layout, Outcome, Replay, Scratch, Seat, State, Step, next,
-};
+use vellum_engine::{GameTable, Layout, Outcome, Replay, Scratch, Seat, State, Step, next};
 
 /// How a tree scores a new node, in a state of either layout: its kind of leaf, whether
 /// speed is only a bonus ([`Options::bonus`]), the turn its first root was asked in, where
