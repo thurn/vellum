@@ -516,7 +516,8 @@ impl Scope<'_> {
     /// A cost paid as an effect resolves ([`crate::Effect::Unless`]): mana alone, an amount of life
     /// alone, generic mana for an amount alone, counters, discarding from hand, exiling a card
     /// from the payer's graveyard, sacrificing or tapping a permanent, discarding the whole
-    /// hand, putting a card from hand on top of the library, or waterbending
+    /// hand, milling, a choice between two amounts of mana ([`Cost::mana_choice`]), putting a
+    /// card from hand on top of the library, or waterbending
     /// ([`Cost::waterbends`]). A sacrifice, tap or exile takes one item
     /// accepted by its filter, and a discard takes one or more. Mana with {X} is the X announced
     /// for the spell or ability,
@@ -581,8 +582,12 @@ impl Scope<'_> {
                     self.filter(filter)
                 }
             }
+            // "Unless they pay {B} or {3}".
+            [CostPart::OneOf(_)] if cost.mana_choice().is_some() => Ok(()),
             // "Unless they sacrifice a nonland permanent or discard a card".
             [CostPart::OneOf(alternatives)] if no_mana(cost) => self.either_cost(alternatives),
+            // "Unless you mill two cards".
+            [CostPart::Mill(n)] if *n > 0 && no_mana(cost) => Ok(()),
             // "Unless you sacrifice N creatures, pay M life, and have target opponent draw K cards."
             [
                 CostPart::Chosen(

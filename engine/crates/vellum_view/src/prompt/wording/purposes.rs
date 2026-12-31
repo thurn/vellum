@@ -392,6 +392,12 @@ impl Holes<'_> {
                 no: Msg::prompt_decline(),
                 ..Said::default()
             },
+            Purpose::UnlessMills => Said {
+                title: Msg::prompt_unless_mills_title(count),
+                yes: Msg::prompt_unless_mills_yes(count),
+                no: Msg::prompt_decline(),
+                ..Said::default()
+            },
             Purpose::X => Said {
                 title: Msg::prompt_x_title(),
                 confirm: Msg::prompt_x_confirm(),

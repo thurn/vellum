@@ -353,7 +353,7 @@ pub(crate) const UNLESS: Prompt = Prompt::new(Purpose::UnlessPays);
 /// paid ([`vellum_card::Condition::Did`]).
 ///
 /// The cost is a sacrifice or life, mana, life, mana and life together, generic mana or life for an amount that is
-/// read now, some of the player's own counters, the discard of one or more cards, the sacrifice
+/// read now, one of two amounts of mana, milling, some of the player's own counters, the discard of one or more cards, the sacrifice
 /// of one or more permanents, tapping permanents, the discard of the whole hand, a discard of cards at
 /// random, a card put from the hand on top of the library, or waterbending ([`Cost::waterbends`]). A filter describes what a player can discard,
 /// sacrifice or tap.
@@ -524,9 +524,15 @@ fn offer_unless<L: Layout>(
         (Some(player), [CostPart::OneOf(ways)]) if cost.life_or_mana().is_some() => {
             optional::one_of::may_pay_either(run, player, ways)?.did
         }
-        // "Ward—Discard a card or pay {2}."
-        (Some(player), [CostPart::OneOf(ways)]) if cost.discard_or_mana().is_some() => {
+        // "Ward—Discard a card or pay {2}", and "unless they pay {B} or {3}".
+        (Some(player), [CostPart::OneOf(ways)])
+            if cost.discard_or_mana().is_some() || cost.mana_choice().is_some() =>
+        {
             optional::one_of::may_pay_either(run, player, ways)?.did
+        }
+        // "Unless you mill two cards".
+        (Some(player), [CostPart::Mill(n)]) if cost.mana.is_zero() => {
+            unless_amounts::unless_mills(run, player, *n)?
         }
         // "Ward—Get five poison counters."
         (Some(player), [CostPart::GetPoison(n)]) if cost.mana.is_zero() => {

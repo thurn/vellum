@@ -307,6 +307,31 @@ pub(super) fn unless_poison<L: Layout>(
     Ok(true)
 }
 
+/// "Unless you mill two cards": `player` is asked whether to mill `count` cards, which pays the
+/// cost. A player with fewer cards in the library can't pay it and is not asked (see
+/// [CR 701.17b]). The cards are milled at once. Where something sends them elsewhere the cost is
+/// still paid. Returns whether `player` paid.
+///
+/// [CR 701.17b]: https://yawgatog.com/resources/magic-rules/#R70117b
+#[cold]
+#[inline(never)]
+pub(super) fn unless_mills<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    player: Seat,
+    count: u8,
+) -> Result<bool, Stop> {
+    if !crate::casting::parts::can_mill(run.state(), player, count) {
+        return Ok(false);
+    }
+    let (game, resolution) = run.resolving();
+    let prompt = Prompt::new(Purpose::UnlessMills).count(u16::from(count));
+    if !choices::yes_no(game, resolution, player, prompt, Bitboard::EMPTY)? {
+        return Ok(false);
+    }
+    crate::actions::mill::mill(game, player, L::Count::from(count))?;
+    Ok(true)
+}
+
 #[cfg(test)]
 mod tests {
     use super::asks_for_x;

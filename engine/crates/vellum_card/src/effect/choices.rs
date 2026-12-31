@@ -842,6 +842,18 @@ pub enum ChoiceEffect {
         types: &'static [crate::Types],
         of: &'static Players,
     },
+    /// "Each player may tap any number of untapped white creatures they control. For each
+    /// creature tapped this way, that player chooses up to two Plains." Each of `players` in turn
+    /// order taps any number of their untapped permanents that `tap` accepts, and then chooses
+    /// up to `each` permanents for each one tapped, among every player's permanents that `among`
+    /// accepts. Each choice is known to those after. The outcome is every permanent chosen by
+    /// anyone, as [`Objects::Those`] to the next instruction. Raiding Party.
+    ChooseAcrossPlayers {
+        players: Players,
+        tap: &'static Filter,
+        each: u8,
+        among: &'static Filter,
+    },
 }
 
 mod types;

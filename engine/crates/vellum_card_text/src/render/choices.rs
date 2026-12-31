@@ -10,7 +10,7 @@ use super::filters::Kind;
 use super::guesses;
 use super::reveal_capped::GREATEST_EXILED;
 use super::turns::{bidding, redistributing};
-use super::words::{list, types, with_article};
+use super::words::{list, number, types, with_article};
 use crate::characteristics::Types;
 use crate::counter::CounterKind;
 use crate::effect::{
@@ -97,6 +97,20 @@ impl Ctx {
             ChoiceEffect::RememberOpponentSecretly => "secretly choose an opponent".to_owned(),
             &ChoiceEffect::ChooseForEachPlayer { players, among, .. } => {
                 self.up_to_one_of_each(players, among, "choose")
+            }
+            &ChoiceEffect::ChooseAcrossPlayers {
+                players: _,
+                tap,
+                each,
+                among,
+            } => {
+                let tapped = self.noun(*tap, Kind::Permanent).plural(Kind::Permanent);
+                let chosen = self.noun(*among, Kind::Permanent).plural(Kind::Permanent);
+                format!(
+                    "each player may tap any number of untapped {tapped} they control. For each \
+                     creature tapped this way, that player chooses up to {} {chosen}",
+                    number(each)
+                )
             }
             ChoiceEffect::NoteUnnotedCreatureType => format!(
                 "note a creature type that hasn't been noted for {}",
@@ -662,6 +676,26 @@ impl Ctx {
         format!("for each {who}, {verb} up to one {permanent} that player controls")
     }
 
+    /// "Then destroy all Plains that weren't chosen this way by any player."
+    fn unchosen_destroyed(&mut self, effects: &[Effect]) -> Option<Vec<String>> {
+        let [
+            Effect::Choice(choice @ ChoiceEffect::ChooseAcrossPlayers { among, .. }),
+            Effect::Destroy {
+                objects: Objects::All { .. },
+                ..
+            },
+        ] = effects
+        else {
+            return None;
+        };
+        let choosing = self.choice(choice);
+        let all = self.noun(**among, Kind::Permanent).plural(Kind::Permanent);
+        Some(vec![
+            choosing,
+            format!("then destroy all {all} that weren't chosen this way by any player"),
+        ])
+    }
+
     /// The choice of a permanent for each player and what is done to those chosen are one
     /// sentence, and so is a search each player whose permanent it was may make: "For each land
     /// destroyed this way, its controller may search their library for a basic land card, put it
@@ -702,6 +736,9 @@ impl Ctx {
                 self.choice(choice),
                 "then put the last chosen card into your hand".to_owned(),
             ]);
+        }
+        if let Some(clauses) = self.unchosen_destroyed(effects) {
+            return Some(clauses);
         }
         let [
             Effect::Choice(ChoiceEffect::ChooseForEachPlayer { players, among, .. }),

@@ -37,6 +37,7 @@ pub fn offered_costs(ability: &'static Ability) -> &'static [Cost] {
                 discard_or_mana_ways(cost)
                     .or_else(|| cost.sacrifice_or_life().map(|(ways, _)| ways))
                     .or_else(|| life_or_mana_ways(cost))
+                    .or_else(|| cost.mana_choice())
             } else {
                 None
             };

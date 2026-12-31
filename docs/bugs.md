@@ -69,6 +69,13 @@ was not found and fixed in the same session. Newest first.
 - Sheltered Valley's second copy panicked: its sacrifice was built as an entry
   cost of zero objects, which the entry-cost code refuses. Guard: the Valley
   scenario that plays a second one.
+- While Raiding Party was being added, a player choosing Plains after another
+  player could not save the last of several alike. A choice offers one of each
+  group of interchangeable objects, and a Plains chosen earlier in the same
+  instruction is kept only in a local set, so it stood for the unchosen ones.
+  The choice now leaves out what is chosen already. Guard: the card's scenario
+  with four Plains alike. No type stops an instruction that collects a set over
+  several choices from offering its members again.
 
 - In a game where a replacement effect may ask a player something as a card is
   drawn or moves (one with a commander or a dredge card), an effect "until your

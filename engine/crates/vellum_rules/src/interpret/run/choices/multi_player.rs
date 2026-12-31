@@ -1,6 +1,6 @@
 //! Choices made across several players as an instruction resolves:
 //! [`ChoiceEffect::DistinctByOpponents`], [`ChoiceEffect::EachChoosesOwn`],
-//! [`ChoiceEffect::EachChoosesUnchosenOfOthers`],
+//! [`ChoiceEffect::EachChoosesUnchosenOfOthers`], [`ChoiceEffect::ChooseAcrossPlayers`],
 //! [`ChoiceEffect::DiscardOrSacrifice`], and [`ChoiceEffect::TemptWithTokens`].
 //!
 //! Implements: none. APNAP choice order, discard, sacrifice, and token rules belong to their owning modules.
@@ -11,6 +11,7 @@ use vellum_kernel::UnsignedNumber as _;
 use vellum_kernel::event::Event;
 
 use crate::PlayerSet;
+use crate::ids::Seat;
 
 use crate::bitboard::Bitboard;
 use crate::card::Stop;
@@ -343,4 +344,98 @@ fn offer_tokens<L: Layout>(
         u8::try_from(accepted.len()).unwrap_or(u8::MAX),
         created,
     )))
+}
+
+/// "Each player may tap any number of untapped white creatures they control. For each creature
+/// tapped this way, that player chooses up to two Plains." Each player in turn order taps, then
+/// chooses, knowing what was chosen before (see CR 101.4). Tapping is no {T} cost, so a creature
+/// that came under its player's control this turn may be tapped. A permanent chosen by an
+/// earlier player isn't offered again, since a second choice of it changes nothing. The outcome
+/// is every permanent chosen.
+#[cold]
+#[inline(never)]
+pub(super) fn choose_across<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    players: Players,
+    tap: Filter,
+    each: u8,
+    among: Filter,
+) -> Result<Outcome<L>, Stop> {
+    let mut chosen = Bitboard::EMPTY;
+    for player in run.in_turn_order(players) {
+        let game = run.game();
+        crate::continuous::layers::refresh(game.state, game.table, game.sink)?;
+        let permanents = run.state().permanents().slots();
+        let own = run.scene().passing(permanents, tap).filter(|slot| {
+            let s = run.state();
+            s.controller(slot) == player && !s.object(slot).is_tapped()
+        });
+        let tapped = pick_any(run, player, (Purpose::TapAnyNumber, tap), own, u32::MAX)?;
+        let mut count = 0u32;
+        for &slot in &tapped.sorted(|slot| slot) {
+            let game = run.game();
+            let object = game.state.object_ref(slot);
+            if let Some(permanent) = game.state.permanent(object) {
+                crate::replacement::event::tap_together_by(
+                    game.state,
+                    game.table,
+                    game.sink,
+                    permanent,
+                    Some(player),
+                )?;
+                count += 1;
+            }
+        }
+        let permanents = run.state().permanents().slots();
+        // One chosen already is saved whoever chooses it again, and one of several alike would
+        // otherwise stand for the rest (see §7.2 of the engine architecture).
+        let candidates = run.scene().passing(permanents, among) & !chosen;
+        let most = count.saturating_mul(u32::from(each));
+        let picked = pick_any(run, player, (Purpose::Choose, among), candidates, most)?;
+        let source_controller = run.resolution().entry.controller();
+        for &slot in &picked.sorted(|slot| slot) {
+            // Every player learns the choice before the next is made (see CR 101.4).
+            let game = run.game();
+            game.sink.note(Event::PermanentAffected {
+                object: game.state.object_ref(slot),
+                controller: player,
+                source_controller,
+                impact: None,
+            });
+        }
+        chosen |= picked;
+    }
+    Ok(Outcome::acted_on(run.state(), chosen))
+}
+
+/// `player` chooses up to `most` of `candidates`, one pick at a time, or ends. One of a stack of
+/// like tokens is split from it, which leaves the rest to choose.
+fn pick_any<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    player: Seat,
+    (purpose, described): (Purpose, Filter),
+    candidates: Bitboard<L::Slot>,
+    most: u32,
+) -> Result<Bitboard<L::Slot>, Stop> {
+    let mut left = candidates;
+    let mut picked = Bitboard::EMPTY;
+    while picked.count() < most && !left.is_empty() {
+        let rest = u16::try_from(most - picked.count()).unwrap_or(u16::MAX);
+        let prompt = Prompt::new(purpose).most(rest);
+        let (game, resolution) = run.resolving();
+        let answer = resolution.described_by(described, |resolution| {
+            choices::pick_or_end(game, resolution, player, left, prompt)
+        })?;
+        let Some(slot) = answer else {
+            break;
+        };
+        let game = run.game();
+        let one = crate::zones::tokens::stack::split_one(game.state, game.sink, slot)?;
+        picked.insert(one);
+        // What is left of a split stack stays a candidate.
+        if one == slot {
+            left.remove(slot);
+        }
+    }
+    Ok(picked)
 }

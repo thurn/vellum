@@ -65,6 +65,13 @@ pub(super) const fn choice(choice: &ChoiceEffect) -> Checked {
                 Err(Malformed::Chosen)
             }
         }
+        ChoiceEffect::ChooseAcrossPlayers { each, .. } => {
+            if *each > 0 {
+                Ok(())
+            } else {
+                Err(Malformed::Chosen)
+            }
+        }
         ChoiceEffect::ChooseForEachPlayer { prompt, .. }
         | ChoiceEffect::ChooseOneOfEach { prompt, .. }
         | ChoiceEffect::ChooseOneForEachPlayer { prompt, .. }

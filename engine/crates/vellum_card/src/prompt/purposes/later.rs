@@ -290,6 +290,15 @@ macro_rules! with_later_purposes {
             /// of a result among those stored on it, from 0, so two dice that show the same number
             /// are two options.
             RerollStoredDice = "reroll-stored-dice" => Mode,
+            /// Whether to mill [`Prompt::count`](super::Prompt::count) cards so that an effect does
+            /// not happen, as it resolves ([CR 118.12a]): "[Do something] unless [a player does
+            /// something else]".
+            ///
+            /// [CR 118.12a]: https://yawgatog.com/resources/magic-rules/#R11812a
+            UnlessMills = "unless-mills" => YesNo,
+            /// Untapped permanents to tap, any number of them, as "each player may tap any number
+            /// of untapped white creatures they control".
+            TapAnyNumber = "tap-any-number" => Pick,
         }
     };
 }

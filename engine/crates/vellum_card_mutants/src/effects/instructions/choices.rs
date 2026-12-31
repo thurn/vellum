@@ -36,6 +36,24 @@ pub(super) fn neighbours(choice: ChoiceEffect, add: &mut impl FnMut(Kind, String
                 }
             }
         }
+        ChoiceEffect::ChooseAcrossPlayers {
+            players,
+            tap,
+            each,
+            among,
+        } => {
+            for (name, each) in [("one fewer each", each - 1), ("one more each", each + 1)] {
+                let changed = Effect::Choice(ChoiceEffect::ChooseAcrossPlayers {
+                    players,
+                    tap,
+                    each,
+                    among,
+                });
+                if accepted(changed) {
+                    add(Kind::SearchFilter, name.to_owned(), changed);
+                }
+            }
+        }
         ChoiceEffect::ChooseForEachPlayer {
             players,
             among,

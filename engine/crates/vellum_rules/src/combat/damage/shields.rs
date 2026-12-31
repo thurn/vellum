@@ -118,9 +118,14 @@ pub(crate) fn prevent_instruction<L: Layout>(
     if let Some(Filter::SharesColorWithActivationMana) = from {
         return source_of_spent_color(run);
     }
-    let from_all = prevention.covers_each_source();
+    // "The next time this creature would deal damage to you": the source of the ability, which
+    // nobody chooses. The shield holds for that object alone, even once it has left.
+    let this = prevention == Prevention::NextTimeFromSources
+        && matches!(from, Some(Filter::OneOf(Objects::This)));
+    let from_all = !this && prevention.covers_each_source();
     let chosen = match from {
         None => None,
+        Some(_) if this => run.resolution().entry.object(),
         Some(_) if from_all => None,
         Some(filter) => {
             let Some(source) = choose_source(run, filter)? else {

@@ -21,6 +21,14 @@ impl Ctx {
             let pays = if bare_verb { "pay" } else { "pays" };
             return format!("{who} {pays} {} or {life} life", words::mana_text(mana));
         }
+        // "Unless they pay {B} or {3}".
+        if let Some(ways) = cost.mana_choice() {
+            let pays = if bare_verb { "pay" } else { "pays" };
+            let ways: Vec<String> = (ways.iter())
+                .map(|way| words::mana_text(way.mana))
+                .collect();
+            return format!("{who} {pays} {}", words::list(&ways, "or"));
+        }
         if let [CostPart::OneOf(alternatives)] = cost.parts() {
             let yours = player == Players::You;
             let either = self.either(alternatives, bare_verb, yours);
