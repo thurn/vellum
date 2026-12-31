@@ -13,11 +13,10 @@ pub static SHEET: SheetEntry = SheetEntry::new(
         condition: None,
         modifications: &[Modification::AddKeywords(Keywords::DEATHTOUCH)],
     })],
-    &[Ability::triggered(&Trigger::DEALS_COMBAT_DAMAGE_TO_A_PLAYER).effect(&create_tokens_arriving(
-        you(),
-        &SQUIRREL,
-        carried(),
-        Arrival::NONE,
-    ))],
+    &[
+        Ability::triggered(&Trigger::DEALS_COMBAT_DAMAGE_TO_A_PLAYER).effect(
+            &create_tokens_arriving(you(), &SQUIRREL, carried(), Arrival::NONE),
+        ),
+    ],
 )
 .creating(&[&SQUIRREL]);

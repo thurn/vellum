@@ -6,6 +6,9 @@
 use super::prelude::*;
 
 pub static SHEET: SheetEntry = SheetEntry::new(
-    &[Ability::activated(Cost::of(ManaCost::NONE, &[CostPart::SACRIFICE])).effect(&draw(you(), 2))],
+    &[
+        Ability::activated(Cost::of(ManaCost::NONE, &[CostPart::SACRIFICE]))
+            .effect(&draw(you(), 2)),
+    ],
     &[whenever_attacks(&Effect::Proliferate)],
 );

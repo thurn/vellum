@@ -9,11 +9,13 @@ use super::prelude::*;
 static GENERIC: Amount = Amount::GenericInCost(Objects::TriggeredOn);
 
 pub static SHEET: SheetEntry = SheetEntry::new(
-    &[Ability::triggered(&Trigger::casts(Players::You, Filter::Any)).effect(&modify(
-        this(),
-        &[Modification::plus_pt_by(&GENERIC, &GENERIC)],
-        Duration::EndOfTurn,
-    ))],
+    &[
+        Ability::triggered(&Trigger::casts(Players::You, Filter::Any)).effect(&modify(
+            this(),
+            &[Modification::plus_pt_by(&GENERIC, &GENERIC)],
+            Duration::EndOfTurn,
+        )),
+    ],
     &[Ability::static_ability(&LayerSpec {
         affected: Objects::This,
         condition: None,

@@ -6,12 +6,14 @@
 use super::prelude::*;
 
 pub static SHEET: SheetEntry = SheetEntry::new(
-    &[Ability::tap_for_mana(ManaSet::of(ManaColor::Colorless, 2)).spent_only(&ManaRestriction {
-        cast: noncreature(),
-        from: ZoneSet::ALL,
-        also: AlsoPays::Nothing,
-        rider: None,
-    })],
+    &[
+        Ability::tap_for_mana(ManaSet::of(ManaColor::Colorless, 2)).spent_only(&ManaRestriction {
+            cast: noncreature(),
+            from: ZoneSet::ALL,
+            also: AlsoPays::Nothing,
+            rider: None,
+        }),
+    ],
     &[Ability::static_ability(&LayerSpec {
         affected: Objects::This,
         condition: None,

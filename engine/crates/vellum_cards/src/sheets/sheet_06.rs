@@ -12,8 +12,10 @@ pub static SHEET: SheetEntry = SheetEntry::new(
         condition: None,
         modifications: &[Modification::AddKeywords(Keywords::FIRST_STRIKE)],
     })],
-    &[Ability::triggered(&Trigger::DEALS_COMBAT_DAMAGE_TO_A_PLAYER).effect(&Effect::Draw {
-        player: you(),
-        count: carried(),
-    })],
+    &[
+        Ability::triggered(&Trigger::DEALS_COMBAT_DAMAGE_TO_A_PLAYER).effect(&Effect::Draw {
+            player: you(),
+            count: carried(),
+        }),
+    ],
 );
