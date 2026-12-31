@@ -6,13 +6,16 @@
 //! pick, as Cabal Therapy's, stays face up in its owner's hand row instead: before this was
 //! so, it stood in the pile, fanned too tightly to read, for turns after the spell resolved.
 
+use crate::common::views;
 use crate::play::Play;
 
 use vellum_cards::names::{
-    CABAL_THERAPY, COUNTERSPELL, PLAINS, PORTABLE_HOLE, SWAMP, THOUGHTSEIZE,
+    BRAINGEYSER, CABAL_THERAPY, COUNTERSPELL, FRIENDLY_FIRE, GRIZZLY_BEARS, MOUNTAIN, PLAINS,
+    PORTABLE_HOLE, SWAMP, THOUGHTSEIZE,
 };
-use vellum_scenario::prelude::{P0, P1, Scenario, TurnStep};
+use vellum_scenario::prelude::{ME, P0, P1, Resolve, Scenario, TurnStep};
 use vellum_session::protocol::{Candidate, Kind, Side, ZoneName};
+use vellum_session::script::Act;
 use vellum_session::{CandidateIndex, Status};
 
 const THERAPY_HAND: Scenario = Scenario::new("Cabal Therapy reveals a three-card hand")
@@ -139,4 +142,27 @@ fn a_hand_revealed_with_no_pick_stays_in_its_row_and_out_of_revealed_cards() {
         all.contains("(Counterspell) hand>graveyard"),
         "the named card is discarded:\n{all}"
     );
+}
+
+#[test]
+fn a_card_revealed_at_random_is_held_up_to_its_owner_too() {
+    const BOARD: Scenario = Scenario::new("Friendly Fire picks a card of the other hand")
+        .battlefield(P0, &[MOUNTAIN; 4])
+        .battlefield(P1, &[GRIZZLY_BEARS])
+        .hand(P0, &[FRIENDLY_FIRE])
+        .hand(P1, &[BRAINGEYSER, BRAINGEYSER])
+        .actions(&[ME.casts(FRIENDLY_FIRE), Resolve]);
+    let frames = views(&BOARD, |_, _, _| {});
+    for seat in [0, 1] {
+        let shown: Vec<_> = frames
+            .iter()
+            .flat_map(|pair| &pair[seat].script.as_ref().unwrap().beats)
+            .flatten()
+            .filter_map(|step| match &step.act {
+                Act::Showcase { object } => object.name.as_deref(),
+                _ => None,
+            })
+            .collect();
+        assert_eq!(shown, [BRAINGEYSER], "seat {seat}");
+    }
 }

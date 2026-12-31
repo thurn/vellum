@@ -50,7 +50,16 @@ pub(crate) fn instruction<L: Layout>(
     );
     for &slot in run.in_game_order(cards)?.iter() {
         let owner = (each_their_own).then(|| run.state().object(slot).owner());
-        reveal(run.game(), owner.flatten().unwrap_or(player), slot);
+        let revealer = owner.flatten().unwrap_or(player);
+        if run.registers.at_random.contains(slot) {
+            // Whoever holds it does not know which card chance picked, so it is shown to
+            // them too ([CR 701.20a](https://yawgatog.com/resources/magic-rules/#R70120a)):
+            // "show that card to all players for a brief time."
+            let game = run.game();
+            game.state.reveal_from_look(game.sink, revealer, slot);
+        } else {
+            reveal(run.game(), revealer, slot);
+        }
     }
     // "Reveal the top three cards of your library. ... Then exile the rest": those of them
     // still in the library are "the rest" (see CR 701.20d).

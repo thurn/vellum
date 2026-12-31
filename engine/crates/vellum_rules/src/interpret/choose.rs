@@ -282,6 +282,7 @@ pub(super) fn at_random_instruction<L: Layout>(
     let game = run.game();
     let chosen = crate::chance::pick_at_random(game.state, game.table, game.sink, candidates)?;
     let chosen = crate::zones::tokens::stack::split_one(game.state, game.sink, chosen)?;
+    run.registers.at_random = Bitboard::single(chosen);
     Ok(Outcome::acted_on(run.state(), Bitboard::single(chosen)))
 }
 
@@ -314,6 +315,7 @@ pub(super) fn randoms<L: Layout>(
             candidates.remove(picked);
         }
     }
+    run.registers.at_random = chosen;
     if chosen.is_empty() {
         return Ok(Outcome::NOTHING);
     }

@@ -143,7 +143,8 @@ pub enum Event<L: Layout = Small> {
         player: Seat,
         slot: L::Slot,
         /// Show these cards to the revealing player too, as when looking at the top of a
-        /// library in public or revealing a selection from hand.
+        /// library in public, revealing a selection from hand or revealing a card chosen
+        /// at random.
         public_look: bool,
         /// The face before a later shuffle can rebind the slot.
         card: L::Card,

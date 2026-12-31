@@ -77,7 +77,8 @@ impl<L: Layout> State<L> {
     }
 
     /// A public look reveals every card to the player as well as the opponents (see CR
-    /// 701.20a above). The player may not have seen even the only card in a short library.
+    /// 701.20a above). The player may not have seen even the only card in a short library,
+    /// and does not know which card of their hand a random choice picked.
     pub fn reveal_from_look(&mut self, sink: &mut Sink<L>, player: Seat, slot: L::Slot) {
         self.reveal_card(sink, player, slot, true);
     }
