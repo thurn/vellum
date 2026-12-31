@@ -10,16 +10,16 @@
 use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::InTheEyeOfChaos
-    .abilities(&[
-        Ability::triggered(&Trigger::casts(
-            Players::EachPlayer,
-            Filter::Types(Types::INSTANT),
-        ))
-        .where_x()
-        .effect(&unless(
-            &counter(Objects::TriggeredOn),
-            that_player(),
-            Cost::part(&CostPart::GenericFor(&Amount::ManaValue(Objects::TriggeredOn))),
-        )),
-    ])
+    .abilities(&[Ability::triggered(&Trigger::casts(
+        Players::EachPlayer,
+        Filter::Types(Types::INSTANT),
+    ))
+    .where_x()
+    .effect(&unless(
+        &counter(Objects::TriggeredOn),
+        that_player(),
+        Cost::part(&CostPart::GenericFor(&Amount::ManaValue(
+            Objects::TriggeredOn,
+        ))),
+    ))])
     .card();
