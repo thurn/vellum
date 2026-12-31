@@ -664,6 +664,22 @@ impl Face {
         Face { abilities, ..self }
     }
 
+    /// Drops the printed power and toughness, for a token whose creating effect gives it an
+    /// ability that sets them and no numbers of its own, though the printing its definition
+    /// starts from shows some. Only what the effect says is copiable ([CR 111.3]): "The
+    /// spell or ability that creates a token may define the values of any number of
+    /// characteristics for the token." A creature token without that ability is then 0/0.
+    ///
+    /// [CR 111.3]: https://yawgatog.com/resources/magic-rules/#R1113
+    #[must_use]
+    pub const fn without_power_toughness(self) -> Face {
+        Face {
+            power: None,
+            toughness: None,
+            ..self
+        }
+    }
+
     /// The alternative and additional costs it may be cast with ([`Face::casting`]).
     #[must_use]
     pub const fn casting(self, casting: &'static [CastingOption]) -> Face {
