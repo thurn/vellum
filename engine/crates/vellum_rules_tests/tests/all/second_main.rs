@@ -1,6 +1,6 @@
 //! "After the second main phase this turn, there's an additional combat phase followed by an
 //! additional main phase. At the beginning of that combat, ...", from a spell that resolves before,
-//! during or after that main phase.
+//! during or after that main phase, and the same of the first combat phase.
 
 use vellum_card::prelude::*;
 use vellum_kernel::Number as _;
@@ -27,8 +27,30 @@ static ADDED: CardDef = card(
         ])],
 );
 
+/// "After the first combat phase this turn, there's an additional combat phase. At the beginning of
+/// that combat, you gain 1 life."
+static AFTER_COMBAT: CardDef = card(
+    "Test First Combat",
+    &[Face::EMPTY
+        .cost(vellum_card::ManaCost::NONE)
+        .types(Types::INSTANT)
+        .abilities(&[
+            Ability::spell().effect(&sequence(&[
+                Effect::Keyword(&KeywordEffect::Combat(CombatEffect::PhasesAfterFirst(&[
+                    TurnPhase::Combat,
+                ]))),
+                delay(1),
+            ])),
+            Ability::triggered(&Trigger::beginning_of_that_combat()).effect(&gain_life(you(), 1)),
+        ])],
+);
+
 static CARDS: CardTable = CardTable::new(&[&LAND, &ADDED]);
 const DECK: &[(u8, &str)] = &[(20, LAND.name), (4, ADDED.name)];
+/// Apart from the cards above, because each of the two spells has to make the game follow a turn plan
+/// by itself.
+static COMBAT_CARDS: CardTable = CardTable::new(&[&LAND, &AFTER_COMBAT]);
+const COMBAT_DECK: &[(u8, &str)] = &[(20, LAND.name), (4, AFTER_COMBAT.name)];
 
 const UPKEEP: TurnStep = TurnStep::Upkeep;
 const FIRST: TurnStep = TurnStep::PrecombatMain;
@@ -40,7 +62,19 @@ const SECOND: TurnStep = TurnStep::PostcombatMain;
 /// Returns them, each with the life gained before it began. With `skipped`, the turn's first combat
 /// phase leaves its plan before anything is cast.
 fn play(mine: bool, start: TurnStep, casts: &[usize], skipped: bool) -> Vec<(TurnStep, i64)> {
-    let mut g = Game::with(&CARDS, DECK, Profile::EXACT);
+    play_with((&CARDS, DECK, ADDED.name), mine, start, casts, skipped)
+}
+
+/// [`play`] with the spell called `name` of `cards`. A combat that follows another right away begins a new
+/// entry too.
+fn play_with(
+    (cards, deck, name): (&'static CardTable, &[(u8, &'static str)], &str),
+    mine: bool,
+    start: TurnStep,
+    casts: &[usize],
+    skipped: bool,
+) -> Vec<(TurnStep, i64)> {
+    let mut g = Game::with(cards, deck, Profile::EXACT);
     let active = if mine { g.me } else { g.them };
     g.at(active, start);
     // The game planned its turn as it began, so the plan has to follow the jump to `start`.
@@ -58,8 +92,9 @@ fn play(mine: bool, start: TurnStep, casts: &[usize], skipped: bool) -> Vec<(Tur
             assert!(casts.peek().is_none(), "every spell was cast");
             return played;
         }
-        if [UPKEEP, FIRST, COMBAT, SECOND].contains(&step) && last != Some(step) {
-            last = Some(step);
+        let position = g.s.step_position();
+        if [UPKEEP, FIRST, COMBAT, SECOND].contains(&step) && last != Some(position) {
+            last = Some(position);
             played.push((step, g.s.player(g.me).life().to_i64() - 20));
         }
         if let Some(&&place) = casts.peek()
@@ -69,7 +104,7 @@ fn play(mine: bool, start: TurnStep, casts: &[usize], skipped: bool) -> Vec<(Tur
             && g.s.stack().is_empty()
         {
             casts.next();
-            let spell = g.give(g.me, ADDED.name, Zone::Hand);
+            let spell = g.give(g.me, name, Zone::Hand);
             g.pick(cast(spell));
         } else {
             g.choose(Choice(0));
@@ -136,6 +171,44 @@ fn a_skipped_first_combat_leaves_the_second_main_phase_the_second() {
     assert_eq!(
         play(true, FIRST, &[0], true),
         [(FIRST, 0), (SECOND, 0), (COMBAT, 0), (SECOND, 1)]
+    );
+}
+
+/// Swinging Ship's rulings (2022-10-07): "If you somehow visit Swinging Ship after the first combat
+/// phase of a turn has ended, it won't have any effect." "If you visit Swinging Ship multiple times
+/// before the first combat phase of a turn has ended, that many additional combat phases will happen,
+/// one at a time."
+#[test]
+fn phases_after_the_first_combat_follow_it_until_it_has_ended() {
+    let name = (&COMBAT_CARDS, COMBAT_DECK, AFTER_COMBAT.name);
+    let once = [(FIRST, 0), (COMBAT, 0), (COMBAT, 0), (SECOND, 1)];
+    for mine in [true, false] {
+        for cast_at in 0..2 {
+            assert_eq!(play_with(name, mine, FIRST, &[cast_at], false), once);
+        }
+    }
+    let twice = [
+        (FIRST, 0),
+        (COMBAT, 0),
+        (COMBAT, 0),
+        (COMBAT, 1),
+        (SECOND, 2),
+    ];
+    assert_eq!(play_with(name, true, FIRST, &[0, 0], false), twice);
+    assert_eq!(play_with(name, true, FIRST, &[0, 1], false), twice);
+    // During the added combat, and after the only combat, the first one has ended.
+    assert_eq!(
+        play_with(name, true, FIRST, &[0, 2], false),
+        [(FIRST, 0), (COMBAT, 0), (COMBAT, 0), (SECOND, 1)]
+    );
+    assert_eq!(
+        play_with(name, true, FIRST, &[2], false),
+        [(FIRST, 0), (COMBAT, 0), (SECOND, 0)]
+    );
+    // With no combat in the turn there is nothing to add one after.
+    assert_eq!(
+        play_with(name, true, FIRST, &[0], true),
+        [(FIRST, 0), (SECOND, 0)]
     );
 }
 

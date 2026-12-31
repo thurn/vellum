@@ -27,6 +27,9 @@ impl Ctx {
                     "each one then blocks all creatures the other was blocking".to_owned(),
                 ]
             }
+            CombatEffect::PhasesAfterFirst(phases) => {
+                super::super::added_phases::after_first_combat(phases)
+            }
             CombatEffect::EndCombatPhase => vec!["end the combat phase".to_owned()],
             CombatEffect::ReselectAttackTarget {
                 attackers,

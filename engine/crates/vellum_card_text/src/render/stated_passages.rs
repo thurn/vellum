@@ -27,6 +27,7 @@ impl Ctx {
             .or_else(|| self.draws_and_reveals_instead(effects))
             .or_else(|| self.plays_a_random_card(effects))
             .or_else(|| self.keeps_exiled_cards_to_play(effects))
+            .or_else(|| self.puts_the_exiled_on_the_bottom(effects))
             .or_else(|| self.no_damage_for_a_discard(effects))
             .or_else(|| self.life_and_return_later(effects))
             .or_else(|| self.discards_unless_put_on_top(effects))
@@ -257,6 +258,58 @@ impl Ctx {
              your graveyard"
                 .to_owned(),
         ])
+    }
+
+    /// "[Exile cards of your library.] At the beginning of the next end step, if any of those cards
+    /// remain exiled, put them on the bottom of your library in any order."
+    fn puts_the_exiled_on_the_bottom(&mut self, effects: &[Effect]) -> Option<Vec<String>> {
+        let &[
+            exile @ Effect::Exile(Objects::LibraryTop {
+                players: &Players::You,
+                ..
+            }),
+            ref between @ ..,
+            Effect::Delay {
+                ability,
+                object: Some(Objects::Those),
+                ..
+            },
+        ] = effects
+        else {
+            return None;
+        };
+        let delayed: &'static Ability = self.face?.abilities.get(ability.index())?;
+        let trigger = delayed.trigger()?;
+        if !matches!(trigger.event, TriggerEvent::Step(TurnStep::End))
+            || !trigger.delayed
+            || trigger.whose != Players::EachPlayer
+            || !matches!(
+                delayed.body(),
+                Behavior::Data(Effect::PutIntoLibrary {
+                    objects: Objects::Carried,
+                    position: LibraryPosition::BottomAnyOrder,
+                })
+            )
+            || !matches!(
+                delayed.condition(),
+                Some(Condition::Compare(
+                    Amount::Count(Objects::Carried),
+                    Comparison::AtLeast,
+                    Amount::Fixed(1)
+                ))
+            )
+        {
+            return None;
+        }
+        let mut before = vec![exile];
+        before.extend_from_slice(between);
+        let mut said = self.sequence(&before);
+        said.push(
+            "at the beginning of the next end step, if any of those cards remain exiled, put them \
+             on the bottom of your library in any order"
+                .to_owned(),
+        );
+        Some(said)
     }
 
     /// "Search your library for five cards, exile them in a face-down pile, and shuffle that

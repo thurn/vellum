@@ -542,6 +542,44 @@ impl<L: Layout> State<L> {
         self.turn_plan.insert_phases(index, phases).map(Some)
     }
 
+    /// Adds `phases` in order after the turn's first combat phase, and gives the number of the first
+    /// step added. None if none was, because that phase has ended or the turn will have none.
+    ///
+    /// The first combat phase may be the current phase or still to come. Each later insertion comes
+    /// before the earlier ones ([CR 500.8]): "If multiple extra phases are created after the same
+    /// phase, the most recently created phase will occur first." Checks that the whole sequence
+    /// fits before changing the plan.
+    ///
+    /// [CR 500.8]: https://yawgatog.com/resources/magic-rules/#R5008
+    pub fn insert_phases_after_first_combat(
+        &mut self,
+        phases: &[TurnPhase],
+    ) -> Result<Option<u32>, Full> {
+        if phases.is_empty() {
+            return Ok(None);
+        }
+        assert!(self.has_turn_plan());
+        let plan = &self.turn_plan;
+        // A combat phase whose first step was skipped has still begun.
+        let begun = (TurnPhase::Combat.steps().iter()).any(|&step| plan.has_played(step));
+        let index = if begun {
+            if TurnPhase::of(self.turn.step) != TurnPhase::Combat
+                || plan.played & TurnPlan::<L>::LATER_COMBAT != 0
+            {
+                return Ok(None);
+            }
+            plan.phase_end(0)
+        } else {
+            let first = (plan.remaining.iter())
+                .position(|entry| TurnPhase::of(entry.name()) == TurnPhase::Combat);
+            let Some(index) = first else {
+                return Ok(None);
+            };
+            plan.phase_end(index + 1)
+        };
+        self.turn_plan.insert_phases(index, phases).map(Some)
+    }
+
     /// The number of the first step of the last `phases` phases added to the turn, if they start with
     /// a combat phase, which [`State::step_lies_ahead`] follows. Asked of phases an effect has just
     /// added: their steps have the plan's highest numbers, and none of them has been played.

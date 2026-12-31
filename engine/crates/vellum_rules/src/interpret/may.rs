@@ -68,22 +68,26 @@ pub(super) fn first_willing<L: Layout>(
 ) -> Result<Outcome<L>, Stop> {
     let before = run.registers.outcome;
     let outer = run.registers.that_player;
-    let (prompt, about) = if let Effect::PutIntoGraveyard(objects)
+    // A move is asked about with the objects it moves, and not at all with none to move.
+    let moved = if let Effect::PutIntoGraveyard(objects)
     | Effect::Sequence(&[Effect::PutIntoGraveyard(objects), ..]) = *accept
     {
-        let cards = run.elsewhere_than(objects, Zone::Graveyard);
-        if cards.is_empty() {
+        Some((objects, Zone::Graveyard, Place::Graveyard))
+    } else if let Effect::Sequence(&[Effect::Exile(objects @ Objects::Those), ..]) = *accept {
+        Some((objects, Zone::Exile, Place::Exile))
+    } else {
+        None
+    };
+    let (mut prompt, mut about) = (MAY, Bitboard::EMPTY);
+    if let Some((objects, zone, place)) = moved {
+        about = run.elsewhere_than(objects, zone);
+        if about.is_empty() {
             run.registers.outcome = before;
             run.carry_out(decline)?;
             return Ok(run.registers.outcome);
         }
-        (
-            Prompt::new(Purpose::Move).places(Place::Graveyard, Place::None),
-            cards,
-        )
-    } else {
-        (MAY, Bitboard::EMPTY)
-    };
+        prompt = Prompt::new(Purpose::Move).places(place, Place::None);
+    }
     for player in run.in_turn_order(players) {
         let (game, resolution) = run.resolving();
         let agreed = yes_no(game, resolution, player, prompt, about)?;

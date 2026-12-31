@@ -42,6 +42,24 @@ pub(super) fn neighbours(choice: JointChoice, add: &mut impl FnMut(Kind, String,
             }));
             add(Kind::EffectPlayers, "each player".to_owned(), everyone);
         }
+        JointChoice::OwnThenOwn { first, then, among } => {
+            let build = |first, then, among| {
+                Effect::Choice(ChoiceEffect::Joint(JointChoice::OwnThenOwn {
+                    first,
+                    then,
+                    among,
+                }))
+            };
+            add(
+                Kind::EffectPlayers,
+                "choose in the other order".to_owned(),
+                build(then, first, among),
+            );
+            let valid = |filter: Filter| accepted(build(first, then, filter));
+            for (name, changed) in filters_matching(among, Scope::Battlefield, &valid) {
+                add(Kind::SearchFilter, name, build(first, then, changed));
+            }
+        }
         // What it offers is mutated as the effects they are.
         JointChoice::OfferEach { .. }
         | JointChoice::CollectEach { .. }

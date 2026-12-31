@@ -147,6 +147,7 @@ impl CombatEffect {
             | CombatEffect::BecomeAttacking { .. } => true,
             CombatEffect::ExchangeBlockers(_)
             | CombatEffect::EndCombatPhase
+            | CombatEffect::PhasesAfterFirst(_)
             | CombatEffect::RemoveFromCombat(_)
             | CombatEffect::AttackAfterControl { .. }
             | CombatEffect::RemoveFromCombatUnblocking(_)

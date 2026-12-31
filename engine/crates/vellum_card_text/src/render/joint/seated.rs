@@ -252,6 +252,67 @@ impl Ctx {
         )
     }
 
+    /// "They choose a creature they control, then you choose a creature you control"
+    /// ([`JointChoice::OwnThenOwn`]), of the opponent just chosen and then the controller.
+    pub(in crate::render) fn own_then_own(
+        &mut self,
+        first: Players,
+        then: Players,
+        among: Filter,
+    ) -> String {
+        let one = self
+            .noun(among, Kind::Permanent)
+            .indefinite(Kind::Permanent);
+        let mut chooses = |player| match player {
+            Players::You => format!("you choose {one} you control"),
+            Players::Chosen => format!("they choose {one} they control"),
+            other => format!("{} chooses {one} they control", self.player(other)),
+        };
+        let chosen = format!("{}, then {}", chooses(first), chooses(then));
+        self.plural = true;
+        chosen
+    }
+
+    /// That choice, and "you may exile the chosen creatures. If you do, return them [...]. Otherwise,
+    /// the chosen creatures fight each other".
+    pub(in crate::render) fn own_then_own_offered(
+        &mut self,
+        effects: &[Effect],
+    ) -> Option<Vec<String>> {
+        let &[
+            Effect::Choice(ChoiceEffect::Joint(JointChoice::OwnThenOwn { first, then, among })),
+            Effect::FirstWilling(
+                Players::You,
+                &Effect::Sequence(
+                    &[
+                        Effect::Exile(Objects::Those),
+                        Effect::Delay {
+                            ability,
+                            object: object @ Some(Objects::Those),
+                            ..
+                        },
+                    ],
+                ),
+                &Effect::Fight(Objects::Those, Objects::Those),
+            ),
+        ] = effects
+        else {
+            return None;
+        };
+        let kind = Kind::Permanent;
+        let chosen = format!("the chosen {}", self.noun(among, kind).plural(kind));
+        let choice = self.own_then_own(first, then, among);
+        let after = (self.delay(ability, object, Some(true)).join(", then "))
+            // The two may have different owners, and the card says so.
+            .replace("under its owner's control", "under their owners' control");
+        Some(vec![
+            choice,
+            format!("you may exile {chosen}"),
+            format!("if you do, {after}"),
+            format!("otherwise, {chosen} fight each other"),
+        ])
+    }
+
     /// That choice, and "if you chose a creature this way, exile each creature not chosen by any
     /// player this way".
     pub(in crate::render) fn no_stronger_kept(

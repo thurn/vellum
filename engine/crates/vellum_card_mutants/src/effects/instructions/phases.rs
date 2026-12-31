@@ -1,6 +1,6 @@
 //! Changes to the sequence of phases added by an instruction.
 
-use vellum_card::{Amount, Effect, TurnStep};
+use vellum_card::{Amount, Effect, TurnPhase, TurnStep};
 
 use super::super::super::operands;
 use super::{Kind, leak, leak_slice};
@@ -39,27 +39,7 @@ pub(super) fn neighbours(effect: &Effect, add: &mut impl FnMut(Kind, String, Eff
             Effect::PhasesAfterSecondMain(phases)
         }
     };
-    for (index, phase) in phases.iter().enumerate() {
-        let mut changed = phases.to_vec();
-        changed.remove(index);
-        add(
-            Kind::SequenceStep,
-            format!("omit additional {phase:?} phase at {index}"),
-            with(leak_slice(changed), only),
-        );
-    }
-    for (index, pair) in phases.windows(2).enumerate() {
-        if pair[0] == pair[1] {
-            continue;
-        }
-        let mut changed = phases.to_vec();
-        changed.swap(index, index + 1);
-        add(
-            Kind::SequenceStep,
-            format!("swap additional phases at {index} and {}", index + 1),
-            with(leak_slice(changed), only),
-        );
-    }
+    sequences(phases, &|phases| with(phases, only), add);
     let Some(rule) = only else {
         return;
     };
@@ -73,6 +53,35 @@ pub(super) fn neighbours(effect: &Effect, add: &mut impl FnMut(Kind, String, Eff
             kind,
             format!("added phase: {name}"),
             with(phases, Some(leak(rule))),
+        );
+    }
+}
+
+/// Neighbours of the phases an instruction adds: one of them left out, or two in the other order.
+pub(super) fn sequences(
+    phases: &'static [TurnPhase],
+    with: &dyn Fn(&'static [TurnPhase]) -> Effect,
+    add: &mut impl FnMut(Kind, String, Effect),
+) {
+    for (index, phase) in phases.iter().enumerate() {
+        let mut changed = phases.to_vec();
+        changed.remove(index);
+        add(
+            Kind::SequenceStep,
+            format!("omit additional {phase:?} phase at {index}"),
+            with(leak_slice(changed)),
+        );
+    }
+    for (index, pair) in phases.windows(2).enumerate() {
+        if pair[0] == pair[1] {
+            continue;
+        }
+        let mut changed = phases.to_vec();
+        changed.swap(index, index + 1);
+        add(
+            Kind::SequenceStep,
+            format!("swap additional phases at {index} and {}", index + 1),
+            with(leak_slice(changed)),
         );
     }
 }

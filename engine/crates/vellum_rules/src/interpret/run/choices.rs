@@ -398,7 +398,7 @@ pub(super) fn instruction<L: Layout>(
             crate::casting::pay_reduced_mana_cost_or_sacrifice(run, of, less)
         }
         ChoiceEffect::EachChoosesOwn { players, among } => {
-            multi_player::each_chooses_own(run, players, among)
+            multi_player::each_chooses_own(run, &[players], among)
         }
         ChoiceEffect::EachMayChoosePermanent(filter) => {
             multi_player::each_may_choose_permanent(run, filter)

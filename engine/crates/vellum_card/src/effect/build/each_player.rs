@@ -32,6 +32,16 @@ pub const fn choose_no_stronger(among: Filter) -> Effect {
     Effect::Choice(ChoiceEffect::Joint(JointChoice::NoStrongerThanYours(among)))
 }
 
+/// [`JointChoice::OwnThenOwn`]: "[first] chooses a [permanent] they control, then [then] chooses a
+/// [permanent] they control". The next instruction acts on both as [`Objects::Those`].
+pub const fn choose_own_then_own(first: Players, then: Players, among: Filter) -> Effect {
+    Effect::Choice(ChoiceEffect::Joint(JointChoice::OwnThenOwn {
+        first,
+        then,
+        among,
+    }))
+}
+
 /// [`JointChoice::BalanceDiscardingFirst`]: "each player chooses a number of lands they control
 /// equal to the number of lands controlled by the player who controls the fewest, then sacrifices
 /// the rest. Players discard cards and sacrifice creatures the same way".

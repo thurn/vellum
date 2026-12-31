@@ -146,7 +146,8 @@ impl CombatEffect {
     pub(super) const fn subject(&self) -> Option<Players> {
         match self {
             CombatEffect::EndCombatPhase => Some(Players::You),
-            CombatEffect::ReselectAttackTarget { .. }
+            CombatEffect::PhasesAfterFirst(_)
+            | CombatEffect::ReselectAttackTarget { .. }
             | CombatEffect::ReselectAttackedPlayer(_)
             | CombatEffect::MoveAttackers { .. }
             | CombatEffect::AttackAfterControl { .. }

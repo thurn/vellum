@@ -4,7 +4,10 @@
 //!
 //! Implements: none. APNAP choice order, drawing and life belong to their owning modules.
 
-use super::{balance, counters_on_chosen, distinct_players, keep_color, no_stronger, tap_for_each};
+use super::{
+    balance, counters_on_chosen, distinct_players, keep_color, multi_player, no_stronger,
+    tap_for_each,
+};
 use vellum_card::{
     AbilityIx, Amount, Effect, JointChoice, Objects, Players, Prompt, Purpose, Span, Tally,
 };
@@ -52,6 +55,9 @@ pub(super) fn instruction<L: Layout>(
         JointChoice::KeepColorByController => keep_color::instruction(run),
         JointChoice::DistinctPlayers(effects) => distinct_players::instruction(run, effects),
         JointChoice::NoStrongerThanYours(among) => no_stronger::instruction(run, among),
+        JointChoice::OwnThenOwn { first, then, among } => {
+            multi_player::each_chooses_own(run, &[first, then], among)
+        }
         JointChoice::CountersOnChosen {
             players,
             among,

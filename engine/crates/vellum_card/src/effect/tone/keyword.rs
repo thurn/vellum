@@ -202,6 +202,7 @@ fn combat_tone(effect: CombatEffect, target: SpecIx) -> ToneAcc {
             TargetTone::Harmful,
         ),
         CombatEffect::EndCombatPhase
+        | CombatEffect::PhasesAfterFirst(_)
         // It helps whichever attacker gets the weaker blockers.
         | CombatEffect::ExchangeBlockers(_) => ToneAcc::None,
     }

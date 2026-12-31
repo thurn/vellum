@@ -307,7 +307,7 @@ impl CombatEffect {
                 objects: Some(objects),
                 ..Operands::NONE
             },
-            CombatEffect::EndCombatPhase => Operands::NONE,
+            CombatEffect::EndCombatPhase | CombatEffect::PhasesAfterFirst(_) => Operands::NONE,
         }
     }
 }

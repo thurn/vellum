@@ -104,6 +104,18 @@ pub enum JointChoice {
     /// outcome is every permanent chosen, and nothing where the controller chose none. Sculpted
     /// Sunburst.
     NoStrongerThanYours(Filter),
+    /// "They choose a [creature] they control, then you choose a [creature] you control": `first` and
+    /// then `then` each choose one permanent of their own that `among` accepts ([CR 608.2d]), in the
+    /// order printed and not in turn order, each knowing the choices before. One who has none
+    /// chooses nothing, and the other still chooses. The outcome is every permanent chosen. Tunnel of
+    /// Love.
+    ///
+    /// [CR 608.2d]: https://yawgatog.com/resources/magic-rules/#R6082d
+    OwnThenOwn {
+        first: Players,
+        then: Players,
+        among: Filter,
+    },
     /// [`ChoiceEffect::BalanceToFewest`] with the last two steps the other way round: lands, then
     /// cards in hand, then creatures. "Players discard cards and sacrifice creatures the same way."
     /// Magus of the Balance.

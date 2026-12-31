@@ -203,6 +203,7 @@ impl CombatEffect {
             | CombatEffect::SwapWhatTheyBlock(_)
             | CombatEffect::ExchangeBlockers(_)
             | CombatEffect::EndCombatPhase
+            | CombatEffect::PhasesAfterFirst(_)
             | CombatEffect::AttackAfterControl { .. } => Foreseen::CarriedOut,
         }
     }

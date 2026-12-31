@@ -433,7 +433,10 @@ fn changes_turn_structure(instruction: &Effect) -> bool {
         || matches!(
             instruction,
             Effect::Keyword(
-                vellum_card::KeywordEffect::Combat(vellum_card::CombatEffect::EndCombatPhase)
+                vellum_card::KeywordEffect::Combat(
+                    vellum_card::CombatEffect::EndCombatPhase
+                        | vellum_card::CombatEffect::PhasesAfterFirst(_)
+                )
                     | vellum_card::KeywordEffect::NextTime(
                 vellum_card::effect::NextTime::SkipUntapStep(_)
                     | vellum_card::effect::NextTime::SkipDrawStep(_)

@@ -110,6 +110,7 @@ impl Ctx {
             } => self.tapped_for_each_text(players, among, then),
             JointChoice::DistinctPlayers(effects) => self.distinct_players(effects),
             JointChoice::NoStrongerThanYours(among) => self.no_stronger(among),
+            JointChoice::OwnThenOwn { first, then, among } => self.own_then_own(first, then, among),
             JointChoice::CountersOnChosen {
                 players,
                 among,

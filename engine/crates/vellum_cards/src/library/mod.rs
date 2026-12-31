@@ -590,6 +590,7 @@ mod used_modes;
 mod vehicle_history;
 pub mod villainous_choices;
 mod villainous_sequences;
+mod visited_rides;
 mod votes;
 mod voting_finished;
 mod walkers_and_returns;

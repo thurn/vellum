@@ -204,6 +204,7 @@ impl CombatEffect {
     pub(super) const fn token(&self) -> Option<&'static CardDef> {
         match self {
             CombatEffect::EndCombatPhase
+            | CombatEffect::PhasesAfterFirst(_)
             | CombatEffect::ReselectAttackTarget { .. }
             | CombatEffect::ReselectAttackedPlayer(_)
             | CombatEffect::MoveAttackers { .. }

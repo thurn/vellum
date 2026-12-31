@@ -62,14 +62,15 @@ pub(super) fn distinct_by_opponents<L: Layout>(
     Ok(Outcome::acted_on(run.state(), chosen))
 }
 
-/// "Each [player] chooses a [among] they control." Each player chooses in turn order against
-/// the same game (see CR 101.4, see CR 608.2d). Players with no matching permanent are skipped. The
-/// outcome is every permanent chosen, for the next instruction to act on together.
+/// "Each [player] chooses a [among] they control." The players of each of `groups` choose in turn
+/// order, one group after the other, against the same game (see CR 101.4, see CR 608.2d). Players
+/// with no matching permanent are skipped. The outcome is every permanent chosen, for the next
+/// instruction to act on together.
 #[cold]
 #[inline(never)]
 pub(super) fn each_chooses_own<L: Layout>(
     run: &mut Run<'_, '_, L>,
-    players: Players,
+    groups: &[Players],
     among: Filter,
 ) -> Result<Outcome<L>, Stop> {
     let game = run.game();
@@ -81,25 +82,27 @@ pub(super) fn each_chooses_own<L: Layout>(
     }
     let prompt = Prompt::new(Purpose::Choose).most(1);
     let mut chosen = Bitboard::EMPTY;
-    for player in run.in_turn_order(players) {
-        let theirs = candidates.filter(|slot| run.state().controller(slot) == player);
-        if theirs.is_empty() {
-            continue;
+    for &players in groups {
+        for player in run.in_turn_order(players) {
+            let theirs = candidates.filter(|slot| run.state().controller(slot) == player);
+            if theirs.is_empty() {
+                continue;
+            }
+            let (game, resolution) = run.resolving();
+            let picked = resolution.described_by(among, |resolution| {
+                choices::pick(game, resolution, player, theirs, prompt)
+            })?;
+            chosen.insert(picked);
+            // Every player learns the choice before the next is made (see CR 101.4).
+            let source_controller = run.resolution().entry.controller();
+            let game = run.game();
+            game.sink.note(Event::PermanentAffected {
+                object: game.state.object_ref(picked),
+                controller: player,
+                source_controller,
+                impact: None,
+            });
         }
-        let (game, resolution) = run.resolving();
-        let picked = resolution.described_by(among, |resolution| {
-            choices::pick(game, resolution, player, theirs, prompt)
-        })?;
-        chosen.insert(picked);
-        // Every player learns the choice before the next is made (see CR 101.4).
-        let source_controller = run.resolution().entry.controller();
-        let game = run.game();
-        game.sink.note(Event::PermanentAffected {
-            object: game.state.object_ref(picked),
-            controller: player,
-            source_controller,
-            impact: None,
-        });
     }
     Ok(Outcome::acted_on(run.state(), chosen))
 }

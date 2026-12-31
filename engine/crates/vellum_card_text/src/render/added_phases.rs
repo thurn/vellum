@@ -36,6 +36,15 @@ pub(super) fn after_second_main(phases: &[TurnPhase]) -> Vec<String> {
     )]
 }
 
+/// "After the first combat phase this turn, there's an additional combat phase"
+/// ([`crate::CombatEffect::PhasesAfterFirst`]).
+pub(super) fn after_first_combat(phases: &[TurnPhase]) -> Vec<String> {
+    vec![format!(
+        "after the first combat phase this turn, there's {}",
+        followed_by(phases)
+    )]
+}
+
 /// "An additional combat phase followed by an additional main phase".
 fn followed_by(phases: &[TurnPhase]) -> String {
     phases

@@ -5,7 +5,8 @@
 use crate::effect::KeywordEffect;
 use crate::effect::{Objects, Players};
 
-/// An instruction that changes a combat already under way (CR 506.4, CR 508, CR 509).
+/// An instruction that changes a combat already under way (CR 506.4, CR 508, CR 509), or how many
+/// combats a turn has.
 #[derive(Clone, Copy, Debug)]
 pub enum CombatEffect {
     /// "Remove [objects] from combat" ([CR 506.4]): "A creature that’s removed from combat stops
@@ -91,4 +92,11 @@ pub enum CombatEffect {
     /// [CR 508.4]: https://yawgatog.com/resources/magic-rules/#R5084
     /// [CR 508.4c]: https://yawgatog.com/resources/magic-rules/#R5084c
     AttackAfterControl { creatures: Objects, player: Players },
+    /// "After the first combat phase this turn, there's [phases]" ([CR 500.8]): whosever turn it is,
+    /// and nothing once that phase has ended or if the turn has none. "At the beginning of that
+    /// combat" is the first combat added ([`crate::Trigger::beginning_of_that_combat`]). Swinging
+    /// Ship.
+    ///
+    /// [CR 500.8]: https://yawgatog.com/resources/magic-rules/#R5008
+    PhasesAfterFirst(&'static [crate::TurnPhase]),
 }

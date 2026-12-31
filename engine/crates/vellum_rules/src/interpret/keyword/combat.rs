@@ -40,6 +40,9 @@ pub(super) fn combat<L: Layout>(
             }
             Ok(Outcome::NOTHING)
         }
+        CombatEffect::PhasesAfterFirst(phases) => Ok(
+            crate::turn::second_main::phases_after_first_combat(run.game(), phases)?,
+        ),
         CombatEffect::ReselectAttackTarget {
             attackers,
             optional,

@@ -142,6 +142,17 @@ pub(super) fn neighbours(effect: CombatEffect, add: &mut impl FnMut(Kind, String
             "omit joining the attack".to_owned(),
             Effect::NOTHING,
         ),
+        CombatEffect::PhasesAfterFirst(phases) => {
+            super::super::phases::sequences(
+                phases,
+                &|phases| {
+                    Effect::Keyword(leak(KeywordEffect::Combat(CombatEffect::PhasesAfterFirst(
+                        phases,
+                    ))))
+                },
+                add,
+            );
+        }
         CombatEffect::ExchangeBlockers(_) => add(
             Kind::SequenceStep,
             "omit the exchange of blockers".to_owned(),

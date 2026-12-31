@@ -78,14 +78,15 @@ pub(crate) fn instruction<L: Layout>(
 }
 
 /// The creatures `first` and `second` name to fight each other, each naming one. "Those creatures
-/// fight each other", of the two targets of one instance of the word "target", names both twice:
-/// they are the two, and with one of them gone or an illegal target there is no fight.
+/// fight each other", of the two targets of one instance of the word "target" or of the creatures the
+/// instruction before chose, names both twice: they are the two, and with one of them gone, an
+/// illegal target or never chosen there is no fight.
 fn pair<L: Layout>(
     run: &Run<'_, '_, L>,
     first: Objects,
     second: Objects,
 ) -> Option<(L::Slot, L::Slot)> {
-    if first == second && run.names_several_targets(first) {
+    if first == second && (first == Objects::Those || run.names_several_targets(first)) {
         let mut both = run.permanents(first).slots();
         let a = both.min(|slot| slot)?;
         both.remove(a);

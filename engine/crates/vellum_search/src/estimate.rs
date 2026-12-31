@@ -305,8 +305,10 @@ impl Effects {
                 e.turns = 2;
             }
             Effect::AdditionalPhases { phases, .. } | Effect::PhasesAfterSecondMain(phases) => {
-                let combats = phases.iter().filter(|&&p| p == TurnPhase::Combat).count();
-                e.turns = i16::try_from(combats).unwrap_or(i16::MAX);
+                e.turns = combats(phases);
+            }
+            Effect::Keyword(KeywordEffect::Combat(CombatEffect::PhasesAfterFirst(phases))) => {
+                e.turns = combats(phases);
             }
             Effect::MayCast {
                 player: Players::You,
@@ -551,4 +553,10 @@ const fn counters_stack(stack: StackEffect) -> bool {
             | StackEffect::CounterOntoBattlefield(..)
             | StackEffect::CounterOpposingEntries
     )
+}
+
+/// How many of the phases an instruction adds are combats.
+fn combats(phases: &[TurnPhase]) -> i16 {
+    let combats = phases.iter().filter(|&&p| p == TurnPhase::Combat).count();
+    i16::try_from(combats).unwrap_or(i16::MAX)
 }

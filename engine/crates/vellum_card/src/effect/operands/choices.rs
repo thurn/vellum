@@ -310,6 +310,10 @@ const fn joint_held(joint: &JointChoice) -> Operands<'_> {
         JointChoice::NoStrongerThanYours(among) => {
             Operands::of_players(&Players::EachOpponent).filter(Some(among))
         }
+        JointChoice::OwnThenOwn { first, then, among } => Operands {
+            others: Some(then),
+            ..Operands::of_players(first).filter(Some(among))
+        },
         JointChoice::BalanceDiscardingFirst => Operands::of_players(&Players::EachPlayer),
         JointChoice::ShuffleSearchers
         | JointChoice::KeepColorByController
