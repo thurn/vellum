@@ -80,8 +80,7 @@ const PAID_LIFE: &[Scenario] = &[
             ME.deciding(DecisionKind::Mode, 2),
             number(ME, 5),
             ME.deciding(DecisionKind::Mode, 2),
-            // Nothing has triggered, and nothing is paid yet.
-            stack(0),
+            // Nothing is paid yet.
             ME.life(20),
             UP,
             ME.life(19),
@@ -172,7 +171,6 @@ const PAID_LIFE: &[Scenario] = &[
             ME.picks(NIGHT_SHIFT),
             number(ME, 4),
             UP,
-            ME.life(19),
             number(ME, 5),
             UP,
             ME.life(18),
@@ -193,7 +191,6 @@ const PAID_LIFE: &[Scenario] = &[
         .battlefield(P1, &[BOBBLEHEAD, MOUNTAIN])
         .rolls(&[6])
         .actions(&[
-            ME.passes(),
             rolls(THEM),
             Resolve,
             THEM.controls(TREASURE, 1),
@@ -259,7 +256,6 @@ const PAID_COUNTERS: &[Scenario] = &[
             ME.deciding(DecisionKind::Mode, 3),
             number(ME, 5),
             UP,
-            ME.counters(SQUIRRELS, CounterKind::PlusOne, 1),
             // The die it changed is no longer offered.
             ME.deciding(DecisionKind::Mode, 2),
             number(ME, 3),
@@ -342,6 +338,7 @@ const PAID_COUNTERS: &[Scenario] = &[
             UP,
             ME.counters(SQUIRRELS, CounterKind::PlusOne, 1),
             Resolve,
+            ME.targets(MOUNTAIN),
             ME.counters(GOLEM, CounterKind::PlusOne, 4),
         ]),
     SQUIRRELS_AND_DIE
@@ -352,6 +349,7 @@ const PAID_COUNTERS: &[Scenario] = &[
             P0,
             &[
                 Permanent::new(SQUIRRELS).counters(CounterKind::PlusOne, 2),
+                Permanent::new(FOREST),
                 Permanent::new(FOREST),
                 Permanent::new(FOREST),
                 Permanent::new(FOREST),
@@ -473,7 +471,6 @@ const IGNORED: &[Scenario] = &[
             ME.deciding(DecisionKind::Mode, 3),
             number(ME, 6),
             THEM.controls(TREASURE, 1),
-            ME.passes(),
             rolls(THEM),
             Resolve,
             THEM.controls(TREASURE, 3),
@@ -504,7 +501,28 @@ const IGNORED: &[Scenario] = &[
             ME.deciding(DecisionKind::Mode, 2),
             number(ME, 5),
             ME.controls(TREASURE, 1),
-            stack(1),
+            ME.counters(WYLL, CounterKind::PlusOne, 1),
+        ]),
+    BEEBLE_AND_DICE
+        .titled("a die rolled for a cost can be ignored as the cost is paid")
+        .interaction(&[GOLEM])
+        .battlefield(
+            P0,
+            &[
+                BEEBLE, GOLEM, ISLAND, MOUNTAIN, MOUNTAIN, MOUNTAIN, MOUNTAIN, MOUNTAIN, MOUNTAIN,
+            ],
+        )
+        .rolls(&[8, 2])
+        .actions(&[
+            ON_ME[0],
+            ON_ME[1],
+            ON_ME[2],
+            ME.activates(GOLEM, 0),
+            ME.deciding(DecisionKind::Mode, 2),
+            number(ME, 8),
+            Resolve,
+            ME.targets(ISLAND),
+            ME.counters(GOLEM, CounterKind::PlusOne, 2),
         ]),
     BEEBLE_AND_DICE
         .titled("the roll left after one is ignored is the one its player pays to change")
@@ -521,8 +539,6 @@ const IGNORED: &[Scenario] = &[
             Resolve,
             number(ME, 6),
             THEM.deciding(DecisionKind::Mode, 2),
-            // The 6 that was ignored triggered nothing.
-            stack(0),
             number(THEM, 5),
             number(THEM, 1),
             THEM.life(19),
@@ -540,7 +556,6 @@ const IGNORED: &[Scenario] = &[
         .rolls(&[6, 3, 6])
         .actions(&[
             ME.passes(),
-            THEM.passes(),
             THIRD.activates(BEEBLE, 1),
             THIRD.targets_player(ME),
             Resolve,
@@ -568,8 +583,6 @@ const IGNORED: &[Scenario] = &[
             ME.passes(),
             THEM.activates(BEEBLE, 1),
             THEM.targets_player(ME),
-            ME.passes(),
-            THEM.passes(),
             THIRD.activates(BEEBLE, 1),
             THIRD.targets_player(ME),
             Resolve,

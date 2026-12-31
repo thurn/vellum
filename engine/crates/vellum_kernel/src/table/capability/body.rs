@@ -336,6 +336,12 @@ fn named_capabilities(instruction: &Effect) -> Capabilities {
         Effect::ReplaceUntil { replacement, .. }
             if matches!(replacement.rewrite, vellum_card::Rewrite::EnterAsCopyOf(_))
     );
+    // A die rolled for a cost has its roll to ignore chosen as the cost is paid.
+    let ignores_a_die = matches!(
+        instruction,
+        Effect::ReplaceUntil { replacement, .. }
+            if matches!(replacement.rewrite, vellum_card::Rewrite::ExtraDieChooseIgnored)
+    );
     // Where effects of several players may take a creature, its would-be controller chooses one.
     let enters_under = matches!(
         instruction,
@@ -390,6 +396,7 @@ fn named_capabilities(instruction: &Effect) -> Capabilities {
         | linked_inner
         | Capabilities::when(prevents_by, Capability::ShieldsReadSource)
         | Capabilities::when(throws_onto_tokens, Capability::ThrowsOntoTokens)
+        | Capabilities::when(ignores_a_die, Capability::ManaReplacementOrder)
         | Capabilities::when(notes_for_source, Capability::NotesForSource)
         | Capabilities::when(floors_life, Capability::DamageLifeFloor)
         | Capabilities::when(floors_life, Capability::GatherDamage)
