@@ -44,7 +44,10 @@ impl Ctx {
                  creatures blocking it"
             );
         }
-        let creatures_text = self.one_at_a_time(creatures);
+        let creatures_text = match self.first_beside_a_target(creatures) {
+            Some(first) => first.to_owned(),
+            None => self.one_at_a_time(creatures),
+        };
         match by {
             Assigns::Toughness => format!(
                 "{creatures_text} assigns combat damage equal to its toughness rather than its power{when}"

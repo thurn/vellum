@@ -11855,10 +11855,10 @@
   },
   "Lairwatch Giant": {
     "reason": "wording",
-    "note": "Triggering on a block while two or more creatures are blocked by it is triggering when it blocks two or more creatures.",
+    "note": "Triggering on a block while two or more creatures it is blocking is triggering when it blocks two or more creatures.",
     "missing": [],
     "extra": [
-      "blocked",
+      "blocking",
       "while"
     ]
   },

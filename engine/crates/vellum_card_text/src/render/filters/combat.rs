@@ -154,6 +154,10 @@ impl Ctx {
         } else {
             self.objects(objects)
         };
+        // "Target creature it's blocking".
+        if side == CombatSide::BlockedBy && with == "it" {
+            return "it's blocking".to_owned();
+        }
         format!("{} {with}", words(side))
     }
 

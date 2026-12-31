@@ -102,6 +102,7 @@ pub struct Wording {
     short_name: bool,
     if_you_pay: bool,
     if_destroyed: bool,
+    offer_first: bool,
     keywords_follow: bool,
     second_target: bool,
     chooses_color: bool,
@@ -157,6 +158,7 @@ impl Wording {
             short_name: false,
             if_you_pay: false,
             if_destroyed: false,
+            offer_first: false,
             keywords_follow: false,
             second_target: false,
             chooses_color: false,
@@ -360,6 +362,21 @@ impl Wording {
     /// Whether the text asks "if ... is destroyed this way" ([`Wording::says_if_destroyed`]).
     pub const fn asks_if_destroyed(&self) -> bool {
         self.if_destroyed
+    }
+
+    /// "Any player may pay {1}. If no one does, ...", where another card says "... unless any
+    /// player pays {1}."
+    #[must_use]
+    pub const fn says_offer_first(self) -> Wording {
+        Wording {
+            offer_first: true,
+            ..self
+        }
+    }
+
+    /// Whether the text offers the payment first ([`Wording::says_offer_first`]).
+    pub const fn offers_first(&self) -> bool {
+        self.offer_first
     }
 
     /// The face's keyword line is printed after this ability's paragraph, not above the

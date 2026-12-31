@@ -43,6 +43,7 @@ mod aura_hosts;
 mod auras;
 mod base_pt;
 mod before_moving;
+mod beside_attached;
 mod block_keywords;
 mod blocked_by;
 mod bring;

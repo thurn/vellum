@@ -198,6 +198,16 @@ impl Ctx {
         } else {
             "any player"
         };
+        // "Any player may pay {1}. If no one does, ...", as an older card words it.
+        if (self.wording).is_some_and(|wording| wording.offers_first()) && cost.parts().is_empty() {
+            let mut clauses = self.effect(effect);
+            if let Some(first) = clauses.first_mut() {
+                first.insert_str(0, "if no one does, ");
+            }
+            let mana = words::mana_text(cost.mana);
+            clauses.insert(0, format!("{who} may pay {mana}"));
+            return clauses;
+        }
         let mut clauses = self.effect(effect);
         let unless = self.unless(players, who, cost);
         match clauses.last_mut() {

@@ -158,8 +158,10 @@ impl Ctx {
             } else {
                 String::new()
             };
+            let other = self.other_of_the_attached(objects);
             let said = self.clause(Players::You, ("gain", "gains"), |c| {
-                format!("control of {}", c.objects(objects))
+                let whose = other.map_or_else(|| c.objects(objects), str::to_owned);
+                format!("control of {whose}")
             });
             self.plural = lead.is_empty() && self.is_plural(objects);
             return format!("{lead}{said}");

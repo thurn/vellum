@@ -34,6 +34,7 @@ mod looks;
 mod mastery;
 mod moved;
 mod named_x;
+mod offered_payments;
 mod one_or_more;
 pub(super) mod pairs;
 mod players;

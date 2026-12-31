@@ -595,6 +595,8 @@ impl Ctx {
                 Some(keyword) => super::words::uncapitalized(&keyword),
                 None => match self.enchant(ability) {
                     Some(enchant) => format!("\"{}\"", super::words::uncapitalized(&enchant)),
+                    // "Loses \"Prevent all damage that would be dealt to this creature.\""
+                    None if ability.replacement().is_some() => self.quoted(ability),
                     None => "that ability".to_owned(),
                 },
             },

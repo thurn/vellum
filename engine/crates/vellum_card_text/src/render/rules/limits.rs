@@ -67,13 +67,14 @@ impl Ctx {
         } else {
             noun.plural(Kind::Permanent)
         };
-        let who = match players {
-            Players::EachPlayer => "players".to_owned(),
-            Players::EachOpponent => "your opponents".to_owned(),
-            _ => who,
+        let (who, during) = match players {
+            Players::EachPlayer => ("players".to_owned(), "their untap steps"),
+            Players::EachOpponent => ("your opponents".to_owned(), "their untap steps"),
+            Players::You => (who, "your untap step"),
+            _ => (who, "their untap steps"),
         };
         format!(
-            "{who} can't untap more than {} {name} during their untap steps",
+            "{who} can't untap more than {} {name} during {during}",
             number(limit)
         )
     }

@@ -42,6 +42,7 @@ impl Ctx {
             .or_else(|| self.most_voted_exiled(effects))
             .or_else(|| self.secret_creature_vote_result(effects))
             .or_else(|| self.remove_counters_then_draw_and_lose_life(effects))
+            .or_else(|| self.payment_sentences(effects))
     }
 
     /// "Choose target opponent. Until that player's next turn, they gain protection from everything

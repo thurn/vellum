@@ -4479,6 +4479,13 @@ def test_printed_flashback_rejects_extra_casting_option_and_ability_stack() -> N
             "{3}",
             "{3}: Draw a card.",
         ),
+        # XMage says this as "... unless any player pays {1}".
+        (
+            "Rhystic Circle",
+            "{1}: Any player may pay {1}. If no one does, prevent that damage.",
+            "{1}",
+            "{1}:",
+        ),
     ],
 )
 def test_ability_text_stops_before_card_self_reference(

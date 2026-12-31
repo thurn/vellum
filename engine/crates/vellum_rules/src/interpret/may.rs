@@ -773,6 +773,7 @@ pub(super) fn instruction<L: Layout>(
             effect,
             Effect::Draw { .. }
                 | Effect::DealDamage { .. }
+                | Effect::DealDamageFrom { .. }
                 | Effect::PutIntoGraveyard(Objects::Those)
                 | Effect::Search {
                     found: vellum_card::Found::OntoBattlefieldTappedWithoutShuffle,

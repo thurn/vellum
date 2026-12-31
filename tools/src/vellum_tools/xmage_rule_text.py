@@ -141,6 +141,9 @@ def rule_text(cards: Cards, card: str, how: str, index: int) -> str | None:
     if (word := words.get(written[0])) not in (None, GRANTING_WORD):
         text = f"<i>{word}</i> &mdash; {text}"
     rest = written[0][len(oracle) :]
+    if not shared and rest.startswith(" Any player may pay "):
+        # XMage says this as "... unless any player pays {1}", so only the cost is shared.
+        return text
     if not shared and rest.startswith(" Until end of turn, "):
         # XMage's text of an effect that lasts until end of turn ends with that phrase,
         # "{1}{B}{G}: {this} becomes a 2/2 ... until end of turn", so the cost names it.

@@ -32,6 +32,12 @@ was not found and fixed in the same session. Newest first.
   offer, so the load check can't refuse it. Guard: the scenario of Mindclaw
   Shaman that casts Stomp.
 
+- A "you may have it deal damage. If you do" ability whose damage came from
+  another permanent, as Cyclops Gladiator's and Zealot il-Vec's do, skipped what
+  follows "If you do" when all of that damage was prevented, though accepting
+  the offer is enough (CR 118.12). Guard: Laccolith Rig's scenario, in which the
+  target prevents the damage.
+
 - Red Elemental Blast could not counter a green spell that Thoughtlace had
   turned blue, and Blue Elemental Blast could not counter Fork's red copy of a
   blue spell. The filter for a named color read the printed face of a spell,

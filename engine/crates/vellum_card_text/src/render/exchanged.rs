@@ -39,10 +39,7 @@ impl Ctx {
         if read != other || duration != lasting {
             return None;
         }
-        // "Target creature it's blocking".
-        let other = self
-            .objects(*other)
-            .replacen("blocked by it", "it's blocking", 1);
+        let other = self.objects(*other);
         let lasting = super::words::duration_suffix(*duration, &self.this);
         Some(format!(
             "exchange its power and the power of {other}{lasting}"
