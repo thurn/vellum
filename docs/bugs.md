@@ -8,16 +8,17 @@ was not found and fixed in the same session. Newest first.
 
 - A game stopped on a target with no candidates: with Chameleon Colossus chosen
   first for Secret Tunnel, the creatures whose only creature type was one no
-  card names were not offered as the second target. `each_group` added them
-  only while another changeling was left to choose. Guard: the "changeling
-  chosen first" Secret Tunnel scenario in `vellum_cards`' `targets_together`
-  library, and the existing `debug_assert` on a decision with no candidates.
+  card names were not offered as the second target. `each_group` added them only
+  while another changeling was left to choose. Guard: the "changeling chosen
+  first" Secret Tunnel scenario in `vellum_cards`' `targets_together` library,
+  and the existing `debug_assert` on a decision with no candidates.
 
 - A creature with phasing also had hexproof from artifacts, and a permanent with
   hexproof from artifacts phased out in its controller's untap step. Two changes
   that landed close together each took keyword bit 58, and the merge of the two
   added lines was clean. Guard: `bitset!` refuses two members with one bit at
   compile time.
+
 - A creature granted an ability by an Aura that counts the Aura's counters, as
   Archery Training's does, counted 0 if the Aura had left by the time the
   ability resolved. `Amount::Counters` read the last-known counters of the
@@ -73,6 +74,7 @@ was not found and fixed in the same session. Newest first.
   `each_token_dealt_damage_gets_one_counter` and
   `each_token_dealt_enough_damage_gets_one_counter` in `counter_stacks`. No type
   makes a new trigger event say whether each token triggers for itself.
+
 - Where one player chose friend or foe for each player, every answer was
   announced over that player's life total and logged under their name, not over
   the player it was about. The event named whoever was asked. Guard:
@@ -86,10 +88,11 @@ was not found and fixed in the same session. Newest first.
   An effect that borrows from such cards now says it can give each keyword it
   names. No type ties a source of keywords to that check. Guard: the scenarios
   of Animus of Predation in which no other card has the keyword.
-- Eye of Doom put each player's doom counter before the next player chose, so
-  an ability that triggers on counters being put could trigger once per counter.
-  An effect of several steps under "each player" is grouped a step and a player
-  at a time. The choices and the counters are now one instruction
+
+- Eye of Doom put each player's doom counter before the next player chose, so an
+  ability that triggers on counters being put could trigger once per counter. An
+  effect of several steps under "each player" is grouped a step and a player at
+  a time. The choices and the counters are now one instruction
 
 - Eye of Doom put each player's doom counter before the next player chose, so an
   ability that triggers on counters being put could trigger once per counter. An
