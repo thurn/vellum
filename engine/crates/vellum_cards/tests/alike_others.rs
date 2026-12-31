@@ -11,10 +11,7 @@ use crate::million_tokens::{choose, large_game, options, put_token_stack, total_
 
 /// A game in which the player to act has three tokens of `name` in one slot.
 fn three_of(name: &'static str) -> (GameTable, State<Large>, LargeSlot) {
-    let (t, mut s) = large_game(
-        &[(1, name), (20, names::SWAMP)],
-        &[(20, names::PLAINS)],
-    );
+    let (t, mut s) = large_game(&[(1, name), (20, names::SWAMP)], &[(20, names::PLAINS)]);
     let stack = put_token_stack(&t, &mut s, Seat::P0, name, 3);
     (t, s, stack)
 }
@@ -81,9 +78,16 @@ fn a_token_told_to_sacrifice_another_creature_takes_a_twin() {
     let (t, mut s, _) = three_of(names::DEMONIC_TASKMASTER);
     // Past the upkeep of its controller's next turn.
     let next_turn = s.turn().number() + 2;
-    play(&t, &mut s, |_| false, |s, _| {
-        s.turn().number() >= next_turn && s.turn().step() >= TurnStep::Draw && s.stack().is_empty()
-    });
+    play(
+        &t,
+        &mut s,
+        |_| false,
+        |s, _| {
+            s.turn().number() >= next_turn
+                && s.turn().step() >= TurnStep::Draw
+                && s.stack().is_empty()
+        },
+    );
     assert_eq!(total_by_name(&t, &s, names::DEMONIC_TASKMASTER), 1);
 }
 
@@ -104,9 +108,12 @@ fn a_colorless_token_with_twins_stays_on_the_battlefield() {
 #[test]
 fn each_token_may_target_another_of_its_stack() {
     let (t, mut s, _) = three_of(names::HARADRIM_SPEARMASTER);
-    play(&t, &mut s, |_| false, |s, _| {
-        s.turn().step() >= TurnStep::DeclareAttackers && s.stack().is_empty()
-    });
+    play(
+        &t,
+        &mut s,
+        |_| false,
+        |s, _| s.turn().step() >= TurnStep::DeclareAttackers && s.stack().is_empty(),
+    );
     let pumped: u64 = (s.battlefield().iter().copied())
         .filter(|&slot| s.definition_name(&t, slot) == names::HARADRIM_SPEARMASTER)
         .map(|slot| (s.power(&t, slot) as u64 - 2) * s.multiplicity(slot))

@@ -3,8 +3,8 @@
 //!
 //! Implements: none. Orders waiting triggers under the rules declared by its parent module.
 
-use vellum_kernel::stacks::TokenMultiplicity as _;
 use std::cell::OnceCell;
+use vellum_kernel::stacks::TokenMultiplicity as _;
 
 use super::ability;
 use crate::bitboard::Bitboard;
