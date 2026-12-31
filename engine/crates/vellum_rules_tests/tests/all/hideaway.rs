@@ -270,6 +270,7 @@ fn twice_hidden(hidden: &str) -> (Game, Slot, [Slot; 2]) {
         g.on_top(g.me, hidden)
     });
     g.pick(Opt::PlayLand(hideout));
+    g.pick(Opt::Trigger(0));
     // The second trigger resolves first and takes the card put on top last.
     for &card in cards.iter().rev() {
         g.pass_both();
