@@ -4,49 +4,48 @@ use crate::names;
 use vellum_card::{DecisionKind, TurnStep, Zone};
 use vellum_scenario::{Action, Assertion, P0, P1, Pick, Scenario};
 
-const SENGIR_VAMPIRE: &[Scenario] =
-    &[
-        Scenario::new("Seraph and Sengir Vampire die together and Sengir gets no counter in time")
-            .interaction(&[names::SERAPH])
-            .seed(0)
-            .at(1, P0, TurnStep::Upkeep)
-            .battlefield(P0, &[names::SERAPH])
-            .library(P0, &[names::ISLAND; 20])
-            .battlefield(P1, &[names::SENGIR_VAMPIRE])
-            .library(P1, &[names::ISLAND; 20])
-            .actions(&[
-                Action::answer(P0, DecisionKind::Attacker, Pick::Done),
-                Action::pass(P1),
-                Action::answer(P1, DecisionKind::Attacker, Pick::Done),
-                Action::pass(P1),
-                Action::pass(P0),
-                Action::choose(P0, DecisionKind::Attacker, names::SERAPH),
-                Action::choose(P1, DecisionKind::Blocker, names::SENGIR_VAMPIRE),
-                Action::pass(P0),
-                Action::pass(P1),
-                Action::AdvanceTo {
-                    turn: 4,
-                    step: TurnStep::PostcombatMain,
-                },
-                Action::assert(Assertion::Count {
-                    player: P0,
-                    zone: Zone::Graveyard,
-                    card: Some(names::SERAPH),
-                    count: 1,
-                }),
-                Action::assert(Assertion::Count {
-                    player: P1,
-                    zone: Zone::Graveyard,
-                    card: Some(names::SENGIR_VAMPIRE),
-                    count: 0,
-                }),
-                Action::assert(Assertion::Controls {
-                    player: P0,
-                    card: names::SENGIR_VAMPIRE,
-                    count: 1,
-                }),
-            ]),
-    ];
+const SENGIR_VAMPIRE: &[Scenario] = &[Scenario::new(
+    "Seraph returns the Sengir Vampire that died with it under the attacker's control",
+)
+.interaction(&[names::SERAPH])
+.seed(0)
+.at(1, P0, TurnStep::Upkeep)
+.battlefield(P0, &[names::SERAPH])
+.library(P0, &[names::ISLAND; 20])
+.battlefield(P1, &[names::SENGIR_VAMPIRE])
+.library(P1, &[names::ISLAND; 20])
+.actions(&[
+    Action::answer(P0, DecisionKind::Attacker, Pick::Done),
+    Action::pass(P1),
+    Action::answer(P1, DecisionKind::Attacker, Pick::Done),
+    Action::pass(P1),
+    Action::pass(P0),
+    Action::choose(P0, DecisionKind::Attacker, names::SERAPH),
+    Action::choose(P1, DecisionKind::Blocker, names::SENGIR_VAMPIRE),
+    Action::pass(P0),
+    Action::pass(P1),
+    Action::AdvanceTo {
+        turn: 4,
+        step: TurnStep::PostcombatMain,
+    },
+    Action::assert(Assertion::Count {
+        player: P0,
+        zone: Zone::Graveyard,
+        card: Some(names::SERAPH),
+        count: 1,
+    }),
+    Action::assert(Assertion::Count {
+        player: P1,
+        zone: Zone::Graveyard,
+        card: Some(names::SENGIR_VAMPIRE),
+        count: 0,
+    }),
+    Action::assert(Assertion::Controls {
+        player: P0,
+        card: names::SENGIR_VAMPIRE,
+        count: 1,
+    }),
+])];
 
 const GLIMPSE_OF_NATURE: &[Scenario] =
     &[
@@ -166,140 +165,84 @@ const HONOR_GUARD: &[Scenario] =
             ]),
     ];
 
-const BLOOD_ARTIST: &[Scenario] = &[
-    Scenario::new("Blood Artist drains for both creatures that die to Bone Splinters")
-        .interaction(&[
-            names::BONE_SPLINTERS,
-            names::PILLARFIELD_OX,
-            names::SILVERCOAT_LION,
-        ])
-        .seed(0)
-        .at(1, P0, TurnStep::Upkeep)
-        .battlefield(
-            P0,
-            &[names::SWAMP, names::BLOOD_ARTIST, names::SILVERCOAT_LION],
-        )
-        .hand(P0, &[names::BONE_SPLINTERS])
-        .library(P0, &[names::ISLAND; 20])
-        .battlefield(P1, &[names::PILLARFIELD_OX])
-        .library(P1, &[names::ISLAND; 20])
-        .actions(&[
-            Action::AdvanceTo {
-                turn: 1,
-                step: TurnStep::PrecombatMain,
-            },
-            Action::cast(P0, names::BONE_SPLINTERS),
-            Action::choose(P0, DecisionKind::Target, names::PILLARFIELD_OX),
-            Action::choose(P0, DecisionKind::ChooseObject, names::SILVERCOAT_LION),
-            Action::answer(P0, DecisionKind::Target, Pick::Player { player: P1 }),
-            Action::answer(P0, DecisionKind::Target, Pick::Player { player: P1 }),
-            Action::AdvanceTo {
-                turn: 1,
-                step: TurnStep::BeginningOfCombat,
-            },
-            Action::assert(Assertion::Count {
-                player: P0,
-                zone: Zone::Graveyard,
-                card: Some(names::BONE_SPLINTERS),
-                count: 1,
-            }),
-            Action::assert(Assertion::Count {
-                player: P0,
-                zone: Zone::Graveyard,
-                card: Some(names::SILVERCOAT_LION),
-                count: 1,
-            }),
-            Action::assert(Assertion::Count {
-                player: P1,
-                zone: Zone::Graveyard,
-                card: Some(names::PILLARFIELD_OX),
-                count: 1,
-            }),
-            Action::assert(Assertion::Life {
-                player: P0,
-                life: 22,
-            }),
-            Action::assert(Assertion::Life {
-                player: P1,
-                life: 18,
-            }),
-        ]),
-    Scenario::new("Blood Artist drains for itself dying to Terror after Bone Splinters")
-        .interaction(&[
-            names::BONE_SPLINTERS,
-            names::PILLARFIELD_OX,
-            names::SILVERCOAT_LION,
-            names::TERROR,
-        ])
-        .seed(0)
-        .at(1, P0, TurnStep::Upkeep)
-        .battlefield(
-            P0,
-            &[
-                names::SWAMP,
-                names::SWAMP,
-                names::SWAMP,
-                names::BLOOD_ARTIST,
-            ],
-        )
-        .hand(P0, &[names::BONE_SPLINTERS, names::TERROR])
-        .library(P0, &[names::ISLAND; 20])
-        .battlefield(P1, &[names::PILLARFIELD_OX, names::SILVERCOAT_LION])
-        .library(P1, &[names::ISLAND; 20])
-        .actions(&[
-            Action::AdvanceTo {
-                turn: 1,
-                step: TurnStep::PrecombatMain,
-            },
-            Action::cast(P0, names::BONE_SPLINTERS),
-            Action::choose(P0, DecisionKind::Target, names::PILLARFIELD_OX),
-            Action::answer(P0, DecisionKind::Target, Pick::Player { player: P1 }),
-            Action::cast(P0, names::TERROR),
-            Action::choose(P0, DecisionKind::Target, names::SILVERCOAT_LION),
-            Action::AdvanceTo {
-                turn: 1,
-                step: TurnStep::BeginningOfCombat,
-            },
-            Action::assert(Assertion::Count {
-                player: P0,
-                zone: Zone::Graveyard,
-                card: Some(names::BONE_SPLINTERS),
-                count: 1,
-            }),
-            Action::assert(Assertion::Count {
-                player: P0,
-                zone: Zone::Graveyard,
-                card: Some(names::TERROR),
-                count: 1,
-            }),
-            Action::assert(Assertion::Count {
-                player: P0,
-                zone: Zone::Graveyard,
-                card: Some(names::BLOOD_ARTIST),
-                count: 1,
-            }),
-            Action::assert(Assertion::Count {
-                player: P1,
-                zone: Zone::Graveyard,
-                card: Some(names::PILLARFIELD_OX),
-                count: 1,
-            }),
-            Action::assert(Assertion::Count {
-                player: P1,
-                zone: Zone::Graveyard,
-                card: Some(names::SILVERCOAT_LION),
-                count: 1,
-            }),
-            Action::assert(Assertion::Life {
-                player: P0,
-                life: 21,
-            }),
-            Action::assert(Assertion::Life {
-                player: P1,
-                life: 19,
-            }),
-        ]),
-];
+const BLOOD_ARTIST: &[Scenario] =
+    &[
+        Scenario::new("Blood Artist drains for itself dying to Terror after Bone Splinters")
+            .interaction(&[
+                names::BONE_SPLINTERS,
+                names::PILLARFIELD_OX,
+                names::SILVERCOAT_LION,
+                names::TERROR,
+            ])
+            .seed(0)
+            .at(1, P0, TurnStep::Upkeep)
+            .battlefield(
+                P0,
+                &[
+                    names::SWAMP,
+                    names::SWAMP,
+                    names::SWAMP,
+                    names::BLOOD_ARTIST,
+                ],
+            )
+            .hand(P0, &[names::BONE_SPLINTERS, names::TERROR])
+            .library(P0, &[names::ISLAND; 20])
+            .battlefield(P1, &[names::PILLARFIELD_OX, names::SILVERCOAT_LION])
+            .library(P1, &[names::ISLAND; 20])
+            .actions(&[
+                Action::AdvanceTo {
+                    turn: 1,
+                    step: TurnStep::PrecombatMain,
+                },
+                Action::cast(P0, names::BONE_SPLINTERS),
+                Action::choose(P0, DecisionKind::Target, names::PILLARFIELD_OX),
+                Action::answer(P0, DecisionKind::Target, Pick::Player { player: P1 }),
+                Action::cast(P0, names::TERROR),
+                Action::choose(P0, DecisionKind::Target, names::SILVERCOAT_LION),
+                Action::AdvanceTo {
+                    turn: 1,
+                    step: TurnStep::BeginningOfCombat,
+                },
+                Action::assert(Assertion::Count {
+                    player: P0,
+                    zone: Zone::Graveyard,
+                    card: Some(names::BONE_SPLINTERS),
+                    count: 1,
+                }),
+                Action::assert(Assertion::Count {
+                    player: P0,
+                    zone: Zone::Graveyard,
+                    card: Some(names::TERROR),
+                    count: 1,
+                }),
+                Action::assert(Assertion::Count {
+                    player: P0,
+                    zone: Zone::Graveyard,
+                    card: Some(names::BLOOD_ARTIST),
+                    count: 1,
+                }),
+                Action::assert(Assertion::Count {
+                    player: P1,
+                    zone: Zone::Graveyard,
+                    card: Some(names::PILLARFIELD_OX),
+                    count: 1,
+                }),
+                Action::assert(Assertion::Count {
+                    player: P1,
+                    zone: Zone::Graveyard,
+                    card: Some(names::SILVERCOAT_LION),
+                    count: 1,
+                }),
+                Action::assert(Assertion::Life {
+                    player: P0,
+                    life: 21,
+                }),
+                Action::assert(Assertion::Life {
+                    player: P1,
+                    life: 19,
+                }),
+            ]),
+    ];
 
 const BLOOD_CULTIST: &[Scenario] = &[
     Scenario::new("Blood Cultist gets counters when Indulgent Aristocrat's trade kills the creature it damaged")

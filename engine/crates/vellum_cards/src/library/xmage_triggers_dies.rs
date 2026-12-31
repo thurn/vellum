@@ -294,34 +294,104 @@ const FELL: &[Scenario] =
             ]),
     ];
 
-const LIGHTNING_BOLT: &[Scenario] = &[
-    Scenario::new("Moonshadow gets counters for permanent cards put into its controller's graveyard from anywhere")
-            .interaction(&[names::MOONSHADOW, names::ONE_WITH_NOTHING, names::SILVERCOAT_LION, names::THOUGHT_SCOUR])
-        .seed(0)
-        .at(1, P0, TurnStep::Upkeep)
-        .permanents(P0, &[Permanent::new(names::MOONSHADOW).counters(CounterKind::MinusOne, 6), Permanent::new(names::SILVERCOAT_LION), Permanent::new(names::MOUNTAIN), Permanent::new(names::ISLAND), Permanent::new(names::SWAMP)])
-        .hand(P0, &[names::LIGHTNING_BOLT, names::THOUGHT_SCOUR, names::ONE_WITH_NOTHING])
-        .library(P0, &[names::GRIZZLY_BEARS, names::GRIZZLY_BEARS, names::GRIZZLY_BEARS, names::ISLAND, names::ISLAND, names::ISLAND, names::ISLAND, names::ISLAND, names::ISLAND, names::ISLAND, names::ISLAND, names::ISLAND, names::ISLAND, names::ISLAND, names::ISLAND, names::ISLAND, names::ISLAND, names::ISLAND, names::ISLAND, names::ISLAND, names::ISLAND, names::ISLAND, names::ISLAND])
-        .library(P1, &[names::ISLAND; 20])
-        .actions(&[
-            Action::AdvanceTo { turn: 1, step: TurnStep::PrecombatMain },
-            Action::cast(P0, names::LIGHTNING_BOLT),
-            Action::choose(P0, DecisionKind::Target, names::SILVERCOAT_LION),
-            Action::AdvanceTo { turn: 1, step: TurnStep::BeginningOfCombat },
-            Action::cast(P0, names::THOUGHT_SCOUR),
-            Action::answer(P0, DecisionKind::Target, Pick::Player { player: P0 }),
-            Action::pass(P0),
-            Action::pass(P0),
-            Action::pass(P0),
-            Action::answer(P0, DecisionKind::Attacker, Pick::Done),
-            Action::AdvanceTo { turn: 1, step: TurnStep::PostcombatMain },
-            Action::cast(P0, names::ONE_WITH_NOTHING),
-            Action::AdvanceTo { turn: 1, step: TurnStep::End },
-            Action::assert(Assertion::Count { player: P0, zone: Zone::Graveyard, card: Some(names::SILVERCOAT_LION), count: 1 }),
-            Action::assert(Assertion::Count { player: P0, zone: Zone::Graveyard, card: Some(names::GRIZZLY_BEARS), count: 3 }),
-            Action::assert(Assertion::Counters { player: P0, card: names::MOONSHADOW, kind: CounterKind::MinusOne, count: 3 }),
-        ]),
-];
+const LIGHTNING_BOLT: &[Scenario] = &[Scenario::new(
+    "Moonshadow loses a -1/-1 counter each time permanent cards reach its controller's graveyard",
+)
+.interaction(&[
+    names::MOONSHADOW,
+    names::ONE_WITH_NOTHING,
+    names::SILVERCOAT_LION,
+    names::THOUGHT_SCOUR,
+])
+.seed(0)
+.at(1, P0, TurnStep::Upkeep)
+.permanents(
+    P0,
+    &[
+        Permanent::new(names::MOONSHADOW).counters(CounterKind::MinusOne, 6),
+        Permanent::new(names::SILVERCOAT_LION),
+        Permanent::new(names::MOUNTAIN),
+        Permanent::new(names::ISLAND),
+        Permanent::new(names::SWAMP),
+    ],
+)
+.hand(
+    P0,
+    &[
+        names::LIGHTNING_BOLT,
+        names::THOUGHT_SCOUR,
+        names::ONE_WITH_NOTHING,
+    ],
+)
+.library(
+    P0,
+    &[
+        names::GRIZZLY_BEARS,
+        names::GRIZZLY_BEARS,
+        names::GRIZZLY_BEARS,
+        names::ISLAND,
+        names::ISLAND,
+        names::ISLAND,
+        names::ISLAND,
+        names::ISLAND,
+        names::ISLAND,
+        names::ISLAND,
+        names::ISLAND,
+        names::ISLAND,
+        names::ISLAND,
+        names::ISLAND,
+        names::ISLAND,
+        names::ISLAND,
+        names::ISLAND,
+        names::ISLAND,
+        names::ISLAND,
+        names::ISLAND,
+        names::ISLAND,
+        names::ISLAND,
+        names::ISLAND,
+    ],
+)
+.library(P1, &[names::ISLAND; 20])
+.actions(&[
+    Action::pass(P0),
+    Action::pass(P0),
+    Action::cast(P0, names::LIGHTNING_BOLT),
+    Action::choose(P0, DecisionKind::Target, names::SILVERCOAT_LION),
+    Action::pass(P0),
+    Action::pass(P0),
+    Action::pass(P0),
+    Action::cast(P0, names::THOUGHT_SCOUR),
+    Action::answer(P0, DecisionKind::Target, Pick::Player { player: P0 }),
+    Action::pass(P0),
+    Action::pass(P0),
+    Action::pass(P0),
+    Action::answer(P0, DecisionKind::Attacker, Pick::Done),
+    Action::pass(P0),
+    Action::pass(P0),
+    Action::cast(P0, names::ONE_WITH_NOTHING),
+    Action::AdvanceTo {
+        turn: 1,
+        step: TurnStep::End,
+    },
+    Action::assert(Assertion::Count {
+        player: P0,
+        zone: Zone::Graveyard,
+        card: Some(names::SILVERCOAT_LION),
+        count: 1,
+    }),
+    Action::assert(Assertion::Count {
+        player: P0,
+        zone: Zone::Graveyard,
+        card: Some(names::GRIZZLY_BEARS),
+        count: 3,
+    }),
+    Action::assert(Assertion::Counters {
+        player: P0,
+        card: names::MOONSHADOW,
+        kind: CounterKind::MinusOne,
+        count: 3,
+    }),
+])];
 
 const MURDER: &[Scenario] =
     &[

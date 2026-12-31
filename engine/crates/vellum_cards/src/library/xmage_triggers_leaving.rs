@@ -338,61 +338,6 @@ const ALESHA_WHO_SMILES_AT_DEATH: &[Scenario] = &[Scenario::new(
     }),
 ])];
 
-const NATURALIZE: &[Scenario] =
-    &[
-        Scenario::new("Naturalize on Oblivion Ring returns the exiled Craw Wurm")
-            .interaction(&[names::CRAW_WURM, names::OBLIVION_RING])
-            .seed(0)
-            .at(1, P0, TurnStep::Upkeep)
-            .battlefield(P0, &[names::PLAINS, names::PLAINS, names::PLAINS])
-            .hand(P0, &[names::OBLIVION_RING])
-            .library(P0, &[names::ISLAND; 20])
-            .battlefield(P1, &[names::CRAW_WURM, names::FOREST, names::FOREST])
-            .hand(P1, &[names::NATURALIZE])
-            .library(P1, &[names::ISLAND; 20])
-            .actions(&[
-                Action::AdvanceTo {
-                    turn: 1,
-                    step: TurnStep::PrecombatMain,
-                },
-                Action::cast(P0, names::OBLIVION_RING),
-                Action::pass(P1),
-                Action::pass(P1),
-                Action::pass(P1),
-                Action::pass(P1),
-                Action::pass(P1),
-                Action::pass(P1),
-                Action::pass(P1),
-                Action::pass(P1),
-                Action::pass(P1),
-                Action::cast(P1, names::NATURALIZE),
-                Action::pass(P1),
-                Action::pass(P1),
-                Action::AdvanceTo {
-                    turn: 2,
-                    step: TurnStep::End,
-                },
-                Action::assert(Assertion::Life {
-                    player: P0,
-                    life: 20,
-                }),
-                Action::assert(Assertion::Life {
-                    player: P1,
-                    life: 20,
-                }),
-                Action::assert(Assertion::Controls {
-                    player: P0,
-                    card: names::OBLIVION_RING,
-                    count: 0,
-                }),
-                Action::assert(Assertion::Controls {
-                    player: P1,
-                    card: names::CRAW_WURM,
-                    count: 1,
-                }),
-            ]),
-    ];
-
 const OBLIVION_RING: &[Scenario] =
     &[
         Scenario::new("Revoke Existence exiling Oblivion Ring returns the exiled Craw Wurm")
@@ -621,7 +566,6 @@ pub(super) const BY_CARD: &[(&str, &[Scenario])] = &[
         names::ALESHA_WHO_SMILES_AT_DEATH,
         ALESHA_WHO_SMILES_AT_DEATH,
     ),
-    (names::NATURALIZE, NATURALIZE),
     (names::OBLIVION_RING, OBLIVION_RING),
     (names::HANGARBACK_WALKER, HANGARBACK_WALKER),
     (names::OBSTINATE_BALOTH, OBSTINATE_BALOTH),

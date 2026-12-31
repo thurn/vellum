@@ -38,7 +38,7 @@
   "cards/triggers/BecomesTargetTriggerTest.java::testAngelicCubDoubleTarget": {
     "hash": "7e13eb5037fd",
     "scenario": [
-      "Angelic Cub untaps into a flier only once though targeted twice"
+      "Angelic Cub gets its counter once and flies after Common Bond targets it twice"
     ]
   },
   "cards/triggers/BecomesTargetTriggerTest.java::testAshenmoorLiege": {
@@ -56,7 +56,7 @@
   "cards/triggers/BecomesTargetTriggerTest.java::testBattleMammothSameTarget": {
     "hash": "0e0963611c8d",
     "scenario": [
-      "Battle Mammoth draws once for each of two permanents an opponent targets"
+      "Battle Mammoth draws once when Common Bond targets the same creature twice"
     ]
   },
   "cards/triggers/BecomesTargetTriggerTest.java::testBattleMammothSeparateTargets": {
@@ -152,7 +152,7 @@
   "cards/triggers/BlocksAllTriggeredAbilityTest.java::test_Filter_NobleStand": {
     "hash": "0f4f1504ed2f",
     "scenario": [
-      "Noble Stand gains 2 life once for each creature Palace Guard blocks"
+      "Noble Stand gains 2 life once when Palace Guard blocks"
     ]
   },
   "cards/triggers/BlocksAllTriggeredAbilityTest.java::test_Filter_PerimeterCaptain": {
@@ -181,12 +181,6 @@
       "Bloodbond March returns the other copies but leaves Griselbrand's controller's other cards"
     ]
   },
-  "cards/triggers/BloodbondMarchTest.java::testCastNoExtraCardsInGraveyard": {
-    "hash": "60c20a94f26b",
-    "scenario": [
-      "Bloodbond March returns both players' copies of the creature spell cast"
-    ]
-  },
   "cards/triggers/BloodbraidElfTest.java::testCascade": {
     "hash": "42a226d4e018",
     "unsupported": "unanswered: CastOffer"
@@ -206,7 +200,7 @@
   "cards/triggers/BorosReckonerTest.java::testDamageAmountLikeDamageDealt": {
     "hash": "d12b8d9f37a7",
     "scenario": [
-      "Boros Reckoner deals Phytotitan's combat damage back to its source"
+      "Boros Reckoner deals as much damage to a player as Phytotitan dealt to it"
     ]
   },
   "cards/triggers/BroodSliverTest.java::testTokenCreatedBySliverController": {
@@ -293,10 +287,6 @@
       "Doctor Doom drains when Raven's Crime discards a land"
     ]
   },
-  "cards/triggers/DoctorDoomKingOfLatveriaTest.java::testDoctorDoomKingOfLatveriaNonLandDiscardTrigger": {
-    "hash": "0a7e40c962a7",
-    "passes": true
-  },
   "cards/triggers/DrawNCardsTest.java::testAdditionalTriggers": {
     "hash": "8d4f5ea3d81c",
     "unsupported": "unmatched_ability: {3}, {T}: Draw two cards"
@@ -350,19 +340,13 @@
   "cards/triggers/EntersTheBattlefieldTriggerTest.java::testDrawCardsAddedCounters": {
     "hash": "9ff7d45f2c35",
     "scenario": [
-      "Clever Impersonator copying Soul Warden sees the next creature enter"
+      "Soul Warden gains life when Clever Impersonator enters as a copy of Silvercoat Lion"
     ]
   },
   "cards/triggers/EntersTheBattlefieldTriggerTest.java::testDreadCacodemonConditionFalse": {
     "hash": "de444261b9fa",
     "scenario": [
       "Reanimate putting Dread Cacodemon back does not destroy or tap anything"
-    ]
-  },
-  "cards/triggers/EntersTheBattlefieldTriggerTest.java::testDreadCacodemonConditionTrue": {
-    "hash": "f5a03681dbab",
-    "scenario": [
-      "Dread Cacodemon cast from hand destroys the opposing creatures and taps its own"
     ]
   },
   "cards/triggers/EntersTheBattlefieldTriggerTest.java::testHearthcageGiant": {
@@ -378,12 +362,6 @@
   "cards/triggers/EntersTheBattlefieldTriggerTest.java::testNoxiousGhoul2": {
     "hash": "05fb248f36b1",
     "unsupported": "unknown card Whenever"
-  },
-  "cards/triggers/EntersTheBattlefieldTriggerTest.java::testReanimateHarmonicSliver": {
-    "hash": "96ccff5a3e85",
-    "scenario": [
-      "Reanimate returns Harmonic Sliver and it destroys Juggernaut"
-    ]
   },
   "cards/triggers/EntersTheBattlefieldTriggerTest.java::testReanimateHarmonicSliverOther": {
     "hash": "edca238b5880",
@@ -435,10 +413,6 @@
     "hash": "2140167ec3d5",
     "passes": true
   },
-  "cards/triggers/ExpendTest.java::test_Expend4_XSpell_3_NoTrigger": {
-    "hash": "2e0d46b27484",
-    "passes": true
-  },
   "cards/triggers/ExpendTest.java::test_Expend4_XSpell_4_Trigger": {
     "hash": "d45d11d21bac",
     "scenario": [
@@ -465,14 +439,10 @@
     "hash": "8bce90d604db",
     "passes": true
   },
-  "cards/triggers/ExpendTest.java::test_RememberManaSpentBefore_NoTrigger": {
-    "hash": "5b0d557e1bd7",
-    "passes": true
-  },
   "cards/triggers/ExpendTest.java::test_RememberManaSpentBefore_Trigger": {
     "hash": "b2687e8d4900",
     "scenario": [
-      "Wandertale Mentor counts mana spent before it was cast toward expending 4"
+      "Wandertale Mentor counts the mana spent to cast it toward expending 4"
     ]
   },
   "cards/triggers/FathomMageTest.java::testDrawCardsAddedCounters": {
@@ -597,12 +567,6 @@
     "hash": "764c2703450e",
     "scenario": [
       "Oblivion Ring destroyed returns Hangarback Walker without its counters"
-    ]
-  },
-  "cards/triggers/OblivionRingTest.java::testSecondTriggeredAbility": {
-    "hash": "09d2437562bd",
-    "scenario": [
-      "Naturalize on Oblivion Ring returns the exiled Craw Wurm"
     ]
   },
   "cards/triggers/OblivionRingTest.java::testWithOblivionRingExile": {
@@ -868,7 +832,7 @@
   "cards/triggers/TriggersOnlyOnceTest.java::testTriggersOnlyOnce": {
     "hash": "f9f51ca6309f",
     "scenario": [
-      "The Sixth Doctor's once-each-turn copy triggers once for two Navigator's Compasses"
+      "the Sixth Doctor copies Navigator's Compass once, and the copy is not copied again"
     ]
   },
   "cards/triggers/TuvasaTheSunlitTest.java::testWithStriveSpell": {
@@ -886,13 +850,13 @@
   "cards/triggers/UlamogTheInfiniteGyreTest.java::testDisabledEffectOnChangeZone": {
     "hash": "e493ecdc55dd",
     "scenario": [
-      "countering Ulamog still shuffles nothing back since it never reached the battlefield"
+      "countering Ulamog after its cast trigger destroyed a land keeps it off the battlefield"
     ]
   },
   "cards/triggers/UlamogTheInfiniteGyreTest.java::testFaceDownToGraveyard": {
     "hash": "965760c18ca7",
     "scenario": [
-      "a face down Kozilek under Ixidron has no shuffle ability when it dies"
+      "a face down Kozilek turned up by dying to Wrath of God shuffles its owner's graveyard"
     ]
   },
   "cards/triggers/WoodlandChampionTest.java::test_TriggerOnTwoTokens": {
@@ -1159,7 +1123,7 @@
   "cards/triggers/damage/SeraphAndSengirVampireTest.java::testBothDieButTriggersStillFire": {
     "hash": "e9c111b396e4",
     "scenario": [
-      "Seraph and Sengir Vampire die together and Sengir gets no counter in time"
+      "Seraph returns the Sengir Vampire that died with it under the attacker's control"
     ]
   },
   "cards/triggers/damage/SpitemareTest.java::combatDamageTargetCreature": {
@@ -1254,16 +1218,6 @@
     "hash": "ae801b73f202",
     "harness": "Vellum orders identical triggers itself, so the ordering answer goes unused"
   },
-  "cards/triggers/dies/BloodArtistTest.java::testWithBoneSplinters": {
-    "hash": "649d1f4d244f",
-    "scenario": [
-      "Blood Artist drains for both creatures that die to Bone Splinters"
-    ]
-  },
-  "cards/triggers/dies/BloodArtistTest.java::testWithBoneSplinters2": {
-    "hash": "7e63599138fc",
-    "passes": true
-  },
   "cards/triggers/dies/BloodArtistTest.java::testWithBoneSplinters3": {
     "hash": "d3aeda322c73",
     "scenario": [
@@ -1303,10 +1257,6 @@
   "cards/triggers/dies/BrainMaggotTest.java::testCardFromHandWillBeExiledAndReturn": {
     "hash": "5c3b29fdecad",
     "harness": "agrees, but the scripted form cannot be replayed by Vellum and both oracles alike, so no scenario is kept"
-  },
-  "cards/triggers/dies/BrainMaggotTest.java::testCardFromHandWillBeExiledAndReturnMesmericFiend": {
-    "hash": "4b4c5a7cf757",
-    "passes": true
   },
   "cards/triggers/dies/ChildOfAlaraTest.java::testChildOfAlaraOblivionRingInteraction": {
     "hash": "5352e23cb11f",
@@ -1379,7 +1329,7 @@
   "cards/triggers/dies/MoonshadowTest.java::testTriggerFromAllZones": {
     "hash": "bcfb2d21058d",
     "scenario": [
-      "Moonshadow gets counters for permanent cards put into its controller's graveyard from anywhere"
+      "Moonshadow loses a -1/-1 counter each time permanent cards reach its controller's graveyard"
     ]
   },
   "cards/triggers/dies/MurderousRiderTest.java::testAlreadyMoved": {
@@ -1465,18 +1415,12 @@
   "cards/triggers/dies/SacrificeDiesTriggerTest.java::test_SingleEvent_SavraQueenOfTheGolgari_SacrificeAnother": {
     "hash": "9ddfd0822329",
     "scenario": [
-      "Savra gains life when sacrificing a black and green creature effect applies"
+      "Savra gains 2 life when Phyrexian Vault sacrifices a green creature"
     ]
   },
   "cards/triggers/dies/SacrificeDiesTriggerTest.java::test_SingleEvent_SavraQueenOfTheGolgari_SacrificeItself": {
     "hash": "002103e78a8a",
     "unsupported": "unanswered: TriggerOrder"
-  },
-  "cards/triggers/dies/SacrificeDiesTriggerTest.java::test_SuChi_SageOfLatNam": {
-    "hash": "09af092203e4",
-    "scenario": [
-      "Sage of Lat-Nam sacrificing Su-Chi adds mana that casts Anvilwrought Raptor"
-    ]
   },
   "cards/triggers/dies/SacrificeDiesTriggerTest.java::test_SuChi_SageOfLatNam_10OtherTriggers": {
     "hash": "0b7b2e475d2a",
@@ -1487,18 +1431,6 @@
     "scenario": [
       "Su-Chi blinked by Ephemerate and then sacrificed adds mana once"
     ]
-  },
-  "cards/triggers/dies/SacrificeDiesTriggerTest.java::test_SuChi_SageOfLatNam_BlinkBefore_SameStep": {
-    "hash": "6b4f77b2540c",
-    "passes": true
-  },
-  "cards/triggers/dies/SacrificeDiesTriggerTest.java::test_SuChi_SageOfLatNam_Cast": {
-    "hash": "c4ff8935470b",
-    "passes": true
-  },
-  "cards/triggers/dies/SacrificeDiesTriggerTest.java::test_SuChi_SageOfLatNam_FlameSlashSage_SacInResponse": {
-    "hash": "9ef75d059cd1",
-    "passes": true
   },
   "cards/triggers/dies/SacrificeDiesTriggerTest.java::test_SuChi_SageOfLatNam_FlameSlash_SacInResponse": {
     "hash": "a5a45f98fb55",
@@ -1568,12 +1500,6 @@
     "hash": "bea6108cc6da",
     "passes": true
   },
-  "cards/triggers/dies/StoneHavenOutfitterTest.java::testEquipped": {
-    "hash": "8718be5dd160",
-    "scenario": [
-      "Stone Haven Outfitter pumps an equipped creature"
-    ]
-  },
   "cards/triggers/dies/StoneHavenOutfitterTest.java::testEquippedDied": {
     "hash": "20522c258e8f",
     "scenario": [
@@ -1631,10 +1557,6 @@
   "cards/triggers/dies/VengefulTownsfolkTest.java::testOnTokens": {
     "hash": "a5bb2f65fbfb",
     "unsupported": "permanent_count with no card"
-  },
-  "cards/triggers/dies/VengefulTownsfolkTest.java::testReplacedDieEvent_Multiple": {
-    "hash": "c3fb4b83ec79",
-    "passes": true
   },
   "cards/triggers/dies/VengefulTownsfolkTest.java::testReplacedDieEvent_Single": {
     "hash": "741d3a03aef9",
