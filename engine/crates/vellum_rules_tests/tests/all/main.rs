@@ -52,6 +52,7 @@ mod attack_keywords;
 mod attackers_count;
 mod attacking_doesnt_tap;
 mod attacking_groups;
+mod attractions;
 mod banded_with;
 mod banned;
 mod barred_counters;

@@ -72,7 +72,9 @@ fn to_engine_zone(zone: ZoneName) -> Result<Zone, String> {
         ZoneName::Hand => Ok(Zone::Hand),
         ZoneName::Library => Ok(Zone::Library),
         ZoneName::Stack => Ok(Zone::Stack),
-        ZoneName::Command => Err("command zone is not supported by kernel edits".to_owned()),
+        ZoneName::Command | ZoneName::Junkyard => {
+            Err("command zone is not supported by kernel edits".to_owned())
+        }
         ZoneName::Ante => Err("ante zone is not supported by kernel edits".to_owned()),
         ZoneName::Sideboard => Err("sideboard is not an in-game zone".to_owned()),
         ZoneName::Nowhere | ZoneName::Merged => Err("not a valid destination zone".to_owned()),

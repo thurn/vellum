@@ -200,7 +200,11 @@ pub(super) fn choose_destination<L: Layout>(
         }
         destinations.push(Some(destination))?;
         let shown = match source {
-            Source::Effect(_) | Source::Own(_) | Source::Commander | Source::Finality => slot,
+            Source::Effect(_)
+            | Source::Own(_)
+            | Source::Commander
+            | Source::Astrotorium
+            | Source::Finality => slot,
             Source::Ability(permanent, _) => permanent,
             Source::Lasting(since) => lasting::shown(s, t, since)?.unwrap_or(slot),
         };

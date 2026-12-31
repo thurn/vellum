@@ -82,6 +82,10 @@ pub enum ZoneName {
     /// The ante zone, which every player's anted cards share
     /// ([CR 407.2](https://yawgatog.com/resources/magic-rules/#R4072)).
     Ante,
+    /// A player's face-up pile of Attractions in the command zone, apart from their Attraction deck
+    /// ([CR 718.6a](https://yawgatog.com/resources/magic-rules/#R7186a)): "The pile is not its own
+    /// zone", but a table shows it as a pile of its own.
+    Junkyard,
 }
 
 impl From<Zone> for ZoneName {
@@ -115,7 +119,7 @@ impl TryFrom<ZoneName> for Zone {
             ZoneName::Stack => Self::Stack,
             ZoneName::Nowhere => Self::Nowhere,
             ZoneName::Merged => Self::Merged,
-            ZoneName::Command => Self::Command,
+            ZoneName::Command | ZoneName::Junkyard => Self::Command,
             ZoneName::Ante => Self::Ante,
             ZoneName::Sideboard => return Err("the engine has no sideboard zone"),
         })

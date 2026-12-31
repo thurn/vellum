@@ -32,6 +32,8 @@ pub struct PlayerSetup {
     /// The Attraction deck, top first, and the sticker sheets ([`crate::Scenario::attractions`],
     /// [`crate::Scenario::sticker_sheets`]). None of these is a card of the deck.
     pub supplement: vellum_card::Supplement<'static>,
+    /// What the player has just rolled to visit their Attractions ([`crate::Scenario::visits`]).
+    pub visits: Option<u8>,
     /// Top first: the whole library, in order. A scenario that doesn't set it gets
     /// [`FILLER_LIBRARY`].
     pub library: &'static [&'static str],
@@ -100,6 +102,7 @@ impl PlayerSetup {
         sideboard: &[],
         companion: None,
         supplement: vellum_card::Supplement::NONE,
+        visits: None,
         library: FILLER_LIBRARY,
         commanders: [None; 2],
         command: &[],
@@ -113,6 +116,14 @@ impl PlayerSetup {
 }
 
 impl Scenario {
+    /// Starts as `player` has rolled `result` to visit their Attractions (see CR 701.52a): each of
+    /// theirs with that number lit up has been visited, and its ability triggers.
+    #[must_use]
+    pub const fn visits(mut self, player: Seat, result: u8) -> Scenario {
+        self.setup.players[self.seat(player)].visits = Some(result);
+        self
+    }
+
     /// Gives this player an Attraction deck of exactly these printings, the top card first.
     #[must_use]
     pub const fn attractions(

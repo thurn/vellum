@@ -55,6 +55,9 @@ pub(crate) fn instruction<L: Layout>(
         Bring::CastAnyNumberFromOutsideFree { filter } => {
             outside::cast_any_number_free(run, filter)
         }
+        Bring::OpenAttractions { player, count } => {
+            Ok(zones::attractions::open_instruction(run, player, count)?)
+        }
         Bring::ExchangeHandAndLibrary(player) => exchange_hand_and_library(run, player),
         Bring::SizedTokensArriving(sized, arrival) => {
             tokens::create_sized_instruction(run, sized, *arrival)

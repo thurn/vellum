@@ -167,6 +167,7 @@ SCALE_INPUTS = [
     "engine/crates/vellum_cards",
     "data/card-store.tsv",
     "data/set-groups.json",
+    "data/supplements.json",
 ]
 
 # --- ignite-lint ---

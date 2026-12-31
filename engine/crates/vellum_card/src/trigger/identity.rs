@@ -266,6 +266,8 @@ impl PartialEq for TriggerEvent {
             | TriggerEvent::PutIntoCommandZone
             | TriggerEvent::MillsBatch
             | TriggerEvent::VotingFinished
+            | TriggerEvent::OpenedAttraction
+            | TriggerEvent::Visited
             | TriggerEvent::DrawsChosenName
             | TriggerEvent::Miracle
             | TriggerEvent::HauntedCreatureDies
@@ -464,6 +466,8 @@ impl std::hash::Hash for TriggerEvent {
             | TriggerEvent::PutIntoCommandZone
             | TriggerEvent::MillsBatch
             | TriggerEvent::VotingFinished
+            | TriggerEvent::OpenedAttraction
+            | TriggerEvent::Visited
             | TriggerEvent::DrawsChosenName
             | TriggerEvent::Miracle
             | TriggerEvent::HauntedCreatureDies

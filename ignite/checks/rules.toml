@@ -106,6 +106,7 @@ always_when = [
   "data/catalogs.json",
   "data/phase-data.json",
   "data/set-groups.json",
+  "data/supplements.json",
   "rustfmt.toml",
   "tools/src/vellum_tools/card_ingest/**",
   "tools/src/vellum_tools/phase_draft/**",

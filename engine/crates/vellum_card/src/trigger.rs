@@ -696,4 +696,8 @@ pub enum TriggerEvent {
     MillsBatch,
     /// "Whenever players finish voting": once per completed ballot, after any reveal.
     VotingFinished,
+    /// An Attraction entered the battlefield as a player opened it ([`Trigger::opens_attraction`]).
+    OpenedAttraction,
+    /// An Attraction a player controls was visited ([`Trigger::visits`]).
+    Visited,
 }

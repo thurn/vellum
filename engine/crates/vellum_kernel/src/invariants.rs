@@ -179,11 +179,11 @@ impl<L: Layout> State<L> {
             let (deck_owner, in_deck) = match (slot.place(), shared_deck) {
                 (SlotPlace::Deck(_, _), Some(deck)) => (None, deck.contains(slot)),
                 // A commander takes the slot after its owner's library
-                // (`crate::command_zone`).
-                (SlotPlace::Deck(player, card), None) => (
-                    Some(player),
-                    card < t.deck_len(player) + t.commander::<L::Card>(player).len(),
-                ),
+                // (`crate::command_zone`), and an Attraction deck those after that
+                // (`crate::attractions`).
+                (SlotPlace::Deck(player, card), None) => {
+                    (Some(player), card < t.cards_dealt(player))
+                }
                 (SlotPlace::Pool(_), _) => (None, false),
             };
             if o.zone == Zone::Nowhere {
@@ -251,33 +251,47 @@ impl<L: Layout> State<L> {
                 "a blocker blocking a nonattacker",
                 at,
             )?;
-            // See CR 400.2: public zones are seen by everyone; see CR 402.3: a hand by its owner; CR
-            // 708.5: a face-down permanent by its controller.
-            let known_by = |p: Seat| self.knows(p, slot);
-            // See CR 406.3: a card exiled face down is known to whom its instructions let look
-            // at it, which need not be anyone.
-            if o.face.is_face_down() {
-                check(
-                    o.zone == Zone::Exile
-                        || (matches!(o.zone, Zone::Battlefield | Zone::Stack)
-                            && known_by(self.controller(slot))),
-                    "a face-down object its controller doesn't know",
-                    at,
-                )?;
-            } else if o.zone.is_public() {
-                check(
-                    self.who_knows(slot) == self.players(),
-                    "a public card unknown",
-                    at,
-                )?;
-            }
-            if o.zone == Zone::Hand {
-                check(
-                    known_by(o.pile_seat()),
-                    "a hand card its owner doesn't know",
-                    at,
-                )?;
-            }
+            self.check_known(slot, at)?;
+        }
+        Ok(())
+    }
+
+    /// Whether the players who may see the card in `slot` know it, and no others where nobody may.
+    fn check_known(&self, slot: L::Slot, at: Option<At>) -> Result<(), Violation> {
+        let o = self.object(slot);
+        // See CR 400.2: public zones are seen by everyone; see CR 402.3: a hand by its owner; CR
+        // 708.5: a face-down permanent by its controller.
+        let known_by = |p: Seat| self.knows(p, slot);
+        // See CR 406.3: a card exiled face down is known to whom its instructions let look
+        // at it, which need not be anyone.
+        if o.face.is_face_down() {
+            check(
+                o.zone == Zone::Exile
+                    || (matches!(o.zone, Zone::Battlefield | Zone::Stack)
+                        && known_by(self.controller(slot))),
+                "a face-down object its controller doesn't know",
+                at,
+            )?;
+        } else if self.in_attraction_deck(slot) {
+            // See CR 103.3a: the deck was shuffled, and nobody has looked at it.
+            check(
+                self.who_knows(slot).is_empty(),
+                "a known card in an Attraction deck",
+                at,
+            )?;
+        } else if o.zone.is_public() {
+            check(
+                self.who_knows(slot) == self.players(),
+                "a public card unknown",
+                at,
+            )?;
+        }
+        if o.zone == Zone::Hand {
+            check(
+                known_by(o.pile_seat()),
+                "a hand card its owner doesn't know",
+                at,
+            )?;
         }
         Ok(())
     }

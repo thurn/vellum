@@ -1,9 +1,10 @@
 //! Neighbouring values of [`Effect::Bring`]: another object exiled, or another permanent whose
 //! leaving ends the exile. What its other instructions bring is fixed by the card's whole clause.
 
-use vellum_card::{Bring, Effect};
+use vellum_card::effect::build::open_attractions;
+use vellum_card::{Bring, Effect, Players};
 
-use super::super::super::operands::{objects_in, objects_of};
+use super::super::super::operands::{objects_in, objects_of, recipients};
 use super::Kind;
 
 #[allow(
@@ -85,13 +86,11 @@ pub(super) fn neighbours(bring: Bring, add: &mut impl FnMut(Kind, String, Effect
                     hit,
                     repeat_at,
                 };
-                add(
-                    Kind::Amount,
-                    format!("repeats at {repeat_at}"),
-                    Effect::Bring(changed),
-                );
+                let name = format!("repeats at {repeat_at}");
+                add(Kind::Amount, name, Effect::Bring(changed));
             }
         }
+        Bring::OpenAttractions { player, count } => openings(player, count, add),
         Bring::IntoCommandZone(objects) => {
             objects_of(objects, |o| Effect::Bring(Bring::IntoCommandZone(o)), add);
         }
@@ -114,5 +113,19 @@ pub(super) fn neighbours(bring: Bring, add: &mut impl FnMut(Kind, String, Effect
         | Bring::CopiesBlocking(..)
         | Bring::CastAnyNumberFromOutsideFree { .. }
         | Bring::ExchangeHandAndLibrary(_) => {}
+    }
+}
+
+/// One Attraction fewer or more, or opened by other players.
+fn openings(player: Players, count: u8, add: &mut impl FnMut(Kind, String, Effect)) {
+    for count in [count.saturating_sub(1), count.saturating_add(1)] {
+        add(
+            Kind::Amount,
+            format!("open {count}"),
+            open_attractions(player, count),
+        );
+    }
+    for (name, player) in recipients(player) {
+        add(Kind::EffectPlayers, name, open_attractions(player, count));
     }
 }

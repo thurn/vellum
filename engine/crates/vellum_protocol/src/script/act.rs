@@ -304,6 +304,11 @@ pub enum Tally {
         player: Side,
         counters: Vec<NamedCounter<i64>>,
     },
+    /// The cards left in a player's Attraction deck, as one of them is opened.
+    AttractionDeck {
+        player: Side,
+        cards: u8,
+    },
     /// The damage marked on the object, without a hit or a source.
     Damage {
         object: ObjectView,

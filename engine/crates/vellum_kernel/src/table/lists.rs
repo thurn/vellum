@@ -9,7 +9,7 @@ use vellum_card::definition::Shape;
 use vellum_card::{
     CardDef, Colors, DeckEntry, Effect, FACE_DOWN_ARTIFACT_5_5_CARD, FACE_DOWN_COPY,
     FACE_DOWN_LAND_CARDS, FACE_DOWN_SPEC_CARDS, FACE_DOWN_TYPED_CARDS, FACE_DOWN_TYPED_WAYS,
-    FACE_DOWN_WARD_CARD, FaceDownWay, FaceIx,
+    FACE_DOWN_WARD_CARD, FaceDownWay, FaceIx, Supplement,
 };
 
 use crate::command_zone::COMMANDERS;
@@ -32,6 +32,7 @@ pub(super) struct Lists<'a> {
     pub decks: &'a [&'a Decklist],
     pub sideboards: &'a [&'a Decklist],
     pub commanders: &'a [&'a Decklist],
+    pub supplements: &'a [Supplement<'a>],
 }
 
 impl<'a> Lists<'a> {
@@ -41,6 +42,7 @@ impl<'a> Lists<'a> {
             decks,
             sideboards: &[],
             commanders: &[],
+            supplements: &[],
         }
     }
 }
@@ -135,9 +137,35 @@ impl GameTable {
         companions: &[&Decklist],
         identities: &[Colors],
     ) -> Result<Self, TableError> {
+        Self::with_supplements(
+            format,
+            cards,
+            decks,
+            commanders,
+            companions,
+            identities,
+            &[],
+        )
+    }
+
+    /// [`GameTable::with_companions`], with `supplements[i]` what seat `i` brings beside its cards:
+    /// an Attraction deck (see CR 718.2). `outside[i]` is the seat's list outside the game, its
+    /// sideboard or its companion as `format` has it.
+    ///
+    /// Whether the lists are legal is the caller's to check (see CR 718.2a and see CR 718.2b).
+    pub fn with_supplements(
+        format: Format,
+        cards: &'static CardTable,
+        decks: &[&Decklist],
+        commanders: &[&Decklist],
+        outside: &[&Decklist],
+        identities: &[Colors],
+        supplements: &[Supplement<'_>],
+    ) -> Result<Self, TableError> {
         let lists = Lists {
             commanders,
-            sideboards: companions,
+            sideboards: outside,
+            supplements,
             ..Lists::decks(decks)
         };
         let mut table = Self::from_lists(format, cards, lists, &[])?;
@@ -199,6 +227,14 @@ impl GameTable {
     #[inline]
     pub fn deck_len(&self, player: Seat) -> usize {
         seat_list(&self.decks, player).len()
+    }
+
+    /// How many of a player's deck slots the game deals a card into: their deck, their commanders
+    /// and their Attraction deck.
+    pub(crate) fn cards_dealt(&self, player: Seat) -> usize {
+        self.deck_len(player)
+            + seat_list(&self.commanders, player).len()
+            + self.attraction_count(player)
     }
 
     /// How many cards were in the starting deck of `player` as a game of this table began

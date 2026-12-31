@@ -28,6 +28,8 @@ impl Kinds {
     pub(super) const PHASED_OUT_UNDER: u32 = 1 << 14;
     pub(super) const PART_OF: u32 = 1 << 15;
     pub(super) const FACE_DOWN_UNDER: u32 = 1 << 16;
+    /// Shared by [`Memo::Morphed`], [`Memo::Manifested`] and [`Memo::TurnedFaceDown`], how a
+    /// permanent came to be face down, and [`Memo::Attraction`], how a card is kept.
     pub(super) const MORPHED: u32 = 1 << 17;
     pub(super) const CLASS_LEVEL: u32 = 1 << 18;
     /// Shared by [`Memo::Solved`], [`Memo::Monstrous`] and [`Memo::Sector`], three designations,

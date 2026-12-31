@@ -114,6 +114,7 @@ impl<L: Layout> Memo<L> {
             | Memo::CastFromGraveyard(_)
             | Memo::Cast
             | Memo::Solved
+            | Memo::Attraction(_)
             | Memo::Sector(_)
             | Memo::WorldRank(_)
             | Memo::Monstrous
@@ -268,6 +269,8 @@ impl<L: Layout> Memo<L> {
             || (zone == Zone::Stack && matches!(self, Memo::Really(_)))
             // A card in exile holds an effect until it is cast, and the spell while it is being cast.
             || (matches!(self, Memo::Holds(_)) && matches!(zone, Zone::Exile | Zone::Stack))
+            // A card's back is its own in every zone.
+            || (matches!(self, Memo::Attraction(_)) && zone != Zone::Nowhere)
             // A card discarded is wherever the discard put it.
             || matches!(self, Memo::Marks(marks)
                 if marks.contains(ObjectMarks::DISCARDED_IN_CLEANUP))
@@ -421,6 +424,7 @@ impl<L: Layout> Memo<L> {
             Memo::ClassLevel(level) => Memo::ClassLevel(level),
             Memo::Solved => Memo::Solved,
             Memo::Sector(sector) => Memo::Sector(sector),
+            Memo::Attraction(place) => Memo::Attraction(place),
             Memo::WorldRank(rank) => Memo::WorldRank(rank),
             Memo::Monstrous => Memo::Monstrous,
             Memo::AttackedBattle => Memo::AttackedBattle,
@@ -703,7 +707,7 @@ impl<L: Layout> Memo<L> {
             | Memo::CraftMaterial
             | Memo::ExiledByAbilityOf(_) => Zone::Exile,
             Memo::PartOf(_) => Zone::Merged,
-            Memo::EmblemOf(_) => Zone::Command,
+            Memo::EmblemOf(_) | Memo::Attraction(_) => Zone::Command,
             Memo::DiscardedOn { .. }
             | Memo::BuriedWith(_)
             | Memo::DiedDamagedBy(_)

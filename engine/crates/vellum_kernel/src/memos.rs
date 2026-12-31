@@ -38,6 +38,7 @@ use vellum_card::OneAtATime;
 
 mod assist;
 mod attacks;
+mod attraction;
 mod blocked_since;
 mod blocks;
 mod combat;

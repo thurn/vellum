@@ -63,6 +63,7 @@ pub use vellum_rules::graveyard_top_cost_cards;
 pub use vellum_rules::offered_costs;
 pub use vellum_rules::paid_action_threatened_by_stack;
 pub use vellum_rules::tapped_bars_block;
+pub use vellum_rules::zones::attractions::visit as visit_attractions;
 pub use vellum_rules::zones::put_onto_battlefield;
 pub use vellum_rules::{
     AdvanceUntil, Counts, CustomBody, Game, Resolution, Scratch, StationsBy, Together,

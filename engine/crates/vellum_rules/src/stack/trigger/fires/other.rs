@@ -327,6 +327,24 @@ pub(super) fn fires_other<L: Layout>(
             matches!(classified, ClassifiedTrigger::VotingFinished)
                 .then(|| TriggerInfo::of_group(votes))
         }
+        MatchedEvent::OpenedAttraction { object, player } => {
+            let ClassifiedTrigger::OpenedAttraction = classified else {
+                return Ok(None);
+            };
+            (whose(player) && subject.matches(object, words))
+                .then(|| info(Some(object), player, L::Count::ZERO))
+        }
+        MatchedEvent::Visited {
+            object,
+            player,
+            result,
+        } => {
+            let ClassifiedTrigger::Visited = classified else {
+                return Ok(None);
+            };
+            (whose(player) && subject.matches(object, words))
+                .then(|| info(Some(object), player, result.into()))
+        }
         MatchedEvent::FinalSagaChapter { saga, controller } => {
             let ClassifiedTrigger::FinalSagaChapter = classified else {
                 return Ok(None);

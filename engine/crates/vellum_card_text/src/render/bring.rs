@@ -54,6 +54,9 @@ impl Ctx {
                      paying their mana costs"
                 )]
             }
+            Bring::OpenAttractions { player, count } => {
+                vec![self.open_attractions(player, count)]
+            }
             Bring::ExchangeHandAndLibrary(player) => {
                 let whose = self.possessive(player);
                 vec![self.clause(player, ("exchange", "exchanges"), |_| {
@@ -109,6 +112,14 @@ impl Ctx {
                 )]
             }
         }
+    }
+
+    /// "Open an Attraction."
+    fn open_attractions(&mut self, player: Players, count: u8) -> String {
+        self.clause(player, ("open", "opens"), |_| match count {
+            1 => "an Attraction".to_owned(),
+            n => format!("{} Attractions", number(n)),
+        })
     }
 
     /// "Target player returns each commander they control from the battlefield to the command

@@ -736,8 +736,9 @@ pub fn shared() {
 
 // `card crates` uses set-groups.json to assign sets to crates. Watching `src` also covers
 // the first shortcut file before the `src/shortcuts` directory exists.
-pub(crate) const REGISTRY_WATCH_DIRECTIVES: [&str; 2] = [
+pub(crate) const REGISTRY_WATCH_DIRECTIVES: [&str; 3] = [
     "cargo:rerun-if-changed=../../../data/set-groups.json",
+    "cargo:rerun-if-changed=../../../data/supplements.json",
     "cargo:rerun-if-changed=src",
 ];
 
@@ -776,6 +777,9 @@ pub fn registry() {
     write_out("shortcuts.rs", shortcuts);
     let sheets = crate::sheets::sheets_source(&manifest_dir.join("src/sheets"), &out_dir);
     write_out("sheets.rs", sheets);
+    let supplements = manifest_dir.join("../../../data/supplements.json");
+    let attractions = crate::attractions::attractions_source(&supplements);
+    write_out("attractions.rs", attractions);
 }
 
 /// `vellum_card_names`' whole build script: writes `OUT_DIR/names.rs` ([`names_source`]) and

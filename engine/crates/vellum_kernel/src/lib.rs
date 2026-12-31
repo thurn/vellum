@@ -768,6 +768,7 @@
 pub mod abilities;
 pub mod ante;
 pub mod asking;
+pub mod attractions;
 mod before_cast;
 pub mod bitboard;
 pub mod board;

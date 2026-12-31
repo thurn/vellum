@@ -106,7 +106,7 @@ needs = ["rust-tests"]
 # can land apart, each with a passing gate, so the change to the store has to run the test.
 list_needs = ["rust-tests"]
 gate_inputs_direct_nextest = true
-gate_inputs = { "rust:vellum_card_unit_tests::" = ["engine/crates/vellum_card/src/**/*.rs"], "rust:vellum_card_build::tests::complete::cards_of_one_crate_print_a_shared_face_alike" = ["data/card-store.tsv", "data/catalogs.json", "data/set-groups.json", "engine/crates/vellum_card_build/src/**/*.rs"], "rust:vellum_card_text_unit_tests::" = ["engine/crates/vellum_card_text/src/**/*.rs"], "rust:vellum_rules_unit_tests::" = ["engine/crates/vellum_rules/src/**/*.rs"], "rust:vellum_kernel_tests::kernel_unit::table::tests::layout_contract::" = ["engine/crates/vellum_kernel/src/**/*.rs"] }
+gate_inputs = { "rust:vellum_card_unit_tests::" = ["engine/crates/vellum_card/src/**/*.rs"], "rust:vellum_card_build::tests::complete::cards_of_one_crate_print_a_shared_face_alike" = ["data/card-store.tsv", "data/catalogs.json", "data/set-groups.json", "data/supplements.json", "engine/crates/vellum_card_build/src/**/*.rs"], "rust:vellum_card_text_unit_tests::" = ["engine/crates/vellum_card_text/src/**/*.rs"], "rust:vellum_rules_unit_tests::" = ["engine/crates/vellum_rules/src/**/*.rs"], "rust:vellum_kernel_tests::kernel_unit::table::tests::layout_contract::" = ["engine/crates/vellum_kernel/src/**/*.rs"] }
 # `--cargo-message-format` forwards Cargo's messages, which name the build scripts this build
 # used, so Ignite reads no build-script output an older build left in the target directory
 # (docs/ignite.md, "Observed inputs").
@@ -161,6 +161,7 @@ inputs = [
   "data/words/**",
   "docs/sample-decks/**",
   "data/set-groups.json",
+  "data/supplements.json",
   "tools/src/vellum_tools/ignite/__init__.py",
   "tools/src/vellum_tools/ignite/rust.py",
   "tools/src/vellum_tools/__init__.py",
@@ -217,6 +218,7 @@ inputs = [
   "data/words/**",
   "docs/sample-decks/**",
   "data/set-groups.json",
+  "data/supplements.json",
   "tools/src/vellum_tools/ignite/__init__.py",
   "tools/src/vellum_tools/ignite/rust.py",
   "tools/src/vellum_tools/__init__.py",
@@ -281,6 +283,7 @@ always_when = [
   "data/ui-timing.json",
   "data/words/en-US/*.ftl",
   "data/set-groups.json",
+  "data/supplements.json",
   "ignite/checks/rust.toml",
   "tools/src/vellum_tools/ignite/__init__.py",
   "tools/src/vellum_tools/ignite/rust.py",
@@ -388,6 +391,7 @@ inputs = [
   "data/card-store.tsv",
   "data/catalogs.json",
   "data/set-groups.json",
+  "data/supplements.json",
   "tools/src/vellum_tools/card_text.py",
   "tools/src/vellum_tools/card_words.py",
   "tools/src/vellum_tools/card_offers.py",
@@ -559,6 +563,7 @@ inputs = [
   "data/words/en-US/*.ftl",
   "data/deck-printings.csv",
   "data/set-groups.json",
+  "data/supplements.json",
 ]
 # Cargo shares compiled units in target. Only reserve the engine's artifact profile so
 # builds with their own target and build directories under engine/target can run alongside it.
@@ -607,6 +612,7 @@ inputs = [
   # Data that only some packages compile in (`EMBEDDED` in rust.py) is an input of those
   # packages' checks alone, not of the product. Rust tests read sample decks at runtime.
   "data/set-groups.json",
+  "data/supplements.json",
   "tools/src/vellum_tools/ignite/__init__.py",
   "tools/src/vellum_tools/ignite/rust.py",
   "tools/src/vellum_tools/__init__.py",
@@ -621,7 +627,7 @@ warm_gb = 6
 # Assign the external compile inputs above to their readers. Daemons without
 # package-scoped compile inputs still hash those paths for every build.
 [product.clippy.compile_inputs]
-vellum_card_build = ["data/card-store.tsv", "data/catalogs.json", "data/set-groups.json"]
+vellum_card_build = ["data/card-store.tsv", "data/catalogs.json", "data/set-groups.json", "data/supplements.json"]
 vellum_card_records = ["data/deck-printings.csv"]
 vellum_card_store = ["data/card-store.tsv"]
 
@@ -683,6 +689,7 @@ inputs = [
   "data/card-store.tsv",
   "data/catalogs.json",
   "data/set-groups.json",
+  "data/supplements.json",
 ]
 outputs = ["target", "engine/target/debug"]
 used_outputs = ["engine/target/debug"]
@@ -720,6 +727,7 @@ inputs = [
   "data/ui-timing.json",
   "data/words/**",
   "data/set-groups.json",
+  "data/supplements.json",
 ]
 outputs = ["target", "engine/target/debug"]
 used_outputs = ["engine/target/debug"]

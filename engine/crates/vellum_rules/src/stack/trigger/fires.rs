@@ -734,7 +734,9 @@ pub(super) fn fires<L: Layout>(
         | MatchedEvent::BecomesRenowned { .. }
         | MatchedEvent::Fights { .. }
         | MatchedEvent::MillsBatch { .. }
-        | MatchedEvent::VotingFinished { .. } => {
+        | MatchedEvent::VotingFinished { .. }
+        | MatchedEvent::OpenedAttraction { .. }
+        | MatchedEvent::Visited { .. } => {
             return other::fires_other(
                 s, t, trigger, of, e, classified, &subject, you, &whose, &words,
             );

@@ -204,7 +204,8 @@ pub(crate) fn part<L: Layout>(
 
 /// The cards of the merged or melded commanders of the batch about to move ([`part`]), each
 /// with the zone it belongs in: a commander card in the command zone, any other in the hand
-/// or library its owner chose the command zone over. Read before the batch moves, while the
+/// or library its owner chose the command zone over. Every card goes to the command
+/// zone if one of them is an Attraction ([`super::attractions::replaces`]). Read before the batch moves, while the
 /// memos still say which cards are under which permanent; `sink` keeps none of it after.
 #[cold]
 #[inline(never)]
@@ -215,8 +216,9 @@ pub(crate) fn parts<L: Layout>(
     let mut parts = <L::Queue<(L::Slot, Zone), 16>>::default();
     let parted = std::mem::take(&mut sink.parted);
     for &(leader, to) in parted.iter() {
+        let aside = super::attractions::replaces(s, leader, to);
         for card in std::iter::once(leader).chain(s.pile(leader)) {
-            let zone = if s.is_commander(card) {
+            let zone = if aside || s.is_commander(card) {
                 Zone::Command
             } else {
                 to

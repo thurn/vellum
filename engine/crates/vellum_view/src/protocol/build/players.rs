@@ -161,6 +161,8 @@ pub(super) fn player_state<L: Layout>(
                 }
             })
             .collect(),
+        attraction_deck: u8::try_from(obs.shown().attraction_deck(p).len()).unwrap_or(u8::MAX),
+        junkyard: slots(obs.shown().junkyard(p)),
         commander_damage: commander_damage(obs, p),
     }
 }

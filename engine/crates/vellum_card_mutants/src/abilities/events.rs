@@ -235,6 +235,8 @@ pub(super) fn neighbour_event(trigger: &Trigger) -> Option<TriggerEvent> {
         | Event::RollsDie
         // The vote, or the spell the player casts to hold one.
         | Event::VotingFinished
+        // An Attraction opened, or the spell the player casts to open one.
+        | Event::OpenedAttraction
         // A flip won, or any spell the player casts.
         | Event::WinsCoinFlip
         | Event::LosesCoinFlip
@@ -301,6 +303,7 @@ pub(super) fn neighbour_event(trigger: &Trigger) -> Option<TriggerEvent> {
         | Event::BecomesMonstrous
         | Event::BecomesRenowned
         | Event::Fights
+        | Event::Visited
         | Event::TurnedFaceUp => Event::BecomesTarget,
         // From one zone or from anywhere, and arriving in a graveyard or leaving it.
         // So is a graveyard in place of a library or the command zone.

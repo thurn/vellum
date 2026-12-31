@@ -7,9 +7,8 @@ use vellum_messages::Msg;
 use crate::card_records::PrintingIx;
 
 use super::{
-    ActivatedEmblem, CardType, CommanderDamage, CompanionView, Counter, DecisionView, Declaration,
-    DungeonView, GameEvent, Keyword, LossReason, ManaPool, NamedCounter, OutcomeView, PaidCost,
-    PlayerDesignation, Players, ProposalView, Side, Step, StopsSetting, TargetRef, ZoneName,
+    CardType, Counter, DecisionView, GameEvent, Keyword, NamedCounter, OutcomeView, Players,
+    ProposalView, Side, Step, StopsSetting, TargetRef, ZoneName,
 };
 
 mod ability_changes;
@@ -19,14 +18,18 @@ mod doors;
 mod evidence;
 mod exile;
 mod object;
+mod player;
+mod stack;
 mod station;
 
 pub use ability_changes::{AbilityChange, MarkedAbility};
-pub use designations::{DesignationView, LevelBar, PileSideView, SectorView};
+pub use designations::{AttractionView, DesignationView, LevelBar, PileSideView, SectorView};
 pub use doors::{Door, DoorSide, DoorsView};
 pub use evidence::EvidenceView;
 pub use exile::{CastDuration, ExileCastKind, ExileStatus};
 pub use object::{ObjectId, ObjectLabel, ObjectView};
+pub use player::PlayerState;
+pub use stack::StackItem;
 pub use station::{StationSymbol, StationView};
 
 /// Everything the UI draws for one player at one moment: the game as they see it, where it
@@ -293,79 +296,6 @@ pub struct TurnView {
     pub next_active: Option<Side>,
 }
 
-/// One player's public state and their ordered zones. Their hand and exile are the objects
-/// they own in those zones.
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct PlayerState {
-    pub life: i64,
-    /// Unspent mana.
-    pub mana: ManaPool,
-    pub lands_played: u8,
-    /// How many more lands they may play this turn (see CR 305.2a): the format's one and any
-    /// extra land plays in force for them, less those they have played. Left out when none.
-    #[serde(default, skip_serializing_if = "is_zero")]
-    pub land_plays_left: u8,
-    pub mulligans: u8,
-    /// Where they are in the mulligan (CR 103.5): kept, once the game begins.
-    pub mulligan: Declaration,
-    /// Bottom first. Empty in a shared-deck game, whose library is [`PlayerView::shared`]'s.
-    pub library: Vec<ObjectId>,
-    /// Bottom first. Empty in a shared-deck game, whose graveyard is [`PlayerView::shared`]'s.
-    pub graveyard: Vec<ObjectId>,
-    /// The emblems' names.
-    pub emblems: Vec<String>,
-    /// The emblems with an activated ability, by the place of their names among `emblems`, so
-    /// that a candidate that activates one is found from its name. An emblem is no object the
-    /// view shows. Left out when there is none.
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub activated_emblems: Vec<ActivatedEmblem>,
-    /// How many times the Ring has tempted the player, 0 to 4 (CR 701.54c).
-    #[serde(default, skip_serializing_if = "is_zero")]
-    pub ring_level: u8,
-    /// The player's speed (CR 702.179): 0 for none, else 1 to 4.
-    #[serde(default, skip_serializing_if = "is_zero")]
-    pub speed: u8,
-    /// Public counters on the player, named by the rules.
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub named_counters: Vec<NamedCounter<i64>>,
-    /// Public rule effects currently in force for this player.
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub designations: Vec<PlayerDesignation>,
-    /// The revealed companion while it is still outside the game.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub companion: Option<CompanionView>,
-    /// The dungeon the player has in the command zone, and where their venture marker is.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub dungeon: Option<DungeonView>,
-    /// How many dungeons the player has completed (CR 309.7), kept once `dungeon` is gone.
-    #[serde(default, skip_serializing_if = "is_zero")]
-    pub completed_dungeons: u8,
-    /// The names of the dungeons the player has completed, each once, in the game's order.
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub completed_dungeon_names: Vec<String>,
-    /// Why the player left the game, once they have (see [CR 800.4a]): "When a player leaves
-    /// the game, all objects ... owned by that player leave the game". In a game of more than
-    /// two the game goes on without them, and they keep their side.
-    ///
-    /// [CR 800.4a]: https://yawgatog.com/resources/magic-rules/#R8004a
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub left: Option<LossReason>,
-    /// How many cards are in the player's hand. A client can count the viewer's own from the
-    /// objects; this says it for every seat.
-    #[serde(default, skip_serializing_if = "is_zero")]
-    pub hand_count: u8,
-    /// The player's cards in the command zone.
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub command: Vec<ObjectId>,
-    /// The commander tax of each card of `command`, in step with it.
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub commander_tax: Vec<u8>,
-    /// The combat damage each commander has dealt this player over the game.
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub commander_damage: Vec<CommanderDamage>,
-}
-
 /// How far a permanent is from satisfying a counted condition.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -504,6 +434,9 @@ pub struct ObjectRecord {
     /// has it whichever way it was cast ([`PaidCost::Escape`] says which).
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub escape: bool,
+    /// The numbers lit up on an Attraction the viewer sees, and which printing has them.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub attraction: Option<AttractionView>,
     /// Live counts for conditional abilities, shown only when the player inspects the object.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub condition_progress: Vec<ConditionProgress>,
@@ -739,113 +672,6 @@ pub enum Combat {
         #[serde(default, skip_serializing_if = "Vec::is_empty")]
         additional: Vec<ObjectId>,
     },
-}
-
-/// A spell or ability on the stack.
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
-#[serde(tag = "kind", rename_all = "camelCase")]
-pub enum StackItem {
-    /// The spell in `slot`, whose object says what it is and who controls it.
-    Spell {
-        slot: ObjectId,
-        targets: Vec<TargetRef>,
-        /// The announced value of X.
-        x: u64,
-        /// The alternative and additional costs it was cast with, in its card's order: what
-        /// they change, as an overload cost turns each "target" into "each", its printed text
-        /// does not say.
-        paid: Vec<PaidCost>,
-        /// A waterbend cost was paid, or is being paid, to cast it.
-        #[serde(default, rename = "tapsToPay", skip_serializing_if = "Option::is_none")]
-        taps_to_pay: Option<bool>,
-        /// Number of identical Storm copies or batched spells represented by this entry.
-        #[serde(default = "super::one_u64", skip_serializing_if = "super::is_one_u64")]
-        count: u64,
-    },
-    /// An ability from `source`, which may have left its zone since. An emblem has no source
-    /// object. The stack shows the face named `name`. For a granted ability this can be the
-    /// recipient's face, while `ability` indexes the granting face's grants and `text` supplies
-    /// the words missing from the recipient's printed text.
-    Ability {
-        source: Option<ObjectId>,
-        ability: u8,
-        granted: bool,
-        name: String,
-        /// A triggered ability rather than an activated one.
-        triggered: bool,
-        /// Its cost lets permanents be tapped in place of mana, each a pick of its
-        /// controller's: the taps are seen before the ability is.
-        #[serde(default, rename = "tapsToPay", skip_serializing_if = "Option::is_none")]
-        taps_to_pay: Option<bool>,
-        /// The chapter number that triggered this ability, including when several
-        /// chapters share one paragraph.
-        #[serde(default, skip_serializing_if = "Option::is_none")]
-        chapter: Option<u8>,
-        /// The final chapter number of the Saga whose chapter this ability is, read from the
-        /// definition that triggered, so a Saga that has left the battlefield still says it.
-        #[serde(default, skip_serializing_if = "Option::is_none")]
-        chapters: Option<u8>,
-        /// The power required by a crew ability, including abilities a permanent gained.
-        #[serde(default, skip_serializing_if = "Option::is_none")]
-        crew: Option<u8>,
-        /// A permanent the triggering event names, such as the Vehicle a creature crewed.
-        #[serde(
-            default,
-            rename = "relatedObject",
-            skip_serializing_if = "Option::is_none"
-        )]
-        related_object: Option<ObjectId>,
-        /// The door that has the ability, where its source is a Room.
-        #[serde(default, skip_serializing_if = "Option::is_none")]
-        door: Option<DoorSide>,
-        /// The ability is cycling or typecycling.
-        #[serde(default, skip_serializing_if = "std::ops::Not::not")]
-        cycling: bool,
-        /// The ability is firebending, whose mana leaves its source as fire.
-        #[serde(default, skip_serializing_if = "std::ops::Not::not")]
-        firebending: bool,
-        /// The ability is station ([CR 702.184a]). Its source stands in a field of light until
-        /// the ability leaves the stack.
-        ///
-        /// [CR 702.184a]: https://yawgatog.com/resources/magic-rules/#R702184a
-        #[serde(default, skip_serializing_if = "std::ops::Not::not")]
-        station: bool,
-        /// The speed this ability raises its controller's to, where it is the inherent ability
-        /// of a player with speed, which has no source ([CR 702.179d]).
-        ///
-        /// [CR 702.179d]: https://yawgatog.com/resources/magic-rules/#R702179d
-        #[serde(default, skip_serializing_if = "Option::is_none")]
-        speed: Option<u8>,
-        /// How many paragraphs of its face's text say abilities of its kind (triggered, or
-        /// activated) before the one that says it, so the UI finds its paragraph.
-        nth: u8,
-        /// Its rules text as its definition says it, when the printed text of its face has no
-        /// paragraph that says it: an ability another object grants, or one past the printed
-        /// paragraphs of its kind, as a token's or an emblem's with no text in the card store
-        /// is. None where the UI finds the `nth` paragraph.
-        #[serde(default, skip_serializing_if = "Option::is_none")]
-        text: Option<String>,
-        /// The title of its plate, where that is not the name of its source.
-        #[serde(default, skip_serializing_if = "Option::is_none")]
-        title: Option<String>,
-        controller: Side,
-        targets: Vec<TargetRef>,
-        /// The announced value of X.
-        x: u64,
-        /// Number of identical batched triggers represented by this entry.
-        #[serde(default = "super::one_u64", skip_serializing_if = "super::is_one_u64")]
-        count: u64,
-    },
-}
-
-impl StackItem {
-    /// How many identical spells or triggers this stack entry represents.
-    #[must_use]
-    pub const fn count(&self) -> u64 {
-        match *self {
-            Self::Spell { count, .. } | Self::Ability { count, .. } => count,
-        }
-    }
 }
 
 /// Whether a count is zero, which a view leaves out.

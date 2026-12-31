@@ -4,6 +4,7 @@
 use vellum_card::{CastingKinds, ManaColor, ModeIx, ModePicks, Sector};
 
 use super::{Layout, Link, ObjectMarks, Small, Zone};
+use crate::attractions::AttractionPlace;
 use crate::chosen::ChosenValue;
 use crate::ids::Seat;
 use crate::player_set::PlayerSet;
@@ -807,4 +808,8 @@ pub enum Memo<L: Layout = Small> {
     /// each such object, taken from the creature's [`Memo::DamagedBy`] as it died. Written only with
     /// [`crate::Capability::NamesDamagedDead`], and ended as the next turn begins, as those are.
     DiedDamagedBy(Link<L>),
+    /// The card has an Astrotorium back, and is kept here ([`crate::attractions`]). It is the
+    /// card's own: it stays through every zone change until the card leaves the game with its
+    /// owner, and a copy has none. Written only in a game with an Attraction deck.
+    Attraction(AttractionPlace),
 }

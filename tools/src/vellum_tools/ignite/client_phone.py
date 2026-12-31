@@ -105,6 +105,7 @@ KEY_PATHS = (
     "data/card-store.tsv",
     "data/catalogs.json",
     "data/set-groups.json",
+    "data/supplements.json",
     "data/deck-printings.csv",
     "data/fonts.json",
     "data/modules.json",

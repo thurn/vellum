@@ -350,6 +350,10 @@ fn numbers() {
         (Memo::InBlockSinceUpkeep(PlayerSet::only(Seat::P0)), 156),
         (Memo::TappedToPayFor(link), 157),
         (Memo::DiedDamagedBy(link), 158),
+        (
+            Memo::Attraction(crate::attractions::AttractionPlace::Opened),
+            156,
+        ),
     ];
     for (memo, number) in memos {
         assert_eq!(variant(&memo), number, "{memo:?}");

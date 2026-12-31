@@ -824,6 +824,7 @@ public final class VellumForgeHarness {
                 applyRingSetup();
                 applyRadSetup();
                 applyAnteSetup();
+                applyAttractionSetup();
                 applyDraftSetup();
                 if (scenario.has("day_night")) {
                     // Forge keeps day and night as a Boolean that is true at night.
@@ -1083,6 +1084,39 @@ public final class VellumForgeHarness {
             }
             if (!tracked.isEmpty()) {
                 notes.put(card, String.join(",", tracked));
+            }
+        }
+
+        /**
+         * Deals each player's Attraction deck, top first, and the Attractions they have opened, in the
+         * exact printings of the scenario. GameState has no line for that deck, and finds only cards
+         * with a traditional back.
+         */
+        private void applyAttractionSetup() {
+            dealAttractions("attractions", ZoneType.AttractionDeck);
+            dealAttractions("opened", ZoneType.Battlefield);
+        }
+
+        private void dealAttractions(String key, ZoneType zone) {
+            if (!scenario.has(key)) {
+                return;
+            }
+            JsonArray seats = scenario.getAsJsonArray(key);
+            for (int seat = 0; seat < seats.size(); seat++) {
+                Player owner = game.getRegisteredPlayers().get(seat);
+                for (JsonElement element : seats.get(seat).getAsJsonArray()) {
+                    JsonObject wanted = element.getAsJsonObject();
+                    String name = wanted.get("name").getAsString();
+                    String number = wanted.get("number").getAsString();
+                    forge.item.PaperCard paper = StaticData.instance().getVariantCards().getAllCards(name).stream()
+                            .filter(printed -> printed.getEdition().equals(wanted.get("set").getAsString())
+                                    && printed.getCollectorNumber().equals(number))
+                            .findFirst()
+                            .orElseThrow(() -> new Unsupported("Forge has no printing " + number + " of " + name));
+                    Card card = Card.fromPaperCard(paper, owner);
+                    card.setGameTimestamp(game.getNextTimestamp());
+                    owner.getZone(zone).add(card);
+                }
             }
         }
 
@@ -4493,6 +4527,14 @@ public final class VellumForgeHarness {
                         for (Card card : game.getCardsIn(zone)) {
                             if (card.getOwner() == player(a) && (name == null || named(card, name))) {
                                 count++;
+                            }
+                        }
+                        // CR 718.6a: the junkyard is a pile in the command zone, not a zone.
+                        if (zone == ZoneType.Command) {
+                            for (Card card : player(a).getCardsIn(ZoneType.Junkyard)) {
+                                if (named(card, name)) {
+                                    count++;
+                                }
                             }
                         }
                         actual = count;

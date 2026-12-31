@@ -70,6 +70,9 @@ pub enum Misfit {
     /// A game with commanders requires a layout that keeps a command zone
     /// ([`crate::command_zone`]).
     Commanders,
+    /// A game with an Attraction deck requires a layout that keeps a command zone
+    /// ([`crate::attractions`]).
+    Supplements,
     /// A permanent that left had several names chosen for it, which its abilities may still read
     /// ([`crate::last_known::OtherNames`]).
     DepartedNames,
@@ -107,6 +110,7 @@ impl fmt::Display for Misfit {
             Misfit::TokenStack => f.write_str("token stacks require the Large layout"),
             Misfit::BatchedTrigger => f.write_str("batched triggers require the Large layout"),
             Misfit::Commanders => f.write_str("commanders require the Large layout"),
+            Misfit::Supplements => f.write_str("Attraction decks require the Large layout"),
             Misfit::DepartedNames => {
                 f.write_str("several names of a departed permanent require the Large layout")
             }
@@ -217,6 +221,9 @@ impl GameTable {
         let seats = usize::from(self.seats());
         if !State::<M>::KEEPS_COMMAND_ZONE && self.format().losses().commander_damage.is_some() {
             return Err(Misfit::Commanders);
+        }
+        if !State::<M>::KEEPS_COMMAND_ZONE && self.has_attractions() {
+            return Err(Misfit::Supplements);
         }
         self.ante_fits::<M>()?;
         if seats > M::Slot::PLAYERS {

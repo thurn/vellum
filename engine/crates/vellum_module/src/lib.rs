@@ -4,11 +4,13 @@
 mod setup;
 
 pub use setup::{
-    Assign, AssignedDeck, Assignment, BuiltList, Play, Prepare, SeatChoice, Setup, SetupInput,
+    Assign, AssignedDeck, Assignment, BuiltList, BuiltSupplement, Play, Prepare, SeatChoice, Setup,
+    SetupInput,
 };
 pub use vellum_card::{
-    Ability, BasicLandTypes, CardDef, Colors, DeckCondition, DeckRule, Face, Keywords, ManaColor,
-    ManaCost, Seat, Subtype, Subtypes, Supertypes, TurnStep, Types, Zone, card,
+    Ability, AttractionCard, BasicLandTypes, CardDef, Colors, DeckCondition, DeckRule, Face,
+    Keywords, ManaColor, ManaCost, Seat, Subtype, Subtypes, Supertypes, TurnStep, Types, Zone,
+    card,
 };
 pub use vellum_card_store::facts::deck_colors::{
     ColorRequirements, DeckColorRules, chooses_color, colors_to_mark, deck_identity, marked_colors,

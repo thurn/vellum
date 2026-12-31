@@ -96,6 +96,10 @@ pub enum ClassifiedTrigger {
     MillsBatch,
     /// Players finished a vote ([`TriggerEvent::VotingFinished`]).
     VotingFinished,
+    /// "Whenever [a player] open an Attraction" ([`TriggerEvent::OpenedAttraction`]).
+    OpenedAttraction,
+    /// "Visit — ", or "whenever [a player] visit an Attraction" ([`TriggerEvent::Visited`]).
+    Visited,
     DesignationTaken(PlayerDesignation),
     /// [`TriggerEvent::CombatDamageBatch`], or with `battles`
     /// [`TriggerEvent::CombatDamageBatchOrBattle`].

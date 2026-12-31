@@ -77,8 +77,9 @@ impl<L: Layout> State<L> {
         t.fits::<L>()?;
         let seated = PlayerSet::seats(usize::from(t.seats()));
         for player in seated.in_seat_order() {
-            // A commander takes the slot after its owner's library ([`State::deal_commanders`]).
-            let cards = t.deck_len(player) + t.commander::<L::Card>(player).len();
+            // Commanders take the slots after their owner's library ([`State::deal_commanders`]), and
+            // an Attraction deck those after them ([`State::deal_attractions`]).
+            let cards = t.cards_dealt(player);
             if cards > L::Slot::DECK_SLOTS {
                 return Err(Misfit::DeckTooLarge {
                     player,
@@ -117,6 +118,10 @@ impl<L: Layout> State<L> {
         }
         if t.has_commanders() {
             s.deal_commanders(t);
+        }
+        if t.has_attractions() {
+            s.deal_attractions(t)
+                .expect("a layout whose stores grow, which the table was just found to need");
         }
         s.begin(format);
         Ok(s)
@@ -265,6 +270,9 @@ impl<L: Layout> State<L> {
         }
         if table.has_commanders() {
             self.restart_commanders(&mut next, table, carried);
+        }
+        if table.has_attractions() {
+            self.restart_attractions(&mut next, table, carried)?;
         }
         if self.has_departures() {
             self.keep_departed_cards(&mut next, table);

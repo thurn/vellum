@@ -4,6 +4,7 @@
 
 mod agree;
 mod attached_sacrifice;
+mod attractions;
 mod borrowed_links;
 mod cast_offers;
 mod commander_decks;

@@ -1,5 +1,5 @@
 //! What a player can bring to a game beside their cards: an Attraction deck
-//! ([CR 717](https://yawgatog.com/resources/magic-rules/#R717)) and sticker sheets
+//! ([CR 718](https://yawgatog.com/resources/magic-rules/#R718)) and sticker sheets
 //! ([CR 123](https://yawgatog.com/resources/magic-rules/#R123)).
 //!
 //! These are identifiers and printed data only. `data/supplements.json` lists what each
@@ -43,12 +43,61 @@ impl SheetId {
 
 /// One printing of an Attraction: its row, from 0, in the `attractions` list of
 /// `data/supplements.json`. The printing decides which numbers are lit
-/// ([CR 717.3](https://yawgatog.com/resources/magic-rules/#R7173)), so a name is not enough.
+/// ([CR 718.1](https://yawgatog.com/resources/magic-rules/#R7181)), so a name is not enough.
 ///
 /// The row can move when the catalog changes, so whatever is saved or sent names the printing by
 /// its set and collector number instead.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct AttractionPrint(pub u16);
+
+/// The numbers lit up on an Attraction ([CR 718.1]): "Each Attraction ... has a column of circled
+/// numbers on the right side of its text box. Numbers in white text on a brightly colored
+/// background are said to be “lit up” on those cards."
+///
+/// [CR 718.1]: https://yawgatog.com/resources/magic-rules/#R7181
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
+pub struct Lights(u8);
+
+impl Lights {
+    /// No number: what every other card has.
+    pub const NONE: Lights = Lights(0);
+
+    /// The lights of a mask whose bit `n - 1` is the number `n`, as `data/supplements.json`
+    /// writes them.
+    ///
+    /// # Panics
+    ///
+    /// If the mask has a bit for a number above 6.
+    pub const fn from_mask(mask: u8) -> Lights {
+        assert!(mask < 1 << 6, "a light is a number from 1 to 6");
+        Lights(mask)
+    }
+
+    /// Bit `n - 1` for each lit number `n`.
+    pub const fn mask(self) -> u8 {
+        self.0
+    }
+
+    /// Whether `number` is lit up.
+    pub const fn has(self, number: u8) -> bool {
+        number >= 1 && number <= 6 && self.0 & (1 << (number - 1)) != 0
+    }
+
+    /// Whether no number is lit up.
+    pub const fn is_empty(self) -> bool {
+        self.0 == 0
+    }
+}
+
+/// What `data/supplements.json` says of one printing of an Attraction ([`AttractionPrint`]).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct AttractionCard {
+    pub name: &'static str,
+    /// The set code and collector number, which name the printing in a save or a message.
+    pub set: &'static str,
+    pub number: &'static str,
+    pub lights: Lights,
+}
 
 /// The supplements one player brings, borrowed from whoever validated them. Neither list is part
 /// of the player's deck. An empty list means the player brings none.

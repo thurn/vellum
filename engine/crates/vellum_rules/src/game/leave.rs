@@ -141,6 +141,13 @@ pub(crate) fn leave<L: Layout>(
     for zone in OWNED {
         owned |= s.zone(ZoneKey::Of(player, zone));
     }
+    if s.has_attraction_cards() {
+        // The player's Attraction deck, and what was put into the command zone, no zone of `OWNED`.
+        owned |= s.attraction_deck(player).into_iter().collect();
+        owned |= s
+            .command_zone()
+            .filter(|slot| s.object(slot).owner() == Some(player) && !s.is_commander(slot));
+    }
     owned |= unstack(s, t, sink, |s, slot| s.object(slot).owner() == Some(player))?;
     // An Aura enchanting them stays on the battlefield attached to nothing, until the next
     // state-based actions put it into its owner's graveyard, which may be after the open

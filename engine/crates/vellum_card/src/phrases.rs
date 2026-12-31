@@ -332,6 +332,15 @@ pub const fn when_enters(effect: &'static Effect) -> Ability {
     Ability::triggered(&Trigger::ENTERS).effect(effect)
 }
 
+/// "Visit — [effect]", the ability of an Attraction ([CR 702.159a]): "“Visit — \[Effect\]” means
+/// “Whenever you roll to visit your Attractions, if the result is equal to a number that is lit up
+/// on this Attraction, \[effect\].”" Information Booth.
+///
+/// [CR 702.159a]: https://yawgatog.com/resources/magic-rules/#R702159a
+pub const fn visit(effect: &'static Effect) -> Ability {
+    Ability::triggered(&Trigger::VISITED).effect(effect)
+}
+
 /// When you unlock this door, do `effect`: of the half of a Room that has the ability.
 pub const fn when_unlocked(effect: &'static Effect) -> Ability {
     Ability::triggered(&Trigger::UNLOCKS_THIS_DOOR).effect(effect)

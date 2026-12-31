@@ -35,6 +35,7 @@ mod attacked_players;
 pub mod attackers_count;
 pub mod attacking;
 mod attacking_groups;
+mod attractions;
 mod awaken;
 mod bans_and_partial_prevention;
 mod bare_spell_mana;

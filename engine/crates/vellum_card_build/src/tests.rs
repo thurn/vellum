@@ -431,6 +431,7 @@ fn registry_watches_set_membership_and_lists_current_set_crates() {
         REGISTRY_WATCH_DIRECTIVES,
         [
             "cargo:rerun-if-changed=../../../data/set-groups.json",
+            "cargo:rerun-if-changed=../../../data/supplements.json",
             "cargo:rerun-if-changed=src",
         ]
     );

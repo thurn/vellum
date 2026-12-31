@@ -483,6 +483,9 @@
       "tools/tests/fixtures/scenarios-forge-commander.json",
       "tools/tests/fixtures/scenarios-forge.json"
     ],
+    "tools/tests/test_forge_attractions.py": [
+      "data/supplements.json"
+    ],
     "tools/tests/test_given_costs.py": [
       "data/oracle-token-names.json"
     ],

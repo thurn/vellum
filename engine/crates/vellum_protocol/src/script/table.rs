@@ -56,6 +56,17 @@ pub struct Piles {
     /// The player's cards in the command zone.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub command: Vec<ObjectId>,
+    /// The player's pile of Attractions that left play, the latest last.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub junkyard: Vec<ObjectId>,
+    /// How many cards are left in the player's Attraction deck.
+    #[serde(skip_serializing_if = "is_empty_deck")]
+    pub attraction_deck: u8,
+}
+
+#[expect(clippy::trivially_copy_pass_by_ref, reason = "serde gives a reference")]
+fn is_empty_deck(cards: &u8) -> bool {
+    *cards == 0
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
@@ -106,6 +117,8 @@ impl Table {
             library: Vec::new(),
             graveyard: Vec::new(),
             command: Vec::new(),
+            junkyard: Vec::new(),
+            attraction_deck: 0,
         };
         Table {
             objects: BTreeMap::new(),
@@ -132,6 +145,8 @@ impl Piles {
             library: player.library.clone(),
             graveyard: player.graveyard.clone(),
             command: player.command.clone(),
+            junkyard: player.junkyard.clone(),
+            attraction_deck: player.attraction_deck,
         }
     }
 }
@@ -201,6 +216,8 @@ impl Table {
             library: shared.library.clone(),
             graveyard: shared.graveyard.clone(),
             command: Vec::new(),
+            junkyard: Vec::new(),
+            attraction_deck: 0,
         });
         Table {
             objects: BTreeMap::new(),
@@ -312,6 +329,7 @@ impl Table {
             ZoneName::Library => Some(&self.piles(side).library),
             ZoneName::Graveyard => Some(&self.piles(side).graveyard),
             ZoneName::Command => Some(&self.player(side).command),
+            ZoneName::Junkyard => Some(&self.player(side).junkyard),
             _ => None,
         }
     }
@@ -322,6 +340,7 @@ impl Table {
             ZoneName::Library => Some(&mut self.piles_mut(side).library),
             ZoneName::Graveyard => Some(&mut self.piles_mut(side).graveyard),
             ZoneName::Command => Some(&mut self.player_mut(side).command),
+            ZoneName::Junkyard => Some(&mut self.player_mut(side).junkyard),
             _ => None,
         }
     }
@@ -409,6 +428,12 @@ impl Table {
                 tally: Tally::PlayerCounters { player, counters },
             } => {
                 self.player_mut(*player).named_counters.clone_from(counters);
+                Ok(())
+            }
+            Act::Count {
+                tally: Tally::AttractionDeck { player, cards },
+            } => {
+                self.player_mut(*player).attraction_deck = *cards;
                 Ok(())
             }
             Act::Set { fact } => self.set(fact, note),

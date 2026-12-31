@@ -148,7 +148,8 @@ impl<L: Layout> CommandStore<L> for Lazy<L> {
 /// - `commanders`: the cards designated as commanders, set at the deal and never changed.
 ///   Each is a card's slot, so a copy of a commander, which is another object in another
 ///   slot, is not a commander.
-/// - `in_zone`: the cards in the command zone.
+/// - `in_zone`: the cards in the command zone, but those in an Attraction deck, which are face
+///   down in a deck there ([`crate::attractions`]).
 /// - `casts`: for each player, how many times each of their commanders has been cast from the
 ///   command zone, by the commander's place among the player's commanders in slot order.
 /// - `returning`: the commanders put into a graveyard or exile since state-based actions last
@@ -615,7 +616,7 @@ impl<L: Layout> State<L> {
         if !M::Command::SUPPORTED && self.command.get().is_some_and(|c| !c.commanders.is_empty()) {
             return Err(Misfit::Commanders);
         }
-        Ok(())
+        self.attractions_fit::<M>()
     }
 
     /// The command zone's invariants: its cards are exactly the objects whose zone is the
@@ -636,7 +637,7 @@ impl<L: Layout> State<L> {
         };
         let mut in_zone = Bitboard::EMPTY;
         for slot in L::Slot::all() {
-            if self.object(slot).zone() == Zone::Command {
+            if self.object(slot).zone() == Zone::Command && !self.in_attraction_deck(slot) {
                 in_zone.insert(slot);
             }
         }

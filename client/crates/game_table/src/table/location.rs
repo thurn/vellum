@@ -96,6 +96,7 @@ zone_labels! {
     Merged => owned "merged",
     Command => owned "command",
     Ante => owned "ante",
+    Junkyard => owned "junkyard",
 }
 
 impl Place {

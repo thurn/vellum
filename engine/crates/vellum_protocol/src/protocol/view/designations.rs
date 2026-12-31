@@ -55,6 +55,18 @@ impl ObjectView {
     }
 }
 
+/// Which printing of an Attraction an object shows, and its lights.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct AttractionView {
+    /// The set code and collector number of the printing, such as `unf` and `212a`.
+    pub set: String,
+    pub number: String,
+    /// The numbers lit up on it ([CR 718.1](https://yawgatog.com/resources/magic-rules/#R7181)):
+    /// bit `n - 1` for the number `n`, from 1 to 6.
+    pub lights: u8,
+}
+
 /// A designation a permanent has. A designation is not a characteristic, a counter or a
 /// status, so nothing else in an [`ObjectView`] shows it.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]

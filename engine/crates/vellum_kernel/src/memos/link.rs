@@ -255,6 +255,7 @@ impl<L: Layout> Memo<L> {
             | Memo::LeftRight(_)
             | Memo::Solved
             | Memo::Sector(_)
+            | Memo::Attraction(_)
             | Memo::WorldRank(_)
             | Memo::Monstrous
             | Memo::AttackedBattle

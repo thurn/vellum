@@ -118,6 +118,10 @@ pub(super) fn in_time<L: Layout, const TARGETS: bool>(
     if face.types.intersects(Types::LAND) {
         return false;
     }
+    // It would be put into the command zone instead of onto the stack (see CR 718.6).
+    if State::<L>::KEEPS_COMMAND_ZONE && s.is_attraction_card(slot) {
+        return false;
+    }
     match from {
         // Sorcery timing first: it is three compares, lets any spell be cast, and is how
         // most spells are, so the rule changes are read only outside it.
@@ -192,6 +196,12 @@ pub(super) fn timely_cards<L: Layout, const TARGETS: bool, const SEARCH: bool>(
     special: bool,
 ) -> super::Bitboard<L::Slot> {
     let player = now.player;
+    // The printed faces below do not say that a card can't be put onto the stack ([`in_time`]).
+    let cards = if State::<L>::KEEPS_COMMAND_ZONE && s.has_attraction_cards() {
+        cards.filter(|slot| !s.is_attraction_card(slot))
+    } else {
+        cards
+    };
     let priority = matches!(from, From::Priority | From::PriorityFree);
     let sorcery = priority && sorcery_timing(s, player);
     // At sorcery timing only the printed faces matter. At instant speed they suffice

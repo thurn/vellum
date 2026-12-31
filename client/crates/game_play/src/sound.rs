@@ -88,7 +88,8 @@ fn arriving(zone: ZoneName) -> Option<&'static str> {
         | ZoneName::Nowhere
         | ZoneName::Merged
         | ZoneName::Command
-        | ZoneName::Ante => None,
+        | ZoneName::Ante
+        | ZoneName::Junkyard => None,
     }
 }
 
@@ -331,6 +332,7 @@ fn count(tally: &Tally, found: &Found<'_>) -> [Option<Cue>; 2] {
         ),
         Tally::PlayerCounters { .. }
         | Tally::NamedCounters { .. }
+        | Tally::AttractionDeck { .. }
         | Tally::Damage { .. }
         | Tally::Stats { .. } => [None, None],
     }
@@ -380,7 +382,8 @@ pub fn side_of(step: &Step, table: &Played) -> Option<Side> {
         Act::Count { tally } => match tally {
             Tally::Life { player, .. }
             | Tally::Pool { player, .. }
-            | Tally::PlayerCounters { player, .. } => Some(*player),
+            | Tally::PlayerCounters { player, .. }
+            | Tally::AttractionDeck { player, .. } => Some(*player),
             Tally::Counters { object, .. }
             | Tally::NamedCounters { object, .. }
             | Tally::Damage { object }

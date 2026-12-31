@@ -94,6 +94,7 @@ impl ViewBuilder {
             | ZoneName::Sideboard
             | ZoneName::Merged
             | ZoneName::Command
+            | ZoneName::Junkyard
             | ZoneName::Ante => {}
         }
         let hidden =

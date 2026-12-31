@@ -427,6 +427,7 @@ impl Builder<'_> {
             let (now, end) = (self.table.player(player), after.player(player));
             let (life, mana) = (end.life, end.mana);
             let (counts_life, counts_mana) = (now.life != life, now.mana != mana);
+            let counts_deck = now.attraction_deck != end.attraction_deck;
             let counters =
                 (now.named_counters != end.named_counters).then(|| end.named_counters.clone());
             if counts_life {
@@ -435,6 +436,11 @@ impl Builder<'_> {
             }
             if counts_mana {
                 let tally = Tally::Pool { player, mana };
+                self.emit(Act::Count { tally }, None);
+            }
+            if counts_deck {
+                let cards = end.attraction_deck;
+                let tally = Tally::AttractionDeck { player, cards };
                 self.emit(Act::Count { tally }, None);
             }
             if let Some(counters) = counters {

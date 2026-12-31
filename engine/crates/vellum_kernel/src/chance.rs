@@ -320,7 +320,7 @@ fn settle_but<L: Layout>(
 }
 
 /// Takes from `run`, a copy of `s` played on, the identity of each library card no player
-/// knows in `s`: a run that replayed a record may have bound recorded cards to the slots it
+/// knows in `s` and of each card in an Attraction deck there: a run that replayed a record may have bound recorded cards to the slots it
 /// revealed, trading identities among the cards no one knew ([`settle`]). They stay unknown
 /// to every player in `s`.
 pub fn adopt_unknown<L: Layout>(s: &mut State<L>, run: &State<L>) {
@@ -331,6 +331,13 @@ pub fn adopt_unknown<L: Layout>(s: &mut State<L>, run: &State<L>) {
             s.object_mut(slot).card = run.object(slot).card;
         }
         s.adopt_first_owners(unknown, run);
+    }
+    if s.has_attraction_cards() {
+        for player in s.players().in_seat_order() {
+            for slot in s.attraction_deck(player) {
+                s.object_mut(slot).card = run.card_really_is(slot);
+            }
+        }
     }
 }
 
@@ -344,6 +351,9 @@ fn partner<L: Layout>(
     settled: Bitboard<L::Slot>,
 ) -> Option<L::Slot> {
     let o = s.object(slot);
+    if s.in_attraction_deck(slot) {
+        return s.attraction_partner(slot, card, settled);
+    }
     if o.zone.index() >= Zone::OWNED {
         return None;
     }

@@ -154,6 +154,19 @@ pub fn player_view_said<L: Layout>(
     player_view_after(t, obs, moment, stops, events, said, None)
 }
 
+/// The lists of a player's cards that are objects of every view, each in its order, which the
+/// script table keeps too. The command zone is a public zone (CR 400.2): "Graveyard, battlefield,
+/// stack, exile, ante, and command are public zones." The cards of an Attraction deck are there
+/// too, but face down in a deck, so they are only a count.
+fn public_lists(state: &super::PlayerState) -> [&[ObjectId]; 4] {
+    [
+        &state.library,
+        &state.graveyard,
+        &state.command,
+        &state.junkyard,
+    ]
+}
+
 /// [`player_view_said`], equal to it in everything, drawn faster from `before`, the objects of
 /// the same viewer's latest view of the same game: those that nothing has changed since are
 /// kept from it ([`Drawn`]).
@@ -170,7 +183,7 @@ pub fn player_view_after<L: Layout>(
     let drawing = Drawing::new(t, obs, before);
     let mut objects = outside_the_game(&drawing, moment);
     let piles =
-        |objects: &mut Vec<ObjectView>, lists: [&[ObjectId]; 3]| {
+        |objects: &mut Vec<ObjectView>, lists: [&[ObjectId]; 4]| {
             objects.extend(lists.into_iter().flatten().map(|&slot| {
                 drawing.object(L::Slot::from_num(slot.0).expect("a slot of the game"))
             }));
@@ -182,17 +195,13 @@ pub fn player_view_after<L: Layout>(
         graveyard: slots(obs.graveyard(obs.viewer()).iter().copied()),
     });
     if let Some(shared) = &shared {
-        piles(&mut objects, [&shared.library, &shared.graveyard, &[]]);
+        piles(&mut objects, [&shared.library, &shared.graveyard, &[], &[]]);
     }
     let payer = companion_payer(moment);
     let vote_chooser = obs.shown().chooser_of_votes(t);
     let mut player_state = |p: Seat| {
         let state = player_state(t, obs, p, payer == Some(p), vote_chooser == Some(p));
-        // The command zone is a public zone (CR 400.2): "Graveyard, battlefield, stack, exile,
-        // ante, and command are public zones." Its cards are objects of every view, in the
-        // order of the player's `command` list, which the script table keeps too.
-        let lists = [&state.library[..], &state.graveyard, &state.command];
-        piles(&mut objects, lists);
+        piles(&mut objects, public_lists(&state));
         unordered_zones(&drawing, p, &mut objects);
         state
     };
@@ -524,7 +533,11 @@ fn object_view<L: Layout>(t: &GameTable, obs: Observation<'_, L>, slot: L::Slot)
     let doors = doors(t, obs, slot);
     ObjectView::from(ObjectRecord {
         slot: ObjectId(slot.num()),
-        zone: o.zone().into(),
+        zone: if obs.shown().in_junkyard(slot) {
+            ZoneName::Junkyard
+        } else {
+            o.zone().into()
+        },
         owner,
         controller,
         name: doors
@@ -581,6 +594,7 @@ fn object_view<L: Layout>(t: &GameTable, obs: Observation<'_, L>, slot: L::Slot)
         evidence: super::evidence::of(t, obs, slot),
         undergrowth: super::undergrowth::of(t, obs, slot),
         escape: super::escape::of(t, obs, slot),
+        attraction: objects::attraction(t, obs, slot),
         condition_progress: super::progress::of(t, obs, slot),
         cost: cost_to_cast(t, obs, slot),
         mana_ability: on_battlefield && has_mana_ability(t, obs, slot),

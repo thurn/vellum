@@ -1,6 +1,9 @@
 //! Inputs and effects for the two stages of starting a game.
 
-use crate::{CardFacts, Choice, Deck, DeckRole, Msg, Seat, Zone};
+use crate::{
+    AttractionCard, AttractionPrint, CardFacts, Choice, Deck, DeckRole, Msg, Seat, SheetId,
+    Supplement, Zone,
+};
 
 /// A room and a solo game may deal the same requested decks in different orders.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -32,6 +35,71 @@ pub struct SetupInput<'a> {
 pub struct BuiltList {
     pub role: DeckRole,
     pub cards: Vec<(u8, String)>,
+}
+
+/// What a player brings beside their deck, with every identifier checked against the catalogs: what
+/// a table takes ([`BuiltSupplement::as_supplement`]).
+#[derive(Clone, Debug, Default, Eq, PartialEq)]
+pub struct BuiltSupplement {
+    pub attractions: Vec<AttractionPrint>,
+    pub sheets: Vec<SheetId>,
+}
+
+impl BuiltSupplement {
+    /// Reads the lists of `lists` whose roles are [`DeckRole::Attractions`] and
+    /// [`DeckRole::StickerSheets`], and skips every other. Each entry names a printing by its set
+    /// and collector number, `unf:218a` or `sunf:12`: the name of an Attraction does not say which
+    /// of its numbers are lit up (see CR 718.1). `catalog` has every printing of an Attraction, each
+    /// at its number.
+    ///
+    /// Whether the lists are large enough and free of repeats depends on how the deck was built
+    /// (see CR 718.2a and CR 718.2b), so that is the caller's to check.
+    ///
+    /// # Errors
+    ///
+    /// If an entry names no printing, or asks for no copies of one.
+    pub fn read(lists: &[BuiltList], catalog: &[AttractionCard]) -> Result<Self, Msg> {
+        let mut read = Self::default();
+        for list in lists {
+            for (copies, name) in &list.cards {
+                let refused = || Msg::error_cause(format!("no supplement is {copies} of {name}"));
+                let copies = usize::from(*copies);
+                match list.role {
+                    DeckRole::Attractions => {
+                        let print = printing(name, catalog).filter(|_| copies > 0);
+                        let print = print.ok_or_else(refused)?;
+                        read.attractions.extend(std::iter::repeat_n(print, copies));
+                    }
+                    DeckRole::StickerSheets => {
+                        let number = name.strip_prefix("sunf:").and_then(|n| n.parse().ok());
+                        let sheet = number.and_then(SheetId::try_new).filter(|_| copies > 0);
+                        let sheet = sheet.ok_or_else(refused)?;
+                        read.sheets.extend(std::iter::repeat_n(sheet, copies));
+                    }
+                    DeckRole::Library
+                    | DeckRole::Sideboard
+                    | DeckRole::SharedLibrary
+                    | DeckRole::Commander
+                    | DeckRole::Companion => {}
+                }
+            }
+        }
+        Ok(read)
+    }
+
+    pub fn as_supplement(&self) -> Supplement<'_> {
+        Supplement {
+            attractions: &self.attractions,
+            sheets: &self.sheets,
+        }
+    }
+}
+
+/// The printing that `name`, a set code and a collector number, names in `catalog`.
+fn printing(name: &str, catalog: &[AttractionCard]) -> Option<AttractionPrint> {
+    let (set, number) = name.split_once(':')?;
+    let at = (catalog.iter()).position(|card| card.set == set && card.number == number)?;
+    u16::try_from(at).ok().map(AttractionPrint)
 }
 
 #[derive(Clone, Debug, Eq, PartialEq)]

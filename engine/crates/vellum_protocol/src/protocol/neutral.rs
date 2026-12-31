@@ -79,6 +79,8 @@ impl PlayerState {
             hand_count: 0,
             command: Vec::new(),
             commander_tax: Vec::new(),
+            attraction_deck: 0,
+            junkyard: Vec::new(),
             commander_damage: Vec::new(),
         }
     }
@@ -147,6 +149,7 @@ impl ObjectView {
             evidence: None,
             undergrowth: None,
             escape: false,
+            attraction: None,
             condition_progress: Vec::new(),
             cost: None,
             mana_ability: false,

@@ -289,6 +289,12 @@ impl Trigger {
     /// "When this card becomes plotted."
     pub const BECOMES_PLOTTED: Trigger = Trigger::of(TriggerEvent::BecomesPlotted, Subject::This);
 
+    /// "Visit — " ([CR 702.159a]): "Whenever you roll to visit your Attractions, if the result is
+    /// equal to a number that is lit up on this Attraction". See [`crate::visit`].
+    ///
+    /// [CR 702.159a]: https://yawgatog.com/resources/magic-rules/#R702159a
+    pub const VISITED: Trigger = Trigger::of(TriggerEvent::Visited, Subject::This);
+
     /// The trigger of a reflexive triggered ability, "when [something happens] this way",
     /// which an [`crate::Effect::Reflexive`] of its face names and makes trigger (CR 603.12).
     /// It is delayed: no object has it printed, and it waits for no event.

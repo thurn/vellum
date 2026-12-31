@@ -411,6 +411,7 @@ class Exporter:
             )
         if self.setup.get("ante"):
             raise Unsupported("a game for ante, which XMage doesn't play")
+        xmage_start.refuse_supplements(self.setup)
         xmage_start.refuse_marked_colors(self.setup)
         xmage_start.refuse_day_made_by_setup(self.setup, self.faces.oracle)
         self.lines.extend(xmage_java.at_start(self.setup, self.first_turn, self.player))
