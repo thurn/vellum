@@ -4,7 +4,7 @@
 //!
 //! Until end of turn, target land becomes a 3/3 creature that's still a land.
 // End of the generated card header.
-// Provisional (unread d2e2f900e119, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
