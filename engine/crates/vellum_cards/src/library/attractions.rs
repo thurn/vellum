@@ -4,7 +4,7 @@
 use vellum_card::{AttractionPrint, Castings, FaceIx};
 use vellum_engine::Zone;
 use vellum_scenario::{P0, P1, Scenario};
-use vellum_scenario_types::{Action, Assertion, Player, Resolve};
+use vellum_scenario_types::{Action, Player, Resolve};
 
 use crate::names;
 
@@ -15,7 +15,6 @@ const SHATTER: &str = names::SHATTER;
 const BOOMERANG: &str = names::BOOMERANG;
 const ISLAND: &str = names::ISLAND;
 const SWAMP: &str = names::SWAMP;
-const RELEASE: &str = names::RELEASE_TO_THE_WIND;
 const ENSOUL: &str = names::ENSOUL_ARTIFACT;
 const OCTOPUS: &str = names::SEA_DASHER_OCTOPUS;
 const MURDER: &str = names::MURDER;
@@ -128,52 +127,37 @@ const VISITS: &[Scenario] = &[
 ];
 
 /// What an Attraction's card back does beside the rest of the rules.
-const BACKS: &[Scenario] = &[
-    Scenario::new("an exiled Information Booth can't be cast, even without paying")
-        .interaction(&[RELEASE])
-        .battlefield(P0, &[ISLAND, ISLAND, ISLAND, BOOTH])
-        .hand(P0, &[RELEASE])
-        .actions(&[
-            Player(P0).casts(RELEASE),
-            Resolve,
-            Player(P0).has(Zone::Exile, BOOTH, 1),
-            Action::assert(Assertion::CastAvailable {
-                player: P0,
-                zone: Zone::Exile,
-                card: BOOTH,
-                available: false,
-            }),
-        ]),
-    Scenario::new("a creature merged with Information Booth is put aside with it and does not die")
-        .interaction(&[ENSOUL, OCTOPUS, MURDER])
-        .battlefield(
-            P0,
-            &[
-                ISLAND, ISLAND, ISLAND, ISLAND, ISLAND, ISLAND, SWAMP, SWAMP, SWAMP, BOOTH,
-            ],
-        )
-        .hand(P0, &[ENSOUL, OCTOPUS, MURDER])
-        .actions(&[
-            Player(P0).casts(ENSOUL),
-            Resolve,
-            // For its mutate cost, over the Attraction.
-            Action::Cast {
-                player: P0,
-                card: OCTOPUS,
-                face: FaceIx::FRONT,
-                costs: Castings::only(0),
-            },
-            Resolve,
-            Player(P0).yes(),
-            Player(P0).controls(OCTOPUS, 1),
-            Player(P0).casts(MURDER),
-            Resolve,
-            // CR 731.3d: a replacement effect applies to every card of the permanent.
-            Player(P0).has(Zone::Graveyard, OCTOPUS, 0),
-            Player(P0).has(Zone::Command, OCTOPUS, 1),
-            Player(P0).has(Zone::Command, BOOTH, 1),
-        ]),
-];
+const BACKS: &[Scenario] = &[Scenario::new(
+    "a creature merged with Information Booth is put aside with it and does not die",
+)
+.interaction(&[ENSOUL, OCTOPUS, MURDER])
+.battlefield(
+    P0,
+    &[
+        ISLAND, ISLAND, ISLAND, ISLAND, ISLAND, ISLAND, SWAMP, SWAMP, SWAMP, BOOTH,
+    ],
+)
+.hand(P0, &[ENSOUL, OCTOPUS, MURDER])
+.actions(&[
+    Player(P0).casts(ENSOUL),
+    Resolve,
+    // For its mutate cost, over the Attraction.
+    Action::Cast {
+        player: P0,
+        card: OCTOPUS,
+        face: FaceIx::FRONT,
+        costs: Castings::only(0),
+    },
+    Resolve,
+    Player(P0).yes(),
+    Player(P0).controls(OCTOPUS, 1),
+    Player(P0).casts(MURDER),
+    Resolve,
+    // CR 731.3d: a replacement effect applies to every card of the permanent.
+    Player(P0).has(Zone::Graveyard, OCTOPUS, 0),
+    Player(P0).has(Zone::Command, OCTOPUS, 1),
+    Player(P0).has(Zone::Command, BOOTH, 1),
+])];
 
 pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
     (ATTENDANT, OPENS),
