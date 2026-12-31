@@ -1913,5 +1913,10 @@
     "seed": 68652822299679192,
     "deck": "legacy-lands",
     "seat": 0
+  },
+  {
+    "seed": 62877315167684204,
+    "deck": "legacy-deadguy-ale",
+    "seat": 0
   }
 ]

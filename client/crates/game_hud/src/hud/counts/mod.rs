@@ -31,7 +31,7 @@ mod counters;
 pub mod players;
 mod view;
 pub use view::life_side;
-use view::{change_text, life_change, life_total, pool_text};
+use view::{beside_inspector, change_text, life_change, life_total, pool_text};
 
 /// How a life total is sized to stay inside its orb core.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -353,6 +353,16 @@ impl CountFloats {
             if beside && level && !over_total {
                 let right = corner.x + row.x + COUNTER_CLEARANCE;
                 total_offset.x = right + align.x * change_size.x - centre.x;
+            }
+        }
+        // The inspector of a card in the hand can reach down to where a change beside the orb
+        // rises.
+        if life_style.change == LifeChange::BesideOrb {
+            let centre = table.life_centre(side);
+            let corner = centre + total_offset - align * change_size;
+            let travel = (drift.y, table.data().verbs.count.drift.abs());
+            if let Some(x) = beside_inspector(layer, (corner, change_size), travel) {
+                total_offset.x = x + align.x * change_size.x - centre.x;
             }
         }
         layer.anchor_float(

@@ -1,13 +1,41 @@
 use std::fmt::Write as _;
 
-use super::{LifeLook, Message};
+use super::{GAIN_CLEARANCE, LifeLook, Message};
 use game_art::badges::{compact_signed, compact_unsigned};
 use game_table::words::Words;
+use glam::Vec2;
 use kit_base::tokens::{color, size, type_style};
 use kit_frame::frame::Role;
-use kit_ui::element::{Align, Element, Justify, Span, TextAlign, holder, text};
+use kit_ui::element::{Align, Element, Justify, Span, TextAlign, floats, holder, text};
+use kit_ui::layout::Layer;
 use vellum_messages::Msg;
 use vellum_protocol::protocol::{ManaPool, Side};
+
+/// Where the left edge of a life change goes so that it doesn't cross the card inspector, or
+/// none when its place is clear of it. `corner` and `change` are the change's box as sampled,
+/// `drift` is how far that sample has risen or fallen and `rise` is how far it goes in all. The
+/// whole of that travel is compared, so the number keeps one column for as long as it shows.
+pub(super) fn beside_inspector(
+    layer: &Layer,
+    (corner, change): (Vec2, Vec2),
+    (drift, rise): (f32, f32),
+) -> Option<f32> {
+    // The inspector's float is placed by its own corner, with no anchor to follow.
+    let inspector = layer.float_rect_now(floats::INSPECTOR, |_| None)?;
+    let start = corner.y - drift;
+    let crosses = corner.x < inspector.right()
+        && inspector.x < corner.x + change.x
+        && start - rise < inspector.bottom()
+        && inspector.y < start + change.y + rise;
+    crosses.then(|| {
+        let left = inspector.x - GAIN_CLEARANCE - change.x;
+        if left >= 0.0 {
+            left
+        } else {
+            inspector.right() + GAIN_CLEARANCE
+        }
+    })
+}
 
 /// A player's life total, if any: a player element that shows the number, named for whose it
 /// is and the number, as "You 20", so that the tree's line for it says both. As a `target`, a
