@@ -780,6 +780,7 @@ impl Ctx {
             .or_else(|| self.chosen_direction(options))
             .or_else(|| self.rotated_either_way(options))
             .or_else(|| self.destroys_either(options))
+            .or_else(|| self.gains_chosen_ability(options))
             .unwrap_or_else(|| self.either_instruction(options))
     }
 

@@ -17080,5 +17080,53 @@
     "card": "Illusionary Terrain",
     "scenario": "generated 20: wait for a step on the battlefield",
     "gap": "XMage has Illusionary Terrain choose its two land types as the test puts it onto the battlefield. The scenario starts with it there and has no answer for that question, so XMage reads the next answer, the refusal to pay the cumulative upkeep, as the name of a land type."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Essence Filter",
+    "scenario": "generated 10: cast from hand with a regeneration shield on a filter partner",
+    "gap": "XMage asks which enchantments to destroy with a yes/no question as the spell resolves, and the exporter sends Vellum's one-of answer to it as a branch label that nothing consumes. Forge plays the scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Essence Filter",
+    "scenario": "generated 11: cast from hand with a regeneration shield on a filter partner",
+    "gap": "XMage asks which enchantments to destroy with a yes/no question as the spell resolves, and the exporter sends Vellum's one-of answer to it as a branch label that nothing consumes. Forge plays the scenario."
+  },
+  {
+    "oracle": "forge",
+    "card": "Gabriel Angelfire",
+    "scenario": "generated 115: reach P0's upkeep before drawing on the battlefield",
+    "gap": "Forge never asks the one-of question that Vellum records when Gabriel Angelfire's controller picks which ability it gains, so the answer has no counterpart."
+  },
+  {
+    "oracle": "forge",
+    "card": "Gabriel Angelfire",
+    "scenario": "generated 116: reach P0's upkeep before drawing on the battlefield",
+    "gap": "Forge never asks the one-of question that Vellum records when Gabriel Angelfire's controller picks which ability it gains, so the answer has no counterpart."
+  },
+  {
+    "oracle": "forge",
+    "card": "Gabriel Angelfire",
+    "scenario": "generated 117: reach P0's upkeep before drawing on the battlefield",
+    "gap": "Forge never asks the one-of question that Vellum records when Gabriel Angelfire's controller picks which ability it gains, so the answer has no counterpart."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Rogue Skycaptain",
+    "scenario": "generated 3: to Upkeep of turn 4 on the battlefield",
+    "gap": "XMage takes the wage payment from the player's lands with no question first, so the exporter cannot make the player decline it: XMage pays where the scenario declines. Forge plays the scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Varchild's War-Riders",
+    "scenario": "generated 219: block another attacker while the source stays back on the battlefield",
+    "gap": "XMage has the controller target an opponent while paying the cumulative upkeep, and the exporter supplies no target for the opponent that Vellum chooses there."
+  },
+  {
+    "oracle": "forge",
+    "card": "Gabriel Angelfire",
+    "scenario": "Gabriel Angelfire keeps the rampage 3 chosen at upkeep",
+    "gap": "Forge never asks the one-of question that Vellum records when Gabriel Angelfire's controller picks which ability it gains, so the answer has no counterpart."
   }
 ]

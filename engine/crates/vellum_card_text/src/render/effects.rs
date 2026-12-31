@@ -539,7 +539,9 @@ impl Ctx {
                 .others_become_copies(objects, of, except, duration)
                 .unwrap_or_else(|| vec![self.become_copy(objects, of, except, duration)]),
             // Continuous effects, permissions and rule changes.
-            Effect::ModifyByChoice(by) => vec![self.modify_by_choice(&by)],
+            Effect::ModifyByChoice(by) => self
+                .gains_chosen_landwalk(&by)
+                .unwrap_or_else(|| vec![self.modify_by_choice(&by)]),
             Effect::Modify {
                 objects,
                 modifications,

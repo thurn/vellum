@@ -115,24 +115,38 @@ impl Ctx {
 }
 
 impl Ctx {
-    /// "Destroy all lands or all creatures. Creatures destroyed this way can't be regenerated.":
+    /// "Destroy all enchantments or all nonwhite enchantments", or "Destroy all lands or all
+    /// creatures. Creatures destroyed this way can't be regenerated.":
     /// the verb and what forbids regeneration are said once for all of the choices.
     pub(in crate::render) fn destroys_either(&mut self, options: &[Effect]) -> Option<Vec<String>> {
+        let &Effect::Destroy {
+            regeneration: said, ..
+        } = options.first()?
+        else {
+            return None;
+        };
         let mut groups = Vec::new();
         for option in options {
             let &Effect::Destroy {
                 objects,
-                regeneration: Regeneration::ForbiddenToCreatures,
+                regeneration,
             } = option
             else {
                 return None;
             };
+            if regeneration != said {
+                return None;
+            }
             groups.push(self.objects(objects));
         }
-        Some(vec![
-            format!("destroy {}", list(&groups, "or")),
-            CREATURES_NOT_REGENERATED.to_owned(),
-        ])
+        let destroy = format!("destroy {}", list(&groups, "or"));
+        match said {
+            Regeneration::Allowed => Some(vec![destroy]),
+            Regeneration::ForbiddenToCreatures => {
+                Some(vec![destroy, CREATURES_NOT_REGENERATED.to_owned()])
+            }
+            _ => None,
+        }
     }
 
     /// "Choose any number of target creatures with equal toughness. Destroy the chosen
