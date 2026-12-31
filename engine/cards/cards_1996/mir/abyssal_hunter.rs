@@ -30,6 +30,7 @@ pub mod scenarios {
     pub const SCENARIOS: &[Scenario] = &[Scenario::new(
         "Abyssal Hunter still deals its damage after being returned to hand",
     )
+    .interaction(&[Card::Boomerang])
     .battlefield(P0, &[Card::Swamp, Card::AbyssalHunter])
     .battlefield(P1, &[Card::Island, Card::Island, Prop::Flier])
     .hand(P1, &[Card::Boomerang])
