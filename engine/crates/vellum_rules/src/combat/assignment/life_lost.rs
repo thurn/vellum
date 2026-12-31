@@ -9,7 +9,7 @@ use crate::fixed::Full;
 use crate::game::life;
 use crate::ids::Seat;
 use crate::layout::{Layout, PerPlayer, Table};
-use crate::replacement::event::{self, EventKind, Listens};
+use crate::replacement::event::{self, Listens};
 use crate::state::{Count, State};
 use crate::table::{Capability, GameTable};
 
@@ -54,16 +54,16 @@ pub(super) fn announce_alone<L: Layout>(
     Ok(())
 }
 
-/// Before an instruction deals damage, which several sources may at the same time: in a game with an ability that
-/// asks who lost exactly so much life, keeps what it does not count yet, and has what each source
-/// deals be no loss of its own ([`State::set_losses_summed`]). [`matched_in_all`] ends it.
+/// Before an instruction deals damage, which several sources may at the same time: in a game with a
+/// trigger on losing life, keeps what each player has lost, and has what each source deals be no
+/// loss of its own ([`State::set_losses_summed`]). [`matched_in_all`] ends it.
 #[inline]
 pub(crate) fn sum<L: Layout>(s: &mut State<L>, t: &GameTable) -> Option<PerPlayer<L, L::Count>> {
-    if !t.listens_anywhere().hears(EventKind::LifeLostExactly) {
-        return None;
+    let kept = before(s, t);
+    if kept.is_some() {
+        s.set_losses_summed(true);
     }
-    s.set_losses_summed(true);
-    Some(before_cold(s, t))
+    kept
 }
 
 /// After the damage that [`sum`] was asked of, matches what each player lost to all of it.
@@ -77,13 +77,7 @@ pub(crate) fn matched_in_all<L: Layout>(
         return Ok(());
     };
     s.set_losses_summed(false);
-    for player in s.players().in_seat_order() {
-        let lost = since(s, t, &before, player);
-        if lost > 0 {
-            crate::stack::trigger::life_lost_in_all(s, t, player, lost)?;
-        }
-    }
-    Ok(())
+    announce(s, t, &before)
 }
 
 /// How much life `player` has lost since `before` was kept.
@@ -97,9 +91,9 @@ fn since<L: Layout>(
     now.to_i64() - before[player.index()].to_i64()
 }
 
-/// After the step's combat damage is dealt, matches one life loss for each player who lost life
-/// to it, for all of it: the damage is dealt at once (see CR 510.2), so it is one event, however
-/// many sources dealt it. In seat order of the player who lost the life.
+/// After the damage of one time is dealt, a combat damage step's or an instruction's, matches one
+/// life loss for each player who lost life to it, for all of it: the damage is dealt at once
+/// (see CR 510.2), so it is one event, however many sources dealt it. In seat order of the player who lost the life.
 #[cold]
 #[inline(never)]
 fn announce<L: Layout>(

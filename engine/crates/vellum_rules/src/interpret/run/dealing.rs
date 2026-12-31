@@ -1,5 +1,5 @@
-//! What an instruction that deals damage makes each player lose in all, for an ability that asks
-//! who lost exactly so much life.
+//! What an instruction that deals damage makes each player lose in all, which is one life loss
+//! for the abilities that trigger on losing life.
 //!
 //! Implements: none. The combat damage module declares the rules of dealing damage at once.
 
@@ -18,9 +18,9 @@ impl<L: Layout> Run<'_, '_, L> {
         self.registers.counters_put = put;
     }
 
-    /// Before an instruction deals damage: in a game with an ability that asks who lost exactly so
-    /// much life, has what each source deals be part of one total, which
-    /// [`Run::match_life_lost`] matches ([`life_lost::sum`]).
+    /// Before an instruction deals damage: in a game with a trigger on losing life, has what each
+    /// source deals be part of one total, which [`Run::match_life_lost`] matches
+    /// ([`life_lost::sum`]).
     pub(crate) fn sum_life_lost(&mut self) -> Option<PerPlayer<L, L::Count>> {
         life_lost::sum(self.game.state, self.game.table)
     }

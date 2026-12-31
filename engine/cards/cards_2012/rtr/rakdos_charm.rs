@@ -27,16 +27,10 @@ pub static CARD: CardDef = Printed::RakdosCharm
                 )],
             ),
             Mode::new(
-                &for_each_object(
-                    Objects::All {
-                        zone: Zone::Battlefield,
-                        filter: Filter::Types(Types::CREATURE),
-                    },
-                    &damage_from(
-                        Objects::Each,
-                        &Recipients::Players(Players::ControllerOf(Objects::Each)),
-                        Amount::Fixed(1),
-                    ),
+                &damage_by_each(
+                    permanents(Filter::Types(Types::CREATURE)),
+                    OwnRecipient::Controller,
+                    1,
                 ),
                 &[],
             ),
@@ -48,5 +42,21 @@ pub static CARD: CardDef = Printed::RakdosCharm
 pub mod scenarios {
     use crate::prelude::*;
 
-    pub const SCENARIOS: &[Scenario] = &[];
+    const SPELL: &str = Card::RakdosCharm;
+
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("each creature's damage is one life loss for its controller")
+                .battlefield(P0, &[Card::VampireScrivener, Card::Swamp, Card::Mountain])
+                .permanents(P0, &[Permanent::new(Prop::Vanilla)])
+                .hand(P0, &[SPELL])
+                .actions(&[
+                    ME.casts(SPELL),
+                    ME.answers(DecisionKind::Mode, Pick::Number { n: 3 }),
+                    Resolve,
+                    Resolve,
+                    Player(P0).life(18),
+                    Player(P0).counters(Card::VampireScrivener, CounterKind::PlusOne, 1),
+                ]),
+        ];
 }
