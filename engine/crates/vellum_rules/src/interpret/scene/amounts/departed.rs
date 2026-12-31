@@ -333,7 +333,7 @@ impl<L: Layout> Scene<'_, L> {
                     .and_then(LastKnown::token_owner)
                     .or_else(|| self.s.object(object.slot).owner())
             })
-            .is_some_and(|owner| crate::filter::is_for(players, owner, self.you()))
+            .is_some_and(|owner| self.s.is_for(players, owner, self.you()))
     }
 
     /// The last known information of the object the ability triggered on, once it has left its
