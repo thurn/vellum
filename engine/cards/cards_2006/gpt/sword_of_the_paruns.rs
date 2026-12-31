@@ -34,14 +34,19 @@ pub static CARD: CardDef = Printed::SwordOfTheParuns
             )),
             modifications: &[Modification::ModifyPt(0, 2)],
         }),
-        Ability::activated(Cost::mana(mana("{3}"))).effect(&may(
-            you(),
-            &if_else(
-                Condition::Is(Objects::AttachedTo, Filter::Tapped),
-                &Effect::Untap(Objects::AttachedTo),
-                &Effect::Tap(Objects::AttachedTo),
+        // Nothing equipped is nothing to tap or untap, so there is nothing to ask.
+        Ability::activated(Cost::mana(mana("{3}"))).effect(&Effect::If {
+            condition: Condition::Is(Objects::AttachedTo, Filter::Types(Types::CREATURE)),
+            then: &may(
+                you(),
+                &if_else(
+                    Condition::Is(Objects::AttachedTo, Filter::Tapped),
+                    &Effect::Untap(Objects::AttachedTo),
+                    &Effect::Tap(Objects::AttachedTo),
+                ),
             ),
-        )),
+            otherwise: None,
+        }),
         Ability::equip(mana("{3}")),
     ])
     .card();
@@ -50,5 +55,12 @@ pub static CARD: CardDef = Printed::SwordOfTheParuns
 pub mod scenarios {
     use crate::prelude::*;
 
-    pub const SCENARIOS: &[Scenario] = &[];
+    const SWORD: &str = Card::SwordOfTheParuns;
+
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("Sword of the Paruns asks nothing with nothing equipped")
+                .battlefield(P0, &[SWORD, Card::Plains, Card::Plains, Card::Plains])
+                .actions(&[ME.activates(SWORD, 2), Resolve, ME.life(20)]),
+        ];
 }

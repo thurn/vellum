@@ -1457,6 +1457,11 @@ public abstract class VellumScenarioTest extends CardTestPlayerBase {
                 if (message.startsWith("Choose fame ")) {
                     return takeBranch() == 0;
                 }
+                // "You may have that player lose that much life. If you don't, ..." (Choice of
+                // Damnations), yes for the first.
+                if (message.startsWith("Shall ") && message.endsWith(" life?")) {
+                    return takeBranch() == 0;
+                }
                 // "+1/-1 or -1/+1" (Endling), yes for the first.
                 if (message.equals("Give +1/-1 or -1/+1?")) {
                     return takeBranch() == 0;
