@@ -1,6 +1,6 @@
 //! Paying to stop a delayed triggered ability from triggering, as the human's screen and a save
-//! see it: a button at the human's priority for each ability they can stop, which says what it
-//! stops, and an answer that names the ability it stopped.
+//! see it: the card of each ability they can stop glows at their priority, a click on it stops that
+//! ability, and the saved answer names the ability it stopped.
 
 use vellum_card::CounterKind;
 use vellum_cards::names::{JACE_BELEREN, MOUNTAIN, QUENCHABLE_FIRE, VOLCANIC_ISLAND};
@@ -9,11 +9,11 @@ use vellum_engine::{Choice, Decision, GameTable, Opt, Replay, Scratch, State, St
 use vellum_engine::{apply, next};
 use vellum_scenario::{P0, P1, Permanent, Scenario};
 use vellum_session::prompt::ButtonId;
-use vellum_session::protocol::{Candidate, Side, ZoneName};
+use vellum_session::protocol::{Candidate, ObjectId, Side, ZoneName};
 use vellum_session::save::Chosen;
+use vellum_session::script::Mark;
 
-use crate::common::english;
-use crate::play::{Play, position};
+use crate::play::{Play, card, position};
 
 // The one blue source also makes red, so the automatic payer keeps it back from the Fire's own
 // cost however its ties between equal lands fall.
@@ -56,40 +56,41 @@ fn burn(play: &mut Play, aim: impl Fn(&Candidate) -> bool) {
     }
 }
 
-/// The words of the buttons that stop an ability, and the buttons.
-fn stops(play: &Play) -> Vec<(String, ButtonId)> {
-    (play.decision().prompt.buttons.iter())
-        .filter(|b| matches!(b.id, ButtonId::Option { .. }))
-        .map(|b| (english(&b.label), b.id))
+/// The Fires in the graveyard that glow, so that a click on one stops its ability.
+fn glowing(play: &Play) -> Vec<ObjectId> {
+    let marks = &play.decision().prompt.marks;
+    assert!(
+        !(play.decision().prompt.buttons.iter())
+            .any(|b| matches!(b.id, ButtonId::Option { .. }))
+    );
+    (play.named(QUENCHABLE_FIRE, ZoneName::Graveyard, Side::YOU).into_iter())
+        .filter(|&slot| {
+            (marks.iter()).any(|m| m.on == card(slot) && m.mark == Mark::Eligible)
+        })
         .collect()
 }
 
 #[test]
-fn each_ability_has_a_button_that_says_what_it_stops() {
+fn a_click_on_a_spell_in_the_graveyard_stops_its_own_ability() {
     let mut play = Play::scenario(&FIRES);
-    assert!(stops(&play).is_empty());
+    assert!(glowing(&play).is_empty());
     burn(&mut play, |c| *c == Candidate::Player { player: Side::YOU });
-    let words = |play: &Play| stops(play).into_iter().map(|(w, _)| w).collect::<Vec<_>>();
-    assert_eq!(words(&play), ["Pay {U}: stop Quenchable Fire"]);
+    let first = glowing(&play);
+    assert_eq!(first.len(), 1);
     let jace = play.named(JACE_BELEREN, ZoneName::Battlefield, Side::YOU)[0];
     burn(&mut play, |c| *c == Candidate::Object { slot: jace });
-    assert_eq!(
-        words(&play),
-        [
-            "Pay {U}: stop Quenchable Fire",
-            "Pay {U}: stop Quenchable Fire on Jace Beleren"
-        ]
-    );
+    let both = glowing(&play);
+    assert_eq!(both.len(), 2);
     let turn = play.view.turn.number;
-    let button = stops(&play)[1].1;
-    assert_eq!(play.press(button), None, "the press answers the priority");
+    let second = *both.iter().find(|slot| **slot != first[0]).unwrap();
+    assert_eq!(play.on(second), None, "the click answers the priority");
     while !play.decision().prompt.is(Purpose::Priority) {
         play.choose(|_| true);
     }
     // The one blue source is spent, nothing is on the stack and it is still the human's priority.
     assert!(play.view.stack.is_empty());
     assert_eq!(play.view.turn.number, turn);
-    assert!(stops(&play).is_empty());
+    assert!(glowing(&play).is_empty());
 }
 
 /// Plays the engine's game on until `wanted` is offered, and takes it.
