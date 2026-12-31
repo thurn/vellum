@@ -5,6 +5,7 @@ use std::cell::OnceCell;
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
+use ignite_core::inputs::path_matches;
 use ignite_core::manifest::Family;
 use ignite_core::protocol::client::{Exit, Reply};
 
@@ -87,6 +88,20 @@ fn qualified_prefix(word: &str) -> Option<&str> {
 pub(super) fn family_named<'a>(checks: &'a Checks, word: &str) -> Option<&'a str> {
     let prefix = qualified_prefix(word)?;
     checks.families().map(|(n, _)| n).find(|n| *n == prefix)
+}
+
+/// The family `word` names by itself: by its `<family>:` prefix, or as the path, with or without
+/// a `::` test, of a file in the tree that the family's `names_files` matches. No other family
+/// could hold such a path, so none is listed to look for it: in a cloud container, which keeps no
+/// listings, `ignite test tools/tests/test_card_phrases.py` once built the client and the oracles.
+pub(super) fn named_by<'a>(checks: &'a Checks, tree: &OpenTree, word: &str) -> Option<&'a str> {
+    family_named(checks, word).or_else(|| {
+        let file = word.split("::").next().filter(|f| tree.path.join(f).is_file())?;
+        checks
+            .families()
+            .find(|(_, family)| family.names_files.iter().any(|p| path_matches(p, file)))
+            .map(|(name, _)| name)
+    })
 }
 
 /// Why a Rust or Python test name that no listing holds cannot name a check added since.
@@ -300,7 +315,7 @@ pub(crate) fn test_families<'a>(
     if let Some(reply) = located::refusal(checks, tree, words) {
         return Err(reply);
     }
-    let prefixed = |w: &str| family_named(checks, w);
+    let prefixed = |w: &str| named_by(checks, tree, w);
     let mut families: Vec<&str> = words.iter().filter_map(|w| prefixed(w)).collect();
     let bare: Vec<&str> = words
         .iter()

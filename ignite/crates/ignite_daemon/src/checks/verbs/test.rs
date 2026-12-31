@@ -13,7 +13,7 @@ use super::{
 };
 use crate::checks::express::{Asked, express_reply};
 use crate::checks::named::{
-    family_named, selection_lines, selectors, test_families, unlisted_lines,
+    family_named, named_by, selection_lines, selectors, test_families, unlisted_lines,
 };
 use crate::checks::test_limit;
 use crate::checks::time_lines::{Stopwatch, slow_line, took_line};
@@ -101,7 +101,7 @@ impl Verb for TestVerb {
         let mut prepared = list(first, &mut run, &mut hints);
         let mut unmatched = unmatched_words(&words, &prepared, exact);
         let failed_build = !run.listing_build_failures.is_empty();
-        let bare_matched = unmatched.iter().all(|w| family_named(&checks, w).is_some());
+        let bare_matched = unmatched.iter().all(|w| named_by(&checks, &tree, w).is_some());
         if let Some(deferred) = found.second_round(bare_matched, failed_build) {
             prepared.extend(list((deferred, BTreeMap::new()), &mut run, &mut hints));
             unmatched = unmatched_words(&words, &prepared, exact);

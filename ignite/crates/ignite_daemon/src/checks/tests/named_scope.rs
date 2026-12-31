@@ -617,3 +617,58 @@ fn another_familys_name_or_path_does_not_widen_a_prefixed_name() {
         assert_eq!(listed, ["cards"], "{other}: {}", reply.text);
     }
 }
+
+/// A Python test file's path used to be looked for in every family: on a machine with no
+/// listings, the family that holds it waits for a product build, so it was listed only in the
+/// round that builds every such family.
+#[test]
+fn a_path_a_family_names_lists_that_family_alone() {
+    let manifest = format!(
+        r#"{PACKAGES}
+[product.app]
+build = "make app"
+inputs = ["game"]
+outputs = ["app-out"]
+
+[family.screens]
+kind = "regression"
+adapter = "jsonl"
+platforms = "any"
+needs = ["app"]
+list = "lister screens"
+run = "runner {{checks}}"
+inputs = ["game"]
+
+[family.python]
+kind = "regression"
+adapter = "jsonl"
+platforms = "any"
+needs = ["app"]
+list = "lister python"
+run = "runner {{checks}}"
+inputs = ["game"]
+names_files = ["tools/tests/**/*.py"]
+"#
+    );
+    for word in ["tools/tests/test_a.py", "tools/tests/test_a.py::t"] {
+        let (world, checks) = workspace_world_in(&manifest, |_| {});
+        init_git(&world);
+        fs::create_dir_all(world.dir.join("tools/tests")).unwrap();
+        fs::write(world.dir.join("tools/tests/test_a.py"), "def t(): pass\n").unwrap();
+        *world.launcher.listing.lock().unwrap() =
+            "{\"check\": \"python:tools/tests/test_a.py::t\"}\n".to_owned();
+        let verb = TestVerb {
+            checks,
+            express: None,
+        };
+
+        let reply = verb.run(&world.ctx, &test_request(&world, &[word]));
+
+        assert_eq!(
+            list_commands(&world),
+            [["lister", "python"]],
+            "{word}: {}",
+            reply.text
+        );
+    }
+}
