@@ -7235,7 +7235,7 @@ figure names the check with the oldest verdict. `GET /fleet` carries it as
 past 24 hours (or the oldest family when none is), and the Trains page lists
 every family with its state. Upkeep files one P1 ticket for each family past 24
 hours, naming its oldest check, and closes it once the family's oldest verdict
-is within the bound again. Before December 17 the figure counted every check
+is within the bound again. A ticket that a worker closed stays closed for 8 hours, which gives the fix time to reach the verifiers and a sweep time to run, and reopens if the family is still past the bound then. Until December 30, 2026 it reopened as soon as the measurement named another check, even one with the same wait: that day the `client-autoplay` ticket came back 7 minutes after its fix landed. Before December 17 the figure counted every check
 that was on. That included names `master` no longer lists, such as renamed
 tests, nightly families that no train lists, and checks whose results `master`
 reused from days earlier. As a result it showed 17 families over a day, up to 72

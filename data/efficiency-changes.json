@@ -6210,5 +6210,10 @@
     "label": "Effects on the same permanents share one locked-in set in the game state, so a rollout that gives its whole team a bonus many times in a turn no longer moves to the slow `Large` layout, and the state is 128 bytes smaller. The rollout benchmark counts 788,515,758 instructions with it, where staging of December 30, 2026 counted 817,635,814.",
     "metric": "ignite.gate-instructions",
     "expect": "down"
+  },
+  {
+    "label": "A ticket for a check family with no verdict at `master` for a day stays closed for 8 hours after a landing closes it, so the fix can be released and a sweep can run. On December 30, 2026 the `client-autoplay` ticket reopened 7 minutes after its fix landed and the `client-test` ticket reopened twice, and each time another worker investigated the same wait.",
+    "metric": "bead.dollars",
+    "expect": "down"
   }
 ]

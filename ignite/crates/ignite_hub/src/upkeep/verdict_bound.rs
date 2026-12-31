@@ -9,10 +9,16 @@
 //!
 //! [`file`] reads the hourly measurement (`ignite_store::hub::verdict_ages`) and files one
 //! ticket per family whose oldest verdict passes the bound, naming the check, its age and how
-//! many of the family's checks have a result. The evidence is the check and the time of its
-//! verdict, so the hourly measurement adds nothing to an open ticket until the oldest check
-//! changes. The ticket clears once the family's oldest verdict is within the bound again, or
-//! the shipped train no longer lists the family.
+//! many of the family's checks have a result. The ticket clears once the family's oldest verdict
+//! is within the bound again, or the shipped train no longer lists the family.
+//!
+//! The evidence is only that the family is overdue, so the hourly measurement adds nothing to an
+//! open ticket. A ticket that a landing closed stays closed for [`GRACE_SECONDS`], and reopens if
+//! the family is still overdue then. Until December 30, 2026 the evidence was the oldest check
+//! and the time of its verdict. Many checks share that time, and the measurement could name
+//! another of them an hour later, so it looked like a new fault. That day the `client-autoplay`
+//! ticket reopened 7 minutes after its fix landed, before any sweep had run with the fix, and the
+//! `client-test` ticket reopened twice. Each time another worker investigated the same wait.
 
 use rusqlite::Connection;
 
@@ -29,6 +35,14 @@ use super::signature::Signature;
 
 /// The signature category. The subject is the family.
 pub(super) const CATEGORY: &str = "verdict-bound";
+
+/// The evidence of a family past the bound, the same for as long as the fault lasts.
+const EVIDENCE: &str = "overdue";
+
+/// How long a ticket closed by a worker stays closed while its family is still overdue. The fix
+/// must be released to the verifiers, and a train of several hours can come before the next
+/// sweep, which then still has to build and run the family.
+const GRACE_SECONDS: f64 = 8.0 * 3600.0;
 
 fn pacific(time: Timestamp) -> String {
     format!("{} Pacific", local_text(time, pacific_offset_minutes(time)))
@@ -54,14 +68,26 @@ pub(super) fn file(conn: &mut Connection, now: Timestamp) -> Result<Vec<Filed>> 
     let Some(ages) = verdict_ages::stored(conn)? else {
         return Ok(Vec::new());
     };
-    let filings: Vec<Filing> = late(&ages).map(|age| alert(&ages, age)).collect();
-    filings
-        .iter()
-        .map(|filing| filing::file(conn, UPKEEP, filing, now))
-        .collect()
+    let mut filed = Vec::new();
+    for age in late(&ages) {
+        let signature = Signature::of_subject(&age.family, CATEGORY);
+        let key = signature.key();
+        if let Some(evidence) =
+            filing::lasting_evidence(conn, &key, EVIDENCE, GRACE_SECONDS, now)?
+        {
+            let filing = alert(&ages, age, signature, evidence);
+            filed.push(filing::file(conn, UPKEEP, &filing, now)?);
+        }
+    }
+    Ok(filed)
 }
 
-fn alert(ages: &VerdictAges, age: &FamilyVerdictAge) -> Filing {
+fn alert(
+    ages: &VerdictAges,
+    age: &FamilyVerdictAge,
+    signature: Signature,
+    evidence: String,
+) -> Filing {
     let family = &age.family;
     let body = format!(
         "The `{family}` family has gone {:.1} hours without a verdict at `master`, past the \
@@ -85,8 +111,8 @@ fn alert(ages: &VerdictAges, age: &FamilyVerdictAge) -> Filing {
         age.checks,
     );
     Filing {
-        signature: Signature::of_subject(family, CATEGORY),
-        evidence: format!("{}@{}", age.check, age.newest),
+        signature,
+        evidence,
         fields: TicketFields {
             title: Some(format!(
                 "`{family}` has no verdict at master for over {VERDICT_BOUND_HOURS:.0} hours"
