@@ -12,27 +12,28 @@ use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::WalkingDream
     .abilities(&[
-    Ability::rule_change(&RuleChange {
-        players: Players::You,
-        what: Governed::BeBlocked(Objects::This),
-        when: When::AsUsual,
-    }),
-    Ability::rule_change(&RuleChange {
-        players: Players::You,
-        what: Governed::UntapInUntapStep(Objects::This),
-        when: When::Never,
-    })
-    .only_if(&Condition::Compare(
-        Amount::Most(
-            Players::EachOpponent,
-            &Amount::Count(&permanents(Filter::All(&[
-                Filter::Types(Types::CREATURE),
-                Filter::Whose(&Players::You),
-            ]))),
-        ),
-        Comparison::AtLeast,
-        Amount::Fixed(2),
-    ))])
+        Ability::rule_change(&RuleChange {
+            players: Players::You,
+            what: Governed::BeBlocked(Objects::This),
+            when: When::AsUsual,
+        }),
+        Ability::rule_change(&RuleChange {
+            players: Players::You,
+            what: Governed::UntapInUntapStep(Objects::This),
+            when: When::Never,
+        })
+        .only_if(&Condition::Compare(
+            Amount::Most(
+                Players::EachOpponent,
+                &Amount::Count(&permanents(Filter::All(&[
+                    Filter::Types(Types::CREATURE),
+                    Filter::Whose(&Players::You),
+                ]))),
+            ),
+            Comparison::AtLeast,
+            Amount::Fixed(2),
+        )),
+    ])
     .card();
 
 #[cfg(feature = "scenarios")]

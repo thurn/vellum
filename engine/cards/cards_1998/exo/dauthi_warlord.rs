@@ -25,16 +25,20 @@ pub static CARD: CardDef = Printed::DauthiWarlord
 pub mod scenarios {
     use crate::prelude::*;
 
-    pub const SCENARIOS: &[Scenario] = &[Scenario::new(
-        "counts every creature with shadow, printed or gained, on either side",
-    )
-    .interaction(&[Card::DauthiSlayer, Card::SoltariEmissary])
-    .battlefield(P0, &[Card::DauthiWarlord, Card::SoltariEmissary, Card::Plains])
-    .battlefield(P1, &[Card::DauthiSlayer])
-    .actions(&[
-        ME.pt(Card::DauthiWarlord, 2, 1),
-        ME.activates(Card::SoltariEmissary, 0),
-        Resolve,
-        ME.pt(Card::DauthiWarlord, 3, 1),
-    ])];
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("counts every creature with shadow, printed or gained, on either side")
+                .interaction(&[Card::DauthiSlayer, Card::SoltariEmissary])
+                .battlefield(
+                    P0,
+                    &[Card::DauthiWarlord, Card::SoltariEmissary, Card::Plains],
+                )
+                .battlefield(P1, &[Card::DauthiSlayer])
+                .actions(&[
+                    ME.pt(Card::DauthiWarlord, 2, 1),
+                    ME.activates(Card::SoltariEmissary, 0),
+                    Resolve,
+                    ME.pt(Card::DauthiWarlord, 3, 1),
+                ]),
+        ];
 }
