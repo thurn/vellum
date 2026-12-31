@@ -386,7 +386,7 @@ pub(crate) fn least_allowed_x<L: Layout>(
 /// cast, as "can't cast spells with mana value 3 or less" is. A rule that stops the largest X a
 /// cast can announce stops every X here and raises nothing.
 ///
-/// [CR 202.3e](https://yawgatog.com/resources/magic-rules/#R2023e): "X is treated as the number
+/// See [CR 202.3e](https://yawgatog.com/resources/magic-rules/#R2023e): "X is treated as the number
 /// chosen for it while the object is on the stack."
 fn past_lower_limits<L: Layout>(
     s: &State<L>,
