@@ -67,6 +67,19 @@ pub struct AttractionView {
     pub lights: u8,
 }
 
+impl AttractionView {
+    /// Whether `number`, from 1 to 6, is lit up.
+    #[must_use]
+    pub const fn is_lit(&self, number: u8) -> bool {
+        self.lights & (1 << (number - 1)) != 0
+    }
+
+    /// The numbers that are lit up, the lowest first.
+    pub fn lit(&self) -> impl Iterator<Item = u8> + '_ {
+        (1..=6).filter(|&number| self.is_lit(number))
+    }
+}
+
 /// A designation a permanent has. A designation is not a characteristic, a counter or a
 /// status, so nothing else in an [`ObjectView`] shows it.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]

@@ -607,7 +607,8 @@ impl Lines<'_> {
             | ZoneName::Merged
             | ZoneName::Sideboard
             | ZoneName::Command
-            | ZoneName::Junkyard => {}
+            | ZoneName::Junkyard
+            | ZoneName::AttractionDeck => {}
         }
     }
 

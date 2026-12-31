@@ -5,6 +5,7 @@
 //! log is summarized when the app is suspended, since a phone's app never exits by itself.
 
 pub(super) mod app;
+mod attractions;
 mod band;
 mod commander;
 mod library_log;

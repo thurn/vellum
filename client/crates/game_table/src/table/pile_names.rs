@@ -11,6 +11,8 @@ use crate::words::Words;
 pub fn pile_name(words: &Words, side: Option<Side>, zone: ZoneName) -> String {
     let message = match (side, zone) {
         (_, ZoneName::Ante) => Msg::hud_pile_ante(),
+        (_, ZoneName::Junkyard) => Msg::hud_pile_junkyard(),
+        (_, ZoneName::AttractionDeck) => Msg::hud_pile_attraction_deck(),
         (Some(Side::YOU), ZoneName::Library) => Msg::hud_pile_your_library(),
         (Some(Side::YOU), ZoneName::Graveyard) => Msg::hud_pile_your_graveyard(),
         (Some(Side::YOU), _) => Msg::hud_pile_your_exile(),

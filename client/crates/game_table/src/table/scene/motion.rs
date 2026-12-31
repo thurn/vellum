@@ -1,7 +1,9 @@
 //! What moves on the table while a script plays (`Motion`), and when a card takes a step's
 //! record and resting place (`Turn`).
 
-use vellum_protocol::protocol::{ObjectId, ObjectView, PaidCost, PlayerView, StackItem, ZoneName};
+use vellum_protocol::protocol::{
+    ObjectId, ObjectView, PaidCost, PlayerView, Side, StackItem, ZoneName,
+};
 use vellum_protocol::script::{Act, Fact};
 
 use game_art::faces::stack_spell_x;
@@ -46,6 +48,8 @@ pub struct ZoneChange {
     pub at: u64,
     pub step: usize,
     pub zone: Option<ZoneName>,
+    /// The player whose Attraction deck the card comes from.
+    pub opened_by: Option<Side>,
 }
 
 impl ZoneChange {

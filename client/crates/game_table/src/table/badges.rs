@@ -539,6 +539,10 @@ impl Badges {
                 let at = (corner, taken);
                 taken += self.write_devotion(count, at, (card, on), &mut left, builder);
             }
+            if let Some(attraction) = &object.attraction {
+                let at = (corner, taken);
+                taken += self.write_lights(attraction, at, room, (card, on), &mut left, builder);
+            }
         }
         foot.x += taken;
         self.write_case(object, &mut foot, (card, on), &mut left, builder);

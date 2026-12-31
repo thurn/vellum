@@ -97,6 +97,7 @@ zone_labels! {
     Command => owned "command",
     Ante => owned "ante",
     Junkyard => owned "junkyard",
+    AttractionDeck => owned "attractions",
 }
 
 impl Place {

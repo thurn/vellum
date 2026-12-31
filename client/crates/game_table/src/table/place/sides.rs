@@ -1,7 +1,8 @@
 //! Every side a table can seat, and each side's library and graveyard, which placement walks
-//! side by side, and the cards of the sides the phone pager does not show.
+//! side by side, each side's Attractions, and the cards of the sides the phone pager does not show.
 
-use vellum_protocol::protocol::{ObjectId, ObjectView, Side};
+use vellum_protocol::protocol::{ObjectId, ObjectView, Side, ZoneName};
+use vellum_protocol::script::Table as Played;
 
 use super::{Group, Layout, MAX_SIDES, Placement, Zones, side_index};
 
@@ -34,6 +35,31 @@ pub(super) fn seats(count: usize) -> u8 {
 
 /// No side's library or graveyard, for a table whose piles are shared.
 pub(super) const NO_PILES: [[&[ObjectId]; 2]; MAX_SIDES] = [[&[], &[]]; MAX_SIDES];
+
+/// The piles that a side's hand leaves room for, so the hand is laid again when one of them comes
+/// or goes.
+pub const BESIDE_HAND: [ZoneName; 3] =
+    [ZoneName::Ante, ZoneName::AttractionDeck, ZoneName::Junkyard];
+
+/// The count of each side's Attraction deck and the cards of its junkyard, by side, from
+/// `players`, the viewer first.
+pub(super) fn side_attractions<'a>(
+    players: impl Iterator<Item = (u8, &'a [ObjectId])>,
+) -> [(u8, &'a [ObjectId]); MAX_SIDES] {
+    let mut sides = [(0, &[][..]); MAX_SIDES];
+    for (side, player) in sides.iter_mut().zip(players) {
+        *side = player;
+    }
+    sides
+}
+
+/// [`side_attractions`] of the table a script plays over.
+pub(super) fn table_attractions(table: &Played) -> [(u8, &[ObjectId]); MAX_SIDES] {
+    side_attractions(table.sides().map(|side| {
+        let player = table.player(side);
+        (player.attraction_deck, &player.junkyard[..])
+    }))
+}
 
 /// Each side's library and graveyard, by side, from `players`.
 pub(super) fn side_piles<'a>(

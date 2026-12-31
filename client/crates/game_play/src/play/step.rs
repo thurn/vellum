@@ -184,6 +184,10 @@ impl<'a> Motion<'a> {
         let steps = timings.len();
         let index = (steps >= index::LEAST_STEPS).then(|| Index::new(before, played));
         let piles = PileRules::of_view(before, table.layout().creatures_piled_from);
+        let mut fresh = Placement::zoomed(table.zooms(&Zones::of_table(played), &piles, None));
+        // A hand leaves room for the piles beside it, so a step that places the hand alone reads
+        // piles that no step has placed yet.
+        fresh.piles = rests.piles;
         Self {
             after,
             names: NameIds::of(&before.objects),
@@ -197,7 +201,7 @@ impl<'a> Motion<'a> {
             whole: false,
             unplaced: 0,
             first: true,
-            fresh: Placement::zoomed(table.zooms(&Zones::of_table(played), &piles, None)),
+            fresh,
             hands: HandFits::default(),
             next: [const { Vec::new() }; Group::ALL.len()],
             touched: Vec::new(),

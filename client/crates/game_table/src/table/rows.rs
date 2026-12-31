@@ -420,6 +420,8 @@ fn same_pile_face(a: &ObjectView, b: &ObjectView) -> bool {
         && a.ability_changes == b.ability_changes
         && a.saga_chapters == b.saga_chapters
         && a.station == b.station
+        // Two printings of an Attraction are lit on different numbers.
+        && a.attraction == b.attraction
         // A suspected creature is not under or over one that isn't, and so on.
         && a.designations == b.designations
 }

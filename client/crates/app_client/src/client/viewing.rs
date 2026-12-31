@@ -14,7 +14,9 @@ use game_hud::hud::steps;
 use game_hud::hud::viewer::{Playback, RevealedFace};
 use game_play::light::Span;
 use game_play::verbs::Interval;
-use game_table::table::{Moves, Place, PromptCover, Relaid, Window, tucks_share_target};
+use game_table::table::{
+    Moves, Place, PromptCover, Relaid, Window, is_card_pile, tucks_share_target,
+};
 use kit_base::pose::Curve;
 use kit_frame::frame::{ElementId, Place as FramePlace, ShowPlacement};
 
@@ -564,10 +566,7 @@ pub(super) fn pointer_pile(place: FramePlace, screen: Screen, no_sheet: bool) ->
         _ => return None,
     };
     let opens = match screen {
-        Screen::Game => matches!(
-            zone,
-            ZoneName::Library | ZoneName::Graveyard | ZoneName::Exile | ZoneName::Ante
-        ),
+        Screen::Game => is_card_pile(zone),
         _ => false,
     };
     (opens && no_sheet).then_some(Viewed::Pile(side, zone))

@@ -22,22 +22,21 @@ pub(super) fn zone_groups(view: &PlayerView) -> Vec<Vec<CardGroup<'_>>> {
     let zones = Zones::of_view(view, &[]);
     // The rule under which the fewest rows pile, so a signature tells apart the most.
     let rules = PileRules::of_view(view, MOST_CREATURES_UNPILED);
-    // Keep the same signature for ordinary games. When anyone antes, include every
-    // seat's pile so changing the owner also changes the signature.
-    let ante = view.objects.iter().any(|o| o.zone == ZoneName::Ante);
+    // Keep the same signature for ordinary games. When anyone antes or has a card in a
+    // junkyard, include every seat's pile of that zone, so changing the owner also changes the signature.
+    let antes = view.objects.iter().any(|o| o.zone == ZoneName::Ante);
+    let junkyards = (view.players.sides()).any(|(_, player)| !player.junkyard.is_empty());
+    let shows = |zone| match zone {
+        ZoneName::Ante => antes,
+        ZoneName::Junkyard => junkyards,
+        ZoneName::AttractionDeck => false,
+        _ => true,
+    };
     Group::ALL
         .into_iter()
         .zip(zone_members(&zones))
         .filter(|(group, _)| {
-            group.in_shape(shape)
-                && (ante
-                    || !matches!(
-                        group,
-                        Group::Pile {
-                            zone: ZoneName::Ante,
-                            ..
-                        }
-                    ))
+            group.in_shape(shape) && !matches!(group, Group::Pile { zone, .. } if !shows(*zone))
         })
         .map(|(group, cards)| {
             let Group::Row { row, .. } = group else {

@@ -29,14 +29,15 @@ pub use castable::in_hand_fan;
 use castable::{borrowed_fan, borrowed_side, graveyard_pile, is_borrowed};
 
 mod sides;
-use sides::{EVERY_SIDE, NO_PILES, hide, seats, side_piles};
+pub(super) use sides::BESIDE_HAND;
+use sides::{EVERY_SIDE, NO_PILES, hide, seats, side_attractions, side_piles, table_attractions};
 mod under;
 pub(in crate::table) use under::joins_target;
 pub use under::{host_slot, names_host, tucked_cards, tucks_share_target};
 
 use super::RowWindow;
 use super::hands::{HandFits, command_fan, hand};
-use super::pile::{PILE_SLOTS, PileShown, lay_pile, lay_unseen_exile};
+use super::pile::{PileShown, PileSlots, is_own_pile, lay_deck, lay_pile, lay_unseen_exile};
 use super::rows::{NameIds, face_up};
 use super::stack::{OnStack, on_stack, place_stack, spells};
 use super::{Camera, Layout, MAX_SIDES, Place, TableShape, lifted};
@@ -72,7 +73,7 @@ pub struct Placement {
     /// The abilities on the stack, sorted by number.
     pub abilities: Vec<(u32, Rest)>,
     /// Each library, graveyard, exile and ante pile, by `PileShown::index`.
-    pub piles: [PileShown; PILE_SLOTS],
+    pub piles: PileSlots<PileShown>,
     /// Which groups of each battlefield row, and which cards of the viewer's hand and the
     /// stack, are in view.
     pub rows: Rows,
@@ -267,13 +268,20 @@ pub(crate) fn place_reusing(
         if group == Group::Stack && fit_stack {
             continue;
         }
-        let hand_changed = if let Group::Hand(side) = group {
-            let ante = PileShown::index(Some(side), ZoneName::Ante);
-            placement.piles[ante] != known.piles[ante]
-        } else {
-            false
+        let changed = match group {
+            Group::Hand(side) => BESIDE_HAND.into_iter().any(|zone| {
+                let pile = PileShown::index(Some(side), zone);
+                placement.piles[pile] != known.piles[pile]
+            }),
+            Group::Pile {
+                side: Some(side),
+                zone: ZoneName::AttractionDeck,
+            } => {
+                zones.attractions[side_index(side)].0 != known_zones.attractions[side_index(side)].0
+            }
+            _ => false,
         };
-        let same = !hand_changed
+        let same = !changed
             && objects.len() == was.len()
             && objects.iter().zip(&was).all(|(a, b)| a == b)
             && (group != Group::Stack || zones.stack == known_zones.stack)
@@ -393,6 +401,8 @@ pub struct Zones<'a> {
     seats: u8,
     /// The shared library and graveyard, bottom first, when `shared` is true.
     shared_piles: [&'a [ObjectId]; 2],
+    /// How many cards each side's Attraction deck holds, and its junkyard, the latest last.
+    attractions: [(u8, &'a [ObjectId]); MAX_SIDES],
     /// The cards the opponent is handling, which rest lifted off their pile (`lifted`).
     pub(crate) handling: Option<lifted::Handled>,
     /// For the table a script plays over, the order in which its hands, exile and ante piles list
@@ -457,6 +467,10 @@ impl<'a> Zones<'a> {
             piles,
             seats,
             shared_piles,
+            attractions: side_attractions(
+                (view.players.sides())
+                    .map(|(_, player)| (player.attraction_deck, &player.junkyard[..])),
+            ),
             handling: None,
             arrival: None,
         };
@@ -499,6 +513,7 @@ impl<'a> Zones<'a> {
             piles,
             seats,
             shared_piles,
+            attractions: table_attractions(table),
             handling: None,
             arrival: None,
         }
@@ -600,7 +615,7 @@ fn by_slot<'a>(
 /// The objects of `group`, in the order it lays them out from.
 pub(crate) fn members<'a>(zones: &Zones<'a>, group: Group) -> Vec<&'a ObjectView> {
     match group {
-        Group::Pile { side, zone } if zone != ZoneName::Ante && side.is_none() != zones.shared => {
+        Group::Pile { side, zone } if !is_own_pile(zone) && side.is_none() != zones.shared => {
             Vec::new()
         }
         Group::Pile {
@@ -611,6 +626,10 @@ pub(crate) fn members<'a>(zones: &Zones<'a>, group: Group) -> Vec<&'a ObjectView
             side,
             zone: ZoneName::Graveyard,
         } => graveyard_pile(zones, side).0,
+        Group::Pile {
+            side: Some(side),
+            zone: ZoneName::Junkyard,
+        } => zones.listed(zones.attractions[side_index(side)].1),
         Group::Pile { side, zone } => zones.in_zone(side, zone),
         Group::Hand(side) => {
             let mut hand = zones.in_zone(Some(side), ZoneName::Hand);
@@ -666,6 +685,15 @@ pub fn zone_members<'a>(zones: &Zones<'a>) -> Vec<Vec<&'a ObjectView>> {
         let fan;
         (all[gy], fan) = graveyard_pile(zones, side);
         castable[side_index(side.unwrap_or(Side::YOU))].extend(fan);
+    }
+    for (side, (_, junkyard)) in EVERY_SIDE.iter().zip(zones.attractions) {
+        if !junkyard.is_empty() {
+            let pile = Group::Pile {
+                side: *side,
+                zone: ZoneName::Junkyard,
+            };
+            all[pile.index()] = zones.listed(junkyard);
+        }
     }
     // The cards that lie under permanents, each put after the permanents of its row, and the
     // cards of exile and of opponents' hands each hand's fan shows, put at its end after
@@ -763,7 +791,10 @@ fn lay(
             if !group.in_shape(layout.shape) {
                 return;
             }
-            if layout.pile_visible(zone) {
+            if let (Some(side), ZoneName::AttractionDeck) = (side, zone) {
+                let (count, _) = zones.attractions[side_index(side)];
+                lay_deck(placement, side, count, (layout, camera));
+            } else if layout.pile_visible(zone) {
                 lay_pile(placement, objects, (side, zone), (layout, camera));
             } else {
                 lay_unseen_exile(placement, objects, side, (layout, camera));

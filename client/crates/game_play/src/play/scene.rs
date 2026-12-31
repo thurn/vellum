@@ -473,6 +473,7 @@ impl Scene<'_> {
                         vellum_protocol::protocol::ZoneName::Graveyard
                             | vellum_protocol::protocol::ZoneName::Exile
                             | vellum_protocol::protocol::ZoneName::Ante
+                            | vellum_protocol::protocol::ZoneName::Junkyard
                             | vellum_protocol::protocol::ZoneName::Library
                     )
                 }) {

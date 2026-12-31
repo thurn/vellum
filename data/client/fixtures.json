@@ -2000,6 +2000,18 @@
       "until": "first chooseObject decision for seat 0"
     },
     {
+      "name": "attraction-opens",
+      "board": "attraction-opens",
+      "until": "first priority decision for seat 0",
+      "where": ["controls 3 Information Booth"]
+    },
+    {
+      "name": "attraction-junkyard",
+      "board": "attraction-junkyard",
+      "until": "first priority decision for seat 0",
+      "where": ["controls 1 Treasure Token", "not controls 1 Information Booth"]
+    },
+    {
       "name": "station-pick",
       "board": "station-pick",
       "until": "first chooseObject decision for seat 0",

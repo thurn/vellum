@@ -1,4 +1,4 @@
-//! The library, graveyard, exile and ante piles (docs/vellum-3d.md, "Cards have real heights"): each
+//! The library, graveyard, exile, ante and Attraction piles (docs/vellum-3d.md, "Cards have real heights"): each
 //! card one card `layer` (`card.json`) above the last, so that a 60-card library is 18 millimetres tall.
 //!
 //! - A pile draws few records however tall it is. Only its top card and the card under it are
@@ -20,45 +20,29 @@
 //!   (the phone layout) the pile's bottom card stands on the point of the table under it.
 
 mod anchor;
+mod attractions;
+pub(in crate::table) use attractions::lay_deck;
 mod clearance;
 mod edges;
-use edges::edges;
+mod rims;
+use rims::{facing, layer_centre, rim_offset, write_side};
+mod slots;
+pub use slots::{COUNTED_PILES, PILE_IDS, PILE_SLOTS, PileSlots, is_card_pile, is_own_pile};
+use slots::{OWN_ZONES, ZONES};
 
-use glam::{Affine3A, Mat3, Vec2, Vec3};
+use glam::{Vec2, Vec3};
 use vellum_protocol::protocol::{ObjectId, ObjectView, Side, ZoneName};
 
+use super::look::Dress;
 use super::place::{Placement, Rest, turn};
 use super::scene::{Motion, Objects, SceneObject, Table};
 use super::tray_layout::TrayKind;
-use super::{Camera, Layout, MAX_SIDES, Orientation, Place};
+use super::{Camera, Layout, Place};
 use kit_base::data::Card;
-use kit_base::data::profiles::PileGeometry;
 use kit_base::pose::Pose;
 use kit_base::tokens::size;
-use kit_frame::frame::{
-    Band, Draw, ElementId, ElementLook, FrameBuilder, NameRef, REVEALED_FACE, Resolved, Role,
-    StateBits,
-};
+use kit_frame::frame::{ElementId, ElementLook, FrameBuilder, NameRef, Resolved, Role, StateBits};
 use kit_space::arrange::Pile;
-
-/// The element id of the first pile, the viewer's library: past every card's, every ability's
-/// and every face's in the Revealed Cards pile. The pile slots count up from it in the order
-/// of `PileShown::index`.
-pub const PILE_IDS: u32 = REVEALED_FACE + (1 << 16);
-
-/// Ante piles follow the ordinary piles so the ordinary piles keep their element IDs.
-const FIRST_ANTE: usize = 3 * (MAX_SIDES + 1);
-/// All ordinary pile slots and one ante slot per player.
-pub const PILE_SLOTS: usize = FIRST_ANTE + MAX_SIDES;
-
-/// The zones a side has a pile for, in the order of their places in `Region::piles`.
-const ZONES: [ZoneName; 3] = [ZoneName::Library, ZoneName::Graveyard, ZoneName::Exile];
-
-/// The dark fill color of a card beneath a pile's top two.
-const RIM_FILL: [u8; 4] = [0x21, 0x1b, 0x18, 255];
-
-/// The deepest card beneath a pile's top card that the web interface draws.
-const DEEPEST: usize = 63;
 
 /// One pile as the table shows it at rest.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
@@ -79,23 +63,6 @@ pub struct PileShown {
 }
 
 impl PileShown {
-    /// The place of `side`'s pile of `zone` among the pile slots, three to a set in the order
-    /// library, graveyard and exile: the viewer's set, then the next player's, then the shared
-    /// piles, then each later player's. The two-player table's nine piles so come first.
-    #[must_use]
-    pub fn index(side: Option<Side>, zone: ZoneName) -> usize {
-        if let (Some(side), ZoneName::Ante) = (side, zone) {
-            return FIRST_ANTE + side.index();
-        }
-        let zone = ZONES.iter().position(|z| *z == zone).unwrap_or(2);
-        let set = match side {
-            Some(side) if side.index() < 2 => side.index(),
-            None => 2,
-            Some(side) => side.index() + 1,
-        };
-        3 * set + zone
-    }
-
     /// Where the pile's element and count stand, given `top`, where its top card rests: over
     /// that card while it lies on the pile, and over the place it would lie in while it lies
     /// beside the pile, as the cards the opponent looks at from the top of a library do
@@ -112,22 +79,6 @@ impl PileShown {
                 ..on_pile
             }
         }
-    }
-
-    /// The side and zone of the pile at `index`, the inverse of `index`.
-    #[must_use]
-    pub fn of_index(index: usize) -> (Option<Side>, ZoneName) {
-        if index >= FIRST_ANTE {
-            let side = Side::new(u8::try_from(index - FIRST_ANTE).expect("a few sides"));
-            return (Some(side), ZoneName::Ante);
-        }
-        let side = match index / 3 {
-            set @ 0..2 => Some(set),
-            2 => None,
-            set => Some(set - 1),
-        };
-        let side = side.map(|set| Side::new(u8::try_from(set).expect("a few sides")));
-        (side, ZONES[index % 3])
     }
 }
 
@@ -151,17 +102,15 @@ pub(super) fn fit(
     (side, zone): (Option<Side>, ZoneName),
     (count, top): (usize, Option<ObjectId>),
 ) -> PileShown {
-    // Desktop extends the strip one place past exile. Phone keeps exile beneath the
-    // graveyard, leaving the third position free. Both use the exile pile's tilt and skew.
+    // Desktop extends the strip past exile. Phone keeps exile beneath the graveyard,
+    // leaving the third position free. Both use the exile pile's tilt and skew.
     let zone_index = ZONES.iter().position(|z| *z == zone).unwrap_or(2);
-    let anchor = |points: [Vec2; 3]| {
-        if zone == ZoneName::Ante && layout.pile_visible(ZoneName::Exile) {
-            points[2] + (points[2] - points[1])
-        } else {
-            points[zone_index]
-        }
-    };
-    let nominal = nominal_scale(layout, side);
+    let anchor =
+        |points: [Vec2; 3]| points[zone_index] + (points[2] - points[1]) * past_exile(layout, zone);
+    let mut nominal = nominal_scale(layout, side);
+    if zone == ZoneName::AttractionDeck {
+        nominal *= layout.pile.attractions.deck_scale;
+    }
     let mut pile = PileShown {
         count,
         top,
@@ -193,6 +142,19 @@ pub(super) fn fit(
     pile
 }
 
+/// How far past the exile pile's place `zone`'s pile stands, in steps from pile to pile.
+fn past_exile(layout: &Layout, zone: ZoneName) -> f32 {
+    let ante = f32::from(u8::from(layout.pile_visible(ZoneName::Exile)));
+    let attractions = &layout.pile.attractions;
+    let beside_ante = layout.attraction_piles.unwrap_or(0.0);
+    match zone {
+        ZoneName::Ante => ante,
+        ZoneName::AttractionDeck => attractions.deck + beside_ante,
+        ZoneName::Junkyard => attractions.junkyard + beside_ante,
+        _ => 0.0,
+    }
+}
+
 /// The bottom card's pose, with the pile's painted shear.
 fn bottom_pose(card: Card, base: Vec2, scale: f32, tilt: f32, skew: f32) -> Pose {
     Pose {
@@ -208,7 +170,7 @@ pub(super) fn nominal_scale(layout: &Layout, side: Option<Side>) -> f32 {
     })
 }
 
-/// Places a library, graveyard, exile or ante pile, `objects` bottom first. Each card rests
+/// Places a library, graveyard, exile, ante or junkyard pile, `objects` bottom first. Each card rests
 /// one card `layer` above the last, and only the top two are drawn. A card lies
 /// face up where its face is known to the viewer, as a known top card shows face up on its
 /// library (UI Conventions, "Known cards in a library").
@@ -265,9 +227,9 @@ pub(super) fn lay_pile(
 #[derive(Clone, Copy, Debug, Default)]
 pub(super) struct PilesNow {
     /// How many of each pile's cards at rest, in `PileShown::index` order, are off it.
-    left: [usize; PILE_SLOTS],
+    left: PileSlots<usize>,
     /// The slots of the top two cards still on each pile, top first, with their heights.
-    top: [[Option<(usize, f32)>; 2]; PILE_SLOTS],
+    top: PileSlots<[Option<(usize, f32)>; 2]>,
     /// Whether `top` was worked out: at rest it is not, and every card is drawn as it rests.
     worked_out: bool,
     /// One past the last pile `top` holds a card of, so that `shows` reads only the piles of
@@ -296,15 +258,13 @@ impl PilesNow {
 /// beneath them. Such a card is drawn from the script's start, beneath the cards that still
 /// cover it.
 pub(super) fn uncovered(resting: SceneObject, last: Option<SceneObject>) -> bool {
-    let in_pile = matches!(
-        resting.place,
-        Place::SharedPile(_)
-            | Place::Card {
-                zone: ZoneName::Library | ZoneName::Graveyard | ZoneName::Exile | ZoneName::Ante,
-                row: None,
-                ..
-            }
-    );
+    let in_pile = match resting.place {
+        Place::SharedPile(_) => true,
+        Place::Card {
+            zone, row: None, ..
+        } => is_card_pile(zone),
+        _ => false,
+    };
     in_pile
         && !resting.visible
         && last.is_some_and(|last| last.visible && last.place == resting.place)
@@ -436,6 +396,9 @@ impl Table {
     /// Allocates nothing: the table works this out on every frame.
     pub(super) fn piles_now(&self, motion: Option<Motion<'_>>, now: u64) -> PilesNow {
         let mut piles_now = PilesNow::default();
+        if let Some(motion) = motion {
+            piles_now.open_decks(motion);
+        }
         let tolerance = self.layout().pile.top_tolerance;
         let piles = &self.objects.piles;
         let lies_on = |pose: &Pose, index: usize| {
@@ -468,14 +431,10 @@ impl Table {
             };
             let (side, zone) = match resting.place {
                 Place::Card {
-                    zone:
-                        zone @ (ZoneName::Library
-                        | ZoneName::Graveyard
-                        | ZoneName::Exile
-                        | ZoneName::Ante),
+                    zone,
                     side,
                     row: None,
-                } => (Some(side), zone),
+                } if is_card_pile(zone) => (Some(side), zone),
                 Place::SharedPile(zone) => (None, zone),
                 _ => continue,
             };
@@ -534,7 +493,8 @@ impl Table {
     pub(super) fn write_piles(
         &self,
         now: &PilesNow,
-        (at, names, focused_pile): (u64, &[String; PILE_SLOTS], Option<usize>),
+        dress: &Dress<'_>,
+        back: u16,
         builder: &mut FrameBuilder,
     ) {
         for (index, pile) in self.objects.piles.iter().enumerate() {
@@ -547,6 +507,10 @@ impl Table {
             let (side, zone) = PileShown::of_index(index);
             // The phone pager draws no pile of an opponent it does not show.
             if side.is_some_and(|side| !self.layout().shows(side)) {
+                continue;
+            }
+            if zone == ZoneName::AttractionDeck {
+                self.write_deck((index, &present), dress, back, builder);
                 continue;
             }
             let Some((slot, top)) = (pile.top)
@@ -586,7 +550,7 @@ impl Table {
                 let which = side.map_or(0, Side::index);
                 let card = builder.card();
                 let tuning = &self.data().own.pile_glow;
-                (self.scry_glow).write(tuning, which, (top, card), (held, at), builder);
+                (self.scry_glow).write(tuning, which, (top, card), (held, dress.now), builder);
             }
             if self.layout().style.show_pile_sides {
                 write_side(
@@ -603,7 +567,7 @@ impl Table {
                 continue;
             }
             let element = builder.resolved(
-                &names[index],
+                &dress.pile_names[index],
                 Resolved {
                     id: ElementId(PILE_IDS + u32::try_from(index).expect("a few pile slots")),
                     parent: u32::MAX,
@@ -616,7 +580,9 @@ impl Table {
                     opacity: 1.0,
                     clip: None,
                     interactive: false,
-                    state: StateBits(u32::from(focused_pile == Some(index)) * StateBits::FOCUSED),
+                    state: StateBits(
+                        u32::from(dress.focused_pile == Some(index)) * StateBits::FOCUSED,
+                    ),
                     face: None,
                     count: present.count as u64,
                     annotations: Default::default(),
@@ -643,168 +609,5 @@ impl Table {
     fn lies_in(&self, slot: usize, side: Option<Side>, zone: ZoneName) -> bool {
         let object = self.objects.cards.get(slot).copied().flatten();
         object.is_some_and(|object| object.place == pile_place(side, zone))
-    }
-}
-
-/// Which way `side`'s piles face: as their region does, and upright for the shared piles.
-fn facing(layout: &Layout, side: Option<Side>) -> Orientation {
-    side.map_or(Orientation::Upright, |side| layout.region(side).orientation)
-}
-
-/// Where the card `depth` below the top shows on the reference stage (y down). After a run of
-/// full rim steps, the deeper cards close up. Upright piles spread right and turned ones spread
-/// down and left (`pileThickness` and `spread` in `ui/src/game/pileLook.ts`).
-fn rim_offset(pile: &PileGeometry, facing: Orientation, depth: f32) -> Vec2 {
-    let spread = f32::from(pile.rim_spread_cards);
-    let thickness = pile.rim_step * depth.min(spread)
-        + pile.rim_curve_span * depth / (depth + pile.rim_curve_depth);
-    match facing {
-        Orientation::Upright => Vec2::new(thickness, 0.0),
-        Orientation::Turned => pile.opponent_rim_direction * thickness,
-    }
-}
-
-/// The centre under `point`, on a plane parallel to `top` and `below` millimetres behind it.
-/// Using horizontal planes for the projected offsets can put a tilted rim at the same depth
-/// as the top face. The depth test then draws triangles of the rim across the face.
-fn layer_centre(camera: &Camera, top: Pose, point: Vec2, below: f32) -> Vec3 {
-    let normal = top.rotation * Vec3::Z;
-    let ray = camera.on_plane(point, top.position.z) - camera.eye;
-    let distance = (top.position - camera.eye).dot(normal) - below;
-    camera.eye + ray * (distance / ray.dot(normal))
-}
-
-/// Writes the side of `pile` beneath its top two cards as the web interface draws it: the edge
-/// of each card beneath, its dark rim with a light line on the side toward the table's middle
-/// (`.pile-card-rim` in `ui/src/screens/styles/card-layer.css`), spread out where the web's
-/// `onPile` (`ui/src/game/pileLook.ts`) lays it. The viewer's pile shows its cards' right edges
-/// to the right of the top card. The opponent's shows their near edges below it, and their
-/// left edges, in a shaded line, to its left.
-///
-/// Each rim lies behind the two visible cards, under the point of the screen the web draws it at.
-/// A rim's line shows only as far as the card above it leaves it uncovered, so a few records
-/// draw what the web draws with one element a card:
-///
-/// - two dark records of the card mesh, under the shallowest and the deepest rim, whose union
-///   is every rim's dark fill;
-/// - a light stripe for each card at full rim spacing, as wide as its line
-///   or the step to the card above it, whichever is narrower;
-/// - one band for the rest, whose steps are narrower than a line, so that their lines meet: a
-///   parallelogram swept by the edge from the first of them to the deepest.
-///
-/// The phone layout draws nothing beneath a pile's top card, as the web's `ui/src/stage/phone.ts`
-/// draws none.
-fn write_side(
-    builder: &mut FrameBuilder,
-    (layout, camera): (&Layout, &Camera),
-    pile: &PileShown,
-    side: Orientation,
-) {
-    // The web draws cards down to the 63rd beneath the top (`HIDDEN_DEPTH` in
-    // `ui/src/game/layout.ts`), each but the first as a rim.
-    let deepest = pile.count.saturating_sub(1).min(DEEPEST);
-    if deepest < 2 {
-        return;
-    }
-    let window = camera.window.size;
-    let card = camera.data.card;
-    let geometry = &layout.pile;
-    let rim_scale = layout.fitted_piles.map_or_else(
-        || Vec2::new(window.width, window.height) / geometry.rim_stage,
-        |fit| fit.rim_scale,
-    );
-    let bottom = bottom_pose(card, pile.base, pile.scale, pile.tilt, pile.skew);
-    let top = Pile::vertical(card).pose(bottom, pile.count - 1);
-    // The rims lean back with the pile's cards (`PileShown::tilt`).
-    let lean = top.rotation;
-    let on_screen = camera.to_screen(top.position);
-    #[expect(clippy::cast_precision_loss, reason = "depth is at most 63")]
-    let centre = |depth: usize, below: f32| {
-        let offset = rim_offset(geometry, side, depth as f32);
-        layer_centre(camera, top, on_screen + offset * rim_scale, below)
-    };
-    #[expect(clippy::cast_precision_loss, reason = "depth is at most 63")]
-    let separation = |depth: usize| card.layer * depth as f32;
-
-    // The web shears each pile card about its own top left corner (`skewX`), which leans its
-    // sides toward the vanishing point. The same shear about a card's middle, along the card's
-    // own right and up, leans that card's rim.
-    let (right_way, up_way) = (lean * Vec3::X, lean * Vec3::Y);
-    let shear = |pivot: Vec3| {
-        if pile.skew == 0.0 {
-            return Affine3A::IDENTITY;
-        }
-        let linear = Mat3::IDENTITY
-            + Mat3::from_cols(
-                right_way * -pile.skew * up_way.x,
-                right_way * -pile.skew * up_way.y,
-                right_way * -pile.skew * up_way.z,
-            );
-        Affine3A {
-            matrix3: linear.into(),
-            translation: (pivot - linear * pivot).into(),
-        }
-    };
-    let low = separation(deepest) + card.layer / 2.0;
-    for depth in [2, deepest] {
-        let middle = centre(depth, low);
-        let transform = shear(middle)
-            * Affine3A::from_scale_rotation_translation(
-                Vec3::new(pile.scale, pile.scale, 1.0),
-                lean,
-                middle,
-            );
-        builder.draw(Band::Opaque, Draw::table(transform, RIM_FILL));
-    }
-    for edge in edges(card, geometry, side, pile.scale) {
-        // The band's screen span can start at the second card, but its mesh must start
-        // behind that card just like the individual stripes.
-        let edge_centre = |depth: usize| centre(depth, separation(depth.max(2)) + edge.below);
-        let normal = lean * edge.normal;
-        let on_edge = |depth: usize| edge_centre(depth) + normal * edge.half_across;
-        // The card mesh squeezed to a line lying flat, its middle at `middle`, spanning `across`
-        // and the card's length along the edge. The squeezed mesh keeps the card's rounded
-        // corners at the line's ends, as the web's border curves into the card's corners. The
-        // same mesh as the dark records, rather than a quad, keeps one pile's records in one
-        // batch of draw calls.
-        let line = |pivot: Vec3, middle: Vec3, across: Vec3| {
-            let along = lean * edge.along * 2.0 * edge.half_along;
-            let (x, y) = if edge.along == Vec3::Y {
-                (across, along)
-            } else {
-                (along, across)
-            };
-            let transform = Affine3A::from_cols(
-                (x / camera.data.card.width).into(),
-                (y / camera.data.card.height).into(),
-                (lean * Vec3::Z).into(),
-                middle.into(),
-            );
-            Draw::table(shear(pivot) * transform, edge.tint)
-        };
-        let mut band_from = 1;
-        if edge.stripes {
-            band_from = deepest.min(usize::from(geometry.rim_spread_cards)).max(1);
-            for depth in 2..=band_from {
-                let width = (on_edge(depth) - on_edge(depth - 1))
-                    .dot(normal)
-                    .clamp(0.0, edge.line);
-                if width > 0.0 {
-                    let middle = on_edge(depth) - normal * width / 2.0;
-                    builder.draw(
-                        Band::Opaque,
-                        line(edge_centre(depth), middle, normal * width),
-                    );
-                }
-            }
-        }
-        if deepest > band_from {
-            // The parallelogram whose sides are the edges of the band's first and last cards.
-            let (near, far) = (on_edge(band_from), on_edge(deepest));
-            builder.draw(
-                Band::Opaque,
-                line(edge_centre(band_from), (near + far) / 2.0, far - near),
-            );
-        }
     }
 }

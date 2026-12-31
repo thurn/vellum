@@ -150,10 +150,12 @@ fn path_of(act: &Act, case: Option<&str>, fly: &Fly) -> Path {
         }
         (ZoneName::Hand, ZoneName::Battlefield) if mine => Path::PlayLandLocal,
         (ZoneName::Hand, ZoneName::Battlefield) => Path::PlayLandOpponent,
-        (ZoneName::Library, ZoneName::Battlefield) if object.owner == Side::YOU => {
+        (ZoneName::Library | ZoneName::AttractionDeck, ZoneName::Battlefield)
+            if object.owner == Side::YOU =>
+        {
             Path::LibraryToBattlefieldLocal
         }
-        (ZoneName::Library, ZoneName::Battlefield) => Path::FetchFar,
+        (ZoneName::Library | ZoneName::AttractionDeck, ZoneName::Battlefield) => Path::FetchFar,
         (ZoneName::Graveyard, ZoneName::Hand) if !mine && object.name.is_some() => Path::FetchFar,
         (ZoneName::Hand, ZoneName::Exile | ZoneName::Ante)
             if !mine && object.name.is_some() && object.facing == Facing::Up =>

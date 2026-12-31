@@ -1,13 +1,13 @@
 //! The groups each script step places again.
 
 use vellum_protocol::protocol::{CardType, ObjectId, ObjectView, PlayerView, ZoneName};
-use vellum_protocol::script::{Act, Fact, Subject};
+use vellum_protocol::script::{Act, Fact, Subject, Tally};
 
 use super::Motion;
 use crate::play::index;
 use game_table::table::{
     Group, HandFits, NameIds, PileRules, Placement, Rest, RowChange, Table, Zones, Zooms, blocked,
-    blocking_rows, names_host, reposed,
+    blocking_rows, is_own_pile, names_host, reposed,
 };
 
 impl<'a> Motion<'a> {
@@ -139,8 +139,9 @@ impl<'a> Motion<'a> {
 
     /// Follows the look open over the table played as `act` changes it (`Look::follow`), with
     /// the order the table's hands list their cards in, and marks in `dirty` the groups whose
-    /// cards it lifts or puts back.
+    /// cards it lifts or puts back, and the Attraction deck whose count `act` changes.
     fn follow_look(&mut self, act: &Act, timed: bool, dirty: &mut [bool]) {
+        mark_attraction_deck(act, dirty);
         self.look
             .follow((act, timed), (&self.played, &self.arrival), dirty);
     }
@@ -260,6 +261,27 @@ fn dirty_in_object_order(dirty: &mut [bool]) {
     }
 }
 
+/// Marks in `dirty` the Attraction deck whose count `act` changes. No object lies in one, so no slot
+/// says so.
+fn mark_attraction_deck(act: &Act, dirty: &mut [bool]) {
+    let side = match act {
+        Act::Fly {
+            from: ZoneName::AttractionDeck,
+            object,
+            ..
+        } => object.owner,
+        Act::Count {
+            tally: Tally::AttractionDeck { player, .. },
+        } => *player,
+        _ => return,
+    };
+    let deck = Group::Pile {
+        side: Some(side),
+        zone: ZoneName::AttractionDeck,
+    };
+    dirty[deck.index()] = true;
+}
+
 /// Places each group of `zones` that `dirty` marks, and then again each row that holds a
 /// blocker, once any creatures' row has been laid out again, since a blocker faces where its
 /// attacker rests (`place::blocking_rows`), marking those rows in `dirty` too. Their resting
@@ -291,11 +313,12 @@ fn place_dirty(
             let output = (&mut *fresh, &mut *hands, rests);
             let group = Group::ALL[index];
             table.place_group((zones, names, piles), group, output, next);
-            // The hand follows its owner's ante pile and leaves room for it.
+            // The hand follows its owner's ante and Attraction piles and leaves room for them.
             if let Group::Pile {
                 side: Some(side),
-                zone: ZoneName::Ante,
+                zone,
             } = group
+                && is_own_pile(zone)
             {
                 dirty[Group::Hand(side).index()] = true;
             }

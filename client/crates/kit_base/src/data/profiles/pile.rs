@@ -3,7 +3,7 @@
 use glam::Vec2;
 use serde::{Deserialize, Deserializer};
 
-use super::super::tuning::{fraction, nonnegative, positive, vector};
+use super::super::tuning::{finite, fraction, nonnegative, positive, vector};
 
 /// How cards stand in zone piles and where their exposed edges are drawn.
 #[derive(Clone, Copy, Debug, Deserialize, PartialEq)]
@@ -43,6 +43,23 @@ pub struct PileGeometry {
     /// The opponent's rim offset for each point the viewer's rim extends to the right.
     #[serde(deserialize_with = "vector")]
     pub opponent_rim_direction: Vec2,
+    /// Where the piles of a player's Attractions stand.
+    pub attractions: AttractionPiles,
+}
+
+/// Where a player's Attraction deck and junkyard stand, in a line with their other piles. A
+/// distance is a share of the step from one pile to the next, past the third pile's place.
+#[derive(Clone, Copy, Debug, Deserialize, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct AttractionPiles {
+    #[serde(deserialize_with = "finite")]
+    pub deck: f32,
+    #[serde(deserialize_with = "finite")]
+    pub junkyard: f32,
+    /// How large the deck's cards are against the other piles'. Nobody can press the deck, so on
+    /// a phone it can be smaller than a finger's target.
+    #[serde(deserialize_with = "positive")]
+    pub deck_scale: f32,
 }
 
 fn stage_size<'de, D: Deserializer<'de>>(de: D) -> Result<Vec2, D::Error> {

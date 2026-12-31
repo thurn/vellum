@@ -575,6 +575,7 @@ pub(super) fn inspector(input: &CardInputs<'_>) -> Element {
         .children((input.object.private).then(|| super::note::private(inner, input.words)))
         .children((input.disguised).then(|| super::note::disguise(inner, input.words)))
         .children(infinity_lines(input, inner))
+        .children(input.object.attraction.as_ref().map(super::lights::numbers))
         .children(super::station::lines(input.object, input.rules, inner))
         .children(lines)
         .children(

@@ -72,6 +72,9 @@ struct Card {
     /// The printing the card shows, from `printing(N)`, an index into the printing records.
     #[cfg(feature = "stories")]
     printing: Option<PrintingIx>,
+    /// The numbers lit up on an Attraction, from `lights(26)`, as `AttractionView` keeps them.
+    #[cfg(feature = "stories")]
+    lights: Option<u8>,
     /// Its counters, from `counters(+2,-1,flying)`.
     #[cfg(feature = "stories")]
     counters: Vec<CounterView>,
@@ -137,6 +140,7 @@ impl Card {
         };
         let (attached, tail) = read_attached(tail)?;
         let (printing, tail) = read_printing(tail)?;
+        let (lights, tail) = read_lights(tail)?;
         #[cfg(not(feature = "stories"))]
         let _ = (
             side,
@@ -147,6 +151,7 @@ impl Card {
             playable,
             attached,
             printing,
+            lights,
         );
         let (states, count) = repeat(tail)?;
         let mut card = Self {
@@ -170,6 +175,8 @@ impl Card {
             attached,
             #[cfg(feature = "stories")]
             printing,
+            #[cfg(feature = "stories")]
+            lights,
             #[cfg(feature = "stories")]
             counters,
             #[cfg(feature = "stories")]
@@ -218,6 +225,21 @@ fn read_printing(tail: &str) -> Result<(Option<PrintingIx>, &str), String> {
     };
     let ix = (value.parse()).map_err(|_| "write a card's printing as printing(3)".to_owned())?;
     Ok((Some(PrintingIx(ix)), rest))
+}
+
+/// Reads the numbers lit up on an Attraction, a digit each: `lights(26)`.
+fn read_lights(tail: &str) -> Result<(Option<u8>, &str), String> {
+    let Some((digits, rest)) = tail
+        .strip_prefix("lights(")
+        .and_then(|value| value.split_once(')'))
+    else {
+        return Ok((None, tail));
+    };
+    let lights = digits.bytes().try_fold(0, |lights, digit| match digit {
+        b'1'..=b'6' => Ok(lights | 1 << (digit - b'1')),
+        _ => Err("lights takes digits from 1 to 6".to_owned()),
+    })?;
+    Ok((Some(lights), rest.trim_start()))
 }
 
 /// A leading `counters(+2,-1,flying)` word, and what follows. Each `+N` is that many +1/+1

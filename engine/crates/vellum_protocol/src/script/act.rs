@@ -304,7 +304,8 @@ pub enum Tally {
         player: Side,
         counters: Vec<NamedCounter<i64>>,
     },
-    /// The cards left in a player's Attraction deck, as one of them is opened.
+    /// The cards left in a player's Attraction deck, where no flight from it already said so
+    /// ([`Act::Fly`] from [`ZoneName::AttractionDeck`] takes one card).
     AttractionDeck {
         player: Side,
         cards: u8,

@@ -232,11 +232,16 @@ fn zone_for<L: Layout>(
                 )));
             }
         }
-        ZoneName::Exile | ZoneName::Command | ZoneName::Ante | ZoneName::Junkyard => {
+        ZoneName::Exile
+        | ZoneName::Command
+        | ZoneName::Ante
+        | ZoneName::Junkyard
+        | ZoneName::AttractionDeck => {
+            // The junkyard and the Attraction deck are cards of the command zone.
             let cards = match zone_name {
-                ZoneName::Command => state.command_zone(),
+                ZoneName::Exile => state.zone(ZoneKey::Of(seat, Zone::Exile)),
                 ZoneName::Ante => state.ante_zone(),
-                _ => state.zone(ZoneKey::Of(seat, Zone::Exile)),
+                _ => state.command_zone(),
             };
             for slot in cards.sorted(|s| s) {
                 if state.object(slot).owner() != Some(seat) {
@@ -270,9 +275,7 @@ fn zone_for<L: Layout>(
                 lines.push(Line::plain(table.def(card).name));
             }
         }
-        ZoneName::Nowhere | ZoneName::Merged => {
-            return Err("not a listable zone".to_owned());
-        }
+        ZoneName::Nowhere | ZoneName::Merged => return Err("not a listable zone".to_owned()),
     }
     if lines.is_empty() {
         lines.push(Line::plain("(empty)"));

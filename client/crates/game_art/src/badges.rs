@@ -205,6 +205,14 @@ impl Label {
         label
     }
 
+    /// A number lit up on an Attraction.
+    #[must_use]
+    pub fn light(number: u8) -> Self {
+        let mut label = Self::default();
+        label.unsigned_with_tone(number.into(), badge::COUNT_INK, Tone::Printed);
+        label
+    }
+
     /// The charge counters on the plate of a permanent with a station symbol.
     #[must_use]
     pub fn station(count: u64) -> Self {

@@ -60,6 +60,7 @@ impl<'a> Zones<'a> {
             piles,
             seats: super::sides::seats(table.sides().count()),
             shared_piles,
+            attractions: super::table_attractions(table),
             handling: None,
             arrival: None,
         }

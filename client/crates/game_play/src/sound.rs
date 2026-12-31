@@ -89,7 +89,8 @@ fn arriving(zone: ZoneName) -> Option<&'static str> {
         | ZoneName::Merged
         | ZoneName::Command
         | ZoneName::Ante
-        | ZoneName::Junkyard => None,
+        | ZoneName::Junkyard
+        | ZoneName::AttractionDeck => None,
     }
 }
 

@@ -44,7 +44,8 @@
       "rim_step": 1.25,
       "rim_curve_span": 13,
       "rim_curve_depth": 45,
-      "opponent_rim_direction": [-0.3, 0.65]
+      "opponent_rim_direction": [-0.3, 0.65],
+      "attractions": {"deck": -0.12, "junkyard": 0.76, "deck_scale": 0.75}
     },
     "gap": 4,
     "pile_step": [3, 3],

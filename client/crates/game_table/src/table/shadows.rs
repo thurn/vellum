@@ -8,7 +8,7 @@
 use glam::{Affine3A, Vec2, Vec3, Vec4};
 use vellum_protocol::protocol::ZoneName;
 
-use super::pile::PileShown;
+use super::pile::{PileShown, is_card_pile};
 use super::scene::{SceneObject, Table};
 use crate::table::Place;
 use kit_base::data::Card;
@@ -97,7 +97,7 @@ impl Table {
                     return true;
                 }
                 match zone {
-                    ZoneName::Library | ZoneName::Graveyard | ZoneName::Exile | ZoneName::Ante => {}
+                    _ if is_card_pile(zone) => {}
                     _ => return false,
                 }
                 (Some(side), zone)
@@ -214,6 +214,7 @@ impl Floors {
                         | ZoneName::Graveyard
                         | ZoneName::Exile
                         | ZoneName::Ante
+                        | ZoneName::Junkyard
                         | ZoneName::Battlefield,
                     ..
                 }

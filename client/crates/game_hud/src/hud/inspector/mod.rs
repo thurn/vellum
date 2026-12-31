@@ -19,6 +19,7 @@ mod colors;
 mod doors;
 mod exhaust;
 mod face;
+mod lights;
 mod note;
 mod other;
 mod permission;
@@ -602,7 +603,11 @@ impl Inspector {
             ZoneName::Hand => {
                 face_down || pinned.is_some() || refusal.is_some() || permission_tip.is_some()
             }
-            ZoneName::Graveyard | ZoneName::Exile | ZoneName::Ante | ZoneName::Library => {
+            ZoneName::Graveyard
+            | ZoneName::Exile
+            | ZoneName::Ante
+            | ZoneName::Junkyard
+            | ZoneName::Library => {
                 // Only a face-down card in a pile the player is still separating takes the
                 // pointer (`Turned::Down` in `game_table`).
                 element.state.has(StateBits::SHOWN) && (!face_down || element.interactive)

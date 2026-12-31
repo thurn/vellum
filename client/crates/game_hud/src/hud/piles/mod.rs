@@ -14,7 +14,10 @@
 use vellum_protocol::protocol::{ObjectId, ObjectView, PlayerView, Side, ZoneName};
 
 use game_play::hud::counts::{Count, CountChange, Counts};
-use game_table::table::{FIRST_STACK_COUNT, PILE_SLOTS, PileShown, Table, host_slot, in_hand_fan};
+use game_table::table::{
+    COUNTED_PILES, FIRST_STACK_COUNT, PileShown, PileSlots, Table, host_slot, in_hand_fan,
+    is_own_pile,
+};
 use game_table::words::Words;
 use glam::Vec2;
 use kit_scene::{Context, Feature, StateUpdate};
@@ -27,7 +30,7 @@ use view::count_text;
 /// The floats that show each pile's count, and the count each shows now.
 #[derive(Debug, Default)]
 pub struct PileCounts {
-    shown: [Option<u64>; PILE_SLOTS + 1],
+    shown: PileSlots<Option<u64>>,
     /// The pile under the pointer as of the last `write`, whether or not its count shows.
     hovered: Option<usize>,
     /// Each pile's index and a count the scripts to come give it, kept between updates so that
@@ -86,7 +89,7 @@ impl super::FloatFeature for PileCounts {
         floats::PILE_COUNT
             .into_iter()
             .flatten()
-            .chain(floats::ANTE_COUNT)
+            .chain(floats::OWN_PILE_COUNT.into_iter().flatten())
             .chain([floats::STACK_COUNT])
     }
 }
@@ -171,7 +174,7 @@ impl PileCounts {
             }
             push_stack(coming, rest.stack);
         }
-        for index in 0..PILE_SLOTS {
+        for index in 0..COUNTED_PILES {
             let count = table.pile_count(index) as u64;
             if count > 0 {
                 coming.push((index, count));
@@ -192,14 +195,14 @@ impl PileCounts {
                 .stack_with_resolving()
                 .fold(0_u64, |sum, item| sum.saturating_add(item.count()));
             push_stack(coming, depth);
-            for index in 0..PILE_SLOTS {
+            for index in 0..COUNTED_PILES {
                 let count = count_in(view, index) as u64;
                 if count > 0 && !coming.contains(&(index, count)) {
                     coming.push((index, count));
                 }
             }
         }
-        for index in 0..self.shown.len() {
+        for index in 0..=COUNTED_PILES {
             let id = float(index);
             layer.forget_prepared(id, |key| self.coming.contains(&(index, count_of(key))));
             for &(_, count) in self.coming.iter().filter(|(pile, _)| *pile == index) {
@@ -241,7 +244,7 @@ impl PileCounts {
         }: Draw<'_>,
     ) {
         self.hovered = hovered;
-        for index in 0..PILE_SLOTS {
+        for index in 0..COUNTED_PILES {
             let pile = (visible && hovered == Some(index))
                 .then(|| table.pile_count_anchor(index, table.data().flat.tooltip.gap))
                 .flatten();
@@ -258,7 +261,7 @@ impl PileCounts {
         let stack = (visible && stack_count >= FIRST_STACK_COUNT)
             .then(|| table.stack_bounds(stack_items))
             .flatten();
-        self.show_count(layer, PILE_SLOTS, stack.map(|_| stack_count), words);
+        self.show_count(layer, COUNTED_PILES, stack.map(|_| stack_count), words);
         if let Some((low, high)) = stack {
             layer.set_float_look(
                 floats::STACK_COUNT,
@@ -298,22 +301,22 @@ impl PileCounts {
 
 /// Records `count` as an upcoming stack badge count when it reaches `FIRST_STACK_COUNT`.
 fn push_stack(coming: &mut Vec<(usize, u64)>, count: u64) {
-    if count >= FIRST_STACK_COUNT && !coming.contains(&(PILE_SLOTS, count)) {
-        coming.push((PILE_SLOTS, count));
+    if count >= FIRST_STACK_COUNT && !coming.contains(&(COUNTED_PILES, count)) {
+        coming.push((COUNTED_PILES, count));
     }
 }
 
 /// The float that shows the count of the pile at `index` (`PileShown::index`), or of the
-/// stack when `index` is `PILE_SLOTS`.
+/// stack when `index` is `COUNTED_PILES`.
 fn float(index: usize) -> FloatId {
-    if index == PILE_SLOTS {
+    if index == COUNTED_PILES {
         floats::STACK_COUNT
     } else {
         let ordinary = floats::PILE_COUNT.as_flattened();
         if index < ordinary.len() {
             ordinary[index]
         } else {
-            floats::ANTE_COUNT[index - ordinary.len()]
+            floats::OWN_PILE_COUNT.as_flattened()[index - ordinary.len()]
         }
     }
 }
@@ -331,13 +334,14 @@ fn count_of(key: u64) -> u64 {
 /// How many cards `view` has in the pile at `index`.
 fn count_in(view: &PlayerView, index: usize) -> usize {
     let (side, zone) = PileShown::of_index(index);
-    if (zone != ZoneName::Ante && side.is_none() != view.shared.is_some())
+    if (!is_own_pile(zone) && side.is_none() != view.shared.is_some())
         || side.is_some_and(|side| side.index() >= view.players.sides().count())
     {
         return 0;
     }
     match zone {
         ZoneName::Library => view.ordered_pile(side, zone).len(),
+        ZoneName::Junkyard => junkyard(view, side).len(),
         // The table lays a graveyard card its owner may cast out in their hand row, not on the
         // pile (`in_hand_fan`), so the pile's count leaves those cards out.
         ZoneName::Graveyard => view
@@ -360,10 +364,16 @@ fn count_in(view: &PlayerView, index: usize) -> usize {
 pub fn pile_cards(view: &PlayerView, side: Option<Side>, zone: ZoneName) -> Vec<ObjectId> {
     match zone {
         ZoneName::Library | ZoneName::Graveyard => view.ordered_pile(side, zone).to_vec(),
+        ZoneName::Junkyard => junkyard(view, side).to_vec(),
         _ => unordered(view, side, zone)
             .map(|object| object.slot)
             .collect(),
     }
+}
+
+/// `side`'s Attractions that left play, the latest last.
+fn junkyard(view: &PlayerView, side: Option<Side>) -> &[ObjectId] {
+    side.map_or(&[], |side| &view.players.at(side).junkyard)
 }
 
 /// Exile and ante follow the view's object order, grouped by owner.
