@@ -489,7 +489,9 @@ impl Malformed {
             Malformed::ManaChange => {
                 "`Added::AnyColor(0)` adds no mana: pass at least 1 to `Added::AnyColor`; and a `ManaChange::Adds` that asks for a type of mana produced adds `Added::Of` that type; and an `Effect::ChangeMana` never adds `Added::Counted`"
             }
-            Malformed::NotYet(what) => what,
+            Malformed::NotYet(_) => {
+                "this vocabulary entry is declared, but no game carries it out until its mechanism is built (the entry is named in the error): build the mechanism and remove its refusal from `check`, or file a ticket for the missing vocabulary"
+            }
         }
     }
 }
