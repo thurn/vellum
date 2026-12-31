@@ -379,6 +379,10 @@
     "hash": "706596a2ca32",
     "unsupported": "unsupported: local variable, call Assert.assertFalse, call Assert.assertTrue"
   },
+  "cards/continuous/ElvishArchdruidTest.java::testBoostWithUndying": {
+    "hash": "f809b57c1b7b",
+    "passes": true
+  },
   "cards/continuous/EndOfTurnMultiOpponentsTest.java::test_EndOfTurnMulti": {
     "hash": "b3cffacfc870",
     "unsupported": "unsupported: base class CardTestMultiPlayerBaseWithRangeAll, custom card, call EndOfTurnOneOpponentTest.prepareStepChecks, unresolved string"
