@@ -101,6 +101,12 @@ impl Holes<'_> {
             Purpose::PutBack => Said::arranges(Msg::prompt_put_back_top(i64::from(most))),
             Purpose::Repeat => Said {
                 title: Msg::prompt_repeat_title(),
+                // "Double the life stakes with each flip": the question names the next stakes.
+                subtitle: if count > 0 {
+                    Msg::prompt_repeat_stakes(count)
+                } else {
+                    Msg::default()
+                },
                 yes: Msg::prompt_repeat_yes(),
                 no: Msg::prompt_repeat_no(),
                 ..Said::default()

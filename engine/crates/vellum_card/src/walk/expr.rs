@@ -353,7 +353,8 @@ impl Amount {
             }
             Amount::Difference(from, less)
             | Amount::AbsoluteDifference(from, less)
-            | Amount::Sum(from, less) => {
+            | Amount::Sum(from, less)
+            | Amount::Quotient(from, less) => {
                 from.walk(visit);
                 less.walk(visit);
             }

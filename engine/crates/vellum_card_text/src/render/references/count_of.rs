@@ -664,6 +664,7 @@ impl Ctx {
             | Amount::Fraction { .. }
             | Amount::Plus(..)
             | Amount::Sum(..)
+            | Amount::Quotient(..)
             | Amount::Party(_)
             | Amount::Power(_)
             | Amount::Toughness(_)

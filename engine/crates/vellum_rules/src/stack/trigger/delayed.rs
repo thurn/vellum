@@ -161,10 +161,18 @@ pub(super) fn match_delayed<L: Layout>(
                 {
                     continue;
                 }
-                let info = if carried {
+                // A number carried alone, as "for each creature card put into your graveyard
+                // this way" is, leaves the ability about the creature that attacks.
+                let number_alone = !once && d.info.object.is_none() && !d.info.carries_group();
+                let info = if carried && !number_alone {
                     d.info
                 } else {
-                    TriggerInfo::new(Some(object), you, L::Count::ZERO)
+                    let number = if carried {
+                        d.info.amount
+                    } else {
+                        L::Count::ZERO
+                    };
+                    TriggerInfo::new(Some(object), you, number)
                 };
                 let batch = if !once && L::Multiplicity::SUPPORTED && s.multiplicity(attacker) > 1 {
                     L::Batch::of(s.multiplicity(attacker), false).unwrap_or_default()

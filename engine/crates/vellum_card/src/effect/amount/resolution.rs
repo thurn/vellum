@@ -121,7 +121,10 @@ impl Amount {
             }
             Amount::Difference(from, less)
             | Amount::AbsoluteDifference(from, less)
-            | Amount::Sum(from, less) => from.needs_a_resolution() || less.needs_a_resolution(),
+            | Amount::Sum(from, less)
+            | Amount::Quotient(from, less) => {
+                from.needs_a_resolution() || less.needs_a_resolution()
+            }
             Amount::PlayersWho(players, condition) => {
                 players.needs_a_resolution() || condition.needs_a_resolution()
             }

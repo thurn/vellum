@@ -82,6 +82,7 @@ pub(super) fn reads_hand(amount: &Amount) -> bool {
         | Amount::CastsOfCommander(_)
         | Amount::Divided { .. }
         | Amount::DividedEvenly { .. }
+        | Amount::Quotient(..)
         | Amount::PlayersAttacked
         | Amount::UnspentMana(_)
         | Amount::UnspentManaOf(..)
@@ -238,6 +239,7 @@ pub(super) fn reads_graveyards(amount: &Amount) -> bool {
         | Amount::CastsOfCommander(_)
         | Amount::Divided { .. }
         | Amount::DividedEvenly { .. }
+        | Amount::Quotient(..)
         | Amount::PlayersAttacked
         | Amount::UnspentMana(_)
         | Amount::UnspentManaOf(..)

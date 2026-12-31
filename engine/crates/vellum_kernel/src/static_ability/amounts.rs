@@ -274,6 +274,7 @@ pub(super) fn read_as_the_layer_applies(
         | Amount::CastsOfCommander(_)
         | Amount::Divided { .. }
         | Amount::DividedEvenly { .. }
+        | Amount::Quotient(..)
         | Amount::PlayersAttacked
         | Amount::UnspentMana(_)
         | Amount::UnspentManaOf(..)

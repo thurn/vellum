@@ -68,6 +68,7 @@ pub(super) fn keyword_tone(kw: &KeywordEffect, target: SpecIx) -> ToneAcc {
         | KeywordEffect::RemoveAllBut { .. }
         | KeywordEffect::Learn(_)
         | KeywordEffect::Clash { .. }
+        | KeywordEffect::DoublingFlips { .. }
         | KeywordEffect::Fabricate { .. }
         | KeywordEffect::Exploit
         | KeywordEffect::Populate { .. }

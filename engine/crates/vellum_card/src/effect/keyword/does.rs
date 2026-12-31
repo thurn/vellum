@@ -17,6 +17,7 @@ impl KeywordEffect {
             | KeywordEffect::Recruit { .. }
             | KeywordEffect::Learn(_)
             | KeywordEffect::Clash { .. }
+            | KeywordEffect::DoublingFlips { .. }
             | KeywordEffect::Fabricate { .. }
             | KeywordEffect::Endure { .. }
             | KeywordEffect::Myriad
@@ -107,6 +108,7 @@ impl KeywordEffect {
             | KeywordEffect::ShuffleIntoTop { .. }
             | KeywordEffect::PairedWith(_)
             | KeywordEffect::Clash { .. }
+            | KeywordEffect::DoublingFlips { .. }
             | KeywordEffect::Fabricate { .. }
             | KeywordEffect::Endure { .. }
             | KeywordEffect::Exploit

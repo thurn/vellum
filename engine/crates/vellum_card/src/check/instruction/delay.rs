@@ -66,6 +66,13 @@ impl Scope<'_> {
                                 && trigger_checks::carries_until(trigger))
                             || (matches!(object, Some(Objects::Those))
                                 && trigger_checks::while_exiled(trigger))
+                            // A number alone, of an ability about whatever does the event.
+                            || (object.is_none()
+                                && player.is_none()
+                                && carrying.is_some()
+                                && matches!(trigger.event, crate::TriggerEvent::Attacks)
+                                && !trigger_checks::watches_carried(trigger)
+                                && trigger_checks::carries_until(trigger))
                             || (object.is_some()
                                 && matches!(self.ability.kind(), AbilityKind::Activated | AbilityKind::Triggered)
                                 && trigger_checks::while_source(trigger)))

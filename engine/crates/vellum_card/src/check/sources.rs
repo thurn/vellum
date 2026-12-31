@@ -17,7 +17,8 @@ const fn needs_source(effect: &Effect) -> bool {
                 crate::KeywordEffect::DestroyThenDamageByPower { .. }
                     | crate::KeywordEffect::ExcessToController { .. }
                     | crate::KeywordEffect::Champion { .. }
-                    | crate::KeywordEffect::ExileOnResolve(_),
+                    | crate::KeywordEffect::ExileOnResolve(_)
+                    | crate::KeywordEffect::DoublingFlips { .. },
             )
             | Effect::DealDamageSplit {
                 from: Objects::This,

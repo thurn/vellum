@@ -23,6 +23,7 @@ impl KeywordEffect {
             | KeywordEffect::Recruit { .. }
             | KeywordEffect::Learn(_)
             | KeywordEffect::Clash { .. }
+            | KeywordEffect::DoublingFlips { .. }
             | KeywordEffect::Fabricate { .. }
             | KeywordEffect::Endure { .. }
             | KeywordEffect::Exploit

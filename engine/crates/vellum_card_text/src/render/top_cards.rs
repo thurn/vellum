@@ -300,6 +300,7 @@ impl Ctx {
             | Amount::Difference(..)
             | Amount::AbsoluteDifference(..)
             | Amount::Sum(..)
+            | Amount::Quotient(..)
             | Amount::Greatest(..)
             | Amount::Least(..)
             | Amount::Distinct(..)

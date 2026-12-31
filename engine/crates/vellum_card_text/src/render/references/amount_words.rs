@@ -335,6 +335,9 @@ impl Ctx {
                 format!("{} minus {}", self.amount(*more), self.amount(*less))
             }
             Amount::Difference(..) => "the difference".to_owned(),
+            Amount::Quotient(of, _) => {
+                format!("{} divided evenly, rounded down,", self.amount(*of))
+            }
             Amount::AbsoluteDifference(a, b) => self.difference_between(*a, *b),
             Amount::Sum(a, b) if a == b => format!("twice {}", self.amount(*a)),
             Amount::Sum(a, b) => match self.moves_from_either(*a, *b) {

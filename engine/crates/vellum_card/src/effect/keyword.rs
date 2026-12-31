@@ -590,4 +590,11 @@ pub enum KeywordEffect {
     /// An instruction that gives permanents a designation, such as suspected or goaded, or ends
     /// one ([`DesignationEffect`]).
     Designation(DesignationEffect),
+    /// "Flip a coin. The loser of the flip loses the stakes, the winner gains them and decides
+    /// whether to flip again. Double the stakes with each flip" ([CR 705.2]). The controller
+    /// always flips and calls, against `opponent`, and the first stakes are `life` life. Game of
+    /// Chaos.
+    ///
+    /// [CR 705.2]: https://yawgatog.com/resources/magic-rules/#R7052
+    DoublingFlips { opponent: Players, life: u8 },
 }

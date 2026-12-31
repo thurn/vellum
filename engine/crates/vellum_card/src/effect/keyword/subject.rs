@@ -32,6 +32,7 @@ impl KeywordEffect {
             | KeywordEffect::Incubate { player, .. }
             | KeywordEffect::CreateAttached { player, .. } => Some(*player),
             KeywordEffect::Clash { .. }
+            | KeywordEffect::DoublingFlips { .. }
             | KeywordEffect::Behold { .. }
             | KeywordEffect::WishUnrevealed { .. }
             | KeywordEffect::ChooseRandomNumber { .. }

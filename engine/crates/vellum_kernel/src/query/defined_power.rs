@@ -580,6 +580,7 @@ impl<L: Layout> State<L> {
             | Amount::CastsOfCommander(_)
             | Amount::Divided { .. }
             | Amount::DividedEvenly { .. }
+            | Amount::Quotient(..)
             | Amount::PlayersAttacked
             | Amount::UnspentMana(_)
             | Amount::UnspentManaOf(..)

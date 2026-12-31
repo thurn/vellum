@@ -181,6 +181,8 @@ pub(in super::super) fn other_amounts(amount: Amount) -> Neighbours<Amount> {
             out
         }
         Amount::Difference(from, less) => difference::less(from, less),
+        // Without the division, the whole is dealt to each.
+        Amount::Quotient(of, _) => vec![("not divided".to_owned(), *of)],
         Amount::AbsoluteDifference(a, b) => difference::apart(a, b),
         Amount::Half { of, round_up } => {
             let mut out = vec![(

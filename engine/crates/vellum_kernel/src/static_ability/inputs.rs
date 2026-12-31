@@ -492,6 +492,7 @@ fn counts_own_counters(spec: &vellum_card::LayerSpec, kind: Option<CounterKind>)
             | Amount::CastsOfCommander(_)
             | Amount::Divided { .. }
             | Amount::DividedEvenly { .. }
+            | Amount::Quotient(..)
             | Amount::PlayersAttacked
             | Amount::UnspentMana(_)
             | Amount::UnspentManaOf(..)
@@ -621,6 +622,7 @@ fn reads_life(amount: &Amount) -> bool {
         | Amount::CastsOfCommander(_)
         | Amount::Divided { .. }
         | Amount::DividedEvenly { .. }
+        | Amount::Quotient(..)
         | Amount::PlayersAttacked
         | Amount::UnspentMana(_)
         | Amount::UnspentManaOf(..)

@@ -544,6 +544,7 @@ pub(super) fn defined<L: Layout>(
         | Amount::CastsOfCommander(_)
         | Amount::Divided { .. }
         | Amount::DividedEvenly { .. }
+        | Amount::Quotient(..)
         | Amount::PlayersAttacked
         | Amount::UnspentMana(_)
         | Amount::UnspentManaOf(..)

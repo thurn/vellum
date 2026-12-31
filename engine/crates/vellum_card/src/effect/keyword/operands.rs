@@ -137,7 +137,8 @@ impl KeywordEffect {
                 objects: Some(objects),
                 ..Operands::NONE
             },
-            KeywordEffect::Clash { opponent } => Operands {
+            KeywordEffect::Clash { opponent }
+            | KeywordEffect::DoublingFlips { opponent, .. } => Operands {
                 others: Some(opponent),
                 ..Operands::NONE
             },
