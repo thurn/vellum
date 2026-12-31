@@ -56,10 +56,8 @@ const CLOUD_COVER: &[Scenario] =
             .battlefield(P1, &[names::CUNNING_SPARKMAGE])
             .library(P1, &[names::ISLAND; 20])
             .actions(&[
-                Action::AdvanceTo {
-                    turn: 1,
-                    step: TurnStep::PrecombatMain,
-                },
+                Action::pass(P1),
+                Action::pass(P1),
                 Action::activate(P1, names::CUNNING_SPARKMAGE, 0),
                 Action::choose(P1, DecisionKind::Target, names::OMEGA_MYR),
                 Action::answer(P0, DecisionKind::YesNo, Pick::Yes),
@@ -92,10 +90,8 @@ const BATTLE_MAMMOTH: &[Scenario] = &[
         .hand(P1, &[names::COMMON_BOND])
         .library(P1, &[names::ISLAND; 20])
         .actions(&[
-            Action::AdvanceTo {
-                turn: 1,
-                step: TurnStep::PrecombatMain,
-            },
+            Action::pass(P1),
+            Action::pass(P1),
             Action::cast(P1, names::COMMON_BOND),
             Action::choose(P1, DecisionKind::Target, names::RUNECLAW_BEAR),
             Action::choose(P1, DecisionKind::Target, names::RUNECLAW_BEAR),
@@ -147,10 +143,8 @@ const BATTLE_MAMMOTH: &[Scenario] = &[
         )
         .library(P1, &[names::ISLAND; 20])
         .actions(&[
-            Action::AdvanceTo {
-                turn: 1,
-                step: TurnStep::PrecombatMain,
-            },
+            Action::pass(P1),
+            Action::pass(P1),
             Action::activate(P1, names::SHAPERS_OF_NATURE, 0),
             Action::choose(P1, DecisionKind::Target, names::RUNECLAW_BEAR),
             Action::activate(P1, names::SHAPERS_OF_NATURE, 0),
@@ -197,10 +191,8 @@ const ANGELIC_CUB: &[Scenario] =
             .library(P0, &[names::ISLAND; 20])
             .library(P1, &[names::ISLAND; 20])
             .actions(&[
-                Action::AdvanceTo {
-                    turn: 1,
-                    step: TurnStep::PrecombatMain,
-                },
+                Action::pass(P0),
+                Action::pass(P0),
                 Action::cast(P0, names::COMMON_BOND),
                 Action::AdvanceTo {
                     turn: 1,
@@ -400,10 +392,12 @@ const BLOOD_CRYPT: &[Scenario] =
                 Action::pass(P1),
                 Action::pass(P1),
                 Action::answer(P0, DecisionKind::Attacker, Pick::Done),
-                Action::AdvanceTo {
-                    turn: 2,
-                    step: TurnStep::PrecombatMain,
-                },
+                Action::pass(P1),
+                Action::pass(P1),
+                Action::pass(P1),
+                Action::pass(P1),
+                Action::pass(P1),
+                Action::pass(P1),
                 Action::cast(P1, names::PUTREFY),
                 Action::choose(P1, DecisionKind::Target, names::SILVERCOAT_LION),
                 Action::choose(P0, DecisionKind::TriggerOrder, names::BURNING_EARTH),
@@ -525,15 +519,13 @@ const CLOUDSHIFT: &[Scenario] = &[Scenario::new(
 .library(P0, &[names::ISLAND; 20])
 .library(P1, &[names::ISLAND; 20])
 .actions(&[
-    Action::AdvanceTo {
-        turn: 1,
-        step: TurnStep::PrecombatMain,
-    },
+    Action::pass(P0),
+    Action::pass(P0),
     Action::cast(P0, names::OTHERWORLDLY_JOURNEY),
-    Action::AdvanceTo {
-        turn: 3,
-        step: TurnStep::PrecombatMain,
-    },
+    Action::pass(P1),
+    Action::pass(P1),
+    Action::pass(P0),
+    Action::pass(P0),
     Action::cast(P0, names::CLOUDSHIFT),
     Action::pass(P0),
     Action::AdvanceTo {
@@ -627,15 +619,10 @@ const FAITHLESS_LOOTING: &[Scenario] =
             .library(P0, &[names::ISLAND; 20])
             .library(P1, &[names::ISLAND; 20])
             .actions(&[
-                Action::AdvanceTo {
-                    turn: 1,
-                    step: TurnStep::PrecombatMain,
-                },
+                Action::pass(P0),
+                Action::pass(P0),
                 Action::cast(P0, names::REACH_THROUGH_MISTS),
-                Action::AdvanceTo {
-                    turn: 1,
-                    step: TurnStep::PostcombatMain,
-                },
+                Action::pass(P0),
                 Action::cast(P0, names::FAITHLESS_LOOTING),
                 Action::pass(P0),
                 Action::AdvanceTo {

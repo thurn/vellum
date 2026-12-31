@@ -55,10 +55,7 @@ const DARING_DEMOLITION: &[Scenario] = &[Scenario::new(
     Action::cast(P0, names::TAMIYO_FIELD_RESEARCHER),
     Action::pass(P0),
     Action::answer(P0, DecisionKind::Attacker, Pick::Done),
-    Action::AdvanceTo {
-        turn: 2,
-        step: TurnStep::PrecombatMain,
-    },
+    Action::pass(P0),
     Action::cast(P1, names::OBLIVION_RING),
     Action::choose(P1, DecisionKind::Target, names::TAMIYO_FIELD_RESEARCHER),
     Action::cast(P1, names::DARING_DEMOLITION),
@@ -469,10 +466,8 @@ const MURDER: &[Scenario] =
             .hand(P1, &[names::MURDER])
             .library(P1, &[names::ISLAND; 20])
             .actions(&[
-                Action::AdvanceTo {
-                    turn: 1,
-                    step: TurnStep::PrecombatMain,
-                },
+                Action::pass(P1),
+                Action::pass(P1),
                 Action::cast(P1, names::MURDER),
                 Action::AdvanceTo {
                     turn: 1,
@@ -528,10 +523,8 @@ const BLASTFIRE_BOLT: &[Scenario] =
             .hand(P1, &[names::BLASTFIRE_BOLT, names::LIGHTNING_BOLT])
             .library(P1, &[names::ISLAND; 20])
             .actions(&[
-                Action::AdvanceTo {
-                    turn: 1,
-                    step: TurnStep::PrecombatMain,
-                },
+                Action::pass(P1),
+                Action::pass(P1),
                 Action::cast(P1, names::LIGHTNING_BOLT),
                 Action::choose(P1, DecisionKind::Target, names::LIGHTNING_ELEMENTAL),
                 Action::cast(P1, names::BLASTFIRE_BOLT),
@@ -587,10 +580,8 @@ const CHROMATIC_STAR: &[Scenario] =
             .library(P0, &[names::ISLAND; 20])
             .library(P1, &[names::ISLAND; 20])
             .actions(&[
-                Action::AdvanceTo {
-                    turn: 1,
-                    step: TurnStep::PrecombatMain,
-                },
+                Action::pass(P0),
+                Action::pass(P0),
                 Action::cast(P0, names::NATURES_CLAIM),
                 Action::pass(P0),
                 Action::AdvanceTo {
@@ -640,10 +631,8 @@ const FOOTLIGHT_FIEND: &[Scenario] =
             .library(P0, &[names::ISLAND; 20])
             .library(P1, &[names::ISLAND; 20])
             .actions(&[
-                Action::AdvanceTo {
-                    turn: 1,
-                    step: TurnStep::PrecombatMain,
-                },
+                Action::pass(P0),
+                Action::pass(P0),
                 Action::activate(P0, names::PHYREXIAN_VAULT, 0),
                 Action::answer(P0, DecisionKind::Target, Pick::Player { player: P1 }),
                 Action::pass(P0),

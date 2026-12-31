@@ -417,10 +417,8 @@ const WANDERTALE_MENTOR: &[Scenario] =
             .hand(P1, &[names::CLOAKED_SIREN])
             .library(P1, &[names::ISLAND; 20])
             .actions(&[
-                Action::AdvanceTo {
-                    turn: 1,
-                    step: TurnStep::PrecombatMain,
-                },
+                Action::pass(P1),
+                Action::pass(P1),
                 Action::cast(P1, names::CLOAKED_SIREN),
                 Action::AdvanceTo {
                     turn: 1,
@@ -489,10 +487,8 @@ const DEVKARIN_DISSIDENT: &[Scenario] = &[Scenario::new(
 .library(P0, &[names::ISLAND; 20])
 .library(P1, &[names::ISLAND; 20])
 .actions(&[
-    Action::AdvanceTo {
-        turn: 1,
-        step: TurnStep::PrecombatMain,
-    },
+    Action::pass(P0),
+    Action::pass(P0),
     Action::activate(P0, names::DEVKARIN_DISSIDENT, 0),
     Action::AdvanceTo {
         turn: 1,
@@ -613,10 +609,8 @@ const ABSORB_IDENTITY: &[Scenario] =
         .library(P0, &[names::ISLAND; 20])
         .library(P1, &[names::ISLAND; 20])
         .actions(&[
-            Action::AdvanceTo {
-                turn: 1,
-                step: TurnStep::PrecombatMain,
-            },
+            Action::pass(P0),
+            Action::pass(P0),
             Action::cast(P0, names::ABSORB_IDENTITY),
             Action::AdvanceTo {
                 turn: 1,

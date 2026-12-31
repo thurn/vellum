@@ -205,10 +205,8 @@ const PHYREXIAN_VAULT: &[Scenario] =
         .library(P0, &[names::ISLAND; 20])
         .library(P1, &[names::ISLAND; 20])
         .actions(&[
-            Action::AdvanceTo {
-                turn: 1,
-                step: TurnStep::PrecombatMain,
-            },
+            Action::pass(P0),
+            Action::pass(P0),
             Action::activate(P0, names::PHYREXIAN_VAULT, 0),
             Action::choose(P0, DecisionKind::ChooseObject, names::GRIZZLY_BEARS),
             Action::answer(P0, DecisionKind::YesNo, Pick::Yes),
@@ -246,19 +244,15 @@ const LIGHTNING_BOLT: &[Scenario] = &[
         .battlefield(P1, &[names::ORNITHOPTER])
         .library(P1, &[names::ISLAND; 20])
         .actions(&[
-            Action::AdvanceTo {
-                turn: 1,
-                step: TurnStep::PrecombatMain,
-            },
+            Action::pass(P0),
+            Action::pass(P0),
             Action::cast(P0, names::SHOWSTOPPER),
             Action::pass(P0),
             Action::pass(P0),
             Action::pass(P0),
             Action::answer(P0, DecisionKind::Attacker, Pick::Done),
-            Action::AdvanceTo {
-                turn: 1,
-                step: TurnStep::PostcombatMain,
-            },
+            Action::pass(P0),
+            Action::pass(P0),
             Action::cast(P0, names::LIGHTNING_BOLT),
             Action::choose(P0, DecisionKind::Target, names::SILVERCOAT_LION),
             Action::AdvanceTo {
@@ -587,10 +581,8 @@ const VENGEFUL_TOWNSFOLK: &[Scenario] = &[Scenario::new(
 .library(P0, &[names::ISLAND; 20])
 .library(P1, &[names::ISLAND; 20])
 .actions(&[
-    Action::AdvanceTo {
-        turn: 1,
-        step: TurnStep::PrecombatMain,
-    },
+    Action::pass(P0),
+    Action::pass(P0),
     Action::activate(P0, names::BABA_LYSAGA_NIGHT_WITCH, 0),
     Action::choose(
         P0,
