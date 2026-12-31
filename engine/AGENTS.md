@@ -68,10 +68,10 @@ Each of these checks explains itself when it fails.
   refused, move a part of the file out and leave it under 700 lines instead of
   trimming it to 860. Otherwise don't split a file someone else is editing in
   passing.
-- `function-length`: a function's body may have 100 lines of code, where all
-  the short arms of a `match`, and all the short entries of a struct, array or
-  macro list, count as one line together. It replaces Clippy's `too_many_lines`,
-  so don't add that attribute. Longer functions are listed with their counts in
+- `function-length`: a function's body may have 100 lines of code, where all the
+  short arms of a `match`, and all the short entries of a struct, array or macro
+  list, count as one line together. It replaces Clippy's `too_many_lines`, so
+  don't add that attribute. Longer functions are listed with their counts in
   `data/function-length-allowlist.json`, and may not grow. Split a function that
   is refused.
 - `rule-ownership`: each kernel and rules module declares the rules it

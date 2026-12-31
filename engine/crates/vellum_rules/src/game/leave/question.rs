@@ -181,7 +181,10 @@ fn decline_before_the_game<L: Layout>(
 ///   any resolution, the active player then has priority (see CR 117.3b).
 ///
 /// [CR 800.4j]: https://yawgatog.com/resources/magic-rules/#R8004j
-#[allow(clippy::match_same_arms, reason = "one arm for each question, whose order follows the comments")]
+#[allow(
+    clippy::match_same_arms,
+    reason = "one arm for each question, whose order follows the comments"
+)]
 pub(super) fn settle<L: Layout>(
     s: &mut State<L>,
     t: &GameTable,

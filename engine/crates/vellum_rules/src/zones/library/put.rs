@@ -207,7 +207,10 @@ pub(crate) const fn place_of(to: PutTo) -> prompt::Place {
 ///
 /// [CR 609.3]: https://yawgatog.com/resources/magic-rules/#R6093
 /// [CR 701.58f]: https://yawgatog.com/resources/magic-rules/#R70158f
-#[allow(clippy::too_many_arguments, reason = "one question for each way to choose among the cards looked at")]
+#[allow(
+    clippy::too_many_arguments,
+    reason = "one question for each way to choose among the cards looked at"
+)]
 pub(super) fn choose_from_look<L: Layout>(
     run: &mut Run<'_, '_, L>,
     player: Seat,
