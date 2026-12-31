@@ -16,7 +16,14 @@ GENERAL_PHRASES: list[tuple[str, str]] = [
     # The turn cannot change while a spell is being cast or a trigger of that turn resolves.
     (r"\bif it(?:'s| is) your turn\b", "during your turn"),
     # A permanent put into a graveyard from the battlefield dies (CR 700.4).
-    (r"\b(?:is|are) put into a graveyard from the battlefield\b", "dies"),
+    (r"\b(?:is|are) put into a(?: player's)? graveyard from the battlefield\b", "dies"),
+    # Only an object on the battlefield is a permanent (CR 110.1), so Oracle text may leave that
+    # zone out (Aetherworks Marvel).
+    (
+        r"\b(permanent(?: you control| an opponent controls)?) is put into a graveyard\b"
+        r"(?! from\b)",
+        r"\1 dies",
+    ),
     # A counted amount of one chosen color is said either way.
     (
         r"\bchoose a color\. add an amount of mana of that color equal to\b",
