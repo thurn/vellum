@@ -148,7 +148,7 @@ impl Workload {
         Workload { set, reached }
     }
 
-    /// The two-player files' decisions: the 36 pairings in [`super::PAIRINGS`] order, then
+    /// The two-player files' decisions: the pairings in [`super::PAIRINGS`] order, then
     /// Dandân. Commander's are apart, so that the pins and the ungated subjects made of these
     /// stay as they were when it joined the corpus.
     pub fn all() -> Vec<Workload> {

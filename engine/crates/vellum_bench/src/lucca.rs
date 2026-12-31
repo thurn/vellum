@@ -1,4 +1,4 @@
-//! The champion benchmark's corpus: positions from the eight Legacy decks the app offers, every
+//! The champion benchmark's corpus: positions from the twelve Legacy test decks, every
 //! pairing of them, from Dandân and from four-player Commander, at which the champion (`APP_OPPONENT`) is measured making
 //! real decisions.
 //!
@@ -50,7 +50,7 @@ pub use decide::{
 
 /// The decks the pairings are made of, by the keys a start request names them with
 /// ([`vellum_cards::decks::named`]).
-pub const DECKS: [&str; 8] = [
+pub const DECKS: [&str; 12] = [
     "dimir-hogaak",
     "legacy-omni-aluren",
     "legacy-jeskai-control",
@@ -59,6 +59,10 @@ pub const DECKS: [&str; 8] = [
     "legacy-lands",
     "legacy-badgermole-elves",
     "legacy-doomsday",
+    "legacy-beseech-storm",
+    "legacy-cephalid-breakfast",
+    "legacy-mystic-forge",
+    "legacy-goblin-welder",
 ];
 
 /// The shared-deck format's deck, by its key.
@@ -66,10 +70,10 @@ pub const DANDAN: &str = "forgetful-fish";
 
 /// Every unordered pair of [`DECKS`] by index, `(i, j)` with `i <= j`, in lexicographic order:
 /// the mirrors and every two different decks.
-pub const PAIRINGS: [(usize, usize); 36] = pairings();
+pub const PAIRINGS: [(usize, usize); DECKS.len() * (DECKS.len() + 1) / 2] = pairings();
 
-const fn pairings() -> [(usize, usize); 36] {
-    let mut out = [(0, 0); 36];
+const fn pairings() -> [(usize, usize); DECKS.len() * (DECKS.len() + 1) / 2] {
+    let mut out = [(0, 0); DECKS.len() * (DECKS.len() + 1) / 2];
     let (mut i, mut k) = (0, 0);
     while i < DECKS.len() {
         let mut j = i;
@@ -87,7 +91,7 @@ const fn pairings() -> [(usize, usize); 36] {
 pub const DANDAN_GAMES: u64 = 4;
 
 /// What the files say they are.
-pub const FIXTURE: &str = "lucca-champion-decisions/v1";
+pub const FIXTURE: &str = "lucca-champion-decisions/v2";
 
 /// The first turn a position may be cut at: by then each deck has lands and spells out.
 pub const FIRST_TURN: u16 = 4;

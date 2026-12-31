@@ -90,6 +90,30 @@ pub mod decks {
                 sideboard: LEGACY_DOOMSDAY_SIDEBOARD,
                 commanders: &[],
             }),
+            "legacy-beseech-storm" => Some(NamedDeck {
+                list: LEGACY_BESEECH_STORM,
+                shared: false,
+                sideboard: LEGACY_BESEECH_STORM_SIDEBOARD,
+                commanders: &[],
+            }),
+            "legacy-cephalid-breakfast" => Some(NamedDeck {
+                list: LEGACY_CEPHALID_BREAKFAST,
+                shared: false,
+                sideboard: LEGACY_CEPHALID_BREAKFAST_SIDEBOARD,
+                commanders: &[],
+            }),
+            "legacy-mystic-forge" => Some(NamedDeck {
+                list: LEGACY_MYSTIC_FORGE,
+                shared: false,
+                sideboard: LEGACY_MYSTIC_FORGE_SIDEBOARD,
+                commanders: &[],
+            }),
+            "legacy-goblin-welder" => Some(NamedDeck {
+                list: LEGACY_GOBLIN_WELDER,
+                shared: false,
+                sideboard: LEGACY_GOBLIN_WELDER_SIDEBOARD,
+                commanders: &[],
+            }),
             "forgetful-fish" => Some(NamedDeck {
                 list: FORGETFUL_FISH,
                 shared: true,
@@ -136,6 +160,10 @@ pub mod decks {
         "legacy-lands",
         "legacy-badgermole-elves",
         "legacy-doomsday",
+        "legacy-beseech-storm",
+        "legacy-cephalid-breakfast",
+        "legacy-mystic-forge",
+        "legacy-goblin-welder",
     ];
 
     /// The key of the deck of [`TEST_DECKS`] at `index`, wrapping around the list.
@@ -480,6 +508,184 @@ pub mod decks {
         (2, names::MURKTIDE_REGENT),
         (1, names::JACE_WIELDER_OF_MYSTERIES),
         (1, names::VOICE_OF_VICTORY),
+    ];
+
+    /// Sacha Psalmon's Legacy Beseech Storm main deck from Eternal Weekend 2026 Europe
+    /// (`MTGTop8` #920911).
+    pub const LEGACY_BESEECH_STORM: &[(u8, &str)] = &[
+        (4, names::HEXING_SQUELCHER),
+        (1, names::RUNEHORN_HELLKITE),
+        (4, names::CHROME_MOX),
+        (4, names::LIONS_EYE_DIAMOND),
+        (4, names::LOTUS_PETAL),
+        (4, names::MOX_OPAL),
+        (3, names::GIANTS_BOULDER),
+        (1, names::PYRITE_SPELLBOMB),
+        (4, names::DARK_RITUAL),
+        (2, names::VEIL_OF_SUMMER),
+        (4, names::BURNING_WISH),
+        (4, names::GAMBLE),
+        (3, names::BESEECH_THE_MIRROR),
+        (3, names::ECHO_OF_EONS),
+        (1, names::GAEAS_WILL),
+        (1, names::TENDRILS_OF_AGONY),
+        (4, names::URZAS_SAGA),
+        (1, names::SONG_OF_CREATION),
+        (2, names::VERDANT_CATACOMBS),
+        (1, names::BADLANDS),
+        (1, names::BLOODSTAINED_MIRE),
+        (1, names::RAUCOUS_THEATER),
+        (1, names::SCALDING_TARN),
+        (1, names::TAIGA),
+        (1, names::UNDERGROUND_SEA),
+    ];
+
+    /// The sideboard for [`LEGACY_BESEECH_STORM`].
+    pub const LEGACY_BESEECH_STORM_SIDEBOARD: &[(u8, &str)] = &[
+        (2, names::VEIL_OF_SUMMER),
+        (1, names::BESEECH_THE_MIRROR),
+        (1, names::ECHO_OF_EONS),
+        (1, names::TENDRILS_OF_AGONY),
+        (4, names::BOOMERANG_BASICS),
+        (2, names::BOSEIJU_WHO_ENDURES),
+        (1, names::EMPTY_THE_WARRENS),
+        (1, names::HAYWIRE_MITE),
+        (1, names::PEER_INTO_THE_ABYSS),
+        (1, names::THOUGHTSEIZE),
+    ];
+
+    /// Peter Csizmadia's Legacy Cephalid Breakfast main deck from Eternal Weekend 2026 Europe
+    /// (`MTGTop8` #920887).
+    pub const LEGACY_CEPHALID_BREAKFAST: &[(u8, &str)] = &[
+        (4, names::CEPHALID_ILLUSIONIST),
+        (4, names::NOMADS_EN_KOR),
+        (4, names::TAMIYO_INQUISITIVE_STUDENT),
+        (3, names::LOKI_GOD_OF_MISCHIEF),
+        (3, names::NARCOMOEBA),
+        (1, names::THASSAS_ORACLE),
+        (2, names::SHUKO),
+        (4, names::BRAINSTORM),
+        (4, names::FORCE_OF_WILL),
+        (2, names::SWORDS_TO_PLOWSHARES),
+        (1, names::DAZE),
+        (1, names::ORIMS_CHANT),
+        (4, names::PONDER),
+        (1, names::CABAL_THERAPY),
+        (1, names::DREAD_RETURN),
+        (1, names::PRISMATIC_ENDING),
+        (3, names::URZAS_SAGA),
+        (4, names::FLOODED_STRAND),
+        (3, names::POLLUTED_DELTA),
+        (2, names::ISLAND),
+        (2, names::TUNDRA),
+        (1, names::KARAKAS),
+        (1, names::MARSH_FLATS),
+        (1, names::METICULOUS_ARCHIVE),
+        (1, names::PLAINS),
+        (1, names::UNDERCITY_SEWERS),
+        (1, names::UNDERGROUND_SEA),
+    ];
+
+    /// The sideboard for [`LEGACY_CEPHALID_BREAKFAST`].
+    pub const LEGACY_CEPHALID_BREAKFAST_SIDEBOARD: &[(u8, &str)] = &[
+        (2, names::SWORDS_TO_PLOWSHARES),
+        (2, names::CONSIGN_TO_MEMORY),
+        (2, names::FORCE_OF_NEGATION),
+        (1, names::BLUE_ELEMENTAL_BLAST),
+        (1, names::BRAZEN_BORROWER),
+        (1, names::FLUSTERSTORM),
+        (1, names::FRAGMENTIZE),
+        (1, names::LAVINIA_AZORIUS_RENEGADE),
+        (1, names::PITHING_NEEDLE),
+        (1, names::RELIC_OF_PROGENITUS),
+        (1, names::SERENITY),
+        (1, names::SURGICAL_EXTRACTION),
+    ];
+
+    /// Jamie Matthews's Legacy Mystic Forge main deck from Eternal Weekend 2026 Europe
+    /// (`MTGTop8` #920903).
+    pub const LEGACY_MYSTIC_FORGE: &[(u8, &str)] = &[
+        (1, names::SKATEBOARD),
+        (1, names::PORTABLE_HOLE),
+        (1, names::PITHING_NEEDLE),
+        (1, names::MYSTIC_FORGE),
+        (1, names::MOX_OPAL),
+        (1, names::MISHRAS_RESEARCH_DESK),
+        (1, names::EXPEDITION_MAP),
+        (1, names::VOLTAIC_KEY),
+        (2, names::UGIN_EYE_OF_THE_STORMS),
+        (3, names::MANIFOLD_KEY),
+        (3, names::TEZZERET_CRUEL_CAPTAIN),
+        (4, names::KOZILEKS_COMMAND),
+        (4, names::GRIM_MONOLITH),
+        (4, names::LOTUS_PETAL),
+        (4, names::THE_ONE_RING),
+        (4, names::KARN_THE_GREAT_CREATOR),
+        (4, names::GLARING_FLESHRAKER),
+        (4, names::URZAS_WORKSHOP),
+        (4, names::URZAS_TOWER),
+        (4, names::PLANAR_NEXUS),
+        (4, names::ANCIENT_TOMB),
+        (4, names::URZAS_SAGA),
+    ];
+
+    /// The sideboard for [`LEGACY_MYSTIC_FORGE`].
+    pub const LEGACY_MYSTIC_FORGE_SIDEBOARD: &[(u8, &str)] = &[
+        (1, names::TORMODS_CRYPT),
+        (4, names::LEYLINE_OF_THE_VOID),
+        (2, names::DISRUPTOR_FLUTE),
+        (2, names::MINDBREAK_TRAP),
+        (1, names::DISMEMBER),
+        (1, names::ENSNARING_BRIDGE),
+        (1, names::LIQUIMETAL_COATING),
+        (1, names::MYCOSYNTH_LATTICE),
+        (1, names::PARADOX_ENGINE),
+        (1, names::PERILOUS_SNARE),
+    ];
+
+    /// Peter Svendsen's Legacy Goblin Welder main deck from Eternal Weekend 2026 Europe
+    /// (`MTGTop8` #920892).
+    pub const LEGACY_GOBLIN_WELDER: &[(u8, &str)] = &[
+        (4, names::EMRY_LURKER_OF_THE_LOCH),
+        (4, names::GOBLIN_ENGINEER),
+        (4, names::GOBLIN_WELDER),
+        (1, names::HAYWIRE_MITE),
+        (1, names::KAPPA_CANNONEER),
+        (1, names::PHYREXIAN_DRAGON_ENGINE),
+        (4, names::LOTUS_PETAL),
+        (4, names::MISHRAS_BAUBLE),
+        (4, names::MOX_OPAL),
+        (4, names::SEWER_VEILLANCE_CAM),
+        (3, names::MELDED_MOXITE),
+        (1, names::AGATHAS_SOUL_CAULDRON),
+        (1, names::CHROMATIC_STAR),
+        (1, names::LEGION_EXTRUDER),
+        (1, names::LIONS_EYE_DIAMOND),
+        (1, names::PITHING_NEEDLE),
+        (1, names::PYRITE_SPELLBOMB),
+        (1, names::SKATEBOARD),
+        (4, names::URZAS_SAGA),
+        (4, names::VOLCANIC_ISLAND),
+        (3, names::ARENA_OF_GLORY),
+        (3, names::BLOODSTAINED_MIRE),
+        (2, names::SEAT_OF_THE_SYNOD),
+        (1, names::MOUNTAIN),
+        (1, names::THUNDERING_FALLS),
+        (1, names::WOODED_FOOTHILLS),
+    ];
+
+    /// The sideboard for [`LEGACY_GOBLIN_WELDER`].
+    pub const LEGACY_GOBLIN_WELDER_SIDEBOARD: &[(u8, &str)] = &[
+        (2, names::KAPPA_CANNONEER),
+        (3, names::BOOMERANG_BASICS),
+        (2, names::DISRUPTOR_FLUTE),
+        (2, names::FLUSTERSTORM),
+        (1, names::ABRADE),
+        (1, names::DAMPING_SPHERE),
+        (1, names::LIGHTNING_BOLT),
+        (1, names::SPELL_PIERCE),
+        (1, names::TORMODS_CRYPT),
+        (1, names::TORPOR_ORB),
     ];
 
     /// Frozen shared library for standalone engine tools, tests and benchmarks.
