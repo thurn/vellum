@@ -151,7 +151,7 @@ fn domain_of_kind<L: Layout>(
     // information. A host that has left since is a new object in its new zone (see CR 400.7),
     // which the spec may name.
     // "Other than the creature tapped this way": once the cost is paid, what it tapped (see CR
-    // 608.2k). Before that, when targets are chosen (see CR 601.2h), a cost that taps the
+    // 608.2k). Before that, when targets are chosen (see CR 601.2c), a cost that taps the
     // enchanted creature will tap the source's host.
     let tapped = spec.filter.excludes_tapped_as_cost();
     if tapped && let Some(paid) = itself.paid {
