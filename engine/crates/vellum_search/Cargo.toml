@@ -26,6 +26,8 @@ serde = { version = "1.0.229", features = ["derive"] }
 
 [dev-dependencies]
 vellum_kernel = { path = "../vellum_kernel" }
+# Names the supplements the batch fuzz brings, which the engine does not re-export.
+vellum_card = { path = "../vellum_card" }
 # The cards and decklists the tests play, with their scenarios, as the whole workspace builds
 # it, so that a build of this package's tests alone reuses the whole workspace's build.
 vellum_cards = { path = "../vellum_cards", features = ["scenarios"] }

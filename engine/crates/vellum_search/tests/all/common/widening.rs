@@ -90,7 +90,7 @@ pub fn play_watched(
     let mut x = Scratch::new();
     let mut c = Call::Next;
     // The game in `Small`, until a call runs out of capacity.
-    let (mut large, mut xl, mut step, filled) = loop {
+    let (large, xl, step, filled) = loop {
         let before = s;
         let step = call(&mut s, t, &mut x, c);
         if s.outcome() == Some(Outcome::Stalled(StallReason::Capacity)) {
@@ -133,6 +133,69 @@ pub fn play_watched(
         };
     };
     // The game in `Large`, from the call that ran out, starting with the step it reached.
+    let rest = Rest {
+        large,
+        xl,
+        step,
+        asked,
+        same_state,
+        decisions,
+        filled: Some(filled),
+    };
+    finish_large(t, rest, seed, kinds, agents, watch)
+}
+
+/// [`play_watched`] for a game that is `Large` from its deal, as one with an Attraction deck is.
+pub fn play_large(
+    t: &GameTable,
+    large: State<Large>,
+    seed: u64,
+    kinds: &mut HashMap<String, u64>,
+    agents: &mut [impl GameAgent; 2],
+    watch: Option<Watch<'_>>,
+) -> Widened {
+    let _game = super::GameSeed::new(seed);
+    let rest = Rest {
+        large,
+        xl: Scratch::new(),
+        step: None,
+        asked: [AgentDecision(0); 2],
+        same_state: SameState::default(),
+        decisions: 0,
+        filled: None,
+    };
+    finish_large(t, rest, seed, kinds, agents, watch)
+}
+
+/// A game in `Large` part of the way through.
+struct Rest {
+    large: State<Large>,
+    xl: Scratch<Large>,
+    step: Option<Step<Large>>,
+    asked: [AgentDecision; 2],
+    same_state: SameState,
+    decisions: u32,
+    filled: Option<&'static str>,
+}
+
+/// Plays `rest` to its end, adding to what `so_far` counted.
+fn finish_large(
+    t: &GameTable,
+    rest: Rest,
+    seed: u64,
+    kinds: &mut HashMap<String, u64>,
+    agents: &mut [impl GameAgent; 2],
+    mut watch: Option<Watch<'_>>,
+) -> Widened {
+    let Rest {
+        mut large,
+        mut xl,
+        mut step,
+        mut asked,
+        mut same_state,
+        mut decisions,
+        filled,
+    } = rest;
     let mut entered_subgame = large.in_subgame();
     let outcome = loop {
         let next_step = step
@@ -156,7 +219,7 @@ pub fn play_watched(
     Widened {
         outcome,
         decisions,
-        filled: Some(filled),
+        filled,
         entered_subgame,
         ran_out: xl.capacity_stall(),
     }

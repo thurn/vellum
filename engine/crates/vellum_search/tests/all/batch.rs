@@ -18,6 +18,9 @@
 //! - **Singles** (when `VELLUM_FUZZ_SINGLES` is set, as pass 3). Each card plays 20 games
 //!   between two decks of it and basic lands: 10 with random agents and 10 with `GreedyAgent`.
 //!
+//! `VELLUM_FUZZ_SUPPLEMENTS=unf` has both seats bring an Attraction deck and sticker sheets
+//! ([`crate::supplements`]), and leaves the Attractions out of their libraries.
+//!
 //! `VELLUM_FUZZ_ROUND=<n>` plays round `n` (0 if unset): the same passes with other decks and
 //! other seeds, so a long run plays new games by counting rounds up.
 //!
@@ -42,14 +45,12 @@ use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::sync::Mutex;
 use std::time::Instant;
 
-use crate::common::dealt;
-use crate::common::greedy_pair;
-use crate::common::widening::{Watch, Widened, compares_layouts, play_watched};
-use crate::common::winding::Winding;
+use crate::common::widening::{Watch, Widened};
+use crate::supplements;
 use vellum_cards::CARDS;
 use vellum_cards::decks::{FUZZ_NONBASICS, fuzz_deck_from, rank};
 use vellum_engine::card::{CardDef, Supertypes};
-use vellum_engine::{Format, GameTable, Limits, Outcome, StallReason};
+use vellum_engine::{Limits, Outcome, StallReason};
 
 /// The pool passes: two with random agents, then one with greedy ones.
 const PASSES: u64 = 3;
@@ -73,7 +74,7 @@ fn named_cards_keep_the_invariants() {
     let names = std::env::var("VELLUM_FUZZ_CARDS").expect("VELLUM_FUZZ_CARDS names a file");
     let report = std::env::var("VELLUM_FUZZ_REPORT").expect("VELLUM_FUZZ_REPORT names a file");
     let text = std::fs::read_to_string(&names).expect("the card list");
-    let cards: Vec<&'static CardDef> = text
+    let mut cards: Vec<&'static CardDef> = text
         .lines()
         .map(str::trim)
         .filter(|line| !line.is_empty())
@@ -83,6 +84,9 @@ fn named_cards_keep_the_invariants() {
                 .unwrap_or_else(|| panic!("{name}: no card file of that name is built"))
         })
         .collect();
+    if supplements::opted_in() {
+        cards.retain(|card| !supplements::is_attraction(card.name));
+    }
     let round = std::env::var(ROUND_ENV).map_or(0, |n| n.parse().expect("a round"));
     let mut jobs = Vec::new();
     for pass in 0..PASSES {
@@ -443,13 +447,8 @@ fn play_with_budget(
     game_decisions: u32,
 ) -> Line {
     let played = catch_unwind(AssertUnwindSafe(|| -> Widened {
-        let t = GameTable::new(Format::CONSTRUCTED, &CARDS, decks).expect("a legal table");
-        let (t, mut s) = dealt(t, seed);
-        let mut profile = s.profile();
-        profile.limits.decisions_per_turn = decisions_per_turn;
-        s.set_profile(profile);
+        let t = supplements::table(seed, decks, supplements::opted_in());
         let mut kinds = HashMap::new();
-        let compare = compares_layouts(seed);
         let mut decisions = 0;
         let mut count = |_: &[&'static str]| {
             decisions += 1;
@@ -462,20 +461,7 @@ fn play_with_budget(
             }
         };
         let watch: Option<Watch<'_>> = Some(&mut count);
-        if greedy {
-            let mut greedy = greedy_pair(&t);
-            play_watched(&t, s, seed, &mut kinds, compare, &mut greedy, watch)
-        } else {
-            play_watched(
-                &t,
-                s,
-                seed,
-                &mut kinds,
-                compare,
-                &mut Winding::pair(seed),
-                watch,
-            )
-        }
+        supplements::play_dealt(t, seed, greedy, decisions_per_turn, &mut kinds, watch)
     }));
     let mut line = Line {
         seed,
