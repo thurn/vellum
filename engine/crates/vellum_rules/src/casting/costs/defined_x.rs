@@ -10,9 +10,9 @@
 use vellum_kernel::Number as _;
 use vellum_kernel::chosen::ChosenValue;
 
+use crate::card::Face;
 use crate::casting::counters_for_mana;
 use crate::casting::steps::top;
-use crate::card::Face;
 use crate::continuous::rule_change::{self, CastProbe};
 use crate::decision::{OPTIONS, Opt};
 use crate::fixed::Full;

@@ -7,8 +7,8 @@ use vellum_card::{Comparison, Filter, Stat, StatValue, Words};
 use vellum_kernel::reference::Spell;
 
 use crate::bitboard::Bitboard;
-use crate::casting::costs::defined_x;
 use crate::card::{Face, FaceIx, Types};
+use crate::casting::costs::defined_x;
 use crate::continuous::rule_change::accepts;
 use crate::decision::{OPTIONS, Opt};
 use crate::fixed::Full;
