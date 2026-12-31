@@ -259,18 +259,26 @@ fn the_players_who_cant_sacrifice_are_among_those_the_sacrifice_names() {
     }
     static OPPONENTS: [Effect; 2] = breaks(Players::EachOpponent);
     static EVERYONE: [Effect; 2] = breaks(Players::EachPlayer);
-    static CARD: CardDef = one_face(
+    static OPPONENTS_BREAK: CardDef = one_face(
         "Test Breaker",
-        &[Face::EMPTY.types(Types::SORCERY).abilities(&[
-            Ability::spell().effect(&sequence(&OPPONENTS)),
-            Ability::spell().effect(&sequence(&EVERYONE)),
-        ])],
+        &[Face::EMPTY
+            .types(Types::SORCERY)
+            .abilities(&[Ability::spell().effect(&sequence(&OPPONENTS))])],
+    );
+    static EVERYONE_BREAKS: CardDef = one_face(
+        "Test Shatterer",
+        &[Face::EMPTY
+            .types(Types::SORCERY)
+            .abilities(&[Ability::spell().effect(&sequence(&EVERYONE))])],
     );
     assert_eq!(
-        render(&CARD),
+        render(&OPPONENTS_BREAK),
         "Each opponent sacrifices a creature of their choice. Each opponent who can't discards a \
-         card.\nEach player sacrifices a creature of their choice. Each player who can't discards \
-         a card."
+         card."
+    );
+    assert_eq!(
+        render(&EVERYONE_BREAKS),
+        "Each player sacrifices a creature of their choice. Each player who can't discards a card."
     );
 }
 
