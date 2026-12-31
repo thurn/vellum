@@ -653,6 +653,11 @@ fn activate_outlet_whole<L: Layout>(
     }
     super::production::pay_life_added(s, t, sink, controller, permanent)?;
     pay_parts(s, t, sink, slot, printed, controller, taken, way)?;
+    // The row kept above goes if the source stayed, only tapped or with another permanent
+    // sacrificed.
+    if s.permanent(source).is_some() {
+        s.forget_current_sources(core::iter::once(slot).collect());
+    }
     let index = index_on_face(ability);
     let activation = || PendingTrigger {
         of: AbilityRef {

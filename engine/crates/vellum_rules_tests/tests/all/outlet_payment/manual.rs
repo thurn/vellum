@@ -1,25 +1,71 @@
 //! Mana left in the pool after manual and outlet payment sequences.
 
+use vellum_card::effect::build::{gain_life, you};
+use vellum_card::{
+    Chosen, Cost, CostAction, CostPart, Filter, ManaSet, Measure, Players, Subject, Trigger,
+};
 use vellum_kernel::zone::Place;
 
 use super::{
-    ISLAND, OutcomeCheck, PETAL, RITE, ROCK, SAC_ARTIFACT, SELF_TAP, SPAWN, SPELL_2U, TAP_CREATURE,
-    UNTAP_CREATURE, check_payment, every_sequence_casts,
+    ISLAND, OutcomeCheck, PETAL, RITE, ROCK, SAC_ARTIFACT, SAC_CREATURE, SELF_TAP, SPAWN, SPELL_2U,
+    TAP_CREATURE, UNTAP_CREATURE, check_payment, every_sequence_casts,
 };
-use crate::cast::{Game, TREASURE};
-use crate::facade::card::{ManaColor, ManaCost};
+use crate::cast::{Game, TREASURE, cast, index_of};
+use crate::facade::card::{Ability, CardDef, Face, ManaColor, ManaCost, Types};
 use crate::facade::ids::{Slot, SlotId as _};
 use crate::facade::mana::{self, ManualOption, Paying};
 use crate::facade::replacement::event::Sink;
 use crate::facade::state::{ManaPool, Zone};
-use crate::facade::{Bitboard, CardTable, Choice, Opt, Payment, Profile, Replay, Scratch};
+use crate::facade::{
+    Bitboard, CardTable, Choice, DecisionKind, Opt, Payment, Profile, Replay, Scratch,
+};
+
+/// "Whenever a player taps a land for mana, that player gains 1 life."
+static MANA_LISTENER: CardDef = vellum_card::definition::card(
+    "Test Mana Listener",
+    &[Face::EMPTY
+        .types(Types::ENCHANTMENT)
+        .abilities(&[Ability::triggered(&Trigger::tapped_for_mana(
+            Subject::A(Filter::Types(Types::LAND)),
+            Players::EachPlayer,
+        ))
+        .effect(&gain_life(you(), 1))])],
+);
+
+/// "Tap an untapped creature you control: Add one mana of any color.", a creature that may
+/// tap itself.
+static SELF_DRUMMER: CardDef = vellum_card::definition::card(
+    "Test Self Drummer",
+    &[Face {
+        types: Types::CREATURE,
+        power: Some(1),
+        toughness: Some(1),
+        abilities: &[Ability::mana(
+            Cost::of_parts(&[CostPart::Chosen(
+                CostAction::Tap,
+                Chosen {
+                    zone: Zone::Battlefield,
+                    filter: Filter::Types(Types::CREATURE),
+                    measure: Measure::Count(1),
+                    other: false,
+                },
+            )]),
+            ManaSet::any_color(1),
+        )],
+        has_mana_cost: true,
+        ..Face::EMPTY
+    }],
+);
 
 static MANUAL_CARDS: CardTable = CardTable::new(&[
     &ISLAND,
+    &MANA_LISTENER,
     &PETAL,
     &RITE,
     &ROCK,
     &SAC_ARTIFACT,
+    &SAC_CREATURE,
+    &SELF_DRUMMER,
     &SELF_TAP,
     &SPAWN,
     &SPELL_2U,
@@ -385,4 +431,57 @@ fn the_reference_refuses_a_kind_of_mana_the_board_never_makes() {
     check_payment(&g.s, &g.t, p, "{C}", false);
     check_payment(&g.s, &g.t, p, "{1}{C}", false);
     check_payment(&g.s, &g.t, p, "{W}{U}{B}{R}{G}", true);
+}
+
+/// In a game where some ability listens for mana taps, an outlet keeps a row of itself before
+/// its cost is paid. One that stays, as a creature does that taps itself for the cost, must
+/// lose that row: a permanent has no last-known information.
+#[test]
+fn an_outlet_that_stays_keeps_no_last_known_row() {
+    let deck = [
+        (12, ISLAND.name),
+        (1, SELF_DRUMMER.name),
+        (1, SPELL_2U.name),
+        (1, MANA_LISTENER.name),
+        (1, ROCK.name),
+    ];
+    let mut g = Game::with(&MANUAL_CARDS, &deck, Profile::EXACT);
+    let p = g.me;
+    for _ in 0..4 {
+        g.give(p, ISLAND.name, Zone::Battlefield);
+    }
+    // A second kind of source, so that paying the rest of the cost is still a question.
+    g.give(p, ROCK.name, Zone::Battlefield);
+    let drummer = g.give(p, SELF_DRUMMER.name, Zone::Battlefield);
+    let spell = g.give(p, SPELL_2U.name, Zone::Hand);
+    crate::facade::continuous::layers::refresh(&mut g.s, &g.t, &mut Sink::off()).unwrap();
+    let start = index_of(&g.current(), cast(spell)).expect("the spell is offered");
+    crate::facade::apply(&mut g.s, &g.t, &mut Scratch::new(), &mut Replay, start);
+    let d = g.current();
+    let activate = (0..d.len())
+        .map(|i| Choice(i as u16))
+        .find(|&c| {
+            matches!(
+                d.candidates.option(c),
+                Some(Opt::Mana { slot, .. } | Opt::Activate { slot, .. }) if slot == drummer
+            )
+        })
+        .expect("the creature's mana ability is offered");
+    crate::facade::apply(&mut g.s, &g.t, &mut Scratch::new(), &mut Replay, activate);
+    // Which creature to tap and which color to add, where it asks.
+    for _ in 0..3 {
+        if g.s.object(drummer).is_tapped() {
+            break;
+        }
+        g.current();
+        crate::facade::apply(&mut g.s, &g.t, &mut Scratch::new(), &mut Replay, Choice(0));
+    }
+    assert!(g.s.object(drummer).is_tapped());
+    assert_ne!(
+        g.current().kind,
+        DecisionKind::Priority,
+        "the payment goes on"
+    );
+    let row = g.s.last_known(g.s.object_ref(drummer));
+    assert!(row.is_none(), "the creature stayed on the battlefield");
 }
