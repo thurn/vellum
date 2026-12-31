@@ -67,6 +67,8 @@ fn view(side: Side, counters: &[NamedCounter<i64>]) -> Element {
                         ..type_style::POOL_COUNT
                     })
                     .color(color::STREAK_GREEN)
+            } else if counter.name == "ticket" {
+                text("\u{e9c4}").style(type_style::ENERGY_SYMBOL)
             } else {
                 text(&counter_label(&counter.name)).style(type_style::POOL_COUNT)
             };

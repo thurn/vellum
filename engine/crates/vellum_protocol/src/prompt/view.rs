@@ -301,6 +301,10 @@ pub enum ButtonId {
     Decline,
     /// Takes back the cast through the session's [cancel command](crate::ipc::CANCEL).
     Cancel,
+    /// Goes back to the question before this one, which the viewer answered just now, through the
+    /// session's [undo command](crate::ipc::UNDO): from which sticker to put on an object to which
+    /// object.
+    Back,
     /// Takes the session's default: Auto Pay answers with the payment the marks suggest, and
     /// All Attack declares every creature that can attack, still to be confirmed.
     Auto,
@@ -612,6 +616,23 @@ pub struct ModeOption {
     /// For "Choose left or right", the player the direction names.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub player: Option<Side>,
+    /// The sticker the option puts on an object.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub sticker: Option<StickerOption>,
+}
+
+/// A slot of one of the sticker sheets of the player who chooses a sticker.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct StickerOption {
+    /// Which of their sheets it is on, from 0. Two sheets can have the same number.
+    pub place: u8,
+    /// The sheet's insert number.
+    pub sheet: u8,
+    pub slot: u8,
+    /// It is on an object already.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub used: bool,
 }
 
 impl ModeOption {

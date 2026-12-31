@@ -71,10 +71,10 @@ impl Feature for PromptBar {
         context: &mut Context<'_, Command, Self::Request>,
     ) -> bool {
         context.command(match *message {
+            Message::Button(ButtonId::Back) | Message::Undo => Command::Undo,
             Message::Button(button) => {
                 Command::Click(vellum_protocol::prompt::Click::Button { button })
             }
-            Message::Undo => Command::Undo,
             Message::ToggleBrowser => Command::ToggleBrowser,
             Message::Shortcut(offer) => Command::Shortcut(offer),
         });

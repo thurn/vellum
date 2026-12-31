@@ -24,7 +24,7 @@ use vellum_protocol::script::Subject;
 
 use super::super::browser::place;
 use super::super::side_name;
-use super::{Message, PromptSlots};
+use super::{Message, PromptSlots, stickers};
 use crate::hud::HudIn;
 use crate::hud::placement_scene::PlacementScene;
 use crate::prompts::{bar_buttons, catalog, has_browser, modal_selection, mode};
@@ -48,9 +48,19 @@ pub(super) fn view(
         let actions: Vec<_> = prompt
             .buttons
             .iter()
-            .filter(|action| matches!(action.id, ButtonId::Confirm | ButtonId::Cancel))
+            .filter(|action| {
+                matches!(
+                    action.id,
+                    ButtonId::Confirm | ButtonId::Cancel | ButtonId::Back
+                )
+            })
             .map(|action| chooser_action(action, selection, input, slots))
             .collect();
+        if prompt.is(Purpose::ChooseSticker) {
+            let lines = stickers::rows(selection, &labels, panel, slots.is_some(), input);
+            let lines = with_actions(panel, lines, actions);
+            return panel.view(asks, &words.format(&prompt.subtitle), shared, lines);
+        }
         if prompt.is(Purpose::RemoveCounterKind) || prompt.is(Purpose::AddCounterKind) {
             let lines = counter_choices(prompt, selection, input, slots, panel, &labels);
             return panel.view(
@@ -162,8 +172,7 @@ fn option_label(option: &ModeOption, input: &HudIn<'_>) -> String {
 }
 
 /// The choices that a purpose lists as buttons of words in a way of its own: sectors, a base power
-/// or toughness, letters, the names a name sticker can make, and stickers on desktop. The phone,
-/// `compact`, lists stickers with the other choosers that show no card.
+/// or toughness, letters, and the names a name sticker can make. `compact` is a phone's.
 fn word_choices(
     prompt: &PromptView,
     selection: &ModeSelection,
@@ -173,14 +182,6 @@ fn word_choices(
 ) -> Option<Element> {
     if prompt.is(Purpose::Sector) || prompt.is(Purpose::ExchangeBaseStat) {
         Some(button_choices(selection, labels, panel))
-    } else if prompt.is(Purpose::ChooseSticker) && !compact {
-        Some(word_rows(
-            prompt.purpose,
-            selection,
-            labels,
-            panel,
-            STICKERS_IN_ROW,
-        ))
     } else if prompt.is(Purpose::ChooseLetter) {
         let in_row = ((panel.area.width / size::LETTER_PITCH) as usize).clamp(1, LETTERS_IN_ROW);
         Some(word_rows(prompt.purpose, selection, labels, panel, in_row))
@@ -192,24 +193,13 @@ fn word_choices(
     }
 }
 
-/// The most stickers in a row on desktop, so that three sheets fit above the hand.
-const STICKERS_IN_ROW: usize = 4;
 /// The most letters in a row: all 26 in three rows, where the panel is wide enough.
 const LETTERS_IN_ROW: usize = 9;
 /// The names in a row on desktop. A phone gives each a row, so that a long name stays readable.
 const NAMES_IN_ROW: usize = 2;
 
-/// How many stickers with rules text are in a row on desktop, where one of four buttons is too
-/// narrow to read a sentence on.
-const TEXTS_IN_ROW: usize = 2;
-
-/// The most characters a sticker's label has on one of four buttons. A longer one is rules text.
-const SHORT_LABEL: usize = 24;
-
 /// Each option has a button of words, at most `in_row` in rows that share the panel's width: the
-/// names, pictures and costs of up to three sticker sheets, and the letters, are too many for one
-/// column. Stickers with a sentence of rules text follow the others on wider buttons. Composed:
-/// Arena has no stickers.
+/// letters are too many for one column. Composed: Arena has no stickers.
 fn word_rows(
     purpose: Purpose,
     selection: &ModeSelection,
@@ -217,27 +207,19 @@ fn word_rows(
     panel: Panel,
     in_row: usize,
 ) -> Element {
-    let is_text =
-        |label: &str| purpose == Purpose::ChooseSticker && label.chars().count() > SHORT_LABEL;
-    let (long, short): (Vec<_>, Vec<_>) =
-        (selection.options.iter().zip(labels)).partition(|(_, label)| is_text(label));
+    let options: Vec<_> = selection.options.iter().zip(labels).collect();
+    let columns = in_row as f32;
+    let width = (panel.area.width - (columns - 1.0) * size::ENTRY_GAP) / columns;
     let widest = if purpose == Purpose::NamePosition {
         size::NAME_ENTRY_WIDTH
     } else {
         size::BUTTON_WIDTH
     };
-    let rows = (short.chunks(in_row).map(|row| (row, in_row, widest))).chain(
-        long.chunks(TEXTS_IN_ROW)
-            .map(|row| (row, TEXTS_IN_ROW, f32::INFINITY)),
-    );
-    let rows = rows.map(|(options, columns, widest)| {
-        let columns = columns as f32;
-        let share = (panel.area.width - (columns - 1.0) * size::ENTRY_GAP) / columns;
-        let width = widest.min(share);
+    let rows = options.chunks(in_row).map(|options| {
         let entries = options.iter().map(|(option, label)| {
             let mut entry = catalog::entry(purpose, label, false)
                 .min_width(0.0)
-                .width(width)
+                .width(widest.min(width))
                 .min_height(panel.button_height)
                 .fit(true)
                 .shrink(0.0);
@@ -623,7 +605,12 @@ fn panel(prompt: &PromptView, slots: Option<&PromptSlots<'_>>, input: &HudIn<'_>
             .max(toggle_bottom(prompt, input).unwrap_or(0.0))
     } else {
         phase.map_or(area.y, |phase| area.y.max(phase.rect.bottom()))
-    } + gap;
+    };
+    // On a phone on its side the opponent's counters, such as tickets, hang into the panel's column.
+    let top = (slots.scene)
+        .and_then(PlacementScene::opponent_counters)
+        .map_or(top, |counters| top.max(counters.bottom()))
+        + gap;
     let bottom = slots
         .scene
         .and_then(PlacementScene::viewer_controls_bounds)

@@ -38,6 +38,11 @@ fn save(data: &Path, supplements: Vec<SeatSupplement>, legal: bool) -> PathBuf {
     while game.next_view().is_some() {}
     let mut replay = game.replay().clone();
     replay.supplements = supplements;
+    write(data, &replay)
+}
+
+/// Saves `replay` in `data` as the game that an app was playing when it crashed.
+pub(super) fn write(data: &Path, replay: &ReplayFile) -> PathBuf {
     let dirs = vellum_shell::Dirs::new(data, data.join("logs"), vellum_shell::Profile::current());
     let replays = dirs.data.join("replays");
     std::fs::create_dir_all(&replays).expect("the replay folder is made");
@@ -46,7 +51,7 @@ fn save(data: &Path, supplements: Vec<SeatSupplement>, legal: bool) -> PathBuf {
     path
 }
 
-fn listed(attractions: &[(u8, &str)], sheets: &[(u8, &str)]) -> SupplementLists {
+pub(super) fn listed(attractions: &[(u8, &str)], sheets: &[(u8, &str)]) -> SupplementLists {
     let owned = |list: &[(u8, &str)]| {
         (list.iter())
             .map(|&(copies, name)| (copies, name.to_owned()))
@@ -58,7 +63,7 @@ fn listed(attractions: &[(u8, &str)], sheets: &[(u8, &str)]) -> SupplementLists 
     }
 }
 
-fn opened(lists: SupplementLists) -> SeatSupplement {
+pub(super) fn opened(lists: SupplementLists) -> SeatSupplement {
     SeatSupplement {
         pool: Some(lists.clone()),
         lists,

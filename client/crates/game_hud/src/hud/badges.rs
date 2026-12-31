@@ -76,6 +76,7 @@ mod contributions;
 mod place;
 
 use contributions::{Contribution, contributions};
+mod sheets;
 mod speed;
 
 pub use speed::{on_pager, speeds, spots, write_pulse};
@@ -149,6 +150,7 @@ pub struct Plates {
     ring: u8,
     day_night: Option<DayNight>,
     contributions: u64,
+    sheets: u64,
 }
 
 /// The [`Plates`] of the player of each of the first `sides` sides in `played`, the view at rest after the
@@ -166,6 +168,7 @@ pub fn plates_held(sides: usize, played: Option<&PlayerView>) -> PerSide<Plates>
                 ring: state.ring_level,
                 day_night: view.day_night,
                 contributions: contributions::key(view, side),
+                sheets: sheets::key(view, side),
             }
         })
     })
@@ -302,6 +305,10 @@ pub fn furniture(input: &HudIn<'_>) -> Option<Element> {
             badges.extend(badge(input, Shows::Dungeon(dungeon), side, along)?);
             along += 1;
         }
+        for plate in 0..sheet_plates(input, side) {
+            badges.extend(badge(input, Shows::Sheets(plate), side, along)?);
+            along += 1;
+        }
         if speed::in_row(input, side) {
             debug_assert_eq!(
                 along,
@@ -375,7 +382,12 @@ fn before_speed(input: &HudIn<'_>, side: Side) -> usize {
     let played = input.played.map_or(0, |view| {
         emblems(view, side).len() + usize::from(view.players.at(side).dungeon.is_some())
     });
-    held.count() + played
+    held.count() + played + sheet_plates(input, side)
+}
+
+/// How many plates in the row are of `side`'s sticker sheets.
+fn sheet_plates(input: &HudIn<'_>, side: Side) -> usize {
+    (input.played).map_or(0, |view| sheets::plates(input, view, side))
 }
 
 /// What a badge shows: a designation, the emblems of one name and how many there are, or a
@@ -392,6 +404,8 @@ enum Shows<'a> {
     Emblem(&'a str, usize),
     Contribution(&'a Contribution<'a>),
     Dungeon(&'a DungeonView),
+    /// The player's sticker sheets, or the one in this place where each has a plate.
+    Sheets(usize),
 }
 
 /// `plate` with the mark that tells `shows` apart, `mark` tall, in a plate of `area`.
@@ -437,6 +451,7 @@ fn with_mark(
             time,
             day_night::Size::on_plate(area.height - 2.0 * size::MENU_BORDER),
         )),
+        Shows::Sheets(_) => plate.child(sheets::mark(mark)),
         Shows::Dungeon(dungeon) => {
             plate.style.leave = plate.style.enter;
             plate
@@ -454,9 +469,14 @@ fn badge(input: &HudIn<'_>, shows: Shows<'_>, side: Side, along: usize) -> Optio
         Shows::Contribution(value) if value.face.is_none() => input.words.format(value.fallback()),
         _ => String::new(),
     };
-    let time = &match shows {
+    let worded = &match shows {
         Shows::DayNight(DayNight::Day) => input.words.format(&Msg::hud_badge_day()),
         Shows::DayNight(DayNight::Night) => input.words.format(&Msg::hud_badge_night()),
+        Shows::Sheets(plate) if sheet_plates(input, side) > 1 => {
+            let number = i64::try_from(plate + 1).unwrap_or(i64::MAX);
+            input.words.format(&Msg::hud_badge_sheet(number))
+        }
+        Shows::Sheets(_) => input.words.format(&Msg::hud_badge_sheets()),
         _ => String::new(),
     };
     let title = match shows {
@@ -466,7 +486,7 @@ fn badge(input: &HudIn<'_>, shows: Shows<'_>, side: Side, along: usize) -> Optio
         Shows::Dungeon(dungeon) => &dungeon.name,
         Shows::Ring(_) => RING,
         Shows::Speed(_) => "Speed",
-        Shows::DayNight(_) => time,
+        Shows::DayNight(_) | Shows::Sheets(_) => worded,
     };
     // A designation only one player can hold names its badge by its title alone, so that the
     // badge stays the same element when it changes hands. Anything else a player has is named
@@ -537,7 +557,10 @@ fn badge(input: &HudIn<'_>, shows: Shows<'_>, side: Side, along: usize) -> Optio
         }
         _ => None,
     };
-    let preview = inspection(input, title, room.as_deref(), face);
+    let preview = match (shows, input.played) {
+        (Shows::Sheets(plate), Some(view)) => sheets::inspection(input, view, (side, plate), title),
+        _ => inspection(input, title, room.as_deref(), face),
+    };
     let tip = over(input, &name, preview, (side, plate.role));
     Some([plate, tip])
 }

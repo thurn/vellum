@@ -227,6 +227,14 @@ impl PlacementScene {
         tree.push(node);
     }
 
+    /// Where the counter badge row of the opponent beside the viewer's prompts is, if they have
+    /// counters.
+    pub(crate) fn opponent_counters(&self) -> Option<Rect> {
+        self.bounds(ElementId(
+            PLAYER_COUNTERS.0 - 1 - Side::OPPONENT.index() as u32,
+        ))
+    }
+
     #[must_use]
     pub fn player_counters_query() -> NodeQuery {
         NodeQuery::Children(NodeRef::Id(PLAYER_COUNTERS))

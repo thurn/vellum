@@ -18,6 +18,9 @@ pub(super) fn end_of(purpose: Purpose, words: &Words) -> Option<Candidate> {
         Purpose::RemoveCounterKind | Purpose::AddCounterKind | Purpose::RerollStoredDice => {
             Some(Candidate::Done)
         }
+        Purpose::ChooseSticker => Some(Candidate::Number {
+            n: Purpose::NO_STICKER.into(),
+        }),
         Purpose::OneOf
         | Purpose::Vote
         | Purpose::AdjustDie

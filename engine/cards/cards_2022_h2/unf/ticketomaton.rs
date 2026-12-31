@@ -5,7 +5,7 @@
 //! When Ticketomaton enters, you get {TK}, then you may put a sticker on a nonland permanent you
 //! own.
 // End of the generated card header.
-// Provisional (oracle-gap, ui): `just set debt` says what is left to settle.
+// Provisional (oracle-gap): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

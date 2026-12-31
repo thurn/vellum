@@ -117,6 +117,7 @@ mod shortcuts;
 mod stack_aura;
 mod stack_targets;
 mod start_effort;
+mod stickers;
 mod surveil_safe_area;
 mod table;
 mod table_surfaces;

@@ -29,6 +29,7 @@ mod shared;
 mod shorthand;
 mod stack;
 mod station;
+mod stickers;
 mod table;
 mod tables;
 mod targets;
@@ -49,6 +50,7 @@ pub const BOARDS: &[&[Scenario]] = &[
     saga::SAGA,
     reconfigure::RECONFIGURE,
     station::STATION,
+    stickers::STICKERS,
     targets::TARGETS,
     picks::PICKS,
     choices::CHOICES,

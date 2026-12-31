@@ -14,5 +14,6 @@ pub use vellum_card::{Purpose, Shape};
 pub use view::{
     ButtonId, ButtonKind, Click, ClickReply, ClickRequest, CostSymbol, Lies, ManaSelection, Marked,
     ModeOption, ModeSelection, Pair, PartName, Phyrexian, Pile, PlaceName, PromptButton,
-    PromptView, ShapeBody, Share, TapPreview, TrayGroup, WayCaption, WayDisplay, Words, shape_name,
+    PromptView, ShapeBody, Share, StickerOption, TapPreview, TrayGroup, WayCaption, WayDisplay,
+    Words, shape_name,
 };

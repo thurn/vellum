@@ -79,6 +79,10 @@ hud-badge-ring-level = The Ring { $level }
 hud-badge-day = Day
 # Composed: as `hud-badge-day`, while it is night.
 hud-badge-night = Night
+# Composed: the title of the plate of a player's sticker sheets. Arena has no stickers.
+hud-badge-sheets = Sticker Sheets
+# Composed: as `hud-badge-sheets`, for one of the sheets where each has a plate.
+hud-badge-sheet = Sticker Sheet { $number }
 
 # Composed: the player who chooses how other players vote until end of turn.
 hud-badge-votes = Votes

@@ -3276,6 +3276,24 @@
       "board": "assist-four-undone",
       "stops": { "fullControl": true },
       "until": "first priority decision for seat 0"
+    },
+    {
+      "name": "sticker-object",
+      "board": "sticker-object",
+      "until": "first chooseUpTo decision for seat 0",
+      "where": ["prompt sticker-object"]
+    },
+    {
+      "name": "sticker-name-stolen",
+      "board": "sticker-name-stolen",
+      "until": "first mode decision for seat 1",
+      "where": ["prompt name-position"]
+    },
+    {
+      "name": "sticker-keep",
+      "board": "sticker-keep",
+      "until": "first chooseObject decision for seat 0",
+      "where": ["prompt keep-stickers"]
     }
   ]
 }

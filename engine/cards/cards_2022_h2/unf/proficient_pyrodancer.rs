@@ -6,7 +6,7 @@
 //! {2}{R}: Another target creature with an art sticker on it gets +2/+0 and gains menace until end
 //! of turn.
 // End of the generated card header.
-// Provisional (proof, oracle-gap, ui): `just set debt` says what is left to settle.
+// Provisional (proof, oracle-gap): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

@@ -30,6 +30,7 @@ const CHAMELEON: &str = names::CLANDESTINE_CHAMELEON;
 const PINS: &str = names::PIN_COLLECTION;
 const AMBASSADOR: &str = names::AMBASSADOR_BLORPITYBLORPBOOP;
 const ROXI: &str = names::ROXI_PUBLICIST_TO_THE_STARS;
+const UNSUMMON: &str = names::UNSUMMON;
 
 /// "Eldrazi Guacamole Tightrope": its powers and toughnesses are 1/4 for two tickets and 5/3 for
 /// three.
@@ -42,6 +43,9 @@ const EXALTED: &[SheetId] = &[SheetId::new(4)];
 const EXILES: &[SheetId] = &[SheetId::new(44)];
 /// The places of the abilities.
 const ABILITIES: [u8; 2] = [SheetId::FIRST_ABILITY, SheetId::FIRST_ABILITY + 1];
+/// Three sheets, as many as a player has for a game. "Trendy Circus Pirate" and "Night Brushwagg
+/// Ringmaster" are the others.
+const THREE: &[SheetId] = &[SheetId::new(1), SheetId::new(2), SheetId::new(3)];
 /// The place of the first picture among a sheet's stickers.
 const ART: u8 = 3;
 /// The places of the powers and toughnesses.
@@ -97,7 +101,7 @@ pub const TICKETS: &[Scenario] = &[
         .hand(P0, &[ROBOT])
         .battlefield(P0, &[BEARS, MOUNTAIN, MOUNTAIN, MOUNTAIN])
         .player_counters(P0, &[tickets(2)])
-        .sticker_sheets(P0, FIRST)
+        .sticker_sheets(P0, THREE)
         .actions(&[
             ME.casts(ROBOT),
             Resolve,
@@ -128,6 +132,34 @@ pub const TICKETS: &[Scenario] = &[
             ME.picks_up_to(BEARS),
             ME.puts_sticker(0, ART + 1),
             ME.player_counters(CounterKind::Ticket, 2),
+        ]),
+    Scenario::new("a sticker is used until its creature goes to a hand, and is then free again")
+        .interaction(&[UNSUMMON])
+        .hand(P0, &[ROBOT, ROBOT, UNSUMMON])
+        .battlefield(
+            P0,
+            &[
+                BEARS, MOUNTAIN, MOUNTAIN, MOUNTAIN, MOUNTAIN, MOUNTAIN, MOUNTAIN, ISLAND,
+            ],
+        )
+        .player_counters(P0, &[tickets(1)])
+        .sticker_sheets(P0, THREE)
+        .actions(&[
+            ME.casts(ROBOT),
+            Resolve,
+            Resolve,
+            ME.picks_up_to(BEARS),
+            ME.puts_sticker(1, SIZES[0]),
+            ME.pt(BEARS, 5, 1),
+            ME.casts(UNSUMMON),
+            ME.targets(BEARS),
+            Resolve,
+            ME.casts(ROBOT),
+            Resolve,
+            Resolve,
+            ME.picks_up_to(ROBOT),
+            ME.puts_sticker(0, ART),
+            ME.player_counters(CounterKind::Ticket, 1),
         ]),
     Scenario::new("a player with no sheets gets the ticket and is asked nothing")
         .hand(P0, &[ROBOT])

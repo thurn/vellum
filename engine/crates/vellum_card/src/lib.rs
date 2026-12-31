@@ -151,7 +151,7 @@ pub use phrases::{
 };
 pub use pile_side::PileSide;
 pub use player_designation::PlayerDesignation;
-pub use prompt::{Part, Place, Prompt, Purpose, Shape};
+pub use prompt::{Part, Place, Prompt, Purpose, Shape, StickerAsked};
 pub use sector::Sector;
 pub use shortcut::{
     Finish, ShortcutAlternative, ShortcutAnswer, ShortcutDef, ShortcutOption, ShortcutOutcome,

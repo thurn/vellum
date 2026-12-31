@@ -86,6 +86,7 @@ mod prevention;
 mod redistribution;
 pub(crate) mod rolled_dice;
 mod split;
+mod stickers;
 mod throw;
 mod vote_of;
 pub mod wording;
