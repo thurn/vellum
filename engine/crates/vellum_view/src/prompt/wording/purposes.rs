@@ -58,7 +58,12 @@ impl Holes<'_> {
                 ..Said::arranges(Msg::prompt_surveil_title())
             },
             Purpose::Separate => Said {
-                subtitle: Msg::prompt_separate_subtitle(),
+                // The usual line says which pile is face down, where here both are.
+                subtitle: if prompt.exiles_a_pile() {
+                    Msg::prompt_separate_revealed()
+                } else {
+                    Msg::prompt_separate_subtitle()
+                },
                 ..Said::arranges(Msg::prompt_separate_title())
             },
             Purpose::BlockerPile => Said {
@@ -75,6 +80,7 @@ impl Holes<'_> {
                     Some(attacker) if prompt.labelled_attacker().is_some() => {
                         Msg::prompt_choose_pile_attacker(attacker)
                     }
+                    _ if prompt.exiles_a_pile() => Msg::prompt_choose_pile_exile(),
                     _ => match prompt.pile_consequence() {
                         Some(PileConsequence::Sacrifice) => Msg::prompt_choose_pile_sacrifice(),
                         Some(PileConsequence::Destroy) => Msg::prompt_choose_pile_destroy(),

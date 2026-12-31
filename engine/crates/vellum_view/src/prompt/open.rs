@@ -459,7 +459,7 @@ fn show_piles<L: Layout>(
                 d.prompt.purpose == Purpose::ChoosePile
                     || (exiled && d.prompt.part == Part::Second),
             ),
-            pile(1, up, false),
+            pile(1, up, d.prompt.exiles_a_pile()),
         ],
         selection: None,
         displays: Vec::new(),
