@@ -8232,13 +8232,6 @@
     "gap": "Forge's replay ends before the scripted target choice for Aegis of Honor as a spell. XMage plays the same response."
   },
   {
-    "oracle": "xmage",
-    "card": "Syr Konrad, the Grim",
-    "scenario": "A countered copy of a creature spell is no creature card",
-    "failure": "Can't find ability to activate command: Cast Wash Away$target=NO_TARGET$spellOnStack=Grizzly Bears",
-    "gap": "The XMage script waits for Grizzly Bears by name. The original spell cast from hand already has that name, so it tries to cast Wash Away before Double Major makes the only legal target. Forge plays the scenario."
-  },
-  {
     "oracle": "forge",
     "card": "Syrix, Carrier of the Flame",
     "scenario": "Syrix is cast from the graveyard after another Phoenix dies",
