@@ -1,9 +1,10 @@
 //! Neighbouring values of [`Effect::Bring`]: another object exiled, or another permanent whose
 //! leaving ends the exile. What its other instructions bring is fixed by the card's whole clause.
 
+use vellum_card::effect::build::open_attractions;
 use vellum_card::{Bring, Effect};
 
-use super::super::super::operands::{objects_in, objects_of};
+use super::super::super::operands::{objects_in, objects_of, recipients};
 use super::Kind;
 
 pub(super) fn neighbours(bring: Bring, add: &mut impl FnMut(Kind, String, Effect)) {
@@ -86,6 +87,18 @@ pub(super) fn neighbours(bring: Bring, add: &mut impl FnMut(Kind, String, Effect
                     format!("repeats at {repeat_at}"),
                     Effect::Bring(changed),
                 );
+            }
+        }
+        Bring::OpenAttractions { player, count } => {
+            for count in [count.saturating_sub(1), count.saturating_add(1)] {
+                add(
+                    Kind::Amount,
+                    format!("open {count}"),
+                    open_attractions(player, count),
+                );
+            }
+            for (name, player) in recipients(player) {
+                add(Kind::EffectPlayers, name, open_attractions(player, count));
             }
         }
         Bring::IntoCommandZone(objects) => {

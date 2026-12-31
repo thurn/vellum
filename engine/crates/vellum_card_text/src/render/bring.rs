@@ -51,6 +51,12 @@ impl Ctx {
                      paying their mana costs"
                 )]
             }
+            Bring::OpenAttractions { player, count } => {
+                vec![self.clause(player, ("open", "opens"), |_| match count {
+                    1 => "an Attraction".to_owned(),
+                    n => format!("{} Attractions", number(n)),
+                })]
+            }
             Bring::ExchangeHandAndLibrary(player) => {
                 let whose = self.possessive(player);
                 vec![self.clause(player, ("exchange", "exchanges"), |_| {

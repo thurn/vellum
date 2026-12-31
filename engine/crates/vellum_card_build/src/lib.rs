@@ -19,6 +19,7 @@
 //! cost, type, subtype, color, power, toughness, loyalty, defense or face name fails the build.
 //! Cards whose shape differs from a single face take it from `PrintedShape`.
 
+pub mod attractions;
 pub mod catalogs;
 pub mod complete;
 pub mod deck_cards;

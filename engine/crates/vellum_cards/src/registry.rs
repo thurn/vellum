@@ -25,6 +25,9 @@ include!(concat!(env!("OUT_DIR"), "/shortcuts.rs"));
 // `sheets`, a module per file of `src/sheets/`, and `SHEETS`, the table of them by number.
 include!(concat!(env!("OUT_DIR"), "/sheets.rs"));
 
+// `ATTRACTIONS`, every printing of an Attraction by number.
+include!(concat!(env!("OUT_DIR"), "/attractions.rs"));
+
 /// The rules text of a sticker sheet, or `None` while no file of `src/sheets/` writes it: a
 /// sheet with none cannot be played.
 pub fn sheet(id: vellum_card::SheetId) -> Option<&'static vellum_card::SheetEntry> {
@@ -35,7 +38,8 @@ pub fn sheet(id: vellum_card::SheetId) -> Option<&'static vellum_card::SheetEntr
 /// tests and sweeps walk, and those complete from the card store, which have no file and which
 /// [`CardTable::get`] finds by name (`vellum_card_build`'s `complete`).
 pub static CARDS: CardTable =
-    CardTable::of_parts_with_shortcuts(SET_CARDS, SET_STORE_CARDS, SHORTCUTS);
+    CardTable::of_parts_with_shortcuts(SET_CARDS, SET_STORE_CARDS, SHORTCUTS)
+        .with_attractions(ATTRACTIONS);
 
 /// Every set crate's scenarios, gathered by `vellum_card_checks`, which a card edit does not
 /// compile again.

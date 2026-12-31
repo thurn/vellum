@@ -76,6 +76,8 @@ impl Ctx {
             | TriggerEvent::PutIntoCommandZone
             | TriggerEvent::MillsBatch
             | TriggerEvent::VotingFinished
+            | TriggerEvent::OpenedAttraction
+            | TriggerEvent::Visited
             | TriggerEvent::DrawsChosenName
             | TriggerEvent::Cycles
             | TriggerEvent::PlaysExiledWithThis

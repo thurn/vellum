@@ -4,6 +4,7 @@
 use vellum_card::{CastingKinds, ManaColor, ModeIx, ModePicks, Sector};
 
 use super::{Layout, Link, ObjectMarks, Small, Zone};
+use crate::attractions::AttractionPlace;
 use crate::chosen::ChosenValue;
 use crate::ids::Seat;
 use crate::player_set::PlayerSet;
@@ -795,4 +796,8 @@ pub enum Memo<L: Layout = Small> {
     /// leaves the battlefield. Written only in a game where something triggers on objects put into
     /// exile.
     ExilesInsteadFor(Seat),
+    /// The card has an Astrotorium back, and is kept here ([`crate::attractions`]). It is the
+    /// card's own: it stays through every zone change until the card leaves the game with its
+    /// owner, and a copy has none. Written only in a game with an Attraction deck.
+    Attraction(AttractionPlace),
 }

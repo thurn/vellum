@@ -25,6 +25,7 @@ use lists::{Lists, gather_extra, gather_lists};
 
 mod affected_durations;
 mod ante;
+mod attractions;
 mod capability;
 mod cards;
 mod counted_mana;
@@ -160,6 +161,12 @@ pub enum TableError {
     /// A card uses [`vellum_card::StatValue::Amount`] "equal to" where nothing evaluates it
     /// ([`crate::filter`] lists the places that do).
     ManaValue { card: &'static str },
+    /// A supplement names a printing of an Attraction that the catalog does not have
+    /// ([`CardTable::attraction`]).
+    UnknownAttraction(vellum_card::AttractionPrint),
+    /// A player of a shared-deck game brings an Attraction deck. The shared library takes the
+    /// slots that the deck would be dealt into.
+    SharedSupplements,
 }
 
 /// The format and card indices for a game. Search threads share the table read-only.
@@ -184,6 +191,8 @@ pub struct GameTable {
     /// choose for a commander that asks before the game begins
     /// ([`GameTable::commander_identity`]): empty in a format without commanders.
     pub(crate) commander_colors: CommanderColors,
+    /// Each seat's Attraction deck and the printing each of its game indices is.
+    attractions: attractions::Attractions,
     /// Per game index, the event kinds its triggered abilities listen to.
     listens: Vec<Listens>,
     /// Every kind any card of the game listens to.
@@ -381,6 +390,8 @@ impl GameTable {
         let mut deck_colors = deck_colors::DeckColors::default();
         let (indices, outside, commanders) =
             gather_lists(format, cards, lists, (&mut defs, &mut deck_colors))?;
+        let attractions =
+            attractions::Attractions::gather(format, cards, lists.supplements, &mut defs)?;
         gather_extra(&mut defs, cards, extra);
         let last = defs.len() - 1;
         let subtypes =
@@ -591,6 +602,7 @@ impl GameTable {
             sideboards: outside,
             commanders,
             commander_colors: CommanderColors::default(),
+            attractions,
             listens: here.kinds,
             listens_any: listens_any | listens_granted,
             replaces,

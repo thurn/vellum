@@ -232,7 +232,7 @@ fn zone_for<L: Layout>(
                 )));
             }
         }
-        ZoneName::Exile | ZoneName::Command | ZoneName::Ante => {
+        ZoneName::Exile | ZoneName::Command | ZoneName::Ante | ZoneName::Junkyard => {
             let cards = match zone_name {
                 ZoneName::Command => state.command_zone(),
                 ZoneName::Ante => state.ante_zone(),

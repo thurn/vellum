@@ -206,6 +206,7 @@ impl<L: Layout> State<L> {
             inner.shuffle_library(player)?;
         }
         self.deal_subgame_commanders(&mut inner);
+        self.deal_subgame_attractions(&mut inner)?;
         inner.forget_first_owners_outside();
         Ok(inner)
     }

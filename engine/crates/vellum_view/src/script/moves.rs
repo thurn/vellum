@@ -648,5 +648,6 @@ fn public(zone: ZoneName) -> bool {
             | ZoneName::Graveyard
             | ZoneName::Exile
             | ZoneName::Ante
+            | ZoneName::Junkyard
     )
 }

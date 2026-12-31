@@ -456,6 +456,19 @@ pub enum MatchedEvent<L: Layout> {
     VotingFinished {
         votes: L::Index,
     },
+    /// `player` opened the Attraction `object`, which entered the battlefield (see CR 701.51c):
+    /// only from the rules, in a game where something listens for it.
+    OpenedAttraction {
+        object: ObjectRef<L>,
+        player: Seat,
+    },
+    /// `player` rolled `result` to visit their Attractions, a number lit up on `object`, which
+    /// they control (see CR 701.52a): only from the rules.
+    Visited {
+        object: ObjectRef<L>,
+        player: Seat,
+        result: u8,
+    },
 }
 
 impl<L: Layout> MatchedEvent<L> {
@@ -509,9 +522,11 @@ impl<L: Layout> MatchedEvent<L> {
             Self::DieRolled { .. } | Self::DiceKept { .. } => EventKind::DieRolled,
             Self::CoinFlip { .. } => EventKind::FlipWon,
             Self::Copied { .. } => EventKind::SpellCopied,
-            Self::Acted { .. } | Self::MillsBatch { .. } | Self::VotingFinished { .. } => {
-                EventKind::Acted
-            }
+            Self::Acted { .. }
+            | Self::MillsBatch { .. }
+            | Self::VotingFinished { .. }
+            | Self::OpenedAttraction { .. }
+            | Self::Visited { .. } => EventKind::Acted,
             Self::TappedForMana { .. } => EventKind::TappedForMana,
             Self::ManaAbilityResolved { .. } => EventKind::ManaAbilityResolved,
             Self::Played { .. } => EventKind::Played,

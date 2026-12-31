@@ -136,6 +136,12 @@ impl Ctx {
             let chapters = (first..=last).map(roman).collect::<Vec<_>>().join(", ");
             return format!("{chapters} — {}", sentences(&self.body(ability.body())));
         }
+        // See CR 702.159a: "“Visit — \[Effect\]”".
+        if let Some(trigger) = ability.trigger()
+            && trigger.is_this(TriggerEvent::Visited)
+        {
+            return format!("Visit — {}", sentences(&self.body(ability.body())));
+        }
         let clauses = match ability.kind() {
             AbilityKind::Spell => {
                 if let Some(enchant) = self.enchant(ability) {

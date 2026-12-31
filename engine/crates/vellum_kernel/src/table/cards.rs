@@ -2,7 +2,7 @@
 //!
 //! Implements: none. Indexes supported card definitions by name.
 
-use vellum_card::{CardDef, DeckEntry, FaceIx};
+use vellum_card::{AttractionCard, AttractionPrint, CardDef, DeckEntry, FaceIx};
 
 /// Every card the program knows, built once and shared by every thread as a `&'static`: the
 /// cards written in files, which [`CardTable::cards`] lists, and the cards complete from the
@@ -26,6 +26,8 @@ pub struct CardTable {
     /// The shortcut entries written for these cards ([`vellum_card::ShortcutDef`]): the loops the
     /// session runs as shortcuts and the agents run in their trial runs.
     shortcuts: &'static [&'static vellum_card::ShortcutDef],
+    /// Every printing of an Attraction, each at its number ([`AttractionPrint`]).
+    attractions: &'static [AttractionCard],
 }
 
 /// One of a [`CardTable`]'s two lists of cards: one slice, or the slices of several crates
@@ -104,7 +106,29 @@ impl CardTable {
             by_name: std::sync::OnceLock::new(),
             by_back_face: std::sync::OnceLock::new(),
             shortcuts: &[],
+            attractions: &[],
         }
+    }
+
+    /// This table with the catalog `attractions` of every printing of an Attraction.
+    #[must_use]
+    pub const fn with_attractions(mut self, attractions: &'static [AttractionCard]) -> Self {
+        self.attractions = attractions;
+        self
+    }
+
+    /// Every printing of an Attraction, by number: for a table [`CardTable::overriding`] another,
+    /// its base's.
+    pub fn attractions(&self) -> &'static [AttractionCard] {
+        match self.base {
+            Some(base) => base.attractions(),
+            None => self.attractions,
+        }
+    }
+
+    /// What the catalog says of the printing `print`, if it has it.
+    pub fn attraction(&self, print: AttractionPrint) -> Option<&'static AttractionCard> {
+        self.attractions().get(usize::from(print.0))
     }
 
     /// The shortcut entries written for these cards: for a table [`CardTable::overriding`]

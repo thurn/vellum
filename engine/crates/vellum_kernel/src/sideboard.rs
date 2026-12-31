@@ -276,7 +276,7 @@ impl<L: Layout> State<L> {
     /// The active cards that `player` owns, whichever player's deck their slots were dealt to:
     /// [`State::in_game_card_slots`], and once a card has changed owner
     /// ([`State::set_card_owner`]), the cards of every deck and sideboard that are `player`'s now.
-    /// Commanders are not among them.
+    /// Commanders and Attraction decks are not among them.
     #[cold]
     #[inline(never)]
     pub(crate) fn owned_card_slots(&self, table: &GameTable, player: Seat) -> Vec<L::Slot> {
@@ -289,6 +289,7 @@ impl<L: Layout> State<L> {
                     let object = self.object(slot);
                     object.owner == Some(player)
                         && !self.is_commander(slot)
+                        && !self.is_attraction_card(slot)
                         && (!self.in_subgame() || object.zone != Zone::Nowhere)
                 }
                 SlotPlace::Pool(_) => self.is_pool_card(player, slot),

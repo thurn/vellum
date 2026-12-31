@@ -44,6 +44,7 @@ mod any_type_mana;
 mod artifact_or_color_protection;
 mod assimilate;
 mod assist;
+mod attractions;
 mod attach_each_token;
 mod attach_then_read;
 mod attached_durations;

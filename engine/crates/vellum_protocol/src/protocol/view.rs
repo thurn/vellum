@@ -22,7 +22,7 @@ mod object;
 mod station;
 
 pub use ability_changes::{AbilityChange, MarkedAbility};
-pub use designations::{DesignationView, LevelBar, PileSideView, SectorView};
+pub use designations::{AttractionView, DesignationView, LevelBar, PileSideView, SectorView};
 pub use doors::{Door, DoorSide, DoorsView};
 pub use evidence::EvidenceView;
 pub use exile::{CastDuration, ExileCastKind, ExileStatus};
@@ -361,6 +361,13 @@ pub struct PlayerState {
     /// The commander tax of each card of `command`, in step with it.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub commander_tax: Vec<u8>,
+    /// How many cards are left in the player's Attraction deck. Nobody sees which they are.
+    #[serde(default, skip_serializing_if = "is_zero")]
+    pub attraction_deck: u8,
+    /// The player's face-up pile of Attractions that left play ([`ZoneName::Junkyard`]), the
+    /// latest last.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub junkyard: Vec<ObjectId>,
     /// The combat damage each commander has dealt this player over the game.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub commander_damage: Vec<CommanderDamage>,
@@ -504,6 +511,9 @@ pub struct ObjectRecord {
     /// has it whichever way it was cast ([`PaidCost::Escape`] says which).
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub escape: bool,
+    /// The numbers lit up on an Attraction the viewer sees, and which printing has them.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub attraction: Option<AttractionView>,
     /// Live counts for conditional abilities, shown only when the player inspects the object.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub condition_progress: Vec<ConditionProgress>,

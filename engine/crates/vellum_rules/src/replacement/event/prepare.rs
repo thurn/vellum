@@ -40,7 +40,7 @@ pub(super) fn reveal_entering<L: Layout>(
         let from = object.zone();
         if from == Zone::Nowhere
             || object.is_token()
-            || (from.is_public() && !object.face().is_face_down())
+            || (from.is_public() && !object.face().is_face_down() && !s.in_attraction_deck(slot))
         {
             continue;
         }

@@ -2,6 +2,7 @@
 //! library, in slots numbered as [`Slots`] says, and moves to its zone.
 
 mod ante;
+mod attractions;
 mod large;
 mod layout;
 
@@ -112,6 +113,7 @@ type TableCacheKey = (
     bool,
     Vec<Vec<(u8, &'static str)>>,
     Vec<Vec<(u8, &'static str)>>,
+    Vec<Vec<vellum_card::AttractionPrint>>,
 );
 
 thread_local! {
@@ -145,7 +147,7 @@ fn table_shared(
             "only a Commander setup has commanders or a command zone".to_owned(),
         ));
     }
-    let decks = decks(scenario);
+    let decks = decks(cards, scenario);
     let sideboards: Vec<Vec<(u8, &'static str)>> = players
         .iter()
         .map(|p| p.sideboard.iter().map(|&name| (1, name)).collect())
@@ -157,6 +159,7 @@ fn table_shared(
         scenario.setup.plays_for_ante(),
         decks,
         sideboards,
+        attractions::decks(cards, players),
     );
     if let Some(found) = TABLE_CACHE.with(|cell| {
         let mut cache = cell.borrow_mut();
@@ -173,8 +176,16 @@ fn table_shared(
     }
     let deck_slices: Vec<&[(u8, &str)]> = key.3.iter().map(Vec::as_slice).collect();
     let side_slices: Vec<&[(u8, &str)]> = key.4.iter().map(Vec::as_slice).collect();
-    let mut built = GameTable::for_seats(Format::constructed(), cards, &deck_slices, &side_slices)
-        .map_err(|error| setup_failure(scenario, format!("{error:?}")))?;
+    let mut built = GameTable::with_supplements(
+        Format::constructed(),
+        cards,
+        &deck_slices,
+        &[],
+        &side_slices,
+        &[],
+        &attractions::supplements(&key.5),
+    )
+    .map_err(|error| setup_failure(scenario, format!("{error:?}")))?;
     if counters {
         built.enable_starting_player_counters();
     }
@@ -241,9 +252,12 @@ fn table_of_cards(cards: &'static CardTable, scenario: &Scenario) -> Result<Game
     } else if commander {
         commander_table(cards, scenario)?
     } else {
-        let decks = decks(scenario);
+        let decks = decks(cards, scenario);
         let decks: Vec<&[(u8, &str)]> = decks.iter().map(Vec::as_slice).collect();
-        GameTable::for_seats(Format::constructed(), cards, &decks, &sideboards)
+        let given = attractions::decks(cards, players);
+        let supplements = attractions::supplements(&given);
+        let format = Format::constructed();
+        GameTable::with_supplements(format, cards, &decks, &[], &sideboards, &[], &supplements)
             .map_err(table_failure)?
     };
     if players.iter().any(|p| !p.counters.is_empty()) {
@@ -271,7 +285,7 @@ fn commander_table(cards: &'static CardTable, scenario: &Scenario) -> Result<Gam
                 "P{seat} has no commander: give `.command_zone(P{seat}, &[card])`"
             ));
         }
-        let mut names: Vec<&str> = player_cards(p).collect();
+        let mut names = attractions::library_cards(cards, p);
         for &commander in leaders.iter().filter(|card| !p.command.contains(card)) {
             // The commander the setup puts in another zone is the commander's own card, so the
             // deck holds no other card of that name (CR 903.5b: a Commander deck is singleton).
@@ -309,8 +323,17 @@ fn commander_table(cards: &'static CardTable, scenario: &Scenario) -> Result<Gam
         })
         .collect();
     let format = Format::commander();
-    GameTable::with_companions(format, cards, &decks, &commanders, &companions, &identities)
-        .map_err(|error| setup_failure(scenario, format!("{error:?}")))
+    let given = attractions::decks(cards, scenario.setup.players());
+    GameTable::with_supplements(
+        format,
+        cards,
+        &decks,
+        &commanders,
+        &companions,
+        &identities,
+        &attractions::supplements(&given),
+    )
+    .map_err(|error| setup_failure(scenario, format!("{error:?}")))
 }
 
 /// The color identity the card store gives the card `name`, or no colors for a card it lacks,
@@ -344,13 +367,14 @@ fn player_cards(p: &PlayerSetup) -> impl Iterator<Item = &'static str> + '_ {
         .chain(p.library.iter().copied())
 }
 
-/// Every card the setup names, by owner: the decks the game is built from.
-fn decks(scenario: &Scenario) -> Vec<Vec<(u8, &'static str)>> {
+/// Every card the setup names, by owner: the decks the game is built from. An Attraction is dealt
+/// apart from them ([`attractions`]).
+fn decks(cards: &'static CardTable, scenario: &Scenario) -> Vec<Vec<(u8, &'static str)>> {
     scenario
         .setup
         .players()
         .iter()
-        .map(|p| player_cards(p).map(|name| (1, name)).collect())
+        .map(|p| (attractions::library_cards(cards, p).into_iter().map(|name| (1, name))).collect())
         .collect()
 }
 
@@ -364,6 +388,7 @@ fn arrange<L: Layout>(
     let setup = &scenario.setup;
     let shared = setup.shared.is_some();
     slots.apply(&mut s);
+    s.stack_attraction_decks(t);
     if setup.turn > 0 {
         s.board().begin_at(setup.turn, setup.active, setup.step);
         if t.can(vellum_engine::table::Capability::TurnStructure) {
@@ -457,6 +482,8 @@ fn arrange<L: Layout>(
             .expect("PlayOrDraw offers Play");
         apply(&mut s, t, &mut x, &mut Replay, play);
     }
+    attractions::visit(&mut s, t, setup)
+        .map_err(|_| setup_failure(scenario, "too many visits".to_owned()))?;
     Ok(s)
 }
 
@@ -716,12 +743,13 @@ fn token_index<C: CardId>(t: &GameTable, name: &str) -> Result<C, String> {
 }
 
 /// A slot in `player`'s library holding the card `name`. The decks are built from the setup,
-/// so there is always one.
+/// so there is always one. An opened Attraction comes from the player's Attraction deck.
 fn library_slot<L: Layout>(s: &State<L>, t: &GameTable, player: Seat, name: &str) -> L::Slot {
     s.library(player)
         .iter()
         .copied()
         .find(|&slot| matches_name(s, t, slot, name))
+        .or_else(|| attractions::dealt_slot(s, t, player, name))
         .expect("the deck holds every card the setup names")
 }
 

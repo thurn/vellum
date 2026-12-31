@@ -38,11 +38,12 @@ pub(crate) fn may_ask<L: Layout>(t: &GameTable) -> bool {
 }
 
 /// Whether the game has commanders, any of which may be put into a hand or library during a
-/// run, where its owner may choose the command zone instead (see CR 903.9b). False without a
+/// run, where its owner may choose the command zone instead (see CR 903.9b), or an Attraction deck,
+/// a card of which may have another replacement to choose from (see CR 718.6). False without a
 /// test in a layout that keeps no command zone, which no game with commanders is dealt in.
 #[inline]
 fn commanders_may_ask<L: Layout>(t: &GameTable) -> bool {
-    State::<L>::KEEPS_COMMAND_ZONE && t.has_commanders()
+    State::<L>::KEEPS_COMMAND_ZONE && (t.has_commanders() || t.has_attractions())
 }
 
 /// [`may_ask`] for every cause but miracle and dredge, each of which can come up in any run.

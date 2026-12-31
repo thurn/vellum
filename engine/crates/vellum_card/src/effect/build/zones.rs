@@ -192,6 +192,17 @@ pub const fn exile_until_leaves(objects: Objects, anchor: Objects) -> Effect {
     Effect::Bring(Bring::ExileUntilLeaves { objects, anchor })
 }
 
+/// "[player] open [count] Attractions" ([CR 701.51b]): "To open an Attraction, move the top card of
+/// your Attraction deck off the Attraction deck, turn it face up, and put it onto the battlefield
+/// under your control." They are opened one after another. A player with no card left in the deck,
+/// or with no deck, opens nothing (see CR 701.51a). The outcome is the Attractions opened.
+/// Deadbeat Attendant and Step Right Up.
+///
+/// [CR 701.51b]: https://yawgatog.com/resources/magic-rules/#R70151b
+pub const fn open_attractions(player: Players, count: u8) -> Effect {
+    Effect::Bring(Bring::OpenAttractions { player, count })
+}
+
 /// [`Bring::PutBlocking`]: `put` ([`Effect::PutOntoBattlefield`]) "blocking" the creature `attacker`
 /// names.
 pub const fn put_onto_blocking(put: &'static PutOnto, attacker: Objects) -> Effect {

@@ -153,6 +153,8 @@ pub enum Bring {
     /// that has left the zone it was in when the effect named it stays where it is. Hellkite
     /// Courser.
     IntoCommandZone(Objects),
+    /// "Open `count` Attractions" ([`super::build::open_attractions`]).
+    OpenAttractions { player: Players, count: u8 },
 }
 
 impl Bring {
@@ -203,6 +205,7 @@ impl Bring {
             | Bring::PlayFromOutsideThisTurn
             | Bring::CastAnyNumberFromOutsideFree { .. }
             | Bring::ExchangeHandAndLibrary(_)
+            | Bring::OpenAttractions { .. }
             | Bring::TokenWithStats { .. }
             | Bring::TokenWithSizeArriving { .. } => None,
         }
@@ -228,7 +231,9 @@ impl Bring {
             Bring::PlayFromOutsideThisTurn | Bring::WishTwoDifferentOpponentChooses => {
                 Operands::of_players(&Players::You)
             }
-            Bring::ExchangeHandAndLibrary(player) => Operands::of_players(player),
+            Bring::ExchangeHandAndLibrary(player) | Bring::OpenAttractions { player, .. } => {
+                Operands::of_players(player)
+            }
             Bring::SizedTokensArriving(sized, _) | Bring::SizedTokensOfChosen(sized) => Operands {
                 size: Some(&sized.size),
                 ..Operands::of_players(&sized.player).amount(&sized.count)

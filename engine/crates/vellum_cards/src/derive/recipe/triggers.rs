@@ -263,6 +263,8 @@ pub(super) fn trigger(event: Trigger) -> Vec<Recipe> {
         | TriggerEvent::PhasesOut
         | TriggerEvent::PutIntoGraveyardByOpponent
         | TriggerEvent::VotingFinished
+        | TriggerEvent::OpenedAttraction
+        | TriggerEvent::Visited
         | TriggerEvent::PutIntoCommandZone
         | TriggerEvent::PutIntoLibrary | TriggerEvent::MillsBatch | TriggerEvent::DrawsChosenName
         | TriggerEvent::TurnedFaceUp

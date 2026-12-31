@@ -167,6 +167,7 @@ impl<L: Layout> Memo<L> {
             | Memo::GrantedReplicateLife(_)
             | Memo::AddedParts(_)
             | Memo::Sector(_)
+            | Memo::Attraction(_)
             | Memo::RecentAttacks(..)
             | Memo::TurnsAttacked(..)
             | Memo::WorldRank(_) => false,

@@ -27,6 +27,7 @@ use crate::layout::Layout;
 use crate::profile::Stops;
 use crate::replacement::event::{Entry, ReplacementKind, Sink};
 use crate::state::{CounterKind, MoveReplacement, State, Zone};
+use crate::zones::attractions;
 use crate::table::{Capabilities, Capability, GameTable};
 use crate::zone::Place;
 use vellum_card::OneAtATime;
@@ -187,6 +188,7 @@ pub(crate) fn moving<L: Layout>(
             .next()
             .is_some()
         || crate::zones::command::replaces(s, proposal.slot, proposal.to)
+        || attractions::may_replace(s, proposal.slot, proposal.to)
         || own_move::may_replace(s, t, proposal)
         || own_move::may_enter_unpaid(t, proposal.to)
         || finality::exiles(s, t, proposal.slot, proposal.from, proposal.to)
@@ -217,6 +219,10 @@ enum Source<S> {
     /// The rule that lets a commander's owner put it into the command zone instead of a hand
     /// or library (see CR 903.9b), which may apply to the same event more than once.
     Commander,
+    /// The rule that puts a card with an Astrotorium back into the command zone instead of any zone
+    /// but the battlefield and exile (see CR 718.6), which may apply to the same event more than
+    /// once.
+    Astrotorium,
     /// The finality counters on the moving permanent ([`finality::exiles`]).
     Finality,
     /// The lasting replacement that a resolved effect started at this timestamp
@@ -411,6 +417,9 @@ fn moving_with_replacements<L: Layout>(
         if commander {
             found.push(Some((Source::Commander, Zone::Command.into())))?;
         }
+        if attractions::replaces(s, slot, to) {
+            found.push(Some((Source::Astrotorium, Zone::Command.into())))?;
+        }
         let Some(&Some((_, instead))) = found.as_slice().first() else {
             break;
         };
@@ -436,8 +445,13 @@ fn moving_with_replacements<L: Layout>(
             }
             continue;
         }
+        if instead.zone == Zone::Command {
+            attractions::part(s, sink, slot, to)?;
+        }
         for &(source, zone) in found.iter().flatten() {
-            if zone == instead {
+            // See CR 718.6: "This replacement effect may apply more than once to the same event.
+            // This is an exception to rule 614.5."
+            if zone == instead && source != Source::Astrotorium {
                 applied.push(Some(source))?;
             }
         }
@@ -460,6 +474,9 @@ fn moving_with_replacements<L: Layout>(
         {
             whose_exile::note(s, sink, slot, &found, instead);
         }
+    }
+    if attractions::carries_one(s, slot, proposal.to) {
+        attractions::part(s, sink, slot, proposal.to)?;
     }
     if proposal.to == Zone::Battlefield {
         proposal.entry = entering(s, t, sink, proposal.slot, proposal.entry, copied)?;

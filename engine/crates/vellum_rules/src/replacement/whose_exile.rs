@@ -41,7 +41,7 @@ pub(super) fn note<L: Layout>(
 /// counter exiles it by a rule of the game (see CR 122.1h), and so does the rule about commanders.
 fn controller_of<L: Layout>(s: &State<L>, slot: L::Slot, source: Source<L::Slot>) -> Option<Seat> {
     match source {
-        Source::Finality | Source::Commander => None,
+        Source::Finality | Source::Commander | Source::Astrotorium => None,
         Source::Ability(permanent, _) => Some(s.controller(permanent)),
         Source::Own(_) => Some(s.controller(slot)),
         // One the permanent brought from its spell, as a card cast from its owner's graveyard does,

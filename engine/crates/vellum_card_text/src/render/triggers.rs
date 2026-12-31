@@ -515,6 +515,12 @@ impl Ctx {
             TriggerEvent::PutIntoLibrary => self.put_into_library_text(trigger),
             TriggerEvent::PutIntoCommandZone => self.put_into_command_zone_text(trigger),
             TriggerEvent::VotingFinished => "whenever players finish voting".to_owned(),
+            TriggerEvent::OpenedAttraction => {
+                format!("whenever {} an Attraction", player_verb("open"))
+            }
+            // The ability of an Attraction itself is written "Visit — " and its effect.
+            TriggerEvent::Visited if trigger.is_this(TriggerEvent::Visited) => "visit".to_owned(),
+            TriggerEvent::Visited => format!("whenever {} an Attraction", player_verb("visit")),
             TriggerEvent::MillsBatch => {
                 let cards = trigger
                     .is_of_some_cards_milled()

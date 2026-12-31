@@ -297,8 +297,10 @@ pub struct Sink<L: Layout = Small> {
     /// The merged or melded commanders of the batch of moves under way whose owners chose the
     /// command zone instead of a hand or library (see CR 903.9c), each with that hand or
     /// library: the permanent's other cards go there and its commander cards to the command
-    /// zone. Kept as `chosen` is, from the choice until the batch has moved.
-    pub parted: L::Queue<(L::Slot, Zone), 2>,
+    /// zone. Kept as `chosen` is, from the choice until the batch has moved. A merged permanent with
+    /// an Attraction card is here too, without the flag that says the command zone was chosen for
+    /// its commanders (see CR 718.6).
+    pub parted: L::Queue<(L::Slot, Zone, bool), 2>,
     /// The tokens of the batch under way that a replacement effect added to those an effect
     /// creates (`vellum_card`'s `Rewrite::PlusToken`): they enter as the others do, tapped,
     /// attacking or with counters, but have none of what is each other token's own. Empty but

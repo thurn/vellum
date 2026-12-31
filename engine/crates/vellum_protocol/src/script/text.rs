@@ -387,6 +387,9 @@ impl Display for Tally {
         match self {
             Tally::Life { player, life } => write!(f, "{} life {life}", wire(player)),
             Tally::Pool { player, mana } => write!(f, "{} pool {}", wire(player), Pool(*mana)),
+            Tally::AttractionDeck { player, cards } => {
+                write!(f, "{} attraction deck {cards}", wire(player))
+            }
             Tally::Counters {
                 counter,
                 object,

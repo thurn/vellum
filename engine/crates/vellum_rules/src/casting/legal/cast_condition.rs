@@ -118,6 +118,10 @@ pub(super) fn in_time<L: Layout, const TARGETS: bool>(
     if face.types.intersects(Types::LAND) {
         return false;
     }
+    // It would be put into the command zone instead of onto the stack (see CR 718.6).
+    if State::<L>::KEEPS_COMMAND_ZONE && s.is_attraction_card(slot) {
+        return false;
+    }
     match from {
         // Sorcery timing first: it is three compares, lets any spell be cast, and is how
         // most spells are, so the rule changes are read only outside it.

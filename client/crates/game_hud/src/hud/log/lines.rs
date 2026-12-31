@@ -597,7 +597,8 @@ impl Lines<'_> {
             | ZoneName::Nowhere
             | ZoneName::Merged
             | ZoneName::Sideboard
-            | ZoneName::Command => {}
+            | ZoneName::Command
+            | ZoneName::Junkyard => {}
         }
     }
 

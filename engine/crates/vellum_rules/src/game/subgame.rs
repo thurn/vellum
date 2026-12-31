@@ -57,6 +57,7 @@ impl<L: Layout> Resolution<'_, L> {
             for player in game.state.zone_owners(Zone::Library).in_seat_order() {
                 shuffle::shuffle(game, player)?;
             }
+            game.state.shuffle_attraction_decks();
             return Ok(outcome);
         }
 

@@ -640,6 +640,12 @@ fn table_error(error: TableError) -> SessionError {
         TableError::Seats { count } => SessionError::Deck {
             reason: Msg::error_cause(format!("{count} seats are too many or too few")),
         },
+        TableError::UnknownAttraction(print) => SessionError::Deck {
+            reason: Msg::error_cause(format!("no Attraction printing has the number {}", print.0)),
+        },
+        TableError::SharedSupplements => SessionError::Deck {
+            reason: Msg::error_cause("a shared-deck game has no Attraction decks".to_owned()),
+        },
         TableError::NotCompanion { player } => SessionError::Deck {
             reason: Msg::error_cause(format!(
                 "seat {}'s card after its commander has no companion ability",

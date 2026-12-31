@@ -51,7 +51,9 @@ impl<L: Layout> Memo<L> {
             Memo::PartOf(_) => Kinds::PART_OF,
             Memo::ExiledFromPileOf(_) => Kinds::EXILED_FROM_PILE,
             Memo::FaceDownUnder(_) | Memo::ExileViewers(_) => Kinds::FACE_DOWN_UNDER,
-            Memo::Morphed | Memo::Manifested | Memo::TurnedFaceDown => Kinds::MORPHED,
+            Memo::Morphed | Memo::Manifested | Memo::TurnedFaceDown | Memo::Attraction(_) => {
+                Kinds::MORPHED
+            },
             Memo::TurnsUpWhenUsed | Memo::Holds(_) => Kinds::TURNS_UP,
             Memo::Cast
             | Memo::CastFrom(_)

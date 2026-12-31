@@ -279,6 +279,9 @@ struct PlayerSetupDef {
         serialize_with = "supplement"
     )]
     supplement: vellum_card::Supplement<'static>,
+    /// What the player has just rolled to visit their Attractions.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    visits: Option<u8>,
     #[serde(serialize_with = "marks::names")]
     library: &'static [&'static str],
     /// In a Commander game, the player's one or two commanders, wherever they start.

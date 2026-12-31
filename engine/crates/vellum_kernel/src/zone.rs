@@ -155,7 +155,7 @@ impl<L: Layout> State<L> {
         };
         leave::<L, SHARED>(self, slot, to);
         if self.keyed.contains(slot) {
-            self.forget_moved_object(slot)?;
+            self.forget_moved_object(slot, to)?;
         }
         let o = self.object_mut(slot);
         o.incarnation = incarnation;

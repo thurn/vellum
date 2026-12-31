@@ -201,6 +201,7 @@ impl Hasher {
             sideboard,
             companion,
             supplement,
+            visits,
             library,
             commanders,
             command,
@@ -244,6 +245,10 @@ impl Hasher {
             for sheet in supplement.sheets {
                 self.u8(sheet.number());
             }
+        }
+        if let Some(result) = visits {
+            self.strs(&["visits"]);
+            self.u8(result);
         }
         if commander_color != vellum_card::Colors::NONE {
             self.u8(commander_color.0);

@@ -539,6 +539,10 @@ impl<'a, L: Layout> Observation<'a, L> {
                 s.redeal_first_owners(self.root, &slots, rng);
             }
         }
+        // No player knows a card of any Attraction deck.
+        if t.has_attractions() {
+            s.redeal_attraction_decks(rng);
+        }
         if t.can(Capability::SecretChoices) {
             s.redraw_secret_choices(t, self.viewer, rng);
         }

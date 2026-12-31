@@ -135,14 +135,19 @@ impl<L: Layout> State<L> {
     }
 
     /// Ends storage for a moved object that had keyed data. A prepared permanent loses
-    /// its linked copy as it leaves the battlefield (see CR 723.3c).
+    /// its linked copy as it leaves the battlefield (see CR 723.3c). An Astrotorium back is the
+    /// card's, so the memo of one goes on, with where the card is kept once it is in `to`.
     #[cold]
     #[inline(never)]
-    pub(crate) fn forget_moved_object(&mut self, slot: L::Slot) -> Result<(), Full> {
+    pub(crate) fn forget_moved_object(&mut self, slot: L::Slot, to: Zone) -> Result<(), Full> {
+        let attraction = self.is_attraction_card(slot);
         if self.has_preparations() {
             self.remove_prepare_copy(slot)?;
         }
         self.forget_stored(slot);
+        if attraction {
+            self.keep_attraction_back(slot, to)?;
+        }
         Ok(())
     }
 

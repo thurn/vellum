@@ -5,6 +5,7 @@
 
 pub(crate) mod arrival;
 mod attached;
+pub mod attractions;
 pub(crate) use attached::attach_to_each;
 mod attacking;
 pub(crate) mod blocking;

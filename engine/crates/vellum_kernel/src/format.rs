@@ -137,7 +137,7 @@ pub enum DeckRole {
     /// Each seat's companion, if it has one: a list of at most one card with a companion
     /// ability, which starts outside the game in the sideboard's place (see CR 702.139a).
     Companion,
-    /// Each seat's Attraction deck, if it has one (see CR 717.2). It is optional in every format
+    /// Each seat's Attraction deck, if it has one (see CR 718.2). It is optional in every format
     /// and no part of the deck, so [`Format::decks`] never lists it: a game takes it as
     /// [`Supplement::attractions`].
     Attractions,

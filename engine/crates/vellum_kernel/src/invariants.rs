@@ -174,10 +174,11 @@ impl<L: Layout> State<L> {
             let (deck_owner, in_deck) = match (slot.place(), shared_deck) {
                 (SlotPlace::Deck(_, _), Some(deck)) => (None, deck.contains(slot)),
                 // A commander takes the slot after its owner's library
-                // (`crate::command_zone`).
+                // (`crate::command_zone`), and an Attraction deck those after that
+                // (`crate::attractions`).
                 (SlotPlace::Deck(player, card), None) => (
                     Some(player),
-                    card < t.deck_len(player) + t.commander::<L::Card>(player).len(),
+                    card < t.cards_dealt(player),
                 ),
                 (SlotPlace::Pool(_), _) => (None, false),
             };
@@ -257,6 +258,13 @@ impl<L: Layout> State<L> {
                         || (matches!(o.zone, Zone::Battlefield | Zone::Stack)
                             && known_by(self.controller(slot))),
                     "a face-down object its controller doesn't know",
+                    at,
+                )?;
+            } else if self.in_attraction_deck(slot) {
+                // See CR 103.3a: the deck was shuffled, and nobody has looked at it.
+                check(
+                    self.who_knows(slot).is_empty(),
+                    "a known card in an Attraction deck",
                     at,
                 )?;
             } else if o.zone.is_public() {

@@ -76,6 +76,23 @@ impl Trigger {
         Trigger::of(TriggerEvent::VotingFinished, Subject::A(Filter::Any))
     }
 
+    /// "Whenever [whose] open an Attraction" ([CR 701.51c]): "An ability which triggers whenever a
+    /// player opens an Attraction triggers when that player puts an Attraction card onto the
+    /// battlefield while performing the instruction in the above rule. If an effect prevents that
+    /// Attraction from entering the battlefield or replaces entering the battlefield with another
+    /// event, that ability doesn’t trigger." One put there in another way was not opened.
+    ///
+    /// [CR 701.51c]: https://yawgatog.com/resources/magic-rules/#R70151c
+    pub const fn opens_attraction(whose: Players) -> Trigger {
+        Trigger::of(TriggerEvent::OpenedAttraction, Subject::A(Filter::Any)).whose(whose)
+    }
+
+    /// "Whenever [whose] visit an Attraction" (see CR 701.52a): once for each one visited. Its
+    /// object is the Attraction, its player the one who rolled, and its amount the result.
+    pub const fn visits(whose: Players) -> Trigger {
+        Trigger::of(TriggerEvent::Visited, Subject::A(Filter::Any)).whose(whose)
+    }
+
     /// Watches each card that `filter` accepts of those that `whose` mill, or with `batch` all of
     /// them together ([`Act::Milled`]).
     ///

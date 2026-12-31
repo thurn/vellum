@@ -347,6 +347,10 @@ fn numbers() {
         (Memo::AssistedBy(Seat::P0), 153),
         (Memo::NotedCardName(crate::ids::CardIx::default()), 154),
         (Memo::ExilesInsteadFor(Seat::P0), 155),
+        (
+            Memo::Attraction(crate::attractions::AttractionPlace::Opened),
+            156,
+        ),
     ];
     for (memo, number) in memos {
         assert_eq!(variant(&memo), number, "{memo:?}");

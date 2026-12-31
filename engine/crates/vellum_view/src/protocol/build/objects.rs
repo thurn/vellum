@@ -9,7 +9,7 @@ use vellum_engine::table::Capability;
 use vellum_engine::{GameTable, Layout, Observation, SlotId as _};
 
 use super::super::{
-    Combat, CounterView, DesignationView, Door, DoorsView, LevelBar, ObjectId, PileSideView,
+    AttractionView, Combat, CounterView, DesignationView, Door, DoorsView, LevelBar, ObjectId, PileSideView,
     SectorView, StationView,
 };
 
@@ -87,6 +87,24 @@ pub(super) fn cost_to_cast<L: Layout>(
     Some(vellum_card_text::mana_text(
         cost.map_generic(|n| u32::try_from(n).unwrap_or(u32::MAX)),
     ))
+}
+
+/// The lights of the object in `slot`, if the viewer sees an Attraction there: a copy of one has the
+/// lights of the printing it copied.
+pub(super) fn attraction<L: Layout>(
+    t: &GameTable,
+    obs: Observation<'_, L>,
+    slot: L::Slot,
+) -> Option<AttractionView> {
+    if !t.has_attractions() || !obs.knows(slot) || obs.object(slot).face().is_face_down() {
+        return None;
+    }
+    let card = t.attraction_card(obs.copiable(slot)?.record(t).0)?;
+    Some(AttractionView {
+        set: card.set.to_owned(),
+        number: card.number.to_owned(),
+        lights: card.lights.mask(),
+    })
 }
 
 /// The ward ability of a face-down permanent or spell in `slot`, written as its rules text writes

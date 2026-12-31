@@ -169,7 +169,7 @@ pub fn player_view_after<L: Layout>(
     let drawing = Drawing::new(t, obs, before);
     let mut objects = outside_the_game(&drawing, moment);
     let piles =
-        |objects: &mut Vec<ObjectView>, lists: [&[ObjectId]; 3]| {
+        |objects: &mut Vec<ObjectView>, lists: [&[ObjectId]; 4]| {
             objects.extend(lists.into_iter().flatten().map(|&slot| {
                 drawing.object(L::Slot::from_num(slot.0).expect("a slot of the game"))
             }));
@@ -181,7 +181,7 @@ pub fn player_view_after<L: Layout>(
         graveyard: slots(obs.graveyard(obs.viewer()).iter().copied()),
     });
     if let Some(shared) = &shared {
-        piles(&mut objects, [&shared.library, &shared.graveyard, &[]]);
+        piles(&mut objects, [&shared.library, &shared.graveyard, &[], &[]]);
     }
     let payer = companion_payer(moment);
     let vote_chooser = obs.shown().chooser_of_votes(t);
@@ -190,7 +190,13 @@ pub fn player_view_after<L: Layout>(
         // The command zone is a public zone (CR 400.2): "Graveyard, battlefield, stack, exile,
         // ante, and command are public zones." Its cards are objects of every view, in the
         // order of the player's `command` list, which the script table keeps too.
-        let lists = [&state.library[..], &state.graveyard, &state.command];
+        // So are the cards of its `junkyard`, but not those of an Attraction deck, which is a count.
+        let lists = [
+            &state.library[..],
+            &state.graveyard,
+            &state.command,
+            &state.junkyard,
+        ];
         piles(&mut objects, lists);
         unordered_zones(&drawing, p, &mut objects);
         state
@@ -509,7 +515,11 @@ fn object_view<L: Layout>(t: &GameTable, obs: Observation<'_, L>, slot: L::Slot)
     let doors = doors(t, obs, slot);
     ObjectView::from(ObjectRecord {
         slot: ObjectId(slot.num()),
-        zone: o.zone().into(),
+        zone: if obs.shown().in_junkyard(slot) {
+            ZoneName::Junkyard
+        } else {
+            o.zone().into()
+        },
         owner,
         controller,
         name: doors
@@ -566,6 +576,7 @@ fn object_view<L: Layout>(t: &GameTable, obs: Observation<'_, L>, slot: L::Slot)
         evidence: super::evidence::of(t, obs, slot),
         undergrowth: super::undergrowth::of(t, obs, slot),
         escape: super::escape::of(t, obs, slot),
+        attraction: objects::attraction(t, obs, slot),
         condition_progress: super::progress::of(t, obs, slot),
         cost: cost_to_cast(t, obs, slot),
         mana_ability: on_battlefield && has_mana_ability(t, obs, slot),
