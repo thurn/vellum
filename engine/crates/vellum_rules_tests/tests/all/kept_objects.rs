@@ -145,8 +145,36 @@ static RENEWING: CardDef = instant!(
     )],
 );
 
+/// "You may have this creature enter as a copy of any creature on the battlefield."
+static COPYING: CardDef = vellum_card::definition::card(
+    "Test Copying",
+    &[Face {
+        types: Types::CREATURE,
+        power: Some(3),
+        toughness: Some(3),
+        abilities: &[Ability::replacing(&Replacement::enter_as_copy(
+            &Filter::Types(Types::CREATURE),
+            None,
+        ))],
+        has_mana_cost: true,
+        ..Face::EMPTY
+    }],
+);
+
+/// [`NOTING`] for your own creatures, so that another player's stays to be copied.
+static NOTING_YOURS: CardDef = instant!(
+    "Test Noting Yours",
+    &[
+        Effect::Bring(Bring::ExileNoting(permanents(
+            vellum_card::phrases::creature_you_control()
+        ))),
+        Effect::Bring(Bring::ReturnNoted(&onto_battlefield(those()))),
+    ],
+);
+
 static CARDS: CardTable = CardTable::new(&[
     &LAND, &BEAR, &PAYING, &TAPPING, &STUNNING, &MILLING, &RENEWING, &NOTING, &MUTATING,
+    &COPYING, &NOTING_YOURS,
 ]);
 
 const DECK: &Decklist = &[
@@ -159,6 +187,8 @@ const DECK: &Decklist = &[
     (2, RENEWING.name),
     (2, NOTING.name),
     (2, MUTATING.name),
+    (2, COPYING.name),
+    (2, NOTING_YOURS.name),
 ];
 
 fn game() -> Game {
@@ -323,6 +353,45 @@ fn a_card_returns_with_every_kind_of_counter_noted() {
 
 /// Every card of a merged permanent is found as it leaves, and each returns with the counters
 /// noted (see CR 731.3c).
+/// Has a creature with four kinds of counter, more than an entry has places for, exiled and
+/// returned, as a copy of another creature or as itself.
+fn a_copier_returns_with_every_kind(copy: bool) {
+    let kinds = [
+        CounterKind::PlusOne,
+        CounterKind::Stun,
+        CounterKind::Charge,
+        CounterKind::Oil,
+    ];
+    let mut g = game();
+    let original = g.give(g.them, BEAR.name, Zone::Battlefield);
+    let copier = g.give(g.me, COPYING.name, Zone::Battlefield);
+    for (kind, n) in kinds.into_iter().zip(1u8..) {
+        g.s.board().set_counters(copier, kind, n).unwrap();
+    }
+    cast_and_pass(&mut g, NOTING_YOURS.name);
+    assert_eq!(g.current().prompt.purpose, Purpose::EnterAsCopy);
+    g.pick(if copy {
+        Opt::Object(original)
+    } else {
+        Opt::Done
+    });
+    pass(&mut g);
+    for (kind, n) in kinds.into_iter().zip(1u8..) {
+        let has = vellum_kernel::Number::to_i64(g.s.counters_of(copier, kind));
+        assert_eq!(has, i64::from(n), "{kind:?}");
+    }
+}
+
+#[test]
+fn a_copy_returns_with_every_kind_of_counter_noted() {
+    a_copier_returns_with_every_kind(true);
+}
+
+#[test]
+fn a_copier_that_declines_returns_with_every_kind_of_counter_noted() {
+    a_copier_returns_with_every_kind(false);
+}
+
 #[test]
 fn each_card_of_a_merged_permanent_returns_with_the_counters_noted() {
     let mut g = game();
