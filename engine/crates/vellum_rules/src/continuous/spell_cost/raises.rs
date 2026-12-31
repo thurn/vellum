@@ -24,8 +24,9 @@ use crate::table::{Capability, GameTable};
 pub(crate) struct Raise {
     /// Generic mana, negative where the cost is less.
     pub(crate) mana: i64,
-    /// Life ([`SpellCost::Life`]). Each rule that accepts the spell adds its own, once however
-    /// many of the spell's targets it names.
+    /// Life. Each [`SpellCost::Life`] rule that accepts the spell adds its own, once however
+    /// many of the spell's targets it names; [`SpellCost::LifePerTarget`] adds its own for each
+    /// target. [`u8::MAX`] stands for that much or more, which no choice of targets may cost.
     pub(crate) life: u8,
 }
 
@@ -36,7 +37,7 @@ impl Raise {
     fn times(self, n: u32) -> Raise {
         Raise {
             mana: self.mana.saturating_mul(i64::from(n)),
-            life: self.life,
+            life: u8::try_from(u32::from(self.life).saturating_mul(n)).unwrap_or(u8::MAX),
         }
     }
 

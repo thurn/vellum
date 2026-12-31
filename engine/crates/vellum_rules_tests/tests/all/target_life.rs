@@ -2,7 +2,7 @@
 //! cards: which targets, modes and payments are offered where the caster's life can't pay all of
 //! it (see CR 119.4), and what is paid (see CR 601.2f).
 
-use vellum_card::effect::build::{destroy, draw, target, you};
+use vellum_card::effect::build::{cast_if_able_free, destroy, draw, hand_of, target, you};
 use vellum_card::prelude::targets_this;
 use vellum_card::{
     CostPart, Governed, ManaColor, Modal, Mode, Players, RuleChange, SpellCost, TargetKind,
@@ -258,32 +258,90 @@ static PURGE: CardDef = vellum_card::card(
         ])],
 );
 
-static PURGE_CARDS: CardTable = CardTable::new(&[&LAND, &TERROR, &PURGE]);
-const PURGE_DECK: &Decklist = &[(20, "Test Land"), (2, "Test Terror"), (1, "Test Purge")];
+/// "{0}: You cast a card from your hand without paying its mana cost if able."
+static EVOKER: CardDef = vellum_card::card(
+    "Test Evoker",
+    &[Face {
+        types: Types::ARTIFACT,
+        has_mana_cost: true,
+        abilities: &[Ability::activated(Cost::NONE)
+            .effect(&cast_if_able_free(you(), hand_of(&Players::You)))],
+        ..Face::EMPTY
+    }],
+);
 
-/// Only as many targets as their caster has the life for are offered, no targets cost nothing,
-/// and an agent that plays by itself keeps its last life.
+static PURGE_CARDS: CardTable = CardTable::new(&[&LAND, &TERROR, &PURGE, &EVOKER]);
+const PURGE_DECK: &Decklist = &[
+    (20, "Test Land"),
+    (2, "Test Terror"),
+    (1, "Test Purge"),
+    (1, "Test Evoker"),
+];
+
+/// My `life` life, a Terror of mine and one of the opponent's, a land, and a Purge in hand.
+fn purging(life: i16, profile: Profile) -> (Game, Slot) {
+    let mut g = Game::with(&PURGE_CARDS, PURGE_DECK, profile);
+    g.s.board().set_life(g.me, life);
+    g.give(g.me, "Test Terror", Zone::Battlefield);
+    g.give(g.them, "Test Terror", Zone::Battlefield);
+    g.give(g.me, "Test Land", Zone::Battlefield);
+    let purge = g.give(g.me, "Test Purge", Zone::Hand);
+    (g, purge)
+}
+
+/// The numbers of targets the open question offers.
+fn counts(g: &mut Game) -> usize {
+    let d = g.current();
+    assert_eq!(d.kind, DecisionKind::TargetCount, "{d:?}");
+    d.len()
+}
+
+/// Only as many targets as their caster has the life for are offered, the life is paid for each
+/// one chosen, and an agent that plays by itself keeps its last life.
 #[test]
 fn a_spell_is_cast_at_no_more_targets_than_its_life_pays_for() {
     let greedy = Profile {
         payment: Payment::Greedy,
         ..Profile::EXACT
     };
-    for (profile, life, counts) in [
-        (Profile::EXACT, 5, 2),
-        (Profile::EXACT, 6, 3),
-        (greedy, 6, 2),
+    for (profile, life, most) in [
+        (Profile::EXACT, 5, 1),
+        (Profile::EXACT, 6, 2),
+        (greedy, 6, 1),
     ] {
-        let mut g = Game::with(&PURGE_CARDS, PURGE_DECK, profile);
-        g.s.board().set_life(g.me, life);
-        // Terrors of my own, whose life is asked of opponents alone.
-        g.give(g.me, "Test Terror", Zone::Battlefield);
-        g.give(g.me, "Test Terror", Zone::Battlefield);
-        g.give(g.me, "Test Land", Zone::Battlefield);
-        let purge = g.give(g.me, "Test Purge", Zone::Hand);
+        let (mut g, purge) = purging(life, profile);
         g.pick(cast(purge));
-        let d = g.current();
-        assert_eq!(d.kind, DecisionKind::TargetCount, "{d:?}");
-        assert_eq!(d.len(), counts, "{life} life: {d:?}");
+        assert_eq!(counts(&mut g), usize::from(most) + 1, "at {life} life");
     }
+    for chosen in [0, 1] {
+        let (mut g, purge) = purging(5, Profile::EXACT);
+        g.pick(cast(purge));
+        g.pick(Opt::Number(chosen));
+        // One of the two creatures, whoever controls it.
+        if chosen > 0 {
+            let d = g.current();
+            g.choose(Choice(0));
+            assert_eq!(d.kind, DecisionKind::Target, "{d:?}");
+        }
+        assert_eq!(g.s.object(purge).zone(), Zone::Stack);
+        assert_eq!(g.s.player(g.me).life(), 5 - 3 * i16::from(chosen));
+    }
+}
+
+/// A spell cast without paying its mana cost still costs the life (see CR 118.9d).
+#[test]
+fn a_spell_cast_free_still_takes_life_for_each_target() {
+    let (mut g, _purge) = purging(5, Profile::EXACT);
+    let evoker = g.give(g.me, "Test Evoker", Zone::Battlefield);
+    let ability = vellum_card::ObjectAbility::own(0);
+    g.pick(Opt::Activate {
+        slot: evoker,
+        ability,
+    });
+    g.pass_both();
+    assert_eq!(counts(&mut g), 2);
+    g.pick(Opt::Number(1));
+    g.decide();
+    g.choose(Choice(0));
+    assert_eq!(g.s.player(g.me).life(), 2);
 }
