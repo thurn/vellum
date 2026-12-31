@@ -4,15 +4,17 @@
 //! Implements: none. The start module declares the rules of offers to cast (CR 608.2g).
 
 use vellum_card::{Comparison, Filter, Stat, StatValue, Words};
+use vellum_kernel::reference::Spell;
 
 use crate::bitboard::Bitboard;
+use crate::casting::costs::defined_x;
 use crate::card::{Face, FaceIx, Types};
 use crate::continuous::rule_change::accepts;
 use crate::decision::{OPTIONS, Opt};
 use crate::fixed::Full;
 use crate::interpret::Run;
 use crate::layout::{Layout, Queue};
-use crate::state::State;
+use crate::state::{Continuous, CostChange, Duration, StackEntry, State};
 use crate::table::GameTable;
 
 /// What `kind` compares a spell with, read as the offer is made and passed to [`retain_kind`]: the
@@ -138,6 +140,79 @@ fn is_kind<L: Layout>(
         } => face.cost.mana_value_with_x(0) <= x,
         _ => accepts(kind, face, x),
     }
+}
+
+/// What an offer asks of the spell it lets be cast, kept for a spell whose text defines X: the
+/// offer is made while X is one value, and the spell's controller announces it afterwards.
+#[derive(Clone, Copy)]
+pub(super) struct Limit {
+    /// The spell's mana value is less than this.
+    pub(super) below: Option<i64>,
+    /// The spell is of this kind, compared with `shared` ([`compared_with`]).
+    pub(super) kind: Option<&'static Filter>,
+    pub(super) shared: u64,
+}
+
+impl Limit {
+    pub(super) const NONE: Self = Self {
+        below: None,
+        kind: None,
+        shared: 0,
+    };
+
+    /// Notes on `spell`, just put on the stack as `index` of its card, the values of X with which
+    /// it stays within this limit, where some value of its text doesn't. CR 702.85a allows cascade's
+    /// cast only "if the resulting spell’s mana value is less than this spell’s mana value", and
+    /// see CR 202.3e: X is part of that mana value.
+    #[allow(
+        clippy::disallowed_methods,
+        reason = "reads the face the spell is cast as"
+    )]
+    pub(super) fn begin_on_spell<L: Layout>(
+        self,
+        s: &mut State<L>,
+        t: &GameTable,
+        spell: Spell<L>,
+        index: FaceIx,
+        source: L::Card,
+    ) -> Result<(), Full> {
+        if self.below.is_none() && self.kind.is_none() {
+            return Ok(());
+        }
+        let slot = spell.slot();
+        let Some(face) = s.card_def(t, slot).map(|def| def.face(index)) else {
+            return Ok(());
+        };
+        let player = s.stack().last().map(StackEntry::controller);
+        let Some(player) = player else { return Ok(()) };
+        let Some(values) = defined_x::values(s, t, player, slot, face)? else {
+            return Ok(());
+        };
+        let within = |x: u64| {
+            u8::try_from(x).is_ok_and(|x| {
+                let face = defined_x::with_value(face, x);
+                (self.below).is_none_or(|below| mana_value_below(&face, below))
+                    && (self.kind)
+                        .is_none_or(|kind| is_kind(s, t, slot, (index, &face), *kind, self.shared))
+            })
+        };
+        let allowed: Vec<u64> = values.iter().copied().filter(|&x| within(x)).collect();
+        if allowed.len() == values.len() {
+            return Ok(());
+        }
+        for x in allowed {
+            let x = u8::try_from(x).unwrap_or(u8::MAX);
+            let change = Continuous::Cost(spell, CostChange::OfferedX(x));
+            s.start_effect(source, change, Duration::Indefinite)?;
+        }
+        Ok(())
+    }
+}
+
+/// Whether the mana value of the spell of `face`, its X already put in its cost, is less than
+/// `below`.
+pub(super) fn mana_value_below(face: &Face, below: i64) -> bool {
+    i64::try_from(face.cost.mana_value_with_x(0)).unwrap_or(i64::MAX) < below
 }
 
 /// The cards of `cards` "whose mana cost could be paid by some amount of, or all of, the mana

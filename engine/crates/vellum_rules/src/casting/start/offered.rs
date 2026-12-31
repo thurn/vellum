@@ -7,14 +7,17 @@ use vellum_kernel::reference::Spell;
 
 use crate::bitboard::Bitboard;
 use crate::card::Stop;
+use crate::casting::steps;
+use crate::decision::Opt;
 use crate::fixed::Full;
 use crate::game::Game;
 use crate::ids::Seat;
 use crate::layout::Layout;
 use crate::resolution::Resolution;
-use crate::state::{Continuous, CostChange, Duration, SpendAs, State};
+use crate::state::{Continuous, CostChange, Duration, Pending, SpendAs, State};
 use crate::table::GameTable;
 
+use super::kind::Limit;
 use super::{begin_stated, offer_spell};
 
 /// The terms a spell cast while an effect resolves is cast on, and the card of that effect.
@@ -25,6 +28,7 @@ use super::{begin_stated, offer_spell};
 pub(crate) struct Offered<L: Layout> {
     pub(in crate::casting) terms: CastTerms,
     pub(super) source: L::Card,
+    pub(super) limit: Limit,
 }
 
 impl<L: Layout> Offered<L> {
@@ -57,6 +61,7 @@ impl<L: Layout> Offered<L> {
             terms.exiled_instead = super::kind::casts_kind(s, t, spell.slot(), face, *kind);
         }
         let replacement = crate::casting::terms::replacement(&terms);
+        self.limit.begin_on_spell(s, t, spell, face, self.source)?;
         begin_stated(s, spell, self.source, SpendAs::of(self.terms), replacement)
     }
 }
@@ -79,4 +84,41 @@ pub(crate) fn offer_play_free<L: Layout>(
         game, resolution, cards, player, terms, None, false, face, None, 0,
     )
     .map(|_| ())
+}
+
+/// Takes a cast from its announcement to its payment, each answer from the resolution's source.
+pub(super) fn answer_steps<L: Layout>(
+    game: &mut Game<'_, L>,
+    resolution: &mut Resolution<'_, L>,
+    player: Seat,
+    option: Opt<L>,
+    terms: CastTerms,
+    limit: Limit,
+) -> Result<(), Stop> {
+    let offered = Offered {
+        terms,
+        source: resolution.entry.card(),
+        limit,
+    };
+    steps::begin_cast(
+        game.state,
+        game.table,
+        game.sink,
+        player,
+        option,
+        Some(&offered),
+    )?;
+    while let Pending::Casting(casting) = *game.state.pending() {
+        let question = steps::decision(game.state, game.table, game.sink, &casting)?;
+        let choice = resolution.answer_cast_step(game, &question)?;
+        steps::perform(
+            game.state,
+            game.table,
+            game.sink,
+            casting,
+            question.candidates.option(choice),
+            question.candidates.object(choice),
+        )?;
+    }
+    Ok(())
 }

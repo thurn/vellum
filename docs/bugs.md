@@ -6,6 +6,15 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
+- With three or more players, a cascade into Spoils of War, whose text defines
+  X, offered an X that took the spell's mana value past cascade's limit when the
+  opponents' graveyards differed. The limit was applied to the smallest X as the
+  offer was made and then forgotten. A cast for energy also took counters for
+  the smallest X. The spell now keeps the values of X its offer allows, and the
+  counters are counted again as X is announced. Guard: the tests in
+  `multiplayer/offered_x.rs` in `vellum_rules_tests`. No type makes a new kind
+  of limit on an offer reach the choice of X.
+
 - The game panicked when a resolving effect started a rule for the defending
   player, as Stromgald Spy's does. The kernel's check of rule changes had just
   begun to accept such a rule, but the function that finds a starting rule's

@@ -16,7 +16,7 @@ use crate::fixed::Full;
 use crate::ids::Seat;
 use crate::layout::Layout;
 use crate::replacement::event::Sink;
-use crate::state::{Continuous, CostChange, CounterKind, Duration, State};
+use crate::state::{Continuous, CostChange, CounterKind, Duration, ObjectRef, State};
 use crate::table::{Capability, GameTable};
 use vellum_kernel::reference::Spell;
 
@@ -122,6 +122,57 @@ pub(super) fn affordable<L: Layout>(
     let face = s.copiable(slot).turned(t, face).face(t);
     let count = mana_value(s, t, player, slot, face);
     fits(s, t, player, face, costs, (kind, count))
+}
+
+/// Whether `player` has the counters that casting `face` with `x` takes, where `spell` is cast
+/// for counters. True of any other spell.
+pub(super) fn fits_at<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    player: Seat,
+    face: &Face,
+    costs: Castings,
+    spell: ObjectRef<L>,
+    x: u64,
+) -> bool {
+    if !t.can(Capability::PlayerCounters) {
+        return true;
+    }
+    s.counters_for_cost(spell)
+        .is_none_or(|(kind, _)| fits(s, t, player, face, costs, (kind, value_at(face, x))))
+}
+
+/// The mana value of the spell of `face` with `x` as the value its text gives X.
+#[allow(
+    clippy::disallowed_methods,
+    reason = "reads the mana cost of the face being cast (see CR 709.3b)"
+)]
+fn value_at(face: &Face, x: u64) -> u8 {
+    let x = u8::try_from(x).unwrap_or(u8::MAX);
+    super::costs::defined_x::with_value(face, x).cost.mana_value()
+}
+
+/// X is announced for the spell on top of the stack. Where its text defines X and it is cast
+/// for counters, it takes as many as its mana value with that X (see CR 202.3e), not with the
+/// smallest, which the offer counted.
+#[cold]
+#[inline(never)]
+#[allow(
+    clippy::disallowed_methods,
+    reason = "reads the mana cost of the face being cast (see CR 709.3b)"
+)]
+pub(super) fn announced<L: Layout>(s: &mut State<L>, t: &GameTable, x: u64) {
+    let entry = top(s);
+    if let Some(spell) = entry.spell()
+        && let crate::state::StackItem::Spell { card, face, .. } = entry.item
+        && s.counters_for_cost(spell).is_some()
+    {
+        let face = t.def(card).face(face);
+        if face.defined_x().is_some() {
+            let count = value_at(face, x);
+            s.set_counters_for_cost(spell, count);
+        }
+    }
 }
 
 /// Pays the counters of the spell being cast, if it is cast for some.
