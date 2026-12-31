@@ -568,13 +568,14 @@ impl Mode {
 
     /// Arena outlines the permanent that fabricates or endures under the chooser
     /// (`SsXhLYvN2gk` 34:20). Likewise mark the creature receiving a sector, or the player
-    /// losing a counter. For a villainous choice, mark the source if it is still present.
+    /// losing a counter. For a villainous choice or a die, mark the source if it is still present.
     pub fn show(&self, view: &mut PromptView) {
         let marked = self.answers.answers_are_modes()
             || matches!(
                 self.answers,
                 Purpose::Sector
                     | Purpose::OneOf
+                    | Purpose::IgnoreDie
                     | Purpose::AdjustDie
                     | Purpose::DieDirection
                     | Purpose::RerollStoredDice
