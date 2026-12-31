@@ -111,6 +111,14 @@ impl Ctx {
                 format!("{n} life for each {}", counted.each())
             });
         }
+        // "You gain 1 life for each card exiled this way", of targeted cards.
+        if let Amount::Times(n, &Amount::ThatMany) = amount
+            && self.done_this_way == Some("exiled")
+        {
+            return self.stated(player, ("gain", "gains"), |_| {
+                format!("{n} life for each card exiled this way")
+            });
+        }
         if amount == Amount::ThatMany {
             if let Some(cards) = self.shuffled_this_way.take() {
                 return self.stated(player, ("gain", "gains"), |_| {

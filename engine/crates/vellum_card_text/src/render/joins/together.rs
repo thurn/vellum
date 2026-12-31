@@ -335,10 +335,24 @@ impl Ctx {
         let [tap @ Effect::Tap(tapped), Effect::SkipNextUntap(frozen)] = effects else {
             return None;
         };
-        if tapped != frozen || !matches!(tapped, Objects::TriggeredOn) {
+        if tapped != frozen {
+            return None;
+        }
+        // "Tap all creatures that blocked this creature this turn. They don't untap during their
+        // controller's next untap step."
+        let blockers = matches!(
+            *tapped,
+            Objects::Matching(&Objects::BlockedOrWasBlockedByThisTurn(_), _)
+        );
+        if !blockers && !matches!(tapped, Objects::TriggeredOn) {
             return None;
         }
         let tap = self.effect(tap).join(" ");
+        if blockers {
+            return Some(format!(
+                "{tap}. They don't untap during their controller's next untap step"
+            ));
+        }
         Some(format!(
             "{tap} and it doesn't untap during its controller's next untap step"
         ))

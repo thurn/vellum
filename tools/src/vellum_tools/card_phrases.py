@@ -260,6 +260,22 @@ GENERAL_PHRASES: list[tuple[str, str]] = [
 
 # Whole sentences, read before every other phrase has reworded a part of them.
 SENTENCES: list[tuple[str, str]] = [
+    # A creature that was asked to block or be blocked "by a creature" has one other creature
+    # to name, "that creature".
+    (r"(\bblocks or becomes blocked by a creature ?, )the other creature\b", r"\1that creature"),
+    # "This effect doesn't affect combat damage dealt by red creatures": the paid spell
+    # prevents what the other creatures would deal.
+    (
+        r"(\bprevent all combat damage that would be dealt this turn ?\. if [^.]*? was paid ?, )"
+        r"prevent all combat damage that would be dealt by (?:all )?non(\w+) creatures this turn "
+        r"instead\b",
+        r"\1this effect doesn't affect combat damage that would be dealt by \2 creatures",
+    ),
+    # A count of the permanents destroyed, after one was, asks whether it was.
+    (
+        r"(\bdestroy ~(?: unless you pay(?: \{[^}]*\})+)? ?\. )if the number of permanents destroyed this way is at least 1\b",
+        r"\1if ~ is destroyed this way",
+    ),
     # "You destroy four lands you control, then target opponent destroys four" is each player
     # choosing theirs, which the renderer says with the destruction after each choice. A land
     # with indestructible cannot be chosen to be destroyed.
