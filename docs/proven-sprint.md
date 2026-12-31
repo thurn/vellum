@@ -627,9 +627,9 @@ second week, and thousands of parked tickets are what this plan replaces.
   steward, its extra run on Monday and days 1 to 3. It parks all but what
   [the first night](#starting-without-a-trial) runs, and the steward opens the
   rest. What runs on the first night is deferred to 10:00 PM, when the sprint
-  starts. Day 1's three open batches wait for no vocabulary. The steward's copies
-  fall due at the time of day the file is filed, so file it on Sunday at 8:00
-  PM.
+  starts. Day 1's three open batches wait for no vocabulary. The steward's
+  copies fall due at the time of day the file is filed, so file it on Sunday at
+  8:00 PM.
 - `<day> --batch <file>` writes a later day. A day that has an epic takes no
   more cards, and a card that an open day lists stays there.
 - A day's design holds its own copy of the shared sections, because a `design:`
