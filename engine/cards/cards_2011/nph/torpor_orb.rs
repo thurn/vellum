@@ -63,7 +63,7 @@ pub mod scenarios {
                 }),
             ]),
         Scenario::new("Torpor Orb does not stop Moonshadow from entering with its counters")
-            .interaction(&[Card::Moonshadow, Card::MoggFanatic, Card::Wastes])
+            .interaction(&[Card::Moonshadow, Card::MoggFanatic])
             .seed(0)
             .at(1, P0, TurnStep::PrecombatMain)
             .battlefield(
