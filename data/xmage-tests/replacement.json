@@ -223,6 +223,10 @@
     "hash": "75d94486e626",
     "passes": true
   },
+  "cards/replacement/LeylineOfTheVoidTest.java::testMorbidAbility": {
+    "hash": "d853d1b8da40",
+    "passes": true
+  },
   "cards/replacement/LeylineOfTheVoidTest.java::testMorbidAbilityWithAwakeningZoneTokens": {
     "hash": "c6b7467e4243",
     "unsupported": "unknown card Eldrazi Spawn Token"
@@ -569,6 +573,10 @@
   },
   "cards/replacement/redirect/HarmsWayRedirectDamageTest.java::testRedirectCombatDamage": {
     "hash": "2b9165edd94d",
+    "passes": true
+  },
+  "cards/replacement/redirect/HarmsWayRedirectDamageTest.java::testRedirectTriggeredAbilityDamage": {
+    "hash": "e9e4b07da04a",
     "passes": true
   },
   "cards/replacement/redirect/HarmsWayRedirectDamageTest.java::testRedirectTwoDamage": {
