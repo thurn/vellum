@@ -4,7 +4,7 @@
 //!
 //! {G}, {T}, Discard a card: Regenerate target creature.
 // End of the generated card header.
-// Provisional (unread 6208c96ae668, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
