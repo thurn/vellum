@@ -28,6 +28,22 @@ profiles.
   signature.
 - `screens.json` names screens and prompt shapes with the recording, moment and
   tree line that show them.
+- `mechanics/<name>.json` records how one mechanic is presented; the file name
+  is the mechanic's name with hyphens for spaces. `level` is `signature`,
+  `family` or `quiet`. `family` names the record whose animation it shares: it
+  is null for a signature mechanic, required for a family one. `covers` lists
+  the mechanics in the card data that the record answers for, its own included.
+  `icon` (`mark`, `when`), `prompt` (`shape` from `screens.json`, `default`) and
+  `refused` (`points_at`) may be null. `act` says where the player acts (`card`,
+  `player`, `pile` or `none`) and what a `click` does. Each of `events` names
+  what it happens `on`, an `effect` of `effects/`, and its `sound` (a `base` of
+  `data/audio/manifest.json`, `pitch` in semitones, `gain` in decibels,
+  `at_ms`). `silent` lists what Vellum decides unasked (`choice`, `why`).
+  `arena` is a video id and time, or `"not seen"`. `shown` lists recordings in
+  `corpus.txt` or fixtures, each `from` one moment `to` another.
+  `mechanics-missing.txt` lists, sorted, every mechanic without a record. A new
+  mechanic on a new card needs a record. `just client mechanics` prints them,
+  and `client-validation:mechanics` checks both.
 - `conventions/` maps entries in `data/ui-conventions.json` to recordings with
   `at` and `shows`: `settled.json` holds those Arena was seen to do,
   `not-seen.json` those no recording shows, and `exception.json` and

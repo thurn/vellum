@@ -1196,7 +1196,7 @@ inputs = [
 gate_skip_under = ["modules"]
 stage = "gate"
 cpu_minutes = 0.35
-# Listing the two check names does not open the inspector or recorder.
+# Listing the check names does not open the inspector or recorder.
 list_needs = ["python-env"]
 list_inputs = [
   "data/client/conventions/**",
@@ -1205,6 +1205,8 @@ list_inputs = [
   "tools/src/vellum_tools/ignite/client_build.py",
   "tools/src/vellum_tools/ignite/client_validation.py",
   "tools/src/vellum_tools/client/pack.py",
+  "tools/src/vellum_tools/client/mechanics.py",
+  "tools/src/vellum_tools/sprint/calendar.py",
 ]
 # In the landing gate, card-only additions that touch neither the corpus nor
 # conventions, fixtures, client crates or engine crates skip the full corpus run.
@@ -1238,6 +1240,7 @@ zero_extra_builds_always_when = [
   "tools/src/vellum_tools/ignite/client_build.py",
   "tools/src/vellum_tools/ignite/client_validation.py",
   "tools/src/vellum_tools/ignite/recording_references.py",
+  "tools/src/vellum_tools/client/mechanics.py",
 ]
 kind = "regression"
 adapter = "jsonl"
@@ -1264,6 +1267,10 @@ digest_inputs = [
   "docs/sample-decks/**",
   "engine/cards/**",
   "engine/crates/**",
+  "data/audio/manifest.json",
+  "data/catalogs.json",
+  "data/client/mechanics-missing.txt",
+  "data/client/mechanics/**",
 ]
 inputs = [
   "tools/src/vellum_tools/cache_prune.py",
@@ -1289,6 +1296,12 @@ inputs = [
   "tools/src/vellum_tools/workspace.py",
   "tools/src/vellum_tools/set_groups.py",
   "tools/src/vellum_tools/system.py",
+  "tools/src/vellum_tools/client/command.py",
+  "tools/src/vellum_tools/client/mechanics.py",
+  "tools/src/vellum_tools/sprint/__init__.py",
+  "tools/src/vellum_tools/sprint/calendar.py",
+  "tools/src/vellum_tools/catalogs.py",
+  "tools/src/vellum_tools/provisional.py",
 ]
 
 # Once a day, check every name and seat in the generated pack against the verified

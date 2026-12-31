@@ -955,7 +955,8 @@ def test_card_only_additions_skip_corpus_validation_in_gate(
 ) -> None:
     """In the landing gate, card-only additions that do not touch corpus, fixtures,
     conventions, or client crates skip `client-validation:corpus`, while candidate
-    and tip verification (with `IGNITE_GATE_PATHS` unset) keep both checks."""
+    and tip verification (with `IGNITE_GATE_PATHS` unset) keep every check. A card
+    can bring a new mechanic, so card edits select `client-validation:mechanics`."""
     data = tmp_path / "data/client"
     conventions = data / "conventions"
     conventions.mkdir(parents=True)
@@ -975,11 +976,29 @@ def test_card_only_additions_skip_corpus_validation_in_gate(
 
     # Candidate and tip verification list both checks with full inputs.
     full = [c.check for c in client_validation.checks()]
-    assert full == ["client-validation:tuning", "client-validation:corpus"]
+    assert full == [
+        "client-validation:tuning",
+        "client-validation:corpus",
+        "client-validation:mechanics",
+    ]
 
     def gate_names(edited: list[str]) -> list[str]:
         monkeypatch.setenv("IGNITE_GATE_PATHS", json.dumps(edited))
-        return [c.check for c in client_validation.checks()]
+        return [
+            c.check
+            for c in client_validation.checks()
+            if c.check != "client-validation:mechanics"
+        ]
+
+    def selects_mechanics(path: str) -> bool:
+        monkeypatch.setenv("IGNITE_GATE_PATHS", json.dumps([path]))
+        return "client-validation:mechanics" in [
+            c.check for c in client_validation.checks()
+        ]
+
+    assert selects_mechanics("engine/cards/cards_2025/tdm/new_card.rs")
+    assert selects_mechanics("data/client/mechanics/crew.json")
+    assert not selects_mechanics("data/client/card.json")
 
     assert gate_names([]) == []
     assert gate_names(["data/card-store.tsv"]) == []
@@ -997,6 +1016,7 @@ def test_card_only_additions_skip_corpus_validation_in_gate(
     assert gate_names(
         ["data/card-store.tsv", "engine/cards/cards_2025/tdm/dandan.rs"]
     ) == ["client-validation:corpus"]
+    assert gate_names(["data/client/mechanics/crew.json"]) == []
     assert gate_names(["data/client/corpus.txt"]) == ["client-validation:corpus"]
     assert gate_names(["data/client/fixtures.json"]) == ["client-validation:corpus"]
     assert gate_names(["data/client/conventions/settled.json"]) == [

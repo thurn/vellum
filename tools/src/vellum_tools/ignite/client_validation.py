@@ -10,7 +10,8 @@ from collections.abc import Sequence
 from pathlib import Path
 
 from .. import paths as repo_paths
-from ..client import pack, paths
+from ..client import mechanics, pack, paths
+from ..sprint import calendar
 from ..system import exe
 from .client_build import recording_manifest, recordings
 from . import Listed, Result, listed, report
@@ -61,6 +62,22 @@ TUNING_CODE_INPUTS: tuple[str, ...] = (
     "tools/src/vellum_tools/ignite/client_validation.py",
     "tools/src/vellum_tools/ignite/client.py",
 )
+# What the mechanic records are read against: the cards say which mechanics exist, and the
+# rest name what a record may refer to.
+MECHANICS_INPUTS: list[str] = [
+    "data/audio/manifest.json",
+    "data/card-store.tsv",
+    "data/catalogs.json",
+    "data/client/corpus.txt",
+    "data/client/effects/**",
+    "data/client/fixtures.json",
+    "data/client/mechanics-missing.txt",
+    "data/client/mechanics/**",
+    "data/client/screens.json",
+    "engine/cards/*/*/*.rs",
+    "tools/src/vellum_tools/client/mechanics.py",
+    "tools/src/vellum_tools/sprint/calendar.py",
+]
 # Card-store edits alone do not change the manifest of cards already in the corpus.
 CARD_STORE_PATH = "data/card-store.tsv"
 CARD_FILE_PATTERN = "engine/cards/*/*/*.rs"
@@ -136,14 +153,16 @@ def checks(
 ) -> list[Listed]:
     """List validation checks.
 
-    When `IGNITE_GATE_PATHS` is unset (candidate and tip verification), return both
+    When `IGNITE_GATE_PATHS` is unset (candidate and tip verification), return all
     checks with their full inputs. In the landing gate, skip `corpus` for card-only
     additions that edit only `data/card-store.tsv` and cards not named by the corpus
-    or conventions, and skip `tuning` when no tuning input changed.
+    or conventions, skip `tuning` when no tuning input changed, and skip `mechanics` when
+    none of its inputs changed.
     """
     all_checks = [
         Listed(f"{FAMILY}:tuning", TUNING_INPUTS, digest="tuning-inputs"),
         Listed(f"{FAMILY}:corpus", CORPUS_INPUTS, digest="corpus-inputs"),
+        Listed(f"{FAMILY}:mechanics", MECHANICS_INPUTS, digest="mechanics-inputs"),
     ]
     paths_edited = _gate_paths() if edited is None else list(edited)
     if paths_edited is None:
@@ -161,6 +180,7 @@ def checks(
         p != CARD_STORE_PATH
         and not _matches(p, TUNING_INPUTS)
         and not _is_non_corpus_card_file(root, p, slugs)
+        and not _matches(p, [f"{mechanics.RECORDS}/**", mechanics.MISSING])
         for p in paths_edited
     )
     selected: list[Listed] = []
@@ -168,6 +188,8 @@ def checks(
         selected.append(all_checks[0])
     if include_corpus:
         selected.append(all_checks[1])
+    if any(_matches(p, MECHANICS_INPUTS) for p in paths_edited):
+        selected.append(all_checks[2])
     return selected
 
 
@@ -222,6 +244,8 @@ def run(debug: Path, requested: list[str]) -> list[Result]:
                 listed_names = {name for name, _ in listing}
                 found = pack.corpus_errors(text, listed_names)
                 found += unmade_fixtures(debug, text, listed_names)
+            elif name == "mechanics":
+                found = mechanics.problems(repo_paths.REPO, calendar.all_mechanics())
             else:
                 continue
         except (OSError, ValueError, subprocess.CalledProcessError) as error:
