@@ -6,6 +6,12 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
+- Abyssal Hunter, returned to hand while its ability waited, dealt no damage.
+  An instruction that names "this creature" as the source of damage found no
+  permanent and had no departed source to fall back on, so every card using
+  `DealDamageFrom` with `this()` was affected (CR 608.2h). The source is now read
+  as it last existed. Guard: the `departing` comparison in the exhaustive card
+  tests, which found it, and Abyssal Hunter's hand-written scenario.
 - A creature given banding did not act as a bander in a game where no card
   printed it: the attacking player still divided the damage of an attacker it
   blocked. The capability that turns banding on was set from printed keywords
