@@ -9,9 +9,11 @@
 use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::HornOfDeafening
-    .abilities(&[Ability::activated(Cost::of(mana("{2}"), &[CostPart::TAP]))
-        .target(&TargetSpec::creature())
-        .effect(&prevent_all_combat_damage(target(), PreventSide::By))])
+    .abilities(
+        &[Ability::activated(Cost::of(mana("{2}"), &[CostPart::TAP]))
+            .target(&TargetSpec::creature())
+            .effect(&prevent_all_combat_damage(target(), PreventSide::By))],
+    )
     .card();
 
 #[cfg(feature = "scenarios")]

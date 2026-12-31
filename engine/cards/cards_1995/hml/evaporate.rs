@@ -12,10 +12,7 @@ pub static CARD: CardDef = Printed::Evaporate
     .abilities(&[Ability::spell().effect(&Effect::DealDamage {
         to: Recipients::Permanents(permanents(Filter::All(&[
             creature(),
-            Filter::AnyOf(&[
-                Filter::Colors(Colors::WHITE),
-                Filter::Colors(Colors::BLUE),
-            ]),
+            Filter::AnyOf(&[Filter::Colors(Colors::WHITE), Filter::Colors(Colors::BLUE)]),
         ]))),
         amount: Amount::Fixed(1),
     })])

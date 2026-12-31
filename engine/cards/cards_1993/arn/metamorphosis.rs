@@ -12,21 +12,16 @@ use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::Metamorphosis
     .additional_cost(&[CostPart::sacrifice(creature())])
-    .abilities(&[
-        Ability::spell().effect(&add_restricted_mana_of_one_color(
-            you(),
-            Amount::Plus(
-                1,
-                &Amount::ManaValue(Objects::Paid(CostAction::Sacrifice)),
-            ),
-            &ManaRestriction {
-                cast: creature(),
-                from: ZoneSet::ALL,
-                also: AlsoPays::Nothing,
-                rider: None,
-            },
-        )),
-    ])
+    .abilities(&[Ability::spell().effect(&add_restricted_mana_of_one_color(
+        you(),
+        Amount::Plus(1, &Amount::ManaValue(Objects::Paid(CostAction::Sacrifice))),
+        &ManaRestriction {
+            cast: creature(),
+            from: ZoneSet::ALL,
+            also: AlsoPays::Nothing,
+            rider: None,
+        },
+    ))])
     .card();
 
 #[cfg(feature = "scenarios")]

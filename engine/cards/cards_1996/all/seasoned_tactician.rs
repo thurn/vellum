@@ -11,13 +11,15 @@ use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::SeasonedTactician
     .abilities(&[
-        Ability::activated(Cost::of(mana("{3}"), &[CostPart::ExileTop(4)])).effect(&prevent_damage(
-            Recipients::Players(you()),
-            Prevention::NextTime,
-            Some(&Filter::Any),
-            PreventSide::To,
-            false,
-        )),
+        Ability::activated(Cost::of(mana("{3}"), &[CostPart::ExileTop(4)])).effect(
+            &prevent_damage(
+                Recipients::Players(you()),
+                Prevention::NextTime,
+                Some(&Filter::Any),
+                PreventSide::To,
+                false,
+            ),
+        ),
     ])
     .card();
 

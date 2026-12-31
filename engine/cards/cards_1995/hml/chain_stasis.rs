@@ -41,7 +41,10 @@ pub mod scenarios {
     )
     .hand(P0, &[Card::ChainStasis, Card::Island])
     .battlefield(P0, &[Card::Island])
-    .battlefield(P1, &[Card::Island, Card::Island, Card::Island, Card::GrizzlyBears])
+    .battlefield(
+        P1,
+        &[Card::Island, Card::Island, Card::Island, Card::GrizzlyBears],
+    )
     .library(P0, &[Card::Island, Card::Island])
     .library(P1, &[Card::Island, Card::Island])
     .actions(&[
