@@ -19,7 +19,10 @@ pub(super) fn departed_characteristics(node: Node<'_>, works_on_stack: bool) -> 
             Capability::ReadsSourceStats.bit() | Capability::ManaValueAmount.bit()
         };
     }
-    if matches!(node, Node::Filter(Filter::SameNameAs(Objects::ExiledWithThis))) {
+    if matches!(
+        node,
+        Node::Filter(Filter::SameNameAs(Objects::ExiledWithThis))
+    ) {
         // The filter of a target has the source passed to it, whose links outlast it.
         return Capability::ManaValueAmount.bit();
     }

@@ -22,7 +22,7 @@ pub static CARD: CardDef = Printed::PatchworkCrawler
                 Filter::All(&[Filter::Types(Types::CREATURE), Filter::Whose(&Players::You)]),
             ))
             .effect(&sequence(&[
-                exile(target()),
+                exile_linked(target()),
                 add_counters(this(), CounterKind::PlusOne, 1),
             ])),
         Ability::static_ability(&LayerSpec {
@@ -38,5 +38,29 @@ pub static CARD: CardDef = Printed::PatchworkCrawler
 pub mod scenarios {
     use crate::prelude::*;
 
-    pub const SCENARIOS: &[Scenario] = &[];
+    const SORCERER: &str = Card::ProdigalSorcerer;
+
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("Patchwork Crawler has the ability of the creature card it exiled")
+                .interaction(&[SORCERER])
+                .battlefield(
+                    P0,
+                    &[
+                        Card::PatchworkCrawler,
+                        Card::Island,
+                        Card::Island,
+                        Card::Island,
+                    ],
+                )
+                .graveyard(P0, &[SORCERER])
+                .actions(&[
+                    ME.activates(Card::PatchworkCrawler, 0),
+                    Resolve,
+                    ME.activates_lent(Card::PatchworkCrawler, 0, 0),
+                    ME.targets_player(THEM),
+                    Resolve,
+                    THEM.life(19),
+                ]),
+        ];
 }
