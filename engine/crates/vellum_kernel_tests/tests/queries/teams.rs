@@ -3,7 +3,7 @@
 
 use vellum_card::Players;
 use vellum_kernel::decision::Outcome;
-use vellum_kernel::filter::is_for;
+use vellum_kernel::filter::is_for_without_teams;
 use vellum_kernel::format::{StartingPlayer, TeamHands, TeamRules, Teams};
 use vellum_kernel::{Bitboard, Large, Layout, Misfit, PlayerSet, Small};
 use vellum_module_testing::teams::{ALL, ALTERNATING_TEAMS, ARCHENEMY, EMPEROR, TWO_HEADED_GIANT};
@@ -77,7 +77,7 @@ fn assert_teams<L: Layout>(format: Format, s: &State<L>, seats: usize, gone: &[S
             for players in [Players::You, Players::EachPlayer] {
                 assert_eq!(
                     s.is_for(&players, other, player),
-                    is_for(&players, other, player)
+                    is_for_without_teams(&players, other, player)
                 );
             }
         }

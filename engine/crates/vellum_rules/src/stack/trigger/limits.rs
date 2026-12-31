@@ -8,7 +8,6 @@ use vellum_kernel::Number as _;
 use vellum_kernel::stacks::TriggerBatch as _;
 
 use super::{MatchedEvent, times};
-use crate::filter::is_for;
 use crate::fixed::Full;
 use crate::ids::Seat;
 use crate::layout::Layout;
@@ -401,7 +400,7 @@ pub(super) fn first_time<L: Layout>(
         let you = of.controller.seat();
         return Ok(!Seat::ALL
             .into_iter()
-            .any(|by| is_for(&trigger.whose, by, you) && s.targeted_by(object.slot, by)));
+            .any(|by| s.is_for(&trigger.whose, by, you) && s.targeted_by(object.slot, by)));
     }
     if let Some(least) = super::ability(t, of).first_attack_with_power() {
         return Ok(!s.attacked_with_total_power_earlier(t, of.controller.seat(), least));

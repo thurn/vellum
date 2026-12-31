@@ -10,7 +10,7 @@ use vellum_card::{AbilitySources, Chosen, Face, Governed, Measure, SpellCost};
 use super::rule_change::{maker_of, object_rules, own_condition_holds};
 use crate::card::{Ability, AbilityKind};
 use crate::casting::own_mana_cost;
-use crate::filter::{self, Evaluate as _};
+use crate::filter::Evaluate as _;
 use crate::ids::Seat;
 use crate::layout::Layout;
 use crate::state::{RuleKind, Rules, State};
@@ -87,7 +87,7 @@ fn added_in_force<L: Layout>(
                 true
             };
             if (ability.kind() == AbilityKind::Mana && !cost.mana_abilities)
-                || !filter::is_for(&rule.players, player, d.controller)
+                || !s.is_for(&rule.players, player, d.controller)
                 || !from_source
                 || (lost && maker_of(s, t, maker, id).is_none())
                 || !own_condition_holds(s, t, maker, id)
@@ -148,7 +148,7 @@ pub(crate) fn added_to_spell<L: Layout>(
             };
             let symbols = face.cost.symbols_of(color);
             if symbols == 0
-                || !filter::is_for(&rule.players, player, d.controller)
+                || !s.is_for(&rule.players, player, d.controller)
                 || (lost && maker_of(s, t, maker, id).is_none())
                 || !own_condition_holds(s, t, maker, id)
             {

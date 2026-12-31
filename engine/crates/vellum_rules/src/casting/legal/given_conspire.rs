@@ -10,7 +10,7 @@ use crate::card::{AddedKeyword, CastingIx, Castings, Face, FaceIx, Governed, Wor
 use crate::continuous::rule_change;
 use crate::continuous::spell_cost::is_the_first;
 use crate::decision::{OPTIONS, Opt};
-use crate::filter::{self, Evaluate as _};
+use crate::filter::Evaluate as _;
 use crate::fixed::Full;
 use crate::ids::Seat;
 use crate::layout::{Layout, Queue};
@@ -242,7 +242,7 @@ pub(in crate::casting) fn instances<L: Layout>(
     let mut made = 0;
     let mut unmade = in_force;
     rule_change::each_maker(s, t, kind, &mut |_, id, controller| {
-        if filter::is_for(&t.rule(id).players, player, controller) && accepts(&id) {
+        if s.is_for(&t.rule(id).players, player, controller) && accepts(&id) {
             made += 1;
             unmade = unmade.without(Rules::NONE.with(id));
         }

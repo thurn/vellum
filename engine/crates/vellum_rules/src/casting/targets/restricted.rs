@@ -21,7 +21,6 @@ use vellum_kernel::Number as _;
 
 use crate::PlayerSet;
 use crate::bitboard::Bitboard;
-use crate::filter;
 use crate::ids::Seat;
 use crate::layout::{Layout, Queue as _};
 use crate::state::{ObjectRef, StackEntry, State, Target, TargetPlace, Zone, ZoneKey, placed};
@@ -604,7 +603,7 @@ pub(super) fn narrow<L: Layout>(
             .and_then(|at| entry.targets.as_slice()[at.index()].chosen_for())
             .filter(|&of| {
                 !spec.per.is_of_opponents()
-                    || filter::is_for(&Players::EachOpponent, of, entry.controller())
+                    || s.is_for(&Players::EachOpponent, of, entry.controller())
             });
         if let Some(own) = own {
             set.objects = set
@@ -761,7 +760,7 @@ pub(super) fn opponents<L: Layout>(
     you: Seat,
 ) -> Bitboard<L::Slot> {
     objects.filter(|slot| match s.controller_or_owner(slot) {
-        Some(player) => filter::is_for(&Players::EachOpponent, player, you),
+        Some(player) => s.is_for(&Players::EachOpponent, player, you),
         None => {
             s.object(slot).zone() == Zone::Graveyard
                 && s.opponents_of(you)

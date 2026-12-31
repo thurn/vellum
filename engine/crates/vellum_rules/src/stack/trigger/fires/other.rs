@@ -9,7 +9,7 @@ use vellum_kernel::listener::ClassifiedTrigger;
 use super::super::subject::MatchSubject;
 use super::super::{acts, cast_number, counters};
 use crate::card::{Subject, Trigger, Words};
-use crate::filter::{Evaluate as _, is_for};
+use crate::filter::Evaluate as _;
 use crate::fixed::Full;
 use crate::ids::Seat;
 use crate::layout::Layout;
@@ -204,7 +204,7 @@ pub(super) fn fires_other<L: Layout>(
             else {
                 return Ok(None);
             };
-            (whose(player) && is_for(&whose_effect, by, you) && amount.to_i64() == i64::from(n))
+            (whose(player) && s.is_for(&whose_effect, by, you) && amount.to_i64() == i64::from(n))
                 .then(|| info(None, player, L::Count::from(n)))
         }
         // Once for each player and effect, for all that it prevented at one time (see CR 615.13).
@@ -212,7 +212,8 @@ pub(super) fn fires_other<L: Layout>(
             let ClassifiedTrigger::DamagePrevented(players) = classified else {
                 return Ok(None);
             };
-            is_for(&players, player, you).then(|| info(None, player, amount))
+            s.is_for(&players, player, you)
+                .then(|| info(None, player, amount))
         }
         // "The chosen player" is the one this permanent remembers choosing.
         MatchedEvent::PlayerLost { player } => {
@@ -411,7 +412,7 @@ pub(super) fn fires_other<L: Layout>(
             };
             let about = matches!(trigger.subject, vellum_card::Subject::Carried(_))
                 || subject.matches(object, words);
-            (whose(to) && is_for(&losing, from, you) && about)
+            (whose(to) && s.is_for(&losing, from, you) && about)
                 .then(|| info(Some(object), to, L::Count::ZERO))
         }
         MatchedEvent::Enters { .. }

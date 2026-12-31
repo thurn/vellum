@@ -310,7 +310,7 @@ fn names<L: Layout>(s: &State<L>, players: &Players, player: Seat, reader: &Read
     if let Players::Chosen | Players::Target(_) | Players::ThatPlayer = players {
         matches!(reader.chosen(s, ChosenKind::Player), Some(ChosenValue::Player(chosen)) if chosen == player)
     } else {
-        crate::filter::is_for(players, player, reader.you)
+        s.is_for(players, player, reader.you)
     }
 }
 

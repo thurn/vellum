@@ -87,7 +87,7 @@ pub(crate) fn departed_matches_x<L: Layout>(
         Filter::Whose(players) if *players == vellum_card::phrases::ACTIVE_PLAYER => {
             known.controller == s.turn().active()
         }
-        Filter::Whose(players) => crate::filter::is_for(players, known.controller, you),
+        Filter::Whose(players) => s.is_for(players, known.controller, you),
         Filter::OwnedByController => {
             (s.object(slot).owner()).is_none_or(|owner| owner == known.controller)
         }
@@ -307,7 +307,7 @@ pub(crate) fn explorer_matches<L: Layout>(
     } else if let Filter::Not(filter) = filter {
         !each(filter)
     } else if let Filter::Whose(players) = filter {
-        crate::filter::is_for(players, player, you)
+        s.is_for(players, player, you)
     } else if let Filter::Types(types) = filter {
         types.intersects(Types::CREATURE)
     } else {

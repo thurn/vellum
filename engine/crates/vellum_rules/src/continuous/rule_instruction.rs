@@ -10,7 +10,6 @@ use vellum_kernel::reference::Permanent;
 use crate::PlayerSet;
 use crate::bitboard::Bitboard;
 use crate::card::Stop;
-use crate::filter;
 use crate::fixed::Full;
 use crate::interpret::{Outcome, Run};
 use crate::layout::Layout;
@@ -307,7 +306,7 @@ fn players_of<L: Layout>(run: &mut Run<'_, '_, L>, rule: &RuleChange) -> PlayerS
         run.scene().players(rule.players)
     } else {
         let you = run.resolution().entry.controller();
-        (run.state().players()).filter(|player| filter::is_for(&rule.players, player, you))
+        (run.state().players()).filter(|player| run.state().is_for(&rule.players, player, you))
     }
 }
 

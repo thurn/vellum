@@ -6,9 +6,9 @@ use std::collections::BTreeMap;
 use vellum_engine::card::mana::Kinds;
 use vellum_engine::card::{
     Ability, AbilityKind, Amount, Behavior, CardDef, Effect, Face, FaceIx, Filter, Keywords,
-    SpecIx, StatValue, TargetKind, TargetSpec, TargetTone, Types, Words,
+    Players, SpecIx, StatValue, TargetKind, TargetSpec, TargetTone, Types, Words,
 };
-use vellum_engine::filter::{is_an_opponent, is_for, matches_cast_face, reads};
+use vellum_engine::filter::{is_for_without_teams, matches_cast_face, reads};
 use vellum_engine::{Decklist, Format, GameTable, LargeCardIx, ManaUnits, Seat, Zone};
 
 use crate::{CardValues, Knowledge};
@@ -35,7 +35,7 @@ pub fn recommend_sideboard<T>(
     let other = Seat::ALL[..usize::from(table.seats())]
         .iter()
         .copied()
-        .find(|&other| is_an_opponent(other, seat))?;
+        .find(|&other| is_for_without_teams(&Players::EachOpponent, other, seat))?;
     let registered: Vec<_> = table
         .deck::<LargeCardIx>(other)
         .map(|card| table.def(card))
@@ -256,7 +256,9 @@ fn answer_targets(
             TargetKind::PermanentOrPlayer | TargetKind::PermanentOrOpponent => true,
             TargetKind::Player => match spec.filter {
                 Filter::Any => true,
-                Filter::Whose(players) => reads(players) && is_for(players, other, seat),
+                Filter::Whose(players) => {
+                    reads(players) && is_for_without_teams(players, other, seat)
+                }
                 _ => false,
             },
             _ => false,
@@ -312,7 +314,7 @@ fn matches_filter(filter: &Filter, face: &Face, seat: Seat, other: Seat, zone: Z
     let matches = |filter: &Filter| matches_filter(filter, face, seat, other, zone);
     match filter {
         Filter::Whose(players) | Filter::Owned(players) => {
-            reads(players) && is_for(players, other, seat)
+            reads(players) && is_for_without_teams(players, other, seat)
         }
         Filter::InZone(wanted) => *wanted == zone,
         Filter::Stat {

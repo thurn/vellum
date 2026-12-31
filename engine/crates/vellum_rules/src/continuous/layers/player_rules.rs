@@ -10,7 +10,6 @@ use vellum_kernel::listener::changes_player_rules;
 use crate::bitboard::Bitboard;
 use crate::card::{AbilityIx, AbilityKind, Objects, Players, Types};
 use crate::definition::Definition;
-use crate::filter;
 use crate::ids::Seat;
 use crate::layout::{Layout, PerPlayer, Table};
 use crate::replacement::event::{Listens, Replaces};
@@ -238,7 +237,7 @@ pub(crate) fn rule_applies<L: Layout>(
     ) {
         found.contains(player)
     } else {
-        filter::is_for(players, player, controller)
+        s.is_for(players, player, controller)
     }
 }
 

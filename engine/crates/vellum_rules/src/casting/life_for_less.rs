@@ -24,7 +24,6 @@ use crate::card::{Castings, Face, ManaCost};
 use crate::continuous::rule_change::{self, Less};
 use crate::continuous::spell_cost::least_spell_cost;
 use crate::decision::{Decision, DecisionKind, OPTIONS, Opt};
-use crate::filter;
 use crate::fixed::Full;
 use crate::game::life;
 use crate::ids::Seat;
@@ -202,7 +201,7 @@ fn in_force<L: Layout>(s: &State<L>, t: &GameTable, player: Seat, face: &Face) -
             unreachable!("a rule of kind LifeForLess");
         };
         if ruled != Some(color)
-            && filter::is_for(&rule.players, player, controller)
+            && s.is_for(&rule.players, player, controller)
             && rule_change::accepts(spells, face, 0)
         {
             let makers = u8::try_from(s.multiplicity(maker)).unwrap_or(u8::MAX);

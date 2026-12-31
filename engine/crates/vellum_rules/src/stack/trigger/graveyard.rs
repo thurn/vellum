@@ -4,7 +4,6 @@
 
 use super::subject::MatchSubject;
 use crate::card::{Players, Words};
-use crate::filter::is_for;
 use crate::ids::Seat;
 use crate::layout::Layout;
 use crate::state::{ObjectRef, State, TriggerInfo};
@@ -46,7 +45,7 @@ pub(super) fn arrival<L: Layout>(
 ) -> Option<TriggerInfo<L>> {
     owner(s, object, subject.controller, false)
         .filter(|&player| {
-            is_for(whose, player, subject.controller)
+            s.is_for(whose, player, subject.controller)
                 && !s.object(object.slot).is_token()
                 && subject.matches(object, words)
         })
@@ -74,13 +73,13 @@ pub(super) fn departure<L: Layout>(
     words: impl FnOnce() -> Words,
 ) -> Option<TriggerInfo<L>> {
     let player = if s.shares_zones() {
-        let named = |player: &Seat| is_for(whose, *player, subject.controller);
+        let named = |player: &Seat| s.is_for(whose, *player, subject.controller);
         Some(subject.controller)
             .filter(named)
             .or_else(|| s.players().in_seat_order().find(named))
     } else {
         s.object(object.slot).owner().filter(|&player| {
-            is_for(whose, player, subject.controller) && s.players().contains(player)
+            s.is_for(whose, player, subject.controller) && s.players().contains(player)
         })
     };
     player

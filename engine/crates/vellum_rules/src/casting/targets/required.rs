@@ -19,7 +19,7 @@ use crate::bitboard::Bitboard;
 use crate::casting::steps::{chosen_for_player, target_spec, top};
 use crate::casting::{divide, replicate};
 use crate::continuous::rule_change;
-use crate::filter::{self, Evaluate as _};
+use crate::filter::Evaluate as _;
 use crate::fixed::Full;
 use crate::layout::{Layout, Queue as _};
 use crate::state::{CastKind, CastStep, Casting, State, Zone};
@@ -113,7 +113,7 @@ fn unmet<L: Layout>(s: &State<L>, t: &GameTable, c: &Casting<L>) -> Vec<Bitboard
         let Governed::MustTarget(Objects::All { filter, .. }) = rule.what else {
             unreachable!("a rule about what must be targeted");
         };
-        if !filter::is_for(&rule.players, c.player, controller) {
+        if !s.is_for(&rule.players, c.player, controller) {
             continue;
         }
         let words = s.words_of(maker);

@@ -6,7 +6,6 @@ use vellum_card::{Ability, Replaced, Replacement};
 
 use super::AppliedBefore;
 use crate::continuous::layers;
-use crate::filter::is_for;
 use crate::fixed::Full;
 use crate::game::Game;
 use crate::ids::Seat;
@@ -99,7 +98,7 @@ fn scry_changes<L: Layout>(
         Replacement {
             replaces: Replaced::Scry(players),
             rewrite,
-        } if is_for(&players, player, s.controller(slot)) => Change::of(rewrite),
+        } if s.is_for(&players, player, s.controller(slot)) => Change::of(rewrite),
         _ => None,
     };
     let mut found = Candidates::<L>::default();

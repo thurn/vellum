@@ -38,7 +38,7 @@ pub(super) fn ability_domain<L: Layout>(
             // "Target activated or triggered ability you control": its controller is the
             // player who put it on the stack (see CR 113.8).
             if let Filter::Whose(players) = part {
-                filter::is_for(players, entry.controller(), you)
+                s.is_for(players, entry.controller(), you)
             } else if let Filter::Types(types) = part {
                 // "From an enchantment source".
                 source_types(s, t, entry).intersects(types)

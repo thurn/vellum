@@ -7,7 +7,7 @@ use vellum_card::mana::{HybridCounts as _, SymbolCount};
 use vellum_card::{Colors, Filter, Governed, LentSpending, ManaColor, ManaCost, Objects};
 
 use super::{color_as, maker_of, player_rules_of};
-use crate::filter::{self, Evaluate};
+use crate::filter::Evaluate;
 use crate::ids::Seat;
 use crate::layout::Layout;
 use crate::mana::Paying;
@@ -406,7 +406,7 @@ fn spends_under<L: Layout>(
     for (maker, d) in s.permanents_with_derived() {
         for id in player_rules_of(s, t, maker).common(active).iter() {
             let rule = t.rule(id);
-            if !filter::is_for(&rule.players, player, d.controller)
+            if !s.is_for(&rule.players, player, d.controller)
                 || (lost && maker_of(s, t, maker, id).is_none())
             {
                 continue;

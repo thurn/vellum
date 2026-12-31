@@ -1,7 +1,7 @@
 //! The step at which a delayed triggered ability an opening created can next trigger.
 
 use vellum_card::{CardDef, Objects, Players, TriggerEvent};
-use vellum_engine::{Layout, TurnStep, filter::is_for};
+use vellum_engine::{Layout, TurnStep};
 use vellum_scenario::Live;
 
 /// Find the next step that could fire a delayed ability the opening actually created.
@@ -47,7 +47,7 @@ pub(in crate::derive) fn next_delayed_step<L: Layout>(
                     let carried = pending.info.object;
                     carried.and_then(|card| state.object(card.slot).owner()) == Some(player)
                 } else {
-                    is_for(&trigger.whose, player, of.controller.seat())
+                    state.is_for(&trigger.whose, player, of.controller.seat())
                 }
             };
             if pending.turn.is_none_or(|due| due.get() == turn.number())

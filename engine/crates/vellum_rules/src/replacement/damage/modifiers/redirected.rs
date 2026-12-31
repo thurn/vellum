@@ -70,7 +70,7 @@ pub(in crate::replacement::damage) fn redirected<L: Layout>(
     {
         let applies = match (replaces, p.to) {
             (Replaced::DamageTo(players), Recipient::Player(player)) => {
-                crate::filter::is_for(&players, player, s.controller(slot))
+                s.is_for(&players, player, s.controller(slot))
             }
             (Replaced::Damage(matching), _) => accepts(s, t, matching, slot, p),
             _ => false,

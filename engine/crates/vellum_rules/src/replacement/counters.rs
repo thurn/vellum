@@ -250,7 +250,7 @@ fn candidates<L: Layout>(
             continue;
         }
         let you = s.controller(slot);
-        if !puts(by, p.by, you) {
+        if !puts(s, by, p.by, you) {
             continue;
         }
         if !own && !accepts(s, t, p.on, (you, &s.words_of(slot)), objects, entering)? {
@@ -273,7 +273,7 @@ fn candidates<L: Layout>(
         };
         let words = s.words_by(None, at.effect.words);
         if !applied.contains(&Some(from))
-            && puts(by, p.by, at.player)
+            && puts(s, by, p.by, at.player)
             && accepts(s, t, p.on, (at.player, &words), objects, entering)?
         {
             found.push(Some(Candidate { from, change }))?;
@@ -341,8 +341,8 @@ fn of_the_entering<L: Layout>(
 
 /// Whether `player` is one of those a replacement of counters names as putting them, read for
 /// `you`, the controller of its permanent; one that names nobody applies whoever puts them.
-fn puts(by: Option<Players>, player: Seat, you: Seat) -> bool {
-    by.is_none_or(|by| crate::filter::is_for(&by, player, you))
+fn puts<L: Layout>(s: &State<L>, by: Option<Players>, player: Seat, you: Seat) -> bool {
+    by.is_none_or(|by| s.is_for(&by, player, you))
 }
 
 /// The rule change that a replacement of a player's counters starts for that player this turn
@@ -418,8 +418,8 @@ fn replaced_for_player<L: Layout>(
             let you = s.controller(slot);
             let from = Origin::Ability(slot, ability);
             if applied.as_slice().contains(&Some(from))
-                || !puts(putters, by, you)
-                || !crate::filter::is_for(&players, player, you)
+                || !puts(s, putters, by, you)
+                || !s.is_for(&players, player, you)
             {
                 continue;
             }

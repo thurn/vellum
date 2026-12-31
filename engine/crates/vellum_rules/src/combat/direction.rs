@@ -13,7 +13,6 @@ use super::attackable::Barred;
 use crate::PlayerSet;
 use crate::card::Types;
 use crate::continuous::{rule_change, start};
-use crate::filter::is_for;
 use crate::fixed::Full;
 use crate::ids::Seat;
 use crate::interpret::Run;
@@ -109,7 +108,7 @@ fn in_force<L: Layout>(
     }
     for (source, id, you) in rule_change::makers(s, t, RuleKind::CantAttackYou) {
         if let Some(left) = goes_left(s, t, id, Some(source))
-            && is_for(&t.rule(id).players, player, you)
+            && s.is_for(&t.rule(id).players, player, you)
         {
             limit(left, Some(source));
         }

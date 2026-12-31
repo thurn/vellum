@@ -8,8 +8,8 @@ use vellum_kernel::effects::{Affects, Payload};
 use vellum_kernel::reference::Spell;
 
 use super::{
-    Evaluate, GameTable, Layout, RuleKind, Rules, Seat, State, filter, maker_of,
-    own_condition_holds, player_rules_of,
+    Evaluate, GameTable, Layout, RuleKind, Rules, Seat, State, maker_of, own_condition_holds,
+    player_rules_of,
 };
 
 /// Whether the spell `spell` can't be countered (see [CR 701.6a]): "To counter a spell or ability
@@ -121,7 +121,7 @@ fn protects_spell<L: Layout>(
         let made = player_rules_of(s, t, slot).common(active);
         made.iter().any(|id| {
             let rule = t.rule(id);
-            if !filter::is_for(&rule.players, affected(rule), derived.controller)
+            if !s.is_for(&rule.players, affected(rule), derived.controller)
                 || !matches(rule, derived.controller, &s.words_of(slot))
             {
                 return false;

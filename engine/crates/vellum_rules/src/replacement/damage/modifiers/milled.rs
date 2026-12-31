@@ -13,7 +13,6 @@ use super::super::{Candidate, Change, Damage, Taken};
 use super::followed::gives_another;
 use crate::PlayerSet;
 use crate::card::Rewrite;
-use crate::filter::is_for;
 use crate::ids::Seat;
 use crate::layout::Layout;
 use crate::replacement::event::Recipient;
@@ -34,7 +33,7 @@ pub(super) fn change<L: Layout>(
     rewrite: Rewrite,
 ) -> Option<Change> {
     let you = s.controller(slot);
-    let named = |players| s.players().filter(|player| is_for(&players, player, you));
+    let named = |players| s.players().filter(|player| s.is_for(&players, player, you));
     let (mills, replaces, cards) = match (rewrite, p.to) {
         (Rewrite::PreventAndMill(players), _) => ((named(players), 1), preventable, MILL),
         (Rewrite::PreventAndMillTimes { players, times }, _) => {

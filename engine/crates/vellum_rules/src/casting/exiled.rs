@@ -32,7 +32,6 @@ use crate::bitboard::Bitboard;
 use crate::card::{Castings, Face, FaceIx};
 use crate::casting::land::face::land_face;
 use crate::continuous::rule_change;
-use crate::filter::is_for;
 use crate::fixed::Full;
 use crate::ids::Seat;
 use crate::layout::Layout;
@@ -96,7 +95,7 @@ fn any_number<L: Layout>(
             let rule = t.rule(id);
             // One that asks for another cost makes ways of its own ([`paying`]).
             let terms = rule.what.exiled_casts()?;
-            if !is_for(&rule.players, player, you) {
+            if !s.is_for(&rule.players, player, you) {
                 return None;
             }
             if let Some(linked) = terms.linked {

@@ -20,7 +20,6 @@
 //! Implements: none. Counts the requirements of the declaration of attackers (CR 508.1).
 
 use vellum_card::Governed;
-use vellum_kernel::filter::is_for;
 
 use super::board::AttackBoard;
 use super::hosts::Hosts;
@@ -49,7 +48,7 @@ fn demanded_in_force<L: Layout>(s: &State<L>, t: &GameTable) -> bool {
     let active = s.turn().active();
     makers(s, t, RuleKind::MustAttackYouOrPlaneswalkers).any(|(_, id, you)| {
         let rule = t.rule(id);
-        matches!(rule.what, Governed::AtLeastOneAttacker) && is_for(&rule.players, active, you)
+        matches!(rule.what, Governed::AtLeastOneAttacker) && s.is_for(&rule.players, active, you)
     })
 }
 

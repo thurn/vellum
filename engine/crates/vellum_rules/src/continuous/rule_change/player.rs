@@ -156,7 +156,7 @@ pub(crate) fn player_protection_maker<L: Layout>(
             let Governed::PlayerProtection(from) = rule.what else {
                 return false;
             };
-            crate::filter::is_for(&rule.players, player, derived.controller)
+            s.is_for(&rule.players, player, derived.controller)
                 && (!s.any_abilities_lost() || maker_of(s, t, slot, id).is_some())
                 && own_condition_holds(s, t, slot, id)
                 && accepts(slot, derived.controller, from)
@@ -205,7 +205,7 @@ pub(crate) fn protection_giver<L: Layout>(
     let permanent = s.permanents_with_derived().find(|&(slot, derived)| {
         object_rules(s, t, slot).common(active).iter().any(|id| {
             gives(id)
-                && crate::filter::is_for(&t.rule(id).players, player, derived.controller)
+                && s.is_for(&t.rule(id).players, player, derived.controller)
                 && (!s.any_abilities_lost() || maker_of(s, t, slot, id).is_some())
                 && own_condition_holds(s, t, slot, id)
         })
@@ -303,7 +303,7 @@ fn adjusted_hand<L: Layout>(
             let applies = if matches!(players, vellum_card::Players::Chosen) {
                 s.chosen_player(slot) == Some(player)
             } else {
-                crate::filter::is_for(players, player, derived.controller)
+                s.is_for(players, player, derived.controller)
             };
             if applies
                 && (!s.any_abilities_lost() || maker_of(s, t, slot, id).is_some())

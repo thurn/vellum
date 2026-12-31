@@ -13,7 +13,6 @@ use super::times::copies_at;
 use super::{ability, enqueue, visit_kind};
 use crate::bitboard::Bitboard;
 use crate::card::Words;
-use crate::filter::is_for;
 use crate::fixed::Full;
 use crate::layout::Layout;
 use crate::replacement::event::EventKind;
@@ -44,7 +43,7 @@ pub(crate) fn you_or_yours<L: Layout>(
     visit_kind(s, t, EventKind::Targeted, &mut |s, trigger, of, words| {
         let you = of.controller.seat();
         let several = trigger.event == TriggerEvent::BecomeTargetOfActivatedAbility;
-        if !(trigger.or_you || several && activated) || !is_for(&trigger.whose, controller, you) {
+        if !(trigger.or_you || several && activated) || !s.is_for(&trigger.whose, controller, you) {
             return Ok(());
         }
         let source = of.source.map(|r| r.slot);

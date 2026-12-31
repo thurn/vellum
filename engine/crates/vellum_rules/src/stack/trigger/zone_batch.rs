@@ -382,7 +382,7 @@ pub(crate) fn match_put_into<L: Layout>(
                 }
                 let player = match s.object(slot).owner() {
                     Some(owner) => {
-                        if !crate::filter::is_for(&trigger.whose, owner, controller) {
+                        if !s.is_for(&trigger.whose, owner, controller) {
                             continue;
                         }
                         owner

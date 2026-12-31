@@ -17,7 +17,7 @@ use vellum_card::{
 
 use super::attached::{attached, modified};
 use super::common::{controlled_by, types_of};
-use super::{Evaluate, Filter, graveyard_copy, is_for, own_abilities};
+use super::{Evaluate, Filter, graveyard_copy, own_abilities};
 use crate::ids::{Seat, SlotId as _};
 use crate::layout::Layout;
 use crate::memos::{LinkKind, Met};
@@ -212,15 +212,15 @@ pub(super) fn combined<L: Layout>(
         Filter::AttackingYouOrYourPlaneswalkers => attacks_you_or_yours(s, slot, you),
         Filter::AttackingPlayerOrPlaneswalkers(players) => {
             s.defending_player(slot)
-                .is_some_and(|player| super::is_for_x(players, player, you, x))
+                .is_some_and(|player| super::is_for_x(s, players, player, you, x))
                 && !attacks_a_battle(s, slot)
         }
         // See CR 310.9e: "the player who protects a battle ... means the player who is that
         // battle's protector." The memo ends with its permanent.
         Filter::ProtectedBy(players) => s
             .protector(slot)
-            .is_some_and(|player| super::is_for_x(players, player, you, x)),
-        Filter::AttackingPlayer(players) => attacks_one_of(s.object(slot), players, you, x),
+            .is_some_and(|player| super::is_for_x(s, players, player, you, x)),
+        Filter::AttackingPlayer(players) => attacks_one_of(s, s.object(slot), players, you, x),
         Filter::SharesNameWithAnother(other) => {
             super::names::shares_with_another(s, t, slot, other, (you, words, wide))
         }
@@ -229,7 +229,7 @@ pub(super) fn combined<L: Layout>(
         Filter::RingBearer(players) => {
             s.object(slot).zone == vellum_card::Zone::Battlefield && {
                 let controller = s.controller(slot);
-                is_for(players, controller, you) && s.ring_bearer(controller) == Some(slot)
+                s.is_for(players, controller, you) && s.ring_bearer(controller) == Some(slot)
             }
         }
         // See CR 406.3: "Exiled cards are, by default, kept face up and may be examined by any
@@ -500,8 +500,14 @@ pub(super) fn combined<L: Layout>(
 /// [CR 508.1b]: https://yawgatog.com/resources/magic-rules/#R5081b
 #[cold]
 #[inline(never)]
-pub fn attacks_one_of<L: Layout>(object: &Object<L>, players: &Players, you: Seat, x: u32) -> bool {
-    matches!(object.attack_target(), Some(AttackTarget::Player(player)) if super::is_for_x(players, player, you, x))
+pub fn attacks_one_of<L: Layout>(
+    s: &State<L>,
+    object: &Object<L>,
+    players: &Players,
+    you: Seat,
+    x: u32,
+) -> bool {
+    matches!(object.attack_target(), Some(AttackTarget::Player(player)) if super::is_for_x(s, players, player, you, x))
 }
 
 /// Whether the creature in `slot` is attacking `you` or a planeswalker `you` control (see
@@ -556,7 +562,7 @@ fn greatest_among<L: Layout>(
     let compared = |slot: L::Slot| {
         s.object(slot).on_battlefield()
             && s.derived(slot).types.intersects(types)
-            && is_for(players, s.controller(slot), you)
+            && s.is_for(players, s.controller(slot), you)
     };
     compared(slot) && {
         let value = s.filter_stat(t, slot, stat);

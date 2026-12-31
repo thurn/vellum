@@ -33,8 +33,11 @@ pub(super) fn each_total<L: Layout>(
     let controller = results.you();
     let who = match players {
         Players::You => PlayerSet::only(controller),
+        // See CR 102.1: "A player is one of the people in the game."
+        Players::EachPlayer => s.players(),
+        // "Each other player" includes a teammate, who is no opponent.
+        Players::EachOther(Players::You) => s.players().without(controller),
         Players::EachOpponent
-        | Players::EachPlayer
         | Players::Target(_)
         | Players::YouAndTarget(_)
         | Players::ControllerOf(_)

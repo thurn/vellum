@@ -13,7 +13,7 @@ use vellum_kernel::{Number as _, UnsignedNumber as _};
 
 use crate::continuous::rule_change;
 use crate::decision::{Decision, DecisionKind, OPTIONS, Opt};
-use crate::filter::{self, Evaluate as _};
+use crate::filter::Evaluate as _;
 use crate::fixed::Full;
 use crate::ids::Seat;
 use crate::layout::{Layout, Queue};
@@ -82,7 +82,7 @@ fn each_instance<L: Layout>(
         t,
         RuleKind::PayMoreForCounters,
         &mut |_, id, controller| {
-            if filter::is_for(&t.rule(id).players, player, controller)
+            if s.is_for(&t.rule(id).players, player, controller)
                 && let Some(counter) = counter_of(id)
             {
                 found(counter);

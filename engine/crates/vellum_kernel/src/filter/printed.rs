@@ -10,9 +10,9 @@ use vellum_card::{
 use super::combined::{self, on_either};
 use super::mana_cost::either_cost_has_color;
 use super::{
-    activated, is_for, no_abilities, own_abilities, parity_holds, prints_commander_keyword,
-    prints_counter_keyword, prints_cumulative_upkeep, prints_cycling, prints_foretell,
-    prints_kicker, prints_level_up, prints_modular, prints_toxic, stat_value,
+    activated, is_for_without_teams, no_abilities, own_abilities, parity_holds,
+    prints_commander_keyword, prints_counter_keyword, prints_cumulative_upkeep, prints_cycling,
+    prints_foretell, prints_kicker, prints_level_up, prints_modular, prints_toxic, stat_value,
 };
 use crate::ids::Seat;
 use crate::protection::is_on_the_face;
@@ -150,7 +150,10 @@ fn matches_printed(
             let types = front.types.union(back.map_or(Types::NONE, |f| f.types));
             u32::from(types.0) & x != 0
         }
-        Filter::Whose(players) | Filter::Owned(players) => is_for(players, owner, owner),
+        Filter::Whose(players) | Filter::Owned(players) => {
+            // The owner is asked about their own card, so no teammate comes into it.
+            is_for_without_teams(players, owner, owner)
+        }
         Filter::Stat { stat, cmp, value } => {
             let have = match stat {
                 Stat::ManaValue => i64::try_from(mana_value()).unwrap_or(i64::MAX),

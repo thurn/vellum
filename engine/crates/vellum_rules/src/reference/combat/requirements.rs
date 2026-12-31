@@ -364,7 +364,7 @@ pub(super) fn all_attack_if_any_does<L: Layout>(s: &State<L>, t: &GameTable) -> 
                 ability.kind() == AbilityKind::Static
                     && matches!(rule.what, Governed::AllAttackIfAnyDoes)
                     && rule.players == Players::EachOpponent
-                    && s.controller(maker) != active
+                    && s.are_opponents(s.controller(maker), active)
                     && crate::interpret::static_condition_holds(s, t, maker, index, ability),
             );
         }
@@ -377,7 +377,7 @@ pub(super) fn all_attack_if_any_does<L: Layout>(s: &State<L>, t: &GameTable) -> 
 pub(super) fn one_attacker_demanded<L: Layout>(s: &State<L>, t: &GameTable) -> bool {
     let active = s.turn().active();
     s.battlefield().iter().any(|&maker| {
-        s.controller(maker) != active
+        s.are_opponents(s.controller(maker), active)
             && s.abilities(t, maker).any(|(index, ability)| {
                 ability.kind() == AbilityKind::Static
                     && ability.rule().is_some_and(|rule| {

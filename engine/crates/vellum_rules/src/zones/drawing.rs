@@ -13,7 +13,6 @@ use crate::card::{Ability, Stop};
 use crate::card::{AbilityIx, FaceAbility};
 use crate::continuous::rule_change;
 use crate::decision::{Answers, Choice, Decision};
-use crate::filter;
 use crate::fixed::Full;
 use crate::game::Game;
 use crate::game::ending;
@@ -360,7 +359,7 @@ fn instead<L: Layout>(
     let s = &*game.state;
     let named = |players| {
         let controller = replacement.controller;
-        (s.players()).filter(move |who| filter::is_for(&players, who, controller))
+        (s.players()).filter(move |who| s.is_for(&players, who, controller))
     };
     // The card table holds only draw replacements the engine can do.
     match card_replacement::instead_of_drawing(replacement.ability) {

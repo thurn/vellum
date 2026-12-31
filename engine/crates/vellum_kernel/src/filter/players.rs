@@ -9,6 +9,7 @@ use vellum_card::{
 
 use crate::ids::Seat;
 use crate::layout::Layout;
+use crate::player_set::PlayerSet;
 use crate::state::State;
 use crate::table::{Capability, GameTable};
 
@@ -54,7 +55,7 @@ pub(super) fn owned<L: Layout>(
     x: u32,
 ) -> bool {
     let owner = s.object(slot).owner;
-    owner.is_some_and(|owner| is_for_x(players, owner, you, x))
+    owner.is_some_and(|owner| is_for_x(s, players, owner, you, x))
         || (s.zones.mask == 0 && owned_by_all(s, slot, players, you, x))
 }
 
@@ -70,23 +71,30 @@ pub(super) fn owned_by_all<L: Layout>(
     you: Seat,
     x: u32,
 ) -> bool {
-    crate::state::is_shared(s.object(slot).zone) && s.seated().any(|p| is_for_x(players, p, you, x))
+    crate::state::is_shared(s.object(slot).zone)
+        && s.seated().any(|p| is_for_x(s, players, p, you, x))
 }
 
-/// [`is_for`] for a filter's [`Filter::Whose`] or [`Filter::Owned`], which also reads
+/// [`State::is_for`] for a filter's [`Filter::Whose`] or [`Filter::Owned`], which also reads
 /// [`Players::Chosen`] against the chosen player's seat passed as `x`
 /// ([`crate::chosen::ChosenValue::x`]), [`Players::Enchanted`] against that of the player the
 /// filter's source enchants ([`enchanted_as_x`]), and [`Players::DefendingPlayer`] and
 /// [`Players::ThatPlayer`] against the seat of the player a triggered ability carries, plus one.
 #[inline]
-pub(super) fn is_for_x(players: &Players, player: Seat, you: Seat, x: u32) -> bool {
+pub(super) fn is_for_x<L: Layout>(
+    s: &State<L>,
+    players: &Players,
+    player: Seat,
+    you: Seat,
+    x: u32,
+) -> bool {
     if let Players::Chosen | Players::DefendingPlayer | Players::ThatPlayer | Players::Enchanted =
         players
     {
         x.checked_sub(1)
             .is_some_and(|seat| u32::from(player.get()) == seat)
     } else {
-        is_for(players, player, you)
+        s.is_for(players, player, you)
     }
 }
 
@@ -109,7 +117,7 @@ pub(super) fn is_seated_beside<L: Layout>(
     }
     let controller = s.controller(slot);
     (s.players().in_seat_order())
-        .any(|p| is_for_x(of, p, you, x) && s.seated_beside(p, left) == Some(controller))
+        .any(|p| is_for_x(s, of, p, you, x) && s.seated_beside(p, left) == Some(controller))
 }
 
 /// How many filters of the targets of `def` name the permanents of a player seated beside another
@@ -181,16 +189,21 @@ fn names_enchanted_player(filter: &Filter) -> bool {
 /// ([`Filter::Whose`]), a player a target may choose, the player of a trigger's event and a
 /// player a rule is changed for.
 ///
+/// It reads every other player as an opponent, teammates included, so it is only for a caller
+/// that knows no team can matter: one of a two-player match, or one that asks about `you`
+/// themselves. A caller that has the game asks [`State::is_for`].
+///
 /// # Panics
 ///
 /// For players [`reads`] refuses, which nothing in a game's table says here.
 #[inline]
-pub fn is_for(players: &Players, player: Seat, you: Seat) -> bool {
+pub fn is_for_without_teams(players: &Players, player: Seat, you: Seat) -> bool {
     match players {
         // See CR 109.5: "The words 'you' and 'your' on an object refer to the object's
         // controller".
         Players::You => player == you,
-        Players::EachOpponent => is_an_opponent(player, you),
+        // See CR 102.2: "In a two-player game, a player's opponent is the other player."
+        Players::EachOpponent => player != you,
         // See CR 102.1: "A player is one of the people in the game."
         Players::EachPlayer => true,
         Players::Target(_)
@@ -250,7 +263,7 @@ pub fn is_for(players: &Players, player: Seat, you: Seat) -> bool {
 
 impl<L: Layout> State<L> {
     /// Whether `player` is one of the players `players` names, read for `you` in this game: as
-    /// [`is_for`], but a teammate of `you` is none of [`Players::EachOpponent`] (see [CR 102.3]):
+    /// [`State::is_for`], but a teammate of `you` is none of [`Players::EachOpponent`] (see [CR 102.3]):
     /// "a player's teammates are the other players on their team, and the player's opponents are
     /// all players not on their team."
     ///
@@ -261,26 +274,22 @@ impl<L: Layout> State<L> {
     /// [CR 102.3]: https://yawgatog.com/resources/magic-rules/#R1023
     #[inline]
     pub fn is_for(&self, players: &Players, player: Seat, you: Seat) -> bool {
-        if matches!(players, Players::EachOpponent) {
-            self.are_opponents(player, you)
-        } else {
-            is_for(players, player, you)
-        }
+        is_for_team(players, player, you, self.team(player))
     }
 }
 
-/// [`Players::EachOpponent`]: whether `player` is one of `you`'s opponents ([CR 102.2]): "In a
-/// two-player game, a player's opponent is the other player."
+/// [`State::is_for`] for a caller that can't hold the game while it asks: `team` is
+/// [`State::team`] of `player`, taken beforehand (see [CR 102.3]): "the player's opponents are
+/// all players not on their team."
 ///
-/// It reads every other player as an opponent, which holds in a game without teams. Between teams,
-/// "the player's opponents are all players not on their team" (see [CR 102.3]), which a caller that
-/// has the game asks of [`State::is_for`] and [`State::are_opponents`].
-///
-/// [CR 102.2]: https://yawgatog.com/resources/magic-rules/#R1022
 /// [CR 102.3]: https://yawgatog.com/resources/magic-rules/#R1023
 #[inline]
-pub fn is_an_opponent(player: Seat, you: Seat) -> bool {
-    player != you
+pub fn is_for_team(players: &Players, player: Seat, you: Seat, team: PlayerSet) -> bool {
+    if matches!(players, Players::EachOpponent) {
+        !team.contains(you)
+    } else {
+        is_for_without_teams(players, player, you)
+    }
 }
 
 /// How many instructions of `def` have a player choose one of the players with the lowest life total
@@ -433,7 +442,7 @@ pub(super) fn is_active_opponent<L: Layout>(
     you: Seat,
 ) -> bool {
     debug_assert!(matches!(Filter::ACTIVE_OPPONENT, Filter::Whose(only) if only == players));
-    player == s.turn().active() && is_an_opponent(player, you)
+    player == s.turn().active() && s.are_opponents(player, you)
 }
 
 /// How many times the targets of `def` say [`Filter::ACTIVE_OPPONENT`]: as the player targeted, or
@@ -527,11 +536,11 @@ mod tests {
     #[test]
     fn a_player_is_among_the_players_named_for_you() {
         let (you, other) = (Seat::P0, Seat::P1);
-        assert!(is_for(&Players::You, you, you));
-        assert!(!is_for(&Players::You, other, you));
-        assert!(is_for(&Players::EachOpponent, other, you));
-        assert!(!is_for(&Players::EachOpponent, you, you));
-        assert!(is_for(&Players::EachPlayer, you, you));
-        assert!(is_for(&Players::EachPlayer, other, you));
+        assert!(is_for_without_teams(&Players::You, you, you));
+        assert!(!is_for_without_teams(&Players::You, other, you));
+        assert!(is_for_without_teams(&Players::EachOpponent, other, you));
+        assert!(!is_for_without_teams(&Players::EachOpponent, you, you));
+        assert!(is_for_without_teams(&Players::EachPlayer, you, you));
+        assert!(is_for_without_teams(&Players::EachPlayer, other, you));
     }
 }

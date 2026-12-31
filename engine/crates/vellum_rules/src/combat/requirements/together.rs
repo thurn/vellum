@@ -27,7 +27,6 @@ use crate::layout::Layout;
 use crate::state::{RuleKind, State};
 use crate::table::GameTable;
 use vellum_card::Governed;
-use vellum_kernel::filter::is_for;
 
 /// Some creatures of the active player that must all attack if one of them does.
 #[derive(Clone, Copy)]
@@ -62,7 +61,7 @@ fn sets<L: Layout>(s: &State<L>, t: &GameTable) -> Vec<Together<L::Slot>> {
         let Governed::AllAttackIfAnyMatchingDoes(filter) = rule.what else {
             continue;
         };
-        if !is_for(&rule.players, active, you) {
+        if !s.is_for(&rule.players, active, you) {
             continue;
         }
         let words = s.words_of(maker);

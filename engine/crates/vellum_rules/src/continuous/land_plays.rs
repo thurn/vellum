@@ -12,7 +12,6 @@ use vellum_card::{Ability, Governed, RuleChange};
 use vellum_kernel::effects::{Affects, Payload};
 
 use super::rule_change::{maker_of, object_rules, own_condition_holds, unignored};
-use crate::filter;
 use crate::ids::Seat;
 use crate::layout::Layout;
 use crate::state::{RuleKind, Rules, State};
@@ -127,7 +126,7 @@ fn total_extra<L: Layout>(s: &State<L>, t: &GameTable, player: Seat, of_kind: Ru
     for (maker, d) in s.permanents_with_derived() {
         for id in object_rules(s, t, maker).common(in_force).iter() {
             let rule = t.rule(id);
-            if filter::is_for(&rule.players, player, d.controller)
+            if s.is_for(&rule.players, player, d.controller)
                 && (!lost || maker_of(s, t, maker, id).is_some())
                 && own_condition_holds(s, t, maker, id)
             {

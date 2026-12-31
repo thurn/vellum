@@ -11,7 +11,7 @@ use vellum_kernel::stacks::TokenMultiplicity as _;
 use super::{returned, source};
 use crate::bitboard::Bitboard;
 use crate::card::{AbilityIx, TriggerEvent};
-use crate::filter::is_for;
+use crate::filter::is_for_team;
 use crate::fixed::Full;
 use crate::ids::Seat;
 use crate::interpret::Run;
@@ -168,6 +168,7 @@ pub(crate) fn fire_on_leaving<L: Layout>(
             .filter(|d| watched && source::loses_it(s, t, d, object))
             .copied()
             .collect();
+        let (owner_team, controller_team) = (s.team(owner), s.team(controller));
         let due = |d: &DelayedTrigger<L>| {
             if d.of.ability.is_earthbend() {
                 return false;
@@ -192,7 +193,10 @@ pub(crate) fn fire_on_leaving<L: Layout>(
                         || (to == Zone::Graveyard
                             && (buried || trigger.event == TriggerEvent::Dies)))
                     // Last: of an ability that watches the object attack, it names who is attacked.
-                    && is_for(&trigger.whose, whose, d.of.controller.seat())
+                    && {
+                        let team = if buried { owner_team } else { controller_team };
+                        is_for_team(&trigger.whose, whose, d.of.controller.seat(), team)
+                    }
             } else {
                 d.of.source == Some(object)
                     && (losing.contains(d)

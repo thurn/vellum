@@ -5,7 +5,6 @@
 //! Implements: none. Reads prohibitions (see CR 101.2) on attaching Auras and on gaining control.
 
 use vellum_card::{Governed, Objects};
-use vellum_kernel::filter::is_for;
 use vellum_kernel::reference::Permanents;
 
 use super::makers;
@@ -75,7 +74,7 @@ fn said_of<L: Layout>(
             else {
                 unreachable!("a ban on enchanting or on gaining control of permanents");
             };
-            player.is_none_or(|player| is_for(&rule.players, player, you))
+            player.is_none_or(|player| s.is_for(&rule.players, player, you))
                 && filter.matches(s, t, slot, you, &s.words_of(maker))
         })
 }

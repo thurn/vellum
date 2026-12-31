@@ -10,7 +10,6 @@ use super::{MOST, answer};
 use crate::card::{Ability, ObjectAbility, Replaced, Replacement, Rewrite};
 use crate::continuous::{layers, rule_change};
 use crate::decision::{Decision, DecisionKind, OPTIONS, Opt};
-use crate::filter;
 use crate::fixed::{Fixed, Full};
 use crate::game::Game;
 use crate::ids::Seat;
@@ -158,7 +157,7 @@ fn applying<L: Layout>(
         let Replaced::DrawOfAny(players) = r.replaces else {
             return None;
         };
-        if !filter::is_for(&players, share.player, s.controller(slot)) {
+        if !s.is_for(&players, share.player, s.controller(slot)) {
             return None;
         }
         if let Rewrite::Plus(n) = r.rewrite {

@@ -16,7 +16,7 @@ use vellum_kernel::trackers::Count;
 
 use super::rule_change::{self, maker_of, object_rules, own_condition_holds};
 use crate::card::{Ability, AbilityKind, Words};
-use crate::filter::{self, Evaluate};
+use crate::filter::Evaluate;
 use crate::fixed::Full;
 use crate::ids::Seat;
 use crate::layout::Layout;
@@ -395,7 +395,7 @@ fn reductions_in_force<L: Layout>(
                     }
                 }
                 || (is_mana && !cost.mana_abilities)
-                || !filter::is_for(&rule.players, player, d.controller)
+                || !s.is_for(&rule.players, player, d.controller)
             {
                 continue;
             }
@@ -680,7 +680,7 @@ fn loyalty_in_force<L: Layout>(
         for id in object_rules(s, t, maker).common(of_kind).iter() {
             let rule = t.rule(id);
             if let vellum_card::Governed::LoyaltyCosts(more) = rule.what
-                && filter::is_for(&rule.players, player, d.controller)
+                && s.is_for(&rule.players, player, d.controller)
                 && (!lost || maker_of(s, t, maker, id).is_some())
                 && own_condition_holds(s, t, maker, id)
             {

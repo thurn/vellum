@@ -9,7 +9,7 @@ use vellum_card::{Colors, Filter, Governed, Objects, Types};
 use super::{GameTable, Layout, RuleKind, Rules, Seat, State, makers};
 use crate::bitboard::Bitboard;
 use crate::card::Words;
-use crate::filter::{self, Evaluate};
+use crate::filter::Evaluate;
 use crate::query::Copiable;
 use crate::table::Capability;
 use vellum_kernel::subtypes::GameSubtypes;
@@ -172,7 +172,7 @@ fn filter_untargetable<L: Layout>(
         let words = s.words_of(maker);
         let accepts = |filter| accepts_source(t, filter, qualities, &words);
         let (spec, stopped) = if let Governed::CantTargetWithAbilities(spec) = rule.what {
-            let stopped = ability && filter::is_for(&rule.players, you, controller);
+            let stopped = ability && s.is_for(&rule.players, you, controller);
             (spec, stopped)
         } else if let Governed::CantBeTargetedByOpponents(spec) = rule.what {
             (spec, s.opponents_of(controller).contains(you))

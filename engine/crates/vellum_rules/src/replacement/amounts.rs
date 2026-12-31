@@ -8,7 +8,6 @@ use vellum_card::{Ability, ObjectAbility, Players, Replaced, Replacement, Rewrit
 use vellum_kernel::Number;
 
 use crate::continuous::{layers, rule_change};
-use crate::filter::is_for;
 use crate::fixed::Full;
 use crate::game::Game;
 use crate::game::radiation::LifeLossCause;
@@ -116,7 +115,7 @@ fn mill_changes<L: Layout>(
         Replacement {
             replaces: Replaced::Mill(players),
             rewrite,
-        } if is_for(&players, player, s.controller(slot)) => Change::of(rewrite),
+        } if s.is_for(&players, player, s.controller(slot)) => Change::of(rewrite),
         _ => None,
     };
     let mut found = Candidates::<L>::default();
@@ -138,7 +137,7 @@ pub(super) fn mill_order_matters<L: Layout>(s: &State<L>, t: &GameTable, player:
     let has = |wanted: fn(Rewrite) -> bool| {
         super::replacements(s, t, ReplacementKind::Mill, |slot, _, r| {
             matches!(r.replaces, Replaced::Mill(players)
-                if wanted(r.rewrite) && is_for(&players, player, s.controller(slot)))
+                if wanted(r.rewrite) && s.is_for(&players, player, s.controller(slot)))
             .then_some(())
         })
         .next()
@@ -370,7 +369,7 @@ fn gain_changes<L: Layout>(
         Replacement {
             replaces: Replaced::GainLife(players),
             rewrite,
-        } if is_for(&players, player, s.controller(slot)) => Change::of(rewrite),
+        } if s.is_for(&players, player, s.controller(slot)) => Change::of(rewrite),
         Replacement {
             replaces: Replaced::GainLifeByOwnSpellOrAbility,
             rewrite,
@@ -473,7 +472,7 @@ fn replaced_loss<L: Layout>(
                 if if matches!(players, Players::Enchanted) {
                     s.object(slot).enchanted_player() == Some(player)
                 } else {
-                    is_for(&players, player, s.controller(slot))
+                    s.is_for(&players, player, s.controller(slot))
                 } =>
             {
                 Some(Change::Multiply(n))
@@ -582,7 +581,7 @@ where
     let s = game.state();
     let pick = |slot, _: &Ability, r: &Replacement| {
         pick(r)
-            .filter(|(players, _)| is_for(players, player, s.controller(slot)))
+            .filter(|(players, _)| s.is_for(players, player, s.controller(slot)))
             .map(|(_, by)| by)
     };
     for (_, _, ability, by) in super::replacements(s, game.table, kind, pick) {

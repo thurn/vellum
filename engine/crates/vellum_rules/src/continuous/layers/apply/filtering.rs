@@ -106,9 +106,10 @@ pub(super) fn passes<L: Layout>(
         Filter::Whose(players) if *players == vellum_card::phrases::ACTIVE_PLAYER => {
             d.controller == s.turn().active()
         }
-        Filter::Whose(players) => filter::is_for(players, d.controller, by.you),
-        Filter::Owned(players) => (s.object(s.battlefield()[i]).owner())
-            .is_some_and(|o| filter::is_for(players, o, by.you)),
+        Filter::Whose(players) => s.is_for(players, d.controller, by.you),
+        Filter::Owned(players) => {
+            (s.object(s.battlefield()[i]).owner()).is_some_and(|o| s.is_for(players, o, by.you))
+        }
         Filter::OwnedByController => {
             (s.object(s.battlefield()[i]).owner()).is_none_or(|owner| owner == d.controller)
         }
@@ -126,7 +127,7 @@ pub(super) fn passes<L: Layout>(
             } else {
                 0
             };
-            filter::attacks_one_of(s.object(s.battlefield()[i]), players, by.you, x)
+            filter::attacks_one_of(s, s.object(s.battlefield()[i]), players, by.you, x)
         }
         // A permanent is face down until it is turned face up (see CR 708.2).
         Filter::FaceDown => s.object(s.battlefield()[i]).face().is_face_down(),
@@ -172,7 +173,7 @@ pub(super) fn passes<L: Layout>(
         // The designation is the memo's player's while they control it (see CR 701.54e),
         // the controller layer 2 settled.
         Filter::RingBearer(players) => {
-            filter::is_for(players, d.controller, by.you)
+            s.is_for(players, d.controller, by.you)
                 && s.ring_bearer_memo(s.battlefield()[i]) == Some(d.controller)
         }
         // "With the chosen name": names are settled in layers 1 and 3, before these layers.
@@ -479,9 +480,9 @@ pub(super) fn any<L: Layout>(
     {
         let has = t.subtypes().has(word.read(&by.words));
         return has.possible()
-            && s.rows().iter().any(|row| {
-                filter::is_for(players, row.controller, by.you) && has.of(row.subtypes)
-            });
+            && s.rows()
+                .iter()
+                .any(|row| s.is_for(players, row.controller, by.you) && has.of(row.subtypes));
     }
     (0..s.battlefield().len()).any(|i| passes(s, t, filter, i, by))
 }

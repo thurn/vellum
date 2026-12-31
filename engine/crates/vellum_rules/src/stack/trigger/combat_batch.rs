@@ -187,7 +187,7 @@ fn fire_combat_players_together<L: Layout>(
     let mut matched_any = false;
     let mut total = 0_i64;
     for player in s.players().in_seat_order() {
-        if !crate::filter::is_for(&trigger.whose, player, controller) {
+        if !s.is_for(&trigger.whose, player, controller) {
             continue;
         }
         let dealt_to = players[player.index()];

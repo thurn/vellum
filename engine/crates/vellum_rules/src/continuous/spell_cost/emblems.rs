@@ -7,7 +7,6 @@ use vellum_kernel::rule_changes::{RuleId, Rules};
 
 use super::changes::CostChanges;
 use super::would_be_the_nth;
-use crate::filter;
 use crate::ids::Seat;
 use crate::layout::Layout;
 use crate::state::State;
@@ -41,9 +40,7 @@ pub(super) fn add_emblem_rules<L: Layout>(
                 let Some(id) = t.rule_id(rule).filter(|&id| rules.contains(id)) else {
                     continue;
                 };
-                if !filter::is_for(&rule.players, player, holder)
-                    || !would_be_the_nth(s, t, id, player)
-                {
+                if !s.is_for(&rule.players, player, holder) || !would_be_the_nth(s, t, id, player) {
                     continue;
                 }
                 crate::coverage::hit(ability);
@@ -94,9 +91,7 @@ pub(super) fn add_emblem_changes<L: Layout>(
                 let Governed::SpellCosts { change, .. } = rule.what else {
                     unreachable!("a rule change about what a spell costs");
                 };
-                if filter::is_for(&rule.players, player, holder)
-                    && would_be_the_nth(s, t, id, player)
-                {
+                if s.is_for(&rule.players, player, holder) && would_be_the_nth(s, t, id, player) {
                     crate::coverage::hit(ability);
                     changes.add(change, 0);
                 }

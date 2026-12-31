@@ -12,7 +12,6 @@ use crate::bitboard::Bitboard;
 use crate::card::{Flow, Stop};
 use crate::continuous::layers;
 use crate::decision::{DecisionKind, Opt};
-use crate::filter::is_for;
 use crate::ids::Seat;
 use crate::interpret::{Run, choices};
 use crate::layout::Layout;
@@ -83,7 +82,7 @@ fn additional_choices<L: Layout>(
         Replacement {
             replaces: Replaced::VillainousChoice(players),
             rewrite: Rewrite::AdditionalVillainousChoice,
-        } if is_for(&players, player, s.controller(slot)) => Some(()),
+        } if s.is_for(&players, player, s.controller(slot)) => Some(()),
         _ => None,
     };
     let mut more = 0_u32;

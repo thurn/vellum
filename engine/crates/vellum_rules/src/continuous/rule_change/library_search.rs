@@ -4,7 +4,6 @@
 
 use super::{Layout, RuleKind, Seat, cant_search_own_library, makers};
 use crate::continuous::layers;
-use crate::filter;
 use crate::fixed::Full;
 use crate::game::{Game, ignoring};
 
@@ -53,7 +52,7 @@ fn banned<L: Layout>(game: &mut Game<'_, L>, searcher: Seat) -> Result<bool, Ful
     let (s, t) = (&*game.state, game.table);
     Ok(
         makers(s, t, RuleKind::CantSearchLibraries).any(|(maker, id, controller)| {
-            filter::is_for(&t.rule(id).players, searcher, controller)
+            s.is_for(&t.rule(id).players, searcher, controller)
                 && !ignoring::ignores(s, t, maker, searcher)
         }),
     )
@@ -93,7 +92,7 @@ fn active_search_controllers<L: Layout>(
     let (s, t) = (&*game.state, game.table);
     let mut found: Vec<(L::Slot, Seat, u16)> = makers(s, t, RuleKind::ControlSearchAndExileFound)
         .filter(|&(maker, id, controller)| {
-            filter::is_for(&t.rule(id).players, searcher, controller)
+            s.is_for(&t.rule(id).players, searcher, controller)
                 && !ignoring::ignores(s, t, maker, searcher)
         })
         .map(|(maker, _, controller)| (maker, controller, s.object(maker).timestamp()))

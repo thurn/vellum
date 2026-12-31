@@ -635,7 +635,9 @@ impl<L: Layout> State<L> {
     fn turn_condition_holds(&self, condition: &Condition, you: Seat) -> bool {
         match condition {
             Condition::TurnOf(Players::You) => self.turn().active() == you,
-            Condition::TurnOf(Players::EachOpponent) => self.turn().active() != you,
+            Condition::TurnOf(Players::EachOpponent) => {
+                self.are_opponents(self.turn().active(), you)
+            }
             Condition::During {
                 turn: Some(players),
                 point: TurnPoint::Phase(phase),

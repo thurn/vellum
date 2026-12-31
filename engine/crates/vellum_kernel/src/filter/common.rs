@@ -57,9 +57,9 @@ pub(super) fn controlled_by<L: Layout>(
         return is_seated_beside(s, slot, (of, left), you, x);
     }
     match derived_of(s, slot) {
-        Some(d) => is_for_x(players, d.controller, you, x),
+        Some(d) => is_for_x(s, players, d.controller, you, x),
         None => {
-            is_for_x(players, s.object(slot).base_controller, you, x)
+            is_for_x(s, players, s.object(slot).base_controller, you, x)
                 || (s.zones.mask == 0 && owned_by_all(s, slot, players, you, x))
         }
     }

@@ -4,7 +4,7 @@
 
 use vellum_card::{Objects, Players, Recipients, Words};
 
-use crate::filter::{Evaluate, is_for};
+use crate::filter::Evaluate;
 use crate::ids::{Seat, SlotId as _};
 use crate::layout::Layout;
 use crate::state::State;
@@ -145,7 +145,7 @@ fn targeted_is<L: Layout>(
                     .is_some_and(|slot| s.object(slot).enchanted_player() == Some(player))
         }
         (Some(player), Some(players)) => {
-            s.players().contains(player) && is_for(players, player, you)
+            s.players().contains(player) && s.is_for(players, player, you)
         }
         _ => false,
     }

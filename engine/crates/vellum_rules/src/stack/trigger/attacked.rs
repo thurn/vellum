@@ -16,7 +16,6 @@ use vellum_kernel::Number as _;
 use super::subject::MatchSubject;
 use crate::PlayerSet;
 use crate::bitboard::Bitboard;
-use crate::filter::is_an_opponent;
 use crate::fixed::Full;
 use crate::ids::Seat;
 use crate::layout::Layout;
@@ -103,7 +102,7 @@ fn count<L: Layout>(
 ) -> Result<L::Count, Full> {
     let attacked = attackers.fold(PlayerSet::NOBODY, |mut set, slot| {
         if let Some(AttackTarget::Player(target)) = s.object(slot).attack_target()
-            && is_an_opponent(target, you)
+            && s.are_opponents(target, you)
         {
             set.insert(target);
         }

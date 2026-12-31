@@ -19,7 +19,7 @@ use vellum_kernel::query::Copiable;
 use crate::card::{Face, Words};
 use crate::combat::attackable;
 use crate::continuous::layers;
-use crate::filter::{self, Evaluate, Filter};
+use crate::filter::{Evaluate, Filter};
 use crate::ids::Seat;
 use crate::layout::Layout;
 use crate::state::{RuleId, RuleKind, Rules, State};

@@ -617,7 +617,7 @@ fn reference_spends_to_activate<L: Layout>(
                 continue;
             };
             if rule.when == vellum_card::When::AsUsual
-                && crate::filter::is_for(&rule.players, player, controller)
+                && s.is_for(&rule.players, player, controller)
             {
                 widest = widest.and(says);
             }

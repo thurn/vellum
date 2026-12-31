@@ -6,10 +6,11 @@
 use vellum_card::Filter;
 
 use super::{Changed, note};
+use crate::PlayerSet;
 use crate::card::Stop;
 use crate::casting::targets::random::{Drawn, draw};
 use crate::casting::{self, NewTargets};
-use crate::filter::{self, Evaluate as _};
+use crate::filter::Evaluate as _;
 use crate::interpret::Run;
 use crate::layout::{Layout, Queue as _};
 use crate::state::{State, Target, TargetPlace};
@@ -36,7 +37,14 @@ pub(super) fn reselect<L: Layout>(
         else {
             continue;
         };
-        let excluded_player = |player| matches!(excluding, Some(Filter::Whose(players)) if filter::is_for(players, player, you));
+        // Read before the draw, which changes the state.
+        let excluded = match excluding {
+            Some(Filter::Whose(players)) => {
+                (game.state.players()).filter(|player| game.state.is_for(players, player, you))
+            }
+            _ => PlayerSet::NOBODY,
+        };
+        let excluded_player = |player| excluded.contains(player);
         let excluded_object = |s: &State<_>, slot| {
             s.permanent_at(slot).is_some()
                 && excluding

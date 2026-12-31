@@ -4,7 +4,6 @@
 //! Implements: none. A step of cascade, whose rules are declared by the parent module.
 
 use vellum_card::{Effect, Objects, Place, Players, Prompt, Purpose, PutOnto, Types};
-use vellum_kernel::filter::is_for;
 use vellum_kernel::rule_changes::RuleKind;
 
 use crate::bitboard::Bitboard;
@@ -57,7 +56,7 @@ fn offer_each<L: Layout>(
     let game = run.game();
     let (s, t) = (&*game.state, game.table);
     let abilities = rule_change::makers(s, t, RuleKind::LandDuringCascade)
-        .filter(|&(_, id, controller)| is_for(&t.rule(id).players, player, controller))
+        .filter(|&(_, id, controller)| s.is_for(&t.rule(id).players, player, controller))
         .count();
     for _ in 0..abilities {
         let game = run.game();

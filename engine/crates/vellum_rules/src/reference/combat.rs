@@ -496,7 +496,8 @@ fn combat_payment<L: Layout>(
                 } else {
                     return None;
                 };
-                crate::filter::is_for(&rule.players, player, controller).then_some(spends)
+                s.is_for(&rule.players, player, controller)
+                    .then_some(spends)
             })
             .fold(SpendsToActivate::AsPrinted, SpendsToActivate::and)
     };

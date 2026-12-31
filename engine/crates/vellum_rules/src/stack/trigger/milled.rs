@@ -12,7 +12,6 @@ use super::zone_batch::queue_batched_zone_trigger;
 use super::{ability, match_built, visit_kind};
 use crate::bitboard::Bitboard;
 use crate::card::{Trigger, Words};
-use crate::filter::is_for;
 use crate::fixed::Full;
 use crate::ids::Seat;
 use crate::layout::Layout;
@@ -94,7 +93,7 @@ fn matching<L: Layout>(
     words: Option<Words>,
 ) -> Bitboard<L::Slot> {
     let controller = of.controller.seat();
-    if !is_for(&trigger.whose, player, controller) {
+    if !s.is_for(&trigger.whose, player, controller) {
         return Bitboard::EMPTY;
     }
     let source = of.source.map(|source| source.slot);

@@ -279,6 +279,15 @@ was not found and fixed in the same session. Newest first.
   and `a_resolving_state_trigger_does_not_trigger_itself_again` in
   `vellum_rules_tests`.
 
+- **Teammates counted as opponents.** In a game with teams, "each opponent",
+  "an opponent controls", "whenever an opponent" and "target opponent" all
+  included a teammate, because `is_for` had no game to ask and read every other
+  player as an opponent. Some checks wrote the same test by hand, such as
+  `controller != you`. Guard: callers ask `State::is_for`, the function that
+  ignores teams is named `is_for_without_teams`, and the tests in
+  `vellum_cards/tests/team_opponents.rs`. Nothing checks a comparison written by
+  hand.
+
 - **Mind Extraction discarded nothing.** Its discard names the cards that share
   a color with the sacrificed creature, and `Filter::compares_with_paid` did not
   list `SharesColorWithObjects`, so the engine never recorded what the cost took
@@ -540,6 +549,7 @@ was not found and fixed in the same session. Newest first.
   card's file, and `a_shield_covers_what_its_own_instruction_names` in
   `vellum_rules_tests`. No type stops an effect in the store from naming only
   the ability that made it.
+
 - `Jester's Mask` and `Head Games` left their target's library unshuffled when
   that player's hand was empty, so a known top card stayed on top. A search of a
   named player's zones stopped before the search and the shuffle when the number
@@ -548,6 +558,7 @@ was not found and fixed in the same session. Newest first.
   `Nightmare Incursion` had listed only the kinds of amount then seen to be 0.
   Guard: `Jester's Mask`'s scenario with an empty hand, in which
   `Cosi's Trickster` triggers on the shuffle. Found by reading the code.
+
 - With three or more players, a cascade into Spoils of War, whose text defines
   X, offered an X that took the spell's mana value past cascade's limit when the
   opponents' graveyards differed. The limit was applied to the smallest X as the
@@ -15449,6 +15460,7 @@ was not found and fixed in the same session. Newest first.
   token that receives is now split off, each attacker is asked for itself, and a
   chosen creature is offered apart from its twins. Guard: the `stacked_choosers`
   tests in `vellum_rules_tests`.
+
 - A creature that had mutated, exiled by Tawnos's Coffin and returned, came back
   without the counters it had, while the card was being added. The counters are
   noted on one of its cards, and the return looked for them only when it moved
@@ -15468,6 +15480,7 @@ was not found and fixed in the same session. Newest first.
   structure, and the list of instructions that do so did not have the new one.
   Guard: `phases_after_the_first_combat_follow_it_until_it_has_ended`, whose
   game has no other card that changes a turn.
+
 - A debug build of a four-player Commander game stopped with "the payability
   prefilter disagrees with the outlet reference": the exhaustive reference said
   Urza's controller could not pay a cost that the engine said they could.

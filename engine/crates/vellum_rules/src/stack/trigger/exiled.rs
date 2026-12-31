@@ -9,7 +9,6 @@ use super::subject::MatchSubject;
 use super::times::Caused;
 use crate::bitboard::Bitboard;
 use crate::card::{TriggerEvent, Words};
-use crate::filter::is_for;
 use crate::fixed::Full;
 use crate::ids::Seat;
 use crate::layout::Layout;
@@ -81,7 +80,7 @@ pub(super) fn match_batched_exiles<L: Layout>(
                 zones.contains(from)
                     && (tokens || cards_of(s, slot).next().is_some())
                     && super::graveyard::owner(s, object, you, true)
-                        .is_some_and(|owner| is_for(&trigger.whose, owner, you))
+                        .is_some_and(|owner| s.is_for(&trigger.whose, owner, you))
                     && subject.matches(object, || {
                         words.unwrap_or_else(|| source.map_or(Words::NONE, |slot| s.words_of(slot)))
                     })
@@ -176,11 +175,11 @@ pub(crate) fn match_exiled_from_library<L: Layout>(
             let TriggerEvent::ExiledFromLibrary { by: whose_effect } = trigger.event else {
                 return Ok(());
             };
-            if !is_for(&whose_effect, by, you) {
+            if !s.is_for(&whose_effect, by, you) {
                 return Ok(());
             }
             for player in s.players_in_turn_order(s.players()) {
-                if !is_for(&trigger.whose, player, you) {
+                if !s.is_for(&trigger.whose, player, you) {
                     continue;
                 }
                 let shared = s.shares_zones();

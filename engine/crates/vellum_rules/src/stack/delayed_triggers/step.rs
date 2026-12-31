@@ -7,7 +7,7 @@ use vellum_kernel::Number as _;
 use vellum_kernel::stacks::TriggerBatch as _;
 
 use crate::bitboard::Bitboard;
-use crate::filter::is_for;
+use crate::filter::is_for_team;
 use crate::fixed::Full;
 use crate::ids::Seat;
 use crate::layout::Layout;
@@ -94,6 +94,7 @@ pub(crate) fn fire_step<L: Layout>(
     .filter(|d| waits_for_added_phase(t, d) && phase_lies_ahead(s, d))
     .map(|d| d.info.amount)
     .collect();
+    let team = s.team(active);
     let due = |d: &DelayedTrigger<L>| match trigger::ability(t, &d.of).trigger() {
         Some(trigger) if trigger.delayed => {
             // "That combat" is the one beginning now once its first step has been taken from the
@@ -116,7 +117,7 @@ pub(crate) fn fire_step<L: Layout>(
                 } else if trigger.whose == Players::OwnerOf(Objects::Carried) {
                     (d.info.object).is_none_or(|carried| !others.contains(carried.slot))
                 } else {
-                    is_for(&trigger.whose, active, d.of.controller.seat())
+                    is_for_team(&trigger.whose, active, d.of.controller.seat(), team)
                 }
         }
         _ => unreachable!("a delayed trigger's ability is a delayed one"),

@@ -6,7 +6,6 @@
 use vellum_card::{Governed, ManaCost};
 
 use super::rule_change::{maker_of, object_rules, own_condition_holds};
-use crate::filter;
 use crate::ids::Seat;
 use crate::layout::Layout;
 use crate::state::{RuleKind, Rules, State};
@@ -56,7 +55,7 @@ fn increase_in_force<L: Layout>(
             let Governed::MorphCost(extra) = rule.what else {
                 unreachable!("a rule change about what morph costs");
             };
-            if !filter::is_for(&rule.players, player, d.controller)
+            if !s.is_for(&rule.players, player, d.controller)
                 || (lost && maker_of(s, t, maker, id).is_none())
                 || !own_condition_holds(s, t, maker, id)
             {

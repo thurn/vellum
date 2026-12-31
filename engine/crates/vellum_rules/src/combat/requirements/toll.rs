@@ -35,7 +35,6 @@ use crate::layout::Layout;
 use crate::state::{RuleKind, State};
 use crate::table::GameTable;
 use vellum_card::Governed;
-use vellum_kernel::filter::is_for;
 
 /// How many permanents say so of the active player's creatures now, each a requirement of its own on
 /// each of them.
@@ -56,7 +55,8 @@ fn count_in_force<L: Layout>(s: &State<L>, t: &GameTable) -> u32 {
     makers(s, t, RuleKind::AllAttackIfAnyDoes)
         .filter(|&(_, id, you)| {
             let rule = t.rule(id);
-            matches!(rule.what, Governed::AllAttackIfAnyDoes) && is_for(&rule.players, active, you)
+            matches!(rule.what, Governed::AllAttackIfAnyDoes)
+                && s.is_for(&rule.players, active, you)
         })
         .fold(0, |count, _| count + 1)
 }

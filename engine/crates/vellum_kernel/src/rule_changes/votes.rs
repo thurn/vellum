@@ -40,7 +40,7 @@ impl<L: Layout> State<L> {
                     continue;
                 };
                 if ability.kind() != AbilityKind::Static
-                    || !crate::filter::is_for(&rule.players, player, derived.controller)
+                    || !self.is_for(&rule.players, player, derived.controller)
                 {
                     continue;
                 }

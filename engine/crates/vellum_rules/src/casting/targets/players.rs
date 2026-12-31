@@ -6,7 +6,7 @@ use std::cmp::Ordering;
 
 use crate::card::{Players, TargetKind, TargetSpec};
 use crate::continuous::layers::controlling_more;
-use crate::filter::{self, Filter};
+use crate::filter::Filter;
 use crate::ids::Seat;
 use vellum_card::{Amount, CarriedChoice, Condition, Objects, PlayerDamage, Span};
 use vellum_kernel::Number as _;
@@ -64,15 +64,15 @@ pub(crate) fn player_matches<L: crate::layout::Layout>(
                 .counted(t, Count::AttackersDeclared, Span::ThisTurn, player)
                 .is_zero(),
             Filter::Whose(_) if spec.filter == Filter::ACTIVE_OPPONENT => {
-                player == s.turn().active() && filter::is_for(&Players::EachOpponent, player, you)
+                player == s.turn().active() && s.is_for(&Players::EachOpponent, player, you)
             }
             // See CR 608.2b, "it checks whether the targets are still legal." Use the original
             // source's damage history even if it left before resolution (see CR 608.2h).
             Filter::Whose(Players::Who(among, Condition::DamageHistory(PlayerDamage::ByThis))) => {
-                filter::is_for(among, player, you)
+                s.is_for(among, player, you)
                     && source.is_some_and(|source| s.damaged_this_game_by(source).contains(player))
             }
-            Filter::Whose(players) => filter::is_for(players, player, you),
+            Filter::Whose(players) => s.is_for(players, player, you),
             // In combat or not, and once the source has left too (see CR 608.2h).
             Filter::DealtDamageByThisThisTurn => {
                 source.is_some_and(|source| !s.damage_dealt_to(source, player).is_zero())
@@ -258,7 +258,7 @@ pub(crate) fn player_matches<L: crate::layout::Layout>(
         },
         TargetKind::PermanentOrPlayer => true,
         // "Permanent or opponent": the filter is for the permanents here too.
-        TargetKind::PermanentOrOpponent => filter::is_for(&Players::EachOpponent, player, you),
+        TargetKind::PermanentOrOpponent => s.is_for(&Players::EachOpponent, player, you),
         // See CR 608.2b: asked again as the spell resolves.
         TargetKind::DamagedPermanentOrPlayer => {
             s.turn_flagged(crate::state::TurnFlag::DealtDamage, player)

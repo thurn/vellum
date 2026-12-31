@@ -5,7 +5,6 @@
 use vellum_card::{Ability, Replaced, Replacement, Rewrite};
 
 use crate::continuous::layers;
-use crate::filter::is_for;
 use crate::fixed::Full;
 use crate::game::Game;
 use crate::ids::Seat;
@@ -40,7 +39,7 @@ fn extra_copies<L: Layout>(game: &mut Game<'_, L>, player: Seat) -> Result<u64, 
         Replacement {
             replaces: Replaced::CopySpell(players),
             rewrite: Rewrite::ExtraSpellCopy,
-        } if is_for(&players, player, s.controller(slot)) => Some(s.multiplicity(slot)),
+        } if s.is_for(&players, player, s.controller(slot)) => Some(s.multiplicity(slot)),
         _ => None,
     };
     let mut extra = 0_u64;

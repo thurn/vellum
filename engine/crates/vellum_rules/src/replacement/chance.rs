@@ -6,7 +6,6 @@ use vellum_card::{Ability, Replaced, Replacement, Rewrite, Span};
 use vellum_kernel::Number;
 
 use crate::continuous::layers;
-use crate::filter::is_for;
 use crate::fixed::Full;
 use crate::game::Game;
 use crate::ids::Seat;
@@ -61,7 +60,7 @@ fn replaced_flips<L: Layout>(game: &mut Game<'_, L>, player: Seat) -> Result<Fli
                     first_each_turn,
                 },
             rewrite: rewrite @ (Rewrite::WinFlips | Rewrite::FlipTwoIgnoreOne),
-        } if (first || !first_each_turn) && is_for(&players, player, s.controller(slot)) => {
+        } if (first || !first_each_turn) && s.is_for(&players, player, s.controller(slot)) => {
             Some(matches!(rewrite, Rewrite::WinFlips))
         }
         _ => None,
@@ -117,7 +116,7 @@ fn extra_dice<L: Layout>(game: &mut Game<'_, L>, player: Seat) -> Result<u8, Ful
         Replacement {
             replaces: Replaced::RollDie(players),
             rewrite: Rewrite::ExtraDieIgnoreLowest,
-        } if is_for(&players, player, s.controller(slot)) => Some(()),
+        } if s.is_for(&players, player, s.controller(slot)) => Some(()),
         _ => None,
     };
     let mut extra = 0_u8;

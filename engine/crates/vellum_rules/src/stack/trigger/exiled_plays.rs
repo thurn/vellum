@@ -10,7 +10,6 @@
 use super::subject::MatchSubject;
 use super::{enqueue, visit_kind};
 use crate::card::TriggerEvent;
-use crate::filter::is_for;
 use crate::fixed::Full;
 use crate::ids::Seat;
 use crate::replacement::event::EventKind;
@@ -72,7 +71,7 @@ fn queue_of<L: crate::layout::Layout>(
         let controller = of.controller.seat();
         if trigger.event != event
             || of.source.map(|r| r.slot) != Some(source)
-            || !is_for(&trigger.whose, player, controller)
+            || !s.is_for(&trigger.whose, player, controller)
         {
             return Ok(());
         }

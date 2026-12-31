@@ -15,7 +15,6 @@ use vellum_kernel::listener::AttackTrigger;
 use super::subject::MatchSubject;
 use crate::PlayerSet;
 use crate::bitboard::Bitboard;
-use crate::filter::{is_an_opponent, is_for};
 use crate::fixed::Full;
 use crate::ids::Seat;
 use crate::layout::Layout;
@@ -39,7 +38,7 @@ pub(super) fn attack_trigger<L: Layout>(
     words: impl Fn() -> Words,
 ) -> Result<Option<TriggerInfo<L>>, Full> {
     let s = subject.state;
-    let whose = |player: Seat| is_for(&trigger.whose, player, you);
+    let whose = |player: Seat| s.is_for(&trigger.whose, player, you);
     Ok(match kind {
         AttackTrigger::Attacks | AttackTrigger::AttacksBattle => {
             let host = match trigger.subject {
@@ -230,7 +229,7 @@ fn attacking_you<L: Layout>(
     } else if declared.is_at_your_opponents() {
         attackers.filter(|slot| {
             matches!(s.object(slot).attack_target(), Some(AttackTarget::Player(attacked))
-                if is_an_opponent(attacked, you))
+                if s.are_opponents(attacked, you))
         })
     } else if declared.is_between_you_and_enchanted() {
         between(s, you, source, attackers)
@@ -755,7 +754,7 @@ pub(super) fn attacks_one_of<L: Layout>(
 ) -> bool {
     matches!(
         s.object(attacker).attack_target(),
-        Some(AttackTarget::Player(target)) if is_for(whose, target, you)
+        Some(AttackTarget::Player(target)) if s.is_for(whose, target, you)
     )
 }
 

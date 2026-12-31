@@ -215,7 +215,7 @@ pub(super) fn mana_locked<L: Layout>(
     player: Seat,
     slot: L::Slot,
 ) -> bool {
-    use crate::filter::{self, Evaluate};
+    use crate::filter::Evaluate;
     use crate::state::{Affects, Payload};
     use vellum_card::{AbilitySources, Governed, Named, RuleChange, When};
     let here = s.object_ref(slot);
@@ -261,7 +261,7 @@ pub(super) fn mana_locked<L: Layout>(
                         },
                         when,
                     }) if stops_now(when)
-                        && filter::is_for(&players, player, controller)
+                        && s.is_for(&players, player, controller)
                         && match sources {
                             AbilitySources::Matching(sources) => {
                                 s.object(slot).on_battlefield()

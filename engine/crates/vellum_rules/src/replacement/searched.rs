@@ -6,7 +6,6 @@ use vellum_card::{Ability, Replaced, Replacement, Rewrite};
 
 use crate::bitboard::Bitboard;
 use crate::continuous::layers;
-use crate::filter::is_for;
 use crate::fixed::Full;
 use crate::game::Game;
 use crate::ids::Seat;
@@ -48,7 +47,9 @@ fn top_searched<L: Layout>(
         Replacement {
             replaces: Replaced::SearchLibrary(players),
             rewrite: Rewrite::SearchTop(n),
-        } => is_for(&players, searcher, s.controller(slot)).then_some(n),
+        } => s
+            .is_for(&players, searcher, s.controller(slot))
+            .then_some(n),
         _ => None,
     };
     let mut fewest = None;

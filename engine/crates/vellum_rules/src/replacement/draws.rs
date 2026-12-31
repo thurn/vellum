@@ -16,7 +16,6 @@ use crate::card::{
 };
 use crate::continuous::layers;
 use crate::decision::{Candidates, Decision, DecisionKind, OPTIONS, Opt};
-use crate::filter;
 use crate::fixed::{Fixed, Full};
 use crate::game::Game;
 use crate::ids::Seat;
@@ -360,7 +359,7 @@ pub(crate) fn takes_from_bottom<L: Layout>(
         Replacement {
             replaces: Replaced::Draw(players, _),
             rewrite: Rewrite::DrawFromBottom,
-        } if filter::is_for(&players, player, s.controller(slot)) => Some(()),
+        } if s.is_for(&players, player, s.controller(slot)) => Some(()),
         _ => None,
     };
     let first = super::replacements(s, t, ReplacementKind::DrawFromBottom, from_bottom).next();
@@ -386,7 +385,7 @@ fn next_replacement<L: Layout>(
             replaces: Replaced::Draw(players, draws),
             ..
         } if replacement::replaces_draws(ability)
-            && filter::is_for(&players, player, s.controller(slot))
+            && s.is_for(&players, player, s.controller(slot))
             && replaces_this_draw(s, t, slot, player, draws, cycled) =>
         {
             Some(())

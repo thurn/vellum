@@ -9,7 +9,6 @@ use vellum_kernel::filter::subtypes_share_creature_type;
 use vellum_kernel::layout::Layout;
 
 use super::super::rule_change::{Spelled, accepts_through};
-use crate::filter::is_for;
 use crate::interpret;
 use crate::state::State;
 use crate::table::{Capability, GameTable};
@@ -72,7 +71,7 @@ pub(super) fn accepts_with_maker<L: Layout>(
             s.is_commander(spell)
         } else if let Filter::Owned(players) = part {
             (s.object(spell).owner())
-                .is_some_and(|owner| is_for(players, owner, s.derived(source).controller))
+                .is_some_and(|owner| s.is_for(players, owner, s.derived(source).controller))
         } else if let Filter::SharesCardTypeWith(&cards) = part {
             let you = s.derived(source).controller;
             (spelled.map_or(face.types, |c| c.types))

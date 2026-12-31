@@ -310,7 +310,7 @@ pub(super) fn accepts<L: Layout>(
                 // permanent chose.
                 s.chosen_player(slot) == Some(player)
             } else {
-                crate::filter::is_for(&players, player, you)
+                s.is_for(&players, player, you)
             }
         }
         (
@@ -444,7 +444,7 @@ pub(super) fn prevented_to_player<L: Layout>(
     for (slot, ability, a, (players, change)) in
         super::super::replacements(s, t, ReplacementKind::Damage, prevents)
     {
-        if crate::filter::is_for(&players, player, s.controller(slot)) {
+        if s.is_for(&players, player, s.controller(slot)) {
             crate::coverage::hit(a);
             add(Candidate {
                 key: Key::Ability(slot, ability),

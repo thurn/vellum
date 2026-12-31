@@ -7,7 +7,7 @@
 use crate::card::{AddedKeyword, CastingIx, CastingOption, Castings, FaceIx, Governed, Words};
 use crate::continuous::rule_change;
 use crate::decision::{OPTIONS, Opt};
-use crate::filter::{self, Evaluate as _};
+use crate::filter::Evaluate as _;
 use crate::fixed::Full;
 use crate::ids::Seat;
 use crate::layout::{Layout, Queue};
@@ -115,7 +115,7 @@ pub(in crate::casting) fn instances<L: Layout>(
         t,
         RuleKind::GrantOffspring,
         &mut |maker, id, controller| {
-            if !filter::is_for(&t.rule(id).players, player, controller) {
+            if !s.is_for(&t.rule(id).players, player, controller) {
                 return;
             }
             unmade = unmade.without(Rules::NONE.with(id));

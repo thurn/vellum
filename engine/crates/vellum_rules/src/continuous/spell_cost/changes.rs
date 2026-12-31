@@ -8,7 +8,6 @@ use vellum_card::mana::{HybridCounts as _, SymbolCount};
 use vellum_card::{CastingOption, Castings, Face, ManaCost, Players, SpellCost, Types, Zone};
 
 use crate::bitboard::Bitboard;
-use crate::filter;
 use crate::ids::Seat;
 use crate::layout::{Layout, Queue};
 use crate::state::{State, Target};
@@ -429,7 +428,7 @@ pub(super) fn same_named_in_graveyards<L: Layout>(
 ) -> u32 {
     let mut cards = Bitboard::<L::Slot>::EMPTY;
     for player in s.players().in_seat_order() {
-        if filter::is_for(&whose, player, controller) {
+        if s.is_for(&whose, player, controller) {
             cards |= s.zone(ZoneKey::Of(player, Zone::Graveyard));
         }
     }

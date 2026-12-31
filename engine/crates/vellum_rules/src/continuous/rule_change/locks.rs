@@ -11,7 +11,7 @@ use vellum_card::{AbilitySources, Filter, Governed, Objects, Players, When, Word
 use super::{maker_of, named, player_rules_of};
 use crate::bitboard::Bitboard;
 use crate::card::{Ability, Types};
-use crate::filter::{self, Evaluate};
+use crate::filter::Evaluate;
 use crate::ids::Seat;
 use crate::layout::Layout;
 use crate::state::{Derived, RuleKind, Rules, State, Zone};
@@ -466,7 +466,7 @@ fn locked_by_makers<L: Layout>(
                 continue;
             };
             let applies = matches!(rule.players, Players::EachPlayer)
-                || filter::is_for(&rule.players, player, d.controller);
+                || s.is_for(&rule.players, player, d.controller);
             // A player may have paid to ignore it (see CR 116.2d).
             if applies
                 && (!lost || maker_of(s, t, maker, id).is_some())

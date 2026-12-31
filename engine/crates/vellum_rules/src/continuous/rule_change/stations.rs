@@ -145,7 +145,7 @@ fn says_toughness<L: Layout>(
                     filter.matches(s, t, creature.slot, d.controller, &s.words_of(maker))
                 } else {
                     s.last_known(creature)
-                        .is_some_and(|row| accepts_row(filter, row, d.controller))
+                        .is_some_and(|row| accepts_row(s, filter, row, d.controller))
                 }
         })
     })
@@ -153,14 +153,14 @@ fn says_toughness<L: Layout>(
 
 /// Whether `filter`, read for `you`, accepts a permanent as `row` says it last was. The card
 /// table admits only the filters a row answers ([`Filter::reads_last_known_row`]).
-fn accepts_row<L: Layout>(filter: Filter, row: &LastKnown<L>, you: Seat) -> bool {
+fn accepts_row<L: Layout>(s: &State<L>, filter: Filter, row: &LastKnown<L>, you: Seat) -> bool {
     let known = &row.derived;
     match filter {
         Filter::Any | Filter::Whose(Players::EachPlayer) => true,
         Filter::Types(types) => known.types.intersects(types),
         Filter::Token => row.is_token(),
         Filter::Whose(Players::You) => known.controller == you,
-        Filter::Whose(Players::EachOpponent) => known.controller != you,
+        Filter::Whose(Players::EachOpponent) => s.are_opponents(you, known.controller),
         Filter::Stat { stat, cmp, value } => {
             let power = known.power.to_i64();
             let have = match stat {
@@ -176,9 +176,9 @@ fn accepts_row<L: Layout>(filter: Filter, row: &LastKnown<L>, you: Seat) -> bool
             };
             cmp.holds_wide(have, limit)
         }
-        Filter::Not(filter) => !accepts_row(*filter, row, you),
-        Filter::All(filters) => filters.iter().all(|&f| accepts_row(f, row, you)),
-        Filter::AnyOf(filters) => filters.iter().any(|&f| accepts_row(f, row, you)),
+        Filter::Not(filter) => !accepts_row(s, *filter, row, you),
+        Filter::All(filters) => filters.iter().all(|&f| accepts_row(s, f, row, you)),
+        Filter::AnyOf(filters) => filters.iter().any(|&f| accepts_row(s, f, row, you)),
         Filter::Supertypes(_)
         | Filter::Historic
         | Filter::Keywords(_)

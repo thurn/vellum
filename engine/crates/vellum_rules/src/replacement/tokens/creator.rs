@@ -63,7 +63,7 @@ fn redirected<L: Layout>(game: &mut Game<'_, L>, player: Seat) -> Result<Seat, F
             };
             let from = Origin::Lasting(at.timestamp, at.source);
             if playing.contains(at.player)
-                && crate::filter::is_for(&players, creator, at.player)
+                && game.state().is_for(&players, creator, at.player)
                 && !applied.as_slice().contains(&Some(from))
                 && !(found.as_slice().iter().flatten()).any(|&(taker, _)| taker == at.player)
             {

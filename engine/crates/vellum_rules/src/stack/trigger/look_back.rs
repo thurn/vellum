@@ -228,11 +228,7 @@ fn match_batched_leaving<L: Layout>(
                 look_back_kinds(to, reason).any(|happened| happened == kind)
                     && (kind == EventKind::Sacrificed || !super::death_is_silent(s, t, slot, to))
                     && goes_there(trigger, to)
-                    && crate::filter::is_for(
-                        &trigger.whose,
-                        leaving_player(s, trigger, slot),
-                        controller,
-                    )
+                    && s.is_for(&trigger.whose, leaving_player(s, trigger, slot), controller)
                     && subject.matches(s.object_ref(slot), || {
                         words.unwrap_or_else(|| source.map_or(Words::NONE, |slot| s.words_of(slot)))
                     })
@@ -414,7 +410,7 @@ pub(super) fn look_back<L: Layout>(
             == Some(leaving_player(s, trigger, left.slot))
     } else {
         !checks_player
-            || crate::filter::is_for(
+            || s.is_for(
                 &trigger.whose,
                 leaving_player(s, trigger, left.slot),
                 of.controller.seat(),

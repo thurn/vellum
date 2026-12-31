@@ -211,7 +211,7 @@ fn trigger_on_it<L: Layout>(
         };
         // "A Saga you control": the chapter ability's controller is the Saga's.
         let theirs = cause != Cause::FinalChapter
-            || crate::filter::is_for(
+            || s.is_for(
                 &trigger.whose,
                 tr.of.controller.seat(),
                 of.controller.seat(),

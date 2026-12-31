@@ -24,7 +24,6 @@ use vellum_card::{Ability, Replaced, Replacement, Rewrite};
 use vellum_kernel::Number as _;
 
 use crate::continuous::layers;
-use crate::filter::is_for;
 use crate::fixed::Full;
 use crate::game::Game;
 use crate::ids::Seat;
@@ -126,7 +125,7 @@ fn each_floor<L: Layout>(
         Replacement {
             replaces: Replaced::DamageTo(players),
             rewrite: Rewrite::DamageLifeFloor(n),
-        } if is_for(&players, player, holder) => Some(n),
+        } if s.is_for(&players, player, holder) => Some(n),
         _ => None,
     };
     let of_permanent = |slot, _: &Ability, r: &Replacement| floor(r, s.controller(slot));

@@ -610,7 +610,7 @@ fn candidates<L: Layout>(
     for (slot, ability, a, (players, change)) in
         super::replacements(s, t, ReplacementKind::Tokens, pick)
     {
-        if !crate::filter::is_for(&players, controller, s.controller(slot)) {
+        if !s.is_for(&players, controller, s.controller(slot)) {
             continue;
         }
         let from = Origin::Ability(slot, ability);
@@ -630,8 +630,7 @@ fn candidates<L: Layout>(
         else {
             continue;
         };
-        if crate::filter::is_for(&players, controller, at.player) && !applied.contains(&Some(from))
-        {
+        if s.is_for(&players, controller, at.player) && !applied.contains(&Some(from)) {
             found.push(Some(Candidate { from, change }))?;
         }
     }
@@ -826,7 +825,7 @@ fn offered_copies<L: Layout>(
         super::replacements(s, t, ReplacementKind::Tokens, pick)
     {
         if (first_each_turn && !first)
-            || !crate::filter::is_for(&players, controller, s.controller(slot))
+            || !s.is_for(&players, controller, s.controller(slot))
             || s.controller(slot) != controller
         {
             continue;

@@ -15,7 +15,6 @@ use super::{
     step, tapping,
 };
 use crate::card::{Trigger, Words};
-use crate::filter::is_for;
 use crate::fixed::Full;
 use crate::ids::Seat;
 use crate::layout::Layout;
@@ -79,7 +78,7 @@ pub(super) fn fires<L: Layout>(
             ),
         ) = trigger.whose
         {
-            is_for(inner, player, you)
+            s.is_for(inner, player, you)
                 && op.holds(
                     i32::try_from(vellum_kernel::UnsignedNumber::to_u64(
                         s.player_counters_of(player, *kind),
@@ -88,7 +87,7 @@ pub(super) fn fires<L: Layout>(
                     i32::from(*n),
                 )
         } else {
-            is_for(&trigger.whose, player, you)
+            s.is_for(&trigger.whose, player, you)
         }
     };
     let words = || words.unwrap_or_else(|| this.map_or(Words::NONE, |slot| s.words_of(slot)));

@@ -16,7 +16,6 @@ use crate::bitboard::Bitboard;
 use crate::casting::payment;
 use crate::continuous::layers;
 use crate::decision::{Decision, DecisionKind, OPTIONS, Opt};
-use crate::filter::is_for;
 use crate::fixed::Full;
 use crate::game::Game;
 use crate::ids::Seat;
@@ -180,7 +179,7 @@ fn rerolls<L: Layout>(game: &mut Game<'_, L>, player: Seat) -> Result<Vec<Reroll
         Replacement {
             replaces: Replaced::RollDie(players),
             rewrite: Rewrite::PaidRerollOnce(generic),
-        } if is_for(&players, player, s.controller(slot)) => Some(generic),
+        } if s.is_for(&players, player, s.controller(slot)) => Some(generic),
         _ => None,
     };
     let mut open = Vec::new();

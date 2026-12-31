@@ -15,7 +15,6 @@ use super::subject::MatchSubject;
 use super::{fire_through, visit_kind};
 use crate::card::{Ability, Players, TriggerEvent, Types, Words};
 use crate::combat::damage::{excess, loyalty_lost};
-use crate::filter::is_for;
 use crate::fixed::Full;
 use crate::ids::Seat;
 use crate::layout::{Layout, Queue, Small};
@@ -101,7 +100,7 @@ pub(super) fn source_side<L: Layout>(
             ),
         ) = *whose
         {
-            is_for(inner, player, you)
+            s.is_for(inner, player, you)
                 && op.holds(
                     i32::try_from(vellum_kernel::UnsignedNumber::to_u64(
                         s.player_counters_of(player, *kind),
@@ -113,7 +112,7 @@ pub(super) fn source_side<L: Layout>(
             // "Its owner", of the creature that deals the damage.
             s.object(source.slot).owner() == Some(player)
         } else {
-            is_for(whose, player, you)
+            s.is_for(whose, player, you)
         }
     };
     match (toward, to) {

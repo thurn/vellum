@@ -85,7 +85,7 @@ fn passes_prospective<L: Layout>(
     so_far: &SoFar,
 ) -> bool {
     match *filter {
-        Filter::Whose(players) => crate::filter::is_for(players, controller, you),
+        Filter::Whose(players) => s.is_for(players, controller, you),
         Filter::Not(inner) => !passes_prospective(inner, s, t, at, controller, you, words, so_far),
         Filter::All(all) => all
             .iter()

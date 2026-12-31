@@ -178,7 +178,7 @@ fn cast_grants<L: Layout>(
             x,
             words: &words,
         };
-        if !crate::filter::is_for(&rule.players, player, you)
+        if !s.is_for(&rule.players, player, you)
             || !accepts(s, t, maker, you, spells, &spell)?
             || !cast_from_its_zone(s, t, player, slot, spells)
             || !is_the_first(s, t, id, player, true)

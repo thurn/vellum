@@ -40,7 +40,7 @@ impl<L: Layout> State<L> {
         for id in made.iter() {
             let rule = t.rule(id);
             if let Governed::ExtraDevotion(extra) = rule.what
-                && crate::filter::is_for(&rule.players, for_player, controller)
+                && self.is_for(&rule.players, for_player, controller)
             {
                 let each = usize::try_from(extra).unwrap_or(usize::MAX);
                 bonus = bonus.saturating_add(each.saturating_mul(mult));

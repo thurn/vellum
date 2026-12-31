@@ -7,7 +7,6 @@
 use vellum_card::{Players, TriggerEvent};
 
 use crate::bitboard::Bitboard;
-use crate::filter::is_for;
 use crate::layout::Layout;
 use crate::stack::trigger;
 use crate::state::{AbilityRef, DelayedTrigger, ObjectRef, State, TriggeredAbility, Zone};
@@ -122,7 +121,7 @@ pub(super) fn loses_it<L: Layout>(
         && (trigger::ability(t, &d.of).trigger()).is_some_and(|trigger| {
             trigger.events().any(|event| {
                 matches!(event.event, TriggerEvent::ControlChanges { from: losing }
-                    if event.whose == Players::EachPlayer && is_for(&losing, from, you))
+                    if event.whose == Players::EachPlayer && s.is_for(&losing, from, you))
             })
         })
 }

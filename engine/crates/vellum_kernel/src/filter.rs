@@ -70,7 +70,7 @@ pub use self::own_abilities::{
     has_counter_keyword, prints_commander_keyword, prints_counter_keyword,
     prints_cumulative_upkeep, prints_level_up, prints_modular,
 };
-pub use self::players::{enchanted_as_x, is_an_opponent, is_for, names_as_x, reads};
+pub use self::players::{enchanted_as_x, is_for_team, is_for_without_teams, names_as_x, reads};
 use self::players::{is_for_x, owned, owned_by_controller};
 pub use self::printed::{matches_cast_face, matches_cast_face_counting, matches_outside};
 pub use self::shared::shares_one_of;

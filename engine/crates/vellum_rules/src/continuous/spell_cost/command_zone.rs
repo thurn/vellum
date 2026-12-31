@@ -13,7 +13,6 @@ use vellum_kernel::rule_changes::{RuleId, Rules};
 
 use super::changes::CostChanges;
 use super::would_be_the_nth;
-use crate::filter;
 use crate::ids::Seat;
 use crate::state::State;
 use crate::table::{Capability, GameTable};
@@ -53,7 +52,7 @@ fn each_rule<L: Layout>(
             let Some(id) = t.rule_id(rule).filter(|&id| made(slot).contains(id)) else {
                 continue;
             };
-            if filter::is_for(&rule.players, player, player) && would_be_the_nth(s, t, id, player) {
+            if s.is_for(&rule.players, player, player) && would_be_the_nth(s, t, id, player) {
                 crate::coverage::hit(ability);
                 if !found(id, slot) {
                     return false;

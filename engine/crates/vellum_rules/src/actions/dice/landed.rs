@@ -18,7 +18,6 @@ use crate::bitboard::Bitboard;
 use crate::chance;
 use crate::continuous::{layers, rule_change};
 use crate::decision::{Decision, DecisionKind, OPTIONS, Opt};
-use crate::filter::is_for;
 use crate::fixed::Full;
 use crate::game::{Game, designations, life};
 use crate::ids::Seat;
@@ -555,7 +554,8 @@ fn modifiers<L: Layout>(
         } else {
             return None;
         };
-        is_for(&players, player, s.controller(slot)).then_some(found)
+        s.is_for(&players, player, s.controller(slot))
+            .then_some(found)
     };
     Ok(
         replacement::replacements(s, game.table, ReplacementKind::DieChoice, pick)

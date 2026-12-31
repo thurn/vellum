@@ -8,7 +8,6 @@ use vellum_kernel::Number as _;
 
 use crate::bitboard::Bitboard;
 use crate::card::TriggerEvent;
-use crate::filter::is_for;
 use crate::fixed::Full;
 use crate::layout::Layout;
 use crate::stack::trigger;
@@ -99,7 +98,7 @@ pub(crate) fn fire<L: Layout>(
         for index in 0..s.battlefield().len() {
             let slot = s.battlefield()[index];
             if !about.contains(slot)
-                || !is_for(&trigger.whose, s.controller(slot), you)
+                || !s.is_for(&trigger.whose, s.controller(slot), you)
                 || trigger::entry_is_silent(s, t, slot, d.of.source)
             {
                 continue;

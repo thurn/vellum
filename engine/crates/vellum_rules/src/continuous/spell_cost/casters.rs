@@ -4,7 +4,6 @@
 
 use vellum_card::Players;
 
-use crate::filter;
 use crate::ids::Seat;
 use crate::layout::Layout;
 use crate::state::State;
@@ -26,6 +25,6 @@ pub(super) fn is_for_caster<L: Layout>(
     if matches!(players, Players::Enchanted) {
         s.object(slot).enchanted_player() == Some(player)
     } else {
-        filter::is_for(players, player, controller)
+        s.is_for(players, player, controller)
     }
 }

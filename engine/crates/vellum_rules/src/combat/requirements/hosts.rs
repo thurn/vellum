@@ -44,7 +44,6 @@ use crate::layout::{Layout, Queue};
 use crate::state::{AttackTarget, RuleKind, State};
 use crate::table::GameTable;
 use vellum_card::Governed;
-use vellum_kernel::filter::is_for;
 use vellum_kernel::stacks::TokenMultiplicity as _;
 
 /// A defending player whom the active player must attack with at least one creature.
@@ -86,7 +85,7 @@ fn unmet_in_force<L: Layout>(
         let rule = t.rule(id);
         if !matches!(rule.what, Governed::MustAttackYouOrPlaneswalkers)
             || !s.defending_players().contains(you)
-            || !is_for(&rule.players, active, you)
+            || !s.is_for(&rule.players, active, you)
         {
             continue;
         }

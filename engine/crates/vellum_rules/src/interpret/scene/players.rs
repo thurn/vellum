@@ -517,7 +517,9 @@ impl<L: Layout> Scene<'_, L> {
             }
             Players::Unable => self.registers.unable,
             // Of those after "each player", the controller is no opponent.
-            Players::OpponentsUnable => self.registers.unable.without(self.you()),
+            Players::OpponentsUnable => {
+                (self.registers.unable).intersection(self.s.opponents_of(self.you()))
+            }
             Players::Unpaid => self.registers.unpaid,
             Players::HighestRollers => self.registers.highest_rollers,
             Players::WithNumber(NumberRank::Highest) => self.registers.highest_number,

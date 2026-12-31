@@ -50,6 +50,7 @@ mod sourceless;
 mod starting_life;
 mod taps_beside_mana;
 mod target_order;
+mod team_opponents;
 mod team_results;
 mod traded_owners;
 mod uncounterable_source;

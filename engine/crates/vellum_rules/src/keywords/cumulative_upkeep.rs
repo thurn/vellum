@@ -38,7 +38,6 @@ use crate::card::{Flow, Stop};
 use crate::casting::payment;
 use crate::continuous::rule_change;
 use crate::decision::{Decision, Opt};
-use crate::filter::is_for;
 use crate::fixed::Full;
 use crate::ids::Seat;
 use crate::interpret::{Outcome, Run, choices, no_primitive};
@@ -510,7 +509,7 @@ fn queue_paid<L: Layout>(
             // ability of the player paying triggered.
             if !ability
                 .trigger()
-                .is_some_and(|tr| tr.event == event && is_for(&tr.whose, player, controller))
+                .is_some_and(|tr| tr.event == event && s.is_for(&tr.whose, player, controller))
             {
                 continue;
             }

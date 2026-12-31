@@ -22,7 +22,7 @@ use super::super::change_rule_by;
 use super::{maker_of, player_rules_of};
 use crate::PlayerSet;
 use crate::bitboard::Bitboard;
-use crate::filter::{self, Evaluate as _};
+use crate::filter::Evaluate as _;
 use crate::fixed::Full;
 use crate::ids::Seat;
 use crate::interpret::{Outcome, Run};
@@ -96,7 +96,7 @@ pub(super) fn made_for<'a, L: Layout>(
     made.iter().filter(move |&id| {
         let p = &t.rule(id).players;
         (matches!(p, vellum_card::Players::EachPlayer)
-            || filter::is_for(p, player, s.derived(maker).controller))
+            || s.is_for(p, player, s.derived(maker).controller))
             && (!lost || maker_of(s, t, maker, id).is_some())
     })
 }

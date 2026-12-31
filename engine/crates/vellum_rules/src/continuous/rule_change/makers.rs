@@ -5,7 +5,6 @@
 
 use super::{maker_of, object_rules, own_condition_holds};
 use crate::definition::Definition;
-use crate::filter;
 use crate::ids::Seat;
 use crate::layout::Layout;
 use crate::state::{RuleId, RuleKind, Rules, State};
@@ -33,7 +32,7 @@ pub(crate) fn permissions<L: Layout>(
         .filter(|&id| {
             unconditional(id)
                 || makers(s, t, kind).any(|(_, made, controller)| {
-                    made == id && filter::is_for(&t.rule(id).players, player, controller)
+                    made == id && s.is_for(&t.rule(id).players, player, controller)
                 })
         })
         .fold(Rules::NONE, Rules::with)
@@ -176,7 +175,7 @@ pub(crate) fn library_makers<L: Layout>(
     OneAtATime(
         makers(s, t, RuleKind::CastFromLibraryTop)
             .filter(move |&(_, made, controller)| {
-                made == id && filter::is_for(&t.rule(id).players, player, controller)
+                made == id && s.is_for(&t.rule(id).players, player, controller)
             })
             .map(|(maker, ..)| maker),
     )

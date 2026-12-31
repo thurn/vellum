@@ -11,7 +11,6 @@ use super::raises::controller_satisfies;
 use super::{cast_from_its_zone, chosen, count_of, targeted, would_be_the_nth};
 use crate::casting;
 use crate::continuous::rule_change::{Spelled, accepts_through};
-use crate::filter;
 use crate::fixed::Full;
 use crate::ids::Seat;
 use crate::interpret;
@@ -109,7 +108,7 @@ pub(super) fn own_changes<L: Layout>(
             accepts_through(spells, face, spelled, x, &words)
         };
         let applies = applies && cast_from_its_zone(s, t, player, spell, spells);
-        if !filter::is_for(&rule.players, player, player)
+        if !s.is_for(&rule.players, player, player)
             || !applies
             || !t
                 .rule_id(rule)
