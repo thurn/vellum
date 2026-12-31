@@ -15221,3 +15221,12 @@ was not found and fixed in the same session. Newest first.
   `an_outlet_taps_an_artifact_whose_own_mana_ability_is_stopped` in
   `vellum_rules_tests`.
   [Fix](https://github.com/thurn/vellum/commit/b0414985fdd9c62054969f33b3ce43bc32e8b7b3).
+- With all damage to creatures dealt to one creature instead, a stack of three
+  tokens and a 6/16 creature were each dealt 1 damage by each of the four, and
+  the 6/16 creature survived. Noncombat damage to a stack is replaced as what one
+  token is dealt, and only the redirection a player chooses for each permanent
+  multiplied it by the tokens when it moved the damage elsewhere. The
+  replacement loop now does so for every redirection. Guard: one place in that
+  loop sees each change of recipient, and
+  `all_the_damage_of_a_stack_is_dealt_to_the_creature_it_is_redirected_to` in
+  `vellum_rules_tests`.
