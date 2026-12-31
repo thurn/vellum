@@ -3,6 +3,7 @@
 //! claimed, then what the prize does.
 
 use vellum_cards::names::{INFORMATION_BOOTH, LINE_CUTTER, PICK_A_BEEBLE};
+use vellum_session::protocol::ZoneName;
 use vellum_session::script::{Act, AffectTone, Notice, Script, Step, Subject};
 
 use crate::common;
@@ -106,12 +107,19 @@ fn both_seats_see_a_prize_before_what_it_does() {
     ) {
         let beats = beats_from(&scripts, prize);
         assert_eq!(beats[0].len(), 1, "the notice has a beat of its own");
-        // The Treasures, and the Attraction that the prize opens last.
-        let appear = (beats[1..].iter().copied().flatten())
-            .filter(|step| matches!(step.act, Act::Appear { .. }))
-            .count();
-        assert_eq!(appear, 2);
-        assert!(matches!(beats[1][0].act, Act::Appear { .. }));
+        // The Treasures come first, and the Attraction that the prize opens last. How each one
+        // arrives, by appearing or by flying from its deck, is not what this test is about.
+        let arrivals: Vec<_> = (beats[1..].iter().copied().flatten())
+            .filter_map(|step| match &step.act {
+                Act::Appear { object, .. } | Act::Fly { object, .. }
+                    if object.zone == ZoneName::Battlefield =>
+                {
+                    object.name.as_deref()
+                }
+                _ => None,
+            })
+            .collect();
+        assert_eq!(arrivals, ["Treasure Token", INFORMATION_BOOTH]);
     }
     for scripts in played(
         PICK_A_BEEBLE,
