@@ -12,22 +12,23 @@
 
 use crate::prelude::*;
 
-pub static CARD: CardDef = Printed::ArmageddonClock
-    .abilities(&[
-        Ability::triggered(&Trigger::step(TurnStep::Upkeep, Players::You))
-            .effect(&add_counters(this(), CounterKind::Doom, 1)),
-        Ability::triggered(&Trigger::step(TurnStep::Draw, Players::You)).effect(
-            &Effect::DealDamage {
-                to: Recipients::Players(Players::EachPlayer),
-                amount: Amount::Counters(Objects::This, CounterKind::Doom),
-            },
-        ),
-        Ability::activated(Cost::mana(mana("{4}")))
-            .effect(&remove_counters(this(), CounterKind::Doom, 1))
-            .any_player()
-            .only_if(&during(None, TurnPoint::Step(TurnStep::Upkeep))),
-    ])
-    .card();
+pub static CARD: CardDef =
+    Printed::ArmageddonClock
+        .abilities(&[
+            Ability::triggered(&Trigger::step(TurnStep::Upkeep, Players::You))
+                .effect(&add_counters(this(), CounterKind::Doom, 1)),
+            Ability::triggered(&Trigger::step(TurnStep::Draw, Players::You)).effect(
+                &Effect::DealDamage {
+                    to: Recipients::Players(Players::EachPlayer),
+                    amount: Amount::Counters(Objects::This, CounterKind::Doom),
+                },
+            ),
+            Ability::activated(Cost::mana(mana("{4}")))
+                .effect(&remove_counters(this(), CounterKind::Doom, 1))
+                .any_player()
+                .only_if(&during(None, TurnPoint::Step(TurnStep::Upkeep))),
+        ])
+        .card();
 
 #[cfg(feature = "scenarios")]
 pub mod scenarios {

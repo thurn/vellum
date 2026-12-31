@@ -10,16 +10,15 @@
 use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::DwarvenArmory
-    .abilities(&[Ability::activated(Cost::of(
-        mana("{2}"),
-        &[CostPart::sacrifice(land())],
-    ))
-    .target(&TargetSpec::creature())
-    .only_if(&Condition::During {
-        turn: None,
-        point: TurnPoint::Step(TurnStep::Upkeep),
-    })
-    .effect(&add_counters(target(), CounterKind::PlusTwoPlusTwo, 1))])
+    .abilities(&[
+        Ability::activated(Cost::of(mana("{2}"), &[CostPart::sacrifice(land())]))
+            .target(&TargetSpec::creature())
+            .only_if(&Condition::During {
+                turn: None,
+                point: TurnPoint::Step(TurnStep::Upkeep),
+            })
+            .effect(&add_counters(target(), CounterKind::PlusTwoPlusTwo, 1)),
+    ])
     .card();
 
 #[cfg(feature = "scenarios")]

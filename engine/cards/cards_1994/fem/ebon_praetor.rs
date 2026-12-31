@@ -12,26 +12,27 @@
 
 use crate::prelude::*;
 
-pub static CARD: CardDef = Printed::EbonPraetor
-    .keywords(Keywords::FIRST_STRIKE.union(Keywords::TRAMPLE))
-    .abilities(&[
-        Ability::triggered(&Trigger::step(TurnStep::Upkeep, Players::You))
-            .effect(&add_counters(this(), CounterKind::MinusTwoMinusTwo, 1)),
-        Ability::activated(Cost::of_parts(&[CostPart::sacrifice(creature())]))
-            .effect(&sequence(&[
-                remove_counters(this(), CounterKind::MinusTwoMinusTwo, 1),
-                if_then(
-                    Condition::Is(
-                        Objects::Paid(CostAction::Sacrifice),
-                        Filter::Subtype(Subtype::Thrull),
+pub static CARD: CardDef =
+    Printed::EbonPraetor
+        .keywords(Keywords::FIRST_STRIKE.union(Keywords::TRAMPLE))
+        .abilities(&[
+            Ability::triggered(&Trigger::step(TurnStep::Upkeep, Players::You))
+                .effect(&add_counters(this(), CounterKind::MinusTwoMinusTwo, 1)),
+            Ability::activated(Cost::of_parts(&[CostPart::sacrifice(creature())]))
+                .effect(&sequence(&[
+                    remove_counters(this(), CounterKind::MinusTwoMinusTwo, 1),
+                    if_then(
+                        Condition::Is(
+                            Objects::Paid(CostAction::Sacrifice),
+                            Filter::Subtype(Subtype::Thrull),
+                        ),
+                        &add_counters(this(), CounterKind::PlusOnePlusZero, 1),
                     ),
-                    &add_counters(this(), CounterKind::PlusOnePlusZero, 1),
-                ),
-            ]))
-            .during_your_upkeep()
-            .once_each_turn(),
-    ])
-    .card();
+                ]))
+                .during_your_upkeep()
+                .once_each_turn(),
+        ])
+        .card();
 
 #[cfg(feature = "scenarios")]
 pub mod scenarios {

@@ -40,10 +40,7 @@ pub static CARD: CardDef = Printed::InfernalDenizen
                     Comparison::LessThan,
                     Amount::Fixed(2),
                 ),
-                &sequence(&[
-                    Effect::Tap(this()),
-                    TAKE_ONE,
-                ]),
+                &sequence(&[Effect::Tap(this()), TAKE_ONE]),
             ),
         ])),
         Ability::activated(Cost::TAP)
