@@ -155,6 +155,8 @@ pub enum LinkKind {
     DamagedThisGame,
     /// A resolving spell whose every target is the source ([`Memo::SoleTarget`]).
     SoleTarget,
+    /// A resolving spell that targets the source ([`Memo::ResolvingTarget`]).
+    ResolvingTarget,
     /// A card exiled face down in the same event as another ([`Memo::ExiledFaceDownWith`]).
     ExiledFaceDown,
     /// A card in exile encoded on the source ([`Memo::EncodedOn`]).
@@ -189,6 +191,7 @@ impl LinkKind {
             | LinkKind::DiedDamaged
             | LinkKind::DamagedThisGame
             | LinkKind::SoleTarget
+            | LinkKind::ResolvingTarget
             | LinkKind::WasAttachedTo
             | LinkKind::ChosenAsEntered
             | LinkKind::ExiledFaceDown
@@ -373,6 +376,7 @@ impl<L: Layout> Memo<L> {
             | Memo::ExilesAsResolves(link)
             | Memo::ConvokerLeft(link)
             | Memo::SoleTarget(link)
+            | Memo::ResolvingTarget(link)
             | Memo::EmblemOf(link)
             | Memo::WasBlocking(link)
             | Memo::BlockedEarlierBy(link)
@@ -405,6 +409,7 @@ impl<L: Layout> Memo<L> {
             LinkKind::DiedDamaged => Memo::DiedDamagedBy(link),
             LinkKind::DamagedThisGame => Memo::DamagedThisGameBy(link),
             LinkKind::SoleTarget => Memo::SoleTarget(link),
+            LinkKind::ResolvingTarget => Memo::ResolvingTarget(link),
             LinkKind::LastChosen => Memo::LastChosenBy(link),
             LinkKind::ExiledFor => Memo::ExiledFor(link),
             LinkKind::EncodedOn => Memo::EncodedOn(link),
@@ -470,6 +475,18 @@ impl<L: Layout> crate::state::State<L> {
         giver.map_or(Bitboard::EMPTY, |giver| {
             (self.memos).remembering(Kinds::EXILED_WITH, Memo::ExiledWith(giver))
         })
+    }
+
+    /// Whether `object` is one of the targets of the resolving `spell`
+    /// ([`Memo::ResolvingTarget`]). With no spell that remembers its targets, one AND.
+    #[inline]
+    pub fn resolving_spell_targets(&self, spell: ObjectRef<L>, object: ObjectRef<L>) -> bool {
+        self.is_current(spell)
+            && (self.memos).has(
+                LinkKind::ResolvingTarget.kinds(),
+                spell.slot,
+                Memo::linked(LinkKind::ResolvingTarget, object),
+            )
     }
 
     /// Whether every target of the resolving instant or sorcery `spell` is `object`

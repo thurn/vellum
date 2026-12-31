@@ -331,12 +331,19 @@ fn source_has_name<L: Layout>(
 }
 
 /// What the source filter of `matching`, an ability of the permanent in `slot`, reads as X: that
-/// permanent for "creatures blocking it" ([`Filter::InCombatWith`]), and otherwise what the permanent
-/// chose as it entered for "sources of the chosen color" (see CR 607.2d), or nothing for a filter that
-/// reads neither.
+/// permanent for "creatures blocking it" ([`Filter::InCombatWith`]) and for "spells that target it"
+/// ([`Filter::Targets`], see CR 115.9b), and otherwise what the permanent chose as it entered for
+/// "sources of the chosen color" (see CR 607.2d), or nothing for a filter that reads none of them.
+///
+/// See [CR 115.9b]: "An object that looks for a '[spell or ability] that targets [something]'
+/// checks the current state of that spell or ability's targets."
+///
+/// [CR 115.9b]: https://yawgatog.com/resources/magic-rules/#R1159b
 #[inline]
 fn it<L: Layout>(s: &State<L>, t: &GameTable, matching: &DamageMatch, slot: L::Slot) -> u32 {
-    if matching.source.reads_block() {
+    if matching.source.reads_spell_targets() {
+        crate::filter::source_as_x(slot)
+    } else if matching.source.reads_block() {
         crate::filter::object_as_x(s.object_ref(slot))
     } else {
         s.chosen_x(t, slot, &matching.source)

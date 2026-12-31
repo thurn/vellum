@@ -27,8 +27,10 @@ use crate::table::GameTable;
 /// described in rule 115.9b."
 ///
 /// The reader passes the slot of the filter's source plus one as `x`, for "this creature";
-/// with `x` 0 there is no source and nothing is "this". Only a spell with an entry on the
-/// stack has targets to read. Out of line: only a game with such a filter comes here.
+/// with `x` 0 there is no source and nothing is "this". A resolving spell has lost its entry on
+/// the stack, so all it can say is whether it targets "this" ([`State::resolving_spell_targets`]),
+/// in a game where a replacement of damage asks. Out of line: only a game with such a filter
+/// comes here.
 ///
 /// [CR 115.9b]: https://yawgatog.com/resources/magic-rules/#R1159b
 /// [CR 115.9c]: https://yawgatog.com/resources/magic-rules/#R1159c
@@ -45,11 +47,14 @@ pub(super) fn spell_targets<L: Layout>(
     words: &Words,
     x: u32,
 ) -> bool {
-    let Some(entry) = s
-        .spell(s.object_ref(slot))
-        .and_then(|spell| s.spell_entry(spell))
-    else {
-        return false;
+    let spell = s.object_ref(slot);
+    let Some(entry) = s.spell(spell).and_then(|spell| s.spell_entry(spell)) else {
+        return !only
+            && matches!(what, Recipients::Permanents(Objects::This))
+            && x.checked_sub(1)
+                .and_then(|index| usize::try_from(index).ok())
+                .and_then(L::Slot::try_from_index)
+                .is_some_and(|source| s.resolving_spell_targets(spell, s.object_ref(source)));
     };
     let targets = crate::layout::Queue::as_slice(&entry.targets);
     targets_match(s, t, targets, what, only, you, words, x)
