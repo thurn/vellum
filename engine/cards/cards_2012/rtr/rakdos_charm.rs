@@ -47,12 +47,13 @@ pub mod scenarios {
     pub const SCENARIOS: &[Scenario] =
         &[
             Scenario::new("each creature's damage is one life loss for its controller")
+                .interaction(&[Card::VampireScrivener])
                 .battlefield(P0, &[Card::VampireScrivener, Card::Swamp, Card::Mountain])
                 .permanents(P0, &[Permanent::new(Prop::Vanilla)])
                 .hand(P0, &[SPELL])
                 .actions(&[
                     ME.casts(SPELL),
-                    ME.answers(DecisionKind::Mode, Pick::Number { n: 3 }),
+                    ME.answers(DecisionKind::Mode, Pick::Number { n: 2 }),
                     Resolve,
                     Resolve,
                     Player(P0).life(18),
