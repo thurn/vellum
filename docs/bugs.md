@@ -14,6 +14,14 @@ was not found and fixed in the same session. Newest first.
   card's file, and `a_shield_covers_what_its_own_instruction_names` in
   `vellum_rules_tests`. No type stops an effect in the store from naming only
   the ability that made it.
+- `Jester's Mask` and `Head Games` left their target's library unshuffled when
+  that player's hand was empty, so a known top card stayed on top. A search of a
+  named player's zones stopped before the search and the shuffle when the number
+  of cards was 0, unless the amount was X or a count; theirs is "that many". A
+  search for 0 cards now goes on, whatever the amount is. An earlier fix for
+  `Nightmare Incursion` had listed only the kinds of amount then seen to be 0.
+  Guard: `Jester's Mask`'s scenario with an empty hand, in which
+  `Cosi's Trickster` triggers on the shuffle. Found by reading the code.
 
 - The game panicked when a resolving effect started a rule for the defending
   player, as Stromgald Spy's does. The kernel's check of rule changes had just

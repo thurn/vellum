@@ -65,11 +65,6 @@ pub(crate) fn zones_instruction<L: Layout>(
     let (Some(searcher), Some(owner)) = (run.one(searcher), run.one(owner)) else {
         return Ok(Outcome::NOTHING);
     };
-    // "Search target player's library for X cards, where X is the number of cards in your hand ...
-    // Then that player shuffles" is still a search and a shuffle when X is 0.
-    if count == 0 && !matches!(amount, Amount::X | Amount::Count(_)) {
-        return Ok(Outcome::NOTHING);
-    }
     let you = run.you();
     let cant_search_library =
         crate::continuous::rule_change::cant_search(run.game(), searcher, owner, you)?;
