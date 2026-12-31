@@ -1,11 +1,18 @@
 //! Sequences of instructions that Oracle text says in one sentence of their own.
 
-use super::{Ctx, Kind};
+use super::filters::Kind;
+use super::Ctx;
 use crate::effect::{Amount, Effect, Objects, Players};
 use crate::{
     Condition, CostAction, CounterKind, Duration, Filter, Keywords, Modification, OpponentsChoice,
     Subtype, Supertypes, TargetSpec,
 };
+
+/// The first two targets together.
+const BOTH: Objects = Objects::And(
+    &Objects::Target(crate::index::SpecIx::new(0)),
+    &Objects::Target(crate::index::SpecIx::new(1)),
+);
 
 /// Each basic land type with the walk that reads it (CR 702.14a).
 const WALKS: [(Subtype, Keywords); 5] = [
@@ -204,17 +211,13 @@ impl Ctx {
         else {
             return None;
         };
-        let both = Objects::And(
-            &Objects::Target(crate::index::SpecIx::new(0)),
-            &Objects::Target(crate::index::SpecIx::new(1)),
-        );
         let theirs = TargetSpec::permanent(Filter::All(&[
             crate::Filter::Types(crate::Types::CREATURE),
             Filter::Whose(&Players::EachOpponent),
         ]));
-        if whose != both
-            || *among != both
-            || *rest != both
+        if whose != BOTH
+            || *among != BOTH
+            || *rest != BOTH
             || first != theirs
             || second != TargetSpec::creature().controlled_by_target(0)
         {

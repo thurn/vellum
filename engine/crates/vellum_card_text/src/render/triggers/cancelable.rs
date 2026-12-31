@@ -6,7 +6,7 @@ use super::super::words::{mana_text, uncapitalized};
 use crate::Behavior;
 use crate::effect::Effect;
 use crate::mana::ManaCost;
-use crate::trigger::Trigger;
+use crate::trigger::{DealtTo, Trigger, TriggerEvent};
 
 impl Ctx {
     /// "It deals an additional 3 damage to that player or planeswalker at the beginning of your next
@@ -70,9 +70,14 @@ impl Ctx {
     fn damages_players_alone(&self) -> bool {
         self.face.is_some_and(|face| {
             face.abilities.iter().any(|ability| {
-                ability.trigger().is_some_and(|&trigger| {
-                    trigger == Trigger::DEALS_DAMAGE_TO_A_PLAYER
-                        || trigger == Trigger::DEALS_COMBAT_DAMAGE_TO_A_PLAYER
+                ability.trigger().is_some_and(|trigger| {
+                    matches!(
+                        trigger.event,
+                        TriggerEvent::DealsDamage {
+                            to: DealtTo::Player,
+                            ..
+                        }
+                    )
                 })
             })
         })
