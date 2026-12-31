@@ -67,8 +67,10 @@ TOKEN_RE: re.Pattern[str] = re.compile(
 # The hook's timeout in `.claude/settings.json` is 5 s; stay under it.
 DEADLINE_SECONDS: float = 4.0
 
-# Mirrors `DIGEST_LINE_CHARS` and `TOOL_RESULT_CHARS` in `ignite_core::protocol::cli`.
+# Mirrors `DIGEST_LINE_CHARS`, `TOOL_CALL_CHARS` and `TOOL_RESULT_CHARS` in
+# `ignite_core::protocol::cli`.
 DIGEST_LINE_CHARS: int = 2000
+TOOL_CALL_CHARS: int = 20_000
 TOOL_RESULT_CHARS: int = 400
 
 # The most transcript lines in one digest post and usage requests in one usage post, so that a
@@ -226,9 +228,9 @@ def input_line(tool_input: object) -> str:
 
 
 def tool_line(name: str, text: str) -> str:
+    """`name: input` with the whole input, or just `name` for a call with no input."""
     stripped = text.strip()
-    first = stripped.splitlines()[0].strip() if stripped else ""
-    return f"{name}: {first}" if first else name
+    return f"{name}: {stripped}" if stripped else name
 
 
 def result_text(content: object) -> str:
@@ -322,7 +324,7 @@ def digest(
                     if isinstance(identifier, str):
                         calls[identifier] = first_entry + len(entries)
                     text = tool_line(name, input_line(block.get("input")))
-                    add("tool", cut(text, DIGEST_LINE_CHARS), at)
+                    add("tool", cut(text, TOOL_CALL_CHARS), at)
         elif event.get("type") == "user":
             for block in blocks_of(event):
                 if block.get("type") != "tool_result":

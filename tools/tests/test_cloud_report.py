@@ -123,7 +123,7 @@ def test_digest_lines_are_posted_once(session: Session, hub: FakeHub) -> None:
     lines = digests[0]["lines"]
     assert [(line["kind"], line["text"]) for line in lines] == [  # type: ignore[index]
         ("assistant", "Reading the files."),
-        ("tool", "Bash: ls tools"),
+        ("tool", "Bash: ls tools\nmore"),
         ("tool_result", "a.py\nb.py"),
         ("tool", "Bash: ignite land"),
         ("tool_result", "landed"),
@@ -134,6 +134,16 @@ def test_digest_lines_are_posted_once(session: Session, hub: FakeHub) -> None:
     assert {line["session"] for line in lines} == {SESSION}  # type: ignore[index]
     assert digests[0]["model"] == "claude-sonnet-5-5"
     assert {auth for _, _, auth, _ in hub.requests} == {"Bearer igcr_token"}
+
+
+def test_a_long_command_is_posted_whole(session: Session, hub: FakeHub) -> None:
+    command = "\n".join(f"echo line {number}" for number in range(300))
+    block = {"type": "tool_use", "id": "a", "name": "Bash", "input": {"command": command}}
+    event = {"type": "assistant", "message": {"content": [block]}}
+    session.transcript.write_text(json.dumps(event) + "\n")
+    session.call()
+    (digest,) = hub.posted("/digest")
+    assert digest["lines"][0]["text"] == f"Bash: {command}"  # type: ignore[index]
 
 
 def test_new_lines_continue_the_numbering(session: Session, hub: FakeHub) -> None:
