@@ -249,3 +249,39 @@ def test_rulings_audit_tree_scans_library_scenarios_once(
     monkeypatch.setattr(rulings.vocabulary, "entries", list)
     rulings.audit_tree(root, root / "missing.jsonl.gz")
     assert spy.call_count == 1
+
+
+def test_a_landing_is_refused_for_a_finding_the_tip_does_not_have(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    root = _init_repo(tmp_path)
+    red = "engine/crates/vellum_rules/src/red.rs"
+    added = "engine/crates/vellum_rules/src/added.rs"
+    _write(root, red, "<<<<<<< ours\n")
+    monkeypatch.setenv("IGNITE_BASE", _commit(root, "chore: base"))
+    monkeypatch.setenv("IGNITE_NARROWED", "1")
+
+    def result(name: str) -> dict[str, object]:
+        (check,) = rules.find("source", [name])
+        return rules.result(check, root)
+
+    # At the tip the file-local check is red, and there is nothing new.
+    assert result("conflict-markers")["outcome"] == "fail"
+    assert result("new-findings") == {
+        "check": "source:new-findings",
+        "outcome": "pass",
+    }
+
+    # A change that only moves the old finding down adds nothing.
+    _write(root, red, "// moved\n<<<<<<< ours\n")
+    assert result("conflict-markers")["outcome"] == "fail"
+    assert result("new-findings")["outcome"] == "pass"
+
+    # A second finding in the same file, and one in a new file, are the change's.
+    _write(root, red, "<<<<<<< ours\n<<<<<<< ours\n")
+    _write(root, added, ">>>>>>> theirs\n")
+    refused = result("new-findings")
+    assert refused["outcome"] == "fail"
+    message = str(refused["message"])
+    assert f"{added}:1: conflict marker [source:conflict-markers]" in message
+    assert message.count(red) == 1

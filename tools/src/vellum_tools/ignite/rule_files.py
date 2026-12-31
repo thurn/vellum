@@ -48,6 +48,8 @@ class RuleFiles:
         self._present: dict[str, bool] = {}
         self._matches: dict[tuple[str, str], bool] = {}
         self._is_file: dict[str, bool] = {}
+        # What each check that has run found, by name.
+        self.found: dict[str, list[str]] = {}
 
     @cached_property
     def tracked(self) -> list[str]:

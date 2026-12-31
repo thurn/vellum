@@ -14,6 +14,9 @@ Two commands, both run from the checkout's root:
   when it is unset): `{"check": ..., "outcome": "pass" | "fail" | "incomplete", "at": ...,
   "message": ...}`. It exits 1 when a check failed and 2 for a check it does not know.
 
+`source:new-findings` runs the file-local checks of `source` again and fails on what the base
+commit does not have (`new_findings.py` says why).
+
 A check reports `incomplete`, never a pass, when it cannot run: the Comprehensive Rules text
 is neither in the machine's cache nor downloadable, the Scryfall rulings are neither cached
 nor downloadable, `just` is older than the justfile's format needs, or git cannot answer.
@@ -59,6 +62,7 @@ from .. import (
     thread_starts,
     two_player,
 )
+from . import new_findings
 from .rule_checks import (
     CARD_NAME_MODULES,
     LOCATION,
@@ -133,7 +137,10 @@ def tree(directories: Sequence[str]) -> list[str]:
 
 
 # What a check reads that no file holds, by check name (see `commit_digest`).
-DIGESTS: dict[str, Callable[[Path], str]] = {"commit-subject": commit_digest}
+DIGESTS: dict[str, Callable[[Path], str]] = {
+    "commit-subject": commit_digest,
+    "new-findings": new_findings.digest,
+}
 
 
 MARKDOWN = ["*.md", "**/*.md"]
@@ -450,6 +457,33 @@ CHECKS: tuple[Check, ...] = (
 )
 
 
+FILE_LOCAL: tuple[Check, ...] = tuple(c for c in CHECKS if c.file_local)
+
+
+def new_findings_check(files: RuleFiles) -> list[str]:
+    return new_findings.check(
+        files, [(c.name, lambda f, c=c: found_by(c, f)) for c in FILE_LOCAL]
+    )
+
+
+CHECKS += (
+    Check(
+        "new-findings",
+        "source",
+        new_findings_check,
+        tuple(dict.fromkeys(p for c in FILE_LOCAL for p in c.inputs)),
+        file_local=True,
+    ),
+)
+
+
+def found_by(check: Check, files: RuleFiles) -> list[str]:
+    """What the check finds in `files`, run once for each tree of a batch."""
+    if check.name not in files.found:
+        files.found[check.name] = check.run(files)
+    return files.found[check.name]
+
+
 def family_checks(family: str) -> list[Check]:
     return [c for c in CHECKS if c.family == family]
 
@@ -486,7 +520,7 @@ def listing(family: str, root: Path) -> list[dict[str, str | list[str]]]:
 def result(check: Check, files: Path | RuleFiles) -> dict[str, object]:
     """One check's result line."""
     try:
-        found = check.run(RuleFiles(files) if isinstance(files, Path) else files)
+        found = found_by(check, RuleFiles(files) if isinstance(files, Path) else files)
     except Incomplete as reason:
         return {"check": check.full, "outcome": "incomplete", "message": str(reason)}
     if not found:
