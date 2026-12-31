@@ -28,6 +28,6 @@ pub mod scenarios {
         "Dauthi Warlord counts creatures with shadow on both sides, itself included",
     )
     .battlefield(P0, &[Card::DauthiWarlord])
-    .battlefield(P1, &[Card::DauthiWarlord, Prop::VanillaCreature])
+    .battlefield(P1, &[Card::DauthiWarlord, Prop::Vanilla])
     .then(&[ME.pt(Card::DauthiWarlord, 2, 1)])];
 }

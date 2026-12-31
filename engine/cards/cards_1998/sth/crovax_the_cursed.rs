@@ -21,9 +21,12 @@ pub static CARD: CardDef = Printed::CrovaxTheCursed
                 you(),
                 &sacrifice_chosen(you(), Filter::Types(Types::CREATURE), 1),
             ),
-            if_else(
+            if_then(
                 Condition::Did,
                 &add_counters(this(), CounterKind::PlusOne, 1),
+            ),
+            if_then(
+                Condition::Not(&Condition::Did),
                 &remove_counters(this(), CounterKind::PlusOne, 1),
             ),
         ])),

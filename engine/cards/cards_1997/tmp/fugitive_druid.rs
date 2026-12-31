@@ -16,4 +16,5 @@ pub static CARD: CardDef = Printed::FugitiveDruid
         &AURA,
     ))
     .effect(&draw(you(), 1))])
+    .wordings(&[Wording::of(0).says_you()])
     .card();

@@ -24,14 +24,11 @@ pub static CARD: CardDef = Printed::MonstrousHound
         })
         .only_if(&Condition::Not(&Condition::Compare(
             MINE,
-            Comparison::AtLeast,
-            Amount::Plus(
-                1,
-                &Amount::Count(&permanents_controlled_by(
-                    &Players::DefendingPlayer,
-                    Filter::Types(Types::LAND),
-                )),
-            ),
+            Comparison::MoreThan,
+            Amount::Count(&permanents_controlled_by(
+                &Players::DefendingPlayer,
+                Filter::Types(Types::LAND),
+            )),
         ))),
         Ability::rule_change(&RuleChange {
             players: Players::You,
@@ -40,14 +37,11 @@ pub static CARD: CardDef = Printed::MonstrousHound
         })
         .only_if(&Condition::Not(&Condition::Compare(
             MINE,
-            Comparison::AtLeast,
-            Amount::Plus(
-                1,
-                &Amount::Count(&permanents_controlled_by(
-                    &ATTACKING,
-                    Filter::Types(Types::LAND),
-                )),
-            ),
+            Comparison::MoreThan,
+            Amount::Count(&permanents_controlled_by(
+                &ATTACKING,
+                Filter::Types(Types::LAND),
+            )),
         ))),
     ])
     .card();

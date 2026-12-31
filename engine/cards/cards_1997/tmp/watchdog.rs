@@ -8,7 +8,7 @@
 
 use crate::prelude::*;
 
-static UNTAPPED: Condition = Condition::Is(Objects::This, Filter::Not(&Filter::Tapped));
+const UNTAPPED: Condition = Condition::Is(Objects::This, Filter::Not(&Filter::Tapped));
 
 pub static CARD: CardDef = Printed::Watchdog
     .abilities(&[
@@ -22,7 +22,7 @@ pub static CARD: CardDef = Printed::Watchdog
                 creature(),
                 Filter::AttackingPlayer(&Players::You),
             ])),
-            condition: Some(&UNTAPPED),
+            condition: Some(UNTAPPED),
             modifications: &[Modification::ModifyPt(-1, 0)],
         }),
     ])
