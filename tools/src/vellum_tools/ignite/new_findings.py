@@ -75,7 +75,11 @@ def check(files: RuleFiles, checks: Sequence[tuple[str, Found]]) -> list[str]:
         git(base, "checkout", "-q", "--detach", start)
         base_files = BaseFiles(base, files)
         for name, run, found in failing:
-            old = Counter(map(key, run(base_files)))
+            try:
+                old = Counter(map(key, run(base_files)))
+            except OSError:
+                # The change adds a file the check reads, so the base had no verdict.
+                old = Counter()
             for finding in found:
                 if NOTE in finding:
                     continue
