@@ -7,7 +7,7 @@ use crate::phrases::NONBASIC_LANDWALK_TYPES;
 use crate::{
     ChosenKind, CombatSide, Condition, CostAction, CounterKind, Duration, Filter, Keywords, Modification,
     OpponentsChoice,
-    Subtype, Supertypes, TargetSpec,
+    Subtype, Supertypes, TargetSpec, Zone,
 };
 
 /// The first two targets together.
@@ -362,7 +362,7 @@ impl Ctx {
             return None;
         };
         let blocks_it = parts.iter().any(|part| {
-            matches!(part, Filter::InCombatWith(CombatSide::Blocking, &of) if of == attacker)
+            matches!(part, &Filter::InCombatWith(CombatSide::Blocking, &of) if of == attacker)
         });
         if objects != blockers || !blocks_it {
             return None;
