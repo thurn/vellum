@@ -7,6 +7,7 @@
 //! {1}: This creature gets +0/+1 until end of turn.
 //! {3}: This creature deals 1 damage to target creature without flying that's attacking you.
 // End of the generated card header.
+// Provisional (proof, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

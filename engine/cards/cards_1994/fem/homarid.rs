@@ -9,6 +9,7 @@
 //! Whenever there are four or more tide counters on this creature, remove all tide counters from
 //! it.
 // End of the generated card header.
+// Provisional (ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

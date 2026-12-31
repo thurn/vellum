@@ -5,6 +5,7 @@
 //! Snow forestwalk (This creature can't be blocked as long as defending player controls a snow
 //! Forest.)
 // End of the generated card header.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

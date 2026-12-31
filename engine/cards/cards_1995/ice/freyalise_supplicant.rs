@@ -5,6 +5,7 @@
 //! {T}, Sacrifice a red or white creature: This creature deals damage to any target equal to half
 //! the sacrificed creature's power, rounded down.
 // End of the generated card header.
+// Provisional (ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 use vellum_card::SpecIx;

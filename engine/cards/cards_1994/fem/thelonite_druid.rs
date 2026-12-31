@@ -5,6 +5,7 @@
 //! {1}{G}, {T}, Sacrifice a creature: Forests you control become 2/3 creatures until end of turn.
 //! They're still lands.
 // End of the generated card header.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

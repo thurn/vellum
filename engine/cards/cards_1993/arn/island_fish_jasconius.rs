@@ -7,6 +7,7 @@
 //! This creature can't attack unless defending player controls an Island.
 //! When you control no Islands, sacrifice this creature.
 // End of the generated card header.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

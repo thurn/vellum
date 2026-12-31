@@ -4,6 +4,7 @@
 //!
 //! {T}: Add {C}{C}. Spend this mana only to activate abilities of artifacts.
 // End of the generated card header.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

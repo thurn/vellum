@@ -6,6 +6,7 @@
 //! Lost Order of Jarkeld's power and toughness are each equal to 1 plus the number of creatures the
 //! chosen player controls.
 // End of the generated card header.
+// Provisional (ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
