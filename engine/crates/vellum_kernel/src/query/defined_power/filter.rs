@@ -138,6 +138,7 @@ pub(super) fn depends_on_you(filter: Filter) -> bool {
         | Filter::HasLevelUp
         | Filter::HasModular
         | Filter::HasFading
+        | Filter::HasCumulativeUpkeep
         | Filter::HasSuspend
         | Filter::CommanderKeyword(_)
         | Filter::HasAdventure

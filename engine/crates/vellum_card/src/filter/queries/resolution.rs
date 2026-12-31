@@ -120,6 +120,7 @@ impl Filter {
             | Filter::HasLevelUp
             | Filter::HasModular
             | Filter::HasFading
+            | Filter::HasCumulativeUpkeep
             | Filter::HasSuspend
             | Filter::CommanderKeyword(_)
             | Filter::HasAdventure

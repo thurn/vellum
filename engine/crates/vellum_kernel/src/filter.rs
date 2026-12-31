@@ -66,8 +66,8 @@ pub use self::names::{Names, UNLISTED_NAME, count_different, different_names, sa
 pub use self::no_abilities::prints_casting_ability;
 pub use self::no_abilities::prints_none as prints_no_abilities;
 pub use self::own_abilities::{
-    has_counter_keyword, prints_commander_keyword, prints_counter_keyword, prints_level_up,
-    prints_modular,
+    has_counter_keyword, prints_commander_keyword, prints_counter_keyword,
+    prints_cumulative_upkeep, prints_level_up, prints_modular,
 };
 pub use self::players::{enchanted_as_x, is_an_opponent, is_for, names_as_x, reads};
 use self::players::{is_for_x, owned, owned_by_controller};
@@ -375,6 +375,7 @@ impl Evaluate for Filter {
             | Filter::HasLevelUp
             | Filter::HasModular
             | Filter::HasFading
+            | Filter::HasCumulativeUpkeep
             | Filter::HasSuspend
             | Filter::CommanderKeyword(_)
             | Filter::HasAdventure

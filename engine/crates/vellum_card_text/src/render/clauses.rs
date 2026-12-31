@@ -17,6 +17,7 @@ use crate::filter::Filter;
 use crate::{Duration, Modification};
 use vellum_card::ManaGain;
 
+mod absent_ability;
 mod any_number;
 mod before_return;
 pub use any_number::render_any_number;

@@ -9,8 +9,8 @@ use super::paid::{
     discarded_mana_value, keeps_paid, reads_total_power, record_paid, sacrificed_power,
 };
 use super::{
-    Bitboard, CastStep, Casting, Chosen, CostAction, Full, GameTable, Layout, Measure, Opt,
-    Pending, Sink, StackEntry, State, Zone, among, convoke, mana, materials, part_at,
+    Bitboard, Capability, CastStep, Casting, Chosen, CostAction, Full, GameTable, Layout, Measure,
+    Opt, Pending, Sink, StackEntry, State, Zone, among, convoke, mana, materials, part_at,
     part_being_paid, pay, pay_with_all, remember_cost_pick, step, substitute_options, top, totals,
 };
 use crate::layout::Queue as _;
@@ -306,6 +306,7 @@ fn pay_up_to<L: Layout>(
         super::source::keep_watched_source(s, t, sink)?;
     }
     pay_with_all(s, t, sink, action, chosen, c.player, paying.chosen)?;
+    note_tapped(s, t, action, paying.chosen)?;
     pay(s, t, sink, c, paying.part + 1)
 }
 
@@ -371,6 +372,24 @@ pub(super) fn takes_source_too<L: Layout>(t: &GameTable, entry: &StackEntry<L>) 
     (entry.ability_in(t)).is_some_and(|ability| ability.cost().sacrifices_this_and_others())
 }
 
+/// Notes each of `objects`, which a cost with `action` just took, as tapped to pay for the ability on
+/// top of the stack ([`super::note_tapped_to_pay`]). One test of the action for any other cost, and one more in
+/// a game with no card that asks.
+#[inline]
+fn note_tapped<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    action: CostAction,
+    objects: Bitboard<L::Slot>,
+) -> Result<(), Full> {
+    if action == CostAction::Tap && t.can(Capability::ReadsTappedToPay) {
+        for slot in objects.sorted(|slot| slot) {
+            super::note_tapped_to_pay(s, t, slot)?;
+        }
+    }
+    Ok(())
+}
+
 /// Links the objects that a cost of the spell on top of the stack has just exiled to that spell,
 /// as [`link_exiled`](super::super::delve::link_exiled) does those delve exiles: "As an additional
 /// cost to cast this spell, exile a creature you control", and then "each card exiled with it"
@@ -388,7 +407,7 @@ pub(super) fn link_paid<L: Layout>(
     if action == CostAction::Exile && !exiled_for_another(s, t) {
         super::super::delve::link_exiled(s, t, sink, objects)?;
     }
-    Ok(())
+    note_tapped(s, t, action, objects)
 }
 
 /// Whether the top of the stack is a spell no cost of whose own face exiles cards that its permanent

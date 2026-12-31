@@ -182,6 +182,9 @@ impl Ctx {
         if let Some(clauses) = self.instead_if_paid(condition, then, otherwise) {
             return clauses;
         }
+        if let Some(clauses) = self.gained_if_absent(condition, then, otherwise) {
+            return clauses;
+        }
         if let Some(clauses) = self.instead_from_graveyard(condition, then, otherwise) {
             return clauses;
         }

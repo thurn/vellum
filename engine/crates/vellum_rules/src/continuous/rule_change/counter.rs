@@ -307,7 +307,7 @@ fn matches_spell<L: Layout>(
         | Filter::HasKicker
         | Filter::HasUnearth
         | Filter::HasLevelUp
-        | Filter::HasModular | Filter::HasFading | Filter::HasSuspend | Filter::CommanderKeyword(_)
+        | Filter::HasModular | Filter::HasFading | Filter::HasCumulativeUpkeep | Filter::HasSuspend | Filter::CommanderKeyword(_)
         | Filter::Modal
         | Filter::CastFrom(_)
         | Filter::CrewedByThisThisTurn

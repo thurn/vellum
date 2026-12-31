@@ -513,6 +513,14 @@ with_first_capabilities! {
     /// ([`vellum_card::Filter::WasBlockedThisTurn`]), so each that becomes blocked records
     /// [`crate::effects::damage_sources::TurnFact::WasBlocked`].
     ReadsBecameBlocked = 326,
+    /// A card asks whether a creature blocked or became blocked since a player's last upkeep
+    /// ([`vellum_card::Filter::BlockedOrBecameBlockedSinceYourLastUpkeep`]), so each creature that
+    /// does either records it until each player's upkeep ends ([`crate::Memo::InBlockSinceUpkeep`]).
+    InBlockSinceUpkeep = 437,
+    /// A card asks which permanents were tapped this turn to pay for its source's abilities
+    /// ([`vellum_card::Filter::TappedToPayForThis`]), so each permanent tapped for the cost of an
+    /// activated ability remembers that ability's source ([`crate::Memo::TappedToPayFor`]).
+    ReadsTappedToPay = 429,
     /// A card asks whether a permanent attacked during a player's last turn
     /// ([`vellum_card::Filter::AttackedDuringYourLastTurn`]), so each attacker remembers the turn
     /// ([`crate::Memo::TurnsAttacked`]).

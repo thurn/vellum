@@ -115,9 +115,13 @@ fn block_declaration_rules<L: Layout>(
     if t.can(Capability::ReadsBecameBlocked) {
         s.note_became_blocked()?;
     }
+    if t.can(Capability::InBlockSinceUpkeep) {
+        s.remember_blocked_since_upkeep()?;
+    }
     if t.can(Capability::ReadsBlockedThisTurn)
         || t.can(Capability::CombatDeclarations)
         || t.can(Capability::AttackedOrBlockedSinceUpkeep)
+        || t.can(Capability::InBlockSinceUpkeep)
     {
         note_blockers(s, t)?;
     }
@@ -154,6 +158,9 @@ fn note_blocker<L: Layout>(s: &mut State<L>, t: &GameTable, slot: L::Slot) -> Re
     }
     if t.can(Capability::AttackedOrBlockedSinceUpkeep) {
         s.remember_attacked_or_blocked_since_upkeep(slot)?;
+    }
+    if t.can(Capability::InBlockSinceUpkeep) {
+        s.remember_in_block_since_upkeep(slot)?;
     }
     Ok(())
 }

@@ -683,6 +683,9 @@ impl Ctx {
         if filter == Filter::AttackedOrBlockedSinceYourLastUpkeep {
             return format!("{what} didn't attack or block since your last upkeep");
         }
+        if filter == Filter::BlockedOrBecameBlockedSinceYourLastUpkeep {
+            return format!("{what} hasn't blocked or been blocked since your last upkeep");
+        }
         if filter == Filter::AttackedThisCombat {
             return format!("{what} didn't attack this combat");
         }

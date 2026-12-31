@@ -203,6 +203,7 @@ pub(crate) fn player_matches<L: crate::layout::Layout>(
             | Filter::HasLevelUp
             | Filter::HasModular
             | Filter::HasFading
+            | Filter::HasCumulativeUpkeep
             | Filter::HasSuspend
             | Filter::CommanderKeyword(_)
             | Filter::HasAdventure

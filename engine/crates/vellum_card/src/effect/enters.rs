@@ -151,6 +151,7 @@ fn requires_basic(filter: Filter) -> bool {
         | Filter::HasLevelUp
         | Filter::HasModular
         | Filter::HasFading
+        | Filter::HasCumulativeUpkeep
         | Filter::HasSuspend
         | Filter::CommanderKeyword(_)
         | Filter::HasAdventure

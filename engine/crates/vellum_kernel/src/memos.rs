@@ -38,6 +38,7 @@ use vellum_card::OneAtATime;
 
 mod assist;
 mod attacks;
+mod blocked_since;
 mod blocks;
 mod combat;
 mod combats;
@@ -238,6 +239,7 @@ impl<L: Layout> Store<L> for Memos<L> {
                         | Memo::CrewedByKinds(_)
                         | Memo::Mounted(_)
                         | Memo::Crewed(_)
+                        | Memo::TappedToPayFor(_)
                         | Memo::WasAttachedTo(_)
                         | Memo::WasBlocking(_)
                         | Memo::WasBlockedBy(_)

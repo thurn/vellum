@@ -114,6 +114,13 @@ pub(super) fn object_history(filter: &Filter) -> Capabilities {
                 Capability::ReadsBecameBlocked.bit() | Capability::BlockDeclarationRules.bit()
             }
             PastFact::AttackedDuringYourLastTurn => Capability::RemembersLastTurnsAttackers.bit(),
+            // The readers that pass the source look for the capability of any such fact.
+            PastFact::TappedToPayForThis => {
+                Capability::ReadsTappedToPay.bit() | Capability::ReadsDamagedPlayers.bit()
+            }
+            PastFact::BlockedOrBecameBlockedSinceYourLastUpkeep => {
+                Capability::InBlockSinceUpkeep.bit() | Capability::BlockDeclarationRules.bit()
+            }
         }
     } else if *filter == Filter::CouldHaveAttackedThisTurn {
         Capability::ReadsPossibleAttackers.bit()

@@ -208,6 +208,7 @@ pub(super) fn last_drop_in_filter(
         | Filter::HasLevelUp
         | Filter::HasModular
         | Filter::HasFading
+        | Filter::HasCumulativeUpkeep
         | Filter::HasSuspend
         | Filter::CommanderKeyword(_)
         | Filter::HasAdventure

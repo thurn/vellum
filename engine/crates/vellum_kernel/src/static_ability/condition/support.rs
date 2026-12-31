@@ -96,6 +96,7 @@ pub(crate) fn supported(condition: &Condition) -> bool {
         | Condition::EnteredLastTurnUnder { .. }
         | Condition::YouDiscarded(_)
         | Condition::Monstrous(_)
+        | Condition::HasGranted { .. }
         | Condition::AttackingBattle(_)
         | Condition::AttackingAlone(_)
         | Condition::AttackingThatPlayerAlone(_)

@@ -403,6 +403,7 @@ pub mod owners_emblems_and_relics;
 mod pack_tactics;
 pub mod paid;
 mod paid_arrivals;
+mod paid_blocked_and_granted;
 pub mod paid_instead;
 mod paired_damage;
 mod pairs_and_cages;

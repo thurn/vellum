@@ -176,6 +176,7 @@ pub(crate) fn passes_so_far<L: Layout>(
         | Filter::HasLevelUp
         | Filter::HasModular
         | Filter::HasFading
+        | Filter::HasCumulativeUpkeep
         | Filter::HasSuspend
         | Filter::CommanderKeyword(_)
         | Filter::WithToxic

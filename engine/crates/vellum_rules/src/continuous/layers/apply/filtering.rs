@@ -271,6 +271,7 @@ pub(super) fn passes<L: Layout>(
         | Filter::HasLevelUp
         | Filter::HasModular
         | Filter::HasFading
+        | Filter::HasCumulativeUpkeep
         | Filter::HasSuspend
         | Filter::CommanderKeyword(_)
         | Filter::AttackingYouOrYourPlaneswalkers
@@ -635,6 +636,7 @@ pub(crate) fn filter_reads(filter: Filter) -> Characteristics {
         | Filter::HasLevelUp
         | Filter::HasModular
         | Filter::HasFading
+        | Filter::HasCumulativeUpkeep
         | Filter::HasSuspend
         | Filter::CommanderKeyword(_)
         | Filter::WithToxic => {

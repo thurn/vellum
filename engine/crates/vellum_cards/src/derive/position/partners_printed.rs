@@ -290,6 +290,7 @@ pub(crate) fn printed(
         Filter::HasLevelUp => vellum_kernel::filter::prints_level_up(face),
         Filter::HasModular => vellum_kernel::filter::prints_modular(face),
         Filter::HasFading => vellum_kernel::filter::prints_counter_keyword(face, vellum_card::CounterKeyword::Fading),
+        Filter::HasCumulativeUpkeep => vellum_kernel::filter::prints_cumulative_upkeep(face),
         Filter::HasSuspend => face.abilities.iter().any(vellum_card::Ability::is_suspend_trigger),
         Filter::CommanderKeyword(keyword) => {
             vellum_kernel::filter::prints_commander_keyword(face, *keyword)

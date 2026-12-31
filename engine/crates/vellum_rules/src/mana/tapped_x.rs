@@ -88,6 +88,8 @@ pub(super) fn activate<L: Layout>(
             let one = crate::zones::tokens::stack::split_one(s, sink, one)?;
             if let Some(target) = s.permanent_at(one) {
                 event::tap_together(s, t, sink, target)?;
+                let source = s.object_ref(slot);
+                crate::casting::parts::note_tapped_for_mana_ability(s, t, source, one)?;
             }
         }
         activate_product(s, t, sink, permanent, ability, printed, x)

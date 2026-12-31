@@ -21,6 +21,7 @@ use super::Scene;
 mod as_cast;
 mod cast_another;
 mod clash;
+mod has_granted;
 mod helpers;
 mod opponents;
 mod past_controllers;
@@ -209,6 +210,7 @@ impl<L: Layout> Scene<'_, L> {
             Condition::HasAnotherActivatedAbility => self
                 .source()
                 .is_some_and(|source| self.s.has_several_activated_abilities(self.t, source.slot)),
+            Condition::HasGranted { object, ability } => self.has_granted(object, ability),
             // See CR 701.54a. The trigger's object is the creature chosen, if there was one. One
             // that came back since it left is a new object (see CR 400.7).
             Condition::ChoseOtherRingBearer => (self.subject.info.object)

@@ -325,6 +325,7 @@ pub(super) fn combined<L: Layout>(
         Filter::HasLevelUp => own_abilities::has_level_up(s, t, slot),
         Filter::HasModular => own_abilities::has_modular(s, t, slot),
         Filter::HasFading => own_abilities::has_counter_keyword(s, t, slot, CounterKeyword::Fading),
+        Filter::HasCumulativeUpkeep => own_abilities::has_cumulative_upkeep(s, t, slot),
         Filter::CommanderKeyword(keyword) => {
             own_abilities::has_commander_keyword(s, t, slot, *keyword)
         }
@@ -399,7 +400,7 @@ pub(super) fn combined<L: Layout>(
         | Filter::CouldEnchant(_)
         // Only a prevention knows whose band it is, and reads that itself.
         | Filter::BandedWithThis
-        | Filter::Past(PastFact::DealtDamageByThis | PastFact::DealtDamageToThisThisTurn) => false,
+        | Filter::Past(PastFact::DealtDamageByThis | PastFact::DealtDamageToThisThisTurn | PastFact::TappedToPayForThis) => false,
         Filter::WithToxic => s.has_toxic(t, slot),
         Filter::TargetedByAbilityOf(source) => {
             super::targeted_by::targeted_by_ability(s, t, slot, source, you, words, x)
@@ -425,6 +426,9 @@ pub(super) fn combined<L: Layout>(
         Filter::TurnedUpThisTurn => s.turned_up_this_turn(s.object_ref(slot)),
         Filter::Past(PastFact::WasBlockedThisTurn) => s.was_blocked_this_turn(s.object_ref(slot)),
         Filter::Past(PastFact::AttackedDuringYourLastTurn) => s.attacked_last_turn_of(slot, you),
+        Filter::Past(PastFact::BlockedOrBecameBlockedSinceYourLastUpkeep) => {
+            s.in_block_since_upkeep(slot, you)
+        }
         Filter::DealtDamageByThisThisTurn => linked_to_source(s, slot, LinkKind::Damaged, x),
         Filter::All(_)
         | Filter::AnyOf(_)

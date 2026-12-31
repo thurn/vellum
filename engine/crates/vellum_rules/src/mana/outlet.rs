@@ -560,6 +560,8 @@ fn pay_parts<L: Layout>(
             for one in taken.sorted(|slot| slot) {
                 if let Some(target) = s.permanent_at(one) {
                     event::tap_together(s, t, sink, target)?;
+                    let source = s.object_ref(slot);
+                    crate::casting::parts::note_tapped_for_mana_ability(s, t, source, one)?;
                 }
             }
         }

@@ -24626,5 +24626,27 @@
       "the object became that color 'in addition' to its other colors). ",
       "Effects may also make a colored object become colorless.\""
     ]
+  },
+  {
+    "oracle": "forge",
+    "card": "Vodalian War Machine",
+    "scenario": [
+      "a Merfolk that left and returned was not tapped for Vodalian War ",
+      "Machine"
+    ],
+    "reason": [
+      "Forge remembers the Merfolk tapped for Vodalian War Machine as cards ",
+      "and compares them by card ID, so it destroys one that was exiled and ",
+      "returned since, which is a new object."
+    ],
+    "code": [
+      "forge-gui/res/cardsfolder/v/vodalian_war_machine.txt#SVar:TrigStore"
+    ],
+    "cr": [
+      "CR 400.7 (https://yawgatog.com/resources/magic-rules/#R4007): \"An ",
+      "object that moves from one zone to another becomes a new object with ",
+      "no memory of, or relation to, its previous existence. This rule has ",
+      "the following exceptions.\""
+    ]
   }
 ]
