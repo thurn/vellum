@@ -1,5 +1,4 @@
-//! Sticker sheets 25 to 32 against their inserts: each slot's ticket cost and identity, and the
-//! rules text of the abilities a sheet file binds.
+//! Sticker sheets 25 to 32 against their inserts: each slot's ticket cost and identity.
 
 use vellum_card::{SheetId, StickerFace};
 
@@ -44,53 +43,4 @@ fn sheets_25_to_32_have_the_printed_slots_and_costs() {
             }
         }
     }
-}
-
-/// Where an insert and the renderer word one rule differently. Sheet 27's die replacement is said
-/// as Bamboozling Beeble says it, and sheets 28 and 32 print the older form of "enters". With no
-/// card to read, the renderer calls the bearer "this permanent", leaves out an ability word, and
-/// says a granted keyword as a sentence.
-const WORDINGS: [(&str, &str); 7] = [
-    (", then you choose", " and you choose"),
-    (
-        "a creature enters under your control",
-        "a creature you control enters",
-    ),
-    ("Whenever this creature", "Whenever this permanent"),
-    ("block this creature", "block this permanent"),
-    ("This creature gets", "This permanent gets"),
-    ("Morbid — ", ""),
-    ("Skulk", "This permanent has skulk."),
-];
-
-#[test]
-fn sheets_25_to_32_render_the_text_of_their_inserts() {
-    let mut differing = Vec::new();
-    for (number, ..) in PRINTED {
-        let entry = vellum_cards::SHEETS[usize::from(number - 1)].expect("a sheet file");
-        for (place, abilities) in (0u8..).zip(entry.abilities) {
-            let rendered: Vec<String> = abilities
-                .iter()
-                .map(|ability| {
-                    // The insert's text is kept without reminder text.
-                    let text = vellum_card_text::render_ability(ability);
-                    text.split(" (").next().unwrap_or_default().to_owned()
-                })
-                .collect();
-            let slot = SheetId::FIRST_ABILITY + place;
-            let printed = SheetId::new(number).ability_text(slot);
-            let expected = printed.map(|printed| {
-                WORDINGS
-                    .iter()
-                    .fold(printed.to_owned(), |text, (old, new)| {
-                        text.replace(old, new)
-                    })
-            });
-            let rendered = Some(rendered.join(", "));
-            if rendered != expected {
-                differing.push((number, rendered, expected));
-            }
-        }
-    }
-    assert!(differing.is_empty(), "{differing:#?}");
 }

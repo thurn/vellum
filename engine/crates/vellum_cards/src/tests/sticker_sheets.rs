@@ -12,7 +12,26 @@ const SAME_WORDS: &[(&str, &str)] = &[
         "Whenever a land enters under your control",
         "Whenever a land you control enters",
     ),
+    (
+        "Whenever a creature enters under your control",
+        "Whenever a creature you control enters",
+    ),
     ("this permanent", "this creature"),
+    ("This permanent", "This creature"),
+    (
+        "Whenever this creature leaves the battlefield",
+        "When this creature leaves the battlefield",
+    ),
+    ("Whenever this creature dies", "When this creature dies"),
+    ("seven {TK}", "{TK}{TK}{TK}{TK}{TK}{TK}{TK}"),
+    (", then you choose", " and you choose"),
+    ("X is this creature's power", "X is its power"),
+    (
+        "This creature has protection from noncreature permanents as long as you control three \
+         or more artifacts.",
+        "As long as you control three or more artifacts, this creature has protection from \
+         noncreature permanents.",
+    ),
     ("counters on it.", "counters on this creature."),
     (
         "This creature gets +3/+3 as long as you have no cards in hand.",
@@ -42,6 +61,18 @@ const SAME_WORDS: &[(&str, &str)] = &[
     ),
 ];
 
+/// A keyword sticker's keywords in one order. The renderer joins and orders them its own way.
+fn keywords(text: &str) -> Vec<String> {
+    let mut words: Vec<String> = text
+        .to_lowercase()
+        .replace(" and ", ", ")
+        .split(", ")
+        .map(str::to_owned)
+        .collect();
+    words.sort();
+    words
+}
+
 /// The printed text in the words that a card's Oracle text uses today, without its ability word,
 /// which a creature's face adds. A keyword sticker prints the keyword alone.
 fn current(text: &str) -> String {
@@ -61,17 +92,25 @@ fn every_written_sheet_renders_as_its_ability_stickers() {
             let face = Face::EMPTY.types(Types::CREATURE).abilities(abilities);
             let text = render(&card("Test Creature", Box::leak(Box::new([face]))));
             let text = text.split_once(" — ").map_or(&*text, |(_, rest)| rest);
-            let text = text
-                .lines()
-                .map(|line| line.split_once(" (").map_or(line, |(keyword, _)| keyword))
-                .map(|line| line.strip_prefix("This creature has ").unwrap_or(line))
-                .collect::<Vec<_>>()
-                .join(", ");
+            let mut joined = String::new();
+            for line in text.lines() {
+                let line = line.split_once(" (").map_or(line, |(keyword, _)| keyword);
+                let line = line.strip_prefix("This creature has ").unwrap_or(line);
+                if !joined.is_empty() {
+                    joined.push_str(if joined.ends_with('.') { " " } else { ", " });
+                }
+                joined.push_str(line);
+            }
+            let text = joined;
             let printed = current(id.ability_text(slot).unwrap());
-            if !text
-                .trim_end_matches('.')
-                .eq_ignore_ascii_case(printed.trim_end_matches('.'))
-            {
+            let rendered = text.trim_end_matches('.');
+            // Only a sticker of keywords alone prints no period.
+            let same = if printed.contains('.') {
+                rendered.eq_ignore_ascii_case(printed.trim_end_matches('.'))
+            } else {
+                keywords(rendered) == keywords(&printed)
+            };
+            if !same {
                 wrong.push(format!("sheet {number}: {text:?} for {printed:?}"));
             }
         }
