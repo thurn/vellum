@@ -96,8 +96,11 @@ tolerance_percent = 1.0
 # It had crept back to 824,340,490. Undoing a paused run with one copy of the state, moving small
 # batches with small queues, and hashing the position for the mandatory-loop check only when it may
 # repeat lowered it to 803,769,649, counted in a cloud container.
+# Effects on the same permanents share one locked-in set, so no rollout of the benchmark widens any
+# more, and the table of those sets has four places instead of eight. That lowered it to 788,515,758,
+# counted in a cloud container.
 [profile.m-7502c9a2]
-revision = "d56c029a9d573d93fd4ca591a56b238a0b2a2efe"
+revision = "fe0162feb384dd03badd8f42cebb12c93a8c3bcf"
 fixture = "lucca-champion-decisions/v1"
 
 [profile.m-7502c9a2.runtime]
@@ -109,7 +112,7 @@ rustc = "rustc 1.101.0 (4fe83d837 2026-12-22)"
 gungraun = "gungraun-runner 0.20.0"
 
 [profile.m-7502c9a2.limits]
-instructions = 803_769_649
+instructions = 788_515_758
 
 # Cloud containers judge against cygnus's limits (`calibration.CLOUD`). The count benchmarks are
 # built as static musl binaries for generic x86-64 (no `target-cpu`), so no host C library or C

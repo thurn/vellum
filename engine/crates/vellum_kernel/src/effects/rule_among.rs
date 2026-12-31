@@ -34,22 +34,16 @@ impl<L: Layout> Effects<L> {
         }
     }
 
-    /// Whether the set of a rule change has members, all of them on the battlefield, and is its alone.
+    /// Whether the set of a rule change has members, all of them on the battlefield.
     pub(super) fn check_set_of_rule(
         &self,
         s: &State<L>,
         set: LockedIn<L>,
     ) -> Result<(), Violation> {
         let members = self.sets.members(set);
-        let named = |e: &&ContinuousEffect<L>| {
-            e.affected == Affects::Set(set)
-                || matches!(e.payload, Payload::RuleAmong(_, Some(other), _) if other == set)
-        };
         check(
-            !members.is_empty()
-                && members.all(|slot| s.object(slot).zone() == Zone::Battlefield)
-                && self.entries.iter().filter(named).count() == 1,
-            "a rule change with a set of permanents that is empty, shared or off the battlefield",
+            !members.is_empty() && members.all(|slot| s.object(slot).zone() == Zone::Battlefield),
+            "a rule change with a set of permanents that is empty or off the battlefield",
             None,
         )
     }
@@ -93,10 +87,7 @@ impl<L: Layout> State<L> {
             payload,
         });
         if pushed.is_err() {
-            if let Some(set) = set {
-                self.effects.sets.release(set);
-                self.effects.sets.trim();
-            }
+            self.effects.free_unnamed_sets();
             return pushed;
         }
         self.effects.kinds.0 |= payload.kind();

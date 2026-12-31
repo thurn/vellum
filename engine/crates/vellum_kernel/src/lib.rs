@@ -277,7 +277,7 @@
 //! | --- | --- | --- | --- | --- | --- |
 //! | Effects | a queue in the order the effects began, and a mask of the kinds live in it | 24 | 64 ([`effects::EFFECTS`]) | 1,552 | a `Vec` of 32-byte entries |
 //! | the keyed slots, shared by every store | one set of slots | | | 32 | 128 |
-//! | Effects' locked-in sets | a table of sets of slots, which an entry names by index; an empty set is a free place, and the table ends at its last set in use | 32 | 8 ([`effects::SETS`]) | 264 | a `Vec` |
+//! | Effects' locked-in sets | a table of sets of slots, which an entry names by index; entries on equal sets name one place, an empty set is a free place, and the table ends at its last set in use | 32 | 4 ([`effects::SETS`]) | 136 | a `Vec` |
 //! | the rules changed for each player | two sets of rules for each: those of the permanents' static abilities, stored with the layer results, and those of the Effects store's entries, its index | 8, a bit for each rule change the game numbered | 2 players, twice | 32 | the same |
 //! | Memos | a queue of (slot, memo) and a mask of the kinds live in it | 4, of the 4 allowed | 32 ([`memos::MEMOS`]) | 136, of the 136 allowed | a `Vec` of 4-byte entries |
 //! | Trackers | a set of slots for each kind keyed by permanent | 32 | 3 kinds | 96 | 128 each |
@@ -305,7 +305,7 @@
 //! abilities do not fit the index, still read their donors from the zones. A mask names the
 //! rows that may grant mana, so the mana solver checks the borrower's mask against it.
 //!
-//! `size_of::<State<Small>>()` is 21,736 bytes, which [`State`] asserts exactly. A change
+//! `size_of::<State<Small>>()` is 21,608 bytes, which [`State`] asserts exactly. A change
 //! that grows it reports the new size when it lands. New card state goes to a store, so a
 //! mechanism that needs a field of its own must take bytes back first.
 //!
@@ -341,14 +341,17 @@
 //! ([`State::locked_in`]). A set holds slots, not incarnations: a member that ends leaves its set
 //! where every stored thing about it ends ("Duration and expiry"), so whatever a set holds is still
 //! the object it was, and a card that comes back is no member. The effect ends with its duration or
-//! with its last member, and its place in the table is free again. Only an effect on two objects or
-//! more takes places, one for each part: on one it is an entry on that object for each part, the
+//! with its last member. Effects that begin on equal sets, the parts of one effect among them, name
+//! one place in the table, since whatever changes a set changes equal ones alike. The place is free
+//! again when the last entry that names it ends. Only an effect on two objects or
+//! more takes a place: on one it is an entry on that object for each part, the
 //! same effect, and on none it never begins. A set is affected by a layer change alone, as a player is by a rule change alone (the
 //! store's invariants, which the mutators' arguments keep): nothing else the cards do is one effect
-//! on several objects, and each query by kind would otherwise search the sets. An effect cannot be
-//! started on another's set: only [`State::start_effect_on_set`] and [`State::start_rule_among`]
-//! name one, and each makes the set it names. The second keeps beside a player the permanents that
-//! a rule change leaves alone, and its entry goes on once none is left.
+//! on several objects, and each query by kind would otherwise search the sets. A caller cannot
+//! start an effect on a place of the table: only [`State::start_effect_on_set`] and
+//! [`State::start_rule_among`] name one, and each finds it from the members it is given. The second
+//! keeps beside a player the permanents that a rule change leaves alone, and its entry goes on once
+//! none is left.
 //!
 //! Its payload ([`effects::Payload`]) is a layer change, a zone-change replacement or a
 //! rule change, a permission to cast, a cost change, a regeneration shield, a prevention

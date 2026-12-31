@@ -7,29 +7,30 @@
 //! continuous effect begins. After that point, the set won't change."
 //!
 //! A set of slots is 32 bytes in [`Small`], more than an entry, so the sets are a table of
-//! their own and an entry names its set by index ([`LockedIn`]). An empty set is a free
-//! place in the table: the effect whose set it was has ended. The table has no empty set
-//! at its end, so a store with no set live has an empty table, whatever it once held.
+//! their own and an entry names its set by index ([`LockedIn`]). Effects that begin on equal
+//! sets name one place, since whatever changes a set changes equal ones alike. An empty set is
+//! a free place in the table: the last effect that named it has ended. The table has no empty
+//! set at its end, so a store with no set live has an empty table, whatever it once held.
 //!
 //! Implements: CR 611.2c
 
 use crate::bitboard::Bitboard;
 use crate::fit::{Misfit, room};
 use crate::fixed::Full;
+use crate::invariants::{Violation, check};
 use crate::layout::{Layout, Queue, Small, index};
 use crate::reference::Permanents;
 use crate::relayout::bits;
 use crate::state::{State, Zone};
 use crate::store::Duration;
 
-use super::{Affects, Continuous, ContinuousEffect, Kinds, LayerChange, Payload};
+use super::{Affects, Continuous, ContinuousEffect, Effects, Kinds, LayerChange, Payload};
 
-/// The sets of objects a [`Small`] game's effects hold locked in at once. One past it
-/// stalls the game into [`crate::Large`], whose table grows. A deck of creatures may give all of them
-/// a bonus several times in one turn: with room for four, a rollout of the champion's benchmark
-/// widened that eight hold, which made its pairing cost 40% more. The four more places cost each
-/// copy of the state 128 bytes.
-pub const SETS: usize = 8;
+/// The different sets of objects a [`Small`] game's effects hold locked in at once. One past it
+/// stalls the game into [`crate::Large`], whose table grows. A deck that gives all its creatures a
+/// bonus many times in one turn needs one place while the creatures stay the same. Each place
+/// costs every copy of the state 32 bytes.
+pub const SETS: usize = 4;
 
 /// The name of a locked-in set: its place in the store's table. Only the store makes one,
 /// as an effect on several objects begins ([`State::start_effect_on_set`]), and
@@ -72,19 +73,18 @@ impl<L: Layout> Sets<L> {
         self.0.iter().fold(Bitboard::EMPTY, |all, &set| all | set)
     }
 
-    /// The sets in use.
-    pub(super) fn live(&self) -> usize {
-        self.0.iter().filter(|set| !set.is_empty()).count()
-    }
-
     /// Whether the table is as short as its sets allow: its last set is in use.
     pub(super) fn is_trimmed(&self) -> bool {
         self.0.as_slice().last().is_none_or(|set| !set.is_empty())
     }
 
-    /// Keeps `members` in the first free place of the table.
+    /// The place of `members`, which are one or more: that of an equal set already in the
+    /// table, else the first free one.
     pub(super) fn lock_in(&mut self, members: Bitboard<L::Slot>) -> Result<LockedIn<L>, Full> {
-        let place = if let Some(free) = self.0.iter().position(|set| set.is_empty()) {
+        debug_assert!(!members.is_empty());
+        let place = if let Some(equal) = self.0.iter().position(|&set| set == members) {
+            equal
+        } else if let Some(free) = self.0.iter().position(|set| set.is_empty()) {
             self.0.as_mut_slice()[free] = members;
             free
         } else {
@@ -92,12 +92,6 @@ impl<L: Layout> Sets<L> {
             self.0.len() - 1
         };
         Ok(LockedIn(index::<L>(place)))
-    }
-
-    /// Frees `set`'s place: its effect has ended. [`Sets::trim`] follows the last of them.
-    #[inline]
-    pub(super) fn release(&mut self, set: LockedIn<L>) {
-        self.0.as_mut_slice()[set.index()] = Bitboard::EMPTY;
     }
 
     /// Drops the free places at the end of the table.
@@ -148,6 +142,54 @@ impl<L: Layout> Sets<L> {
     }
 }
 
+impl<L: Layout> ContinuousEffect<L> {
+    /// The locked-in set it names: the objects it is on, or those its rule change leaves alone.
+    #[inline]
+    pub(super) fn set(&self) -> Option<LockedIn<L>> {
+        match (self.affected, self.payload) {
+            (Affects::Set(set), _) | (_, Payload::RuleAmong(_, Some(set), _)) => Some(set),
+            _ => None,
+        }
+    }
+}
+
+impl<L: Layout> Effects<L> {
+    /// Whether an entry names `set`.
+    fn names_set(&self, set: LockedIn<L>) -> bool {
+        self.entries.iter().any(|e| e.set() == Some(set))
+    }
+
+    /// The places of the table that hold a set.
+    fn live_sets(&self) -> impl Iterator<Item = LockedIn<L>> + '_ {
+        let places = self.sets.0.iter().enumerate();
+        places
+            .filter(|(_, set)| !set.is_empty())
+            .map(|(place, _)| LockedIn(index::<L>(place)))
+    }
+
+    /// Frees each place of the table that no entry names. An entry that ended may have shared
+    /// its place with one that goes on, so this follows the end of every such entry, and reads
+    /// the ones that are left.
+    #[inline(never)]
+    pub(super) fn free_unnamed_sets(&mut self) {
+        for place in 0..self.sets.0.len() {
+            if !self.names_set(LockedIn(index::<L>(place))) {
+                self.sets.0.as_mut_slice()[place] = Bitboard::EMPTY;
+            }
+        }
+        self.sets.trim();
+    }
+
+    /// Whether an entry names each set of the table, and the table is as short as they allow.
+    pub(super) fn check_sets(&self) -> Result<(), Violation> {
+        check(
+            self.live_sets().all(|set| self.names_set(set)) && self.sets.is_trimmed(),
+            "a locked-in set of no effect",
+            None,
+        )
+    }
+}
+
 impl<L: Layout> State<L> {
     /// Starts one continuous effect of the card `source` that changes each of `members` in
     /// the layers its parts `changes` apply in, with one timestamp
@@ -163,8 +205,8 @@ impl<L: Layout> State<L> {
     /// effect should be applied in different layers and/or sublayers, the parts of the effect
     /// each apply in their appropriate ones." An effect on one object is an entry on that
     /// object for each part ([`State::start_effect`]): the same effect, and the table's
-    /// places stay for the effects that need one. On several, each part locks in a set of
-    /// its own. An effect on none never begins.
+    /// places stay for the effects that need one. On several, the parts name one place of the
+    /// table, which every other effect on an equal set shares. An effect on none never begins.
     ///
     /// # Errors
     ///
@@ -228,8 +270,7 @@ impl<L: Layout> State<L> {
         });
         if pushed.is_err() {
             // What did not fit is in no index, and holds no place of the table.
-            self.effects.sets.release(set);
-            self.effects.sets.trim();
+            self.effects.free_unnamed_sets();
             return pushed;
         }
         self.effects.kinds.0 |= Kinds::LAYER;

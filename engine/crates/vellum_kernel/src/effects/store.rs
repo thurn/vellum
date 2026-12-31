@@ -210,7 +210,6 @@ impl<L: Layout> Store<L> for Effects<L> {
 
     fn check(&self, s: &State<L>, t: &GameTable) -> Result<(), Violation> {
         let mut kinds = 0;
-        let mut sets = 0;
         let mut rules: L::PerPlayer<Rules> = Table::filled(Rules::NONE);
         for e in self.entries.iter() {
             kinds |= e.payload.kind();
@@ -247,12 +246,6 @@ impl<L: Layout> Store<L> for Effects<L> {
                         "an effect on a set that is no layer change",
                         None,
                     )?;
-                    let named = |other: &&ContinuousEffect<L>| other.affected == e.affected;
-                    check(
-                        self.entries.iter().filter(named).count() == 1,
-                        "two effects on one locked-in set",
-                        None,
-                    )?;
                     // An object that left the battlefield left the set as it did.
                     let elsewhere = members
                         .iter()
@@ -262,7 +255,6 @@ impl<L: Layout> Store<L> for Effects<L> {
                         "a locked-in set with a member off the battlefield",
                         elsewhere.map(|slot| At::Slot(slot.index())),
                     )?;
-                    sets += 1;
                     None
                 }
                 Affects::Game => {
@@ -276,15 +268,10 @@ impl<L: Layout> Store<L> for Effects<L> {
             };
             if let Payload::RuleAmong(_, Some(set), _) = e.payload {
                 self.check_set_of_rule(s, set)?;
-                sets += 1;
             }
             check(e.source.index() < t.len(), "an effect of no card", at)?;
         }
-        check(
-            sets == self.sets.live() && self.sets.is_trimmed(),
-            "a locked-in set of no effect",
-            None,
-        )?;
+        self.check_sets()?;
         check(
             kinds == self.kinds.0,
             "the kinds of effect disagree with the effects",

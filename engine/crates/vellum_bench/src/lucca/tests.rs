@@ -121,10 +121,11 @@ fn decisions_never_change() {
             steps += m.work;
         }
     }
-    // Room for eight locked-in effect sets, where there were four, keeps a rollout of the
-    // Hogaak and Elves pairing in `Small` that had widened, which moved this pin. With four, the
-    // decisions fold to 16_723_766_316_424_484_151 over 52,254 steps.
-    assert_eq!((h, steps), (8_300_405_721_509_123_037, 52_614));
+    // Effects on equal sets of permanents share one place of the store's table, so a rollout of the
+    // Elves mirror that gives its whole team a bonus many times in a turn stays in `Small`. While
+    // each effect took a place of its own, in a table of eight, the rollout widened and the
+    // decisions folded to 8_300_405_721_509_123_037 over 52,614 steps.
+    assert_eq!((h, steps), (804_127_711_739_586_641, 52_247));
 }
 
 /// Games with Eldrazi Spawn tokens and Eldrazi Temple, played by the rollout policy with every

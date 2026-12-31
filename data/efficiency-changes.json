@@ -6200,5 +6200,10 @@
     "label": "The engine copies the state for a resolution or step only while a replacement that a player may have to order is in play or may enter, reads the battlefield once for attachments, Sagas and deathtouch, and shares the bound on a player's mana among one decision's payment checks. It also has room for eight effects on sets of permanents before a game widens. On staging of December 30, 2026 the rollout benchmark counts 851,753,600 instructions before and 817,635,814 after.",
     "metric": "ignite.gate-instructions",
     "expect": "down"
+  },
+  {
+    "label": "Effects on the same permanents share one locked-in set in the game state, so a rollout that gives its whole team a bonus many times in a turn no longer moves to the slow `Large` layout, and the state is 128 bytes smaller. The rollout benchmark counts 788,515,758 instructions with it, where staging of December 30, 2026 counted 817,635,814.",
+    "metric": "ignite.gate-instructions",
+    "expect": "down"
   }
 ]

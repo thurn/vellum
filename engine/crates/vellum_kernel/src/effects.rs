@@ -546,14 +546,13 @@ impl<L: Layout> Effects<L> {
         let mut done = Ended::default();
         let mut kinds = 0;
         let mut rules: L::PerPlayer<Rules> = Table::filled(Rules::NONE);
-        let sets = &mut self.sets;
+        // Whether an entry that ended named a set, whose place may now be free.
+        let mut unnamed = false;
+        let sets = &self.sets;
         self.entries.retain(|e| {
             let mut kept = keep(e);
             if let Affects::Set(set) = e.affected {
                 kept &= !sets.members(set).is_empty();
-                if !kept {
-                    sets.release(set);
-                }
             }
             if kept {
                 kinds |= e.payload.kind();
@@ -561,9 +560,7 @@ impl<L: Layout> Effects<L> {
                     rules[player.index()] = rules[player.index()].with(rule);
                 }
             } else {
-                if let Payload::RuleAmong(_, Some(set), _) = e.payload {
-                    sets.release(set);
-                }
+                unnamed |= e.set().is_some();
                 done.any = true;
                 done.layer_input |= matches!(
                     e.payload,
@@ -581,7 +578,11 @@ impl<L: Layout> Effects<L> {
         if kinds & Kinds::RULE_AMONG != 0 {
             self.drop_empty_sets_of_rules();
         }
-        self.sets.trim();
+        if unnamed {
+            self.free_unnamed_sets();
+        } else {
+            self.sets.trim();
+        }
         self.kinds = Kinds(kinds);
         self.rules = rules;
         done
