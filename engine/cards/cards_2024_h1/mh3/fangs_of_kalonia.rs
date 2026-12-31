@@ -128,5 +128,80 @@ pub mod scenarios {
                     toughness: 15,
                 }),
             ]),
+        Scenario::new("Fangs of Kalonia under both Hardened Scales and Vorinclex")
+            .interaction(&[
+                Card::HardenedScales,
+                Card::ArcboundLancer,
+                Card::VorinclexMonstrousRaider,
+            ])
+            .seed(0)
+            .at(1, P0, TurnStep::PrecombatMain)
+            .battlefield(
+                P0,
+                &[
+                    Card::Forest,
+                    Card::Forest,
+                    Card::Forest,
+                    Card::Forest,
+                    Card::Forest,
+                    Card::Forest,
+                    Card::Forest,
+                    Card::Forest,
+                    Card::Forest,
+                    Card::HardenedScales,
+                ],
+            )
+            .hand(
+                P0,
+                &[
+                    Card::FangsOfKalonia,
+                    Card::FangsOfKalonia,
+                    Card::ArcboundLancer,
+                ],
+            )
+            .library(P0, &[Card::Island; 20])
+            .battlefield(P1, &[Card::VorinclexMonstrousRaider])
+            .library(P1, &[Card::Island; 20])
+            .actions(&[
+                Action::cast(P0, Card::ArcboundLancer),
+                Action::AdvanceTo {
+                    turn: 1,
+                    step: TurnStep::PrecombatMain,
+                },
+                Action::pass(P0),
+                Action::choose(
+                    P0,
+                    DecisionKind::ChooseObject,
+                    Card::VorinclexMonstrousRaider,
+                ),
+                Action::AdvanceTo {
+                    turn: 1,
+                    step: TurnStep::PrecombatMain,
+                },
+                Action::assert(Assertion::Pt {
+                    player: P0,
+                    card: Card::ArcboundLancer,
+                    token: false,
+                    power: 3,
+                    toughness: 3,
+                }),
+                Action::cast(P0, Card::FangsOfKalonia),
+                Action::choose(
+                    P0,
+                    DecisionKind::ChooseObject,
+                    Card::VorinclexMonstrousRaider,
+                ),
+                Action::AdvanceTo {
+                    turn: 1,
+                    step: TurnStep::PostcombatMain,
+                },
+                Action::assert(Assertion::Pt {
+                    player: P0,
+                    card: Card::ArcboundLancer,
+                    token: false,
+                    power: 3,
+                    toughness: 3,
+                }),
+            ]),
     ];
 }
