@@ -160,6 +160,7 @@ impl Usage {
                     sample.percent_used,
                     sample.resets_at.as_deref(),
                     setting.stop_percent_for(label),
+                    setting.pace && !setting.ignore_usage_threshold,
                     now,
                 )
             {
@@ -374,5 +375,48 @@ mod tests {
         gemini.five_hour_stop_percent = None;
         settings.providers.insert("gemini".to_owned(), gemini);
         assert_eq!(labels(&settings), ["5-hour", "Weekly · all models"]);
+    }
+
+    #[test]
+    fn a_paced_provider_is_free_again_at_the_printed_time() {
+        let conn = open_in_memory().unwrap();
+        // 4 PM Pacific on Thursday, one day into a week that resets six days later.
+        let now = Timestamp::parse("2027-01-01T00:00:00Z").unwrap();
+        let mut settings = FleetSettings::default();
+        let mut claude = ProviderSetting {
+            share: 1,
+            stop_percent: 97,
+            pace: true,
+            ..ProviderSetting::default()
+        };
+        settings.providers.insert("claude".to_owned(), claude);
+        record(
+            &conn,
+            &ProviderSample {
+                provider: "claude".to_owned(),
+                at: now,
+                machine: "m-1".parse().unwrap(),
+                status: "ok".to_owned(),
+                label: Some("Weekly · all models".to_owned()),
+                percent_used: Some(31.0),
+                resets_at: Some(now.plus_seconds(6.0 * 86_400.0).to_string()),
+                note: None,
+            },
+        )
+        .unwrap();
+        let holds = held(&conn, &settings, now).unwrap();
+        // The line passes 28% on Friday at 4:29:41 PM, so the next whole minute is printed.
+        assert_eq!(
+            holds["claude"][0].describe(),
+            "Weekly · all models: 31% used, 14% allowed by now, opens at Fri Jan 1 4:30 PM Pacific"
+        );
+        let opens = Timestamp::parse("2027-01-02T00:30:00Z").unwrap();
+        let taking = |settings: &FleetSettings, at| taking_work(&conn, settings, at).unwrap();
+        assert!(taking(&settings, opens.plus_seconds(-60.0)).is_empty());
+        assert!(taking(&settings, opens).contains("claude"));
+
+        claude.ignore_usage_threshold = true;
+        settings.providers.insert("claude".to_owned(), claude);
+        assert!(taking(&settings, now).contains("claude"));
     }
 }

@@ -36,6 +36,7 @@ fn a_fleet_hold_is_reported_but_does_not_filter_workers_at_the_daemon() {
                     .to_string(),
             ),
             family: Some("opus".to_owned()),
+            pace: None,
         }],
     );
     fleet_notice::store(pool, &notice).unwrap();

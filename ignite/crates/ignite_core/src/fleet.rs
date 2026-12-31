@@ -289,6 +289,10 @@ pub struct ProviderSetting {
     /// Keep offering work when a usage sample reaches the stop percentage.
     #[serde(default)]
     pub ignore_usage_threshold: bool,
+    /// Spread each weekly window over its week: hold new work while the window's use is ahead
+    /// of its pace line (see [`crate::plan_usage`]). `ignore_usage_threshold` switches it off.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub pace: bool,
     /// Take work only when no provider without this flag can take the ticket on the asking
     /// machine, for example because every plan provider is on a usage hold. This suits a
     /// provider billed per token, such as one that runs the CLI with an API key: it covers the
@@ -323,6 +327,7 @@ impl Default for ProviderSetting {
             stop_percent: DEFAULT_HOLD_PERCENT,
             five_hour_stop_percent: None,
             ignore_usage_threshold: false,
+            pace: false,
             fallback: false,
             monthly_dollars: 0,
             cloud_sessions: None,
@@ -382,6 +387,11 @@ impl ProviderSetting {
                 self.five_hour_stop(),
                 self.stop_percent
             )
+        };
+        let policy = match (self.pace, self.ignore_usage_threshold) {
+            (false, _) => policy,
+            (true, false) => format!("{policy}, paced over the week"),
+            (true, true) => format!("{policy}, pacing off"),
         };
         if self.monthly_dollars > 0 {
             format!("{policy}, ${} a month", self.monthly_dollars)

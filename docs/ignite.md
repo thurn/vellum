@@ -12381,7 +12381,7 @@ Its edit commands are:
   100,000, keeping the source weights, and with no flag prints the current
   weight. The settings log records the change as
   `general pool weight <old> -> <new>`.
-- `ignite fleet provider <name> [--on|--off] [--share <n>] [--stop-percent <n>] [--five-hour-stop-percent <n>] [--fallback true|false]`
+- `ignite fleet provider <name> [--on|--off] [--share <n>] [--stop-percent <n>] [--five-hour-stop-percent <n>] [--pace on|off] [--fallback true|false]`
   edits provider policy. A share is a weight from 0 to 1,000. A share of zero
   keeps the provider out of the mix: it takes only tickets whose `provider:`
   label names it, which routes chosen tickets (a model trial's arm, say) to a
@@ -12392,6 +12392,16 @@ Its edit commands are:
   uses the weekly percentage until it is set. Reaching the 5-hour limit costs a
   few hours at most and a weekly one can cost days, so the 5-hour percentage
   only needs to leave room for the work already running when the hold starts.
+  `--pace on` also spreads each weekly window over its week, which starts seven
+  days before the window resets. The pace line rises evenly from 0 at that start
+  to the stop percentage at the reset, and the provider is held while its use is
+  more than 3 points above the line (and always at the stop percentage). The
+  hold says why and until when, such as `31% used, 28% allowed by now, opens at
+  Fri Jan 1 4:30 PM Pacific`. The 5-hour and monthly windows are never paced,
+  nor is a sample without a reset time still to come, and
+  `--ignore-usage-threshold true` switches pacing off too. Sessions already
+  running can carry an account past the line; the hold then lasts until the line
+  catches up.
   `--fallback true` makes the provider take work only when no other provider can
   take the ticket on the asking machine, such as when every plan provider is on
   a usage hold (see [Usage and failover](#usage-and-failover)).

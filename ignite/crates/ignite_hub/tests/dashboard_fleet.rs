@@ -290,6 +290,7 @@ fn configure_providers(settings: &mut FleetSettings) {
                 five_hour_stop_percent,
                 ignore_usage_threshold: name == "codex",
                 fallback: name == "api",
+                pace: false,
                 monthly_dollars: if name == "api" { 200 } else { 0 },
                 cloud_sessions: None,
             },
@@ -418,6 +419,48 @@ fn fleet_renders_provider_shares_usage_holds_and_workers() {
     assert!(provider_row(&body, "disabled").contains(">Off<"));
     assert!(provider_row(&body, "unshared").contains(">Off<"));
     assert!(provider_row(&body, "api").contains(">Fallback<"));
+}
+
+#[test]
+fn fleet_shows_a_paced_provider_its_line_and_when_it_opens() {
+    let mut conn = seeded();
+    let now = Timestamp::parse(NOW).unwrap();
+    let mut settings = hub::fleet_settings::settings(&conn).unwrap();
+    settings.providers.insert(
+        "claude".to_owned(),
+        ProviderSetting {
+            share: 1,
+            stop_percent: 98,
+            pace: true,
+            ..ProviderSetting::default()
+        },
+    );
+    hub::fleet_settings::put(&mut conn, settings.version, settings, "operator", now).unwrap();
+    // One day into the week, the line allows a seventh of the stop percentage.
+    hub::provider_usage::record(
+        &conn,
+        &ProviderSample {
+            machine: "m-j".parse().unwrap(),
+            provider: "claude".to_owned(),
+            at: now,
+            status: "ok".to_owned(),
+            label: Some("Weekly · all models".to_owned()),
+            percent_used: Some(40.0),
+            resets_at: Some(now.plus_seconds(6.0 * 86_400.0).to_string()),
+            note: None,
+        },
+    )
+    .unwrap();
+    let body = page(&conn, "/fleet");
+    let claude = provider_row(&body, "claude");
+    for expected in [
+        "<dd>Paced over the week</dd>",
+        "Held until",
+        "14% allowed by now",
+        "--fleet-pace:14.0%",
+    ] {
+        assert!(claude.contains(expected), "expected {expected} in {claude}");
+    }
 }
 
 #[test]

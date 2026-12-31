@@ -22,7 +22,7 @@ use ignite_core::fleet::{FleetSettings, MachineState};
 use ignite_core::ids::{MachineId, TicketId};
 use ignite_core::mix::ProviderLoad;
 use ignite_core::pins::Pins;
-use ignite_core::plan_usage::{Hold, model_for_tier, parse_resets_at};
+use ignite_core::plan_usage::{Hold, model_for_tier};
 use ignite_core::protocol::hub::{MachineFree, Room};
 use ignite_core::protocol::machine_state::{MachineSnapshot, StartBlock};
 use ignite_core::shares::Group;
@@ -192,7 +192,7 @@ fn lifts_at(load: &ProviderLoad, room: Option<&Room>, ticket: &ReadyTicket) -> O
         .holds
         .iter()
         .filter(|hold| hold.holds_model(model))
-        .map(|hold| parse_resets_at(hold.resets_at.as_deref()?))
+        .map(Hold::ends_at)
         .collect();
     resets?.into_iter().max()
 }
