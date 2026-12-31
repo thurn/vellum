@@ -1588,7 +1588,7 @@ def test_a_listed_card_may_show_too_little_without_a_line_but_not_be_wrong(
     repo = tmp_path / "tree"
     for rel in (BOLT, BEND, ROD):
         path = repo / rel
-        path.parent.mkdir(parents=True)
+        path.parent.mkdir(parents=True, exist_ok=True)
         path.touch()
     monkeypatch.setattr(paths, "REPO", repo)
     monkeypatch.setattr(card_files, "CARDS", repo / "engine/cards")
