@@ -24,9 +24,11 @@ pub(in crate::check) const fn valid_rule(rule: Option<&crate::RuleChange>) -> bo
             && (!in_graveyard || matches!(rule.players, crate::Players::You))
             && keyword.may_be_given(cost, in_graveyard)
     } else if let Some(rule) = rule
-        && let crate::Governed::GrantWarp { cost, .. } = rule.what
+        && let crate::Governed::GrantWarp { cost, .. }
+        | crate::Governed::GrantStickerKicker { cost, .. } = rule.what
     {
-        // "Cards in your hand": the hand is the controller's own.
+        // "Cards in your hand": the hand is the controller's own. A sticker kicker's caster pays
+        // for each instance once, for a cost of mana that is written out.
         matches!(rule.when, crate::When::AsUsual)
             && matches!(rule.players, crate::Players::You)
             && cost.x == 0
@@ -43,7 +45,8 @@ pub(in crate::check) const fn valid_rule(rule: Option<&crate::RuleChange>) -> bo
         // its caster pays for conspire or replicate, or extra mana for counters.
         matches!(rule.when, crate::When::AsUsual) && matches!(rule.players, crate::Players::You)
     } else if let Some(rule) = rule
-        && let crate::Governed::GrantConspireFrom { from, .. } = rule.what
+        && let crate::Governed::GrantConspireFrom { from, .. }
+        | crate::Governed::LifeForManaValueOnce { from, .. } = rule.what
     {
         // As conspire from anywhere, but of spells cast from some zone.
         matches!(rule.when, crate::When::AsUsual)
@@ -57,13 +60,6 @@ pub(in crate::check) const fn valid_rule(rule: Option<&crate::RuleChange>) -> bo
             && matches!(rule.players, crate::Players::You)
             && minimum > 0
             && minimum as usize <= crate::cost::CASUALTY_PARTS.len()
-    } else if let Some(rule) = rule
-        && let crate::Governed::GrantStickerKicker { cost, .. } = rule.what
-    {
-        // Its caster pays for each instance once, for a cost of mana that is written out.
-        matches!(rule.when, crate::When::AsUsual)
-            && matches!(rule.players, crate::Players::You)
-            && cost.x == 0
     } else if let Some(rule) = rule
         && let crate::Governed::GrantReplicateCost { .. }
         | crate::Governed::StationsWithPowerTimes { .. } = rule.what
@@ -80,12 +76,6 @@ pub(in crate::check) const fn valid_rule(rule: Option<&crate::RuleChange>) -> bo
                 .union(crate::ZoneSet::LIBRARY)
                 .union(crate::ZoneSet::EXILE)
                 .includes(from)
-    } else if let Some(rule) = rule
-        && let crate::Governed::LifeForManaValueOnce { from, .. } = rule.what
-    {
-        matches!(rule.when, crate::When::AsUsual)
-            && matches!(rule.players, crate::Players::You)
-            && !from.is_empty()
     } else if let Some(rule) = rule
         && let crate::Governed::CollectEvidenceInstead { evidence, .. } = rule.what
     {

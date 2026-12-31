@@ -11,7 +11,7 @@ use vellum_card::mana::{HybridCounts as _, SymbolCount};
 
 use crate::decision::{Candidates, OPTIONS, Opt};
 use crate::ids::{CardId, Seat, SlotId, SlotPlace};
-use crate::last_known::{ChangedNames as _, OtherNames as _};
+use crate::last_known::{ChangedNames as _, DepartedSpell, OtherNames as _};
 use crate::layout::{Item, Layout, Number, Queue, Table, UnsignedNumber as _};
 use crate::object::{Derived, Object};
 use crate::pending::{CastStep, Casting, Pending, Resolving, hidden_pick_of};
@@ -211,6 +211,28 @@ fn named<L: Layout, M: Layout>(index: L::Index) -> Result<(), Misfit> {
         Ok(_) => Ok(()),
         Err(_) => Err(Misfit::IndexTooWide { index }),
     }
+}
+
+/// Whether each spell that has left the stack fits `M`, with what is kept of it.
+fn departed_spells_fit<L: Layout, M: Layout>(rows: &[DepartedSpell<L>]) -> Result<(), Misfit> {
+    for row in rows {
+        row.copiable.fits::<M>()?;
+        M::ChangedNames::keep(row.changed_names.names()).map_err(|_| Misfit::DepartedNames)?;
+        fits_number::<M::Count>("announced X", row.entry.x.to_i64())?;
+        fits_number::<M::Count>("kept spell kicks", row.times_kicked.to_i64())?;
+        for &share in row.damage_shares.as_slice() {
+            fits_number::<M::Count>("kept spell share", share.to_i64())?;
+        }
+        room(
+            "a kept spell's targets",
+            row.entry.targets.len(),
+            capacity(|e: &StackEntry<M>| &e.targets),
+        )?;
+        if M::Batch::of(row.entry.batch.count(), row.entry.batch.per_member()).is_none() {
+            return Err(Misfit::BatchedTrigger);
+        }
+    }
+    Ok(())
 }
 
 impl GameTable {
@@ -472,23 +494,7 @@ impl<L: Layout> State<L> {
                 fits_number::<M::Count>("announced share", share.to_i64())?;
             }
         }
-        for row in departed_spells.iter() {
-            row.copiable.fits::<M>()?;
-            M::ChangedNames::keep(row.changed_names.names()).map_err(|_| Misfit::DepartedNames)?;
-            fits_number::<M::Count>("announced X", row.entry.x.to_i64())?;
-            fits_number::<M::Count>("kept spell kicks", row.times_kicked.to_i64())?;
-            for &share in row.damage_shares.as_slice() {
-                fits_number::<M::Count>("kept spell share", share.to_i64())?;
-            }
-            room(
-                "a kept spell's targets",
-                row.entry.targets.len(),
-                capacity(|e: &StackEntry<M>| &e.targets),
-            )?;
-            if M::Batch::of(row.entry.batch.count(), row.entry.batch.per_member()).is_none() {
-                return Err(Misfit::BatchedTrigger);
-            }
-        }
+        departed_spells_fit::<L, M>(departed_spells.as_slice())?;
         turn_plan.fits::<M>()?;
         self.stores_fit::<M>()?;
         self.carried_objects_fit::<M>()?;

@@ -43,13 +43,7 @@ pub(super) fn walked_capabilities(effect: &Effect) -> Capabilities {
                 ))
         ) {
             walked.set(walked.get() | Capability::SkipsUntap.bit());
-        } else if matches!(
-            instruction,
-            Effect::RegenerateThen(_)
-                | Effect::Keyword(vellum_card::KeywordEffect::NextTime(
-                    vellum_card::effect::NextTime::SurviveDestruction(_)
-                ))
-        ) {
+        } else if replaces_destruction(instruction) {
             // Which of several shields applies is a choice (see CR 616.1).
             walked.set(walked.get() | Capability::ReplacesDestruction.bit());
         } else if let Effect::ReplaceDamage {
@@ -253,24 +247,7 @@ pub(super) fn walked_capabilities(effect: &Effect) -> Capabilities {
                 walked.get() | Capability::ReadsChosen.bit() | Capability::SameName.bit(),
             );
         }
-        if matches!(
-            instruction,
-            Effect::Choice(vellum_card::ChoiceEffect::DealHalfOfSpellsDamage { .. })
-        ) {
-            walked.set(
-                walked.get()
-                    | Capability::NotesSpellsCast.bit()
-                    | Capability::TracksSpellCasts.bit()
-                    | Capability::DamageBySource.bit(),
-            );
-        }
-        if let Effect::PreventDamage {
-            prevention: vellum_card::Prevention::CausedByTargeting,
-            ..
-        } = instruction
-        {
-            walked.set(walked.get() | Capability::ShieldsReadTargets.bit());
-        }
+        walked.set(walked.get() | damage_capabilities(instruction));
         if matches!(
             instruction,
             Effect::Choice(vellum_card::ChoiceEffect::GuessUnused { .. })
@@ -293,10 +270,7 @@ pub(super) fn walked_capabilities(effect: &Effect) -> Capabilities {
         {
             walked.set(walked.get() | Capability::RemembersCast.bit());
         }
-        if let Effect::PermitCastFreeFor { .. } = instruction {
-            // The rules offer the free cast where they offer one a rule change allows.
-            walked.set(walked.get() | Capability::AlternativeCostRule.bit());
-        }
+        walked.set(walked.get() | free_cast_capabilities(instruction));
         if let Some((duration, terms)) = instruction.permitted_terms() {
             if terms.free && terms.max_casts.is_some() {
                 // The free cast is offered beside one that another permission allows for its cost.
@@ -362,6 +336,46 @@ pub(super) fn walked_capabilities(effect: &Effect) -> Capabilities {
         false
     });
     walked.get()
+}
+
+/// What a game needs for an instruction that permits a free cast: the rules offer it where they
+/// offer one a rule change allows.
+fn free_cast_capabilities(instruction: &Effect) -> Capabilities {
+    Capabilities::when(
+        matches!(instruction, Effect::PermitCastFreeFor { .. }),
+        Capability::AlternativeCostRule,
+    )
+}
+
+/// Whether `instruction` puts up a shield against destruction.
+fn replaces_destruction(instruction: &Effect) -> bool {
+    matches!(
+        instruction,
+        Effect::RegenerateThen(_)
+            | Effect::Keyword(vellum_card::KeywordEffect::NextTime(
+                vellum_card::effect::NextTime::SurviveDestruction(_)
+            ))
+    )
+}
+
+/// What a game needs for an instruction that reads who cast what and the damage it dealt, or that
+/// shields against what a targeting spell or ability causes.
+fn damage_capabilities(instruction: &Effect) -> Capabilities {
+    if let Effect::Choice(vellum_card::ChoiceEffect::DealHalfOfSpellsDamage { .. }) = instruction {
+        return Capability::NotesSpellsCast.bit()
+            | Capability::TracksSpellCasts.bit()
+            | Capability::DamageBySource.bit();
+    }
+    Capabilities::when(
+        matches!(
+            instruction,
+            Effect::PreventDamage {
+                prevention: vellum_card::Prevention::CausedByTargeting,
+                ..
+            }
+        ),
+        Capability::ShieldsReadTargets,
+    )
 }
 
 /// What a game needs for an instruction about the next spell a player casts: the mark is taken off

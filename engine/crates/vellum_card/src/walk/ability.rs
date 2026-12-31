@@ -161,36 +161,7 @@ impl Ability {
             term.amount.walk(visit);
         }
         for trigger in self.trigger().into_iter().flat_map(crate::Trigger::events) {
-            if let Subject::A(filter) | Subject::Another(filter) | Subject::ThisOr(filter) =
-                &trigger.subject
-            {
-                filter.walk(visit);
-            }
-            if let crate::TriggerEvent::ControlChanges { from }
-            | crate::TriggerEvent::DamagePreventedTo(from) = trigger.event
-            {
-                from.walk(visit);
-            }
-            if let crate::TriggerEvent::AttacksWithOther(filter)
-            | crate::TriggerEvent::AttacksWithAtLeast(_, filter)
-            | crate::TriggerEvent::ExploitsMatching(filter)
-            | crate::TriggerEvent::BecomesTargetOfSpellOf(filter)
-            | crate::TriggerEvent::BecomesTargetOfSpellPermanentOf(filter)
-            | crate::TriggerEvent::BecomesTargetOfAbilityOf(filter)
-            | crate::TriggerEvent::GainsLifeFromSpell(filter)
-            | crate::TriggerEvent::EntersAttached(filter)
-            | crate::TriggerEvent::BecomesAttached { to: filter, .. } = trigger.event
-            {
-                filter.walk(visit);
-            }
-            if let crate::TriggerEvent::IsDealtDamage {
-                to: crate::DamageTaker::PermanentByMatching(filter),
-                ..
-            } = trigger.event
-            {
-                filter.walk(visit);
-            }
-            trigger.whose.walk(visit);
+            walk_event(trigger, visit);
         }
         let state = self.trigger().and_then(crate::Trigger::state_condition);
         for condition in self.condition().into_iter().chain(state) {
@@ -630,4 +601,38 @@ impl Ability {
             }
         }
     }
+}
+
+/// The filters that one event of a trigger reads.
+fn walk_event(trigger: &crate::Trigger, visit: Visit) {
+    if let Subject::A(filter) | Subject::Another(filter) | Subject::ThisOr(filter) =
+        &trigger.subject
+    {
+        filter.walk(visit);
+    }
+    if let crate::TriggerEvent::ControlChanges { from }
+    | crate::TriggerEvent::DamagePreventedTo(from) = trigger.event
+    {
+        from.walk(visit);
+    }
+    if let crate::TriggerEvent::AttacksWithOther(filter)
+    | crate::TriggerEvent::AttacksWithAtLeast(_, filter)
+    | crate::TriggerEvent::ExploitsMatching(filter)
+    | crate::TriggerEvent::BecomesTargetOfSpellOf(filter)
+    | crate::TriggerEvent::BecomesTargetOfSpellPermanentOf(filter)
+    | crate::TriggerEvent::BecomesTargetOfAbilityOf(filter)
+    | crate::TriggerEvent::GainsLifeFromSpell(filter)
+    | crate::TriggerEvent::EntersAttached(filter)
+    | crate::TriggerEvent::BecomesAttached { to: filter, .. } = trigger.event
+    {
+        filter.walk(visit);
+    }
+    if let crate::TriggerEvent::IsDealtDamage {
+        to: crate::DamageTaker::PermanentByMatching(filter),
+        ..
+    } = trigger.event
+    {
+        filter.walk(visit);
+    }
+    trigger.whose.walk(visit);
 }

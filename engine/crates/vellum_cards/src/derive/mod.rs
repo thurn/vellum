@@ -389,17 +389,24 @@ fn play_all(
     witness::condition_contrasts(&mut generator);
     generator.closing_openings();
     generator.final_openings();
-    // Only where nothing else played the card, so no other card's scenarios change.
-    if generator.may_lack_scenarios() {
-        for opening in recipe::timed_openings(def)
-            .into_iter()
-            .chain(recipe::discard_opening(def))
-        {
-            generator.play_recipe(&opening);
-        }
-    }
+    generator.unplayed_openings(def);
     let plan = generator.plan;
     (generated, plan)
+}
+
+impl Generator<'_> {
+    /// Openings tried only where nothing else played the card, so no other card's scenarios
+    /// change.
+    fn unplayed_openings(&mut self, def: &'static CardDef) {
+        if self.may_lack_scenarios() {
+            for opening in recipe::timed_openings(def)
+                .into_iter()
+                .chain(recipe::discard_opening(def))
+            {
+                self.play_recipe(&opening);
+            }
+        }
+    }
 }
 
 struct Generator<'a> {

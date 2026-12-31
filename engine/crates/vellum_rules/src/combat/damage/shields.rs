@@ -84,21 +84,10 @@ pub(crate) fn prevent_instruction<L: Layout>(
         combat_only,
         then,
     };
-    // An ability about a permanent is about no player, even once that permanent has left.
-    let to = if to == Recipients::CARRIED_TARGET && super::carries_an_object(run) {
-        Recipients::Permanents(Objects::Carried)
-    } else {
-        to
-    };
+    let to = shielded_by(run, to);
     let (then, delays) = delayed_rider::of(run, to, then);
     if let (Prevention::CausedByTargeting, Recipients::Permanents(objects)) = (prevention, to) {
-        // What resolves now targets the permanent, so its own damage would be prevented too.
-        let shield = Shield {
-            limit: ShieldLimit::All,
-            scope: ShieldScope::To,
-            filter: ShieldFilter::Targeting { resolving: true },
-        };
-        return shield_objects(run, objects, shield, Duration::EndOfTurn, false);
+        return targeting_shield(run, objects);
     }
     if prevention == Prevention::AllFromOthersToYouAndYours {
         return linked_shield(run, then.expect("checked prevention rider"));
@@ -423,6 +412,30 @@ fn kept<L: Layout>(
         }
         (None, ..) => ShieldFilter::Any,
     }
+}
+
+/// Whom a prevention effect written about `to` protects. An ability about a permanent is about no
+/// player, even once that permanent has left (see CR 608.2h).
+fn shielded_by<L: Layout>(run: &Run<'_, '_, L>, to: Recipients) -> Recipients {
+    if to == Recipients::CARRIED_TARGET && super::carries_an_object(run) {
+        Recipients::Permanents(Objects::Carried)
+    } else {
+        to
+    }
+}
+
+/// Shields `objects` for the turn against what a targeting spell or ability causes (see CR 615.1).
+/// What resolves now targets the permanent, so its own damage is prevented too.
+fn targeting_shield<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    objects: Objects,
+) -> Result<Outcome<L>, Stop> {
+    let shield = Shield {
+        limit: ShieldLimit::All,
+        scope: ShieldScope::To,
+        filter: ShieldFilter::Targeting { resolving: true },
+    };
+    shield_objects(run, objects, shield, Duration::EndOfTurn, false)
 }
 
 /// Starts `shield` on `objects`. A shield on damage a targeted object would deal can name a spell

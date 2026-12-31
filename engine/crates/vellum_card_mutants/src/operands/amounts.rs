@@ -147,20 +147,7 @@ pub(in super::super) fn other_amounts(amount: Amount) -> Neighbours<Amount> {
             }
             out
         }
-        // Damage from every source, and from others that the filter nearly accepts.
-        Amount::DamageTakenThisTurnFrom(victim, sources) => {
-            let mut near = vec![(
-                "damage from any source".to_owned(),
-                Amount::DamageTakenThisTurn(victim),
-            )];
-            near.extend(filters_in(*sources, Scope::Battlefield).into_iter().map(
-                |(name, sources)| {
-                    let taken = Amount::DamageTakenThisTurnFrom(victim, leak(sources));
-                    (name, taken)
-                },
-            ));
-            near
-        }
+        Amount::DamageTakenThisTurnFrom(victim, from) => damage_taken_from(victim, from),
         Amount::Times(n, of) => {
             let mut out = vec![(format!("times {}", n + 1), Amount::Times(n + 1, of))];
             if n > 1 {
@@ -773,4 +760,22 @@ pub(in super::super) fn other_amounts(amount: Amount) -> Neighbours<Amount> {
             .collect(),
         _ => Vec::new(),
     }
+}
+
+/// Damage from every source, and from others that the filter nearly accepts.
+fn damage_taken_from(
+    victim: &'static vellum_card::Objects,
+    sources: &'static Filter,
+) -> Neighbours<Amount> {
+    let any = Amount::DamageTakenThisTurn(victim);
+    let mut near = vec![("damage from any source".to_owned(), any)];
+    near.extend(
+        filters_in(*sources, Scope::Battlefield)
+            .into_iter()
+            .map(|(name, sources)| {
+                let taken = Amount::DamageTakenThisTurnFrom(victim, leak(sources));
+                (name, taken)
+            }),
+    );
+    near
 }

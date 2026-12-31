@@ -272,6 +272,25 @@ pub(super) fn to_each_token<L: Layout>(
     }
 }
 
+/// Notes the damage `source` just dealt to `to` in each of the per-source totals the game keeps
+/// (see CR 120.1).
+pub(super) fn note_by_source<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    source: ObjectRef<L>,
+    (to, amount, combat): (Recipient<L>, L::Count, bool),
+) -> Result<(), Full> {
+    if t.can(Capability::DamageBySource) {
+        let total = to_each_token(s, to, amount, combat);
+        note_dealt(s, source, total)?;
+    }
+    if t.can(Capability::DamageByControlledSource) {
+        let total = to_each_token(s, to, amount, combat);
+        note_dealt_for_controller(s, source, total)?;
+    }
+    Ok(())
+}
+
 /// What each token of the stack `source` dealt of the `amount` that all of them dealt: each is a
 /// source of its own. Any other source dealt all of it.
 fn each_source_dealt<L: Layout>(

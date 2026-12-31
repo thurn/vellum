@@ -234,6 +234,20 @@ fn leaving_mana<L: Layout>(
     full.get().map_or(Ok(result), Err)
 }
 
+/// The question that is about the spell as a whole and not about an object that pays a cost: which
+/// opponent gains life, or which sticker the spell gets (see CR 601.2b).
+fn about_the_spell<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    entry: &StackEntry<L>,
+    c: &Casting<L>,
+) -> Option<Result<Decision<L>, Full>> {
+    if super::opponent::gains(s, t, entry, c).is_some() {
+        return Some(super::opponent::decision(s, t, c));
+    }
+    super::sticker_kicker::asks(s, t, entry, c).then(|| super::sticker_kicker::decision(s, t, c))
+}
+
 /// The question of [`CastStep::Objects`].
 pub(in crate::casting) fn decision<L: Layout>(
     s: &State<L>,
@@ -241,11 +255,8 @@ pub(in crate::casting) fn decision<L: Layout>(
     c: &Casting<L>,
 ) -> Result<Decision<L>, Full> {
     let entry = top(s);
-    if super::opponent::gains(s, t, entry, c).is_some() {
-        return super::opponent::decision(s, t, c);
-    }
-    if super::sticker_kicker::asks(s, t, entry, c) {
-        return super::sticker_kicker::decision(s, t, c);
+    if let Some(question) = about_the_spell(s, t, entry, c) {
+        return question;
     }
     if super::removal::paying(s, t, entry, c) {
         return super::removal::decision(s, c);

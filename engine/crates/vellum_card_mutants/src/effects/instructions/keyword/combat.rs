@@ -142,21 +142,23 @@ pub(super) fn neighbours(effect: CombatEffect, add: &mut impl FnMut(Kind, String
             "omit joining the attack".to_owned(),
             Effect::NOTHING,
         ),
-        CombatEffect::PhasesAfterFirst(phases) => {
-            super::super::phases::sequences(
-                phases,
-                &|phases| {
-                    Effect::Keyword(leak(KeywordEffect::Combat(CombatEffect::PhasesAfterFirst(
-                        phases,
-                    ))))
-                },
-                add,
-            );
-        }
+        CombatEffect::PhasesAfterFirst(phases) => phases_after_first(phases, add),
         CombatEffect::ExchangeBlockers(_) => add(
             Kind::SequenceStep,
             "omit the exchange of blockers".to_owned(),
             Effect::NOTHING,
         ),
     }
+}
+
+/// Other phases after the turn's first combat phase.
+fn phases_after_first(
+    phases: &'static [vellum_card::TurnPhase],
+    add: &mut impl FnMut(Kind, String, Effect),
+) {
+    let build = |phases| {
+        let changed = CombatEffect::PhasesAfterFirst(phases);
+        Effect::Keyword(leak(KeywordEffect::Combat(changed)))
+    };
+    super::super::phases::sequences(phases, &build, add);
 }

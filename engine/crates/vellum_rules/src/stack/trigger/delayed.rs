@@ -237,8 +237,7 @@ pub(super) fn match_delayed<L: Layout>(
             let members = if once || !L::Multiplicity::SUPPORTED {
                 1
             } else {
-                super::damage::occurrences(s, trigger, e)
-                    .max(tokens_in_event(s, trigger, of.source, e))
+                members_in_event(s, trigger, of.source, e)
             };
             // Each token has its own share of the damage, and a token stack's lifelink gains life in
             // an event for each token (see CR 702.15e).
@@ -674,6 +673,18 @@ fn of_type<L: Layout>(
         }
         filter.matches_x(s, t, object.slot, you, &Words::NONE, value.x())
     })
+}
+
+/// How many of a stack of identical tokens the event `e` is about, for the delayed ability with
+/// `trigger`: the more of those the damage counts and those the event counts (see CR 603.2c).
+fn members_in_event<L: Layout>(
+    s: &State<L>,
+    trigger: &Trigger,
+    source: Option<ObjectRef<L>>,
+    e: &MatchedEvent<L>,
+) -> u64 {
+    let damaged = super::damage::occurrences(s, trigger, e);
+    damaged.max(tokens_in_event(s, trigger, source, e))
 }
 
 /// How often the event `e`, which a stack of identical tokens had together, has the delayed
