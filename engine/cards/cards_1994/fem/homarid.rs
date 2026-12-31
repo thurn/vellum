@@ -12,6 +12,8 @@
 
 use crate::prelude::*;
 
+const TIDES: Amount = Amount::Counters(Objects::This, CounterKind::Tide);
+
 pub static CARD: CardDef =
     Printed::Homarid
         .abilities(&[
@@ -21,27 +23,34 @@ pub static CARD: CardDef =
             )),
             Ability::triggered(&Trigger::step(TurnStep::Upkeep, Players::You))
                 .effect(&add_counters(this(), CounterKind::Tide, 1)),
+            Ability::static_ability(&LayerSpec {
+                affected: Objects::This,
+                condition: Some(Condition::Compare(
+                    TIDES,
+                    Comparison::Equal,
+                    Amount::Fixed(1),
+                )),
+                modifications: &[Modification::ModifyPt(-1, -1)],
+            }),
+            Ability::static_ability(&LayerSpec {
+                affected: Objects::This,
+                condition: Some(Condition::Compare(
+                    TIDES,
+                    Comparison::Equal,
+                    Amount::Fixed(3),
+                )),
+                modifications: &[Modification::ModifyPt(1, 1)],
+            }),
             Ability::triggered(&Trigger::state(&Condition::Compare(
-                Amount::Counters(Objects::This, CounterKind::Tide),
+                TIDES,
                 Comparison::AtLeast,
                 Amount::Fixed(4),
             )))
             .effect(&Effect::RemoveCounters {
                 objects: this(),
                 kind: Some(CounterKind::Tide),
-                count: Amount::Counters(this(), CounterKind::Tide),
+                count: TIDES,
                 up_to: false,
             }),
         ])
-        .wordings(&[
-            Wording::of(0).refers(&[(1, Reference::It)]),
-            Wording::of(2).refers(&[(1, Reference::It)]),
-        ])
         .card();
-
-#[cfg(feature = "scenarios")]
-pub mod scenarios {
-    use crate::prelude::*;
-
-    pub const SCENARIOS: &[Scenario] = &[];
-}

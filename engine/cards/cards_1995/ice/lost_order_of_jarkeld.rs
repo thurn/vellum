@@ -9,15 +9,21 @@
 
 use crate::prelude::*;
 
+const POWER: Amount = Amount::Plus(
+    1,
+    &Amount::Count(&permanents(Filter::All(&[
+        creature(),
+        Filter::Whose(&Players::Chosen),
+    ]))),
+);
+
 pub static CARD: CardDef = Printed::LostOrderOfJarkeld
-    .abilities(&[Ability::replacing(&Replacement::choose_as_enters(
-        ChosenKind::Opponent,
-    ))])
+    .abilities(&[
+        Ability::replacing(&Replacement::choose_as_enters(ChosenKind::Opponent)),
+        Ability::static_ability(&LayerSpec {
+            affected: Objects::This,
+            condition: None,
+            modifications: &[pt_are(&POWER, &POWER)],
+        }),
+    ])
     .card();
-
-#[cfg(feature = "scenarios")]
-pub mod scenarios {
-    use crate::prelude::*;
-
-    pub const SCENARIOS: &[Scenario] = &[];
-}

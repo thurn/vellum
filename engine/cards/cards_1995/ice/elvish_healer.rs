@@ -26,10 +26,3 @@ pub static CARD: CardDef = Printed::ElvishHealer
     .wordings(&[Wording::of(0).refers(&[(0, Reference::It)])])
     .flavor_words(&[FlavorWord::instead_if(0, "")])
     .card();
-
-#[cfg(feature = "scenarios")]
-pub mod scenarios {
-    use crate::prelude::*;
-
-    pub const SCENARIOS: &[Scenario] = &[];
-}

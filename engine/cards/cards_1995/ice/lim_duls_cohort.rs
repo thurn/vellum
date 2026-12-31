@@ -8,11 +8,17 @@
 
 use crate::prelude::*;
 
-pub static CARD: CardDef = Printed::LimDulsCohort.card();
-
-#[cfg(feature = "scenarios")]
-pub mod scenarios {
-    use crate::prelude::*;
-
-    pub const SCENARIOS: &[Scenario] = &[];
-}
+pub static CARD: CardDef = Printed::LimDulsCohort
+    .abilities(&[
+        Ability::triggered(&Trigger::blocks_or_becomes_blocked_by(&creature())).effect(
+            &change_rule(
+                &RuleChange {
+                    players: Players::You,
+                    what: Governed::Regenerate(Objects::TriggeredOn),
+                    when: When::Never,
+                },
+                Duration::EndOfTurn,
+            ),
+        ),
+    ])
+    .card();

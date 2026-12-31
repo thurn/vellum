@@ -12,12 +12,8 @@ use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::PolarKraken
     .keywords(Keywords::TRAMPLE)
-    .abilities(&[Ability::replacing(&Replacement::ENTERS_TAPPED)])
+    .abilities(&[
+        Ability::replacing(&Replacement::ENTERS_TAPPED),
+        Ability::cumulative_upkeep(Cost::of_parts(&[CostPart::sacrifice(land())])),
+    ])
     .card();
-
-#[cfg(feature = "scenarios")]
-pub mod scenarios {
-    use crate::prelude::*;
-
-    pub const SCENARIOS: &[Scenario] = &[];
-}

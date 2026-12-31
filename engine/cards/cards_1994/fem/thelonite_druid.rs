@@ -8,11 +8,17 @@
 
 use crate::prelude::*;
 
-pub static CARD: CardDef = Printed::TheloniteDruid.card();
-
-#[cfg(feature = "scenarios")]
-pub mod scenarios {
-    use crate::prelude::*;
-
-    pub const SCENARIOS: &[Scenario] = &[];
-}
+pub static CARD: CardDef = Printed::TheloniteDruid
+    .abilities(&[Ability::activated(Cost::of(
+        mana("{1}{G}"),
+        &[CostPart::TAP, CostPart::sacrifice(creature())],
+    ))
+    .effect(&modify(
+        permanents(Filter::All(&[Filter::Subtype(Subtype::Forest), yours()])),
+        &[
+            Modification::SetBasePt(&Amount::Fixed(2), &Amount::Fixed(3)),
+            Modification::AddTypes(Types::CREATURE),
+        ],
+        Duration::EndOfTurn,
+    ))])
+    .card();

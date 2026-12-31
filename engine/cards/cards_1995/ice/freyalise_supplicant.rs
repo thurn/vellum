@@ -7,12 +7,24 @@
 // End of the generated card header.
 
 use crate::prelude::*;
+use vellum_card::SpecIx;
 
-pub static CARD: CardDef = Printed::FreyaliseSupplicant.card();
+const HALF_POWER: Amount = Amount::Half {
+    of: &Amount::Power(Objects::Paid(CostAction::Sacrifice)),
+    round_up: false,
+};
 
-#[cfg(feature = "scenarios")]
-pub mod scenarios {
-    use crate::prelude::*;
-
-    pub const SCENARIOS: &[Scenario] = &[];
-}
+pub static CARD: CardDef = Printed::FreyaliseSupplicant
+    .abilities(&[Ability::activated(Cost::of_parts(&[
+        CostPart::TAP,
+        CostPart::sacrifice(Filter::All(&[
+            creature(),
+            Filter::AnyOf(&[Filter::Colors(Colors::RED), Filter::Colors(Colors::WHITE)]),
+        ])),
+    ]))
+    .target(&TargetSpec::any_target())
+    .effect(&Effect::DealDamage {
+        to: Recipients::target(SpecIx::new(0)),
+        amount: HALF_POWER,
+    })])
+    .card();

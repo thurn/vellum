@@ -8,11 +8,12 @@
 
 use crate::prelude::*;
 
-pub static CARD: CardDef = Printed::RimeDryad.card();
-
-#[cfg(feature = "scenarios")]
-pub mod scenarios {
-    use crate::prelude::*;
-
-    pub const SCENARIOS: &[Scenario] = &[];
-}
+pub static CARD: CardDef = Printed::RimeDryad
+    .abilities(&[Ability::rule_change(&blocked_by(
+        Objects::This,
+        BlockedBy::DefendingPlayerControls(&Filter::All(&[
+            Filter::Subtype(Subtype::Forest),
+            Filter::Supertypes(Supertypes::SNOW),
+        ])),
+    ))])
+    .card();

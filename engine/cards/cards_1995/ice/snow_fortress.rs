@@ -23,12 +23,15 @@ pub static CARD: CardDef = Printed::SnowFortress
             &[Modification::ModifyPt(0, 1)],
             Duration::EndOfTurn,
         )),
+        Ability::activated(Cost::mana(mana("{3}")))
+            .target(&TargetSpec::permanent(Filter::All(&[
+                creature(),
+                Filter::Not(&Filter::Keywords(Keywords::FLYING)),
+                Filter::AttackingPlayer(&Players::You),
+            ])))
+            .effect(&Effect::DealDamage {
+                to: Recipients::Permanents(target()),
+                amount: Amount::Fixed(1),
+            }),
     ])
     .card();
-
-#[cfg(feature = "scenarios")]
-pub mod scenarios {
-    use crate::prelude::*;
-
-    pub const SCENARIOS: &[Scenario] = &[];
-}

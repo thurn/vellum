@@ -7,11 +7,14 @@
 
 use crate::prelude::*;
 
-pub static CARD: CardDef = Printed::DwarvenArmorer.card();
-
-#[cfg(feature = "scenarios")]
-pub mod scenarios {
-    use crate::prelude::*;
-
-    pub const SCENARIOS: &[Scenario] = &[];
-}
+pub static CARD: CardDef = Printed::DwarvenArmorer
+    .abilities(&[Ability::activated(Cost::of(
+        mana("{R}"),
+        &[CostPart::TAP, CostPart::discard(Filter::Any)],
+    ))
+    .target(&TargetSpec::creature())
+    .effect(&add_counter_of_choice(
+        target(),
+        &[CounterKind::PlusZeroPlusOne, CounterKind::PlusOnePlusZero],
+    ))])
+    .card();

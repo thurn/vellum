@@ -29,10 +29,3 @@ pub static CARD: CardDef = Printed::FarrelsZealot
         ]))])
     .wordings(&[Wording::of(0).refers(&[(1, Reference::It), (2, Reference::Name)])])
     .card();
-
-#[cfg(feature = "scenarios")]
-pub mod scenarios {
-    use crate::prelude::*;
-
-    pub const SCENARIOS: &[Scenario] = &[];
-}

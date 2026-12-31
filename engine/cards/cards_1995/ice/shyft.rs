@@ -8,11 +8,21 @@
 
 use crate::prelude::*;
 
-pub static CARD: CardDef = Printed::Shyft.card();
-
-#[cfg(feature = "scenarios")]
-pub mod scenarios {
-    use crate::prelude::*;
-
-    pub const SCENARIOS: &[Scenario] = &[];
-}
+pub static CARD: CardDef = Printed::Shyft
+    .abilities(&[
+        Ability::triggered(&Trigger::step(TurnStep::Upkeep, Players::You)).effect(&may(
+            you(),
+            &sequence(&[
+                Effect::Choice(ChoiceEffect::ChooseColors),
+                modify(
+                    this(),
+                    &[Modification::Chosen {
+                        kind: ChosenKind::Color,
+                        set: true,
+                    }],
+                    Duration::Indefinite,
+                ),
+            ]),
+        )),
+    ])
+    .card();

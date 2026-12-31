@@ -45,10 +45,3 @@ pub static CARD: CardDef = Printed::IslandFishJasconius
         .effect(&sacrifice(this())),
     ])
     .card();
-
-#[cfg(feature = "scenarios")]
-pub mod scenarios {
-    use crate::prelude::*;
-
-    pub const SCENARIOS: &[Scenario] = &[];
-}

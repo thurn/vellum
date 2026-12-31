@@ -7,11 +7,16 @@
 
 use crate::prelude::*;
 
-pub static CARD: CardDef = Printed::SoldeviMachinist.card();
+/// "Spend this mana only to activate abilities of artifacts."
+static ARTIFACT_ABILITIES: ManaRestriction = ManaRestriction {
+    cast: Filter::AnyOf(&[]),
+    from: ZoneSet::ALL,
+    also: AlsoPays::AbilitiesOf(&Filter::Types(Types::ARTIFACT)),
+    rider: None,
+};
 
-#[cfg(feature = "scenarios")]
-pub mod scenarios {
-    use crate::prelude::*;
-
-    pub const SCENARIOS: &[Scenario] = &[];
-}
+pub static CARD: CardDef = Printed::SoldeviMachinist
+    .abilities(&[
+        Ability::tap_for_mana(ManaSet::of(ManaColor::Colorless, 2)).spent_only(&ARTIFACT_ABILITIES)
+    ])
+    .card();

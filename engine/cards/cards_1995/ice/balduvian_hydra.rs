@@ -32,10 +32,3 @@ pub static CARD: CardDef = Printed::BalduvianHydra
         Wording::of(1).refers(&[(1, Reference::It)]),
     ])
     .card();
-
-#[cfg(feature = "scenarios")]
-pub mod scenarios {
-    use crate::prelude::*;
-
-    pub const SCENARIOS: &[Scenario] = &[];
-}
