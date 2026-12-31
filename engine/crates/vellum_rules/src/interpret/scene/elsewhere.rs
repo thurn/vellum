@@ -99,12 +99,16 @@ impl<L: Layout> Scene<'_, L> {
     /// The object `objects` named that is no permanent, as a source of damage: the spell that the
     /// ability triggered on while it is still on the stack ("that spell deals damage", see
     /// CR 120.2b), a card an earlier instruction exiled ("that card deals damage equal to its
-    /// power"), or what has left the zone it was in ([`Self::departed`]).
+    /// power"), or what has left the zone it was in ([`Self::departed`]), the ability's own source
+    /// among them ("this creature deals damage equal to its power" once the creature has left).
     #[cold]
     #[inline(never)]
     pub(crate) fn source_elsewhere(&self, objects: Objects) -> Option<ObjectRef<L>> {
         if objects == Objects::TriggeredDealer {
             return self.dealer();
+        }
+        if objects == Objects::This {
+            return self.departed_source_row().map(|row| row.object());
         }
         if objects == Objects::Those {
             return (self.objects(objects).sorted(|card| card).first())

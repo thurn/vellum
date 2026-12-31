@@ -22,3 +22,26 @@ pub static CARD: CardDef = Printed::AbyssalHunter
             ]))],
     )
     .card();
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    pub const SCENARIOS: &[Scenario] = &[Scenario::new(
+        "Abyssal Hunter still deals its damage after being returned to hand",
+    )
+    .battlefield(P0, &[Card::Swamp, Card::AbyssalHunter])
+    .battlefield(P1, &[Card::Island, Card::Island, Prop::Flier])
+    .hand(P1, &[Card::Boomerang])
+    .actions(&[
+        ME.activates(Card::AbyssalHunter, 0),
+        ME.targets(Prop::Flier),
+        ME.passes(),
+        THEM.casts(Card::Boomerang),
+        THEM.targets(Card::AbyssalHunter),
+        Resolve,
+        ME.has(Zone::Hand, Card::AbyssalHunter, 1),
+        Resolve,
+        THEM.has(Zone::Graveyard, Prop::Flier, 1),
+    ])];
+}

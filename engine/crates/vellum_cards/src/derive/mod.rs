@@ -392,7 +392,10 @@ fn play_all(
     generator.final_openings();
     // Only where nothing else played the card, so no other card's scenarios change.
     if generator.may_lack_scenarios() {
-        for opening in recipe::timed_openings(def) {
+        for opening in recipe::timed_openings(def)
+            .into_iter()
+            .chain(recipe::discard_opening(def))
+        {
             generator.play_recipe(&opening);
         }
     }
