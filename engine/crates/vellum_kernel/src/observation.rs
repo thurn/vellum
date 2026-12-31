@@ -12,6 +12,7 @@ use crate::bitboard::Bitboard;
 use crate::filter::{Evaluate, Filter};
 use crate::ids::{CardId, Seat, Slot, SlotId};
 use crate::layout::{Layout, Queue, Seating as _, Small};
+use crate::object::AttackTarget;
 use crate::player_set::PlayerSet;
 use crate::profile::Limits;
 use crate::rng::SplitMix64;
@@ -160,6 +161,33 @@ impl<'a, L: Layout> Observation<'a, L> {
             }
         }
         o
+    }
+
+    /// What an attacking creature attacks; `None` if it is not attacking. This and the next
+    /// three read the object in place, where [`Observation::object`] copies all of it, for the
+    /// policies that ask each of them about every permanent. Combat and the damage marked on
+    /// a permanent are public.
+    #[inline]
+    pub fn attack_target(&self, slot: L::Slot) -> Option<AttackTarget<L>> {
+        self.state.object(slot).attack_target()
+    }
+
+    /// Whether it is an attacking creature.
+    #[inline]
+    pub fn is_attacking(&self, slot: L::Slot) -> bool {
+        self.state.object(slot).is_attacking()
+    }
+
+    /// Whether `blocker` is a blocking creature that blocks `attacker`.
+    #[inline]
+    pub fn blocks(&self, blocker: L::Slot, attacker: L::Slot) -> bool {
+        self.state.object(blocker).blocks(attacker)
+    }
+
+    /// The damage marked on it this turn.
+    #[inline]
+    pub fn damage(&self, slot: L::Slot) -> L::Count {
+        self.state.object(slot).damage()
     }
 
     /// The other face of a known card or token whose face is up. This uses the observed

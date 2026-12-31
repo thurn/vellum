@@ -77,7 +77,7 @@ impl<L: Layout> Policy<'_, L> {
     /// nothing.
     pub(crate) fn attacks_player(&self, attacker: L::Slot) -> bool {
         matches!(
-            self.obs.object(attacker).attack_target(),
+            self.obs.attack_target(attacker),
             Some(AttackTarget::Player(_))
         )
     }
@@ -141,7 +141,7 @@ impl<L: Layout> Policy<'_, L> {
     pub(crate) fn left_to_kill(&self, slot: L::Slot) -> i64 {
         let toughness = self.obs.derived(slot).toughness;
         vellum_engine::lethal_total(self.obs.shown(), self.t, slot, toughness)
-            - self.obs.object(slot).damage().quantity_i64()
+            - self.obs.damage(slot).quantity_i64()
     }
 
     /// The combat damage the creature in `slot` assigns, which the deciding player can see:
@@ -227,7 +227,7 @@ impl<L: Layout> Policy<'_, L> {
             .iter()
             .filter(|&&a| {
                 self.obs.controller(a) == self.me
-                    && self.obs.object(a).attack_target() == Some(AttackTarget::Battle(battle))
+                    && self.obs.attack_target(a) == Some(AttackTarget::Battle(battle))
             })
             .map(|&a| power(a))
             .fold(0i64, i64::saturating_add);
@@ -304,15 +304,15 @@ impl<L: Layout> Policy<'_, L> {
     /// attacks nobody and still counts.
     pub(crate) fn attacking(&self, slot: L::Slot) -> bool {
         self.obs.controller(slot) != self.me
-            && self.obs.object(slot).is_attacking()
+            && self.obs.is_attacking(slot)
             && (self.obs.shown().defending_player(slot)).is_none_or(|p| p == self.me)
     }
 
     pub(crate) fn blocked(&self, attacker: L::Slot) -> bool {
-        self.obs.battlefield().iter().any(|&b| {
-            let o = self.obs.object(b);
-            o.blocks(attacker)
-        })
+        self.obs
+            .battlefield()
+            .iter()
+            .any(|&b| self.obs.blocks(b, attacker))
     }
 
     /// The damage the attackers not yet blocked would deal us.
@@ -361,7 +361,8 @@ impl<L: Layout> Policy<'_, L> {
     /// The score of `blocker` blocking `attacker`, if it is a block worth making: killing it
     /// and surviving, trading up, surviving, or chumping when the damage would be lethal.
     pub(crate) fn block(&self, blocker: L::Slot, attacker: L::Slot) -> Option<i32> {
-        if !self.attacking(attacker) || self.blocked(attacker) || self.evades(attacker, blocker) {
+        // `blocked` reads the whole battlefield, so it is asked last.
+        if !self.attacking(attacker) || self.evades(attacker, blocker) || self.blocked(attacker) {
             return None;
         }
         let (kill, die) = (self.kills(blocker, attacker), self.kills(attacker, blocker));
