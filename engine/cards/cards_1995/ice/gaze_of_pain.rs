@@ -45,5 +45,40 @@ pub static CARD: CardDef = Printed::GazeOfPain
 pub mod scenarios {
     use crate::prelude::*;
 
-    pub const SCENARIOS: &[Scenario] = &[];
+    const GAZE: &str = Card::GazeOfPain;
+
+    pub const SCENARIOS: &[Scenario] = &[
+        Scenario::new("Gaze of Pain lets an unblocked attacker deal its damage to a creature")
+            .hand(P0, &[GAZE])
+            .battlefield(P0, &[Card::Swamp, Card::Swamp, Prop::Vanilla])
+            .permanents(P1, &[Permanent::new(Prop::Flier).tapped()])
+            .actions(&[
+                ME.casts(GAZE),
+                Resolve,
+                ME.attacks_with(Prop::Vanilla),
+                ME.done_attacking(),
+                ME.targets(Prop::Flier),
+                Resolve,
+                ME.yes(),
+                advance_to(1, TurnStep::PostcombatMain),
+                THEM.has(Zone::Graveyard, Prop::Flier, 1),
+                THEM.life(20),
+            ]),
+        Scenario::new("Gaze of Pain leaves combat damage alone when the player declines")
+            .hand(P0, &[GAZE])
+            .battlefield(P0, &[Card::Swamp, Card::Swamp, Prop::Vanilla])
+            .permanents(P1, &[Permanent::new(Prop::Flier).tapped()])
+            .actions(&[
+                ME.casts(GAZE),
+                Resolve,
+                ME.attacks_with(Prop::Vanilla),
+                ME.done_attacking(),
+                ME.targets(Prop::Flier),
+                Resolve,
+                ME.no(),
+                advance_to(1, TurnStep::PostcombatMain),
+                THEM.has(Zone::Graveyard, Prop::Flier, 0),
+                THEM.life(18),
+            ]),
+    ];
 }

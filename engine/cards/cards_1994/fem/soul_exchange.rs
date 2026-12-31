@@ -36,5 +36,33 @@ pub static CARD: CardDef = Printed::SoulExchange
 pub mod scenarios {
     use crate::prelude::*;
 
-    pub const SCENARIOS: &[Scenario] = &[];
+    const EXCHANGE: &str = Card::SoulExchange;
+    const THRULL: &str = Card::ArmorThrull;
+
+    pub const SCENARIOS: &[Scenario] = &[
+        Scenario::new("Soul Exchange puts a counter on the creature when a Thrull was exiled")
+            .hand(P0, &[EXCHANGE])
+            .battlefield(P0, &[Card::Swamp, Card::Swamp, THRULL])
+            .graveyard(P0, &[Prop::Vanilla])
+            .interaction(&[THRULL])
+            .actions(&[
+                ME.casts(EXCHANGE),
+                Resolve,
+                ME.has(Zone::Exile, THRULL, 1),
+                ME.controls(Prop::Vanilla, 1),
+                ME.counters(Prop::Vanilla, CounterKind::PlusTwoPlusTwo, 1),
+                ME.pt(Prop::Vanilla, 4, 3),
+            ]),
+        Scenario::new("Soul Exchange adds no counter when the exiled creature was no Thrull")
+            .hand(P0, &[EXCHANGE])
+            .battlefield(P0, &[Card::Swamp, Card::Swamp, Prop::Flier])
+            .graveyard(P0, &[Prop::Vanilla])
+            .actions(&[
+                ME.casts(EXCHANGE),
+                Resolve,
+                ME.has(Zone::Exile, Prop::Flier, 1),
+                ME.controls(Prop::Vanilla, 1),
+                ME.counters(Prop::Vanilla, CounterKind::PlusTwoPlusTwo, 0),
+            ]),
+    ];
 }
