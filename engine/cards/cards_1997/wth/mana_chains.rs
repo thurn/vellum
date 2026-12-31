@@ -40,7 +40,6 @@ pub mod scenarios {
             .library(P1, &[Card::Forest; 2])
             .actions(&[
                 ME.casts(CHAINS),
-                ME.targets(BEARS),
                 Resolve,
                 advance_to(2, TurnStep::Upkeep),
                 Resolve,
