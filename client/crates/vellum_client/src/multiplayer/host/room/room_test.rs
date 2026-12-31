@@ -374,14 +374,17 @@ fn room_restores_installed_choices_by_id_and_checks_assignments_before_starting(
         }),
         ..Mode::new(
             "local",
+            vellum_module::Msg::screen_multiplayer,
             Format::CONSTRUCTED,
             &[
                 Deck {
                     key: "invalid",
+                    title: "Invalid",
                     lists: &[],
                 },
                 Deck {
                     key: "valid",
+                    title: "Valid",
                     lists: &[DeckList {
                         role: DeckRole::Library,
                         cards: vellum_cards::decks::DIMIR_HOGAAK,
@@ -424,9 +427,11 @@ fn active_module_version_gates_admission_and_reconnection() {
 
     const MODE: Mode = Mode::new(
         "local",
+        vellum_module::Msg::screen_multiplayer,
         Format::CONSTRUCTED,
         &[Deck {
             key: "test",
+            title: "Test",
             lists: &[],
         }],
     );

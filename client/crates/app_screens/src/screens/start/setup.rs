@@ -37,9 +37,11 @@ pub(super) fn start(
         format: None,
         match_length: options.match_length,
         ante: options.ante,
-        opponents: (mode.setup == Setup::Pod).then_some(state.opponents),
+        opponents: (mode.setup == Setup::Pod).then(|| state.opponents_in(mode)),
         deck: deck.key().to_owned(),
-        opponent_deck: (mode.setup == Setup::Match).then(|| state.opponent_deck.key().to_owned()),
+        opponent_deck: (state.opponent_chosen(mode))
+            .filter(|_| mode.setup == Setup::Match)
+            .map(|deck| deck.key().to_owned()),
         agent,
         seed,
         fair,

@@ -1,11 +1,13 @@
+use vellum_module::Mode;
 use vellum_module::{AssignedDeck, DeckRole, Play, Seat, SeatChoice, SetupInput};
-use vellum_module_commander_rules::MODE;
+use vellum_module_commander_rules::MODES;
 use vellum_module_testing::StoredCardFacts;
 
 const ADELINE: &str = "commander-adeline";
 const URZA: &str = "commander-urza";
 const REKI: &str = "commander-reki";
 const GRISELBRAND: &str = "commander-griselbrand";
+const MODE: Mode = MODES[0];
 
 fn picks(play: Play, seats: &[SeatChoice<'_>]) -> Vec<String> {
     let assignments = MODE.assign.unwrap()(

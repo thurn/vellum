@@ -20,6 +20,8 @@ pub type ObjectLabelProvider = fn(&PlayerView, ObjectId) -> Option<Msg>;
 #[derive(Clone, Copy, Debug)]
 pub struct ClientRegistration {
     pub id: ModuleId<'static>,
+    /// The mode ids this registration serves. Empty means the module's own id alone.
+    pub modes: &'static [&'static str],
     pub seat_badges: Option<SeatBadgeProvider>,
     pub object_label: Option<ObjectLabelProvider>,
     pub words: Option<ModuleWords>,
@@ -37,9 +39,20 @@ impl ClientRegistration {
         };
         Self {
             id,
+            modes: &[],
             seat_badges: None,
             object_label: None,
             words: None,
+        }
+    }
+
+    /// Whether a game of the mode `id` uses this registration.
+    #[must_use]
+    pub fn serves(&self, id: &str) -> bool {
+        if self.modes.is_empty() {
+            self.id.as_str() == id
+        } else {
+            self.modes.contains(&id)
         }
     }
 

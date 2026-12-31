@@ -10,11 +10,12 @@ use vellum_module::{
 
 pub use legality::validate_with_color;
 
-pub const MODE: Mode = Mode {
+pub const MODES: &[Mode] = &[Mode {
     validate: Some(legality::validate),
     assign: Some(assign),
     ..Mode::new(
         "commander",
+        || words::title().into(),
         Format::new(FormatRules {
             zones: ZoneRule::PerPlayer,
             mulligan: Mulligan::London,
@@ -27,7 +28,7 @@ pub const MODE: Mode = Mode {
         }),
         decks::DECKS,
     )
-};
+}];
 
 fn assign(input: SetupInput<'_>, _: &dyn CardFacts) -> Result<Vec<Assignment>, Msg> {
     let Some(host) = input.seats.first().and_then(|seat| seat.deck) else {

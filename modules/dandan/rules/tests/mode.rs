@@ -1,8 +1,10 @@
 use vellum_module::{
-    CardDef, DeckRole, Face, Mulligan, Seat, SimultaneousDraws, Zone, ZoneRule, card,
+    CardDef, DeckRole, Face, Mode, Mulligan, Seat, SimultaneousDraws, Zone, ZoneRule, card,
 };
-use vellum_module_dandan_rules::MODE;
+use vellum_module_dandan_rules::MODES;
 use vellum_module_testing::{CardTable, GameTable, Small, TableError, position};
+
+const MODE: Mode = MODES[0];
 
 #[test]
 fn dandan_deals_one_shared_library_in_small() {

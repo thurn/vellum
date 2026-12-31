@@ -5,6 +5,7 @@ use vellum_module::{Deck, DeckList, DeckRole};
 pub(super) const DECKS: &[Deck] = &[
     Deck {
         key: "commander-adeline",
+        title: "Adeline",
         lists: &[
             DeckList {
                 role: DeckRole::Commander,
@@ -18,6 +19,7 @@ pub(super) const DECKS: &[Deck] = &[
     },
     Deck {
         key: "commander-urza",
+        title: "Urza",
         lists: &[
             DeckList {
                 role: DeckRole::Commander,
@@ -31,6 +33,7 @@ pub(super) const DECKS: &[Deck] = &[
     },
     Deck {
         key: "commander-reki",
+        title: "Reki",
         lists: &[
             DeckList {
                 role: DeckRole::Commander,
@@ -44,6 +47,7 @@ pub(super) const DECKS: &[Deck] = &[
     },
     Deck {
         key: "commander-griselbrand",
+        title: "Griselbrand",
         lists: &[
             DeckList {
                 role: DeckRole::Commander,

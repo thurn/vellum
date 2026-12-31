@@ -13,10 +13,12 @@ use vellum_session::Game;
 
 const MODE: Mode = Mode::new(
     "opening",
+    vellum_module::Msg::screen_multiplayer,
     Format::CONSTRUCTED,
     &[
         Deck {
             key: "short",
+            title: "Short",
             lists: &[DeckList {
                 role: DeckRole::Library,
                 cards: &[(30, "Forest"), (30, "Grizzly Bears")],
@@ -24,6 +26,7 @@ const MODE: Mode = Mode::new(
         },
         Deck {
             key: "long",
+            title: "Long",
             lists: &[DeckList {
                 role: DeckRole::Library,
                 cards: &[(60, "Forest"), (60, "Grizzly Bears")],

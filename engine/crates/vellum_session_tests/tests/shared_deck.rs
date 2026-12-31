@@ -21,9 +21,11 @@ use vellum_session::{
 
 const SHARED: Mode = Mode::new(
     vellum_protocol::DANDAN_MODE,
+    vellum_module::Msg::screen_dandan,
     Format::shared_deck(),
     &[Deck {
         key: "forgetful-fish",
+        title: "Fish",
         lists: &[DeckList {
             role: DeckRole::SharedLibrary,
             cards: vellum_card_names::decks::FORGETFUL_FISH,

@@ -12,6 +12,7 @@ use vellum_telemetry::Event;
 
 use super::{ErrorCounts, Kind};
 use crate::field::GameMeasures;
+use crate::session::ModeFactory;
 
 /// The engine steps a decision the opponent searches for each level of the effort slider.
 const WORK_PER_LEVEL: u64 = 400_000;
@@ -23,9 +24,10 @@ pub(super) struct PendingMatch {
 }
 
 impl PendingMatch {
-    pub(super) fn from_request(request: &StartRequest) -> Self {
-        let deck = deck_key(&request.deck);
-        let theirs = (request.opponent_deck.as_deref()).map_or_else(|| deck.clone(), deck_key);
+    pub(super) fn from_request(request: &StartRequest, modes: ModeFactory) -> Self {
+        let key = |deck| deck_key(deck, modes.offers(request, deck));
+        let deck = key(&request.deck);
+        let theirs = (request.opponent_deck.as_deref()).map_or_else(|| deck.clone(), key);
         // The name the session records the opponent under, resolved as the session does.
         let opponent = vellum_session::ai::opponent(request);
         Self {
@@ -116,9 +118,13 @@ pub(super) fn game_finished_event(
     }
 }
 
-/// The built-in deck key for `deck`, or `"custom"` when `deck` is not in [`DECKS`].
-fn deck_key(deck: &str) -> String {
-    if deck == vellum_protocol::RANDOM_DECK || DECKS.iter().any(|choice| choice.key == deck) {
+/// The key `deck`, or `"custom"` when `deck` is neither in [`DECKS`] nor `offered` by the
+/// installed mode that the request names.
+fn deck_key(deck: &str, offered: bool) -> String {
+    if offered
+        || deck == vellum_protocol::RANDOM_DECK
+        || DECKS.iter().any(|choice| choice.key == deck)
+    {
         deck.to_owned()
     } else {
         "custom".to_owned()

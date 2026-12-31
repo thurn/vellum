@@ -23,7 +23,7 @@ impl Selection {
     pub fn find(id: &str, modes: &Modes, clients: &'static [ClientRegistration]) -> Self {
         Self {
             rules: modes.get(id),
-            client: clients.iter().find(|entry| entry.id.as_str() == id),
+            client: clients.iter().find(|entry| entry.serves(id)),
         }
     }
 }
@@ -65,6 +65,11 @@ impl ModeFactory {
                 .map_or_else(Selection::default, |deck| self.by_id(deck.mode_id)),
             _ => Selection::default(),
         }
+    }
+
+    /// Whether the installed mode that `request` asks for offers the deck `key`.
+    pub(crate) fn offers(self, request: &StartRequest, key: &str) -> bool {
+        (self.select(request).rules).is_some_and(|mode| mode.deck(key).is_some())
     }
 
     pub(crate) fn room(
@@ -226,15 +231,17 @@ mod tests {
         assign: Some(|_, _| panic!("unused assignment")),
         prepare: Some(|_, _| panic!("unused preparation")),
         policy: Some(|_| panic!("unused policy")),
-        ..Mode::new("unused", Format::CONSTRUCTED, &[])
+        ..Mode::new("unused", vellum_module::Msg::screen_multiplayer, Format::CONSTRUCTED, &[])
     };
     const CHOSEN: Mode = Mode {
         assign: Some(|_, _| Err(Msg::error_cause("chosen assignment".to_owned()))),
         ..Mode::new(
             "chosen",
+            vellum_module::Msg::screen_multiplayer,
             Format::CONSTRUCTED,
             &[Deck {
                 key: "mine",
+                title: "Mine",
                 lists: &[],
             }],
         )

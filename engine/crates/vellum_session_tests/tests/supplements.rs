@@ -59,9 +59,11 @@ const LIMITED: Mode = Mode {
     }),
     ..Mode::new(
         "opened",
+        vellum_module::Msg::screen_multiplayer,
         Format::CONSTRUCTED,
         &[Deck {
             key: "pool",
+            title: "Pool",
             lists: &[],
         }],
     )
@@ -69,9 +71,11 @@ const LIMITED: Mode = Mode {
 
 const LANDS: Mode = Mode::new(
     "lands",
+    vellum_module::Msg::screen_multiplayer,
     Format::CONSTRUCTED,
     &[Deck {
         key: "pool",
+        title: "Pool",
         lists: &[DeckList {
             role: DeckRole::Library,
             cards: &[(60, ISLAND)],

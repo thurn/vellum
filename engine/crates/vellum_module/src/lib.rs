@@ -40,7 +40,7 @@ pub struct SetupQuestion<'a> {
 /// Return a candidate index. A missing or invalid answer selects the first candidate.
 pub type SetupPolicy = fn(&SetupQuestion<'_>) -> Choice;
 
-/// A module's directory name, also used to look up its mode in requests and saves.
+/// A module's directory name or one of its mode ids, which requests and saves look modes up by.
 #[derive(Clone, Copy, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
 pub struct ModuleId<'a>(&'a str);
 
@@ -94,6 +94,8 @@ pub struct DeckList<'a> {
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub struct Deck {
     pub key: &'static str,
+    /// The deck's own name, such as "Adeline".
+    pub title: &'static str,
     pub lists: &'static [DeckList<'static>],
 }
 
@@ -109,7 +111,11 @@ pub type Validate = fn(&[DeckList<'_>], &dyn CardFacts) -> Vec<Msg>;
 /// The deck order is the menu order. Only the keys identify a selection.
 #[derive(Clone, Copy, Debug)]
 pub struct Mode {
+    /// The module's id for its first mode, and that id, a hyphen and a suffix for each
+    /// further one, which `module.toml` lists in `modes`.
     pub id: ModuleId<'static>,
+    /// The module's generated Fluent constructor for the mode's name.
+    pub title: fn() -> Msg,
     pub format: Format,
     pub decks: &'static [Deck],
     pub validate: Option<Validate>,
@@ -125,12 +131,18 @@ pub struct Mode {
 impl Mode {
     /// Declare a mode in a static initializer. An invalid id fails constant evaluation.
     /// For a name read from a file or request use [`ModuleId::parse`].
-    pub const fn new(id: &'static str, format: Format, decks: &'static [Deck]) -> Self {
+    pub const fn new(
+        id: &'static str,
+        title: fn() -> Msg,
+        format: Format,
+        decks: &'static [Deck],
+    ) -> Self {
         let Ok(id) = ModuleId::parse(id) else {
             panic!("invalid or reserved module id");
         };
         Self {
             id,
+            title,
             format,
             decks,
             validate: None,

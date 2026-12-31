@@ -4,17 +4,18 @@ use std::fs;
 use std::io;
 use std::path::{Path, PathBuf};
 
-/// Export one version per mode to the generated registry. Keep build output and
-/// paths outside the module out of the fingerprint.
-pub fn mode_fingerprints(ids: &[&str]) {
+/// Export one version per mode, that of its module, to the generated registry. Each pair is a
+/// mode id and its module's id. Keep build output and paths outside the module out of the
+/// fingerprint.
+pub fn mode_fingerprints(modes: &[(&str, &str)]) {
     let root = super::manifest_dir().join("../..");
     println!("cargo:rerun-if-changed=build.rs");
-    for id in ids {
-        let module = root.join(id);
+    for (mode, module) in modes {
+        let module = root.join(module);
         println!("cargo:rerun-if-changed={}", module.display());
         let value = fingerprint(&module)
             .unwrap_or_else(|error| panic!("fingerprint {}: {error}", module.display()));
-        println!("cargo:rustc-env=VELLUM_MODULE_{id}={value:032x}");
+        println!("cargo:rustc-env=VELLUM_MODULE_{mode}={value:032x}");
     }
 }
 

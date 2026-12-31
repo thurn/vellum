@@ -110,8 +110,8 @@ def test_registry_order_targets_roles_and_descriptor_ids(root: Path) -> None:
     }
     source = (registry / "rules/src/lib.rs").read_text(encoding="utf-8")
     modes = source[source.index("pub static MODES") :]
-    assert modes.index("module_first::MODE") < modes.index("module_last_mode::MODE")
-    assert f"#[{target}]\n    module_last_mode::MODE," in modes
+    assert modes.index("module_first::MODES[0]") < modes.index("module_last_mode::MODES[0]")
+    assert f"#[{target}]\n    module_last_mode::MODES[0]," in modes
     assert 'b"last-mode"' in source
     assert "client" not in source
     assert "badge" not in str(rules)
@@ -124,7 +124,8 @@ def test_registry_order_targets_roles_and_descriptor_ids(root: Path) -> None:
     assert "badge-only" not in versions
     build = registry / "rules/build.rs"
     generated = build.read_text(encoding="utf-8")
-    assert 'mode_fingerprints(&["first", "last-mode"])' in generated
+    pairs = 'mode_fingerprints(&[("first", "first"), ("last-mode", "last-mode")])'
+    assert pairs in generated
     build.write_text(generated.replace('"last-mode"', '"badge-only"'), encoding="utf-8")
     assert cli.main(["module", "sync", "--check"]) == 1
     assert cli.main(["module", "sync"]) == 0
@@ -136,6 +137,48 @@ def test_registry_order_targets_roles_and_descriptor_ids(root: Path) -> None:
     assert "module_first" not in client
     assert 'b"badge-only"' in client
     assert cli.main(["module", "sync", "--check"]) == 0
+
+
+def test_registers_each_mode_of_a_module(root: Path) -> None:
+    directory = scaffold(root, "pair", "rules")
+    edit(
+        directory / "module.toml",
+        "kind = []",
+        'kind = ["mode"]\nmodes = ["pair-teams"]',
+    )
+    assert cli.main(["module", "sync"]) == 0
+
+    registry = root / "registry/rules"
+    source = (registry / "src/lib.rs").read_text(encoding="utf-8")
+    # The registry does not build when the crate's `MODES` differs from `module.toml`.
+    assert "assert!(module_pair::MODES.len() == 2);" in source
+    listed = source[source.index("pub static MODES") :]
+    assert "module_pair::MODES[0],\n    module_pair::MODES[1]," in listed
+    for mode in ("pair", "pair-teams"):
+        assert f'("{mode}", env!("VELLUM_MODULE_{mode}"))' in source
+        assert f'("{mode}", "pair")' in source
+        assert f'("{mode}", "pair")' in (registry / "build.rs").read_text("utf-8")
+
+
+@pytest.mark.parametrize(
+    ("kind", "modes", "diagnostic"),
+    [
+        ("[]", '["pair-teams"]', "modes requires kind"),
+        ('["mode"]', '["teams"]', "must start with pair-"),
+        ('["mode"]', '["pair-"]', "invalid module id"),
+        ('["mode"]', '["pair-a", "pair-a"]', "duplicate mode id in modes"),
+        ('["mode"]', '["pair-other"]', "duplicate mode id pair-other"),
+    ],
+)
+def test_rejects_invalid_modes(
+    root: Path, kind: str, modes: str, diagnostic: str
+) -> None:
+    directory = scaffold(root, "pair", "rules")
+    other = scaffold(root, "pair-other", "rules")
+    edit(other / "module.toml", "kind = []", 'kind = ["mode"]')
+    edit(directory / "module.toml", "kind = []", f"kind = {kind}\nmodes = {modes}")
+    with pytest.raises(ValueError, match=diagnostic):
+        sync.wanted(root)
 
 
 @pytest.mark.parametrize(
