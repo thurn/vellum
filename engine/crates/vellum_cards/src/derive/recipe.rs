@@ -68,7 +68,7 @@ pub(super) use spells::{casting_option_and_free_cast_openings, exact_alternative
 pub(super) use stack::{
     openings as stack_openings, spell_target_openings, spell_target_unavailable,
 };
-pub(super) use timed::timed_openings;
+pub(super) use timed::{discard_opening, timed_openings};
 use triggers::{on, trigger};
 pub(super) use unreached::{
     openings as unreached_openings, position as unreached_position, spliced as spliced_opening,

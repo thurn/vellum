@@ -2,14 +2,15 @@
 //! opening could cast.
 
 use vellum_card::{
-    Ability, CardDef, Condition, PlayerDamage, Players, TargetKind, TurnPhase, TurnPoint, TurnStep,
+    Ability, CardDef, Condition, CostAction, CostPart, Filter, PlayerDamage, Players, TargetKind,
+    TurnPhase, TurnPoint, TurnStep, Types,
 };
 use vellum_scenario::{P0, P1};
 use vellum_scenario_types::{ME, THEM};
 
 use super::{CombatAction, Opening, Recipe, open_recipe};
 use crate::derive::play::Stimulus;
-use crate::derive::position::{LAST_TURN, Place, TURN};
+use crate::derive::position::{LAST_TURN, Place, TURN, partners};
 use crate::names;
 
 /// The openings that wait for the casting restriction of `def`'s front face.
@@ -103,7 +104,41 @@ pub(in crate::derive) fn timed_openings(def: &'static CardDef) -> Vec<Opening> {
         out.cast(def, P0, def.name);
         openings.push(out);
     }
+    // "Cast this spell only if an opponent cast a creature spell this turn", in response to one.
+    if has(|c| {
+        matches!(
+            c,
+            Condition::CastSpellThisTurn(Players::EachOpponent, Filter::Types(types))
+                if types.contains(Types::CREATURE)
+        )
+    }) {
+        let mut out = Opening::new(def, Place::Hand, "cast after the opponent's creature spell");
+        out.own_turn(P1);
+        out.permanent(P1, names::FOREST);
+        out.permanent(P1, names::FOREST);
+        out.cast(def, P1, names::GRIZZLY_BEARS);
+        out.stimuli.push(Stimulus::PassPriorityTo(P0));
+        out.cast(def, P0, def.name);
+        openings.push(out);
+    }
     openings
+}
+
+/// The cast with a card to discard, for a spell whose additional cost discards a card that no
+/// card in the usual hand is, as the red or green card of Surge of Strength: the simplest such
+/// card joins the hand.
+pub(in crate::derive) fn discard_opening(def: &'static CardDef) -> Option<Opening> {
+    let filter = def.front().additional_cost.iter().find_map(|part| match part {
+        CostPart::Chosen(CostAction::Discard, chosen) => Some(chosen.filter),
+        _ => None,
+    })?;
+    let mut out = Opening::new(def, Place::Hand, "cast with a card to discard");
+    let held = |name: &str| out.start.setup.players[P0.index()].hand.contains(&name);
+    let (_, discarded) = partners::candidate(def, filter, &held)?;
+    out.hand(P0, discarded.card);
+    out.admit(def, discarded.card);
+    out.cast(def, P0, def.name);
+    Some(out)
 }
 
 /// The cast at the beginning of combat with a card in a graveyard for each target that is one, or
