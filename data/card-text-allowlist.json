@@ -11341,10 +11341,13 @@
     "reason": "wording",
     "note": "A permanent dying is being put into a graveyard from the battlefield, and paying 3 life or else returning the card is the same as returning it unless that opponent pays.",
     "missing": [
+      "battlefield",
+      "graveyard",
       "player",
       "unless"
     ],
     "extra": [
+      "die",
       "may",
       "not"
     ]
@@ -19520,12 +19523,10 @@
   },
   "Sash and Waistcoat, Unmen": {
     "reason": "wording",
-    "note": "The renderer describes the face-down creature as attacking one of your opponents in the trigger's subject, and its blocking restriction lasts until the end of that combat.",
+    "note": "The renderer describes the face-down creature as attacking one of your opponents in the trigger's subject.",
     "missing": [],
     "extra": [
-      "attacking",
-      "end",
-      "until"
+      "attacking"
     ]
   },
   "The Weaver King": {

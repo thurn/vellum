@@ -17240,7 +17240,7 @@
   {
     "oracle": "forge",
     "card": "Teferi's Realm",
-    "scenario": "generated 15: wait for a step on the battlefield",
+    "scenario": "generated 85: reach P1's upkeep before drawing on the battlefield",
     "gap": "Forge's script lists creature before artifact, the other way round from the card's text, and the harness answers the choice by its position, so Forge phases out another type. XMage plays the scenario."
   }
 ]
