@@ -467,8 +467,8 @@ pub(crate) fn prohibited_x_values<L: Layout>(
     }
 }
 
-/// A cast restriction combines printed characteristics with the proposed mana value, that of the
-/// mana cost of `valued`. Of these limits the upper one and an odd or even mana value read the
+/// A cast restriction combines the printed characteristics of `face` with the proposed mana value,
+/// that of the mana cost of `valued` (see CR 712.6b). Of these limits the upper one and an odd or even mana value read the
 /// proposed X: crossing an upper limit can only add one, and [`barred_parities`] finds the others.
 fn prohibits_face(
     filter: Filter,
@@ -507,6 +507,15 @@ fn prohibits_face(
         filters
             .iter()
             .any(|&filter| prohibits_face(filter, face, valued, x, lands, words))
+    } else if let Filter::Not(&filter) = filter {
+        // Under a "not", every other comparison reads an X of 0, as one on its own does.
+        !prohibits_face(filter, face, valued, 0, lands, words)
+    } else if let Filter::Stat {
+        stat: Stat::ManaValue,
+        ..
+    } = filter
+    {
+        accepts_through(filter, valued, None, 0, words)
     } else {
         accepts_through(filter, face, None, 0, words)
     }
