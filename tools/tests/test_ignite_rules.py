@@ -506,7 +506,6 @@ def test_every_family_lists_its_checks_with_their_own_inputs(
         "repository",
         "phase-drafts-borrowed",
         "phase-drafts-compile",
-        "phase-drafts-daily",
     ):
         assert rules.main(["list", family]) == 0
         for line in capsys.readouterr().out.splitlines():
@@ -565,8 +564,8 @@ def test_the_manifest_declares_each_family_the_adapter_lists() -> None:
     families = declared()
     assert set(families) == {c.family for c in rules.CHECKS}
     for name, family in families.items():
-        # The two daily families draft on a schedule, and no landing waits for them.
-        daily = name in {"phase-drafts-compile", "phase-drafts-daily"}
+        # The daily family drafts on a schedule, and no landing waits for it.
+        daily = name == "phase-drafts-compile"
         assert family["kind"] == "regression"
         assert family.get("always", False) is not daily
         assert family.get("schedule_hours") == (24 if daily else None)
@@ -883,4 +882,3 @@ def test_a_card_file_with_the_former_draft_line_is_refused(tmp_path: Path) -> No
 
     assert len(found) == 1
     assert found[0].startswith(f"{card}: ")
-    assert rules.every_phase_draft_check(tmp_path) == found

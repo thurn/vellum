@@ -22,9 +22,8 @@ A draft that none of these select has the same inputs as at the base, where it w
 one exception. A borrowed card must render as its Oracle text, and how a card renders also depends
 on the vocabulary and the renderer (`engine/crates/vellum_card/src/`,
 `engine/crates/vellum_card_text/src/` and `engine/crates/vellum_cards/src/`). A change there selects no draft: nearly every engine landing
-makes one, few drafts borrow, and to look compiled every card in the landing. The
-`phase-drafts-daily` family redrafts every file once every 24 hours, so it finds a draft that such
-a change alters.
+makes one, few drafts borrow, and to look compiled every card in the landing. A draft that such a
+change alters is found only when a change to the drafter or to the borrowed card drafts it again.
 """
 
 from __future__ import annotations

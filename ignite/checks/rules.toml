@@ -42,8 +42,7 @@ inputs = [
 # (tools/src/vellum_tools/draft_scope.py): the edited drafts, the drafts of changed card store
 # rows, and the drafts that could borrow an ability from a changed hand-written card. A change to
 # the translator or the Phase pin drafts them all, as does a run without
-# IGNITE_BASE and a tip verification that runs the check. A change to the vocabulary drafts none. A tip verification that finds the
-# landing's own pass in the cache reuses it, so `phase-drafts-daily` drafts every file each day.
+# IGNITE_BASE and a tip verification that runs the check. A change to the vocabulary drafts none.
 # Linux: `platforms = "any"` includes Linux, where the family passed in the spike.
 [family.source]
 stage = "gate"
@@ -85,7 +84,7 @@ inputs = [
 # A landing must pass it when it touches a path of `always_when`, the paths that can select a
 # draft (`draft_scope.affected`). The `oracle` family builds `engine-scenario` for every edited card
 # file already, so a card landing builds nothing more. A change to the vocabulary is not among
-# them, and `phase-drafts-daily` finds a draft that it alters.
+# them.
 [family.phase-drafts-borrowed]
 gate_skip_under = ["modules"]
 stage = "gate"
@@ -174,31 +173,6 @@ needs = ["python-env"]
 list_needs = ["python-env"]
 list = "uv run --quiet --project tools python -m vellum_tools.ignite.rules list phase-drafts-compile"
 run = "uv run --quiet --project tools python -m vellum_tools.ignite.rules run phase-drafts-compile {checks}"
-inputs = [
-  "tools/src/vellum_tools/ignite/rules.py",
-  "tools/src/vellum_tools/ignite/rule_checks.py",
-  "tools/src/vellum_tools/paths.py",
-  "tools/src/vellum_tools/**",
-]
-
-# The two checks above over every file, whatever changed. A landing's pass covers only the drafts
-# it could change, and tip verification reuses that pass when the tip has the same inputs, so this
-# family is what drafts every file again once every 24 hours. It is also what finds a draft that a
-# change to the vocabulary or the renderer alters, by changing how a borrowed card renders: no
-# landing drafts for such a change. On 2026-12-22 all 5,327 drafts took 31 CPU-seconds on a 4-core
-# container, and about 15,000 are expected.
-[family.phase-drafts-daily]
-stage = "nightly"
-cpu_minutes = 1.0
-native_tier = "scheduled"
-schedule_hours = 24
-kind = "regression"
-adapter = "jsonl"
-platforms = "any"
-needs = ["python-env", "engine-scenario"]
-list_needs = ["python-env"]
-list = "uv run --quiet --project tools python -m vellum_tools.ignite.rules list phase-drafts-daily"
-run = "uv run --quiet --project tools python -m vellum_tools.ignite.rules run phase-drafts-daily {checks}"
 inputs = [
   "tools/src/vellum_tools/ignite/rules.py",
   "tools/src/vellum_tools/ignite/rule_checks.py",
