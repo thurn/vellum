@@ -10,16 +10,18 @@
 use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::GoblinTinkerer
-    .abilities(&[Ability::activated(Cost::of(mana("{R}"), &[CostPart::TAP]))
-        .target(&TargetSpec::permanent(Filter::Types(Types::ARTIFACT)))
-        .effect(&sequence(&[
-            destroy(target()),
-            damage_from(
-                target(),
-                &Recipients::Permanents(this()),
-                Amount::ManaValue(target()),
-            ),
-        ]))])
+    .abilities(
+        &[Ability::activated(Cost::of(mana("{R}"), &[CostPart::TAP]))
+            .target(&TargetSpec::permanent(Filter::Types(Types::ARTIFACT)))
+            .effect(&sequence(&[
+                destroy(target()),
+                damage_from(
+                    target(),
+                    &Recipients::Permanents(this()),
+                    Amount::ManaValue(target()),
+                ),
+            ]))],
+    )
     .card();
 
 #[cfg(feature = "scenarios")]

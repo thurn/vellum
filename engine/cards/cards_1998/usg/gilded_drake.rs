@@ -14,12 +14,10 @@ use crate::prelude::*;
 pub static CARD: CardDef = Printed::GildedDrake
     .keywords(Keywords::FLYING)
     .abilities(&[Ability::triggered(&Trigger::ENTERS)
-        .target(
-            &TargetSpec::up_to_one(
-                TargetKind::Permanent,
-                Filter::All(&[creature(), Filter::Whose(&Players::EachOpponent)]),
-            ),
-        )
+        .target(&TargetSpec::up_to_one(
+            TargetKind::Permanent,
+            Filter::All(&[creature(), Filter::Whose(&Players::EachOpponent)]),
+        ))
         .resolves_without_targets()
         .effect(&sequence(&[
             exchange_control(this(), target()),
@@ -60,7 +58,13 @@ pub mod scenarios {
             .hand(P0, &[DRAKE, Prop::Removal])
             .battlefield(
                 P0,
-                &[Card::Island, Card::Island, Card::Island, Card::Island, Card::Island],
+                &[
+                    Card::Island,
+                    Card::Island,
+                    Card::Island,
+                    Card::Island,
+                    Card::Island,
+                ],
             )
             .battlefield(P1, &[Prop::GreenCreature])
             .actions(&[

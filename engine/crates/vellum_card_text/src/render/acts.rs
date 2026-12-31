@@ -28,7 +28,11 @@ impl Ctx {
         }
         if acts.is_only(Act::HasCastSpellCountered) {
             // "Whenever a spell you've cast is countered".
-            let have = if third { format!("{who} has") } else { format!("{who}'ve") };
+            let have = if third {
+                format!("{who} has")
+            } else {
+                format!("{who}'ve")
+            };
             return format!("whenever a spell {have} cast is countered");
         }
         if acts.is_only(Act::Milled) {

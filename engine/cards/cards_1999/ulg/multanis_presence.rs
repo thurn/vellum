@@ -39,7 +39,13 @@ pub mod scenarios {
         Scenario::new("Multani's Presence draws as you counter your own spell")
             .battlefield(
                 P0,
-                &[PRESENCE, Card::Island, Card::Island, Card::Island, Card::Island],
+                &[
+                    PRESENCE,
+                    Card::Island,
+                    Card::Island,
+                    Card::Island,
+                    Card::Island,
+                ],
             )
             .hand(P0, &[Prop::Vanilla, COUNTER])
             .library(P0, &[Card::Forest])

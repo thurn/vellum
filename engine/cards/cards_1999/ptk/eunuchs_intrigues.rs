@@ -5,6 +5,7 @@
 //! Target opponent chooses a creature they control. Other creatures they control can't block this
 //! turn.
 // End of the generated card header.
+// Provisional (ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
@@ -44,7 +45,10 @@ pub mod scenarios {
     pub const SCENARIOS: &[Scenario] = &[
         Scenario::new("The chosen creature can still block after Eunuchs' Intrigues")
             .hand(P0, &[INTRIGUES])
-            .battlefield(P0, &[ATTACKER, Card::Mountain, Card::Mountain, Card::Mountain])
+            .battlefield(
+                P0,
+                &[ATTACKER, Card::Mountain, Card::Mountain, Card::Mountain],
+            )
             .battlefield(P1, &[SPARED, OTHER])
             .actions(&[
                 ME.casts(INTRIGUES),
@@ -57,7 +61,10 @@ pub mod scenarios {
             ]),
         Scenario::new("Creatures not chosen can't block after Eunuchs' Intrigues")
             .hand(P0, &[INTRIGUES])
-            .battlefield(P0, &[ATTACKER, Card::Mountain, Card::Mountain, Card::Mountain])
+            .battlefield(
+                P0,
+                &[ATTACKER, Card::Mountain, Card::Mountain, Card::Mountain],
+            )
             .permanents(
                 P1,
                 &[Permanent::new(SPARED).tapped(), Permanent::new(OTHER)],

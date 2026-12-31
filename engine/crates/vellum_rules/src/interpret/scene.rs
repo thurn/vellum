@@ -230,7 +230,10 @@ impl<L: Layout> Scene<'_, L> {
 
     /// The targets chosen for the `spec`th instance of the word "target" that were legal as
     /// the resolution began, with their places in the entry's list.
-    pub(crate) fn targets(&self, spec: SpecIx) -> impl Iterator<Item = (TargetPlace, Target<L>)> + '_ {
+    pub(crate) fn targets(
+        &self,
+        spec: SpecIx,
+    ) -> impl Iterator<Item = (TargetPlace, Target<L>)> + '_ {
         OneAtATime(placed(self.targets).filter(move |&(place, target)| {
             target.spec() == spec && self.registers.legal.contains(place)
         }))
