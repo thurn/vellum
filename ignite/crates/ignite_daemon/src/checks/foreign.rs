@@ -24,9 +24,7 @@ impl Checks {
         train: bool,
         filter: FamilyFilter<'_>,
     ) -> bool {
-        train
-            && filter.sweeps_master()
-            && ctx.config.train_helper(&self.settings.hostname)
+        train && filter.sweeps_master() && ctx.config.train_helper(&self.settings.hostname)
     }
 
     #[allow(clippy::too_many_arguments)]
