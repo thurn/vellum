@@ -386,6 +386,7 @@ class Fixture:
         for name in (
             "__init__",
             "additions_merge",
+            "bug_history_merge",
             "capability_merge",
             "efficiency_merge",
             "merge_drivers",
