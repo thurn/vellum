@@ -2711,6 +2711,7 @@ dependencies = [
  "kit_ui",
  "vellum_card_records",
  "vellum_card_store",
+ "vellum_messages",
  "vellum_protocol",
  "vellum_test_files",
  "vellum_words",

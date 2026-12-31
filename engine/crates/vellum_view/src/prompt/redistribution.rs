@@ -3,7 +3,7 @@
 //! player who gets the total).
 
 use vellum_engine::ids::Seat;
-use vellum_engine::{Decision, Layout, Observation};
+use vellum_engine::{Decision, GameTable, Layout, Observation};
 use vellum_messages::Msg;
 
 use super::PromptView;
@@ -35,9 +35,15 @@ pub(super) fn word<L: Layout>(view: &mut PromptView, obs: Observation<'_, L>, d:
 /// instruction, which keeps its words.
 pub(super) fn word_option<L: Layout>(
     view: &mut PromptView,
+    t: &GameTable,
     obs: Observation<'_, L>,
     d: &Decision<L>,
 ) {
+    // "Choose left or right": the buttons are the two directions.
+    if crate::protocol::direction(t, obs, 0).is_some() {
+        view.title = Msg::prompt_direction_unnamed();
+        return;
+    }
     let Some(seat) = d.prompt.count.checked_sub(1) else {
         return;
     };

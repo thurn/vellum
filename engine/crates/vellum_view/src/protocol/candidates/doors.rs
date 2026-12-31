@@ -1,6 +1,7 @@
 //! The labels of the choices about the doors of a Room, and of the choice of one of several
 //! instructions as an effect resolves.
 
+use vellum_card::{ChoiceEffect, Effect};
 use vellum_engine::card::{Door, Purpose};
 use vellum_engine::{
     Decision, GameTable, Layout, Number as _, Observation, Opt, UnsignedNumber as _,
@@ -117,6 +118,13 @@ pub(crate) fn choice_label<L: Layout>(
                     _ => Msg::prompt_candidate_return_face_down(),
                 });
             }
+            if let Some(left) = direction(t, obs, place) {
+                return Some(if left {
+                    Msg::prompt_candidate_left()
+                } else {
+                    Msg::prompt_candidate_right()
+                });
+            }
             instruction(t, obs, place).map(Msg::literal)
         }
         _ => None,
@@ -130,6 +138,23 @@ fn returned_either_face<L: Layout>(
     obs: Observation<'_, L>,
 ) -> Option<vellum_card::Objects> {
     obs.resolving_ability(t)?.returned_either_face()
+}
+
+/// Whether the instruction at `place` of what is resolving goes to the left (`Some(false)`: to the
+/// right), where the choice between its instructions is a choice of a direction: "Choose left or
+/// right".
+pub(crate) fn direction<L: Layout>(
+    t: &GameTable,
+    obs: Observation<'_, L>,
+    place: u8,
+) -> Option<bool> {
+    let options = obs.resolving_entry()?.ability_in(t)?.one_of()?;
+    match *options.get(usize::from(place))? {
+        Effect::Choice(
+            ChoiceEffect::ClaimFromNext { left, .. } | ChoiceEffect::RotateNonlands(left),
+        ) => Some(left),
+        _ => None,
+    }
 }
 
 /// What the chooser shows for option `o` of `d` where it asks whether to return an ability's own

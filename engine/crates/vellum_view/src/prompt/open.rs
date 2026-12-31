@@ -314,7 +314,7 @@ fn word_selection<L: Layout>(
         Purpose::MayPrevent | Purpose::MayTakeDamage => super::prevention::word(view, t, obs, d),
         Purpose::GuessCardInHand => super::named_guess::word(view, t, d),
         Purpose::ChoosePlayer => super::redistribution::word(view, obs, d),
-        Purpose::OneOf => super::redistribution::word_option(view, obs, d),
+        Purpose::OneOf => super::redistribution::word_option(view, t, obs, d),
         Purpose::Choose if let Some(title) = choice_cost_title(t, obs) => {
             view.title = title;
         }

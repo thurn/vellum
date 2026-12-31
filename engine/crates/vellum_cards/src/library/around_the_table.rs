@@ -8,7 +8,7 @@
 
 use vellum_card::CounterKind;
 use vellum_engine::{DecisionKind, TurnStep, Zone};
-use vellum_scenario::{Action, P0, P1, P2, Permanent, Pick, Scenario};
+use vellum_scenario::{Action, P0, P1, P2, P3, Permanent, Pick, Scenario};
 use vellum_scenario_types::{Player, Resolve, advance_to};
 
 use crate::names;
@@ -244,6 +244,27 @@ const SUCCESSION: Scenario = TABLE
 
 /// Everyone takes a creature from the neighbor on the chosen side, all at once, for good.
 const CLAIMED: &[Scenario] = &[
+    // These two end on an open question, which is what the client draws.
+    SUCCESSION
+        .titled("Order of Succession asks its caster left or right")
+        .actions(&[
+            YOU.casts(ORDER),
+            Resolve,
+            YOU.deciding(DecisionKind::Mode, 2),
+        ]),
+    SUCCESSION
+        .titled("Order of Succession asks each of four players for a creature of their neighbor")
+        .seats(4)
+        .library(P3, &[names::PLAINS; 9])
+        .battlefield(P1, &[GIANT])
+        .battlefield(P2, &[SAMBAR])
+        .battlefield(P3, &[GIANT, BEARS])
+        .actions(&[
+            YOU.casts(ORDER),
+            Resolve,
+            mode(1),
+            YOU.deciding(DecisionKind::ChooseObject, 2),
+        ]),
     SUCCESSION
         .titled("Order of Succession to the left gives each player the creature on their left")
         .actions(&[
@@ -292,6 +313,28 @@ const CLAIMED: &[Scenario] = &[
 /// Each player chooses an artifact, a creature and a land of the player to their left, and all of
 /// them are destroyed together.
 const REBUTTED: &[Scenario] = &[
+    // This one ends on an open question, which is what the client draws.
+    TABLE
+        .titled("Grenzo's Rebuttal asks its caster for the artifact of the player to their left")
+        .hand(P0, &[GRENZO])
+        .battlefield(P0, &[names::MOUNTAIN; 6])
+        .battlefield(
+            P1,
+            &[
+                THOPTER,
+                THOPTER,
+                SAMBAR,
+                BEARS,
+                names::ISLAND,
+                names::FOREST,
+            ],
+        )
+        .battlefield(P2, &[SAMBAR, BEARS, names::FOREST])
+        .actions(&[
+            YOU.casts(GRENZO),
+            Resolve,
+            YOU.deciding(DecisionKind::ChooseObject, 2),
+        ]),
     TABLE
         .titled("one artifact creature fills two choices, and the Ogre can be chosen")
         .hand(P0, &[GRENZO])

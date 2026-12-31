@@ -308,14 +308,17 @@ impl SetUp<'_> {
             };
             Ok::<_, String>(Box::new(agent) as Box<dyn GameAgent + Send>)
         };
-        let other = state
-            .opponents_of(human)
-            .sole()
-            .ok_or("the viewer's seat has no opponent")?;
+        // Every other seat plays its own part of the script. The first holds the guard,
+        // which is dropped with its agent as the session's thread unwinds.
+        let mut guard = self.guard;
+        let agents = state
+            .players_in_turn_order(state.opponents_of(human))
+            .map(|seat| Ok::<_, String>((seat, agent(seat, guard.take())?)))
+            .collect::<Result<Vec<_>, _>>()?;
         let handed = Arc::clone(self.progress);
         Ok(Prepared {
             rolls: self.moment.board.setup.rolls.to_vec(),
-            agents: vec![(other, agent(other, self.guard)?)],
+            agents,
             stand_in: agent(human, None)?,
             scripted: true,
             hand_over: Some(Box::new(move || boards::lock(&handed).done())),
