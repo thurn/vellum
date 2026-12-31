@@ -65,6 +65,7 @@ impl Count {
             | Rewrite::DrawFirst(_)
             | Rewrite::NoteLifeTotal
             | Rewrite::PayLifeAsEnters
+            | Rewrite::PayLifeAsEntersUpTo(_)
             | Rewrite::LoseLifeAsEnters(_)
             | Rewrite::ExileSourceAndSetLife(_)
             | Rewrite::TransformAndSetLifeOrLose(_)

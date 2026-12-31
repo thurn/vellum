@@ -230,6 +230,7 @@ impl Effect {
                 super::Bring::ExileUntilCastOne { .. }
                 | super::Bring::ReturnCountedByType { .. }
                 | super::Bring::ReturnCountedByFilter { .. }
+                | super::Bring::ReturnNoted(_)
                 | super::Bring::PutBlocking { .. },
             )
             | Effect::ExileUntil { .. }

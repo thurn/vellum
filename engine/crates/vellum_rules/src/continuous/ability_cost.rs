@@ -153,12 +153,14 @@ fn raised_among(t: &GameTable, rules: Rules) -> bool {
     })
 }
 
-/// Whether what `ability` targets may lower its cost: by a rule that reads the targets
-/// ([`any_aimed`]) or by its own words ([`Ability::aimed_cost_reduction`]).
+/// Whether what `ability` targets may change its cost: by a rule that reads the targets
+/// ([`any_aimed`]) or by its own words ([`Ability::aimed_cost_reduction`],
+/// [`vellum_card::Cost::reads_target`]).
 #[inline]
 pub(crate) fn may_be_aimed(t: &GameTable, ability: &Ability) -> bool {
     ability.aimed_cost_reduction().is_some()
         || ability.target_reduction().is_some()
+        || ability.cost().reads_target()
         || (any_aimed(t) && !ability.is_special_action())
 }
 
@@ -248,7 +250,9 @@ pub(crate) fn own_creature_aimed<L: Layout>(
 
 /// The generic mana that increases read from the targets add to activating `ability` of the
 /// object in `source` once `targets` are chosen for it (see [CR 601.2f]): each permanent whose
-/// ability makes one adds it once, if any of the targets is one it names. 0 for no target.
+/// ability makes one adds it once, if any of the targets is one it names. The generic mana that the
+/// ability's own cost asks for by its target ([`vellum_card::Cost::aimed_amounts`]) is among them,
+/// and one too large to count is more than anyone can pay. 0 for no target.
 ///
 /// [CR 601.2f]: https://yawgatog.com/resources/magic-rules/#R6012f
 pub(crate) fn aimed_increase<L: Layout>(
@@ -259,10 +263,22 @@ pub(crate) fn aimed_increase<L: Layout>(
     ability: &Ability,
     targets: &[L::Slot],
 ) -> u32 {
-    if targets.is_empty() || ability.is_special_action() || !any_aimed_increase(t) {
+    let Some(&target) = targets.first() else {
         return 0;
+    };
+    let own = if ability.cost().reads_target() {
+        ability.cost().aimed_amounts().fold(0u32, |sum, &amount| {
+            let of = crate::interpret::amount_aimed(s, t, source, player, amount, target);
+            sum.saturating_add(of.unwrap_or(u32::MAX))
+        })
+    } else {
+        0
+    };
+    if ability.is_special_action() || !any_aimed_increase(t) {
+        return own;
     }
-    reductions_in_force(s, t, player, source, ability, targets, Begins::Counted).more
+    let rules = reductions_in_force(s, t, player, source, ability, targets, Begins::Counted).more;
+    own.saturating_add(rules)
 }
 
 /// What [`reductions`] finds: generic mana added and taken off, and the least mana left by the

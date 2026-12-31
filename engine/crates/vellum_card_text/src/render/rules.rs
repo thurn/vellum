@@ -326,6 +326,14 @@ impl Ctx {
                 let lands = if nonbasic { "nonbasic lands" } else { "lands" };
                 return play_lands_named(&who, lands, &self.a_permanent(permanents));
             }
+            Governed::PlayMatchingLands(&lands) => {
+                let kind = Kind::Card(None);
+                let lands = (self.noun(lands, kind).plural(kind)).replacen("cards", "lands", 1);
+                if rule.players == Players::EachPlayer {
+                    return format!("players can't play {lands}");
+                }
+                format!("play {lands}")
+            }
             Governed::PlayLandsNamed(named) => {
                 let name = self.chosen_name_or_names(named);
                 return format!("lands with the chosen {name} can't be played");

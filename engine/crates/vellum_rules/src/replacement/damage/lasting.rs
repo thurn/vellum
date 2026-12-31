@@ -106,7 +106,12 @@ pub(crate) fn instruction<L: Layout>(
     // "Each time target permanent would deal damage": the effect keeps that object, since no target
     // is known as damage is dealt later. With none on the battlefield, nothing starts.
     let from = if let Filter::OneOf(&dealer) = matching.source {
-        let Some(dealer) = one_dealer(run, dealer)? else {
+        let found = match one_dealer(run, dealer)? {
+            Some(permanent) => Some(permanent),
+            None if rewrite == Rewrite::RedirectAllToController => one_spell(run, dealer)?,
+            None => None,
+        };
+        let Some(dealer) = found else {
             return Ok(Outcome::NOTHING);
         };
         Some(dealer)
@@ -144,6 +149,7 @@ pub(crate) fn instruction<L: Layout>(
         || among_permanents
         || of_chosen_source
         || of_that_source
+        || rewrite == Rewrite::RedirectAllToController && matching.to.is_none()
     {
         stored = stored.with_everyones();
     }
@@ -181,6 +187,25 @@ pub(super) fn one_dealer<L: Layout>(
     // One token of a stack of equal ones (see CR 115.1).
     let game = run.game();
     let one = crate::zones::tokens::stack::split_one(game.state, game.sink, dealer)?;
+    Ok(Some(game.state.object_ref(one)))
+}
+
+/// The one spell that `dealer` names now, whose damage an effect is about, or none. Of several equal
+/// copies of a spell it is one.
+#[cold]
+#[inline(never)]
+fn one_spell<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    dealer: Objects,
+) -> Result<Option<ObjectRef<L>>, Full> {
+    let Some(spell) = run.scene().objects(dealer).sole() else {
+        return Ok(None);
+    };
+    let game = run.game();
+    if game.state.object(spell).zone() != crate::state::Zone::Stack {
+        return Ok(None);
+    }
+    let one = crate::objects::copy::peel_spell_copy(game.state, game.table, game.sink, spell)?;
     Ok(Some(game.state.object_ref(one)))
 }
 

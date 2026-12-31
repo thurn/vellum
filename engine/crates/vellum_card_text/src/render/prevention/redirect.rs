@@ -58,6 +58,15 @@ impl Ctx {
             let clause = self.redirected_damage_to(matching, &whom);
             return clause.replacen(" is dealt to ", " this turn is dealt to ", 1);
         }
+        // "All damage that would be dealt this turn by target sorcery spell is dealt to that spell's
+        // controller instead."
+        if matching.to.is_none() {
+            let source = self.damage_sources(matching.source);
+            return format!(
+                "all damage that would be dealt this turn by {source} is dealt to that spell's \
+                 controller instead"
+            );
+        }
         let clause = self.redirected_damage_to(matching, "its controller");
         clause.replacen(" by ", " this turn by ", 1)
     }

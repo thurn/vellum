@@ -94,6 +94,24 @@ pub(super) fn neighbours(bring: Bring, add: &mut impl FnMut(Kind, String, Effect
         Bring::IntoCommandZone(objects) => {
             objects_of(objects, |o| Effect::Bring(Bring::IntoCommandZone(o)), add);
         }
+        // Exiled with nothing noted, so that it returns without its counters.
+        Bring::ExileNoting(objects) => add(
+            Kind::EffectObjects,
+            "notes no counters".to_owned(),
+            Effect::Exile(objects),
+        ),
+        Bring::ReturnNoted(put) => {
+            super::battlefield::put_onto(put, &mut |kind, name, changed| {
+                if let Effect::PutOntoBattlefield(changed) = changed {
+                    add(kind, name, Effect::Bring(Bring::ReturnNoted(changed)));
+                }
+            });
+            add(
+                Kind::PlacedCounter,
+                "without the noted counters".to_owned(),
+                Effect::PutOntoBattlefield(put),
+            );
+        }
         // Not in combat at all.
         Bring::PutBlocking { put, .. } => add(
             Kind::EffectObjects,

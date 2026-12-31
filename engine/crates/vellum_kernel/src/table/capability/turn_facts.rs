@@ -113,7 +113,9 @@ pub(super) fn object_history(filter: &Filter) -> Capabilities {
             PastFact::WasBlockedThisTurn => {
                 Capability::ReadsBecameBlocked.bit() | Capability::BlockDeclarationRules.bit()
             }
-            PastFact::AttackedDuringYourLastTurn => Capability::RemembersLastTurnsAttackers.bit(),
+            PastFact::AttackedDuringYourLastTurn | PastFact::AttackedDuringControllersLastTurn => {
+                Capability::RemembersLastTurnsAttackers.bit()
+            }
             // The readers that pass the source look for the capability of any such fact.
             PastFact::TappedToPayForThis => {
                 Capability::ReadsTappedToPay.bit() | Capability::ReadsDamagedPlayers.bit()

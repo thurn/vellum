@@ -4,11 +4,13 @@
 
 use vellum_card::effect::build::{
     add_counters, cards_in, creature, exile, for_each_player, gain_life, hand_of, if_then, may,
-    may_pay_any_counters, mill, permanents, return_to_hand, sequence, those, you,
+    may_pay_any_counters, mill, onto_battlefield, permanents, return_to_hand, sequence, target,
+    those, you,
 };
 use vellum_card::{
-    Ability, Amount, CardDef, Condition, Effect, Face, Filter, Objects, PaidAmount, PickLimit,
-    Players, Prompt, Purpose, Types, Zone as CardZone,
+    Ability, Amount, Bring, CardDef, CastingOption, Condition, Effect, Face, FaceIx, Filter,
+    ManaCost, Objects, PaidAmount, PickLimit, Players, Prompt, Purpose, PutOnto, TargetSpec, Types,
+    Zone as CardZone,
 };
 
 use super::LAND;
@@ -96,6 +98,35 @@ static MILLING: CardDef = instant!(
     ],
 );
 
+/// A creature with "Mutate {0}", so that the game has merged permanents.
+static MUTATING: CardDef = vellum_card::definition::card(
+    "Test Mutating",
+    &[Face {
+        types: Types::CREATURE,
+        power: Some(3),
+        toughness: Some(3),
+        abilities: &[Ability::spell()
+            .target(&TargetSpec::creature())
+            .effect(&Effect::Mutate(target()))],
+        casting: &[CastingOption::mutate(ManaCost::NONE, 0)],
+        has_mana_cost: true,
+        ..Face::EMPTY
+    }],
+);
+
+/// "Exile all creatures. Note the number and kind of counters that were on them. Return those cards to
+/// the battlefield under their owners' control tapped with the noted counters on them."
+static NOTING: CardDef = instant!(
+    "Test Noting",
+    &[
+        Effect::Bring(Bring::ExileNoting(permanents(creature()))),
+        Effect::Bring(Bring::ReturnNoted(&PutOnto {
+            tapped: true,
+            ..onto_battlefield(those())
+        })),
+    ],
+);
+
 /// "Each player may exile their hand and draw a card."
 static RENEWING: CardDef = instant!(
     "Test Renewing",
@@ -115,17 +146,19 @@ static RENEWING: CardDef = instant!(
 );
 
 static CARDS: CardTable = CardTable::new(&[
-    &LAND, &BEAR, &PAYING, &TAPPING, &STUNNING, &MILLING, &RENEWING,
+    &LAND, &BEAR, &PAYING, &TAPPING, &STUNNING, &MILLING, &RENEWING, &NOTING, &MUTATING,
 ]);
 
 const DECK: &Decklist = &[
-    (24, LAND.name),
+    (20, LAND.name),
     (4, BEAR.name),
     (2, PAYING.name),
     (2, TAPPING.name),
     (2, MILLING.name),
     (2, STUNNING.name),
     (2, RENEWING.name),
+    (2, NOTING.name),
+    (2, MUTATING.name),
 ];
 
 fn game() -> Game {
@@ -259,4 +292,60 @@ fn as_many_creatures_as_energy_paid_are_chosen_among_those_tapped() {
     assert!(g.s.stack().is_empty());
     let stun = |slot| vellum_kernel::Number::to_i64(g.s.counters_of(slot, CounterKind::Stun));
     assert_eq!((stun(first), stun(second)), (1, 0));
+}
+
+/// More kinds of counter than one entry has places for.
+#[test]
+fn a_card_returns_with_every_kind_of_counter_noted() {
+    let kinds = [
+        CounterKind::PlusOne,
+        CounterKind::Stun,
+        CounterKind::Charge,
+        CounterKind::Oil,
+        CounterKind::Shield,
+        CounterKind::Time,
+        CounterKind::Intervention,
+    ];
+    let mut g = game();
+    let bear = g.give(g.them, BEAR.name, Zone::Battlefield);
+    for (kind, n) in kinds.into_iter().zip(1u8..) {
+        g.s.board().set_counters(bear, kind, n).unwrap();
+    }
+    let before = g.s.object_ref(bear);
+    cast_and_pass(&mut g, NOTING.name);
+    assert!(!g.s.is_current(before));
+    assert!(g.s.object(bear).is_tapped());
+    for (kind, n) in kinds.into_iter().zip(1u8..) {
+        let has = vellum_kernel::Number::to_i64(g.s.counters_of(bear, kind));
+        assert_eq!(has, i64::from(n), "{kind:?}");
+    }
+}
+
+/// Every card of a merged permanent is found as it leaves, and each returns with the counters
+/// noted (see CR 731.3c).
+#[test]
+fn each_card_of_a_merged_permanent_returns_with_the_counters_noted() {
+    let mut g = game();
+    let under = g.give(g.me, BEAR.name, Zone::Battlefield);
+    let card = g.give(g.me, MUTATING.name, Zone::Hand);
+    g.s.board().place(card, Zone::Stack).unwrap();
+    let spell = g.s.spell(g.s.object_ref(card)).unwrap();
+    let onto = g.s.permanent_at(under).unwrap();
+    g.s.merge(&mut Sink::off(), spell, FaceIx::FRONT, onto, true)
+        .unwrap();
+    for (kind, n) in [CounterKind::PlusOne, CounterKind::Stun, CounterKind::Oil]
+        .into_iter()
+        .zip(1u8..)
+    {
+        g.s.board().set_counters(under, kind, n).unwrap();
+    }
+    cast_and_pass(&mut g, NOTING.name);
+    for slot in [under, card] {
+        assert_eq!(g.s.object(slot).zone(), Zone::Battlefield);
+        assert!(g.s.object(slot).is_tapped());
+        let has = |kind| vellum_kernel::Number::to_i64(g.s.counters_of(slot, kind));
+        assert_eq!(has(CounterKind::PlusOne), 1);
+        assert_eq!(has(CounterKind::Stun), 2);
+        assert_eq!(has(CounterKind::Oil), 3);
+    }
 }

@@ -6,6 +6,7 @@ mod conditioned;
 mod damage;
 mod entering_attached;
 pub(in crate::render) use as_enters::choose_together;
+mod life_paid;
 mod others_enter;
 pub(in crate::render) use others_enter::additional;
 mod prevented;
@@ -120,6 +121,7 @@ impl Ctx {
             (_, Rewrite::PayLifeAsEnters) => {
                 vec![format!("as {this} enters, pay any amount of life")]
             }
+            (_, Rewrite::PayLifeAsEntersUpTo(&most)) => self.pay_life_up_to(most),
             (_, Rewrite::LoseLifeAsEnters(amount)) => {
                 let lost = if *amount == Amount::Life(Players::You) {
                     "life equal to your life total".to_owned()

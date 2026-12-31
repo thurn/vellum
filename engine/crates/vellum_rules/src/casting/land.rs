@@ -25,6 +25,7 @@ pub(crate) mod face;
 pub(crate) mod library_top;
 mod limit;
 
+pub(crate) use face::accepts as accepts_land;
 use face::{accepts, land_face, land_faces, own_permission};
 
 /// Plays a land: a special action that puts it onto the battlefield. A land that enters

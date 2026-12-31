@@ -235,6 +235,7 @@ impl<L: Layout> Memo<L> {
             | Memo::StoredDie(..)
             | Memo::NotedMana(_)
             | Memo::NotedManaOf(..)
+            | Memo::NotedCounters(..)
             | Memo::LinkedPlayer(_)
             | Memo::Really(_)
             | Memo::PhasedOutUnder(_)

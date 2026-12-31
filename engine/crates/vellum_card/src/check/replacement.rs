@@ -76,6 +76,15 @@ impl Scope<'_> {
                         ))
                     }
                 }
+                Rewrite::PayLifeAsEntersUpTo(most) => {
+                    if matches!(replacement.replaces, Replaced::ThisEnters) {
+                        self.amount(most)
+                    } else {
+                        Err(Malformed::NotYet(
+                            "paying at most an amount of life but as this enters",
+                        ))
+                    }
+                }
                 // Only a permanent on the battlefield can be attached so.
                 Rewrite::MayAttachTo(_) => Err(Malformed::EntersWith),
                 // The filter is asked of the permanent copied, before this one enters.

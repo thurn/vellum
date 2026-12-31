@@ -24,6 +24,10 @@ impl Ctx {
                 let _ = write!(text, " This ability costs {more}.");
                 continue;
             }
+            if let Amount::Times(2, &Amount::ManaValue(Objects::Target(_))) = amount {
+                text.push_str(" X is twice the mana value of that spell.");
+                continue;
+            }
             let amount = if let Amount::Times(_, &each) = amount {
                 each
             } else {

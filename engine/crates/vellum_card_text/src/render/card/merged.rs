@@ -46,7 +46,7 @@ fn as_one(ctx: &mut Ctx, before: &Ability, ability: &Ability) -> Option<String> 
     if let Some(text) = either_zone(ctx, before, ability)
         .or_else(|| super::last_chosen::identity(ctx, before, ability))
         .or_else(|| ctx.you_and_permanents_protected(before, ability))
-        .or_else(|| own_turns_joined(ctx, before, ability))
+        .or_else(|| alike_for_players(ctx, before, ability))
     {
         return Some(text);
     }
@@ -209,6 +209,7 @@ fn joins_unmarked(before: &Ability, ability: &Ability) -> bool {
     prohibitions_join(before, ability)
         || any_color_joins(before, ability)
         || graveyard_lock(before, ability)
+        || spells_and_lands_banned(before, ability)
         || discounted_and_protected(before, ability).is_some()
         || first_discounted_with_flash(before, ability)
         || same_reveal_first_draw_on_your_turn(before, ability)
@@ -280,6 +281,17 @@ fn graveyard_lock(before: &Ability, ability: &Ability) -> bool {
         && ability.condition().is_none()
 }
 
+/// Two rules that limit the same players alike in two things, said as one.
+fn alike_for_players(ctx: &mut Ctx, before: &Ability, ability: &Ability) -> Option<String> {
+    own_turns_joined(ctx, before, ability).or_else(|| {
+        spells_and_lands_banned(before, ability).then(|| {
+            (ctx.paragraph(before))
+                .replacen("Each player", "Players", 1)
+                .replacen("spells", "spells or play lands", 1)
+        })
+    })
+}
+
 /// "Players can cast spells and activate abilities only during their own turns.": casting and
 /// activating limited alike for the same players
 /// ([CR 102.1](https://yawgatog.com/resources/magic-rules/#R1021)).
@@ -301,6 +313,23 @@ fn own_turns_joined(ctx: &mut Ctx, before: &Ability, ability: &Ability) -> Optio
         let casting = ctx.paragraph(before);
         casting.replacen("cast spells", "cast spells and activate abilities", 1)
     })
+}
+
+/// "Players can't cast spells or play lands with a name originally printed in the Arabian Nights
+/// expansion.": one filter of the spells and of the lands that players can't play.
+fn spells_and_lands_banned(before: &Ability, ability: &Ability) -> bool {
+    let (Some(first), Some(second)) = (before.rule(), ability.rule()) else {
+        return false;
+    };
+    matches!(
+        (first.what, second.what),
+        (Governed::CastSpells(spells), Governed::PlayMatchingLands(&lands)) if spells == lands
+    ) && first.when == When::Never
+        && second.when == When::Never
+        && first.players == Players::EachPlayer
+        && second.players == Players::EachPlayer
+        && before.condition().is_none()
+        && ability.condition().is_none()
 }
 
 /// Two rules about the same spells their controller casts.

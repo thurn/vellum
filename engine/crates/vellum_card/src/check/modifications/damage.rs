@@ -182,16 +182,17 @@ const fn to_each_opponent(matching: &crate::DamageMatch) -> bool {
 }
 
 /// "All combat damage that would be dealt to you this turn by target unblocked creature is dealt to
-/// its controller instead."
+/// its controller instead", or "all damage that would be dealt this turn by target sorcery spell is
+/// dealt to that spell's controller instead", whoever or whatever it would be dealt to.
 const fn all_to_controller(matching: &crate::DamageMatch, duration: Duration) -> Checked {
     if matches!(duration, Duration::EndOfTurn)
-        && matches!(matching.to, Some(Recipients::Players(Players::You)))
+        && matches!(matching.to, None | Some(Recipients::Players(Players::You)))
         && matches!(matching.source, Filter::OneOf(Objects::Target(_)))
     {
         Ok(())
     } else {
         Err(Malformed::NotYet(
-            "a redirection of all damage to its source's controller other than of a target's damage to you this turn",
+            "a redirection of all damage to its source's controller other than of a target's damage to you, or of all its damage, this turn",
         ))
     }
 }

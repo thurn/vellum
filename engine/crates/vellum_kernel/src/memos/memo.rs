@@ -825,4 +825,8 @@ pub enum Memo<L: Layout = Small> {
     /// CR 706.8a), one memo for each die in the order of its place ([`State::stored_dice`]). A copy
     /// has none, and they end as the permanent leaves.
     StoredDie(u8, L::Pt),
+    /// How many counters of the kind were on the permanent this card in exile was, never 0, as the
+    /// effect that exiled it noted ([`vellum_card::Bring::ExileNoting`]). One memo for each kind. It
+    /// ends as the card leaves exile (see CR 400.7), and is written only by that instruction.
+    NotedCounters(vellum_card::CounterKind, L::Count),
 }

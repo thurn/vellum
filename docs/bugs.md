@@ -15437,3 +15437,11 @@ was not found and fixed in the same session. Newest first.
   token that receives is now split off, each attacker is asked for itself, and a
   chosen creature is offered apart from its twins. Guard: the `stacked_choosers`
   tests in `vellum_rules_tests`.
+
+- A creature that had mutated, exiled by Tawnos's Coffin and returned, came back
+  without the counters it had, while the card was being added. The counters are
+  noted on one of its cards, and the return looked for them only when it moved
+  exactly one card. Each card of what was a merged permanent now returns with
+  what was noted. Guard:
+  `each_card_of_a_merged_permanent_returns_with_the_counters_noted` in
+  `vellum_rules_tests`.

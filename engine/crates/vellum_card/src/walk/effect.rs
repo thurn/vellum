@@ -303,6 +303,7 @@ impl Effect {
             | Effect::Bring(
                 crate::Bring::ReturnCountedByType { put, .. }
                 | crate::Bring::ReturnCountedByFilter { put, .. }
+                | crate::Bring::ReturnNoted(put)
                 | crate::Bring::PutBlocking { put, .. },
             ) => put.counters,
             Effect::CreateTokens { arrival, .. } => arrival.counters,

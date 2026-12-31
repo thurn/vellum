@@ -156,6 +156,18 @@ pub enum Bring {
     /// that has left the zone it was in when the effect named it stays where it is. Hellkite
     /// Courser.
     IntoCommandZone(Objects),
+    /// "Exile target creature and all Auras attached to it. Note the number and kind of counters that
+    /// were on that creature": as [`Effect::Exile`], and each card exiled keeps the counters that were
+    /// on it as a permanent, for [`Bring::ReturnNoted`], for as long as it stays in exile. A token
+    /// keeps nothing. The outcome is the objects exiled. Tawnos's Coffin.
+    ExileNoting(Objects),
+    /// `put` ([`Effect::PutOntoBattlefield`]), of cards that [`Bring::ExileNoting`] exiled: "return
+    /// that exiled card to the battlefield under its owner's control tapped with the noted number and
+    /// kind of counters on it." They are on it as it enters ([CR 122.6]), beside those of `put`.
+    /// Tawnos's Coffin.
+    ///
+    /// [CR 122.6]: https://yawgatog.com/resources/magic-rules/#R1226
+    ReturnNoted(&'static PutOnto),
     /// "Open `count` Attractions" ([`super::build::open_attractions`]).
     OpenAttractions { player: Players, count: u8 },
 }
@@ -175,6 +187,8 @@ impl Bring {
                 | Bring::PutBlocking { .. }
                 | Bring::CopiesBlocking(..)
                 | Bring::IntoCommandZone(_)
+                | Bring::ExileNoting(_)
+                | Bring::ReturnNoted(_)
         )
     }
 
@@ -193,11 +207,12 @@ impl Bring {
     /// The objects it moves to another zone, where it names them.
     pub(crate) const fn moves(&self) -> Option<&Objects> {
         match self {
-            Bring::ExileUntilLeaves { objects, .. } | Bring::IntoCommandZone(objects) => {
-                Some(objects)
-            }
+            Bring::ExileUntilLeaves { objects, .. }
+            | Bring::ExileNoting(objects)
+            | Bring::IntoCommandZone(objects) => Some(objects),
             Bring::ReturnCountedByType { put, .. }
             | Bring::ReturnCountedByFilter { put, .. }
+            | Bring::ReturnNoted(put)
             | Bring::PutBlocking { put, .. } => Some(&put.objects),
             Bring::SearchZonesOrOutside { .. }
             | Bring::WishOrExile { .. }
@@ -244,20 +259,20 @@ impl Bring {
                 size: Some(&sized.size),
                 ..Operands::of_players(&sized.player).amount(&sized.count)
             },
-            Bring::ReturnCountedByType { put, .. } | Bring::ReturnCountedByFilter { put, .. } => {
-                Operands {
-                    others: put.under.as_ref(),
-                    ..Operands::of_objects(&put.objects)
-                }
-            }
+            Bring::ReturnCountedByType { put, .. }
+            | Bring::ReturnCountedByFilter { put, .. }
+            | Bring::ReturnNoted(put) => Operands {
+                others: put.under.as_ref(),
+                ..Operands::of_objects(&put.objects)
+            },
             Bring::PutBlocking { put, attacker } => Operands {
                 others: put.under.as_ref(),
                 to: Some(attacker),
                 ..Operands::of_objects(&put.objects)
             },
-            Bring::TokenWithStats { from: objects, .. } | Bring::IntoCommandZone(objects) => {
-                Operands::of_objects(objects)
-            }
+            Bring::TokenWithStats { from: objects, .. }
+            | Bring::ExileNoting(objects)
+            | Bring::IntoCommandZone(objects) => Operands::of_objects(objects),
             Bring::TokenWithSizeArriving {
                 power, toughness, ..
             } => Operands {

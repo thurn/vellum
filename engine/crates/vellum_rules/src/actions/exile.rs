@@ -116,6 +116,30 @@ pub(crate) fn instruction<L: Layout>(
     Ok(outcome)
 }
 
+/// [`Bring::ExileNoting`](vellum_card::Bring::ExileNoting): exiles `objects` as [`instruction`]
+/// does, and each card among them keeps the counters it had as a permanent
+/// ([`State::note_counters`](crate::state::State::note_counters)). They are read before anything
+/// moves, since a new object has none (see CR 122.2).
+#[cold]
+#[inline(never)]
+pub(crate) fn noting_instruction<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    objects: Objects,
+) -> Result<Outcome<L>, Full> {
+    let s = run.state();
+    let had: Vec<_> = (run.to_exile(objects).sorted(|slot| slot).into_iter())
+        .filter(|&slot| s.object(slot).on_battlefield())
+        .map(|slot| (slot, s.counters(slot).iter().collect::<Vec<_>>()))
+        .collect();
+    let outcome = instruction(run, objects)?;
+    for (slot, counters) in had {
+        if outcome.objects.contains(slot) {
+            run.game().state.note_counters(slot, &counters)?;
+        }
+    }
+    Ok(outcome)
+}
+
 /// [`Effect::ExileUntil`]: "exile cards from the top of [player]'s library until you exile
 /// [a matching card]", then an instruction on that card. Runs `when_found` on the matching
 /// card, then makes the outcome the exiled cards that are still in exile, with the

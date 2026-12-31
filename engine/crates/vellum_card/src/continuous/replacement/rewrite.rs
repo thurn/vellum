@@ -237,6 +237,10 @@ pub enum Rewrite {
     /// "As this permanent enters, pay any amount of life" ([`Replacement::pay_life_as_enters`]). The
     /// permanent remembers what was paid ([`crate::PaidAmount::EntryLifePaid`]).
     PayLifeAsEnters,
+    /// "As this creature enters, pay any amount of life. The amount you pay can't be more than
+    /// [amount]" ([`Replacement::pay_life_as_enters_up_to`]): [`Rewrite::PayLifeAsEnters`] with a
+    /// most, counted before the permanent enters.
+    PayLifeAsEntersUpTo(&'static Amount),
     /// "As this enters, you lose this much life" ([`Replacement::loses_life_as_enters`]). It
     /// isn't a trigger. The amount is a fixed number or the controller's life total.
     LoseLifeAsEnters(&'static Amount),

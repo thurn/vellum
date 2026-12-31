@@ -654,6 +654,10 @@ impl Ctx {
                 Objects::This,
                 Filter::Not(Filter::OwnedByController),
             )) => format!("when a player other than {}'s owner controls it", self.this),
+            TriggerEvent::State(condition) if let Some(&filter) = others_present(condition) => {
+                let others = self.noun(filter, Kind::Permanent).plural(Kind::Permanent);
+                format!("whenever one or more other {others} are on the battlefield")
+            }
             TriggerEvent::State(&condition) => format!("when {}", self.condition(condition)),
             // Its condition is the instruction's that makes it trigger (`Ctx::reflexive`).
             // Said by `Ctx::paid_action`, which has no event.
@@ -743,4 +747,22 @@ pub(super) fn is_each_players_kick(trigger: &Trigger) -> bool {
         && matches!(trigger.subject, Subject::A(Filter::WasKicked))
         && trigger.cast_number.is_none()
         && !trigger.this_turn
+}
+
+/// The permanents that a state trigger waits for, where it says "whenever one or more other
+/// [permanents] are on the battlefield".
+pub(in crate::render) const fn others_present(condition: &Condition) -> Option<&Filter> {
+    if let Condition::Compare(
+        Amount::Count(Objects::Other(Objects::All {
+            zone: crate::Zone::Battlefield,
+            filter,
+        })),
+        Comparison::AtLeast,
+        Amount::Fixed(1),
+    ) = condition
+    {
+        Some(filter)
+    } else {
+        None
+    }
 }

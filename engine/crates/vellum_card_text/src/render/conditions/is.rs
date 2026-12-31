@@ -702,6 +702,9 @@ impl Ctx {
         if filter == Filter::AttackedDuringYourLastTurn {
             return format!("{what} didn't attack during your last turn");
         }
+        if filter == Filter::AttackedDuringControllersLastTurn {
+            return format!("{what} didn't attack during its controller's last turn");
+        }
         if filter == Filter::TurnedUpThisTurn {
             return format!("{what} wasn't turned face up this turn");
         }

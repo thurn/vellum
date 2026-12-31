@@ -17,6 +17,7 @@ impl crate::RuleChange {
                     permanents.walk(visit);
                 }
             }
+            Governed::PlayMatchingLands(lands) => lands.walk(visit),
             Governed::BlockAdditionalAmount(objects, amount)
             | Governed::CombatCostOnBy(objects, amount) => {
                 objects.walk(visit);

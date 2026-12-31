@@ -437,7 +437,10 @@ pub(super) fn mentions_entered(filter: Filter) -> bool {
                 Filter::EnteredThisTurn
                     | Filter::CameUnderControlThisTurn
                     | Filter::AttackedThisTurn
-                    | Filter::Past(PastFact::AttackedDuringYourLastTurn)
+                    | Filter::Past(
+                        PastFact::AttackedDuringYourLastTurn
+                            | PastFact::AttackedDuringControllersLastTurn,
+                    )
                     | Filter::PutCounterOnThisTurn
                     | Filter::PutPlusOneCounterOnThisTurn
             )

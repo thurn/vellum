@@ -61,6 +61,9 @@ pub(super) fn add_history(noun: &mut Noun, filter: Filter) {
         Filter::DealtDamageToThisThisTurn => "that dealt damage to ~ this turn",
         Filter::WasBlockedThisTurn => "that was blocked this turn",
         Filter::AttackedDuringYourLastTurn => "that attacked during your last turn",
+        Filter::AttackedDuringControllersLastTurn => {
+            "that attacked during its controller's last turn"
+        }
         Filter::TappedToPayForThis => "tapped this turn to pay for its abilities",
         Filter::BlockedOrBecameBlockedSinceYourLastUpkeep => {
             "that has blocked or been blocked since your last upkeep"

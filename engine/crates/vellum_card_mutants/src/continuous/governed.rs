@@ -450,6 +450,7 @@ fn governed(what: Governed, is_static: bool) -> Neighbours<Governed> {
             out.extend(spells::other_permanents_named(named, G::PlayLandsNamed));
             out
         }
+        G::PlayMatchingLands(_) => vec![("every land".to_owned(), G::PlayLands)],
         G::PlayLandsFrom(zone) => lands_from_the_other_zone(zone),
         G::PlayMatchingLandsFrom { zone, lands } => small::matching_lands(zone, lands),
         G::CastFromLibraryTop { spells, pay_life } => {

@@ -3,13 +3,15 @@
 //! one of each kind on another permanent
 //! ([`Rewrite::WithEachCounterKindOn`](vellum_card::Rewrite::WithEachCounterKindOn)), and those for the
 //! keywords of cards it discards
-//! ([`EntryAction::DiscardForCounters`](vellum_card::EntryAction::DiscardForCounters)). They may be of
+//! ([`EntryAction::DiscardForCounters`](vellum_card::EntryAction::DiscardForCounters)), and those
+//! noted as it was exiled ([`Bring::ReturnNoted`](vellum_card::Bring::ReturnNoted)). They may be of
 //! more kinds than an [`Entry`] has places for, so those of the first kinds are in the entry and the
 //! rest wait in [`Sink::copied_counters`].
 //!
 //! Implements: none. Keeps the counters of a replacement whose rules the parent module applies.
 
 use super::super::Move;
+use crate::bitboard::Bitboard;
 use crate::fixed::Full;
 use crate::layout::{Layout, Number as _};
 use crate::replacement::event::{Entry, Sink};
@@ -62,6 +64,43 @@ pub(super) fn give_one_of_each<L: Layout>(
 ) -> Result<(), Full> {
     for (kind, _) in in_order(s, source) {
         add(sink, slot, entry, kind, L::Count::ONE)?;
+    }
+    Ok(())
+}
+
+/// Has `cards`, about to return together with `entry`, enter with the counters noted as they were
+/// exiled ([`State::noted_counters`]), of as many kinds as there are. Several cards were one merged or
+/// melded permanent, whose note one of them keeps, and the same is done to each (see [CR 731.3c]): "If that
+/// effect causes actions to be taken upon those objects, the same actions are taken upon each of them."
+///
+/// [CR 731.3c]: https://yawgatog.com/resources/magic-rules/#R7313c
+#[cold]
+#[inline(never)]
+pub(crate) fn enters_with_noted<L: Layout>(
+    s: &State<L>,
+    sink: &mut Sink<L>,
+    cards: Bitboard<L::Slot>,
+    entry: &mut Entry<L>,
+) -> Result<(), Full> {
+    let found = (cards.sorted(|slot| slot).into_iter())
+        .map(|slot| (slot, s.noted_counters(slot)))
+        .find(|(_, noted)| !noted.is_empty());
+    let Some((keeper, mut noted)) = found else {
+        return Ok(());
+    };
+    noted.sort_by_key(|&(kind, _)| kind != CounterKind::PlusOne);
+    for (kind, n) in noted {
+        add(sink, keeper, entry, kind, n)?;
+    }
+    // The entry is that of every card. What it has no room for waits for each card apart.
+    let waiting: Vec<_> = (sink.copied_counters.iter())
+        .filter(|&&(by, ..)| by == keeper)
+        .copied()
+        .collect();
+    for slot in cards.sorted(|slot| slot) {
+        if slot != keeper {
+            (sink.copied_counters).extend(waiting.iter().map(|&(_, kind, n)| (slot, kind, n)));
+        }
     }
     Ok(())
 }

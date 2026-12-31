@@ -359,6 +359,10 @@ fn numbers() {
             160,
         ),
         (Memo::StoredDie(6, 3), 161),
+        (
+            Memo::NotedCounters(vellum_card::CounterKind::PlusOne, 1),
+            161,
+        ),
     ];
     for (memo, number) in memos {
         assert_eq!(variant(&memo), number, "{memo:?}");

@@ -32,6 +32,7 @@ impl<L: Layout> Memo<L> {
             | Memo::DevouredMatching(x)
             | Memo::Mutated(x)
             | Memo::PaidCounters(_, x)
+            | Memo::NotedCounters(_, x)
             | Memo::TimesPaid(_, x)
             | Memo::GrantedReplicate(x, _)
             | Memo::GrantedReplicateCost(_, x) => !x.is_zero(),
@@ -346,7 +347,8 @@ impl<L: Layout> Memo<L> {
             }
             (Memo::ColorSpent(a, _), Memo::ColorSpent(b, _))
             | (Memo::NotedManaOf(a, _), Memo::NotedManaOf(b, _)) => a == b,
-            (Memo::PaidCounters(a, _), Memo::PaidCounters(b, _)) => a == b,
+            (Memo::PaidCounters(a, _), Memo::PaidCounters(b, _))
+            | (Memo::NotedCounters(a, _), Memo::NotedCounters(b, _)) => a == b,
             // The abilities of two cards may each have exiled one card with another object.
             (Memo::ExiledByAbilityOf(a), Memo::ExiledByAbilityOf(b))
             | (Memo::ExiledBeforeShuffle(a), Memo::ExiledBeforeShuffle(b)) => a == b,
@@ -561,6 +563,7 @@ impl<L: Layout> Memo<L> {
             Memo::CrewedByKinds(kinds) => Memo::CrewedByKinds(number(kinds)),
             Memo::PhyrexianLife(symbols) => Memo::PhyrexianLife(symbols),
             Memo::PaidCounters(counter, count) => Memo::PaidCounters(counter, number(count)),
+            Memo::NotedCounters(counter, count) => Memo::NotedCounters(counter, number(count)),
             Memo::TimesPaid(index, count) => Memo::TimesPaid(index, number(count)),
             Memo::GrantedReplicate(count, giver) => {
                 Memo::GrantedReplicate(number(count), giver.map(slot))
@@ -721,6 +724,7 @@ impl<L: Layout> Memo<L> {
             | Memo::ExiledFaceDownWith(_)
             | Memo::CraftMaterial
             | Memo::ExiledByAbilityOf(_)
+            | Memo::NotedCounters(..)
             | Memo::ExiledBeforeShuffle(_) => Zone::Exile,
             Memo::PartOf(_) => Zone::Merged,
             Memo::EmblemOf(_) | Memo::Attraction(_) => Zone::Command,

@@ -83,6 +83,14 @@ pub(super) fn of_play(rule: &RuleChange) -> Result<RuleKind, Unchecked> {
             Governed::PlayLandsNamed(vellum_card::Named::SpellChosen | vellum_card::Named::Chosen),
             When::Never,
         ) => for_players(RuleKind::CantPlayLandsNamed),
+        // The filter is read of the land card's own characteristics, as a spell's is.
+        (Governed::PlayMatchingLands(lands), When::Never) => {
+            if super::super::graveyard::reads_card(*lands) {
+                for_players(RuleKind::CantPlayLandsNamed)
+            } else {
+                Err(Unchecked::Filter)
+            }
+        }
         // The filter is read of permanents, for the controller of the one that says it.
         (
             Governed::PlayLandsNamed(

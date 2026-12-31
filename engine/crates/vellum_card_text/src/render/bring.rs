@@ -11,6 +11,7 @@ use crate::filter::Filter;
 use crate::ids::Zone;
 
 impl Ctx {
+    #[allow(clippy::too_many_lines)] // One exhaustive match, an arm per instruction.
     pub(super) fn bring(&mut self, bring: &Bring) -> Vec<String> {
         match *bring {
             Bring::SearchZonesOrOutside { filter } => self.search_or_outside(filter),
@@ -104,6 +105,11 @@ impl Ctx {
             Bring::IntoCommandZone(objects) => {
                 vec![self.acts(("return", "returns"), objects, " to the command zone")]
             }
+            Bring::ExileNoting(objects) => self.exile_noting(objects),
+            Bring::ReturnNoted(put) => vec![format!(
+                "{} with the noted number and kind of counters on it",
+                self.put_onto(put)
+            )],
             Bring::ExileUntilLeaves { objects, anchor } => {
                 let exile = self.acts(("exile", "exiles"), objects, "");
                 vec![format!(
@@ -112,6 +118,23 @@ impl Ctx {
                 )]
             }
         }
+    }
+
+    /// "Exile target creature and all Auras attached to it. Note the number and kind of counters that
+    /// were on that creature."
+    fn exile_noting(&mut self, objects: Objects) -> Vec<String> {
+        let mut said = self.exile_clauses(objects);
+        let creature = if let Objects::And(&Objects::Target(spec), _) = objects
+            && let Some(target) = self.targets.get(spec.index())
+        {
+            self.noun(target.filter, Kind::Permanent).that_permanent()
+        } else {
+            self.objects(objects)
+        };
+        said.push(format!(
+            "note the number and kind of counters that were on {creature}"
+        ));
+        said
     }
 
     /// "Open an Attraction."

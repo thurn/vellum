@@ -278,6 +278,16 @@ impl Replacement {
         Replacement::this_enters(Rewrite::PayLifeAsEnters)
     }
 
+    /// "As this creature enters, pay any amount of life. The amount you pay can't be more than
+    /// [`most`]" ([`Rewrite::PayLifeAsEntersUpTo`]): from 0 to the lesser of `most`, counted before
+    /// the permanent enters ([CR 614.12a]), and its controller's life total. Its later abilities read
+    /// the life paid as [`crate::PaidAmount::EntryLifePaid`]. Nameless Race.
+    ///
+    /// [CR 614.12a]: https://yawgatog.com/resources/magic-rules/#R61412a
+    pub const fn pay_life_as_enters_up_to(most: &'static crate::Amount) -> Replacement {
+        Replacement::this_enters(Rewrite::PayLifeAsEntersUpTo(most))
+    }
+
     /// "As this enters, choose [min], ..., or [max] at random" ([`Rewrite::ChooseRandomNumber`]).
     pub const fn choose_random_number_as_enters(min: u32, max: u32) -> Replacement {
         Replacement::this_enters(Rewrite::ChooseRandomNumber { min, max })
@@ -628,6 +638,7 @@ impl Rewrite {
                 | Rewrite::EntersTappedUnlessReveal(_)
                 | Rewrite::EntersTappedUnlessPayLife(_)
                 | Rewrite::PayLifeAsEnters
+                | Rewrite::PayLifeAsEntersUpTo(_)
                 | Rewrite::EnterTappedForCounters(..)
                 | Rewrite::ForEach { .. }
                 | Rewrite::MayAddCounter { .. }

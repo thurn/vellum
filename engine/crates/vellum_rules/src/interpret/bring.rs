@@ -85,6 +85,8 @@ pub(crate) fn instruction<L: Layout>(
             };
             zones::put_onto(run, put, None, Some(&wanted))
         }
+        Bring::ExileNoting(objects) => Ok(exile::noting_instruction(run, objects)?),
+        Bring::ReturnNoted(put) => Ok(zones::return_noted(run, put)?),
         Bring::PutBlocking { put, attacker } => zones::blocking::put(run, put, attacker),
         Bring::CopiesBlocking(player, attackers) => {
             zones::blocking::create_copies(run, player, attackers)

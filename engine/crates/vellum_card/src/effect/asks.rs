@@ -67,7 +67,9 @@ impl Effect {
             // Words of Wind has each player return a permanent in place of a draw.
             Effect::ReplaceNextDraw { instead, .. } => instead.asks(),
             Effect::Bring(
-                super::Bring::ExileUntilLeaves { .. } | super::Bring::IntoCommandZone(_),
+                super::Bring::ExileUntilLeaves { .. }
+                | super::Bring::ExileNoting(_)
+                | super::Bring::IntoCommandZone(_),
             ) => false,
             // "You gain protection from the color of your choice".
             Effect::ChangeRule { rule, .. } => matches!(
@@ -77,6 +79,7 @@ impl Effect {
             Effect::Bring(
                 super::Bring::ReturnCountedByType { put, .. }
                 | super::Bring::ReturnCountedByFilter { put, .. }
+                | super::Bring::ReturnNoted(put)
                 | super::Bring::PutBlocking { put, .. },
             ) => {
                 Effect::PutOntoBattlefield(put).asks()
