@@ -64,6 +64,8 @@ pub fn players(input: &HudIn) -> Option<Element> {
             .children(
                 input
                     .sides()
+                    // A pager badge holds its own inspection (`badge`).
+                    .filter(|&side| input.pager.is_none() || side == Side::YOU)
                     .filter_map(|side| inspect_counters(view, side, input)),
             )
             .children(crate::hud::waiting::lines(input)),
@@ -108,7 +110,8 @@ pub enum PagerMessage {
 /// cards in their hand at its lower left, their speed in the middle while they have one, and the
 /// any counts supplied by the active mode at its lower right. A gold ring marks the active
 /// player, and the opponent whose board the
-/// table shows has a lighter plate. A press on it shows that opponent's board. MTG Arena has no
+/// table shows has a lighter plate. A press on it shows that opponent's board, and the pointer
+/// resting on it lists their named counters and completed dungeons, as on an orb. MTG Arena has no
 /// game of more than two players, so this is listed under "Not seen in Arena".
 fn badge(
     view: &PlayerView,
@@ -213,7 +216,13 @@ fn badge(
         .justify_content(kit_ui::element::Justify::Center)
         .on_press(PagerMessage::Focus(side))
         .child(life)
-        .children((!target).then_some(corner));
+        .children((!target).then_some(corner))
+        // The badge is its own inspection target: a second region laid over it would take the
+        // press that shows the opponent's board.
+        .children(
+            listed_counters(view, side, input)
+                .map(|listed| counters_tip(listed, badge_name(side), side, input)),
+        );
     element.style.direction = kit_ui::element::Direction::Column;
     // Placed by its top edge, so that a badge taller than the strip grows down, away from the
     // top of the safe area.
@@ -259,8 +268,9 @@ fn orb(view: &PlayerView, side: Side, input: &HudIn) -> Element {
     element
 }
 
-/// Inspection of the orb names the counters without reserving room for their full names.
-fn inspect_counters(view: &PlayerView, side: Side, input: &HudIn) -> Option<Element> {
+/// The named counters and completed dungeons of `side`'s player, as inspection lists them, or
+/// `None` while there is nothing to inspect.
+fn listed_counters(view: &PlayerView, side: Side, input: &HudIn) -> Option<String> {
     if opening::shown(input) {
         return None;
     }
@@ -280,32 +290,41 @@ fn inspect_counters(view: &PlayerView, side: Side, input: &HudIn) -> Option<Elem
         })
         .chain(completed_dungeons(player, input.words))
         .collect::<Vec<_>>();
-    (!listed.is_empty()).then(|| {
+    (!listed.is_empty()).then(|| listed.join(" · "))
+}
+
+/// The tip that shows `listed` while the pointer rests on the region named `of`.
+fn counters_tip(listed: String, of: &str, side: Side, input: &HudIn) -> Element {
+    hover_tip(
+        listed,
+        of,
+        input.data.flat.tooltip,
+        TipPlacement {
+            target: kit_frame::frame::Role::Region,
+            side: if side == Side::YOU {
+                TipSide::Above
+            } else {
+                TipSide::Below
+            },
+        },
+    )
+}
+
+/// Inspection of the orb names the counters without reserving room for their full names.
+fn inspect_counters(view: &PlayerView, side: Side, input: &HudIn) -> Option<Element> {
+    listed_counters(view, side, input).map(|listed| {
         let name = if side == Side::YOU {
             "inspect your life total"
         } else {
             "inspect opponent's life total"
         };
-        let role = kit_frame::frame::Role::Region;
         let scale = input.profile.data().play.life.orb_scale;
         let mut target = holder()
             .name(name)
             .width(size::ORB_WIDTH * scale)
             .height(size::ORB_HEIGHT * scale)
             .passes(true)
-            .child(hover_tip(
-                listed.join(" · "),
-                name,
-                input.data.flat.tooltip,
-                TipPlacement {
-                    target: role,
-                    side: if side == Side::YOU {
-                        TipSide::Above
-                    } else {
-                        TipSide::Below
-                    },
-                },
-            ));
+            .child(counters_tip(listed, name, side, input));
         target.anchor = Some(Anchor::Object(
             anchor_target(Subject::Player { player: side }),
             Vec2::splat(0.5),
