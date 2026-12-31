@@ -92,6 +92,8 @@ inputs = [
 # entry changes the inputs of the tests it belongs to.
 # Linux: `platforms = "any"` includes Linux, where the family passed in the spike.
 [family.pytest]
+# Its check names hold these paths, so `ignite test <file>` lists this family alone.
+names_files = ["tools/tests/**/*.py", "efficiency/tests/**/*.py"]
 # Ignite can skip the adapter for a change under one child of either directory.
 # For changes confined to cards, the card vocabulary and the card-text or oracle-exporter
 # allowlists, the gate adapter skips pytest collection and candidate verification keeps

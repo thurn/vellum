@@ -341,7 +341,10 @@ The verbs an agent uses while working:
   a known `<family>:` prefix is looked up in each family's kept listing for the
   tree's inputs or, when it has none, in the newest listing the machine keeps of
   it, and only the families that match, or that were never listed on the
-  machine, are listed. A change to one card file changes the inputs of most Rust
+  machine, are listed. A name that is a file in the tree, alone or before
+  `::<test>`, and that matches a family's `names_files` globs counts as naming
+  that family, like a prefix: only that family is listed for it, even on a
+  machine with no listings. A change to one card file changes the inputs of most Rust
   families, and listing them all again built every product: `ignite test oust`
   after a one-line comment change in Oust took 39 minutes on 2026-11-19. A name
   that no listing holds may name a check added since, so then every family
