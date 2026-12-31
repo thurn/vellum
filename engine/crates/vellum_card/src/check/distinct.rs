@@ -37,6 +37,11 @@ pub(super) const fn ability(ability: &Ability) -> Checked {
             // A list of modes counts its targets before any are chosen, and this counts players.
             let mut j = 0;
             while j < modal.modes[i].targets.len() {
+                if modal.modes[i].targets[j].controlled_by_mode_chooser
+                    && !(spell && ability.is_mode_chosen_by_opponent())
+                {
+                    return Err(MODE_CHOOSER);
+                }
                 if modal.modes[i].targets[j].one_each() {
                     return Err(ONE_EACH);
                 }
@@ -82,6 +87,19 @@ pub(super) const fn ability(ability: &Ability) -> Checked {
                 }
                 j += 1;
             }
+            // Whether a mode can be chosen is asked before anybody is named to choose it.
+            let mut j = 0;
+            while j < modal.modes[i].targets.len() {
+                let spec = &modal.modes[i].targets[j];
+                if spec.controlled_by_mode_chooser
+                    && !(spec.optional
+                        && spec.required() == 0
+                        && matches!(spec.kind, TargetKind::Permanent))
+                {
+                    return Err(MODE_CHOOSER);
+                }
+                j += 1;
+            }
             // The last known information of a spell keeps its modes or a chosen type.
             if spell && chosen_values(modal.modes[i].targets) > 0 {
                 return Err(CHOSEN_VALUE);
@@ -113,8 +131,21 @@ pub(super) const fn ability(ability: &Ability) -> Checked {
     if spell && !chosen_types(ability.targets()) {
         return Err(CHOSEN_VALUE);
     }
+    let mut i = 0;
+    while i < ability.targets().len() {
+        if ability.targets()[i].controlled_by_mode_chooser {
+            return Err(MODE_CHOOSER);
+        }
+        i += 1;
+    }
     specs(ability.targets(), spell, x)
 }
+
+/// Why a target can't be one that the opponent who chose the mode controls
+/// ([`TargetSpec::controlled_by_mode_chooser`]).
+const MODE_CHOOSER: Malformed = Malformed::NotYet(
+    "a target of the opponent who chose the mode, other than \"up to\" some permanents in a mode of a spell",
+);
 
 /// Why a spell's targets can't have some value its caster chooses.
 const CHOSEN_VALUE: Malformed = Malformed::NotYet(

@@ -209,6 +209,23 @@ impl TargetSpec {
         }
     }
 
+    /// "[Target creatures] that player controls", in a mode that an opponent chose
+    /// ([`crate::Ability::opponent_chooses_mode`]): only permanents that opponent
+    /// ([`crate::Players::ModeChooser`]) controls. The mode is chosen before the targets
+    /// ([CR 601.2c]), and who controls them is asked again as the spell resolves ([CR 608.2b]): "If
+    /// the spell or ability specifies targets, it checks whether the targets are still legal." Only
+    /// an "up to" spec says it, so that the mode can be chosen whoever is asked. Fatal Lore.
+    ///
+    /// [CR 601.2c]: https://yawgatog.com/resources/magic-rules/#R6012c
+    /// [CR 608.2b]: https://yawgatog.com/resources/magic-rules/#R6082b
+    #[must_use]
+    pub const fn controlled_by_mode_chooser(self) -> TargetSpec {
+        TargetSpec {
+            controlled_by_mode_chooser: true,
+            ..self
+        }
+    }
+
     /// "Target creature of an opponent's choice they control": as the spell is cast, its
     /// controller chooses an opponent and that player chooses the target, among the creatures
     /// they control ([CR 115.1]). The spell stays its controller's, so hexproof and protection

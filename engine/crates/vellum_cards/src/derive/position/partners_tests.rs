@@ -139,6 +139,7 @@ fn printed_outcomes(filter: Filter) -> (bool, bool) {
             | Players::ControllingMostPermanents
             | Players::Enchanted
             | Players::DefendingPlayer
+            | Players::ModeChooser
             | Players::GiftRecipient
             | Players::Chosen
             | Players::EachOther(_)

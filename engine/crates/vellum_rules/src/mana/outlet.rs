@@ -1,5 +1,5 @@
 //! Outlet mana abilities activated at priority (see [CR 605.3b]): mana abilities whose cost
-//! sacrifices, exiles or taps chosen permanents on the battlefield, exiles chosen cards of a
+//! sacrifices, exiles, taps or untaps chosen permanents on the battlefield, exiles chosen cards of a
 //! graveyard or a hand, or discards one, or whose mana goes to a chosen player ([`for_chosen`]). A
 //! mana cost has been paid by the time an activation begins here
 //! ([`super::price`]).
@@ -553,7 +553,7 @@ fn pay_parts<L: Layout>(
     (action, chosen): (CostAction, Chosen),
 ) -> Result<(), Full> {
     match action {
-        CostAction::Sacrifice | CostAction::Exile | CostAction::Discard => {
+        CostAction::Sacrifice | CostAction::Exile | CostAction::Discard | CostAction::Untap => {
             crate::casting::parts::pay_with_all(s, t, sink, action, &chosen, controller, taken)?;
         }
         CostAction::Tap => {
@@ -563,8 +563,7 @@ fn pay_parts<L: Layout>(
                 }
             }
         }
-        CostAction::Untap
-        | CostAction::Reveal
+        CostAction::Reveal
         | CostAction::RevealChoice
         | CostAction::RevealChosenOpponent
         | CostAction::RemoveCounter(_)

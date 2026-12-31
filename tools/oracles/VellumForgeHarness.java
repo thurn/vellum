@@ -4935,7 +4935,10 @@ public final class VellumForgeHarness {
                 played = scriptCastPayment(sa, tapping && floating.isEmpty(),
                         // Entwine asks for no mode, but its targets too are on the parts
                         // Forge attaches as it casts.
+                        // Where an opponent chooses the mode, the script has that player's answer,
+                        // and the caster still chooses the targets.
                         run.scriptedModes(player, sa) || sa.isEntwine()
+                                || sa.getApi() == ApiType.Charm && sa.hasParam("Chooser")
                                 ? spell -> run.chooseTargets(player, spell)
                                 : run.splicedCast ? spell -> run.chooseUnchosenTargets(player, spell)
                                 : Run.announcesCreatureType(sa)

@@ -322,6 +322,8 @@ impl Ctx {
             } else {
                 format!("{named} {who} controls")
             }
+        } else if spec.controlled_by_mode_chooser {
+            format!("{named} that player controls")
         } else if spec.controlled_by_opponent_of_target.is_some() {
             format!("{named} their opponents control")
         } else if let Some(of) = spec.attached_to_target {

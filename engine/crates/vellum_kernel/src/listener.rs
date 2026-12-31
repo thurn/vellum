@@ -486,6 +486,7 @@ pub fn listens_to(trigger: &Trigger, zones: ZoneSet) -> Result<Option<EventKind>
         | Players::Enchanted
         | Players::ThatPlayer
         | Players::DefendingPlayer
+        | Players::ModeChooser
         | Players::GiftRecipient
         | Players::Chosen
         | Players::MostLife

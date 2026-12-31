@@ -40,8 +40,13 @@ fn chooses(spec: &TargetSpec) -> bool {
     spec.filter.chosen_kind() == Some(KIND)
 }
 
+/// Marks a number that [`of_spell`] gives for a player, the seat below it. The number of a type is
+/// at most 256.
+const PLAYER: u16 = 0x200;
+
 /// The value a filter reads as X for the type chosen for the targets of `spell`, on the stack or
-/// as it last was there (see CR 608.2h). 0 for none.
+/// as it last was there (see CR 608.2h), or a number that stands for the opponent who chose its
+/// mode ([`player_of`]). 0 for none. No spell has both.
 #[inline]
 pub(crate) fn of_spell<L: Layout>(s: &State<L>, t: &GameTable, spell: Option<ObjectRef<L>>) -> u16 {
     if t.can(Capability::ReadsChosen) {
@@ -57,24 +62,37 @@ fn remembered<L: Layout>(s: &State<L>, spell: ObjectRef<L>) -> u16 {
     let value = if s.is_current(spell) {
         s.chosen(spell.slot)
     } else {
-        s.departed_spell(spell)
-            .and_then(|row| row.announced.chosen_type())
+        s.departed_spell(spell).and_then(|row| {
+            let chooser = row.announced.mode_chooser().map(ChosenValue::Player);
+            chooser.or_else(|| row.announced.chosen_type())
+        })
     };
     value.map_or(0, as_number)
 }
 
 fn as_number<L: Layout>(value: ChosenValue<L>) -> u16 {
+    if let Some(player) = value.player() {
+        return PLAYER | player as u16;
+    }
     u16::try_from(value.x()).expect("one more than a byte")
 }
 
-/// Has the spell copy in `copy` remember the type `chosen` for the spell it copies ([`of_spell`];
-/// see [CR 707.10]): "A copy of a spell or ability copies both the characteristics of the spell or
+/// The player that `chosen` stands for ([`of_spell`]), if it stands for one.
+#[inline]
+pub(super) fn player_of(chosen: u16) -> Option<Seat> {
+    let seat = u8::try_from(chosen.checked_sub(PLAYER)?).ok()?;
+    Seat::try_new(seat)
+}
+
+/// Has the spell copy in `copy` remember the type or the player `chosen` for the spell it copies
+/// ([`of_spell`]; see [CR 707.10]): "A copy of a spell or ability copies both the characteristics of the spell or
 /// ability and all decisions made for it".
 ///
 /// [CR 707.10]: https://yawgatog.com/resources/magic-rules/#R70710
 #[inline]
 pub(crate) fn copy<L: Layout>(s: &mut State<L>, chosen: u16, copy: L::Slot) -> Result<(), Full> {
-    match ChosenValue::of_x(KIND, u32::from(chosen)) {
+    let player = player_of(chosen).map(ChosenValue::Player);
+    match player.or_else(|| ChosenValue::of_x(KIND, u32::from(chosen))) {
         Some(value) => s.remember(copy, Memo::Chosen(value)),
         None => Ok(()),
     }

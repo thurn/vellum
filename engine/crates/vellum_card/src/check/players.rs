@@ -44,6 +44,7 @@ impl Scope<'_> {
             | Players::OtherChosen
             | Players::WhoChose(_)
             | Players::ChosenForCost
+            | Players::ModeChooser
             | Players::GiftRecipient
                 if self.casting() =>
             {
@@ -83,6 +84,10 @@ impl Scope<'_> {
             | Players::AttackedThisTurn
             | Players::OpponentsControllingMore(_)
             | Players::LostLifeThisTurn => Ok(()),
+            Players::ModeChooser if self.by_mode_chooser => Ok(()),
+            Players::ModeChooser => Err(Malformed::NotYet(
+                "the opponent who chose the mode outside a mode of a spell that an opponent chooses",
+            )),
             Players::WithNumber(crate::NumberRank::NoVotes)
                 if matches!(self.voted_for, crate::effect::VotedFor::Players) =>
             {

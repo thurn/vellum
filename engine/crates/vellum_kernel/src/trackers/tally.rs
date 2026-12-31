@@ -361,6 +361,7 @@ impl<L: Layout> State<L> {
             | Players::Enchanted
             | Players::ThatPlayer
             | Players::DefendingPlayer
+            | Players::ModeChooser
             | Players::GiftRecipient
             | Players::Chosen
             | Players::MostLife

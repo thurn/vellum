@@ -25,6 +25,7 @@ pub(super) const fn turn_of(players: Players) -> Option<Players> {
         | Players::Enchanted
         | Players::ThatPlayer
         | Players::DefendingPlayer
+        | Players::ModeChooser
         | Players::GiftRecipient
         | Players::Chosen
         | Players::MostLife

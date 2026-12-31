@@ -117,7 +117,7 @@ impl Scope {
 
 /// `spec` without each thing it says of its targets together, or without its needed cost.
 #[allow(clippy::too_many_lines, reason = "an entry for each such thing")]
-fn loosened(spec: &TargetSpec) -> [Option<(&'static str, TargetSpec)>; 19] {
+fn loosened(spec: &TargetSpec) -> [Option<(&'static str, TargetSpec)>; 20] {
     [
         (spec.sharing.is_some()).then_some((
             "sharing nothing",
@@ -224,6 +224,13 @@ fn loosened(spec: &TargetSpec) -> [Option<(&'static str, TargetSpec)>; 19] {
             "controlled by anyone",
             TargetSpec {
                 controlled_by_opponent_of_target: None,
+                ..*spec
+            },
+        )),
+        spec.controlled_by_mode_chooser.then_some((
+            "controlled by anyone",
+            TargetSpec {
+                controlled_by_mode_chooser: false,
                 ..*spec
             },
         )),

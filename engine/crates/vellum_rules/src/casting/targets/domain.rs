@@ -5,7 +5,8 @@
 
 use super::{
     Chooser, Itself, TargetSet, abilities, ability_domain, aimed_abilities, amounts, carried,
-    change, controlled_by_carried, restricted, targetable_objects, targetable_players, targeting,
+    change, controlled_by_carried, mode_chooser, restricted, targetable_objects,
+    targetable_players, targeting,
 };
 use crate::PlayerSet;
 use crate::bitboard::Bitboard;
@@ -196,6 +197,9 @@ fn domain_of_kind<L: Layout>(
     }
     if spec.whose_carried {
         within = controlled_by_carried(s, within, itself.carried);
+    }
+    if spec.controlled_by_mode_chooser {
+        within = mode_chooser::controlled(s, within, &itself);
     }
     if spec.attacking_carried {
         within = carried::attacking_carried(s, within, itself.carried);

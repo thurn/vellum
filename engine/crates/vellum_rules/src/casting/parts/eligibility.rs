@@ -23,7 +23,8 @@ use super::taps::can_untap_to_pay;
 /// the part says "other". A spell is never among them: its caster moves it to the stack
 /// before paying (CR 601.2a), so it can't pay for itself.
 ///
-/// On the battlefield they are permanents the player controls, and untapped ones for a part
+/// On the battlefield they are permanents the player controls, or an opponent for a part that untaps
+/// theirs ([`Chosen::is_of_opponents`]), and untapped ones for a part
 /// that taps them, tapped ones for a part that untaps them, or ones with a counter the part may take for a part that removes it ([CR 118.3](https://yawgatog.com/resources/magic-rules/#R1183): "a
 /// permanent that's already tapped can't be tapped to pay a cost"). Summoning sickness doesn't
 /// stop them: tapping them is a cost of this ability, not an ability of theirs with {T}
@@ -217,7 +218,8 @@ fn eligible<L: Layout, const CAST_OR_ACTIVATE: bool>(
             .copied()
             .filter(|&slot| {
                 (slot != itself || !chosen.other && !leaves_out(&chosen.filter, s, t, itself, player))
-                    && s.controller(slot) == player
+                    && (s.controller(slot) == player
+                        || action == CostAction::Untap && chosen.is_of_opponents())
                     && if host_only {
                         s.object(itself).attached_to() == Some(slot)
                     } else {

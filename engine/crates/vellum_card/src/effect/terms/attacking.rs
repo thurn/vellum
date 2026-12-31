@@ -115,6 +115,7 @@ impl Defenders {
             | Players::ControllingMostPermanents
             | Players::EachOther(_)
             | Players::Enchanted
+            | Players::ModeChooser
             | Players::GiftRecipient
             | Players::Chosen
             | Players::MostLife

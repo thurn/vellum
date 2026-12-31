@@ -499,6 +499,7 @@ const fn tally_players(players: Players) -> Option<Players> {
         | Players::Enchanted
         | Players::ThatPlayer
         | Players::DefendingPlayer
+        | Players::ModeChooser
         | Players::GiftRecipient
         | Players::Chosen
         | Players::MostLife

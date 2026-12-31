@@ -29,7 +29,7 @@ pub(crate) fn kinds(a: &Ability) -> u8 {
 }
 
 /// [`kinds`] of the outlet `a` as its cost takes the objects in `paid`, which are still where they
-/// were: for "any type the sacrificed land could produce", the types that land could produce now
+/// were: for "any type the sacrificed land could produce" and "any type that land could produce", the types that land could produce now
 /// (see [CR 106.7]): "The type of mana a permanent could produce at any time includes any type of
 /// mana that an ability of that permanent would produce if the ability were to resolve at that time".
 /// A land that could produce none gives none (see CR 106.5).

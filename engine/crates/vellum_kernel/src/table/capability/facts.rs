@@ -190,6 +190,8 @@ fn cost_facts(ability: &Ability) -> Capabilities {
     Capabilities::when(reduced, Capability::AbilityCostReduction)
         | Capabilities::when(ability.reads_each_paid(), Capability::CarriesEntrants)
         | Capabilities::when(ability.reads_exiled_spell(), Capability::ReadsDepartedSpell)
+        // The spell remembers the opponent who chose its mode as a value that it chose.
+        | Capabilities::when(ability.is_mode_chosen_by_opponent(), Capability::ReadsChosen)
 }
 
 /// "Target player dealt damage by this" reads the record of the damage each source dealt.

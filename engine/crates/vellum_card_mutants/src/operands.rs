@@ -85,6 +85,7 @@ pub(super) fn recipients_matching(
         Players::ThatPlayer
         | Players::Chosen
         | Players::DefendingPlayer
+        | Players::ModeChooser
         | Players::GiftRecipient
         | Players::Enchanted => {
             let other = Players::EachOther(leak(who));

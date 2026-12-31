@@ -84,6 +84,7 @@ pub(super) fn other_players(player: Players) -> Neighbours<Players> {
         | Players::EachOther(_)
         | Players::Enchanted
         | Players::DefendingPlayer
+        | Players::ModeChooser
         | Players::GiftRecipient
         | Players::Chosen
         | Players::MostLife

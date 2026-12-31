@@ -14,7 +14,8 @@ use crate::pending::{MOST_OUTLET_CARDS, MOST_OUTLET_COLORS, MOST_OUTLET_PAID};
 /// What an outlet mana ability's cost takes besides mana, `{T}` and its source.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum OutletCost {
-    /// One permanent sacrificed or exiled, up to [`MOST_OUTLET_PAID`] tapped, one card exiled from a
+    /// One permanent sacrificed or exiled, or untapped for mana that it could produce
+    /// ([`follows_the_paid`]), up to [`MOST_OUTLET_PAID`] tapped, one card exiled from a
     /// hand or discarded, or up to [`MOST_OUTLET_CARDS`] exiled from a graveyard.
     One(CostAction, Chosen),
     /// Forage's two ways to pay (see CR 701.61a): three cards exiled from a graveyard, or a
@@ -77,16 +78,17 @@ pub enum OutletMana {
     /// permanent its cost sacrificed or exiled, and `more`: "Add X mana of any one color, where X
     /// is 1 plus the exiled creature's mana value."
     ManaValue { kinds: u8, more: u8 },
-    /// `amount` mana of one type, any that the permanent its cost sacrificed could produce
+    /// `amount` mana of one type, any that the permanent its cost sacrificed or untapped could produce
     /// ([`Kinds::PaidCouldProduce`]), and none where it could produce none: "Add one mana of any
     /// type the sacrificed land could produce." No payment activates it by itself
     /// ([`follows_the_paid`]).
     PaidCouldProduce { amount: u8 },
 }
 
-/// Whether the types of mana that `a` makes are those the permanent its cost sacrifices could
-/// produce. Such an outlet is activated at priority alone, as one with a price is ([`has_price`]):
-/// a payment that activated it would give up a land, which is for the player to decide.
+/// Whether the types of mana that `a` makes are those the permanent its cost sacrifices or untaps
+/// could produce. Such an outlet is activated at priority alone, as one with a price is
+/// ([`has_price`]): a payment that activated it would give up a land, or give an opponent an
+/// untapped one, which is for the player to decide.
 #[inline]
 pub fn follows_the_paid(a: &Ability) -> bool {
     (a.product().iter()).any(|term| term.kinds == Kinds::PaidCouldProduce)
@@ -173,6 +175,11 @@ fn cost_of(a: &Ability) -> Option<OutletCost> {
                 || action == CostAction::Exile && chosen.zone == Zone::Battlefield)
                 && chosen.measure == Measure::Count(1)
         }
+        OutletCost::One(CostAction::Untap, chosen) => {
+            follows_the_paid(a)
+                && chosen.zone == Zone::Battlefield
+                && chosen.measure == Measure::Count(1)
+        }
         OutletCost::One(action, chosen) => {
             matches!(action, CostAction::Sacrifice | CostAction::Tap)
                 && chosen.zone == Zone::Battlefield
@@ -236,7 +243,7 @@ pub fn outlet_mana(a: &Ability) -> Option<OutletMana> {
                 amount: Amount::Fixed(amount),
                 ..
             },
-        ] => takes_a_permanent(a, CostAction::Sacrifice)
+        ] => (takes_a_permanent(a, CostAction::Sacrifice) || a.cost().chosen_untap().is_some())
             .then_some(OutletMana::PaidCouldProduce { amount: *amount }),
         [
             Term {

@@ -131,7 +131,8 @@ impl Noun {
         if !self.adjectives.iter().any(|adjective| adjective == state) {
             self.adjectives.insert(0, state.to_owned());
         }
-        if !self.suffixes.iter().any(|s| s.text(false) == "you control") {
+        let theirs = ["you control", "an opponent controls"];
+        if !(self.suffixes.iter()).any(|s| theirs.contains(&s.text(false))) {
             self.before_with("you control".to_owned());
         }
     }

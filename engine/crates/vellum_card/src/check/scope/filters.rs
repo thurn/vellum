@@ -286,6 +286,15 @@ impl Scope<'_> {
             // The kernel reads these with no target or object to ask. A resolution reads only the
             // owner of a card for a targeted player ([`Filter::reads_target_player`]), or the
             // permanents controlled by an object's controller.
+            Filter::Whose(Players::ModeChooser)
+            | Filter::Owned(Players::ModeChooser)
+            | Filter::AttachedToPlayer(Players::ModeChooser)
+            | Filter::AttackingPlayer(Players::ModeChooser)
+            | Filter::RingBearer(Players::ModeChooser)
+            | Filter::ProtectedBy(Players::ModeChooser) => Err(Malformed::NotYet(
+                "a filter on the opponent who chose the mode: name their permanents with \
+                 `permanents_controlled_by`, and targets with `TargetSpec::controlled_by_mode_chooser`",
+            )),
             Filter::Whose(Players::Target(_) | Players::OwnerOf(_))
             | Filter::ProtectedBy(
                 Players::Target(_) | Players::ControllerOf(_) | Players::OwnerOf(_),

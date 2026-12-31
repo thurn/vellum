@@ -201,6 +201,7 @@ pub fn is_for(players: &Players, player: Seat, you: Seat) -> bool {
         | Players::Enchanted
         | Players::ThatPlayer
         | Players::DefendingPlayer
+        | Players::ModeChooser
         | Players::GiftRecipient
         | Players::Chosen
         | Players::MostLife

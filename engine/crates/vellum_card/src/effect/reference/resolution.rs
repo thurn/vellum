@@ -141,6 +141,7 @@ impl Players {
             | Players::DealtCombatDamageByThisThisTurn
             | Players::AttackedByThisTurn(_)
             | Players::DefendingPlayer
+            | Players::ModeChooser
             | Players::GiftRecipient => true,
             // The kernel finds the seat beside any player it can name itself.
             Players::NextSeated(of, _) => of.needs_a_resolution(),

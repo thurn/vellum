@@ -175,7 +175,7 @@ pub enum Kinds {
     /// Any color that a permanent matching the filter could produce: [`Kinds::CouldProduce`]
     /// without {C}, which is no color (see CR 105.1). Exotic Orchard.
     ColorsCouldProduce(&'static Filter),
-    /// Any type the sacrificed permanent could produce ([rules](Term::paid_could_produce)).
+    /// Any type the permanent sacrificed or untapped for the cost could produce ([rules](Term::paid_could_produce)).
     PaidCouldProduce,
     /// The colors of the cards exiled with the source by a linked ability.
     ColorsOfExiledWithThis,

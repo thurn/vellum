@@ -347,6 +347,13 @@ impl<L: Layout> Scene<'_, L> {
                 .filter(|&source| self.s.is_current(source))
                 .and_then(|source| self.s.gift_to(source.slot))
                 .map_or(PlayerSet::NOBODY, PlayerSet::only),
+            // "That player" of a mode an opponent chose, whom the spell remembers. Nobody once they
+            // have left the game.
+            Players::ModeChooser => self
+                .source()
+                .filter(|&source| self.s.is_current(source))
+                .and_then(|source| self.s.chosen_player(source.slot))
+                .map_or(PlayerSet::NOBODY, PlayerSet::only),
             // "The chosen player": the one this resolution chose, else the one the source
             // chose as it entered (see CR 614.12a: "that choice is made before the permanent
             // enters the battlefield"), even one that has left since (see CR 608.2h). A chosen player who has left the game is nobody.

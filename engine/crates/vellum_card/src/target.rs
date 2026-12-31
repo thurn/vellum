@@ -138,6 +138,9 @@ pub struct TargetSpec {
     /// "Their opponents control", after an earlier target player
     /// ([`TargetSpec::controlled_by_opponent_of_target`]): the index of that spec.
     pub controlled_by_opponent_of_target: Option<u8>,
+    /// "That player controls", of the opponent who chose the mode
+    /// ([`TargetSpec::controlled_by_mode_chooser`]).
+    pub controlled_by_mode_chooser: bool,
     /// "That shares a card type with it" ([`TargetSpec::sharing_card_type_with`]).
     pub shares_card_type_with: Option<u8>,
     /// "Shares one of those types with it": the only card types that
@@ -200,6 +203,7 @@ impl TargetSpec {
             attached_to_target: None,
             controlled_by_target: None,
             controlled_by_opponent_of_target: None,
+            controlled_by_mode_chooser: false,
             shares_card_type_with: None,
             shares_among: None,
             types_of_that: TypesOfThat::Any,

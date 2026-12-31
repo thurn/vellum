@@ -36,6 +36,9 @@ impl Scope<'_> {
             .condition(&extra.condition),
             None => Ok(()),
         };
+        // The spell remembers who chose its mode. An ability on the stack has no place for it.
+        let by_mode_chooser = self.ability.is_mode_chosen_by_opponent()
+            && matches!(self.ability.kind(), crate::AbilityKind::Spell);
         let mut i = 0;
         while i < modal.modes.len() {
             // The shared instruction is read with the mode's own targets.
@@ -44,6 +47,7 @@ impl Scope<'_> {
                     checked,
                     Scope {
                         ability: &modal.modes[i].checked_in(shared, self.ability),
+                        by_mode_chooser,
                         ..self
                     }
                     .ability(),
@@ -53,6 +57,7 @@ impl Scope<'_> {
                 checked,
                 Scope {
                     ability: &modal.modes[i].checked_in(modal.modes[i].effect, self.ability),
+                    by_mode_chooser,
                     ..self
                 }
                 .ability(),

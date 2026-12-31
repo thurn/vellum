@@ -116,7 +116,8 @@ impl Term {
 
     /// "One mana of any type the sacrificed land could produce" ([`Kinds::PaidCouldProduce`]), the
     /// whole product of an activated ability whose cost sacrifices one permanent. Squandered
-    /// Resources.
+    /// Resources. Also "one mana of any type that land could produce", where the cost untaps one
+    /// ([`crate::CostPart::untap_n`]). Benthic Explorers.
     pub const fn paid_could_produce() -> Term {
         Term {
             kinds: Kinds::PaidCouldProduce,

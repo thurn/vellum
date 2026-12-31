@@ -140,6 +140,7 @@ impl Ctx {
             | Players::OwnerOf(_)
             | Players::Enchanted
             | Players::DefendingPlayer
+            | Players::ModeChooser
             | Players::GiftRecipient
             | Players::Chosen
             | Players::MostLife

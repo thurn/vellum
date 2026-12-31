@@ -37,8 +37,9 @@ impl Ctx {
             Players::EachOpponent => "each opponent".to_owned(),
             Players::EachPlayer => "each player".to_owned(),
             Players::SubgameNonwinners => "each player who doesn't win the subgame".to_owned(),
-            // The clash before has named them: "clash with an opponent".
-            Players::ClashOpponent => "that player".to_owned(),
+            // The clash before has named them: "clash with an opponent". So has "An opponent
+            // chooses one".
+            Players::ClashOpponent | Players::ModeChooser => "that player".to_owned(),
             // Those among the players the sacrifice before named.
             Players::Unable => match self.sacrificers {
                 Some(Players::EachOpponent) => "each opponent who can't".to_owned(),
@@ -228,6 +229,7 @@ impl Ctx {
                 | Players::OwnerOf(_)
                 | Players::Enchanted
                 | Players::DefendingPlayer
+                | Players::ModeChooser
                 | Players::GiftRecipient
                 | Players::Chosen
                 | Players::MostLife
@@ -469,6 +471,7 @@ impl Ctx {
             | Players::OwnerOf(_)
             | Players::Enchanted
             | Players::DefendingPlayer
+            | Players::ModeChooser
             | Players::GiftRecipient
             | Players::Chosen
             | Players::MostLife

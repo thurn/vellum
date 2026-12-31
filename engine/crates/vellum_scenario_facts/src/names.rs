@@ -41,6 +41,7 @@ pub(crate) fn players_name(players: &Players, shape: &Shape) -> String {
         Players::Enchanted => "Enchanted".to_owned(),
         Players::DefendingPlayer => "DefendingPlayer".to_owned(),
         Players::GiftRecipient => "GiftRecipient".to_owned(),
+        Players::ModeChooser => "ModeChooser".to_owned(),
         Players::Chosen => "Chosen".to_owned(),
         Players::YouAndChosen => "YouAndChosen".to_owned(),
         Players::YouAndThatPlayer => "YouAndThatPlayer".to_owned(),

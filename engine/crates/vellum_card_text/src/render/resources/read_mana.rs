@@ -20,7 +20,7 @@ impl Ctx {
     }
 
     /// "One mana of any type the sacrificed land could produce", named as the ability's cost
-    /// names what it sacrifices.
+    /// names what it sacrifices or untaps.
     pub(super) fn mana_paid_could_produce(&mut self, count: &str) -> String {
         let sacrificed = self.ability.and_then(|ability| {
             ability.cost().parts().iter().find_map(|part| match part {
@@ -29,6 +29,13 @@ impl Ctx {
             })
         });
         let kind = super::super::filters::Kind::Permanent;
+        // "Untap a tapped land an opponent controls: Add one mana of any type that land could
+        // produce."
+        if let Some(untapped) = (self.ability).and_then(|ability| ability.cost().chosen_untap()) {
+            let noun = self.noun(untapped.filter, kind).singular(kind);
+            let noun = noun.split(" an opponent").next().unwrap_or_default();
+            return format!("{count} mana of any type that {noun} could produce");
+        }
         let what = sacrificed.map_or_else(
             || "permanent".to_owned(),
             |filter| self.noun(filter, kind).singular(kind),

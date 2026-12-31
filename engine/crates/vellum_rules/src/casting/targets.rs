@@ -35,6 +35,7 @@ mod domain;
 mod enough;
 pub(super) mod evidence;
 mod face_down;
+pub(super) mod mode_chooser;
 mod on_stack;
 mod other;
 pub(super) mod paid;

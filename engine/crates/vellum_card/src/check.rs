@@ -260,6 +260,7 @@ const fn check_abilities(
             for_an_object: false,
             of_each_attacker: false,
             in_saved_count: false,
+            by_mode_chooser: false,
             vote_options: 0,
             voted_for: crate::effect::VotedFor::Nothing,
             part: Part::Whole,
@@ -490,6 +491,9 @@ struct Scope<'a> {
     of_each_attacker: bool,
     /// Within the body of an [`Effect::WithSavedCount`], which reads its number.
     in_saved_count: bool,
+    /// Within a mode of a spell that an opponent chooses ([`crate::Ability::opponent_chooses_mode`]),
+    /// which reads [`crate::Players::ModeChooser`].
+    by_mode_chooser: bool,
     /// Within what a [`crate::ChoiceEffect::Vote`] does with its votes, how many options it has.
     vote_options: usize,
     /// Within what a secret vote for players or creatures does with its votes, which it is.

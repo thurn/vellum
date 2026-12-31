@@ -215,6 +215,15 @@ pub enum Players {
     ///
     /// [CR 702.174d]: https://yawgatog.com/resources/magic-rules/#R702174d
     GiftRecipient,
+    /// "That player", in a mode of a spell that says "An opponent chooses one —"
+    /// ([`crate::Ability::opponent_chooses_mode`]): the opponent who chose the mode ([CR 700.2e]):
+    /// "If there is more than one other player who could make such a choice, the spell or ability's
+    /// controller decides which of those players will make the choice." A copy of the spell keeps
+    /// that player ([CR 707.10]). Nobody once they have left the game. Misfortune.
+    ///
+    /// [CR 700.2e]: https://yawgatog.com/resources/magic-rules/#R7002e
+    /// [CR 707.10]: https://yawgatog.com/resources/magic-rules/#R70710
+    ModeChooser,
     /// "The chosen player": the player the source chose as it entered
     /// ([`crate::Replacement::choose_as_enters`] of [`crate::ChosenKind::Player`] or
     /// [`crate::ChosenKind::Opponent`]), which it remembers, or within a resolution that chose

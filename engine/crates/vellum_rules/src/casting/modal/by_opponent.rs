@@ -63,7 +63,8 @@ pub(in crate::casting) fn choose<L: Layout>(c: &mut Casting<L>, option: Option<O
     c.step = CastStep::OpponentMode(opponent);
 }
 
-/// Locks in the one mode that `chooser` chose.
+/// Locks in the one mode that `chooser` chose, and has a spell remember who that was, whom its
+/// instructions may name ([`vellum_card::Players::ModeChooser`]).
 #[cold]
 #[inline(never)]
 pub(in crate::casting) fn answer<L: Layout>(
@@ -76,6 +77,9 @@ pub(in crate::casting) fn answer<L: Layout>(
     let Some(Opt::Number(mode)) = option else {
         unreachable!("the mode an opponent chooses");
     };
+    if let Some(spell) = top(s).spell() {
+        super::super::targets::mode_chooser::remember(s, spell, chooser)?;
+    }
     let picks = ModePicks::default().with(ModeIx::new(mode.to_u8_saturating()));
     super::finish_chosen_by(s, t, chooser, picks, x)
 }

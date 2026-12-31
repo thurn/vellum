@@ -195,7 +195,7 @@ impl<L: Layout> Memo<L> {
     /// A spell cast for its sneak cost remembers what the creature it returned was attacking,
     /// as a card in hand does for ninjutsu. A card in exile remembers that an effect gave it
     /// suspend, and the attacks of the creature it was exiled with. A spell remembers the creature
-    /// type its caster chose for its targets. A card in hand or in a graveyard remembers the spell
+    /// type its caster chose for its targets, or the opponent who chose its mode. A card in hand or in a graveyard remembers the spell
     /// its owner will exile it for ([`vellum_card::CastingOption::ReducingExileFromHand`],
     /// [`vellum_card::CastingOption::ReducingExileFromGraveyard`]). An Aura card in a graveyard
     /// remembers the permanent it was put there with (see CR 400.7f). The permanent that a taken
@@ -231,7 +231,7 @@ impl<L: Layout> Memo<L> {
                     | Memo::TimesPaid(..)
                     | Memo::GiftTo(_)
                     | Memo::AssistUndone(_)
-                    | Memo::Chosen(ChosenValue::CreatureType(_))
+                    | Memo::Chosen(ChosenValue::CreatureType(_) | ChosenValue::Player(_))
                     | Memo::CostAttackedPlayer(_)
                     | Memo::CostAttackedPlaneswalker(_)
             ) && zone == Zone::Stack)
@@ -276,7 +276,7 @@ impl<L: Layout> Memo<L> {
         matches!(
             self,
             Memo::Modes(_)
-                | Memo::Chosen(ChosenValue::CreatureType(_))
+                | Memo::Chosen(ChosenValue::CreatureType(_) | ChosenValue::Player(_))
                 | Memo::Kicked(_)
                 | Memo::TimesPaid(..)
                 | Memo::PaidCounters(..)

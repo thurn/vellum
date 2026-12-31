@@ -101,6 +101,13 @@ was not found and fixed in the same session. Newest first.
   value that a permanent can choose, and the list lacked a land type. Guard:
   `a_land_type_that_only_a_static_ability_reads_is_not_kept` in `vellum_kernel`.
 
+- A spell whose mode an opponent chose forgot that opponent as Ertai's Meddling
+  exiled it, so the Misfortune that came back damaged nobody. A spell put back
+  on the stack takes only the memos in `Memo::is_choice_of_spell`, a list by
+  hand that the new memo of a player was not in. No type says which memos are
+  choices of a spell. Guard: the scenario "A delayed Misfortune still hurts the
+  opponent who chose its mode".
+
 - With Rest in Peace on the battlefield, Shadow Kin's controller could choose a
   milled creature card, but Shadow Kin did not become a copy of it. Every
   instruction to exile skipped a card already in exile, so "if you do" was false
