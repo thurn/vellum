@@ -7,7 +7,7 @@ use vellum_card_names::names::{
 };
 use vellum_engine::card::AttractionPrint;
 use vellum_engine::{DecisionKind, TurnStep};
-use vellum_scenario::{Action, P0, P1, Scenario};
+use vellum_scenario::{Action, GameFormat, P0, P1, P2, P3, P4, P5, Scenario};
 
 use super::shorthand::{LANDS, choose};
 
@@ -16,6 +16,29 @@ use super::shorthand::{LANDS, choose};
 const BOOTH_TWO: AttractionPrint = AttractionPrint(49);
 const BOOTH_THREE: AttractionPrint = AttractionPrint(50);
 const BOOTH_FOUR: AttractionPrint = AttractionPrint(51);
+
+/// Six players play for ante, and the opponent the phone pager shows first has an Attraction
+/// deck, so their piles reach as far along their strip as any can.
+const ANTE_SIX: Scenario = Scenario::new("ante-six-players")
+    .seats(6)
+    .format(GameFormat::Commander)
+    .at(7, P0, TurnStep::PrecombatMain)
+    .attractions(P1, &[BOOTH_TWO, BOOTH_THREE])
+    .ante(P0, &[MOUNTAIN])
+    .ante(P1, &[GRIZZLY_BEARS])
+    .ante(P2, &[PLAINS])
+    .ante(P3, &[ISLAND])
+    .ante(P4, &[SWAMP])
+    .ante(P5, &[SOL_RING])
+    .hand(P0, &[MOUNTAIN, SHATTER])
+    .battlefield(P0, &[MOUNTAIN])
+    .battlefield(P1, &[GRIZZLY_BEARS, ISLAND])
+    .library(P0, LANDS)
+    .library(P1, LANDS)
+    .library(P2, LANDS)
+    .library(P3, LANDS)
+    .library(P4, LANDS)
+    .library(P5, LANDS);
 
 /// Step Right Up opens two Attractions in the deck's order and Deadbeat Attendant opens a third,
 /// which leaves one card in the deck. The opponent's deck keeps its two.
@@ -87,4 +110,4 @@ const LEAVES: Scenario = Scenario::new("attraction-junkyard")
         Action::Resolve,
     ]);
 
-pub(super) const ATTRACTIONS: &[Scenario] = &[OPENS, LEAVES];
+pub(super) const ATTRACTIONS: &[Scenario] = &[ANTE_SIX, OPENS, LEAVES];
