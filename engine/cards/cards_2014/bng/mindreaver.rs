@@ -26,3 +26,39 @@ pub static CARD: CardDef = Printed::Mindreaver
     ])
     .wordings(&[Wording::of(1).refers(&[(1, Reference::Name)])])
     .card();
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    const BEARS: &str = Card::BalduvianBears;
+
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("Mindreaver counters a namesake of a card it exiled")
+                .interaction(&[Card::GiantGrowth, BEARS])
+                .battlefield(
+                    P0,
+                    &[
+                        Card::Mindreaver,
+                        Card::Forest,
+                        Card::Forest,
+                        Card::Forest,
+                        Card::Island,
+                        Card::Island,
+                    ],
+                )
+                .hand(P0, &[Card::GiantGrowth, BEARS])
+                .library(P0, &[BEARS, Card::Island, Card::Island, Card::Island])
+                .actions(&[
+                    ME.casts(Card::GiantGrowth),
+                    ME.targets_player(ME),
+                    Resolve,
+                    Resolve,
+                    ME.casts(BEARS),
+                    ME.activates(Card::Mindreaver, 0),
+                    Resolve,
+                    ME.has_cards(Zone::Graveyard, 3),
+                ]),
+        ];
+}
