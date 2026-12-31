@@ -14,7 +14,7 @@ use vellum_card::{
     GroupRoll, Modification, Node, Objects, Players, Recipients, phrases::PLAYERS_BEING_ATTACKED,
 };
 use vellum_cards::{CARDS, derive, names};
-use vellum_engine::state::{ObjectRef, StackEntry};
+use vellum_engine::state::ObjectRef;
 use vellum_engine::{DecisionKind, Layout, Number as _, Observation, Small, Step, TurnStep, Zone};
 use vellum_scenario::{Action, Live, P0, P1, Permanent, Scenario, setup_source, source};
 
@@ -683,7 +683,6 @@ fn compare(def: &'static CardDef, scenarios: &[Scenario]) -> Report {
                     && live.position(action).is_ok()
                     && let Some(ability) = about_to_resolve(&live, def)
                     && takes(def, ability, variant)
-                    && let Some(source) = live.state().stack().last().and_then(StackEntry::source)
                     && let Some(read) = leaving(&live, variant)
                     && !counts(&live, ability, read.slot)
                     && !(variant == Variant::Lifelink && damages_source(&live, ability))
