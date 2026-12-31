@@ -362,10 +362,10 @@ fn a_condition_may_compare_a_players_counters() {
 }
 
 /// "+1/+1 for each other creature you control with flying" is read in layer 7, after every
-/// keyword is settled. A characteristic-defining amount is also read off the battlefield, where
-/// no layer gives keywords.
+/// keyword is settled, and so is "power is equal to the number of creatures with flying", in
+/// layer 7a. Off the battlefield the latter counts the permanents by the same layer results.
 #[test]
-fn an_amount_counts_by_a_keyword_unless_it_defines_a_characteristic() {
+fn an_amount_counts_by_a_keyword() {
     static FLIERS: Amount = Amount::Count(&Objects::All {
         zone: Zone::Battlefield,
         filter: Filter::Keywords(Keywords::FLYING),
@@ -384,7 +384,7 @@ fn an_amount_counts_by_a_keyword_unless_it_defines_a_characteristic() {
     let grows = of(&GROWS);
     assert_eq!(applied(&grows), Ok(()));
     let defines = of(&DEFINES);
-    assert_eq!(applied(&defines), Err(Unapplied::Amount));
+    assert_eq!(applied(&defines), Ok(()));
 }
 
 /// The layers read who controls a permanent for "defending player", not who owns it.
