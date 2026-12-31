@@ -69,7 +69,6 @@ pub mod scenarios {
                 ME.passes(),
                 ME.passes(),
                 ME.attacks_with(PATRIARCH),
-                ME.done_attacking(),
                 ME.targets(ZOMBIE),
                 Resolve,
                 ME.casts(Card::Murder),
