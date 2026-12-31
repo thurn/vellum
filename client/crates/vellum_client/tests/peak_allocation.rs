@@ -41,6 +41,55 @@ fn is_counted() -> bool {
     COUNTED.try_with(Cell::get).unwrap_or(false)
 }
 
+type Big = (usize, usize, std::sync::Arc<String>);
+static BIG: std::sync::Mutex<(Vec<Big>, Vec<Big>, usize)> = std::sync::Mutex::new((Vec::new(), Vec::new(), 0));
+
+fn probe(old: usize, new: usize, size: usize) {
+    if !COUNTED.try_with(|c| c.replace(false)).unwrap_or(false) {
+        return;
+    }
+    {
+        let mut big = BIG.lock().unwrap();
+        big.0.retain(|b| b.0 != old);
+        if size >= 32 * 1024 {
+            let trace = std::backtrace::Backtrace::force_capture().to_string();
+            big.0.push((new, size, std::sync::Arc::new(trace)));
+        }
+        let live = LIVE_BYTES.load(Ordering::Relaxed);
+        if live > big.2 + 100_000 {
+            big.2 = live;
+            big.1 = big.0.clone();
+        }
+    }
+    COUNTED.with(|c| c.set(true));
+}
+
+fn report() {
+    COUNTED.with(|c| c.set(false));
+    let big = BIG.lock().unwrap();
+    let mut sites = std::collections::BTreeMap::<String, (usize, usize)>::new();
+    for (_, size, trace) in &big.1 {
+        let frames: Vec<&str> = trace
+            .lines()
+            .map(str::trim)
+            .filter(|l| !l.starts_with("at "))
+            .filter_map(|l| l.split_once(": ").map(|x| x.1))
+            .filter(|f| !["alloc", "core::", "std::", "<alloc", "<std", "<core", "peak_allocation", "__r"].iter().any(|p| f.starts_with(p)))
+            .take(9)
+            .collect();
+        let site = sites.entry(frames.join("\n      ")).or_default();
+        site.0 += size;
+        site.1 += 1;
+    }
+    let mut sites: Vec<_> = sites.into_iter().collect();
+    sites.sort_by_key(|s| std::cmp::Reverse(s.1.0));
+    let mut out = format!("peak={} snapshot={} big={}\n", PEAK_BYTES.load(Ordering::Relaxed), big.2, big.1.iter().map(|b| b.1).sum::<usize>());
+    for (site, (size, count)) in sites {
+        out += &format!("{size} x{count}\n      {site}\n");
+    }
+    fs::write(concat!(env!("CARGO_MANIFEST_DIR"), "/../../peak-report.txt"), out).unwrap();
+}
+
 fn record_alloc(bytes: usize) {
     let live = LIVE_BYTES.fetch_add(bytes, Ordering::Relaxed) + bytes;
     PEAK_BYTES.fetch_max(live, Ordering::Relaxed);
@@ -108,6 +157,7 @@ unsafe impl GlobalAlloc for Counting {
         unsafe { tag_ptr(user).write(usize::from(counted)) };
         if counted {
             record_alloc(layout.size());
+            probe(0, user as usize, layout.size());
         }
         user
     }
@@ -122,6 +172,7 @@ unsafe impl GlobalAlloc for Counting {
         let counted = unsafe { tag_ptr(user).read() } != 0;
         if counted {
             record_dealloc(layout.size());
+            probe(user as usize, 0, 0);
         }
         let offset = header_offset(layout);
         let backing = backing_layout(layout, offset).expect("layout matched alloc");
@@ -167,6 +218,9 @@ unsafe impl GlobalAlloc for Counting {
             } else {
                 record_dealloc(old_layout.size() - new_size);
             }
+        }
+        if counted {
+            probe(user as usize, new_base as usize + offset, new_size);
         }
         // SAFETY: `new_base` points to at least `offset + new_size` bytes.
         unsafe { new_base.add(offset) }
@@ -344,6 +398,7 @@ fn measure_recorded_game_peak() -> usize {
     .run(client, Box::new(feed), |_, _| Chosen::BASELINE)
     .expect("run recorded game in windowless host");
 
+    report();
     PEAK_BYTES.load(Ordering::Relaxed)
 }
 
