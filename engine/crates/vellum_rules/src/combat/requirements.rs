@@ -146,14 +146,10 @@ pub(super) fn attack_options<L: Layout>(
                         .iter()
                         .filter(|&&slot| attackers.contains(slot))
                     {
-                        let mut with_pick = declared;
-                        if !L::Multiplicity::SUPPORTED || s.multiplicity(slot) == 1 {
-                            with_pick.insert(slot);
-                        }
                         let payable = if always_pay.contains(slot) {
                             attackable::payable(s, t, slot)?
                         } else {
-                            costs.pays(s, t, paying, with_pick)?
+                            costs.pays_with_pick(s, t, paying, declared, slot)?
                         };
                         if payable {
                             kept.insert(slot);

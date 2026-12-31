@@ -37,6 +37,7 @@
 mod affordable;
 mod company;
 mod price;
+mod stacked;
 mod with_life;
 pub(super) use affordable::affordable;
 
