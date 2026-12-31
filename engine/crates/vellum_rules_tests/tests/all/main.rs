@@ -223,6 +223,7 @@ mod defender_waiver;
 mod defined_toughness;
 mod delayed;
 mod delayed_if;
+mod delayed_leaves_this_turn;
 mod delayed_while_tapped;
 mod delved_keywords;
 mod departed_choice;

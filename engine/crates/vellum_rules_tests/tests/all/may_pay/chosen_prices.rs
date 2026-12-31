@@ -7,7 +7,7 @@ use vellum_card::effect::build::{
 };
 use vellum_card::{
     Ability, Amount, CardDef, Cost, CostAction, CostPart, Face, Filter, ManaCost, ObjectAbility,
-    Players, Prompt, Purpose, Types,
+    ManaColor, ManaSet, Players, Prompt, Purpose, Types,
 };
 
 use super::{BEAR, LAND};
@@ -64,10 +64,40 @@ static DEVICE: CardDef = vellum_card::card(
     ])],
 );
 
-static CARDS: CardTable = CardTable::new(&[&LAND, &DEVICE, &BEAR]);
+/// "{0}: Choose any number of creatures you control and pay {U} for each. If you do, destroy
+/// them."
+static BLUE_DEVICE: CardDef = vellum_card::card(
+    "Test Blue Price Device",
+    &[Face::EMPTY.types(Types::ARTIFACT).abilities(&[
+        Ability::activated(Cost::NONE).effect(&sequence(&[
+            choose_payable(
+                Players::You,
+                permanents_controlled_by(&Players::You, Filter::Types(Types::CREATURE)),
+                &BLUE,
+                Prompt::new(Purpose::Choose),
+            ),
+            may_pay_cost(
+                Players::You,
+                Cost::part(&CostPart::ManaForEach(ManaColor::Blue, &Amount::ThatMany)),
+            ),
+            if_then(if_you_do(), &destroy(those())),
+        ])),
+    ])],
+);
+static ISLAND: CardDef = vellum_card::card(
+    "Test Blue Land",
+    &[Face::EMPTY
+        .types(Types::LAND)
+        .abilities(&[Ability::tap_for_mana(ManaSet::one(ManaColor::Blue))])],
+);
+const BLUE: ManaCost = vellum_card::mana("{U}");
+
+static CARDS: CardTable = CardTable::new(&[&LAND, &DEVICE, &BEAR, &BLUE_DEVICE, &ISLAND]);
 const DECK: &Decklist = &[
     (30, "Test Land"),
     (1, "Test Price Device"),
+    (1, "Test Blue Price Device"),
+    (4, "Test Blue Land"),
     (4, "Test Bear"),
 ];
 
@@ -147,4 +177,24 @@ fn no_more_objects_are_chosen_than_their_price_can_be_paid_for() {
     let (mut game, _, bears) = resolve(1, 1, 2);
     assert_eq!(game.current().kind, DecisionKind::Priority);
     assert_eq!(game.s.object(bears[0]).zone(), Zone::Battlefield);
+}
+
+#[test]
+fn a_colored_price_for_each_object_keeps_the_objects_it_was_paid_for() {
+    let mut game = Game::with(&CARDS, DECK, Profile::EXACT);
+    let device = game.give(game.me, BLUE_DEVICE.name, Zone::Battlefield);
+    game.give(game.me, ISLAND.name, Zone::Battlefield);
+    game.give(game.me, LAND.name, Zone::Battlefield);
+    let bear = game.give(game.me, BEAR.name, Zone::Battlefield);
+    game.pick(Opt::Activate {
+        slot: device,
+        ability: ObjectAbility::own(0),
+    });
+    game.pass_both();
+    game.pick(Opt::Object(bear));
+    let d = game.current();
+    assert_eq!(d.kind, DecisionKind::YesNo, "{d:?}");
+    assert_eq!(d.prompt.cost, BLUE);
+    game.pick(Opt::Yes);
+    assert_eq!(game.s.object(bear).zone(), Zone::Graveyard);
 }
