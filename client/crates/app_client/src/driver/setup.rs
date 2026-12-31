@@ -225,6 +225,8 @@ impl Page {
                 font_scale: self.font_scale,
                 effort: own,
                 calibrated_effort: calibrated,
+                // A recording is not a new player's first game.
+                bug_hint_seen: true,
                 ..defaults
             }));
         }

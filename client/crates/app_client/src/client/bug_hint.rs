@@ -1,12 +1,12 @@
-//! One-time purple accent callout pointing out how to report a bug when a new player idles at
-//! the start of their first main phase.
+//! One-time purple accent callout pointing out how to report a bug, shown the first time a
+//! player ever reaches one of their own main phases, in any game.
 //!
 //! On desktop, the callout sits to the left of the top-right bug icon with a right-pointing
 //! caret and says "Something not working? Report a bug!". On phones, where the bug icon lives
 //! inside the game menu, it appears near the top of the table and describes the two-finger
-//! double-tap gesture. It dismisses on any game action, a click/tap on the callout or bug
-//! report button, or after ten seconds, and records `Settings::bug_hint_seen` so it never shows
-//! again.
+//! double-tap gesture. It stays while the player plays, and goes after ten seconds, on a
+//! click or tap on it, or when a sheet such as the bug report covers the table. Showing it
+//! records `Settings::bug_hint_seen`, so it never shows again.
 
 use glam::Vec2;
 use kit_base::data::profiles::{Piece, SlotName};
@@ -18,16 +18,13 @@ use kit_ui::element::{
 use kit_ui::layout::FloatLook;
 use kit_ui::widgets::icons;
 use vellum_messages::Msg;
-use vellum_protocol::protocol::{SessionId, Side, Status, Step};
+use vellum_protocol::protocol::{Side, Status, Step};
 
 use crate::client::{Client, Request};
 use app_screens::screens::Screen;
 
 /// Element name of the one-time bug report callout, for tests and locators.
 pub const BUG_HINT_NAME: &str = "bug report hint";
-
-/// How long a new player must idle in their first main phase before the callout appears (5 s).
-pub const BUG_HINT_IDLE_NS: u64 = 5_000_000_000;
 
 /// How long the callout remains visible before dismissing itself (10 s).
 pub const BUG_HINT_SHOW_NS: u64 = 10_000_000_000;
@@ -60,8 +57,6 @@ pub(super) enum Message {
 enum Phase {
     #[default]
     Idle,
-    /// Player is in their first main phase with no game action taken yet; waiting `BUG_HINT_IDLE_NS`.
-    Waiting { since: u64 },
     /// Callout is mounted and visible; auto-dismisses after `BUG_HINT_SHOW_NS`.
     Showing { since: u64 },
     /// Shown or dismissed permanently.
@@ -72,9 +67,9 @@ enum Phase {
 #[derive(Clone, Copy, Debug, Default)]
 pub(super) struct BugHint {
     phase: Phase,
-    /// The session in which the player has already taken a game action, so taking an action in
-    /// turn 1 cancels the idle timer for that game without marking the hint seen forever.
-    acted_session: Option<SessionId>,
+    /// Whether the host has delivered the saved settings. Until it has, `bug_hint_seen` is only
+    /// a default, and the callout could show to someone who has already seen it.
+    pub(super) settings_loaded: bool,
     /// Whether the currently mounted callout points at the corner bug icon rather than
     /// describing the touch gesture.
     mounted_corner: bool,
@@ -101,45 +96,32 @@ impl Client {
             && self.features.companion_inspected.is_none()
     }
 
-    /// Whether the player is in the state where the one-time bug hint can wait or display:
-    /// unseen, in a settled game on their first main phase with an open decision, and no sheet,
-    /// drawer, viewer or console covering the table.
+    /// Whether the callout should show now: never seen before, with the table settled on a
+    /// decision in one of the player's own main phases, and nothing covering the table.
     fn bug_hint_eligible(&self) -> bool {
-        if self.settings.bug_hint_seen || !self.bug_hint_clear() || !self.show.settled() {
+        if self.settings.bug_hint_seen
+            || !self.features.bug_hint.settings_loaded
+            || !self.bug_hint_clear()
+            || !self.show.settled()
+        {
             return false;
         }
-        let Some(update) = self.show.shown() else {
-            return false;
-        };
-        if self.features.bug_hint.acted_session == Some(update.session) {
-            return false;
-        }
-        let view = &update.view;
-        view.turn.number > 0
-            && view.turn.active == Side::YOU
-            && view.turn.own_number == 1
-            && view.turn.step == Step::PrecombatMain
-            && matches!(view.status, Status::Deciding { .. })
+        self.show.shown().is_some_and(|update| {
+            let view = &update.view;
+            view.turn.number > 0
+                && view.turn.active == Side::YOU
+                && matches!(view.turn.step, Step::PrecombatMain | Step::PostcombatMain)
+                && matches!(view.status, Status::Deciding { .. })
+        })
     }
 
-    /// Advances the one-time bug report callout timer and mounts or clears its float for `now`.
+    /// Shows the one-time bug report callout once it is due, and moves or removes the one
+    /// showing, for `now`.
     pub(super) fn advance_bug_hint(&mut self, now: u64) {
-        if self.settings.bug_hint_seen && !self.features.bug_hint.showing() {
-            self.features.bug_hint.phase = Phase::Done;
-            return;
-        }
-        let eligible = self.bug_hint_eligible();
         match self.features.bug_hint.phase {
             Phase::Done => {}
             Phase::Idle => {
-                if eligible {
-                    self.features.bug_hint.phase = Phase::Waiting { since: now };
-                }
-            }
-            Phase::Waiting { since } => {
-                if !eligible {
-                    self.features.bug_hint.phase = Phase::Idle;
-                } else if now.saturating_sub(since) >= BUG_HINT_IDLE_NS {
+                if self.bug_hint_eligible() {
                     self.features.bug_hint.phase = Phase::Showing { since: now };
                     self.mark_bug_hint_seen();
                     self.mount_bug_hint();
@@ -154,67 +136,38 @@ impl Client {
                 if still_valid {
                     self.place_bug_hint();
                 } else {
-                    self.dismiss_bug_hint(false);
+                    self.dismiss_bug_hint();
                 }
             }
         }
     }
 
-    /// When the bug report callout next needs a frame (at the 5 s idle threshold or 10 s
-    /// auto-dismiss), in the client's frame clock.
+    /// When the bug report callout next needs a frame, in the client's frame clock: at once if
+    /// it should show and does not yet, because the frame that settles the table decides on
+    /// the callout before the table settles, or when the one showing dismisses itself.
     pub(super) fn bug_hint_due(&self) -> Option<u64> {
         if self.bug_open() || self.console_open() {
             return None;
         }
-        let table_at = match self.features.bug_hint.phase {
-            Phase::Waiting { since } => since.saturating_add(BUG_HINT_IDLE_NS),
-            Phase::Showing { since } => since.saturating_add(BUG_HINT_SHOW_NS),
-            Phase::Idle | Phase::Done => return None,
-        };
-        Some(
-            self.features
-                .console()
-                .frame_time(self.features.bug().frame_time(table_at)),
-        )
-    }
-
-    /// Records that the player took a game action. Dismisses the callout if it is visible, or
-    /// cancels the idle wait for the current game session.
-    pub(super) fn note_bug_hint_action(&mut self) {
-        if let Some(update) = self.show.latest() {
-            self.features.bug_hint.acted_session = Some(update.session);
-        }
         match self.features.bug_hint.phase {
-            Phase::Showing { .. } => self.dismiss_bug_hint(false),
-            Phase::Waiting { .. } => self.features.bug_hint.phase = Phase::Idle,
-            Phase::Idle | Phase::Done => {}
+            Phase::Idle => self.bug_hint_eligible().then_some(self.now),
+            Phase::Showing { since } => Some(
+                self.features.console().frame_time(
+                    self.features
+                        .bug()
+                        .frame_time(since.saturating_add(BUG_HINT_SHOW_NS)),
+                ),
+            ),
+            Phase::Done => None,
         }
     }
 
-    /// Called when the player opens the bug report sheet. Dismisses the callout if visible, and
-    /// if the player opened the bug report on their own during the first-main-phase idle wait,
-    /// marks the hint seen so it never appears later.
-    pub(super) fn on_bug_report_opened(&mut self) {
-        match self.features.bug_hint.phase {
-            Phase::Showing { .. } => self.dismiss_bug_hint(false),
-            Phase::Waiting { .. } => self.dismiss_bug_hint(true),
-            Phase::Idle | Phase::Done => {}
-        }
-    }
-
-    /// Dismisses the callout and clears its float. When `mark_seen` is true, persists
-    /// `Settings::bug_hint_seen = true`.
-    pub(super) fn dismiss_bug_hint(&mut self, mark_seen: bool) {
-        let was_showing = self.features.bug_hint.showing();
-        if mark_seen {
-            self.mark_bug_hint_seen();
-        }
-        if was_showing || mark_seen {
+    /// Dismisses the callout and clears its float, if it is showing.
+    pub(super) fn dismiss_bug_hint(&mut self) {
+        if self.features.bug_hint.showing() {
             self.features.bug_hint.phase = Phase::Done;
             self.layer.float(floats::BUG_HINT, None);
-            if was_showing {
-                self.show_gear();
-            }
+            self.show_gear();
         }
     }
 

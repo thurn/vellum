@@ -5,7 +5,7 @@
 
 mod bug;
 mod bug_hint;
-pub use bug_hint::{BUG_HINT_IDLE_NS, BUG_HINT_NAME, BUG_HINT_SHOW_NS};
+pub use bug_hint::{BUG_HINT_NAME, BUG_HINT_SHOW_NS};
 mod carry;
 mod console;
 mod data;
@@ -246,7 +246,10 @@ impl Client {
                 self.update_dock(&testing::dock::Message::Started(started));
                 self.show_screen();
             }
-            Input::Settings(settings) => self.apply_all_settings(settings),
+            Input::Settings(settings) => {
+                self.features.bug_hint.settings_loaded = true;
+                self.apply_all_settings(settings);
+            }
             Input::Calibrated {
                 level,
                 brand,

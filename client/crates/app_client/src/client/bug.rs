@@ -137,7 +137,7 @@ impl Client {
             self.clear_input_section();
         }
         if opening {
-            self.on_bug_report_opened();
+            self.dismiss_bug_hint();
             self.features.bug_inspected = self.hovered_slot();
             // The menu records the opener just before mounting the report.
             if self.menu_location().is_none() {

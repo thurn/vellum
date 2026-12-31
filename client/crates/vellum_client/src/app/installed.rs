@@ -75,9 +75,16 @@ impl Installed {
         Audio::start_with(silent, self.settings.as_ref())
     }
 
-    /// Hands `client` the saved settings, and the notice for a failure to read them.
+    /// Hands `client` its settings, and the notice for a failure to read the saved ones.
     pub(crate) fn hand_over(&mut self, client: &mut Client) {
-        failures::hand_over(client, self.settings.clone(), self.unread.take());
+        failures::hand_over(client, self.starting_settings(), self.unread.take());
+    }
+
+    /// The saved settings. A new install has none and starts with the defaults, which the client
+    /// must still be told: it shows a new player's one-time callout only once it knows that no
+    /// saved settings say it was seen. A run that saves no settings has none.
+    fn starting_settings(&self) -> Option<Settings> {
+        (self.settings.clone()).or_else(|| self.saver.is_some().then(Settings::default))
     }
 }
 
@@ -103,4 +110,16 @@ pub(crate) fn platform() -> Input {
         mac: cfg!(target_os = "macos"),
         handheld: cfg!(any(target_os = "ios", target_os = "android")),
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_new_install_hands_the_client_the_default_settings() {
+        let data = tempfile::tempdir().expect("a temporary folder");
+        let installed = Installed::mobile(data.path());
+        assert_eq!(installed.starting_settings(), Some(Settings::default()));
+    }
 }

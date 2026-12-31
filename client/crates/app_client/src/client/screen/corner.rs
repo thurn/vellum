@@ -100,7 +100,6 @@ impl Client {
             .undoable()
             .and_then(|decision| self.features.prompts.begin_decision_action(decision))
         {
-            self.note_bug_hint_action();
             self.commands.push_back(SessionCommand::Undo(decision));
         }
     }
@@ -148,7 +147,6 @@ impl Client {
         let offers = (self.open_decision()).map_or_default(|decision| decision.shortcuts.clone());
         let (changed, request) = self.features.prompts.shortcut(message, &offers);
         if let Some(request) = request {
-            self.note_bug_hint_action();
             self.commands.push_back(SessionCommand::Shortcut(request));
         }
         changed

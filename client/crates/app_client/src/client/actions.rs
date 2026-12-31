@@ -54,7 +54,7 @@ impl Client {
         } else if let Some(&super::bug_hint::Message::Dismiss) =
             action.downcast_ref::<super::bug_hint::Message>()
         {
-            self.dismiss_bug_hint(true);
+            self.dismiss_bug_hint();
             self.wake = kit_frame::frame::Wake::Now;
         } else if let Some(&super::update_notice::Message::Open) =
             action.downcast_ref::<super::update_notice::Message>()
