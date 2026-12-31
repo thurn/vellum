@@ -1,11 +1,12 @@
-//! The yes-or-no facts a last-known row keeps of a permanent, in one byte.
+//! The yes-or-no facts a last-known row keeps of a permanent, in two bytes.
 //!
 //! Implements: none. Stores snapshots requested by the rules.
 
-/// What else a [`super::LastKnown`] row says of the permanent, in one byte: the byte a `bool` of whether
-/// it was a token took, which it hashes as.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
-pub struct KnownFlags(pub(super) u8);
+/// What else a [`super::LastKnown`] row says of the permanent. A row always hashes the low byte, which a
+/// `bool` of whether it was a token once took, and hashes the high byte only when it says something
+/// ([`KnownFlags::bytes`]).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct KnownFlags(pub(super) u16);
 
 impl KnownFlags {
     pub const NONE: KnownFlags = KnownFlags(0);
@@ -17,6 +18,16 @@ impl KnownFlags {
     /// It entered the battlefield this turn ([`crate::trackers::Tracker::EnteredThisTurn`]), which a damage
     /// modifier asks of a source that has left (see CR 608.2h).
     pub const ENTERED_THIS_TURN: KnownFlags = KnownFlags(1 << 2);
+    /// It came under its controller's control this turn ([`crate::Memo::CameUnderControlThisTurn`]),
+    /// which "unless it came under your control this turn" asks of a source that has left (see CR
+    /// 608.2h). The lowest bit of the high byte.
+    pub const CAME_UNDER_CONTROL_THIS_TURN: KnownFlags = KnownFlags(1 << 8);
+
+    /// The low byte and the high byte.
+    #[inline]
+    pub(super) const fn bytes(self) -> [u8; 2] {
+        self.0.to_le_bytes()
+    }
 
     /// Whether every flag of `other` is set.
     #[inline]

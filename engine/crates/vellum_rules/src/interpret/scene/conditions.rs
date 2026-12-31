@@ -565,10 +565,7 @@ impl<L: Layout> Scene<'_, L> {
             Condition::ControlsNoneOf(names) => self.controls_none_of(names),
             Condition::EnteredThisTurn(names) => self.entered_this_turn(names),
             Condition::StrictlyGreatestPower(names) => self.strictly_greatest_power(names),
-            Condition::CameUnderControlThisTurn => self
-                .objects(Objects::This)
-                .sole()
-                .is_some_and(|slot| self.s.came_under_control_this_turn(slot)),
+            Condition::CameUnderControlThisTurn => self.came_under_control_this_turn(),
             // See CR 302.6: the mark is on each permanent, creature or not, from when it enters or
             // changes controller until its controller's next turn begins.
             Condition::ControlledSinceYourTurnBegan => {

@@ -36,6 +36,7 @@ pub(super) const MARKED_SOURCES: Capabilities = Capabilities::any_of([
     Capability::RemembersAttacks,
     Capability::AttackedThisCombat,
     Capability::ReadsTappedSource,
+    Capability::ReadsControlTurn,
 ]);
 
 /// Keeps the row of each of `leaving`, a permanent with the zone it goes to, that an ability of
@@ -699,6 +700,7 @@ fn keep_marked_sources<L: Layout>(
                 || s.players_damaged_this_game(slot).is_empty())
             && !declared
             && !s.attacked_this_turn(slot)
+            && !s.came_under_control_this_turn(slot)
             && !(tapped && s.object(slot).is_tapped())
             && !s.is_stickered(slot, Some(StickerKind::Name))
             && !s.marks(slot).intersects(

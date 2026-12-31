@@ -63,6 +63,18 @@ impl<L: Layout> Scene<'_, L> {
         !objects.is_empty() && objects.all(|slot| self.s.tracked(Tracker::EnteredThisTurn, slot))
     }
 
+    /// Whether the ability's source came under its controller's control this turn. Of a source that
+    /// has left, its last-known row says it (see CR 608.2h): "the effect uses the object's last
+    /// known information." One without a row had not.
+    pub(super) fn came_under_control_this_turn(&self) -> bool {
+        if let Some(source) = self.departed_permanent(Objects::This) {
+            return (self.s.last_known(source))
+                .is_some_and(LastKnown::came_under_control_this_turn);
+        }
+        (self.objects(Objects::This).sole())
+            .is_some_and(|slot| self.s.came_under_control_this_turn(slot))
+    }
+
     /// Whether each of `names` had a counter put on it this turn
     /// ([`vellum_card::Condition::ReceivedCounterThisTurn`]), which its mark says.
     #[cold]

@@ -219,7 +219,8 @@ impl<L: Layout> std::hash::Hash for LastKnown<L> {
             self.base_power.hash(h);
         }
         self.counters.hash(h);
-        self.flags.hash(h);
+        let [flags, more_flags] = self.flags.bytes();
+        flags.hash(h);
         // Each is hashed only when it says something, so a row that says neither hashes as it did
         // before either was kept.
         // A row that says only that it was attacking writes the byte a `bool` of that wrote.
@@ -285,6 +286,10 @@ impl<L: Layout> std::hash::Hash for LastKnown<L> {
             3u8.hash(h);
             game.hash(h);
         }
+        if more_flags != 0 {
+            4u8.hash(h);
+            more_flags.hash(h);
+        }
     }
 }
 
@@ -324,6 +329,14 @@ impl<L: Layout> LastKnown<L> {
     #[inline]
     pub fn entered_this_turn(&self) -> bool {
         self.flags.contains(KnownFlags::ENTERED_THIS_TURN)
+    }
+
+    /// Whether it had come under its controller's control in the turn it left, in a game with a
+    /// card that asks.
+    #[inline]
+    pub fn came_under_control_this_turn(&self) -> bool {
+        self.flags
+            .contains(KnownFlags::CAME_UNDER_CONTROL_THIS_TURN)
     }
 
     /// Whether it was its controller's Ring-bearer as it left.
@@ -525,17 +538,22 @@ impl<L: Layout> State<L> {
     }
 
     /// The statuses of the permanent in `slot` a row keeps: whether it is saddled, whether it
-    /// was cast, whether it entered this turn, and who put lore counters on it this turn. With no
-    /// marked permanent in the game, the first is one AND ([`State::marks`]), and so is the last
-    /// for each player.
+    /// was cast, whether it entered or came under its controller's control this turn, and who put
+    /// lore counters on it this turn. With no marked permanent in the game, the first is one AND
+    /// ([`State::marks`]), and so is the last for each player.
     #[inline]
     fn known_marks(&self, slot: L::Slot) -> KnownFlags {
         let saddled = self
             .marks(slot)
             .contains(crate::memos::ObjectMarks::SADDLED);
         let entered = self.tracked(Tracker::EnteredThisTurn, slot);
+        let came = self.came_under_control_this_turn(slot);
         let known = KnownFlags::when(saddled, KnownFlags::SADDLED)
             .union(KnownFlags::when(entered, KnownFlags::ENTERED_THIS_TURN))
+            .union(KnownFlags::when(
+                came,
+                KnownFlags::CAME_UNDER_CONTROL_THIS_TURN,
+            ))
             .union(KnownFlags::when(self.was_cast(slot), KnownFlags::CAST));
         (self.players().in_seat_order())
             .filter(|&player| self.lore_put_by(slot, player))

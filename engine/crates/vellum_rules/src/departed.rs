@@ -52,8 +52,9 @@ pub(crate) fn departed_matches_x<L: Layout>(
         Filter::AnyOf(filters) => filters.iter().any(each),
         Filter::Not(filter) => !each(filter),
         Filter::EnteredThisTurn => row.entered_this_turn(),
-        // A row keeps neither, and no card asks either of a permanent that has left.
-        Filter::CameUnderControlThisTurn | Filter::CastThisTurnByYou => false,
+        Filter::CameUnderControlThisTurn => row.came_under_control_this_turn(),
+        // A row does not keep who cast it, and no card asks this of a permanent that has left.
+        Filter::CastThisTurnByYou => false,
         Filter::Token => row.is_token(),
         Filter::AttackedThisTurn => row.attacked_this_turn(),
         // The record names the source as it was when it dealt the damage.
