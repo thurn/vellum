@@ -6,12 +6,13 @@ use crate::{Amount, Node, PaidAmount, Rewrite, Subject, TriggerEvent};
 
 impl Ability {
     /// Whether it counts the colors of mana spent to cast its permanent as the permanent enters
-    /// ([`PaidAmount::ColorsSpent`]): a replacement of its entering, as "enters with two +1/+1
-    /// counters on it for each color of mana spent to cast it" is, or its "when this enters"
-    /// trigger. A permanent that enters as a copy has the ability of what it copies, so a game
+    /// ([`PaidAmount::ColorsSpent`] or [`Rewrite::Sunburst`]): a replacement of its entering, as
+    /// sunburst and "enters with two +1/+1 counters on it for each color of mana spent to cast
+    /// it" are, or its "when this enters" trigger. A permanent that enters as a copy has the ability of what it copies, so a game
     /// with one remembers the colors spent on every permanent spell.
     pub fn counts_colors_as_it_enters(&self) -> bool {
-        let mut counts = false;
+        let sunburst = self.replacement().map(|r| r.rewrite) == Some(Rewrite::Sunburst);
+        let mut counts = sunburst;
         if self.replacement().is_some() || self.triggers_as_it_enters() {
             self.walk(&mut |node| {
                 counts |= matches!(node, Node::Amount(Amount::Paid(PaidAmount::ColorsSpent)));
