@@ -195,6 +195,21 @@ const AURA_SEARCHED: &[Scenario] = &[
             ME.controls(PACIFISM, 1),
             ME.library_top(&[PLAINS, ISLAND]),
         ]),
+    // A card in a shared library has no owner, so the move has to name who controls it.
+    Scenario::new("an Aura from a shared library is put onto the battlefield on Boonweaver Giant")
+        .interaction(&[PACIFISM])
+        .battlefield(P0, SEVEN_PLAINS)
+        .hand(P0, &[GIANT])
+        .shared_library(&[PACIFISM, PLAINS])
+        .actions(&[
+            ME.casts(GIANT),
+            Resolve,
+            Resolve,
+            ME.yes(),
+            EVERYWHERE,
+            ME.picks_up_to(PACIFISM),
+            ME.controls(PACIFISM, 1),
+        ]),
     Scenario::new("an Aura in the library that enchants no creature is not found")
         .interaction(&[GROWTH])
         .battlefield(P0, SEVEN_PLAINS)
