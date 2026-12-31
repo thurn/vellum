@@ -25,3 +25,44 @@ pub static CARD: CardDef = Printed::ErgRaiders
             )),
     ])
     .card();
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    pub const SCENARIOS: &[Scenario] = &[
+        Scenario::new("Erg Raiders that left the turn it arrived deals no damage")
+            .at(3, P0, TurnStep::PrecombatMain)
+            .battlefield(P0, &[Card::Swamp, Card::Swamp])
+            .library(P0, &[Card::Swamp; 3])
+            .library(P1, &[Card::Island; 3])
+            .hand(P0, &[Card::ErgRaiders])
+            .battlefield(P1, &[Card::Island; 3])
+            .hand(P1, &[Prop::Removal])
+            .actions(&[
+                ME.casts(Card::ErgRaiders),
+                Resolve,
+                advance_to(3, TurnStep::End),
+                ME.passes(),
+                THEM.casts(Prop::Removal),
+                Resolve,
+                ME.has(Zone::Hand, Card::ErgRaiders, 1),
+                ME.life(20),
+            ]),
+        Scenario::new("Erg Raiders that arrived earlier and left still deals damage")
+            .at(3, P0, TurnStep::PostcombatMain)
+            .library(P0, &[Card::Swamp; 3])
+            .library(P1, &[Card::Island; 3])
+            .battlefield(P0, &[Card::ErgRaiders])
+            .battlefield(P1, &[Card::Island; 3])
+            .hand(P1, &[Prop::Removal])
+            .actions(&[
+                advance_to(3, TurnStep::End),
+                ME.passes(),
+                THEM.casts(Prop::Removal),
+                Resolve,
+                ME.has(Zone::Hand, Card::ErgRaiders, 1),
+                ME.life(18),
+            ]),
+    ];
+}
