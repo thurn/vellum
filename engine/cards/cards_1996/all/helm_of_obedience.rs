@@ -11,11 +11,9 @@
 use crate::prelude::*;
 
 /// The creature cards among those that reached the graveyard.
-const CREATURES: Objects =
-    Objects::Matching(&Objects::Milled, Filter::Types(Types::CREATURE));
+const CREATURES: Objects = Objects::Matching(&Objects::Milled, Filter::Types(Types::CREATURE));
 /// Those of them still there to be put onto the battlefield.
-const STILL_THERE: Objects =
-    Objects::Matching(&CREATURES, Filter::InZone(Zone::Graveyard));
+const STILL_THERE: Objects = Objects::Matching(&CREATURES, Filter::InZone(Zone::Graveyard));
 
 static OBEY: Effect = sequence(&[
     Effect::Keyword(&KeywordEffect::MillUntil {
@@ -38,10 +36,12 @@ static OBEY: Effect = sequence(&[
 ]);
 
 pub static CARD: CardDef = Printed::HelmOfObedience
-    .abilities(&[Ability::activated(Cost::of(mana("{X}"), &[CostPart::TAP]))
-        .x_not_zero()
-        .target(&TargetSpec::opponent())
-        .effect(&OBEY)])
+    .abilities(
+        &[Ability::activated(Cost::of(mana("{X}"), &[CostPart::TAP]))
+            .x_not_zero()
+            .target(&TargetSpec::opponent())
+            .effect(&OBEY)],
+    )
     .card();
 
 #[cfg(feature = "scenarios")]

@@ -28,7 +28,9 @@ pub(super) fn instruction<L: Layout>(
         return Ok(Outcome::NOTHING);
     };
     for slot in slots {
-        run.game().state.link_chosen(slot, ChosenValue::Player(player))?;
+        run.game()
+            .state
+            .link_chosen(slot, ChosenValue::Player(player))?;
     }
     Ok(Outcome::acted_on(run.state(), slots))
 }

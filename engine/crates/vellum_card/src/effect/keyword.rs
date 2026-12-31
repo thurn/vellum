@@ -605,8 +605,5 @@ pub enum KeywordEffect {
     /// permanent then names. For a permanent that an instruction has just put onto the battlefield,
     /// about a choice made before it was that object: "If they don't, return this card ... It loses
     /// 'enchant creature' and gains 'At the beginning of that player's upkeep ...'" (Takklemaggot).
-    RememberPlayer {
-        objects: Objects,
-        player: Players,
-    },
+    RememberPlayer { objects: Objects, player: Players },
 }
