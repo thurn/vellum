@@ -5290,6 +5290,7 @@ island/the-player-on-the-draw-decks-first
 island/the-player-who-draws-from-an-empty-shared-library-loses
 it-that-heralds-the-end/a-herald-leaves-an-opponents-spell-at-its-full-cost
 it-that-heralds-the-end/an-announced-x-of-seven-qualifies-for-a-spell-cost-reduction
+it-that-heralds-the-end/discounts-and-pumps-ebony-rhino
 it-that-heralds-the-end/herald-buffs-other-colorless-creatures-including-creatures-with-devoid
 it-that-heralds-the-end/herald-discounts-command-at-x-equals-five-and-buffs-changeling-and-scion-tokens
 it-that-heralds-the-end/herald-leaves-a-colorless-spell-below-mana-value-seven-at-full-cost
@@ -7261,6 +7262,8 @@ phantasmal-image/an-image-that-copies-nothing-dies
 phantasmal-image/the-copys-enters-ability-triggers
 phantasmal-image/the-copys-enters-ability-triggers-0
 phantasmal-image/two-images-of-a-legendary-creature-meet-the-legend-rule
+phelia-exuberant-shepherd/a-card-phelia-exiled-returns-though-ephemerate-blinks-phelia-afterwards
+phelia-exuberant-shepherd/a-card-phelia-exiled-returns-though-phelia-dies-afterwards
 phelia-exuberant-shepherd/a-token-exiled-by-phelia-cannot-return
 phelia-exuberant-shepherd/an-opposing-permanent-returns-too-late-for-its-end-step-trigger
 phelia-exuberant-shepherd/phelia-can-attack-without-choosing-a-target
@@ -8899,6 +8902,7 @@ tamiyo-inquisitive-student/3-returns-an-instant-or-sorcery-card-and-a-green-one-
 tamiyo-inquisitive-student/7-draws-half-the-library-rounded-up-and-removes-the-maximum-hand-size
 tamiyo-inquisitive-student/attacking-makes-a-clue-and-2-and-a-sacrifice-draw-a-card
 tamiyo-inquisitive-student/brainstorm-after-the-draw-step-transforms-her-once-for-the-third-card
+tamiyo-inquisitive-student/tamiyo-transforms-on-the-third-card-drawn-with-divination
 tamiyo-inquisitive-student/the-third-card-drawn-in-a-turn-turns-her-into-a-planeswalker
 tarfire/generated-1-cast-from-hand
 tarfire/generated-1-cast-from-hand-0
