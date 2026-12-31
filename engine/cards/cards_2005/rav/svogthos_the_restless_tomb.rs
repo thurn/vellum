@@ -44,3 +44,52 @@ pub static CARD: CardDef = Printed::SvogthosTheRestlessTomb
         )],
     })])
     .card();
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("a Bayou pays both colors and it counts creature cards")
+                .interaction(&["Bayou", "Walking Corpse"])
+                .at(1, P0, TurnStep::PrecombatMain)
+                .battlefield(
+                    P0,
+                    &[
+                        "Svogthos, the Restless Tomb",
+                        "Bayou",
+                        "Bayou",
+                        "Bayou",
+                        "Bayou",
+                        "Bayou",
+                    ],
+                )
+                .graveyard(
+                    P0,
+                    &[
+                        "Walking Corpse",
+                        "Walking Corpse",
+                        "Walking Corpse",
+                        "Walking Corpse",
+                        "Walking Corpse",
+                    ],
+                )
+                .library(P0, &[Card::Island; 10])
+                .library(P1, &[Card::Island; 10])
+                .actions(&[
+                    Action::activate(P0, "Svogthos, the Restless Tomb", 1),
+                    Action::AdvanceTo {
+                        turn: 1,
+                        step: TurnStep::BeginningOfCombat,
+                    },
+                    Action::assert(Assertion::Pt {
+                        player: P0,
+                        card: "Svogthos, the Restless Tomb",
+                        token: false,
+                        power: 5,
+                        toughness: 5,
+                    }),
+                ]),
+        ];
+}

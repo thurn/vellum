@@ -140,5 +140,36 @@ pub mod scenarios {
                 ME.picks_up_to(ELF),
                 ME.counters(ELF, COUNTER, 1),
             ]),
+        Scenario::new("a Warrior Metallic Mimic gets a counter from a Warrior lord")
+            .interaction(&["Bramblewood Paragon"])
+            .at(1, P0, TurnStep::PrecombatMain)
+            .battlefield(P0, &["Forest", "Forest", "Bramblewood Paragon"])
+            .hand(P0, &["Metallic Mimic", "Metallic Mimic"])
+            .library(P0, &[Card::Island; 10])
+            .library(P1, &[Card::Island; 10])
+            .actions(&[
+                Action::cast(P0, "Metallic Mimic"),
+                Action::answer(
+                    P0,
+                    DecisionKind::ChooseObject,
+                    Pick::Named { name: "Warrior" },
+                ),
+                Action::AdvanceTo {
+                    turn: 1,
+                    step: TurnStep::BeginningOfCombat,
+                },
+                Action::assert(Assertion::Controls {
+                    player: P0,
+                    card: "Metallic Mimic",
+                    count: 1,
+                }),
+                Action::assert(Assertion::Pt {
+                    player: P0,
+                    card: "Metallic Mimic",
+                    token: false,
+                    power: 3,
+                    toughness: 2,
+                }),
+            ]),
     ];
 }

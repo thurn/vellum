@@ -57,5 +57,124 @@ pub mod scenarios {
             .interaction(&[Card::BloodMoon])
             .battlefield(P0, &[Card::DryadArbor, LIFE_AND_LIMB, Card::BloodMoon])
             .actions(&[ME.creature(Card::DryadArbor, true)]),
+        Scenario::new("Yavimaya's Forests are all creatures under Humility")
+            .interaction(&["Yavimaya, Cradle of Growth", "Humility"])
+            .at(1, P0, TurnStep::PrecombatMain)
+            .battlefield(
+                P0,
+                &[
+                    "Life and Limb",
+                    "Humility",
+                    "Yavimaya, Cradle of Growth",
+                    "Plains",
+                    "Swamp",
+                ],
+            )
+            .library(P0, &[Card::Island; 10])
+            .battlefield(P1, &["Island"])
+            .library(P1, &[Card::Island; 10])
+            .actions(&[
+                Action::answer(P0, DecisionKind::Attacker, Pick::Done),
+                Action::AdvanceTo {
+                    turn: 1,
+                    step: TurnStep::PostcombatMain,
+                },
+                Action::assert(Assertion::Creature {
+                    player: P0,
+                    card: "Plains",
+                    creature: true,
+                }),
+                Action::assert(Assertion::Subtype {
+                    player: P0,
+                    card: "Plains",
+                    subtype: Subtype::Forest,
+                    has: true,
+                }),
+                Action::assert(Assertion::Creature {
+                    player: P0,
+                    card: "Swamp",
+                    creature: true,
+                }),
+                Action::assert(Assertion::Subtype {
+                    player: P0,
+                    card: "Swamp",
+                    subtype: Subtype::Forest,
+                    has: true,
+                }),
+                Action::assert(Assertion::Creature {
+                    player: P1,
+                    card: "Island",
+                    creature: true,
+                }),
+                Action::assert(Assertion::Subtype {
+                    player: P1,
+                    card: "Island",
+                    subtype: Subtype::Forest,
+                    has: true,
+                }),
+                Action::assert(Assertion::Creature {
+                    player: P0,
+                    card: "Yavimaya, Cradle of Growth",
+                    creature: true,
+                }),
+                Action::assert(Assertion::Subtype {
+                    player: P0,
+                    card: "Yavimaya, Cradle of Growth",
+                    subtype: Subtype::Forest,
+                    has: true,
+                }),
+                Action::assert(Assertion::Pt {
+                    player: P0,
+                    card: "Plains",
+                    token: false,
+                    power: 1,
+                    toughness: 1,
+                }),
+                Action::assert(Assertion::Pt {
+                    player: P0,
+                    card: "Swamp",
+                    token: false,
+                    power: 1,
+                    toughness: 1,
+                }),
+                Action::assert(Assertion::Pt {
+                    player: P1,
+                    card: "Island",
+                    token: false,
+                    power: 1,
+                    toughness: 1,
+                }),
+                Action::assert(Assertion::Pt {
+                    player: P0,
+                    card: "Yavimaya, Cradle of Growth",
+                    token: false,
+                    power: 1,
+                    toughness: 1,
+                }),
+                Action::assert(Assertion::Colors {
+                    player: P0,
+                    zone: Zone::Battlefield,
+                    card: "Plains",
+                    colors: Colors::GREEN,
+                }),
+                Action::assert(Assertion::Colors {
+                    player: P0,
+                    zone: Zone::Battlefield,
+                    card: "Swamp",
+                    colors: Colors::GREEN,
+                }),
+                Action::assert(Assertion::Colors {
+                    player: P1,
+                    zone: Zone::Battlefield,
+                    card: "Island",
+                    colors: Colors::GREEN,
+                }),
+                Action::assert(Assertion::Colors {
+                    player: P0,
+                    zone: Zone::Battlefield,
+                    card: "Yavimaya, Cradle of Growth",
+                    colors: Colors::GREEN,
+                }),
+            ]),
     ];
 }

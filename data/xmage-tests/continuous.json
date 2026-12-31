@@ -669,6 +669,705 @@
     "hash": "22d0fa2afd27",
     "passes": true
   },
+  "cards/continuous/LandTypeChangingEffectsTest.java::testBloodMoonAfterUrborg": {
+    "hash": "01d17d117077",
+    "unsupported": "unsupported: call Assert.assertTrue"
+  },
+  "cards/continuous/LandTypeChangingEffectsTest.java::testBloodMoonBeforeUrborg": {
+    "hash": "f469ee1c03c7",
+    "unsupported": "unsupported: call Assert.assertTrue"
+  },
+  "cards/continuous/LandTypeChangingEffectsTest.java::testBloodSunWithUrborgtoyAndStormtideLeviathanMan": {
+    "hash": "42efe1fa97a8",
+    "unsupported": "unsupported: local variable, call Assert.assertNotNull, call Assert.assertFalse"
+  },
+  "cards/continuous/LandTypeChangingEffectsTest.java::testChromaticLanternBeforeMagusOfTheMoon": {
+    "hash": "c7fc472708c0",
+    "unsupported": "unsupported: ability that is not a keyword"
+  },
+  "cards/continuous/LandTypeChangingEffectsTest.java::testCormusBellAfterUrborg": {
+    "hash": "ad76e48586bf",
+    "unsupported": "unsupported: loop, call Assert.assertTrue"
+  },
+  "cards/continuous/LandTypeChangingEffectsTest.java::testLandDoesNotLooseOtherAbilities": {
+    "hash": "451068199cb8",
+    "passes": true
+  },
+  "cards/continuous/LandTypeChangingEffectsTest.java::testMagusOfTheMoonAndChromaticLantern": {
+    "hash": "124521da8512",
+    "unsupported": "unsupported: ability that is not a keyword"
+  },
+  "cards/continuous/LandTypeChangingEffectsTest.java::testOrcishFarmer": {
+    "hash": "2fa47609ac3a",
+    "scenario": [
+      "the Swamp type lasts until its controller's next untap step"
+    ]
+  },
+  "cards/continuous/LayerTests.java::complexExampleFromLayersArticle": {
+    "hash": "f95d37e6eeca",
+    "unsupported": "unsupported: ignored by XMage, comparison scope"
+  },
+  "cards/continuous/LayerTests.java::testBloodMoon_UrborgTombOfYawgmothInteraction": {
+    "hash": "ec493b010c3b",
+    "passes": true
+  },
+  "cards/continuous/LayerTests.java::testExampleFromReddit2021": {
+    "hash": "371f2d40c5f3",
+    "scenario": [
+      "Yavimaya's Forests are all creatures under Humility"
+    ]
+  },
+  "cards/continuous/LayerTests.java::testFromAnArticle": {
+    "hash": "6f4c685fbcd6",
+    "unsupported": "unsupported: ignored by XMage"
+  },
+  "cards/continuous/LayerTests.java::testMultipleLayeredDependency": {
+    "hash": "56a521863a7f",
+    "harness": "The test names Advisor, a creature type no card in its game names, and Vellum offers only the named types and \"another creature type\". The same layers hold with a named type."
+  },
+  "cards/continuous/LayerTests.java::testMycosynthLatticeAndMarchOfTheMachinesAndHumility": {
+    "hash": "500ee620e18b",
+    "disputed": "The test expects Humility, March of the Machines and Mycosynth Lattice to die. March entered after Humility, so its power and toughness apply later and each stays as big as its mana value.",
+    "cr": "613.7"
+  },
+  "cards/continuous/LayerTests.java::testUrborgWithAnimateLandAndOvinize": {
+    "hash": "13928835f30b",
+    "scenario": [
+      "a later Ovinize makes the animated Urborg 0/1"
+    ]
+  },
+  "cards/continuous/LoosingAbilitiesTest.java::GivingSwampwalkFromGraveyard": {
+    "hash": "4db4f13adef1",
+    "passes": true
+  },
+  "cards/continuous/LoosingAbilitiesTest.java::testYixlidJailerAbilitiesComeBack": {
+    "hash": "399f243b22d6",
+    "scenario": [
+      "Gravecrawler can be cast again once it leaves"
+    ]
+  },
+  "cards/continuous/LoosingAbilitiesTest.java::testYixlidJailerAndETBEffects": {
+    "hash": "013572a050a0",
+    "scenario": [
+      "a creature returned from a graveyard has its enters ability"
+    ]
+  },
+  "cards/continuous/LoosingAbilitiesTest.java::testYixlidJailerAndPutIntoHandEffect": {
+    "hash": "1c1ccfa3e4e2",
+    "scenario": [
+      "a dredge card can still be returned to hand"
+    ]
+  },
+  "cards/continuous/LoosingAbilitiesTest.java::testYixlidJailerRemovesAbilities": {
+    "hash": "645a794a9c82",
+    "scenario": [
+      "a Filth that loses its abilities grants no swampwalk"
+    ],
+    "bug": true
+  },
+  "cards/continuous/MarchOfTheMachinesTest.java::testArtifactsRevertBack": {
+    "hash": "132d17fc7015",
+    "scenario": [
+      "artifacts stop being creatures when it is destroyed"
+    ]
+  },
+  "cards/continuous/MarchOfTheMachinesTest.java::testEquipmentDetaches": {
+    "hash": "342b0aca9134",
+    "scenario": [
+      "an Equipment that becomes a creature unattaches"
+    ]
+  },
+  "cards/continuous/MarchOfTheMachinesTest.java::testLiquimetalCoatingLandIsDestroyed": {
+    "hash": "ab80a82b82cc",
+    "scenario": [
+      "a land made an artifact dies as a 0/0 creature"
+    ]
+  },
+  "cards/continuous/MarchOfTheMachinesTest.java::testNonCreatureArtifactsBecomeCreatures": {
+    "hash": "ac8625706827",
+    "scenario": [
+      "a noncreature artifact is as big as its mana value"
+    ]
+  },
+  "cards/continuous/MarchOfTheMachinesTest.java::testZeroCostIsDestroyed": {
+    "hash": "46848c3bd381",
+    "scenario": [
+      "a mana value 0 artifact dies"
+    ]
+  },
+  "cards/continuous/MartyrsOfKorlisTest.java::test_PreventDamageToGideonOnYourTurn": {
+    "hash": "df726bc09fe7",
+    "unsupported": "unsupported: call checkDamage"
+  },
+  "cards/continuous/MasterOfThePearlTridentTest.java::testLooseAndGainControl": {
+    "hash": "13cd8551094b",
+    "unsupported": "unanswered: Target"
+  },
+  "cards/continuous/MasterOfThePearlTridentTest.java::testLordAbility": {
+    "hash": "533fd03e093b",
+    "harness": "The test declares a block that islandwalk forbids, which Vellum does not offer."
+  },
+  "cards/continuous/MasterOfThePearlTridentTest.java::testLordAbilityGone": {
+    "hash": "46fa82e5ec8c",
+    "passes": true
+  },
+  "cards/continuous/MasterOfThePearlTridentTest.java::testTurnToFrog": {
+    "hash": "72157046d3f5",
+    "passes": true
+  },
+  "cards/continuous/MasterOfThePearlTridentTest.java::testTurnToFrogAndMurder": {
+    "hash": "8c6139f85ed8",
+    "scenario": [
+      "a lord turned to a Frog gives nothing before and after it dies"
+    ]
+  },
+  "cards/continuous/MasterThiefTest.java::testMasterThief_GetControlOnEnterBattlefield": {
+    "hash": "314647cb6cae",
+    "unsupported": "permanent_count with no card"
+  },
+  "cards/continuous/MasterThiefTest.java::testMasterThief_LostControlOnSacrifice": {
+    "hash": "15255cf8aff0",
+    "unsupported": "permanent_count with no card"
+  },
+  "cards/continuous/MasterThiefTest.java::testMasterThief_LostControlOnSacrificeButArtifactAttached": {
+    "hash": "a2d01f6e3d70",
+    "unsupported": "permanent_count with no card"
+  },
+  "cards/continuous/MerfolkTricksterTest.java::test_TricksterAndFlyerBlocked_FlyingRemovedAndBlocked": {
+    "hash": "cd87b5c07996",
+    "unsupported": "unsupported: call assertTappedCount, call assertDamageReceived"
+  },
+  "cards/continuous/MerfolkTricksterTest.java::test_TricksterAndFlyer_FlyingRemoved": {
+    "hash": "9b9c45c490be",
+    "unsupported": "unsupported: call assertTappedCount, local variable, unresolved value, call flashAbility.add"
+  },
+  "cards/continuous/MerfolkTricksterTest.java::test_TricksterBlocksFootlightFiend_Survives": {
+    "hash": "4d3d77245eec",
+    "unsupported": "unsupported: call assertTappedCount, call assertDamageReceived"
+  },
+  "cards/continuous/MerfolkTricksterTest.java::test_TricksterBlocksTibaltToken_Survives": {
+    "hash": "870043ff4fad",
+    "unsupported": "unsupported: call assertTappedCount, call assertDamageReceived"
+  },
+  "cards/continuous/MetallicMiminTest.java::testMetallicLasts": {
+    "hash": "085334570d30",
+    "passes": true
+  },
+  "cards/continuous/MetallicMiminTest.java::testMetallicMimic": {
+    "hash": "2c57c431716f",
+    "unsupported": "unanswered: ChooseObject"
+  },
+  "cards/continuous/MetallicMiminTest.java::testMetallicMimicBramblewoodParagon": {
+    "hash": "00603709d93e",
+    "scenario": [
+      "a Warrior Metallic Mimic gets a counter from a Warrior lord"
+    ],
+    "bug": true
+  },
+  "cards/continuous/MightOfOldKrosaTest.java::testTwiceMightOfOldKrosa": {
+    "hash": "7930a5507148",
+    "passes": true
+  },
+  "cards/continuous/MightOfOldKrosaTest.java::testTwiceMightOfOldKrosaBeginCombat": {
+    "hash": "eb17e9239279",
+    "passes": true
+  },
+  "cards/continuous/OracleEnVecNextTurnTest.java::test_SingleOpponentMustAttack": {
+    "hash": "14bdb5ae241d",
+    "scenario": [
+      "the chosen creatures attack or are destroyed"
+    ]
+  },
+  "cards/continuous/PaintersServantTest.java::testColorOverwrite": {
+    "hash": "cd065196de29",
+    "unsupported": "unsupported: stack clause, local variable, call Assert.assertEquals"
+  },
+  "cards/continuous/PaintersServantTest.java::testColorReset": {
+    "hash": "7b00cf71241a",
+    "unsupported": "unsupported: local variable, call Assert.assertEquals, assignment, loop"
+  },
+  "cards/continuous/PaintersServantTest.java::testColorSet": {
+    "hash": "4e1ee433ab60",
+    "unsupported": "unsupported: local variable, call Assert.assertEquals, assignment, loop"
+  },
+  "cards/continuous/PaintersServantTest.java::testColorSpell": {
+    "hash": "389e09cf1659",
+    "unsupported": "unsupported: stack clause, local variable, call Assert.assertEquals"
+  },
+  "cards/continuous/PaintersServantTest.java::testColorSpellEnds": {
+    "hash": "60647ce7918b",
+    "unsupported": "unanswered: ChooseObject"
+  },
+  "cards/continuous/PlatinumEmperionTest.java::testLifeGain": {
+    "hash": "4ac9cd98503a",
+    "scenario": [
+      "its controller gains no life from a spell"
+    ]
+  },
+  "cards/continuous/PlatinumEmperionTest.java::testLifeLoose": {
+    "hash": "8283e6eb746e",
+    "scenario": [
+      "its controller draws but loses no life"
+    ]
+  },
+  "cards/continuous/PlatinumEmperionTest.java::testSwordsToPlowshares": {
+    "hash": "f5a31b14c6ee",
+    "scenario": [
+      "the creature is exiled and no life is gained"
+    ]
+  },
+  "cards/continuous/PlayerLeavesGameTest.java::test_EndOfTurnMultiLeave": {
+    "hash": "df5d90033ab0",
+    "unsupported": "unsupported: base class CardTestMultiPlayerBaseWithRangeAll, custom card"
+  },
+  "cards/continuous/PlayerLeavesGameTest.java::test_PlayerLeaveGame": {
+    "hash": "135ad447fe0a",
+    "unsupported": "unsupported: base class CardTestMultiPlayerBaseWithRangeAll, call checkPlayerInGame"
+  },
+  "cards/continuous/PlayerLeavesGameTest.java::test_PlayerLeaveGameWithOwnPermanent": {
+    "hash": "96f1b05daa4d",
+    "unsupported": "unsupported: base class CardTestMultiPlayerBaseWithRangeAll, call checkPlayerInGame, check of another player's permanents"
+  },
+  "cards/continuous/PlayerLeavesGameTest.java::test_PlayerLeaveGameWithOwnPermanentAndCustomEffect": {
+    "hash": "86f591b3e5f3",
+    "unsupported": "unsupported: base class CardTestMultiPlayerBaseWithRangeAll, no execute"
+  },
+  "cards/continuous/PlayerLeavesGameTest.java::test_PlayerLeaveGameWithOwnPermanentAndEndOfGameEffect": {
+    "hash": "7582c39b5ce5",
+    "unsupported": "unsupported: base class CardTestMultiPlayerBaseWithRangeAll, helper method"
+  },
+  "cards/continuous/PlayerLeavesGameTest.java::test_PlayerLeaveGameWithOwnPermanentAndUntilSourceLeavesBattlefielEffect": {
+    "hash": "37c96ac0cbab",
+    "unsupported": "unsupported: base class CardTestMultiPlayerBaseWithRangeAll, helper method"
+  },
+  "cards/continuous/PlayerLeavesGameTest.java::test_PlayerLeaveGameWithOwnPermanentAndWhileOnBattlefieldEffect": {
+    "hash": "0023a68b27be",
+    "unsupported": "unsupported: base class CardTestMultiPlayerBaseWithRangeAll, helper method"
+  },
+  "cards/continuous/PlayerLeavesGameTest.java::test_UntilEndOfYourNextTurnMultiLeave": {
+    "hash": "82c46da4149e",
+    "unsupported": "unsupported: base class CardTestMultiPlayerBaseWithRangeAll, helper method"
+  },
+  "cards/continuous/PlayerLeavesGameTest.java::test_UntilYourNextTurnMultiLeave": {
+    "hash": "5ea576be57f7",
+    "unsupported": "unsupported: base class CardTestMultiPlayerBaseWithRangeAll, helper method"
+  },
+  "cards/continuous/PraetorsGraspTest.java::test_SimpleCast": {
+    "hash": "195a71498dc0",
+    "unsupported": "unanswered: ChooseObject"
+  },
+  "cards/continuous/PsychicIntrusionTest.java::testCastFromExile": {
+    "hash": "b012dcca8548",
+    "scenario": [
+      "the exiled planeswalker is cast with any mana"
+    ]
+  },
+  "cards/continuous/SerraAscendantTest.java::testSilence": {
+    "hash": "0277a15f1fa2",
+    "unsupported": "unanswered: X"
+  },
+  "cards/continuous/SetBasePTSourceTest.java::testCDAsetPT": {
+    "hash": "f4ad81fa7fe5",
+    "unsupported": "unanswered: ChooseUpTo"
+  },
+  "cards/continuous/SetBasePTSourceTest.java::testLayer7b": {
+    "hash": "bdf9a4e6c204",
+    "unsupported": "unsupported: call after execute, second execute"
+  },
+  "cards/continuous/SetBasePTSourceTest.java::testSuturedGhoul": {
+    "hash": "94b38a163124",
+    "unsupported": "unanswered: ChooseUpTo"
+  },
+  "cards/continuous/SetBasePTSourceTest.java::testSvogthos": {
+    "hash": "ce1b31521e5b",
+    "scenario": [
+      "a Bayou pays both colors and it counts creature cards"
+    ]
+  },
+  "cards/continuous/SetPowerToughnessTest.java::becomesTokenWorks": {
+    "hash": "0b594469de19",
+    "unsupported": "unsupported: call assertBasePowerToughness"
+  },
+  "cards/continuous/SetPowerToughnessTest.java::testBaseChangeAndCounter": {
+    "hash": "dd4df3be77bd",
+    "unsupported": "unsupported: call assertBasePowerToughness, call after execute, second execute"
+  },
+  "cards/continuous/SetPowerToughnessTest.java::testBaseChangeLasts": {
+    "hash": "a371f0b59569",
+    "unsupported": "unsupported: call assertBasePowerToughness, call after execute, second execute"
+  },
+  "cards/continuous/SetPowerToughnessTest.java::testBaseChangePTResets": {
+    "hash": "ff0fe7ae196b",
+    "unsupported": "unsupported: call assertBasePowerToughness, call after execute, second execute"
+  },
+  "cards/continuous/SetPowerToughnessTest.java::testBoostedVsBasePT": {
+    "hash": "a6342f390e8d",
+    "unsupported": "unsupported: call assertBasePowerToughness"
+  },
+  "cards/continuous/ShinenOfLifesRoarTest.java::test_SingleOpponentMustBlock": {
+    "hash": "3e7c748813cf",
+    "passes": true
+  },
+  "cards/continuous/SilenceTest.java::testSilence": {
+    "hash": "d1b08c7c0ec7",
+    "unsupported": "unknown card Silvercoat"
+  },
+  "cards/continuous/SplitSecondTest.java::testCopiedSpell": {
+    "hash": "149fc653e61b",
+    "unsupported": "unanswered: Target"
+  },
+  "cards/continuous/SplitSecondTest.java::testCounterSpell": {
+    "hash": "36b22c71b3a2",
+    "unsupported": "unsupported: branch"
+  },
+  "cards/continuous/SplitSecondTest.java::testMoltenDisasterKickedNoAbility": {
+    "hash": "d6d24d242afa",
+    "unsupported": "unsupported: helper method, branch"
+  },
+  "cards/continuous/SplitSecondTest.java::testMoltenDisasterKickedNoSpell": {
+    "hash": "798176b6327d",
+    "unsupported": "unsupported: helper method, branch"
+  },
+  "cards/continuous/SplitSecondTest.java::testMoltenDisasterUnkicked": {
+    "hash": "e292dfa8a8e4",
+    "unsupported": "unsupported: helper method, call assertDamageReceived"
+  },
+  "cards/continuous/SubTypeChangingEffectsTest.java::testArcaneAdaptationGiveType": {
+    "hash": "c33be8cc1b58",
+    "unsupported": "unsupported: local variable, call Assert.assertTrue, assignment, call Assert.assertFalse, loop"
+  },
+  "cards/continuous/SubTypeChangingEffectsTest.java::testArcaneAdaptationIsRestCorrectly": {
+    "hash": "678643f6fcbf",
+    "unsupported": "unsupported: local variable, call Assert.assertTrue, call Assert.assertFalse, loop"
+  },
+  "cards/continuous/SubTypeChangingEffectsTest.java::testConspiracyGiveType": {
+    "hash": "cb8d9df687f9",
+    "unsupported": "unsupported: local variable, call Assert.assertFalse, call Assert.assertTrue, assignment, loop"
+  },
+  "cards/continuous/SubTypeChangingEffectsTest.java::testConspiracyIsRestCorrectly": {
+    "hash": "5f881f430a7b",
+    "unsupported": "unsupported: local variable, call Assert.assertTrue, call Assert.assertFalse, loop"
+  },
+  "cards/continuous/SubTypeChangingEffectsTest.java::testKeepOtherTypes": {
+    "hash": "0a30209bbd6e",
+    "scenario": [
+      "a Food Golem keeps Food and becomes a Dragon"
+    ]
+  },
+  "cards/continuous/SubTypeChangingEffectsTest.java::testKeepOtherTypes2": {
+    "hash": "36fae211bc7a",
+    "unsupported": "unknown card Dragonshift with overload"
+  },
+  "cards/continuous/SubTypeChangingEffectsTest.java::testMaskwoodNexus": {
+    "hash": "44414237049a",
+    "unsupported": "unsupported: local variable, call Assert.assertTrue, assignment, call Assert.assertFalse, loop"
+  },
+  "cards/continuous/SubTypeChangingEffectsTest.java::testMaskwoodNexus2": {
+    "hash": "5e3de4c1fc08",
+    "unsupported": "unsupported: local variable, call Assert.assertTrue, call Assert.assertFalse, assignment, loop"
+  },
+  "cards/continuous/SubTypeChangingEffectsTest.java::testMaskwoodNexus3": {
+    "hash": "dad21d4b4f46",
+    "unsupported": "unsupported: call assertDamageReceived"
+  },
+  "cards/continuous/SuspectTest.java::testAlibiPreventSuspect": {
+    "hash": "29a49905a8bd",
+    "unsupported": "unsupported: helper method"
+  },
+  "cards/continuous/SuspectTest.java::testAlibiRemoveSuspect": {
+    "hash": "cec335416c16",
+    "unsupported": "unsupported: helper method"
+  },
+  "cards/continuous/SuspectTest.java::testCantBlock": {
+    "hash": "4a525077ee85",
+    "unsupported": "unsupported: helper method"
+  },
+  "cards/continuous/SuspectTest.java::testIsSuspected": {
+    "hash": "78bf4b88419c",
+    "unsupported": "unsupported: helper method"
+  },
+  "cards/continuous/SuspectTest.java::testNoSuspect": {
+    "hash": "08a107535317",
+    "unsupported": "unsupported: helper method"
+  },
+  "cards/continuous/SuspectTest.java::testSuspect": {
+    "hash": "19a43915156a",
+    "unsupported": "unsupported: helper method"
+  },
+  "cards/continuous/SwarmSurgeTest.java::testSwarmSurge": {
+    "hash": "a406006d35d1",
+    "unsupported": "unsupported: comparison scope, ability count"
+  },
+  "cards/continuous/TappedForManaFromMultipleEffects.java::test_ChromeMox_Direct": {
+    "hash": "8bcfd502925e",
+    "unsupported": "unsupported: call checkManaPool"
+  },
+  "cards/continuous/TappedForManaFromMultipleEffects.java::test_ChromeMox_WithManaReflect": {
+    "hash": "edecdf088ef0",
+    "unsupported": "unsupported: call checkManaPool"
+  },
+  "cards/continuous/TappedForManaFromMultipleEffects.java::test_GoblinClearcutter_Direct": {
+    "hash": "17816e217361",
+    "unsupported": "unsupported: call checkManaPool"
+  },
+  "cards/continuous/TappedForManaFromMultipleEffects.java::test_GoblinClearcutter_WithManaReflect": {
+    "hash": "1bdb4f712fc0",
+    "unsupported": "unsupported: call checkManaPool"
+  },
+  "cards/continuous/TappedForManaFromMultipleEffects.java::test_ManaReflect_Direct": {
+    "hash": "bd91ed3efa16",
+    "unsupported": "unsupported: call checkManaPool"
+  },
+  "cards/continuous/TappedForManaFromMultipleEffects.java::test_NyxbloomAncient_IntegerOverflow": {
+    "hash": "1b1c8918e1a4",
+    "unsupported": "unsupported: call checkManaPool"
+  },
+  "cards/continuous/TappedForManaFromMultipleEffects.java::test_NyxbloomAncient_One": {
+    "hash": "7888a2a41464",
+    "scenario": [
+      "tripled mana casts a second spell"
+    ]
+  },
+  "cards/continuous/TappedForManaFromMultipleEffects.java::test_NyxbloomAncient_Two": {
+    "hash": "b1ba38efcafb",
+    "harness": "XMage asks in which order identical effects or triggers apply, which Vellum does not ask."
+  },
+  "cards/continuous/TwoHeadedSliverTest.java::testCanBeBlockedByTwoEffectAbility": {
+    "hash": "6520ca0663d2",
+    "harness": "Menace leaves one choice for the second blocker, which Vellum makes without asking."
+  },
+  "cards/continuous/TwoHeadedSliverTest.java::testCantBeBlockedByOneEffectAbility": {
+    "hash": "078ad907ca7c",
+    "unsupported": "unsupported: branch"
+  },
+  "cards/continuous/UnboundFlourishingTest.java::test_MultipleXInstances": {
+    "hash": "cc65c3bade88",
+    "passes": true
+  },
+  "cards/continuous/UnboundFlourishingTest.java::test_OnActivatedAbility_MustCopy1": {
+    "hash": "d7fe1cde7423",
+    "scenario": [
+      "an X ability is copied"
+    ]
+  },
+  "cards/continuous/UnboundFlourishingTest.java::test_OnActivatedAbility_MustCopy1_MultipleTimes": {
+    "hash": "7252b3fe0d0a",
+    "harness": "XMage asks in which order identical effects or triggers apply, which Vellum does not ask."
+  },
+  "cards/continuous/UnboundFlourishingTest.java::test_OnActivatedAbility_MustCopy2": {
+    "hash": "ed179bebb3d0",
+    "harness": "XMage asks whether to change the targets of a copy before asking for them, and Vellum asks only for the targets."
+  },
+  "cards/continuous/UnboundFlourishingTest.java::test_OnActivatedAbility_MustCopy2Counter": {
+    "hash": "097ba9491c66",
+    "unsupported": "unanswered: Target"
+  },
+  "cards/continuous/UnboundFlourishingTest.java::test_OnCastInstantOrSorcery_MustCopy": {
+    "hash": "dab0064c1c82",
+    "harness": "XMage asks whether to change the targets of a copy before asking for them, and Vellum asks only for the targets."
+  },
+  "cards/continuous/UnboundFlourishingTest.java::test_OnCastPermanent_MustDoubleX": {
+    "hash": "4ed1f43387e8",
+    "passes": true
+  },
+  "cards/continuous/UnboundFlourishingTest.java::test_OnCastPermanent_MustDoubleX_MultipleTimes": {
+    "hash": "43e6b1f1cc9b",
+    "harness": "XMage asks in which order identical effects or triggers apply, which Vellum does not ask."
+  },
+  "cards/continuous/UnboundFlourishingTest.java::test_OnCastPermanent_MustIgnoreAdditionCost": {
+    "hash": "68372517fe9d",
+    "scenario": [
+      "X in an additional cost is not doubled"
+    ]
+  },
+  "cards/continuous/UnboundFlourishingTest.java::test_VariableManaCost": {
+    "hash": "b8bda834ce13",
+    "unsupported": "unsupported: local variable, call cost.setAmount, call Assert.assertEquals"
+  },
+  "cards/continuous/UntilEndCombatYourNextTurnTest.java::testOppTurnPost": {
+    "hash": "c98abf98d6b3",
+    "unsupported": "unsupported: helper method"
+  },
+  "cards/continuous/UntilEndCombatYourNextTurnTest.java::testOppTurnPre": {
+    "hash": "4b73f336dd29",
+    "unsupported": "unsupported: helper method"
+  },
+  "cards/continuous/UntilEndCombatYourNextTurnTest.java::testSameTurnPost": {
+    "hash": "2a458c4e86cd",
+    "unsupported": "unsupported: helper method"
+  },
+  "cards/continuous/UntilEndCombatYourNextTurnTest.java::testSameTurnPre": {
+    "hash": "b91041d5e6ad",
+    "unsupported": "unsupported: helper method"
+  },
+  "cards/continuous/UntilEndCombatYourNextTurnTest.java::testTimeStop2TurnCycleFalse": {
+    "hash": "c801772dfd38",
+    "unsupported": "unsupported: helper method"
+  },
+  "cards/continuous/UntilEndCombatYourNextTurnTest.java::testTimeStop2TurnCyclePre": {
+    "hash": "9e40df932c16",
+    "unsupported": "unsupported: helper method"
+  },
+  "cards/continuous/UntilEndCombatYourNextTurnTest.java::testTimeStopTurnCycleFalse": {
+    "hash": "92082668a64c",
+    "unsupported": "unsupported: helper method"
+  },
+  "cards/continuous/UntilEndCombatYourNextTurnTest.java::testTimeStopTurnCyclePre": {
+    "hash": "764f07842546",
+    "unsupported": "unsupported: helper method"
+  },
+  "cards/continuous/UntilEndCombatYourNextTurnTest.java::testTurnCycleFalse": {
+    "hash": "1e2eabe30976",
+    "unsupported": "unsupported: helper method"
+  },
+  "cards/continuous/UntilEndCombatYourNextTurnTest.java::testTurnCyclePre": {
+    "hash": "ea305f0b8398",
+    "unsupported": "unsupported: helper method"
+  },
+  "cards/continuous/UntilNextEndStepTest.java::testNextTurnFalse": {
+    "hash": "f4ae9c6c8141",
+    "unsupported": "unsupported: helper method"
+  },
+  "cards/continuous/UntilNextEndStepTest.java::testNextTurnTrue": {
+    "hash": "5296ffe7cac8",
+    "unsupported": "unsupported: helper method"
+  },
+  "cards/continuous/UntilNextEndStepTest.java::testOpponentTurnFalse": {
+    "hash": "a33a6faa9e56",
+    "unsupported": "unsupported: helper method"
+  },
+  "cards/continuous/UntilNextEndStepTest.java::testOpponentTurnTrue": {
+    "hash": "b688c3dbe488",
+    "unsupported": "unsupported: helper method"
+  },
+  "cards/continuous/UntilNextEndStepTest.java::testSameTurnFalse": {
+    "hash": "52db2436dd9d",
+    "unsupported": "unsupported: helper method"
+  },
+  "cards/continuous/UntilNextEndStepTest.java::testSameTurnTrue": {
+    "hash": "cb0b14a07894",
+    "unsupported": "unsupported: helper method"
+  },
+  "cards/continuous/UntilNextEndStepTest.java::testTurnCycleFalse": {
+    "hash": "a192fe2fcf52",
+    "unsupported": "unsupported: helper method"
+  },
+  "cards/continuous/UntilNextEndStepTest.java::testTurnCycleTrue": {
+    "hash": "dcacd68c2d44",
+    "unsupported": "unsupported: helper method"
+  },
+  "cards/continuous/UntilYourNextUpkeep.java::testEonHubCycleTurn": {
+    "hash": "a3abf62fbb72",
+    "unsupported": "unsupported: helper method"
+  },
+  "cards/continuous/UntilYourNextUpkeep.java::testEonHubSameTurn": {
+    "hash": "89f2bcc990db",
+    "unsupported": "unsupported: helper method"
+  },
+  "cards/continuous/UntilYourNextUpkeep.java::testOppTurn": {
+    "hash": "ed2a07bd824c",
+    "unsupported": "unsupported: helper method"
+  },
+  "cards/continuous/UntilYourNextUpkeep.java::testParadoxHazeOppSameTurn": {
+    "hash": "38dcb0389018",
+    "unsupported": "unsupported: helper method"
+  },
+  "cards/continuous/UntilYourNextUpkeep.java::testParadoxHazeSameTurn": {
+    "hash": "93d7e58e2afe",
+    "unsupported": "unsupported: helper method"
+  },
+  "cards/continuous/UntilYourNextUpkeep.java::testSameTurn": {
+    "hash": "13b5e830d6d3",
+    "unsupported": "unsupported: helper method"
+  },
+  "cards/continuous/UntilYourNextUpkeep.java::testTurnCycle": {
+    "hash": "6dc3d93b1418",
+    "unsupported": "unsupported: helper method"
+  },
+  "cards/continuous/VizierOfTheMenagerieTest.java::testCanCastCreaturesWithAnyMana": {
+    "hash": "9c98a5cce3d3",
+    "scenario": [
+      "green mana casts a red creature"
+    ]
+  },
+  "cards/continuous/VizierOfTheMenagerieTest.java::testCanCastFlashCreatureOffLibrary": {
+    "hash": "2b6bc7d8b7a2",
+    "scenario": [
+      "a flash creature on top is cast from the library"
+    ]
+  },
+  "cards/continuous/VizierOfTheMenagerieTest.java::testCanCastFlashEffectCreaturesOffLibrary": {
+    "hash": "9a4a5b96d7a9",
+    "scenario": [
+      "a creature given flash is cast from the top of the library"
+    ]
+  },
+  "cards/continuous/VizierOfTheMenagerieTest.java::testCanCastNonCreatureWithCorrectMana": {
+    "hash": "599c4384dabf",
+    "scenario": [
+      "a noncreature spell is cast with its own mana beside it"
+    ]
+  },
+  "cards/continuous/VizierOfTheMenagerieTest.java::testCantCastNonCreatureWithAnyMana": {
+    "hash": "5013d209701c",
+    "unsupported": "unknown card Banners"
+  },
+  "cards/continuous/VizierOfTheMenagerieTest.java::testCantCastNonFlashCreatureOffLibrary": {
+    "hash": "bbaad57ae0b1",
+    "unsupported": "unknown card Cabal"
+  },
+  "cards/continuous/VizierOfTheMenagerieTest.java::testCantCastNonFlashEffectedCreaturesOffLibrary": {
+    "hash": "1db111a549b8",
+    "unsupported": "unknown card Cabal"
+  },
+  "cards/continuous/VizierOfTheMenagerieTest.java::testOtherZones": {
+    "hash": "80c334f73b4b",
+    "unsupported": "unknown card Llanowar"
+  },
+  "cards/continuous/WallOfDustNextTurnTest.java::test_SingleOpponentMustAttack": {
+    "hash": "874a8711229b",
+    "unsupported": "unsupported: local variable, call ability.addWatcher, custom card"
+  },
+  "cards/continuous/WardenOfTheFirstTreeTest.java::testFirstAbility": {
+    "hash": "20785af06889",
+    "passes": true
+  },
+  "cards/continuous/WardenOfTheFirstTreeTest.java::testSecondAbility": {
+    "hash": "538ae849649d",
+    "passes": true
+  },
+  "cards/continuous/WardenOfTheFirstTreeTest.java::testThirdAbility": {
+    "hash": "445ef478a883",
+    "passes": true
+  },
+  "cards/continuous/WardenOfTheFirstTreeTest.java::testTwoWarden": {
+    "hash": "8c4cd26f3c5b",
+    "harness": "The check accepts either of two Wardens with that power and toughness, and the translation reads one of them."
+  },
+  "cards/continuous/WightOfPrecintSixTest.java::testCreatureCardsInOpponentsGraveyard": {
+    "hash": "496fcd013c3a",
+    "passes": true
+  },
+  "cards/continuous/WightOfPrecintSixTest.java::testNoCreatureCardsInOpponentsGraveyard": {
+    "hash": "f1c8ce843809",
+    "passes": true
+  },
+  "cards/continuous/WonderTest.java::testCardWithAllConditionsMet": {
+    "hash": "23ebac2ef1fa",
+    "unsupported": "unsupported: loop"
+  },
+  "cards/continuous/WonderTest.java::testDestroyIsland": {
+    "hash": "13ad2bbccf92",
+    "passes": true
+  },
+  "cards/continuous/WonderTest.java::testNoIsland": {
+    "hash": "5165623f2df4",
+    "passes": true
+  },
+  "cards/continuous/WonderTest.java::testOtherZones": {
+    "hash": "4c596bd38d2d",
+    "passes": true
+  },
   "cards/continuous/playereffects/PlayCardsFromGraveyardTest.java::testYawgmothsWill": {
     "hash": "d8236adc4059",
     "scenario": [

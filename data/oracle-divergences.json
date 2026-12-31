@@ -25933,5 +25933,50 @@
       "text-changing effects), status, counters, and stickers are not ",
       "copied.\""
     ]
+  },
+  {
+    "oracle": "forge",
+    "card": "Animate Land",
+    "scenario": "a later Ovinize makes the animated Urborg 0/1",
+    "reason": [
+      "Forge leaves a static ability that a layer 6 effect removes out of the ",
+      "abilities it collects, so Urborg's type ability stops applying in ",
+      "layer 4, where it should apply before it is removed."
+    ],
+    "code": [
+      "forge-game/src/main/java/forge/game/card/Card.java",
+      "#updateStaticAbilities"
+    ],
+    "cr": [
+      "CR 613.6 (https://yawgatog.com/resources/magic-rules/#R6136): \"If an ",
+      "effect should be applied in different layers and/or sublayers, the ",
+      "parts of the effect each apply in their appropriate ones. If an effect ",
+      "starts to apply in one layer and/or sublayer, it will continue to be ",
+      "applied to the same set of objects in each other applicable layer ",
+      "and/or sublayer, even if the ability generating the effect is removed ",
+      "during this process.\""
+    ]
+  },
+  {
+    "oracle": "forge",
+    "card": "Yixlid Jailer",
+    "scenario": "a dredge card can still be returned to hand",
+    "reason": [
+      "Forge looks back in time only to match the card that left the ",
+      "graveyard, and takes the trigger from the card in hand, so a card that ",
+      "had no abilities in the graveyard still triggers."
+    ],
+    "code": [
+      "forge-game/src/main/java/forge/game/trigger/TriggerChangesZone.java",
+      "#performTest"
+    ],
+    "cr": [
+      "CR 603.10a (https://yawgatog.com/resources/magic-rules/#R60310a): ",
+      "\"Some zone-change triggers look back in time. These are ",
+      "leaves-the-battlefield abilities, abilities that trigger when a player ",
+      "sacrifices a permanent, abilities that trigger when a card leaves a ",
+      "graveyard, and abilities that trigger when an object that all players ",
+      "can see is put into a hand or library.\""
+    ]
   }
 ]

@@ -4,7 +4,8 @@
 //!
 //! Implements: none. The parent module owns the replacements of entering (see CR 614.12).
 
-use vellum_card::{Amount, Node, Objects, PaidAmount, Rider};
+use vellum_card::{Amount, ChosenKind, Node, Objects, PaidAmount, Rider};
+use vellum_kernel::chosen::ChosenValue;
 use vellum_kernel::elsewhere::enters_with_counters;
 use vellum_kernel::filter::names_as_x;
 use vellum_kernel::mana_memory::RestrictionId;
@@ -400,6 +401,21 @@ pub(super) fn count<L: Layout>(n: u32) -> Result<L::Count, Full> {
     L::Count::try_from_i64(n.into()).ok_or_else(Full::here)
 }
 
+/// Moves a creature type chosen as `slot` enters from the sink to `entry`, so that it has the
+/// type where the effects of others look for one (see CR 614.12: "check the characteristics of
+/// the permanent as it would exist on the battlefield").
+fn take_chosen_type<L: Layout>(sink: &mut Sink<L>, slot: L::Slot, entry: &mut Entry<L>) {
+    let type_chosen = |&(p, value): &(L::Slot, ChosenValue<L>)| {
+        p == slot && value.kind() == ChosenKind::CreatureType
+    };
+    if entry.chosen_type.is_none()
+        && let Some(&(_, value)) = sink.chosen.iter().find(|&of| type_chosen(of))
+    {
+        entry.chosen_type = Some(value);
+        sink.chosen.retain(|of| !type_chosen(of));
+    }
+}
+
 /// `entry` with what others give it as it enters: the tapped status and counters of permanents on
 /// the battlefield ([`others_entering`]) and of lasting replacements, or untapped instead. The
 /// counters are as their effects give them; [`settle_entering_counters`] changes how many.
@@ -414,6 +430,7 @@ pub(super) fn given_entering<L: Layout>(
     copied: Option<Copiable<L>>,
     controller: Seat,
 ) -> Result<Entry<L>, Full> {
+    take_chosen_type(sink, slot, &mut entry);
     let attacks;
     (entry, attacks) = others_entering(s, t, sink, slot, entry, copied, controller)?;
     if attacks && entry.attacking.is_none() {

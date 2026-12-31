@@ -33,3 +33,93 @@ pub static CARD: CardDef = Printed::UnboundFlourishing
         .effect(&copy_spell(Objects::TriggeredOn)),
     ])
     .card();
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    pub const SCENARIOS: &[Scenario] = &[
+        Scenario::new("an X ability is copied")
+            .interaction(&["Helix Pinnacle"])
+            .at(1, P0, TurnStep::PrecombatMain)
+            .battlefield(
+                P0,
+                &[
+                    "Unbound Flourishing",
+                    "Helix Pinnacle",
+                    "Mountain",
+                    "Mountain",
+                    "Mountain",
+                ],
+            )
+            .library(P0, &[Card::Island; 10])
+            .library(P1, &[Card::Island; 10])
+            .actions(&[
+                Action::AdvanceTo {
+                    turn: 1,
+                    step: TurnStep::PrecombatMain,
+                },
+                Action::assert(Assertion::Counters {
+                    player: P0,
+                    card: "Helix Pinnacle",
+                    kind: CounterKind::Tower,
+                    count: 0,
+                }),
+                Action::activate(P0, "Helix Pinnacle", 0),
+                Action::answer(P0, DecisionKind::X, Pick::Number { n: 3 }),
+                Action::pass(P0),
+                Action::pass(P0),
+                Action::pass(P0),
+                Action::pass(P0),
+                Action::AdvanceTo {
+                    turn: 1,
+                    step: TurnStep::BeginningOfCombat,
+                },
+                Action::assert(Assertion::Counters {
+                    player: P0,
+                    card: "Helix Pinnacle",
+                    kind: CounterKind::Tower,
+                    count: 6,
+                }),
+                Action::pass(P0),
+                Action::pass(P0),
+                Action::pass(P0),
+                Action::pass(P0),
+                Action::AdvanceTo {
+                    turn: 1,
+                    step: TurnStep::End,
+                },
+            ]),
+        Scenario::new("X in an additional cost is not doubled")
+            .interaction(&["Bond of Agony"])
+            .at(1, P0, TurnStep::PrecombatMain)
+            .battlefield(
+                P0,
+                &["Unbound Flourishing", "Swamp", "Swamp", "Swamp", "Swamp"],
+            )
+            .hand(P0, &["Bond of Agony"])
+            .library(P0, &[Card::Island; 10])
+            .library(P1, &[Card::Island; 10])
+            .actions(&[
+                Action::cast(P0, "Bond of Agony"),
+                Action::answer(P0, DecisionKind::X, Pick::Number { n: 3 }),
+                Action::AdvanceTo {
+                    turn: 1,
+                    step: TurnStep::BeginningOfCombat,
+                },
+                Action::assert(Assertion::Life {
+                    player: P0,
+                    life: 17,
+                }),
+                Action::assert(Assertion::Life {
+                    player: P1,
+                    life: 14,
+                }),
+                Action::pass(P0),
+                Action::AdvanceTo {
+                    turn: 1,
+                    step: TurnStep::End,
+                },
+            ]),
+    ];
+}

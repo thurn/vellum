@@ -51,3 +51,136 @@ pub static CARD: CardDef = Printed::OracleEnVec
         )),
     ])
     .card();
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("the chosen creatures attack or are destroyed")
+                .interaction(&["Balduvian Bears", "Angelic Wall", "Ashcoat Bear"])
+                .at(1, P0, TurnStep::PrecombatMain)
+                .battlefield(P0, &["Oracle en-Vec"])
+                .library(P0, &[Card::Island; 10])
+                .battlefield(P1, &["Balduvian Bears", "Angelic Wall", "Ashcoat Bear"])
+                .library(P1, &[Card::Island; 10])
+                .actions(&[
+                    Action::activate(P0, "Oracle en-Vec", 0),
+                    Action::choose(P1, DecisionKind::ChooseUpTo, "Balduvian Bears"),
+                    Action::choose(P1, DecisionKind::ChooseUpTo, "Angelic Wall"),
+                    Action::answer(P1, DecisionKind::ChooseUpTo, Pick::Done),
+                    Action::AdvanceTo {
+                        turn: 1,
+                        step: TurnStep::PostcombatMain,
+                    },
+                    Action::assert(Assertion::Life {
+                        player: P0,
+                        life: 20,
+                    }),
+                    Action::assert(Assertion::Controls {
+                        player: P1,
+                        card: "Balduvian Bears",
+                        count: 1,
+                    }),
+                    Action::assert(Assertion::Controls {
+                        player: P1,
+                        card: "Angelic Wall",
+                        count: 1,
+                    }),
+                    Action::assert(Assertion::Controls {
+                        player: P1,
+                        card: "Ashcoat Bear",
+                        count: 1,
+                    }),
+                    Action::pass(P0),
+                    Action::pass(P1),
+                    Action::AdvanceTo {
+                        turn: 2,
+                        step: TurnStep::PostcombatMain,
+                    },
+                    Action::assert(Assertion::Controls {
+                        player: P1,
+                        card: "Balduvian Bears",
+                        count: 1,
+                    }),
+                    Action::assert(Assertion::Controls {
+                        player: P1,
+                        card: "Angelic Wall",
+                        count: 1,
+                    }),
+                    Action::assert(Assertion::Controls {
+                        player: P1,
+                        card: "Ashcoat Bear",
+                        count: 1,
+                    }),
+                    Action::assert(Assertion::Life {
+                        player: P0,
+                        life: 18,
+                    }),
+                    Action::pass(P1),
+                    Action::pass(P0),
+                    Action::pass(P0),
+                    Action::pass(P0),
+                    Action::pass(P0),
+                    Action::answer(P0, DecisionKind::Attacker, Pick::Done),
+                    Action::pass(P0),
+                    Action::pass(P0),
+                    Action::AdvanceTo {
+                        turn: 3,
+                        step: TurnStep::PostcombatMain,
+                    },
+                    Action::assert(Assertion::Life {
+                        player: P0,
+                        life: 18,
+                    }),
+                    Action::assert(Assertion::Controls {
+                        player: P1,
+                        card: "Balduvian Bears",
+                        count: 1,
+                    }),
+                    Action::assert(Assertion::Controls {
+                        player: P1,
+                        card: "Angelic Wall",
+                        count: 0,
+                    }),
+                    Action::assert(Assertion::Controls {
+                        player: P1,
+                        card: "Ashcoat Bear",
+                        count: 1,
+                    }),
+                    Action::pass(P0),
+                    Action::pass(P0),
+                    Action::pass(P1),
+                    Action::answer(P1, DecisionKind::Attacker, Pick::Done),
+                    Action::AdvanceTo {
+                        turn: 4,
+                        step: TurnStep::PostcombatMain,
+                    },
+                    Action::assert(Assertion::Controls {
+                        player: P1,
+                        card: "Balduvian Bears",
+                        count: 1,
+                    }),
+                    Action::assert(Assertion::Controls {
+                        player: P1,
+                        card: "Angelic Wall",
+                        count: 0,
+                    }),
+                    Action::assert(Assertion::Controls {
+                        player: P1,
+                        card: "Ashcoat Bear",
+                        count: 1,
+                    }),
+                    Action::assert(Assertion::Life {
+                        player: P0,
+                        life: 18,
+                    }),
+                    Action::pass(P1),
+                    Action::AdvanceTo {
+                        turn: 4,
+                        step: TurnStep::End,
+                    },
+                ]),
+        ];
+}
