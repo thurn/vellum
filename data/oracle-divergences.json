@@ -24336,5 +24336,27 @@
       "or more players have to make these choices at the same time, choices ",
       "are made in APNAP order (see rule 101.4).\""
     ]
+  },
+  {
+    "oracle": "forge",
+    "card": "Xenosquirrels",
+    "scenario": "two 4s are no doubles once one of them is a 5",
+    "reason": [
+      "A die whose result its player changed leaves the list of results that ",
+      "the ability goes through for each result, so a 4 raised to 5 gives ",
+      "nothing for the 5."
+    ],
+    "code": [
+      "forge-game/src/main/java/forge/game/ability/effects/RollDiceEffect.java",
+      "#rollDiceForPlayer"
+    ],
+    "cr": [
+      "CR 706.2 (https://yawgatog.com/resources/magic-rules/#R7062): \"After ",
+      "the roll, the number indicated on the top face of the die before any ",
+      "modifiers is the natural result. The instruction may include modifiers ",
+      "to the roll which add to or subtract from the natural result. ",
+      "Modifiers may also come from other sources. After considering all ",
+      "applicable modifiers, the final number is the result of the die roll.\""
+    ]
   }
 ]
