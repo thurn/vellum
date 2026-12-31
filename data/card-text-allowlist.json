@@ -25565,5 +25565,39 @@
     ],
     "extra": [],
     "order": "deal -> deal, deal"
+  },
+  "Helm of Obedience": {
+    "reason": "wording",
+    "note": "The mill moves each card one at a time, so \"a creature card is milled this way\" is \"one or more creature cards were put into that graveyard this way\", and the card put is one of the creature cards among those milled.",
+    "missing": [
+      "1",
+      "1",
+      "least",
+      "were"
+    ],
+    "extra": [
+      "among",
+      "milled"
+    ]
+  },
+  "Phyrexian Portal": {
+    "reason": "wording",
+    "note": "\"You have ten or more cards in your library\" is \"your library has ten or more cards in it\".",
+    "missing": [],
+    "extra": [
+      "you"
+    ]
+  },
+  "Takklemaggot": {
+    "reason": "wording",
+    "note": "\"Otherwise\" is \"if they don't\", \"the chosen player\" is the player who chose, and \"if it is a card\" says what the instruction assumes, that the card is still in the graveyard.",
+    "missing": [
+      "not"
+    ],
+    "extra": [
+      "card",
+      "chosen",
+      "otherwise"
+    ]
   }
 }
