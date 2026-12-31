@@ -288,5 +288,20 @@ pub mod scenarios {
                 Resolve,
                 THEM.life(17),
             ]),
+        // To suspend a card is a special action (CR 116.2f) and not an activated ability, so
+        // naming Rift Bolt leaves P0 able to suspend it.
+        needle("naming Rift Bolt leaves suspending it")
+            .interaction(&[Card::RiftBolt])
+            .battlefield(P0, &[Card::Island, Card::Mountain])
+            .hand(P0, &[NEEDLE, Card::RiftBolt])
+            .actions(&[
+                ME.casts(NEEDLE),
+                ME.tapped(Card::Island, 1),
+                Resolve,
+                ME.names(Card::RiftBolt),
+                ME.activates(Card::RiftBolt, 0),
+                ME.has(Zone::Exile, Card::RiftBolt, 1),
+                ME.tapped(Card::Mountain, 1),
+            ]),
     ];
 }
