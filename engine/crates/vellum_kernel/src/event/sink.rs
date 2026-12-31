@@ -201,9 +201,10 @@ pub struct Sink<L: Layout = Small> {
     /// with, each after the permanent that enters: those of the permanent it copies
     /// ([`vellum_card::Rewrite::EnterAsCopyWithCopiedCounters`]), one of each kind on another
     /// ([`vellum_card::Rewrite::WithEachCounterKindOn`]), or one for each keyword of the cards it
-    /// discards ([`vellum_card::EntryAction::DiscardForCounters`]). Empty without allocating, as
-    /// `linked` is.
-    pub copied_counters: Vec<(L::Slot, vellum_card::CounterKind, L::Count)>,
+    /// discards ([`vellum_card::EntryAction::DiscardForCounters`]). Counters noted as the permanent
+    /// was exiled wait here too. Each ends with whether it is of the permanent it copies, which a
+    /// choice of copy made again takes back. Empty without allocating, as `linked` is.
+    pub copied_counters: Vec<(L::Slot, vellum_card::CounterKind, L::Count, bool)>,
     /// The permanents of the batch of moves under way that a replacement effect exiles instead
     /// of having them die, and then does something more. Empty without allocating, as `linked` is.
     pub exiled_by: Vec<ExiledBy<L>>,
