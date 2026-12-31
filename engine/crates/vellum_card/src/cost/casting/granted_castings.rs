@@ -36,8 +36,7 @@ impl Castings {
                 && !self.has_granted_mayhem()
                 && !self.has_granted_harmonize()
                 && !self.has_granted_emerge()
-                && self.granted_keyed().is_none()
-                && self.added_way().is_none(),
+                && self.granted_keyed().is_none(),
             "one alternative cost at most"
         );
         let code = match number {
@@ -78,15 +77,16 @@ impl Castings {
         }
     }
 
-    /// The same options, cast from a graveyard or the top of a library for what a permission asks
-    /// beside the other costs, paid the way numbered `way` ([`KeyedGrants::added`]). The number
-    /// has a byte of its own: the four bits of the codes are all taken, and a game's cards may
-    /// ask for many such costs.
+    /// The same options, cast from a graveyard, the top of a library or exile for what a permission
+    /// asks beside the other costs, paid the way numbered `way` ([`KeyedGrants::added`]). The number
+    /// has a byte of its own, so the cost is paid with any alternative cost another effect gives
+    /// the spell (see CR 118.9d).
     #[must_use]
     pub const fn with_added_way(self, way: u8) -> Castings {
+        assert!(self.1 == 0, "a spell is cast under one permission");
         assert!(
-            self.0 & Castings::UNLISTED == 0 && self.1 == 0,
-            "one way that no face lists at most"
+            (way as usize) < KeyedGrants::MOST_ADDED,
+            "no such added way"
         );
         Castings(self.0, way + 1)
     }
@@ -430,5 +430,68 @@ mod tests {
             let paid: Vec<_> = costs.paid(&LISTS_TWO, &grants).collect();
             assert_eq!(paid, [CastingOption::Bargain, grant.option(LISTS_TWO.cost)]);
         }
+    }
+
+    /// What a permission asks is an additional cost, so it is paid after any alternative cost that
+    /// another effect gives the spell, and changes nothing about which one that is.
+    #[test]
+    fn an_added_cost_is_paid_with_each_alternative_cost_an_effect_gives() {
+        const COUNTER: &[CostPart] = &[CostPart::remove_any_counter_from(Filter::Any)];
+        let library = AddedGrant {
+            by: AddedBy::LibraryTop,
+            spells: Filter::Any,
+            parts: COUNTER,
+            enters_with: None,
+            exiled_instead: false,
+        };
+        let mut grants = KeyedGrants::NONE;
+        assert!(grants.add_beside(library));
+        assert!(grants.add(KeyedGrant {
+            keyword: GrantedKeyword::Cost,
+            cost: mana("{W}{U}{B}{R}{G}"),
+            parts: &[],
+        }));
+        let listed = Castings::only(1);
+        for costs in [
+            listed.with_free(),
+            listed.with_keyed(2),
+            listed.with_emerge(),
+        ] {
+            let both = costs.with_added_way(0);
+            assert_eq!(both.added_way(), Some(0));
+            assert_eq!(both.is_free(), costs.is_free());
+            assert_eq!(both.granted_keyed(), costs.granted_keyed());
+            assert_eq!(both.has_granted_emerge(), costs.has_granted_emerge());
+            assert!(!both.is_free_alone());
+            let paid: Vec<_> = both.paid(&LISTS_TWO, &grants).collect();
+            let expected: Vec<_> = costs
+                .paid(&LISTS_TWO, &grants)
+                .chain(library.option(0))
+                .collect();
+            assert_eq!(paid, expected);
+        }
+    }
+
+    /// A cast has room to number so many ways, and forage takes two of them.
+    #[test]
+    fn a_grant_with_no_room_for_all_its_ways_is_refused() {
+        // Grants that differ in how many of these parts they have.
+        const LIFE: &[CostPart] = &[CostPart::Life(1); KeyedGrants::MOST_ADDED + 1];
+        let grant = |parts| AddedGrant {
+            by: AddedBy::GraveyardRule,
+            exiled_instead: false,
+            spells: Filter::Any,
+            parts,
+            enters_with: None,
+        };
+        let mut grants = KeyedGrants::NONE;
+        for parts in 1..KeyedGrants::MOST_ADDED {
+            assert!(grants.add_beside(grant(&LIFE[..parts])));
+        }
+        assert!(!grants.add_beside(grant(&[CostPart::FORAGE])));
+        assert!(grants.add_beside(grant(&LIFE[..KeyedGrants::MOST_ADDED])));
+        assert!(!grants.add_beside(grant(LIFE)));
+        let last = u8::try_from(KeyedGrants::MOST_ADDED - 1).expect("a few ways");
+        assert!(grants.added_at(last).is_some() && grants.added_at(last + 1).is_none());
     }
 }

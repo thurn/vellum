@@ -17,17 +17,16 @@ use super::super::super::{exiled, graveyard};
 /// The ways to pay an added cost that a player may use for one card, a bit for each number a cast
 /// names a way with ([`KeyedGrants::added`]).
 #[derive(Clone, Copy)]
-pub(in crate::casting::legal) struct Open(u32);
+pub(in crate::casting::legal) struct Open(u16);
 
 // Each way has a bit.
-const _: () =
-    assert!(KeyedGrants::MOST_ADDED * AddedGrant::MOST_WAYS as usize <= u32::BITS as usize);
+const _: () = assert!(KeyedGrants::MOST_ADDED <= u16::BITS as usize);
 
 impl Open {
     pub(in crate::casting::legal) const NONE: Open = Open(0);
 
     #[inline]
-    pub(super) const fn any(self) -> bool {
+    pub(in crate::casting::legal) const fn any(self) -> bool {
         self.0 != 0
     }
 
@@ -60,6 +59,22 @@ impl Open {
         self.accepting(face, grants).flat_map(move |(number, _)| {
             option_sets::<false>(face, false, || false, meets_condition)
                 .map(move |costs| costs.with_added_way(number))
+        })
+    }
+
+    /// The casts of `face` for an alternative cost that another effect gives it, each open way joined
+    /// to each set of the face's own additional costs, which `pay` joins to that alternative cost.
+    /// None of the face's own alternative costs is paid with it (see CR 118.9a), but what a
+    /// permission asks is an additional cost, which is (see CR 118.9d).
+    pub(in crate::casting::legal) fn casts_paying<'a>(
+        self,
+        face: &'a Face,
+        grants: &'a KeyedGrants,
+        pay: &'a dyn Fn(Castings) -> Castings,
+    ) -> impl Iterator<Item = Castings> + 'a {
+        self.accepting(face, grants).flat_map(move |(number, _)| {
+            option_sets::<false>(face, true, || false, |_| false)
+                .map(move |costs| pay(costs).with_added_way(number))
         })
     }
 

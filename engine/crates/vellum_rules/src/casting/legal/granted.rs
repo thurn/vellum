@@ -408,8 +408,8 @@ pub(in crate::casting) fn given_emerge<L: Layout>(
 
 /// Shows `visit` each cast of `face` for the emerge a rule change gives it, as [`each`] does
 /// for a keyword cost: emerge is an alternative cost too, so it is paid with none other (see
-/// [CR 118.9a]), with a retrace the face prints, and
-/// beside any emerge it prints. The code of a cast has no room for a granted retrace beside it
+/// [CR 118.9a]), with a retrace the face prints or what a permission asks beside the other costs,
+/// and beside any emerge it prints. The code of a cast has no room for a granted retrace beside it
 /// ([`Castings::GRANTED_EMERGE`]).
 ///
 /// [CR 118.9a]: https://yawgatog.com/resources/magic-rules/#R1189a
@@ -443,6 +443,11 @@ fn each_emerge<L: Layout, const TARGETS: bool>(
             }
         }
     }
+    for costs in (ways.added).casts_paying(face, t.keyed_grants(), &Castings::with_emerge) {
+        if !visit(costs, 0)? {
+            return Ok(());
+        }
+    }
     Ok(())
 }
 
@@ -451,7 +456,8 @@ fn each_emerge<L: Layout, const TARGETS: bool>(
 /// `false`. The cost is an alternative cost, so it is paid with none of the face's own
 /// and not where the cast is already free or for flashback (see [CR 118.9a]): "Only one
 /// alternative cost can be applied to any one spell as it's being cast." A retrace, printed or
-/// granted, is an additional cost, so it is paid with this one.
+/// granted, is an additional cost, so it is paid with this one, and so is what a permission asks
+/// beside the spell's other costs ([`super::ways::added`]).
 ///
 /// [CR 118.9a]: https://yawgatog.com/resources/magic-rules/#R1189a
 #[cold]
@@ -491,6 +497,12 @@ fn each<L: Layout, const TARGETS: bool>(
                 if !visit(costs.with_keyed(number), 0)? {
                     return Ok(());
                 }
+            }
+        }
+        let pay = |costs: Castings| costs.with_keyed(number);
+        for costs in ways.added.casts_paying(face, t.keyed_grants(), &pay) {
+            if !visit(costs, 0)? {
+                return Ok(());
             }
         }
     }
@@ -603,6 +615,15 @@ pub(super) fn castable<L: Layout, const TARGETS: bool>(
             let free = from.without_paying();
             let refused = checked(s, t, now, slot, f, costs, free, ways.increase, prohibited);
             let Some(r) = refused else {
+                return Ok(true);
+            };
+            keep_furthest(most, r);
+        }
+    }
+    if ways.added.any() && free_by_rule(s, t, now.player, slot, face) {
+        let from = From::Priority.without_paying();
+        for costs in (ways.added).casts_paying(face, t.keyed_grants(), &Castings::with_free) {
+            let Some(r) = checked(s, t, now, slot, f, costs, from, 0, prohibited) else {
                 return Ok(true);
             };
             keep_furthest(most, r);

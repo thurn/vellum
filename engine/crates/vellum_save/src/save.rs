@@ -497,6 +497,9 @@ pub enum Act {
         /// spell, which tells it from an emerge the card prints.
         #[serde(default, skip_serializing_if = "Option::is_none")]
         granted: Option<u8>,
+        /// The number of that way to pay, of a cast that also pays a cost `granted` numbers.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        added: Option<u8>,
     },
     Activate {
         card: Obj,

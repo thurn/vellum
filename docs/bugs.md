@@ -220,6 +220,16 @@ was not found and fixed in the same session. Newest first.
   `vellum_rules_tests`. No type stops a new entering choice from being left out
   of the questions a land asks before it moves.
 
+- **A cost asked for a cast from a library shut out alternative costs.** With
+  Falco Spara, Pactweaver, a creature on top of the library was not offered for
+  its counter together with Leyline of Mutation's cost, a free cast from Aluren
+  or the emerge Herigast gives, though an additional cost is paid with any
+  alternative cost (see CR 118.9d). An offered cast kept the number of the added
+  cost in the bits that name the alternative one, so it had no way to say both,
+  and none was listed. The number now has bits of its own. Guard: the test
+  `every_face_and_every_set_of_costs_comes_back_unchanged` packs every such
+  pair, and the scenarios "Falco Spara's counter ..." play them.
+
 - **Erg Raiders dealt damage after leaving the turn it arrived.** Returned to
   its owner's hand in response to its end step ability, it still dealt 2 damage
   to its controller, though it had come under their control that turn (see CR
