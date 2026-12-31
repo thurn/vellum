@@ -51,6 +51,8 @@ EVERY_OPPONENT: str = card_phrases.EVERY_OPPONENT
 
 # Phrases that Oracle and the renderer use for one another.
 PHRASES: list[tuple[str, str | Callable[[re.Match[str]], str]]] = [
+    # A delayed payment's deadline names its step or not: "before that draw step".
+    (r"\bbefore that (?:draw|upkeep) step\b", "before that step"),
     # "Reveal the top three cards and put one of them into your hand ... Put all other cards
     # revealed this way into your graveyard" is a choice among the revealed cards, the move of
     # that card, and then a move of whatever is still revealed.

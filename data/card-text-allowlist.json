@@ -24485,14 +24485,11 @@
   },
   "Sabertooth Cobra": {
     "reason": "wording",
-    "note": "The renderer names the damaged player as the one the delayed ability is about, and words the payment as Quenchable Fire's does. The same player gets both poison counters and may pay.",
+    "note": "The first poison counter has just been named, so the delayed one is said as a second counter of the same kind.",
     "missing": [
       "another"
     ],
-    "extra": [
-      "controller",
-      "planeswalker"
-    ]
+    "extra": []
   },
   "Crashing Boars": {
     "reason": "wording",

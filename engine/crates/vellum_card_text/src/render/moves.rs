@@ -339,6 +339,22 @@ impl Ctx {
         Some(format!("put {what} into your hand"))
     }
 
+    /// "Return all Auras attached to target permanent you own to their owners' hands".
+    pub(super) fn return_attached_to_target(&mut self, objects: Objects) -> Option<String> {
+        let Objects::All {
+            zone: crate::Zone::Battlefield,
+            filter: crate::Filter::All(&[moved, crate::Filter::AttachedTo(&Objects::Target(n))]),
+        } = objects
+        else {
+            return None;
+        };
+        let host = self.target(n)?;
+        let many = self.noun(moved, Kind::Permanent).plural(Kind::Permanent);
+        Some(format!(
+            "return all {many} attached to {host} to their owners' hands"
+        ))
+    }
+
     /// "Return target creature to its owner's hand".
     pub(super) fn return_to_hand(&mut self, objects: Objects) -> Vec<String> {
         self.note_returned(objects);

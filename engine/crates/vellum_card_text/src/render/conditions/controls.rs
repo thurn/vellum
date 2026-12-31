@@ -158,11 +158,8 @@ impl Ctx {
         {
             return clause;
         }
-        // "Loses life equal to ... If no life is lost this way, convert this".
-        if condition == Condition::Not(&Condition::Did)
-            && matches!(previous, Some(Effect::LoseLife { .. }))
-        {
-            return "no life is lost this way".to_owned();
+        if let Some(said) = nothing_done(condition, previous) {
+            return said.to_owned();
         }
         // The instruction before asked an opponent to guess.
         if condition == Condition::Did
@@ -431,6 +428,20 @@ impl Ctx {
         let said = format!("defending player controls {said}");
         self.defender_named = self.trigger.is_some();
         Some(said)
+    }
+}
+
+/// What is said of an instruction before that was mandatory and did nothing.
+fn nothing_done(condition: Condition, previous: Option<&Effect>) -> Option<&'static str> {
+    if condition != Condition::Not(&Condition::Did) {
+        return None;
+    }
+    match previous {
+        // "Remove a pupa counter from this Aura. If you can't, sacrifice it".
+        Some(Effect::RemoveCounters { .. }) => Some("you can't"),
+        // "Loses life equal to ... If no life is lost this way, convert this".
+        Some(Effect::LoseLife { .. }) => Some("no life is lost this way"),
+        _ => None,
     }
 }
 

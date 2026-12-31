@@ -363,6 +363,16 @@ impl Ctx {
         })]
     }
 
+    /// Whose library another player's ordering puts cards on: "cards from an opponent's
+    /// graveyard on top of their library".
+    fn orderers_library(&self, objects: Objects) -> &'static str {
+        let theirs = matches!(objects, Objects::Target(n)
+        if self.targets.get(n.index()).is_some_and(|spec| {
+            spec.filter == crate::Filter::Owned(&crate::Players::EachOpponent)
+        }));
+        if theirs { "their" } else { "that player's" }
+    }
+
     /// "Put [objects] into their owners' libraries [position]" (CR 400.3).
     pub(super) fn put_into_library(
         &mut self,
@@ -446,7 +456,10 @@ impl Ctx {
             LibraryPosition::TopAnyOrderByController => vec![self.acts(
                 ("put", "puts"),
                 objects,
-                " on top of that player's library in any order",
+                &format!(
+                    " on top of {} library in any order",
+                    self.orderers_library(objects)
+                ),
             )],
             // "Put all creatures on the bottom of their owners' libraries": the owners
             // arranging them is the rule (CR 401.4), which the card does not say.

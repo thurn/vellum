@@ -6,7 +6,7 @@ use super::super::words::{mana_text, uncapitalized};
 use crate::Behavior;
 use crate::effect::Effect;
 use crate::mana::ManaCost;
-use crate::trigger::Trigger;
+use crate::trigger::{DealtTo, Trigger, TriggerEvent};
 
 impl Ctx {
     /// "It deals an additional 3 damage to that player or planeswalker at the beginning of your next
@@ -24,15 +24,21 @@ impl Ctx {
         self.this_is_it |= more;
         let mut clauses = self.body(ability.body());
         self.this_is_it = was_it;
-        let lead = self.trigger_text(trigger);
+        let mut lead = self.trigger_text(trigger);
+        let mut payer = "that player or that planeswalker's controller pays";
+        // Only a player can have been dealt the damage, never a planeswalker: "their next draw
+        // step unless they pay {1}".
+        if self.damages_players_alone() {
+            lead = lead.replacen("that player's next", "their next", 1);
+            payer = "they pay";
+        }
         let step = if lead.ends_with(" step") { "" } else { " step" };
         if let Some(last) = clauses.last_mut() {
             if more {
                 *last = last.replacen(" deals ", " deals an additional ", 1);
             }
             *last = format!(
-                "{last} {}{step} unless that player or that planeswalker's controller pays {} \
-                 before that step",
+                "{last} {}{step} unless {payer} {} before that step",
                 uncapitalized(&lead),
                 mana_text(cost)
             );
@@ -57,6 +63,23 @@ impl Ctx {
                         )
                     }))
                 })
+        })
+    }
+
+    /// Whether an ability of the face triggers on damage to a player.
+    fn damages_players_alone(&self) -> bool {
+        self.face.is_some_and(|face| {
+            face.abilities.iter().any(|ability| {
+                ability.trigger().is_some_and(|trigger| {
+                    matches!(
+                        trigger.event,
+                        TriggerEvent::DealsDamage {
+                            to: DealtTo::Player,
+                            ..
+                        }
+                    )
+                })
+            })
         })
     }
 

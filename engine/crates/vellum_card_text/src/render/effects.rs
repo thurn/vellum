@@ -321,6 +321,7 @@ impl Ctx {
             }
             Effect::Keep(keep) => self.keep(keep),
             Effect::ReturnToHand(objects) => super::commanders::recovered(objects)
+                .or_else(|| self.return_attached_to_target(objects))
                 .map_or_else(|| self.return_to_hand(objects), |said| vec![said]),
             Effect::PutIntoGraveyard(objects) => self.put_into_graveyard(objects),
             Effect::ReturnToBattlefield(Objects::ExceptThose(&Objects::All {

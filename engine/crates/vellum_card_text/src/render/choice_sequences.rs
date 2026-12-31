@@ -1,12 +1,19 @@
 //! Sequences of instructions that Oracle text says in one sentence of their own.
 
 use super::Ctx;
+use super::filters::Kind;
 use crate::effect::{Amount, Effect, Objects, Players};
 use crate::phrases::NONBASIC_LANDWALK_TYPES;
 use crate::{
     Condition, CostAction, CounterKind, Duration, Filter, Keywords, Modification, OpponentsChoice,
-    Subtype, TargetSpec,
+    Subtype, Supertypes, TargetSpec,
 };
+
+/// The first two targets together.
+const BOTH: Objects = Objects::And(
+    &Objects::Target(crate::index::SpecIx::new(0)),
+    &Objects::Target(crate::index::SpecIx::new(1)),
+);
 
 /// Each basic land type with the walk that reads it (CR 702.14a).
 const WALKS: [(Subtype, Keywords); 5] = [
@@ -24,6 +31,8 @@ impl Ctx {
             .or_else(|| self.one_of_two_exiled(effects))
             .or_else(|| self.copy_of_opponents_choice(effects))
             .or_else(|| self.one_of_two_sacrificed(effects))
+            .or_else(|| self.one_sacrificed_other_countered(effects))
+            .or_else(|| self.sacrifice_supertype_or_else(effects))
     }
 
     /// "Target creature gains landwalk of each of the land types of the sacrificed land until
@@ -185,6 +194,112 @@ impl Ctx {
         self.mentioned[0] = true;
         let mut clauses = self.sequence_bounding_x(effects);
         clauses.insert(0, format!("an opponent chooses {target} they control"));
+        Some(clauses)
+    }
+
+    /// "Choose two target creatures controlled by the same opponent. That player chooses and
+    /// sacrifices one of those creatures. Put a -1/-1 counter on the other."
+    fn one_sacrificed_other_countered(&mut self, effects: &[Effect]) -> Option<Vec<String>> {
+        let [first, second] = self.targets[..] else {
+            return None;
+        };
+        let [
+            Effect::Choose {
+                player: Players::ControllerOf(whose),
+                among,
+                prompt,
+                optional: false,
+                hidden: false,
+            },
+            Effect::If {
+                condition: Condition::Is(Objects::Those, Filter::OneOf(chosen)),
+                then: Effect::Sequence([Effect::Sacrifice(lost), countered]),
+                otherwise: Some(Effect::Sequence([Effect::Sacrifice(lost_else), countered_else])),
+            },
+        ] = *effects
+        else {
+            return None;
+        };
+        let (one, other) = (
+            Objects::Target(crate::index::SpecIx::new(0)),
+            Objects::Target(crate::index::SpecIx::new(1)),
+        );
+        let counters = |effect: &Effect, on: Objects| {
+            matches!(*effect, Effect::AddCounters {
+                objects,
+                kind: CounterKind::MinusOne,
+                count: Amount::Fixed(1),
+            } if objects == on)
+        };
+        // Each branch puts the counter on the creature that it doesn't sacrifice.
+        if whose != BOTH
+            || among != BOTH
+            || prompt.most != 1
+            || *chosen != one
+            || (*lost, *lost_else) != (one, other)
+            || !counters(countered, other)
+            || !counters(countered_else, one)
+        {
+            return None;
+        }
+        let theirs = TargetSpec::permanent(Filter::All(&[
+            crate::Filter::Types(crate::Types::CREATURE),
+            Filter::Whose(&Players::EachOpponent),
+        ]));
+        if first != theirs || second != TargetSpec::creature().controlled_by_target(0) {
+            return None;
+        }
+        self.mentioned[0] = true;
+        self.mentioned[1] = true;
+        Some(vec![
+            "choose two target creatures controlled by the same opponent".to_owned(),
+            "that player chooses and sacrifices one of those creatures".to_owned(),
+            "put a -1/-1 counter on the other".to_owned(),
+        ])
+    }
+
+    /// "You may sacrifice a Forest. If you sacrifice a snow Forest this way, ... If you don't
+    /// sacrifice a Forest, ...": one question about the sacrifice, asked both ways.
+    fn sacrifice_supertype_or_else(&mut self, effects: &[Effect]) -> Option<Vec<String>> {
+        let [
+            may @ Effect::May {
+                player: Players::You,
+                effect:
+                    &Effect::SacrificeChosen {
+                        player: Players::You,
+                        filter,
+                        count: Amount::Fixed(1),
+                        other: false,
+                        ..
+                    },
+            },
+            Effect::If {
+                condition: Condition::Did,
+                then:
+                    &Effect::If {
+                        condition:
+                            Condition::Is(Objects::Sacrificed, Filter::Supertypes(Supertypes::SNOW)),
+                        then: snow,
+                        otherwise: None,
+                    },
+                otherwise: Some(&Effect::Sequence(&[lost, dealt @ Effect::DealDamage { .. }])),
+            },
+        ] = *effects
+        else {
+            return None;
+        };
+        let mut clauses = self.effect(&may);
+        let noun = self.noun(filter, Kind::Permanent).singular(Kind::Permanent);
+        let won = self.effect(snow).join(". ");
+        clauses.push(format!("if you sacrifice a snow {noun} this way, {won}"));
+        let lost = self.effect(&lost).join(". ");
+        let was_it = self.this_is_it;
+        self.this_is_it = true;
+        let dealt = self.effect(&dealt).join(". ");
+        self.this_is_it = was_it;
+        clauses.push(format!(
+            "if you don't sacrifice a {noun}, {lost} and {dealt}"
+        ));
         Some(clauses)
     }
 }
