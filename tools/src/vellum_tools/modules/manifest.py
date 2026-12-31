@@ -94,7 +94,11 @@ class Module:
     @property
     def mode_ids(self) -> tuple[str, ...]:
         """The ids of the module's modes, in the order of its rules crate's `MODES`."""
-        return (self.id, *self.further_modes) if self.mode else ()
+        if not self.mode:
+            return ()
+        ids: list[str] = [self.id]
+        ids.extend(self.further_modes)
+        return tuple(ids)
 
     def registers(self, role: str) -> bool:
         return self.mode if role == "rules" else self.client
