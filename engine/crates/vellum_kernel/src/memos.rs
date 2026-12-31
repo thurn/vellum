@@ -73,6 +73,7 @@ mod reductions;
 mod secret;
 mod sector;
 mod spell;
+mod split;
 mod stored_dice;
 mod stored_kinds;
 mod until;

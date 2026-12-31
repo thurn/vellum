@@ -226,7 +226,13 @@ impl<L: Layout> Memo<L> {
 
     /// The link it holds to another object, which may have left its slot since.
     #[inline]
-    pub(super) fn link(self) -> Option<Link<L>> {
+    pub(super) fn link(mut self) -> Option<Link<L>> {
+        self.link_mut().copied()
+    }
+
+    /// [`Memo::link`], in place.
+    #[inline]
+    pub(super) fn link_mut(&mut self) -> Option<&mut Link<L>> {
         match self {
             Memo::Paid(_)
             | Memo::X(_)

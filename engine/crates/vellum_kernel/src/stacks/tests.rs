@@ -31,6 +31,7 @@ use crate::table::{CardTable, GameTable};
 use crate::trackers::Tracker;
 use crate::zone::Place;
 
+mod alike;
 mod words;
 
 static BEAR: CardDef = CardDef {
