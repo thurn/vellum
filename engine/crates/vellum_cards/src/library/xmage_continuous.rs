@@ -1,9 +1,10 @@
 //! Interactions translated from XMage's tests of continuous effects.
 
-use vellum_engine::{TurnStep, Zone};
-use vellum_scenario::{Action, Assertion, DecisionKind, P0, P1, Pick, Scenario, SnapshotRef};
+use vellum_card::{CounterKind, DecisionKind, TurnStep, Zone};
+use vellum_scenario::{Action, Assertion, P0, P1, Pick, Scenario};
 
 use crate::names;
+use vellum_scenario_types::SnapshotRef;
 
 const ALMS_BEAST: &[Scenario] =
     &[
