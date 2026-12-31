@@ -318,12 +318,7 @@ fn a_spell_is_cast_at_no_more_targets_than_its_life_pays_for() {
         let (mut g, purge) = purging(5, Profile::EXACT);
         g.pick(cast(purge));
         g.pick(Opt::Number(chosen));
-        // One of the two creatures.
-        if chosen > 0 {
-            let d = g.current();
-            g.choose(Choice(0));
-            assert_eq!(d.kind, DecisionKind::Target, "{d:?}");
-        }
+        // The two Terrors are alike, so which one is targeted is not asked.
         assert_eq!(g.s.object(purge).zone(), Zone::Stack);
         assert_eq!(g.s.player(g.me).life(), 5 - 3 * i16::from(chosen));
     }
@@ -342,7 +337,5 @@ fn a_spell_cast_free_still_takes_life_for_each_target() {
     g.pass_both();
     assert_eq!(counts(&mut g), 2);
     g.pick(Opt::Number(1));
-    g.decide();
-    g.choose(Choice(0));
     assert_eq!(g.s.player(g.me).life(), 2);
 }
