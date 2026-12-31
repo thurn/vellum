@@ -405,8 +405,7 @@ fn past_lower_limits<L: Layout>(
             && filter.has_mana_value_floor()
         {
             let stops = |x| {
-                let stops =
-                    |_, words: &Words| prohibits_face(filter, face, face, x, &|| 0, words);
+                let stops = |_, words: &Words| prohibits_face(filter, face, face, x, &|| 0, words);
                 any_accepts(s, t, player, Rules::NONE.with(id), &stops)
             };
             // A larger X only takes the mana value further past a lower limit.
