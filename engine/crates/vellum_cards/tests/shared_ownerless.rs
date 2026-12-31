@@ -4,7 +4,7 @@ use vellum_cards::{CARDS, names};
 use vellum_engine::card::{Castings, FaceIx};
 use vellum_scenario::Live;
 use vellum_scenario::prelude::{
-    Action, DecisionKind, ME, P0, P1, Resolve, Scenario, THEM, TurnStep, Zone, advance_to,
+    Action, Assertion, DecisionKind, ME, P0, P1, Resolve, Scenario, THEM, TurnStep, Zone, advance_to,
 };
 use vellum_scenario::run;
 
@@ -141,6 +141,40 @@ fn osteomancer_adept_shares_a_deck_with_other_cards_that_add_a_cost_to_a_cast() 
             },
             ME.has_cards(Zone::Exile, 3),
         ]);
+
+    run(&CARDS, &SCENARIO).unwrap();
+}
+
+/// Thieving Varmint's mana is only for spells its controller doesn't own. A card from the shared
+/// library has no owner until it is cast, and then the caster owns it, so the mana can't pay for
+/// it and the cast is not offered.
+#[test]
+fn mana_for_spells_you_dont_own_does_not_offer_a_card_from_the_shared_library() {
+    const SCENARIO: Scenario = Scenario::new("Thieving Varmint in a shared-deck game")
+        .at(1, P1, TurnStep::PrecombatMain)
+        .battlefield(P1, &[names::THIEVING_VARMINT])
+        .hand(P1, &[names::SCARE_TACTICS])
+        .shared_library(&[names::PLAINS])
+        .actions(&[Action::Assert {
+            assertion: Assertion::CastAvailable {
+                player: P1,
+                zone: Zone::Hand,
+                card: names::SCARE_TACTICS,
+                available: false,
+            },
+        }]);
+
+    run(&CARDS, &SCENARIO).unwrap();
+}
+
+#[test]
+fn tmp_tbsew_cast() {
+    const SCENARIO: Scenario = Scenario::new("tmp")
+        .at(1, P1, TurnStep::PrecombatMain)
+        .battlefield(P1, &[names::THIEVING_VARMINT])
+        .hand(P1, &[names::SCARE_TACTICS])
+        .shared_library(&[names::PLAINS])
+        .actions(&[THEM.casts(names::SCARE_TACTICS), Resolve]);
 
     run(&CARDS, &SCENARIO).unwrap();
 }

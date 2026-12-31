@@ -114,11 +114,11 @@ impl<L: Layout> Paying<L> {
         // A card in a library or graveyard that the players share has no owner until a player
         // casts it, and then that player owns it ([`State::claim`]). It is judged as the spell it
         // would be, so that what is offered can also be paid for.
-        let owner = s.object(slot).owner().unwrap_or(you);
+        let owner = s.object(slot).owner();
         let matches_owner = if *players == Players::You {
-            owner == you
+            owner == Some(you)
         } else {
-            s.opponents_of(you).contains(owner)
+            owner.is_some_and(|owner| s.opponents_of(you).contains(owner))
         };
         Some(matches_owner != negated)
     }
