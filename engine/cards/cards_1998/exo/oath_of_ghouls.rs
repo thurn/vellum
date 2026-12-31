@@ -11,8 +11,7 @@
 use crate::prelude::*;
 
 /// The creature cards in a player's graveyard, read with that player as "you".
-const CREATURE_CARDS: Amount =
-    Amount::Count(&cards_in(Zone::Graveyard, &Players::You, creature()));
+const CREATURE_CARDS: Amount = Amount::Count(&cards_in(Zone::Graveyard, &Players::You, creature()));
 
 pub static CARD: CardDef = Printed::OathOfGhouls
     .abilities(&[

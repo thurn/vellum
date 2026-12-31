@@ -46,14 +46,16 @@ impl Ctx {
     /// "Whose graveyard has fewer creature cards in it than their graveyard does"
     /// ([`CarriedChoice::OpponentsWithFewer`]).
     fn fewer_in_graveyard(&mut self, targets: &[TargetSpec]) -> Option<String> {
-        let filter = targets.iter().find_map(|spec| match spec.chosen_by_carried {
-            Some(CarriedChoice::OpponentsWithFewer(&Amount::Count(&Objects::InZoneOf {
-                zone: Zone::Graveyard,
-                filter,
-                ..
-            }))) => Some(filter),
-            _ => None,
-        })?;
+        let filter = targets
+            .iter()
+            .find_map(|spec| match spec.chosen_by_carried {
+                Some(CarriedChoice::OpponentsWithFewer(&Amount::Count(&Objects::InZoneOf {
+                    zone: Zone::Graveyard,
+                    filter,
+                    ..
+                }))) => Some(filter),
+                _ => None,
+            })?;
         let card = Kind::Card(None);
         let cards = self.noun(filter, card).plural(card);
         Some(format!(
