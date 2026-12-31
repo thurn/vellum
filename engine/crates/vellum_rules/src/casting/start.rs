@@ -772,13 +772,11 @@ pub(crate) fn may_cast_instruction<L: Layout>(
         let owners: Vec<Seat> = run.in_turn_order(player).collect();
         for owner in owners {
             let (game, resolution) = run.resolving();
-            let owned = cards.filter(|slot| game.state.owner(slot) == owner);
+            let owned = cards.filter(|slot| game.state.object(slot).owner() == Some(owner));
             let spells = offer_any_number(
                 game, resolution, owned, owner, terms, below, copy, face, shared, None,
             )?;
-            for slot in spells.iter() {
-                cast.insert(slot);
-            }
+            cast |= spells;
         }
         return Ok(Outcome::acted_on(run.state(), cast));
     }
