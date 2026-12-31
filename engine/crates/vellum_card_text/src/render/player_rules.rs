@@ -528,7 +528,12 @@ fn lasting(clause: String, duration: Option<Duration>) -> String {
                 super::words::source_bound(bound, "this permanent")
             )
         }
-        Some(lasts @ (Duration::UntilPlayerCasts(_) | Duration::WhileTopOfLibrary)) => {
+        Some(
+            lasts @ (Duration::UntilPlayerCasts(_)
+            | Duration::EndOfTurnOrRolled(_)
+            | Duration::WhileFirstCarriedRemains
+            | Duration::WhileTopOfLibrary),
+        ) => {
             format!("{}, {clause}", super::while_it_has::waiting_words(lasts))
         }
         Some(Duration::Indefinite) => format!("{clause} for the rest of the game"),

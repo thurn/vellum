@@ -26006,5 +26006,12 @@
     "diff": [
       "Hall of Mirrors: visit — [-choose-] {+all creatures you control other than+} target creature you control [-. each other creature you control becomes-] {+become+} a copy of [-that creature-] {+it+} until end of turn , except [-it isn't-] {+they aren't+} legendary ."
     ]
+  },
+  "Ferris Wheel": {
+    "reason": "wording",
+    "note": "The Oracle text calls the card this Attraction where the rendering uses its short name for the card itself.",
+    "diff": [
+      "Ferris Wheel: visit — choose target creature that hasn't been phased out with [-this Attraction-] {+~+} . that creature phases out until you roll a 3 or less while rolling to visit your Attractions ."
+    ]
   }
 }

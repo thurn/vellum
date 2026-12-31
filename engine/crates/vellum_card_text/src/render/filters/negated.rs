@@ -220,8 +220,9 @@ impl Ctx {
                     crate::PastFact::BlockedOrBecameBlockedSinceYourLastUpkeep => {
                         "that hasn't blocked or been blocked since your last upkeep"
                     }
+                    crate::PastFact::PhasedOutWithThis => "that hasn't been phased out with ~",
                 }
-                .to_owned(),
+                .replace('~', &self.this),
             ),
             Filter::TurnedUpThisTurn => {
                 noun.suffix("that wasn't turned face up this turn".to_owned());

@@ -562,6 +562,18 @@ pub enum KeywordEffect {
     ///
     /// [CR 702.26c]: https://yawgatog.com/resources/magic-rules/#R70226c
     PhaseIn(Objects),
+    /// "[Permanents] phase out until you roll a [number] or less while rolling to visit your
+    /// Attractions" ([CR 610.4]): "A second one-shot effect is created immediately after the specified
+    /// event. This second one-shot effect causes the permanent to phase in." No untap step phases them
+    /// in before that. Only such a roll of the ability's controller does, whoever controls the
+    /// permanents and whatever became of the ability's source, and another roll of a die does not. If
+    /// that player made such a roll after the ability triggered, nothing phases out (see CR 610.4c).
+    /// Each permanent remembers that the source phased it out
+    /// ([`crate::Filter::PhasedOutWithThis`]). The outcome is the permanents that phased out. Ferris
+    /// Wheel.
+    ///
+    /// [CR 610.4]: https://yawgatog.com/resources/magic-rules/#R6104
+    PhaseOutUntilVisitRoll { objects: Objects, most: u8 },
     /// "Simultaneously, all phased-out [matching permanents] phase in and all [matching permanents]
     /// with phasing phase out." Both groups are chosen before either changes, whoever controls them,
     /// so nothing phases out and in again. What phased out indirectly, with what it was attached to,

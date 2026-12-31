@@ -199,9 +199,11 @@ impl Scope<'_> {
             // Only the copy replacements take it: the rules end only a copy effect.
             Some(Duration::UntilTurnedFaceDown) => Err(Malformed::Copy),
             // It lasts while what a delayed ability carries is exiled or while a player has a counter.
-            Some(Duration::WhileAnyCarriedExiled | Duration::WhilePlayerHas(_)) => {
-                Err(Malformed::Delayed)
-            }
+            Some(
+                Duration::WhileAnyCarriedExiled
+                | Duration::WhileFirstCarriedRemains
+                | Duration::WhilePlayerHas(_),
+            ) => Err(Malformed::Delayed),
             Some(Duration::WhileAffectedHas(_))
                 if !matches!(
                     effect,
@@ -359,6 +361,12 @@ impl Scope<'_> {
                 }
                 _ => Err(Malformed::NotYet(
                     "`Duration::UntilPlayerCasts` but on an `Effect::Modify` that changes no controller, until a spell of some `Filter::Types` is cast",
+                )),
+            },
+            Some(Duration::EndOfTurnOrRolled(_)) => match effect {
+                Effect::Modify { modifications, .. } if !changes_control(modifications) => Ok(()),
+                _ => Err(Malformed::NotYet(
+                    "`Duration::EndOfTurnOrRolled` but on an `Effect::Modify` that changes no controller",
                 )),
             },
             Some(Duration::WhileTopOfLibrary) => while_top_of_library(effect),

@@ -216,6 +216,9 @@ fn finish_cleanup<L: Layout>(
     if t.can(Capability::FollowsTopCard) {
         s.expire(Duration::WhileTopOfLibrary);
     }
+    if t.can(Capability::UntilDieRolled) {
+        s.expire(Duration::EndOfTurnOrRolled);
+    }
     if t.can(Capability::OffersSideboard) {
         s.withdraw_offered()?;
     }

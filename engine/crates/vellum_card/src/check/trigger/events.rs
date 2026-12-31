@@ -136,6 +136,15 @@ pub(in crate::check) const fn while_exiled(trigger: &crate::Trigger) -> bool {
         && trigger.alternative.is_none()
 }
 
+/// Whether an ability is about one object it carries, an Attraction visited, and lasts "for as long
+/// as that Attraction is on the battlefield" ([`Duration::WhileFirstCarriedRemains`]).
+pub(in crate::check) const fn while_first_carried_remains(trigger: &crate::Trigger) -> bool {
+    matches!(trigger.until, Some(Duration::WhileFirstCarriedRemains))
+        && matches!(trigger.event, TriggerEvent::Visited)
+        && matches!(trigger.subject, Subject::Carried(_))
+        && trigger.alternative.is_none()
+}
+
 /// Whether `objects`, [`Objects::Carried`] or [`Objects::CarriedYouControl`], are what the trigger
 /// of `ability` leaves it: what a delayed ability was made to carry, the attackers of "whenever
 /// you attack", the creatures of "whenever one or more ... deal combat damage" or of "whenever ...

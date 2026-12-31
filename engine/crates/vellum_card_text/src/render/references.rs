@@ -138,6 +138,15 @@ impl Ctx {
             Objects::VoteLeaders => "each card with the most votes or tied for most votes".into(),
             Objects::ExiledThisWay => "cards exiled this way".to_owned(),
             Objects::ExiledForThisCost => "the exiled cards".to_owned(),
+            // "For as long as that Attraction is on the battlefield, ... copy the exiled card": what
+            // the ability carries beside the permanent it is about.
+            Objects::CarriedPart(CarriedPart::Others)
+                if self.trigger.is_some_and(|trigger| {
+                    trigger.until == Some(crate::Duration::WhileFirstCarriedRemains)
+                }) =>
+            {
+                "the exiled card".to_owned()
+            }
             Objects::ExceptThose(&Objects::ExiledThisWay)
             | Objects::CarriedPart(CarriedPart::Others) => {
                 "the other cards exiled this way".to_owned()

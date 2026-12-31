@@ -318,6 +318,7 @@ mod tests {
             Duration::EndOfThisTurnsCombat,
             Duration::EndOfThisUpkeep,
             Duration::WhileSourceTappedAndMatches,
+            Duration::EndOfTurnOrRolled,
         ];
         for bound in SeatBound::ALL {
             all.push(Duration::Seated(bound));

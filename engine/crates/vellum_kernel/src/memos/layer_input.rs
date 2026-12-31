@@ -58,6 +58,8 @@ impl<L: Layout> Memo<L> {
             | Memo::CounterPutBy(_)
             | Memo::PhasedOutUnder(_)
             | Memo::PhasedOutUntil(_)
+            | Memo::PhasedOutUntilRoll(..)
+            | Memo::PhasedOutWith(_)
             | Memo::PhasesInTapped
             | Memo::PartOf(_)
             | Memo::ExileViewers(_)

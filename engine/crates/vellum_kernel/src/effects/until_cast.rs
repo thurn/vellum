@@ -107,4 +107,17 @@ impl<L: Layout> State<L> {
         self.settle_ended(done);
         done.any
     }
+
+    /// Ends the effects that last until a player rolls `result`, which one just has
+    /// ([`Duration::EndOfTurnOrRolled`]). Says whether any ended.
+    #[cold]
+    #[inline(never)]
+    pub fn end_until_rolled(&mut self, t: &GameTable, result: i64) -> bool {
+        let done = self.effects.end(|e| {
+            e.duration != Duration::EndOfTurnOrRolled
+                || (t.roll_that_ends(e.source)).is_none_or(|awaited| i64::from(awaited) != result)
+        });
+        self.settle_ended(done);
+        done.any
+    }
 }

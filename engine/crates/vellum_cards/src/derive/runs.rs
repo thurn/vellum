@@ -5,7 +5,7 @@ use std::collections::{BTreeSet, VecDeque};
 use vellum_engine::{DecisionKind, Large, Layout, Small};
 use vellum_scenario::{Action, Scenario};
 
-use super::plan::is_for_ante;
+use super::plan::is_dealt_in_large;
 use super::play::{Answers, Walk, walk};
 use super::position::Place;
 use super::unreached::Alike;
@@ -94,7 +94,7 @@ impl Generator<'_> {
         stimuli: &[play::Stimulus],
         seen: &mut BTreeSet<String>,
     ) -> bool {
-        if is_for_ante(self.cards, start) {
+        if is_dealt_in_large(self.cards, start) {
             let from = Walk::<Large>::new(self.cards, start, prelude);
             return self.play_from(from, place, start, prelude, label, stimuli, seen);
         }

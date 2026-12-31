@@ -829,4 +829,13 @@ pub enum Memo<L: Layout = Small> {
     /// effect that exiled it noted ([`vellum_card::Bring::ExileNoting`]). One memo for each kind. It
     /// ends as the card leaves exile (see CR 400.7), and is written only by that instruction.
     NotedCounters(vellum_card::CounterKind, L::Count),
+    /// The permanent phased out until this player rolls this number or less while rolling to visit
+    /// their Attractions, which phases it in at once ([`State::phase_in`]). Until then the untap step
+    /// doesn't phase it in (see CR 610.4a), whatever became of what phased it out. It ends as the
+    /// permanent phases in for any reason.
+    PhasedOutUntilRoll(Seat, u8),
+    /// An ability of this object phased the permanent out ([`State::note_phased_out_with`]). The
+    /// permanent keeps it as it phases in, since it is still the same object (see CR 702.26d). Written
+    /// only in a game that asks ([`crate::Capability::ReadsPhasedOutWith`]).
+    PhasedOutWith(Link<L>),
 }

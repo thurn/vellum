@@ -114,6 +114,19 @@ impl Ctx {
                 vec![self.acts(("convert", "converts"), objects, "")]
             }
             KeywordEffect::PhaseIn(objects) => vec![self.phase_in(objects)],
+            // "Choose target creature ... That creature phases out until you roll a 3 or less".
+            KeywordEffect::PhaseOutUntilVisitRoll { objects, most } => {
+                let chosen = self.objects(objects);
+                let (those, phase) = if self.is_plural(objects) {
+                    ("Those creatures", "phase")
+                } else {
+                    ("That creature", "phases")
+                };
+                vec![format!(
+                    "choose {chosen}. {those} {phase} out until you roll a {most} or less while \
+                     rolling to visit your Attractions"
+                )]
+            }
             KeywordEffect::PhaseSwap { filter } => vec![self.phase_swap(*filter)],
             KeywordEffect::CombatOnly(objects) => {
                 let creatures = if self.is_plural(objects) {

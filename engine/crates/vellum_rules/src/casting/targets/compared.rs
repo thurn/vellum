@@ -83,6 +83,13 @@ pub(super) fn compared_with<L: Layout>(
         // a filter has both capabilities, so most games pay no test for it.
         Some(source.map_or(0, |r| u64::from(crate::filter::object_as_x(r))))
     } else if t.can(Capability::ManaValueAmount)
+        && t.can(Capability::ReadsPhasedOutWith)
+        && spec.filter.reads_phased_out_with()
+    {
+        // "Target creature that hasn't been phased out with this": "this" is the ability's source,
+        // even one that has left ([`vellum_card::Filter::PhasedOutWithThis`]).
+        Some(source.map_or(0, |r| u64::from(crate::filter::object_as_x(r))))
+    } else if t.can(Capability::ManaValueAmount)
         && t.can(Capability::ReadsBlocks)
         && spec.filter.reads_block()
     {

@@ -16,9 +16,10 @@ use crate::state::{AbilityRef, State, TriggeredAbility};
 /// The modes chosen for a modal triggered ability on the stack ([`StackEntry::modes`]), a bit
 /// each by the mode's printed place. A triggered ability chooses each mode at most once (the
 /// card table refuses one that may repeat a mode), so one byte says them all, which fits where
-/// a [`ModePicks`] would make every entry larger. The last bit is no mode, since the card table
-/// refuses a triggered ability of eight: it says of any ability whether its source became untapped
-/// after it was put on the stack.
+/// a [`ModePicks`] would make every entry larger. The last two bits are no modes, since the card
+/// table refuses a triggered ability of seven or more. Each says what happened since an ability was
+/// put on the stack: the last whether its source became untapped, and the one before it whether what
+/// its effect would last until has happened.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
 pub struct TriggerModes(u8);
 
@@ -27,17 +28,13 @@ const _: () = assert!(ModePicks::MAX_MODES == 8);
 impl TriggerModes {
     fn of(picks: ModePicks) -> Self {
         let modes = picks.iter().fold(0, |modes, mode| modes | 1 << mode.get());
-        debug_assert_eq!(
-            modes & Self::SOURCE_UNTAPPED,
-            0,
-            "a triggered ability of eight modes"
-        );
+        debug_assert_eq!(modes & Self::SINCE, 0, "a triggered ability of seven modes");
         Self(modes)
     }
 
     /// The modes as picks, in printed order.
     fn picks(self) -> ModePicks {
-        (0..Self::SOURCE_UNTAPPED_BIT)
+        (0..Self::UNTIL_HAPPENED_BIT)
             .filter(|mode| self.0 & (1 << mode) != 0)
             .fold(ModePicks::default(), |picks, mode| {
                 picks.with(ModeIx::new(mode))
@@ -46,11 +43,15 @@ impl TriggerModes {
 
     #[inline]
     pub fn is_empty(self) -> bool {
-        self.0 & !Self::SOURCE_UNTAPPED == 0
+        self.0 & !Self::SINCE == 0
     }
 
     const SOURCE_UNTAPPED_BIT: u8 = 7;
     const SOURCE_UNTAPPED: u8 = 1 << Self::SOURCE_UNTAPPED_BIT;
+    const UNTIL_HAPPENED_BIT: u8 = 6;
+    const UNTIL_HAPPENED: u8 = 1 << Self::UNTIL_HAPPENED_BIT;
+    /// The bits that say what happened since the ability was put on the stack.
+    const SINCE: u8 = Self::SOURCE_UNTAPPED | Self::UNTIL_HAPPENED;
 
     /// Whether the ability's source became untapped after the ability was put on the stack
     /// ([`State::note_source_untapped`]), so that nothing it starts "for as long as [the source]
@@ -63,6 +64,24 @@ impl TriggerModes {
 
     pub(super) fn with_source_untapped(self) -> Self {
         Self(self.0 | Self::SOURCE_UNTAPPED)
+    }
+
+    /// Whether the event that the ability would phase a permanent out "until" has happened since it was
+    /// put on the stack ([`State::note_until_happened`]), so that the permanent doesn't phase out
+    /// (see CR 610.4c).
+    #[inline]
+    pub fn until_happened(self) -> bool {
+        self.0 & Self::UNTIL_HAPPENED != 0
+    }
+
+    /// The same modes for a copy of the ability, which is put on the stack only now (see CR 707.10).
+    #[must_use]
+    pub fn without_until_happened(self) -> Self {
+        Self(self.0 & !Self::UNTIL_HAPPENED)
+    }
+
+    pub(super) fn with_until_happened(self) -> Self {
+        Self(self.0 | Self::UNTIL_HAPPENED)
     }
 }
 
@@ -138,11 +157,8 @@ impl<L: Layout> State<L> {
                 Ok(())
             }
             StackItem::Triggered { .. } => {
-                let untapped = entry.modes.source_untapped();
-                entry.modes = TriggerModes::of(picks);
-                if untapped {
-                    entry.modes = entry.modes.with_source_untapped();
-                }
+                let since = entry.modes.0 & TriggerModes::SINCE;
+                entry.modes = TriggerModes(TriggerModes::of(picks).0 | since);
                 Ok(())
             }
         }

@@ -11,14 +11,21 @@ use crate::state::State;
 
 /// Whether `fact` is true of the permanent in `slot`, with `you` as the player the filter is read
 /// for. A fact about the source of the ability that asks is false here, because only a resolution
-/// knows the source.
+/// knows the source, but for what that source phased out: a target's reader passes the source as `x`
+/// ([`object_as_x`](super::super::object_as_x)).
 #[cold]
 #[inline(never)]
-pub(super) fn holds<L: Layout>(s: &State<L>, slot: L::Slot, you: Seat, fact: PastFact) -> bool {
+pub(super) fn holds<L: Layout>(
+    s: &State<L>,
+    slot: L::Slot,
+    (you, x): (Seat, u32),
+    fact: PastFact,
+) -> bool {
     match fact {
         PastFact::DealtDamageByThis
         | PastFact::DealtDamageToThisThisTurn
         | PastFact::TappedToPayForThis => false,
+        PastFact::PhasedOutWithThis => s.was_phased_out_with(slot, x),
         PastFact::WasBlockedThisTurn => s.was_blocked_this_turn(s.object_ref(slot)),
         PastFact::AttackedDuringYourLastTurn => s.attacked_last_turn_of(slot, you),
         PastFact::AttackedDuringControllersLastTurn => {

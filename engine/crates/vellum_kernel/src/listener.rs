@@ -183,6 +183,15 @@ pub fn listens_to(trigger: &Trigger, zones: ZoneSet) -> Result<Option<EventKind>
         (About::Filtered, Subject::Carried(_)) if trigger.delayed && kind == EventKind::Played => {
             Ok(())
         }
+        // "For as long as that Attraction is on the battlefield, whenever you visit it": the
+        // delayed-trigger store compares the Attraction visited with the one the ability carries.
+        (About::Either, Subject::Carried(_))
+            if trigger.delayed
+                && trigger.until.is_some()
+                && matches!(classified, ClassifiedTrigger::Visited) =>
+        {
+            Ok(())
+        }
         // A delayed ability matched against each attacker of a declaration in turn, in the
         // delayed-trigger store (`vellum_rules`' `delayed_triggers`).
         (

@@ -174,7 +174,7 @@ fn settle_die<L: Layout>(
         crate::continuous::layers::rederive(game.state, game.table)?;
     }
     game.settle(rolled)?;
-    Ok(())
+    crate::continuous::ended_by_roll(game.state, game.table, game.sink, result)
 }
 
 /// `player` has rolled one or more dice at one time, each settled

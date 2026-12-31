@@ -45,6 +45,7 @@ impl KeywordEffect {
             | KeywordEffect::MayPayToEnd(_)
             | KeywordEffect::Convert(_)
             | KeywordEffect::PhaseIn(_)
+            | KeywordEffect::PhaseOutUntilVisitRoll { .. }
             | KeywordEffect::PhaseSwap { .. }
             | KeywordEffect::CombatOnly(_)
             | KeywordEffect::RollPlanarDie
@@ -136,6 +137,7 @@ impl KeywordEffect {
             | KeywordEffect::MayPayToEnd(_)
             | KeywordEffect::Convert(_)
             | KeywordEffect::PhaseIn(_)
+            | KeywordEffect::PhaseOutUntilVisitRoll { .. }
             | KeywordEffect::PhaseSwap { .. }
             | KeywordEffect::CombatOnly(_)
             | KeywordEffect::RollPlanarDie

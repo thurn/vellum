@@ -440,6 +440,9 @@ fn watching<L: Layout>(
     } else if let MatchedEvent::DealtDamage { to, .. } = *e {
         // See CR 603.7c. A new object in the same slot isn't the one the ability watches.
         matches!(to, Recipient::Permanent(object) if is_among(object))
+    } else if let MatchedEvent::Visited { object, .. } = *e {
+        // "For as long as that Attraction is on the battlefield, whenever you visit it".
+        is_among(object)
     } else if let MatchedEvent::Unblocked { attacker } = *e {
         // "This turn, when target creature attacks and isn't blocked", in each combat of the turn.
         is_among(attacker)

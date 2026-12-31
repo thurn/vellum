@@ -68,6 +68,7 @@ pub(super) fn add_history(noun: &mut Noun, filter: Filter) {
         Filter::BlockedOrBecameBlockedSinceYourLastUpkeep => {
             "that has blocked or been blocked since your last upkeep"
         }
+        Filter::PhasedOutWithThis => "that has been phased out with ~",
         Filter::EnteredThisTurn => "that entered this turn",
         Filter::CastThisTurnByYou => "you cast this turn",
         Filter::CameUnderControlThisTurn => {

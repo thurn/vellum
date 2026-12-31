@@ -82,6 +82,7 @@ impl<L: Layout> Memo<L> {
             | Memo::DamagedBy(_)
             | Memo::DiedDamagedBy(_)
             | Memo::DamagedThisGameBy(_)
+            | Memo::PhasedOutWith(_)
             | Memo::SoleTarget(_)
             | Memo::ResolvingTarget(_)
             | Memo::EmblemOf(_)
@@ -173,6 +174,7 @@ impl<L: Layout> Memo<L> {
             | Memo::SurveilledBy(_)
             | Memo::MilledThisTurn
             | Memo::PhasesInTapped
+            | Memo::PhasedOutUntilRoll(..)
             | Memo::TributePaid => true,
             // The spell is on the stack while it is being cast, the only time the memo lives.
             Memo::ReducedWith(spell) => zone(spell.slot) == Zone::Stack,
@@ -331,6 +333,8 @@ impl<L: Layout> Memo<L> {
             | (Memo::ResolvingTarget(a), Memo::ResolvingTarget(b))
             | (Memo::DiedDamagedBy(a), Memo::DiedDamagedBy(b))
             | (Memo::DamagedThisGameBy(a), Memo::DamagedThisGameBy(b))
+            // Two objects may each have phased one permanent out.
+            | (Memo::PhasedOutWith(a), Memo::PhasedOutWith(b))
             | (Memo::WasBlocking(a), Memo::WasBlocking(b))
             | (Memo::BlockedEarlierBy(a), Memo::BlockedEarlierBy(b))
             | (Memo::InBlockThisTurnWith(a), Memo::InBlockThisTurnWith(b))
@@ -417,6 +421,8 @@ impl<L: Layout> Memo<L> {
             Memo::Haunts(link) => Memo::Haunts(link.relayout()),
             Memo::ExiledUntil(by) => Memo::ExiledUntil(by.relayout()),
             Memo::PhasedOutUntil(by) => Memo::PhasedOutUntil(by.relayout()),
+            Memo::PhasedOutUntilRoll(player, most) => Memo::PhasedOutUntilRoll(player, most),
+            Memo::PhasedOutWith(by) => Memo::PhasedOutWith(by.relayout()),
             Memo::Chosen(value) => Memo::Chosen(value.relayout()),
             Memo::Really(card) => Memo::Really(crate::relayout::card(card)),
             Memo::PutOntoBattlefieldWith(link) => Memo::PutOntoBattlefieldWith(link.relayout()),
@@ -618,6 +624,7 @@ impl<L: Layout> Memo<L> {
             | Memo::CreatedBy(_)
             | Memo::PhasedOutUnder(_)
             | Memo::PhasedOutUntil(_)
+            | Memo::PhasedOutUntilRoll(..)
             | Memo::PhasesInTapped
             | Memo::ControlledBy(_)
             | Memo::PutOntoBattlefieldBy(_)
@@ -655,6 +662,7 @@ impl<L: Layout> Memo<L> {
             | Memo::TappedToPayFor(_)
             | Memo::DamagedBy(_)
             | Memo::DamagedThisGameBy(_)
+            | Memo::PhasedOutWith(_)
             | Memo::WasBlocking(_)
             | Memo::BlockedEarlierBy(_)
             | Memo::InBlockThisTurnWith(_)

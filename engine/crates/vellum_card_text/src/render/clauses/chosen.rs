@@ -163,6 +163,21 @@ impl Ctx {
         self.discarded = None;
         self.those_named = None;
         self.plural = false;
+        // "Choose an Attraction you control that doesn't have a midway counter on it. Put a midway
+        // counter on it."
+        if let (Players::You, Objects::All { filter, .. }, Amount::Fixed(1)) =
+            (player, among, count)
+            && let Filter::All([.., Filter::Not(Filter::WithCounter(Some(lacks)))]) = filter
+            && *lacks == kind
+        {
+            let permanent = super::super::filters::Kind::Permanent;
+            let counter = crate::render::words::with_article(&format!("{} counter", kind.name()));
+            let chosen = (self.noun(filter, permanent).indefinite(permanent)).replace(
+                &format!("with no {} counters on it", kind.name()),
+                &format!("that doesn't have {counter} on it"),
+            );
+            return Some(format!("choose {chosen}. Put {counter} on it"));
+        }
         Some(self.clause(player, ("put", "puts"), |c| {
             let permanent = super::super::filters::Kind::Permanent;
             let filter = match among {

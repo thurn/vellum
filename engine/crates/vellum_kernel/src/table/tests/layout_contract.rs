@@ -363,6 +363,8 @@ fn numbers() {
             Memo::NotedCounters(vellum_card::CounterKind::PlusOne, 1),
             161,
         ),
+        (Memo::PhasedOutUntilRoll(Seat::P0, 3), 162),
+        (Memo::PhasedOutWith(link), 163),
     ];
     for (memo, number) in memos {
         assert_eq!(variant(&memo), number, "{memo:?}");

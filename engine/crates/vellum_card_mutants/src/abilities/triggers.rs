@@ -120,6 +120,8 @@ fn duration(trigger: &Trigger) -> Option<(&'static str, Kind, String, Trigger)> 
         | vellum_card::Duration::WhileTapped(_)
         | Duration::UntilTurnedFaceDown
         | Duration::WhileAnyCarriedExiled
+        | Duration::WhileFirstCarriedRemains
+        | Duration::EndOfTurnOrRolled(_)
         | Duration::UntilPlayerCasts(_)
         | Duration::WhileTopOfLibrary
         | Duration::WhilePlayerHas(_)

@@ -590,6 +590,8 @@ pub(super) fn duration_suffix(duration: crate::continuous::Duration, this: &str)
             format!(" {}", super::while_attached::kept_by(*attachment, this))
         }
         crate::continuous::Duration::UntilPlayerCasts(_)
+        | crate::continuous::Duration::EndOfTurnOrRolled(_)
+        | crate::continuous::Duration::WhileFirstCarriedRemains
         | crate::continuous::Duration::WhileTopOfLibrary => {
             format!(" {}", super::while_it_has::waiting_words(duration))
         }

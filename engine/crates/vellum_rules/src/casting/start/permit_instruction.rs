@@ -85,6 +85,8 @@ pub(crate) fn permit_instruction<L: Layout>(
         | vellum_card::Duration::WhileAffectedMatches(_)
         | vellum_card::Duration::UntilTurnedFaceDown
         | vellum_card::Duration::WhileAnyCarriedExiled
+        | vellum_card::Duration::WhileFirstCarriedRemains
+        | vellum_card::Duration::EndOfTurnOrRolled(_)
         | vellum_card::Duration::WhilePlayerHas(_)
         | vellum_card::Duration::WhileSameController
         | vellum_card::Duration::UntilThisCardCastFromExile

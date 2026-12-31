@@ -264,6 +264,8 @@ pub(super) fn modify_neighbours(
         | Duration::EndOfNextTurn
         // Ending with the turn alone shows once the card has left the top of the library.
         | Duration::WhileTopOfLibrary
+        // Ending with the turn alone shows once a player has rolled the number.
+        | Duration::EndOfTurnOrRolled(_)
         // Ending with the turn shows in the next turn, and lasting for good after the untap step.
         | Duration::UntilTheirNextUntapStep(_) => &[Duration::EndOfTurn, Duration::Indefinite],
         Duration::UntilYourNextTurn
@@ -276,6 +278,7 @@ pub(super) fn modify_neighbours(
         | Duration::Indefinite
         | Duration::WhileControlled
         | Duration::WhileAnyCarriedExiled
+        | Duration::WhileFirstCarriedRemains
         | Duration::WhilePlayerHas(_)
         | Duration::ThatCombat
         | Duration::ThroughNextCombat(_)

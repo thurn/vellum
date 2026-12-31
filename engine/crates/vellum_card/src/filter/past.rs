@@ -20,10 +20,14 @@ pub enum PastFact {
     TappedToPayForThis,
     /// [`Filter::BlockedOrBecameBlockedSinceYourLastUpkeep`].
     BlockedOrBecameBlockedSinceYourLastUpkeep,
+    /// [`Filter::PhasedOutWithThis`].
+    PhasedOutWithThis,
 }
 
 impl PastFact {
-    /// Whether it is about the source of the ability that asks, which only a resolution finds.
+    /// Whether it is about the source of the ability that asks, which only a resolution finds. A
+    /// target's reader passes the source for [`PastFact::PhasedOutWithThis`]
+    /// ([`Filter::reads_phased_out_with`]).
     pub const fn is_about_this(self) -> bool {
         match self {
             PastFact::DealtDamageByThis
@@ -32,7 +36,8 @@ impl PastFact {
             PastFact::WasBlockedThisTurn
             | PastFact::AttackedDuringYourLastTurn
             | PastFact::AttackedDuringControllersLastTurn
-            | PastFact::BlockedOrBecameBlockedSinceYourLastUpkeep => false,
+            | PastFact::BlockedOrBecameBlockedSinceYourLastUpkeep
+            | PastFact::PhasedOutWithThis => false,
         }
     }
 }
@@ -105,4 +110,40 @@ impl Filter {
     /// [CR 509.1h]: https://yawgatog.com/resources/magic-rules/#R5091h
     pub const BlockedOrBecameBlockedSinceYourLastUpkeep: Filter =
         Filter::Past(PastFact::BlockedOrBecameBlockedSinceYourLastUpkeep);
+
+    /// "That has been phased out with this": an ability of the source phased it out directly
+    /// ([`crate::KeywordEffect::PhaseOutUntilVisitRoll`]), in any turn and whether or not it has phased
+    /// in since. Phasing makes no new object (see CR 702.26d), but a permanent that left the
+    /// battlefield and returned is one, and so is a source that did ([CR 400.7]): "An object that moves
+    /// from one zone to another becomes a new object with no memory of, or relation to, its previous
+    /// existence." A target reads it, and a source that has left is the object it last was. Ferris
+    /// Wheel.
+    ///
+    /// [CR 400.7]: https://yawgatog.com/resources/magic-rules/#R4007
+    pub const PhasedOutWithThis: Filter = Filter::Past(PastFact::PhasedOutWithThis);
+}
+
+impl Filter {
+    /// Whether it asks what the ability's source phased out ([`Filter::PhasedOutWithThis`]).
+    #[expect(
+        clippy::wildcard_enum_match_arm,
+        reason = "every other filter asks nothing about what a source phased out"
+    )]
+    pub const fn reads_phased_out_with(&self) -> bool {
+        match self {
+            Filter::Past(PastFact::PhasedOutWithThis) => true,
+            Filter::Not(filter) => filter.reads_phased_out_with(),
+            Filter::All(filters) | Filter::AnyOf(filters) => {
+                let mut i = 0;
+                while i < filters.len() {
+                    if filters[i].reads_phased_out_with() {
+                        return true;
+                    }
+                    i += 1;
+                }
+                false
+            }
+            _ => false,
+        }
+    }
 }

@@ -2,7 +2,8 @@
 //! the game's table: the kind of counter of "for as long as that land has a blight counter on it"
 //! ([`Duration::WhileAffectedHas`]), or the filter of "for as long as that creature is enchanted"
 //! ([`Duration::WhileAffectedMatches`]). The types of a spell that ends an effect of "until a player
-//! casts a creature spell" ([`Duration::UntilPlayerCasts`]) are found the same way.
+//! casts a creature spell" ([`Duration::UntilPlayerCasts`]) are found the same way, and so is the number
+//! of "until any player rolls a 1" ([`Duration::EndOfTurnOrRolled`]).
 //!
 //! Implements: none. Reads card definitions.
 
@@ -17,6 +18,8 @@ pub(super) enum Keeps {
     Filter(&'static Filter),
     /// Until a player casts a spell of one of these types ([`Duration::UntilPlayerCasts`]).
     NoCastOf(Types),
+    /// Until a player rolls this number ([`Duration::EndOfTurnOrRolled`]).
+    NoRollOf(u8),
 }
 
 /// What a game needs for an effect that ends as something is noted: one that lasts until a card is
@@ -43,6 +46,9 @@ pub(super) fn noted(duration: Duration, changes_control: bool) -> Capabilities {
     ) | Capabilities::when(
         matches!(duration, Duration::UntilPlayerCasts(_)),
         Capability::UntilPlayerCasts,
+    ) | Capabilities::when(
+        matches!(duration, Duration::EndOfTurnOrRolled(_)),
+        Capability::UntilDieRolled,
     ) | Capabilities::when(
         duration == Duration::WhileTopOfLibrary,
         Capability::FollowsTopCard,
@@ -75,6 +81,8 @@ fn kept_by(def: &CardDef) -> Vec<Keeps> {
                 } else if let Duration::UntilPlayerCasts(Filter::Types(types)) = duration {
                     // The definition check refuses any other filter.
                     Keeps::NoCastOf(*types)
+                } else if let Duration::EndOfTurnOrRolled(number) = duration {
+                    Keeps::NoRollOf(*number)
                 } else {
                     return false;
                 };
@@ -104,6 +112,12 @@ fn kept_by(def: &CardDef) -> Vec<Keeps> {
         "{}: its effects last until a player casts spells of more than one sort",
         def.name
     );
+    let rolls = (found.iter()).filter(|keeps| matches!(keeps, Keeps::NoRollOf(_)));
+    assert!(
+        rolls.count() <= 1,
+        "{}: its effects last until a player rolls more than one number",
+        def.name
+    );
     found
 }
 
@@ -121,7 +135,7 @@ impl super::GameTable {
     pub fn kept_by_counter(&self, card: impl CardId) -> Option<CounterKind> {
         self.kept_by.iter().find_map(|&(at, keeps)| match keeps {
             Keeps::Counter(kind) if at == card.index() => Some(kind),
-            Keeps::Counter(_) | Keeps::Filter(_) | Keeps::NoCastOf(_) => None,
+            Keeps::Counter(_) | Keeps::Filter(_) | Keeps::NoCastOf(_) | Keeps::NoRollOf(_) => None,
         })
     }
 
@@ -131,7 +145,7 @@ impl super::GameTable {
     pub fn kept_by_filter(&self, card: impl CardId) -> Option<&'static Filter> {
         self.kept_by.iter().find_map(|&(at, keeps)| match keeps {
             Keeps::Filter(filter) if at == card.index() => Some(filter),
-            Keeps::Counter(_) | Keeps::Filter(_) | Keeps::NoCastOf(_) => None,
+            Keeps::Counter(_) | Keeps::Filter(_) | Keeps::NoCastOf(_) | Keeps::NoRollOf(_) => None,
         })
     }
 
@@ -141,7 +155,15 @@ impl super::GameTable {
     pub fn cast_that_ends(&self, card: impl CardId) -> Option<Types> {
         self.kept_by.iter().find_map(|&(at, keeps)| match keeps {
             Keeps::NoCastOf(types) if at == card.index() => Some(types),
-            Keeps::Counter(_) | Keeps::Filter(_) | Keeps::NoCastOf(_) => None,
+            Keeps::Counter(_) | Keeps::Filter(_) | Keeps::NoCastOf(_) | Keeps::NoRollOf(_) => None,
+        })
+    }
+    /// The number that, as a player rolls it, ends an effect of `card` that lasts "until any player
+    /// rolls a 1" ([`crate::store::Duration::EndOfTurnOrRolled`]). A card names one number at most.
+    pub fn roll_that_ends(&self, card: impl CardId) -> Option<u8> {
+        self.kept_by.iter().find_map(|&(at, keeps)| match keeps {
+            Keeps::NoRollOf(number) if at == card.index() => Some(number),
+            Keeps::Counter(_) | Keeps::Filter(_) | Keeps::NoCastOf(_) | Keeps::NoRollOf(_) => None,
         })
     }
 }

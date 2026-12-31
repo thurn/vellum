@@ -181,7 +181,10 @@ impl Ctx {
                     super::while_attached::kept_by(*attachment, &self.this)
                 )
             }
-            Duration::UntilPlayerCasts(_) | Duration::WhileTopOfLibrary => {
+            Duration::UntilPlayerCasts(_)
+            | Duration::EndOfTurnOrRolled(_)
+            | Duration::WhileFirstCarriedRemains
+            | Duration::WhileTopOfLibrary => {
                 format!("{}, ", super::while_it_has::waiting_words(duration))
             }
             Duration::Indefinite => String::new(),
