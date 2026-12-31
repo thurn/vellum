@@ -70,10 +70,10 @@ was not found and fixed in the same session. Newest first.
   Resurrection Orb.
 - A game stopped on a target with no candidates: with Chameleon Colossus chosen
   first for Secret Tunnel, the creatures whose only creature type was one no
-  card names were not offered as the second target. `each_group` added them
-  only while another changeling was left to choose. Guard: the "changeling
-  chosen first" Secret Tunnel scenario in `vellum_cards`' `targets_together`
-  library, and the existing `debug_assert` on a decision with no candidates.
+  card names were not offered as the second target. `each_group` added them only
+  while another changeling was left to choose. Guard: the "changeling chosen
+  first" Secret Tunnel scenario in `vellum_cards`' `targets_together` library,
+  and the existing `debug_assert` on a decision with no candidates.
 
 - A creature with phasing also had hexproof from artifacts, and a permanent with
   hexproof from artifacts phased out in its controller's untap step. Two changes
