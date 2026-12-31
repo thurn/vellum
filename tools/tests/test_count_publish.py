@@ -148,7 +148,7 @@ def test_the_pack_builder_counts_each_tip_once(
     module.touch()
     # `ignite run` exits 2 both for a count that failed and for one over the bar. The
     # gate writes its count file only for the second.
-    runs = [(2, False), (2, True), (0, True)]
+    runs: list[tuple[int, bool]] = [(2, False), (2, True), (0, True)]
     ran: list[int] = []
 
     def run_waiting(command: list[str], *_: Any) -> int:
