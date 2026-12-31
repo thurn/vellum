@@ -345,7 +345,7 @@ def test_mark_names_the_source_failures_of_changed_files_only(
     assert (code, words) == (1, ("ui",))
     assert f"pass  {KEPT}" in printed
     assert f"{changed}: {file_length.REFUSED + 1} lines" in printed
-    assert "move a part of it to another file" in printed
+    assert "lines out to end under" in printed
     assert f"{changed}:1: CR 999.9: no such rule" in printed
     assert "untouched.rs" not in printed
 

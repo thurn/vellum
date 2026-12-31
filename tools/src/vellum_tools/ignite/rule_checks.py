@@ -345,7 +345,8 @@ def check_inputs_check(files: RuleFiles) -> list[str]:
 def file_length_check(files: RuleFiles) -> list[str]:
     allow = allowlist("file-length")
     changed = files.landing(allow, module("file_length"))
-    return file_length.check(files.root, files.root / allow, only=changed)
+    base = os.environ.get("IGNITE_BASE")
+    return file_length.check(files.root, files.root / allow, only=changed, base=base)
 
 
 def function_length_check(files: RuleFiles) -> list[str]:

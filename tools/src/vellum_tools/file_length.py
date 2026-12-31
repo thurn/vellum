@@ -4,6 +4,7 @@ The 60 lines between are slack, so that a few lines do not force a split that co
 every other ticket editing the file: do not split a file someone else is editing in passing.
 A file that was refused is split so that it ends under 700 lines, not trimmed to the limit,
 because the next landing that adds a line to a trimmed file is refused again.
+A refusal also names the changed files of 801 to 860 lines that the change grew.
 `--due` prints the files of 801 to 860 lines, to be split together at a quiet time.
 
 A file over 860 lines is on `data/file-length-allowlist.json` with its length, the burn-down
@@ -19,7 +20,7 @@ import sys
 from collections.abc import Iterable, Sequence
 from pathlib import Path
 
-from . import paths
+from . import git_changes, paths
 
 LIMIT = 800  # The length a file should have.
 REFUSED = 860  # A file longer than this fails unless it is listed.
@@ -76,6 +77,38 @@ def lengths(root: Path) -> dict[str, int]:
     return found
 
 
+def _to_move(count: int) -> str:
+    """How far a file of `count` lines is from ending under `ROOM`."""
+    return f"move at least {count - ROOM + 1} lines out to end under {ROOM} lines"
+
+
+def grown(root: Path, over: dict[str, int], base: str) -> list[str]:
+    """A note for each file of `over` that the check passes and that has more lines than where
+    the tree left `base`; none when git cannot say."""
+    try:
+        fork = git_changes.fork_point(root, base)
+        if fork is None:
+            return []
+        changed = git_changes.changed_paths(root, fork)
+        near = [
+            (path, over[path], blob)
+            for path, blob in changed.items()
+            if LIMIT < over.get(path, 0) <= REFUSED
+        ]
+        before = git_changes.blobs(root, [blob for _, _, blob in near if blob])
+    except git_changes.GitFailed:
+        return []
+    found = []
+    for path, count, blob in near:
+        had = len(before[blob].encode().splitlines()) if blob else 0
+        if count > had:
+            found.append(
+                f"{path}: {count} lines, grown from {had} by this change: it passes, "
+                f"but is over {LIMIT}"
+            )
+    return found
+
+
 def problems(over: dict[str, int], allowed: dict[str, int]) -> list[str]:
     """Why the files and the allowlist disagree, one line each; none when they agree."""
     list_file = ALLOWLIST.relative_to(paths.REPO)
@@ -85,14 +118,14 @@ def problems(over: dict[str, int], allowed: dict[str, int]) -> list[str]:
             if count > REFUSED:
                 found.append(
                     f"{path}: {count} lines, over {REFUSED} and not on the allowlist: "
-                    f"move a part of it to another file and leave this one under {ROOM} "
-                    f"lines. Do not trim it to {REFUSED}: other landings add lines to the "
-                    "same file, and the next rebase would refuse yours again"
+                    f"{_to_move(count)}, to another file. Do not trim it to {REFUSED}: "
+                    "other landings add lines to the same file, and the next rebase would "
+                    "refuse yours again"
                 )
         elif count > allowed[path]:
             found.append(
                 f"{path}: {count} lines, up from {allowed[path]} on the allowlist: "
-                "a file over the limit may not grow"
+                f"a file over the limit may not grow, so {_to_move(count)}"
             )
     for path, count in sorted(allowed.items()):
         have = over.get(path)
@@ -113,10 +146,12 @@ def check(
     allowlist: Path,
     shrink: bool = False,
     only: Sequence[str] | None = None,
+    base: str | None = None,
 ) -> list[str]:
     """What is wrong with the files under `root` against the `allowlist` file. With `shrink`
     the file is first lowered to what the code has: only down. When `only` is given, only
-    those repository-relative paths are checked against the allowlist."""
+    those repository-relative paths are checked against the allowlist. With `base`, a refusal
+    ends with the notes of `grown`."""
     allowed: dict[str, int] = json.loads(allowlist.read_text())
     if only is not None and not shrink:
         selected: Iterable[str] = sorted(set(only))
@@ -132,12 +167,17 @@ def check(
                 count = _line_count(path)
                 if count > LIMIT:
                     over[rel] = count
-        return problems(over, subset)
-    over = lengths(root)
+        allowed = subset
+    else:
+        over = lengths(root)
     if shrink:
         allowed = {p: min(c, over[p]) for p, c in sorted(allowed.items()) if p in over}
         allowlist.write_text(json.dumps(allowed, indent=2) + "\n")
-    return problems(over, allowed)
+    found = problems(over, allowed)
+    if found and base:
+        listed = {p: c for p, c in over.items() if p not in allowed}
+        found += grown(root, listed, base)
+    return found
 
 
 def due(root: Path) -> list[tuple[str, int]]:
