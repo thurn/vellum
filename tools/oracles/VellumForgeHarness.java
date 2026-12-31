@@ -4779,13 +4779,19 @@ public final class VellumForgeHarness {
                         actual = player(a).getManaPool().getAmountOfColor(color);
                     }
                     case "TeamWon" -> {
-                        // CR 104.2c: each player on the winning team wins the game.
+                        // CR 104.2c: each player on the winning team wins the game. Forge names a
+                        // winning team only when two of its players survive, so compare with the
+                        // team of the player it says won.
                         expected = "true";
-                        Player player = game.getRegisteredPlayers().get(a.get("player").getAsInt());
-                        actual = String.valueOf(game.isGameOver() && !game.getOutcome().isDraw()
-                                && (game.getOutcome().isWinner(player.getLobbyPlayer())
-                                        || (player.getTeam() >= 0
-                                                && player.getTeam() == game.getOutcome().getWinningTeam())));
+                        int team = game.getRegisteredPlayers().get(a.get("player").getAsInt()).getTeam();
+                        boolean won = false;
+                        for (Player other : game.getRegisteredPlayers()) {
+                            boolean together = other == game.getRegisteredPlayers().get(a.get("player").getAsInt())
+                                    || (team >= 0 && other.getTeam() == team);
+                            won |= together && game.isGameOver()
+                                    && game.getOutcome().isWinner(other.getLobbyPlayer());
+                        }
+                        actual = String.valueOf(won);
                     }
                     case "Outcome" -> {
                         JsonObject outcome = a.getAsJsonObject("outcome");
