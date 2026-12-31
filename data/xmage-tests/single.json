@@ -4988,7 +4988,7 @@
   },
   "cards/single/lci/TheSkullsporeNexusTest.java::test_costreduction_opp_card": {
     "hash": "8c9e1c8541df",
-    "harness": "the playable check looks only in the caster's own zones, so it misses the Nexus in the opponent's exile; the cast itself succeeds"
+    "passes": true
   },
   "cards/single/lci/TheSkullsporeNexusTest.java::test_trigger": {
     "hash": "9a37b8ccd797",
@@ -6034,7 +6034,7 @@
   },
   "cards/single/m21/ConspicuousSnoopTest.java::test_castGoblinSpellsFromLibrary": {
     "hash": "5d82696dd326",
-    "harness": "the playable check does not look at the library, which Conspicuous Snoop casts from; the cast itself succeeds"
+    "passes": true
   },
   "cards/single/m21/ConspicuousSnoopTest.java::test_hasActivatedAbilities": {
     "hash": "1cda3497698c",

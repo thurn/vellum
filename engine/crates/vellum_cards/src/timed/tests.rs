@@ -578,3 +578,44 @@ fn a_divided_target_is_one_target_whatever_its_amount() {
     made["stop"] = json!({"turn": 3, "step": "Draw"});
     agrees(made);
 }
+
+#[test]
+fn a_card_that_may_be_cast_from_the_top_of_a_library_is_playable() {
+    let mut check = timed("playable", 0, json!({"ability": "Cast Goblin Lackey"}));
+    let played_with = |check: &Value| {
+        let mut record = record(&[], &[], std::slice::from_ref(check));
+        record["setup"].as_array_mut().expect("a list").extend([
+            json!({"player": "A", "zone": "battlefield", "card": "Conspicuous Snoop", "count": 1,
+                   "tapped": false}),
+            json!({"player": "A", "zone": "library", "card": "Goblin Lackey", "count": 1,
+                   "tapped": false}),
+        ]);
+        record
+    };
+    agrees(played_with(&check));
+    check["not"] = true.into();
+    assert_eq!(played(played_with(&check)).outcome, Outcome::Disagrees);
+}
+
+#[test]
+fn another_players_exiled_card_that_may_be_cast_is_playable() {
+    let mut check = timed("playable", 2, json!({"ability": "Cast Bear Cub"}));
+    let siphon = cast("Siphon Insight", &json!({"player": "B"}));
+    let wait = json!({"player": "A", "turn": 1, "step": "PrecombatMain", "do": "wait", "count": 1});
+    let actions = [siphon, wait];
+    let played_with = |check: &Value| {
+        let mut record = record(&["Siphon Insight"], &actions, std::slice::from_ref(check));
+        record["setup"].as_array_mut().expect("a list").extend([
+            json!({"player": "A", "zone": "battlefield", "card": "Island", "count": 1,
+               "tapped": false}),
+            json!({"player": "A", "zone": "battlefield", "card": "Swamp", "count": 1,
+               "tapped": false}),
+            json!({"player": "B", "zone": "library", "card": "Bear Cub", "count": 2,
+                   "tapped": false}),
+        ]);
+        record
+    };
+    agrees(played_with(&check));
+    check["not"] = true.into();
+    assert_eq!(played(played_with(&check)).outcome, Outcome::Disagrees);
+}
