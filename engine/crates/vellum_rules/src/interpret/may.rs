@@ -68,6 +68,23 @@ pub(super) fn first_willing<L: Layout>(
 ) -> Result<Outcome<L>, Stop> {
     let before = run.registers.outcome;
     let outer = run.registers.that_player;
+    let steps = if let Effect::Sequence(steps) = accept {
+        steps
+    } else {
+        std::slice::from_ref(accept)
+    };
+    if let [
+        first @ Effect::Choice(ChoiceEffect::OneOfBy {
+            player: Players::ThatPlayer,
+            effects,
+            villainous: false,
+        }),
+        rest @ ..,
+    ] = steps
+    {
+        crate::coverage::hit(first);
+        return first_choosing(run, players, effects, rest, decline);
+    }
     // A move is asked about with the objects it moves, and not at all with none to move.
     let moved = if let Effect::PutIntoGraveyard(objects)
     | Effect::Sequence(&[Effect::PutIntoGraveyard(objects), ..]) = *accept
@@ -100,6 +117,39 @@ pub(super) fn first_willing<L: Layout>(
             return Ok(run.registers.outcome);
         }
     }
+    run.registers.outcome = before;
+    run.carry_out(decline)?;
+    Ok(run.registers.outcome)
+}
+
+/// [`first_willing`] for "any player may [do this] or [do that]": one question offers each player
+/// both actions and declining (see [CR 608.2d]): "the player announces these while applying the
+/// effect." `rest` runs after the action that the first player to choose one takes.
+///
+/// [CR 608.2d]: https://yawgatog.com/resources/magic-rules/#R6082d
+fn first_choosing<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    players: Players,
+    effects: &'static [Effect],
+    rest: &'static [Effect],
+    decline: &'static Effect,
+) -> Result<Outcome<L>, Stop> {
+    let before = run.registers.outcome;
+    let outer = run.registers.that_player;
+    for player in run.in_turn_order(players) {
+        run.registers.that_player = Some(player);
+        let offer = super::one_of::Offer::OrNone;
+        let chosen = super::one_of::choose(run, player, effects, offer)?;
+        if let Some(effect) = chosen {
+            run.registers.outcome = before;
+            run.carry_out(effect)?;
+            let outcome = run.registers.outcome;
+            let outcome = run.carry_out_sequence_after(outcome, rest)?;
+            run.registers.that_player = outer;
+            return Ok(outcome);
+        }
+    }
+    run.registers.that_player = outer;
     run.registers.outcome = before;
     run.carry_out(decline)?;
     Ok(run.registers.outcome)

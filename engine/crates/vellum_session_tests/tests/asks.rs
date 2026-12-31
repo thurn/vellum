@@ -462,6 +462,9 @@ fn every_prompt_the_scenarios_reach_is_sent_with_its_shape_and_a_whole_title() {
                 | Purpose::PutOrRemoveCounter
                 | Purpose::Riot
                 | Purpose::Door
+                | Purpose::ChooseSticker
+                | Purpose::NamePosition
+                | Purpose::ChooseLetter
                 | Purpose::OneOf
                 | Purpose::Anchor
                 | Purpose::ReadAhead

@@ -40,7 +40,7 @@ pub mod scenarios {
                 P0,
                 &[Card::Swamp, Card::Forest, Card::Plains, Card::Mountain],
             )
-            .actions(&[ME.casts(MURMURS), ME.passes(), THEM.passes()]),
+            .actions(&[ME.casts(MURMURS), Resolve]),
         Scenario::new("Murmurs from Beyond: the opponent chooses one of the three revealed cards")
             .battlefield(P0, &[Card::Island, Card::Island, Card::Island])
             .hand(P0, &[MURMURS])

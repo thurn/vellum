@@ -25,6 +25,8 @@ def starts_payment(step: JsonObject) -> bool:
 
 def add_unless_payment(step: JsonObject, after: JsonObject, cards: Cards) -> None:
     """Keep Forge from spending a later spell's source on an earlier trigger."""
+    if step["op"] != "answer":
+        return  # An assertion about the open question pays for nothing.
     pick = cast(JsonObject, step["pick"])
     # The last answer about the dice to reroll pays for them.
     rerolls = step.get("purpose") == "reroll-dice"

@@ -6,6 +6,15 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
+- `Worms of the Earth` asked each player a yes or no question and then which of
+  two things to do, although the second question could have taken a refusal. An
+  offer to the first willing player asked its own question before every
+  instruction, also before a choice between two. It now offers both actions and
+  declining in one prompt, as an optional choice of the controller already did.
+  Guard: the test
+  `every_decision_says_a_prompt_its_shape_and_part_allow` in `vellum_cards`,
+  which refuses a yes or no question that a choice follows directly.
+
 - A creature card cast face down while an ability resolved (Illusionary Mask)
   was never offered with an additional cost that a permanent gives creature
   spells, such as the offspring of Zinnia, Valley's Voice, because that offer

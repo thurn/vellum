@@ -42,24 +42,7 @@ pub(super) fn count_spell<L: Layout>(
     else {
         return Ok(());
     };
-    if t.can(Capability::NoncreatureSpellsCast)
-        && !t
-            .def(card)
-            .face(face)
-            .types
-            .intersects(vellum_card::Types::CREATURE)
-    {
-        s.flag_turn(t, TurnFlag::NoncreatureSpellCast, controller);
-    }
-    // See CR 702.185c: "a spell was cast for its warp cost this turn." A warped card that is cast
-    // again from exile for its mana cost pays no warp cost then.
-    if t.can(Capability::SpellsWarped)
-        && costs
-            .kinds(t.def(card).face(face), t.keyed_grants())
-            .contains(vellum_card::CastingKind::Warp)
-    {
-        s.flag_turn(t, TurnFlag::SpellWarped, controller);
-    }
+    flag_cast(s, t, controller, t.def(card).face(face), costs);
     if !t.rules_counting_spells().is_empty() {
         let x = vellum_kernel::UnsignedNumber::to_u64(top(s).x);
         let face = t.def(card).face(face);
@@ -146,6 +129,28 @@ pub(super) fn count_spell<L: Layout>(
         remember_held(s, t, controller, object.slot, card, face)?;
     }
     Ok(())
+}
+
+/// Flags the turn in which `caster` cast a noncreature spell, or one for its warp cost.
+fn flag_cast<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    caster: Seat,
+    face: &vellum_card::Face,
+    costs: vellum_card::Castings,
+) {
+    if t.can(Capability::NoncreatureSpellsCast)
+        && !face.types.intersects(vellum_card::Types::CREATURE)
+    {
+        s.flag_turn(t, TurnFlag::NoncreatureSpellCast, caster);
+    }
+    // See CR 702.185c: "a spell was cast for its warp cost this turn." A warped card that is cast
+    // again from exile for its mana cost pays no warp cost then.
+    if t.can(Capability::SpellsWarped)
+        && (costs.kinds(face, t.keyed_grants())).contains(vellum_card::CastingKind::Warp)
+    {
+        s.flag_turn(t, TurnFlag::SpellWarped, caster);
+    }
 }
 
 /// Has the spell in `slot`, just cast as `face` of `card`, remember which of the conditions that

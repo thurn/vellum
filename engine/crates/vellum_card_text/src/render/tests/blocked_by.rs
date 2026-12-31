@@ -224,10 +224,9 @@ fn a_quality_of_the_defending_players_lands_is_landwalk() {
         Objects::This,
         BlockedBy::DefendingPlayerControls(&ARTIFACT_LAND),
     );
-    assert_eq!(
-        render_creature_rule(&WALK),
-        "This creature has artifact landwalk."
-    );
+    // A creature's own landwalk is printed as a keyword, as in Livonya Silone's "legendary
+    // landwalk".
+    assert_eq!(render_creature_rule(&WALK), "Artifact landwalk.");
 }
 
 /// CR 702.14a: a land type with no landwalk keyword of its own still makes one, which stands alone

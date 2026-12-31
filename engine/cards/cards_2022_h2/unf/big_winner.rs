@@ -83,6 +83,8 @@ pub mod scenarios {
                 Resolve,
                 ME.picks_up_to(BIG),
                 ME.puts_sticker(0, NAME),
+                // The name sticker's word goes before the first word of the name.
+                ME.answers(DecisionKind::Mode, Pick::Number { n: 0 }),
                 advance_to(1, TurnStep::BeginningOfCombat),
                 ME.passes(),
                 ME.attacks_with(BIG),
