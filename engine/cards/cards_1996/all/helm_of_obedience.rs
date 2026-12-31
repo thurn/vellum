@@ -61,7 +61,7 @@ pub mod scenarios {
                 ME.activates(HELM, 0),
                 ME.x(3),
                 Resolve,
-                ME.has(Zone::Battlefield, Card::GrizzlyBears, 1),
+                ME.controls(Card::GrizzlyBears, 1),
                 ME.has(Zone::Graveyard, HELM, 1),
                 THEM.has_cards(Zone::Graveyard, 1),
                 THEM.has_cards(Zone::Library, 2),

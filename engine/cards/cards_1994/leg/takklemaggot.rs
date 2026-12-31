@@ -93,10 +93,10 @@ pub mod scenarios {
 
     pub const SCENARIOS: &[Scenario] = &[
         BASE.titled("Takklemaggot: the dead creature's controller moves it")
-            .interaction(&[Card::SavannahLions, Card::HillGiant])
+            .interaction(&[Card::SavannahLions, Card::WallOfWood, Card::WallOfStone])
             .battlefield(
                 P1,
-                &[Card::SavannahLions, Card::HillGiant, Card::GrizzlyBears],
+                &[Card::SavannahLions, Card::WallOfWood, Card::WallOfStone],
             )
             .actions(&[
                 ME.casts(MAGGOT),
@@ -105,13 +105,11 @@ pub mod scenarios {
                 advance_to(2, TurnStep::Upkeep),
                 Resolve,
                 Resolve,
-                THEM.picks(Card::HillGiant),
+                THEM.picks(Card::WallOfWood),
                 ME.has(Zone::Battlefield, MAGGOT, 1),
-                advance_to(2, TurnStep::DeclareAttackers),
-                THEM.done_attacking(),
                 advance_to(4, TurnStep::Upkeep),
                 Resolve,
-                THEM.pt(Card::HillGiant, 3, 2),
+                THEM.pt(Card::WallOfWood, 0, 2),
             ]),
         BASE.titled("Takklemaggot: with no creature left it hurts that player")
             .interaction(&[Card::SavannahLions])
