@@ -5,10 +5,20 @@ use super::super::Ctx;
 use super::super::filters::{Kind, zone_name};
 use super::super::words::{list, with_article};
 use super::super::zones::either_search;
+use crate::Subtype;
 use crate::continuous::ChosenKind;
 use crate::effect::{Amount, ByType, Condition, Found, Objects, Players, PutTo};
 use crate::filter::Filter;
 use crate::ids::Zone;
+
+/// One kind for each basic land type (see CR 305.6), as rules text orders them.
+const BASIC_LAND_TYPES: &[Filter] = &[
+    Filter::Subtype(Subtype::Plains),
+    Filter::Subtype(Subtype::Island),
+    Filter::Subtype(Subtype::Swamp),
+    Filter::Subtype(Subtype::Mountain),
+    Filter::Subtype(Subtype::Forest),
+];
 
 impl Ctx {
     /// "Put that card onto the battlefield attached to [this]"
@@ -248,6 +258,12 @@ impl Ctx {
         let whose = self.possessive(player);
         // "A Forest card and a Plains card, put them onto the battlefield tapped, then shuffle".
         if let Found::OneOfEach(PutTo::Battlefield { .. }) = found {
+            if kinds == BASIC_LAND_TYPES {
+                return Some(format!(
+                    "{whose} library for a land card of each basic land type, put those cards \
+                     onto the {into}, then shuffle"
+                ));
+            }
             return Some(format!(
                 "{whose} library for {cards}, put them onto the {into}, then shuffle"
             ));

@@ -119,6 +119,7 @@ mod kept_from_others;
 mod keyword_counter_process;
 mod keyword_effects;
 mod lent;
+mod library_passages;
 mod lingering;
 mod listed_bonuses;
 mod mana_changes;

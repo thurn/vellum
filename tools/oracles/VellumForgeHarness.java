@@ -6522,6 +6522,11 @@ public final class VellumForgeHarness {
             if (sa != null && sa.hasParam("DividerOnResolution")) {
                 return true;
             }
+            // "Cancel this search?", after the script's player found nothing: asked again for
+            // ever if refused.
+            if (sa != null && mode == PlayerActionConfirmMode.ChangeZoneGeneral && sa == stoppedSearch) {
+                return true;
+            }
             // "You may search your library and/or graveyard": Forge asks of the library, then of the
             // graveyard, then whether to search at all. Vellum's one answer is 0 for the library, 1 for
             // the graveyard and 2 for both, and `takeSearchZone` takes it as the search begins.
@@ -9211,6 +9216,7 @@ public final class VellumForgeHarness {
         @Override
         public Card chooseSingleCardForZoneChange(ZoneType destination, List<ZoneType> origin, SpellAbility sa, CardCollection fetchList, DelayedReveal delayedReveal, String selectPrompt, boolean isOptional, Player decider) {
             if (isOptional && searchStopped(sa)) {
+                stoppedSearch = sa;
                 return null;
             }
             boolean agreed = sa != null && movesOnlyCard == sa;
@@ -9267,7 +9273,10 @@ public final class VellumForgeHarness {
         private boolean searchStopped(SpellAbility sa) {
             return stoppedSearch != null && sa != null && stoppedSearch != sa
                     && stoppedSearch.getRootAbility() == sa.getRootAbility()
-                    && !run.isAnswerFor(run.peekPastAsserts(), player, "search");
+                    && !run.isAnswerFor(run.peekPastAsserts(), player, "search")
+                    // One for each of several kinds is also one search in Vellum: finding none
+                    // of one kind leaves the picks of the others.
+                    && !run.isAnswerFor(run.peekPastAsserts(), player, "search-pair");
         }
 
         @Override
