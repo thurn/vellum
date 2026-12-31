@@ -128,10 +128,14 @@ pub(in crate::derive) fn timed_openings(def: &'static CardDef) -> Vec<Opening> {
 /// card in the usual hand is, as the red or green card of Surge of Strength: the simplest such
 /// card joins the hand.
 pub(in crate::derive) fn discard_opening(def: &'static CardDef) -> Option<Opening> {
-    let filter = def.front().additional_cost.iter().find_map(|part| match part {
-        CostPart::Chosen(CostAction::Discard, chosen) => Some(chosen.filter),
-        _ => None,
-    })?;
+    let filter = def
+        .front()
+        .additional_cost
+        .iter()
+        .find_map(|part| match part {
+            CostPart::Chosen(CostAction::Discard, chosen) => Some(chosen.filter),
+            _ => None,
+        })?;
     let mut out = Opening::new(def, Place::Hand, "cast with a card to discard");
     let held = |name: &str| out.start.setup.players[P0.index()].hand.contains(&name);
     let (_, discarded) = partners::candidate(def, filter, &held)?;
