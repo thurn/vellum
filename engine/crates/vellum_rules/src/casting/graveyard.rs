@@ -70,6 +70,7 @@ mod one_among;
 pub(super) use marked::to_cast_under;
 use marked::{Under, use_marking};
 pub(super) mod outside;
+pub(super) mod own;
 mod shared;
 pub(super) use shared::{lands, play_land};
 pub(super) mod theirs;
@@ -239,7 +240,7 @@ fn paid_with_objects<L: Layout>(s: &State<L>, t: &GameTable, player: Seat, face:
                         .any(|id| t.rule(id).what.added_grant() == Some(grant))
                 }
                 AddedBy::EachTurn => paying_permitter(s, player, t, grant).is_some(),
-                AddedBy::LibraryTop | AddedBy::LinkedExile => false,
+                AddedBy::OwnAbility | AddedBy::LibraryTop | AddedBy::LinkedExile => false,
             }
     })
 }

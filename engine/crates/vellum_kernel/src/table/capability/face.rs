@@ -437,9 +437,9 @@ impl Capability {
             }
             found |= Capabilities::when(a.is_epic(), Capability::Epic);
             found |= Capabilities::when(a.is_paradigm(), Capability::Paradigm);
-            if let Some(terms) = a.graveyard_cast_paying() {
-                found |=
-                    Capability::CastsFromGraveyard.bit() | super::given_costs::beside(terms.parts);
+            let from_graveyard = super::given_costs::graveyard_cast_parts(a);
+            if let Some(parts) = from_graveyard {
+                found |= Capability::CastsFromGraveyard.bit() | super::given_costs::beside(parts);
             }
             found |= Capabilities::when(a.marks_graveyard_cast(), Capability::MarksGraveyardCasts);
             if a.plays_from_outside() {

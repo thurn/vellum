@@ -63,6 +63,7 @@ impl OfKind {
             | OfKind::SpendOnlyChosenColor
             | OfKind::ActivationLimit(_)
             | OfKind::CastSelfFrom(_)
+            | OfKind::CastThisFromGraveyard(_)
             | OfKind::PlaySelfFrom(_)
             | OfKind::Affinity
             | OfKind::Undaunted
@@ -139,6 +140,7 @@ impl Ability {
             OfKind::CastSelfFrom(zone) => Some(zone),
             OfKind::None
             | OfKind::PlaySelfFrom(_)
+            | OfKind::CastThisFromGraveyard(_)
             | OfKind::CostLessBy(_)
             | OfKind::CostLessIf(_)
             | OfKind::CostLessIfTarget(..)
@@ -279,6 +281,7 @@ impl Ability {
             | OfKind::SpendOnlyChosenColor
             | OfKind::ActivationLimit(_)
             | OfKind::CastSelfFrom(_)
+            | OfKind::CastThisFromGraveyard(_)
             | OfKind::PlaySelfFrom(_)
             | OfKind::Affinity
             | OfKind::Undaunted
@@ -377,6 +380,7 @@ impl Ability {
             | OfKind::SpendOnlyChosenColor
             | OfKind::ActivationLimit(_)
             | OfKind::CastSelfFrom(_)
+            | OfKind::CastThisFromGraveyard(_)
             | OfKind::PlaySelfFrom(_)
             | OfKind::Affinity
             | OfKind::Undaunted
@@ -456,6 +460,7 @@ impl Ability {
             | OfKind::SpendOnlyChosenColor
             | OfKind::ActivationLimit(_)
             | OfKind::CastSelfFrom(_)
+            | OfKind::CastThisFromGraveyard(_)
             | OfKind::PlaySelfFrom(_)
             | OfKind::Affinity
             | OfKind::Undaunted
@@ -587,6 +592,7 @@ impl Ability {
             | OfKind::SpendOnlyChosenColor
             | OfKind::ActivationLimit(_)
             | OfKind::CastSelfFrom(_)
+            | OfKind::CastThisFromGraveyard(_)
             | OfKind::PlaySelfFrom(_)
             | OfKind::Affinity
             | OfKind::Undaunted
@@ -642,6 +648,7 @@ impl Ability {
             | OfKind::SpendOnlyChosenColor
             | OfKind::ActivationLimit(_)
             | OfKind::CastSelfFrom(_)
+            | OfKind::CastThisFromGraveyard(_)
             | OfKind::PlaySelfFrom(_)
             | OfKind::Affinity
             | OfKind::Undaunted
@@ -702,6 +709,7 @@ impl Ability {
             | OfKind::SpendOnlyChosenColor
             | OfKind::ActivationLimit(_)
             | OfKind::CastSelfFrom(_)
+            | OfKind::CastThisFromGraveyard(_)
             | OfKind::PlaySelfFrom(_)
             | OfKind::Affinity
             | OfKind::Undaunted
@@ -762,6 +770,7 @@ impl Ability {
             | OfKind::SpendOnlyChosenColor
             | OfKind::ActivationLimit(_)
             | OfKind::CastSelfFrom(_)
+            | OfKind::CastThisFromGraveyard(_)
             | OfKind::PlaySelfFrom(_)
             | OfKind::Affinity
             | OfKind::Undaunted

@@ -6,11 +6,13 @@
 //! Implements: none. Exercises two sheets written here, so that each kind of ability is there.
 
 use vellum_card::prelude::*;
-use vellum_card::{ObjectAbility, SheetCard, SheetEntry, StickerId, Supplement, sheet_card};
+use vellum_card::{
+    Castings, FaceIx, ObjectAbility, SheetCard, SheetEntry, StickerId, Supplement, sheet_card,
+};
 use vellum_kernel::format::Format;
 
 use super::LAND;
-use super::cast::Game;
+use super::cast::{Game, cast, index_of};
 use crate::facade::ids::{CardIx, Seat, Slot};
 use crate::facade::replacement::event::Sink;
 use crate::facade::zone::Place;
@@ -41,12 +43,31 @@ static OTHERS: SheetEntry = SheetEntry::new(
     })],
 );
 
-static SHEETS: [Option<SheetCard>; 2] = [Some(sheet_card!(KEYWORDS)), Some(sheet_card!(OTHERS))];
+/// "Haste" and "You may cast this card from your graveyard by paying 2 life in addition to paying its
+/// other costs".
+static RECAST: SheetEntry = SheetEntry::new(
+    &[Ability::static_ability(&LayerSpec {
+        affected: Objects::This,
+        condition: None,
+        modifications: &[Modification::AddKeywords(Keywords::HASTE)],
+    })],
+    &[Ability::cast_this_from_graveyard_paying(&[CostPart::Life(
+        2,
+    )])],
+);
+
+static SHEETS: [Option<SheetCard>; 4] = [
+    Some(sheet_card!(KEYWORDS)),
+    Some(sheet_card!(OTHERS)),
+    None,
+    Some(sheet_card!(RECAST)),
+];
 
 /// The two sheets take the places of the first two printed ones, whose names, pictures and sizes they
 /// have: 1/4 and 5/3, and 5/1 and 3/6.
 const KEYWORD_SHEET: SheetId = SheetId::new(1);
 const OTHER_SHEET: SheetId = SheetId::new(2);
+const RECAST_SHEET: SheetId = SheetId::new(4);
 const FIRST: u8 = SheetId::FIRST_ABILITY;
 const SECOND: u8 = FIRST + 1;
 const SMALL: u8 = 8;
@@ -136,6 +157,18 @@ static BEAR: CardDef = card(
     }],
 );
 
+static GHOUL: CardDef = card(
+    "Test Ghoul",
+    &[Face {
+        types: Types::CREATURE,
+        power: Some(2),
+        toughness: Some(2),
+        cost: mana("{1}"),
+        has_mana_cost: true,
+        ..Face::EMPTY
+    }],
+);
+
 /// "Creature cards in all graveyards lose all abilities."
 static JAILER: CardDef = card(
     "Test Jailer",
@@ -155,13 +188,14 @@ static JAILER: CardDef = card(
 );
 
 static CARDS: CardTable =
-    CardTable::new(&[&LAND, &DEVICE, &MIMIC, &BEAR, &JAILER]).with_sheets(&SHEETS);
+    CardTable::new(&[&LAND, &DEVICE, &MIMIC, &BEAR, &JAILER, &GHOUL]).with_sheets(&SHEETS);
 const DECK: &Decklist = &[
     (40, "Test Land"),
     (2, "Test Device"),
     (8, "Test Mimic"),
     (10, "Test Bear"),
     (2, "Test Jailer"),
+    (2, "Test Ghoul"),
 ];
 
 /// A game in which each player has `sheets`, and this player has the device.
@@ -434,4 +468,66 @@ fn a_sheet_is_no_card_name() {
         !names.contains(&sheet) && names.contains(&"Test Device"),
         "{names:?}"
     );
+}
+
+/// A creature card in its owner's graveyard with the sticker that lets it be cast from there, a land
+/// to pay with, and the card's owner to act in their main phase.
+fn a_stickered_card_in_the_graveyard() -> (Game, Slot, Slot) {
+    let (mut g, device) = game(&[RECAST_SHEET]);
+    let ghoul = g.give(g.me, GHOUL.name, Zone::Battlefield);
+    put(&mut g, ghoul, 0, SECOND);
+    g.give(g.me, LAND.name, Zone::Battlefield);
+    g.main(g.me);
+    activate(&mut g, device, DESTROY, Some(ghoul));
+    assert_eq!(g.s.object(ghoul).zone(), Zone::Graveyard);
+    (g, ghoul, device)
+}
+
+/// The cast that pays what the sticker asks beside the card's mana cost.
+fn recast(slot: Slot) -> Opt {
+    Opt::cast(slot, FaceIx::FRONT, Castings::NONE.with_added_way(0))
+}
+
+fn offers(g: &mut Game, opt: Opt) -> bool {
+    index_of(&g.current(), opt).is_some()
+}
+
+#[test]
+fn a_sticker_lets_its_card_be_cast_from_the_graveyard_for_2_life_more() {
+    let (mut g, ghoul, _) = a_stickered_card_in_the_graveyard();
+    assert!(!offers(&mut g, cast(ghoul)), "not for its mana cost alone");
+    let before = life(&g);
+    g.pick(recast(ghoul));
+    assert_eq!(g.s.object(ghoul).zone(), Zone::Stack);
+    assert_eq!(life(&g), before - 2);
+    assert_eq!(g.s.card_grants(&g.t, ghoul).count(), 1);
+    g.pass_both();
+    assert_eq!(g.s.object(ghoul).zone(), Zone::Battlefield);
+    assert_eq!(granted(&mut g, ghoul), 1);
+}
+
+#[test]
+fn a_player_with_1_life_cannot_cast_it_by_its_sticker() {
+    let (mut g, ghoul, _) = a_stickered_card_in_the_graveyard();
+    let me = g.me;
+    g.s.board().set_life(me, 1);
+    assert!(!offers(&mut g, recast(ghoul)));
+}
+
+#[test]
+fn another_player_cannot_cast_it_by_its_sticker() {
+    let (mut g, ghoul, _) = a_stickered_card_in_the_graveyard();
+    let them = g.s.next_player(g.me);
+    g.give(them, LAND.name, Zone::Battlefield);
+    g.main(them);
+    assert_eq!(g.current().player, them);
+    assert!(!g.offers_cast(ghoul));
+}
+
+#[test]
+fn a_later_removal_takes_the_stickers_permission() {
+    let (mut g, ghoul, _) = a_stickered_card_in_the_graveyard();
+    assert!(offers(&mut g, recast(ghoul)));
+    g.give(g.me, JAILER.name, Zone::Battlefield);
+    assert!(!offers(&mut g, recast(ghoul)));
 }

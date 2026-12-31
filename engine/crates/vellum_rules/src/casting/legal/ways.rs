@@ -709,6 +709,9 @@ fn graveyard_sources<L: Layout>(s: &State<L>, t: &GameTable, player: Seat) -> Bi
     let mut cards = Bitboard::EMPTY;
     if t.can(Capability::CastsFromGraveyard) {
         cards |= graveyard::sources(s, t, player) | graveyard::outside::sources(s, t, player);
+        if s.has_sheets() {
+            cards |= graveyard::own::sources(s, t, player);
+        }
         if super::window::open(s, t, player) {
             cards |= graveyard::keyed::sources(s, t, player);
         }
@@ -783,6 +786,9 @@ pub fn castable_from_graveyard<L: Layout>(
                 })
             })
         });
+    }
+    if s.has_sheets() {
+        cards |= graveyard::own::sources(s, t, player);
     }
     if !t.rules_of(RuleKind::GraveyardKeyed).is_empty() {
         cards |= graveyard::keyed::sources(s, t, player);

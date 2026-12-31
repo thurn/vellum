@@ -282,3 +282,34 @@ impl Ability {
         }
     }
 }
+
+impl Ability {
+    /// "You may cast this card from your graveyard by paying 2 life in addition to paying its
+    /// other costs", as an ability that a card is granted, such as an ability sticker's. The
+    /// permission works while the card with the ability is in its owner's graveyard (see
+    /// [CR 113.6]), and the cast is one for [`crate::CastingOption::FromGraveyard`] with `parts`.
+    /// A card that says this of itself lists that option among its own casting options instead,
+    /// since the engine reads this ability only where it was granted.
+    ///
+    /// [CR 113.6]: https://yawgatog.com/resources/magic-rules/#R1136
+    pub const fn cast_this_from_graveyard_paying(parts: &'static [CostPart]) -> Ability {
+        assert!(
+            matches!(parts, [CostPart::Life(_)]),
+            "life is the only cost this permission has been asked for"
+        );
+        Ability {
+            of_kind: OfKind::CastThisFromGraveyard(parts),
+            ..Ability::of(AbilityKind::Static)
+        }
+    }
+
+    /// What [`Ability::cast_this_from_graveyard_paying`] asks for, if that is what it is.
+    #[inline]
+    pub const fn cast_this_from_graveyard(&self) -> Option<&'static [CostPart]> {
+        if let OfKind::CastThisFromGraveyard(parts) = self.of_kind {
+            Some(parts)
+        } else {
+            None
+        }
+    }
+}

@@ -157,6 +157,7 @@ impl Ability {
             | OfKind::SpendOnlyChosenColor
             | OfKind::ActivationLimit(_)
             | OfKind::CastSelfFrom(_)
+            | OfKind::CastThisFromGraveyard(_)
             | OfKind::PlaySelfFrom(_)
             | OfKind::Affinity
             | OfKind::Undaunted

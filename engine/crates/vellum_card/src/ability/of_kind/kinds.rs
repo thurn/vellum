@@ -52,6 +52,10 @@ pub(in crate::ability) enum OfKind {
     ActivationLimit(&'static Amount),
     /// Static abilities: permission to cast this card from the named zone.
     CastSelfFrom(Zone),
+    /// Static abilities another object is granted: "you may cast this card from your graveyard
+    /// by [cost] in addition to paying its other costs"
+    /// ([`Ability::cast_this_from_graveyard_paying`]).
+    CastThisFromGraveyard(&'static [crate::cost::CostPart]),
     /// Static abilities of a land card: "you may play this card from [zone]"
     /// ([`Ability::play_self_from`]).
     PlaySelfFrom(Zone),

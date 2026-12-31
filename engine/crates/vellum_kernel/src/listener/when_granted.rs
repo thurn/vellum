@@ -61,6 +61,9 @@ pub fn read_when_granted(ability: &Ability) -> bool {
         // attacking [quality] creatures with “bands with other [quality]” and any number of other
         // attacking [quality] creatures are all in a band."
         AbilityKind::Static if ability.bands_with().is_some() => true,
+        // Casting finds a sticker's permission to cast its own card from a graveyard among the
+        // abilities that card was given ([`crate::State::card_grants`]).
+        AbilityKind::Static if ability.cast_this_from_graveyard().is_some() => true,
         // Casting finds a permission for one spell each turn from its controller's graveyard among
         // the abilities the permanent has, too.
         AbilityKind::Static
