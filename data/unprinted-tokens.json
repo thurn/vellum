@@ -429,6 +429,35 @@
           }
         ]
       }
+    },
+    {
+      "makers": [
+        "Keeper of the Beasts"
+      ],
+      "record": {
+        "name": "Beast Token",
+        "oracle_id": "32cacb9b-891a-5b9c-804e-00884f0a0120",
+        "scryfall_id": "930c5dbe-8829-5413-a00b-1f1022e61474",
+        "set": "exo",
+        "collector_number": "",
+        "layout": "token",
+        "artist": "",
+        "keywords": [],
+        "faces": [
+          {
+            "name": "Beast Token",
+            "mana_cost": "",
+            "type_line": "Token Creature — Beast",
+            "oracle_text": "",
+            "power": "2",
+            "toughness": "2",
+            "colors": [
+              "G"
+            ],
+            "side": "front"
+          }
+        ]
+      }
     }
   ],
   "type_lines": {
