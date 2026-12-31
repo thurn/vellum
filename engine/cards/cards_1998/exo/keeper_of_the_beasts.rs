@@ -34,7 +34,7 @@ pub mod scenarios {
     const KEEPER: &str = Card::KeeperOfTheBeasts;
     const ELK: &str = Prop::Vanilla;
     const BEARS: &str = Prop::GreenCreature;
-    const BEAST: Face = Token::BeastTokenG22;
+    const BEAST: &str = Token::BeastTokenG22.name;
 
     pub const SCENARIOS: &[Scenario] = &[
         Scenario::new("Keeper makes a Beast while an opponent has more creatures")
