@@ -3007,8 +3007,11 @@ recordings do not show them.
   players.
 - **Choosing left or right.** An ability that asks left or right as it resolves
   uses the short catalog a color choice uses, titled "Choose Left or Right",
-  with Left and Right as its entries. The permanent then shows the direction
-  chosen last to every player, as it shows any other chosen value.
+  with Left and Right as its entries. A spell that has its controller choose a
+  direction as it resolves (Order of Succession) asks in the chooser of a modal
+  spell, headed "Choose left or right.", with Left and Right buttons. The
+  permanent then shows the direction chosen last to every player, as it shows
+  any other chosen value.
 - **Choosing new targets.** A spell whose targets may each be kept or changed
   asks "Choose a target." for each one, with Decline keeping that target, the
   existing target prompt. A changed target's arrow moves to the new target.
@@ -3458,10 +3461,11 @@ recordings do not show them.
   is highlighted, and the active player's has a gold ring. Tapping a badge, or
   swiping across the top half, shows another opponent. The top half moves by
   itself to an opponent who begins their turn, attacks you, or puts a spell or
-  ability that targets you or your permanents on the stack. It stays put while
-  you answer a prompt, and for the rest of a turn in which you chose an opponent
-  yourself. An arrow to a card of an opponent not shown ends at their badge, and
-  a badge is a player target.
+  ability that targets you or your permanents on the stack. It also moves when
+  you are asked to choose among permanents that are all one opponent's, as Order
+  of Succession asks. Otherwise it stays put while you answer a prompt, and for
+  the rest of a turn in which you chose an opponent yourself. An arrow to a card
+  of an opponent not shown ends at their badge, and a badge is a player target.
 - **Ordering the copies of one spell.** When one effect copies a spell for each
   of several creatures, as Zada, Hedron Grinder does, the player who makes the
   copies puts them in order in the row that orders triggers. It is titled "Order

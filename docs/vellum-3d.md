@@ -709,9 +709,12 @@ Tapping a badge, or a horizontal swipe across the top half, focuses another
 opponent. The swipe snaps by whole opponents, one for each third of the window's
 width, and does not coast. Focus also moves by itself, to an opponent who begins
 their turn, declares attackers, or puts a spell or ability that targets the
-viewer or the viewer's objects on the stack. It does not move by itself while
-the viewer answers a prompt other than priority, and a focus chosen by hand
-holds until the next turn begins (`game_table::table::Focus`).
+viewer or the viewer's objects on the stack. It moves to an opponent when the
+viewer is asked to choose among permanents that are all theirs, and to the
+defending player when the viewer chooses that player's blocks. Otherwise it does
+not move by itself while the viewer answers a prompt other than priority, and a
+focus chosen by hand holds until the next turn begins
+(`game_table::table::Focus`).
 
 The opponents' hands are not drawn, since each badge gives the hand's size, and
 neither are the piles of an opponent who is not focused. An arrow to an object

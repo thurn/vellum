@@ -9,15 +9,17 @@
 //!   the attacker;
 //! - when an opponent puts a spell or ability on the stack that targets the viewer or one of the
 //!   viewer's objects, to its controller;
-//! - when the viewer begins choosing another player's blocks, to that player's creatures.
+//! - when the viewer begins choosing another player's blocks, to that player's creatures;
+//! - when the viewer begins a choice of permanents that are all one opponent's, to that
+//!   opponent, as where each player chooses among what the player to their left controls.
 //!
-//! It does not move by itself while the viewer is answering a prompt other than priority, and
-//! a focus the player chose by hand holds until the next turn or a declaration of another
-//! player's blocks begins.
+//! Apart from those last two, it does not move by itself while the viewer is answering a
+//! prompt other than priority, and a focus the player chose by hand holds until the next turn
+//! or one of those two choices begins.
 
 use vellum_protocol::PlayerView;
 use vellum_protocol::protocol::{
-    Combat, Kind, ObjectView, Side, StackItem, Status, TargetRef, ZoneName,
+    Candidate, Combat, Kind, ObjectView, Side, StackItem, Status, TargetRef, ZoneName,
 };
 
 /// The focused opponent, and whether the player chose them by hand.
@@ -75,6 +77,14 @@ impl Focus {
             self.chosen_in = None;
             return self.side != was;
         }
+        if let Some(chosen_from) = choosing_permanents_of(view)
+            && chosen_from.index() < seats
+            && before.and_then(choosing_permanents_of) != Some(chosen_from)
+        {
+            self.side = chosen_from;
+            self.chosen_in = None;
+            return self.side != was;
+        }
         let answering = before.is_some_and(|before| match &before.status {
             Status::Deciding { decision } => decision.kind != Kind::Priority,
             _ => false,
@@ -108,6 +118,27 @@ fn choosing_blocks_for(view: &PlayerView) -> Option<Side> {
         Kind::Blocker | Kind::BlockTarget => decision.acting_for,
         _ => None,
     }
+}
+
+/// The opponent whose permanents are all that the viewer is being asked to choose among.
+fn choosing_permanents_of(view: &PlayerView) -> Option<Side> {
+    let Status::Deciding { decision } = &view.status else {
+        return None;
+    };
+    if decision.kind != Kind::ChooseObject {
+        return None;
+    }
+    let mut sides = decision.candidates.iter().map(|candidate| {
+        let Candidate::Object { slot } = candidate.option else {
+            return None;
+        };
+        view.objects
+            .iter()
+            .find(|object| object.slot == slot && object.zone == ZoneName::Battlefield)
+            .map(ObjectView::table_side)
+    });
+    let first = sides.next()??;
+    (first != Side::YOU && sides.all(|side| side == Some(first))).then_some(first)
 }
 
 /// The controller of a creature that attacks the viewer, one of the viewer's planeswalkers or a

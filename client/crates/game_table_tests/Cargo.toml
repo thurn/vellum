@@ -21,6 +21,8 @@ vellum_words = { workspace = true, features = ["pseudo"] }
 vellum_test_files = { path = "../../../engine/crates/vellum_test_files" }
 # Builds synthetic protocol views for the table tests.
 vellum_protocol = { workspace = true, features = ["testing"] }
+# Makes the empty labels of those views' candidates.
+vellum_messages.workspace = true
 # Supplies face records for those views without linking the engine or cards.
 vellum_card_records = { path = "../../../engine/crates/vellum_card_records" }
 # Unifies shared dependency features so building this package's tests alone reuses the

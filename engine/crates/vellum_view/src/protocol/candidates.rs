@@ -37,7 +37,7 @@ pub use activation::activates_ninjutsu;
 use activation::{activate_label, activation_mana};
 pub use chapter::chapter_label;
 pub use division::division_targets;
-pub(crate) use doors::{choice_label, choice_source, returned_face};
+pub(crate) use doors::{choice_label, choice_source, direction, returned_face};
 pub use form::{choose_keyword_label, form_label};
 pub use own_faces::{HandFace, OwnActivated, hand_face, hand_face_down, own_activated};
 pub(super) use triggers::trigger;

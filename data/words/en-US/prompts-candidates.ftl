@@ -260,6 +260,10 @@ prompt-candidate-lock-door = Lock { $door }
 prompt-candidate-return-face-up = Face up
 # Composed: as `prompt-candidate-return-face-up`.
 prompt-candidate-return-face-down = Face down
+# Composed: the two answers to "Choose left or right." (Order of Succession, Aminatou, the
+# Fateshifter). No recording has a game of more than two players.
+prompt-candidate-left = Left
+prompt-candidate-right = Right
 # Composed: from "Pay {1} to put into hand" on Arena's companion button (_IBqPx0gcag 5:05).
 # `$card` is the companion's name, or `prompt-candidate-companion-unnamed`.
 prompt-candidate-companion = Put { $card } into your hand
