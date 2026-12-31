@@ -569,6 +569,13 @@ pub struct ObjectRecord {
     /// paragraphs of the other words.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub anchored: Option<String>,
+    /// On the battlefield, in a hand and on the stack, for a card that reads what was noted as
+    /// its player drafted: the highest number noted, or the names or creature types, one value
+    /// to a line. Every player may look at them
+    /// ([CR 905.2b](https://yawgatog.com/resources/magic-rules/#R9052b)). Absent where there
+    /// is no name or type to show.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub noted: Option<String>,
     /// Rules text and type lines that differ from the printed face. A text change can
     /// alter either (CR 612.1), and a copy exception can add a subtype (CR 707.9b).
     #[serde(default, skip_serializing_if = "Option::is_none")]

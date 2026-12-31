@@ -22,6 +22,7 @@ mod ability_changes;
 mod damage;
 mod drawn;
 mod marks;
+mod noted;
 mod object_facts;
 mod objects;
 mod offered;
@@ -603,6 +604,7 @@ fn object_view<L: Layout>(t: &GameTable, obs: Observation<'_, L>, slot: L::Slot)
         chosen_player: matches!(chosen[..], [ChosenValue::Player(_)]),
         chosen: chosen_names(t, obs, &chosen),
         anchored: super::rules_text::anchored(t, obs, slot),
+        noted: noted::of(t, obs, slot),
         text,
         type_line,
         granted: super::rules_text::granted_text(t, obs, slot),

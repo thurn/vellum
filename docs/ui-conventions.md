@@ -3455,6 +3455,16 @@ recordings do not show them.
   The trigger's plate reads "Myriad", and the one that ends it "Exile the tokens
   at end of combat." With one opponent nothing is asked. No recording shows
   myriad.
+- **Notes made during a draft.** A card that reads what its player noted as they
+  drafted shows it on one line of the card, for every player, where a
+  permanent's chosen value stands: the highest number noted, or the names or
+  creature types. A list that doesn't fit ends with the number of values left
+  out, as "Grizzly Bears, +2". The inspection panel shows "Noted:" and the whole
+  list. The notes are those of the card's present controller, so the line
+  changes with control; a controller without notes sees "Noted: 0" for a number
+  and no line for names or types. A card in a hand or a spell on the stack
+  carries the same line. The draft sentences stay in the card's text and offer
+  no button.
 - **Opening a dropdown.** A dropdown's list on the menu card, such as a deck on
   a format's deck screen or a setting in Settings, appears in the frame that
   answers the press, with no entrance, so that it never lags the click. It

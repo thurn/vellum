@@ -486,6 +486,11 @@ impl Badges {
             {
                 self.write_discs(object, copies, corner, (card, on), &mut left, builder);
             }
+            // What its player noted, on a card in their hand or on the stack.
+            if object.facing == Facing::Down || on.pose.turn <= 0.5 {
+                let (said, line) = self.tags.note(object)?;
+                return self.note(line, (card, on), builder).then_some(said);
+            }
             return None;
         }
         // Copies beneath the top card peek out of the pile but share its plaque.

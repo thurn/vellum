@@ -48,6 +48,9 @@ fn copy_style(tuning: &BadgeTuning) -> TypeStyle {
 #[derive(Debug)]
 pub(super) struct Line {
     pub block: Block,
+    /// What the line says instead of the text it was shaped from: a list of notes on one line,
+    /// shortened where it didn't fit.
+    list: Option<String>,
     /// The status badge uses the same contrast as a mana symbol for a changed color.
     palette: ([u8; 4], [u8; 4]),
     /// How many of `block`'s glyphs are drawn.
@@ -253,25 +256,32 @@ impl Tags {
                 *slot = Some(whole(block));
             }
         }
-        let permanents =
-            (view.objects.iter()).filter(|object| object.zone == ZoneName::Battlefield);
-        for object in permanents {
+        // A card in a hand or on the stack says only what its player noted.
+        for object in &view.objects {
             if let Some(said) = said(object, &self.changed, (&self.protector, &self.ring_bearer))
                 && !self.lines.contains_key(said)
             {
-                // A line break would start a second line over the card's art.
-                let block = text.unscaled_block(&said.replace('\n', " "), note_style);
-                let mut line = whole(block.clone());
-                if block.width > room {
-                    let ellipsis = self.ellipsis.get_or_insert_with(|| {
-                        let ellipsis = text.unscaled_block("\u{2026}", note_style).clone();
-                        wanted.want(&ellipsis, scale);
-                        ellipsis
-                    });
-                    line = cut(line.block, room - ellipsis.width);
-                }
+                let line = if object.noted.as_deref() == Some(said) {
+                    listed(said, room, text, note_style)
+                } else {
+                    // A line break would start a second line over the card's art.
+                    let block = text.unscaled_block(&said.replace('\n', " "), note_style);
+                    let mut line = whole(block.clone());
+                    if block.width > room {
+                        let ellipsis = self.ellipsis.get_or_insert_with(|| {
+                            let ellipsis = text.unscaled_block("\u{2026}", note_style).clone();
+                            wanted.want(&ellipsis, scale);
+                            ellipsis
+                        });
+                        line = cut(line.block, room - ellipsis.width);
+                    }
+                    line
+                };
                 wanted.want(&line.block, scale);
                 self.lines.insert(said.to_owned(), line);
+            }
+            if object.zone != ZoneName::Battlefield {
+                continue;
             }
             for ((shown, msg), slot) in statuses(object).into_iter().zip(&mut self.statuses) {
                 if shown && slot.is_none() {
@@ -314,7 +324,7 @@ impl Tags {
             &self.changed,
             (&self.protector, &self.ring_bearer),
         )?)?;
-        Some((said.as_str(), line))
+        Some((line.list.as_deref().unwrap_or(said), line))
     }
 
     /// The copy label's line, if `object` is a copy and the label is shaped.
@@ -371,8 +381,8 @@ fn note_left(line: &Line, ellipsis: Option<(f32, f32)>, k: f32) -> f32 {
 
 /// The one line a permanent shows near its top: for a land whose type line was replaced by an
 /// effect that also rewrote its rules text (CR 305.7, such as Magus of the Moon or Harbinger
-/// of the Seas), its new land subtypes; otherwise the value it chose as it entered, or a land's
-/// changed subtypes (such as Urborg, Tomb of Yawgmoth), or a short tag when a text-changing
+/// of the Seas), its new land subtypes; otherwise the value it chose as it entered, a land's
+/// changed subtypes (such as Urborg, Tomb of Yawgmoth), what it reads of its player's draft notes, or a short tag when a text-changing
 /// effect has altered its rules text, or else a battle's protector where it shows one
 /// (`shows_protector`), or else a face-down permanent's ward ({2} for disguise and cloak).
 /// Other changed type lines need no tag: the card's face prints the current one over its scan's.
@@ -381,11 +391,15 @@ fn said<'a>(
     changed: &'a str,
     (protector, ring_bearer): (&'a [String; 2], &'a str),
 ) -> Option<&'a str> {
+    if object.zone != ZoneName::Battlefield {
+        return object.noted.as_deref();
+    }
     let land_subtypes = changed_land_subtypes(object);
     land_subtypes
         .filter(|_| object.text.is_some())
         .or_else(|| object.chosen.as_deref().filter(|said| !said.is_empty()))
         .or(land_subtypes)
+        .or(object.noted.as_deref())
         .or_else(|| object.text.is_some().then_some(changed))
         .or_else(|| {
             (object.designations)
@@ -435,10 +449,40 @@ fn note_room(tuning: &BadgeTuning) -> f32 {
 /// `block` drawn whole.
 fn whole(block: Block) -> Line {
     Line {
+        list: None,
         palette: (badge::COPY, badge::COPY_INK),
         kept: block.glyphs.len(),
         block,
         ellipsis: None,
+    }
+}
+
+/// A list of notes, one value to a line in `values`, as one line that fits `room` points: every
+/// value, or as many as fit followed by the number left out, "Grizzly Bears, +2". Where not even
+/// the first value fits beside that number, it is shortened.
+fn listed(values: &str, room: f32, text: &mut Text, style: TypeStyle) -> Line {
+    let values: Vec<&str> = values.split('\n').collect();
+    let count = values.len();
+    let fewer = (1..count)
+        .rev()
+        .map(|shown| format!("{}, +{}", values[..shown].join(", "), count - shown));
+    let first = values[0];
+    let shortened = (first.char_indices().rev()).map(|(end, _)| match count {
+        1 => format!("{}\u{2026}", first[..end].trim_end()),
+        _ => format!("{}\u{2026} +{}", first[..end].trim_end(), count - 1),
+    });
+    let mut said = values.join(", ");
+    let mut others = fewer.chain(shortened);
+    loop {
+        let block = text.unscaled_block(&said, style);
+        let fits = block.width <= room;
+        let next = if fits { None } else { others.next() };
+        let Some(next) = next else {
+            let mut line = whole(block.clone());
+            line.list = Some(said);
+            return line;
+        };
+        said = next;
     }
 }
 
@@ -450,6 +494,7 @@ fn cut(block: Block, room: f32) -> Line {
         .count();
     let ellipsis = kept.checked_sub(1).map_or(0.0, end);
     Line {
+        list: None,
         block,
         kept,
         palette: (badge::COPY, badge::COPY_INK),

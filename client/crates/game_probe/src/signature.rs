@@ -122,6 +122,9 @@ impl Measure {
                         .chosen
                         .as_ref()
                         .map(|chosen| self.words.inspector(&format!("Chosen: {chosen}"))),
+                    object.noted.as_ref().map(|noted| {
+                        (self.words).inspector(&format!("Noted: {}", noted.replace('\n', ", ")))
+                    }),
                     object
                         .really
                         .as_ref()
