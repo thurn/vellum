@@ -19,20 +19,22 @@ from vellum_tools.sprint import depth, plan
 Op = dict[str, Any]
 
 
+def record(name: str) -> card_store.Json:
+    face = {"name": name, "type_line": "Creature", "oracle_text": ""}
+    return {
+        "name": name,
+        "first_set": "abc",
+        "layout": "normal",
+        "keywords": [],
+        "faces": [face],
+    }
+
+
 def made_up(root: Path, held: plan.Filed = plan.Filed()) -> plan.Sources:
     """A pool of 36 provisional cards, a third of each level, and one settled card."""
     names = [f"Card {i:02}" for i in range(36)]
     store = root / "cards.jsonl"
-    records: list[card_store.Json] = [
-        {
-            "name": name,
-            "first_set": "abc",
-            "layout": "normal",
-            "keywords": [],
-            "faces": [{"name": name, "type_line": "Creature", "oracle_text": ""}],
-        }
-        for name in [*names, "Settled"]
-    ]
+    records = [record(name) for name in [*names, "Settled"]]
     card_store.write(
         store, [card_store.line("card", str(r["name"]), r) for r in records]
     )
