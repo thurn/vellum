@@ -244,6 +244,21 @@ impl Ability {
         }))
     }
 
+    /// Whether a resolution may have a player keep a land that it would never sacrifice unchosen,
+    /// as Tragic Arrogance offers an artifact land among the artifacts and then has each player
+    /// sacrifice the unchosen nonland permanents. Keeping such a land keeps nothing else.
+    pub fn spares_unchosen_lands(&self) -> bool {
+        matches!(self.body, Behavior::Data(effect) if effect.any(&|instruction| {
+            matches!(
+                instruction,
+                Effect::Choice(crate::ChoiceEffect::ChooseByTypeSacrificeRest {
+                    among: crate::Filter::Not(crate::Filter::Types(spared)),
+                    ..
+                }) if spared.intersects(crate::Types::LAND)
+            )
+        }))
+    }
+
     /// Whether two players take turns to exile the cards of a hand as it resolves
     /// ([`ChoiceEffect::AlternateExileFromHand`](crate::ChoiceEffect::AlternateExileFromHand)),
     /// which makes each of those picks no cost.

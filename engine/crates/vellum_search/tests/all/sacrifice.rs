@@ -4,8 +4,8 @@
 
 use crate::Other as _;
 use vellum_engine::card::{
-    Ability, Amount, CardDef, CardShape, CastTerms, Cost, CostPart, Duration, Effect, Face,
-    KeepEffect, ObjectAbility, Objects, Players, Prompt, Purpose, Types,
+    Ability, Amount, CardDef, CardShape, CastTerms, ChoiceEffect, Cost, CostPart, Duration, Effect,
+    Face, KeepEffect, ObjectAbility, Objects, Players, Prompt, Purpose, Types,
 };
 use vellum_engine::event::Sink;
 use vellum_engine::filter::Filter;
@@ -219,6 +219,41 @@ static GIANT: CardDef = CardDef {
         .power_toughness(6, 6)],
 };
 
+/// Activates the first ability [`P0`] may in `scenario`, lets a rollout choose what each player
+/// keeps as it resolves, and returns the table, the state afterwards and the number of picks.
+fn after_keeping(cards: &'static CardTable, scenario: &Scenario) -> (GameTable, State, u32) {
+    let mut live = Live::new(cards, scenario).unwrap();
+    let Step::Decide(priority) = live.position(Action::pass(P0)).unwrap() else {
+        panic!("expected priority");
+    };
+    let activate = (0..priority.len())
+        .map(Choice::at)
+        .find(|&c| matches!(priority.candidates.option(c), Some(Opt::Activate { .. })))
+        .unwrap();
+    let t = live.table().clone();
+    let policy = RolloutPolicy::new(&t);
+    let mut s = *live.state();
+    let mut x = Scratch::new();
+    apply(&mut s, &t, &mut x, &mut Replay, activate);
+    let mut picks = 0;
+    for _ in 0..20 {
+        let Step::Decide(d) = next(&mut s, &t, &mut x, &mut Replay) else {
+            panic!("the game ended");
+        };
+        let choice = if d.prompt.purpose == Purpose::KeepByType {
+            assert_eq!(d.player, P0);
+            picks += 1;
+            policy.choose(&t, observe(&s, &t, &mut x, d.decider), &d)
+        } else if picks > 0 {
+            break;
+        } else {
+            Choice(0)
+        };
+        apply(&mut s, &t, &mut x, &mut Replay, choice);
+    }
+    (t, s, picks)
+}
+
 /// A rollout seat that chooses what its opponent keeps leaves them the smaller creature.
 #[test]
 fn a_rollout_leaves_an_opponent_their_least_creature() {
@@ -228,39 +263,11 @@ fn a_rollout_leaves_an_opponent_their_least_creature() {
         .battlefield(P1, &["Test Giant", "Test Bear"])
         .library(P0, &["Test Bear"; 8])
         .library(P1, &["Test Bear"; 8]);
-    let mut live = Live::new(&CARDS, &SCENARIO).unwrap();
-    let Step::Decide(priority) = live.position(Action::pass(P0)).unwrap() else {
-        panic!("expected priority");
-    };
-    let activate = (0..priority.len())
-        .map(Choice::at)
-        .find(|&c| matches!(priority.candidates.option(c), Some(Opt::Activate { .. })))
-        .unwrap();
-    let t = live.table();
-    let policy = RolloutPolicy::new(t);
-    let mut s = *live.state();
-    let mut x = Scratch::new();
-    apply(&mut s, t, &mut x, &mut Replay, activate);
-    let mut picks = 0;
-    for _ in 0..20 {
-        let Step::Decide(d) = next(&mut s, t, &mut x, &mut Replay) else {
-            panic!("the game ended");
-        };
-        let choice = if d.prompt.purpose == Purpose::KeepByType {
-            assert_eq!(d.player, P0);
-            picks += 1;
-            policy.choose(t, observe(&s, t, &mut x, d.decider), &d)
-        } else if picks > 0 {
-            break;
-        } else {
-            Choice(0)
-        };
-        apply(&mut s, t, &mut x, &mut Replay, choice);
-    }
+    let (t, s, picks) = after_keeping(&CARDS, &SCENARIO);
     let left = |name: &str| {
         let set = s.zone(ZoneKey::Of(P1, Zone::Battlefield));
         Slot::all()
-            .filter(|&slot| set.contains(slot) && s.definition_name(t, slot) == name)
+            .filter(|&slot| set.contains(slot) && s.definition_name(&t, slot) == name)
             .count()
     };
     assert_eq!((picks, left("Test Bear"), left("Test Giant")), (1, 1, 0));
@@ -379,4 +386,59 @@ fn a_rollout_chooses_in_secret_for_the_player_it_is() {
         }
     }
     assert_eq!(picked, [(P0, COLOSSAL_DREADMAW), (P1, GRIZZLY_BEARS)]);
+}
+
+/// "{0}: For each player, you choose an artifact that player controls. Then each player
+/// sacrifices all other nonland permanents they control."
+static ARROGANCE: CardDef = CardDef {
+    name: "Test Arrogance",
+    shape: CardShape::Single,
+    tokens: &[],
+    faces: &[Face::EMPTY
+        .cost(vellum_engine::card::ManaCost::NONE)
+        .types(Types::ENCHANTMENT)
+        .abilities(&[Ability::activated(Cost::NONE).effect(&Effect::Choice(
+            ChoiceEffect::ChooseByTypeSacrificeRest {
+                players: Players::EachPlayer,
+                choose_from: Filter::Any,
+                among: Filter::Not(&Filter::Types(Types::LAND)),
+                types: &[Types::ARTIFACT],
+            },
+        ))])],
+};
+static CITADEL: CardDef = CardDef {
+    name: "Test Citadel",
+    shape: CardShape::Single,
+    tokens: &[],
+    faces: &[Face::EMPTY.types(Types::ARTIFACT.union(Types::LAND))],
+};
+static TRINKET: CardDef = CardDef {
+    name: "Test Trinket",
+    shape: CardShape::Single,
+    tokens: &[],
+    faces: &[Face::EMPTY
+        .cost(vellum_engine::card::ManaCost::NONE)
+        .types(Types::ARTIFACT)],
+};
+
+/// Where an unchosen land stays anyway, a rollout seat keeps its nonland artifact over its
+/// artifact land, and has its opponent keep their artifact land and so lose the other artifact.
+#[test]
+fn a_rollout_never_spends_a_keep_on_its_own_spared_land() {
+    static CARDS: CardTable = CardTable::new(&[&ARROGANCE, &CITADEL, &TRINKET, &BEAR]);
+    const SCENARIO: Scenario = Scenario::new("keeping beside an artifact land")
+        .battlefield(P0, &["Test Arrogance", "Test Citadel", "Test Trinket"])
+        .battlefield(P1, &["Test Citadel", "Test Trinket"])
+        .library(P0, &["Test Bear"; 8])
+        .library(P1, &["Test Bear"; 8]);
+    let (t, s, picks) = after_keeping(&CARDS, &SCENARIO);
+    assert_eq!(picks, 2);
+    let left = |seat: Seat, name: &str| {
+        let set = s.zone(ZoneKey::Of(seat, Zone::Battlefield));
+        Slot::all()
+            .filter(|&slot| set.contains(slot) && s.definition_name(&t, slot) == name)
+            .count()
+    };
+    assert_eq!((left(P0, "Test Citadel"), left(P0, "Test Trinket")), (1, 1));
+    assert_eq!((left(P1, "Test Citadel"), left(P1, "Test Trinket")), (1, 0));
 }
