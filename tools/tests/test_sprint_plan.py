@@ -200,14 +200,14 @@ def test_no_card_is_in_two_batches(tmp_path: Path) -> None:
 
 
 def test_what_ignite_holds_is_read_from_the_day_epics() -> None:
-    design = (
+    design: str = (
         "## principles. P\n- a rule\n\n## cards-1. Batch\n\n- Borrowing, 100 Arrows"
     )
-    tickets = [
+    tickets: list[dict[str, str]] = [
         {"id": "E.1", "title": "Proven Sprint, day 1: A", "status": "closed"},
         {"id": "E.2", "title": "Proven Sprint, day 2: B", "status": "open"},
     ]
-    epic = {"id": "E", "type": "epic", "title": plan.EPIC}
+    epic: dict[str, str] = {"id": "E", "type": "epic", "title": plan.EPIC}
 
     def run(*args: str) -> Any:
         if args[0] == "show":
