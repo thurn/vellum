@@ -97,10 +97,12 @@ fn blocker(
     load.holds
         .iter()
         .find(|hold| hold.holds_model(model))
-        .map(|hold| match hold.resets_at.as_ref().filter(|_| hold.pace.is_none()) {
-            Some(reset) => format!("{name} is held until {reset} ({})", hold.label),
-            None => format!("{name} is on a usage hold ({})", hold.describe()),
-        })
+        .map(
+            |hold| match hold.resets_at.as_ref().filter(|_| hold.pace.is_none()) {
+                Some(reset) => format!("{name} is held until {reset} ({})", hold.label),
+                None => format!("{name} is on a usage hold ({})", hold.describe()),
+            },
+        )
 }
 
 #[cfg(test)]

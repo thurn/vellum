@@ -12395,15 +12395,15 @@ Its edit commands are:
   days before the window resets. The pace line rises evenly from 0 at that start
   to the stop percentage at the reset, and the provider is held while its use is
   more than 3 points above the line (and always at the stop percentage). The
-  hold says why and until when, such as `31% used, 28% allowed by now, opens at
-  Fri Jan 1 4:30 PM Pacific`. The 5-hour and monthly windows are never paced,
-  nor is a sample without a reset time still to come, and
-  `--ignore-usage-threshold true` switches pacing off too. Sessions already
-  running can carry an account past the line; the hold then lasts until the line
-  catches up.
-  `--fallback true` makes the provider take work only when no other provider can
-  take the ticket on the asking machine, such as when every plan provider is on
-  a usage hold (see [Usage and failover](#usage-and-failover)).
+  hold says why and until when, such as
+  `31% used, 28% allowed by now, opens at Fri Jan 1 4:30 PM Pacific`. The 5-hour
+  and monthly windows are never paced, nor is a sample without a reset time
+  still to come, and `--ignore-usage-threshold true` switches pacing off too.
+  Sessions already running can carry an account past the line; the hold then
+  lasts until the line catches up. `--fallback true` makes the provider take
+  work only when no other provider can take the ticket on the asking machine,
+  such as when every plan provider is on a usage hold (see
+  [Usage and failover](#usage-and-failover)).
 
 An **active** machine takes tickets and verifies tips. A **checks only** machine
 verifies tips and can take one regression or justiciar ticket at a time when no
