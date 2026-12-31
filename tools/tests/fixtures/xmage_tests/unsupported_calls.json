@@ -3,7 +3,6 @@
  "hash": "1ff22d7cad5f",
  "strict": true,
  "seats": 2,
- "keep_library": false,
  "stop": {"turn": 1, "step": "BeginningOfCombat"},
  "setup": [
   {"player": "A", "zone": "battlefield", "card": "Mountain", "count": 1, "tapped": false},

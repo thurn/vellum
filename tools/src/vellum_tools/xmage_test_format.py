@@ -149,7 +149,7 @@ class Record(TypedDict):
     seats: int
     commander: NotRequired[bool]
     life: NotRequired[dict[str, int]]
-    keep_library: bool
+    keep_library: NotRequired[list[str]]
     setup: NotRequired[list[Setup]]
     actions: NotRequired[list[Action]]
     attacks: NotRequired[list[Attack]]
@@ -372,9 +372,9 @@ _record: Validator = _object(
         "hash": _hash,
         "strict": _bool,
         "seats": _is(lambda value: _integer(value) and value in (2, 3, 4), "2, 3 or 4"),
-        "keep_library": _bool,
     },
     {
+        "keep_library": _list(_seat),
         "commander": _bool,
         "life": _by_seat(_int),
         "setup": _list(

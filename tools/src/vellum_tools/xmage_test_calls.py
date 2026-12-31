@@ -61,7 +61,7 @@ class Game:
 
     seats: int = 2
     strict: bool = False
-    keep_library: bool = False
+    keep_library: set[str] = field(default_factory=set[str])
     executed: bool = False
     life: dict[str, int] = field(default_factory=dict[str, int])
     setup: list[Setup] = field(default_factory=list[Setup])
@@ -125,8 +125,7 @@ def _set_stop_turn(game: Game, args: list[Value]) -> None:
 
 def _empty_library(game: Game, args: list[Value]) -> None:
     arity(args, 1)
-    as_seat(args[0])
-    game.keep_library = True
+    game.keep_library.add(as_seat(args[0]))
 
 
 def _execute(game: Game, args: list[Value]) -> None:

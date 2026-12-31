@@ -319,13 +319,14 @@ class _File:
             "hash": digest(self.java.source_of(method.first, method.last)),
             "strict": game.strict,
             "seats": game.seats,
-            "keep_library": game.keep_library,
             "stop": game.stop,
         }
         if base.commander:
             record["commander"] = True
         if game.life:
             record["life"] = game.life
+        if game.keep_library:
+            record["keep_library"] = sorted(game.keep_library)
         if game.setup:
             record["setup"] = game.setup
         if game.actions:

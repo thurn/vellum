@@ -3,7 +3,6 @@
  "hash": "7202422f63d7",
  "strict": true,
  "seats": 2,
- "keep_library": false,
  "stop": {"turn": 1, "step": "PostcombatMain"},
  "setup": [
   {"player": "A", "zone": "battlefield", "card": "Hill Giant", "count": 1, "tapped": false},

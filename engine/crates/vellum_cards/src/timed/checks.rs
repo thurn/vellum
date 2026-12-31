@@ -517,16 +517,19 @@ impl<'g, 'r, L: Layout> Checked<'g, 'r, L> {
 
     /// Whether `card` may be cast from any zone that holds it.
     fn castable(&mut self, player: Seat, card: &'static str) -> Option<String> {
+        // A permission may offer another player's card, so every player's zones count.
         let mut zones: Vec<Zone> = [Zone::Hand, Zone::Graveyard, Zone::Exile]
             .into_iter()
             .filter(|&zone| {
-                let count = Assertion::Count {
-                    player,
-                    zone,
-                    card: Some(card),
-                    count: 0,
-                };
-                self.probe(count).is_some()
+                self.seats().any(|owner| {
+                    let count = Assertion::Count {
+                        player: owner,
+                        zone,
+                        card: Some(card),
+                        count: 0,
+                    };
+                    self.probe(count).is_some()
+                })
             })
             .collect();
         if zones.is_empty() {

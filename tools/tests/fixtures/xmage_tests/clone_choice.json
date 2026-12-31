@@ -3,7 +3,6 @@
  "hash": "7e3cac08581d",
  "strict": true,
  "seats": 2,
- "keep_library": false,
  "stop": {"turn": 1, "step": "BeginningOfCombat"},
  "setup": [
   {"player": "A", "zone": "battlefield", "card": "Island", "count": 4, "tapped": false},

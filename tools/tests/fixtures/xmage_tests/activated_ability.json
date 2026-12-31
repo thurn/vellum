@@ -3,7 +3,6 @@
  "hash": "905f15d2e666",
  "strict": true,
  "seats": 2,
- "keep_library": false,
  "stop": {"turn": 1, "step": "BeginningOfCombat"},
  "setup": [
   {"player": "A", "zone": "battlefield", "card": "Prodigal Sorcerer", "count": 1, "tapped": false}
