@@ -6,6 +6,15 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
+- **Enlist could tap a creature the cost to attack needed.** With Cryptolith
+  Rite making creatures into mana sources and a tax on attacking, the attack was
+  offered as payable, the attackers tapped, and enlist then offered to tap the
+  creature whose mana the payment needed. Taking it left no way to pay, and the
+  game panicked with "an attack offered is paid for". Enlist now offers only a
+  creature whose tapping leaves the whole cost payable. Guard:
+  `enlist_does_not_offer_a_creature_whose_mana_the_cost_to_attack_needs`; a new
+  optional cost paid as a creature attacks has to make the same check.
+
 - **Bolster and blight put counters on every token of a stack.** In a `Large`
   game, identical tokens share one slot. A player whose only creature to choose
   was such a stack of two got the +1/+1 or -1/-1 counters on both tokens, though
