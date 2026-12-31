@@ -30,14 +30,25 @@ pub static CARD: CardDef = Printed::PlaneswalkersScorn
 pub mod scenarios {
     use crate::prelude::*;
 
-    pub const SCENARIOS: &[Scenario] = &[Scenario::new(
-        "the revealed card's mana value is taken away",
-    )
-    .battlefield(P0, &[Card::PlaneswalkersScorn, Card::Swamp, Card::Swamp, Card::Swamp, Card::Swamp, Card::GrizzlyBears])
-    .hand(P1, &[Card::HillGiant])
-    .actions(&[
-        ME.activates(Card::PlaneswalkersScorn, 0),
-        Resolve,
-        ME.has(Zone::Graveyard, Card::GrizzlyBears, 1),
-    ])];
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("the revealed card's mana value is taken away")
+                .battlefield(
+                    P0,
+                    &[
+                        Card::PlaneswalkersScorn,
+                        Card::Swamp,
+                        Card::Swamp,
+                        Card::Swamp,
+                        Card::Swamp,
+                        Card::GrizzlyBears,
+                    ],
+                )
+                .hand(P1, &[Card::HillGiant])
+                .actions(&[
+                    ME.activates(Card::PlaneswalkersScorn, 0),
+                    Resolve,
+                    ME.has(Zone::Graveyard, Card::GrizzlyBears, 1),
+                ]),
+        ];
 }

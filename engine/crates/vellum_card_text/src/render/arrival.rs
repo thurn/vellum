@@ -95,7 +95,9 @@ impl Ctx {
         }
         // "Whenever a player kicks a spell, you create": another player may have acted.
         self.state_you |= player == Players::You
-            && self.trigger.is_some_and(super::triggers::is_each_players_kick);
+            && self
+                .trigger
+                .is_some_and(super::triggers::is_each_players_kick);
         let clause = self.clause(player, ("create", "creates"), |c| {
             c.created_tokens(token, count, arrival)
         });

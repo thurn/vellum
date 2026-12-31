@@ -22,7 +22,11 @@ pub static CARD: CardDef = Printed::BarrinsSpite
         // The choice is remembered before the sacrifice, so that a controller who can't
         // sacrifice still gets back only the creature that wasn't chosen (CR 609.3).
         .effect(&sequence(&[
-            choose(Players::ControllerOf(BOTH), BOTH, Prompt::new(Purpose::Sacrifice).most(1)),
+            choose(
+                Players::ControllerOf(BOTH),
+                BOTH,
+                Prompt::new(Purpose::Sacrifice).most(1),
+            ),
             if_else(
                 Condition::Is(those(), Filter::OneOf(&FIRST)),
                 &sequence(&[sacrifice(FIRST), return_to_hand(SECOND)]),

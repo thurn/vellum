@@ -11,20 +11,22 @@ use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::LoafingGiant
     .abilities(&[
-        Ability::triggered(&const { Trigger::ATTACKS.also(&Trigger::BLOCKS) }).effect(&sequence(&[
-            mill(you(), 1),
-            if_then(
-                Condition::Compare(
-                    Amount::Count(&Objects::Matching(
-                        &Objects::Those,
-                        Filter::Types(Types::LAND),
-                    )),
-                    Comparison::AtLeast,
-                    Amount::Fixed(1),
+        Ability::triggered(&const { Trigger::ATTACKS.also(&Trigger::BLOCKS) }).effect(&sequence(
+            &[
+                mill(you(), 1),
+                if_then(
+                    Condition::Compare(
+                        Amount::Count(&Objects::Matching(
+                            &Objects::Those,
+                            Filter::Types(Types::LAND),
+                        )),
+                        Comparison::AtLeast,
+                        Amount::Fixed(1),
+                    ),
+                    &prevent_all_combat_damage(this(), PreventSide::By),
                 ),
-                &prevent_all_combat_damage(this(), PreventSide::By),
-            ),
-        ])),
+            ],
+        )),
     ])
     .card();
 
