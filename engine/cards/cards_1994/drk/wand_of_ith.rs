@@ -11,29 +11,31 @@
 use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::WandOfIth
-    .abilities(&[Ability::activated(Cost::of(mana("{3}"), &[CostPart::TAP]))
-        .target(&TargetSpec::player())
-        .effect(&sequence(&[
-            choose_at_random(hand_of(&target_player())),
-            reveal(those()),
-            if_then(
-                exists(&Objects::Those),
-                &if_else(
-                Condition::Is(those(), Filter::Types(Types::LAND)),
-                &unless(
-                    &discard_cards(those()),
-                    target_player(),
-                    Cost::part(&CostPart::Life(1)),
+    .abilities(
+        &[Ability::activated(Cost::of(mana("{3}"), &[CostPart::TAP]))
+            .target(&TargetSpec::player())
+            .effect(&sequence(&[
+                choose_at_random(hand_of(&target_player())),
+                reveal(those()),
+                if_then(
+                    exists(&Objects::Those),
+                    &if_else(
+                        Condition::Is(those(), Filter::Types(Types::LAND)),
+                        &unless(
+                            &discard_cards(those()),
+                            target_player(),
+                            Cost::part(&CostPart::Life(1)),
+                        ),
+                        &unless(
+                            &discard_cards(those()),
+                            target_player(),
+                            Cost::part(&CostPart::LifeFor(&Amount::ManaValue(those()))),
+                        ),
+                    ),
                 ),
-                &unless(
-                    &discard_cards(those()),
-                    target_player(),
-                    Cost::part(&CostPart::LifeFor(&Amount::ManaValue(those()))),
-                ),
-            ),
-            ),
-        ]))
-        .during_your_turn()])
+            ]))
+            .during_your_turn()],
+    )
     .card();
 
 #[cfg(feature = "scenarios")]

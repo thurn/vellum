@@ -34,7 +34,11 @@ pub static CARD: CardDef = Printed::RemoveEnchantments
     .abilities(&[Ability::spell().effect(&sequence(&[
         return_to_hand(permanents(Filter::All(&[
             Filter::Owned(&Players::You),
-            Filter::AnyOf(&[ENCHANTMENT_YOU_CONTROL, AURA_ON_YOURS, AURA_ON_THEIR_ATTACKER]),
+            Filter::AnyOf(&[
+                ENCHANTMENT_YOU_CONTROL,
+                AURA_ON_YOURS,
+                AURA_ON_THEIR_ATTACKER,
+            ]),
         ]))),
         destroy(permanents(Filter::AnyOf(&[
             ENCHANTMENT_YOU_CONTROL,

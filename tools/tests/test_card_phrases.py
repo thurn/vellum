@@ -555,6 +555,4 @@ def test_a_hand_moved_to_its_library() -> None:
 def test_any_opponent_paying_is_an_opponent_paying() -> None:
     assert card_words.spoken(
         "destroy target artifact unless any opponent pays {2} ."
-    ) == card_words.spoken(
-        "destroy target artifact unless an opponent pays {2} ."
-    )
+    ) == card_words.spoken("destroy target artifact unless an opponent pays {2} .")
