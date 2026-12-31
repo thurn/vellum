@@ -11,7 +11,7 @@ use core::cmp::Ordering;
 use vellum_card::ability::CounterKeyword;
 use vellum_card::{
     Amount, CastingOption, CostKeyword, Face, GraveyardCopy, Objects, PastFact, Players,
-    Recipients, Stat, StatValue, Subtype, Words, Zone,
+    Stat, StatValue, Subtype, Words, Zone,
 };
 
 use super::attached::{attached, modified};

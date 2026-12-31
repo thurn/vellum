@@ -682,9 +682,10 @@ const fn targeting_source(replaces: Replaced) -> Checked {
             "a damage source that asks what it targets and what is in a block or was chosen",
         ));
     }
-    let parts = match &matching.source {
-        Filter::All(parts) => *parts,
-        source => std::slice::from_ref(source),
+    let parts = if let Filter::All(parts) = &matching.source {
+        *parts
+    } else {
+        std::slice::from_ref(&matching.source)
     };
     let mut i = 0;
     while i < parts.len() {

@@ -1,10 +1,10 @@
-//! What a spell or ability targets, as a filter asks it ([`Filter::Targets`]).
+//! What a spell or ability targets, as a filter asks it ([`crate::filter::Filter::Targets`]).
 //!
 //! Implements: CR 115.9b, CR 115.9c
 
 use vellum_card::{Objects, Players, Recipients, Words};
 
-use crate::filter::{Evaluate as _, Filter, is_for};
+use crate::filter::{Evaluate as _, is_for};
 use crate::ids::{Seat, SlotId as _};
 use crate::layout::Layout;
 use crate::state::State;
@@ -60,7 +60,7 @@ pub(super) fn spell_targets<L: Layout>(
 }
 
 /// Whether a spell or ability whose chosen targets are `targets` targets what `what` names,
-/// read as [`Filter::Targets`] is: [`spell_targets`] for a spell on the stack, and for a
+/// read as [`crate::filter::Filter::Targets`] is: [`spell_targets`] for a spell on the stack, and for a
 /// spell whose targets are still being chosen, the ones it would have.
 #[allow(clippy::too_many_arguments)]
 pub fn targets_match<L: Layout>(
