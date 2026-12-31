@@ -2,6 +2,7 @@
 
 use super::Ctx;
 use crate::effect::{Amount, Effect, Objects, Players};
+use crate::phrases::NONBASIC_LANDWALK_TYPES;
 use crate::{
     Condition, CostAction, CounterKind, Duration, Filter, Keywords, Modification, OpponentsChoice,
     Subtype, TargetSpec,
@@ -26,19 +27,27 @@ impl Ctx {
     }
 
     /// "Target creature gains landwalk of each of the land types of the sacrificed land until
-    /// end of turn": one condition for each basic land type, each adding its walk.
+    /// end of turn": one condition for each land type, the basic ones first, each adding its walk
+    /// (`landwalk_of_each_land_type!`).
     fn landwalk_of_sacrificed(&mut self, effects: &[Effect]) -> Option<Vec<String>> {
-        if effects.len() != WALKS.len() {
+        if effects.len() != WALKS.len() + NONBASIC_LANDWALK_TYPES.len() {
             return None;
         }
+        let basic = WALKS
+            .into_iter()
+            .map(|(subtype, walk)| (subtype, Modification::AddKeywords(walk)));
+        let nonbasic = NONBASIC_LANDWALK_TYPES
+            .into_iter()
+            .zip(0..)
+            .map(|(subtype, index)| (subtype, Modification::grant(index)));
         let mut gaining = None;
-        for (effect, (subtype, walk)) in effects.iter().zip(WALKS) {
+        for (effect, (subtype, part)) in effects.iter().zip(basic.chain(nonbasic)) {
             let Effect::If {
                 condition: Condition::Is(Objects::Paid(CostAction::Sacrifice), filter),
                 then:
                     &Effect::Modify {
                         objects,
-                        modifications: &[Modification::AddKeywords(added)],
+                        modifications: &[added],
                         duration: Duration::EndOfTurn,
                     },
                 otherwise: None,
@@ -47,7 +56,7 @@ impl Ctx {
                 return None;
             };
             if filter != Filter::Subtype(subtype)
-                || added != walk
+                || added != part
                 || gaining.is_some_and(|first| first != objects)
             {
                 return None;

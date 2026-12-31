@@ -13,8 +13,8 @@ use crate::prelude::*;
 /// "The sacrificed land", as it last was on the battlefield.
 const LAND: Objects = Objects::Paid(CostAction::Sacrifice);
 
-// GAP: granting landwalk of a nonbasic land type (Keywords has only the five basic walks), should
-// the sacrificed basic land also have such a type.
+static LANDWALKS: [Effect; 18] = landwalk_of_each_land_type!(LAND, target());
+
 pub static CARD: CardDef = Printed::Excavator
     .abilities(&[Ability::activated(Cost::of_parts(&[
         CostPart::TAP,
@@ -24,53 +24,43 @@ pub static CARD: CardDef = Printed::Excavator
         ])),
     ]))
     .target(&TargetSpec::creature())
-    .effect(&sequence(&[
-        if_then(
-            Condition::Is(LAND, Filter::Subtype(Subtype::Plains)),
-            &modify(
-                target(),
-                &[Modification::AddKeywords(Keywords::PLAINSWALK)],
-                Duration::EndOfTurn,
-            ),
-        ),
-        if_then(
-            Condition::Is(LAND, Filter::Subtype(Subtype::Island)),
-            &modify(
-                target(),
-                &[Modification::AddKeywords(Keywords::ISLANDWALK)],
-                Duration::EndOfTurn,
-            ),
-        ),
-        if_then(
-            Condition::Is(LAND, Filter::Subtype(Subtype::Swamp)),
-            &modify(
-                target(),
-                &[Modification::AddKeywords(Keywords::SWAMPWALK)],
-                Duration::EndOfTurn,
-            ),
-        ),
-        if_then(
-            Condition::Is(LAND, Filter::Subtype(Subtype::Mountain)),
-            &modify(
-                target(),
-                &[Modification::AddKeywords(Keywords::MOUNTAINWALK)],
-                Duration::EndOfTurn,
-            ),
-        ),
-        if_then(
-            Condition::Is(LAND, Filter::Subtype(Subtype::Forest)),
-            &modify(
-                target(),
-                &[Modification::AddKeywords(Keywords::FORESTWALK)],
-                Duration::EndOfTurn,
-            ),
-        ),
-    ]))])
+    .effect(&sequence(&LANDWALKS))])
+    .grants(&NONBASIC_LANDWALKS)
     .card();
 
 #[cfg(feature = "scenarios")]
 pub mod scenarios {
     use crate::prelude::*;
 
-    pub const SCENARIOS: &[Scenario] = &[];
+    const OMO: &str = names::OMO_QUEEN_OF_VESUVA;
+    const DESERT: &str = names::RAMUNAP_RUINS;
+    const BEARS: &str = names::GRIZZLY_BEARS;
+    const LIONS: &str = names::SAVANNAH_LIONS;
+    const FOREST: &str = names::FOREST;
+
+    pub const SCENARIOS: &[Scenario] = &[
+        // Omo's everything counter makes the sacrificed Forest a Desert too.
+        Scenario::new("a sacrificed Forest that is every land type gives desertwalk")
+            .interaction(&[OMO, DESERT])
+            .permanents(
+                P0,
+                &[
+                    Permanent::new(names::EXCAVATOR),
+                    Permanent::new(OMO),
+                    Permanent::new(BEARS),
+                    Permanent::new(FOREST).counters(CounterKind::Everything, 1),
+                ],
+            )
+            .battlefield(P1, &[DESERT, LIONS])
+            .actions(&[
+                ME.activates(names::EXCAVATOR, 0),
+                ME.targets(BEARS),
+                Resolve,
+                advance_to(1, TurnStep::BeginningOfCombat),
+                ME.passes(),
+                ME.attacks_with(BEARS),
+                advance_to(1, TurnStep::PostcombatMain),
+                THEM.life(18),
+            ]),
+    ];
 }
