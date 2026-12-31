@@ -11,30 +11,31 @@
 
 use crate::prelude::*;
 
-pub static CARD: CardDef = Printed::InfiniteHourglass
-    .abilities(&[
-        Ability::triggered(&Trigger::step(TurnStep::Upkeep, Players::You))
-            .effect(&add_counters(this(), CounterKind::Time, 1)),
-        Ability::static_ability(&LayerSpec {
-            affected: permanents(Filter::Types(Types::CREATURE)),
-            condition: None,
-            modifications: &[Modification::pt_by(
-                &Amount::Counters(Objects::This, CounterKind::Time),
-                &Amount::Fixed(0),
-                PtSigns::Plus,
-            )],
-        }),
-        Ability::activated(Cost::mana(mana("{3}")))
-            .effect(&Effect::RemoveCounters {
-                objects: this(),
-                kind: Some(CounterKind::Time),
-                count: Amount::Fixed(1),
-                up_to: false,
-            })
-            .any_player()
-            .only_if(&during(None, TurnPoint::Step(TurnStep::Upkeep))),
-    ])
-    .card();
+pub static CARD: CardDef =
+    Printed::InfiniteHourglass
+        .abilities(&[
+            Ability::triggered(&Trigger::step(TurnStep::Upkeep, Players::You))
+                .effect(&add_counters(this(), CounterKind::Time, 1)),
+            Ability::static_ability(&LayerSpec {
+                affected: permanents(Filter::Types(Types::CREATURE)),
+                condition: None,
+                modifications: &[Modification::pt_by(
+                    &Amount::Counters(Objects::This, CounterKind::Time),
+                    &Amount::Fixed(0),
+                    PtSigns::Plus,
+                )],
+            }),
+            Ability::activated(Cost::mana(mana("{3}")))
+                .effect(&Effect::RemoveCounters {
+                    objects: this(),
+                    kind: Some(CounterKind::Time),
+                    count: Amount::Fixed(1),
+                    up_to: false,
+                })
+                .any_player()
+                .only_if(&during(None, TurnPoint::Step(TurnStep::Upkeep))),
+        ])
+        .card();
 
 #[cfg(feature = "scenarios")]
 pub mod scenarios {

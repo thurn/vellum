@@ -14,8 +14,12 @@ use crate::prelude::*;
 pub static CARD: CardDef = Printed::JujuBubble
     .abilities(&[
         Ability::cumulative_upkeep(Cost::mana(mana("{1}"))),
-        Ability::triggered(&Trigger::plays_card(Players::You, ZoneSet::ALL, Filter::Any))
-            .effect(&sacrifice(this())),
+        Ability::triggered(&Trigger::plays_card(
+            Players::You,
+            ZoneSet::ALL,
+            Filter::Any,
+        ))
+        .effect(&sacrifice(this())),
         Ability::activated(Cost::mana(mana("{2}"))).effect(&gain_life(you(), 1)),
     ])
     .card();
