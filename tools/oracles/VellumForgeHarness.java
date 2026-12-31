@@ -5553,7 +5553,7 @@ public final class VellumForgeHarness {
                 SpellAbility mana = pick.getKey();
                 // The ability keeps the player last offered it, who gets its mana.
                 mana.setActivatingPlayer(player);
-                forge.game.spellability.AbilityManaPart part = mana.getManaPart();
+                forge.game.spellability.AbilityManaPart part = activeManaPart(card, mana);
                 if (part.isComboMana()
                         || mana.getApi() == ApiType.ManaReflected
                         || recorded != null && !printedTap && part.isAnyMana()
@@ -5827,6 +5827,10 @@ public final class VellumForgeHarness {
                     for (String color : forge.game.card.CardUtil.getReflectableManaColors(mana)) {
                         options.add(Map.entry(mana, forge.card.MagicColor.toShortString(color)));
                     }
+                } else if (activeManaPart(card, mana) != part && activeManaPart(card, mana).isAnyMana()) {
+                    for (String color : List.of("W", "U", "B", "R", "G")) {
+                        options.add(Map.entry(mana, color));
+                    }
                 } else {
                     // Forge resolves the source's chosen color through mana(). Special mana
                     // also uses that method to set a choice, so leave it alone during inspection.
@@ -5837,6 +5841,23 @@ public final class VellumForgeHarness {
                 }
             }
             return options;
+        }
+
+        /**
+         * The part of `mana` that makes its mana now: its second effect's where the first's
+         * condition fails and the second's holds, as Gemstone Caverns's "instead add one mana
+         * of any color" with a luck counter.
+         */
+        private static forge.game.spellability.AbilityManaPart activeManaPart(Card card, SpellAbility mana) {
+            SpellAbility next = mana.getSubAbility();
+            if (mana.getApi() == ApiType.Mana && next != null && next.getApi() == ApiType.Mana
+                    && next.getSubAbility() == null && next.getManaPart().isAnyMana()) {
+                mana.setActivatingPlayer(card.getController());
+                if (!mana.metConditions() && next.metConditions()) {
+                    return next.getManaPart();
+                }
+            }
+            return mana.getManaPart();
         }
 
         /** The color of a fixed tap can come from its second effect when its first is inactive. */

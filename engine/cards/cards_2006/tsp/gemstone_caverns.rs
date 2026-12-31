@@ -180,6 +180,19 @@ pub mod scenarios {
                 THEM.has(Zone::Exile, SPARE, 1),
                 ME.controls(CAVERNS, 0),
             ]),
+        Scenario::new("Gemstone Caverns with a luck counter pays a colored cost")
+            .hand(P0, &[Card::LightningBolt])
+            .permanents(
+                P0,
+                &[Permanent::new(CAVERNS).counters(CounterKind::Luck, 1)],
+            )
+            .actions(&[
+                ME.casts(Card::LightningBolt),
+                ME.targets_player(THEM),
+                Resolve,
+                ME.tapped(CAVERNS, 1),
+                THEM.life(17),
+            ]),
         // Blood Moon makes Caverns a Mountain that has lost its own mana ability, so it taps for
         // {R} and asks for no color. Its luck counter is not an ability, so it stays.
         Scenario::new("Gemstone Caverns under Blood Moon taps for red and keeps its luck counter")
