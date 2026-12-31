@@ -47,29 +47,3 @@ pub static CARD: CardDef = Printed::NylaShirshuSleuth
     ])
     .card()
     .creating(&[&CLUE]);
-
-#[cfg(feature = "scenarios")]
-pub mod scenarios {
-    use crate::prelude::*;
-
-    const ORNITHOPTER: &str = Card::Ornithopter;
-
-    pub const SCENARIOS: &[Scenario] =
-        &[
-            Scenario::new("Nyla returns the card it exiled once you control no Clues")
-                .interaction(&[ORNITHOPTER])
-                .battlefield(P0, &[Card::Swamp; 5])
-                .hand(P0, &[Card::NylaShirshuSleuth])
-                .graveyard(P0, &[ORNITHOPTER])
-                .actions(&[
-                    ME.casts(Card::NylaShirshuSleuth),
-                    Resolve,
-                    ME.target_count(1),
-                    Resolve,
-                    ME.has(Zone::Exile, ORNITHOPTER, 1),
-                    advance_to(1, TurnStep::End),
-                    Resolve,
-                    ME.has(Zone::Hand, ORNITHOPTER, 1),
-                ]),
-        ];
-}

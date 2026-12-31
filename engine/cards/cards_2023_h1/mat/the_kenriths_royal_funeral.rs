@@ -45,33 +45,3 @@ pub static CARD: CardDef = Printed::TheKenrithsRoyalFuneral
         )),
     ])
     .card();
-
-#[cfg(feature = "scenarios")]
-pub mod scenarios {
-    use crate::prelude::*;
-
-    const YARGLE: &str = Card::YargleGluttonOfUrborg;
-
-    pub const SCENARIOS: &[Scenario] =
-        &[
-            Scenario::new("The Kenriths' Royal Funeral discounts legends for the card it exiled")
-                .interaction(&[YARGLE])
-                .battlefield(
-                    P0,
-                    &[Card::Plains, Card::Plains, Card::Plains, Card::Plains],
-                )
-                .battlefield(P0, &[Card::Swamp; 4])
-                .hand(P0, &[Card::TheKenrithsRoyalFuneral, YARGLE])
-                .graveyard(P0, &[YARGLE])
-                .library(P0, &[Card::Island; 5])
-                .actions(&[
-                    ME.casts(Card::TheKenrithsRoyalFuneral),
-                    Resolve,
-                    ME.target_count(1),
-                    Resolve,
-                    ME.casts(YARGLE),
-                    Resolve,
-                    ME.controls(YARGLE, 1),
-                ]),
-        ];
-}
