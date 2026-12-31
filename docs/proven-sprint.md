@@ -37,7 +37,7 @@ These were settled on December 31, 2026.
 | In what order are the mechanics done?                  | Shared pieces first, then a mix of widespread and rare mechanics each day                                                       |
 | How does the owner follow the work?                    | A gallery every Sunday. Nothing waits for his answer                                                                            |
 | What is tried before the start?                        | Three small groups that differ from each other                                                                                  |
-| What happens to the specific bugs the old epics found? | They were kept, taken out of the epics and released to the other accounts                                                       |
+| What happens to the specific bugs the old epics found? | All 311 were kept, taken out of the epics, labelled `proven-bug` and released to the other accounts                             |
 
 ## Where things stand
 
@@ -271,6 +271,11 @@ flow alone. Where Arena shows nothing, the designer decides, and the result is
 recorded under "Not seen in Arena" in `data/ui-conventions.json`. If a design
 would contradict Arena, the worker builds Arena's way and lists the idea in the
 Sunday gallery, where the owner can say yes.
+
+The closed Proven epics already hold Arena research for many mechanics: which
+recording shows the mechanic, at which second, and what happens in which order.
+A designer starts there, with `ignite ticket search "<mechanic> Arena"`, before
+searching the recordings with the `arena-video` skill.
 
 ### A record for each mechanic
 
