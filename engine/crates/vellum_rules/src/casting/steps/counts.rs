@@ -120,8 +120,31 @@ pub(super) fn count_spell<L: Layout>(
     if t.can(Capability::TracksSpellNamesCastThisTurn) {
         s.note_spell_names(t, controller, object.slot)?;
     }
+    count_asked_tallies(s, t, controller, object.slot, card, face, from)?;
+    s.note_greatest_cast(t, controller, object.slot)?;
+    s.note_paid_from(t, controller, object.slot)?;
+    // A static ability may read a count of the turn, and what follows reads permanents.
+    layers::refresh(s, t, sink)?;
+    if t.can(Capability::HeldAsCast) {
+        remember_held(s, t, controller, object.slot, card, face)?;
+    }
+    Ok(())
+}
+
+/// The turn's counts of the spell in `slot`, becoming cast (see
+/// [CR 601.2i](https://yawgatog.com/resources/magic-rules/#R6012i)), that only some games ask for:
+/// whether it was cast from a hand, what kind of spell it is and its mana value.
+fn count_asked_tallies<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    controller: Seat,
+    slot: L::Slot,
+    card: L::Card,
+    face: vellum_card::FaceIx,
+    from: Zone,
+) -> Result<(), Full> {
     if (t.tally_place(Count::SpellsCastFromHand, vellum_card::Span::ThisTurn)).is_some()
-        && !from_elsewhere(s, controller, object.slot, from)
+        && !from_elsewhere(s, controller, slot, from)
     {
         s.count(t, Count::SpellsCastFromHand, controller)?;
     }
@@ -131,19 +154,12 @@ pub(super) fn count_spell<L: Layout>(
         s.count(t, Count::InstantsAndSorceriesCast, controller)?;
     }
     if (t.tally_place(Count::SpellTypesCast, vellum_card::Span::ThisTurn)).is_some() {
-        s.note_spell_types(t, controller, s.types(t, object.slot))?;
+        s.note_spell_types(t, controller, s.types(t, slot))?;
     }
     if (t.tally_place(Count::SpellsCastManaValue, vellum_card::Span::ThisTurn)).is_some() {
-        let value = i64::try_from(s.mana_value(t, object.slot)).ok();
+        let value = i64::try_from(s.mana_value(t, slot)).ok();
         let value = value.and_then(L::Count::try_from_i64).ok_or(Full::here())?;
         s.count_by(t, Count::SpellsCastManaValue, controller, value)?;
-    }
-    s.note_greatest_cast(t, controller, object.slot)?;
-    s.note_paid_from(t, controller, object.slot)?;
-    // A static ability may read a count of the turn, and what follows reads permanents.
-    layers::refresh(s, t, sink)?;
-    if t.can(Capability::HeldAsCast) {
-        remember_held(s, t, controller, object.slot, card, face)?;
     }
     Ok(())
 }
