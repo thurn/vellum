@@ -538,7 +538,7 @@ fn settle<L: Layout>(
                     counters: L::Count::try_from_u64(share).ok_or(Full::here())?,
                 };
             }
-            _ => *amount = put(*kind, *amount, controller)?,
+            Tribute::NotPaid | Tribute::Paid { .. } => *amount = put(*kind, *amount, controller)?,
         }
     }
     for (kind, amount, _) in &mut waiting {

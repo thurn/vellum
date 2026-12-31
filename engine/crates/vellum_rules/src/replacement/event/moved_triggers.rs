@@ -120,7 +120,7 @@ pub(super) fn entered_with_counters<L: Layout>(
                 Tribute::Paid { by, counters } if kind == CounterKind::PlusOne => {
                     (counters.to_u64().min(amount.to_u64()), Some(by))
                 }
-                _ => (0, None),
+                Tribute::NotPaid | Tribute::Paid { .. } => (0, None),
             };
             // See CR 122.6a: "If the effect doesn’t specify a player, the object’s controller
             // puts those counters on it."
