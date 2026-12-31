@@ -114,6 +114,25 @@ impl Ctx {
             let counters = crate::render::words::counted(*n, &singular, &plural);
             return format!("Put {counters} on {}.", self.one_of(*among));
         }
+        if let Effect::Sequence(
+            [
+                Effect::ChooseValue {
+                    player: crate::Players::You,
+                    kind: crate::ChosenKind::Opponent,
+                    among: None,
+                },
+                create @ Effect::CreateTokens {
+                    player: crate::Players::Chosen,
+                    ..
+                },
+            ],
+        ) = upkeep.each
+        {
+            let said = super::super::sentences(&self.effect(create));
+            if let Some((_, token)) = said.split_once(" creates ") {
+                return format!("Have an opponent create {token}");
+            }
+        }
         let clauses = self.effect(upkeep.each);
         super::super::sentences(&clauses)
     }
