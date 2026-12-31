@@ -58,6 +58,10 @@ fn stack_targets<L: Layout>(obs: Observation<'_, L>, e: &StackEntry<L>) -> Vec<T
                 (Some(player), _, _) => Some(TargetRef::Player {
                     player: side(obs, player),
                 }),
+                // A phased-out permanent is treated as though it does not exist
+                // ([CR 702.26b](https://yawgatog.com/resources/magic-rules/#R70226b)), so no
+                // arrow points at it.
+                (None, Some(o), _) if obs.object(o.slot).is_phased_out() => None,
                 (None, Some(o), _) => Some(TargetRef::Object {
                     slot: ObjectId(o.slot.num()),
                 }),

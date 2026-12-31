@@ -10,7 +10,7 @@ use vellum_cards::props::Prop;
 use vellum_engine::TurnStep;
 use vellum_scenario::prelude::{DecisionKind, ME, Resolve, THEM, advance_to, stack};
 use vellum_scenario::{P0, P1, Permanent, Scenario};
-use vellum_session::protocol::{Facing, ObjectView, PlayerView, Side, ZoneName};
+use vellum_session::protocol::{Facing, ObjectView, PlayerView, Side, StackItem, ZoneName};
 
 use crate::common;
 use crate::play::Play;
@@ -232,6 +232,29 @@ fn both_seats_see_that_a_creature_has_printed_phasing() {
                 lost: false,
             }]
         );
+    }
+}
+
+/// A spell's arrow goes once its target phases out, in both seats' views.
+#[test]
+fn a_spell_names_no_target_that_phased_out() {
+    const GUARD: &str = names::TEFERIS_HONOR_GUARD;
+    const BOLTED: Scenario = Scenario::new("phasing out in response to a bolt")
+        .battlefield(P0, &[GUARD, names::MOUNTAIN, names::ISLAND, names::ISLAND])
+        .hand(P0, &[names::LIGHTNING_BOLT])
+        .actions(&[
+            ME.casts(names::LIGHTNING_BOLT),
+            ME.targets(GUARD),
+            ME.activates(GUARD, 0),
+            stack(1),
+        ]);
+    let views = common::views(&BOLTED, |_, _, _| {});
+    for view in views.last().expect("the scenario has views") {
+        assert!(named(view, GUARD)[0].phased_out);
+        let [StackItem::Spell { targets, .. }] = &view.stack[..] else {
+            panic!("the bolt waits alone: {:?}", view.stack);
+        };
+        assert_eq!(targets, &[]);
     }
 }
 
