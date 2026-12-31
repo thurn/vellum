@@ -264,7 +264,8 @@ impl<'r> Game<'r> {
                             && self.now_against(item.turn, item.step).is_eq()
                     })
             });
-        if against_end.is_eq() && !waiting_elsewhere {
+        // `XMage` stops when the stop step ends, so whatever is on the stack resolves first.
+        if against_end.is_eq() && !waiting_elsewhere && self.live.state().stack().is_empty() {
             return Ok(true);
         }
         self.act(Action::pass(d.decider))
