@@ -749,7 +749,7 @@ fn a_player_leaving_does_not_repeat_the_question_of_which_card_keeps_the_sticker
         .unwrap();
 
     let mut x = Scratch::recording();
-    let mut decide = |s: &mut State<Large>, x: &mut Scratch<Large>| match next(s, &t, x, &mut Replay)
+    let decide = |s: &mut State<Large>, x: &mut Scratch<Large>| match next(s, &t, x, &mut Replay)
     {
         Step::Decide(d) => d,
         Step::Over(o) => panic!("the game ended: {o:?}"),
