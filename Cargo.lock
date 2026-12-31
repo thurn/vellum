@@ -8660,6 +8660,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "vellum_module_dandan_client"
+version = "0.1.0"
+dependencies = [
+ "vellum_messages_build",
+ "vellum_module_client",
+]
+
+[[package]]
 name = "vellum_module_dandan_rules"
 version = "0.1.0"
 dependencies = [
@@ -8674,6 +8682,7 @@ version = "0.1.0"
 dependencies = [
  "vellum_module_client",
  "vellum_module_commander_client",
+ "vellum_module_dandan_client",
 ]
 
 [[package]]

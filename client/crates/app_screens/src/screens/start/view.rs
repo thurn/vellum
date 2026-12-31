@@ -100,11 +100,13 @@ fn deck_pickers(words: &Words, state: &State, card: Card) -> Element {
         chosen,
         Message::Deck,
     ));
-    if state.format.setup == Setup::Match {
+    let opponent =
+        (state.opponent_chosen(state.format)).filter(|_| state.format.setup == Setup::Match);
+    if let Some(opponent) = opponent {
         decks.child(preferences::rule()).child(picker(
             Side::Opponent,
             Msg::screen_opponent_deck_legend(),
-            state.opponent_deck,
+            opponent,
             Message::OpponentDeck,
         ))
     } else {

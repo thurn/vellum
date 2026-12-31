@@ -13,3 +13,4 @@ workspace = true
 [dependencies]
 vellum_module_client = { path = "../../../client/crates/vellum_module_client" }
 module_commander = { package = "vellum_module_commander_client", path = "../../commander/client" }
+module_dandan = { package = "vellum_module_dandan_client", path = "../../dandan/client" }

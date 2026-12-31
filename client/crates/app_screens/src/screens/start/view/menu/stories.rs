@@ -47,11 +47,7 @@ fn module_menu_stories_show_only_eligible_choices() {
         match_length: MatchLength::BestOfThree,
         ante: true,
     };
-    let core = [
-        FormatPick::DANDAN,
-        FormatPick::CONSTRUCTED,
-        FormatPick::COMMANDER,
-    ];
+    let core: [FormatPick; 3] = ModeMenu::built_in().primary[..].try_into().unwrap();
     let stories: std::collections::BTreeMap<String, Story> =
         serde_json::from_str(include_str!("../../stories/module-menus.json")).unwrap();
     for name in ["empty", "populated", "unavailable"] {

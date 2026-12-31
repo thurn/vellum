@@ -34,7 +34,7 @@ impl Client {
             "commander": form.commander,
             "format": form.format.id(),
             // A version from before Dandân was a format of its own reads only this.
-            "commanderGame": form.format.id() == start::FormatPick::COMMANDER.id(),
+            "commanderGame": form.format.id() == vellum_protocol::COMMANDER_FORMAT,
             "opponents": form.opponents,
             "effort": form.effort,
             "fair": form.fair,
@@ -115,7 +115,7 @@ impl Client {
             form.format = if commander {
                 self.features
                     .mode_menu
-                    .find(start::FormatPick::COMMANDER.id())
+                    .find(vellum_protocol::COMMANDER_FORMAT)
                     .unwrap_or(form.format)
             } else {
                 start::FormatPick::CONSTRUCTED

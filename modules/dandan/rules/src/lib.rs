@@ -31,8 +31,9 @@ const LIBRARY: &[(u8, &str)] = &[
     (2, "Svyelunite Temple"),
 ];
 
-pub const MODE: Mode = Mode::new(
+pub const MODES: &[Mode] = &[Mode::new(
     "dandan",
+    || words::title().into(),
     Format::new(FormatRules {
         zones: ZoneRule::SharedLibraryAndGraveyard,
         mulligan: Mulligan::LondonWithFreeRedraw,
@@ -45,12 +46,13 @@ pub const MODE: Mode = Mode::new(
     }),
     &[Deck {
         key: "forgetful-fish",
+        title: "Dandân",
         lists: &[DeckList {
             role: DeckRole::SharedLibrary,
             cards: LIBRARY,
         }],
     }],
-);
+)];
 
 /// Typed messages from this module's Fluent files.
 pub mod words {

@@ -199,7 +199,7 @@ fn formats(
         let button = card
             .navigation(&words.format(&pick.title()))
             .on_press(Message::Host(pick, pick.options(options)));
-        if pick.setup == Setup::Match {
+        if pick.constructed() {
             match_setup(
                 card,
                 words,
@@ -284,14 +284,14 @@ fn setup(card: Card, state: &State, input: &Inputs) -> Element {
         .background(color::CARD_PANEL)
         .border((color::SILVER, size::HAIRLINE))
     });
-    // Dandân's players share one deck, so there is no deck to choose.
+    // Players who share one library have no deck to choose.
     let decks = (state.format.setup != Setup::Shared)
         .then(|| [super::deck_pickers(words, state, card), preferences::rule()]);
     // Keep Start in the same scroll and focus order as the fields, so that even a
     // keyboard-sized window can reveal the active control in full. The space above Start
     // takes what the rows leave, which puts Start at the foot of the card.
     body.children(decks.into_iter().flatten())
-        .children((state.format.setup == Setup::Match).then(|| {
+        .children(state.format.constructed().then(|| {
             match_setup(
                 card,
                 words,
@@ -378,8 +378,8 @@ fn opponents(card: Card, state: &State, input: &Inputs, width: f32) -> Element {
         card,
         &label,
         (
-            1..=state.format.max_seats - 1,
-            state.opponents,
+            state.format.min_seats - 1..=state.format.max_seats - 1,
+            state.opponents_in(state.format),
             Message::Opponents,
         ),
         width,

@@ -37,10 +37,12 @@ const POD: Mode = {
         }),
         ..Mode::new(
             COMMANDER_FORMAT,
+            vellum_module::Msg::screen_commander,
             Format::commander(),
             &[
                 Deck {
                     key: "commander-adeline",
+                    title: "Adeline",
                     lists: &[
                         DeckList {
                             role: DeckRole::Commander,
@@ -54,6 +56,7 @@ const POD: Mode = {
                 },
                 Deck {
                     key: "commander-urza",
+                    title: "Urza",
                     lists: &[
                         DeckList {
                             role: DeckRole::Commander,
@@ -67,6 +70,7 @@ const POD: Mode = {
                 },
                 Deck {
                     key: "commander-reki",
+                    title: "Reki",
                     lists: &[
                         DeckList {
                             role: DeckRole::Commander,
@@ -80,6 +84,7 @@ const POD: Mode = {
                 },
                 Deck {
                     key: "commander-griselbrand",
+                    title: "Griselbrand",
                     lists: &[
                         DeckList {
                             role: DeckRole::Commander,

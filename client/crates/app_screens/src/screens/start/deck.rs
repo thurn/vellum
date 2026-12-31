@@ -1,15 +1,17 @@
 //! The ordered setup catalog shared by Single Player, Host Game and the room.
 
-use vellum_messages::{MessageId, Msg};
+use std::ops::RangeInclusive;
+
+use vellum_messages::Msg;
 use vellum_protocol::{
-    COMMANDER_FORMAT, CONSTRUCTED_MODE, DANDAN_MODE, DECKS, DeckChoice, MatchOptions, RANDOM_DECK,
-    SelectedMode,
+    COMMANDER_FORMAT, CONSTRUCTED_MODE, DANDAN_MODE, DECKS, MatchOptions, RANDOM_DECK, SelectedMode,
 };
 
 use super::{DEFAULT_OPPONENTS, SEATS, State};
 
-/// The controls a mode supports. Shared games use the first deck without a picker.
-/// A match lets the player pick both decks. In a pod the session assigns AI decks.
+/// The controls a mode supports. A mode with a shared library uses its first deck without a
+/// picker. A match lets the player pick both decks. A mode that seats more than two is a pod,
+/// where the session assigns the AI decks.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(super) enum Setup {
     Shared,
@@ -17,17 +19,34 @@ pub(super) enum Setup {
     Pod,
 }
 
-/// A destination carries its descriptor, so inserting a menu entry cannot change its meaning.
+/// A deck a mode offers: its key, which is local to the mode, and its name.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct DeckEntry {
+    pub key: &'static str,
+    pub title: &'static str,
+}
+
+/// A destination carries its descriptor, so inserting a menu entry cannot change its meaning.
+/// Two picks with the same id are the same destination.
+#[derive(Clone, Copy, Debug)]
 pub struct FormatPick {
     id: &'static str,
-    label: MessageId,
-    shared_deck: Option<&'static str>,
-    installed_decks: Option<&'static [&'static str]>,
+    title: fn() -> Msg,
+    /// Empty for Constructed, whose decks are those of [`DECKS`].
+    decks: &'static [DeckEntry],
     pub(super) setup: Setup,
     pub(super) opening_seats: u8,
+    pub(super) min_seats: u8,
     pub(super) max_seats: u8,
 }
+
+impl PartialEq for FormatPick {
+    fn eq(&self, other: &Self) -> bool {
+        self.id == other.id
+    }
+}
+
+impl Eq for FormatPick {}
 
 /// The eligible modes in the two lists shared by Single Player and Host Game.
 #[derive(Debug, Default, PartialEq, Eq)]
@@ -72,44 +91,81 @@ impl ModeMenu {
             .find(|mode| mode.id() == id)
     }
 
+    /// The modes offered when the host assembles none, as tools and tests do: the built-in
+    /// Constructed, and the modes whose decks old requests are read with.
     #[must_use]
     pub fn built_in() -> &'static Self {
-        static MENU: std::sync::LazyLock<ModeMenu> = std::sync::LazyLock::new(|| ModeMenu {
-            primary: FormatPick::offered().collect(),
-            more: Vec::new(),
+        static MENU: std::sync::LazyLock<ModeMenu> = std::sync::LazyLock::new(|| {
+            let recorded = |id: &'static str, title: fn() -> Msg, seats| {
+                let choices = || DECKS.iter().filter(move |deck| deck.mode_id == id);
+                let decks = choices().map(|deck| DeckEntry {
+                    key: deck.key,
+                    title: deck.title,
+                });
+                let shared = choices().any(|deck| deck.shared);
+                FormatPick::new(id, title, decks.collect::<Vec<_>>().leak(), seats, shared)
+            };
+            let primary = [
+                recorded(DANDAN_MODE, Msg::screen_dandan, 2..=2),
+                Some(FormatPick::CONSTRUCTED),
+                recorded(COMMANDER_FORMAT, Msg::screen_commander, SEATS),
+            ];
+            ModeMenu {
+                primary: primary.into_iter().flatten().collect(),
+                more: Vec::new(),
+            }
         });
         &MENU
     }
 }
 
 impl FormatPick {
-    pub const DANDAN: Self = Self {
-        id: DANDAN_MODE,
-        label: MessageId::ScreenDandan,
-        shared_deck: Some("forgetful-fish"),
-        installed_decks: None,
-        setup: Setup::Shared,
-        opening_seats: 2,
-        max_seats: 2,
-    };
     pub const CONSTRUCTED: Self = Self {
         id: CONSTRUCTED_MODE,
-        label: MessageId::ScreenConstructed,
-        shared_deck: None,
-        installed_decks: None,
+        title: Msg::screen_constructed,
+        decks: &[],
         setup: Setup::Match,
         opening_seats: 2,
+        min_seats: *SEATS.start(),
         max_seats: *SEATS.end(),
     };
-    pub const COMMANDER: Self = Self {
-        id: COMMANDER_FORMAT,
-        label: MessageId::ScreenCommander,
-        shared_deck: None,
-        installed_decks: None,
-        setup: Setup::Pod,
-        opening_seats: DEFAULT_OPPONENTS + 1,
-        max_seats: *SEATS.end(),
-    };
+
+    /// The destination for an installed mode, or `None` for a mode that offers no deck.
+    /// `decks` are in menu order, `seats` are the counts the mode can be played by, and
+    /// `shared` says that all players draw from one library.
+    #[must_use]
+    pub fn new(
+        id: &'static str,
+        title: fn() -> Msg,
+        decks: &'static [DeckEntry],
+        seats: RangeInclusive<u8>,
+        shared: bool,
+    ) -> Option<Self> {
+        if decks.is_empty() {
+            return None;
+        }
+        let (min_seats, max_seats) = seats.into_inner();
+        let setup = if shared {
+            Setup::Shared
+        } else if max_seats > 2 {
+            Setup::Pod
+        } else {
+            Setup::Match
+        };
+        let opening_seats = match setup {
+            Setup::Pod => (DEFAULT_OPPONENTS + 1).clamp(min_seats, max_seats),
+            Setup::Shared | Setup::Match => min_seats,
+        };
+        Some(Self {
+            id,
+            title,
+            decks,
+            setup,
+            opening_seats,
+            min_seats,
+            max_seats,
+        })
+    }
 
     #[must_use]
     pub fn id(self) -> &'static str {
@@ -118,34 +174,16 @@ impl FormatPick {
 
     #[must_use]
     pub fn title(self) -> Msg {
-        Msg::Id(self.label, Vec::new())
+        (self.title)()
     }
 
-    /// Bind the controls to the installed rules' deck order and seat limit.
-    #[must_use]
-    pub fn installed(mut self, decks: &'static [&'static str], max_seats: u8) -> Option<Self> {
-        let &first = decks.first()?;
-        match self.setup {
-            Setup::Shared => self.shared_deck = Some(first),
-            Setup::Pod => self.installed_decks = Some(decks),
-            Setup::Match => return None,
-        }
-        self.max_seats = max_seats;
-        Some(self)
-    }
-
-    /// Only modes with a deck in this build can open a game.
-    pub fn offered() -> impl Iterator<Item = Self> {
-        CATALOG.formats()
-    }
-
-    #[must_use]
-    pub fn find(id: &str) -> Option<Self> {
-        Self::offered().find(|mode| mode.id == id)
+    /// Whether this is the built-in mode, the only one with match lengths and ante.
+    pub(super) fn constructed(self) -> bool {
+        self.id == CONSTRUCTED_MODE
     }
 
     pub(super) fn options(self, chosen: MatchOptions) -> MatchOptions {
-        if self.setup == Setup::Match {
+        if self.constructed() {
             chosen
         } else {
             MatchOptions::default()
@@ -161,68 +199,27 @@ impl FormatPick {
     }
 
     pub(super) fn picks(self) -> impl Iterator<Item = DeckPick> {
-        CATALOG.picks(self)
+        let mode = self.id;
+        let pick = move |key, title| DeckPick { mode, key, title };
+        let random = self.constructed().then_some(DeckPick::RANDOM);
+        let built_in = DECKS
+            .iter()
+            .filter(move |deck| deck.mode_id == mode && self.constructed())
+            .map(move |deck| pick(deck.key, deck.title));
+        let shown = if self.setup == Setup::Shared {
+            1
+        } else {
+            self.decks.len()
+        };
+        let installed = self.decks.iter().take(shown);
+        random
+            .into_iter()
+            .chain(built_in)
+            .chain(installed.map(move |deck| pick(deck.key, deck.title)))
     }
 
     pub(super) fn pick(self, key: &str) -> Option<DeckPick> {
         self.picks().find(|pick| pick.key == key)
-    }
-}
-
-struct Catalog<'a> {
-    modes: &'a [FormatPick],
-    decks: &'a [DeckChoice],
-}
-
-const CATALOG: Catalog<'static> = Catalog {
-    modes: &[
-        FormatPick::DANDAN,
-        FormatPick::CONSTRUCTED,
-        FormatPick::COMMANDER,
-    ],
-    decks: &DECKS,
-};
-
-impl Catalog<'_> {
-    fn formats(&self) -> impl Iterator<Item = FormatPick> {
-        self.modes
-            .iter()
-            .copied()
-            .filter(|mode| self.decks.iter().any(|deck| deck.mode_id == mode.id))
-    }
-
-    fn picks(&self, mode: FormatPick) -> impl Iterator<Item = DeckPick> {
-        let random = (mode.setup == Setup::Match).then_some(DeckPick::RANDOM);
-        let shared = mode.shared_deck.map(|key| DeckPick {
-            mode: mode.id,
-            key,
-            label: Some(mode.label),
-        });
-        let named = self
-            .decks
-            .iter()
-            .filter(move |deck| {
-                mode.installed_decks.is_none() && !deck.shared && deck.mode_id == mode.id
-            })
-            .map(|deck| DeckPick {
-                mode: deck.mode_id,
-                key: deck.key,
-                label: None,
-            });
-        let installed = mode
-            .installed_decks
-            .into_iter()
-            .flatten()
-            .map(move |&key| DeckPick {
-                mode: mode.id,
-                key,
-                label: None,
-            });
-        random
-            .into_iter()
-            .chain(shared)
-            .chain(named)
-            .chain(installed)
     }
 }
 
@@ -231,14 +228,14 @@ impl Catalog<'_> {
 pub struct DeckPick {
     mode: &'static str,
     key: &'static str,
-    label: Option<MessageId>,
+    title: &'static str,
 }
 
 impl DeckPick {
     pub(super) const RANDOM: Self = Self {
         mode: CONSTRUCTED_MODE,
         key: RANDOM_DECK,
-        label: None,
+        title: "",
     };
 
     #[must_use]
@@ -248,17 +245,10 @@ impl DeckPick {
 
     pub(super) fn title(self, words: &game_table::words::Words) -> String {
         if self == Self::RANDOM {
-            return words.format(&Msg::screen_random_deck());
+            words.format(&Msg::screen_random_deck())
+        } else {
+            self.title.to_owned()
         }
-        if let Some(label) = self.label {
-            return words.format(&Msg::Id(label, Vec::new()));
-        }
-        CATALOG
-            .decks
-            .iter()
-            .find(|deck| deck.mode_id == self.mode && deck.key == self.key)
-            .map_or(self.key, |deck| deck.title)
-            .to_owned()
     }
 }
 
@@ -272,6 +262,19 @@ impl State {
             .or_else(|| mode.picks().next())
     }
 
+    /// The deck the AI opponent of a match plays.
+    pub(super) fn opponent_chosen(&self, mode: FormatPick) -> Option<DeckPick> {
+        self.opponent_decks
+            .get(mode.id)
+            .and_then(|pick| mode.pick(pick.key))
+            .or_else(|| mode.picks().next())
+    }
+
+    /// How many AI opponents a pod of `mode` seats.
+    pub(super) fn opponents_in(&self, mode: FormatPick) -> u8 {
+        self.opponents.clamp(mode.min_seats - 1, mode.max_seats - 1)
+    }
+
     pub(super) fn choose_deck(&mut self, pick: DeckPick, side: super::Side) {
         self.open = None;
         if self.format.setup == Setup::Shared || self.format.pick(pick.key) != Some(pick) {
@@ -281,7 +284,9 @@ impl State {
             super::Side::Own => {
                 self.decks.insert(pick.mode, pick);
             }
-            super::Side::Opponent if self.format.setup == Setup::Match => self.opponent_deck = pick,
+            super::Side::Opponent if self.format.setup == Setup::Match => {
+                self.opponent_decks.insert(pick.mode, pick);
+            }
             super::Side::Opponent => {}
         }
     }
@@ -296,19 +301,19 @@ impl State {
                 .primary
                 .iter()
                 .chain(&menu.more)
-                .find(|mode| mode.shared_deck == Some(form.deck.as_str()))
+                .find(|mode| mode.setup == Setup::Shared && mode.pick(&form.deck).is_some())
         {
             // Older versions listed the shared deck under Constructed.
             self.format = *shared;
         }
         if let Some(pick) = menu
-            .find(FormatPick::COMMANDER.id())
+            .find(COMMANDER_FORMAT)
             .and_then(|mode| mode.pick(&form.commander))
         {
             self.decks.insert(pick.mode, pick);
         }
         if let Some(pick) = constructed.pick(&form.opponent_deck) {
-            self.opponent_deck = pick;
+            self.opponent_decks.insert(pick.mode, pick);
         }
     }
 }
@@ -319,8 +324,15 @@ pub(super) mod stories {
 
     pub const OUTSIDE: FormatPick = FormatPick {
         id: "outside",
-        label: MessageId::ScreenMultiplayer,
-        ..FormatPick::DANDAN
+        title: Msg::screen_multiplayer,
+        decks: &[DeckEntry {
+            key: "outside-deck",
+            title: "Outside",
+        }],
+        setup: Setup::Shared,
+        opening_seats: 2,
+        min_seats: 2,
+        max_seats: 2,
     };
 
     #[derive(serde::Deserialize)]
@@ -335,30 +347,19 @@ pub(super) mod stories {
             "/../../../data/modules.json"
         )))
         .unwrap();
-        let mut modes = CATALOG.modes.to_vec();
-        let mut decks = DECKS.to_vec();
-        for id in ids {
-            if id != OUTSIDE.id() {
-                return Err(format!("unknown story descriptor {id}"));
-            }
+        let mut modes = ModeMenu::built_in().primary.clone();
+        if let Some(id) = ids.iter().find(|id| *id != OUTSIDE.id()) {
+            return Err(format!("unknown story descriptor {id}"));
+        }
+        if let Some(id) = decks_for.iter().find(|id| !ids.contains(id)) {
+            return Err(format!("deck without installed descriptor {id}"));
+        }
+        // A mode without a deck is not a destination.
+        if !decks_for.is_empty() {
             modes.push(OUTSIDE);
         }
-        for id in decks_for {
-            if !ids.contains(id) {
-                return Err(format!("deck without installed descriptor {id}"));
-            }
-            decks.push(DeckChoice {
-                mode_id: OUTSIDE.id(),
-                key: "outside-deck",
-                ..DECKS[0]
-            });
-        }
-        let catalog = Catalog {
-            modes: &modes,
-            decks: &decks,
-        };
         Ok(ModeMenu::new(
-            &catalog.formats().collect::<Vec<_>>(),
+            &modes,
             &policy.main_menu,
             &policy.switched_off,
         ))
@@ -369,44 +370,27 @@ pub(super) mod stories {
 mod tests {
     use super::*;
 
+    const DECKS_OF_A_POD: &[DeckEntry] = &[
+        DeckEntry {
+            key: "second",
+            title: "Second",
+        },
+        DeckEntry {
+            key: "first",
+            title: "First",
+        },
+    ];
+
     #[test]
-    fn installed_commander_picks_follow_the_rules_order() {
-        let pod = FormatPick::COMMANDER
-            .installed(&["commander-reki", "commander-adeline"], 6)
-            .unwrap();
+    fn menu_picks_follow_the_modes_order_and_seats() {
+        let pod =
+            FormatPick::new("pod", Msg::screen_multiplayer, DECKS_OF_A_POD, 4..=4, false).unwrap();
         assert_eq!(
             pod.picks().map(DeckPick::key).collect::<Vec<_>>(),
-            ["commander-reki", "commander-adeline"]
+            ["second", "first"]
         );
-        assert!(pod.pick("commander-urza").is_none());
-    }
-
-    #[test]
-    fn menu_catalog_keeps_keys_across_reordering_and_omits_unsupported_modes() {
-        let pod = FormatPick::COMMANDER;
-        let chosen = pod.pick("commander-urza").unwrap();
-        let mut decks = DECKS;
-        decks.reverse();
-        let modes = [pod, FormatPick::CONSTRUCTED, FormatPick::DANDAN];
-        let reordered = Catalog {
-            modes: &modes,
-            decks: &decks,
-        };
-        assert_eq!(reordered.formats().collect::<Vec<_>>(), modes);
-        assert_ne!(reordered.picks(pod).next(), pod.picks().next());
-        assert!(reordered.picks(pod).any(|pick| pick == chosen));
-        assert_eq!(chosen.key(), "commander-urza");
-
-        let only_pod: Vec<_> = decks
-            .into_iter()
-            .filter(|deck| deck.mode_id == pod.id())
-            .collect();
-        let limited = Catalog {
-            modes: &modes,
-            decks: &only_pod,
-        };
-        assert_eq!(limited.formats().collect::<Vec<_>>(), [pod]);
         assert!(pod.pick(RANDOM_DECK).is_none());
-        assert!(pod.pick("dimir-hogaak").is_none());
+        assert_eq!(State::default().opponents_in(pod), 3);
+        assert!(FormatPick::new("empty", Msg::screen_multiplayer, &[], 2..=2, false).is_none());
     }
 }

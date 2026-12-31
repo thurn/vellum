@@ -12,7 +12,7 @@ use vellum_protocol::multiplayer::{RoomState, RoomView, SeatPlayer, SeatView};
 use super::super::{FormatPick, Inputs, Message, Setup, Side, State};
 use crate::screens::Screen;
 use crate::screens::start::room::mode;
-use crate::screens::start::{NAME, RoomMessage, SEATS};
+use crate::screens::start::{NAME, RoomMessage};
 
 /// The names of the seats' rows, which tests and the interface checks find them by: one for
 /// each of the table's six seats, since siblings may not share a name.
@@ -37,7 +37,7 @@ pub(super) fn view(card: Card, state: &State, input: &Inputs) -> (Element, Optio
     let host = room.you == 0;
     let dealing = state.dealing();
     let gathering = room.state == RoomState::Gathering || dealing;
-    let mut settings = (gathering && mode.setup == Setup::Match).then(|| {
+    let mut settings = (gathering && mode.constructed()).then(|| {
         let ante = if room.options.ante {
             Msg::screen_ante_on()
         } else {
@@ -63,7 +63,7 @@ pub(super) fn view(card: Card, state: &State, input: &Inputs) -> (Element, Optio
             let open = state.open == Some(Side::Own) && !dealing;
             own_seat(card, input, mode, host, seat, open)
         } else {
-            let player = seat_row(input, room, (at, seat), host && gathering);
+            let player = seat_row(input, room, (at, seat), host && gathering, mode.min_seats);
             if gathering && host && Some(index) == open {
                 form::group()
                     .child(player)
@@ -77,7 +77,7 @@ pub(super) fn view(card: Card, state: &State, input: &Inputs) -> (Element, Optio
     body = body.children(settings);
     if gathering
         && host
-        && mode.max_seats > *SEATS.start()
+        && mode.max_seats > mode.min_seats
         && room.options.match_length != MatchLength::BestOfThree
     {
         body = body.child(
@@ -217,7 +217,13 @@ fn own_seat(
 }
 
 /// An open seat or another player, with a ready mark and an optional remove action.
-fn seat_row(input: &Inputs, room: &RoomView, (at, seat): (u8, &SeatView), host: bool) -> Element {
+fn seat_row(
+    input: &Inputs,
+    room: &RoomView,
+    (at, seat): (u8, &SeatView),
+    host: bool,
+    min_seats: u8,
+) -> Element {
     let words = input.words;
     let name = match &seat.player {
         SeatPlayer::Host { name } | SeatPlayer::Guest { name } => shown_name(words, name),
@@ -248,7 +254,7 @@ fn seat_row(input: &Inputs, room: &RoomView, (at, seat): (u8, &SeatView), host: 
         && match seat.player {
             SeatPlayer::Host { .. } => false,
             SeatPlayer::Guest { .. } | SeatPlayer::Agent => true,
-            SeatPlayer::Open => room.seats.len() > usize::from(*SEATS.start()),
+            SeatPlayer::Open => room.seats.len() > usize::from(min_seats),
         };
     let remove = removable.then(|| {
         icon_button(icons::CLOSE, &words.format(&Msg::screen_remove_seat()))

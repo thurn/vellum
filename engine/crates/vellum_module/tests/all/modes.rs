@@ -4,8 +4,13 @@ use vellum_module::{
     SplitMix64,
 };
 
+fn title() -> Msg {
+    Msg::screen_multiplayer()
+}
+
 const FIRST: Deck = Deck {
     key: "first",
+    title: "First",
     lists: &[DeckList {
         role: DeckRole::Library,
         cards: &[(2, "A")],
@@ -13,6 +18,7 @@ const FIRST: Deck = Deck {
 };
 const SECOND: Deck = Deck {
     key: "second",
+    title: "Second",
     lists: &[DeckList {
         role: DeckRole::Library,
         cards: &[(1, "B")],
@@ -20,11 +26,11 @@ const SECOND: Deck = Deck {
 };
 const SINGLE: Mode = Mode {
     validate: Some(validate),
-    ..Mode::new("single", Format::CONSTRUCTED, &[FIRST])
+    ..Mode::new("single", title, Format::CONSTRUCTED, &[FIRST])
 };
 const PAIR: Mode = Mode {
     assign: Some(assign),
-    ..Mode::new("pair-2", Format::CONSTRUCTED, &[FIRST, SECOND])
+    ..Mode::new("pair-2", title, Format::CONSTRUCTED, &[FIRST, SECOND])
 };
 
 #[test]

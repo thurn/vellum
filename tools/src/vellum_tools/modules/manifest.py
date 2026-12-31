@@ -89,6 +89,12 @@ class Module:
     platforms: tuple[str, ...]
     mode: bool
     client: bool
+    further_modes: tuple[str, ...] = ()
+
+    @property
+    def mode_ids(self) -> tuple[str, ...]:
+        """The ids of the module's modes, in the order of its rules crate's `MODES`."""
+        return (self.id, *self.further_modes) if self.mode else ()
 
     def registers(self, role: str) -> bool:
         return self.mode if role == "rules" else self.client
@@ -107,8 +113,16 @@ def read_module(directory: Path, module_id: str, data: dict[str, Any]) -> Module
         raise ValueError(f"{path}: unsupported module kind {kinds!r}")
     if strings(data, "needs", path):
         raise ValueError(f"{path}: needs must be empty")
-    if strings(data, "modes", path) or data.get("menu", "") != "":
-        raise ValueError(f"{path}: add-on modes and custom menus are unsupported")
+    if data.get("menu", "") != "":
+        raise ValueError(f"{path}: custom menus are unsupported")
+    modes = strings(data, "modes", path)
+    if modes and not kinds:
+        raise ValueError(f'{path}: modes requires kind = ["mode"]')
+    for mode in modes:
+        if not validate_id(mode, path).startswith(f"{module_id}-"):
+            raise ValueError(f"{path}: mode id {mode!r} must start with {module_id}-")
+    if len(set(modes)) != len(modes):
+        raise ValueError(f"{path}: duplicate mode id in modes")
     if "title" in data and (
         not isinstance(data["title"], str) or not ID.fullmatch(data["title"])
     ):
@@ -133,7 +147,9 @@ def read_module(directory: Path, module_id: str, data: dict[str, Any]) -> Module
         raise ValueError(f"{path}: a mode requires a rules crate")
     if client and "client" not in roles:
         raise ValueError(f"{path}: client registration requires a client crate")
-    return Module(module_id, roles, tuple(sorted(platforms)), bool(kinds), client)
+    return Module(
+        module_id, roles, tuple(sorted(platforms)), bool(kinds), client, tuple(modes)
+    )
 
 
 def validate_tree(
@@ -345,6 +361,7 @@ def discover(root: Path) -> list[Module]:
     workspace = read_workspace(root)
     found: list[Module] = []
     ids: set[str] = set()
+    modes: set[str] = set()
     for directory in sorted(root.iterdir()):
         if directory.name == "registry":
             continue
@@ -353,5 +370,10 @@ def discover(root: Path) -> list[Module]:
         if directory.is_dir():
             module = validate_module(directory, workspace, ids)
             ids.add(module.id)
+            if taken := modes.intersection(module.mode_ids):
+                raise ValueError(
+                    f"{directory}: duplicate mode id {', '.join(sorted(taken))}"
+                )
+            modes.update(module.mode_ids)
             found.append(module)
     return found

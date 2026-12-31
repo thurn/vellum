@@ -53,6 +53,9 @@ pub use run::run_windowless_with_telemetry;
 ))]
 pub(crate) use run::run_with_modes;
 
+mod mode_pick;
+pub use mode_pick::mode_pick;
+
 /// The menu descriptors to show and the game lookup supplied by the final assembly.
 #[derive(Clone, Copy)]
 pub struct AppModes {
@@ -240,6 +243,7 @@ impl AppFeed {
         dirs: Option<&vellum_shell::Dirs>,
     ) -> Result<(), String> {
         self.bugs.attach(inbox.clone());
+        self.telemetry.set_modes(modes);
         let console_inbox = inbox.clone();
         #[cfg(all(any(unix, windows), not(any(target_os = "ios", target_os = "android"))))]
         let socket_inbox = inbox.clone();

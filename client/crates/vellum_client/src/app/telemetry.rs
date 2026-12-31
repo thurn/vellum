@@ -39,6 +39,7 @@ use std::path::{Path, PathBuf};
 use std::sync::{Arc, OnceLock, PoisonError, Weak};
 use std::time::Instant;
 
+use crate::session::ModeFactory;
 use app_client::command::{Reply, Request, SessionCommand};
 use app_client::settings::Settings;
 use app_client::{Client, Failure, Input};
@@ -159,6 +160,8 @@ pub struct Hooks {
     errors: Errors,
     game_errors: ErrorCounts,
     writes: Writes,
+    /// The installed modes, whose deck keys `match_started` may name.
+    modes: ModeFactory,
     pending_start: Option<PendingMatch>,
     games: Vec<StartedGame>,
     timing: Timing,
@@ -194,6 +197,7 @@ impl Hooks {
             errors: Errors::default(),
             game_errors: ErrorCounts::default(),
             writes: Writes::default(),
+            modes: ModeFactory::default(),
             pending_start: None,
             games: Vec::new(),
             timing: Timing::new(0, Arc::new(SystemClock::default())),
@@ -452,6 +456,11 @@ impl Hooks {
         }
     }
 
+    /// The modes a session started from here on can play.
+    pub(super) fn set_modes(&mut self, modes: ModeFactory) {
+        self.modes = modes;
+    }
+
     /// Notes a command sent to the live session: remembers `Start` requests so `match_started`
     /// can name the built-in deck keys and AI effort once the session starts, and sends
     /// `prompt_answered` when `Choose`, `Click` or `PassOn` answers an open decision.
@@ -460,7 +469,7 @@ impl Hooks {
             return;
         };
         if let SessionCommand::Start(request) = command {
-            self.pending_start = Some(PendingMatch::from_request(request));
+            self.pending_start = Some(PendingMatch::from_request(request, self.modes));
         }
         self.timing
             .command(command, Some(telemetry), self.consent.gameplay_logs);

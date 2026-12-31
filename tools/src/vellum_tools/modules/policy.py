@@ -51,7 +51,7 @@ def parse(
 
     if entries["on_by_default"]:
         raise ValueError(f"{path}: on_by_default requires background module support")
-    if conflicts := entries["switched_off"] & (entries["core"] | entries["main_menu"]):
+    if conflicts := entries["switched_off"] & protected(ordered, modules):
         ids = ", ".join(sorted(conflicts))
         raise ValueError(
             f"{path}: switched_off conflicts with core or main_menu for {ids}"
@@ -62,11 +62,12 @@ def parse(
     if invalid := (legacy - LEGACY_DESCRIPTORS) | (legacy & registered_modes):
         ids = ", ".join(sorted(invalid))
         raise ValueError(f"{path}: invalid legacy built-in entries: {ids}")
-    modes = legacy | registered_modes
-    registered = modes | {item.id for item in modules if item.client}
+    with_modes = legacy | registered_modes
+    registered = with_modes | {item.id for item in modules if item.client}
+    mode_ids = legacy | {mode for item in modules for mode in item.mode_ids}
     for field, known in (
-        ("core", modes),
-        ("main_menu", modes),
+        ("core", with_modes),
+        ("main_menu", mode_ids),
         ("switched_off", registered),
     ):
         if unknown := entries[field] - known:
@@ -80,15 +81,22 @@ def core_ids(root: Path, modules: list[manifest.Module]) -> set[str]:
     return set(read(root, modules)["core"])
 
 
-def protected(entries: dict[str, list[str]]) -> set[str]:
-    return set(entries["core"]) | set(entries["main_menu"])
+def protected(
+    entries: dict[str, list[str]], modules: list[manifest.Module]
+) -> set[str]:
+    """The modules that can't be switched off: `core`, and those with a mode in
+    `main_menu`, which lists mode ids."""
+    owners = {mode: item.id for item in modules for mode in item.mode_ids}
+    return set(entries["core"]) | {
+        owners.get(mode, mode) for mode in entries["main_menu"]
+    }
 
 
 def switchable(
     modules: list[manifest.Module], entries: dict[str, list[str]]
 ) -> set[str]:
     return {item.id for item in modules if item.mode or item.client} - protected(
-        entries
+        entries, modules
     )
 
 

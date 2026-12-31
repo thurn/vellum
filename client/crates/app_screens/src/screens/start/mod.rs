@@ -15,7 +15,7 @@ mod room;
 mod setup;
 mod view;
 
-pub use deck::{DeckPick, FormatPick, ModeMenu};
+pub use deck::{DeckEntry, DeckPick, FormatPick, ModeMenu};
 pub use effort::{NotASeed, effort_label, effort_level, seed, work};
 pub use keys::{SHORTCUTS, tool_press};
 pub use room::{RoomCommand, RoomMessage};
@@ -95,8 +95,8 @@ pub struct State {
     opponents: u8,
     /// The player's selected deck in each mode, by stable mode ID.
     decks: std::collections::BTreeMap<&'static str, DeckPick>,
-    /// The opponent's deck, which a shared deck ignores.
-    opponent_deck: DeckPick,
+    /// The AI opponent's deck in each mode that picks it, by stable mode ID.
+    opponent_decks: std::collections::BTreeMap<&'static str, DeckPick>,
     /// The deck dropdown whose list is open, if any.
     open: Option<Side>,
     fair: bool,
@@ -499,7 +499,7 @@ impl Default for State {
             format: FormatPick::CONSTRUCTED,
             opponents: DEFAULT_OPPONENTS,
             decks: std::collections::BTreeMap::new(),
-            opponent_deck: DeckPick::RANDOM,
+            opponent_decks: std::collections::BTreeMap::new(),
             open: None,
             fair: true,
             match_options: MatchOptions::default(),
@@ -522,10 +522,13 @@ impl State {
                 .chosen(FormatPick::CONSTRUCTED)
                 .map_or("", DeckPick::key)
                 .to_owned(),
-            opponent_deck: self.opponent_deck.key().to_owned(),
+            opponent_deck: self
+                .opponent_chosen(FormatPick::CONSTRUCTED)
+                .map_or("", DeckPick::key)
+                .to_owned(),
             format: self.format,
             commander: menu
-                .find(FormatPick::COMMANDER.id())
+                .find(vellum_protocol::COMMANDER_FORMAT)
                 .and_then(|mode| self.chosen(mode))
                 .map_or("", DeckPick::key)
                 .to_owned(),

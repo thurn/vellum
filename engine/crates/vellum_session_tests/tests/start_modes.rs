@@ -17,10 +17,12 @@ use crate::common::english;
 
 const MODE: Mode = Mode::new(
     "lands",
+    vellum_module::Msg::screen_multiplayer,
     Format::CONSTRUCTED,
     &[
         Deck {
             key: "blue",
+            title: "Blue",
             lists: &[DeckList {
                 role: DeckRole::Library,
                 cards: &[(60, ISLAND)],
@@ -28,6 +30,7 @@ const MODE: Mode = Mode::new(
         },
         Deck {
             key: "green",
+            title: "Green",
             lists: &[
                 DeckList {
                     role: DeckRole::Library,

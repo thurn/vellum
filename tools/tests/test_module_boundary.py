@@ -117,6 +117,36 @@ def test_module_policy_rejects_invalid_core_policy(
     assert error in result.message
 
 
+def test_module_policy_lists_modes_in_the_menu_and_switches_off_modules(
+    trees: Trees,
+) -> None:
+    root, _ = trees
+    path = root / "modules/demo/module.toml"
+    path.write_text(
+        path.read_text().replace(
+            "kind = []", 'kind = ["mode"]\nmodes = ["demo-teams"]'
+        )
+    )
+    sync.write(sync.changes(root / "modules"))
+    module_policy(root, main_menu=["commander", "demo-teams"])
+    assert modules.run(root, "module:boundary").outcome == "pass"
+    for overrides, error in (
+        ({"core": ["demo-teams"]}, "unsupported core entries: demo-teams"),
+        (
+            {"main_menu": ["demo-teams"], "switched_off": ["demo"]},
+            "switched_off conflicts",
+        ),
+        (
+            {"main_menu": [], "switched_off": ["demo-teams"]},
+            "unsupported switched_off entries: demo-teams",
+        ),
+    ):
+        module_policy(root, **overrides)
+        result = modules.run(root, "module:boundary")
+        assert result.outcome == "fail"
+        assert error in result.message
+
+
 def test_module_policy_rejects_duplicate_fields(trees: Trees) -> None:
     root, _ = trees
     path = module_policy(root)

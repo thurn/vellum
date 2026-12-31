@@ -12,9 +12,11 @@ pub(crate) const VERSIONS: &[(&str, &str)] =
 
 const SHARED: Mode = Mode::new(
     DANDAN_MODE,
+    vellum_module::Msg::screen_dandan,
     Format::shared_deck(),
     &[Deck {
         key: "forgetful-fish",
+        title: "Forgetful Fish",
         lists: &[DeckList {
             role: DeckRole::SharedLibrary,
             cards: decks::FORGETFUL_FISH,
@@ -56,22 +58,27 @@ const POD: Mode = Mode {
     }),
     ..Mode::new(
         COMMANDER_FORMAT,
+        vellum_module::Msg::screen_commander,
         Format::commander(),
         &[
             Deck {
                 key: "commander-adeline",
+                title: "Adeline",
                 lists: &[],
             },
             Deck {
                 key: "commander-urza",
+                title: "Urza",
                 lists: &[],
             },
             Deck {
                 key: "commander-reki",
+                title: "Reki",
                 lists: &[],
             },
             Deck {
                 key: "commander-griselbrand",
+                title: "Griselbrand",
                 lists: &[],
             },
         ],

@@ -7,7 +7,15 @@ const _: () = {
     ));
 };
 
+const _: () = {
+    assert!(matches!(
+        module_dandan::REGISTRATION.id.as_str().as_bytes(),
+        b"dandan"
+    ));
+};
+
 #[rustfmt::skip]
 pub static REGISTRATIONS: &[vellum_module_client::ClientRegistration] = &[
     module_commander::REGISTRATION,
+    module_dandan::REGISTRATION,
 ];
