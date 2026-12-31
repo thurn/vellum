@@ -72,11 +72,12 @@ def items(text: str) -> list[Item]:
     lines: list[str] = text.splitlines()
     found: list[Item] = []
 
-    def place(line: int, byte: int) -> Position:
+    def place(line: int | None, byte: int | None) -> Position:
+        # `ast` gives every parsed expression and statement its end.
+        assert line is not None and byte is not None
         return line, len(lines[line - 1].encode()[:byte].decode(errors="ignore"))
 
     def add(path: Container, key: str, first: ast.expr, last: ast.expr) -> None:
-        assert last.end_lineno is not None and last.end_col_offset is not None
         start = place(first.lineno, first.col_offset)
         end = place(last.end_lineno, last.end_col_offset)
         found.append(Item(path, key, start, end))
@@ -96,7 +97,6 @@ def items(text: str) -> list[Item]:
             if name is None:
                 walk((*path, str(index)), node)
                 continue
-            assert node.end_lineno is not None and node.end_col_offset is not None
             end = place(node.end_lineno, node.end_col_offset)
             found.append(Item(path, name, (first, 0), end))
             walk((*path, name), node)
