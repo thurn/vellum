@@ -402,12 +402,7 @@ impl Capability {
                     | Capability::DefinesColor.bit()
                     | Capability::OtherZoneCharacteristics.bit();
             }
-            if a.trigger().is_some_and(|t| t.cancel_cost.is_some()) {
-                found |= Capability::CancelableDelayed.bit();
-            }
-            if a.is_forecast() {
-                found |= Capability::Forecasts.bit();
-            }
+            found |= stop_capabilities(a);
             if a.opening_hand_action().is_some() {
                 found |= Capability::OpeningHand.bit();
             }
@@ -634,4 +629,17 @@ fn unwatched_state_trigger(face: &Face) -> bool {
     };
     face.abilities.iter().any(unwatched)
         || (face.grants.iter()).any(|a| crate::static_ability::state_condition(a).is_some())
+}
+
+/// The capabilities of an ability that may make a player's priority a stop whatever their stop
+/// settings are: one they can pay to stop before it triggers, and forecast.
+fn stop_capabilities(a: &Ability) -> Capabilities {
+    let mut found = Capabilities::NONE;
+    if a.trigger().is_some_and(|t| t.cancel_cost.is_some()) {
+        found |= Capability::CancelableDelayed.bit();
+    }
+    if a.is_forecast() {
+        found |= Capability::Forecasts.bit();
+    }
+    found
 }

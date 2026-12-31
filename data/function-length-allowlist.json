@@ -65,7 +65,7 @@
   "engine/crates/vellum_kernel/src/static_ability/inputs.rs::Inputs::of_effect": 107,
   "engine/crates/vellum_kernel/src/table.rs::GameTable::from_lists": 200,
   "engine/crates/vellum_kernel/src/table/capability/body/walked.rs::walked_capabilities": 247,
-  "engine/crates/vellum_kernel/src/table/capability/face.rs::Capability::of": 358,
+  "engine/crates/vellum_kernel/src/table/capability/face.rs::Capability::of": 356,
   "engine/crates/vellum_kernel/src/table/capability/facts.rs::facts_read_by": 134,
   "engine/crates/vellum_kernel/src/table/capability/facts/tallies.rs::tally_reader": 112,
   "engine/crates/vellum_protocol/src/script/timing.rs::motion": 220,
