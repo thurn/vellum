@@ -65,6 +65,8 @@ pub mod scenarios {
                 Resolve,
                 THEM.picks_up_to(CORPSE),
                 THEM.token_pt(ZOMBIE, 2, 2),
+                // Out of the main phase, then past the beginning of combat.
+                ME.passes(),
                 ME.passes(),
                 ME.attacks_with(PATRIARCH),
                 ME.done_attacking(),
