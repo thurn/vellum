@@ -84,7 +84,7 @@
   "engine/crates/vellum_rules/src/casting/start.rs::offer_spell": 108,
   "engine/crates/vellum_rules/src/casting/steps/propose.rs::begin_cast": 196,
   "engine/crates/vellum_rules/src/casting/targets/domain.rs::domain_of_kind": 106,
-  "engine/crates/vellum_rules/src/casting/x_options.rs::x_options_with": 157,
+  "engine/crates/vellum_rules/src/casting/x_options.rs::x_options_with": 155,
   "engine/crates/vellum_rules/src/combat/damage.rs::apply": 150,
   "engine/crates/vellum_rules/src/combat/damage/shields.rs::prevent_instruction": 157,
   "engine/crates/vellum_rules/src/combat/requirements.rs::attack_options": 158,
