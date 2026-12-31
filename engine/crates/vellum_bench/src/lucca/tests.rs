@@ -121,7 +121,10 @@ fn decisions_never_change() {
             steps += m.work;
         }
     }
-    assert_eq!((h, steps), (16_625_865_069_569_671_713, 51_694));
+    // Room for eight locked-in effect sets, where there were four, keeps a rollout of the
+    // Hogaak and Elves pairing in `Small` that had widened, which moved this pin. With four, the
+    // decisions fold to 16_723_766_316_424_484_151 over 52,254 steps.
+    assert_eq!((h, steps), (8_300_405_721_509_123_037, 52_614));
 }
 
 /// Games with Eldrazi Spawn tokens and Eldrazi Temple, played by the rollout policy with every
