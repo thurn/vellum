@@ -426,7 +426,8 @@ pub(super) fn instruction<L: Layout>(
         // Nor about returning a card that is gone: a delayed ability's "you may return it to its
         // owner's hand" after that card left the graveyard and came back as a new object (see CR
         // 603.7c, see CR 608.2d).
-        Effect::ReturnToHand(objects) | Effect::ReturnToBattlefield(objects)
+        Effect::ReturnToHand(objects @ (Objects::This | Objects::Carried))
+        | Effect::ReturnToBattlefield(objects @ (Objects::This | Objects::Carried))
             if run.scene().objects(objects).is_empty() =>
         {
             return run.carry_out_or_nothing(None);

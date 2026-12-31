@@ -210,7 +210,8 @@ pub mod scenarios {
                 THEM.targets_player(ME),
                 ME.has(Zone::Exile, ENTRY, 1),
                 Resolve,
-                ME.yes(),
+                // The card is gone, so nothing is asked and the ability leaves the stack.
+                stack(0),
                 ME.has(Zone::Exile, ENTRY, 1),
             ]),
         Scenario::new("exiled and put back in the graveyard, the new card is not returned")
@@ -243,7 +244,8 @@ pub mod scenarios {
                 Resolve,
                 ME.has(Zone::Graveyard, ENTRY, 1),
                 Resolve,
-                ME.yes(),
+                // The card is gone, so nothing is asked and the ability leaves the stack.
+                stack(0),
                 ME.has(Zone::Graveyard, ENTRY, 1),
             ]),
     ];

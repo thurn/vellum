@@ -442,4 +442,11 @@ pub const EQUIVALENT: &[(&str, &str, &str, &str)] = &[
         "under Players::You",
         "the card comes from the top of its controller's own library, so they own it, and a card in a shared library enters under the control of the player who puts it onto the battlefield",
     ),
+    (
+        "Infesting Radroach",
+        "ability 2, condition",
+        "Amount::Fixed(0)",
+        "the condition is that the card is still in the graveyard, and once it has left, \
+         returning it asks and does nothing",
+    ),
 ];

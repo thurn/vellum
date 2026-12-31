@@ -152,9 +152,9 @@ pub const GRAVEYARD_RETURN: &[Scenario] = &[
             ME.plays(names::SWAMP),
             THEM.activates(names::TORMODS_CRYPT, 0),
             THEM.targets_player(ME),
+            // Nothing is asked about the exiled card, so the landfall trigger resolves at once.
             Resolve,
-            Resolve,
-            ME.yes(),
+            stack(0),
             advance_to(1, TurnStep::PostcombatMain),
             ME.has(Zone::Exile, names::BLOODGHAST, 1),
             ME.controls(names::BLOODGHAST, 0),
