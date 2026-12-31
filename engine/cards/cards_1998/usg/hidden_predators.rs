@@ -19,17 +19,19 @@ const BIG_CREATURES: Objects = permanents(Filter::All(&[
 const OPPONENT_HAS_A_BIG_CREATURE: Condition = exists(&BIG_CREATURES);
 
 pub static CARD: CardDef = Printed::HiddenPredators
-    .abilities(&[Ability::triggered(&Trigger::state(&OPPONENT_HAS_A_BIG_CREATURE))
-        .only_if(&Condition::Is(this(), Filter::Types(Types::ENCHANTMENT)))
-        .effect(&modify(
-        this(),
-        &[
-            Modification::SetBasePt(&Amount::Fixed(4), &Amount::Fixed(4)),
-            Modification::SetTypes(Types::CREATURE),
-            Modification::SetSubtype(Subtype::Beast),
-        ],
-        Duration::Indefinite,
-    ))])
+    .abilities(&[
+        Ability::triggered(&Trigger::state(&OPPONENT_HAS_A_BIG_CREATURE))
+            .only_if(&Condition::Is(this(), Filter::Types(Types::ENCHANTMENT)))
+            .effect(&modify(
+                this(),
+                &[
+                    Modification::SetBasePt(&Amount::Fixed(4), &Amount::Fixed(4)),
+                    Modification::SetTypes(Types::CREATURE),
+                    Modification::SetSubtype(Subtype::Beast),
+                ],
+                Duration::Indefinite,
+            )),
+    ])
     .card();
 
 #[cfg(feature = "scenarios")]

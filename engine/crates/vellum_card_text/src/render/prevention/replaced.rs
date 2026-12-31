@@ -1,10 +1,10 @@
 //! How lasting effects and static abilities replace or prevent damage: "prevent all combat
 //! damage that would be dealt to this creature", "it deals double that damage instead".
 
-use super::super::filters::zone_of;
 use super::super::Ctx;
 use super::super::another::another;
 use super::super::filters::Kind;
+use super::super::filters::zone_of;
 use super::super::words::number;
 use super::this_turn;
 use crate::ability::Ability;

@@ -1,8 +1,8 @@
 //! The words of a condition that compares two amounts: "if you control more creatures than
 //! each other player".
 
-use super::super::filters::Kind;
 use super::super::Ctx;
+use super::super::filters::Kind;
 use crate::effect::{Amount, Comparison, Condition, Objects, PaidAmount, Players};
 
 impl Ctx {
