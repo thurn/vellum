@@ -109,10 +109,12 @@ impl Position {
             subgame_depth: state.subgame_depth(),
             knowledge: [Seat::P0, Seat::P1].map(|seat| {
                 let known = knowledge.as_slice()[seat.index()];
-                known.one_per_stack().fold(Bitboard::EMPTY, |mut known, slot| {
-                    known.insert(slot.to().expect("the slot fits in Large"));
-                    known
-                })
+                known
+                    .one_per_stack()
+                    .fold(Bitboard::EMPTY, |mut known, slot| {
+                        known.insert(slot.to().expect("the slot fits in Large"));
+                        known
+                    })
             }),
             mana: [Seat::P0, Seat::P1].map(|seat| state.player(seat).mana().amounts_u8()),
             permanents,

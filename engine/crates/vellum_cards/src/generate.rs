@@ -294,7 +294,9 @@ fn alone<L: Layout>(live: &Live<L>, player: vellum_engine::Seat, card: &str) -> 
         .iter()
         .filter(|&&slot| s.controller(slot) == player && named(slot))
         // A stack of tokens is one slot with every token in it.
-        .fold(0u64, |count, &slot| count.saturating_add(s.multiplicity(slot)));
+        .fold(0u64, |count, &slot| {
+            count.saturating_add(s.multiplicity(slot))
+        });
     let elsewhere: u64 = [Zone::Hand, Zone::Graveyard, Zone::Exile]
         .into_iter()
         .map(|zone| {

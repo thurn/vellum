@@ -570,7 +570,11 @@ fn condition_progress_counts_every_token_of_a_stack() {
         answer_candidate(&mut game, &view, |c| *c == Candidate::Pass);
         view = to_human(&mut game);
     }
-    assert_eq!(soldiers(&view), Some(EXPECTED_TOKENS), "one stack of tokens");
+    assert_eq!(
+        soldiers(&view),
+        Some(EXPECTED_TOKENS),
+        "one stack of tokens"
+    );
     let watcher = view
         .objects
         .iter()

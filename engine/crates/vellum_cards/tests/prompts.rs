@@ -297,7 +297,11 @@ fn check_candidates<L: Layout>(table: &GameTable, state: &State<L>, d: &Decision
             assert_battlefield_candidates_exclude_subject(state, d, "entering object", at);
         }
         (Shape::Pick, Part::Pick) if d.prompt.purpose == Purpose::Enlist => {
-            assert_eq!(d.about.one_per_stack().count(), 1, "missing attacking creature: {at}");
+            assert_eq!(
+                d.about.one_per_stack().count(),
+                1,
+                "missing attacking creature: {at}"
+            );
             assert_battlefield_candidates_exclude_subject(state, d, "attacker", at);
         }
         // A card entering with a chosen permanent names itself in `about`.
@@ -324,7 +328,11 @@ fn check_candidates<L: Layout>(table: &GameTable, state: &State<L>, d: &Decision
         // Cipher: `about` is the spell card being encoded, and each offered permanent is a
         // creature on the battlefield under the chooser's control.
         (Shape::Pick, Part::Pick) if d.prompt.purpose == Purpose::EncodeCreature => {
-            assert_eq!(d.about.one_per_stack().count(), 1, "missing encoded card: {at}");
+            assert_eq!(
+                d.about.one_per_stack().count(),
+                1,
+                "missing encoded card: {at}"
+            );
             assert_battlefield_candidates_exclude_subject(state, d, "encoded card", at);
         }
         // An Equipment attaching to one of several newly created creatures: `about` is the
@@ -459,7 +467,11 @@ fn assert_replacement_candidates<L: Layout>(d: &Decision<L>, at: &str) {
 }
 
 fn assert_sole_subject_excluded<L: Layout>(d: &Decision<L>, subject: &str, at: &str) {
-    assert_eq!(d.about.one_per_stack().count(), 1, "missing {subject}: {at}");
+    assert_eq!(
+        d.about.one_per_stack().count(),
+        1,
+        "missing {subject}: {at}"
+    );
     assert!(
         (offered(d) & d.about).is_empty(),
         "{subject} is a candidate: {at}"

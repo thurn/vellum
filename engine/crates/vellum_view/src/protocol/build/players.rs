@@ -148,10 +148,12 @@ pub(super) fn player_state<L: Layout>(
         completed_dungeon_names: completed_dungeon_names(t, obs, p),
         // The session says who left, and why.
         left: None,
-        hand_count: u8::try_from(obs
-            .shown()
-            .unstacked(obs.zone(ZoneKey::Of(p, Zone::Hand)))
-            .count()).unwrap_or(u8::MAX),
+        hand_count: u8::try_from(
+            obs.shown()
+                .unstacked(obs.zone(ZoneKey::Of(p, Zone::Hand)))
+                .count(),
+        )
+        .unwrap_or(u8::MAX),
         command: slots(command.iter().copied()),
         commander_tax: command
             .iter()

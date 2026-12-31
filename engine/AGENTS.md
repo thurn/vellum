@@ -113,9 +113,9 @@ Each of these checks explains itself when it fails.
   `#[allow(clippy::disallowed_methods, reason = "...")]` on its function. The
   same lint refuses the `Bitboard` methods that count a token stack as one slot
   (`docs/engine-architecture.md`, "Copy-on-write token stacks"). An allow hides
-  both kinds of call, so check its function for a bare count.
-  `vellum_view`, `vellum_cards` with its tests, and `vellum_card_checks` deny
-  it for the counts alone, each with a `clippy.toml` of its own.
+  both kinds of call, so check its function for a bare count. `vellum_view`,
+  `vellum_cards` with its tests, and `vellum_card_checks` deny it for the counts
+  alone, each with a `clippy.toml` of its own.
 
 ## Keeping the engine quick to compile
 

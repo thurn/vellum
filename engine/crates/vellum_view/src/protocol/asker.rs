@@ -85,7 +85,8 @@ pub(super) fn decision_does<L: Layout>(
                     }))
                 })
                 || d.about
-                    .one_per_stack().sole()
+                    .one_per_stack()
+                    .sole()
                     .is_some_and(|slot| obs.object(slot).zone() == Zone::Stack) =>
         {
             Does::ChooseColor

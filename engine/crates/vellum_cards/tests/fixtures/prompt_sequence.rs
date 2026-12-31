@@ -93,11 +93,10 @@ impl YesNoQuestion {
             && (super::offered(d) & !graveyard).is_empty();
         // A card drawn after a yes/no can itself be chosen, as with Sylvan Library.
         let visible = view(state, table, scratch);
-        let drew_before_choice =
-            {
-                let held = visible.zone(ZoneKey::Of(d.player, Zone::Hand));
-                visible.unstacked(held).count() > self.hand_count
-            };
+        let drew_before_choice = {
+            let held = visible.zone(ZoneKey::Of(d.player, Zone::Hand));
+            visible.unstacked(held).count() > self.hand_count
+        };
         // UI Conventions, exception 3 ("No question before a choice"): a standalone yes/no
         // ("may") must not be followed directly by a choice that the same ability makes
         // (a search is excluded here because declining to search skips the shuffle, and so is the
