@@ -181,6 +181,10 @@
       "Bloodbond March returns the other copies but leaves Griselbrand's controller's other cards"
     ]
   },
+  "cards/triggers/BloodbondMarchTest.java::testCastNoExtraCardsInGraveyard": {
+    "hash": "60c20a94f26b",
+    "passes": true
+  },
   "cards/triggers/BloodbraidElfTest.java::testCascade": {
     "hash": "42a226d4e018",
     "unsupported": "unanswered: CastOffer"
@@ -287,6 +291,10 @@
       "Doctor Doom drains when Raven's Crime discards a land"
     ]
   },
+  "cards/triggers/DoctorDoomKingOfLatveriaTest.java::testDoctorDoomKingOfLatveriaNonLandDiscardTrigger": {
+    "hash": "0a7e40c962a7",
+    "passes": true
+  },
   "cards/triggers/DrawNCardsTest.java::testAdditionalTriggers": {
     "hash": "8d4f5ea3d81c",
     "unsupported": "unmatched_ability: {3}, {T}: Draw two cards"
@@ -349,6 +357,10 @@
       "Reanimate putting Dread Cacodemon back does not destroy or tap anything"
     ]
   },
+  "cards/triggers/EntersTheBattlefieldTriggerTest.java::testDreadCacodemonConditionTrue": {
+    "hash": "f5a03681dbab",
+    "passes": true
+  },
   "cards/triggers/EntersTheBattlefieldTriggerTest.java::testHearthcageGiant": {
     "hash": "945f71ab1aaa",
     "unsupported": "unknown card Elemental Shaman Token"
@@ -362,6 +374,10 @@
   "cards/triggers/EntersTheBattlefieldTriggerTest.java::testNoxiousGhoul2": {
     "hash": "05fb248f36b1",
     "unsupported": "unknown card Whenever"
+  },
+  "cards/triggers/EntersTheBattlefieldTriggerTest.java::testReanimateHarmonicSliver": {
+    "hash": "96ccff5a3e85",
+    "passes": true
   },
   "cards/triggers/EntersTheBattlefieldTriggerTest.java::testReanimateHarmonicSliverOther": {
     "hash": "edca238b5880",
@@ -413,6 +429,10 @@
     "hash": "2140167ec3d5",
     "passes": true
   },
+  "cards/triggers/ExpendTest.java::test_Expend4_XSpell_3_NoTrigger": {
+    "hash": "2e0d46b27484",
+    "passes": true
+  },
   "cards/triggers/ExpendTest.java::test_Expend4_XSpell_4_Trigger": {
     "hash": "d45d11d21bac",
     "scenario": [
@@ -437,6 +457,10 @@
   },
   "cards/triggers/ExpendTest.java::test_OneTriggerEachTurn": {
     "hash": "8bce90d604db",
+    "passes": true
+  },
+  "cards/triggers/ExpendTest.java::test_RememberManaSpentBefore_NoTrigger": {
+    "hash": "5b0d557e1bd7",
     "passes": true
   },
   "cards/triggers/ExpendTest.java::test_RememberManaSpentBefore_Trigger": {
@@ -568,6 +592,10 @@
     "scenario": [
       "Oblivion Ring destroyed returns Hangarback Walker without its counters"
     ]
+  },
+  "cards/triggers/OblivionRingTest.java::testSecondTriggeredAbility": {
+    "hash": "09d2437562bd",
+    "passes": true
   },
   "cards/triggers/OblivionRingTest.java::testWithOblivionRingExile": {
     "hash": "3ec9b38c4cd2",
@@ -1218,6 +1246,14 @@
     "hash": "ae801b73f202",
     "harness": "Vellum orders identical triggers itself, so the ordering answer goes unused"
   },
+  "cards/triggers/dies/BloodArtistTest.java::testWithBoneSplinters": {
+    "hash": "649d1f4d244f",
+    "passes": true
+  },
+  "cards/triggers/dies/BloodArtistTest.java::testWithBoneSplinters2": {
+    "hash": "7e63599138fc",
+    "passes": true
+  },
   "cards/triggers/dies/BloodArtistTest.java::testWithBoneSplinters3": {
     "hash": "d3aeda322c73",
     "scenario": [
@@ -1257,6 +1293,10 @@
   "cards/triggers/dies/BrainMaggotTest.java::testCardFromHandWillBeExiledAndReturn": {
     "hash": "5c3b29fdecad",
     "harness": "agrees, but the scripted form cannot be replayed by Vellum and both oracles alike, so no scenario is kept"
+  },
+  "cards/triggers/dies/BrainMaggotTest.java::testCardFromHandWillBeExiledAndReturnMesmericFiend": {
+    "hash": "4b4c5a7cf757",
+    "passes": true
   },
   "cards/triggers/dies/ChildOfAlaraTest.java::testChildOfAlaraOblivionRingInteraction": {
     "hash": "5352e23cb11f",
@@ -1422,6 +1462,10 @@
     "hash": "002103e78a8a",
     "unsupported": "unanswered: TriggerOrder"
   },
+  "cards/triggers/dies/SacrificeDiesTriggerTest.java::test_SuChi_SageOfLatNam": {
+    "hash": "09af092203e4",
+    "passes": true
+  },
   "cards/triggers/dies/SacrificeDiesTriggerTest.java::test_SuChi_SageOfLatNam_10OtherTriggers": {
     "hash": "0b7b2e475d2a",
     "unsupported": "unanswered: TriggerOrder"
@@ -1431,6 +1475,18 @@
     "scenario": [
       "Su-Chi blinked by Ephemerate and then sacrificed adds mana once"
     ]
+  },
+  "cards/triggers/dies/SacrificeDiesTriggerTest.java::test_SuChi_SageOfLatNam_BlinkBefore_SameStep": {
+    "hash": "6b4f77b2540c",
+    "passes": true
+  },
+  "cards/triggers/dies/SacrificeDiesTriggerTest.java::test_SuChi_SageOfLatNam_Cast": {
+    "hash": "c4ff8935470b",
+    "passes": true
+  },
+  "cards/triggers/dies/SacrificeDiesTriggerTest.java::test_SuChi_SageOfLatNam_FlameSlashSage_SacInResponse": {
+    "hash": "9ef75d059cd1",
+    "passes": true
   },
   "cards/triggers/dies/SacrificeDiesTriggerTest.java::test_SuChi_SageOfLatNam_FlameSlash_SacInResponse": {
     "hash": "a5a45f98fb55",
@@ -1500,6 +1556,10 @@
     "hash": "bea6108cc6da",
     "passes": true
   },
+  "cards/triggers/dies/StoneHavenOutfitterTest.java::testEquipped": {
+    "hash": "8718be5dd160",
+    "passes": true
+  },
   "cards/triggers/dies/StoneHavenOutfitterTest.java::testEquippedDied": {
     "hash": "20522c258e8f",
     "scenario": [
@@ -1557,6 +1617,10 @@
   "cards/triggers/dies/VengefulTownsfolkTest.java::testOnTokens": {
     "hash": "a5bb2f65fbfb",
     "unsupported": "permanent_count with no card"
+  },
+  "cards/triggers/dies/VengefulTownsfolkTest.java::testReplacedDieEvent_Multiple": {
+    "hash": "c3fb4b83ec79",
+    "passes": true
   },
   "cards/triggers/dies/VengefulTownsfolkTest.java::testReplacedDieEvent_Single": {
     "hash": "741d3a03aef9",
