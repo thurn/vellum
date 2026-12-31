@@ -317,6 +317,24 @@ def test_text_commands_hand_every_argument_to_the_b3d_program(
     assert run_env[cli.CORES_ENV] == "1"
 
 
+@pytest.mark.parametrize(
+    "arguments", [["--help"], ["-h"], ["--update", "--help"], ["--sweep", "-h"]]
+)
+def test_corpus_help_builds_and_records_nothing(
+    arguments: list[str],
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    def refuse(*_args: object, **_kwargs: object) -> None:
+        raise AssertionError("`--help` started a program")
+
+    monkeypatch.setattr(cli.cargo, "build", refuse)
+    monkeypatch.setattr(cli.cargo, "run", refuse)
+    monkeypatch.setattr(cli.subprocess, "run", refuse)
+    assert cli.main(["corpus", *arguments]) == 0
+    assert capsys.readouterr().out.startswith("just client corpus [prefix...]:")
+
+
 def test_map_includes_every_launcher_command_with_its_source(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
