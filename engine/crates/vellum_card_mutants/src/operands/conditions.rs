@@ -177,6 +177,12 @@ fn parts_with(
         Condition::YouDiscarded(which) => {
             object_condition(which, Condition::YouDiscarded, rebuild, valid)
         }
+        Condition::HasGranted { object, ability } => object_condition(
+            object,
+            |object| Condition::HasGranted { object, ability },
+            rebuild,
+            valid,
+        ),
         Condition::Monstrous(which) => {
             object_condition(which, Condition::Monstrous, rebuild, valid)
         }

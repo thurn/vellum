@@ -795,4 +795,11 @@ pub enum Memo<L: Layout = Small> {
     /// leaves the battlefield. Written only in a game where something triggers on objects put into
     /// exile.
     ExilesInsteadFor(Seat),
+    /// The players since whose last upkeep this creature blocked or became blocked (see CR 509.1g,
+    /// see CR 509.1h). Only written with [`crate::Capability::InBlockSinceUpkeep`].
+    InBlockSinceUpkeep(PlayerSet),
+    /// This permanent was chosen and tapped this turn to pay the cost of an activated ability of the
+    /// object the link names, one memo for each such object. Written only with
+    /// [`crate::Capability::ReadsTappedToPay`], and removed at cleanup.
+    TappedToPayFor(Link<L>),
 }

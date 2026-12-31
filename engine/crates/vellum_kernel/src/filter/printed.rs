@@ -11,8 +11,8 @@ use super::combined::{self, on_either};
 use super::mana_cost::either_cost_has_color;
 use super::{
     activated, is_for, no_abilities, own_abilities, parity_holds, prints_commander_keyword,
-    prints_counter_keyword, prints_cycling, prints_foretell, prints_kicker, prints_level_up,
-    prints_modular, prints_toxic, stat_value,
+    prints_counter_keyword, prints_cumulative_upkeep, prints_cycling, prints_foretell,
+    prints_kicker, prints_level_up, prints_modular, prints_toxic, stat_value,
 };
 use crate::ids::Seat;
 use crate::protection::is_on_the_face;
@@ -195,6 +195,7 @@ fn matches_printed(
         Filter::HasLevelUp => prints_level_up(front),
         Filter::HasModular => prints_modular(front),
         Filter::HasFading => prints_counter_keyword(front, vellum_card::CounterKeyword::Fading),
+        Filter::HasCumulativeUpkeep => prints_cumulative_upkeep(front),
         Filter::HasSuspend => front.abilities.iter().any(vellum_card::Ability::is_suspend_trigger),
         Filter::CommanderKeyword(keyword) => prints_commander_keyword(front, *keyword),
         Filter::HasPartner => own_abilities::prints_partner(front),

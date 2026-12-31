@@ -104,6 +104,9 @@ fn block_as<L: Layout>(
     if t.can(Capability::ReadsBecameBlocked) {
         s.note_became_blocked()?;
     }
+    if t.can(Capability::InBlockSinceUpkeep) {
+        s.remember_blocked_since_upkeep()?;
+    }
     // A static ability may ask which creatures are blocking.
     layers::refresh(s, t, sink)?;
     if block.blocks() {
@@ -284,6 +287,9 @@ pub(crate) fn become_blocked_instruction<L: Layout>(
         game.state.become_blocked(attacker);
         if game.table.can(Capability::ReadsBecameBlocked) {
             game.state.note_became_blocked()?;
+        }
+        if game.table.can(Capability::InBlockSinceUpkeep) {
+            game.state.remember_in_block_since_upkeep(slot)?;
         }
         affected.insert(slot);
         layers::refresh(game.state, game.table, game.sink)?;

@@ -1,7 +1,8 @@
 //! Whether an object has unearth ([`Filter::HasUnearth`](vellum_card::Filter::HasUnearth)), level
 //! up ([`Filter::HasLevelUp`](vellum_card::Filter::HasLevelUp)), modular
 //! ([`Filter::HasModular`](vellum_card::Filter::HasModular)), fading
-//! ([`Filter::HasFading`](vellum_card::Filter::HasFading)) or a partner ability
+//! ([`Filter::HasFading`](vellum_card::Filter::HasFading)), cumulative upkeep
+//! ([`Filter::HasCumulativeUpkeep`](vellum_card::Filter::HasCumulativeUpkeep)) or a partner ability
 //! ([`Filter::CommanderKeyword`](vellum_card::Filter::CommanderKeyword)) among the abilities it has
 //! now.
 //!
@@ -102,6 +103,19 @@ pub(super) fn prints_partner(face: &Face) -> bool {
 /// Whether `face` prints the partner ability `keyword`.
 pub fn prints_commander_keyword(face: &Face, keyword: CommanderKeyword) -> bool {
     (face.abilities.iter()).any(|a| a.commander_keyword_of() == Some(keyword))
+}
+
+/// See [CR 702.24a]: "Cumulative upkeep is a triggered ability that imposes an increasing cost on a
+/// permanent."
+///
+/// [CR 702.24a]: https://yawgatog.com/resources/magic-rules/#R70224a
+pub(super) fn has_cumulative_upkeep<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> bool {
+    has(s, t, slot, &Ability::is_cumulative_upkeep)
+}
+
+/// Whether `face` prints cumulative upkeep, whatever its cost.
+pub fn prints_cumulative_upkeep(face: &Face) -> bool {
+    face.abilities.iter().any(Ability::is_cumulative_upkeep)
 }
 
 /// Whether `face` prints the counter keyword `keyword`, such as fading.

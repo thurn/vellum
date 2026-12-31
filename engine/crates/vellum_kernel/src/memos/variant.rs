@@ -76,6 +76,7 @@ impl<L: Layout> Memo<L> {
             | Memo::ExiledFaceDownWith(_)
             | Memo::Mounted(_)
             | Memo::Crewed(_)
+            | Memo::TappedToPayFor(_)
             | Memo::DamagedBy(_)
             | Memo::DamagedThisGameBy(_)
             | Memo::SoleTarget(_)
@@ -174,7 +175,8 @@ impl<L: Layout> Memo<L> {
             | Memo::DamagedPlayers(players)
             | Memo::Met(players, _)
             | Memo::EnteredSinceTurnOf(players)
-            | Memo::AttackedOrBlockedSinceUpkeep(players) => !players.is_empty(),
+            | Memo::AttackedOrBlockedSinceUpkeep(players)
+            | Memo::InBlockSinceUpkeep(players) => !players.is_empty(),
             // The card of the permanent it was under left a card or a token in its slot.
             Memo::ExiledFromPileOf(by) => zone(by.slot) != Zone::Nowhere,
             // An object exiled "until" its exiler leaves returns as it leaves (see CR 610.3).
@@ -314,6 +316,7 @@ impl<L: Layout> Memo<L> {
             | (Memo::CrewedBy(a), Memo::CrewedBy(b))
             | (Memo::Mounted(a), Memo::Mounted(b))
             | (Memo::Crewed(a), Memo::Crewed(b))
+            | (Memo::TappedToPayFor(a), Memo::TappedToPayFor(b))
             | (Memo::DamagedBy(a), Memo::DamagedBy(b))
             | (Memo::DamagedThisGameBy(a), Memo::DamagedThisGameBy(b))
             | (Memo::WasBlocking(a), Memo::WasBlocking(b))
@@ -459,6 +462,7 @@ impl<L: Layout> Memo<L> {
             Memo::AttackedOrBlockedSinceUpkeep(players) => {
                 Memo::AttackedOrBlockedSinceUpkeep(players)
             }
+            Memo::InBlockSinceUpkeep(players) => Memo::InBlockSinceUpkeep(players),
             Memo::Attacks(players, times) => Memo::Attacks(players, number(times)),
             Memo::RecentAttacks(by, attacked) => Memo::RecentAttacks(by, attacked),
             Memo::TurnsAttacked(by, turns) => Memo::TurnsAttacked(by, turns),
@@ -468,6 +472,7 @@ impl<L: Layout> Memo<L> {
             Memo::ExiledFaceDownWith(link) => Memo::ExiledFaceDownWith(link.relayout()),
             Memo::Mounted(link) => Memo::Mounted(link.relayout()),
             Memo::Crewed(link) => Memo::Crewed(link.relayout()),
+            Memo::TappedToPayFor(link) => Memo::TappedToPayFor(link.relayout()),
             Memo::Modes(picks) => Memo::Modes(picks),
             Memo::ColorsSpent(colors) => Memo::ColorsSpent(colors),
             Memo::ManaSpent(total) => Memo::ManaSpent(number(total)),
@@ -622,6 +627,7 @@ impl<L: Layout> Memo<L> {
             | Memo::CrewedByKinds(_)
             | Memo::Mounted(_)
             | Memo::Crewed(_)
+            | Memo::TappedToPayFor(_)
             | Memo::DamagedBy(_)
             | Memo::DamagedThisGameBy(_)
             | Memo::WasBlocking(_)
@@ -665,6 +671,7 @@ impl<L: Layout> Memo<L> {
             | Memo::CombatDamaged(_)
             | Memo::DamagedPlayers(_)
             | Memo::AttackedOrBlockedSinceUpkeep(_)
+            | Memo::InBlockSinceUpkeep(_)
             | Memo::Attacks(..)
             | Memo::RecentAttacks(..)
             | Memo::TurnsAttacked(..)

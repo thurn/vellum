@@ -70,6 +70,7 @@ impl Condition {
                 | Condition::EnteredUncast
                 | Condition::YouDiscarded(_)
                 | Condition::Monstrous(_)
+                | Condition::HasGranted { .. }
                 | Condition::AttackingBattle(_)
                 | Condition::AttackingAlone(_)
                 | Condition::AttackingThatPlayerAlone(_)

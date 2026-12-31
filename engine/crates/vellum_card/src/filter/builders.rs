@@ -86,6 +86,18 @@ pub const fn with_fading() -> Filter {
     Filter::HasFading
 }
 
+/// [`Filter::HasCumulativeUpkeep`]: "white enchantment you control that doesn't have cumulative
+/// upkeep", as Balduvian Shaman says in [`Filter::Not`]. An object has it while it has the one ability
+/// the keyword stands for, whatever its cost ([CR 702.24a]): "Cumulative upkeep is a triggered ability
+/// that imposes an increasing cost on a permanent." It is read of the abilities the object has now, as
+/// [`with_level_up`] is: one that an effect gave counts, and a permanent that has lost its abilities
+/// has none, whatever age counters are on it.
+///
+/// [CR 702.24a]: https://yawgatog.com/resources/magic-rules/#R70224a
+pub const fn with_cumulative_upkeep() -> Filter {
+    Filter::HasCumulativeUpkeep
+}
+
 /// [`Filter::CommanderKeyword`]: "a card with doctor's companion", as An Unearthly Child says. It
 /// takes an object with exactly this ability ([CR 702.124n]): "If an effect refers to a partner
 /// ability by name, it means only that partner ability and not any others." It is read of the

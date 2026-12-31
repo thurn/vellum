@@ -200,7 +200,8 @@ pub mod prelude {
         could_enchant, enchantable_by_all, has_dealt_combat_damage, has_tap_ability,
         nth_cast_by_its_caster, nth_cast_this_turn, prepared, represented_by_card,
         shares_color_with_library_top, two_colors, with_any_counter, with_commander_keyword,
-        with_counter, with_counters_at_least, with_fading, with_least, with_level_up, with_modular,
+        with_counter, with_counters_at_least, with_cumulative_upkeep, with_fading, with_least,
+        with_level_up, with_modular,
     };
     pub use crate::mana::Rider;
     pub use crate::phrases::{

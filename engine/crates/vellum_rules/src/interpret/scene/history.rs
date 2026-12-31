@@ -29,7 +29,12 @@ impl<L: Layout> Scene<'_, L> {
             PastFact::DealtDamageToThisThisTurn => {
                 (self.subject.of.source).is_some_and(|of| self.s.damagers_of(of).contains(slot))
             }
-            PastFact::WasBlockedThisTurn | PastFact::AttackedDuringYourLastTurn => {
+            // A source that has left is read as it was (see CR 603.10a).
+            PastFact::TappedToPayForThis => (self.subject.of.source)
+                .is_some_and(|of| self.s.linked(LinkKind::TappedToPay, of).contains(slot)),
+            PastFact::WasBlockedThisTurn
+            | PastFact::AttackedDuringYourLastTurn
+            | PastFact::BlockedOrBecameBlockedSinceYourLastUpkeep => {
                 Filter::Past(fact).matches(self.s, self.t, slot, self.you(), words)
             }
         }

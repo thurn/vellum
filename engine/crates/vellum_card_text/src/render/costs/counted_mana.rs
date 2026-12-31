@@ -52,6 +52,11 @@ impl Ctx {
             format!("{{1}} for each {}", counted.each())
         } else if let Amount::Count(objects) = amount {
             format!("{{1}} for each {}", self.one_of_counted(*objects))
+        } else if let Amount::Counters(Objects::This, kind) = amount
+            && !self.where_x
+        {
+            // Musician: "{1} for each music counter on it".
+            format!("{{1}} for each {} counter on it", kind.name())
         } else if let Amount::Times(n, Amount::Count(objects)) = amount {
             format!("{{{n}}} for each {}", self.one_of_counted(**objects))
         } else if let Amount::Times(n, &Amount::Counters(objects, kind)) = amount {

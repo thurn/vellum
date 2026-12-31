@@ -114,6 +114,7 @@ impl Filter {
             | Filter::HasLevelUp
             | Filter::HasModular
             | Filter::HasFading
+            | Filter::HasCumulativeUpkeep
             | Filter::HasSuspend
             | Filter::CreatedWithThis
             | Filter::CommanderKeyword(_)

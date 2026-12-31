@@ -143,6 +143,9 @@ pub enum LinkKind {
     Mounted,
     /// A creature was tapped to crew the source this turn ([`Memo::Crewed`]).
     CrewOf,
+    /// A permanent was tapped to pay for an activated ability of the source this turn
+    /// ([`Memo::TappedToPayFor`]).
+    TappedToPay,
     /// A permanent the source dealt damage to this turn ([`Memo::DamagedBy`]).
     Damaged,
     /// A planeswalker the source has dealt damage to this game ([`Memo::DamagedThisGameBy`]).
@@ -178,6 +181,7 @@ impl LinkKind {
             | LinkKind::Crewed
             | LinkKind::Mounted
             | LinkKind::CrewOf
+            | LinkKind::TappedToPay
             | LinkKind::Damaged
             | LinkKind::DamagedThisGame
             | LinkKind::SoleTarget
@@ -300,6 +304,7 @@ impl<L: Layout> Memo<L> {
             | Memo::CombatDamaged(_)
             | Memo::DamagedPlayers(_)
             | Memo::AttackedOrBlockedSinceUpkeep(_)
+            | Memo::InBlockSinceUpkeep(_)
             | Memo::Attacks(..)
             | Memo::RecentAttacks(..)
             | Memo::TurnsAttacked(..)
@@ -352,6 +357,7 @@ impl<L: Layout> Memo<L> {
             | Memo::ExiledFaceDownWith(link)
             | Memo::Mounted(link)
             | Memo::Crewed(link)
+            | Memo::TappedToPayFor(link)
             | Memo::DamagedBy(link)
             | Memo::DamagedThisGameBy(link)
             | Memo::ReturnSource(link)
@@ -386,6 +392,7 @@ impl<L: Layout> Memo<L> {
             LinkKind::ExiledFaceDown => Memo::ExiledFaceDownWith(link),
             LinkKind::Mounted => Memo::Mounted(link),
             LinkKind::CrewOf => Memo::Crewed(link),
+            LinkKind::TappedToPay => Memo::TappedToPayFor(link),
             LinkKind::Damaged => Memo::DamagedBy(link),
             LinkKind::DamagedThisGame => Memo::DamagedThisGameBy(link),
             LinkKind::SoleTarget => Memo::SoleTarget(link),

@@ -187,6 +187,7 @@ pub(crate) fn may_pay_for(filter: Filter, spell: &Face, spelled: Option<&Spelled
         | Filter::HasLevelUp
         | Filter::HasModular
         | Filter::HasFading
+        | Filter::HasCumulativeUpkeep
         | Filter::HasSuspend
         | Filter::CommanderKeyword(_)
         | Filter::HasAdventure
@@ -395,6 +396,7 @@ pub(super) fn spell_has_chosen(
         | Filter::HasLevelUp
         | Filter::HasModular
         | Filter::HasFading
+        | Filter::HasCumulativeUpkeep
         | Filter::HasSuspend
         | Filter::CommanderKeyword(_)
         | Filter::HasAdventure

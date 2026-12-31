@@ -206,6 +206,12 @@ impl Ctx {
                     crate::PastFact::AttackedDuringYourLastTurn => {
                         "that didn't attack during your last turn"
                     }
+                    crate::PastFact::TappedToPayForThis => {
+                        "not tapped this turn to pay for its abilities"
+                    }
+                    crate::PastFact::BlockedOrBecameBlockedSinceYourLastUpkeep => {
+                        "that hasn't blocked or been blocked since your last upkeep"
+                    }
                 }
                 .to_owned(),
             ),
@@ -300,6 +306,10 @@ impl Ctx {
             Filter::HasAdventure => noun.numbered_suffix(
                 "that doesn't have an Adventure".to_owned(),
                 "that don't have an Adventure".to_owned(),
+            ),
+            Filter::HasCumulativeUpkeep => noun.numbered_suffix(
+                "that doesn't have cumulative upkeep".to_owned(),
+                "that don't have cumulative upkeep".to_owned(),
             ),
             Filter::EnchantsCreature => noun.suffix("without enchant creature".to_owned()),
             Filter::HasForetell => noun.suffix("without foretell".to_owned()),

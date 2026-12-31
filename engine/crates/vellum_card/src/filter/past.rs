@@ -14,14 +14,22 @@ pub enum PastFact {
     WasBlockedThisTurn,
     /// [`Filter::AttackedDuringYourLastTurn`].
     AttackedDuringYourLastTurn,
+    /// [`Filter::TappedToPayForThis`].
+    TappedToPayForThis,
+    /// [`Filter::BlockedOrBecameBlockedSinceYourLastUpkeep`].
+    BlockedOrBecameBlockedSinceYourLastUpkeep,
 }
 
 impl PastFact {
     /// Whether it is about the source of the ability that asks, which only a resolution finds.
     pub const fn is_about_this(self) -> bool {
         match self {
-            PastFact::DealtDamageByThis | PastFact::DealtDamageToThisThisTurn => true,
-            PastFact::WasBlockedThisTurn | PastFact::AttackedDuringYourLastTurn => false,
+            PastFact::DealtDamageByThis
+            | PastFact::DealtDamageToThisThisTurn
+            | PastFact::TappedToPayForThis => true,
+            PastFact::WasBlockedThisTurn
+            | PastFact::AttackedDuringYourLastTurn
+            | PastFact::BlockedOrBecameBlockedSinceYourLastUpkeep => false,
         }
     }
 }
@@ -64,4 +72,27 @@ impl Filter {
     /// own. Goblin Rock Sled.
     pub const AttackedDuringYourLastTurn: Filter =
         Filter::Past(PastFact::AttackedDuringYourLastTurn);
+
+    /// "Tapped this turn to pay for its abilities": it was chosen and tapped to pay a cost of an
+    /// activated ability of the ability's source ([CR 602.2b]), whatever became of that ability
+    /// afterwards, and is still the same object, whoever controls it now. A source that has left is
+    /// the object it last was ([CR 603.10a]), and the one that returns is another ([CR 400.7]): "An
+    /// object that moves from one zone to another becomes a new object with no memory of, or
+    /// relation to, its previous existence." A source that taps itself for {T} is not noted. Only a
+    /// set of objects that a resolution finds reads it. Vodalian War Machine.
+    ///
+    /// [CR 400.7]: https://yawgatog.com/resources/magic-rules/#R4007
+    /// [CR 602.2b]: https://yawgatog.com/resources/magic-rules/#R6022b
+    /// [CR 603.10a]: https://yawgatog.com/resources/magic-rules/#R60310a
+    pub const TappedToPayForThis: Filter = Filter::Past(PastFact::TappedToPayForThis);
+
+    /// "Has blocked or been blocked since your last upkeep": it blocked, or it became a blocked
+    /// creature, because a creature blocked it or because an effect said so ([CR 509.1h]), since the
+    /// last upkeep of "you" began. An attack that nobody blocked is no answer, which
+    /// [`Filter::AttackedOrBlockedSinceYourLastUpkeep`] takes for one. A creature that entered since
+    /// then counts from its entry. Wiitigo.
+    ///
+    /// [CR 509.1h]: https://yawgatog.com/resources/magic-rules/#R5091h
+    pub const BlockedOrBecameBlockedSinceYourLastUpkeep: Filter =
+        Filter::Past(PastFact::BlockedOrBecameBlockedSinceYourLastUpkeep);
 }

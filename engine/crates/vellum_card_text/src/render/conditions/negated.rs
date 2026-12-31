@@ -131,6 +131,13 @@ impl Ctx {
                     self.condition_subject(objects)
                 )
             }
+            Condition::HasGranted { object, ability } => {
+                format!(
+                    "{} doesn't have {}",
+                    self.objects(object),
+                    self.granted(ability)
+                )
+            }
             Condition::Monstrous(objects) => self.designated(objects, "monstrous", false),
             Condition::Renowned(objects) => self.designated(objects, "renowned", false),
             Condition::AttackingBattle(objects) => {

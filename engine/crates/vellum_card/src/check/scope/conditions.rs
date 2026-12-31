@@ -54,6 +54,9 @@ impl Scope<'_> {
             {
                 Err(Malformed::NeedsSource)
             }
+            Condition::HasGranted { ability, .. } if ability.index() >= self.face.grants.len() => {
+                Err(Malformed::Grant)
+            }
             Condition::CastAnotherOfThisName
                 if !matches!(self.ability.kind(), crate::AbilityKind::Spell) =>
             {
@@ -274,6 +277,9 @@ impl Scope<'_> {
             | Condition::CastFrom(objects, _)
             | Condition::YouDiscarded(objects)
             | Condition::Monstrous(objects)
+            | Condition::HasGranted {
+                object: objects, ..
+            }
             | Condition::AttackingBattle(objects)
             | Condition::AttackingAlone(objects)
             | Condition::AttackedOrBlockedThisCombat(objects)

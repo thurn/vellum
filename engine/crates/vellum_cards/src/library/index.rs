@@ -380,6 +380,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     met_this_turn::BY_CARD,
     damage_recipients::BY_CARD,
     damaged_by_carried::BY_CARD,
+    paid_blocked_and_granted::BY_CARD,
     remembered_history::BY_CARD,
     watched_events::BY_CARD,
     carried_deaths_and_attacks::BY_CARD,

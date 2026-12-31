@@ -115,6 +115,7 @@ pub(super) fn reads_filter(condition: &Condition, mentions: fn(Filter) -> bool) 
         | Condition::DeclareAttackersWithMultipleDefenders
         | Condition::YouDiscarded(_)
         | Condition::Monstrous(_)
+        | Condition::HasGranted { .. }
         | Condition::AttackingBattle(_)
         | Condition::AttackingAlone(_)
         | Condition::AttackingThatPlayerAlone(_)
@@ -263,6 +264,7 @@ fn compares(condition: &Condition, read: &dyn Fn(&Counted) -> bool) -> bool {
         | Condition::DeclareAttackersWithMultipleDefenders
         | Condition::YouDiscarded(_)
         | Condition::Monstrous(_)
+        | Condition::HasGranted { .. }
         | Condition::AttackingBattle(_)
         | Condition::AttackingAlone(_)
         | Condition::AttackingThatPlayerAlone(_)
@@ -622,6 +624,7 @@ pub fn holds<L: Layout>(
         | Condition::EnteredLastTurnUnder { .. }
         | Condition::YouDiscarded(_)
         | Condition::Monstrous(_)
+        | Condition::HasGranted { .. }
         | Condition::AttackingBattle(_)
         | Condition::AttackingAlone(_)
         | Condition::AttackingThatPlayerAlone(_)

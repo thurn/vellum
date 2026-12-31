@@ -347,6 +347,8 @@ fn numbers() {
         (Memo::AssistedBy(Seat::P0, 1), 153),
         (Memo::NotedCardName(crate::ids::CardIx::default()), 154),
         (Memo::ExilesInsteadFor(Seat::P0), 155),
+        (Memo::InBlockSinceUpkeep(PlayerSet::only(Seat::P0)), 156),
+        (Memo::TappedToPayFor(link), 157),
     ];
     for (memo, number) in memos {
         assert_eq!(variant(&memo), number, "{memo:?}");

@@ -3,8 +3,8 @@
 
 use vellum_cards::{CARDS, names};
 use vellum_scenario::prelude::{
-    DecisionKind, ME, P0, P1, P2, Pick, Player, Resolve, Scenario, THEM, TurnStep, Zone,
-    advance_to, stack,
+    CounterKind, DecisionKind, ME, P0, P1, P2, Permanent, Pick, Player, Resolve, Scenario, THEM,
+    TurnStep, Zone, advance_to, stack,
 };
 use vellum_scenario::run;
 
@@ -91,6 +91,40 @@ fn the_fallen_damages_only_the_opponents_it_damaged() {
             advance_to(4, TurnStep::Draw),
             Player(P2).life(17),
             Player(P1).life(20),
+        ]);
+    play(&SCENARIO);
+}
+
+/// Wiitigo has "been blocked" when an effect made it blocked with no creature blocking it
+/// ([CR 509.1h]): "This remains unchanged until the creature is removed from combat, an effect says
+/// that it becomes blocked or unblocked, or the combat phase ends, whichever comes first."
+///
+/// `XMage`'s watcher for Wiitigo notes only declared blockers and what they block, and Forge clears its
+/// mark of not having been blocked only as blockers are declared, so both take a counter away.
+///
+/// [CR 509.1h]: https://yawgatog.com/resources/magic-rules/#R5091h
+#[test]
+fn wiitigo_was_blocked_by_an_effect() {
+    const DRAWS: &[&str] = &[names::PLAINS; 4];
+    const SCENARIO: Scenario = Scenario::new("Wiitigo that an effect made blocked grows")
+        .interaction(&[names::WIITIGO, names::DAZZLING_BEAUTY])
+        .permanents(
+            P0,
+            &[Permanent::new(names::WIITIGO).counters(CounterKind::PlusOne, 6)],
+        )
+        .battlefield(P0, &[names::PLAINS, names::PLAINS, names::PLAINS])
+        .hand(P0, &[names::DAZZLING_BEAUTY])
+        .library(P0, DRAWS)
+        .library(P1, DRAWS)
+        .actions(&[
+            advance_to(1, TurnStep::BeginningOfCombat),
+            ME.passes(),
+            ME.attacks_with(names::WIITIGO),
+            advance_to(1, TurnStep::DeclareBlockers),
+            ME.casts(names::DAZZLING_BEAUTY),
+            advance_to(3, TurnStep::Draw),
+            THEM.life(20),
+            ME.counters(names::WIITIGO, CounterKind::PlusOne, 7),
         ]);
     play(&SCENARIO);
 }

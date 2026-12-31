@@ -322,6 +322,7 @@ pub(crate) fn without_a_scene<L: Layout>(
         | Condition::ChoseOtherRingBearer
         | Condition::YouDiscarded(_)
         | Condition::Monstrous(_)
+        | Condition::HasGranted { .. }
         | Condition::AttackingBattle(_)
         | Condition::AttackingAlone(_)
         | Condition::AttackingThatPlayerAlone(_)

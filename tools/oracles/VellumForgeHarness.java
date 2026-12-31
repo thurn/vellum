@@ -674,6 +674,21 @@ public final class VellumForgeHarness {
         }
 
         /**
+         * A permanent that enters is marked as one that hasn't attacked, blocked or been blocked
+         * since any player's last upkeep. The setup puts permanents down without that, so each
+         * would read as having done all three until its next upkeep, as Wiitigo asks.
+         */
+        private void forgetEarlierCombats() {
+            for (Card card : game.getCardsIn(ZoneType.Battlefield)) {
+                for (Player each : game.getPlayers()) {
+                    card.getDamageHistory().setNotAttackedSinceLastUpkeepOf(each);
+                    card.getDamageHistory().setNotBlockedSinceLastUpkeepOf(each);
+                    card.getDamageHistory().setNotBeenBlockedSinceLastUpkeepOf(each);
+                }
+            }
+        }
+
+        /**
          * Marks the colors that a player circled on a card as they built their deck (CR 207.5),
          * which a decklist of Forge's says and its GameState does not.
          */
@@ -796,6 +811,7 @@ public final class VellumForgeHarness {
                 setup.parse(state);
                 setup.apply(game);
                 forgetRememberedImprints();
+                forgetEarlierCombats();
                 applyDeckColors();
                 returnUnattachedAuras();
                 game.getAction().checkStateEffects(true);

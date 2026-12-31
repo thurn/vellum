@@ -167,6 +167,9 @@ impl Condition {
             | Condition::CastFrom(objects, _)
             | Condition::YouDiscarded(objects)
             | Condition::Monstrous(objects)
+            | Condition::HasGranted {
+                object: objects, ..
+            }
             | Condition::AttackingBattle(objects)
             | Condition::AttackingAlone(objects)
             | Condition::AttackingThatPlayerAlone(objects)

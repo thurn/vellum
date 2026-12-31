@@ -76,6 +76,7 @@ pub fn watched(condition: &Condition) -> bool {
         | Condition::DeclareAttackersWithMultipleDefenders
         | Condition::YouDiscarded(_)
         | Condition::Monstrous(_)
+        | Condition::HasGranted { .. }
         | Condition::AttackingBattle(_)
         | Condition::AttackingAlone(_)
         | Condition::AttackingThatPlayerAlone(_)

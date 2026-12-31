@@ -212,6 +212,12 @@ impl Ctx {
             Condition::Is(objects, Filter::BlockedThisTurn) => {
                 format!("{} blocked this turn", self.objects(objects))
             }
+            Condition::Is(objects, Filter::BlockedOrBecameBlockedSinceYourLastUpkeep) => {
+                format!(
+                    "{} has blocked or been blocked since your last upkeep",
+                    self.objects(objects)
+                )
+            }
             Condition::Is(objects, Filter::AttackedOrBlockedSinceYourLastUpkeep) => {
                 format!(
                     "{} attacked or blocked since your last upkeep",
@@ -323,6 +329,9 @@ impl Ctx {
                     "you discarded {} this turn",
                     self.condition_subject(objects)
                 )
+            }
+            Condition::HasGranted { object, ability } => {
+                format!("{} has {}", self.objects(object), self.granted(ability))
             }
             Condition::Monstrous(objects) => self.designated(objects, "monstrous", true),
             Condition::Renowned(objects) => self.designated(objects, "renowned", true),

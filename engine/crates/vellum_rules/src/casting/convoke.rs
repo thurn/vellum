@@ -651,6 +651,7 @@ pub(super) fn pay_with<L: Layout>(
             s.count_convoker(spell.slot)?;
         }
         event::tap_together(s, t, sink, permanent)?;
+        super::parts::note_tapped_to_pay(s, t, slot)?;
         if t.can(Capability::ReadsConvokers)
             && s.permanent_at(slot).is_some()
             && let Some(spell) = spell

@@ -5,6 +5,7 @@ use crate::CounterKind;
 use crate::cost::CastingKind;
 use crate::effect::{Amount, Objects, Players};
 use crate::filter::Filter;
+use crate::index::GrantIx;
 use crate::mana::ManaCost;
 
 use super::{Comparison, TurnPoint};
@@ -405,6 +406,19 @@ pub enum Condition {
     /// particular ability of this source, not by another permanent with the same ability or any
     /// other effect ([CR 603.4]). Kodama of the East Tree.
     EnteredWithThisAbility,
+    /// "If it has [ability]": there is such an object, and every one has the ability at index
+    /// `ability` of the source's [`crate::Face::grants`], the one that
+    /// [`crate::Modification::Grant`] of that index gives. It is the same ability whichever object
+    /// gave it, such as a second card of that name or a copy of one. An object that has lost its
+    /// abilities doesn't have it ([CR 613.1f]): "Layer 6: Ability-adding effects, keyword counters,
+    /// ability-removing effects, and effects that say an object can't have an ability are applied."
+    /// Only a resolving spell or ability asks it. Musician.
+    ///
+    /// [CR 613.1f]: https://yawgatog.com/resources/magic-rules/#R6131f
+    HasGranted {
+        object: Objects,
+        ability: GrantIx,
+    },
     Not(&'static Condition),
     /// Every one of them: "if ... and ...".
     All(&'static [Condition]),

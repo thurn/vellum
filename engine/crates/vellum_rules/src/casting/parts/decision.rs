@@ -432,7 +432,10 @@ pub(super) fn pay_with<L: Layout>(
 ) -> Result<(), Full> {
     match action {
         CostAction::Tap => match s.permanent_at(slot) {
-            Some(permanent) => event::tap_together(s, t, sink, permanent),
+            Some(permanent) => {
+                event::tap_together(s, t, sink, permanent)?;
+                super::note_tapped_to_pay(s, t, slot)
+            }
             None => Ok(()),
         },
         CostAction::Untap

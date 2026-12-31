@@ -77,6 +77,7 @@ fn printed_outcomes(filter: Filter) -> (bool, bool) {
         | Filter::HasLevelUp
         | Filter::HasModular
         | Filter::HasFading
+        | Filter::HasCumulativeUpkeep
         | Filter::HasSuspend
         | Filter::CommanderKeyword(_)
         | Filter::HasDisturb

@@ -57,6 +57,7 @@ fn worth(kind: CounterKind) -> i32 {
         | CounterKind::Stun
         | CounterKind::Poison
         | CounterKind::Age
+        | CounterKind::Music
         | CounterKind::Doom
         | CounterKind::Bounty => -1,
         _ => 1,

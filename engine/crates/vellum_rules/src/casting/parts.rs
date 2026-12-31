@@ -60,6 +60,7 @@ mod eligibility;
 pub(crate) mod escalate;
 mod exact_total;
 mod purposes;
+mod tapped_to_pay;
 mod taps;
 pub use exact_total::exact_total_being_paid;
 pub(super) use exact_total::{reaches as reaches_total, totals as exact_totals};
@@ -129,6 +130,8 @@ use paid::keyword_purpose;
 pub(super) use paid::{casualty_x, keeps_paid, record_paid};
 pub(crate) use paid::{pays_offered_sacrifice, printed_alternative_paid};
 pub(crate) use pay_objects::pay_with_all;
+pub(super) use tapped_to_pay::note as note_tapped_to_pay;
+pub(crate) use tapped_to_pay::note_for_mana as note_tapped_for_mana_ability;
 
 /// The part at `index` of the cost of the spell or ability `entry`, counting its parts that
 /// are not mana from 0 in the order printed; at [`DELVE_PART`], delve's, and convoke's or
