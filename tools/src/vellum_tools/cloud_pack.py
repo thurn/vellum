@@ -532,11 +532,15 @@ def publish_count(commit: str) -> None:
     if counted.is_file() and counted.read_text() == commit:
         return
     with tempfile.TemporaryDirectory() as scratch:
+        count = Path(scratch) / "count.json"
         command = ["uv", "run", "--quiet", "--exact", "--project", "tools", "vl"]
-        command += ["count-gate", "--measure", str(Path(scratch) / "count.json")]
+        command += ["count-gate", "--measure", str(count)]
         code = run_waiting(batch(command), CLONE, None, deque(maxlen=OUTPUT_LINES))
-    # 1 is a count over the bar, which is counted and published like any other.
-    if code in (0, 1):
+        # `ignite run` exits 2 however its command failed, so the status cannot tell a
+        # count over the bar, which is published like any other, from no count at all.
+        # The gate writes the file only when it has counted.
+        measured = count.is_file()
+    if measured:
         counted.write_text(commit)
     else:
         print(f"cloud-pack: counting {commit[:10]} failed ({code})", file=sys.stderr)
