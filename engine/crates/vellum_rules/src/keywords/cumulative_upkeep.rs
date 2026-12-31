@@ -537,22 +537,34 @@ fn queue_paid<L: Layout>(
                 }
                 None => L::Count::ZERO,
             };
-            pending.push(PendingTrigger {
-                of: AbilityRef {
-                    source: Some(source),
-                    card,
-                    face,
-                    ability: origin.into(),
-                    controller: controller.into(),
+            // The permanent is sacrificed before the trigger is put on the stack, so an X that
+            // counts its counters is settled now: "the effect uses the object's last known
+            // information" (see CR 608.2h). The stack shows it from the entry alone.
+            let x = (event == TriggerEvent::CumulativeUpkeepUnpaid)
+                .then(|| ability.counted_x())
+                .flatten();
+            pending.push((
+                x,
+                PendingTrigger {
+                    of: AbilityRef {
+                        source: Some(source),
+                        card,
+                        face,
+                        ability: origin.into(),
+                        controller: controller.into(),
+                    },
+                    info: TriggerInfo::new(Some(source), player, amount),
+                    words: None,
+                    batch: Default::default(),
                 },
-                info: TriggerInfo::new(Some(source), player, amount),
-                words: None,
-                batch: Default::default(),
-            });
+            ));
         }
     }
-    for trigger in pending {
-        s.queue_trigger(trigger)?;
+    for (x, mut trigger) in pending {
+        if let Some(x) = x {
+            trigger.info.amount = run.scene().amount(x)?;
+        }
+        run.resolving().0.state.queue_trigger(trigger)?;
     }
     Ok(())
 }

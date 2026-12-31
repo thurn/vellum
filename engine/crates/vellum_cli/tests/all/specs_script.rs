@@ -173,3 +173,31 @@ fn a_land_that_sacrifices_for_mana_does_not_stop_a_spec() {
         text(&TEST, moment, view).unwrap();
     }
 }
+
+/// Heart of Bogardan has left the battlefield by the time its trigger is on the stack, so the
+/// entry itself has to say how much damage it will deal. Both players only pass, so the table
+/// draws the entry from the views' animation steps, built after it has resolved.
+#[test]
+fn a_departed_sources_trigger_shows_the_x_it_will_deal() {
+    fn targeted_texts(value: &serde_json::Value, texts: &mut Vec<String>) {
+        let targeted = value["targets"].as_array().is_some_and(|t| !t.is_empty());
+        if targeted && value["name"] == "Heart of Bogardan" {
+            texts.push(value["text"].as_str().unwrap_or_default().to_owned());
+        }
+        let fields = value.as_object().into_iter().flat_map(|o| o.values());
+        for part in fields.chain(value.as_array().into_iter().flatten()) {
+            targeted_texts(part, texts);
+        }
+    }
+    let spec = chosen(&TEST, &["Heart of Bogardan".to_owned()]).unwrap()[0];
+    let moment = &spec.moments()[0];
+    for view in View::ALL {
+        let (_, shown) = trace(&TEST, moment, view).unwrap();
+        let mut texts = Vec::new();
+        targeted_texts(&serde_json::to_value(&shown).unwrap(), &mut texts);
+        assert!(!texts.is_empty());
+        for text in texts {
+            assert!(text.starts_with("X=4\n"), "{text:?}");
+        }
+    }
+}

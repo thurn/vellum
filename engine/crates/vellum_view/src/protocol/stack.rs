@@ -509,6 +509,8 @@ fn ability_x_text<L: Layout>(
     let x = counters.unwrap_or_else(|| e.x.to_u64());
     let separator = match ability.trigger().map(|trigger| trigger.event) {
         None if counters.is_some() => '\n',
+        // Fixed as the trigger was queued, so zero is a value too.
+        Some(TriggerEvent::CumulativeUpkeepUnpaid) if ability.counted_x().is_some() => '\n',
         Some(TriggerEvent::Cycles) if x != 0 => ' ',
         Some(
             TriggerEvent::Enters

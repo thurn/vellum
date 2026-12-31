@@ -45,10 +45,10 @@ pub mod scenarios {
     const HEART: &str = Card::HeartOfBogardan;
 
     pub const SCENARIOS: &[Scenario] = &[
-        // The enchantment is gone as the ability resolves, and X reads the two counters it had. The
-        // player who didn't pay is not the target, and keeps their creature.
+        // The enchantment is gone as the ability resolves, and X reads the three counters it had.
+        // The player who did not pay is not the target, and keeps their creature.
         Scenario::new("an unpaid upkeep deals damage for the last age counters")
-            .permanents(P0, &[Permanent::new(HEART).counters(CounterKind::Age, 1)])
+            .permanents(P0, &[Permanent::new(HEART).counters(CounterKind::Age, 2)])
             .at(2, P1, TurnStep::PostcombatMain)
             .battlefield(P0, &[Card::GrizzlyBears])
             .battlefield(P1, &[Card::GrizzlyBears])
@@ -60,7 +60,7 @@ pub mod scenarios {
                 ME.targets_player(THEM),
                 ME.controls(HEART, 0),
                 Resolve,
-                THEM.life(18),
+                THEM.life(16),
                 THEM.controls(Card::GrizzlyBears, 0),
                 ME.life(20),
                 ME.controls(Card::GrizzlyBears, 1),

@@ -13,7 +13,8 @@ use crate::table::Capability;
 /// for that spell". A "becomes monstrous" ability's is the monstrosity's (see CR 701.37c), a "when
 /// this is turned face up" ability's is the X chosen for that cost (see CR 702.168e), and a
 /// "when you cycle" ability's is the X paid in the cycling cost (see CR 702.29c), and a
-/// "when you cast this spell" ability's is the spell's own X (see CR 107.3i). That of an
+/// "when you cast this spell" ability's is the spell's own X (see CR 107.3i). An unpaid
+/// cumulative upkeep's is its "where X is", taken before the sacrifice. That of an
 /// ability whose target is compared with the number it carries, as "target permanent with mana
 /// value X or less" of a reflexive ability is, is that number ([`bounds_by_carried`]). Zero for
 /// any other. Its intervening "if" reads the same X as it triggers as its stack entry does as it
@@ -43,6 +44,7 @@ fn carried_x<L: Layout>(t: &GameTable, tr: &PendingTrigger<L>) -> L::Count {
             || trigger.is_this(TriggerEvent::BecomesMonstrous)
             || trigger.is_this(TriggerEvent::TurnedFaceUp)
             || trigger.event == TriggerEvent::Cycles
+            || trigger.event == TriggerEvent::CumulativeUpkeepUnpaid
             || trigger.is_this(TriggerEvent::Casts)
     });
     if carries_x || bounds_by_carried(t, ability(t, &tr.of)) {

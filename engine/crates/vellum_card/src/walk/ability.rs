@@ -88,6 +88,31 @@ impl Ability {
         });
     }
 
+    /// The amount a "where X is" ability calls X, if it counts its source's counters.
+    #[must_use]
+    pub fn counted_x(&self) -> Option<crate::Amount> {
+        if !self.says_where_x() {
+            return None;
+        }
+        let mut x = None;
+        // An amount is visited before those it is made of, so the first match is all of X.
+        self.walk(&mut |node| {
+            if let Node::Amount(amount) = node
+                && x.is_none()
+            {
+                let mut counts = false;
+                amount.walk(&mut |part| {
+                    counts |= matches!(
+                        part,
+                        Node::Amount(crate::Amount::Counters(crate::Objects::This, _))
+                    );
+                });
+                x = counts.then_some(*amount);
+            }
+        });
+        x
+    }
+
     /// Calls `visit` with every filter, amount and condition of the ability: what it may
     /// target, what pays its cost, what triggers it, what it needs to be activated, its
     /// conditions, its continuous effect, what it replaces, the rule change it names, the
