@@ -377,7 +377,7 @@
   },
   "cards/replacement/ZoneChangeReplacementTest.java::testWhipOfErebosTransformPlaneswalker": {
     "hash": "4c62543e4f74",
-    "unsupported": "unmatched_ability: +1: Up to one target creature gets -2/-0 until your next turn"
+    "unsupported": "the game never stops at turn 3 Untap"
   },
   "cards/replacement/canttarget/CanopyCoverTest.java::testCantBeTargetedWithAbilities": {
     "hash": "4f0d5926fa63",
@@ -554,6 +554,10 @@
   "cards/replacement/prevent/SacredBoonTest.java::testSacredBoonSmallDamage": {
     "hash": "6dcd12f438a7",
     "unsupported": "unsupported: call assertDamageReceived"
+  },
+  "cards/replacement/prevent/TheMindskinnerTest.java::testPreventionAndMill": {
+    "hash": "f6d9f7ea59b5",
+    "passes": true
   },
   "cards/replacement/redirect/GlarecasterTest.java::testTwoTimesInstantSpellDamage": {
     "hash": "56cde1fee27d",
