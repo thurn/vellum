@@ -22,6 +22,14 @@ was not found and fixed in the same session. Newest first.
   its source untapped (`TriggerModes::source_untapped`). Guard:
   `a_source_untapped_and_tapped_again_in_response_starts_nothing` in
   `vellum_rules_tests`.
+- Trap Runner's ability was offered at the end of a combat with no attackers, where
+  its target was all that stopped it, and Flash Foliage could be cast in a turn's
+  second combat before its blockers were declared. "After blockers are declared"
+  was written as "the turn's first declare blockers step is not still to come",
+  which is also true of a combat that skips the step (CR 508.8) and of each later
+  combat. Guard: `TurnPoint::AfterBlockersDeclared` says the clause and the renderer
+  no longer words the old composition so, which fails the card text check. Tests in
+  `turn_points` play a combat without attackers and a turn with two combats.
 
 - The tokens of Elephant Resurgence, Saproling Burst and Consuming Blob kept the
   numbers of the token printing they start from (3/3, 1/1 and 0/1) under the

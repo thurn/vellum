@@ -24555,20 +24555,6 @@
       "owner"
     ]
   },
-  "Aleatory": {
-    "reason": "wording",
-    "note": "The renderer names each step of a combat phase from the declare blockers step on, which are the steps after blockers are declared.",
-    "missing": [
-      "after",
-      "declared"
-    ],
-    "extra": [
-      "damage",
-      "declare",
-      "first-strike",
-      "step"
-    ]
-  },
   "Blood Lust": {
     "reason": "wording",
     "note": "A +4/+0 and a -0/-X in one effect give the printed +4/-X, and the difference is the creature's toughness minus 1.",

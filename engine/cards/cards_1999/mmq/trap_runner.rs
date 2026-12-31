@@ -20,14 +20,5 @@ pub static CARD: CardDef = Printed::TrapRunner
             ]),
         ))
         .effect(&become_blocked(target()))
-        .only_if(&Condition::All(&[
-            Condition::During {
-                turn: None,
-                point: TurnPoint::Phase(TurnPhase::Combat),
-            },
-            Condition::Not(&Condition::During {
-                turn: None,
-                point: TurnPoint::BeforeStep(TurnStep::DeclareBlockers),
-            }),
-        ]))])
+        .only_if(&during(None, TurnPoint::AfterBlockersDeclared))])
     .card();

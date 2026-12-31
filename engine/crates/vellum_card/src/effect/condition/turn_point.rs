@@ -27,6 +27,14 @@ pub enum TurnPoint {
     /// "After their upkeep step": the first such step of the turn has already ended. Reset uses it
     /// ("Cast this spell only during an opponent's turn after their upkeep step.").
     AfterStep(TurnStep),
+    /// "During combat after blockers are declared": the declare blockers step of the current combat
+    /// phase has begun. A turn with several combat phases has such a time in each of them (Chaotic
+    /// Strike's 2013-09-20 ruling), and a combat without attackers has none, because its declare
+    /// blockers step is skipped ([CR 508.8]): "If no creatures are declared as attackers or put
+    /// onto the battlefield attacking, skip the declare blockers and combat damage steps."
+    ///
+    /// [CR 508.8]: https://yawgatog.com/resources/magic-rules/#R5088
+    AfterBlockersDeclared,
 }
 
 /// "During your upkeep", "during combat", "during your turn, before attackers are declared":

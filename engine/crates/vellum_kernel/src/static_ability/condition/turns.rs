@@ -152,5 +152,6 @@ pub(super) fn during<L: Layout>(
             TurnPoint::AfterStep(step) => {
                 s.compare_named_step(now.number(), step) == std::cmp::Ordering::Greater
             }
+            TurnPoint::AfterBlockersDeclared => now.after_blockers_declared(),
         }
 }

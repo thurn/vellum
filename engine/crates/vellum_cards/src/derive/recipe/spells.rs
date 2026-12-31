@@ -305,10 +305,10 @@ fn cast_during_combat(condition: &vellum_card::Condition) -> Option<super::Recip
             Condition::During {
                 point: TurnPoint::Step(TurnStep::DeclareBlockers),
                 turn: None | Some(Players::EachOpponent),
-            } | Condition::Not(Condition::During {
-                point: TurnPoint::BeforeStep(TurnStep::DeclareBlockers),
+            } | Condition::During {
+                point: TurnPoint::AfterBlockersDeclared,
                 ..
-            })
+            }
         )
     }) {
         (P1, TurnStep::DeclareBlockers)

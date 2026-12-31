@@ -393,6 +393,7 @@ impl<L: Layout> Scene<'_, L> {
                 TurnPoint::AfterStep(step) => {
                     self.s.compare_named_step(now.number(), step) == Ordering::Greater
                 }
+                TurnPoint::AfterBlockersDeclared => now.after_blockers_declared(),
             }
     }
 
