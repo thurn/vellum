@@ -6,6 +6,7 @@
 //! • You gain 2 life.
 //! • Prevent the next 2 damage that would be dealt to any target this turn.
 // End of the generated card header.
+// Provisional (proof, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

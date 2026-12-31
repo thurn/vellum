@@ -5,6 +5,7 @@
 //! Target creature can't be regenerated this turn.
 //! Draw a card at the beginning of the next turn's upkeep.
 // End of the generated card header.
+// Provisional (proof, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

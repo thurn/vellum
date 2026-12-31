@@ -499,6 +499,12 @@
   },
   {
     "oracle": "xmage",
+    "card": "Forgotten Lore",
+    "scenario": "generated 1: cast from hand",
+    "gap": "XMage has the opponent pick the graveyard card as a target choice (`chooseTarget`), and the exporter scripts that pick as another kind of answer, so the test player reports `Missing TARGET def` for the opponent."
+  },
+  {
+    "oracle": "xmage",
     "card": "Full Flowering",
     "scenario": "Full Flowering with X of 2 makes two copies of a Saproling",
     "gap": "XMage asks which creature token the second populate copies, though the two Saprolings are alike. Vellum asks nothing there, so the script has no answer to give. Forge plays the scenario."
@@ -1661,6 +1667,12 @@
     "card": "Strax, Sontaran Nurse",
     "scenario": "Strax fights nothing when the player drawn controls no other creature",
     "gap": "XMage draws a player chosen at random from its own random source, and its test player has no command that fixes the draw, so it cannot replay Vellum's die roll. Forge plays the scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Stunted Growth",
+    "scenario": "generated 10: cast from hand",
+    "gap": "XMage's `putCardsOnTopOfLibrary` asks the target player to order the chosen cards with a choice that the exporter does not answer, so the test player reports `Missing CHOICE def`."
   },
   {
     "oracle": "forge",

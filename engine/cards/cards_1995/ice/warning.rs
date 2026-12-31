@@ -4,6 +4,7 @@
 //!
 //! Prevent all combat damage that would be dealt by target attacking creature this turn.
 // End of the generated card header.
+// Provisional (proof, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

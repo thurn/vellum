@@ -7,6 +7,7 @@
 //! this artifact deals damage to you equal to the number of creatures that opponent or that
 //! planeswalker's controller controls.
 // End of the generated card header.
+// Provisional (proof, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 use vellum_card::SpecIx;

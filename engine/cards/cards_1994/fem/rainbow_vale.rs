@@ -5,6 +5,7 @@
 //! {T}: Add one mana of any color. An opponent gains control of this land at the beginning of the
 //! next end step.
 // End of the generated card header.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

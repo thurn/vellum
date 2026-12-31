@@ -5,6 +5,7 @@
 //! Destroy target land. If that land was a snow land, Icequake deals 1 damage to that land's
 //! controller.
 // End of the generated card header.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
