@@ -23,7 +23,7 @@ use crate::ids::Seat;
 use crate::interpret::{Outcome, Run};
 use crate::layout::Layout;
 use crate::objects::phasing;
-use crate::replacement::event::{EventKind, MatchedEvent, Sink};
+use crate::replacement::event::{Event, EventKind, MatchedEvent, Sink};
 use crate::stack::trigger;
 use crate::state::{Count, ObjectRef, State, Zone};
 use crate::table::{Capability, GameTable};
@@ -177,6 +177,19 @@ pub fn visit<L: Layout>(
         .filter(|&slot| s.attraction_lights(t, slot).has(result))
         .map(|slot| s.object_ref(slot))
         .collect();
+    if game.sink.records() {
+        // For the cue on all the Attractions visited at once, which nothing in the rules reads.
+        game.sink.together();
+        for &object in &visited {
+            game.sink.note(Event::PermanentAffected {
+                object,
+                controller: player,
+                source_controller: player,
+                impact: None,
+            });
+        }
+        game.sink.apart();
+    }
     if t.tally_place(Count::AttractionsVisited, Span::ThisTurn)
         .is_some()
     {
@@ -215,6 +228,7 @@ pub(crate) fn claim_prize<L: Layout>(
 ) -> Result<Outcome<L>, Stop> {
     let object = run.resolution().source();
     let player = run.resolution().entry.controller();
+    run.game().sink.note(Event::PrizeClaimed { player });
     let outcome = run.carry_out_sequence_after(Outcome::NOTHING, std::slice::from_ref(prize))?;
     let game = run.game();
     let (s, t) = (&mut *game.state, game.table);

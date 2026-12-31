@@ -516,6 +516,7 @@ impl Display for Notice {
                 write!(f, "coin {} {result} by #{source}", wire(player))
             }
             Notice::RingTempts { player } => write!(f, "ring tempts {}", wire(player)),
+            Notice::Prize { player } => write!(f, "prize {}", wire(player)),
             Notice::DieRoll {
                 player,
                 sides,

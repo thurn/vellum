@@ -99,7 +99,12 @@ pub enum GameEvent {
         paid: u64,
         total: u64,
     },
-    /// A resolving effect chose this permanent or changed its power or toughness.
+    /// `player` claims the prize of an Attraction, whose actions follow.
+    PrizeClaimed {
+        player: Side,
+    },
+    /// A resolving effect chose this permanent or changed its power or toughness, or its
+    /// controller visited it, an Attraction.
     PermanentAffected {
         slot: ObjectId,
         controller: Side,

@@ -161,6 +161,7 @@ impl Builder<'_> {
             | GameEvent::TopOrBottom { player, .. }
             | GameEvent::ValueChosen { player, .. }
             | GameEvent::JoinedPayment { player, .. }
+            | GameEvent::PrizeClaimed { player }
             | GameEvent::Reveal { player, .. } => return Some(player),
             _ => {}
         }

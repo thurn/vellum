@@ -1,5 +1,7 @@
 //! Flat card choices, including the captions, selected copies and chooser controls.
 
+use std::collections::BTreeMap;
+
 use glam::Vec2;
 use kit_base::geometry::Rect;
 use kit_base::tokens::{badge, color, ratio, shadow, size, space, type_style};
@@ -258,9 +260,7 @@ fn face_element(
     .radius(width * ratio::WAY_FACE_RADIUS)
     .parent_highlight_shadow(&shadow::WAY_HIGHLIGHT);
     if let Some(color) = ring {
-        element = element
-            .border((color, size::ORDER_ITEM_RING))
-            .box_shadow(vec![Shadow::new(0.0, 0.0, space::M, color)]);
+        element = ringed(element, color);
     }
     if let Some(mark) = mark {
         element = element.child(marked_part(mark, width, height));
@@ -592,10 +592,12 @@ impl Panel {
             + gap
             + self.button_height;
         let mut options = column().name("modes").gap(gap).align_items(Align::Center);
-        for line in choices.chunks(columns) {
-            options = options.child(row().gap(column_gap).children(line.iter().map(
-                |(choice, action)| grid_button(*choice, action.as_ref(), tile, badge_height),
-            )));
+        let buttons = (choices.iter())
+            .map(|(choice, action)| grid_button(*choice, action.as_ref(), tile, badge_height));
+        let mut buttons = told_apart(buttons.collect()).into_iter();
+        for _ in 0..rows {
+            let line = buttons.by_ref().take(columns);
+            options = options.child(row().gap(column_gap).children(line));
         }
         // The width the thumbnails take side by side, for where they stand beside the choices.
         let thumbnails = picked.map_or(0, |picks| {
@@ -681,6 +683,33 @@ pub struct Grid {
     pub hover: (f32, Timing),
 }
 
+/// `element` with the ring of a highlighted choice.
+#[must_use]
+pub fn ringed(element: Element, color: [u8; 4]) -> Element {
+    element
+        .border((color, size::ORDER_ITEM_RING))
+        .box_shadow(vec![Shadow::new(0.0, 0.0, space::M, color)])
+}
+
+/// Gives the buttons that share a name a place after it, such as "Urza's Saga: {2}, {T} (2 of 2)".
+/// Two permanents with the same name offer the same way, and two dice can show the same number.
+/// Such buttons show the same label and face, so only the element's name (what locators and the
+/// duplicate check read) changes.
+#[must_use]
+pub fn told_apart(mut buttons: Vec<Element>) -> Vec<Element> {
+    let names: Vec<String> = buttons.iter().map(|button| button.name.clone()).collect();
+    let mut seen: BTreeMap<&str, usize> = BTreeMap::new();
+    for (button, name) in buttons.iter_mut().zip(&names) {
+        let total = names.iter().filter(|other| *other == name).count();
+        let place = seen.entry(name).or_insert(0);
+        *place += 1;
+        if total > 1 {
+            button.name = format!("{name} ({place} of {total})");
+        }
+    }
+    buttons
+}
+
 fn grid_button<T: Clone + PartialEq + std::fmt::Debug + 'static>(
     choice: Choice<'_>,
     action: Option<&T>,
@@ -697,13 +726,21 @@ fn grid_button<T: Clone + PartialEq + std::fmt::Debug + 'static>(
             Justify::Center
         });
     if choice.face.is_none() {
-        button = button.background(color::PANEL).child(caption_text(
-            choice.label,
-            type_style::WAY_CAPTION,
-            tile.width,
-            tile.scale,
-            choice.enabled,
-        ));
+        // A choice with no card, such as a die, is a panel with the corners of a card, and wears the
+        // ring that a card's face would.
+        button = button
+            .background(color::PANEL)
+            .radius(tile.width * ratio::WAY_FACE_RADIUS)
+            .child(caption_text(
+                choice.label,
+                type_style::WAY_CAPTION,
+                tile.width,
+                tile.scale,
+                choice.enabled,
+            ));
+        if let Some(color) = choice.ring {
+            button = ringed(button, color);
+        }
     }
     if let Some(action) = action {
         button = button.on_press(action.clone());

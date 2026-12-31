@@ -6617,6 +6617,11 @@
     },
     {
       "kind": "not-seen",
+      "name": "Visiting Attractions and claiming a prize",
+      "rule": "A roll to visit Attractions is announced as any six-sided die is, \"Rolled 6 (d6)\", with the result that counts once a die has been ignored, rerolled or changed. The Attractions it visits then light up together with the glow of a permanent that an effect picks out, for every player, and only then do their abilities go on the stack in the usual order. A roll that visits nothing shows the die alone. There is no button to visit. When an ability claims a prize, the banner \"Prize\" stands before the prize's own steps, which are shown as any effect's are: what it makes, the Attraction it sacrifices, and the Attraction it opens. Attractions with the same name whose printings are lit on different numbers do not share a pile."
+    },
+    {
+      "kind": "not-seen",
       "name": "Ways to cast with a keyword Arena's recordings do not show",
       "rule": "Disturb, More Than Meets the Eye, retrace, foretell, madness, multikicker, buyback, entwine, freerunning, prowl, offering and teamwork each open the way chooser (\"Choose options.\" over the options, or \"Choose One\" where they are alternatives) with the option captioned \"Cast With\" and the keyword's name, in the shape Arena shows for bestow, emerge, bargain, blitz and casualty. A retrace cast asks \"Discard a land card.\" as Arena does after Six. A teamwork cost is paid as crew's is, under \"Tap any number of creatures you control with total power {count} or more.\" No recording shows a cast with these keywords chosen from the chooser."
     },

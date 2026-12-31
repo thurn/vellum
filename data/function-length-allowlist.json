@@ -68,7 +68,7 @@
   "engine/crates/vellum_kernel/src/table/capability/face.rs::Capability::of": 358,
   "engine/crates/vellum_kernel/src/table/capability/facts.rs::facts_read_by": 139,
   "engine/crates/vellum_kernel/src/table/capability/facts/tallies.rs::tally_reader": 112,
-  "engine/crates/vellum_protocol/src/script/timing.rs::motion": 221,
+  "engine/crates/vellum_protocol/src/script/timing.rs::motion": 220,
   "engine/crates/vellum_protocol/src/script/timing/cases.rs::case_of": 162,
   "engine/crates/vellum_protocol/src/script/timing/tests/examples.rs::individual_acts": 294,
   "engine/crates/vellum_rules/src/actions/reveal.rs::until_instruction": 107,

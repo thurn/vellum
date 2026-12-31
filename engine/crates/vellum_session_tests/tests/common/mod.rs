@@ -8,7 +8,7 @@ use vellum_messages::Msg;
 use vellum_words::Words;
 
 use vellum_engine::event::Tagged;
-use vellum_engine::{Observation, Seat, Small};
+use vellum_engine::{Large, Layout, Observation, Seat, Small};
 use vellum_scenario::Scenario;
 use vellum_session::StopsSetting;
 use vellum_session::protocol::{Drawn, Moment, PlayerView, heard, player_view, player_view_after};
@@ -89,29 +89,49 @@ pub fn views_heard(
 /// held to the same view drawn in full.
 pub fn views_hearing(
     scenario: &Scenario,
+    tweak: impl FnMut(usize, u8, &mut PlayerView),
+    hearing: impl FnMut(usize, u8, &PlayerView, &mut Heard),
+) -> Vec<[(PlayerView, Heard); 2]> {
+    views_hearing_in::<Small>(scenario, tweak, hearing)
+}
+
+/// [`views`] in the Large layout, which a game with an Attraction deck needs.
+pub fn large_views(scenario: &Scenario) -> Vec<[PlayerView; 2]> {
+    views_hearing_in::<Large>(scenario, |_, _, _| {}, |_, _, _, _| {})
+        .into_iter()
+        .map(|seats| seats.map(|(view, _)| view))
+        .collect()
+}
+
+fn views_hearing_in<L: Layout>(
+    scenario: &Scenario,
     mut tweak: impl FnMut(usize, u8, &mut PlayerView),
     mut hearing: impl FnMut(usize, u8, &PlayerView, &mut Heard),
 ) -> Vec<[(PlayerView, Heard); 2]> {
-    let (table, _) = vellum_scenario::position(&CARDS, scenario).unwrap_or_else(|e| panic!("{e}"));
+    let (table, _) =
+        vellum_scenario::position_in::<L>(&CARDS, scenario).unwrap_or_else(|e| panic!("{e}"));
     // The decision open in each state an action answers.
     let mut open = Vec::new();
-    vellum_scenario::visit(&CARDS, scenario, |_, state, decision| {
-        open.push((*state, *decision));
+    vellum_scenario::visit_in::<L>(&CARDS, scenario, |_, state, decision| {
+        open.push((state.clone(), decision.clone()));
     })
     .unwrap_or_else(|e| panic!("{e:?}"));
     let mut screens: [Screen; 2] = Default::default();
     // The stack by the names both seats' scripts call its entries, as a session follows it.
     let mut names = Names::default();
     let mut views = Vec::new();
-    let mut drawn: [Option<Drawn<Small>>; 2] = Default::default();
-    vellum_scenario::watch_tagged(&CARDS, scenario, |state, events, tags| {
+    let mut drawn: [Option<Drawn<L>>; 2] = Default::default();
+    vellum_scenario::watch_tagged::<L>(&CARDS, scenario, |state, events, tags| {
         let decision = open
             .iter()
             .find(|(asked, _)| asked == state)
             .map(|(_, d)| d);
         let n = views.len();
-        let tagged: Vec<Tagged> = (events.iter().zip(tags))
-            .map(|(event, &tag)| Tagged { event: *event, tag })
+        let tagged: Vec<Tagged<L>> = (events.iter().zip(tags))
+            .map(|(event, &tag)| Tagged {
+                event: event.clone(),
+                tag,
+            })
             .collect();
         let said = names.follow(&table, &tagged);
         names.agree(state.stack());

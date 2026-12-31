@@ -20,6 +20,7 @@ mod startup;
 mod supplements;
 mod text_entry;
 mod throw;
+mod visits;
 
 use std::ffi::{CStr, CString, c_char, c_void};
 use std::path::PathBuf;

@@ -1795,6 +1795,19 @@
       "clicks": ["number 1", "number 0", "number 1", "number 2", "press confirm"]
     },
     {
+      "name": "attraction-visits",
+      "board": "attraction-visits",
+      "until": "first mode decision for seat 0",
+      "clicks": ["press option 1"]
+    },
+    {
+      "name": "dice-reroll",
+      "board": "dice-reroll",
+      "until": "first mode decision for seat 0",
+      "where": ["prompt reroll-stored-dice"],
+      "clicks": ["press option 1", "press option 3", "press option 0"]
+    },
+    {
       "name": "choice-pile-sacrifice",
       "board": "choice-pile-sacrifice",
       "until": "first mode decision for seat 0",

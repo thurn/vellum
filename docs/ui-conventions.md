@@ -4158,6 +4158,17 @@ recordings do not show them.
   been carried out. If the player must then choose a creature to sacrifice, the
   battlefield highlights the eligible creatures. The other seats see the
   resolving ability and who must answer. No recording shows a villainous choice.
+- **Visiting Attractions and claiming a prize.** A roll to visit Attractions is
+  announced as any six-sided die is, "Rolled 6 (d6)", with the result that
+  counts once a die has been ignored, rerolled or changed. The Attractions it
+  visits then light up together with the glow of a permanent that an effect
+  picks out, for every player, and only then do their abilities go on the stack
+  in the usual order. A roll that visits nothing shows the die alone. There is
+  no button to visit. When an ability claims a prize, the banner "Prize" stands
+  before the prize's own steps, which are shown as any effect's are: what it
+  makes, the Attraction it sacrifices, and the Attraction it opens. Attractions
+  with the same name whose printings are lit on different numbers do not share a
+  pile.
 - **Ways to cast with a keyword Arena's recordings do not show.** Disturb, More
   Than Meets the Eye, retrace, foretell, madness, multikicker, buyback, entwine,
   freerunning, prowl, offering and teamwork each open the way chooser ("Choose
