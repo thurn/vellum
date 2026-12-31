@@ -169,7 +169,8 @@ pub(super) fn decision_what<L: Layout>(
             | Purpose::UntapCost
             | Purpose::Discard
     ) {
-        let paying = vellum_engine::chosen_cost_being_paid(obs.shown(), t);
+        let paying = vellum_engine::chosen_cost_being_paid(obs.shown(), t)
+            .or_else(|| vellum_engine::cost_asked_elsewhere(obs.shown(), t, d));
         // Asked as an ability resolves, it pays no cost: the decision's filter names the objects.
         if let (None, Purpose::Sacrifice | Purpose::ReturnToHandCost) = (paying, d.prompt.purpose) {
             return resolved_filter_what(t, obs, d, resolving);
