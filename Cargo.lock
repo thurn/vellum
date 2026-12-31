@@ -8943,6 +8943,36 @@ dependencies = [
 ]
 
 [[package]]
+name = "vellum_session_cardless_tests"
+version = "0.1.0"
+dependencies = [
+ "flate2",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "uuid",
+ "vellum_card",
+ "vellum_card_names",
+ "vellum_card_records",
+ "vellum_card_store",
+ "vellum_card_text",
+ "vellum_console",
+ "vellum_engine",
+ "vellum_messages",
+ "vellum_module",
+ "vellum_protocol",
+ "vellum_save",
+ "vellum_search",
+ "vellum_session",
+ "vellum_test_files",
+ "vellum_threads",
+ "vellum_view",
+ "vellum_words",
+ "vellum_workspace_hack",
+ "zip",
+]
+
+[[package]]
 name = "vellum_session_tests"
 version = "0.1.0"
 dependencies = [
