@@ -2,6 +2,7 @@
 //!
 //! Implements: none. Checks whether the pool and available sources can cover a cost.
 
+use crate::mana::rich::{Pays, Substitutes};
 use vellum_card::mana::SymbolCount;
 use vellum_kernel::UnsignedNumber;
 
@@ -163,8 +164,40 @@ impl<L: Layout> Funds<L> {
                 cost,
                 exclude,
                 paying,
-                (!substitutes.0.is_empty() && substitutes.1 > 0).then_some(substitutes),
+                (!substitutes.0.is_empty() && substitutes.1 > 0).then_some(Substitutes {
+                    objects: substitutes.0,
+                    pays: Pays::Generic(substitutes.1),
+                }),
             )
             .unwrap_or_else(|_| crate::mana::approximate::assumed_payable())
+    }
+
+    /// Whether the player can pay `cost` for what `paying` is for by activating an outlet and
+    /// tapping any of `objects` rather than paying one mana each of the kinds `kinds` gives, with
+    /// none of `exclude`: what [`Funds::pays_with_objects`] does not count.
+    #[cold]
+    #[inline(never)]
+    #[allow(clippy::too_many_arguments)]
+    pub(crate) fn pays_with_outlets_and_objects(
+        &self,
+        s: &State<L>,
+        t: &GameTable,
+        cost: vellum_kernel::layout::PaymentCost<L>,
+        exclude: Bitboard<L::Slot>,
+        paying: Paying<L>,
+        objects: Bitboard<L::Slot>,
+        kinds: &dyn Fn(&State<L>, L::Slot) -> u8,
+    ) -> Result<bool, Full> {
+        Ok(self.may_have_rich
+            && crate::mana::rich::pays_with_outlets_and_objects(
+                s,
+                t,
+                self.player,
+                cost,
+                exclude,
+                paying,
+                objects,
+                kinds,
+            )?)
     }
 }

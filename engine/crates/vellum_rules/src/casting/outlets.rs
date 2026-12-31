@@ -132,6 +132,17 @@ fn casting_keeps<'t, L: Layout>(
     })
 }
 
+/// Whether the plans and outlets that a payment of the spell or ability `c` casts offers can pay
+/// `cost`, which is what mana has left to pay, with its other parts payable after.
+pub(super) fn rest_payable<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    c: &Casting<L>,
+    cost: PaymentCost<L>,
+) -> Result<bool, Full> {
+    casting_keeps(s, t, c)?(s, cost)
+}
+
 /// The most outlet activations a payment of `cost` needs before its plan: each adds at least
 /// one mana, and a payment that spends none of one activation's mana is still a payment
 /// without it, since the activation only takes permanents away. So a search for a payment

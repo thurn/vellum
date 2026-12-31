@@ -132,7 +132,8 @@
 //! spell became as it resolved (see [CR 702.51a]). Written only in a game with a card
 //! that reads [`vellum_card::Objects::Convoked`] ([`crate::Capability::ReadsConvokers`]),
 //! re-pointed when the spell enters the battlefield, and removed when the spell leaves the
-//! stack any other way or at cleanup.
+//! stack any other way or at cleanup. Also written in a game with both convoke and a mana
+//! ability that takes objects its controller chooses, until the spell's mana is paid.
 //!
 //! [CR 702.51a]: https://yawgatog.com/resources/magic-rules/#R70251a
 //!

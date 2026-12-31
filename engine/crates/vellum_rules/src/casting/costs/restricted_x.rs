@@ -105,6 +105,7 @@ fn one_of_each_color<L: Layout>(
                     as_paid,
                     Some(way),
                     Bitboard::EMPTY,
+                    exclude,
                 )?
         {
             return Ok(way);

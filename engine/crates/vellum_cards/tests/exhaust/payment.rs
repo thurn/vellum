@@ -7,6 +7,8 @@
 //! - Spells with a single-colored-mana `WebSlinging` alternative cost, paired with a tapped
 //!   `{2}, {Q}` mana creature (directly and borrowed via a graveyard ability lender) with and
 //!   without a second tapped vanilla creature to return.
+//! - Spells with convoke beside a mana ability that sacrifices a creature, where one creature can't
+//!   do both, nor be sacrificed again for the spell's additional cost.
 
 use std::sync::OnceLock;
 
@@ -54,6 +56,9 @@ pub(super) fn scenarios() -> &'static [(&'static str, &'static [Scenario])] {
         for (card, scenario) in web_slinging_untap_scenarios() {
             push(card, scenario);
         }
+        for &(card, scenario) in CONVOKE_BESIDE_SACRIFICE {
+            push(card, scenario);
+        }
 
         by_card
             .into_iter()
@@ -61,6 +66,76 @@ pub(super) fn scenarios() -> &'static [(&'static str, &'static [Scenario])] {
             .collect()
     })
 }
+
+/// Caetus, Sea Tyrant of Segovia, which gives noncreature spells convoke.
+const CAETUS: Permanent = Permanent::new(names::INVASION_OF_SEGOVIA).transformed();
+const LIONS: Permanent = Permanent::new(names::SAVANNAH_LIONS);
+const BEARS: Permanent = Permanent::new(names::GRIZZLY_BEARS);
+const SWAMP: Permanent = Permanent::new(names::SWAMP);
+const TOWER: Permanent = Permanent::new(names::PHYREXIAN_TOWER);
+
+/// Convoke beside a mana ability that sacrifices a creature. Every spell offered must stay payable
+/// whatever its caster answers.
+const CONVOKE_BESIDE_SACRIFICE: &[(&str, Scenario)] = &[
+    (
+        names::HARROWING_JOURNEY,
+        Scenario::new("payment: a tapped creature for the Tower beside three that convoke")
+            .permanents(P0, &[CAETUS, LIONS.tapped(), BEARS, BEARS, TOWER])
+            .hand(P0, &[names::HARROWING_JOURNEY]),
+    ),
+    (
+        names::HARROWING_JOURNEY,
+        Scenario::new("payment: four untapped creatures share the Tower and convoke")
+            .permanents(P0, &[CAETUS, LIONS, BEARS, BEARS, TOWER])
+            .hand(P0, &[names::HARROWING_JOURNEY]),
+    ),
+    (
+        names::HARROWING_JOURNEY,
+        Scenario::new("payment: Phyrexian Altar takes one of two creatures that convoke")
+            .permanents(
+                P0,
+                &[
+                    CAETUS,
+                    LIONS,
+                    BEARS,
+                    SWAMP,
+                    SWAMP,
+                    Permanent::new(names::PHYREXIAN_ALTAR),
+                ],
+            )
+            .hand(P0, &[names::HARROWING_JOURNEY]),
+    ),
+    (
+        names::HARROWING_JOURNEY,
+        Scenario::new("payment: a creature that makes mana convokes or goes to the Tower")
+            .permanents(
+                P0,
+                &[
+                    CAETUS,
+                    Permanent::new(names::LLANOWAR_ELVES),
+                    LIONS,
+                    SWAMP,
+                    TOWER,
+                ],
+            )
+            .hand(P0, &[names::HARROWING_JOURNEY]),
+    ),
+    (
+        names::ELIMINATE_THE_COMPETITION,
+        Scenario::new("payment: X creatures beside the Tower and convoke")
+            .permanents(P0, &[CAETUS, LIONS, BEARS, SWAMP, SWAMP, SWAMP, TOWER])
+            .hand(P0, &[names::ELIMINATE_THE_COMPETITION]),
+    ),
+    (
+        names::ELIMINATE_THE_COMPETITION,
+        Scenario::new("payment: X creatures beside convoke with Swamps for all of the mana")
+            .permanents(
+                P0,
+                &[CAETUS, LIONS, SWAMP, SWAMP, SWAMP, SWAMP, SWAMP, TOWER],
+            )
+            .hand(P0, &[names::ELIMINATE_THE_COMPETITION]),
+    ),
+];
 
 /// A single colored mana bit from `colors`, or `None` if it is empty, colorless, or multi-color.
 fn single_color_bit(colors: u8) -> Option<ManaColor> {

@@ -186,6 +186,24 @@ impl<L: Layout> ForObjects<L> {
         funds.pays_with_objects(s, t, by_mana, exclude, paying, payers, &|_| 0)
     }
 
+    /// [`Funds::pays_with_outlets_and_objects`] for this cost. It says no where mana may pay
+    /// symbols that objects can't, so that the answer may say no to a cost a payment could make.
+    #[allow(clippy::too_many_arguments)]
+    pub(super) fn pays_with_outlets(
+        self,
+        s: &State<L>,
+        t: &GameTable,
+        funds: &Funds<L>,
+        exclude: Bitboard<L::Slot>,
+        paying: Paying<L>,
+        objects: Bitboard<L::Slot>,
+        kinds: &dyn Fn(&State<L>, L::Slot) -> u8,
+    ) -> Result<bool, Full> {
+        Ok(!self.differs()
+            && funds
+                .pays_with_outlets_and_objects(s, t, self.cost, exclude, paying, objects, kinds)?)
+    }
+
     /// [`ForObjects::pays_with_objects`] where mana of one color alone pays the colored symbols, or pays
     /// those of another color too, and
     /// an object still pays only symbols of its own colors: "you may tap an untapped creature of

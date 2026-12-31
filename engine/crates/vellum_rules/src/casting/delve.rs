@@ -102,6 +102,7 @@ pub(super) fn delve_pays<L: Layout>(
             cost.left(after_delving::<L>(cost.cost, most)),
             paying,
             kept,
+            convoke::Rest::NOTHING,
         );
     }
     cost.pays_with_substitutes(s, t, funds, most, cards, kept, paying)
@@ -228,7 +229,10 @@ pub(super) fn after_delve_pays<L: Layout>(
     }
     if let Some(part) = convoke::part_of(s, t, player, object.slot, t.def(card).face(face)) {
         return match funds {
-            Some(funds) => convoke::convoke_pays(s, t, funds, player, part, cost, paying, kept),
+            Some(funds) => {
+                let rest = convoke::Rest::holding(super::costs::spent_by_entry(s, t, entry));
+                convoke::convoke_pays(s, t, funds, player, part, cost, paying, kept, rest)
+            }
             None => convoke::objects_pay(s, player, part, cost.cost),
         };
     }

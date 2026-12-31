@@ -76,7 +76,10 @@ fn pays_reduced<L: Layout, const TARGETS: bool>(
                     Bitboard::EMPTY,
                 ))
                 || convoke::part_of(s, t, now.player, slot, face).is_some_and(|index| {
-                    convoke::convoke_pays(s, t, funds, now.player, index, cost, paying, tapped)
+                    let rest = convoke::Rest::holding(kept);
+                    convoke::convoke_pays(
+                        s, t, funds, now.player, index, cost, paying, tapped, rest,
+                    )
                 })
                 || super::super::waterbend::card_pays(
                     s, t, funds, now.player, slot, face_index, face, costs, 0, cost, x, kept,

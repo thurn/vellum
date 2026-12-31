@@ -284,6 +284,17 @@ was not found and fixed in the same session. Newest first.
   the wrong card. Guard: the tests in `named_entering.rs` that offer every name
   of a table with more than 300, and name one on each side of 255.
 
+- **A convoke spell that also needed a creature sacrificed for mana was not
+  offered.** With Caetus, Sea Tyrant of Segovia, Phyrexian Tower, a tapped
+  creature and three untapped ones, a {4}{B} sorcery could not be cast, though
+  the tapped creature makes {B}{B} and the other three pay {3} (see CR 601.2g
+  and CR 702.51a). The check for the cost tried convoke and such mana abilities
+  each without the other. It now counts them together, and a creature that
+  convoked a spell can no longer be sacrificed for that spell's mana, which the
+  payment used to allow. Guard: the scenarios beside convoke in
+  `sacrificed_x.rs`, and the payment positions of `just exhaust` that search the
+  answers to such a payment for a spell that was offered and can't be paid.
+
 - **Erg Raiders dealt damage after leaving the turn it arrived.** Returned to
   its owner's hand in response to its end step ability, it still dealt 2 damage
   to its controller, though it had come under their control that turn (see CR
