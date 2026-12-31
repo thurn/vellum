@@ -50,7 +50,6 @@ pub mod scenarios {
 
     const HELM: &str = Card::HelmOfObedience;
     const BASE: Scenario = Scenario::setup()
-        .interaction(&[Card::GrizzlyBears])
         .battlefield(P0, &[HELM, Card::Swamp, Card::Swamp, Card::Swamp]);
 
     pub const SCENARIOS: &[Scenario] = &[

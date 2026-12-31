@@ -105,7 +105,7 @@ pub mod scenarios {
                 advance_to(2, TurnStep::Upkeep),
                 Resolve,
                 Resolve,
-                THEM.chooses(Card::HillGiant),
+                THEM.picks(Card::HillGiant),
                 ME.has(Zone::Battlefield, MAGGOT, 1),
                 advance_to(4, TurnStep::Upkeep),
                 Resolve,
