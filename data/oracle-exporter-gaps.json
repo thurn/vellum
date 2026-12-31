@@ -775,6 +775,12 @@
   },
   {
     "oracle": "xmage",
+    "card": "Katabatic Winds",
+    "scenario": "generated 10:  on the battlefield attack into Geist of the Moors alone",
+    "gap": "XMage puts a scenario's permanents onto the battlefield before the first turn begins, so that turn's untap step phases out its permanents with phasing, which Vellum's scenario still has on the battlefield."
+  },
+  {
+    "oracle": "xmage",
     "card": "Katsumasa, the Animator",
     "scenario": "generated 116: spend one mana after ability 0 on the battlefield",
     "gap": "The exported XMage test queues Grim Monolith as a target, for the upkeep trigger or for the ability it also taps to pay for, and XMage's test player reports \"Targets list was setup by addTarget with [Grim Monolith], but not used\". XMage's card class matches the definition. The cause in the exported script was not found. Forge passes the scenario."
@@ -1745,6 +1751,18 @@
     "card": "Tangle Wire",
     "scenario": "A player with fewer permanents than fade counters taps them all",
     "gap": "XMage asks the player to target the permanents even when all of them must be tapped. The exporter gives no answer in the upkeep. Forge plays the scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Taniwha",
+    "scenario": "generated 23: reach P1's upkeep before drawing on the battlefield",
+    "gap": "XMage puts a scenario's permanents onto the battlefield before the first turn begins, so that turn's untap step phases out its permanents with phasing, which Vellum's scenario still has on the battlefield."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Teferi's Isle",
+    "scenario": "generated 2: tap ability 1 for mana on the battlefield",
+    "gap": "XMage puts a scenario's permanents onto the battlefield before the first turn begins, so that turn's untap step phases out its permanents with phasing, which Vellum's scenario still has on the battlefield."
   },
   {
     "oracle": "xmage",
