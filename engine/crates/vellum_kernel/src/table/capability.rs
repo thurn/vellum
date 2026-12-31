@@ -569,7 +569,7 @@ with_first_capabilities! {
     /// A card says the mana value of each permanent an instruction moved off the battlefield
     /// ("gains life equal to its mana value"), so each permanent that leaves keeps a row of what
     /// it was.
-    ReadsMovedPermanents = 405,
+    ReadsMovedPermanents = 408,
     /// A card triggers when a permanent is destroyed, whatever destroys it
     /// ([`vellum_card::TriggerEvent::Destroyed`]).
     WatchesDestruction = 443,
