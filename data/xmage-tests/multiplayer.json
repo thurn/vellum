@@ -1,0 +1,254 @@
+{
+  "multiplayer/AngelOfSerenityTest.java::TestAngelOfSerenityTakeoverExileReturn": {
+    "hash": "e3c2d69c073f",
+    "unsupported": "unsupported: call Assert.assertFalse"
+  },
+  "multiplayer/BlatantThieveryTest.java::ControlChangeTest": {
+    "hash": "37554c90cbf0",
+    "unsupported": "unanswered: Target"
+  },
+  "multiplayer/BlatantThieveryTest.java::NormalTest": {
+    "hash": "d9f8d0873737",
+    "passes": true
+  },
+  "multiplayer/BloodchiefAscensionTest.java::testJacesArchivist": {
+    "hash": "3e9939163ec5",
+    "unsupported": "unsupported: call addCounters"
+  },
+  "multiplayer/BloodchiefAscensionTest.java::test_BloodchiefAscension_AllAlive": {
+    "hash": "a5030d7de47f",
+    "unsupported": "unsupported: lambda"
+  },
+  "multiplayer/BloodchiefAscensionTest.java::test_BloodchiefAscension_DieBeforeEndTurn": {
+    "hash": "2172b2b85126",
+    "unsupported": "unsupported: lambda, call Assert.assertTrue"
+  },
+  "multiplayer/ContinuousEffectsLastingAfterCreatorsDeathTest.java::testDontUntap": {
+    "hash": "c607e4b9420c",
+    "unsupported": "unsupported: call Assert.assertTrue"
+  },
+  "multiplayer/ContinuousEffectsLastingAfterCreatorsDeathTest.java::testDontUntapNormal": {
+    "hash": "fd9d0df748e3",
+    "unsupported": "unsupported: call Assert.assertTrue"
+  },
+  "multiplayer/ControlChangeTest.java::testSimple": {
+    "hash": "8770d54ddecd",
+    "unsupported": "unsupported: call Assert.assertEquals"
+  },
+  "multiplayer/DeepGnomeTerramancerMultiplayerTest.java::test_FieldOfRuin_LandsOfAllOpponentsEnter_OneTrigger": {
+    "hash": "ccdb744aae9c",
+    "unsupported": "unanswered: ChooseUpTo"
+  },
+  "multiplayer/MyriadTest.java::CallerOfThePackTest": {
+    "hash": "fb4410eb4c23",
+    "unsupported": "unanswered: YesNo"
+  },
+  "multiplayer/MyriadTest.java::CallerOfThePackTestExile": {
+    "hash": "959572db526b",
+    "unsupported": "unanswered: YesNo"
+  },
+  "multiplayer/MyriadTest.java::CallerOfThePackTestExilePlaneswalker": {
+    "hash": "6812195fc9de",
+    "unsupported": "unanswered: YesNo"
+  },
+  "multiplayer/PlayerDiedStackTargetHandlingTest.java::TestDeadPlayerIsNoLongerValidTarget": {
+    "hash": "0aa3c0c21bd0",
+    "unsupported": "unsupported: range of influence, call Assert.assertTrue"
+  },
+  "multiplayer/PlayerDiedStackTargetHandlingTest.java::TestDeadPlayerIsNoLongerValidTarget2": {
+    "hash": "43456a97cf05",
+    "unsupported": "unsupported: range of influence, call Assert.assertTrue"
+  },
+  "multiplayer/PlayerLeftGameRange1Test.java::TestCaptiveAudienceGoesToExile": {
+    "hash": "2430e101c90b",
+    "unsupported": "unsupported: range of influence, call Assert.assertFalse"
+  },
+  "multiplayer/PlayerLeftGameRange1Test.java::TestControlledByEnchantment": {
+    "hash": "ac105e97b64b",
+    "unsupported": "unsupported: range of influence"
+  },
+  "multiplayer/PlayerLeftGameRange1Test.java::TestControlledBySorcery": {
+    "hash": "2be8dc621332",
+    "unsupported": "unsupported: range of influence"
+  },
+  "multiplayer/PlayerLeftGameRange1Test.java::TestOtherPlayerControllsCreature": {
+    "hash": "e44c842e49bb",
+    "unsupported": "unsupported: range of influence"
+  },
+  "multiplayer/PlayerLeftGameRange1Test.java::TestOtherPlayerPlaneswalkerCreatedEmblem": {
+    "hash": "2de037f57a75",
+    "unsupported": "unsupported: range of influence, call addCounters, call assertEmblemCount"
+  },
+  "multiplayer/PlayerLeftGameRange1Test.java::TestPithingNeedle": {
+    "hash": "61456fb90473",
+    "unsupported": "unsupported: range of influence, call Assert.assertFalse"
+  },
+  "multiplayer/PlayerLeftGameRange1Test.java::TestPlayerDiesDuringFirstStrikeDamageStep": {
+    "hash": "665203bee04e",
+    "unsupported": "unsupported: range of influence"
+  },
+  "multiplayer/PlayerLeftGameRange1Test.java::TestTurnEndTrigger": {
+    "hash": "8f7b56b36b0f",
+    "unsupported": "unsupported: range of influence, call Assert.assertFalse"
+  },
+  "multiplayer/PlayerLeftGameRange1Test.java::TestTurnEndTriggerAfterConcede": {
+    "hash": "38356997be2e",
+    "unsupported": "unsupported: range of influence, call Assert.assertFalse"
+  },
+  "multiplayer/PlayerLeftGameRangeAllTest.java::TestContinuousEffectStaysAfterCreatingPlayerLeft": {
+    "hash": "3a1fee3686be",
+    "unsupported": "unsupported: call Assert.assertFalse, call Assert.assertTrue"
+  },
+  "multiplayer/PlayerLeftGameRangeAllTest.java::TestControlledByEnchantment": {
+    "hash": "f463962b34e3",
+    "unsupported": "permanent_count with no card"
+  },
+  "multiplayer/PlayerLeftGameRangeAllTest.java::TestControlledBySorcery": {
+    "hash": "3d8a41dd3ab2",
+    "unsupported": "permanent_count with no card"
+  },
+  "multiplayer/PlayerLeftGameRangeAllTest.java::TestCurseOfVengeance": {
+    "hash": "9a84243421da",
+    "unsupported": "unsupported: call Assert.assertFalse"
+  },
+  "multiplayer/PlayerLeftGameRangeAllTest.java::TestGraspOfFateReturn": {
+    "hash": "95eb3097c273",
+    "unsupported": "unsupported: call Assert.assertFalse"
+  },
+  "multiplayer/PlayerLeftGameRangeAllTest.java::TestOtherPlayerControllsCreature": {
+    "hash": "57db6c079050",
+    "unsupported": "permanent_count with no card"
+  },
+  "multiplayer/PlayerLeftGameRangeAllTest.java::TestOtherPlayerPlaneswalkerCreatedEmblem": {
+    "hash": "dd26fb3db1d7",
+    "unsupported": "unsupported: call addCounters, call assertEmblemCount"
+  },
+  "multiplayer/PlayerLeftGameRangeAllTest.java::TestPlayerDiesDuringFirstStrikeDamageStep": {
+    "hash": "665203bee04e",
+    "unsupported": "unanswered: YesNo"
+  },
+  "multiplayer/PlayerLeftGameRangeAllTest.java::TestThaliaHereticCatharContinuousEffectEndsIfPlayerConcedes": {
+    "hash": "3648dfe00b2c",
+    "unsupported": "unsupported: call Assert.assertFalse"
+  },
+  "multiplayer/PlayerLeftGameRangeAllTest.java::TestThaliaHereticCatharContinuousEffectEndsIfPlayerDies": {
+    "hash": "78cd765b89d0",
+    "unsupported": "unsupported: call Assert.assertFalse"
+  },
+  "multiplayer/PlayerLeftGameRangeAllTest.java::TestTurnEndTrigger": {
+    "hash": "8f7b56b36b0f",
+    "unsupported": "unsupported: call Assert.assertFalse"
+  },
+  "multiplayer/PlayerWinsTest.java::ApproachOfTheSecondSunTest": {
+    "hash": "f1d63e2b9768",
+    "unsupported": "unsupported: range of influence, call Assert.assertTrue"
+  },
+  "multiplayer/PlayerWinsTest.java::LaboratoryManiacAndPlatinumAngelFirstOutOfRangeTest": {
+    "hash": "84515e19d667",
+    "unsupported": "unsupported: range of influence, call Assert.assertTrue"
+  },
+  "multiplayer/PlayerWinsTest.java::LaboratoryManiacAndPlatinumAngelInRangeTest": {
+    "hash": "e934e8604239",
+    "unsupported": "unsupported: range of influence, call Assert.assertTrue"
+  },
+  "multiplayer/PlayerWinsTest.java::LaboratoryManiacWinsTest": {
+    "hash": "2fa9fc68bf7f",
+    "unsupported": "unsupported: range of influence, call Assert.assertTrue"
+  },
+  "multiplayer/PlayersListAndOrderTest.java::test_GameState_GetPlayerList": {
+    "hash": "ed6978c03ac9",
+    "unsupported": "unsupported: its own game setup, helper method"
+  },
+  "multiplayer/PlayersListAndOrderTest.java::test_GameState_GetPlayersInRange": {
+    "hash": "a53030767b29",
+    "unsupported": "unsupported: its own game setup, helper method"
+  },
+  "multiplayer/PlayersListAndOrderTest.java::test_Game_GetOpponents": {
+    "hash": "f393a8a360e2",
+    "unsupported": "unsupported: its own game setup, helper method"
+  },
+  "multiplayer/PlayersListAndOrderTest.java::test_Game_GetPlayerList": {
+    "hash": "7492e189c975",
+    "unsupported": "unsupported: its own game setup, local variable, call list.add, call list.setCurrent, unresolved value, helper method"
+  },
+  "multiplayer/PlayersListAndOrderTest.java::test_Game_GetPlayers": {
+    "hash": "14ec878c1a25",
+    "unsupported": "unsupported: its own game setup, helper method"
+  },
+  "multiplayer/PlayersListAndOrderTest.java::test_Game_PlayerListMustHaveAccessByIndex": {
+    "hash": "1a5c91842a03",
+    "unsupported": "unsupported: its own game setup, local variable, call players.add, call Assert.assertEquals, call players.setCurrent, call Assert.assertNull"
+  },
+  "multiplayer/PrimordialTest.java::DiluvianPrimordialTest": {
+    "hash": "31f8d2ce7b0f",
+    "unsupported": "unanswered: CastOffer"
+  },
+  "multiplayer/PrimordialTest.java::SepulchralPrimordialFromGraveyardEmptyGraveTest": {
+    "hash": "95613cc8a473",
+    "unsupported": "unanswered: TargetCount"
+  },
+  "multiplayer/PrimordialTest.java::SepulchralPrimordialFromGraveyardTest": {
+    "hash": "ff57844f04bc",
+    "unsupported": "unanswered: TargetCount"
+  },
+  "multiplayer/PrimordialTest.java::SepulchralPrimordialTest": {
+    "hash": "9f1be47dc99b",
+    "unsupported": "unanswered: TargetCount"
+  },
+  "multiplayer/PrivilegedPositionTest.java::testAttackPlaneswalkerWithHexproofPrivilegedPosition": {
+    "hash": "8b2f4cdec352",
+    "passes": true
+  },
+  "multiplayer/SimpleGameTest.java::testSimple": {
+    "hash": "3842a7cb3c56",
+    "unsupported": "unsupported: local variable, call filterPermanent.add, call Assert.assertEquals"
+  },
+  "multiplayer/VotingTest.java::test_BallotBroker": {
+    "hash": "ad70bad0f3d8",
+    "unsupported": "unsupported: base class CardTestCommander4PlayersWithAIHelps"
+  },
+  "multiplayer/VotingTest.java::test_BragosRepresentative": {
+    "hash": "fddfe81a554e",
+    "unsupported": "unsupported: base class CardTestCommander4PlayersWithAIHelps"
+  },
+  "multiplayer/VotingTest.java::test_GrudgeKeeper_1": {
+    "hash": "b5e26fe8e600",
+    "unsupported": "unsupported: base class CardTestCommander4PlayersWithAIHelps"
+  },
+  "multiplayer/VotingTest.java::test_GrudgeKeeper_2": {
+    "hash": "25028c3da3a2",
+    "unsupported": "unsupported: base class CardTestCommander4PlayersWithAIHelps, helper method"
+  },
+  "multiplayer/VotingTest.java::test_IllusionOfChoice_Double": {
+    "hash": "a4075cf3f7e4",
+    "unsupported": "unsupported: base class CardTestCommander4PlayersWithAIHelps"
+  },
+  "multiplayer/VotingTest.java::test_IllusionOfChoice_Single": {
+    "hash": "bd8c8b4d5abc",
+    "unsupported": "unsupported: base class CardTestCommander4PlayersWithAIHelps"
+  },
+  "multiplayer/VotingTest.java::test_IllusionOfChoice_WithBragosRepresentative": {
+    "hash": "b43f486a6492",
+    "unsupported": "unsupported: base class CardTestCommander4PlayersWithAIHelps"
+  },
+  "multiplayer/VotingTest.java::test_LieutenantsOfTheGuard_1": {
+    "hash": "b907173427d1",
+    "unsupported": "unsupported: base class CardTestCommander4PlayersWithAIHelps, helper method"
+  },
+  "multiplayer/VotingTest.java::test_LieutenantsOfTheGuard_2": {
+    "hash": "71647f8ed87e",
+    "unsupported": "unsupported: base class CardTestCommander4PlayersWithAIHelps, helper method"
+  },
+  "multiplayer/VotingTest.java::test_LieutenantsOfTheGuard_3": {
+    "hash": "b1642678dcc6",
+    "unsupported": "unsupported: base class CardTestCommander4PlayersWithAIHelps"
+  },
+  "multiplayer/VotingTest.java::test_TyrantsChoice_AI_Normal": {
+    "hash": "10449efd8d67",
+    "unsupported": "unsupported: base class CardTestCommander4PlayersWithAIHelps, AI play"
+  },
+  "multiplayer/VotingTest.java::test_TyrantsChoice_AI_UnderControl": {
+    "hash": "6f394950506e",
+    "unsupported": "unsupported: base class CardTestCommander4PlayersWithAIHelps, AI play"
+  }
+}

@@ -94,20 +94,14 @@ class XmageTestParseTest(unittest.TestCase):
         record = read(java("", members='    @Ignore("later")'))
         self.assertEqual(record.get("unsupported"), ["ignored by XMage"])
 
-    def test_only_the_tests_that_call_a_helper_are_marked(self) -> None:
-        source = """
-public class InlineTest extends CardTestPlayerBase {
-    private void cast() { execute(); }
-    @Test
-    public void testHelped() { cast(); }
-    @Test
-    public void testPlain() { execute(); }
-}
-"""
-        found = parse(source, "a.java")
-        self.assertEqual(found[0].get("unsupported"), ["helper method"])
-        self.assertIsNone(found[1].get("unsupported"))
-        self.assertEqual(found[1].get("stop"), {"turn": 2, "step": "Untap"})
+    def test_a_test_with_no_stop_stops_as_turn_2_begins(self) -> None:
+        record = parse(
+            "public class InlineTest extends CardTestPlayerBase {\n"
+            "    @Test\n    public void testPlain() { execute(); }\n}\n",
+            "a.java",
+        )[0]
+        self.assertIsNone(record.get("unsupported"))
+        self.assertEqual(record.get("stop"), {"turn": 2, "step": "Untap"})
 
     def test_a_folder_is_read_with_its_subfolders_in_order(self) -> None:
         with TemporaryDirectory() as directory:

@@ -4,7 +4,7 @@
 use std::fmt::Write as _;
 
 use vellum_card::{Seat, TurnStep};
-use vellum_engine::{CardTable, Decision, DecisionKind, Small, Step, ZoneKey};
+use vellum_engine::{CardTable, Decision, DecisionKind, Layout, Step, ZoneKey};
 use vellum_scenario::{Action, Live, Scenario, setup_source, source};
 
 use super::answers::Answers;
@@ -33,11 +33,11 @@ struct Item {
     matched: bool,
 }
 
-pub(super) struct Game<'r> {
+pub(super) struct Game<'r, L: Layout> {
     pub(super) cards: &'static CardTable,
     pub(super) record: &'r Record,
     scenario: Scenario,
-    pub(super) live: Live<Small>,
+    pub(super) live: Live<L>,
     /// Every action of the printed scenario, including the checks that failed.
     pub(super) script: Vec<Action>,
     pub(super) failed: Vec<Failed>,
@@ -47,13 +47,16 @@ pub(super) struct Game<'r> {
     queues: [Vec<Item>; 4],
 }
 
-impl<'r> Game<'r> {
-    pub(super) fn deal(cards: &'static CardTable, record: &'r Record) -> Result<Game<'r>, String> {
+impl<'r, L: Layout> Game<'r, L> {
+    pub(super) fn deal(
+        cards: &'static CardTable,
+        record: &'r Record,
+    ) -> Result<Game<'r, L>, String> {
         let (scenario, used) = scenario(cards, record)?;
         if record.stop.is_none() {
             return Err("the test has no stop".to_owned());
         }
-        let live = Live::new(cards, &scenario).map_err(|failure| failure.to_string())?;
+        let live = Live::<L>::deal(cards, &scenario).map_err(|failure| failure.to_string())?;
         let mut queues: [Vec<(usize, u8, Item)>; 4] = Default::default();
         let item = |turn, step, what| Item {
             turn,
@@ -238,7 +241,7 @@ impl<'r> Game<'r> {
     }
 
     /// Acts for the player with priority, or passes; true when the test's stop is reached.
-    fn priority(&mut self, d: &Decision<Small>, end: (u16, TurnStep)) -> Result<bool, Stop> {
+    fn priority(&mut self, d: &Decision<L>, end: (u16, TurnStep)) -> Result<bool, Stop> {
         // A casting is over, with any target the game never asked for.
         self.answers.end_aim();
         let now = self.live.state().turn();
@@ -286,7 +289,7 @@ impl<'r> Game<'r> {
     /// Goes through `seat`'s items of this turn and step in order. With the decision `d`,
     /// which is theirs, does the first action Vellum offers and returns true. Without it, runs
     /// only the checks and waits that come before their next action.
-    fn walk(&mut self, seat: usize, d: Option<&Decision<Small>>) -> Result<bool, Stop> {
+    fn walk(&mut self, seat: usize, d: Option<&Decision<L>>) -> Result<bool, Stop> {
         for i in 0..self.queues[seat].len() {
             let item = &self.queues[seat][i];
             if item.done || !self.now_against(item.turn, item.step).is_eq() {
@@ -333,7 +336,7 @@ impl<'r> Game<'r> {
         true
     }
 
-    fn check(&mut self, c: usize, d: Option<&Decision<Small>>) -> Result<(), Stop> {
+    fn check(&mut self, c: usize, d: Option<&Decision<L>>) -> Result<(), Stop> {
         let check = &self.record.checks[c];
         let outcome = Checked::new(self, check, d)
             .run()
@@ -367,7 +370,7 @@ impl<'r> Game<'r> {
         seat: usize,
         i: usize,
         action: &TimedAction,
-        d: &Decision<Small>,
+        d: &Decision<L>,
     ) -> Result<bool, Stop> {
         if let Some(name) = &action.on_stack
             && !self.on_stack(name)
@@ -411,7 +414,7 @@ impl<'r> Game<'r> {
         })
     }
 
-    fn try_card(&mut self, action: &TimedAction, d: &Decision<Small>) -> Result<bool, Stop> {
+    fn try_card(&mut self, action: &TimedAction, d: &Decision<L>) -> Result<bool, Stop> {
         let wanted = action.card.as_deref().unwrap_or_default();
         // XMage casts an adventure or one half of a split card by that face's own name.
         let named =
@@ -459,7 +462,7 @@ impl<'r> Game<'r> {
     /// whether `d`, their priority, offers one that does.
     pub(super) fn card_with_ability(
         &self,
-        d: &Decision<Small>,
+        d: &Decision<L>,
         player: Seat,
         wanted: &str,
     ) -> Option<(&'static str, bool)> {
@@ -537,7 +540,7 @@ impl<'r> Game<'r> {
         &mut self,
         action: &TimedAction,
         abilities: &[(Action, String)],
-        d: &Decision<Small>,
+        d: &Decision<L>,
     ) -> Result<bool, Stop> {
         let (state, table) = (self.live.state(), self.live.table());
         // A mana ability is offered only once it is the next action, so it is just tried.

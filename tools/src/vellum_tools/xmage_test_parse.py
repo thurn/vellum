@@ -2,18 +2,30 @@
 
 Each `@Test` method is read as a list of call statements. `xmage_java_tokens` finds the
 statements, `xmage_test_calls` says what each call means, `xmage_test_values` reads its arguments, and `xmage_test_format`
-describes the records. Nothing is guessed: whatever is not understood is left out of the
+describes the records, and `xmage_test_bases` says
+what game each base class deals. A call of a helper method of the test class is read as the
+helper's statements. Nothing is guessed: whatever is not understood is left out of the
 record and named in `unsupported`.
 """
 
 from __future__ import annotations
 
 import ast
+import re
 from collections.abc import Iterator
 from pathlib import Path
 
 from .rulings import digest
 from .xmage_java_tokens import Class, Java, Method, classes
+from .xmage_test_bases import (
+    BASES,
+    Base,
+    Decks,
+    commanders,
+    dealt,
+    seated,
+    starting_life,
+)
 from .xmage_test_calls import Game, apply
 from .xmage_test_values import (
     TEST_PLAYER,
@@ -24,11 +36,12 @@ from .xmage_test_values import (
     Unsupported,
     Value,
 )
-from .xmage_test_format import Record
+from .xmage_test_format import Record, Setup
 
 # Where the XMage checkout keeps its tests.
 TESTS = Path("Mage.Tests/src/test/java/org/mage/test")
-_BASE = "CardTestPlayerBase"
+# A method a test class declares to change the game its base deals.
+_GAME = "createNewGameAndPlayers"
 _PLAYERS: dict[str, Player] = {f"player{seat}": Player(seat) for seat in "ABCD"}
 _MODIFIERS = ("final", "static", "private", "protected", "public")
 _CONSTANT_TYPES = ("String", "int", "Integer", "boolean")
@@ -39,11 +52,12 @@ _BRANCHES = ("if", "switch", "try", "synchronized")
 class _File:
     def __init__(self, java: Java, found: Class) -> None:
         self.java = java
-        self.helpers: set[str] = {
-            method.name
-            for method in found.methods
-            if not {"Test", "Before"} & method.annotations.keys()
-        }
+        self.helpers: dict[str, list[Method]] = {}
+        for method in found.methods:
+            if not {"Test", "Before"} & method.annotations.keys():
+                self.helpers.setdefault(method.name, []).append(method)
+        # The helpers being read, so that one that calls itself is not followed.
+        self.inlining: set[str] = set()
         self.constants: dict[str, Value] = {}
         for low, high in found.fields:
             self.declare(low, high, self.constants)
@@ -168,6 +182,8 @@ class _File:
     ) -> None:
         java = self.java
         words = [java.text(index) for index in range(low, high)]
+        if self.inline(low, high, game, names, reasons):
+            return
         if any(
             java.text(index) in self.helpers
             and java.text(index + 1) == "("
@@ -202,6 +218,69 @@ class _File:
             return
         raise Unsupported(self.unread(low, high))
 
+    def inline(
+        self,
+        low: int,
+        high: int,
+        game: Game,
+        names: dict[str, Value],
+        reasons: dict[str, None],
+    ) -> bool:
+        """Read `helper(arguments);` as the statements of the helper, with its parameters
+        standing for the arguments. False when `low..high` is no such call."""
+        java = self.java
+        if java.text(low) == "this" and java.text(low + 1) == ".":
+            low += 2
+        name = java.text(low)
+        if name not in self.helpers or java.text(low + 1) != "(":
+            return False
+        if java.after(low + 1) != high - 1 or java.text(high - 1) != ";":
+            return False
+        arguments = java.split(low + 2, high - 2, ",")
+        overloads = [
+            (method, parameters)
+            for method in self.helpers[name]
+            if len(parameters := self.parameters(method)) == len(arguments)
+        ]
+        if len(overloads) != 1 or name in self.inlining:
+            raise Unsupported("helper method")
+        method, parameters = overloads[0]
+        values = [self.value(*part, names) for part in arguments]
+        inner = {**self.constants, **dict(zip(parameters, values, strict=True))}
+        self.inlining.add(name)
+        try:
+            self.read(method, game, inner, reasons)
+        finally:
+            self.inlining.discard(name)
+        return True
+
+    def parameters(self, method: Method) -> list[str]:
+        """The names of the method's parameters."""
+        java = self.java
+        opening = method.parameters
+        parts = java.split(opening + 1, java.closing[opening], ",")
+        return [java.text(high - 1) for low, high in parts if low < high]
+
+    def game(
+        self, base: Base, decks: Decks, reasons: dict[str, None]
+    ) -> tuple[Base, Game]:
+        """The game before the test's first call, and the base as the class changes it."""
+        java = self.java
+        setup: list[Setup] = []
+        try:
+            statements = [
+                "".join(java.text(index) for index in range(low, high))
+                for method in self.helpers.get(_GAME, [])
+                for low, high in java.statements(
+                    method.body + 1, java.closing[method.body]
+                )
+            ]
+            base, chosen = dealt(base, statements)
+            setup = commanders(base, chosen, decks)
+        except Unsupported as reason:
+            reasons[str(reason)] = None
+        return base, Game(seats=base.seats, life=starting_life(base), setup=setup)
+
     def unread(self, low: int, high: int) -> str:
         """What a statement that is no call of the test is."""
         java = self.java
@@ -219,9 +298,16 @@ class _File:
             index += 1
         return "statement"
 
-    def record(self, path: str, method: Method, before: list[Method]) -> Record:
-        game = Game()
+    def record(
+        self,
+        path: str,
+        method: Method,
+        before: list[Method],
+        base: Base,
+        decks: Decks,
+    ) -> Record:
         reasons: dict[str, None] = {}
+        base, game = self.game(base, decks, reasons)
         for setup in before:
             self.read(setup, game, dict(self.constants), reasons)
         self.read(method, game, dict(self.constants), reasons)
@@ -232,10 +318,12 @@ class _File:
             "id": f"{path}::{method.name}",
             "hash": digest(self.java.source_of(method.first, method.last)),
             "strict": game.strict,
-            "seats": 2,
+            "seats": game.seats,
             "keep_library": game.keep_library,
             "stop": game.stop,
         }
+        if base.commander:
+            record["commander"] = True
         if game.life:
             record["life"] = game.life
         if game.setup:
@@ -252,7 +340,7 @@ class _File:
             record["checks"] = game.checks
         if reasons:
             record["unsupported"] = list(reasons)
-        return record
+        return seated(record, base)
 
 
 def _combine(operator: str, left: Value, right: Value) -> Value:
@@ -286,7 +374,25 @@ def _string(literal: str) -> str:
     return str(value)
 
 
-def parse(source: str, path: str) -> list[Record]:
+def _no_deck(name: str) -> list[str]:
+    raise Unsupported(f"unknown deck {name}")
+
+
+def deck_commanders(root: Path) -> Decks:
+    """The commanders of each deck file of the XMage checkout at `root`: its sideboard."""
+
+    def read(name: str) -> list[str]:
+        path = root / "Mage.Tests" / name
+        if not path.is_file():
+            return _no_deck(name)
+        lines = path.read_text(encoding="utf-8").splitlines()
+        found = (re.fullmatch(r"SB: 1 \[[^]]*\] (.+)", line) for line in lines)
+        return [match[1].strip() for match in found if match]
+
+    return read
+
+
+def parse(source: str, path: str, decks: Decks = _no_deck) -> list[Record]:
     """A record for each `@Test` method of the file at `path` below `org/mage/test/`."""
     java = Java(source)
     records: list[Record] = []
@@ -296,13 +402,14 @@ def parse(source: str, path: str) -> list[Record]:
         for method in found.methods:
             if "Test" not in method.annotations:
                 continue
-            record = file.record(path, method, before)
+            base = BASES.get(found.base or "")
+            record = file.record(path, method, before, base or Base(), decks)
             reasons = record.get("unsupported", [])
             if "Ignore" in method.annotations or "Ignore" in found.annotations:
                 reasons = ["ignored by XMage", *reasons]
             if "expected" in method.annotations["Test"].split():
                 reasons = [*reasons, "expected exception"]
-            if found.base != _BASE:
+            if base is None:
                 reasons = [f"base class {found.base}", *reasons]
             if reasons:
                 record["unsupported"] = reasons
@@ -320,4 +427,5 @@ def folder(root: Path, name: str) -> Iterator[Record]:
         for path in (tests / name).rglob("*.java")
     )
     for relative, path in files:
-        yield from parse(path.read_text(encoding="utf-8"), relative)
+        source = path.read_text(encoding="utf-8")
+        yield from parse(source, relative, deck_commanders(root))

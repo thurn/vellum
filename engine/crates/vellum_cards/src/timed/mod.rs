@@ -26,7 +26,7 @@ use std::panic::{AssertUnwindSafe, catch_unwind};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use vellum_card::TurnStep;
-use vellum_engine::{CardTable, Seat};
+use vellum_engine::{CardTable, Large, Layout, Seat, Small};
 
 /// A player, by the test's name for them.
 #[derive(Clone, Copy, Debug, Deserialize, PartialEq, Eq, PartialOrd, Ord)]
@@ -98,7 +98,7 @@ pub struct Setup {
     player: SeatName,
     zone: String,
     card: String,
-    count: u8,
+    count: u16,
     tapped: bool,
 }
 
@@ -173,6 +173,9 @@ pub struct Check {
 pub struct Record {
     pub id: String,
     seats: u8,
+    /// A Commander game (CR 903), whose command zones hold commanders.
+    #[serde(default)]
+    commander: bool,
     #[serde(default)]
     life: BTreeMap<SeatName, i16>,
     keep_library: bool,
@@ -318,14 +321,23 @@ pub fn play(cards: &'static CardTable, record: &Record) -> Report {
     report
 }
 
-/// One run of `record`, taking the candidate `plan` of the first payment with several.
+/// One run of `record`, taking the candidate `plan` of the first payment with several. A
+/// game of commanders or of more than two players needs the `Large` layout.
 fn run(cards: &'static CardTable, record: &Record, plan: usize) -> Report {
+    if record.commander || record.seats > 2 {
+        run_in::<Large>(cards, record, plan)
+    } else {
+        run_in::<Small>(cards, record, plan)
+    }
+}
+
+fn run_in<L: Layout>(cards: &'static CardTable, record: &Record, plan: usize) -> Report {
     let unplayable = |why: String| Report::new(record.id.clone(), Outcome::Unplayable, Some(why));
     if !record.unsupported.is_empty() {
         return unplayable(format!("unsupported: {}", record.unsupported.join(", ")));
     }
     let played = catch_unwind(AssertUnwindSafe(|| {
-        priority::Game::deal(cards, record).map(|mut game| {
+        priority::Game::<L>::deal(cards, record).map(|mut game| {
             game.answers.plan = plan;
             game.finish()
         })

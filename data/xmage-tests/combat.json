@@ -1,0 +1,382 @@
+{
+  "combat/AttackBlockRestrictionsTest.java::irresistiblePreyMustBeBlockedTest": {
+    "hash": "e3e92e8b1cba",
+    "unsupported": "unsupported: base class CardTestPlayerBaseWithAIHelps"
+  },
+  "combat/AttackBlockRestrictionsTest.java::testBowerPassage": {
+    "hash": "3f5249ec51cc",
+    "unsupported": "unsupported: base class CardTestPlayerBaseWithAIHelps"
+  },
+  "combat/AttackBlockRestrictionsTest.java::testBowerPassageDestroyed": {
+    "hash": "6dcc6773f335",
+    "unsupported": "unsupported: base class CardTestPlayerBaseWithAIHelps"
+  },
+  "combat/AttackBlockRestrictionsTest.java::testCantBeBlocked": {
+    "hash": "ee6121484651",
+    "unsupported": "unsupported: base class CardTestPlayerBaseWithAIHelps, alias"
+  },
+  "combat/AttackBlockRestrictionsTest.java::testCantBeBlockedTormentedSoul": {
+    "hash": "7ec60a86a3e6",
+    "unsupported": "unsupported: base class CardTestPlayerBaseWithAIHelps"
+  },
+  "combat/AttackBlockRestrictionsTest.java::testChampionOfLambholt": {
+    "hash": "6ff7ee2c4a8a",
+    "unsupported": "unsupported: base class CardTestPlayerBaseWithAIHelps"
+  },
+  "combat/AttackBlockRestrictionsTest.java::testFilteredBlocking": {
+    "hash": "8f6a55bc4680",
+    "unsupported": "unsupported: base class CardTestPlayerBaseWithAIHelps"
+  },
+  "combat/AttackBlockRestrictionsTest.java::testFilteredBlocking2": {
+    "hash": "5632067248d4",
+    "unsupported": "unsupported: base class CardTestPlayerBaseWithAIHelps"
+  },
+  "combat/AttackBlockRestrictionsTest.java::testFlyingVsNonFlying": {
+    "hash": "571abe03683c",
+    "unsupported": "unsupported: base class CardTestPlayerBaseWithAIHelps, local variable, call Assert.assertTrue"
+  },
+  "combat/AttackBlockRestrictionsTest.java::testFlyingVsNonFlying2": {
+    "hash": "ae926f29bf4c",
+    "unsupported": "unsupported: base class CardTestPlayerBaseWithAIHelps"
+  },
+  "combat/AttackBlockRestrictionsTest.java::testMustAttackButCannotAttackAlone": {
+    "hash": "fa941755afea",
+    "unsupported": "unsupported: base class CardTestPlayerBaseWithAIHelps"
+  },
+  "combat/AttackBlockRestrictionsTest.java::testTurntimberBasilisk": {
+    "hash": "c7734474849b",
+    "unsupported": "unsupported: base class CardTestPlayerBaseWithAIHelps"
+  },
+  "combat/AttackBlockRestrictionsTest.java::testWallofFrost": {
+    "hash": "bf154e58c536",
+    "unsupported": "unsupported: base class CardTestPlayerBaseWithAIHelps, local variable, call Assert.assertEquals"
+  },
+  "combat/AttackBlockRestrictionsTest.java::test_MustBeBlockedWithMenace_0_blockers": {
+    "hash": "555aea2f2095",
+    "unsupported": "unsupported: base class CardTestPlayerBaseWithAIHelps, call checkAttackers, call checkBlockers"
+  },
+  "combat/AttackBlockRestrictionsTest.java::test_MustBeBlockedWithMenace_all_blockers": {
+    "hash": "8dd3762c9666",
+    "unsupported": "unsupported: base class CardTestPlayerBaseWithAIHelps, ignored by XMage, call checkAttackers, call checkBlockers"
+  },
+  "combat/AttackBlockRestrictionsTest.java::test_MustBeBlockedWithMenace_low_big_blockers_AI": {
+    "hash": "ac53dcc062d0",
+    "unsupported": "unsupported: base class CardTestPlayerBaseWithAIHelps, AI play, call checkAttackers, call checkBlockers"
+  },
+  "combat/AttackBlockRestrictionsTest.java::test_MustBeBlockedWithMenace_low_blockers_auto": {
+    "hash": "5c0176d22ae4",
+    "unsupported": "unsupported: base class CardTestPlayerBaseWithAIHelps, call checkAttackers, call checkBlockers"
+  },
+  "combat/AttackBlockRestrictionsTest.java::test_MustBeBlockedWithMenace_low_blockers_manual": {
+    "hash": "304fbd2c3095",
+    "unsupported": "unsupported: base class CardTestPlayerBaseWithAIHelps, ignored by XMage, call checkAttackers, call checkBlockers"
+  },
+  "combat/AttackBlockRestrictionsTest.java::test_MustBeBlockedWithMenace_low_small_blockers_AI": {
+    "hash": "7d49289aa9cc",
+    "unsupported": "unsupported: base class CardTestPlayerBaseWithAIHelps, AI play, call checkAttackers, call checkBlockers"
+  },
+  "combat/AttackBlockRestrictionsTest.java::test_MustBeBlockedWithMenace_many_low_blockers_AI": {
+    "hash": "4f21d69e8458",
+    "unsupported": "unsupported: base class CardTestPlayerBaseWithAIHelps, ignored by XMage, AI play, call checkAttackers, call checkBlockers"
+  },
+  "combat/AttackBlockRestrictionsTest.java::test_MustBeBlockedWithMenace_many_low_blockers_human": {
+    "hash": "0f6daf120afc",
+    "unsupported": "unsupported: base class CardTestPlayerBaseWithAIHelps, ignored by XMage, call checkAttackers, call checkBlockers"
+  },
+  "combat/AttackBlockRestrictionsTest.java::test_MustBeBlocked_1_blocker_AI": {
+    "hash": "ed342d3bae9f",
+    "unsupported": "unsupported: base class CardTestPlayerBaseWithAIHelps, AI play, call checkAttackers, call checkBlockers"
+  },
+  "combat/AttackBlockRestrictionsTest.java::test_MustBeBlocked_1_blocker_human": {
+    "hash": "a6b55db0bcb8",
+    "unsupported": "unsupported: base class CardTestPlayerBaseWithAIHelps, call checkAttackers, call checkBlockers"
+  },
+  "combat/AttackBlockRestrictionsTest.java::test_MustBeBlocked_many_blockers_bad_AI": {
+    "hash": "4a15eb92e6fb",
+    "unsupported": "unsupported: base class CardTestPlayerBaseWithAIHelps, AI play, call checkAttackers, call checkBlockers"
+  },
+  "combat/AttackBlockRestrictionsTest.java::test_MustBeBlocked_many_blockers_good_AI": {
+    "hash": "9f993942b779",
+    "unsupported": "unsupported: base class CardTestPlayerBaseWithAIHelps, AI play, call checkAttackers, call checkBlockers"
+  },
+  "combat/AttackBlockRestrictionsTest.java::test_MustBeBlocked_many_blockers_optimal_AI": {
+    "hash": "0c5a2a113852",
+    "unsupported": "unsupported: base class CardTestPlayerBaseWithAIHelps, AI play, call checkAttackers, call checkBlockers"
+  },
+  "combat/AttackBlockRestrictionsTest.java::test_MustBeBlocked_nothing_AI": {
+    "hash": "19fd955f50ad",
+    "unsupported": "unsupported: base class CardTestPlayerBaseWithAIHelps, AI play, call checkAttackers, call checkBlockers"
+  },
+  "combat/AttackBlockRestrictionsTest.java::test_MustBeBlocked_nothing_human": {
+    "hash": "daea29c65202",
+    "unsupported": "unsupported: base class CardTestPlayerBaseWithAIHelps, call checkAttackers, call checkBlockers"
+  },
+  "combat/AttackBlockRestrictionsTest.java::test_MustBlocking_full_blockers_AI": {
+    "hash": "197432cf211e",
+    "unsupported": "unsupported: base class CardTestPlayerBaseWithAIHelps, AI play, call checkAttackers, call checkBlockers"
+  },
+  "combat/AttackBlockRestrictionsTest.java::test_MustBlocking_full_blockers_human": {
+    "hash": "cce027c454e7",
+    "unsupported": "unsupported: base class CardTestPlayerBaseWithAIHelps, call checkAttackers, call checkBlockers, unresolved value"
+  },
+  "combat/AttackBlockRestrictionsTest.java::test_MustBlocking_low_blockers": {
+    "hash": "bae388d996a7",
+    "unsupported": "unsupported: base class CardTestPlayerBaseWithAIHelps, ignored by XMage, call checkAttackers, call checkBlockers"
+  },
+  "combat/AttackBlockRestrictionsTest.java::test_MustBlocking_many_blockers_AI": {
+    "hash": "07b03510aac9",
+    "unsupported": "unsupported: base class CardTestPlayerBaseWithAIHelps, AI play, call checkAttackers, call checkBlockers"
+  },
+  "combat/AttackBlockRestrictionsTest.java::test_MustBlocking_many_blockers_human": {
+    "hash": "9e9eddd68860",
+    "unsupported": "unsupported: base class CardTestPlayerBaseWithAIHelps, call checkAttackers, call checkBlockers, unresolved value"
+  },
+  "combat/AttackBlockRestrictionsTest.java::test_MustBlocking_zero_blockers": {
+    "hash": "4105b9a959e7",
+    "unsupported": "unsupported: base class CardTestPlayerBaseWithAIHelps, call checkAttackers, call checkBlockers"
+  },
+  "combat/AttackBlockRestrictionsTest.java::tromokratisBlockedByAll": {
+    "hash": "a3bfd1cbf1a4",
+    "unsupported": "unsupported: base class CardTestPlayerBaseWithAIHelps"
+  },
+  "combat/AttackBlockRestrictionsTest.java::tromokratisNotBlockedByAll": {
+    "hash": "668941b4e82d",
+    "unsupported": "unsupported: base class CardTestPlayerBaseWithAIHelps"
+  },
+  "combat/AttackBlockRestrictionsTest.java::underworldCerberusBlockedByOneTest": {
+    "hash": "ff048f18023b",
+    "unsupported": "unsupported: base class CardTestPlayerBaseWithAIHelps, branch"
+  },
+  "combat/AttackBlockRestrictionsTest.java::underworldCerberusBlockedByTenTest": {
+    "hash": "cee9f2168d5c",
+    "unsupported": "unsupported: base class CardTestPlayerBaseWithAIHelps, loop"
+  },
+  "combat/AttackBlockRestrictionsTest.java::underworldCerberusBlockedByThreeTest": {
+    "hash": "4514c25bec09",
+    "unsupported": "unsupported: base class CardTestPlayerBaseWithAIHelps, alias"
+  },
+  "combat/AttackBlockRestrictionsTest.java::underworldCerberusBlockedByTwoTest": {
+    "hash": "6ec9cd37c006",
+    "unsupported": "unsupported: base class CardTestPlayerBaseWithAIHelps, alias, branch"
+  },
+  "combat/AttackLimitTest.java::test_LimitAndEnterAttacking_CavernsOfDespair": {
+    "hash": "bdf187f4ce07",
+    "passes": true
+  },
+  "combat/AttackLimitTest.java::test_LimitAndEnterAttacking_Crawlspace": {
+    "hash": "3efdbb40bc03",
+    "passes": true
+  },
+  "combat/AttackLimitTest.java::test_LimitAndEnterAttacking_DuelingGrounds": {
+    "hash": "443e3dae8437",
+    "passes": true
+  },
+  "combat/AttackLimitTest.java::test_LimitAndEnterAttacking_JudoonEnforcers": {
+    "hash": "2db6b239950c",
+    "unsupported": "unknown card Warrior Token"
+  },
+  "combat/AttackLimitTest.java::test_LimitAndEnterAttacking_MirriWeatherlightDuelist": {
+    "hash": "1793f52b6414",
+    "passes": true
+  },
+  "combat/AttackLimitTest.java::test_LimitAndEnterAttacking_SilentArbiter": {
+    "hash": "7b1b743606bf",
+    "passes": true
+  },
+  "combat/AttackLimitTest.java::test_LimitAndEnterAttacking_TheEternalWanderer": {
+    "hash": "3aa6e2a8dced",
+    "unsupported": "unknown card Warrior Token"
+  },
+  "combat/AttackLimitTest.java::test_LimitAndEnterAttacking_TomikOrzhovLawmage": {
+    "hash": "1073c6f256e2",
+    "unsupported": "unknown card Warrior Token"
+  },
+  "combat/AttackingByEffectsTest.java::test_GainControlAndAttacking_TahngarthFirstMate": {
+    "hash": "9202b6aa0100",
+    "unsupported": "unsupported: its own game setup"
+  },
+  "combat/AttackingByEffectsTest.java::test_ReselectAttackedPlayer_Capricopian": {
+    "hash": "cb794d6369cc",
+    "unsupported": "unsupported: its own game setup"
+  },
+  "combat/CanBlockMultipleCreaturesTest.java::testCanBlockMultiple": {
+    "hash": "9dbb4d7377d8",
+    "unsupported": "unanswered: DamageDivision"
+  },
+  "combat/CanBlockMultipleCreaturesTest.java::testCanOnlyBlockSingle": {
+    "hash": "442bba386771",
+    "unsupported": "unsupported: branch"
+  },
+  "combat/CanBlockMultipleCreaturesTest.java::testMultipleBlockWithTrample": {
+    "hash": "cfac897669b3",
+    "unsupported": "unknown card Ulrich, Uncontested Alpha"
+  },
+  "combat/CanBlockMultipleCreaturesTest.java::testMultipleBlockWithTrample2": {
+    "hash": "1e67a02a832c",
+    "unsupported": "unknown card Ulrich, Uncontested Alpha"
+  },
+  "combat/CanBlockMultipleCreaturesTest.java::testNightMarketGuardShouldNotBlockCreatureWithMenace": {
+    "hash": "c40dccd5f468",
+    "unsupported": "unsupported: branch"
+  },
+  "combat/CantAttackOrBlockAloneTest.java::testCantAttackAlone": {
+    "hash": "d297fc003d47",
+    "unsupported": "unsupported: local variable, call Assert.assertFalse"
+  },
+  "combat/CombatDamageByToughnessTest.java::testByToughnessAll": {
+    "hash": "4aed09e6d61c",
+    "passes": true
+  },
+  "combat/CombatDamageByToughnessTest.java::testByToughnessControlled": {
+    "hash": "2e2b87cb9d66",
+    "passes": true
+  },
+  "combat/CombatDamageByToughnessTest.java::testByToughnessFilter": {
+    "hash": "4d80c08a9581",
+    "passes": true
+  },
+  "combat/CombatDamageByToughnessTest.java::testByToughnessTarget": {
+    "hash": "65c69bfa5cf8",
+    "unsupported": "unsupported: call assertDamageReceived"
+  },
+  "combat/DamageDistributionTest.java::test2x2Block": {
+    "hash": "32525297878d",
+    "unsupported": "unsupported: call assertDamageReceived"
+  },
+  "combat/DamageDistributionTest.java::testDoubleStrike": {
+    "hash": "24e1b9015bde",
+    "unsupported": "unsupported: local variable, call Assert.assertNotEquals, call Assert.assertEquals"
+  },
+  "combat/DamageDistributionTest.java::testDoubleStrikeTrampleVersusIndestructibleGod": {
+    "hash": "742710f774df",
+    "unsupported": "unanswered: YesNo"
+  },
+  "combat/DamageDistributionTest.java::testDoubleStrikeUnblocked": {
+    "hash": "7367022ba13c",
+    "passes": true
+  },
+  "combat/EnterAttackingDefenderChoiceStateTest.java::test_EnterAttacking_Cards": {
+    "hash": "758fb3af4ba9",
+    "unsupported": "unsupported: call Assert.assertEquals"
+  },
+  "combat/EnterAttackingDefenderChoiceStateTest.java::test_EnterAttacking_Tokens": {
+    "hash": "e99f078e6c21",
+    "unsupported": "unsupported: call Assert.assertEquals"
+  },
+  "combat/EnterAttackingTest.java::test_EnterAttackingButNoncreature": {
+    "hash": "89bb868051ac",
+    "unsupported": "unsupported: custom card, call assertAttacking"
+  },
+  "combat/EnterAttackingTest.java::test_EnterAttackingButNotAttackingPlayer": {
+    "hash": "9b2d78aa334f",
+    "unsupported": "unsupported: custom card, call assertAttacking"
+  },
+  "combat/EnterAttackingTest.java::test_EnterAttackingButNotPlaneswalkerOrBattle": {
+    "hash": "701d9b39a8c7",
+    "unsupported": "unsupported: custom card, call assertAttacking"
+  },
+  "combat/EnterAttackingTest.java::test_EnterAttacking_ControllerChoosesDefender": {
+    "hash": "baba1130a6a5",
+    "unsupported": "unsupported: custom card"
+  },
+  "combat/EnterAttackingTest.java::test_EnterAttacking_EffectSetsPlaneswalker": {
+    "hash": "7ed29e0cef1a",
+    "unsupported": "unsupported: custom card"
+  },
+  "combat/EnterAttackingTest.java::test_EnterAttacking_EffectSetsPlaneswalker_Tokens": {
+    "hash": "76f7d7920602",
+    "unsupported": "unsupported: custom card"
+  },
+  "combat/EnterAttackingTest.java::test_EnterAttacking_EffectSetsPlayer": {
+    "hash": "cc4e62640b37",
+    "unsupported": "unsupported: custom card"
+  },
+  "combat/EnterAttackingThatPlayerTest.java::test_EnterAttackingThatPlayerOrPlaneswalkerNotBattle_AdelineResplendentCathar": {
+    "hash": "cc99fde3a115",
+    "unsupported": "unknown card Human Token"
+  },
+  "combat/EnterAttackingThatPlayerTest.java::test_EnterAttackingThatPlayerOrPlaneswalker_AdelineResplendentCathar": {
+    "hash": "9c93f388d1f7",
+    "unsupported": "unknown card Human Token"
+  },
+  "combat/EnterAttackingThatPlayerTest.java::test_EnterAttackingThatPlayerOrPlaneswalker_ZaraRenegadeRecruiter": {
+    "hash": "0b70dc977237",
+    "unsupported": "unanswered: YesNo"
+  },
+  "combat/EnterAttackingThatPlayerTest.java::test_EnterAttackingThatPlayer_CombatCalligrapher": {
+    "hash": "ebdff4edbb4f",
+    "unsupported": "unknown card Inkling Token"
+  },
+  "combat/EnterAttackingThatPlayerTest.java::test_EnterAttackingThatPlayer_OwlbearCub": {
+    "hash": "82e38f2a04f3",
+    "unsupported": "unanswered: YesNo"
+  },
+  "combat/EnterAttackingThatPlayerTest.java::test_EnterAttackingThatPlayer_StampedeSurfer": {
+    "hash": "27200a5ccef8",
+    "unsupported": "unknown card Boar Token"
+  },
+  "combat/EnterAttackingThatPlayerTest.java::test_GainControlAndAttackingThatPlayer_MidnightCrusaderShuttle": {
+    "hash": "b76afb98c55e",
+    "unsupported": "unanswered: Mode"
+  },
+  "combat/FirstStrikeTest.java::damageDealtInBetween": {
+    "hash": "e681fd1dd117",
+    "unsupported": "unsupported: call assertDamageReceived"
+  },
+  "combat/FirstStrikeTest.java::doubleStrikePump": {
+    "hash": "6292c0972da5",
+    "passes": true
+  },
+  "combat/FirstStrikeTest.java::firstStrikeAttacker": {
+    "hash": "51c6eae80c8c",
+    "passes": true
+  },
+  "combat/FirstStrikeTest.java::firstStrikeBlocker": {
+    "hash": "517bab784cc3",
+    "passes": true
+  },
+  "combat/FirstStrikeTest.java::firstStrikeBoth": {
+    "hash": "d8774618ebea",
+    "unsupported": "unsupported: call checkDamage"
+  },
+  "combat/FirstStrikeTest.java::firstStrikeGainedAttacker": {
+    "hash": "697e8be28539",
+    "passes": true
+  },
+  "combat/FirstStrikeTest.java::firstStrikeGainedBlocker": {
+    "hash": "88f046262cd3",
+    "passes": true
+  },
+  "combat/FirstStrikeTest.java::ninjutsuTwice": {
+    "hash": "d773c18c418d",
+    "unsupported": "unknown card Illusion Token"
+  },
+  "combat/FlyersCantBeBlockedTest.java::testFlyingVsNonFlying": {
+    "hash": "1aec8f6ff6e3",
+    "unsupported": "unsupported: local variable, call Assert.assertTrue"
+  },
+  "combat/FlyersCantBeBlockedTest.java::testFlyingVsNonFlying2": {
+    "hash": "28a270805dba",
+    "unsupported": "unsupported: local variable, call Assert.assertTrue"
+  },
+  "combat/LifelinkInCombatTest.java::testDamagePrevented": {
+    "hash": "f5dc0c48f880",
+    "passes": true
+  },
+  "combat/LifelinkInCombatTest.java::testPlayerDamagePrevented": {
+    "hash": "416a5b1f83fd",
+    "unsupported": "unanswered: ChooseObject"
+  },
+  "combat/LifelinkInCombatTest.java::testTwoBlockers": {
+    "hash": "1fd0a7482088",
+    "unsupported": "unsupported: unresolved value"
+  },
+  "combat/LifelinkInCombatTest.java::testTwoBlockersTrample": {
+    "hash": "bc8dbd021148",
+    "unsupported": "unanswered: DamageDivision"
+  },
+  "combat/RemoveFromCombatTest.java::test_LeavesCombatIfNoLongerACreature": {
+    "hash": "fd31c7b9915e",
+    "unsupported": "unsupported: local variable, call Assert.assertEquals"
+  }
+}

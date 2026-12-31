@@ -129,6 +129,8 @@ class Method:
     first: int
     last: int
     body: int
+    # The `(` of the parameter list.
+    parameters: int
 
 
 @dataclass(frozen=True)
@@ -213,6 +215,7 @@ def _members(java: Java, opening: int, found: Class) -> None:
                         first,
                         java.closing[index],
                         index,
+                        parameters,
                     )
                 )
             index = java.after(index)

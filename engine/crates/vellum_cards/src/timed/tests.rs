@@ -376,3 +376,62 @@ fn saying_that_a_copy_gets_new_targets_leaves_nothing_unused() {
     record["answers"] = json!({"B": {"choices": [true], "targets": [{"player": "A"}]}});
     agrees(record);
 }
+
+#[test]
+fn a_tapped_count_counts_the_tapped_or_the_untapped() {
+    let actions = [cast("Giant Growth", &json!("Grizzly Bears"))];
+    let forests = |value: u8, not: bool| json!({"check": "tapped", "card": "Forest", "value": value, "not": not});
+    let record = |checks: &[Value]| record(&["Giant Growth"], &actions, checks);
+    agrees(record(&[forests(1, false), forests(3, true)]));
+    for wrong in [forests(2, false), forests(1, true)] {
+        let report = played(record(&[wrong]));
+        assert_eq!(report.outcome, Outcome::Disagrees, "{report:#?}");
+    }
+}
+
+#[test]
+fn an_attachment_is_checked_against_the_controller_of_its_host() {
+    // A's Aura on B's creature.
+    let mut record = record(
+        &["Pacifism"],
+        &[cast("Pacifism", &json!("Silvercoat Lion"))],
+        &[
+            json!({"check": "attached_to", "player": "B", "card": "Pacifism",
+                 "value": "Silvercoat Lion"}),
+        ],
+    );
+    record["setup"].as_array_mut().unwrap().extend([
+        json!({"player": "A", "zone": "battlefield", "card": "Plains", "count": 2,
+               "tapped": false}),
+        json!({"player": "B", "zone": "battlefield", "card": "Silvercoat Lion", "count": 1,
+               "tapped": false}),
+    ]);
+    agrees(record.clone());
+    record["checks"][0]["player"] = "A".into();
+    let report = played(record);
+    assert_eq!(report.outcome, Outcome::Disagrees, "{report:#?}");
+}
+
+#[test]
+fn a_commander_game_of_four_deals_commanders_and_attacks_any_seat() {
+    let setup = |player: &str, zone: &str, card: &str, count: u8| {
+        json!({"player": player, "zone": zone, "card": card, "count": count,
+               "tapped": false})
+    };
+    let life = |player: &str, value: u8| json!({"check": "life", "player": player, "value": value});
+    agrees(json!({
+        "id": "commander/fixtures/made.java::test", "hash": "000000000000", "strict": true,
+        "seats": 4, "commander": true, "keep_library": false,
+        "life": {"A": 20, "B": 20, "C": 20, "D": 20},
+        "setup": [
+            setup("A", "command", "Grizzly Bears", 1),
+            setup("A", "battlefield", "Forest", 2),
+        ],
+        "actions": [{"player": "A", "turn": 1, "step": "PrecombatMain", "do": "cast",
+                     "card": "Grizzly Bears"}],
+        "attacks": [{"player": "A", "turn": 5, "card": "Grizzly Bears",
+                     "defender": {"player": "C"}}],
+        "stop": {"turn": 5, "step": "PostcombatMain"},
+        "checks": [life("C", 18), life("B", 20), life("D", 20)],
+    }));
+}

@@ -2,7 +2,7 @@
 //! Nothing here invents an answer: a decision takes what the test says, or its only candidate.
 
 use vellum_card::Purpose;
-use vellum_engine::{Decision, DecisionKind, Seat, Small};
+use vellum_engine::{Decision, DecisionKind, Layout, Seat};
 use vellum_scenario::{Action, Live, Pick};
 
 use super::{Answer, Queues, Record, Single, Stop, Target};
@@ -181,7 +181,7 @@ impl Answers {
 
     /// Takes from the queues what the engine answered without asking, as `XMage`'s test
     /// player would have used its entry for the lone candidate.
-    pub(super) fn note_forced(&mut self, live: &Live<Small>) {
+    pub(super) fn note_forced<L: Layout>(&mut self, live: &Live<L>) {
         let forced: Vec<Action> = live.forced().skip(self.forced).collect();
         self.forced += forced.len();
         for action in forced {
@@ -208,11 +208,11 @@ impl Answers {
     }
 
     /// The answer to `d`, a decision that is not one of priority.
-    pub(super) fn answer(
+    pub(super) fn answer<L: Layout>(
         &mut self,
         record: &Record,
-        live: &Live<Small>,
-        d: &Decision<Small>,
+        live: &Live<L>,
+        d: &Decision<L>,
     ) -> Result<Action, Stop> {
         let seat = d.decider;
         let picks: Vec<Pick> = (live.picks(d).into_iter())
@@ -234,11 +234,11 @@ impl Answers {
             .ok_or_else(|| Stop::Unanswered(format!("{:?}", d.kind)))
     }
 
-    fn pick(
+    fn pick<L: Layout>(
         &mut self,
         record: &Record,
-        live: &Live<Small>,
-        d: &Decision<Small>,
+        live: &Live<L>,
+        d: &Decision<L>,
         picks: &[Pick],
         offers: &dyn Fn(Pick) -> bool,
     ) -> Option<Pick> {

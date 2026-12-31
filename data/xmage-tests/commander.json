@@ -1,0 +1,290 @@
+{
+  "commander/CommanderColorIdentityTest.java::TestColors": {
+    "hash": "4225e0deb71d",
+    "unsupported": "unsupported: helper method"
+  },
+  "commander/CommanderTypeTest.java::testCommanderTypeTransform": {
+    "hash": "364263ea4d91",
+    "unsupported": "unsupported: custom card, loop, call assertEmblemCount"
+  },
+  "commander/FFA3/PlayerLeftTest.java::TestCommanderRemoved": {
+    "hash": "32105e4cf230",
+    "unsupported": "unsupported: call assertCommandZoneCount"
+  },
+  "commander/FFA3/PrimordialTest.java::DiluvianPrimordialTest": {
+    "hash": "dfd3f2b5e1f4",
+    "unsupported": "unanswered: CastOffer"
+  },
+  "commander/duel/AnafenzaTest.java::testAnafenzaExileInCombat": {
+    "hash": "a3ee42734bb7",
+    "unsupported": "unsupported: alias, call assertCommandZoneCount"
+  },
+  "commander/duel/AnafenzaTest.java::testAnafenzaExileInCombatOmnathToken": {
+    "hash": "3d6f04b2d6dd",
+    "unsupported": "unsupported: alias, call assertCommandZoneCount"
+  },
+  "commander/duel/CastBGPartnerCommanderTest.java::testCastBothPartnerCommanders": {
+    "hash": "cde42100adbb",
+    "unsupported": "unsupported: call assertCommandZoneCount"
+  },
+  "commander/duel/CastBGPartnerCommanderTest.java::testExileReyhan": {
+    "hash": "ffc50857e751",
+    "unsupported": "unsupported: call assertCommandZoneCount"
+  },
+  "commander/duel/CastBRGCommanderTest.java::castCommanderAfterKarnUltimate": {
+    "hash": "1a1cfe7f9f22",
+    "unsupported": "unsupported: call assertCommandZoneCount"
+  },
+  "commander/duel/CastBRGCommanderTest.java::castMoggInfestation": {
+    "hash": "f94dbe8419e0",
+    "unsupported": "unsupported: call assertCommandZoneCount"
+  },
+  "commander/duel/CastBRGCommanderTest.java::testCommanderRestoredToBattlefieldAfterKarnUltimate": {
+    "hash": "0ff2463a81ce",
+    "unsupported": "unsupported: call assertCommandZoneCount, call Assert.assertEquals, local variable"
+  },
+  "commander/duel/CastCommanderTest.java::testCastCommander": {
+    "hash": "61729b612e64",
+    "passes": true
+  },
+  "commander/duel/CastCommanderTest.java::testCastCommanderAndUnexpectedlyAbsent": {
+    "hash": "c58350a01c2f",
+    "unsupported": "unsupported: call playerA.getLibrary, call assertCommandZoneCount"
+  },
+  "commander/duel/CastCommanderTest.java::testCastKestiaCommander": {
+    "hash": "8c3b1899e017",
+    "unsupported": "unsupported: local variable, call Assert.assertNotEquals, call Assert.assertEquals"
+  },
+  "commander/duel/CommanderAffinityTest.java::test_AffinityCommanderAdditionalReduction": {
+    "hash": "0414b2f8c691",
+    "unsupported": "unsupported: call checkCommandCardCount"
+  },
+  "commander/duel/CommanderAffinityTest.java::test_AffinityCommanderNormalReduction": {
+    "hash": "ce5fb229c689",
+    "unsupported": "unsupported: call checkCommandCardCount"
+  },
+  "commander/duel/CommanderAffinityTest.java::test_Gained_Affinity": {
+    "hash": "55cc19ef5943",
+    "unsupported": "unsupported: local variable, custom card, call checkCommandCardCount"
+  },
+  "commander/duel/CommanderAffinityTest.java::test_Gained_Convoke": {
+    "hash": "7b35649362bc",
+    "unsupported": "unanswered: ManaPayment"
+  },
+  "commander/duel/CommanderColorChangeTest.java::castCommanderWithAddedBlueColor": {
+    "hash": "de7e84b2853f",
+    "unsupported": "unsupported: local variable, call Assert.assertTrue"
+  },
+  "commander/duel/CommanderColorChangeTest.java::castCommanderWithoutAddedBlueColor": {
+    "hash": "02ca559ffd4a",
+    "unsupported": "unsupported: local variable, call Assert.assertEquals"
+  },
+  "commander/duel/CommanderMutateTest.java::testMutateCommanderCardKilledBeforeResolve": {
+    "hash": "65838c42f58a",
+    "unsupported": "unsupported: call assertCommandZoneCount"
+  },
+  "commander/duel/CommanderMutateTest.java::testMutateCommanderOverCardBasic": {
+    "hash": "72b2bf2f3bb1",
+    "unsupported": "unsupported: branch, unresolved value, call assertCommandZoneCount, local variable"
+  },
+  "commander/duel/CommanderMutateTest.java::testMutateCommanderOverCardKilled": {
+    "hash": "c1926bd25b61",
+    "unsupported": "unsupported: branch, unresolved value, call assertCommandZoneCount"
+  },
+  "commander/duel/CommanderMutateTest.java::testMutateCommanderOverCardLeadershipVacuum": {
+    "hash": "0038643b6eca",
+    "unsupported": "unsupported: branch, unresolved value, call assertCommandZoneCount"
+  },
+  "commander/duel/CommanderMutateTest.java::testMutateCommanderOverCardToExileAndBack": {
+    "hash": "e97bf4127fdf",
+    "unsupported": "unsupported: branch, unresolved value, call assertCommandZoneCount, call after execute, second execute"
+  },
+  "commander/duel/CommanderMutateTest.java::testMutateCommanderOverTokenBasic": {
+    "hash": "4746bdab1f6a",
+    "unsupported": "unsupported: branch, unresolved value, call assertCommandZoneCount, local variable"
+  },
+  "commander/duel/CommanderMutateTest.java::testMutateCommanderOverTokenKilled": {
+    "hash": "890c5dff18db",
+    "unsupported": "unsupported: branch, unresolved value, call assertCommandZoneCount"
+  },
+  "commander/duel/CommanderMutateTest.java::testMutateCommanderOverTokenLeadershipVacuum": {
+    "hash": "8c5a7c9b23d0",
+    "unsupported": "unsupported: branch, unresolved value, call assertCommandZoneCount"
+  },
+  "commander/duel/CommanderMutateTest.java::testMutateCommanderOverTokenToExileAndBack": {
+    "hash": "fa4f54a475a7",
+    "unsupported": "unsupported: branch, unresolved value, call assertCommandZoneCount, call after execute, second execute"
+  },
+  "commander/duel/CommanderMutateTest.java::testMutateCommanderUnderCardBasic": {
+    "hash": "405781b80687",
+    "unsupported": "unsupported: branch, unresolved value, call assertCommandZoneCount, local variable"
+  },
+  "commander/duel/CommanderMutateTest.java::testMutateCommanderUnderCardCommanderDamage": {
+    "hash": "5829baf9e7c4",
+    "unsupported": "unsupported: branch, unresolved value, call assertLostTheGame"
+  },
+  "commander/duel/CommanderMutateTest.java::testMutateCommanderUnderCardKilled": {
+    "hash": "fce543bb77e6",
+    "unsupported": "unsupported: branch, unresolved value, call assertCommandZoneCount"
+  },
+  "commander/duel/CommanderMutateTest.java::testMutateCommanderUnderCardLeadershipVacuum": {
+    "hash": "0cd72027bbd4",
+    "unsupported": "unsupported: branch, unresolved value, call assertCommandZoneCount"
+  },
+  "commander/duel/CommanderMutateTest.java::testMutateCommanderUnderCardToExileAndBack": {
+    "hash": "48fc26bc59cc",
+    "unsupported": "unsupported: branch, unresolved value, call assertCommandZoneCount, call after execute, second execute"
+  },
+  "commander/duel/CommanderMutateTest.java::testMutateCommanderUnderTokenBasic": {
+    "hash": "7b7662377b71",
+    "unsupported": "unsupported: branch, unresolved value, call assertCommandZoneCount, local variable"
+  },
+  "commander/duel/CommanderMutateTest.java::testMutateCommanderUnderTokenCommanderDamage": {
+    "hash": "4cf341c1828c",
+    "unsupported": "unsupported: branch, unresolved value, call assertLostTheGame"
+  },
+  "commander/duel/CommanderMutateTest.java::testMutateCommanderUnderTokenKilled": {
+    "hash": "9eb08ea52a5e",
+    "unsupported": "unsupported: branch, unresolved value, call assertCommandZoneCount"
+  },
+  "commander/duel/CommanderMutateTest.java::testMutateCommanderUnderTokenLeadershipVacuum": {
+    "hash": "ac81b144012c",
+    "unsupported": "unsupported: branch, unresolved value, call assertCommandZoneCount"
+  },
+  "commander/duel/CommanderMutateTest.java::testMutateCommanderUnderTokenToExileAndBack": {
+    "hash": "dae7a6c832e5",
+    "unsupported": "unsupported: branch, unresolved value, call assertCommandZoneCount, call after execute, second execute"
+  },
+  "commander/duel/CommanderReplaceEffectTest.java::castCommanderWithFlash": {
+    "hash": "186cfef1e32c",
+    "unsupported": "unanswered: YesNo"
+  },
+  "commander/duel/CommanderReplaceEffectTest.java::saveCommanderWithGiftOfImmortality": {
+    "hash": "7004c4aa2ba4",
+    "unsupported": "unknown card Phyrexian Horror Token"
+  },
+  "commander/duel/CommanderReplaceEffectTest.java::soulherderAndDestroyedCommanders": {
+    "hash": "aaca2778d0dd",
+    "unsupported": "unsupported: call assertCommandZoneCount"
+  },
+  "commander/duel/CommanderReplaceEffectTest.java::soulherderAndExiledCommanders": {
+    "hash": "563f626b0be4",
+    "unsupported": "unsupported: call assertCommandZoneCount"
+  },
+  "commander/duel/CurseOfTheSwineTest.java::TestCurseOfTheSwine": {
+    "hash": "1aa675bbcdb7",
+    "unsupported": "unsupported: call assertCommandZoneCount"
+  },
+  "commander/duel/DuelCommanderOneCommanderCastTest.java::testCanCastAnyCommanderAtFirst": {
+    "hash": "f90a90b573c7",
+    "unsupported": "unsupported: call {"
+  },
+  "commander/duel/DuelCommanderOneCommanderCastTest.java::testCanRecastFirstCommander": {
+    "hash": "1e318c47873d",
+    "unsupported": "unsupported: call {, call assertCommandZoneCount"
+  },
+  "commander/duel/DuelCommanderOneCommanderCastTest.java::testCantCastSecondCommander": {
+    "hash": "91e6c0d142d6",
+    "unsupported": "unsupported: call {, call assertCommandZoneCount"
+  },
+  "commander/duel/DuelCommanderOneCommanderCastTest.java::testNormalCommanderCanCastBothPartners": {
+    "hash": "16bc933f94a3",
+    "unsupported": "commander/duel/DuelCommanderOneCommanderCastTest.java::testNormalCommanderCanCastBothPartners: setup: Commander { player: P0, count: 3 }"
+  },
+  "commander/duel/GlimpseOfTomorrowTest.java::test_CommanderShuffledByGlimpseCanReturnToCommandZone": {
+    "hash": "77f1648b4780",
+    "unsupported": "unsupported: call assertCommandZoneCount"
+  },
+  "commander/duel/KaradorGhostChieftainTest.java::castKarador": {
+    "hash": "cac73be36a41",
+    "passes": true
+  },
+  "commander/duel/KaradorGhostChieftainTest.java::castKaradorFourTimes": {
+    "hash": "cbe6d896f42f",
+    "unsupported": "unanswered: YesNo"
+  },
+  "commander/duel/KaradorGhostChieftainTest.java::castKaradorFourTimes15Reduction": {
+    "hash": "98b4bf4088c3",
+    "unsupported": "unanswered: YesNo"
+  },
+  "commander/duel/KaradorGhostChieftainTest.java::castKaradorTwice": {
+    "hash": "d69a6852d950",
+    "unsupported": "unanswered: YesNo"
+  },
+  "commander/duel/MairsilThePretenderTest.java::useShifitingShadowAndArcanisTest": {
+    "hash": "3365614403b7",
+    "unsupported": "unsupported: unresolved value, call assertCommandZoneCount"
+  },
+  "commander/duel/MairsilThePretenderTest.java::useShifitingShadowAndEndlingTest": {
+    "hash": "17c4ee8b2b8d",
+    "unsupported": "unsupported: unresolved value, call assertCommandZoneCount"
+  },
+  "commander/duel/MairsilThePretenderTest.java::useShifitingShadowTest": {
+    "hash": "f88403e444cc",
+    "unsupported": "unsupported: call assertCommandZoneCount"
+  },
+  "commander/duel/NorinTheWaryTest.java::castNorinTheWary": {
+    "hash": "456edd2d11e9",
+    "passes": true
+  },
+  "commander/duel/NorinTheWaryTest.java::castNorinTheWaryToCommandAndNotReturn": {
+    "hash": "c2c7bbca6224",
+    "unsupported": "unsupported: call assertCommandZoneCount"
+  },
+  "commander/duel/OpalPalaceTest.java::testFirstAbility": {
+    "hash": "2022e4c80416",
+    "unsupported": "the printed scenario does not replay: commander/duel/OpalPalaceTest.java::testFirstAbility: action 3: unscripted decision: player 1 Priority (priority) in turn 2 PrecombatMain, among [Pass, PlayLand(Slot(256)) (Island)], where the scenario has player 0 answer Priority"
+  },
+  "commander/duel/TeferiMageOfZhalfirTest.java::testCommanderDamage": {
+    "hash": "c753e08ebc01",
+    "unsupported": "unsupported: call assertWonTheGame, call assertLostTheGame"
+  },
+  "commander/duel/YorvoLordOfGarenbrigOnCommandersTest.java::test_TriggerOnUroTitanOfNaturesWrath": {
+    "hash": "88eb4dff8892",
+    "unsupported": "unsupported: call checkCommandCardCount"
+  },
+  "commander/piper/ThePrismaticPiperTest1.java::testColor": {
+    "hash": "51012ad8bf49",
+    "unsupported": "unsupported: base class ThePrismaticPiperBaseTest, unresolved value"
+  },
+  "commander/piper/ThePrismaticPiperTest2.java::testColor": {
+    "hash": "48aac1fde04f",
+    "unsupported": "unsupported: base class ThePrismaticPiperBaseTest, unresolved value"
+  },
+  "commander/piper/ThePrismaticPiperTest2.java::testManaOptions": {
+    "hash": "e4892355c68f",
+    "unsupported": "unsupported: base class ThePrismaticPiperBaseTest, local variable, call Assert.assertEquals, call ManaOptionsTestUtils.assertManaOptions"
+  },
+  "commander/piper/ThePrismaticPiperTest3.java::testColor": {
+    "hash": "772b6d3bc53f",
+    "unsupported": "unsupported: base class ThePrismaticPiperBaseTest, unresolved value"
+  },
+  "commander/piper/ThePrismaticPiperTest4.java::testColor": {
+    "hash": "d72fed9c74b1",
+    "unsupported": "unsupported: base class ThePrismaticPiperBaseTest, expected exception"
+  },
+  "commander/piper/ThePrismaticPiperTest5.java::testColor": {
+    "hash": "e31da091aa49",
+    "unsupported": "unsupported: base class ThePrismaticPiperBaseTest, unresolved value"
+  },
+  "commander/piper/ThePrismaticPiperTest6.java::testColor": {
+    "hash": "d72fed9c74b1",
+    "unsupported": "unsupported: base class ThePrismaticPiperBaseTest, expected exception"
+  },
+  "commander/piper/ThePrismaticPiperTest7.java::testColor": {
+    "hash": "f23bdcf58dc5",
+    "unsupported": "unsupported: base class ThePrismaticPiperBaseTest, local variable, statement, branch, call Assert.assertEquals"
+  },
+  "commander/piper/ThePrismaticPiperTest7.java::testManaOptions": {
+    "hash": "9086871a1a3e",
+    "unsupported": "unsupported: base class ThePrismaticPiperBaseTest, local variable, call Assert.assertEquals, call ManaOptionsTestUtils.assertManaOptions"
+  },
+  "commander/piper/ThePrismaticPiperTest8.java::testColor": {
+    "hash": "d33148816b24",
+    "unsupported": "unsupported: base class ThePrismaticPiperBaseTest, unresolved value"
+  },
+  "commander/piper/ThePrismaticPiperTest8.java::testManaOptions": {
+    "hash": "81d30195c8d7",
+    "unsupported": "unsupported: base class ThePrismaticPiperBaseTest, local variable, call Assert.assertEquals, call ManaOptionsTestUtils.assertManaOptions"
+  }
+}

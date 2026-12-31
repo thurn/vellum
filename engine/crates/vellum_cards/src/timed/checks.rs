@@ -4,7 +4,7 @@
 //! scenario fails where the test does.
 
 use vellum_card::{Colors, CounterKind, Keywords, Seat, Subtype, Types, Zone};
-use vellum_engine::{Decision, Small};
+use vellum_engine::{Decision, Layout};
 use vellum_scenario::{Action, Assertion};
 use vellum_scenario_types::{PermanentState, SnapshotRef};
 
@@ -15,21 +15,21 @@ use super::{Check, SeatName};
 /// The letters of [`Colors`]' bits, in order.
 const COLORS: &str = "WUBRG";
 
-pub(super) struct Checked<'g, 'r> {
-    game: &'g mut Game<'r>,
+pub(super) struct Checked<'g, 'r, L: Layout> {
+    game: &'g mut Game<'r, L>,
     check: &'r Check,
     /// The priority a timed check runs at.
-    priority: Option<&'g Decision<Small>>,
+    priority: Option<&'g Decision<L>>,
 }
 
 /// What a check found: nothing when it holds.
 type Found = Result<Option<String>, String>;
 
-impl<'g, 'r> Checked<'g, 'r> {
+impl<'g, 'r, L: Layout> Checked<'g, 'r, L> {
     pub(super) fn new(
-        game: &'g mut Game<'r>,
+        game: &'g mut Game<'r, L>,
         check: &'r Check,
-        priority: Option<&'g Decision<Small>>,
+        priority: Option<&'g Decision<L>>,
     ) -> Self {
         Checked {
             game,
@@ -81,7 +81,7 @@ impl<'g, 'r> Checked<'g, 'r> {
         self.name(card.ok_or_else(|| format!("{} with no card", self.check.check))?)
     }
 
-    fn seats(&self) -> impl Iterator<Item = Seat> + use<> {
+    fn seats(&self) -> impl Iterator<Item = Seat> + use<L> {
         let seats = self.game.record.seats;
         (0..seats).map(Seat::new)
     }
@@ -184,6 +184,7 @@ impl<'g, 'r> Checked<'g, 'r> {
                     })
                 }
             }
+            "tapped" if check.value.is_some() => self.tapped_count()?,
             "tapped" => self.tapped()?,
             "type" => self.card_type()?,
             "subtype" => {
@@ -212,24 +213,7 @@ impl<'g, 'r> Checked<'g, 'r> {
                     |state| state.keywords.0 ^= keyword.0,
                 )?
             }
-            "attached_to" => {
-                let (host, _) = self.name(self.text()?)?;
-                self.state(
-                    |state| state.attached_to.is_some_and(|to| to.name == Some(host)),
-                    |state| {
-                        // Nothing attached where something should be, and the reverse.
-                        state.attached_to = match state.attached_to {
-                            Some(to) if to.name == Some(host) => None,
-                            _ => Some(SnapshotRef {
-                                zone: Zone::Battlefield,
-                                player: Seat::P0,
-                                name: Some(host),
-                                index: u16::MAX,
-                            }),
-                        };
-                    },
-                )?
-            }
+            "attached_to" => self.attached_to()?,
             "playable" => self.playable(has_player()?)?,
             other => return Err(format!("no assertion for {other}")),
         })
@@ -303,6 +287,113 @@ impl<'g, 'r> Checked<'g, 'r> {
             card,
             count: 1,
         }))
+    }
+
+    /// Exactly `value` permanents of the name, anyone's, are tapped, or, negated, untapped.
+    fn tapped_count(&mut self) -> Found {
+        let (card, _) = self.card()?;
+        let value: u32 = self.number::<u8>()?.into();
+        let mut counts = Vec::new();
+        for player in self.seats() {
+            let controls = Assertion::Controls {
+                player,
+                card,
+                count: 0,
+            };
+            let tapped = Assertion::Tapped {
+                player,
+                card,
+                count: 0,
+            };
+            let [has, tapped] = [controls, tapped].map(|of| match self.probe(of) {
+                None => Ok(0),
+                Some(found) => found.parse::<u8>().map_err(|_| found),
+            });
+            counts.push((player, has?, tapped?));
+        }
+        let permanents: u32 = counts.iter().map(|&(_, has, _)| u32::from(has)).sum();
+        let tapped: u32 = counts.iter().map(|&(_, _, n)| u32::from(n)).sum();
+        let found = if self.check.not {
+            permanents - tapped
+        } else {
+            tapped
+        };
+        if permanents > 0 && found == value {
+            for &(player, _, count) in &counts {
+                self.assert(Assertion::Tapped {
+                    player,
+                    card,
+                    count,
+                });
+            }
+            return Ok(None);
+        }
+        let (player, has, count) = counts[0];
+        self.assert(if permanents == 0 {
+            Assertion::Controls {
+                player,
+                card,
+                count: 1,
+            }
+        } else {
+            Assertion::Tapped {
+                player,
+                card,
+                count: has.saturating_add(count).saturating_add(1),
+            }
+        });
+        Ok(Some(found.to_string()))
+    }
+
+    /// A permanent of the check's name, anyone's, is attached to one named `value` that the
+    /// check's player controls, or, negated, none is.
+    fn attached_to(&mut self) -> Found {
+        let (card, _) = self.card()?;
+        let (host, _) = self.name(self.text()?)?;
+        let controller = self.check.player.map(SeatName::seat);
+        let on_host = |state: &PermanentState| {
+            state.attached_to.is_some_and(|to| {
+                to.name == Some(host) && controller.is_none_or(|seat| to.player == seat)
+            })
+        };
+        let mut attachments: Vec<_> = (self.game.live.snapshot()?.into_iter())
+            .filter_map(|fact| match fact {
+                Assertion::PermanentState { object, state } if object.name == Some(card) => {
+                    Some((object, state))
+                }
+                _ => None,
+            })
+            .collect();
+        // The one that is attached there, else the first.
+        attachments.sort_by_key(|(_, state)| !on_host(state));
+        let Some(&(object, mut state)) = attachments.first() else {
+            if self.check.not {
+                return Ok(None);
+            }
+            self.assert(Assertion::Controls {
+                player: controller.unwrap_or_else(|| SeatName::A.seat()),
+                card,
+                count: 1,
+            });
+            return Ok(Some("no such permanent".to_owned()));
+        };
+        if on_host(&state) != self.check.not {
+            self.assert(Assertion::PermanentState { object, state });
+            return Ok(None);
+        }
+        let found = format!("{state:?}");
+        // Nothing attached where something should be, and the reverse.
+        state.attached_to = match state.attached_to {
+            Some(_) if self.check.not => None,
+            _ => Some(SnapshotRef {
+                zone: Zone::Battlefield,
+                player: controller.unwrap_or_else(|| SeatName::A.seat()),
+                name: Some(host),
+                index: u16::MAX,
+            }),
+        };
+        self.assert(Assertion::PermanentState { object, state });
+        Ok(Some(found))
     }
 
     fn card_type(&mut self) -> Found {

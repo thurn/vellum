@@ -20,8 +20,13 @@ them. The pairs in `tools/tests/fixtures/xmage_tests/` show both sides.
 - `value` of a check: a number for the counts, `life` and `stack_size`; `[power, toughness]`
   for `power_toughness`; a string for `type` (`"creature"`), `subtype` (`"Goblin"`), `color`
   (letters of `WUBRG`), `ability` (the keyword as printed, `"first strike"`) and
-  `attached_to` (the name of the permanent that `card` is attached to). `tapped` and
-  `playable` have none. `not` negates a check.
+  `attached_to` (the name of the permanent that `card` is attached to, whose controller is
+  `player`). `playable` has none. `not` negates a check.
+- A `tapped` check with no `value` says every permanent of the name is tapped, or, with
+  `not`, none is. With a `value`, exactly that many are tapped, or, with `not`, untapped.
+- `player` is `A` to `D`, seats P0 to P3 in turn order. XMage's multiplayer games take turns
+  A, D, C, B, so the parser writes XMage's `playerD` of a four-player game as `B`.
+- `commander` marks a Commander game, whose `command` zone holds commanders.
 - `counter` of a `counter_count` check is the counter's name, `"+1/+1"` or `"loyalty"`.
 """
 
@@ -142,6 +147,7 @@ class Record(TypedDict):
     hash: str
     strict: bool
     seats: int
+    commander: NotRequired[bool]
     life: NotRequired[dict[str, int]]
     keep_library: bool
     setup: NotRequired[list[Setup]]
@@ -323,7 +329,7 @@ _CHECKS: dict[str, tuple[dict[str, Validator], dict[str, Validator]]] = {
         {"counter": _text, "value": _int},
         {"player": _seat, "card": _text},
     ),
-    "tapped": ({"card": _text}, {"player": _seat}),
+    "tapped": ({"card": _text}, {"player": _seat, "value": _int}),
     "type": _of_card(_text),
     "subtype": _of_card(_text),
     "color": _of_card(_colors),
@@ -369,6 +375,7 @@ _record: Validator = _object(
         "keep_library": _bool,
     },
     {
+        "commander": _bool,
         "life": _by_seat(_int),
         "setup": _list(
             _object(

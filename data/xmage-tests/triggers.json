@@ -1,0 +1,1050 @@
+{
+  "cards/triggers/AbattoirGhoulTest.java::testAbattoirGhoulEffect": {
+    "hash": "c5f2ed0e77d8",
+    "unsupported": "unanswered: DamageDivision"
+  },
+  "cards/triggers/AbilityOwnershipTest.java::testOwned": {
+    "hash": "70c04c58fcc4",
+    "unsupported": "unanswered: TriggerOrder"
+  },
+  "cards/triggers/AbilityOwnershipTest.java::testToGraveyard": {
+    "hash": "620845fb8f84",
+    "unsupported": "unanswered: TriggerOrder"
+  },
+  "cards/triggers/AlandraSkyDreamerTest.java::testDraw2": {
+    "hash": "06c46aeb49a5",
+    "unsupported": "unknown card Drake Token"
+  },
+  "cards/triggers/AlandraSkyDreamerTest.java::testDraw5": {
+    "hash": "10b606206bf9",
+    "unsupported": "unknown card Drake Token"
+  },
+  "cards/triggers/BaralChiefOfComplianceTest.java::testBaralTrigger": {
+    "hash": "c69505475397",
+    "unsupported": "unsupported: mode target"
+  },
+  "cards/triggers/BatwingBrumeTest.java::testOnlyBlackManaWasPaidCard": {
+    "hash": "7f4c29718549",
+    "passes": true
+  },
+  "cards/triggers/BatwingBrumeTest.java::testWhiteAndBlackManaWasPaidCard": {
+    "hash": "20d1601f1a41",
+    "passes": true
+  },
+  "cards/triggers/BecomesBlockedTest.java::testRabidElephant": {
+    "hash": "ca67c24118ad",
+    "unsupported": "unanswered: DamageDivision"
+  },
+  "cards/triggers/BecomesTargetTriggerTest.java::testBothModes": {
+    "hash": "3655f130ec14",
+    "unsupported": "unanswered: TriggerOrder"
+  },
+  "cards/triggers/BecomesTargetTriggerTest.java::testDormantGomazoa": {
+    "hash": "b8abda6ac7c6",
+    "unsupported": "unsupported: call checkPermanentTapped"
+  },
+  "cards/triggers/BecomesTargetTriggerTest.java::testFirstMode": {
+    "hash": "854b3617f410",
+    "unsupported": "unknown card Treasure Token"
+  },
+  "cards/triggers/BecomesTargetTriggerTest.java::testFracturedLoyalty": {
+    "hash": "87877221e6e7",
+    "unsupported": "unsupported: call assertDamageReceived"
+  },
+  "cards/triggers/BecomesTargetTriggerTest.java::testGlyphKeeperCountersFirstAbilityButNotSecondOne": {
+    "hash": "fe5d50599e8d",
+    "unsupported": "unsupported: comparison scope"
+  },
+  "cards/triggers/BecomesTargetTriggerTest.java::testGlyphKeeperCountersFirstSpell": {
+    "hash": "3153a935e907",
+    "passes": true
+  },
+  "cards/triggers/BecomesTargetTriggerTest.java::testGlyphKeeperCountersFirstSpellButNotSecondSpell": {
+    "hash": "16bbe4eadf71",
+    "passes": true
+  },
+  "cards/triggers/BecomesTargetTriggerTest.java::testGlyphKeeperCountersFirstSpellEachTurn": {
+    "hash": "9b521f3301b3",
+    "passes": true
+  },
+  "cards/triggers/BecomesTargetTriggerTest.java::testIllusionaryArmor": {
+    "hash": "190233296c1c",
+    "unsupported": "unsupported: call assertDamageReceived"
+  },
+  "cards/triggers/BecomesTargetTriggerTest.java::testSecondMode": {
+    "hash": "9b9b3a4ea4d1",
+    "unsupported": "unknown card Treasure Token"
+  },
+  "cards/triggers/BecomesTargetTriggerTest.java::testThunderbreakRegent": {
+    "hash": "c21fe2d68cb6",
+    "unsupported": "unsupported: call assertDamageReceived"
+  },
+  "cards/triggers/BecomesTargetTriggerTest.java::testVeneratedRotpriest": {
+    "hash": "9261890dbbeb",
+    "passes": true
+  },
+  "cards/triggers/BecomesTheTargetTest.java::testWillbreakerAbility": {
+    "hash": "9a381959785f",
+    "unsupported": "unanswered: Mode"
+  },
+  "cards/triggers/BiovisionaryTest.java::testFourWin": {
+    "hash": "16a29d6a23c2",
+    "unsupported": "unsupported: call assertLostTheGame, call assertWonTheGame"
+  },
+  "cards/triggers/BiovisionaryTest.java::testFourWithThreeClonesWin": {
+    "hash": "1e5102d6952a",
+    "unsupported": "unsupported: call assertLostTheGame, call assertWonTheGame"
+  },
+  "cards/triggers/BlocksAllTriggeredAbilityTest.java::test_BlocksMultipleCreatures_TriggersOnce": {
+    "hash": "d88c9e5ab689",
+    "unsupported": "unanswered: DamageDivision"
+  },
+  "cards/triggers/BlocksAllTriggeredAbilityTest.java::test_FilterAndTargetPlayer_TetsukoUmezawaPursuer": {
+    "hash": "e57b66a1a613",
+    "passes": true
+  },
+  "cards/triggers/BlocksAllTriggeredAbilityTest.java::test_Filter_PerimeterCaptain": {
+    "hash": "41f60d45e436",
+    "passes": true
+  },
+  "cards/triggers/BlocksAllTriggeredAbilityTest.java::test_TargetPermanent": {
+    "hash": "800c601f20a1",
+    "unsupported": "unsupported: custom card"
+  },
+  "cards/triggers/BlocksAllTriggeredAbilityTest.java::test_TargetPermanent_TwoBlockers": {
+    "hash": "a0918ed3d28a",
+    "unsupported": "unsupported: custom card"
+  },
+  "cards/triggers/BlocksAllTriggeredAbilityTest.java::test_TargetPlayer_BattleStrain": {
+    "hash": "31b4e4c857a0",
+    "passes": true
+  },
+  "cards/triggers/BlocksAllTriggeredAbilityTest.java::test_TargetPlayer_CarnageGladiator": {
+    "hash": "1abdb330100b",
+    "passes": true
+  },
+  "cards/triggers/BloodbraidElfTest.java::testCascade": {
+    "hash": "42a226d4e018",
+    "unsupported": "unanswered: CastOffer"
+  },
+  "cards/triggers/BonecladNecromancerTest.java::testBonecladNecromancerCanExileCreaturesFromOtherGraveyard": {
+    "hash": "e669df6eb933",
+    "unsupported": "unknown card Zombie Token"
+  },
+  "cards/triggers/BonecladNecromancerTest.java::testBonecladNecromancerCanExileCreaturesFromOwnGraveyard": {
+    "hash": "170001a71ebf",
+    "unsupported": "unknown card Zombie Token"
+  },
+  "cards/triggers/BonecladNecromancerTest.java::testBonecladNecromancerCantExileNonCreatures": {
+    "hash": "4433c9e4d2b9",
+    "unsupported": "unknown card Zombie Token"
+  },
+  "cards/triggers/BroodSliverTest.java::testTokenCreatedBySliverController": {
+    "hash": "c00ce44e2518",
+    "unsupported": "unknown card Sliver Token"
+  },
+  "cards/triggers/CardsLeaveGraveyardTriggeredAbilityTest.java::test_CastFromGraveyard": {
+    "hash": "37648bdd8af6",
+    "unsupported": "unmatched_ability: Flashback"
+  },
+  "cards/triggers/CardsLeaveGraveyardTriggeredAbilityTest.java::test_DuringYourTurn": {
+    "hash": "5b03b025ab89",
+    "unsupported": "unknown card Treasure Token"
+  },
+  "cards/triggers/CardsLeaveGraveyardTriggeredAbilityTest.java::test_Filter_CreatureCards": {
+    "hash": "998e5992dca9",
+    "unsupported": "unknown card Bat Token"
+  },
+  "cards/triggers/ColorCausedTriggerTest.java::testGhostfire": {
+    "hash": "589696e24430",
+    "passes": true
+  },
+  "cards/triggers/CounterRemovalTests.java::CounterRemovalTest": {
+    "hash": "65536e2ba4b3",
+    "unsupported": "unsupported: local variable, custom card, assignment, loop, unresolved value"
+  },
+  "cards/triggers/DayOfTheDragonsTest.java::TestTokensAreCreated": {
+    "hash": "49a5e5e78a7a",
+    "unsupported": "unknown card Dragon Token"
+  },
+  "cards/triggers/DayOfTheDragonsTest.java::TestTokensAreCreatedAndExiled": {
+    "hash": "16b3d1a5a908",
+    "unsupported": "unknown card Dragon Token"
+  },
+  "cards/triggers/DefiantVanguardTest.java::testAllDestroyed": {
+    "hash": "074d0103a2ec",
+    "passes": true
+  },
+  "cards/triggers/DefiantVanguardTest.java::testSaveCreatureWithCloudshift": {
+    "hash": "4b313bb7447a",
+    "unsupported": "unsupported: ignored by XMage"
+  },
+  "cards/triggers/DelayedTriggerTest.java::testOtherworldlyJourney1": {
+    "hash": "9f3413d1846a",
+    "passes": true
+  },
+  "cards/triggers/DivineVisitationTest.java::testDivineVisitationDoesNotReplaceNoncreatureTokens": {
+    "hash": "c9c52f0a233b",
+    "unsupported": "unknown card Treasure Token"
+  },
+  "cards/triggers/DivineVisitationTest.java::testDivineVisitationReplacesCreatureTokens": {
+    "hash": "1efc2fb955dc",
+    "unsupported": "permanent_count with no card"
+  },
+  "cards/triggers/DivineVisitationTest.java::testSacrificeEOT": {
+    "hash": "07925c53b0a5",
+    "unsupported": "unknown card Human Token"
+  },
+  "cards/triggers/DrawNCardsTest.java::testAdditionalTriggers": {
+    "hash": "8d4f5ea3d81c",
+    "unsupported": "unmatched_ability: {3}, {T}: Draw two cards"
+  },
+  "cards/triggers/DrawTriggeredTest.java::DaysUndoingTriggeredDrewEventAreRemovedTest": {
+    "hash": "722e7ccffccc",
+    "unsupported": "the game never stops at turn 2 Untap"
+  },
+  "cards/triggers/DrawTriggeredTest.java::EdricSpymasterOfTrestTest": {
+    "hash": "e7db01428d41",
+    "unsupported": "unanswered: YesNo"
+  },
+  "cards/triggers/DrawTriggeredTest.java::TwoConsecratedSphinxDifferentPlayers": {
+    "hash": "b4727b1d5e80",
+    "passes": true
+  },
+  "cards/triggers/DrawTriggeredTest.java::TwoConsecratedSphinxSamePlayer": {
+    "hash": "349ddf3d84e0",
+    "unsupported": "unanswered: YesNo"
+  },
+  "cards/triggers/EnterLeaveBattlefieldExileTargetTest.java::testAngelOfSerenityExile": {
+    "hash": "a31b5c9abdc2",
+    "passes": true
+  },
+  "cards/triggers/EnterLeaveBattlefieldExileTargetTest.java::testAngelOfSerenityExileReturn": {
+    "hash": "0b03d39602ea",
+    "unsupported": "unanswered: YesNo"
+  },
+  "cards/triggers/EnterLeaveBattlefieldExileTargetTest.java::testAngelOfSerenityTargets": {
+    "hash": "3313ee85fe6d",
+    "unsupported": "unanswered: Target"
+  },
+  "cards/triggers/EntersBattlefieldOneOrMoreTriggerTest.java::testZoneChangeMulti": {
+    "hash": "caa6e3e8aa6d",
+    "unsupported": "unknown card Salamander Warrior Token"
+  },
+  "cards/triggers/EntersTheBattlefieldTriggerTest.java::testCopyNoxiousGhoul": {
+    "hash": "a3fa4967cf95",
+    "unsupported": "unsupported: comparison scope"
+  },
+  "cards/triggers/EntersTheBattlefieldTriggerTest.java::testDiluvianPrimordial": {
+    "hash": "0771de4408aa",
+    "unsupported": "unanswered: CastOffer"
+  },
+  "cards/triggers/EntersTheBattlefieldTriggerTest.java::testHearthcageGiant": {
+    "hash": "945f71ab1aaa",
+    "unsupported": "unknown card Elemental Shaman Token"
+  },
+  "cards/triggers/EntersTheBattlefieldTriggerTest.java::testNoxiousGhoul2": {
+    "hash": "05fb248f36b1",
+    "unsupported": "unknown card Whenever"
+  },
+  "cards/triggers/EntersTheBattlefieldTriggerTest.java::testScionOfVituGhaziConditionNotTrue": {
+    "hash": "a06feb2ba098",
+    "unsupported": "unknown card Bird Token"
+  },
+  "cards/triggers/EntersTheBattlefieldTriggerTest.java::testWildPair": {
+    "hash": "6e54c11419f0",
+    "unsupported": "unanswered: ChooseUpTo"
+  },
+  "cards/triggers/EntersTheBattlefieldTriggerTest.java::test_MultiTriggersAndSpellLKI": {
+    "hash": "1c829780536b",
+    "unsupported": "unknown card Uro, Titan of Nature's Wrath with Escape"
+  },
+  "cards/triggers/ExpendTest.java::test_CastAdventure_Trigger": {
+    "hash": "4edadcccae35",
+    "unsupported": "unknown card Bear Token"
+  },
+  "cards/triggers/ExpendTest.java::test_Cycling_NoTrigger": {
+    "hash": "06bc50f1c5ba",
+    "unsupported": "unknown card Zombie Token"
+  },
+  "cards/triggers/ExpendTest.java::test_Expend4_OnPayingSingleSpell_3Mana_NoTrigger": {
+    "hash": "a4a21ef5bda5",
+    "passes": true
+  },
+  "cards/triggers/ExpendTest.java::test_Expend4_OnPayingSingleSpell_4Mana_Trigger": {
+    "hash": "39ecfa94b404",
+    "passes": true
+  },
+  "cards/triggers/ExpendTest.java::test_Expend4_OnPayingSingleSpell_5Mana_Trigger": {
+    "hash": "2140167ec3d5",
+    "passes": true
+  },
+  "cards/triggers/ExpendTest.java::test_Expend8_Cast7Drop_NoTrigger": {
+    "hash": "9195511edf16",
+    "unsupported": "unanswered: ChooseObject"
+  },
+  "cards/triggers/ExpendTest.java::test_Expend8_Cast8Drop_Trigger": {
+    "hash": "932f83a89a70",
+    "unsupported": "unanswered: ChooseObject"
+  },
+  "cards/triggers/ExpendTest.java::test_JustTappingForMana_NoTrigger": {
+    "hash": "d413ff2626e9",
+    "unsupported": "unmatched_ability: {T}: Add {U}"
+  },
+  "cards/triggers/ExpendTest.java::test_OneTriggerEachTurn": {
+    "hash": "8bce90d604db",
+    "passes": true
+  },
+  "cards/triggers/FathomMageTest.java::testDrawCardsAddedCounters": {
+    "hash": "e88a184d647d",
+    "unsupported": "unanswered: YesNo"
+  },
+  "cards/triggers/FathomMageTest.java::testDrawCardsEntersTheBattlefield": {
+    "hash": "80a30cba144e",
+    "unsupported": "unsupported: local variable, call Assert.assertEquals"
+  },
+  "cards/triggers/GeistOfSaintTraftTest.java::testTokenwillBeCreated": {
+    "hash": "5e596e40fe9e",
+    "unsupported": "unknown card Angel Token"
+  },
+  "cards/triggers/GeistOfSaintTraftTest.java::testTokenwillBeExiled": {
+    "hash": "21ceefd66e2a",
+    "unsupported": "unknown card Angel Token"
+  },
+  "cards/triggers/GodEternalDiesTriggeredAbilityTest.java::dyingTriggers": {
+    "hash": "7d00153027f6",
+    "unsupported": "unsupported: local variable, call Assert.assertEquals"
+  },
+  "cards/triggers/GodEternalDiesTriggeredAbilityTest.java::exilingTriggers": {
+    "hash": "7f27ec3ccc33",
+    "unsupported": "unsupported: local variable, call Assert.assertEquals"
+  },
+  "cards/triggers/GoldnightCommanderTest.java::testThreeCreaturesEnterAtTheSameTime": {
+    "hash": "ca9325c1e1e5",
+    "unsupported": "unsupported: comparison scope"
+  },
+  "cards/triggers/GolemsHeartTest.java::testFirstTriggeredAbility": {
+    "hash": "52298aaa7deb",
+    "unsupported": "unanswered: YesNo"
+  },
+  "cards/triggers/GripOfChaosTest.java::noValidTargetsTest": {
+    "hash": "2bc1e39caffe",
+    "unsupported": "unsupported: call getPermanent, branch"
+  },
+  "cards/triggers/HeartbeatOfSpringTest.java::testWorksForUrzasLand": {
+    "hash": "d5ac5fe1d0a5",
+    "unsupported": "unmatched_ability: {T}: matches several abilities"
+  },
+  "cards/triggers/HoodedAssassinTest.java::testFirstTriggeredAbility": {
+    "hash": "50c570798cfa",
+    "passes": true
+  },
+  "cards/triggers/JourneyToNowhereTest.java::testTargetGetsExiled": {
+    "hash": "a8a01d49a7b2",
+    "passes": true
+  },
+  "cards/triggers/JourneyToNowhereTest.java::testTargetGetsExiledAndDoesNeverReturn": {
+    "hash": "3de8622bc86e",
+    "unsupported": "unknown card When {this} enters"
+  },
+  "cards/triggers/JourneyToNowhereTest.java::testTargetGetsExiledAndDoesNeverReturnAndJourneyPlayedAgain": {
+    "hash": "f031dc8fd937",
+    "unsupported": "unsupported: stack clause"
+  },
+  "cards/triggers/MelekIzzetParagonTest.java::testCopyZenith": {
+    "hash": "0e124c60e5d6",
+    "unsupported": "unanswered: Target"
+  },
+  "cards/triggers/MephidrossVampireTest.java::testMultiTriggers": {
+    "hash": "35173839ec01",
+    "unsupported": "unsupported: call Assert.assertEquals"
+  },
+  "cards/triggers/OblivionRingTest.java::testExilePlaneswalker": {
+    "hash": "5e2eae2baaa3",
+    "unsupported": "unmatched_ability: -1: Target player draws a card"
+  },
+  "cards/triggers/OblivionRingTest.java::testFirstTriggeredAbility": {
+    "hash": "ff6bf46b0d47",
+    "passes": true
+  },
+  "cards/triggers/OneOrMoreCardsGoToGraveyardTest.java::TestCrawlingSensation": {
+    "hash": "91bbebc565f7",
+    "unsupported": "unknown card Insect Token"
+  },
+  "cards/triggers/PollutedBondsTest.java::PollutedBondsOwnLand": {
+    "hash": "41b9852f46d6",
+    "passes": true
+  },
+  "cards/triggers/PollutedBondsTest.java::PollutedBondsSimple": {
+    "hash": "6630a2b9aa15",
+    "passes": true
+  },
+  "cards/triggers/PossibilityStormTest.java::TestWithCrypticCommand": {
+    "hash": "dbe2f6f9f6ac",
+    "unsupported": "unknown card Whenever a player casts"
+  },
+  "cards/triggers/PossibilityStormTest.java::TestWithZoeticCavern": {
+    "hash": "729de012775e",
+    "unsupported": "unknown card Zoetic Cavern using Morph"
+  },
+  "cards/triggers/RadCounterTriggerTest.java::test_Fallout_3_Multiple_Turns": {
+    "hash": "bf514fcfca11",
+    "unsupported": "unsupported: helper method"
+  },
+  "cards/triggers/RanarTheEverWatchfulTest.java::testRanarExiledCardsFromHand": {
+    "hash": "f1f6eb6d652c",
+    "unsupported": "unknown card Spirit Token"
+  },
+  "cards/triggers/RanarTheEverWatchfulTest.java::testRanarWithCurseOfTheSwine": {
+    "hash": "9d8a57a38fcb",
+    "unsupported": "unknown card Boar Token"
+  },
+  "cards/triggers/ReturnToBattlefieldEffectsTest.java::testDeathmistRaptor": {
+    "hash": "9d12ab1a1296",
+    "unsupported": "unknown card Pine Walker using Morph"
+  },
+  "cards/triggers/ReturnToBattlefieldEffectsTest.java::testMarchesatheBlackRose": {
+    "hash": "6305d7c0e7db",
+    "unsupported": "unanswered: TriggerOrder"
+  },
+  "cards/triggers/ReturnToBattlefieldEffectsTest.java::testMarchesatheBlackRoseAfterExile": {
+    "hash": "b5419c4a93c5",
+    "unsupported": "unanswered: TriggerOrder"
+  },
+  "cards/triggers/ReturnToBattlefieldEffectsTest.java::testNecroskitter1": {
+    "hash": "4aaf91189df8",
+    "unsupported": "unanswered: YesNo"
+  },
+  "cards/triggers/ReturnToBattlefieldEffectsTest.java::testSaffiEriksdotter": {
+    "hash": "68ecb853731d",
+    "unsupported": "unmatched_ability: Sacrifice {this}: When target creature"
+  },
+  "cards/triggers/ReturnToHandEffectsTest.java::testDemonicVigor": {
+    "hash": "87bd1ad2e333",
+    "unsupported": "unsupported: helper method"
+  },
+  "cards/triggers/ReturnToHandEffectsTest.java::testDemonicVigorAgain": {
+    "hash": "3178b799fbe8",
+    "unsupported": "unsupported: helper method"
+  },
+  "cards/triggers/ReturnToHandEffectsTest.java::testDemonicVigorMDFC": {
+    "hash": "d0d9a95a2033",
+    "unsupported": "unsupported: helper method"
+  },
+  "cards/triggers/ReturnToHandEffectsTest.java::testDemonicVigorMDFCAgain": {
+    "hash": "c78446c3cb92",
+    "unsupported": "unsupported: helper method"
+  },
+  "cards/triggers/ReturnToHandEffectsTest.java::testDemonicVigorZoneChange": {
+    "hash": "0bd780bee6e3",
+    "unsupported": "unsupported: helper method"
+  },
+  "cards/triggers/ReturnToHandEffectsTest.java::testStormfrontRidersTriggerForToken": {
+    "hash": "43c47fd98082",
+    "unsupported": "unanswered: ChooseObject"
+  },
+  "cards/triggers/ReturnToHandEffectsTest.java::testZendikon": {
+    "hash": "50fdcff061df",
+    "unsupported": "unsupported: helper method"
+  },
+  "cards/triggers/ReturnToHandEffectsTest.java::testZendikonMDFC": {
+    "hash": "5fd804584998",
+    "unsupported": "unsupported: helper method"
+  },
+  "cards/triggers/ReturnToHandEffectsTest.java::testZendikonPathwayBottom": {
+    "hash": "217281298e4a",
+    "unsupported": "unsupported: helper method"
+  },
+  "cards/triggers/ReturnToHandEffectsTest.java::testZendikonPathwayTop": {
+    "hash": "3403be4b914c",
+    "unsupported": "unsupported: helper method"
+  },
+  "cards/triggers/ReturnToHandEffectsTest.java::test_ReturnToHandTargetEffect_CanWorkWithCopies": {
+    "hash": "6865f13f95c7",
+    "unsupported": "unsupported: call checkStackObject, copy mark, lambda"
+  },
+  "cards/triggers/SacredGroundTest.java::testTriggeredAbilityReturnedToBattlefield": {
+    "hash": "973edeb62115",
+    "unsupported": "unanswered: which way to cast Faultgrinder"
+  },
+  "cards/triggers/SacredGroundTest.java::testWithSurgicalExtraction": {
+    "hash": "830c6a448afa",
+    "unsupported": "unanswered: Mode"
+  },
+  "cards/triggers/SelvalaHeartOfTheWildsTest.java::test_NoTriggerOnLowerPower": {
+    "hash": "d26a906a051a",
+    "passes": true
+  },
+  "cards/triggers/SelvalaHeartOfTheWildsTest.java::test_TriggerOnBigBoosted": {
+    "hash": "8c4f49cf9ac0",
+    "unsupported": "unsupported: call checkStackObject"
+  },
+  "cards/triggers/ShapeStealerTest.java::testShapeStealerSingleBlocker": {
+    "hash": "dca8b0b194bc",
+    "unsupported": "unsupported: call assertDamageReceived"
+  },
+  "cards/triggers/ShuffleTriggeredTest.java::testWidespreadPanicDoesTrigger": {
+    "hash": "8269ec250645",
+    "unsupported": "unanswered: ChooseUpTo"
+  },
+  "cards/triggers/SoulWardenTest.java::testDisabledEffectOnChangeZone": {
+    "hash": "d67d4eaac140",
+    "unsupported": "unknown card Soldier Token"
+  },
+  "cards/triggers/SpellCastTriggerTest.java::testDiamondKnightTrigger": {
+    "hash": "206331490c7d",
+    "unsupported": "unknown card Glimpse of Freedom with Escape"
+  },
+  "cards/triggers/SpellCastTriggerTest.java::testHarnessTheStormFirstTurn": {
+    "hash": "f7deab4fb833",
+    "unsupported": "unanswered: CastOffer"
+  },
+  "cards/triggers/SpellCastTriggerTest.java::testHarnessTheStormThirdTurn": {
+    "hash": "cb26d1590607",
+    "unsupported": "unanswered: CastOffer"
+  },
+  "cards/triggers/SpellCastTriggerTest.java::testMonasteryMentor": {
+    "hash": "5bd6d9e6d854",
+    "unsupported": "unanswered: TriggerOrder"
+  },
+  "cards/triggers/SpellskiteTest.java::testAfterChangeOfController": {
+    "hash": "5a8feafb0274",
+    "unsupported": "unanswered: Mode"
+  },
+  "cards/triggers/SpellskiteTest.java::testDisabledEffectOnChangeZone": {
+    "hash": "5cc8a6df9bb2",
+    "unsupported": "unanswered: Mode"
+  },
+  "cards/triggers/SpellskiteTest.java::testRedirectBolt": {
+    "hash": "b7bf98c5b7df",
+    "unsupported": "unanswered: Mode"
+  },
+  "cards/triggers/SpellskiteTest.java::testSpellskite": {
+    "hash": "d513744487d2",
+    "unsupported": "unsupported: mode target"
+  },
+  "cards/triggers/SpellskiteTest.java::testSpellskite2": {
+    "hash": "ce46f7faa793",
+    "unsupported": "unsupported: mode target"
+  },
+  "cards/triggers/SpellskiteTest.java::testThatSpellSkiteCantBeTargetedTwiceOrMore": {
+    "hash": "7046c10ac3f4",
+    "unsupported": "unanswered: ChooseObject"
+  },
+  "cards/triggers/SpellskiteTest.java::testThatSplitDamageCanGetRedirected": {
+    "hash": "b159975d2fb1",
+    "unsupported": "unanswered: Target"
+  },
+  "cards/triggers/SpellskiteTest.java::testThatSplitDamageGetsRedirectedFromTheCorrectChoice": {
+    "hash": "ba5d35e69783",
+    "unsupported": "unanswered: ChooseObject"
+  },
+  "cards/triggers/StateBaseTriggeredAbilityTest.java::test_GraspOfFate_DelayedTriggerMustResolveImmediately": {
+    "hash": "a7972d6fc3b2",
+    "unsupported": "unsupported: ignored by XMage, custom card, check of another player's permanents"
+  },
+  "cards/triggers/StateBaseTriggeredAbilityTest.java::test_WithStack": {
+    "hash": "798f42f9e5e1",
+    "unsupported": "unsupported: custom card, call checkStackObject"
+  },
+  "cards/triggers/StateBaseTriggeredAbilityTest.java::test_WithoutStack": {
+    "hash": "634f1d124701",
+    "unsupported": "unsupported: custom card, call checkStackObject"
+  },
+  "cards/triggers/StormCauldronTest.java::testLandNotReturnedToHand": {
+    "hash": "79018a60777e",
+    "unsupported": "unmatched_ability: {T}, Sacrifice"
+  },
+  "cards/triggers/StormCauldronTest.java::testRegular": {
+    "hash": "138dc19cbac9",
+    "unsupported": "unmatched_ability: {T}"
+  },
+  "cards/triggers/StrictProctorTest.java::testStrictProctorNotPaid": {
+    "hash": "e8b7bf10a602",
+    "passes": true
+  },
+  "cards/triggers/StrictProctorTest.java::testStrictProctorPaid": {
+    "hash": "7d76a921e98f",
+    "passes": true
+  },
+  "cards/triggers/WoodlandChampionTest.java::test_TriggerOnTwoTokens": {
+    "hash": "e3887218f587",
+    "unsupported": "unknown card Squirrel Token"
+  },
+  "cards/triggers/WorldgorgerDragonTest.java::testWithAnimateDead": {
+    "hash": "97a63babe060",
+    "unsupported": "unsupported: mana in pool"
+  },
+  "cards/triggers/WorldgorgerDragonTest.java::testWithAnimateDeadDifferentTargets": {
+    "hash": "46ed6002c302",
+    "unsupported": "unsupported: mana in pool, call Assert.assertEquals"
+  },
+  "cards/triggers/ZadaHedronGrinderTest.java::testTargetsByAI": {
+    "hash": "08bfe829a39c",
+    "unsupported": "unanswered: ChooseObject"
+  },
+  "cards/triggers/ZadaHedronGrinderTest.java::testTargetsByTestPlayer": {
+    "hash": "a7454772c59a",
+    "unsupported": "unanswered: ChooseObject"
+  },
+  "cards/triggers/ZurTheEnchanterTest.java::testAuraToBattlefieldDoesNotTarget": {
+    "hash": "26b468c480b6",
+    "unsupported": "unanswered: YesNo"
+  },
+  "cards/triggers/damage/DamageMultiLifelinkTriggerTest.java::testCreatureDamageTargetAndSelf": {
+    "hash": "33b94391dd0d",
+    "unsupported": "unsupported: ignored by XMage, call assertDamageReceived"
+  },
+  "cards/triggers/damage/DamageMultiLifelinkTriggerTest.java::testCreatureDamageTargetAndYou": {
+    "hash": "5ee04c81404a",
+    "unsupported": "unsupported: ignored by XMage, call assertDamageReceived"
+  },
+  "cards/triggers/damage/DamageMultiLifelinkTriggerTest.java::testSpellDamagePlayerAndControlled": {
+    "hash": "9c48ebea043b",
+    "unsupported": "unsupported: ignored by XMage, call assertDamageReceived"
+  },
+  "cards/triggers/damage/DamageMultiLifelinkTriggerTest.java::testSpellDamageTargetAndController": {
+    "hash": "e8f35abd02bc",
+    "unsupported": "unsupported: ignored by XMage, call assertDamageReceived"
+  },
+  "cards/triggers/damage/DamageMultiLifelinkTriggerTest.java::testSpellDamageTargetAndTarget": {
+    "hash": "d0c96ab49e55",
+    "unsupported": "unsupported: ignored by XMage, call assertDamageReceived"
+  },
+  "cards/triggers/damage/DamageMultiLifelinkTriggerTest.java::testSpellDamageTargetAndYou": {
+    "hash": "1e1f95b6c6ae",
+    "unsupported": "unsupported: ignored by XMage, call assertDamageReceived"
+  },
+  "cards/triggers/damage/DamageMultiLifelinkTriggerTest.java::testSpellDamageThreeTargets": {
+    "hash": "3cf3fecf50d2",
+    "unsupported": "unsupported: ignored by XMage, call assertDamageReceived"
+  },
+  "cards/triggers/damage/DamageMultiTriggerTest.java::testCreatureDamageTargetAndSelf": {
+    "hash": "8a35d152c58b",
+    "unsupported": "unsupported: call assertDamageReceived"
+  },
+  "cards/triggers/damage/DamageMultiTriggerTest.java::testCreatureDamageTargetAndYou": {
+    "hash": "16fdf5b51054",
+    "unsupported": "unsupported: call assertDamageReceived"
+  },
+  "cards/triggers/damage/DamageMultiTriggerTest.java::testSpellDamagePlayerAndControlled": {
+    "hash": "9c48ebea043b",
+    "unsupported": "unsupported: call assertDamageReceived"
+  },
+  "cards/triggers/damage/DamageMultiTriggerTest.java::testSpellDamageTargetAndController": {
+    "hash": "e8f35abd02bc",
+    "unsupported": "unsupported: call assertDamageReceived"
+  },
+  "cards/triggers/damage/DamageMultiTriggerTest.java::testSpellDamageTargetAndTarget": {
+    "hash": "d0c96ab49e55",
+    "unsupported": "unsupported: call assertDamageReceived"
+  },
+  "cards/triggers/damage/DamageMultiTriggerTest.java::testSpellDamageTargetAndYou": {
+    "hash": "1e1f95b6c6ae",
+    "unsupported": "unsupported: call assertDamageReceived"
+  },
+  "cards/triggers/damage/DamageMultiTriggerTest.java::testSpellDamageThreeTargets": {
+    "hash": "6732f32bc7be",
+    "unsupported": "unsupported: call assertDamageReceived"
+  },
+  "cards/triggers/damage/DealsCombatDamageTriggerTest.java::noTriggerOtherDealsDamage": {
+    "hash": "eb206af79726",
+    "passes": true
+  },
+  "cards/triggers/damage/DealsCombatDamageTriggerTest.java::triggerSourceDealsDamage": {
+    "hash": "2e86248349ec",
+    "passes": true
+  },
+  "cards/triggers/damage/DestroyPlaneswalkerWhenDamagedTest.java::nullFilterTest": {
+    "hash": "3233d5438dce",
+    "unsupported": "unsupported: custom card"
+  },
+  "cards/triggers/damage/DonnaNobleTests.java::DonnaAndPairedBothDamagedDiffSourceTest": {
+    "hash": "543015c2fcc8",
+    "unsupported": "unsupported: unresolved value"
+  },
+  "cards/triggers/damage/DonnaNobleTests.java::DonnaAndPairedBothDamagedSingleSourceTest": {
+    "hash": "dd00f5d547a4",
+    "unsupported": "unsupported: unresolved value"
+  },
+  "cards/triggers/damage/DonnaNobleTests.java::PairedCreature2To1Test": {
+    "hash": "6ec8d750f8fe",
+    "unsupported": "unsupported: unresolved value"
+  },
+  "cards/triggers/damage/FelixFiveBootsTest.java::testBatchEvent": {
+    "hash": "812d48485432",
+    "unsupported": "unknown card Blood Token"
+  },
+  "cards/triggers/damage/FelixFiveBootsTest.java::testNoBonusTriggerForEnemy": {
+    "hash": "b1c3e92413a6",
+    "passes": true
+  },
+  "cards/triggers/damage/GravebladeMarauderTest.java::testTwoAttackers": {
+    "hash": "62403e04d6da",
+    "passes": true
+  },
+  "cards/triggers/damage/HixusPrisonWardenTest.java::testCreatureIsExiled": {
+    "hash": "a2ba63714b26",
+    "passes": true
+  },
+  "cards/triggers/damage/HixusPrisonWardenTest.java::testCreatureIsExiledAndDoesReturn": {
+    "hash": "2f3fc34d28d7",
+    "unsupported": "unsupported: local variable, call Assert.assertEquals"
+  },
+  "cards/triggers/damage/ObNixilisCaptiveKingpinTest.java::damage1Opp1Point": {
+    "hash": "86ffd7f1359e",
+    "passes": true
+  },
+  "cards/triggers/damage/ObNixilisCaptiveKingpinTest.java::damage1Opp1PointCont2Points": {
+    "hash": "c4e621cc05e6",
+    "unsupported": "unsupported: unresolved value"
+  },
+  "cards/triggers/damage/ObNixilisCaptiveKingpinTest.java::damage1Opp2Points": {
+    "hash": "c2ba58b90435",
+    "passes": true
+  },
+  "cards/triggers/damage/ObNixilisCaptiveKingpinTest.java::damage2Opp1Point": {
+    "hash": "53dfc98a226e",
+    "passes": true
+  },
+  "cards/triggers/damage/ObNixilisCaptiveKingpinTest.java::damage2Opp2Points": {
+    "hash": "9993d3b8aac1",
+    "passes": true
+  },
+  "cards/triggers/damage/ObNixilisCaptiveKingpinTest.java::damageController1Point": {
+    "hash": "efb1f36af158",
+    "passes": true
+  },
+  "cards/triggers/damage/OsseousSticktwisterTest.java::testDamage": {
+    "hash": "10972d8b97c0",
+    "unsupported": "unknown card Priest Of Titania"
+  },
+  "cards/triggers/damage/OsseousSticktwisterTest.java::testDelirium": {
+    "hash": "e372ee84d9f1",
+    "unsupported": "the game never stops at turn 2 Untap"
+  },
+  "cards/triggers/damage/OsseousSticktwisterTest.java::testDiscard": {
+    "hash": "ca3392d5c2a7",
+    "unsupported": "the game never stops at turn 2 Untap"
+  },
+  "cards/triggers/damage/OsseousSticktwisterTest.java::testModifiedDamage": {
+    "hash": "de00754d1e27",
+    "unsupported": "unknown card Priest Of Titania"
+  },
+  "cards/triggers/damage/OsseousSticktwisterTest.java::testSacrifice": {
+    "hash": "76adb36c0363",
+    "unsupported": "the game never stops at turn 2 Untap"
+  },
+  "cards/triggers/damage/SpitemareTest.java::combatDamageTargetCreature": {
+    "hash": "a053a67a6ff0",
+    "passes": true
+  },
+  "cards/triggers/damage/SpitemareTest.java::combatDamageTargetPlayer": {
+    "hash": "2a99fa46098c",
+    "passes": true
+  },
+  "cards/triggers/damage/SpitemareTest.java::nonCombatDamageTargetCreature": {
+    "hash": "35205b9a924a",
+    "passes": true
+  },
+  "cards/triggers/damage/SpitemareTest.java::nonCombatDamageTargetPlayer": {
+    "hash": "98b431e288ee",
+    "passes": true
+  },
+  "cards/triggers/damage/SyrCarahTheBoldTest.java::test_Damage": {
+    "hash": "03416439018e",
+    "unsupported": "unmatched_ability: {T}: {this} deals"
+  },
+  "cards/triggers/damage/SyrCarahTheBoldTest.java::test_DamageWithCopyAbility": {
+    "hash": "270faf1f255f",
+    "unsupported": "unmatched_ability: {T}: {this} deals"
+  },
+  "cards/triggers/damage/TamiyoUpriserCrownedTest.java::testTamiyoUpriserCrowned": {
+    "hash": "4b5fa8c96057",
+    "unsupported": "unanswered: TriggerOrder"
+  },
+  "cards/triggers/delayed/DamagedBatchTests.java::DamageBatchForOnePermanent2EventTest": {
+    "hash": "7680159b8127",
+    "unsupported": "unsupported: unresolved value"
+  },
+  "cards/triggers/delayed/DamagedBatchTests.java::DamageBatchForOnePermanent2To1Test": {
+    "hash": "7e0883df652b",
+    "unsupported": "unsupported: unresolved value"
+  },
+  "cards/triggers/delayed/MeriekeRiBeritTest.java::testCreatureWasDestroyed": {
+    "hash": "4a38ab5d4205",
+    "passes": true
+  },
+  "cards/triggers/delayed/NettlingImplTest.java::testForcedDidAttack": {
+    "hash": "ab0b43d39773",
+    "unsupported": "unmatched_ability: {T}: Choose"
+  },
+  "cards/triggers/delayed/NettlingImplTest.java::testForcedDidNotAttack": {
+    "hash": "d02974083223",
+    "unsupported": "unmatched_ability: {T}: Choose"
+  },
+  "cards/triggers/delayed/OnduRisingTest.java::testLifelinkGained": {
+    "hash": "85cedef75c8e",
+    "unsupported": "unknown card Ondu Rising with awaken"
+  },
+  "cards/triggers/delayed/OnduRisingTest.java::testNoFizzle": {
+    "hash": "8526bf36e358",
+    "unsupported": "unknown card Ondu Rising with awaken"
+  },
+  "cards/triggers/delayed/PostMortemLungeTest.java::testExilesCreatureAtEndStep": {
+    "hash": "0f04d14a67a9",
+    "unsupported": "unanswered: Mode"
+  },
+  "cards/triggers/dies/AshenRiderTest.java::cartelAristrocraftInteractionOpponentDoesNotPayLife": {
+    "hash": "a4ce78bfdbea",
+    "unsupported": "unsupported: copy mark"
+  },
+  "cards/triggers/dies/AthreosTest.java::cartelAristrocraftInteractionOpponentDoesNotPayLife": {
+    "hash": "67a159d10602",
+    "unsupported": "unanswered: ChooseObject"
+  },
+  "cards/triggers/dies/AthreosTest.java::cartelAristrocraftInteractionOpponentPaysLife": {
+    "hash": "9bd72c54f598",
+    "unsupported": "unanswered: ChooseObject"
+  },
+  "cards/triggers/dies/BloodCultistTest.java::testDiedByDirectDamageAfterCombatDamage": {
+    "hash": "73566947466e",
+    "passes": true
+  },
+  "cards/triggers/dies/BloodCultistTest.java::testDiedFromCombatAfterDirectDamageDamage": {
+    "hash": "72ec1100cd98",
+    "passes": true
+  },
+  "cards/triggers/dies/BloodCultistTest.java::testDiedFromDirectDamage": {
+    "hash": "0f757430bcb9",
+    "passes": true
+  },
+  "cards/triggers/dies/ChronozoaTest.java::testTriggerOtherCreature": {
+    "hash": "da4a05cf45a7",
+    "unsupported": "unanswered: ChooseUpTo"
+  },
+  "cards/triggers/dies/ElendaTheDuskRoseTest.java::testCreateVampireTokens": {
+    "hash": "eb99cfabbd87",
+    "unsupported": "unsupported: comparison scope"
+  },
+  "cards/triggers/dies/ElendaTheDuskRoseTest.java::testKillAndReanimate": {
+    "hash": "06999a22bc61",
+    "unsupported": "unsupported: comparison scope"
+  },
+  "cards/triggers/dies/ElendaTheDuskRoseTest.java::testKillMultipleAndReanimate": {
+    "hash": "dadb62be3390",
+    "unsupported": "unsupported: comparison scope"
+  },
+  "cards/triggers/dies/FecundityTest.java::testOpponentDrawsACard": {
+    "hash": "dc45c79ca335",
+    "unsupported": "unanswered: YesNo"
+  },
+  "cards/triggers/dies/FlagstonesOfTrokairTest.java::testDontTriggerIfIsland": {
+    "hash": "78eec6899499",
+    "unsupported": "unanswered: YesNo"
+  },
+  "cards/triggers/dies/FootlightFiendTest.java::test_GrizzlyBearBlocksFootlightFiend_BothDie": {
+    "hash": "beaa33b4bc0d",
+    "passes": true
+  },
+  "cards/triggers/dies/GenjuOfTheSpiresTest.java::testGenjuReturnsToHand": {
+    "hash": "f35d37ed0e93",
+    "unsupported": "unsupported: stack clause"
+  },
+  "cards/triggers/dies/HarvesterOfSoulsTest.java::testDisabledEffectOnChangeZone": {
+    "hash": "183cee4271ca",
+    "unsupported": "unanswered: YesNo"
+  },
+  "cards/triggers/dies/MurderousRiderTest.java::testAlreadyMoved": {
+    "hash": "b7086a59b625",
+    "unsupported": "unanswered: TriggerOrder"
+  },
+  "cards/triggers/dies/OmnathLocusOfRageTest.java::testDiesTriggeredAbilityProtection": {
+    "hash": "c64fa57ea306",
+    "unsupported": "unsupported: local variable, call Assert.assertTrue"
+  },
+  "cards/triggers/dies/ReefWormTest.java::testDiesTriggeredAbility": {
+    "hash": "3a60d0812e7f",
+    "unsupported": "unknown card Fish Token"
+  },
+  "cards/triggers/dies/ReturnOnlyFromGraveyardTest.java::testFoolsDemise": {
+    "hash": "4b3d3aa01522",
+    "unsupported": "unanswered: TriggerOrder"
+  },
+  "cards/triggers/dies/ReturnOnlyFromGraveyardTest.java::testGiftOfImmortality": {
+    "hash": "b31fa09aba19",
+    "unsupported": "unanswered: TriggerOrder"
+  },
+  "cards/triggers/dies/RotcrownGhoulTest.java::testDiesTriggeredAbility": {
+    "hash": "d9544a318f15",
+    "unsupported": "unanswered: Target"
+  },
+  "cards/triggers/dies/RotcrownGhoulTest.java::testDiesTriggeredAbilityForTwoCopies": {
+    "hash": "82e3e7fb6ef1",
+    "unsupported": "unanswered: Target"
+  },
+  "cards/triggers/dies/SacrificeDiesTriggerTest.java::test_BatchEvent_EvinWaterdeepOpportunist_SacrificeAnother": {
+    "hash": "0c78fa22ed2d",
+    "unsupported": "unsupported: call assertTokenCount"
+  },
+  "cards/triggers/dies/SacrificeDiesTriggerTest.java::test_BatchEvent_EvinWaterdeepOpportunist_SacrificeItself": {
+    "hash": "ff9aae93340b",
+    "unsupported": "unsupported: call assertTokenCount"
+  },
+  "cards/triggers/dies/SacrificeDiesTriggerTest.java::test_DiesTriggerWhileMultiStepsEffect_ShortLKI": {
+    "hash": "01a040f259ad",
+    "unsupported": "unanswered: YesNo"
+  },
+  "cards/triggers/dies/SacrificeDiesTriggerTest.java::test_IndustrialAdvancement": {
+    "hash": "5aee1f5454d2",
+    "unsupported": "unanswered: YesNo"
+  },
+  "cards/triggers/dies/SacrificeDiesTriggerTest.java::test_MultiModesDiesTrigger_ByDamage": {
+    "hash": "e8538f76f212",
+    "unsupported": "unsupported: custom card"
+  },
+  "cards/triggers/dies/SacrificeDiesTriggerTest.java::test_MultiModesDiesTrigger_BySacrificeCost": {
+    "hash": "455f198dac0f",
+    "unsupported": "unsupported: custom card"
+  },
+  "cards/triggers/dies/SacrificeDiesTriggerTest.java::test_SingleEvent_SavraQueenOfTheGolgari_SacrificeItself": {
+    "hash": "002103e78a8a",
+    "unsupported": "unanswered: TriggerOrder"
+  },
+  "cards/triggers/dies/SacrificeDiesTriggerTest.java::test_SuChi_SageOfLatNam_10OtherTriggers": {
+    "hash": "0b7b2e475d2a",
+    "unsupported": "unanswered: TriggerOrder"
+  },
+  "cards/triggers/dies/SeerOfStolenSightTest.java::test_MultipleDies": {
+    "hash": "c244294a53aa",
+    "unsupported": "unsupported: custom card"
+  },
+  "cards/triggers/dies/SeerOfStolenSightTest.java::test_OwnDie": {
+    "hash": "77967a021f3b",
+    "unsupported": "unsupported: custom card"
+  },
+  "cards/triggers/dies/SeerOfStolenSightTest.java::test_SingleDie": {
+    "hash": "9c3450691099",
+    "unsupported": "unsupported: custom card"
+  },
+  "cards/triggers/dies/SeerOfStolenSightTest.java::test_TokenDies": {
+    "hash": "4511008667bb",
+    "unsupported": "unanswered: ChooseUpTo"
+  },
+  "cards/triggers/dies/SelhoffOccultistTest.java::testDiesTriggeredAbility": {
+    "hash": "799276ce4174",
+    "unsupported": "unanswered: Target"
+  },
+  "cards/triggers/dies/SelhoffOccultistTest.java::testDiesTriggeredAbilityForTwoCopies": {
+    "hash": "3da6331894a2",
+    "unsupported": "unanswered: Target"
+  },
+  "cards/triggers/dies/SelhoffOccultistTest.java::testDiesTriggeredAbilityInOtherZone": {
+    "hash": "cc62bc4320f3",
+    "unsupported": "unanswered: Target"
+  },
+  "cards/triggers/dies/ServantOfTheScaleTest.java::testDiesTriggeredAbility": {
+    "hash": "3cc3533f15de",
+    "passes": true
+  },
+  "cards/triggers/dies/SidisiBroodTyrantTest.java::testDiesTriggeredAbility": {
+    "hash": "2cf6f79e1cc0",
+    "unsupported": "unknown card Whenever {this} enters"
+  },
+  "cards/triggers/dies/SidisiBroodTyrantTest.java::testDiesTriggeredAbilityNormal": {
+    "hash": "3f97fd77a3e7",
+    "unsupported": "unknown card Zombie Token"
+  },
+  "cards/triggers/dies/SidisiBroodTyrantTest.java::testWithAnafenza": {
+    "hash": "773d3c3290b8",
+    "unsupported": "unknown card Zombie Token"
+  },
+  "cards/triggers/dies/SilumgarScavengerTest.java::test_BoostOnDies": {
+    "hash": "bea6108cc6da",
+    "passes": true
+  },
+  "cards/triggers/dies/SunderingTitanTest.java::testComesIntoTriggeredAbility": {
+    "hash": "b7fe95c80903",
+    "passes": true
+  },
+  "cards/triggers/dies/ThragtuskTest.java::testPhyrexianMetamorph": {
+    "hash": "1e04eb6e0e42",
+    "unsupported": "unanswered: Mode"
+  },
+  "cards/triggers/dies/ThragtuskTest.java::testPhyrexianMetamorphTurnToFrog": {
+    "hash": "3c1b37b2b2db",
+    "unsupported": "unanswered: Mode"
+  },
+  "cards/triggers/dies/TidehollowScullerTest.java::test_CastTwoCardFromHandWillBeExiled": {
+    "hash": "2f0d11d1cd8a",
+    "unsupported": "unsupported: alias"
+  },
+  "cards/triggers/dies/TidehollowScullerTest.java::test_MultipleRuns": {
+    "hash": "0dbff5614e1a",
+    "unsupported": "unsupported: loop"
+  },
+  "cards/triggers/dies/TouchOfMoongloveTest.java::testDiesAndControllerDamage": {
+    "hash": "a89bade2c341",
+    "unsupported": "unanswered: DamageDivision"
+  },
+  "cards/triggers/dies/VengefulTownsfolkTest.java::testControllerMatters": {
+    "hash": "230d8b38fd46",
+    "unsupported": "permanent_count with no card"
+  },
+  "cards/triggers/dies/VengefulTownsfolkTest.java::testDoubleSacrifice": {
+    "hash": "756a12ac5566",
+    "unsupported": "permanent_count with no card"
+  },
+  "cards/triggers/dies/VengefulTownsfolkTest.java::testOnNonToken": {
+    "hash": "fec282017a6b",
+    "unsupported": "permanent_count with no card"
+  },
+  "cards/triggers/dies/VengefulTownsfolkTest.java::testOnTokens": {
+    "hash": "a5bb2f65fbfb",
+    "unsupported": "permanent_count with no card"
+  },
+  "cards/triggers/dies/VengefulTownsfolkTest.java::testTwoSeparateDestroy": {
+    "hash": "512c5b884c2c",
+    "unsupported": "permanent_count with no card"
+  },
+  "cards/triggers/dies/VoiceOfResurgenceTest.java::testDiesTriggeredAbility": {
+    "hash": "c7ccf46a1f09",
+    "unsupported": "unsupported: comparison scope"
+  },
+  "cards/triggers/dies/WhisperwoodElementalTest.java::testDiesTriggeredAbility": {
+    "hash": "2e9f46450490",
+    "unsupported": "unsupported: unresolved value"
+  },
+  "cards/triggers/dies/XathridNecromancerTest.java::testDiesTriggeredAbility": {
+    "hash": "fae5dcba5f02",
+    "unsupported": "unsupported: alias"
+  },
+  "cards/triggers/dies/ZulaportCutthroatTest.java::testDiesAndControllerDamage": {
+    "hash": "73e2c1d8e010",
+    "passes": true
+  },
+  "cards/triggers/dies/ZulaportCutthroatTest.java::testTriggersWhenDevoured": {
+    "hash": "83578ea8bc47",
+    "unsupported": "unanswered: ChooseUpTo"
+  },
+  "cards/triggers/events/UnequipEventTest.java::testGraftedExoskeletonAndBeastWithinEvent": {
+    "hash": "9c8742cedb77",
+    "unsupported": "unknown card Beast Token"
+  },
+  "cards/triggers/events/UnequipEventTest.java::testGraftedExoskeletonEvent": {
+    "hash": "c5ad324129a2",
+    "unsupported": "unanswered: ChooseUpTo"
+  },
+  "cards/triggers/state/PhyrexianDevourerTest.java::testBoostChecked": {
+    "hash": "4a9712715063",
+    "passes": true
+  },
+  "cards/triggers/step/EndStepTriggerTest.java::testSacrificeChildOfAlara": {
+    "hash": "085b7a2da57e",
+    "unsupported": "unanswered: ChooseUpTo"
+  },
+  "cards/triggers/step/EndStepTriggerTest.java::testTriggersForEachPlayer": {
+    "hash": "d46b0caf5940",
+    "unsupported": "unanswered: YesNo"
+  }
+}

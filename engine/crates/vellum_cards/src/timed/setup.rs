@@ -5,7 +5,7 @@ use vellum_card::{
 };
 use vellum_engine::CardTable;
 use vellum_scenario::{Permanent, Scenario};
-use vellum_scenario_types::FILLER_LIBRARY;
+use vellum_scenario_types::{FILLER_LIBRARY, GameFormat};
 
 use super::{Answer, Record, SeatName, Single, Verb};
 
@@ -49,6 +49,10 @@ pub(super) fn named(cards: &'static CardTable, record: &Record, name: &str) -> O
 /// so its tests draw and mill without thought of running out, which the one filler card of a
 /// Vellum scenario would.
 const FILLER_DEPTH: usize = 20;
+
+/// The commander of a player whose test gives none, as `XMage`'s four-player Commander games
+/// do: a Vellum Commander setup needs one. It has no rules text, and no test casts it.
+const NO_COMMANDER: &str = "Isamaru, Hound of Konda";
 
 fn leak<T>(items: Vec<T>) -> &'static [T] {
     Box::leak(items.into_boxed_slice())
@@ -144,12 +148,17 @@ pub(super) fn scenario(
     if record.seats != 2 {
         scenario = scenario.seats(record.seats);
     }
+    if record.commander {
+        // Before the life totals, which the format replaces.
+        scenario = scenario.format(GameFormat::Commander);
+    }
     for (player, &life) in &record.life {
         scenario = scenario.life(player.seat(), life);
     }
     for player in [SeatName::A, SeatName::B, SeatName::C, SeatName::D] {
         let seat = player.seat();
-        let [mut hand, mut graveyard, mut library, mut exile] = <[Vec<&'static str>; 4]>::default();
+        let [mut hand, mut graveyard, mut library, mut exile, mut command] =
+            <[Vec<&'static str>; 5]>::default();
         // Every permanent in the test's order, and whether any needs more than its name.
         let mut permanents = Vec::new();
         let mut plain = true;
@@ -185,12 +194,16 @@ pub(super) fn scenario(
                 "graveyard" => &mut graveyard,
                 "library" => &mut library,
                 "exile" => &mut exile,
+                "command" if record.commander => &mut command,
                 zone => return Err(format!("cards in the {zone} zone")),
             };
             zone.extend((0..entry.count).map(|_| card));
         }
         if player.seat().get() >= record.seats {
             continue;
+        }
+        if record.commander && command.is_empty() {
+            command.push(NO_COMMANDER);
         }
         // XMage puts each card it adds to a library on top of those before it.
         library.reverse();
@@ -207,6 +220,7 @@ pub(super) fn scenario(
             .hand(seat, leak(hand))
             .graveyard(seat, leak(graveyard))
             .exile(seat, leak(exile))
+            .command_zone(seat, leak(command))
             .library(seat, leak(library));
     }
     for action in &record.actions {

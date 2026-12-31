@@ -59,6 +59,7 @@ def _untap_of_turn_2() -> Time:
 class Game:
     """What the calls of one test have said so far."""
 
+    seats: int = 2
     strict: bool = False
     keep_library: bool = False
     executed: bool = False
@@ -258,7 +259,9 @@ def _wait_stack(game: Game, args: list[Value]) -> None:
     one = last if isinstance(last, bool) else True
     times = 1 if isinstance(last, bool) else as_int(last)
     for _ in range(times):
-        game.actions.extend(_wait(seat, turn, step, one) for seat in SEATS[:2])
+        game.actions.extend(
+            _wait(seat, turn, step, one) for seat in SEATS[: game.seats]
+        )
 
 
 def _concede(game: Game, args: list[Value]) -> None:

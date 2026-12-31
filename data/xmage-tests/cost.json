@@ -1,0 +1,870 @@
+{
+  "cards/cost/additional/AdjusterCostTest.java::test_DistributeValues": {
+    "hash": "ef8c47b61e8a",
+    "unsupported": "unsupported: base class CardTestPlayerBaseWithAIHelps, call Assert.assertEquals"
+  },
+  "cards/cost/additional/AdjusterCostTest.java::test_Other_AbandonHope": {
+    "hash": "b7212d0aa6e3",
+    "unsupported": "unsupported: base class CardTestPlayerBaseWithAIHelps"
+  },
+  "cards/cost/additional/AdjusterCostTest.java::test_X_ActivatedAbility": {
+    "hash": "787fcaf0fc31",
+    "unsupported": "unsupported: base class CardTestPlayerBaseWithAIHelps, local variable, branch, custom card"
+  },
+  "cards/cost/additional/AdjusterCostTest.java::test_X_SpellAbility": {
+    "hash": "4e6998eabaad",
+    "unsupported": "unsupported: base class CardTestPlayerBaseWithAIHelps, local variable, branch, custom card"
+  },
+  "cards/cost/additional/AdjusterCostTest.java::test_modifyCost_BaruWurmspeaker": {
+    "hash": "40507da21a4b",
+    "unsupported": "unsupported: base class CardTestPlayerBaseWithAIHelps, call assertTokenCount"
+  },
+  "cards/cost/additional/AdjusterCostTest.java::test_modifyCost_DeepwoodDenizen": {
+    "hash": "14d19c4f43e1",
+    "unsupported": "unsupported: base class CardTestPlayerBaseWithAIHelps"
+  },
+  "cards/cost/additional/AdjusterCostTest.java::test_modifyCost_Fireball": {
+    "hash": "f36b2229aa4f",
+    "unsupported": "unsupported: base class CardTestPlayerBaseWithAIHelps"
+  },
+  "cards/cost/additional/AdjusterCostTest.java::test_prepareX_ActivatedAbility_AI": {
+    "hash": "b4eee2f795e6",
+    "unsupported": "unsupported: base class CardTestPlayerBaseWithAIHelps, ignored by XMage, unresolved object, AI play"
+  },
+  "cards/cost/additional/AdjusterCostTest.java::test_prepareX_ActivatedAbility_BargainingTable_CantPay": {
+    "hash": "cf13da214aec",
+    "unsupported": "unsupported: base class CardTestPlayerBaseWithAIHelps"
+  },
+  "cards/cost/additional/AdjusterCostTest.java::test_prepareX_ActivatedAbility_BargainingTable_PaySome": {
+    "hash": "bee8edcfe660",
+    "unsupported": "unsupported: base class CardTestPlayerBaseWithAIHelps, unresolved value"
+  },
+  "cards/cost/additional/AdjusterCostTest.java::test_prepareX_ActivatedAbility_BargainingTable_PayZero": {
+    "hash": "505a803db0d7",
+    "unsupported": "unsupported: base class CardTestPlayerBaseWithAIHelps, unresolved value"
+  },
+  "cards/cost/additional/AdjusterCostTest.java::test_prepareX_ActivatedAbility_BargainingTable_UnboundFlourishingMustCopy": {
+    "hash": "2bda720ba1a2",
+    "unsupported": "unsupported: base class CardTestPlayerBaseWithAIHelps, unresolved value"
+  },
+  "cards/cost/additional/AdjusterCostTest.java::test_prepareX_ActivatedAbility_TestFrameworkMustCatchLimits": {
+    "hash": "9b34002c96f6",
+    "unsupported": "unsupported: base class CardTestPlayerBaseWithAIHelps, unresolved object, branch, call Assert.fail"
+  },
+  "cards/cost/additional/AdjusterCostTest.java::test_prepareX_AladdinsLamp": {
+    "hash": "b2c0c366614f",
+    "unsupported": "unsupported: base class CardTestPlayerBaseWithAIHelps"
+  },
+  "cards/cost/additional/AdjusterCostTest.java::test_prepareX_EliteArcanist": {
+    "hash": "4f75d6f56bc7",
+    "unsupported": "unsupported: base class CardTestPlayerBaseWithAIHelps"
+  },
+  "cards/cost/additional/AdjusterCostTest.java::test_prepareX_KnollspineInvocation": {
+    "hash": "60f4559025b9",
+    "unsupported": "unsupported: base class CardTestPlayerBaseWithAIHelps"
+  },
+  "cards/cost/additional/AdjusterCostTest.java::test_prepareX_NecropolisFiend": {
+    "hash": "24310fb8dc35",
+    "unsupported": "unsupported: base class CardTestPlayerBaseWithAIHelps"
+  },
+  "cards/cost/additional/AdjusterCostTest.java::test_prepareX_OpenTheWay": {
+    "hash": "79049d3a6f4b",
+    "unsupported": "unsupported: base class CardTestPlayerBaseWithAIHelps"
+  },
+  "cards/cost/additional/AdjusterCostTest.java::test_prepareX_SpellAbility_AI": {
+    "hash": "318823c06c3e",
+    "unsupported": "unsupported: base class CardTestPlayerBaseWithAIHelps, ignored by XMage, unresolved object, AI play"
+  },
+  "cards/cost/additional/AdjusterCostTest.java::test_prepareX_SpellAbility_ScorchedEarth_PayAll": {
+    "hash": "013419364875",
+    "unsupported": "unsupported: base class CardTestPlayerBaseWithAIHelps"
+  },
+  "cards/cost/additional/AdjusterCostTest.java::test_prepareX_SpellAbility_ScorchedEarth_PaySome": {
+    "hash": "39c7f67b908d",
+    "unsupported": "unsupported: base class CardTestPlayerBaseWithAIHelps"
+  },
+  "cards/cost/additional/AdjusterCostTest.java::test_prepareX_SpellAbility_ScorchedEarth_PayZero": {
+    "hash": "843d1336e0f8",
+    "unsupported": "unsupported: base class CardTestPlayerBaseWithAIHelps"
+  },
+  "cards/cost/additional/AdjusterCostTest.java::test_prepareX_SpellAbility_TestFrameworkMustCatchLimits": {
+    "hash": "8d6a22046db4",
+    "unsupported": "unsupported: base class CardTestPlayerBaseWithAIHelps, unresolved object, branch, call Assert.fail"
+  },
+  "cards/cost/additional/BeholdTest.java::testBeholdFromBattlefield": {
+    "hash": "0259ab11163b",
+    "unsupported": "unknown card LLanowar Elves"
+  },
+  "cards/cost/additional/BeholdTest.java::testBeholdFromHand": {
+    "hash": "cb59fba47533",
+    "unsupported": "unknown card LLanowar Elves"
+  },
+  "cards/cost/additional/CollectEvidenceTest.java::testMonitorTrigger": {
+    "hash": "33724ffdadd3",
+    "unsupported": "unknown card Thopter Token"
+  },
+  "cards/cost/additional/CollectEvidenceTest.java::testMonitorTriggerTwice": {
+    "hash": "040b9581ba94",
+    "unsupported": "unsupported: call after execute, second execute"
+  },
+  "cards/cost/additional/CollectEvidenceTest.java::testNonDirectConditionalOnStack": {
+    "hash": "33eded862a47",
+    "unsupported": "unsupported: lambda"
+  },
+  "cards/cost/additional/CollectEvidenceTest.java::testSpriteNoPay": {
+    "hash": "3e386098d0a5",
+    "passes": true
+  },
+  "cards/cost/additional/CollectEvidenceTest.java::testSpritePay": {
+    "hash": "3ce522b7262c",
+    "passes": true
+  },
+  "cards/cost/additional/DefilersTest.java::testRegularDecline": {
+    "hash": "422c7bb7ce2a",
+    "unsupported": "unanswered: Mode"
+  },
+  "cards/cost/additional/DefilersTest.java::testTwoColors": {
+    "hash": "8532b43e7232",
+    "unsupported": "unanswered: TriggerOrder"
+  },
+  "cards/cost/additional/LivingDestinyTest.java::testCantCast": {
+    "hash": "d32229e01ffe",
+    "unsupported": "unknown card Living"
+  },
+  "cards/cost/additional/LivingDestinyTest.java::testCard": {
+    "hash": "a3dbca1832ed",
+    "passes": true
+  },
+  "cards/cost/additional/LivingDestinyTest.java::testNonCreatureCard": {
+    "hash": "d70da7738d5b",
+    "unsupported": "unknown card Living"
+  },
+  "cards/cost/additional/PhyrexianPurgeTest.java::simpleTest": {
+    "hash": "559e0598a324",
+    "passes": true
+  },
+  "cards/cost/additional/RevealedOrControlledDragonTest.java::chooseNotToReveal": {
+    "hash": "33d7639d27be",
+    "unsupported": "unsupported: call assertDamageReceived"
+  },
+  "cards/cost/additional/RevealedOrControlledDragonTest.java::controlDragon": {
+    "hash": "8017c0c59432",
+    "unsupported": "unsupported: call assertDamageReceived"
+  },
+  "cards/cost/additional/RevealedOrControlledDragonTest.java::controlDragonOnlyAfterCast": {
+    "hash": "6473db2867ad",
+    "unsupported": "unsupported: call assertDamageReceived"
+  },
+  "cards/cost/additional/RevealedOrControlledDragonTest.java::controlDragonSacBeforeResolve": {
+    "hash": "caa5f9add80e",
+    "unsupported": "unsupported: call assertDamageReceived"
+  },
+  "cards/cost/additional/RevealedOrControlledDragonTest.java::noDragon": {
+    "hash": "26ca5e947b1e",
+    "unsupported": "unsupported: call assertDamageReceived"
+  },
+  "cards/cost/additional/RevealedOrControlledDragonTest.java::revealDragon": {
+    "hash": "a752473178ea",
+    "unsupported": "unsupported: call assertDamageReceived"
+  },
+  "cards/cost/additional/RevealedOrControlledDragonTest.java::testOratorBattlefield": {
+    "hash": "b5987fe4e223",
+    "passes": true
+  },
+  "cards/cost/additional/RevealedOrControlledDragonTest.java::testOratorFalse": {
+    "hash": "ae5926e3b11e",
+    "passes": true
+  },
+  "cards/cost/additional/RevealedOrControlledDragonTest.java::testOratorHand": {
+    "hash": "306254909e96",
+    "unsupported": "unanswered: which way to cast Orator of Ojutai"
+  },
+  "cards/cost/additional/RevealedOrControlledDragonTest.java::testRoarBattlefield": {
+    "hash": "3fc886d5a5dc",
+    "passes": true
+  },
+  "cards/cost/additional/RevealedOrControlledDragonTest.java::testRoarFalse": {
+    "hash": "04432ad31d74",
+    "passes": true
+  },
+  "cards/cost/additional/RevealedOrControlledDragonTest.java::testRoarHand": {
+    "hash": "b7c81796e3f4",
+    "unsupported": "unanswered: which way to cast Draconic Roar"
+  },
+  "cards/cost/additional/RevealedOrControlledDragonTest.java::testSentinelsBattlefield": {
+    "hash": "9d01d353426c",
+    "passes": true
+  },
+  "cards/cost/additional/RevealedOrControlledDragonTest.java::testSentinelsFalse": {
+    "hash": "baa1154b865c",
+    "passes": true
+  },
+  "cards/cost/additional/RevealedOrControlledDragonTest.java::testSentinelsHand": {
+    "hash": "5dcc0759a86d",
+    "unsupported": "unanswered: which way to cast Scaleguard Sentinels"
+  },
+  "cards/cost/adventure/AdventureCardsTest.java::testCantCastTreatsToShareTwice": {
+    "hash": "7c48e799085f",
+    "unsupported": "unknown card Food Token"
+  },
+  "cards/cost/adventure/AdventureCardsTest.java::testCantCastTreatsToShareWithGarruksHorde": {
+    "hash": "080b86a5c0dc",
+    "unsupported": "unknown card Food Token"
+  },
+  "cards/cost/adventure/AdventureCardsTest.java::testCastCuriousPair": {
+    "hash": "056384fda7e5",
+    "unsupported": "unknown card Food Token"
+  },
+  "cards/cost/adventure/AdventureCardsTest.java::testCastCuriousPairWithEdgewallInnkeeper": {
+    "hash": "cd311b92a38c",
+    "unsupported": "unknown card Food Token"
+  },
+  "cards/cost/adventure/AdventureCardsTest.java::testCastCuriousPairWithGarruksHorde": {
+    "hash": "e7c538b9e300",
+    "unsupported": "unknown card Food Token"
+  },
+  "cards/cost/adventure/AdventureCardsTest.java::testCastCuriousPairWithMysteriousPathlighter": {
+    "hash": "a498e9c2e252",
+    "unsupported": "unknown card Food Token"
+  },
+  "cards/cost/adventure/AdventureCardsTest.java::testCastMemoryTheft": {
+    "hash": "48f6140f759c",
+    "unsupported": "unanswered: YesNo"
+  },
+  "cards/cost/adventure/AdventureCardsTest.java::testCastOpponentsHandTreatsToShare": {
+    "hash": "dd1117e14577",
+    "unsupported": "permanent_count with no card"
+  },
+  "cards/cost/adventure/AdventureCardsTest.java::testCastTreatsToShare": {
+    "hash": "7c6069ad6b85",
+    "unsupported": "unknown card Food Token"
+  },
+  "cards/cost/adventure/AdventureCardsTest.java::testCastTreatsToShareAndCopy": {
+    "hash": "79bc1f04f837",
+    "unsupported": "unknown card Food Token"
+  },
+  "cards/cost/adventure/AdventureCardsTest.java::testCastTreatsToShareAndCounter": {
+    "hash": "89ef48390398",
+    "unsupported": "unknown card Food Token"
+  },
+  "cards/cost/adventure/AdventureCardsTest.java::testCastTreatsToShareAndCuriousPair": {
+    "hash": "59cec4766b98",
+    "unsupported": "unknown card Food Token"
+  },
+  "cards/cost/adventure/AdventureCardsTest.java::testCastTreatsToShareAndCuriousPairWithEdgewallInnkeeper": {
+    "hash": "ffb2ad7d0ded",
+    "unsupported": "unknown card Food Token"
+  },
+  "cards/cost/adventure/AdventureCardsTest.java::testCastTreatsToShareWithEdgewallInnkeeper": {
+    "hash": "604529a87796",
+    "unsupported": "unknown card Food Token"
+  },
+  "cards/cost/adventure/AdventureCardsTest.java::testCastTreatsToShareWithLuckyClover": {
+    "hash": "0f0b73123358",
+    "unsupported": "unknown card Food Token"
+  },
+  "cards/cost/adventure/AdventureCardsTest.java::testCastTreatsToShareWithMelek": {
+    "hash": "0706434d2383",
+    "unsupported": "permanent_count with no card"
+  },
+  "cards/cost/adventure/AdventureCardsTest.java::testCastTreatsToShareWithTeferiTimeRaveler": {
+    "hash": "648f286505a2",
+    "unsupported": "permanent_count with no card"
+  },
+  "cards/cost/adventure/AdventureCardsTest.java::testCastTreatsToShareWithWrennAndSixEmblem": {
+    "hash": "d6555e3af826",
+    "unsupported": "unsupported: call addCounters, call assertEmblemCount"
+  },
+  "cards/cost/adventure/AdventureCardsTest.java::testMultipleAdventures": {
+    "hash": "c41958ae37b6",
+    "passes": true
+  },
+  "cards/cost/adventure/AdventureCardsTest.java::testRimrockKnightPermanentText": {
+    "hash": "bad69b2e6419",
+    "unsupported": "unsupported: local variable, call Assert.assertTrue"
+  },
+  "cards/cost/adventure/AdventureCardsTest.java::test_BonecrusherGiant_Stopm": {
+    "hash": "bbc298b2d401",
+    "unsupported": "unsupported: alias"
+  },
+  "cards/cost/adventure/AdventureCardsTest.java::test_Cascade_CuriousPair": {
+    "hash": "04e037f26e97",
+    "unsupported": "unanswered: CastOffer"
+  },
+  "cards/cost/adventure/AdventureCardsTest.java::test_Cascade_FlaxenIntruder": {
+    "hash": "b6b8f06a77d0",
+    "unsupported": "unanswered: CastOffer"
+  },
+  "cards/cost/adventure/AdventureCardsTest.java::test_HostageTaker_CastFromExileAllParts": {
+    "hash": "67e6c59910aa",
+    "unsupported": "unknown card Food Token"
+  },
+  "cards/cost/adventure/AdventureCardsTest.java::test_PlayableAbiities_NoneByMana": {
+    "hash": "6fd3551a4494",
+    "passes": true
+  },
+  "cards/cost/adventure/AdventureCardsTest.java::test_PlayableAbiities_NoneByTarget": {
+    "hash": "46fec280a5ac",
+    "passes": true
+  },
+  "cards/cost/adventure/AdventureCardsTest.java::test_SramsExpertise_CuriousPair": {
+    "hash": "a5190e22e88f",
+    "unsupported": "unanswered: CastOffer"
+  },
+  "cards/cost/adventure/AdventureCardsTest.java::test_SramsExpertise_FlaxenIntruder": {
+    "hash": "4616c7781d73",
+    "unsupported": "unanswered: CastOffer"
+  },
+  "cards/cost/adventure/AdventureCardsTest.java::test_SramsExpertise_LonesomeUnicorn": {
+    "hash": "fbd568539f0a",
+    "unsupported": "unanswered: CastOffer"
+  },
+  "cards/cost/adventure/AdventureCardsTest.java::test_ZanarkandAdventure": {
+    "hash": "e6e231b520f9",
+    "unsupported": "unknown card Hero Token"
+  },
+  "cards/cost/adventure/AdventureCardsTest.java::test_ZanarkandAdventurePlusPlay": {
+    "hash": "ee1cb0348573",
+    "unsupported": "unknown card Hero Token"
+  },
+  "cards/cost/adventure/AdventureCardsTest.java::test_ZanarkandRegularPlay": {
+    "hash": "6a6b848484aa",
+    "passes": true
+  },
+  "cards/cost/alternate/BolassCitadelTest.java::testCastAdventure": {
+    "hash": "2e28b18f37a8",
+    "unsupported": "unknown card Food Token"
+  },
+  "cards/cost/alternate/BolassCitadelTest.java::testCastEagerCadet": {
+    "hash": "4f9a653b8c03",
+    "passes": true
+  },
+  "cards/cost/alternate/CastFromHandWithoutPayingManaCostTest.java::testCastingCreature": {
+    "hash": "baadccb53201",
+    "unsupported": "unanswered: which way to cast Silvercoat Lion"
+  },
+  "cards/cost/alternate/CastFromHandWithoutPayingManaCostTest.java::testCastingFusedSpell": {
+    "hash": "53198a590374",
+    "unsupported": "unknown card fused Far // Away"
+  },
+  "cards/cost/alternate/CastFromHandWithoutPayingManaCostTest.java::testCastingShrapnelBlast": {
+    "hash": "29f2eb61ca62",
+    "unsupported": "unanswered: which way to cast Shrapnel Blast"
+  },
+  "cards/cost/alternate/CastFromHandWithoutPayingManaCostTest.java::testCastingSplitCards": {
+    "hash": "6c6b97ef9d55",
+    "unsupported": "unanswered: which way to cast Fire"
+  },
+  "cards/cost/alternate/CastFromHandWithoutPayingManaCostTest.java::testCastingWithCyclonicRiftWithOverload": {
+    "hash": "228ca755235d",
+    "unsupported": "unanswered: which way to cast Barbed Lightning"
+  },
+  "cards/cost/alternate/CastFromHandWithoutPayingManaCostTest.java::testCastingWithFutureSight": {
+    "hash": "405c50a0cbbf",
+    "passes": true
+  },
+  "cards/cost/alternate/CastFromHandWithoutPayingManaCostTest.java::testCastingWithTrinisphere": {
+    "hash": "a9638d553000",
+    "unsupported": "unanswered: which way to cast Silvercoat Lion"
+  },
+  "cards/cost/alternate/CastFromHandWithoutPayingManaCostTest.java::testMonocoloredHybridMana": {
+    "hash": "3d3345016b59",
+    "unsupported": "unanswered: ChooseUpTo"
+  },
+  "cards/cost/alternate/CastFromHandWithoutPayingManaCostTest.java::testSpellHasCostIfCastFromGraveyard": {
+    "hash": "31291c5a029c",
+    "unsupported": "no card with the ability Knight of the White Orchid"
+  },
+  "cards/cost/alternate/CastFromLibraryWithoutPayingManaCostTest.java::testCastCardFromHandAndThenFromLibrary": {
+    "hash": "60b1c5a4e17c",
+    "unsupported": "unanswered: ChooseUpTo"
+  },
+  "cards/cost/alternate/CastFromLibraryWithoutPayingManaCostTest.java::testCastCardFromLibraryTwice": {
+    "hash": "182f7e374980",
+    "unsupported": "unanswered: ChooseUpTo"
+  },
+  "cards/cost/alternate/UseAlternateSourceCostsTest.java::DreamHallsCantCastColorlessSpell": {
+    "hash": "ee4e71a070cf",
+    "passes": true
+  },
+  "cards/cost/alternate/UseAlternateSourceCostsTest.java::DreamHallsCastWithFutureSight": {
+    "hash": "b05ba9f7fff7",
+    "unsupported": "unanswered: which way to cast Gray Ogre"
+  },
+  "cards/cost/alternate/UseAlternateSourceCostsTest.java::test_Not_Playable_WithOpponentGainingLive": {
+    "hash": "2e2c1db36928",
+    "unsupported": "the game never stops at turn 1 BeginningOfCombat"
+  },
+  "cards/cost/alternate/UseAlternateSourceCostsTest.java::test_Playable_WithCostReduction": {
+    "hash": "3c868ba77920",
+    "unsupported": "unsupported: ignored by XMage"
+  },
+  "cards/cost/alternate/UseAlternateSourceCostsTest.java::test_Playable_WithMana": {
+    "hash": "882cffa3ba6d",
+    "unsupported": "unmatched_ability: Cast Abolish"
+  },
+  "cards/cost/alternate/UseAlternateSourceCostsTest.java::test_Playable_WithoutMana": {
+    "hash": "b8b8f2d9dab4",
+    "unsupported": "unmatched_ability: Cast Abolish"
+  },
+  "cards/cost/alternate/UseAlternateSourceCostsTest.java::test_Playable_WithoutManaAndCost": {
+    "hash": "febac2ad67f2",
+    "passes": true
+  },
+  "cards/cost/custom/SerraAvengerTest.java::testCard": {
+    "hash": "4c12a6524e9d",
+    "unsupported": "no card with the ability Serra Avenger"
+  },
+  "cards/cost/kicker/GatekeeperOfMalakirTest.java::testCard": {
+    "hash": "3ee4d1fbb926",
+    "unsupported": "unanswered: Target"
+  },
+  "cards/cost/modaldoublefaced/ModalDoubleFacedCardsTest.java::test_Cascade_CosimaGodOfTheVoyage": {
+    "hash": "65aaeb878ae2",
+    "unsupported": "unanswered: CastOffer"
+  },
+  "cards/cost/modaldoublefaced/ModalDoubleFacedCardsTest.java::test_Cascade_ValkiGodOfLies": {
+    "hash": "9bb349bb8408",
+    "unsupported": "unanswered: CastOffer"
+  },
+  "cards/cost/modaldoublefaced/ModalDoubleFacedCardsTest.java::test_Characteristics": {
+    "hash": "fb582e393dd1",
+    "unsupported": "unsupported: call Assert.assertEquals, lambda, call Assert.assertFalse, call Assert.assertTrue"
+  },
+  "cards/cost/modaldoublefaced/ModalDoubleFacedCardsTest.java::test_ChooseName_AsCreature": {
+    "hash": "18a9380bfd1e",
+    "unsupported": "no card with the ability Play Akoum Teeth"
+  },
+  "cards/cost/modaldoublefaced/ModalDoubleFacedCardsTest.java::test_ChooseName_AsLand": {
+    "hash": "30ee147b251b",
+    "unsupported": "no card with the ability Play Akoum Teeth"
+  },
+  "cards/cost/modaldoublefaced/ModalDoubleFacedCardsTest.java::test_Copy_AsCloneFromCard_ZamWesell": {
+    "hash": "d19348667c2d",
+    "unsupported": "unknown card Zam Wesell"
+  },
+  "cards/cost/modaldoublefaced/ModalDoubleFacedCardsTest.java::test_Copy_TokenFromCard_MustIgnoreSecondSide": {
+    "hash": "7a1cb0165b9b",
+    "unsupported": "unsupported: local variable, call imageData.put, lambda, call Assert.assertNotNull, call Assert.assertTrue, call Assert.assertEquals"
+  },
+  "cards/cost/modaldoublefaced/ModalDoubleFacedCardsTest.java::test_Copy_TokenFromPermanent_MainSide": {
+    "hash": "b90bc4fbe2ed",
+    "unsupported": "unsupported: lambda"
+  },
+  "cards/cost/modaldoublefaced/ModalDoubleFacedCardsTest.java::test_Copy_TokenFromPermanent_SecondSide": {
+    "hash": "d658722fea55",
+    "unsupported": "unsupported: lambda"
+  },
+  "cards/cost/modaldoublefaced/ModalDoubleFacedCardsTest.java::test_CostModification": {
+    "hash": "2f9a1378b73e",
+    "unsupported": "unsupported: custom card"
+  },
+  "cards/cost/modaldoublefaced/ModalDoubleFacedCardsTest.java::test_DoubleLands_IgnoreDefaultAbilities": {
+    "hash": "899939d63807",
+    "unsupported": "unsupported: call Assert.assertEquals"
+  },
+  "cards/cost/modaldoublefaced/ModalDoubleFacedCardsTest.java::test_ETB_OnlySideCardsCanAddAbilitiesToGame": {
+    "hash": "c6602a149565",
+    "passes": true
+  },
+  "cards/cost/modaldoublefaced/ModalDoubleFacedCardsTest.java::test_ExileAsSecondSideAndReturnAsMainSide": {
+    "hash": "7ae4c757766e",
+    "unsupported": "unanswered: Target"
+  },
+  "cards/cost/modaldoublefaced/ModalDoubleFacedCardsTest.java::test_ManaValue_MDFC_BackFace": {
+    "hash": "8d6b038d2312",
+    "unsupported": "unsupported: call Assert.assertEquals"
+  },
+  "cards/cost/modaldoublefaced/ModalDoubleFacedCardsTest.java::test_ManaValue_MDFC_FrontFace": {
+    "hash": "f700c00bcf07",
+    "unsupported": "unsupported: call Assert.assertEquals"
+  },
+  "cards/cost/modaldoublefaced/ModalDoubleFacedCardsTest.java::test_ManaValue_MDFC_InHand": {
+    "hash": "27e805c3093f",
+    "unsupported": "unsupported: lambda, call Assert.assertNotNull, call Assert.assertEquals"
+  },
+  "cards/cost/modaldoublefaced/ModalDoubleFacedCardsTest.java::test_ManaValue_MDFC_OnStack_BackSide": {
+    "hash": "59741607b4d4",
+    "unsupported": "unsupported: call checkStackObject, lambda"
+  },
+  "cards/cost/modaldoublefaced/ModalDoubleFacedCardsTest.java::test_ManaValue_MDFC_OnStack_FrontSide": {
+    "hash": "a868d99b761d",
+    "unsupported": "unsupported: call checkStackObject, lambda"
+  },
+  "cards/cost/modaldoublefaced/ModalDoubleFacedCardsTest.java::test_ManaValue_MDFC_OtherZones": {
+    "hash": "82da33304816",
+    "unsupported": "unsupported: lambda, call Assert.assertNotNull, call Assert.assertEquals"
+  },
+  "cards/cost/modaldoublefaced/ModalDoubleFacedCardsTest.java::test_ManaValue_MDFC_TargetingWithManaValueFilter_BackSide": {
+    "hash": "67086cf4ca45",
+    "unsupported": "the game never stops at turn 1 BeginningOfCombat"
+  },
+  "cards/cost/modaldoublefaced/ModalDoubleFacedCardsTest.java::test_PlayFromNonHand_GraveyardByFlashback": {
+    "hash": "cd6b31169571",
+    "unsupported": "no card with the ability Play Emeria, Shattered Skyclave"
+  },
+  "cards/cost/modaldoublefaced/ModalDoubleFacedCardsTest.java::test_PlayFromNonHand_GraveyardByYawgmothsAgenda": {
+    "hash": "dfb2d4a71240",
+    "unsupported": "no card with the ability Play Akoum Teeth"
+  },
+  "cards/cost/modaldoublefaced/ModalDoubleFacedCardsTest.java::test_PlayFromNonHand_LibraryByBolassCitadel": {
+    "hash": "34720b818115",
+    "unsupported": "no card with the ability Play Akoum Teeth"
+  },
+  "cards/cost/modaldoublefaced/ModalDoubleFacedCardsTest.java::test_PlayFromNonHand_SecondSideAsLand_ByRadhaHeartOfKeld": {
+    "hash": "7cc6f8389703",
+    "unsupported": "no card with the ability Play Akoum Teeth"
+  },
+  "cards/cost/modaldoublefaced/ModalDoubleFacedCardsTest.java::test_PlayFromNonHand_SecondSideAsLand_CrucibleOfWorlds": {
+    "hash": "f6c383dc6108",
+    "unsupported": "no card with the ability Play Akoum Teeth"
+  },
+  "cards/cost/modaldoublefaced/ModalDoubleFacedCardsTest.java::test_Playable_AsCreature": {
+    "hash": "b78fec489e18",
+    "unsupported": "no card with the ability Play Akoum Teeth"
+  },
+  "cards/cost/modaldoublefaced/ModalDoubleFacedCardsTest.java::test_Playable_AsLand": {
+    "hash": "7f123fcbd271",
+    "unsupported": "no card with the ability {T}: Add {R}"
+  },
+  "cards/cost/modaldoublefaced/ModalDoubleFacedCardsTest.java::test_Single_GlasspoolMimic_NormalPlay": {
+    "hash": "367dd6be0448",
+    "passes": true
+  },
+  "cards/cost/modaldoublefaced/ModalDoubleFacedCardsTest.java::test_SramsExpertise_CosimaGodOfTheVoyage": {
+    "hash": "577f85c16ac4",
+    "unsupported": "unanswered: CastOffer"
+  },
+  "cards/cost/modaldoublefaced/ModalDoubleFacedCardsTest.java::test_SramsExpertise_ValkiGodOfLies": {
+    "hash": "2aa8695338b7",
+    "unsupported": "unanswered: CastOffer"
+  },
+  "cards/cost/modaldoublefaced/ModalDoubleFacedCardsTest.java::test_Zones_AfterCast_1": {
+    "hash": "0f936c693e45",
+    "unsupported": "unsupported: lambda, call Assert.assertNotNull, call Assert.assertEquals"
+  },
+  "cards/cost/modaldoublefaced/ModalDoubleFacedCardsTest.java::test_Zones_AfterCast_2": {
+    "hash": "23ebf49041fc",
+    "unsupported": "unsupported: lambda, call Assert.assertNotNull, call Assert.assertEquals"
+  },
+  "cards/cost/modaldoublefaced/ModalDoubleFacedCardsTest.java::test_Zones_AfterExile": {
+    "hash": "d371a1645998",
+    "unsupported": "unsupported: lambda, call Assert.assertNotNull, call Assert.assertTrue, local variable, call Assert.assertEquals"
+  },
+  "cards/cost/modification/ArcaneMeleeTest.java::testInHand": {
+    "hash": "c97bdb080abb",
+    "unsupported": "unknown card Flow"
+  },
+  "cards/cost/modification/ArcaneMeleeTest.java::testNonInstantAndSorcery": {
+    "hash": "9dd56535ce50",
+    "unsupported": "unknown card Merfolk"
+  },
+  "cards/cost/modification/BattlefieldThaumaturgeTest.java::testMutipleTargetReduction": {
+    "hash": "6ac782a344fa",
+    "unsupported": "unsupported: local variable, loop, helper method"
+  },
+  "cards/cost/modification/BattlefieldThaumaturgeTest.java::testStriveTargetingReduction2": {
+    "hash": "4fa506c0d1ee",
+    "unsupported": "unsupported: local variable, loop, helper method, call Assert.assertTrue"
+  },
+  "cards/cost/modification/BattlefieldThaumaturgeTest.java::testTargetWithAura": {
+    "hash": "01dffa83292f",
+    "unsupported": "unsupported: local variable, call Assert.assertTrue"
+  },
+  "cards/cost/modification/BattlefieldThaumaturgeTest.java::testVariableCostReduction": {
+    "hash": "426cce5222cb",
+    "unsupported": "unsupported: local variable, loop, helper method"
+  },
+  "cards/cost/modification/CostModificationTest.java::AnimarSoulOfElementsTest": {
+    "hash": "7a813aafcdda",
+    "passes": true
+  },
+  "cards/cost/modification/CostModificationTest.java::ReduceCostToCastZoeticCavern": {
+    "hash": "e346ae631d48",
+    "unsupported": "unknown card Zoetic Cavern using Morph"
+  },
+  "cards/cost/modification/CostModificationTest.java::testArbiterIncreasingCostBothPlayers": {
+    "hash": "3f354c5f07c7",
+    "unsupported": "the game never stops at turn 1 BeginningOfCombat"
+  },
+  "cards/cost/modification/CostModificationTest.java::testCard": {
+    "hash": "46de295ceb93",
+    "passes": true
+  },
+  "cards/cost/modification/CostModificationTest.java::testCardTrinisphere": {
+    "hash": "5079ef3d4552",
+    "passes": true
+  },
+  "cards/cost/modification/CostModificationTest.java::testCardTrinispherePhyrexianMana": {
+    "hash": "d80f4481e4b6",
+    "unsupported": "unsupported: branch"
+  },
+  "cards/cost/modification/CostModificationTest.java::testCostReductionForPyreticRitual": {
+    "hash": "5544eb0aa8e2",
+    "unsupported": "unanswered: ChooseUpTo"
+  },
+  "cards/cost/modification/CostModificationTest.java::testCostReductionWithManaSourceRestrictionNotWorking": {
+    "hash": "8af1f5aaf527",
+    "unsupported": "unsupported: branch"
+  },
+  "cards/cost/modification/CostModificationTest.java::test_PlaneswalkerLoyalty_CostModification_Multiple": {
+    "hash": "76eba4b86f87",
+    "unsupported": "no card with the ability -8:"
+  },
+  "cards/cost/modification/CostModificationTest.java::test_PlaneswalkerLoyalty_CostModification_Single": {
+    "hash": "4be405317be1",
+    "unsupported": "unsupported: lambda"
+  },
+  "cards/cost/modification/CostModificationTest.java::test_ThatTargetSourceEffect_BorealElemental": {
+    "hash": "093f4e97c59c",
+    "passes": true
+  },
+  "cards/cost/modification/CostReduceForEachTest.java::test_AncientStoneIdol_Attacking": {
+    "hash": "7c27f01d2373",
+    "unsupported": "unsupported: base class CardTestPlayerBaseWithAIHelps"
+  },
+  "cards/cost/modification/CostReduceForEachTest.java::test_AncientStoneIdol_AttackingWithSacrifice": {
+    "hash": "36c373139f23",
+    "unsupported": "unsupported: base class CardTestPlayerBaseWithAIHelps"
+  },
+  "cards/cost/modification/CostReduceForEachTest.java::test_AshnodsAltar_SacrificeCost": {
+    "hash": "c7bf107b314c",
+    "unsupported": "unsupported: base class CardTestPlayerBaseWithAIHelps"
+  },
+  "cards/cost/modification/CostReduceForEachTest.java::test_BattlefieldThaumaturge_TargetCostReduce": {
+    "hash": "e52bb0a0ca0e",
+    "unsupported": "unsupported: base class CardTestPlayerBaseWithAIHelps, alias"
+  },
+  "cards/cost/modification/CostReduceForEachTest.java::test_BenthicExplorers_BottomlessVault": {
+    "hash": "3093c9c6cd46",
+    "unsupported": "unsupported: base class CardTestPlayerBaseWithAIHelps, local variable, call Assert.assertEquals, unresolved value"
+  },
+  "cards/cost/modification/CostReduceForEachTest.java::test_BenthicExplorers_ManaAbilityFromOpponentCard": {
+    "hash": "e6c22dad446c",
+    "unsupported": "unsupported: base class CardTestPlayerBaseWithAIHelps, call checkPermanentTapped"
+  },
+  "cards/cost/modification/CostReduceForEachTest.java::test_CloudKey_ChooseCardTypeForCostReduce": {
+    "hash": "4098bee9684b",
+    "unsupported": "unsupported: base class CardTestPlayerBaseWithAIHelps"
+  },
+  "cards/cost/modification/CostReduceForEachTest.java::test_InspiringStatuary_PayByArtifacts": {
+    "hash": "bd498cc1ad4e",
+    "unsupported": "unsupported: base class CardTestPlayerBaseWithAIHelps"
+  },
+  "cards/cost/modification/CostReduceForEachTest.java::test_KhalniHydra_ColorReduce": {
+    "hash": "83932cdfb9a0",
+    "unsupported": "unsupported: base class CardTestPlayerBaseWithAIHelps"
+  },
+  "cards/cost/modification/CostReduceForEachTest.java::test_TorgaarFamineIncarnate_SacrificeXTargets": {
+    "hash": "8d7978366a09",
+    "unsupported": "unsupported: base class CardTestPlayerBaseWithAIHelps, unresolved value"
+  },
+  "cards/cost/modification/CostReduceTest.java::test_Monohybrid": {
+    "hash": "0ad147405b3c",
+    "unsupported": "unsupported: local variable, call testCost.load, call Assert.assertEquals, assignment, call source.load, call need.load, branch"
+  },
+  "cards/cost/modification/CostReduceWithConditionTest.java::test_PriceOfFame_Normal": {
+    "hash": "cd27aecb9380",
+    "unsupported": "unsupported: base class CardTestPlayerBaseWithAIHelps"
+  },
+  "cards/cost/modification/CostReduceWithConditionTest.java::test_PriceOfFame_Reduce_AI": {
+    "hash": "c6cbd2d0507f",
+    "unsupported": "unsupported: base class CardTestPlayerBaseWithAIHelps, AI play"
+  },
+  "cards/cost/modification/CostReduceWithConditionTest.java::test_PriceOfFame_Reduce_Manual": {
+    "hash": "7b65f90a527a",
+    "unsupported": "unsupported: base class CardTestPlayerBaseWithAIHelps"
+  },
+  "cards/cost/modification/FluctuatorTest.java::testFluctuatorReducedNotBy3": {
+    "hash": "10a46348aa69",
+    "passes": true
+  },
+  "cards/cost/modification/KaradorGhostChieftainTest.java::castCastMultipleFromGraveyard": {
+    "hash": "00ea37d8c44b",
+    "unsupported": "unsupported: unresolved value"
+  },
+  "cards/cost/modification/KaradorGhostChieftainTest.java::castReducedSeven": {
+    "hash": "10fac3fc99a2",
+    "passes": true
+  },
+  "cards/cost/modification/KaradorGhostChieftainTest.java::castReducedTwo": {
+    "hash": "334886743a60",
+    "passes": true
+  },
+  "cards/cost/modification/MizzixOfTheIzmagnusTest.java::testReduceFlashbackCosts": {
+    "hash": "d66cf70267fe",
+    "unsupported": "unmatched_ability: Flashback"
+  },
+  "cards/cost/modification/MizzixOfTheIzmagnusTest.java::testSpellsVariableCost": {
+    "hash": "bd4e4d23c85c",
+    "passes": true
+  },
+  "cards/cost/modification/MonohybridManaPayTest.java::test_PayMonohybridMana_ColorPart_AnyUnlockOrder": {
+    "hash": "3320236ed4cb",
+    "unsupported": "unsupported: call disableManaAutoPayment"
+  },
+  "cards/cost/modification/MonohybridManaPayTest.java::test_PayMonohybridMana_ColorPart_SameUnlockOrder": {
+    "hash": "f7ed2263801b",
+    "unsupported": "unsupported: call disableManaAutoPayment"
+  },
+  "cards/cost/modification/MonohybridManaPayTest.java::test_PayMonohybridMana_GenericPart_AnyUnlockOrder": {
+    "hash": "125504278bc7",
+    "unsupported": "unsupported: call disableManaAutoPayment"
+  },
+  "cards/cost/modification/MonohybridManaPayTest.java::test_PaySimpleMana_Manually": {
+    "hash": "1ad54dcbbfff",
+    "unsupported": "unsupported: call disableManaAutoPayment"
+  },
+  "cards/cost/modification/PayDelveFromCommandZoneTest.java::test_Other_CastFromCommand_Delve": {
+    "hash": "6038517c5665",
+    "passes": true
+  },
+  "cards/cost/modification/ThaliaGuardianOfThrabenTest.java::testShouldHaveEnoughMana": {
+    "hash": "c56d3d892282",
+    "passes": true
+  },
+  "cards/cost/modification/ThaliaGuardianOfThrabenTest.java::testShouldNotHaveEnoughMana": {
+    "hash": "c0be7ef4dcbe",
+    "unsupported": "unknown card Lightning"
+  },
+  "cards/cost/omen/OmenCardsTest.java::testCounteredInGraveyard": {
+    "hash": "b2c24e5e76e2",
+    "passes": true
+  },
+  "cards/cost/omen/OmenCardsTest.java::testDirgurIslandDragonShuffle": {
+    "hash": "198d7611da55",
+    "passes": true
+  },
+  "cards/cost/sacrifice/OptionalSacrificeTests.java::testDevouringGreedWithoutSpirits": {
+    "hash": "920b96befc3e",
+    "passes": true
+  },
+  "cards/cost/sacrifice/OptionalSacrificeTests.java::testDrakeFamiliarNoEnchantmentControlled": {
+    "hash": "3e37e8c8031a",
+    "passes": true
+  },
+  "cards/cost/sacrifice/OptionalSacrificeTests.java::testGlintHawkNoArtifactControlled": {
+    "hash": "2f6908b834db",
+    "passes": true
+  },
+  "cards/cost/sacrifice/SacrificeLandTest.java::testRollback": {
+    "hash": "729c8c05c247",
+    "unsupported": "unsupported: local variable, unresolved value, branch, rollback"
+  },
+  "cards/cost/sacrifice/SacrificeTargetCostTest.java::SpecialActionTest": {
+    "hash": "27c4a6e4fd39",
+    "unsupported": "unmatched_ability: Sacrifice a "
+  },
+  "cards/cost/sacrifice/SacrificeTargetCostTest.java::testDoUnlessSacrificeActivated": {
+    "hash": "968cfad2ea66",
+    "unsupported": "unsupported: unresolved value"
+  },
+  "cards/cost/sacrifice/SacrificeTargetCostTest.java::testDoUnlessSacrificeTrigger": {
+    "hash": "6fe952263058",
+    "passes": true
+  },
+  "cards/cost/sacrifice/SacrificeTargetCostTest.java::testSimpleCost": {
+    "hash": "780cd43c8dd2",
+    "unsupported": "unknown card Rat Token"
+  },
+  "cards/cost/sacrifice/SacrificeTargetCostTest.java::testSimpleCostOtherPlayerActivate": {
+    "hash": "3b0fe1dc5b00",
+    "unsupported": "unmatched_ability: {1}"
+  },
+  "cards/cost/splitcards/CastSplitCardsFromOtherZonesTest.java::testCastFusedFromOpponentsHand": {
+    "hash": "ae167e0dda89",
+    "unsupported": "unanswered: CastOffer"
+  },
+  "cards/cost/splitcards/CastSplitCardsFromOtherZonesTest.java::testCastSpliHalfFromExile": {
+    "hash": "0d5a9c0a6469",
+    "unsupported": "unanswered: CastOffer"
+  },
+  "cards/cost/splitcards/CastSplitCardsFromOtherZonesTest.java::testCastTearFromOpponentsHand": {
+    "hash": "5fd5a6ae4311",
+    "unsupported": "unanswered: CastOffer"
+  },
+  "cards/cost/splitcards/CastSplitCardsFromOtherZonesTest.java::testCastWearFromOpponentsHand": {
+    "hash": "31e7ecb0a0fb",
+    "unsupported": "unanswered: CastOffer"
+  },
+  "cards/cost/splitcards/RoomCardTest.java::testBottomlessPoolETB": {
+    "hash": "d9d91191b51a",
+    "passes": true
+  },
+  "cards/cost/splitcards/RoomCardTest.java::testBottomlessPoolUnlock": {
+    "hash": "906782f385f2",
+    "unsupported": "no card with the ability {U}: Unlock the left half."
+  },
+  "cards/cost/splitcards/RoomCardTest.java::testCardViewBothHalves": {
+    "hash": "57c9f4df21b3",
+    "unsupported": "unsupported: lambda"
+  },
+  "cards/cost/splitcards/RoomCardTest.java::testCardViewFullyLocked": {
+    "hash": "52f15e22deed",
+    "unsupported": "unsupported: lambda"
+  },
+  "cards/cost/splitcards/RoomCardTest.java::testCardViewLeftHalf": {
+    "hash": "d953be3427e8",
+    "unsupported": "unsupported: lambda"
+  },
+  "cards/cost/splitcards/RoomCardTest.java::testCardViewRightHalf": {
+    "hash": "253cb56357a6",
+    "unsupported": "unsupported: lambda"
+  },
+  "cards/cost/splitcards/RoomCardTest.java::testCopyOnBattlefield": {
+    "hash": "16b4f9885eaa",
+    "unsupported": "unanswered: ChooseUpTo"
+  },
+  "cards/cost/splitcards/RoomCardTest.java::testCounterspellThenReanimate": {
+    "hash": "bc1cf9633eb4",
+    "unsupported": "unsupported: unresolved value"
+  },
+  "cards/cost/splitcards/RoomCardTest.java::testEerie": {
+    "hash": "3fa4589712b4",
+    "unsupported": "unanswered: TriggerOrder"
+  },
+  "cards/cost/splitcards/RoomCardTest.java::testFlickerCanBeUnlockedAgain": {
+    "hash": "ed5f798ecf6e",
+    "unsupported": "unanswered: Target"
+  },
+  "cards/cost/splitcards/RoomCardTest.java::testFlickerNameAndManaCost": {
+    "hash": "30998ca3b000",
+    "unsupported": "unsupported: unresolved value"
+  },
+  "cards/cost/splitcards/RoomCardTest.java::testLockerRoomCombatDamageTrigger": {
+    "hash": "fae82c9a2f8b",
+    "unsupported": "unsupported: call checkStackObject, call after execute, second execute"
+  },
+  "cards/cost/splitcards/RoomCardTest.java::testNameMatchOnFieldFromHalf": {
+    "hash": "3925a105e57d",
+    "unsupported": "unsupported: unresolved value"
+  },
+  "cards/cost/splitcards/RoomCardTest.java::testNameMatchOnFieldFromLocked": {
+    "hash": "1b76c7013e48",
+    "unsupported": "unsupported: unresolved value"
+  },
+  "cards/cost/splitcards/RoomCardTest.java::testNameMatchOnFieldFromUnlocked": {
+    "hash": "83fa95193cef",
+    "unsupported": "unsupported: unresolved value"
+  },
+  "cards/cost/splitcards/RoomCardTest.java::testPithingNeedleActivatedAbility": {
+    "hash": "b4e55c7658eb",
+    "unsupported": "unmatched_ability: {4}{U}: Unlock the right half."
+  },
+  "cards/cost/splitcards/RoomCardTest.java::testUnlockingPermanentMakeCopyOfOtherRoom": {
+    "hash": "009dfaefaed3",
+    "unsupported": "unmatched_ability: {4}{U}: Unlock the right half."
+  },
+  "cards/cost/splitcards/SplitCardCmcTest.java::testSplitCardCmcOnStack": {
+    "hash": "4adcb290c875",
+    "passes": true
+  },
+  "cards/cost/splitcards/SplitCardsReboundTest.java::test_FireIce": {
+    "hash": "3311fb27d87d",
+    "unsupported": "unsupported: ignored by XMage"
+  },
+  "cards/cost/variable/MikaeusTheLunarchTest.java::testCard": {
+    "hash": "240ce681caf2",
+    "unsupported": "unanswered: X"
+  }
+}

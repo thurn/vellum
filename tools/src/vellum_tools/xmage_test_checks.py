@@ -115,6 +115,12 @@ def _tapped(args: list[Value]) -> list[Check]:
     return [_unless(_check("tapped", card=as_name(args[0])), as_bool(args[1]))]
 
 
+def _tapped_count(args: list[Value]) -> list[Check]:
+    arity(args, 3)
+    check = _check("tapped", card=as_name(args[0]), value=as_int(args[2]))
+    return [_unless(check, as_bool(args[1]))]
+
+
 def _ability(args: list[Value]) -> list[Check]:
     arity(args, 4, 5)
     if len(args) == 5 and args[4] != 1:
@@ -182,6 +188,7 @@ ASSERTS: dict[str, Make] = {
     "assertPowerToughness": _power_toughness,
     "assertCounterCount": _counters,
     "assertTapped": _tapped,
+    "assertTappedCount": _tapped_count,
     "assertAbility": _ability,
     "assertType": _card_type,
     "assertNotType": _of_card("type", card_type, holds=False),
