@@ -396,7 +396,7 @@ object in a slot:
   | Pending triggers                         | 64       |
   | Delayed triggers                         | 32       |
   | Continuous effects                       | 64       |
-  | Locked-in sets of an effect              | 4        |
+  | Different locked-in sets of effects      | 4        |
   | Memos                                    | 32       |
   | Rows of counters                         | 32       |
   | Rows of ability grants                   | 16       |

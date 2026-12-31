@@ -6205,5 +6205,10 @@
     "label": "A sweep of deferred checks compares the checks it names with a family's newest listing as sets, where it searched the listing once for each name. On December 30, 2026 a sweep on cygnus used one core for 20 minutes after it reached a large family, until the daemon ended the round. With 200,000 checks the comparison now takes seconds in a debug build, where it ran past the test runner's limit of 120 seconds.",
     "metric": "ignite.cycle-minutes",
     "expect": "down"
+  },
+  {
+    "label": "Effects on the same permanents share one locked-in set in the game state, so a rollout that gives its whole team a bonus many times in a turn no longer moves to the slow `Large` layout, and the state is 128 bytes smaller. The rollout benchmark counts 788,515,758 instructions with it, where staging of December 30, 2026 counted 817,635,814.",
+    "metric": "ignite.gate-instructions",
+    "expect": "down"
   }
 ]
