@@ -244,6 +244,7 @@ impl Ctx {
             | Objects::Pair
             | Objects::And(..)
             | Objects::AssimilatedWithThis
+            | Objects::DiedThisTurnDamagedByThis
             | Objects::NotedByThisStill(_)
             | Objects::Paid(_) => self.objects(objects),
         }

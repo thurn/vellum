@@ -157,6 +157,7 @@ bitset! {
 bitset! {
     /// Colors ([CR 105.1](https://yawgatog.com/resources/magic-rules/#R1051)): "There are five
     /// colors in the Magic game: white, blue, black, red, and green."
+    #[derive(PartialOrd, Ord)]
     Colors(u8) {
         WHITE = 0,
         BLUE = 1,

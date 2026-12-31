@@ -226,6 +226,14 @@ pub(super) fn mana_changes(
                 },
             );
         }
+        ManaChange::ColoredBecomes(to) => {
+            let other = if to == ManaColor::Blue {
+                ManaColor::Green
+            } else {
+                ManaColor::Blue
+            };
+            push(format!("{other:?} mana"), ManaChange::ColoredBecomes(other));
+        }
         ManaChange::ReplaceType { tapped, to } => {
             push(
                 "one mana, however much it was".to_owned(),

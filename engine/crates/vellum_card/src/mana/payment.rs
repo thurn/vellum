@@ -505,22 +505,25 @@ impl<N, S: SymbolCount> ManaCost<N, S> {
         )
     }
 
-    /// This cost as a player pays it who may spend mana of `from` as though it were mana of `to`
-    /// ([CR 609.4b]): each symbol of `to` becomes the hybrid symbol of the two colors. The symbols
+    /// This cost as a player pays it who may spend mana of `from` as though it were mana of any of the
+    /// colors in `to` ([CR 609.4b]): each symbol of those becomes the hybrid symbol of the two colors. The symbols
     /// that a cost can't write so stay as they are, as they do for [`ManaCost::with_color_as_any`]:
     /// [`ManaCost::ways_with_color_as`] gives the costs that together say what pays them.
     ///
     /// [CR 609.4b]: https://yawgatog.com/resources/magic-rules/#R6094b
     #[must_use]
-    pub fn with_color_as(mut self, from: super::ManaColor, to: super::ManaColor) -> Self {
-        if from != to && self.keeps_pairs(from as usize) {
-            self.pair_with(from as usize, to as usize);
+    pub fn with_color_as(mut self, from: super::ManaColor, to: crate::Colors) -> Self {
+        let own = from as usize;
+        if self.keeps_pairs(own) {
+            for other in (0..COLORS).filter(|&other| other != own && to.0 & (1 << other) != 0) {
+                self.pair_with(own, other);
+            }
         }
         self
     }
 
     /// The costs that this one can be paid as by a player who may spend mana of `from` as though it
-    /// were mana of `to` ([CR 609.4b]): the cost is paid when one of them is. The first is
+    /// were mana of any of the colors in `to` ([CR 609.4b]): the cost is paid when one of them is. The first is
     /// [`ManaCost::with_color_as`], and each other one asks for mana of `from` in place of some of the
     /// symbols that mana of `to` pays and that the first leaves as they are. Where white mana may be
     /// spent as red mana, `{R/G}` is `{R/G}` or `{W}`, and `{2/R}` is `{2/R}` or `{2/W}`.
@@ -529,7 +532,7 @@ impl<N, S: SymbolCount> ManaCost<N, S> {
     pub fn ways_with_color_as(
         self,
         from: super::ManaColor,
-        to: super::ManaColor,
+        to: crate::Colors,
     ) -> impl Iterator<Item = Self>
     where
         N: Copy,
@@ -538,7 +541,7 @@ impl<N, S: SymbolCount> ManaCost<N, S> {
         let first = self.with_color_as(from, to);
         first.ways_replacing(
             std::array::from_fn(|kind| {
-                if from != to && pays_kind(kind, to as usize) {
+                if (0..COLORS).any(|of| of != own && to.0 & (1 << of) != 0 && pays_kind(kind, of)) {
                     first.replaceable(kind, own)
                 } else {
                     0
@@ -717,7 +720,7 @@ mod tests {
     fn one_color_as_another_pays_the_symbols_of_that_color() {
         let ways = |cost: &str| -> Vec<ManaCost> {
             mana(cost)
-                .ways_with_color_as(ManaColor::White, ManaColor::Red)
+                .ways_with_color_as(ManaColor::White, crate::Colors::RED)
                 .collect()
         };
         assert_eq!(ways("{1}{R}{R}{G}"), [mana("{1}{R/W}{R/W}{G}")]);
@@ -725,6 +728,25 @@ mod tests {
         assert_eq!(ways("{2/R}"), [mana("{2/R}"), mana("{2/W}")]);
         for unchanged in ["{0}", "{W}", "{B/G}", "{2/G}", "{C}"] {
             assert_eq!(ways(unchanged), [mana(unchanged)], "{unchanged}");
+        }
+    }
+
+    /// White mana spent as mana of each other color, one color at a time, is spent as mana of any color.
+    #[test]
+    fn one_color_as_every_other_is_that_color_as_any() {
+        for cost in [
+            "{1}{W}{U}{B}{R}{G}{C}",
+            "{R/G}{R/G}",
+            "{2/R}{2/W}",
+            "{W/U}{B}",
+        ] {
+            let every: Vec<_> = mana(cost)
+                .ways_with_color_as(ManaColor::White, crate::Colors::ALL)
+                .collect();
+            let any: Vec<_> = mana(cost)
+                .ways_with_color_as_any(ManaColor::White)
+                .collect();
+            assert_eq!(every, any, "{cost}");
         }
     }
 }

@@ -206,6 +206,9 @@ impl Ctx {
                     .or_else(|| self.any_attacker_has(left, comparison, right))
                     .unwrap_or_else(|| self.compare(left, comparison, right))
             }
+            Condition::Is(Objects::DiedThisTurnDamagedByThis, Filter::Any) => {
+                format!("a creature dealt damage by {} this turn died", self.this)
+            }
             Condition::Is(objects, Filter::AttackedThisTurn) => {
                 format!("{} attacked this turn", self.objects(objects))
             }
@@ -642,6 +645,7 @@ impl Ctx {
             | Objects::ExceptThoseOf(..)
             | Objects::PutOntoBattlefieldWithThis
             | Objects::AssimilatedWithThis
+            | Objects::DiedThisTurnDamagedByThis
             | Objects::NotedByThisStill(_)
             | Objects::Convoked
             | Objects::WasAttachedToThis(_)

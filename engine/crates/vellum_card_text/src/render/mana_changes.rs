@@ -169,6 +169,7 @@ impl Ctx {
             | ManaChange::ReplaceType { .. }
             | ManaChange::ColorlessOf { .. }
             | ManaChange::ChosenColorInstead { .. }
+            | ManaChange::ColoredBecomes(_)
             | ManaChange::Multiplies { .. } => self.replaced_mana_clause(change),
         }
     }
@@ -243,6 +244,10 @@ impl Ctx {
                     "{what} tapped for mana produce mana of the chosen color instead of any other color"
                 )
             }
+            ManaChange::ColoredBecomes(color) => format!(
+                "spells and abilities you control that would add colored mana instead add that much {} mana",
+                super::words::mana_color(color)
+            ),
             ManaChange::Multiplies { tapped, by } => {
                 let what = self
                     .noun(tapped, Kind::Permanent)

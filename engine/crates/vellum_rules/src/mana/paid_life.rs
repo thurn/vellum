@@ -50,6 +50,7 @@ pub(crate) fn offers<L: Layout>(
     let mut offers: Vec<(u8, ManaColor)> = Vec::new();
     for id in in_force.iter() {
         if let Governed::PayLifeForMana { life, color } = t.rule(id).what
+            && let color = super::recolored(s, t, player, color)
             && !offers.contains(&(life, color))
         {
             offers.push((life, color));

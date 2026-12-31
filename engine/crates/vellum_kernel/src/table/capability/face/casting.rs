@@ -104,9 +104,16 @@ pub(super) fn casting_capabilities(face: &Face) -> Capabilities {
     let mut found = Capabilities::when(searching, Capability::CastWhileSearching)
         | Capabilities::when(face.cost.snow() > 0, Capability::MarksMana)
         | Capabilities::when(
-            face.x_mana().is_some() || face.x_colors().is_some(),
+            face.x_mana().is_some()
+                || face.x_colors().is_some()
+                || (face.casting.iter())
+                    .any(vellum_card::CastingOption::spends_one_of_each_color_on_x),
             Capability::SpendOnlyOnX,
         );
+    // A payment by hand asks which colors were spent on such an X already.
+    if (face.casting.iter()).any(vellum_card::CastingOption::spends_one_of_each_color_on_x) {
+        found |= Capability::ColorsSpent.bit();
+    }
     // A splice cost is an additional cost of the spell spliced onto (see CR 702.47a).
     let splice_parts =
         || (face.abilities.iter().filter_map(Ability::splice)).flat_map(|(_, cost)| cost.parts());

@@ -4,7 +4,7 @@
 //! Implements: none. It reads the rule changes in force.
 
 use vellum_card::mana::{HybridCounts as _, SymbolCount};
-use vellum_card::{Filter, Governed, LentSpending, ManaColor, ManaCost, Objects};
+use vellum_card::{Colors, Filter, Governed, LentSpending, ManaColor, ManaCost, Objects};
 
 use super::{color_as, maker_of, player_rules_of};
 use crate::filter::{self, Evaluate};
@@ -21,8 +21,9 @@ pub enum SpendsToActivate {
     /// Each symbol asks for its own kind of mana: no rule change says otherwise.
     AsPrinted,
     /// "You may spend white mana as though it were red mana": mana of the color `from` pays a symbol
-    /// that mana of the color `to` does, too.
-    ColorAs { from: ManaColor, to: ManaColor },
+    /// that mana of any of the colors in `to` does, too. Permissions about one color add up
+    /// ([`SpendsToActivate::and`]).
+    ColorAs { from: ManaColor, to: Colors },
     /// "You may spend blue mana as though it were mana of any color": mana of this color pays any
     /// colored symbol too, and a `{C}` symbol still takes colorless mana (see CR 107.4c).
     FromColor(ManaColor),
@@ -50,6 +51,34 @@ impl SpendsToActivate {
             Some(LentSpending::AnyMana) => self.max(SpendsToActivate::AnyColor),
             Some(LentSpending::Mana(color)) => self.max(SpendsToActivate::FromColor(color)),
             None => self,
+        }
+    }
+
+    /// What a player may spend who has both permissions: "you may spend white mana as though it were
+    /// red mana" and the same of blue mana together let white mana pay for either. Of any others, it is
+    /// the wider one.
+    #[must_use]
+    pub(crate) fn and(self, other: Self) -> Self {
+        match (self, other) {
+            (
+                SpendsToActivate::ColorAs { from, to },
+                SpendsToActivate::ColorAs {
+                    from: same,
+                    to: too,
+                },
+            ) if from == same => SpendsToActivate::ColorAs {
+                from,
+                to: to.union(too),
+            },
+            _ => self.max(other),
+        }
+    }
+
+    /// What [`Governed::SpendColorAsColor`] says.
+    pub(crate) fn one_as(from: ManaColor, to: ManaColor) -> Self {
+        SpendsToActivate::ColorAs {
+            from,
+            to: Colors(Colors::ALL.0 & 1 << to.index()),
         }
     }
 
@@ -137,9 +166,7 @@ impl SpendsToActivate {
         kinds & (1 << kind) != 0
             || match self {
                 SpendsToActivate::AsPrinted | SpendsToActivate::OnlyAs(_) => false,
-                SpendsToActivate::ColorAs { from, to } => {
-                    from.index() == kind && kinds & (1 << to.index()) != 0
-                }
+                SpendsToActivate::ColorAs { from, to } => from.index() == kind && kinds & to.0 != 0,
                 SpendsToActivate::FromColor(color) => color.index() == kind && kinds & COLORS != 0,
                 SpendsToActivate::AnyColor => kinds & COLORS != 0,
                 SpendsToActivate::AnyType => true,
@@ -250,15 +277,14 @@ pub(crate) fn spends_for_anything<L: Layout>(
         if let Governed::SpendOnlyAs { color } = t.rule(id).what {
             SpendsToActivate::OnlyAs(color)
         } else if let Governed::SpendColorAsColor { from, to } = t.rule(id).what {
-            SpendsToActivate::ColorAs { from, to }
+            SpendsToActivate::one_as(from, to)
         } else {
             SpendsToActivate::AnyColor
         }
     };
     (s.rules_for(player).common(rules).iter())
         .map(says)
-        .max()
-        .unwrap_or(SpendsToActivate::AsPrinted)
+        .fold(SpendsToActivate::AsPrinted, SpendsToActivate::and)
 }
 
 /// A special action or combat payment can have a larger generic part than a printed cost.
@@ -362,7 +388,7 @@ pub fn spends_to_activate<L: Layout>(
     if active.is_empty() {
         return all;
     }
-    all.max(spends_under(s, t, active, player, source))
+    all.and(spends_under(s, t, active, player, source))
 }
 
 /// Out of line: only a player with such a rule in force comes here.

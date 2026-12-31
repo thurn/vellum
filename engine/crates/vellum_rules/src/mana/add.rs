@@ -37,6 +37,22 @@ pub fn add<L: Layout>(
     super::mark(game.state, game.table, player, source, color, amount)
 }
 
+/// [`add`] for the spell or ability that `run` resolves, whose controller may have it add mana of another
+/// color ([`vellum_card::ManaChange::ColoredBecomes`]).
+#[inline]
+pub(super) fn add_by<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    player: Seat,
+    source: Option<ObjectRef<L>>,
+    color: ManaColor,
+    amount: L::Mana,
+) -> Result<(), Full> {
+    let you = run.you();
+    let game = run.game();
+    let color = super::recolored(game.state, game.table, you, color);
+    add(game, player, source, color, amount)
+}
+
 /// [`ManaGain::Choice`](vellum_card::ManaGain::Choice): "[Player] adds [mana]" ([CR 106.3]): "A
 /// spell or ability that produces mana instructs a player to add that mana", of the kind its
 /// activator chose among those it produces. The outcome is the mana added.
@@ -53,7 +69,7 @@ pub(crate) fn add_instruction<L: Layout>(
     let amount = L::Mana::from(mana.amount);
     let count = L::Count::from(mana.amount);
     for player in run.in_turn_order(players) {
-        add(run.game(), player, source, color, amount)?;
+        add_by(run, player, source, color, amount)?;
         added = added.checked_add(count).ok_or(Full::here())?;
     }
     Ok(Outcome::of_count(Bitboard::EMPTY, added))
@@ -245,7 +261,7 @@ pub(crate) fn add_product_instruction<L: Layout>(
         let count = scene.amount(amount)?;
         let amount = L::Mana::try_from_u64(count.to_u64()).ok_or(Full::here())?;
         for player in run.in_turn_order(players) {
-            add(run.game(), player, source, kind, amount)?;
+            add_by(run, player, source, kind, amount)?;
             added = added.checked_add(count).ok_or(Full::here())?;
         }
     }
@@ -270,7 +286,7 @@ pub(crate) fn add_of_kind_instruction<L: Layout>(
     for player in run.in_turn_order(players) {
         match spent_only {
             Some(only) => add_restricted(run, player, kind, count, only, false)?,
-            None => add(run.game(), player, source, kind, amount)?,
+            None => add_by(run, player, source, kind, amount)?,
         }
         added = added.checked_add(count).ok_or(Full::here())?;
     }
@@ -298,7 +314,7 @@ pub(crate) fn add_kept_instruction<L: Layout>(
     }
     let mut added = L::Count::ZERO;
     for player in run.in_turn_order(players) {
-        keep(run.game(), player, source, kind, count, until)?;
+        keep(run, player, source, kind, count, until)?;
         added = added.checked_add(count).ok_or(Full::here())?;
     }
     Ok(Outcome::of_count(Bitboard::EMPTY, added))
@@ -330,13 +346,16 @@ pub(crate) fn add_kept_restricted_instruction<L: Layout>(
 /// Adds `count` mana of `kind` to `player`'s pool, which they don't lose as steps and phases end
 /// before `until` ([`crate::state::State::add_kept_mana`]).
 fn keep<L: Layout>(
-    game: &mut Game<'_, L>,
+    run: &mut Run<'_, '_, L>,
     player: Seat,
     source: Option<ObjectRef<L>>,
     kind: ManaColor,
     count: L::Count,
     until: Duration,
 ) -> Result<(), Full> {
+    let you = run.you();
+    let game = run.game();
+    let kind = super::recolored(game.state, game.table, you, kind);
     let event = (game.state).add_kept_mana(player, source, kind, count.to_u64(), until)?;
     game.sink.note(event);
     let amount = L::Mana::try_from_u64(count.to_u64()).ok_or(Full::here())?;
@@ -408,9 +427,9 @@ fn add_in_any_combination_instruction<L: Layout>(
     for &(player, kind) in picks.as_slice() {
         let color = ManaColor::ALL[kind];
         match then {
-            Chosen::Pool => add(run.game(), player, source, color, L::Mana::ONE)?,
+            Chosen::Pool => add_by(run, player, source, color, L::Mana::ONE)?,
             Chosen::Kept(until) => {
-                keep(run.game(), player, source, color, L::Count::ONE, until)?;
+                keep(run, player, source, color, L::Count::ONE, until)?;
             }
             Chosen::Only(only) => {
                 add_restricted(run, player, color, L::Count::ONE, only, false)?;
@@ -572,11 +591,11 @@ pub(crate) fn add_of_one_color_instruction<L: Layout>(
     for &(player, kind) in picks.as_slice() {
         let color = ManaColor::ALL[kind];
         if let Some(until) = terms.kept {
-            keep(run.game(), player, source, color, count, until)?;
+            keep(run, player, source, color, count, until)?;
             continue;
         }
         let Some(restriction) = terms.spent_only else {
-            add(run.game(), player, source, color, amount)?;
+            add_by(run, player, source, color, amount)?;
             continue;
         };
         add_restricted(run, player, color, count, restriction, false)?;
@@ -661,7 +680,7 @@ pub(crate) fn add_two_colors_instruction<L: Layout>(
             add_restricted(run, player, color, count, restriction, false)?;
         } else {
             let amount = L::Mana::try_from_u64(count.to_u64()).ok_or(Full::here())?;
-            add(run.game(), player, source, color, amount)?;
+            add_by(run, player, source, color, amount)?;
         }
     }
     Ok(Outcome::of_count(Bitboard::EMPTY, added))
@@ -684,7 +703,9 @@ fn add_restricted<L: Layout>(
     let source = run.resolution().entry.object();
     let card = run.resolution().entry.card();
     let words = run.scene().words();
+    let you = run.you();
     let game = run.game();
+    let color = super::recolored(game.state, game.table, you, color);
     let words = super::remembered::kept_words(game.state, &words)?;
     let marks = source.map_or(0, |source| super::marks_of(game.state, game.table, source));
     let restriction = game.table.restriction_id(restriction).expect("numbered");
@@ -774,19 +795,13 @@ pub(crate) fn add_milled_symbols<L: Layout>(
             let count = u64::from(cost.symbols[i]) + u64::from(monocolored.count(i));
             if count > 0 {
                 let amount = L::Mana::try_from_u64(count).ok_or(Full::here())?;
-                add(run.game(), player, source, color, amount)?;
+                add_by(run, player, source, color, amount)?;
                 added += u32::try_from(count).map_err(|_| Full::here())?;
             }
         }
     }
     for &(player, kind) in picks.as_slice() {
-        add(
-            run.game(),
-            player,
-            source,
-            ManaColor::ALL[kind],
-            L::Mana::ONE,
-        )?;
+        add_by(run, player, source, ManaColor::ALL[kind], L::Mana::ONE)?;
         added += 1;
     }
     Ok(Outcome::of(Bitboard::EMPTY, added)?)

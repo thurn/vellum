@@ -146,6 +146,7 @@ pub(in crate::continuous::layers) fn static_members<L: Layout>(
         | Objects::ExceptThoseOf(..)
         | Objects::PutOntoBattlefieldWithThis
         | Objects::AssimilatedWithThis
+        | Objects::DiedThisTurnDamagedByThis
         | Objects::NotedByThisStill(_)
         | Objects::Convoked
         | Objects::WasAttachedToThis(_)

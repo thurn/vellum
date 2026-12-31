@@ -645,6 +645,9 @@ fn facts_read_by_node(node: Node<'_>, works_on_stack: bool) -> Capabilities {
         Node::Objects(Objects::Granter) => Capability::ReadsGranter.bit(),
         Node::Objects(Objects::Creator) => Capability::NamesCreator.bit(),
         Node::Objects(Objects::AssimilatedWithThis) => Capability::NamesAssimilated.bit(),
+        Node::Objects(Objects::DiedThisTurnDamagedByThis) => {
+            Capability::NamesDamagedDead.bit() | Capability::ReadsDamagedBy.bit()
+        }
         Node::Objects(Objects::NotedByThisStill(_)) => Capability::LinksCountersPut.bit(),
         Node::Filter(Filter::Saddled) => Capability::ReadsSaddled.bit(),
         // A target's reader passes the source as X, and a source that left is read as it was.

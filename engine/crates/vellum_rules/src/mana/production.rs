@@ -322,6 +322,7 @@ pub(super) fn add_untapped<L: Layout>(
     printed: &'static Ability,
     words: vellum_card::Words,
 ) -> Result<(), Full> {
+    let recolored = changes::colored_becomes(s, t, player);
     let production = ManaProduction {
         words,
         exiled_colors: 0,
@@ -336,7 +337,7 @@ pub(super) fn add_untapped<L: Layout>(
         restricted: None,
         marks: 0,
         x: 0,
-        recolored: 0,
+        recolored: recolored.map_or(0, |color| changes::recoloring(1 << color.index())),
     };
     continue_product(s, t, sink, source, player, production, None)
 }

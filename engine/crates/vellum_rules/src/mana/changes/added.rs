@@ -75,6 +75,7 @@ impl<L: Layout> ActiveChange<L> {
                 record_type_produced(out, self.namesakes(s, t, slot, filter))?;
             }
             Added::Counted(color, &amount) => {
+                let color = super::recolored(s, t, self.controller, color);
                 record_kind(&mut out.fixed, color.index(), self.counted(s, t, amount)?)?;
             }
             Added::Of(_) | Added::TypeProduced | Added::ChosenColor | Added::AnyColor(_) => {
@@ -168,7 +169,8 @@ pub(super) fn record_type_produced<S>(out: &mut MatchingChanges<S>, n: u64) -> R
 }
 
 /// [`super::matching`] for an ability whose cost has {T} only if `tapped`. Without it, only the
-/// changes that ask for no tap apply ([`ManaChange::AddsChosenColor`]).
+/// changes that ask for no tap apply ([`ManaChange::AddsChosenColor`],
+/// [`ManaChange::ColoredBecomes`]).
 #[cold]
 #[inline(never)]
 pub(in crate::mana) fn of_cost<L: Layout>(
@@ -181,8 +183,12 @@ pub(in crate::mana) fn of_cost<L: Layout>(
         return super::matching(s, t, (player, slot));
     }
     super::apply(s, t, (player, slot), || {
-        super::active(s, t, None)
-            .filter(|active| matches!(active.change, ManaChange::AddsChosenColor { .. }))
+        super::active(s, t, None).filter(|active| {
+            matches!(
+                active.change,
+                ManaChange::AddsChosenColor { .. } | ManaChange::ColoredBecomes(_)
+            )
+        })
     })
 }
 
@@ -225,6 +231,7 @@ pub(in crate::mana) fn additions<L: Layout>(
                 | ManaChange::ReplaceType { .. }
                 | ManaChange::ColorlessOf { .. }
                 | ManaChange::ChosenColorInstead { .. }
+                | ManaChange::ColoredBecomes(_)
                 | ManaChange::MayAddRestricted { .. } => return None,
             };
             let amount = match added {

@@ -62,6 +62,7 @@ pub(super) const fn is_target_obj(objects: Objects, target: SpecIx) -> bool {
         | Objects::ExceptThoseOf(..)
         | Objects::PutOntoBattlefieldWithThis
         | Objects::AssimilatedWithThis
+        | Objects::DiedThisTurnDamagedByThis
         | Objects::NotedByThisStill(_)
         | Objects::Convoked
         | Objects::WasAttachedToThis(_)

@@ -78,6 +78,7 @@ impl<L: Layout> Memo<L> {
             | Memo::Mounted(_)
             | Memo::Crewed(_)
             | Memo::DamagedBy(_)
+            | Memo::DiedDamagedBy(_)
             | Memo::DamagedThisGameBy(_)
             | Memo::SoleTarget(_)
             | Memo::EmblemOf(_)

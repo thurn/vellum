@@ -23,7 +23,10 @@ impl Scope<'_> {
     pub(super) const fn rule_filter(self) -> Checked {
         if let Some(change) = self.ability.changes_mana() {
             // Only a resolution chooses the color that it reads.
-            if matches!(change, crate::ManaChange::ChosenColorInstead { .. }) {
+            if matches!(
+                change,
+                crate::ManaChange::ChosenColorInstead { .. } | crate::ManaChange::ColoredBecomes(_)
+            ) {
                 return Err(Malformed::NotYet(
                     "mana of the chosen color instead, except as a resolved effect",
                 ));

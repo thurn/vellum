@@ -795,4 +795,9 @@ pub enum Memo<L: Layout = Small> {
     /// leaves the battlefield. Written only in a game where something triggers on objects put into
     /// exile.
     ExilesInsteadFor(Seat),
+    /// The creature that this card in a graveyard was died this turn, and the object the link names had
+    /// dealt damage to it this turn ([`vellum_card::Objects::DiedThisTurnDamagedByThis`]). One memo for
+    /// each such object, taken from the creature's [`Memo::DamagedBy`] as it died. Written only with
+    /// [`crate::Capability::NamesDamagedDead`], and ended as the next turn begins, as those are.
+    DiedDamagedBy(Link<L>),
 }

@@ -8,13 +8,13 @@ use vellum_kernel::layout::PaymentCost;
 use vellum_kernel::{Number as _, UnsignedNumber as _};
 
 use super::{activations, total_by_symbol};
-use crate::card::{Ability, Cost, Face, ManaColor, ManaCost};
+use crate::card::{Ability, Castings, Cost, Face, ManaColor, ManaCost};
 use crate::fixed::Full;
 use crate::layout::Layout;
-use crate::state::{Casting, StackEntry, State};
+use crate::state::{Casting, StackEntry, StackItem, State};
 use crate::table::{Capability, GameTable};
 
-/// Makes the mana for the announced `x` of a spell cast as `face` symbols of the one kind of mana that
+/// Makes the mana for the announced X of the spell `entry`, cast as `face`, symbols of the one kind of mana that
 /// may pay for it ([`vellum_card::CostPart::SpendOnlyOnX`]), or hybrid symbols of the two kinds
 /// ([`vellum_card::CostPart::SpendOnlyOnXColors`]). `cost` is what is still to pay. A
 /// reduction of generic mana comes off the other generic mana before X, as `XMage` and Forge both play
@@ -22,12 +22,173 @@ use crate::table::{Capability, GameTable};
 #[cold]
 #[inline(never)]
 pub(super) fn reserve<L: Layout>(
-    face: &Face,
-    x: u64,
-    cost: &mut PaymentCost<L>,
-) -> Result<(), Full> {
-    let printed = Cost::of(face.cost, face.additional_cost);
-    activations::restrict_x(cost, &printed, x, 0)
+    s: &State<L>,
+    t: &GameTable,
+    entry: &StackEntry<L>,
+    c: &Casting<L>,
+    (face, costs): (&Face, Castings),
+    mut cost: PaymentCost<L>,
+) -> Result<PaymentCost<L>, Full> {
+    if face.x_mana().is_some() || face.x_colors().is_some() {
+        let printed = Cost::of(face.cost, face.additional_cost);
+        activations::restrict_x(&mut cost, &printed, entry.x.to_u64(), 0)?;
+    }
+    if face.spends_one_of_each_color_on_x(costs) {
+        return one_of_each_color(s, t, entry, c, cost);
+    }
+    Ok(cost)
+}
+
+/// The most that X can be where no more than one mana of each color may be spent on it.
+pub(super) const COLORS: u8 = 5;
+
+/// `cost`, still to pay for the spell `entry` with a kicker {X} that takes at most one mana of each
+/// color ([`vellum_card::CostPart::SPEND_ONE_OF_EACH_COLOR_ON_X`]), with a symbol of its own color for each
+/// mana of X. The player says as they pay which colors those are (see CR 601.2h), so this finds them anew
+/// each time from what the player has: the colors that creatures were tapped for, then those of mana
+/// they have made already, and of such sets the first that they can pay. As in [`reserve`], what
+/// reduces generic mana comes off the other generic mana first.
+#[cold]
+#[inline(never)]
+fn one_of_each_color<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    entry: &StackEntry<L>,
+    c: &Casting<L>,
+    cost: PaymentCost<L>,
+) -> Result<PaymentCost<L>, Full> {
+    let needed = entry.x.to_u64().min(cost.generic.to_u64());
+    let Some(object) = entry.object().filter(|_| needed > 0) else {
+        return Ok(cost);
+    };
+    let colors = u8::try_from(needed).unwrap_or(COLORS).min(COLORS);
+    let floating = s.player(c.player).mana().amounts();
+    let rank = |of: &u8| {
+        let has = |color: &usize| of & (1 << color) != 0;
+        let tapped = (0..5).filter(has).filter(|&color| c.paid(color) > 0);
+        let made = (0..5)
+            .filter(has)
+            .filter(|&color| !floating[color].is_zero());
+        std::cmp::Reverse((tapped.count(), made.count()))
+    };
+    let mut sets: Vec<u8> = (0..1u8 << COLORS)
+        .filter(|set| set.count_ones() == colors.into())
+        .collect();
+    vellum_kernel::sorting::by_key(&mut sets, rank);
+    let with = |set: u8| {
+        let mut way = cost;
+        way.generic -= L::Mana::from(colors);
+        for (color, symbols) in way.symbols.iter_mut().take(5).enumerate() {
+            if set & (1 << color) != 0 {
+                *symbols = symbols.checked_add(L::Mana::ONE).ok_or_else(Full::here)?;
+            }
+        }
+        Ok(way)
+    };
+    let (exclude, paying) = (
+        super::spent_by_entry(s, t, entry),
+        crate::mana::Paying::entry(s, t, entry, false),
+    );
+    for &set in &sets {
+        let way = with(set)?;
+        let as_paid = super::with_any_mana(s, t, c, object, way)?;
+        if crate::mana::payable(s, t, c.player, as_paid, exclude, paying)? {
+            return Ok(way);
+        }
+    }
+    with(sets[0])
+}
+
+/// Whether the kicker {X} of the spell `entry` takes at most one mana of each color.
+#[inline]
+#[allow(
+    clippy::disallowed_methods,
+    reason = "reads the face of the stack entry being paid for"
+)]
+pub(in crate::casting) fn takes_one_of_each_color<L: Layout>(
+    t: &GameTable,
+    entry: &StackEntry<L>,
+) -> bool {
+    t.can(Capability::SpendOnlyOnX)
+        && matches!(entry.item, StackItem::Spell { card, face, costs, .. }
+            if t.def(card).face(face).spends_one_of_each_color_on_x(costs))
+}
+
+/// The costs that `remaining`, still to pay by hand for `entry`, can be paid as, any of which will do,
+/// where there may be several: `None` for almost every cost. Mana of a color may be spent as mana of
+/// others (`color_as`, [`vellum_card::ManaCost::ways_with_color_as`]), and a kicker {X} may take one mana of
+/// each of any colors ([`one_of_each_color`]). Mana already spent of such a color was spent on X as far
+/// as X asks for it, since the player says what each mana pays for only as the whole cost is paid.
+#[inline]
+pub(in crate::casting) fn ways_by_hand<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    entry: &StackEntry<L>,
+    c: &Casting<L>,
+    remaining: PaymentCost<L>,
+    color_as: Option<(ManaColor, vellum_card::Colors)>,
+) -> Result<Option<Vec<PaymentCost<L>>>, Full> {
+    let mut ways = vec![];
+    if takes_one_of_each_color(t, entry) {
+        ways = sets_by_hand(s, t, entry, c, remaining)?;
+    } else if color_as.is_none() {
+        return Ok(None);
+    }
+    // What is left as the payment so far has it.
+    if !ways.contains(&remaining) {
+        ways.push(remaining);
+    }
+    Ok(Some(match color_as {
+        Some((from, to)) => (ways.into_iter())
+            .flat_map(|way| way.ways_with_color_as(from, to))
+            .collect(),
+        None => ways,
+    }))
+}
+
+/// The [`ways_by_hand`] of a kicker {X}: for each set of as many colors as X takes, a symbol for each
+/// that no mana was spent of yet, and generic mana for the rest.
+#[cold]
+#[inline(never)]
+fn sets_by_hand<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    entry: &StackEntry<L>,
+    c: &Casting<L>,
+    remaining: PaymentCost<L>,
+) -> Result<Vec<PaymentCost<L>>, Full> {
+    let mut without_x = entry.clone();
+    without_x.x = L::Count::ZERO;
+    let colored = |cost: &PaymentCost<L>| {
+        (cost.symbols[..5].iter()).fold(0u64, |all, &n| all.saturating_add(n.to_u64()))
+    };
+    // Another colored symbol, which some effect added, may be what mana of its color paid for.
+    if colored(&total_by_symbol(s, t, &without_x, c, 0)?) > 0 {
+        return Ok(vec![]);
+    }
+    let Some(spell) = entry.spell() else {
+        return Ok(vec![]);
+    };
+    let spent = s.colors_spent(spell.slot);
+    let on_x = colored(&total_by_symbol(s, t, entry, c, 0)?);
+    let left = colored(&remaining).saturating_add(remaining.generic.to_u64());
+    let mut ways = Vec::new();
+    for set in 0..1u8 << COLORS {
+        let missing = set & !spent;
+        if u64::from(set.count_ones()) != on_x || u64::from(missing.count_ones()) > left {
+            continue;
+        }
+        let mut way = remaining;
+        for (color, symbols) in way.symbols.iter_mut().take(5).enumerate() {
+            *symbols = L::Mana::from(missing >> color & 1);
+        }
+        way.generic =
+            L::Mana::try_from_u64(left - u64::from(missing.count_ones())).ok_or_else(Full::here)?;
+        if !ways.contains(&way) {
+            ways.push(way);
+        }
+    }
+    Ok(ways)
 }
 
 /// Makes the generic mana still to pay for `ability` of the permanent in `slot` symbols of the color

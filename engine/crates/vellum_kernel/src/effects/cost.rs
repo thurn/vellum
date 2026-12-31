@@ -2,7 +2,7 @@
 //!
 //! Implements: none. Stores the cost changes that casting reads (see CR 601.2f).
 
-use vellum_card::{CounterKind, ManaColor};
+use vellum_card::{Colors, CounterKind, ManaColor};
 
 use super::{Affects, Kinds, Payload};
 use crate::layout::{Layout, Queue as _};
@@ -71,9 +71,9 @@ pub enum CostChange {
     /// gave the permission names. A copy of the spell has none.
     Affinity,
     /// "You may spend white mana as though it were red mana.", of a spell its caster cast so: mana of
-    /// the color `from` pays the symbols of its cost that mana of the color `to` does
+    /// the color `from` pays the symbols of its cost that mana of any of the colors in `to` does
     /// ([`vellum_card::ManaCost::ways_with_color_as`]).
-    ColorAs { from: ManaColor, to: ManaColor },
+    ColorAs { from: ManaColor, to: Colors },
 }
 
 impl<L: Layout> State<L> {
@@ -233,9 +233,9 @@ impl<L: Layout> State<L> {
     }
 
     /// The color whose mana pays for the spell `object` as though it were mana of another color, and
-    /// that other ([`CostChange::ColorAs`]). With no cost change live on any object, one AND.
+    /// those others ([`CostChange::ColorAs`]). With no cost change live on any object, one AND.
     #[inline]
-    pub fn paid_with_color_as(&self, object: ObjectRef<L>) -> Option<(ManaColor, ManaColor)> {
+    pub fn paid_with_color_as(&self, object: ObjectRef<L>) -> Option<(ManaColor, Colors)> {
         let affected = Affects::object(object);
         (self.effects.of(Kinds::COST).iter())
             .filter(|e| e.affected == affected)

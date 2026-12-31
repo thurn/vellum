@@ -137,7 +137,8 @@ impl Effect {
                 crate::ManaChange::Adds {
                     tapped: crate::Tapped::AttachedTo,
                     ..
-                } => Operands::NONE,
+                }
+                | crate::ManaChange::ColoredBecomes(_) => Operands::NONE,
             },
             Effect::RestartGame { filter } => Operands::NONE.filter(Some(filter)),
             Effect::MayPayBoundedX { player, max, .. } => Operands {

@@ -7,7 +7,7 @@ use vellum_card::{ChosenKind, ManaCost, Objects, Players, Prompt};
 use vellum_kernel::Number as _;
 use vellum_kernel::chosen::ChosenValue;
 
-use super::add::add;
+use super::add::add_by;
 use crate::bitboard::Bitboard;
 use crate::card::{ManaColor, Purpose, Stop};
 use crate::fixed::Full;
@@ -99,7 +99,7 @@ pub(crate) fn add_mana_cost_of<L: Layout>(
     for (kind, &amount) in ManaColor::ALL.into_iter().zip(&added) {
         if amount > 0 {
             let amount = L::Mana::try_from_u64(amount.into()).ok_or(Full::here())?;
-            add(run.game(), player, source, kind, amount)?;
+            add_by(run, player, source, kind, amount)?;
         }
     }
     Ok(Outcome::of(Bitboard::EMPTY, added.iter().sum())?)

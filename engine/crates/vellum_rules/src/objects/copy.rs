@@ -290,6 +290,7 @@ fn departed_original<L: Layout>(
         | Objects::ExceptThoseOf(..)
         | Objects::PutOntoBattlefieldWithThis
         | Objects::AssimilatedWithThis
+        | Objects::DiedThisTurnDamagedByThis
         | Objects::NotedByThisStill(_)
         | Objects::Convoked
         | Objects::WasAttachedToThis(_)

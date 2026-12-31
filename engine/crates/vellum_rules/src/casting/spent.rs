@@ -162,7 +162,10 @@ fn record_read<L: Layout>(
         && let Some(spell) = entry.spell()
     {
         let counts_x = super::costs::counts(t, entry);
-        if t.can(Capability::ColorsSpent) && t.remembers_colors_spent(card, face) {
+        if t.can(Capability::ColorsSpent)
+            && (t.remembers_colors_spent(card, face)
+                || super::costs::takes_one_of_each_color(t, entry))
+        {
             s.add_colors_spent(spell.slot, colors_of(&spent))?;
         }
         let copies = t.can(Capability::CopiesReadManaSpent) && copies_as_it_enters(t, card, face);

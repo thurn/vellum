@@ -494,7 +494,7 @@ fn combat_payment<L: Layout>(
                 let spends = if let Governed::SpendOnlyAs { color } = rule.what {
                     SpendsToActivate::OnlyAs(color)
                 } else if let Governed::SpendColorAsColor { from, to } = rule.what {
-                    SpendsToActivate::ColorAs { from, to }
+                    SpendsToActivate::one_as(from, to)
                 } else if matches!(rule.what, Governed::SpendAsAnyColorForAnything) {
                     SpendsToActivate::AnyColor
                 } else {
@@ -502,12 +502,11 @@ fn combat_payment<L: Layout>(
                 };
                 crate::filter::is_for(&rule.players, player, controller).then_some(spends)
             })
-            .max()
+            .fold(SpendsToActivate::AsPrinted, SpendsToActivate::and)
     };
     let spends = (s.battlefield().iter())
-        .filter_map(|&slot| says(slot))
-        .max()
-        .unwrap_or(SpendsToActivate::AsPrinted);
+        .map(|&slot| says(slot))
+        .fold(super::started_spending(s, t, player), SpendsToActivate::and);
     // What the cost asks for in life comes beside any symbol that life pays.
     let outright = phyrexian.generic;
     if !combat::attack_cost::can_pay_outright(s, t, player, outright.into()) {

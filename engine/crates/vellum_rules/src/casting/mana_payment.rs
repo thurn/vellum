@@ -545,15 +545,15 @@ fn plans_permitted<L: Layout>(
     plans_with_color_as(s, t, sink, c, cost, greedy)
 }
 
-/// The two colors where the player who casts the spell or activates the ability `entry` may spend mana
-/// of the one on a spell as though it were mana of the other. An ability's own payment reads its
+/// The colors where the player who casts the spell or activates the ability `entry` may spend mana
+/// of the first on a spell as though it were mana of the others. An ability's own payment reads its
 /// permission ([`ActivationPayment`]).
 #[inline]
 fn color_as<L: Layout>(
     s: &State<L>,
     t: &GameTable,
     entry: &StackEntry<L>,
-) -> Option<(vellum_card::ManaColor, vellum_card::ManaColor)> {
+) -> Option<(vellum_card::ManaColor, vellum_card::Colors)> {
     if t.rules_of(RuleKind::SpendAsAnyColorForAnything).is_empty() {
         return None;
     }
@@ -717,9 +717,10 @@ pub(super) fn perform_manual<L: Layout>(
     let paying = owed::paying(s, t, &c);
     // What the option pays, and what it leaves of the cost beside.
     let (mut asked, mut beside) = (remaining, None);
-    if let Some((from, to)) = color_as(s, t, entry) {
+    let colors = color_as(s, t, entry);
+    if let Some(ways) = super::costs::ways_by_hand(s, t, entry, &c, remaining, colors)? {
         let opt = Opt::from(option);
-        for way in remaining.ways_with_color_as(from, to) {
+        for way in ways {
             if (options_as(s, t, entry, &c, way)?.iter()).any(|&offered| offered == opt) {
                 asked = way;
                 break;
@@ -762,11 +763,12 @@ pub(super) fn options<L: Layout>(
     c: &Casting<L>,
     remaining: PaymentCost<L>,
 ) -> Result<L::Queue<Opt<L>, OPTIONS>, Full> {
-    let Some((from, to)) = color_as(s, t, entry) else {
+    let colors = color_as(s, t, entry);
+    let Some(ways) = super::costs::ways_by_hand(s, t, entry, c, remaining, colors)? else {
         return options_as(s, t, entry, c, remaining);
     };
     let mut all: L::Queue<Opt<L>, OPTIONS> = Default::default();
-    for way in remaining.ways_with_color_as(from, to) {
+    for way in ways {
         for &option in options_as(s, t, entry, c, way)?.iter() {
             if !all.iter().any(|&offered| offered == option) {
                 all.push(option)?;

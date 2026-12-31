@@ -281,6 +281,7 @@ impl Ctx {
             | Objects::AttachedToOf(_)
             | Objects::HostOfTarget(_) => "that creature".to_owned(),
             Objects::AssimilatedWithThis => format!("the Borg assimilated with {}", self.this),
+            Objects::DiedThisTurnDamagedByThis => "that card".to_owned(),
             Objects::NotedByThisStill(kind) => format!(
                 "the permanents that {} counter was put onto with {this} but that none has been \
                  removed from with {this}",
@@ -461,6 +462,7 @@ impl Ctx {
             | Objects::ExceptThoseOf(..)
             | Objects::PutOntoBattlefieldWithThis
             | Objects::AssimilatedWithThis
+            | Objects::DiedThisTurnDamagedByThis
             | Objects::NotedByThisStill(_)
             | Objects::Convoked
             | Objects::WasAttachedToThis(_)

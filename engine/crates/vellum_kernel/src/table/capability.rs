@@ -584,6 +584,10 @@ with_first_capabilities! {
     /// ([`vellum_card::Objects::NotedByThisStill`]), so each permanent that got one from such an
     /// object remembers it ([`crate::Memo::CounterPutBy`]).
     LinksCountersPut = 401,
+    /// A card names the creatures that died this turn after an object dealt damage to them
+    /// ([`vellum_card::Objects::DiedThisTurnDamagedByThis`]), so the card of each remembers what
+    /// had ([`crate::Memo::DiedDamagedBy`]).
+    NamesDamagedDead = 405,
     /// A permanent can have phasing ([`vellum_card::Keywords::PHASING`]), so each untap step looks
     /// for the active player's permanents that phase out.
     Phasing = 439,

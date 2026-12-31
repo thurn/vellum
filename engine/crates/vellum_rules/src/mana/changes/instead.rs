@@ -36,7 +36,7 @@ pub(in crate::mana) const fn recolor_kinds(recolored: u8, kinds: u8) -> u8 {
 }
 
 /// What [`Product::recolored`] is where all colored mana becomes `color`, one bit.
-fn recoloring(color: u8) -> u8 {
+pub(in crate::mana) fn recoloring(color: u8) -> u8 {
     let place = u8::try_from(color.trailing_zeros()).expect("a color's bit fits in u8");
     (place + 1) << BECOMES
 }
