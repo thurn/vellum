@@ -304,6 +304,7 @@
     ],
     "tools/tests/test_client_corpus.py": [
       "data/client/badges.json",
+      "data/client/corpus.txt",
       "data/client/profiles"
     ],
     "tools/tests/test_client_counts.py": [

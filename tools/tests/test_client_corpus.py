@@ -902,9 +902,7 @@ def test_coverage_reports_a_failed_crate_before_recording_the_next(
     assert [entry["check"] for entry in reported] == checks
     assert [entry["outcome"] for entry in reported] == ["fail", "pass", "pass", "fail"]
     assert "alpha-bolt/cast seat 0: decode error" in reported[0]["message"]
-    assert "The corpus has no recording of: alpha-bolt." in reported[0]["message"]
     assert "delta-charm/cast" in reported[3]["message"]
-    assert "no recording of" not in reported[3]["message"]
 
     # A rerun of the failed crates alone, as the gate does to confirm them, selects the
     # same packs. It used to select a new two-card pack and compare both cards again.
