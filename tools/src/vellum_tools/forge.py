@@ -148,6 +148,31 @@ def picks_a_pair(actions: list[JsonObject], trace: list[JsonObject], at: int) ->
     return False
 
 
+def refuse_unequipped_tap(
+    actions: list[JsonObject], setup: JsonObject, oracle: dict[str, str]
+) -> None:
+    """Forge offers "{3}: You may tap or untap equipped creature." (Sword of the Paruns, its third
+    ability) only while the Equipment equips a creature, where the rules let it be activated at
+    any time.
+    """
+    equipped: set[object] = {
+        permanent["card"]
+        for player in cast(list[JsonObject], setup["players"])
+        for permanent in cast(list[JsonObject], player["battlefield"])
+        if permanent.get("attached_to") is not None
+    }
+    for action in actions:
+        if action["action"] != "Activate":
+            continue
+        card = cast(str, action["card"])
+        if "You may tap or untap equipped creature." not in oracle.get(card, ""):
+            continue
+        if action["ability"] == {"Own": 3}:
+            equipped.add(card)
+        elif action["ability"] == {"Own": 2} and card not in equipped:
+            raise Unsupported(f"{card}'s ability with nothing equipped")
+
+
 def merge_type_orders(
     actions: list[JsonObject], trace: list[JsonObject], oracle: dict[str, str]
 ) -> set[int]:
@@ -460,6 +485,7 @@ def export(
             setup = cast(JsonObject, entry["setup"])
             snapshot_advance = advance_to_snapshot(actions, trace, snapshot)
             ordered = merge_type_orders(actions, trace, described.oracle)
+            refuse_unequipped_tap(actions, setup, described.oracle)
             paying: JsonObject | None = None
             for i, action in enumerate(actions):
                 position = trace[i] if i < len(trace) else {}
