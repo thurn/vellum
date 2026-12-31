@@ -4668,5 +4668,65 @@
       "chooses to do something will go on the stack normally; the 'unless' ",
       "part of the ability is dealt with when the ability resolves.\""
     ]
+  },
+  {
+    "oracle": "forge",
+    "card": "Searing Blood",
+    "scenario": "Soulfire Grand Master gives Searing Blood lifelink",
+    "kind": "unproven",
+    "reason": [
+      "Forge gains no life for the damage of Searing Blood's delayed trigger, ",
+      "though its source had lifelink as a spell Soulfire Grand Master's ",
+      "controller controlled."
+    ],
+    "cr": [
+      "CR 702.15c (https://yawgatog.com/resources/magic-rules/#R70215c): \"If ",
+      "an object is no longer in the zone it's expected to be in as an effect ",
+      "causes it to deal damage, its last known information is used to ",
+      "determine whether it had lifelink.\""
+    ]
+  },
+  {
+    "oracle": "forge",
+    "card": "Deflecting Palm",
+    "scenario": [
+      "Soulfire Grand Master gives the damage of Deflecting Palm lifelink"
+    ],
+    "kind": "unproven",
+    "reason": [
+      "Forge gains no life for the damage Deflecting Palm deals after it has ",
+      "resolved, though it had lifelink as it left the stack."
+    ],
+    "cr": [
+      "CR 702.15c (https://yawgatog.com/resources/magic-rules/#R70215c): \"If ",
+      "an object is no longer in the zone it's expected to be in as an effect ",
+      "causes it to deal damage, its last known information is used to ",
+      "determine whether it had lifelink.\""
+    ]
+  },
+  {
+    "oracle": "forge",
+    "card": "Necromancy",
+    "scenario": "Yarok doubles Necromancy's enters trigger",
+    "kind": "unproven",
+    "reason": [
+      "Forge leaves Necromancy attached to the other creature after its ",
+      "doubled enters trigger resolves."
+    ],
+    "cr": [
+      "CR 603.3b (https://yawgatog.com/resources/magic-rules/#R6033b): \"If ",
+      "multiple abilities have triggered since the last time a player ",
+      "received priority, the abilities are placed on the stack in a two-part ",
+      "process. First, each player, in APNAP order, puts each triggered ",
+      "ability they control with a trigger condition that isn't another ",
+      "ability triggering on the stack in any order they choose. (See rule ",
+      "101.4.) Second, each player, in APNAP order, puts all remaining ",
+      "triggered abilities they control on the stack in any order they ",
+      "choose. Then the game once again checks for and performs state-based ",
+      "actions until none are performed, then abilities that triggered during ",
+      "this process go on the stack. This process repeats until no new ",
+      "state-based actions are performed and no abilities trigger. Then the ",
+      "appropriate player gets priority.\""
+    ]
   }
 ]
