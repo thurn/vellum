@@ -62,7 +62,23 @@ static GIANT: CardDef = CardDef {
     }],
 };
 
-static CARDS: CardTable = CardTable::new(&[&LAND, &HIDEOUT, &GIANT]);
+/// A hideout that hides twice, so two cards are exiled with it.
+static DOUBLE_HIDEOUT: CardDef = CardDef {
+    name: "Test Double Hideout",
+    shape: vellum_card::definition::Shape::Single,
+    tokens: &[],
+    faces: &[Face {
+        types: Types::LAND,
+        abilities: &[
+            Ability::hideaway(4),
+            Ability::hideaway(4),
+            Ability::activated(Cost::of_parts(&[CostPart::TAP])).effect(&PLAY_HIDDEN),
+        ],
+        ..Face::EMPTY
+    }],
+};
+
+static CARDS: CardTable = CardTable::new(&[&LAND, &HIDEOUT, &GIANT, &DOUBLE_HIDEOUT]);
 const DECK: &Decklist = &[(24, "Test Land"), (3, "Test Hideout"), (3, "Test Giant")];
 
 /// Puts cards from the bottom of `player`'s library into their graveyard until it holds
@@ -234,4 +250,65 @@ fn hideaway_with_fewer_cards_in_the_library_looks_at_all_of_them() {
     g.pick_object(giant);
     assert_eq!(g.s.object(giant).zone(), Zone::Exile);
     assert_eq!(g.s.library(g.me), &[land][..]);
+}
+
+/// A game in which the first player has played a double hideout whose two hideaways each hid a
+/// card named `hidden`, with a land play and a library of twenty cards in reach. Returns the
+/// game, the hideout and the two hidden cards.
+fn twice_hidden(hidden: &str) -> (Game, Slot, [Slot; 2]) {
+    let mut g = Game::with(&CARDS, DECK, Profile::EXACT);
+    let hideout = g.give(g.me, DOUBLE_HIDEOUT.name, Zone::Hand);
+    let cards = [(); 2].map(|()| {
+        for _ in 0..3 {
+            g.on_top(g.me, LAND.name);
+        }
+        g.on_top(g.me, hidden)
+    });
+    g.pick(Opt::PlayLand(hideout));
+    // The second trigger resolves first and takes the card put on top last.
+    for &card in cards.iter().rev() {
+        g.pass_both();
+        let d = g.decide();
+        if let Some(c) = object_index(&d, card) {
+            g.choose(c);
+        }
+        assert_eq!(g.s.object(card).zone(), Zone::Exile);
+    }
+    let player = g.them;
+    shrink(&mut g, player, 20);
+    g.s.board().set_lands_played(g.me, 0);
+    (g, hideout, cards)
+}
+
+/// The ability of the double hideout in `slot` that plays the hidden cards.
+fn play_both(slot: Slot) -> Opt {
+    Opt::Activate {
+        slot,
+        ability: vellum_card::ObjectAbility::own(2),
+    }
+}
+
+#[test]
+fn both_hidden_spells_may_be_cast_free() {
+    let (mut g, hideout, giants) = twice_hidden(GIANT.name);
+    g.pick(play_both(hideout));
+    g.pass_both();
+    g.pick(cast(giants[0]));
+    g.pick(cast(giants[1]));
+    g.pass_both();
+    g.pass_both();
+    for giant in giants {
+        assert_eq!(g.s.object(giant).zone(), Zone::Battlefield);
+    }
+}
+
+#[test]
+fn only_one_of_two_hidden_lands_is_played_with_one_land_play() {
+    let (mut g, hideout, lands) = twice_hidden(LAND.name);
+    g.pick(play_both(hideout));
+    g.pass_both();
+    g.pick(Opt::PlayLand(lands[0]));
+    assert!(!offered(&mut g));
+    assert_eq!(g.s.object(lands[0]).zone(), Zone::Battlefield);
+    assert_eq!(g.s.object(lands[1]).zone(), Zone::Exile);
 }

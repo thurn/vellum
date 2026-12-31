@@ -328,6 +328,15 @@ pub struct CastTerms {
     /// player controls and only if mana they produce is spent"
     /// ([`CastTerms::mana_only_from_lands`]).
     pub mana_only_from_lands: bool,
+    /// "The exiled card" or "that card" said of what may be several cards: an offer made as an
+    /// effect resolves is made of each of them, one after another ([CR 607.3]): the ability
+    /// "performs that action on each exiled card". Where the offer is made to the cards' owner,
+    /// each owner is offered their own. Said only of [`Effect::MayCast`], and set by
+    /// [`crate::effect::build::may_cast_free`] and [`crate::effect::build::may_play_free`] for
+    /// [`Objects::ExiledWithThis`](crate::effect::Objects::ExiledWithThis).
+    ///
+    /// [CR 607.3]: https://yawgatog.com/resources/magic-rules/#R6073
+    pub each_card: bool,
 }
 
 impl CastTerms {
@@ -362,10 +371,17 @@ impl CastTerms {
         affinity: None,
         mandatory: false,
         mana_only_from_lands: false,
+        each_card: false,
     };
 
     /// "Without paying its mana cost", and nothing more.
     pub const FREE: CastTerms = CastTerms::PLAIN.free();
+
+    /// [`CastTerms::FREE`] for each of the cards ([`CastTerms::each_card`]).
+    pub const FREE_EACH_CARD: CastTerms = CastTerms {
+        each_card: true,
+        ..CastTerms::FREE
+    };
 
     /// A plotted card's permission: on a later turn, without paying its mana cost (see
     /// CR 702.170d).

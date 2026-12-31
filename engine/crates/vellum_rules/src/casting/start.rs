@@ -764,6 +764,24 @@ pub(crate) fn may_cast_instruction<L: Layout>(
         .map(|amount| run.scene().value(amount))
         .transpose()?;
     let shared = (terms.spell).map_or(Ok(0), |kind| kind::compared_with(run, kind))?;
+    // See [CR 607.3](https://yawgatog.com/resources/magic-rules/#R6073): the ability "performs
+    // that action on each exiled card". "The exiled card's owner may cast that card" asks each
+    // owner of one, in turn order.
+    if terms.each_card && player == Players::OwnerOf(card) {
+        let mut cast = Bitboard::EMPTY;
+        let owners: Vec<Seat> = run.in_turn_order(player).collect();
+        for owner in owners {
+            let (game, resolution) = run.resolving();
+            let owned = cards.filter(|slot| game.state.owner(slot) == owner);
+            let spells = offer_any_number(
+                game, resolution, owned, owner, terms, below, copy, face, shared, None,
+            )?;
+            for slot in spells.iter() {
+                cast.insert(slot);
+            }
+        }
+        return Ok(Outcome::acted_on(run.state(), cast));
+    }
     let Some(player) = run.one(player) else {
         return Ok(Outcome::NOTHING);
     };
@@ -771,7 +789,7 @@ pub(crate) fn may_cast_instruction<L: Layout>(
     if within_x {
         cards = kind::within_spent(game.state, game.table, cards, resolution.entry.spent_on_x());
     }
-    if any_number {
+    if any_number || terms.each_card {
         let cast = offer_any_number(
             game, resolution, cards, player, terms, below, copy, face, shared, None,
         )?;

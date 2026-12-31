@@ -18,7 +18,7 @@ pub static CARD: CardDef = Printed::Crabomination
         exile_linked(those()),
         choose_at_random(cards_in(Zone::Hand, &target_player(), Filter::Any)),
         exile_linked(those()),
-        may_cast_free(you(), exiled_with_this()),
+        may_cast_on(you(), exiled_with_this(), &CastTerms::FREE),
     ]))
     .target(&TargetSpec::opponent())])
     .casting(&[CastingOption::emerge(

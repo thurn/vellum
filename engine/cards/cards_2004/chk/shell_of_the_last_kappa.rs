@@ -25,6 +25,6 @@ pub static CARD: CardDef = Printed::ShellOfTheLastKappa
             ))
             .effect(&exile_linked(target())),
         Ability::activated(Cost::of(mana("{3}"), &[CostPart::TAP, CostPart::SACRIFICE]))
-            .effect(&may_cast_free(you(), exiled_with_this())),
+            .effect(&may_cast_on(you(), exiled_with_this(), &CastTerms::FREE)),
     ])
     .card();
