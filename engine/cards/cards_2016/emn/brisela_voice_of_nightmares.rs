@@ -95,5 +95,26 @@ pub mod scenarios {
                 THEM.life(11),
                 ME.life(29),
             ]),
+        // P1's Galedrifter (mana value 4) costs {4}{U} to disturb. Cast transformed it has no
+        // mana cost, but its mana value is still the front face's (see CR 712.6b), so Brisela
+        // allows it.
+        MELDED
+            .titled("Brisela allows a disturb spell whose front face has mana value 4")
+            .interaction(&[GISELA, BRUNA, Card::Galedrifter])
+            .battlefield(P1, &[Card::Island; 5])
+            .graveyard(P1, &[Card::Galedrifter])
+            .actions(&[
+                MELD[0],
+                MELD[1],
+                advance_to(2, TurnStep::PrecombatMain),
+                Action::Cast {
+                    player: P1,
+                    card: Card::Galedrifter,
+                    face: FaceIx::BACK,
+                    costs: Castings::only(0),
+                },
+                Resolve,
+                THEM.pt(Card::Waildrifter, 2, 2),
+            ]),
     ];
 }
