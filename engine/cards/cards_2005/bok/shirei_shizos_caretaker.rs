@@ -39,13 +39,12 @@ pub mod scenarios {
         &[
             Scenario::new("A small creature that dies returns at the next end step")
                 .battlefield(P0, &[Card::ShireiShizosCaretaker, Card::LlanowarElves])
-                .interaction(&[Card::LightningBolt])
+                .interaction(&[Card::LightningBolt, Card::LlanowarElves])
                 .hand(P1, &[Card::LightningBolt])
                 .battlefield(P1, &[Card::Mountain])
                 .actions(&[
                     THEM.casts(Card::LightningBolt),
                     THEM.chooses(DecisionKind::Target, Card::LlanowarElves),
-                    Resolve,
                     Resolve,
                     ME.controls(Card::LlanowarElves, 0),
                     advance_to(1, TurnStep::End),
