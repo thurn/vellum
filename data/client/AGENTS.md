@@ -40,9 +40,9 @@ profiles.
   `data/audio/manifest.json`, `pitch` in semitones, `gain` in decibels,
   `at_ms`). The app plays that `sound`: a script step asks for it by mechanic
   and event (`mechanic_event` in `game_play`'s `sound.rs`), so a new record also
-  needs a line there. `silent` lists what Vellum decides unasked (`choice`, `why`).
-  `arena` is a video id and time, or `"not seen"`. `shown` lists recordings in
-  `corpus.txt` or fixtures, each `from` one moment `to` another.
+  needs a line there. `silent` lists what Vellum decides unasked (`choice`,
+  `why`). `arena` is a video id and time, or `"not seen"`. `shown` lists
+  recordings in `corpus.txt` or fixtures, each `from` one moment `to` another.
   `mechanics-missing.txt` lists, sorted, every mechanic without a record. A new
   mechanic on a new card needs a record. `just client mechanics` prints them,
   and `client-validation:mechanics` checks both.
