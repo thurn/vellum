@@ -251,6 +251,9 @@ pub struct Objects {
     /// Triggered "you may ... target ..." ability: Decline picks a legal target to put the
     /// ability on the stack and records `No` for its resolution `May`.
     may_target: bool,
+    /// The objects the question is about are the picks made before this one, which are marked
+    /// as picked.
+    marks_earlier: bool,
     /// The buttons of the candidates with no card to click (`departed.rs`).
     elsewhere: Vec<PromptButton>,
 }
@@ -593,6 +596,16 @@ impl Objects {
         if self.purpose == Purpose::ChooseAttachment {
             view.marks.extend(view.about.iter().map(|&slot| Marked {
                 on: card(slot),
+                mark: Mark::Selected,
+            }));
+        }
+        if self.marks_earlier {
+            // One that can be picked again is marked as picked too: nothing else tells it from
+            // its twin.
+            let earlier: Vec<Subject> = view.about.iter().map(|&slot| card(slot)).collect();
+            view.marks.retain(|marked| !earlier.contains(&marked.on));
+            view.marks.extend(earlier.into_iter().map(|on| Marked {
+                on,
                 mark: Mark::Selected,
             }));
         }

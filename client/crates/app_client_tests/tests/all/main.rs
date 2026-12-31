@@ -42,6 +42,7 @@ mod console;
 mod contract;
 mod craft_piles;
 mod creature_row;
+mod direction_buttons;
 mod drawn;
 mod driver;
 mod elements;

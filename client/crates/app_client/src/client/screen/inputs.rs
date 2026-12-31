@@ -1,6 +1,8 @@
 //! Inputs assembled from the client for rendering screens, mounted features and stories.
 
-use vellum_protocol::protocol::Status;
+use game_hud::prompts::bar;
+use vellum_protocol::prompt::{ButtonId, ShapeBody};
+use vellum_protocol::protocol::{Side, Status};
 
 use crate::client::Client;
 use crate::client::features::{Features, ViewInputs};
@@ -35,6 +37,7 @@ impl Client {
         // and the room, taken out of the features until `build` returns.
         let proposing = self.features.prompts.proposing().cloned();
         let room = std::mem::take(&mut self.features.room);
+        let named = self.named_by_focus();
         let hud = HudIn {
             data: self.show.table().data(),
             window,
@@ -45,6 +48,7 @@ impl Client {
             badges: self.features.shown_badges,
             speeds: self.features.shown_speeds,
             pager: self.show.table().layout().pager.as_ref(),
+            named,
             rows: self.show.table().rows(),
             prompt: None,
             proposing: proposing.as_ref(),
@@ -96,6 +100,26 @@ impl Client {
         output
     }
 
+    /// The player the focused button names: a direction of "Choose left or right".
+    pub(in crate::client) fn named_by_focus(&self) -> Option<Side> {
+        let id = self.focus_shown().then(|| self.layer.focused()).flatten()?;
+        let ShapeBody::Mode {
+            selection: Some(selection),
+            ..
+        } = &self.features.prompts.current()?.body
+        else {
+            return None;
+        };
+        selection.options.iter().find_map(|option| {
+            let button = bar::Message::Button(ButtonId::Option {
+                index: option.candidate?,
+            });
+            let pressing = (self.layer)
+                .ids_pressing(|action| action.downcast_ref::<bar::Message>() == Some(&button));
+            option.player.filter(|_| pressing.contains(&id))
+        })
+    }
+
     /// Everything the screen functions read, from what the client holds now.
     pub(in crate::client) fn screen_in(&self) -> ScreenIn<'_> {
         ScreenIn {
@@ -109,6 +133,7 @@ impl Client {
             badges: self.features.shown_badges,
             speeds: self.features.shown_speeds,
             pager: self.show.table().layout().pager.as_ref(),
+            named: self.named_by_focus(),
             rows: self.show.table().rows(),
             // When the opponent won, the first spin holds back the result and any new decision.
             prompt: self

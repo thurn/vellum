@@ -15,11 +15,13 @@ use kit_ui::widgets::{
     card_chooser::{Choice, Grid, Panel, Picks, captions},
     list,
 };
+use vellum_messages::Msg;
 use vellum_protocol::prompt::{ButtonId, ModeSelection, PromptButton, PromptView, Purpose};
 use vellum_protocol::protocol::{Candidate, Counter, Side, Status};
 use vellum_protocol::script::Subject;
 
 use super::super::browser::place;
+use super::super::side_name;
 use super::{Message, PromptSlots};
 use crate::hud::HudIn;
 use crate::hud::placement_scene::PlacementScene;
@@ -36,7 +38,19 @@ pub(super) fn view(
     let words = input.words;
     let choices = if let Some(selection) = modal_selection(prompt) {
         let labels: Vec<String> = (selection.options.iter())
-            .map(|option| words.format(&option.label))
+            .map(|option| {
+                let label = words.format(&option.label);
+                // A touch screen has no focus to light the player's portrait, so the button
+                // says who a direction names.
+                let Some(side) = option.player else {
+                    return label;
+                };
+                let player = match input.room.player_name(side) {
+                    Some(name) => name.to_owned(),
+                    None => side_name(side, words),
+                };
+                words.format(&Msg::prompt_candidate_named(label, player))
+            })
             .collect();
         if prompt.is(Purpose::Sector) {
             let lines = sector_choices(selection, &labels, panel);

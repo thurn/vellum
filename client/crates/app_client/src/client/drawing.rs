@@ -14,6 +14,7 @@ use kit_scene::Tree;
 use kit_ui::element::floats;
 use kit_ui::input::{FaceSize, Tier};
 use kit_ui::layout::{self, Layer};
+use vellum_protocol::protocol::Side;
 
 use super::{Client, Screen, features, own, result};
 
@@ -84,6 +85,7 @@ impl Client {
         let card = self.data().card.size();
         let menu_open = self.menu_location().is_some();
         let focus = self.focus_shown().then(|| self.layer.focused()).flatten();
+        let named = self.named_by_focus();
         let menu = menu_open.then(|| self.menu_over_no_game());
         let pointer = self.mouse();
         let mut builder = FrameBuilder::new(&mut self.frame, self.tier, card);
@@ -137,7 +139,7 @@ impl Client {
             &self.features,
             &self.layer,
             &plane,
-            (table_now, self.settings.font_scale.factor()),
+            (table_now, self.settings.font_scale.factor(), named),
             (visible, open, menu != Some(true)),
             &mut builder,
         );
@@ -259,7 +261,7 @@ fn write_game_layer(
     features: &features::Features,
     layer: &Layer,
     plane: &ScreenPlane,
-    (table_now, font_scale): (u64, f32),
+    (table_now, font_scale, named): (u64, f32, Option<Side>),
     (visible, open, result_visible): (bool, bool, bool),
     builder: &mut FrameBuilder,
 ) -> bool {
@@ -301,7 +303,7 @@ fn write_game_layer(
         if visible {
             game_hud::hud::orb_marks::write(
                 show.lit(),
-                show.focused_player(),
+                show.focused_player().or(named),
                 table_now,
                 table,
                 plane,

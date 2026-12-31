@@ -85,6 +85,8 @@ pub struct ScreenIn<'a> {
     pub speeds: game_table::table::PerSide<u8>,
     /// The phone pager of a game of more than two players, if the table shows one.
     pub pager: Option<&'a game_table::table::Pager>,
+    /// The player the focused button names (`HudIn::named`).
+    pub named: Option<vellum_protocol::protocol::Side>,
     /// Battlefield rows whose members share a single hit target.
     pub rows: &'a game_table::table::Rows,
     /// The open prompt, if any.
@@ -154,6 +156,7 @@ impl<'a> ScreenIn<'a> {
             badges: self.badges,
             speeds: self.speeds,
             pager: self.pager,
+            named: self.named,
             rows: self.rows,
             prompt: self.prompt,
             proposing: self.proposing,

@@ -277,6 +277,7 @@ mod tests {
             pawprints: None,
             token_printing: Some(key.clone().into_boxed_str()),
             face_down: false,
+            player: None,
         };
         let body = ShapeBody::Mode {
             about: Vec::new(),

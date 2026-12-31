@@ -140,6 +140,7 @@ pub(super) fn show_modes<L: Layout>(
                     pawprints: (mode.pawprints != 0).then_some(mode.pawprints),
                     token_printing: None,
                     face_down: false,
+                    player: None,
                 })
                 .collect(),
             spree,
@@ -190,6 +191,7 @@ pub(super) fn show_choices<L: Layout>(
                     pawprints: None,
                     token_printing,
                     face_down,
+                    player: crate::protocol::direction_player(t, obs, option),
                 });
             }
             let Opt::Number(room) = option else {
@@ -258,6 +260,7 @@ pub(super) fn show_choices<L: Layout>(
                     }
                 }),
                 face_down: false,
+                player: None,
             })
         })
         .collect();
@@ -313,6 +316,7 @@ pub(super) fn show_counters_or_tokens<L: Layout>(
                 pawprints: None,
                 token_printing: None,
                 face_down: false,
+                player: None,
             })
         })
         .collect();

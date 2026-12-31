@@ -3023,9 +3023,11 @@ recordings do not show them.
   uses the short catalog a color choice uses, titled "Choose Left or Right",
   with Left and Right as its entries. A spell that has its controller choose a
   direction as it resolves (Order of Succession) asks in the chooser of a modal
-  spell, headed "Choose left or right.", with Left and Right buttons. The
-  permanent then shows the direction chosen last to every player, as it shows
-  any other chosen value.
+  spell, headed "Choose left or right.", with Left and Right buttons, each
+  followed by the player it names, as in "Left (Opponent 1)". The focused button
+  highlights that player's portrait, or their badge on a phone. The permanent
+  then shows the direction chosen last to every player, as it shows any other
+  chosen value.
 - **Choosing new targets.** A spell whose targets may each be kept or changed
   asks "Choose a target." for each one, with Decline keeping that target, the
   existing target prompt. A changed target's arrow moves to the new target.

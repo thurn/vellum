@@ -5610,7 +5610,7 @@
     {
       "kind": "not-seen",
       "name": "Choosing left or right",
-      "rule": "An ability that asks left or right as it resolves uses the short catalog a color choice uses, titled \"Choose Left or Right\", with Left and Right as its entries. A spell that has its controller choose a direction as it resolves (Order of Succession) asks in the chooser of a modal spell, headed \"Choose left or right.\", with Left and Right buttons. The permanent then shows the direction chosen last to every player, as it shows any other chosen value.",
+      "rule": "An ability that asks left or right as it resolves uses the short catalog a color choice uses, titled \"Choose Left or Right\", with Left and Right as its entries. A spell that has its controller choose a direction as it resolves (Order of Succession) asks in the chooser of a modal spell, headed \"Choose left or right.\", with Left and Right buttons, each followed by the player it names, as in \"Left (Opponent 1)\". The focused button highlights that player's portrait, or their badge on a phone. The permanent then shows the direction chosen last to every player, as it shows any other chosen value.",
       "reports": []
     },
     {

@@ -32,7 +32,7 @@ use kit_scene::hit::{bounds, corner_bounds, uncovered, visible_bounds};
 use kit_scene::targets::{Group, Listing, Scope, Target, focus_targets_into};
 use kit_ui::input::{Pointer, PointerKind, PointerPhase};
 use vellum_protocol::DecisionId;
-use vellum_protocol::protocol::ObjectId;
+use vellum_protocol::protocol::{ObjectId, Side};
 use vellum_protocol::script::Subject;
 
 use super::Client;
@@ -92,6 +92,8 @@ pub(super) struct Navigation {
     layer_seen: Option<ElementId>,
     /// The table target last given to the table to draw as focused.
     drawn: Option<Focused>,
+    /// The player the focused button named when the screen was last built for it.
+    named: Option<Side>,
     /// Whether focus must move before the next frame (`settle_navigation`).
     due: bool,
     /// The targets of the latest frame in the scope `listed` names, if it names one.
@@ -504,6 +506,21 @@ impl Client {
         }
         self.follow_focus();
         self.reveal_focus();
+        self.ring_named_badge();
+    }
+
+    /// A phone's pager badge is part of the screen, so the screen is built again when the focus
+    /// comes to or leaves a button that names a player.
+    fn ring_named_badge(&mut self) {
+        if self.show.table().layout().pager.is_none() {
+            return;
+        }
+        let named = self.named_by_focus();
+        if named != self.features.navigation.named {
+            self.features.navigation.named = named;
+            self.show_screen();
+            self.wake = Wake::Now;
+        }
     }
 }
 
