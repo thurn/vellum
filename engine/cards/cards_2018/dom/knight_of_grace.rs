@@ -18,3 +18,34 @@ pub static CARD: CardDef = Printed::KnightOfGrace
         modifications: &[Modification::ModifyPt(1, 0)],
     })])
     .card();
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("Knight of Grace gets +1/+0 from an opponent's black Royal Assassin")
+                .interaction(&[Card::RoyalAssassin])
+                .seed(0)
+                .at(1, P0, TurnStep::PrecombatMain)
+                .battlefield(P0, &[Card::KnightOfGrace])
+                .library(P0, &[Card::Island; 20])
+                .battlefield(P1, &[Card::RoyalAssassin])
+                .library(P1, &[Card::Island; 20])
+                .actions(&[
+                    Action::answer(P0, DecisionKind::Attacker, Pick::Done),
+                    Action::AdvanceTo {
+                        turn: 1,
+                        step: TurnStep::PostcombatMain,
+                    },
+                    Action::assert(Assertion::Pt {
+                        player: P0,
+                        card: Card::KnightOfGrace,
+                        token: false,
+                        power: 3,
+                        toughness: 2,
+                    }),
+                ]),
+        ];
+}

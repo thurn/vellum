@@ -23,5 +23,60 @@ pub static CARD: CardDef = Printed::PermeatingMass
 pub mod scenarios {
     use crate::prelude::*;
 
-    pub const SCENARIOS: &[Scenario] = &[];
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("Permeating Mass turns a damaged Dungrove Elder into a copy of itself")
+                .interaction(&[Card::DungroveElder])
+                .seed(0)
+                .at(1, P0, TurnStep::PrecombatMain)
+                .battlefield(P0, &[Card::PermeatingMass])
+                .library(P0, &[Card::Island; 20])
+                .battlefield(
+                    P1,
+                    &[
+                        Card::Forest,
+                        Card::Forest,
+                        Card::Forest,
+                        Card::Forest,
+                        Card::DungroveElder,
+                    ],
+                )
+                .library(P1, &[Card::Island; 20])
+                .actions(&[
+                    Action::answer(P0, DecisionKind::Attacker, Pick::Done),
+                    Action::pass(P1),
+                    Action::choose(P1, DecisionKind::Attacker, Card::DungroveElder),
+                    Action::choose(P0, DecisionKind::Blocker, Card::PermeatingMass),
+                    Action::AdvanceTo {
+                        turn: 2,
+                        step: TurnStep::EndOfCombat,
+                    },
+                    Action::assert(Assertion::Life {
+                        player: P0,
+                        life: 20,
+                    }),
+                    Action::assert(Assertion::Life {
+                        player: P1,
+                        life: 20,
+                    }),
+                    Action::assert(Assertion::Count {
+                        player: P0,
+                        zone: Zone::Graveyard,
+                        card: Some(Card::PermeatingMass),
+                        count: 1,
+                    }),
+                    Action::assert(Assertion::Controls {
+                        player: P1,
+                        card: Card::PermeatingMass,
+                        count: 1,
+                    }),
+                    Action::assert(Assertion::Pt {
+                        player: P1,
+                        card: Card::PermeatingMass,
+                        token: false,
+                        power: 1,
+                        toughness: 3,
+                    }),
+                ]),
+        ];
 }

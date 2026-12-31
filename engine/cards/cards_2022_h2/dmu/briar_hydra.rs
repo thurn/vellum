@@ -6,7 +6,7 @@
 //! Domain — Whenever this creature deals combat damage to a player, put X +1/+1 counters on target
 //! creature you control, where X is the number of basic land types among lands you control.
 // End of the generated card header.
-// Provisional (unread 728a1d9892f6, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
@@ -33,3 +33,33 @@ pub static CARD: CardDef = Printed::BriarHydra
             }),
     ])
     .card();
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("Briar Hydra's domain counts Bayou's two land types")
+                .interaction(&[Card::Bayou])
+                .seed(0)
+                .at(1, P0, TurnStep::PrecombatMain)
+                .battlefield(P0, &[Card::BriarHydra, Card::Bayou])
+                .library(P0, &[Card::Island; 20])
+                .library(P1, &[Card::Island; 20])
+                .actions(&[
+                    Action::choose(P0, DecisionKind::Attacker, Card::BriarHydra),
+                    Action::AdvanceTo {
+                        turn: 1,
+                        step: TurnStep::End,
+                    },
+                    Action::assert(Assertion::Pt {
+                        player: P0,
+                        card: Card::BriarHydra,
+                        token: false,
+                        power: 8,
+                        toughness: 8,
+                    }),
+                ]),
+        ];
+}

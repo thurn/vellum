@@ -315,6 +315,41 @@ fn a_spell_is_castable_from_any_zone_that_holds_it() {
     agrees(record);
 }
 
+#[test]
+fn a_spell_is_castable_from_the_top_of_a_library() {
+    let checks = [timed(
+        "playable",
+        0,
+        json!({"ability": "Cast Elvish Visionary"}),
+    )];
+    let mut record = record(&[], &[], &checks);
+    record["setup"].as_array_mut().expect("a list").extend([
+        json!({"player": "A", "zone": "battlefield", "card": "Vivien, Monsters' Advocate",
+               "count": 1, "tapped": false}),
+        json!({"player": "A", "zone": "library", "card": "Elvish Visionary", "count": 1,
+               "tapped": false}),
+    ]);
+    agrees(record);
+}
+
+/// Verrak reads the life paid to activate, which only the `Large` layout records.
+#[test]
+fn a_game_the_small_layout_cannot_hold_is_played_in_the_large_one() {
+    let activate = json!({"player": "A", "turn": 1, "step": "PrecombatMain", "do": "activate",
+                          "ability": "{B/P}:"});
+    let checks = [json!({"check": "life", "player": "A", "value": 16})];
+    let mut record = record(&[], &[activate], &checks);
+    record["setup"] = ["Verrak, Warped Sengir", "Pestilent Souleater"]
+        .map(|card| {
+            json!({"player": "A", "zone": "battlefield", "card": card, "count": 1,
+                   "tapped": false})
+        })
+        .into_iter()
+        .collect();
+    record["answers"] = json!({"A": {"choices": [true]}});
+    agrees(record);
+}
+
 /// Elvish Visionary's {1}{G} can be paid with two Forests or with one and Mana Crypt, and each
 /// check holds for only one of the two.
 #[test]

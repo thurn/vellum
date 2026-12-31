@@ -56,5 +56,25 @@ pub static CARD: CardDef = Printed::TetsuoImperialChampion
 pub mod scenarios {
     use crate::prelude::*;
 
-    pub const SCENARIOS: &[Scenario] = &[];
+    pub const SCENARIOS: &[Scenario] = &[
+Scenario::new("Tetsuo attacking equipped deals damage by the Equipment's mana value beside Brokers Initiate")
+.interaction(&[Card::BarbedBattlegear, Card::BrokersInitiate, Card::CivicSaber])
+    .seed(0)
+    .at(1, P0, TurnStep::PrecombatMain)
+    .battlefield(P0, &[Card::TetsuoImperialChampion, Card::BrokersInitiate, Card::CivicSaber, Card::BarbedBattlegear, Card::Swamp, Card::Swamp, Card::Swamp])
+    .library(P0, &[Card::Island; 20])
+    .library(P1, &[Card::Island; 20])
+    .actions(&[
+        Action::activate(P0, Card::BarbedBattlegear, 1),
+        Action::choose(P0, DecisionKind::Target, Card::BrokersInitiate),
+        Action::activate(P0, Card::CivicSaber, 1),
+        Action::choose(P0, DecisionKind::Target, Card::TetsuoImperialChampion),
+        Action::choose(P0, DecisionKind::Attacker, Card::TetsuoImperialChampion),
+        Action::choose(P0, DecisionKind::Attacker, Card::BrokersInitiate),
+        Action::answer(P0, DecisionKind::Mode, Pick::Number { n: 0 }),
+        Action::answer(P0, DecisionKind::Target, Pick::Player { player: P1 }),
+        Action::AdvanceTo { turn: 1, step: TurnStep::PostcombatMain },
+        Action::assert(Assertion::Life { player: P1, life: 9 }),
+    ]),
+];
 }

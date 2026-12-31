@@ -9,7 +9,7 @@
 //! During your turn, you may play cards exiled with Valgavoth. If you cast a spell this way, pay
 //! life equal to its mana value rather than pay its mana cost.
 // End of the generated card header.
-// Provisional (oracle-gap, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
@@ -47,3 +47,233 @@ pub static CARD: CardDef = Printed::ValgavothTerrorEater
         Ability::rule_change(&PLAY_EXILED).only_if(&Condition::TurnOf(Players::You)),
     ])
     .card();
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    pub const SCENARIOS: &[Scenario] = &[
+        Scenario::new("Valgavoth exiles by controller after Legerdemain trades creatures")
+            .interaction(&[
+                Card::VolcanicIsland,
+                Card::EliteVanguard,
+                Card::GoblinPiker,
+                Card::Legerdemain,
+                Card::Pyroclasm,
+            ])
+            .seed(0)
+            .at(1, P0, TurnStep::PrecombatMain)
+            .battlefield(
+                P0,
+                &[
+                    Card::VolcanicIsland,
+                    Card::VolcanicIsland,
+                    Card::VolcanicIsland,
+                    Card::VolcanicIsland,
+                    Card::VolcanicIsland,
+                    Card::VolcanicIsland,
+                    Card::GoblinPiker,
+                ],
+            )
+            .hand(P0, &[Card::Pyroclasm, Card::Legerdemain])
+            .library(P0, &[Card::Island; 20])
+            .battlefield(P1, &[Card::ValgavothTerrorEater, Card::EliteVanguard])
+            .library(P1, &[Card::Island; 20])
+            .actions(&[
+                Action::cast(P0, Card::Legerdemain),
+                Action::choose(P0, DecisionKind::Target, Card::EliteVanguard),
+                Action::choose(P0, DecisionKind::Target, Card::GoblinPiker),
+                Action::cast(P0, Card::Pyroclasm),
+                Action::AdvanceTo {
+                    turn: 1,
+                    step: TurnStep::End,
+                },
+                Action::assert(Assertion::Count {
+                    player: P0,
+                    zone: Zone::Exile,
+                    card: None,
+                    count: 2,
+                }),
+                Action::assert(Assertion::Count {
+                    player: P1,
+                    zone: Zone::Exile,
+                    card: None,
+                    count: 0,
+                }),
+                Action::assert(Assertion::Count {
+                    player: P0,
+                    zone: Zone::Graveyard,
+                    card: None,
+                    count: 1,
+                }),
+                Action::assert(Assertion::Count {
+                    player: P1,
+                    zone: Zone::Graveyard,
+                    card: None,
+                    count: 1,
+                }),
+            ]),
+        Scenario::new(
+            "Cards Valgavoth's ward exiled stop being castable when Cloudshift blinks it",
+        )
+        .interaction(&[
+            Card::LightningBolt,
+            Card::EliteVanguard,
+            Card::GoblinPiker,
+            Card::Cloudshift,
+        ])
+        .seed(0)
+        .at(1, P0, TurnStep::PrecombatMain)
+        .battlefield(P0, &[Card::ValgavothTerrorEater, Card::Plains])
+        .hand(P0, &[Card::Cloudshift])
+        .library(P0, &[Card::Island; 20])
+        .battlefield(
+            P1,
+            &[
+                Card::GrizzlyBears,
+                Card::EliteVanguard,
+                Card::GoblinPiker,
+                Card::Mountain,
+            ],
+        )
+        .hand(P1, &[Card::LightningBolt])
+        .library(P1, &[Card::Island; 20])
+        .actions(&[
+            Action::pass(P0),
+            Action::cast(P1, Card::LightningBolt),
+            Action::choose(P1, DecisionKind::Target, Card::ValgavothTerrorEater),
+            Action::pass(P0),
+            Action::answer(P1, DecisionKind::YesNo, Pick::Yes),
+            Action::choose(P1, DecisionKind::ChooseObject, Card::GrizzlyBears),
+            Action::choose(P1, DecisionKind::ChooseObject, Card::EliteVanguard),
+            Action::pass(P0),
+            Action::pass(P0),
+            Action::pass(P0),
+            Action::answer(P0, DecisionKind::Attacker, Pick::Done),
+            Action::pass(P0),
+            Action::pass(P0),
+            Action::AdvanceTo {
+                turn: 1,
+                step: TurnStep::PostcombatMain,
+            },
+            Action::assert(Assertion::CastAvailable {
+                player: P0,
+                zone: Zone::Exile,
+                card: Card::GrizzlyBears,
+                available: true,
+            }),
+            Action::assert(Assertion::CastAvailable {
+                player: P0,
+                zone: Zone::Exile,
+                card: Card::EliteVanguard,
+                available: true,
+            }),
+            Action::assert(Assertion::CastAvailable {
+                player: P0,
+                zone: Zone::Exile,
+                card: Card::GoblinPiker,
+                available: true,
+            }),
+            Action::assert(Assertion::CastAvailable {
+                player: P0,
+                zone: Zone::Exile,
+                card: Card::LightningBolt,
+                available: true,
+            }),
+            Action::cast(P0, Card::Cloudshift),
+            Action::AdvanceTo {
+                turn: 1,
+                step: TurnStep::PostcombatMain,
+            },
+            Action::pass(P0),
+            Action::AdvanceTo {
+                turn: 1,
+                step: TurnStep::PostcombatMain,
+            },
+            Action::assert(Assertion::CastAvailable {
+                player: P0,
+                zone: Zone::Exile,
+                card: Card::GrizzlyBears,
+                available: false,
+            }),
+            Action::assert(Assertion::CastAvailable {
+                player: P0,
+                zone: Zone::Exile,
+                card: Card::EliteVanguard,
+                available: false,
+            }),
+            Action::assert(Assertion::CastAvailable {
+                player: P0,
+                zone: Zone::Exile,
+                card: Card::GoblinPiker,
+                available: false,
+            }),
+            Action::assert(Assertion::CastAvailable {
+                player: P0,
+                zone: Zone::Exile,
+                card: Card::LightningBolt,
+                available: false,
+            }),
+            Action::pass(P0),
+            Action::AdvanceTo {
+                turn: 1,
+                step: TurnStep::End,
+            },
+            Action::assert(Assertion::Count {
+                player: P0,
+                zone: Zone::Exile,
+                card: None,
+                count: 0,
+            }),
+            Action::assert(Assertion::Count {
+                player: P1,
+                zone: Zone::Exile,
+                card: None,
+                count: 4,
+            }),
+            Action::assert(Assertion::Count {
+                player: P0,
+                zone: Zone::Graveyard,
+                card: None,
+                count: 1,
+            }),
+        ]),
+        Scenario::new("Valgavoth exiles the cards an opponent mills with Tome Scour")
+            .interaction(&[Card::TomeScour])
+            .seed(0)
+            .at(1, P0, TurnStep::PrecombatMain)
+            .battlefield(P0, &[Card::ValgavothTerrorEater, Card::Island])
+            .hand(P0, &[Card::TomeScour])
+            .library(P0, &[Card::Island; 20])
+            .library(P1, &[Card::Island; 20])
+            .actions(&[
+                Action::cast(P0, Card::TomeScour),
+                Action::answer(P0, DecisionKind::Target, Pick::Player { player: P1 }),
+                Action::pass(P0),
+                Action::answer(P0, DecisionKind::Attacker, Pick::Done),
+                Action::pass(P0),
+                Action::AdvanceTo {
+                    turn: 1,
+                    step: TurnStep::End,
+                },
+                Action::assert(Assertion::Count {
+                    player: P0,
+                    zone: Zone::Exile,
+                    card: None,
+                    count: 0,
+                }),
+                Action::assert(Assertion::Count {
+                    player: P1,
+                    zone: Zone::Exile,
+                    card: None,
+                    count: 5,
+                }),
+                Action::assert(Assertion::Count {
+                    player: P0,
+                    zone: Zone::Graveyard,
+                    card: None,
+                    count: 1,
+                }),
+            ]),
+    ];
+}

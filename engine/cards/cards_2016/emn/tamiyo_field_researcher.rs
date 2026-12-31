@@ -65,6 +65,91 @@ pub mod scenarios {
     const LIBRARY: &[&str] = &[Card::Island; 6];
 
     pub const SCENARIOS: &[Scenario] = &[
+        Scenario::new(
+            "Tamiyo's combat draw still ends at your next turn after Hero's Downfall kills her",
+        )
+        .interaction(&[Card::SylvanAdvocate, Card::HerosDownfall, Card::Memnite])
+        .seed(0)
+        .at(1, P0, TurnStep::PrecombatMain)
+        .battlefield(
+            P0,
+            &[
+                Card::Forest,
+                Card::Plains,
+                Card::Island,
+                Card::Island,
+                Card::SylvanAdvocate,
+            ],
+        )
+        .hand(P0, &[Card::TamiyoFieldResearcher])
+        .library(P0, &[Card::Island; 20])
+        .battlefield(P1, &[Card::Memnite, Card::Swamp, Card::Swamp, Card::Swamp])
+        .hand(P1, &[Card::HerosDownfall])
+        .library(P1, &[Card::Island; 20])
+        .actions(&[
+            Action::cast(P0, Card::TamiyoFieldResearcher),
+            Action::pass(P1),
+            Action::activate(P0, Card::TamiyoFieldResearcher, 0),
+            Action::answer(P0, DecisionKind::TargetCount, Pick::Number { n: 1 }),
+            Action::choose(P0, DecisionKind::Target, Card::SylvanAdvocate),
+            Action::pass(P1),
+            Action::pass(P1),
+            Action::pass(P1),
+            Action::choose(P0, DecisionKind::Attacker, Card::SylvanAdvocate),
+            Action::pass(P1),
+            Action::answer(P1, DecisionKind::Blocker, Pick::Done),
+            Action::pass(P1),
+            Action::pass(P1),
+            Action::pass(P1),
+            Action::pass(P1),
+            Action::pass(P0),
+            Action::pass(P1),
+            Action::pass(P1),
+            Action::pass(P1),
+            Action::pass(P1),
+            Action::pass(P1),
+            Action::pass(P1),
+            Action::choose(P1, DecisionKind::Attacker, Card::Memnite),
+            Action::answer(P1, DecisionKind::AttackTarget, Pick::DefendingPlayer),
+            Action::pass(P1),
+            Action::choose(P0, DecisionKind::Blocker, Card::SylvanAdvocate),
+            Action::pass(P1),
+            Action::pass(P1),
+            Action::pass(P1),
+            Action::pass(P1),
+            Action::pass(P1),
+            Action::pass(P1),
+            Action::cast(P1, Card::HerosDownfall),
+            Action::choose(P1, DecisionKind::Target, Card::TamiyoFieldResearcher),
+            Action::pass(P0),
+            Action::choose(P0, DecisionKind::Attacker, Card::SylvanAdvocate),
+            Action::AdvanceTo {
+                turn: 3,
+                step: TurnStep::EndOfCombat,
+            },
+            Action::assert(Assertion::Count {
+                player: P0,
+                zone: Zone::Graveyard,
+                card: Some(Card::TamiyoFieldResearcher),
+                count: 1,
+            }),
+            Action::assert(Assertion::Count {
+                player: P1,
+                zone: Zone::Graveyard,
+                card: Some(Card::HerosDownfall),
+                count: 1,
+            }),
+            Action::assert(Assertion::Life {
+                player: P1,
+                life: 16,
+            }),
+            Action::assert(Assertion::Count {
+                player: P0,
+                zone: Zone::Hand,
+                card: None,
+                count: 3,
+            }),
+        ]),
         Scenario::setup()
             .titled("Tamiyo draws once for each of two creatures that deal combat damage")
             .battlefield(P0, &[TAMIYO, BEARS, TRAMPLER])

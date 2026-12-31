@@ -38,3 +38,46 @@ pub static CARD: CardDef = Printed::SyrGwynHeroOfAshvale
     .grants(&[Ability::equip_quality(&KNIGHT_YOU_CONTROL, mana("{0}"))])
     .wordings(&[Wording::of(0).says_you().joined(&[Join::And])])
     .card();
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("Leonin Shikari lets Syr Gwyn equip Behemoth Sledge at instant speed")
+                .interaction(&[Card::BehemothSledge, Card::LeoninShikari])
+                .seed(0)
+                .at(1, P0, TurnStep::PrecombatMain)
+                .battlefield(
+                    P0,
+                    &[
+                        Card::BehemothSledge,
+                        Card::LeoninShikari,
+                        Card::LeoninShikari,
+                        Card::SyrGwynHeroOfAshvale,
+                    ],
+                )
+                .library(P0, &[Card::Island; 20])
+                .library(P1, &[Card::Island; 20])
+                .actions(&[
+                    Action::pass(P0),
+                    Action::pass(P0),
+                    Action::answer(P0, DecisionKind::Attacker, Pick::Done),
+                    Action::activate_granted(P0, Card::BehemothSledge, 0),
+                    Action::pass(P0),
+                    Action::pass(P0),
+                    Action::AdvanceTo {
+                        turn: 1,
+                        step: TurnStep::EndOfCombat,
+                    },
+                    Action::assert(Assertion::Pt {
+                        player: P0,
+                        card: Card::SyrGwynHeroOfAshvale,
+                        token: false,
+                        power: 7,
+                        toughness: 7,
+                    }),
+                ]),
+        ];
+}

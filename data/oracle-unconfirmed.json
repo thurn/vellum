@@ -4878,5 +4878,110 @@
       "replacement effects use the word 'instead' to indicate what events ",
       "will be replaced with other events.\""
     ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Danitha, Benalia's Hope",
+    "scenario": [
+      "Danitha puts Gorgon Flail from hand onto the battlefield attached to ",
+      "her"
+    ],
+    "kind": "unproven",
+    "reason": [
+      "the exported script does not get XMage to attach the chosen card, so ",
+      "Danitha keeps her printed power"
+    ],
+    "cr": [
+      "CR 603.5 (https://yawgatog.com/resources/magic-rules/#R6035): \"Some ",
+      "triggered abilities' effects are optional (they contain 'may,' as in ",
+      "'At the beginning of your upkeep, you may draw a card'). These ",
+      "abilities go on the stack when they trigger, regardless of whether ",
+      "their controller intends to exercise the ability's option or not. The ",
+      "choice is made when the ability resolves. Likewise, triggered ",
+      "abilities that have an effect 'unless' something is true or a player ",
+      "chooses to do something will go on the stack normally; the 'unless' ",
+      "part of the ability is dealt with when the ability resolves.\""
+    ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Danitha, Benalia's Hope",
+    "scenario": [
+      "Danitha returns Nimbus Wings from the graveyard attached to her"
+    ],
+    "kind": "unproven",
+    "reason": [
+      "the exported script does not get XMage to attach the chosen card, so ",
+      "Danitha keeps her printed power"
+    ],
+    "cr": [
+      "CR 603.5 (https://yawgatog.com/resources/magic-rules/#R6035): \"Some ",
+      "triggered abilities' effects are optional (they contain 'may,' as in ",
+      "'At the beginning of your upkeep, you may draw a card'). These ",
+      "abilities go on the stack when they trigger, regardless of whether ",
+      "their controller intends to exercise the ability's option or not. The ",
+      "choice is made when the ability resolves. Likewise, triggered ",
+      "abilities that have an effect 'unless' something is true or a player ",
+      "chooses to do something will go on the stack normally; the 'unless' ",
+      "part of the ability is dealt with when the ability resolves.\""
+    ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Valgavoth, Terror Eater",
+    "scenario": [
+      "Cards Valgavoth's ward exiled stop being castable when Cloudshift ",
+      "blinks it"
+    ],
+    "kind": "unproven",
+    "reason": [
+      "the exported script's ward payment choices are not the ones XMage asks ",
+      "for"
+    ],
+    "cr": [
+      "CR 702.21a (https://yawgatog.com/resources/magic-rules/#R70221a): ",
+      "\"Ward is a triggered ability. Ward [cost] means 'Whenever this ",
+      "permanent becomes the target of a spell or ability an opponent ",
+      "controls, counter that spell or ability unless that player pays ",
+      "[cost].'\""
+    ]
+  },
+  {
+    "oracle": "forge",
+    "card": "Edgar, Master Machinist",
+    "scenario": [
+      "a Golgari Signet Edgar cast and Remand returned is cast again from ",
+      "hand untapped"
+    ],
+    "kind": "unproven",
+    "reason": [
+      "Forge has the Signet tapped after it is cast again from hand, where ",
+      "Edgar's enters-tapped clause no longer applies"
+    ],
+    "cr": [
+      "CR 400.7 (https://yawgatog.com/resources/magic-rules/#R4007): \"An ",
+      "object that moves from one zone to another becomes a new object with ",
+      "no memory of, or relation to, its previous existence. This rule has ",
+      "the following exceptions.\""
+    ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Living Lore",
+    "scenario": [
+      "Living Lore exiling Natural Connection gets its mana value as power ",
+      "and toughness"
+    ],
+    "kind": "unproven",
+    "reason": [
+      "the exported script gives no answer to the card XMage asks to exile as ",
+      "Living Lore enters"
+    ],
+    "cr": [
+      "CR 614.1c (https://yawgatog.com/resources/magic-rules/#R6141c): ",
+      "\"Effects that read '[This permanent] enters with . . . ,' 'As [this ",
+      "permanent] enters . . . ,' or '[This permanent] enters as . . . ' are ",
+      "replacement effects.\""
+    ]
   }
 ]
