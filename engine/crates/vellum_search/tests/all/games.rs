@@ -278,9 +278,7 @@ fn a_table_past_255_cards_is_refused_by_small_and_plays_in_large() {
         let t = table_of_clones(seed, fixed);
         assert!(t.len() > CardIx::COUNT, "seed {seed}: {} cards", t.len());
         // The names of second faces are numbered after the cards, so more may be counted.
-        let refused = |misfit: Option<Misfit>| {
-            matches!(misfit, Some(Misfit::TooManyCards { cards, indices: 255 }) if cards >= t.len())
-        };
+        let refused = |misfit: Option<Misfit>| matches!(misfit, Some(Misfit::TooManyCards { cards, indices: 255 }) if cards >= t.len());
         assert!(refused(State::new(&t, seed, Profile::SMART).err()));
         // The face-down copy, which every table has, is the last card a deck or tool can name.
         // It is one only the wide index names. A designation card the game adds after it (the
