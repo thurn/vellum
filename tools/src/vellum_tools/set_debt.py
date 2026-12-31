@@ -1,7 +1,9 @@
 """`just set debt`, `just set seen` and `just set read`: what the cards of a set still owe.
 
 `debt` reads the `// Provisional` line (`provisional.py`) of each card printed under a set's
-code, or with `--all` of every card file. `read` records that someone compared a card that
+code, or with `--all` of every card file. With `--write-unproven` it adds every card whose line
+says `proof` to `data/unproven-cards.txt`, which keeps `card-scenarios` tolerating those cards
+once their lines are gone. It removes no name. `read` records that someone compared a card that
 `just card ingest` wrote with its Oracle text and rulings, clause by clause: it settles
 `unread`, after which the card counts as audited. `seen` records that someone looked at a card's
 moments: it settles `ui`. Its recordings then stay out of the interface corpus, where the
@@ -21,6 +23,7 @@ from . import (
     card,
     card_files,
     card_store,
+    paths,
     provisional,
     set_check,
     set_groups,
@@ -74,7 +77,35 @@ def run_all(args: argparse.Namespace, sources: card.Sources) -> int:
     return 0
 
 
-def run_debt(args: argparse.Namespace, sources: card.Sources = card.Sources()) -> int:
+def write_unproven(cards: Path, root: Path) -> int:
+    """Adds each card file under `cards` whose line says `proof` to the list under `root`."""
+    kept = provisional.unproven_cards(root)
+    owing = {
+        path.relative_to(cards).with_suffix("").as_posix()
+        for path in card_files.files(cards)
+        if provisional.PROOF in provisional.read(path)
+    }
+    names = sorted(kept | owing)
+    path = root / provisional.UNPROVEN_LIST
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(
+        "".join(f"{name}\n" for name in names), encoding="utf-8", newline="\n"
+    )
+    added = len(owing - kept)
+    print(f"{provisional.UNPROVEN_LIST}: added {added}, {len(names)} cards listed")
+    return 0
+
+
+def run_debt(
+    args: argparse.Namespace,
+    sources: card.Sources = card.Sources(),
+    root: Path = paths.REPO,
+) -> int:
+    if getattr(args, "write_unproven", False):
+        if args.all or args.code is not None:
+            print("set debt: --write-unproven takes no code or --all", file=sys.stderr)
+            return 2
+        return write_unproven(sources.cards, root)
     if args.all == (args.code is not None):
         print("set debt: name a set's code or give --all, not both", file=sys.stderr)
         return 2
@@ -141,6 +172,11 @@ def register(commands: argparse._SubParsersAction[argparse.ArgumentParser]) -> N
         "--json",
         action="store_true",
         help="each card's debts as JSON, or with --all the cards that owe each debt",
+    )
+    p.add_argument(
+        "--write-unproven",
+        action="store_true",
+        help=f"add every card that owes `proof` to {provisional.UNPROVEN_LIST}",
     )
     p.set_defaults(func=run_debt)
     p = commands.add_parser(

@@ -1580,3 +1580,58 @@ def test_core_commands_exclude_module_roots(
     assert roots(rust.engine_scope()) == {"engine_core"}
     assert roots(client_build.shared_build()) == {"client_core", "vellum_desktop"}
     assert not modules.intersection(client_build.HEADLESS_BUILD)
+
+
+def test_a_listed_card_may_show_too_little_without_a_line_but_not_be_wrong(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    repo = tmp_path / "tree"
+    for rel in (BOLT, BEND, ROD):
+        path = repo / rel
+        path.parent.mkdir(parents=True)
+        path.touch()
+    monkeypatch.setattr(paths, "REPO", repo)
+    monkeypatch.setattr(card_files, "CARDS", repo / "engine/cards")
+    named = {BOLT: "Lightning Bolt", BEND: "Bolt Bend", ROD: "Crystal Rod"}
+    monkeypatch.setattr(
+        card_scenarios,
+        "card_names",
+        lambda files: {
+            (rel := path.relative_to(repo).as_posix()): named[rel] for path in files
+        },
+    )
+    bolt, bend, rod = (card_scenarios.check_name(repo / rel) for rel in named)
+    (repo / "data").mkdir()
+    (repo / "data/unproven-cards.txt").write_text(
+        "".join(f"{card_scenarios.listed_name(check)}\n" for check in (bolt, bend)),
+        encoding="utf-8",
+    )
+    program = tmp_path / "vellum_scenario"
+    program.write_text(
+        f"#!{sys.executable}\n"
+        "import json, sys\n"
+        "for name in sys.stdin.read().splitlines():\n"
+        "    failures = ['life 18, not 20'] if name == 'Bolt Bend' else []\n"
+        "    print(json.dumps(dict(card=name, outcome='fail', failures=failures,\n"
+        "                          unproven=['a mutant survives'])))\n",
+        encoding="utf-8",
+    )
+    program.chmod(0o755)
+    monkeypatch.setattr(card_scenarios, "binary", lambda: program)
+
+    results = card_scenarios.card_scenarios_run([bolt, bend, rod], emit=lambda _: None)
+    assert {r.check: r.outcome for r in results} == {
+        bolt: "pass",
+        bend: "fail",
+        rod: "fail",
+    }
+
+
+def test_adding_a_card_to_the_unproven_list_changes_only_its_digest() -> None:
+    named: dict[str, str | None] = {BOLT: "Lightning Bolt", BEND: "Bolt Bend"}
+    before = card_scenarios.listing(named, sources("bend"), CARD_FILES)
+    listed = card_scenarios.listed_name(before[1].check)
+    after = card_scenarios.listing(named, sources("bend"), CARD_FILES, {listed})
+    assert before[0] == after[0]
+    assert before[1].inputs == after[1].inputs
+    assert before[1].digest != after[1].digest

@@ -542,10 +542,12 @@ The line is more than a note today. Two checks read it, and would fail if 30,588
 lines simply disappeared:
 
 - `card-scenarios` fails a card whose scenarios miss possible mistakes, unless
-  its line says `proof`. That affects 11,960 cards. After the change, it fails
-  for this reason only when a landing changes that card's definition, and
-  otherwise reports it. Nothing is lost, because the check works the gaps out
-  afresh each time it runs.
+  its line says `proof`. That affects 11,960 cards. After the change, it also
+  passes a card that `data/unproven-cards.txt` names, which
+  `just set debt --write-unproven` fills. Whoever proves a card deletes its
+  name. A card outside the list, such as a new one, must prove itself as today.
+  Nothing is lost, because the check works the gaps out afresh each time it
+  runs.
 - The interface corpus (`tools/src/vellum_tools/client/corpus.py`) expects
   recordings of every card without the line. About six recordings for each of
   30,000 cards would make each run far too expensive. After the change, a card

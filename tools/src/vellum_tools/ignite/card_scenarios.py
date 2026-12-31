@@ -30,8 +30,11 @@ The last, `card-scenarios:definitions`, runs the definition check (`CardDef::che
 `engine/crates/vellum_card/src/check.rs`) of every card and plays nothing. An edit to the card
 vocabulary can make any card malformed, and `gate_inputs` runs this check for one.
 
-A card file with the debt `proof` on its `// Provisional` line (`provisional.py`) passes when
-its scenarios show too little (`unproven`) and nothing is wrong (`failures`).
+A tolerated card passes when its scenarios show too little (`unproven`) and nothing is wrong
+(`failures`). A card is tolerated when `data/unproven-cards.txt` names it or its `// Provisional`
+line has the debt `proof` (`provisional.py`). The list is not an input of the family, or each edit
+would rerun every check. Whether it names a card is part of that card's `digest`, and the file is
+one of the family's `digest_inputs`, so that an edit lists the checks again.
 
 The modules this one imports are imported inside its functions, as card-text's are, so that
 they are inputs of this family alone (`rust.py` says why).
@@ -115,10 +118,18 @@ def files_by_name(store: card_store.Store) -> dict[str, str]:
     return found
 
 
-def digest(source: Mapping[str, object]) -> str:
+def listed_name(check: str) -> str:
+    """The name `data/unproven-cards.txt` calls a card check's card by: `<crate>/<set>/<card>`."""
+    return check.removeprefix(f"{FAMILY}:")
+
+
+def digest(source: Mapping[str, object], listed: bool = False) -> str:
     """A check's own input beyond its files: the hash of what decides its card's
-    generated scenarios, which `vellum_scenario sources` printed."""
+    generated scenarios, which `vellum_scenario sources` printed, and whether
+    `data/unproven-cards.txt` names the card."""
     parts: list[object] = [DIGEST_VERSION, source["digest"]]
+    if listed:
+        parts.append("unproven")
     return hashlib.sha256(json.dumps(parts, sort_keys=True).encode()).hexdigest()
 
 
@@ -126,11 +137,13 @@ def listing(
     named: Mapping[str, str | None],
     sources: Iterable[Mapping[str, object]],
     files: Mapping[str, str],
+    tolerated: Container[str] = (),
 ) -> list[Listed]:
     """One check for each card file, where `named` maps each card file's path from the
     repository's root to its card's store name (None if the store has none), `sources` holds
     each built card file's `vellum_scenario sources` line, and `files` maps card names to card
-    files. A file the binary did not build is listed with no digest, and fails when it runs.
+    files. `tolerated` holds the names in `data/unproven-cards.txt`. A file the binary did not
+    build is listed with no digest, and fails when it runs.
     """
     by_card = {str(source["card"]): source for source in sources}
     out: list[Listed] = []
@@ -144,7 +157,8 @@ def listing(
         interaction = source.get("interaction", [])
         assert isinstance(interaction, list)
         others = {files[str(other)] for other in interaction if str(other) in files}
-        out.append(Listed(check, [rel, *sorted(others - {rel})], digest=digest(source)))
+        hashed = digest(source, listed_name(check) in tolerated)
+        out.append(Listed(check, [rel, *sorted(others - {rel})], digest=hashed))
     return out
 
 
@@ -192,13 +206,16 @@ def card_names(files: Iterable[Path] | None = None) -> dict[str, str | None]:
 
 
 def card_scenarios_list() -> list[Listed]:
+    from .. import provisional
+
     named = card_names()
     files: dict[str, str] = {}
     for rel, name in named.items():
         if name is not None:
             files[name] = rel
             files.setdefault(name.split(" // ")[0], rel)
-    return [*listing(named, sources(), files), *map(Listed, CARDLESS)]
+    tolerated = provisional.unproven_cards(paths.REPO)
+    return [*listing(named, sources(), files, tolerated), *map(Listed, CARDLESS)]
 
 
 def card_scenarios_names() -> list[Listed]:
@@ -218,7 +235,7 @@ def result_for(
     check: str,
     name: str | None,
     entry: Mapping[str, object] | None,
-    provisional: Container[str] = (),
+    tolerated: Container[str] = (),
 ) -> Result:
     """One check's result from its card's JSON line, or a failure if missing."""
     if name is None:
@@ -233,7 +250,7 @@ def result_for(
     assert isinstance(failures, list)
     unproven = entry.get("unproven", [])
     assert isinstance(unproven, list)
-    if check in provisional and not failures:
+    if check in tolerated and not failures:
         return Result(check, "pass", "")
     passed = entry.get("outcome") == "pass"
     said = "\n".join(map(str, [*failures, *unproven]))
@@ -244,11 +261,11 @@ def results(
     wanted: list[str],
     named: Mapping[str, str | None],
     output: str,
-    provisional: Container[str] = (),
+    tolerated: Container[str] = (),
 ) -> list[Result]:
     """Each wanted check's result from the lines `vellum_scenario check` printed, where `named`
     maps each wanted check to the card name it was run under. A check whose card the store
-    lacks, or which the binary printed no line for, fails. A check in `provisional` passes
+    lacks, or which the binary printed no line for, fails. A check in `tolerated` passes
     with unproven parts."""
     lines: dict[str, Mapping[str, object]] = {}
     for line in output.splitlines():
@@ -259,7 +276,7 @@ def results(
     for check in wanted:
         name = named.get(check)
         entry = lines.get(name) if name is not None else None
-        out.append(result_for(check, name, entry, provisional))
+        out.append(result_for(check, name, entry, tolerated))
     return out
 
 
@@ -301,10 +318,14 @@ def card_scenarios_run(
 
     names = card_names(files.values()) if files else {}
     named = {check_name(paths.REPO / rel): name for rel, name in names.items()}
-    unproven = {
+    listed = provisional.unproven_cards(paths.REPO)
+    tolerated = {
         c
         for c in wanted
-        if c in files and provisional.PROOF in provisional.read(files[c])
+        if c in files
+        and (
+            listed_name(c) in listed or provisional.PROOF in provisional.read(files[c])
+        )
     }
     named.update(CARDLESS)
     asked = {c: named.get(c) for c in wanted}
@@ -315,7 +336,7 @@ def card_scenarios_run(
     for check in wanted:
         name = asked[check]
         if name is None:
-            res = result_for(check, None, None, unproven)
+            res = result_for(check, None, None, tolerated)
             sink(res)
             out.append(res)
             seen.add(check)
@@ -354,7 +375,7 @@ def card_scenarios_run(
                 for check in by_card.get(card, ()):
                     if check in seen:
                         continue
-                    res = result_for(check, card, entry, unproven)
+                    res = result_for(check, card, entry, tolerated)
                     sink(res)
                     out.append(res)
                     seen.add(check)
@@ -367,7 +388,7 @@ def card_scenarios_run(
             return out
         for check in wanted:
             if check not in seen:
-                res = result_for(check, asked[check], None, unproven)
+                res = result_for(check, asked[check], None, tolerated)
                 sink(res)
                 out.append(res)
                 seen.add(check)

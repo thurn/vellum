@@ -2985,12 +2985,12 @@ The fields:
   what its play produced, and an engine edit reruns only the moments it changed.
   Its `digest_inputs` name the crates of `engine-cli`, so an edit to a benchmark
   crate or to an engine crate's tests does not replay every moment to relist it.
-  Vellum's `card-scenarios` family names only the card files as `digest_inputs`:
-  each card's check lists its own card file and the files of the cards its
-  hand-written scenarios name as its own inputs, and hashes what decides its
-  generated scenarios (their starting positions, what is done from each and the
-  definitions of the cards there) into its `digest`, so an edit to one card file
-  reruns only the checks that read it.
+  Vellum's `card-scenarios` family names only the card files and the list of
+  unproven cards as `digest_inputs`: each card's check lists its own card file
+  and the files of the cards its hand-written scenarios name as its own inputs,
+  and hashes what decides its generated scenarios (their starting positions,
+  what is done from each and the definitions of the cards there) into its
+  `digest`, so an edit to one card file reruns only the checks that read it.
 - `list_names` is a second listing command for a family whose `list` does a lot
   of work for the digests. It prints the same checks from the checkout alone,
   each with its own file and no `digest`. Ignite runs it instead of `list` in a

@@ -199,7 +199,8 @@ module command *args:
 # A set's cards: list <code>..., plan <code> sorts the unwritten ones into tiers, check [<name>...] [--fast]
 # [--mark] [--moments] tests the card files this change touches in one batch, seen <name>... [--corpus] records
 # that someone looked at a card's moments, read <name>... records that someone compared an ingested card with its
-# Oracle text and rulings, debt <code> (or --all, for a count over every card) says what is left to settle
+# Oracle text and rulings, debt <code> (or --all, for a count over every card) says what is left to settle, and debt --write-unproven
+# adds every card that owes `proof` to data/unproven-cards.txt
 [group('data')]
 set command *args:
     {{ vl }} set "$@"
