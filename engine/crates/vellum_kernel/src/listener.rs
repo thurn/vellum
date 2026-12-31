@@ -165,6 +165,9 @@ pub fn listens_to(trigger: &Trigger, zones: ZoneSet) -> Result<Option<EventKind>
         {
             Ok(())
         }
+        // "When that creature becomes blocked this turn": the delayed-trigger store compares the
+        // attacker of each blocking pair with the creature the ability carries.
+        (_, Subject::Carried(_)) if delayed::watches_one_blocked(trigger) => Ok(()),
         (About::Either, Subject::Carried(_))
             if trigger.delayed
                 && matches!(

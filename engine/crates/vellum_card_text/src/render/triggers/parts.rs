@@ -585,7 +585,13 @@ impl Ctx {
             return format!("{text}{duration}");
         }
         // "When this artifact leaves the battlefield this turn", once.
-        if trigger.this_turn && trigger.event == TriggerEvent::Leaves {
+        // So is "when that creature becomes blocked this turn".
+        if trigger.this_turn
+            && matches!(
+                trigger.event,
+                TriggerEvent::Leaves | TriggerEvent::BecomesBlocked { by: None }
+            )
+        {
             return format!("{text} this turn");
         }
         // One that lasts the turn: "whenever you cast a noncreature spell this turn".

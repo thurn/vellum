@@ -67,6 +67,9 @@ pub(super) fn delayed(trigger: &Trigger, kind: EventKind) -> Result<Option<Event
         {
             Ok(None)
         }
+        // "When that creature becomes blocked this turn", once, of the creature the delayed
+        // ability carries.
+        EventKind::Blocked if watches_one_blocked(trigger) => Ok(None),
         // Other events are offered to the delayed-trigger store as they happen, matched as a
         // permanent's ability is but with no source permanent to name ("this").
         EventKind::Enters
@@ -169,5 +172,15 @@ pub(super) fn delayed(trigger: &Trigger, kind: EventKind) -> Result<Option<Event
 /// ability carries.
 pub(super) const fn watches_one_unblocked(trigger: &Trigger) -> bool {
     matches!(trigger.event, TriggerEvent::AttacksAndIsntBlocked)
+        && matches!(trigger.subject, Subject::Carried(_))
+}
+
+/// Whether `trigger` is "when [that creature] becomes blocked this turn", of the creature a delayed
+/// ability carries.
+pub(super) const fn watches_one_blocked(trigger: &Trigger) -> bool {
+    trigger.delayed
+        && trigger.this_turn
+        && !trigger.batched
+        && matches!(trigger.event, TriggerEvent::BecomesBlocked { by: None })
         && matches!(trigger.subject, Subject::Carried(_))
 }
