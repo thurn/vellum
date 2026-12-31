@@ -4,7 +4,7 @@
 //!
 //! At the beginning of your upkeep, you draw a card and lose 1 life.
 // End of the generated card header.
-// Provisional (unread bfb7082daaf4, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
