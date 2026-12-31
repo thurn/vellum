@@ -111,6 +111,39 @@ fn timed(check: &str, after: usize, mut fields: Value) -> Value {
 }
 
 #[test]
+fn a_player_can_draw_on_several_turns() {
+    let mut record = record(
+        &[],
+        &[],
+        &[json!({"check": "hand_count", "player": "A",
+                                                "value": 2})],
+    );
+    record["stop"] = json!({"turn": 5, "step": "PrecombatMain"});
+    agrees(record);
+}
+
+#[test]
+fn a_stop_in_the_step_of_a_cast_comes_after_it_resolves() {
+    let actions = [cast("Giant Growth", &json!("Grizzly Bears"))];
+    let checks = [
+        json!({"check": "graveyard_count", "player": "A", "card": "Giant Growth",
+                         "value": 1}),
+    ];
+    let mut record = record(&["Giant Growth"], &actions, &checks);
+    record["stop"] = json!({"turn": 1, "step": "PrecombatMain"});
+    agrees(record);
+}
+
+#[test]
+fn a_player_who_never_gets_priority_is_offered_nothing() {
+    let mut check = timed("playable", 0, json!({"ability": "Cast Shock", "not": true}));
+    check["player"] = "B".into();
+    let mut record = record(&[], &[], &[check]);
+    record["stop"] = json!({"turn": 1, "step": "End"});
+    agrees(record);
+}
+
+#[test]
 fn a_second_spell_is_cast_while_the_first_is_on_the_stack() {
     let actions = [
         cast("Giant Growth", &json!("Grizzly Bears")),
