@@ -454,9 +454,16 @@ impl<L: Layout> State<L> {
             batch: L::Batch::of(1, per_member).expect("peeled stack entry count == 1"),
             ..entry
         };
-        self.stack.insert(insert_at, peeled)?;
+        self.insert_stack_entry(insert_at, peeled)?;
         self.stack.as_mut_slice()[place].batch =
             L::Batch::of(count - 1, per_member).expect("remaining stack batch count >= 1");
+        Ok(insert_at)
+    }
+
+    /// Inserts `entry` at `insert_at` on the stack, and repairs the places that name the entries
+    /// that moved up.
+    fn insert_stack_entry(&mut self, insert_at: usize, entry: StackEntry<L>) -> Result<(), Full> {
+        self.stack.insert(insert_at, entry)?;
         let shift = |target: &mut Target<L>| {
             if let Some(AbilityTarget::At(p)) = target.as_ability()
                 && p >= insert_at
@@ -481,7 +488,7 @@ impl<L: Layout> State<L> {
             }
         }
         self.repair_stack_entries(insert_at, true);
-        Ok(insert_at)
+        Ok(())
     }
 
     /// Decrements a batched ability's count at `place` by 1 without removing the entry, returning

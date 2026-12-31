@@ -1,10 +1,14 @@
 //! Abilities that trigger on what happens to each token of a stack of alike ones: each token is a
 //! permanent of its own, so it triggers them for itself.
 
-use vellum_card::effect::build::{fight, this, transform};
-use vellum_card::{Amount, DesignationEffect, KeywordEffect, Objects, Purpose, Recipients};
+use vellum_card::effect::build::{fight, modify, this, transform};
+use vellum_card::{
+    Amount, DesignationEffect, KeywordEffect, Modification, Objects, Purpose, Recipients,
+};
 
 use super::*;
+use vellum_kernel::event::Sink;
+use vellum_rules::replacement::event::{self, Reason};
 
 const ARTIFACT_ENTERS: Trigger = Trigger::of(
     TriggerEvent::Enters,
@@ -187,9 +191,19 @@ static GIANT_TOKEN: CardDef = CardDef {
     tokens: &[],
 };
 
+/// "Whenever an artifact enters, this creature gets +1/+1 until end of turn."
+static SWELLING_TOKEN: CardDef = creature_card!(
+    "Test Swelling Token",
+    &[Ability::triggered(&ARTIFACT_ENTERS).effect(&modify(
+        this(),
+        &[Modification::ModifyPt(1, 1)],
+        Duration::EndOfTurn,
+    ))],
+);
+
 /// Gives the game the tokens that evolve and the creature that evolves them.
 static HATCHERY: CardDef = CardDef {
-    tokens: &[&EVOLVING_TOKEN, &GIANT_TOKEN],
+    tokens: &[&EVOLVING_TOKEN, &GIANT_TOKEN, &SWELLING_TOKEN],
     ..ench_card!("Test Hatchery", &[])
 };
 
@@ -449,5 +463,34 @@ fn each_token_that_connives_connives_alone() {
             );
         }
         assert_eq!(library - s.library(p0).len(), 4, "{stack_first}");
+    }
+}
+
+/// Tokens that leave their stack while its triggers wait take their own triggers with them: of
+/// three, one dies and one is taken off alone, as by tapping it, and each of the two left gets
+/// its own pumps and no other's.
+#[test]
+fn tokens_that_leave_a_stack_take_their_triggers() {
+    for (artifacts, placed) in [(1, false), (1, true), (2, true)] {
+        let (t, mut s) = large_game_of(&PERMANENTS, DECK);
+        let p0 = Seat::P0;
+        create_tokens_via_rules(&t, &mut s, p0, &SWELLING_TOKEN, 3);
+        let stack = (s.battlefield().iter().copied())
+            .find(|&slot| s.multiplicity(slot) == 3)
+            .unwrap();
+        for _ in 0..artifacts {
+            create_tokens_via_rules(&t, &mut s, p0, &RELIC_TOKEN, 1);
+        }
+        if placed {
+            let _ = decide(&t, &mut s);
+        }
+        let sink = &mut Sink::off();
+        let dies = s.split_token_stack(sink, stack, 1).unwrap();
+        event::move_one(&mut s, &t, sink, dies, Zone::Graveyard, Reason::Destroy).unwrap();
+        let apart = s.split_token_stack(sink, stack, 1).unwrap();
+        resolve_stack(&t, &mut s);
+        let powers = [s.power(&t, stack), s.power(&t, apart)];
+        assert_eq!(powers, [1 + artifacts; 2], "{artifacts} {placed}");
+        s.check_invariants(&t).unwrap();
     }
 }

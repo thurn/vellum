@@ -42,7 +42,7 @@ pub(super) fn resolve_per_member_self<L: Layout>(
     {
         let mult = s.multiplicity(source.slot);
         if count < mult {
-            let split_slot = s.split_token_stack(sink, source.slot, count)?;
+            let split_slot = s.split_token_stack_resolving(sink, source.slot, count)?;
             let split_ref = s.object_ref(split_slot);
             if let StackItem::Triggered { ref mut of, .. } = entry.item {
                 of.source = Some(split_ref);
@@ -199,7 +199,7 @@ pub(super) fn resolve_for_each_actor<L: Layout>(
     {
         let tokens = s.multiplicity(actor.slot);
         if count < tokens {
-            let split = s.split_token_stack(sink, actor.slot, count)?;
+            let split = s.split_token_stack_resolving(sink, actor.slot, count)?;
             info.object = Some(s.object_ref(split));
         } else if count > tokens {
             // Copies whose own token has gone find nothing.

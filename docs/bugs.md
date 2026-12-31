@@ -57,6 +57,15 @@ was not found and fixed in the same session. Newest first.
   `a_stack_pays_both_ways_beside_an_outlet`. `Bitboard::one_per_stack` satisfies
   the lint that refuses bare counts, so no type catches a wrong choice of it.
 
+- Three identical Woodland Weavemaster tokens shared one slot, and an Elf
+  entered. One token was bounced and another was tapped for mana while the three
+  triggers waited, and then the two tokens left were 1/2 and 3/4 instead of 2/3
+  each. A split moved tokens to a new slot but left their waiting triggers
+  naming the old one, so both resolved on the token that stayed. A split now
+  gives the tokens that leave their share of each such batch. Guard: the test
+  `tokens_that_leave_a_stack_take_their_triggers`; no type ties a batch's count
+  to the number of tokens in its source's slot.
+
 - With a "{U} less" reduction that may also take generic mana beside a
   Defiler-style "pay 2 life, costs {U} less", a `{1}{U}` spell was offered to a
   player with no mana, who then could not pay for it. The check that decides the
