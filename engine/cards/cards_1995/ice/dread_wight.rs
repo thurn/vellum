@@ -11,21 +11,44 @@
 
 use crate::prelude::*;
 
-pub static CARD: CardDef = Printed::DreadWight.abilities(&[
-    Ability::triggered(&Trigger::step(TurnStep::EndOfCombat, Players::EachPlayer)).effect(&sequence(&[
-        add_counters(permanents(Filter::All(&[Filter::Types(Types::CREATURE), Filter::InCombatWith(CombatSide::Either, &this())])), CounterKind::Paralyzation, 1),
-        Effect::Tap(those()),
-        modify(those(), &[Modification::grant(0), Modification::grant(1)], Duration::Indefinite),
-    ])),
-]).grants(&[
-    Ability::rule_change(&RuleChange {
-        players: Players::You,
-        what: Governed::UntapInUntapStep(Objects::This),
-        when: When::Never,
-    })
-    .only_if(&Condition::Is(Objects::This, with_counter(CounterKind::Paralyzation))),
-    Ability::activated(Cost::mana(mana("{4}"))).effect(&remove_counters(this(), CounterKind::Paralyzation, 1)),
-]).card();
+pub static CARD: CardDef = Printed::DreadWight
+    .abilities(&[
+        Ability::triggered(&Trigger::step(TurnStep::EndOfCombat, Players::EachPlayer)).effect(
+            &sequence(&[
+                add_counters(
+                    permanents(Filter::All(&[
+                        Filter::Types(Types::CREATURE),
+                        Filter::InCombatWith(CombatSide::Either, &this()),
+                    ])),
+                    CounterKind::Paralyzation,
+                    1,
+                ),
+                Effect::Tap(those()),
+                modify(
+                    those(),
+                    &[Modification::grant(0), Modification::grant(1)],
+                    Duration::Indefinite,
+                ),
+            ]),
+        ),
+    ])
+    .grants(&[
+        Ability::rule_change(&RuleChange {
+            players: Players::You,
+            what: Governed::UntapInUntapStep(Objects::This),
+            when: When::Never,
+        })
+        .only_if(&Condition::Is(
+            Objects::This,
+            with_counter(CounterKind::Paralyzation),
+        )),
+        Ability::activated(Cost::mana(mana("{4}"))).effect(&remove_counters(
+            this(),
+            CounterKind::Paralyzation,
+            1,
+        )),
+    ])
+    .card();
 
 #[cfg(feature = "scenarios")]
 pub mod scenarios {

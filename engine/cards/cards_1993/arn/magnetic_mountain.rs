@@ -19,18 +19,33 @@ const TAPPED: Filter = Filter::All(&[
     Filter::Colors(Colors::BLUE),
 ]);
 
-pub static CARD: CardDef = Printed::MagneticMountain.abilities(&[
-    Ability::rule_change(&RuleChange {
-        players: Players::You,
-        what: Governed::UntapInUntapStep(permanents(Filter::All(&[Filter::Types(Types::CREATURE), Filter::Colors(Colors::BLUE)]))),
-        when: When::Never,
-    }),
-    Ability::triggered(&Trigger::step(TurnStep::Upkeep, Players::EachPlayer)).effect(&sequence(&[
-        choose_payable(that_player(), permanents_controlled_by(&Players::ThatPlayer, TAPPED), &EACH, Prompt::new(Purpose::Choose)),
-        may_pay_cost(that_player(), Cost::part(&CostPart::GenericFor(&Amount::Times(4, &Amount::ThatMany)))),
-        if_then(Condition::Did, &Effect::Untap(those())),
-    ])),
-]).card();
+pub static CARD: CardDef = Printed::MagneticMountain
+    .abilities(&[
+        Ability::rule_change(&RuleChange {
+            players: Players::You,
+            what: Governed::UntapInUntapStep(permanents(Filter::All(&[
+                Filter::Types(Types::CREATURE),
+                Filter::Colors(Colors::BLUE),
+            ]))),
+            when: When::Never,
+        }),
+        Ability::triggered(&Trigger::step(TurnStep::Upkeep, Players::EachPlayer)).effect(
+            &sequence(&[
+                choose_payable(
+                    that_player(),
+                    permanents_controlled_by(&Players::ThatPlayer, TAPPED),
+                    &EACH,
+                    Prompt::new(Purpose::Choose),
+                ),
+                may_pay_cost(
+                    that_player(),
+                    Cost::part(&CostPart::GenericFor(&Amount::Times(4, &Amount::ThatMany))),
+                ),
+                if_then(Condition::Did, &Effect::Untap(those())),
+            ]),
+        ),
+    ])
+    .card();
 
 #[cfg(feature = "scenarios")]
 pub mod scenarios {

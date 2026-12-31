@@ -10,14 +10,19 @@
 
 use crate::prelude::*;
 
-pub static CARD: CardDef = Printed::HallsOfMist.abilities(&[
-    Ability::cumulative_upkeep(Cost::mana(mana("{1}"))),
-    Ability::rule_change(&RuleChange {
-        players: Players::You,
-        what: Governed::Attack(permanents(Filter::All(&[Filter::Types(Types::CREATURE), Filter::AttackedDuringYourLastTurn]))),
-        when: When::Never,
-    }),
-]).card();
+pub static CARD: CardDef = Printed::HallsOfMist
+    .abilities(&[
+        Ability::cumulative_upkeep(Cost::mana(mana("{1}"))),
+        Ability::rule_change(&RuleChange {
+            players: Players::You,
+            what: Governed::Attack(permanents(Filter::All(&[
+                Filter::Types(Types::CREATURE),
+                Filter::AttackedDuringYourLastTurn,
+            ]))),
+            when: When::Never,
+        }),
+    ])
+    .card();
 
 #[cfg(feature = "scenarios")]
 pub mod scenarios {

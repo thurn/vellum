@@ -11,13 +11,30 @@
 use crate::prelude::*;
 use vellum_card::Subject;
 
-pub static CARD: CardDef = Printed::ThelonsChant.abilities(&[
-    Ability::triggered(&Trigger::step(TurnStep::Upkeep, Players::You)).effect(&unless_pays(&sacrifice(this()), you(), mana("{G}"))),
-    Ability::triggered(&Trigger::of(TriggerEvent::PutOntoBattlefieldBy, Subject::A(Filter::Subtype(Subtype::Swamp)))).effect(&sequence(&[
-        may(that_player(), &Effect::Keyword(&KeywordEffect::Blight { player: Players::ThatPlayer, count: Amount::Fixed(1) })),
-        if_then(Condition::Not(&Condition::Did), &deal_damage_to(that_player(), 3)),
-    ])),
-]).card();
+pub static CARD: CardDef =
+    Printed::ThelonsChant
+        .abilities(&[
+            Ability::triggered(&Trigger::step(TurnStep::Upkeep, Players::You))
+                .effect(&unless_pays(&sacrifice(this()), you(), mana("{G}"))),
+            Ability::triggered(&Trigger::of(
+                TriggerEvent::PutOntoBattlefieldBy,
+                Subject::A(Filter::Subtype(Subtype::Swamp)),
+            ))
+            .effect(&sequence(&[
+                may(
+                    that_player(),
+                    &Effect::Keyword(&KeywordEffect::Blight {
+                        player: Players::ThatPlayer,
+                        count: Amount::Fixed(1),
+                    }),
+                ),
+                if_then(
+                    Condition::Not(&Condition::Did),
+                    &deal_damage_to(that_player(), 3),
+                ),
+            ])),
+        ])
+        .card();
 
 #[cfg(feature = "scenarios")]
 pub mod scenarios {

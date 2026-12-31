@@ -34,9 +34,19 @@ pub static CARD: CardDef = Printed::TourachsGate
                 &sacrifice(this()),
             ),
         ])),
-        Ability::activated(Cost::part(&CostPart::tap_n(Filter::OneOf(&Objects::AttachedTo), 1)))
-            .only_if(&Condition::Is(Objects::AttachedTo, untapped()))
-            .effect(&modify(permanents_controlled_by(&Players::You, Filter::All(&[Filter::Types(Types::CREATURE), Filter::Attacking])), &[Modification::ModifyPt(2, -1)], Duration::EndOfTurn)),
+        Ability::activated(Cost::part(&CostPart::tap_n(
+            Filter::OneOf(&Objects::AttachedTo),
+            1,
+        )))
+        .only_if(&Condition::Is(Objects::AttachedTo, untapped()))
+        .effect(&modify(
+            permanents_controlled_by(
+                &Players::You,
+                Filter::All(&[Filter::Types(Types::CREATURE), Filter::Attacking]),
+            ),
+            &[Modification::ModifyPt(2, -1)],
+            Duration::EndOfTurn,
+        )),
     ])
     .wordings(&[Wording::of(2).refers(&[(1, Reference::Name), (2, Reference::It)])])
     .card();
