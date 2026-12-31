@@ -14,6 +14,13 @@ was not found and fixed in the same session. Newest first.
   one in a four-player game. No type ties the players that the check accepts to
   those that the interpreter can find.
 
+- Two Burn Aways on one creature asked their controller to order the two
+  "when that creature dies this turn" triggers, which are alike. An ability
+  that had fired on the death of the one object it watched stayed in the delayed
+  list until end of turn, where it named its source and so told the two Burn
+  Away cards apart. It now ends as it fires. Guard: the Burn Away card check,
+  `card-scenarios:cards_2014/ktk/burn_away`.
+
 - In a game where a replacement effect may ask a player something as a card is
   drawn or moves (one with a commander or a dredge card), an effect "until your
   next upkeep", "until your next end step" or "until its controller's next untap

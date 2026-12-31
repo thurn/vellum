@@ -6,6 +6,7 @@
 use std::num::NonZeroU16;
 
 use vellum_kernel::Number as _;
+use vellum_kernel::stacks::TokenMultiplicity as _;
 
 use super::{returned, source};
 use crate::bitboard::Bitboard;
@@ -204,12 +205,17 @@ pub(crate) fn fire_on_leaving<L: Layout>(
         } else {
             // With a stated duration the ability waits on for the next of the objects it
             // carries (see CR 603.7b), so it triggers for each creature that dies this turn,
-            // even those that die at one time.
+            // even those that die at one time. One that carries a single object ends as it
+            // fires: that object cannot leave again (see CR 400.7), and a spent ability would
+            // still name its source, so its controller would be asked to order two triggers
+            // that are alike.
+            let several = L::Multiplicity::SUPPORTED && s.multiplicity(left) > 1;
             let lasts = |d: &DelayedTrigger<L>| {
-                trigger::ability(t, &d.of).trigger().is_some_and(|trigger| {
-                    trigger.until.is_some()
-                        && matches!(trigger.subject, vellum_card::Subject::Carried(_))
-                })
+                (several || d.info.carries_group())
+                    && trigger::ability(t, &d.of).trigger().is_some_and(|trigger| {
+                        trigger.until.is_some()
+                            && matches!(trigger.subject, vellum_card::Subject::Carried(_))
+                    })
             };
             s.fire_delayed_with(|d| due(d).then_some(d.info), lasts)?;
         }
