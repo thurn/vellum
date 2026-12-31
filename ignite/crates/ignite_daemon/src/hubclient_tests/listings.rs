@@ -419,7 +419,10 @@ fn a_compressed_reply_is_read() {
     };
     let found = client.listings(&[key("unit"), key("other")]).unwrap();
     assert_eq!(found, [Some("[1]".to_owned()), None]);
-    assert!(answering.join().unwrap().zstd, "the client asks for a frame");
+    assert!(
+        answering.join().unwrap().zstd,
+        "the client asks for a frame"
+    );
 }
 
 #[test]

@@ -64,7 +64,11 @@ pub fn handle(conn: &mut Connection, request: &Request, now: Timestamp) -> Optio
             found
                 .map(|listings| {
                     let reply = Response::json(200, &json!(ListingReply { listings }));
-                    if lookup.zstd { compressed(reply) } else { reply }
+                    if lookup.zstd {
+                        compressed(reply)
+                    } else {
+                        reply
+                    }
                 })
                 .map_err(|e| failure(500, &e.to_string()))
         })

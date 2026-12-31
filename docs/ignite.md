@@ -7072,8 +7072,8 @@ generation it has passed.
   ordinary 30 seconds. A listing that cannot be read leaves the others of the
   same lookup in place, and the round's log names it and says why. Until
   December 30, 2026 each try had 30 seconds in all, and one failure discarded
-  every listing of the lookup. That evening one part of the `oracle` listing,
-  27 MB of uncompressed JSON, took 42 to 76 seconds to reach multivac. Its sweep
+  every listing of the lookup. That evening one part of the `oracle` listing, 27
+  MB of uncompressed JSON, took 42 to 76 seconds to reach multivac. Its sweep
   could not copy the listing that jarvis had made, nor the 8 KB one of
   `client-completion`, and spent 33 and 22 minutes making the two again. It then
   gave its landing tree to a waiting replay after 65 minutes with no check run,
