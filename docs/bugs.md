@@ -15453,6 +15453,7 @@ was not found and fixed in the same session. Newest first.
   loop sees each change of recipient, and
   `all_the_damage_of_a_stack_is_dealt_to_the_creature_it_is_redirected_to` in
   `vellum_rules_tests`.
+
 - **Mana for spells "from your graveyard" paid for an opponent's card.** With
   Havengul Lich, the mana of Lord of the Forsaken or Rootcoil Creeper could cast
   a creature card from an opponent's graveyard, and Secrets of the Dead, Burning
@@ -15465,6 +15466,7 @@ was not found and fixed in the same session. Newest first.
   graveyard of the shared-deck format, which has no owner until it is cast. The
   payment now takes the caster as its owner. Guard: the scenario "Lord of the
   Forsaken's mana casts a card from a graveyard the players share".
+
 - A creature was protected by Acolyte's Reward, which deals the damage it
   prevents to one player, and by a copy of that spell, which deals it to
   another. The creature's controller was never asked which of the two applied
@@ -15477,6 +15479,7 @@ was not found and fixed in the same session. Newest first.
   `two_redirections_of_one_card_are_told_apart_by_the_player_dealt_the_damage`
   in `vellum_rules_tests`. No type stops two effects from being shown by one
   object.
+
 - A Clone cast with two colors of mana that entered as a copy of a creature with
   sunburst entered with no counters, so a 0/0 one died at once. A game records
   the colors spent on a spell whose own card does not read them only when some
@@ -15484,6 +15487,7 @@ was not found and fixed in the same session. Newest first.
   color of mana spent" abilities but not sunburst. It now matches sunburst too.
   Guard: the scenario "a Clone of the Myr counts the colors spent on the Clone"
   on Suntouched Myr.
+
 - The payment reference check reported that a cost such as
   `{G/W}{G/U}{B/G}{R/G}` could be paid while the payment solver offered no plan,
   where mana with a rider or restriction (Jade Orb of Dragonkind) was one of two
@@ -15492,6 +15496,7 @@ was not found and fixed in the same session. Newest first.
   other green source. Where that rest goes unpaid, each hybrid symbol is now
   tried as either color. Guard:
   `plans_pay_hybrid_symbols_with_mana_that_has_a_rider` in `vellum_rules_tests`.
+
 - A creature that entered with tribute counters was treated as if its controller
   had put them there, so Sigardian Paladin had trample and lifelink after an
   opponent paid tribute, and Iridescent Hornbeetle counted the counters. The
