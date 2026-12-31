@@ -40,11 +40,23 @@ pub mod scenarios {
                 Action::answer(P0, DecisionKind::Attacker, Pick::Done),
                 Action::choose(P1, DecisionKind::Blocker, "Maned Serval"),
                 Action::answer(P1, DecisionKind::Blocker, Pick::Done),
-                Action::AdvanceTo { turn: 1, step: TurnStep::EndOfCombat },
-                Action::assert(Assertion::Count { player: P0, zone: Zone::Graveyard, card: Some("Maned Serval"), count: 1 }),
-                Action::assert(Assertion::Count { player: P1, zone: Zone::Graveyard, card: Some("Maned Serval"), count: 1 }),
+                Action::AdvanceTo {
+                    turn: 1,
+                    step: TurnStep::EndOfCombat,
+                },
+                Action::assert(Assertion::Count {
+                    player: P0,
+                    zone: Zone::Graveyard,
+                    card: Some("Maned Serval"),
+                    count: 1,
+                }),
+                Action::assert(Assertion::Count {
+                    player: P1,
+                    zone: Zone::Graveyard,
+                    card: Some("Maned Serval"),
+                    count: 1,
+                }),
             ]),
-
         Scenario::new("damage is checked against toughness again once zilortha leaves")
             .interaction(&["Savai Sabertooth", "Drannith Healer", "Murder"])
             .seed(0)
@@ -68,13 +80,35 @@ pub mod scenarios {
                 Action::pass(P1),
                 Action::cast(P1, "Murder"),
                 Action::choose(P1, DecisionKind::Target, "Zilortha, Strength Incarnate"),
-                Action::AdvanceTo { turn: 1, step: TurnStep::End },
-                Action::assert(Assertion::Count { player: P0, zone: Zone::Graveyard, card: Some("Zilortha, Strength Incarnate"), count: 1 }),
-                Action::assert(Assertion::Count { player: P0, zone: Zone::Graveyard, card: Some("Savai Sabertooth"), count: 1 }),
-                Action::assert(Assertion::Count { player: P1, zone: Zone::Graveyard, card: Some("Drannith Healer"), count: 1 }),
-                Action::assert(Assertion::Count { player: P1, zone: Zone::Graveyard, card: Some("Murder"), count: 1 }),
+                Action::AdvanceTo {
+                    turn: 1,
+                    step: TurnStep::End,
+                },
+                Action::assert(Assertion::Count {
+                    player: P0,
+                    zone: Zone::Graveyard,
+                    card: Some("Zilortha, Strength Incarnate"),
+                    count: 1,
+                }),
+                Action::assert(Assertion::Count {
+                    player: P0,
+                    zone: Zone::Graveyard,
+                    card: Some("Savai Sabertooth"),
+                    count: 1,
+                }),
+                Action::assert(Assertion::Count {
+                    player: P1,
+                    zone: Zone::Graveyard,
+                    card: Some("Drannith Healer"),
+                    count: 1,
+                }),
+                Action::assert(Assertion::Count {
+                    player: P1,
+                    zone: Zone::Graveyard,
+                    card: Some("Murder"),
+                    count: 1,
+                }),
             ]),
-
         Scenario::new("zilortha makes flame spill's damage lethal by power")
             .interaction(&["Savai Sabertooth", "Flame Spill"])
             .seed(0)
@@ -90,12 +124,27 @@ pub mod scenarios {
                 Action::cast(P1, "Flame Spill"),
                 Action::choose(P1, DecisionKind::Target, "Savai Sabertooth"),
                 Action::answer(P0, DecisionKind::Attacker, Pick::Done),
-                Action::AdvanceTo { turn: 1, step: TurnStep::EndOfCombat },
-                Action::assert(Assertion::Count { player: P0, zone: Zone::Graveyard, card: Some("Savai Sabertooth"), count: 1 }),
-                Action::assert(Assertion::Count { player: P1, zone: Zone::Graveyard, card: Some("Flame Spill"), count: 1 }),
-                Action::assert(Assertion::Life { player: P0, life: 19 }),
+                Action::AdvanceTo {
+                    turn: 1,
+                    step: TurnStep::EndOfCombat,
+                },
+                Action::assert(Assertion::Count {
+                    player: P0,
+                    zone: Zone::Graveyard,
+                    card: Some("Savai Sabertooth"),
+                    count: 1,
+                }),
+                Action::assert(Assertion::Count {
+                    player: P1,
+                    zone: Zone::Graveyard,
+                    card: Some("Flame Spill"),
+                    count: 1,
+                }),
+                Action::assert(Assertion::Life {
+                    player: P0,
+                    life: 19,
+                }),
             ]),
-
         Scenario::new("zilortha makes combat damage lethal by power")
             .interaction(&["Savai Sabertooth", "Drannith Healer"])
             .seed(0)
@@ -108,9 +157,22 @@ pub mod scenarios {
                 Action::choose(P0, DecisionKind::Attacker, "Savai Sabertooth"),
                 Action::answer(P0, DecisionKind::Attacker, Pick::Done),
                 Action::choose(P1, DecisionKind::Blocker, "Drannith Healer"),
-                Action::AdvanceTo { turn: 1, step: TurnStep::EndOfCombat },
-                Action::assert(Assertion::Count { player: P0, zone: Zone::Graveyard, card: Some("Savai Sabertooth"), count: 0 }),
-                Action::assert(Assertion::Count { player: P1, zone: Zone::Graveyard, card: Some("Drannith Healer"), count: 1 }),
+                Action::AdvanceTo {
+                    turn: 1,
+                    step: TurnStep::EndOfCombat,
+                },
+                Action::assert(Assertion::Count {
+                    player: P0,
+                    zone: Zone::Graveyard,
+                    card: Some("Savai Sabertooth"),
+                    count: 0,
+                }),
+                Action::assert(Assertion::Count {
+                    player: P1,
+                    zone: Zone::Graveyard,
+                    card: Some("Drannith Healer"),
+                    count: 1,
+                }),
             ]),
     ];
 }

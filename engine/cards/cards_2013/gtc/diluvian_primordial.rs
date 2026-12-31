@@ -46,27 +46,44 @@ pub mod scenarios {
             .actions(&[
                 Action::cast(P0, "Diluvian Primordial"),
                 Action::answer(P0, DecisionKind::TargetCount, Pick::Number { n: 1 }),
-                Action::answer(P0, DecisionKind::CastOffer, Pick::Cast { card: "Valakut Awakening", face: FaceIx::FRONT, costs: Castings::NONE }),
+                Action::answer(
+                    P0,
+                    DecisionKind::CastOffer,
+                    Pick::Cast {
+                        card: "Valakut Awakening",
+                        face: FaceIx::FRONT,
+                        costs: Castings::NONE,
+                    },
+                ),
                 Action::pass(P0),
-                Action::AdvanceTo { turn: 1, step: TurnStep::BeginningOfCombat },
-                Action::assert(Assertion::Count { player: P1, zone: Zone::Exile, card: Some("Valakut Awakening"), count: 1 }),
+                Action::AdvanceTo {
+                    turn: 1,
+                    step: TurnStep::BeginningOfCombat,
+                },
+                Action::assert(Assertion::Count {
+                    player: P1,
+                    zone: Zone::Exile,
+                    card: Some("Valakut Awakening"),
+                    count: 1,
+                }),
             ]),
-Scenario::new(
-        "Diluvian Primordial casts a card from the opponent's graveyard and exiles it",
-    )
-    .hand(P0, &[PRIMORDIAL])
-    .battlefield(P0, SEVEN_ISLANDS)
-    .graveyard(P1, &[BOLT])
-    .interaction(&[BOLT])
-    .actions(&[
-        ME.casts(PRIMORDIAL),
-        Resolve,
-        ME.target_count(1),
-        Resolve,
-        ME.chooses(DecisionKind::CastOffer, BOLT),
-        ME.targets_player(THEM),
-        Resolve,
-        THEM.life(17),
-        THEM.has(Zone::Exile, BOLT, 1),
-    ])];
+        Scenario::new(
+            "Diluvian Primordial casts a card from the opponent's graveyard and exiles it",
+        )
+        .hand(P0, &[PRIMORDIAL])
+        .battlefield(P0, SEVEN_ISLANDS)
+        .graveyard(P1, &[BOLT])
+        .interaction(&[BOLT])
+        .actions(&[
+            ME.casts(PRIMORDIAL),
+            Resolve,
+            ME.target_count(1),
+            Resolve,
+            ME.chooses(DecisionKind::CastOffer, BOLT),
+            ME.targets_player(THEM),
+            Resolve,
+            THEM.life(17),
+            THEM.has(Zone::Exile, BOLT, 1),
+        ]),
+    ];
 }

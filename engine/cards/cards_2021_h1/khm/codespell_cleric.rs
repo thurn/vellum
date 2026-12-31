@@ -48,23 +48,32 @@ pub mod scenarios {
                 Action::cast(P0, "Darksteel Relic"),
                 Action::pass(P0),
                 Action::cast(P0, "Codespell Cleric"),
-                Action::AdvanceTo { turn: 1, step: TurnStep::End },
-                Action::assert(Assertion::Counters { player: P0, card: "Codespell Cleric", kind: CounterKind::PlusOne, count: 1 }),
+                Action::AdvanceTo {
+                    turn: 1,
+                    step: TurnStep::End,
+                },
+                Action::assert(Assertion::Counters {
+                    player: P0,
+                    card: "Codespell Cleric",
+                    kind: CounterKind::PlusOne,
+                    count: 1,
+                }),
             ]),
-Scenario::new(
-        "a third spell cast in response doesn't change that the Cleric was the second",
-    )
-    .battlefield(P0, &[Card::Plains, Card::Swamp, Card::Swamp, Card::Swamp])
-    .hand(P0, &[FIRST, Card::CodespellCleric, THIRD])
-    .actions(&[
-        ME.casts(FIRST),
-        Resolve,
-        ME.casts(Card::CodespellCleric),
-        ME.casts(THIRD),
-        Resolve,
-        Resolve,
-        ME.targets(Card::CodespellCleric),
-        Resolve,
-        ME.pt(Card::CodespellCleric, 2, 2),
-    ])];
+        Scenario::new(
+            "a third spell cast in response doesn't change that the Cleric was the second",
+        )
+        .battlefield(P0, &[Card::Plains, Card::Swamp, Card::Swamp, Card::Swamp])
+        .hand(P0, &[FIRST, Card::CodespellCleric, THIRD])
+        .actions(&[
+            ME.casts(FIRST),
+            Resolve,
+            ME.casts(Card::CodespellCleric),
+            ME.casts(THIRD),
+            Resolve,
+            Resolve,
+            ME.targets(Card::CodespellCleric),
+            Resolve,
+            ME.pt(Card::CodespellCleric, 2, 2),
+        ]),
+    ];
 }

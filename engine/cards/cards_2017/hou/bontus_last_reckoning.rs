@@ -36,33 +36,61 @@ pub mod scenarios {
                 Action::cast(P0, "Bontu's Last Reckoning"),
                 Action::pass(P1),
                 Action::pass(P1),
-                Action::AdvanceTo { turn: 3, step: TurnStep::PrecombatMain },
-                Action::assert(Assertion::Tapped { player: P0, card: "Swamp", count: 3 }),
-                Action::assert(Assertion::Tapped { player: P1, card: "Swamp", count: 0 }),
-                Action::assert(Assertion::Tapped { player: P0, card: "Island", count: 0 }),
-                Action::assert(Assertion::Tapped { player: P1, card: "Island", count: 0 }),
-                Action::assert(Assertion::Count { player: P0, zone: Zone::Graveyard, card: Some("Adorned Pouncer"), count: 1 }),
-                Action::assert(Assertion::Count { player: P1, zone: Zone::Graveyard, card: Some("Angel of Condemnation"), count: 1 }),
+                Action::AdvanceTo {
+                    turn: 3,
+                    step: TurnStep::PrecombatMain,
+                },
+                Action::assert(Assertion::Tapped {
+                    player: P0,
+                    card: "Swamp",
+                    count: 3,
+                }),
+                Action::assert(Assertion::Tapped {
+                    player: P1,
+                    card: "Swamp",
+                    count: 0,
+                }),
+                Action::assert(Assertion::Tapped {
+                    player: P0,
+                    card: "Island",
+                    count: 0,
+                }),
+                Action::assert(Assertion::Tapped {
+                    player: P1,
+                    card: "Island",
+                    count: 0,
+                }),
+                Action::assert(Assertion::Count {
+                    player: P0,
+                    zone: Zone::Graveyard,
+                    card: Some("Adorned Pouncer"),
+                    count: 1,
+                }),
+                Action::assert(Assertion::Count {
+                    player: P1,
+                    zone: Zone::Graveyard,
+                    card: Some("Angel of Condemnation"),
+                    count: 1,
+                }),
             ]),
-Scenario::new(
-        "Bontu's Last Reckoning also holds a land that was played after it resolved",
-    )
-    .interaction(&[Card::LlanowarElves])
-    .battlefield(P0, &[Card::Swamp; 3])
-    .hand(
-        P0,
-        &[Card::BontusLastReckoning, Card::Forest, Card::LlanowarElves],
-    )
-    .library(P0, &[Card::Swamp; 2])
-    .library(P1, &[Card::Swamp; 2])
-    .actions(&[
-        ME.casts(Card::BontusLastReckoning),
-        Resolve,
-        ME.plays(Card::Forest),
-        ME.casts(Card::LlanowarElves),
-        Resolve,
-        advance_to(3, TurnStep::Upkeep),
-        ME.tapped(Card::Forest, 1),
-        ME.tapped(Card::Swamp, 3),
-    ])];
+        Scenario::new("Bontu's Last Reckoning also holds a land that was played after it resolved")
+            .interaction(&[Card::LlanowarElves])
+            .battlefield(P0, &[Card::Swamp; 3])
+            .hand(
+                P0,
+                &[Card::BontusLastReckoning, Card::Forest, Card::LlanowarElves],
+            )
+            .library(P0, &[Card::Swamp; 2])
+            .library(P1, &[Card::Swamp; 2])
+            .actions(&[
+                ME.casts(Card::BontusLastReckoning),
+                Resolve,
+                ME.plays(Card::Forest),
+                ME.casts(Card::LlanowarElves),
+                Resolve,
+                advance_to(3, TurnStep::Upkeep),
+                ME.tapped(Card::Forest, 1),
+                ME.tapped(Card::Swamp, 3),
+            ]),
+    ];
 }

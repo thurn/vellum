@@ -50,18 +50,27 @@ pub mod scenarios {
 
     pub const SCENARIOS: &[Scenario] = &[
         Scenario::new("draugr necromancer casts an exiled birgi with snow mana")
-            .interaction(&["Snow-Covered Swamp", "Murder", "Birgi, God of Storytelling"])
+            .interaction(&["Murder", "Birgi, God of Storytelling"])
             .seed(0)
-            .at(1, P0, TurnStep::Upkeep)
-            .battlefield(P0, &["Draugr Necromancer", "Snow-Covered Swamp", "Snow-Covered Swamp", "Snow-Covered Swamp", "Snow-Covered Swamp", "Snow-Covered Swamp", "Snow-Covered Swamp"])
+            .at(1, P0, TurnStep::PrecombatMain)
+            .battlefield(
+                P0,
+                &[
+                    "Draugr Necromancer",
+                    "Snow-Covered Swamp",
+                    "Snow-Covered Swamp",
+                    "Snow-Covered Swamp",
+                    "Snow-Covered Swamp",
+                    "Snow-Covered Swamp",
+                    "Snow-Covered Swamp",
+                ],
+            )
             .hand(P0, &["Murder"])
             .library(P0, &["Island"; 20])
             .battlefield(P1, &["Mountain", "Mountain", "Mountain"])
             .hand(P1, &["Birgi, God of Storytelling"])
             .library(P1, &["Island"; 20])
             .actions(&[
-                Action::pass(P0),
-                Action::pass(P0),
                 Action::pass(P0),
                 Action::pass(P0),
                 Action::answer(P0, DecisionKind::Attacker, Pick::Done),
@@ -89,25 +98,50 @@ pub mod scenarios {
                 Action::answer(P0, DecisionKind::Attacker, Pick::Done),
                 Action::cast(P0, "Birgi, God of Storytelling"),
                 Action::pass(P0),
-                Action::AdvanceTo { turn: 3, step: TurnStep::End },
-                Action::assert(Assertion::Controls { player: P0, card: "Birgi, God of Storytelling", count: 1 }),
-                Action::assert(Assertion::Count { player: P1, zone: Zone::Graveyard, card: Some("Birgi, God of Storytelling"), count: 0 }),
-                Action::assert(Assertion::Count { player: P1, zone: Zone::Exile, card: Some("Birgi, God of Storytelling"), count: 0 }),
+                Action::AdvanceTo {
+                    turn: 3,
+                    step: TurnStep::End,
+                },
+                Action::assert(Assertion::Controls {
+                    player: P0,
+                    card: "Birgi, God of Storytelling",
+                    count: 1,
+                }),
+                Action::assert(Assertion::Count {
+                    player: P1,
+                    zone: Zone::Graveyard,
+                    card: Some("Birgi, God of Storytelling"),
+                    count: 0,
+                }),
+                Action::assert(Assertion::Count {
+                    player: P1,
+                    zone: Zone::Exile,
+                    card: Some("Birgi, God of Storytelling"),
+                    count: 0,
+                }),
             ]),
-
         Scenario::new("draugr necromancer casts the front face of an exiled double faced card")
             .interaction(&["Badlands", "Murder", "Birgi, God of Storytelling"])
             .seed(0)
-            .at(1, P0, TurnStep::Upkeep)
-            .battlefield(P0, &["Draugr Necromancer", "Badlands", "Badlands", "Badlands", "Badlands", "Badlands", "Badlands"])
+            .at(1, P0, TurnStep::PrecombatMain)
+            .battlefield(
+                P0,
+                &[
+                    "Draugr Necromancer",
+                    "Badlands",
+                    "Badlands",
+                    "Badlands",
+                    "Badlands",
+                    "Badlands",
+                    "Badlands",
+                ],
+            )
             .hand(P0, &["Murder"])
             .library(P0, &["Island"; 20])
             .battlefield(P1, &["Mountain", "Mountain", "Mountain"])
             .hand(P1, &["Birgi, God of Storytelling"])
             .library(P1, &["Island"; 20])
             .actions(&[
-                Action::pass(P0),
-                Action::pass(P0),
                 Action::pass(P0),
                 Action::pass(P0),
                 Action::answer(P0, DecisionKind::Attacker, Pick::Done),
@@ -135,32 +169,61 @@ pub mod scenarios {
                 Action::answer(P0, DecisionKind::Attacker, Pick::Done),
                 Action::cast(P0, "Birgi, God of Storytelling"),
                 Action::pass(P0),
-                Action::AdvanceTo { turn: 3, step: TurnStep::End },
-                Action::assert(Assertion::Controls { player: P0, card: "Birgi, God of Storytelling", count: 1 }),
-                Action::assert(Assertion::Count { player: P1, zone: Zone::Graveyard, card: Some("Birgi, God of Storytelling"), count: 0 }),
-                Action::assert(Assertion::Count { player: P1, zone: Zone::Exile, card: Some("Birgi, God of Storytelling"), count: 0 }),
+                Action::AdvanceTo {
+                    turn: 3,
+                    step: TurnStep::End,
+                },
+                Action::assert(Assertion::Controls {
+                    player: P0,
+                    card: "Birgi, God of Storytelling",
+                    count: 1,
+                }),
+                Action::assert(Assertion::Count {
+                    player: P1,
+                    zone: Zone::Graveyard,
+                    card: Some("Birgi, God of Storytelling"),
+                    count: 0,
+                }),
+                Action::assert(Assertion::Count {
+                    player: P1,
+                    zone: Zone::Exile,
+                    card: Some("Birgi, God of Storytelling"),
+                    count: 0,
+                }),
             ]),
-
         Scenario::new("draugr necromancer casts a creature its bolt exiled")
-            .interaction(&["Lightning Bolt", "Grizzly Bears"])
+            .interaction(&["Lightning Bolt"])
             .seed(0)
-            .at(1, P0, TurnStep::Upkeep)
-            .battlefield(P0, &["Draugr Necromancer", "Mountain", "Mountain", "Forest"])
+            .at(1, P0, TurnStep::PrecombatMain)
+            .battlefield(
+                P0,
+                &["Draugr Necromancer", "Mountain", "Mountain", "Forest"],
+            )
             .hand(P0, &["Lightning Bolt"])
             .library(P0, &["Island"; 20])
             .battlefield(P1, &["Grizzly Bears"])
             .library(P1, &["Island"; 20])
             .actions(&[
-                Action::pass(P0),
-                Action::pass(P0),
                 Action::cast(P0, "Lightning Bolt"),
                 Action::choose(P0, DecisionKind::Target, "Grizzly Bears"),
                 Action::pass(P0),
                 Action::answer(P0, DecisionKind::Attacker, Pick::Done),
                 Action::cast(P0, "Grizzly Bears"),
-                Action::AdvanceTo { turn: 1, step: TurnStep::End },
-                Action::assert(Assertion::Count { player: P1, zone: Zone::Exile, card: Some("Grizzly Bears"), count: 0 }),
-                Action::assert(Assertion::Controls { player: P0, card: "Grizzly Bears", count: 1 }),
+                Action::AdvanceTo {
+                    turn: 1,
+                    step: TurnStep::End,
+                },
+                Action::assert(Assertion::Count {
+                    player: P1,
+                    zone: Zone::Exile,
+                    card: Some("Grizzly Bears"),
+                    count: 0,
+                }),
+                Action::assert(Assertion::Controls {
+                    player: P0,
+                    card: "Grizzly Bears",
+                    count: 1,
+                }),
             ]),
-];
+    ];
 }

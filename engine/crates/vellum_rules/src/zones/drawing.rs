@@ -438,15 +438,7 @@ fn static_instructions<L: Layout>(
         ability: TriggeredAbility::of(index),
         controller: replacement.controller.into(),
     };
-    instructions(
-        game,
-        player,
-        of,
-        replacement.ability,
-        effect,
-        cycled,
-        None,
-    )
+    instructions(game, player, of, replacement.ability, effect, cycled, None)
 }
 
 /// Carries out `effect`, instructions of `ability`, which `of` names, in place of `player`'s draw or
@@ -588,8 +580,8 @@ pub(crate) fn instruction<L: Layout>(
         let (game, resolving) = run.resolving();
         // A draw made in place of a cycling draw, as "draw two cards instead" makes, is
         // still the cycling ability's (see CR 614.6).
-        let cycled = (resolving.cycled)
-            .or_else(|| cycling_source(game.state, game.table, &resolving.entry));
+        let cycled =
+            (resolving.cycled).or_else(|| cycling_source(game.state, game.table, &resolving.entry));
         if replaces.replaces(ReplacementKind::DrawCount) {
             return replaced_count::instruction(game, drawers, count, cycled);
         }

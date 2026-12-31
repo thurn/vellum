@@ -55,10 +55,18 @@ pub mod scenarios {
             .battlefield(P1, &["Archetype of Imagination"])
             .library(P1, &["Island"; 20])
             .actions(&[
-                Action::AdvanceTo { turn: 1, step: TurnStep::PrecombatMain },
-                Action::assert(Assertion::Pt { player: P0, card: "Skycat Sovereign", token: false, power: 1, toughness: 1 }),
+                Action::AdvanceTo {
+                    turn: 1,
+                    step: TurnStep::PrecombatMain,
+                },
+                Action::assert(Assertion::Pt {
+                    player: P0,
+                    card: "Skycat Sovereign",
+                    token: false,
+                    power: 1,
+                    toughness: 1,
+                }),
             ]),
-
         Scenario::new("skycat sovereign counts another flier")
             .interaction(&["Abbey Griffin"])
             .seed(0)
@@ -67,8 +75,17 @@ pub mod scenarios {
             .library(P0, &["Island"; 20])
             .library(P1, &["Island"; 20])
             .actions(&[
-                Action::AdvanceTo { turn: 1, step: TurnStep::PrecombatMain },
-                Action::assert(Assertion::Pt { player: P0, card: "Skycat Sovereign", token: false, power: 3, toughness: 3 }),
+                Action::AdvanceTo {
+                    turn: 1,
+                    step: TurnStep::PrecombatMain,
+                },
+                Action::assert(Assertion::Pt {
+                    player: P0,
+                    card: "Skycat Sovereign",
+                    token: false,
+                    power: 3,
+                    toughness: 3,
+                }),
             ]),
     ];
 }

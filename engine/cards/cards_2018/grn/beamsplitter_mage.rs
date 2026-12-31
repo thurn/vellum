@@ -58,48 +58,109 @@ pub mod scenarios {
         Scenario::new("beamsplitter mage copies seeds of strength onto another creature")
             .interaction(&["Savannah", "Silvercoat Lion", "Deft Duelist", "Seeds of Strength"])
             .seed(0)
-            .at(1, P0, TurnStep::Upkeep)
-            .battlefield(P0, &["Savannah", "Savannah", "Silvercoat Lion", "Deft Duelist", "Beamsplitter Mage"])
+            .at(1, P0, TurnStep::PrecombatMain)
+            .battlefield(
+                P0,
+                &[
+                    "Savannah",
+                    "Savannah",
+                    "Silvercoat Lion",
+                    "Deft Duelist",
+                    "Beamsplitter Mage",
+                ],
+            )
             .hand(P0, &["Seeds of Strength"])
             .library(P0, &["Island"; 20])
             .library(P1, &["Island"; 20])
             .actions(&[
-                Action::pass(P0),
-                Action::pass(P0),
                 Action::cast(P0, "Seeds of Strength"),
                 Action::choose(P0, DecisionKind::Target, "Beamsplitter Mage"),
                 Action::choose(P0, DecisionKind::Target, "Beamsplitter Mage"),
                 Action::choose(P0, DecisionKind::Target, "Beamsplitter Mage"),
                 Action::answer(P0, DecisionKind::Attacker, Pick::Done),
-                Action::AdvanceTo { turn: 1, step: TurnStep::PostcombatMain },
-                Action::assert(Assertion::Pt { player: P0, card: "Beamsplitter Mage", token: false, power: 5, toughness: 5 }),
-                Action::assert(Assertion::Pt { player: P0, card: "Silvercoat Lion", token: false, power: 5, toughness: 5 }),
+                Action::AdvanceTo {
+                    turn: 1,
+                    step: TurnStep::PostcombatMain,
+                },
+                Action::assert(Assertion::Pt {
+                    player: P0,
+                    card: "Beamsplitter Mage",
+                    token: false,
+                    power: 5,
+                    toughness: 5,
+                }),
+                Action::assert(Assertion::Pt {
+                    player: P0,
+                    card: "Silvercoat Lion",
+                    token: false,
+                    power: 5,
+                    toughness: 5,
+                }),
             ]),
-
         Scenario::new("beamsplitter mage copies bolt onto another creature")
             .interaction(&["Silvercoat Lion", "Deft Duelist", "Lightning Bolt"])
             .seed(0)
-            .at(1, P0, TurnStep::Upkeep)
-            .battlefield(P0, &["Mountain", "Silvercoat Lion", "Deft Duelist", "Beamsplitter Mage"])
+            .at(1, P0, TurnStep::PrecombatMain)
+            .battlefield(
+                P0,
+                &[
+                    "Mountain",
+                    "Silvercoat Lion",
+                    "Deft Duelist",
+                    "Beamsplitter Mage",
+                ],
+            )
             .hand(P0, &["Lightning Bolt"])
             .library(P0, &["Island"; 20])
             .library(P1, &["Island"; 20])
             .actions(&[
-                Action::pass(P0),
-                Action::pass(P0),
                 Action::cast(P0, "Lightning Bolt"),
                 Action::choose(P0, DecisionKind::Target, "Beamsplitter Mage"),
                 Action::answer(P0, DecisionKind::Attacker, Pick::Done),
-                Action::AdvanceTo { turn: 1, step: TurnStep::End },
-                Action::assert(Assertion::Controls { player: P0, card: "Beamsplitter Mage", count: 0 }),
-                Action::assert(Assertion::Controls { player: P0, card: "Silvercoat Lion", count: 0 }),
-                Action::assert(Assertion::Controls { player: P0, card: "Deft Duelist", count: 1 }),
-                Action::assert(Assertion::Count { player: P0, zone: Zone::Graveyard, card: Some("Beamsplitter Mage"), count: 1 }),
-                Action::assert(Assertion::Count { player: P0, zone: Zone::Graveyard, card: Some("Silvercoat Lion"), count: 1 }),
-                Action::assert(Assertion::Count { player: P0, zone: Zone::Graveyard, card: Some("Deft Duelist"), count: 0 }),
-                Action::assert(Assertion::Count { player: P0, zone: Zone::Graveyard, card: Some("Lightning Bolt"), count: 1 }),
+                Action::AdvanceTo {
+                    turn: 1,
+                    step: TurnStep::End,
+                },
+                Action::assert(Assertion::Controls {
+                    player: P0,
+                    card: "Beamsplitter Mage",
+                    count: 0,
+                }),
+                Action::assert(Assertion::Controls {
+                    player: P0,
+                    card: "Silvercoat Lion",
+                    count: 0,
+                }),
+                Action::assert(Assertion::Controls {
+                    player: P0,
+                    card: "Deft Duelist",
+                    count: 1,
+                }),
+                Action::assert(Assertion::Count {
+                    player: P0,
+                    zone: Zone::Graveyard,
+                    card: Some("Beamsplitter Mage"),
+                    count: 1,
+                }),
+                Action::assert(Assertion::Count {
+                    player: P0,
+                    zone: Zone::Graveyard,
+                    card: Some("Silvercoat Lion"),
+                    count: 1,
+                }),
+                Action::assert(Assertion::Count {
+                    player: P0,
+                    zone: Zone::Graveyard,
+                    card: Some("Deft Duelist"),
+                    count: 0,
+                }),
+                Action::assert(Assertion::Count {
+                    player: P0,
+                    zone: Zone::Graveyard,
+                    card: Some("Lightning Bolt"),
+                    count: 1,
+                }),
             ]),
-
         // The ruling: "If Beamsplitter Mage leaves the battlefield or becomes an illegal target ...
         // that spell is still copied". The countered spell is read as it last was.
         Scenario::new("Beamsplitter Mage copies a countered spell")

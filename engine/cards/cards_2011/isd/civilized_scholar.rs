@@ -49,39 +49,76 @@ pub mod scenarios {
 
     pub const SCENARIOS: &[Scenario] = &[
         Scenario::new("civilized scholar stays when it discards a noncreature card")
-            .interaction(&["Lightning Bolt", "Homicidal Brute"])
+            .interaction(&["Lightning Bolt"])
             .seed(0)
-            .at(1, P0, TurnStep::Upkeep)
+            .at(1, P0, TurnStep::PrecombatMain)
             .battlefield(P0, &["Civilized Scholar"])
             .library(P0, &["Lightning Bolt"])
             .actions(&[
-                Action::pass(P0),
-                Action::pass(P0),
                 Action::activate(P0, "Civilized Scholar", 0),
-                Action::AdvanceTo { turn: 1, step: TurnStep::BeginningOfCombat },
-                Action::assert(Assertion::Life { player: P0, life: 20 }),
-                Action::assert(Assertion::Life { player: P1, life: 20 }),
-                Action::assert(Assertion::Controls { player: P0, card: "Civilized Scholar", count: 1 }),
-                Action::assert(Assertion::Tapped { player: P0, card: "Civilized Scholar", count: 1 }),
-                Action::assert(Assertion::Controls { player: P0, card: "Homicidal Brute", count: 0 }),
+                Action::AdvanceTo {
+                    turn: 1,
+                    step: TurnStep::BeginningOfCombat,
+                },
+                Action::assert(Assertion::Life {
+                    player: P0,
+                    life: 20,
+                }),
+                Action::assert(Assertion::Life {
+                    player: P1,
+                    life: 20,
+                }),
+                Action::assert(Assertion::Controls {
+                    player: P0,
+                    card: "Civilized Scholar",
+                    count: 1,
+                }),
+                Action::assert(Assertion::Tapped {
+                    player: P0,
+                    card: "Civilized Scholar",
+                    count: 1,
+                }),
+                Action::assert(Assertion::Controls {
+                    player: P0,
+                    card: "Homicidal Brute",
+                    count: 0,
+                }),
             ]),
-
         Scenario::new("civilized scholar transforms after discarding a creature card")
-            .interaction(&["Sejiri Merfolk", "Homicidal Brute"])
+            .interaction(&["Sejiri Merfolk"])
             .seed(0)
-            .at(1, P0, TurnStep::Upkeep)
+            .at(1, P0, TurnStep::PrecombatMain)
             .battlefield(P0, &["Civilized Scholar"])
             .library(P0, &["Sejiri Merfolk"])
             .actions(&[
-                Action::pass(P0),
-                Action::pass(P0),
                 Action::activate(P0, "Civilized Scholar", 0),
-                Action::AdvanceTo { turn: 1, step: TurnStep::BeginningOfCombat },
-                Action::assert(Assertion::Life { player: P0, life: 20 }),
-                Action::assert(Assertion::Life { player: P1, life: 20 }),
-                Action::assert(Assertion::Controls { player: P0, card: "Civilized Scholar", count: 0 }),
-                Action::assert(Assertion::Controls { player: P0, card: "Homicidal Brute", count: 1 }),
-                Action::assert(Assertion::Tapped { player: P0, card: "Homicidal Brute", count: 0 }),
+                Action::AdvanceTo {
+                    turn: 1,
+                    step: TurnStep::BeginningOfCombat,
+                },
+                Action::assert(Assertion::Life {
+                    player: P0,
+                    life: 20,
+                }),
+                Action::assert(Assertion::Life {
+                    player: P1,
+                    life: 20,
+                }),
+                Action::assert(Assertion::Controls {
+                    player: P0,
+                    card: "Civilized Scholar",
+                    count: 0,
+                }),
+                Action::assert(Assertion::Controls {
+                    player: P0,
+                    card: "Homicidal Brute",
+                    count: 1,
+                }),
+                Action::assert(Assertion::Tapped {
+                    player: P0,
+                    card: "Homicidal Brute",
+                    count: 0,
+                }),
             ]),
-];
+    ];
 }

@@ -25,7 +25,10 @@ pub mod scenarios {
             .interaction(&["Midnight Reaper", "Wrath of God"])
             .seed(0)
             .at(1, P0, TurnStep::Upkeep)
-            .battlefield(P0, &["Midnight Reaper", "Plains", "Plains", "Plains", "Plains"])
+            .battlefield(
+                P0,
+                &["Midnight Reaper", "Plains", "Plains", "Plains", "Plains"],
+            )
             .hand(P0, &["Wrath of God"])
             .library(P0, &["Island"; 20])
             .battlefield(P1, &["Yixlid Jailer"])
@@ -33,31 +36,76 @@ pub mod scenarios {
             .actions(&[
                 Action::cast(P0, "Wrath of God"),
                 Action::pass(P0),
-                Action::AdvanceTo { turn: 1, step: TurnStep::PostcombatMain },
-                Action::assert(Assertion::Count { player: P0, zone: Zone::Graveyard, card: Some("Midnight Reaper"), count: 1 }),
-                Action::assert(Assertion::Count { player: P1, zone: Zone::Graveyard, card: Some("Yixlid Jailer"), count: 1 }),
-                Action::assert(Assertion::Life { player: P0, life: 19 }),
+                Action::AdvanceTo {
+                    turn: 1,
+                    step: TurnStep::PostcombatMain,
+                },
+                Action::assert(Assertion::Count {
+                    player: P0,
+                    zone: Zone::Graveyard,
+                    card: Some("Midnight Reaper"),
+                    count: 1,
+                }),
+                Action::assert(Assertion::Count {
+                    player: P1,
+                    zone: Zone::Graveyard,
+                    card: Some("Yixlid Jailer"),
+                    count: 1,
+                }),
+                Action::assert(Assertion::Life {
+                    player: P0,
+                    life: 19,
+                }),
             ]),
-
         Scenario::new("yixlid jailer stops a milled emrakul from shuffling")
             .interaction(&["Thought Scour", "Emrakul, the Aeons Torn"])
             .seed(0)
-            .at(1, P0, TurnStep::Upkeep)
+            .at(1, P0, TurnStep::PrecombatMain)
             .battlefield(P0, &["Island"; 1])
             .hand(P0, &["Thought Scour"])
-            .library(P0, &["Emrakul, the Aeons Torn", "Island", "Island", "Island", "Island", "Island", "Island", "Island", "Island", "Island", "Island", "Island", "Island", "Island", "Island", "Island", "Island", "Island", "Island", "Island", "Island"])
+            .library(
+                P0,
+                &[
+                    "Emrakul, the Aeons Torn",
+                    "Island",
+                    "Island",
+                    "Island",
+                    "Island",
+                    "Island",
+                    "Island",
+                    "Island",
+                    "Island",
+                    "Island",
+                    "Island",
+                    "Island",
+                    "Island",
+                    "Island",
+                    "Island",
+                    "Island",
+                    "Island",
+                    "Island",
+                    "Island",
+                    "Island",
+                    "Island",
+                ],
+            )
             .battlefield(P1, &["Yixlid Jailer"])
             .library(P1, &["Island"; 20])
             .actions(&[
-                Action::pass(P0),
-                Action::pass(P0),
                 Action::cast(P0, "Thought Scour"),
                 Action::answer(P0, DecisionKind::Target, Pick::Player { player: P0 }),
                 Action::pass(P0),
-                Action::AdvanceTo { turn: 1, step: TurnStep::PostcombatMain },
-                Action::assert(Assertion::Count { player: P0, zone: Zone::Graveyard, card: Some("Emrakul, the Aeons Torn"), count: 1 }),
+                Action::AdvanceTo {
+                    turn: 1,
+                    step: TurnStep::PostcombatMain,
+                },
+                Action::assert(Assertion::Count {
+                    player: P0,
+                    zone: Zone::Graveyard,
+                    card: Some("Emrakul, the Aeons Torn"),
+                    count: 1,
+                }),
             ]),
-
         Scenario::new("Gravecrawler can be cast again once it leaves")
             .interaction(&["Gravecrawler", "Lightning Bolt", "Walking Corpse"])
             .at(1, P0, TurnStep::PrecombatMain)

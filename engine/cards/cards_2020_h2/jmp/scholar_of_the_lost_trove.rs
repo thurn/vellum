@@ -47,13 +47,33 @@ pub mod scenarios {
             .library(P1, &["Island"; 20])
             .actions(&[
                 Action::cast(P0, "Scholar of the Lost Trove"),
-                Action::answer(P0, DecisionKind::CastOffer, Pick::Cast { card: "Divination", face: FaceIx::FRONT, costs: Castings::NONE }),
+                Action::answer(
+                    P0,
+                    DecisionKind::CastOffer,
+                    Pick::Cast {
+                        card: "Divination",
+                        face: FaceIx::FRONT,
+                        costs: Castings::NONE,
+                    },
+                ),
                 Action::pass(P0),
-                Action::AdvanceTo { turn: 1, step: TurnStep::BeginningOfCombat },
-                Action::assert(Assertion::Count { player: P0, zone: Zone::Exile, card: Some("Divination"), count: 1 }),
-                Action::assert(Assertion::Count { player: P0, zone: Zone::Hand, card: None, count: 2 }),
+                Action::AdvanceTo {
+                    turn: 1,
+                    step: TurnStep::BeginningOfCombat,
+                },
+                Action::assert(Assertion::Count {
+                    player: P0,
+                    zone: Zone::Exile,
+                    card: Some("Divination"),
+                    count: 1,
+                }),
+                Action::assert(Assertion::Count {
+                    player: P0,
+                    zone: Zone::Hand,
+                    card: None,
+                    count: 2,
+                }),
             ]),
-
         Scenario::new("scholar of the lost trove returns an artifact to the battlefield")
             .interaction(&["Orzhov Signet"])
             .seed(0)
@@ -65,9 +85,24 @@ pub mod scenarios {
             .library(P1, &["Island"; 20])
             .actions(&[
                 Action::cast(P0, "Scholar of the Lost Trove"),
-                Action::answer(P0, DecisionKind::CastOffer, Pick::Cast { card: "Orzhov Signet", face: FaceIx::FRONT, costs: Castings::NONE }),
-                Action::AdvanceTo { turn: 1, step: TurnStep::BeginningOfCombat },
-                Action::assert(Assertion::Controls { player: P0, card: "Orzhov Signet", count: 1 }),
+                Action::answer(
+                    P0,
+                    DecisionKind::CastOffer,
+                    Pick::Cast {
+                        card: "Orzhov Signet",
+                        face: FaceIx::FRONT,
+                        costs: Castings::NONE,
+                    },
+                ),
+                Action::AdvanceTo {
+                    turn: 1,
+                    step: TurnStep::BeginningOfCombat,
+                },
+                Action::assert(Assertion::Controls {
+                    player: P0,
+                    card: "Orzhov Signet",
+                    count: 1,
+                }),
             ]),
     ];
 }

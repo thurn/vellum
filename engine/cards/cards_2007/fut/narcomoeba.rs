@@ -41,24 +41,63 @@ pub mod scenarios {
         Scenario::new("narcomoeba milled by thought scour returns to the battlefield")
             .interaction(&["Thought Scour"])
             .seed(0)
-            .at(1, P0, TurnStep::Upkeep)
+            .at(1, P0, TurnStep::PrecombatMain)
             .battlefield(P0, &["Island"; 1])
             .hand(P0, &["Thought Scour"])
-            .library(P0, &["Narcomoeba", "Island", "Island", "Island", "Island", "Island", "Island", "Island", "Island", "Island", "Island", "Island", "Island", "Island", "Island", "Island", "Island", "Island", "Island", "Island", "Island"])
+            .library(
+                P0,
+                &[
+                    "Narcomoeba",
+                    "Island",
+                    "Island",
+                    "Island",
+                    "Island",
+                    "Island",
+                    "Island",
+                    "Island",
+                    "Island",
+                    "Island",
+                    "Island",
+                    "Island",
+                    "Island",
+                    "Island",
+                    "Island",
+                    "Island",
+                    "Island",
+                    "Island",
+                    "Island",
+                    "Island",
+                    "Island",
+                ],
+            )
             .library(P1, &["Island"; 20])
             .actions(&[
-                Action::pass(P0),
-                Action::pass(P0),
                 Action::cast(P0, "Thought Scour"),
                 Action::answer(P0, DecisionKind::Target, Pick::Player { player: P0 }),
                 Action::answer(P0, DecisionKind::YesNo, Pick::Yes),
                 Action::pass(P0),
-                Action::AdvanceTo { turn: 1, step: TurnStep::PostcombatMain },
-                Action::assert(Assertion::Controls { player: P0, card: "Narcomoeba", count: 1 }),
-                Action::assert(Assertion::Count { player: P0, zone: Zone::Graveyard, card: Some("Thought Scour"), count: 1 }),
-                Action::assert(Assertion::Count { player: P0, zone: Zone::Graveyard, card: Some("Narcomoeba"), count: 0 }),
+                Action::AdvanceTo {
+                    turn: 1,
+                    step: TurnStep::PostcombatMain,
+                },
+                Action::assert(Assertion::Controls {
+                    player: P0,
+                    card: "Narcomoeba",
+                    count: 1,
+                }),
+                Action::assert(Assertion::Count {
+                    player: P0,
+                    zone: Zone::Graveyard,
+                    card: Some("Thought Scour"),
+                    count: 1,
+                }),
+                Action::assert(Assertion::Count {
+                    player: P0,
+                    zone: Zone::Graveyard,
+                    card: Some("Narcomoeba"),
+                    count: 0,
+                }),
             ]),
-
         spy(
             "Narcomoeba revealed by Balustrade Spy may enter the battlefield",
             REVEALED,
