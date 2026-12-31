@@ -231,7 +231,12 @@ mod tests {
         assign: Some(|_, _| panic!("unused assignment")),
         prepare: Some(|_, _| panic!("unused preparation")),
         policy: Some(|_| panic!("unused policy")),
-        ..Mode::new("unused", vellum_module::Msg::screen_multiplayer, Format::CONSTRUCTED, &[])
+        ..Mode::new(
+            "unused",
+            vellum_module::Msg::screen_multiplayer,
+            Format::CONSTRUCTED,
+            &[],
+        )
     };
     const CHOSEN: Mode = Mode {
         assign: Some(|_, _| Err(Msg::error_cause("chosen assignment".to_owned()))),
