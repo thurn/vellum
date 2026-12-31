@@ -2803,6 +2803,14 @@ recordings do not show them.
   SswBO8aOOgc 46:22–46:37 shows eligibility outlines, but does not distinguish
   an independent looping choice mark from ordinary selection feedback. Vellum
   keeps its chooser marks.
+- **An opponent's choice among your cards.** Where an opponent picks one of your
+  revealed cards or one of the top cards of your graveyard, they pick it in the
+  card chooser, and the instruction says what the pick does: "Choose a card to
+  put into its owner's graveyard." (Thran Tome, Murmurs from Beyond) or "Choose
+  a card to exile." (Phyrexian Grimoire). The printed words speak to the card's
+  owner, so they are not shown. Where an opponent may take any number of their
+  own creatures (Oracle en-Vec), the instruction reads "Choose any number of
+  creatures."
 - **An opponent's commander.** An opponent's commander in the command zone lies
   face up at the end of their hand row, among the backs of the cards in their
   hand, as your own lies in yours. On the phone in a game of more than two

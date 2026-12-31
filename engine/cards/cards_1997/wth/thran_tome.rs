@@ -27,3 +27,54 @@ pub static CARD: CardDef = Printed::ThranTome
             ]))],
     )
     .card();
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    const TOME: &str = Card::ThranTome;
+
+    pub const SCENARIOS: &[Scenario] = &[
+        Scenario::new("Thran Tome: the opponent is asked to choose")
+            .battlefield(
+                P0,
+                &[
+                    TOME,
+                    Card::Island,
+                    Card::Island,
+                    Card::Island,
+                    Card::Island,
+                    Card::Island,
+                ],
+            )
+            .library(
+                P0,
+                &[Card::Swamp, Card::Forest, Card::Plains, Card::Mountain],
+            )
+            .actions(&[ME.activates(TOME, 0), ME.passes(), THEM.passes()]),
+        Scenario::new("Thran Tome: the opponent chooses one of the three revealed cards")
+            .battlefield(
+                P0,
+                &[
+                    TOME,
+                    Card::Island,
+                    Card::Island,
+                    Card::Island,
+                    Card::Island,
+                    Card::Island,
+                ],
+            )
+            .library(
+                P0,
+                &[Card::Swamp, Card::Forest, Card::Plains, Card::Mountain],
+            )
+            .actions(&[
+                ME.activates(TOME, 0),
+                ME.targets_player(THEM),
+                Resolve,
+                THEM.picks(Card::Forest),
+                ME.has(Zone::Graveyard, Card::Forest, 1),
+                ME.has_cards(Zone::Hand, 2),
+            ]),
+    ];
+}

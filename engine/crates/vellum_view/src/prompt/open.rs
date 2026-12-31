@@ -330,13 +330,7 @@ fn word_selection<L: Layout>(
         Purpose::Choose if let Some(title) = choice_cost_title(t, obs) => {
             view.title = title;
         }
-        // The cards and permanents lie in several zones, so the prompt is of none of them: what
-        // lies out of sight is laid out in one tray with the rest.
-        Purpose::Choose if d.prompt.exiles_one_of_own() => {
-            view.title = Msg::prompt_choose_title(1);
-            view.subtitle = Msg::prompt_choose_exile_own();
-            view.from = None;
-        }
+        Purpose::Choose if super::chosen_for::word(view, t, obs, d) => {}
         Purpose::Choose if d.prompt.places == [Place::Graveyard, Place::Battlefield] => {
             view.subtitle = Msg::prompt_choose_graveyard();
         }

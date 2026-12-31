@@ -25,3 +25,35 @@ pub static CARD: CardDef = Printed::MurmursFromBeyond
         return_to_hand(REVEALED),
     ]))])
     .card();
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    const MURMURS: &str = Card::MurmursFromBeyond;
+
+    pub const SCENARIOS: &[Scenario] = &[
+        Scenario::new("Murmurs from Beyond: the opponent is asked to choose")
+            .battlefield(P0, &[Card::Island, Card::Island, Card::Island])
+            .hand(P0, &[MURMURS])
+            .library(
+                P0,
+                &[Card::Swamp, Card::Forest, Card::Plains, Card::Mountain],
+            )
+            .actions(&[ME.casts(MURMURS), ME.passes(), THEM.passes()]),
+        Scenario::new("Murmurs from Beyond: the opponent chooses one of the three revealed cards")
+            .battlefield(P0, &[Card::Island, Card::Island, Card::Island])
+            .hand(P0, &[MURMURS])
+            .library(
+                P0,
+                &[Card::Swamp, Card::Forest, Card::Plains, Card::Mountain],
+            )
+            .actions(&[
+                ME.casts(MURMURS),
+                Resolve,
+                THEM.picks(Card::Forest),
+                ME.has(Zone::Graveyard, Card::Forest, 1),
+                ME.has_cards(Zone::Hand, 2),
+            ]),
+    ];
+}
