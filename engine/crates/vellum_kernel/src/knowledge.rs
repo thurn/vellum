@@ -103,7 +103,7 @@ impl<L: Layout> State<L> {
     }
 
     /// Shows `cards`, in the hand of `owner`, to the teammates who may look at it
-    /// ([`State::sees_hand_of`], see CR 808.5 and CR 811.5) and to whoever controls one of them
+    /// ([`State::sees_hand_of`], see CR 808.5 and see CR 811.5) and to whoever controls one of them
     /// (see CR 724.4). Call it only when [`State::opens_hands`].
     #[cold]
     #[inline(never)]
@@ -143,7 +143,7 @@ impl<L: Layout> State<L> {
     }
 
     /// A card put from its owner's hand into their library unrevealed (see CR 400.2 and
-    /// CR 402.3): whoever doesn't see that hand forgets it and every card still in the hand. A
+    /// see CR 402.3): whoever doesn't see that hand forgets it and every card still in the hand. A
     /// teammate who sees the hand saw which card it was, and loses track of it when its owner
     /// does.
     pub(crate) fn forget_hand(&mut self, owner: Seat, moved: L::Slot) {

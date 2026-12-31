@@ -297,7 +297,7 @@ impl<L: Layout> State<L> {
                 at,
             )?;
             if self.opens_hands() {
-                // See CR 808.5 and CR 811.5.
+                // See CR 808.5 and see CR 811.5.
                 check(
                     (self.sees_hand_of(o.pile_seat()).in_seat_order()).all(known_by),
                     "a hand card a teammate doesn't know",
