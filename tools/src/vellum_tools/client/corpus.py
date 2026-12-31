@@ -394,7 +394,8 @@ def baseline(
     the cache by pack and inspector. With `keep_local`, keep a copy in the caller's scratch
     directory so cache pruning cannot remove it during verification.
 
-    A recording that cannot be made has no signature here. `unmade` gets a line for each."""
+    A recording that cannot be made has no signature here. `unmade` gets a line for each.
+    """
     try:
         return _baseline(inspector, recorder, temp, keep_local, measure, unmade)
     except FileNotFoundError:

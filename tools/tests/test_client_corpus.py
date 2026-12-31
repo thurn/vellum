@@ -1092,7 +1092,9 @@ def test_a_recording_that_cannot_be_made_fails_by_name_in_one_try(
     assert "alpha/cast seat 0: it panicked" in reported[0]["message"]
     assert "beta/cast" in reported[1]["message"]
     # A card's signature may be missing only because the baseline left a recording out.
-    assert "left out of the baseline: board seat 0: it panicked" in reported[1]["message"]
+    assert (
+        "left out of the baseline: board seat 0: it panicked" in reported[1]["message"]
+    )
 
 
 def test_a_recorder_that_dies_fails_every_crate_with_its_message(
