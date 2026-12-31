@@ -1,0 +1,51 @@
+// Generated from the card store by `just card header`: notes go below the end marker.
+//! Bronze Horse {7}
+//! Artifact Creature — Horse, 4/4
+//!
+//! Trample
+//! As long as you control another creature, prevent all damage that would be dealt to this creature
+//! by spells that target it.
+// End of the generated card header.
+
+use crate::prelude::*;
+
+const SPELLS_THAT_TARGET_IT: DamageMatch = DamageMatch {
+    source: Filter::All(&[Filter::InZone(Zone::Stack), targets_this()]),
+    to: Some(Recipients::Permanents(Objects::This)),
+    combat: None,
+};
+
+pub static CARD: CardDef = Printed::BronzeHorse
+    .keywords(Keywords::TRAMPLE)
+    .abilities(&[Ability::replacing(&Replacement::prevents_damage_matching(
+        &SPELLS_THAT_TARGET_IT,
+    ))
+    .only_if(&exists(&Objects::Other(&permanents(creature_you_control()))))])
+    .card();
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    pub const SCENARIOS: &[Scenario] = &[Scenario::new("spells that target it deal it no damage")
+        .interaction(&[Card::LightningBolt])
+        .battlefield(
+            P0,
+            &[
+                Card::BronzeHorse,
+                Card::GrizzlyBears,
+                Card::Mountain,
+                Card::Mountain,
+            ],
+        )
+        .hand(P0, &[Card::LightningBolt, Card::LightningBolt])
+        .actions(&[
+            ME.casts(Card::LightningBolt),
+            ME.targets(Card::BronzeHorse),
+            Resolve,
+            ME.casts(Card::LightningBolt),
+            ME.targets(Card::BronzeHorse),
+            Resolve,
+            ME.controls(Card::BronzeHorse, 1),
+        ])];
+}
