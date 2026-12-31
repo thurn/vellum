@@ -47,6 +47,11 @@ was not found and fixed in the same session. Newest first.
   now read from the copy, and from its last known information once it has left.
   Guard: the scenarios of Merseine with an embalmed creature and with a Clone.
   No type tells a printed mana cost from a copied one.
+- Founding the Third Path's chapter I read "mana value 1 or greater" off the
+  card in hand, so a land card with a cheap sorcery face could not have been
+  offered. CR 601.3e reads it off the spell, but the card check refused that
+  bound in `CastTerms::spell`. Guard: the check now accepts it, and a scenario
+  shows that the offer leaves out a spell of mana value 0.
 
 - A creature with phasing also had hexproof from artifacts, and a permanent with
   hexproof from artifacts phased out in its controller's untap step. Two changes
