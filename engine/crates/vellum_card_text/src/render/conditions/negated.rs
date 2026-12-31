@@ -86,6 +86,7 @@ impl Ctx {
                 "it doesn't have {T} in its activation cost".to_owned()
             }
             Condition::CameUnderControlThisTurn => self.came_under_control(false),
+            Condition::ControlledSinceYourTurnBegan => self.controlled_since_turn_began(false),
             Condition::ExploitedByThis => "it didn't exploit that creature".to_owned(),
             Condition::EnteredWithThisAbility => {
                 "it wasn't put onto the battlefield with this ability".to_owned()

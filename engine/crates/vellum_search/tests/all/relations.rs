@@ -247,6 +247,7 @@ fn reads_outside(table: &GameTable) -> bool {
                                     | Effect::Keyword(
                                         KeywordEffect::Learn(_)
                                             | KeywordEffect::WishUnrevealed { .. }
+                                            | KeywordEffect::PutFromOutsideUnrevealed { .. }
                                     )
                             )
                         })

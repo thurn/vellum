@@ -147,6 +147,24 @@ static TOWER: CardDef = CardDef {
     tokens: &[],
 };
 
+/// "Whenever an opponent casts an instant spell other than the first instant spell that player
+/// casts each turn, you gain 10 life."
+static LATER_INSTANTS: CardDef = CardDef {
+    name: "Test Later Instants",
+    shape: vellum_card::definition::Shape::Single,
+    faces: &[Face {
+        types: Types::ARTIFACT,
+        abilities: &[Ability::triggered(
+            &Trigger::casts(Players::EachOpponent, Filter::Types(Types::INSTANT))
+                .numbered(vellum_card::CastNumber::ByCasterMatchingAtLeast(2)),
+        )
+        .effect(&gain_life(you(), 10))],
+        has_mana_cost: true,
+        ..Face::EMPTY
+    }],
+    tokens: &[],
+};
+
 static CARDS: CardTable = CardTable::new(&[
     &LAND,
     &TOWER,
@@ -156,17 +174,19 @@ static CARDS: CardTable = CardTable::new(&[
     &COUNTERSPELL,
     &EXILER,
     &UNCOUNTERABLE,
+    &LATER_INSTANTS,
 ]);
 
 const DECK: &Decklist = &[
     (20, "Test Land"),
     (2, "Test Chalice"),
-    (2, "Test One Drop"),
+    (6, "Test One Drop"),
     (2, "Test X Spell"),
     (2, "Test Counterspell"),
     (2, "Test Cast Exiler"),
     (2, "Test Uncounterable"),
     (2, "Test Tower"),
+    (1, "Test Later Instants"),
 ];
 
 fn game() -> Game {
@@ -449,5 +469,34 @@ fn every_players_instants_and_sorceries_before_the_spell_count() {
         }
         let gained = if during_mine { gained + 2 * 3 + 1 } else { 0 };
         assert_eq!(life(&g) - before, gained);
+    }
+}
+
+/// Each opponent's instants are counted from the start of the turn, so one cast before the ability's
+/// source arrived is their first, and its controller's own never count.
+#[test]
+fn an_opponents_instants_after_their_first_this_turn_trigger() {
+    let mut g = game();
+    let (me, them) = (g.me, g.them);
+    for player in [me, them] {
+        for _ in 0..3 {
+            g.give(player, LAND.name, Zone::Battlefield);
+        }
+    }
+    let life = |g: &Game| i64::from(g.s.player(me).life());
+    let before = life(&g);
+    for (caster, gained) in [(me, 1), (me, 2), (them, 2), (them, 12), (them, 22)] {
+        let spell = g.give(caster, ONE_DROP.name, Zone::Hand);
+        while g.current().player != caster {
+            g.choose(crate::facade::Choice(0));
+        }
+        g.pick(cast(spell));
+        while !g.s.stack().is_empty() || !g.s.triggers().is_empty() {
+            g.choose(crate::facade::Choice(0));
+        }
+        assert_eq!(life(&g) - before, gained);
+        if caster == them && gained == 2 {
+            g.give(me, LATER_INSTANTS.name, Zone::Battlefield);
+        }
     }
 }

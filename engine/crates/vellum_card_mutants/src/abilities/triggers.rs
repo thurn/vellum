@@ -297,6 +297,7 @@ pub(super) fn trigger_neighbours(
             // "Your first Human creature spell" reads as "your first spell".
             CastNumber::InTurn(n)
             | CastNumber::ByCasterMatching(n)
+            | CastNumber::ByCasterMatchingAtLeast(n)
             | CastNumber::ByCasterPaidFrom(n, _)
             | CastNumber::ByCasterAtLeast(n) => CastNumber::ByCaster(n),
             CastNumber::ByCaster(n) | CastNumber::InTurnMatching(n) => CastNumber::InTurn(n),

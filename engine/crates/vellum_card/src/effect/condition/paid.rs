@@ -41,6 +41,7 @@ impl Condition {
             | Condition::PlayedLandThisTurn
             | Condition::StartingDeckAtLeast(_)
             | Condition::CameUnderControlThisTurn
+            | Condition::ControlledSinceYourTurnBegan
             | Condition::HasAnotherActivatedAbility
             | Condition::TributeNotPaid
             | Condition::ChoseOtherRingBearer

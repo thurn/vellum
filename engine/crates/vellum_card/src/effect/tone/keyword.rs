@@ -131,6 +131,7 @@ pub(super) fn keyword_tone(kw: &KeywordEffect, target: SpecIx) -> ToneAcc {
         | KeywordEffect::ExileOnResolve(_)
         | KeywordEffect::Behold { .. }
         | KeywordEffect::WishUnrevealed { .. }
+        | KeywordEffect::PutFromOutsideUnrevealed { .. }
         | KeywordEffect::ChooseRandomNumber { .. }
         | KeywordEffect::ChangeLoyalty(_)
         | KeywordEffect::CollectEvidenceX(_)

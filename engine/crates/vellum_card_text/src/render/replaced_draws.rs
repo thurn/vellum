@@ -255,7 +255,12 @@ impl Ctx {
             })
             .collect();
         if let Some(first) = clauses.first_mut() {
-            let they = if first.starts_with("they ") {
+            // "Instead put a card you own from outside the game into your hand" names nobody.
+            let unnamed = matches!(
+                instead,
+                Effect::Keyword(crate::KeywordEffect::PutFromOutsideUnrevealed { .. })
+            );
+            let they = if unnamed || first.starts_with("they ") {
                 ""
             } else {
                 "they "

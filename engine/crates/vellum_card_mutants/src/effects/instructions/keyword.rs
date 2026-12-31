@@ -138,6 +138,18 @@ pub(super) fn keyword(effect: &'static KeywordEffect, add: &mut impl FnMut(Kind,
             }
             add(Kind::Keyword, "no wish".to_owned(), Effect::NOTHING);
         }
+        KeywordEffect::PutFromOutsideUnrevealed { filter } => {
+            // The optional form, and no card at all.
+            add(
+                Kind::Keyword,
+                "may".to_owned(),
+                Effect::Keyword(leak(KeywordEffect::WishUnrevealed {
+                    filter,
+                    to: Zone::Hand,
+                })),
+            );
+            add(Kind::Keyword, "no wish".to_owned(), Effect::NOTHING);
+        }
         KeywordEffect::ChooseRandomNumber { min, max } => {
             // Always the least of the numbers, and always the greatest.
             for only in [min, max] {

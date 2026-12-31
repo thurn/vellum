@@ -221,6 +221,22 @@ impl Ctx {
                     let spell = self.counted_spell(trigger);
                     format!("whenever {cast} {whose} {} {spell} each turn", ordinal(n))
                 }
+                CastNumber::ByCasterMatchingAtLeast(n) => {
+                    let player = if trigger.whose == Players::You {
+                        "you cast"
+                    } else {
+                        "that player casts"
+                    };
+                    let spell = self.counted_spell(trigger);
+                    let earlier = match n {
+                        0..=2 => format!("first {spell}"),
+                        _ => format!("first {} {spell}s", crate::render::words::number(n - 1)),
+                    };
+                    format!(
+                        "whenever {cast} {} other than the {earlier} {player} each turn",
+                        with_article(&spell)
+                    )
+                }
                 CastNumber::ByCasterAtLeast(n) => {
                     let they = ["they", "you"][usize::from(trigger.whose == Players::You)];
                     let earlier = match n {

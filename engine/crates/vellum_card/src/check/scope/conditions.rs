@@ -29,6 +29,7 @@ impl Scope<'_> {
             | Condition::EchoDue
             | Condition::WasBlockingAtDeath
             | Condition::CameUnderControlThisTurn
+            | Condition::ControlledSinceYourTurnBegan
             | Condition::HasAnotherActivatedAbility
             | Condition::TributeNotPaid
             | Condition::MeldPair(_)
@@ -48,6 +49,7 @@ impl Scope<'_> {
             | Condition::WasBlockingAtDeath
             | Condition::PlayedLandThisTurn
             | Condition::CameUnderControlThisTurn
+            | Condition::ControlledSinceYourTurnBegan
             | Condition::HasAnotherActivatedAbility
             | Condition::TributeNotPaid
                 if matches!(self.source, super::super::Source::None) =>
@@ -98,6 +100,7 @@ impl Scope<'_> {
             | Condition::StartingDeckAtLeast(_)
             | Condition::PlayedLandThisTurn
             | Condition::CameUnderControlThisTurn
+            | Condition::ControlledSinceYourTurnBegan
             | Condition::HasAnotherActivatedAbility
             | Condition::TributeNotPaid
             | Condition::AttackingDesignation(_)

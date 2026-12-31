@@ -76,6 +76,7 @@ pub(super) fn reads_filter(condition: &Condition, mentions: fn(Filter) -> bool) 
         | Condition::EnteredWithThisAbility
         | Condition::AbilityNotUsedThisTurn
         | Condition::CameUnderControlThisTurn
+        | Condition::ControlledSinceYourTurnBegan
         | Condition::EchoDue
         | Condition::WasBlockingAtDeath
         | Condition::PlayedLandThisTurn
@@ -222,6 +223,7 @@ fn compares(condition: &Condition, read: &dyn Fn(&Counted) -> bool) -> bool {
         | Condition::CardsAboveInGraveyard(..)
         | Condition::CardDirectlyAboveInGraveyard(..)
         | Condition::CameUnderControlThisTurn
+        | Condition::ControlledSinceYourTurnBegan
         | Condition::HasAnotherActivatedAbility
         | Condition::TributeNotPaid
         | Condition::ItIs(_)
@@ -595,6 +597,7 @@ pub fn holds<L: Layout>(
         | Condition::CardsAboveInGraveyard(..)
         | Condition::CardDirectlyAboveInGraveyard(..)
         | Condition::CameUnderControlThisTurn
+        | Condition::ControlledSinceYourTurnBegan
         | Condition::HasAnotherActivatedAbility
         | Condition::TributeNotPaid
         | Condition::ItIs(_)

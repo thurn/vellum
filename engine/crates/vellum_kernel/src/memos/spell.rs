@@ -170,6 +170,7 @@ impl<L: Layout> State<L> {
                 CastNumber::ByCaster(n) => by_caster == L::Count::from(n),
                 CastNumber::ByCasterPaidFrom(_, _)
                 | CastNumber::ByCasterMatching(_)
+                | CastNumber::ByCasterMatchingAtLeast(_)
                 | CastNumber::ByCasterAtLeast(_)
                 | CastNumber::InTurnMatching(_) => {
                     unreachable!("the definition check refuses the other numbers of a spell")

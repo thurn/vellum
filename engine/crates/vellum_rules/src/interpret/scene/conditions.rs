@@ -569,6 +569,14 @@ impl<L: Layout> Scene<'_, L> {
                 .objects(Objects::This)
                 .sole()
                 .is_some_and(|slot| self.s.came_under_control_this_turn(slot)),
+            // See CR 302.6: the mark is on each permanent, creature or not, from when it enters or
+            // changes controller until its controller's next turn begins.
+            Condition::ControlledSinceYourTurnBegan => {
+                self.objects(Objects::This).sole().is_some_and(|slot| {
+                    let object = self.s.object(slot);
+                    object.on_battlefield() && !object.is_summoning_sick()
+                })
+            }
             // A permanent is marked once the triggers of the placement are matched, in a game with
             // a card that asks (`vellum_kernel`'s `Capability::FirstCounters`), so as a trigger
             // reads it the mark tells of an earlier placement.

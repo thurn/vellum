@@ -246,6 +246,9 @@ pub(crate) fn keyword<L: Layout>(
         KeywordEffect::WishUnrevealed { filter, to } => {
             crate::zones::outside::wish_unrevealed(run, filter, to)
         }
+        KeywordEffect::PutFromOutsideUnrevealed { filter } => {
+            crate::zones::outside::put_from_outside_unrevealed(run, filter)
+        }
         KeywordEffect::ChooseRandomNumber { min, max } => {
             Ok(random_number::instruction(run, min, max)?)
         }

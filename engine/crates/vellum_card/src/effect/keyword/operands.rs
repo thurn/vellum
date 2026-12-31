@@ -204,7 +204,8 @@ impl KeywordEffect {
                 filter: Some(&KeywordEffect::AURA_CARD),
                 ..Operands::NONE
             },
-            KeywordEffect::WishUnrevealed { filter, .. } => Operands {
+            KeywordEffect::WishUnrevealed { filter, .. }
+            | KeywordEffect::PutFromOutsideUnrevealed { filter } => Operands {
                 players: Some(&Players::You),
                 filter: Some(filter),
                 ..Operands::NONE

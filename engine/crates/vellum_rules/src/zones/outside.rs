@@ -38,7 +38,7 @@ pub(crate) fn wish_for<L: Layout>(
     player: crate::ids::Seat,
     filter: Filter,
 ) -> Result<Outcome<L>, Stop> {
-    bring_in(run, player, filter, To::RevealedHand)
+    bring_in(run, player, filter, To::RevealedHand, true)
 }
 
 /// [`Bring::WishOrExile`](vellum_card::Bring::WishOrExile): [`wish`], which also offers each
@@ -51,7 +51,7 @@ pub(crate) fn wish_or_exile<L: Layout>(
     filter: Filter,
 ) -> Result<Outcome<L>, Stop> {
     let player = run.resolution().controller();
-    bring_in(run, player, filter, To::HandAlsoFromExile)
+    bring_in(run, player, filter, To::HandAlsoFromExile, true)
 }
 
 /// [`KeywordEffect::WishUnrevealed`](vellum_card::KeywordEffect::WishUnrevealed): [`wish`] for a
@@ -68,7 +68,17 @@ pub(crate) fn wish_unrevealed<L: Layout>(
     } else {
         To::UnrevealedHand
     };
-    bring_in(run, player, filter, to)
+    bring_in(run, player, filter, to, true)
+}
+
+/// [`KeywordEffect::PutFromOutsideUnrevealed`](vellum_card::KeywordEffect::PutFromOutsideUnrevealed):
+/// [`wish_unrevealed`] into the hand that the player can't decline.
+pub(crate) fn put_from_outside_unrevealed<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    filter: Filter,
+) -> Result<Outcome<L>, Stop> {
+    let player = run.resolution().controller();
+    bring_in(run, player, filter, To::UnrevealedHand, false)
 }
 
 /// Where [`bring_in`] puts the card, and who sees it on the way.
@@ -87,12 +97,14 @@ enum To {
 /// Offers `player` each card they own outside the game that passes `filter`, and moves the one they
 /// choose to `to`. With [`To::HandAlsoFromExile`], their face-up cards in exile that pass it are
 /// offered too, and the chosen one is put into their hand without a reveal, since it is in a public
-/// zone.
+/// zone. Where `optional` is false the player takes one if any is offered, and is asked only when
+/// there are two or more to choose between.
 fn bring_in<L: Layout>(
     run: &mut Run<'_, '_, L>,
     player: crate::ids::Seat,
     filter: Filter,
     to: To,
+    optional: bool,
 ) -> Result<Outcome<L>, Stop> {
     let from_exile = to == To::HandAlsoFromExile;
     let (game, resolution) = run.resolving();
@@ -137,15 +149,20 @@ fn bring_in<L: Layout>(
     if options.is_empty() {
         return Ok(Outcome::NOTHING);
     }
-    options.push(Opt::Done)?;
-    let decision = Decision::options(
-        player,
-        DecisionKind::ChooseUpTo,
-        options,
-        Prompt::new(Purpose::Wish).most(1),
-    );
-    let answer = resolution.answer(game, &decision)?;
-    let index = match decision.candidates.option(answer) {
+    let chosen = if !optional && options.len() == 1 {
+        options.iter().next().copied()
+    } else {
+        let kind = if optional {
+            options.push(Opt::Done)?;
+            DecisionKind::ChooseUpTo
+        } else {
+            DecisionKind::ChooseObject
+        };
+        let decision = Decision::options(player, kind, options, Prompt::new(Purpose::Wish).most(1));
+        let answer = resolution.answer(game, &decision)?;
+        decision.candidates.option(answer)
+    };
+    let index = match chosen {
         Some(Opt::Number(index)) => index,
         Some(Opt::Object(slot)) => {
             event::move_one(

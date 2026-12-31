@@ -27,6 +27,13 @@ impl Ctx {
             _ => "that permanent or player",
         };
         let more = u16::from(n) + 1;
+        // "It deals 2 damage to you instead".
+        if matching.to == Some(Recipients::Players(crate::Players::You)) {
+            return format!(
+                "if {source} would deal {more} or more {damage} to {to}, it deals {n} damage to \
+                 {to} instead"
+            );
+        }
         format!(
             "if {source} would deal {more} or more {damage} to {to}, that source deals {n} damage to \
              {that} instead"

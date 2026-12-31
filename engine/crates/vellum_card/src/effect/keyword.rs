@@ -405,6 +405,13 @@ pub enum KeywordEffect {
     ///
     /// [CR 400.11b]: https://yawgatog.com/resources/magic-rules/#R40011b
     WishUnrevealed { filter: Filter, to: Zone },
+    /// "The next time you would draw a card this turn, instead put a card you own from outside the
+    /// game into your hand": [`KeywordEffect::WishUnrevealed`] into the hand with no "may", so a
+    /// player with a matching card there takes one ([CR 400.11b]). With none, nothing happens.
+    /// Ring of Ma'rûf.
+    ///
+    /// [CR 400.11b]: https://yawgatog.com/resources/magic-rules/#R40011b
+    PutFromOutsideUnrevealed { filter: Filter },
     /// "Choose [min], ..., or [max] at random": each number is as likely as another, and no player
     /// decides. The count of the outcome is the number, which the next instruction reads as
     /// [`Amount::ThatMany`]. A permanent's own as it enters is

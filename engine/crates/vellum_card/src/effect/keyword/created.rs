@@ -85,6 +85,7 @@ impl KeywordEffect {
             | KeywordEffect::NextTime(_)
             | KeywordEffect::Behold { .. }
             | KeywordEffect::WishUnrevealed { .. }
+            | KeywordEffect::PutFromOutsideUnrevealed { .. }
             | KeywordEffect::ChooseRandomNumber { .. }
             | KeywordEffect::ExcessToController { .. }
             | KeywordEffect::ModifyAtRandom(_)

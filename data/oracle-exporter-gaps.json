@@ -121,6 +121,24 @@
   },
   {
     "oracle": "xmage",
+    "card": "Ayesha Tanaka",
+    "scenario": "Paying {W} keeps the ability",
+    "gap": "The exporter schedules Ayesha Tanaka's activation without waiting for the ability it targets to be on the stack, as it does for a targeted spell, so XMage's test player finds no activation with a legal target. Forge plays it."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Ayesha Tanaka",
+    "scenario": "The ability of an artifact sacrificed as its cost is countered",
+    "gap": "The exporter schedules Ayesha Tanaka's activation without waiting for the ability it targets to be on the stack, as it does for a targeted spell, so XMage's test player finds no activation with a legal target. Forge plays it."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Ayesha Tanaka",
+    "scenario": "The controller of the ability, of three players, is asked to pay",
+    "gap": "The exporter schedules Ayesha Tanaka's activation without waiting for the ability it targets to be on the stack, as it does for a targeted spell, so XMage's test player finds no activation with a legal target. Forge plays it."
+  },
+  {
+    "oracle": "xmage",
     "card": "Balduvian Hydra",
     "scenario": "generated 20: activate ability 1 on the battlefield then deal 2 damage to each creature",
     "gap": "XMage writes the counter's name as \"plusonepluszero\" in the ability's text, so the test player finds no ability by the exporter's name for it. Forge plays the scenario."

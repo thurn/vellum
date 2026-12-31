@@ -51,6 +51,13 @@ pub(super) fn matches<L: Layout>(
             };
             s.casts_matching(t, &filter, caster) == L::Count::from(number)
         }
+        // "An instant spell other than the first instant spell that player casts each turn".
+        Some(CastNumber::ByCasterMatchingAtLeast(number)) => {
+            let Subject::A(filter) = trigger.subject else {
+                return false;
+            };
+            s.casts_matching(t, &filter, caster) >= L::Count::from(number)
+        }
         Some(CastNumber::ByCasterPaidFrom(_, _)) => {
             unreachable!("ByCasterPaidFrom is used only in Filter::SpellCastOrdinalThisTurn")
         }

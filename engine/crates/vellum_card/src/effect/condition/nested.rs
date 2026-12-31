@@ -40,6 +40,7 @@ impl Condition {
                 | Condition::CardsAboveInGraveyard(..)
                 | Condition::CardDirectlyAboveInGraveyard(..)
                 | Condition::CameUnderControlThisTurn
+                | Condition::ControlledSinceYourTurnBegan
                 | Condition::HasAnotherActivatedAbility
                 | Condition::TributeNotPaid
                 | Condition::ChoseOtherRingBearer
