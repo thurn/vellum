@@ -14,7 +14,7 @@ use crate::decision::{OPTIONS, Opt};
 use crate::fixed::Full;
 use crate::layout::{Layout, Queue};
 use crate::mana;
-use crate::state::{Casting, StackItem, State};
+use crate::state::{Casting, Seat, StackItem, State};
 use crate::table::{Capability, GameTable};
 
 mod cover;
@@ -56,7 +56,7 @@ fn past_stopped_x<L: Layout>(
     s: &State<L>,
     t: &GameTable,
     player: Seat,
-    item: StackItem,
+    item: StackItem<L>,
     least: u64,
 ) -> u64 {
     if let StackItem::Spell { card, face, .. } = item
