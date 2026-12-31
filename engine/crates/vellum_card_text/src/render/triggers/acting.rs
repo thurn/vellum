@@ -236,6 +236,17 @@ impl Ctx {
                     self.event_verb(trigger)
                 );
             }
+            // "When that creature leaves the battlefield this turn", of the creature targeted.
+            Subject::Carried(crate::Filter::Any)
+                if trigger.event == TriggerEvent::Leaves
+                    && trigger.until == Some(Duration::EndOfTurn)
+                    && self.carried_subject(crate::Filter::Any) == "that permanent" =>
+            {
+                (
+                    "when",
+                    self.naming(crate::Objects::Carried, "that creature".to_owned()),
+                )
+            }
             Subject::Carried(filter) => ("when", self.marked_carried_subject(filter)),
             Subject::AttackingYouOrYourPlaneswalkers => ("whenever", "a creature".to_owned()),
             // The attacker is described by what it attacks.

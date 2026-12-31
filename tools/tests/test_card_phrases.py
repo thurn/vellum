@@ -70,6 +70,26 @@ class Phrases(unittest.TestCase):
             " gains haste . return it to its owner's hand at the beginning of the next end step .",
         )
 
+    def test_the_other_creature_is_the_one_blocking(self) -> None:
+        self.assert_same_words(
+            "whenever enchanted creature blocks or becomes blocked by a non-wall creature ,"
+            " destroy the other creature at end of combat .",
+            "whenever enchanted creature blocks or becomes blocked by a non-wall creature ,"
+            " destroy that creature at end of combat .",
+        )
+
+    def test_a_permanent_other_than_a_basic_land(self) -> None:
+        self.assert_same_words(
+            "whenever a permanent other than a basic land enters , draw a card .",
+            "whenever a permanent that is not a basic land enters , draw a card .",
+        )
+
+    def test_the_targeted_creature_is_that_creature(self) -> None:
+        self.assert_same_words(
+            "when the targeted creature leaves the battlefield this turn , draw a card .",
+            "when that creature leaves the battlefield this turn , draw a card .",
+        )
+
     def test_a_returned_creature_of_any_owner_keeps_its_owner(self) -> None:
         self.assertNotEqual(
             card_words.spoken("return target creature to your hand ."),

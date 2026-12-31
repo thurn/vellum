@@ -349,6 +349,12 @@ impl Ctx {
             Amount::Difference(more, less) if self.where_x => {
                 format!("{} minus {}", self.amount(*more), self.amount(*less))
             }
+            Amount::Difference(
+                &Amount::Count(&all),
+                &Amount::Count(&Objects::ExceptThoseOf(&rest, &players)),
+            ) => self
+                .buried_that_were_theirs(all, rest, players)
+                .unwrap_or_else(|| "the difference".to_owned()),
             Amount::Difference(..) => "the difference".to_owned(),
             Amount::Quotient(of, _) => {
                 format!("{} divided evenly, rounded down,", self.amount(*of))

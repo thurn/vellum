@@ -29,7 +29,8 @@ impl Ctx {
         objects: Objects,
         regeneration: Regeneration,
     ) -> Vec<String> {
-        let destroy = self.acts(("destroy", "destroys"), objects, "");
+        let destroy = Self::destroys_namesakes(objects)
+            .unwrap_or_else(|| self.acts(("destroy", "destroys"), objects, ""));
         // "If a permanent's ability is countered this way, destroy that permanent."
         if objects == Objects::CounteredSources {
             return vec![format!(
@@ -126,6 +127,7 @@ impl Ctx {
             return None;
         };
         let mut groups = Vec::new();
+        let mut each = Vec::new();
         for option in options {
             let &Effect::Destroy {
                 objects,
@@ -138,6 +140,7 @@ impl Ctx {
                 return None;
             }
             groups.push(self.objects(objects));
+            each.push(objects);
         }
         let destroy = format!("destroy {}", list(&groups, "or"));
         match said {
@@ -145,7 +148,21 @@ impl Ctx {
             Regeneration::ForbiddenToCreatures => {
                 Some(vec![destroy, CREATURES_NOT_REGENERATED.to_owned()])
             }
-            Regeneration::Forbidden => None,
+            Regeneration::Forbidden => {
+                // "For each creature that died this way" reads what was destroyed.
+                // Only when every choice destroys the same kind of permanent.
+                let mut kinds = Vec::new();
+                for objects in each {
+                    self.note_destroyed(objects);
+                    let kind = self.destroyed_this_way.take();
+                    kinds.push(kind.map(|k| k.rsplit(' ').next().unwrap_or_default().to_owned()));
+                }
+                kinds.dedup();
+                if let [Some(kind)] = &kinds[..] {
+                    self.destroyed_this_way = Some(kind.clone());
+                }
+                Some(vec![destroy, "they can't be regenerated".to_owned()])
+            }
         }
     }
 

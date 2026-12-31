@@ -223,7 +223,13 @@ impl Ctx {
             // "For each card put into a graveyard this way": those of the cards the instruction
             // before moved that reached one.
             Objects::Matching(&Objects::Those, Filter::InZone(Zone::Graveyard)) => {
-                "card put into a graveyard this way".to_owned()
+                if (self.destroyed_this_way.as_deref())
+                    .is_some_and(|kind| kind.ends_with("creature"))
+                {
+                    "creature that died this way".to_owned()
+                } else {
+                    "card put into a graveyard this way".to_owned()
+                }
             }
             // "For each land card put into their graveyard this way", of the cards just milled.
             Objects::Matching(

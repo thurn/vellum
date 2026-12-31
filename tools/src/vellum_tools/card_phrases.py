@@ -493,6 +493,11 @@ PHRASES: list[tuple[str, str]] = [
         r"until end of turn\b",
         r"\1 this turn , \2",
     ),
+    # After "becomes blocked by" a creature, "destroy the other creature" is that creature.
+    (r"(\bblocked by [^.]*?, destroy )the other creature\b", r"\1it"),
+    (r"\bpermanent other than a basic land\b", "permanent that is not a basic land"),
+    # "The targeted creature leaves" the battlefield is that creature.
+    (r"\bthe targeted creature leaves\b", "it leaves"),
 ]
 
 

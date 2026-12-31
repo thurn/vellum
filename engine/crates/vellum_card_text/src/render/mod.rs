@@ -182,6 +182,7 @@ mod stickers;
 mod taken;
 mod their_next_turn;
 mod this_way;
+mod this_way_wordings;
 mod top_cards;
 mod triggers;
 mod turn_points;
