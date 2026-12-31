@@ -3,4 +3,5 @@
 pub mod effect;
 pub use game_art::{faces, words};
 pub mod profiles;
+pub mod settings;
 pub mod table;

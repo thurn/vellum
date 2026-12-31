@@ -1,5 +1,5 @@
 //! The settings that take one of a few values, each with the name the settings file and the
-//! settings stories write it by.
+//! settings stories write it by. The Settings screen and the story parser both read these types.
 
 /// A setting's value written as a word: its name in `settings.json` and in a settings story.
 pub trait Named: Sized {
@@ -8,6 +8,9 @@ pub trait Named: Sized {
 
     /// The value `name` names, or `None` when it names none.
     fn from_name(name: &str) -> Option<Self>;
+
+    /// The names `from_name` accepts, for a message that refuses another one.
+    fn accepted() -> String;
 }
 
 /// Defines a setting with one of a fixed list of values, each named by a fixed word.
@@ -44,6 +47,10 @@ macro_rules! choice {
 
             fn from_name(name: &str) -> Option<Self> {
                 Self::ALL.iter().copied().find(|value| value.word() == name)
+            }
+
+            fn accepted() -> String {
+                format!("one of {}", [$($word),+].join(", "))
             }
         }
     };
@@ -235,6 +242,24 @@ impl Named for WindowSize {
         let width: u32 = width.parse().ok().filter(|&n| n > 0)?;
         let height: u32 = height.parse().ok().filter(|&n| n > 0)?;
         Some(Self::of(width, height))
+    }
+
+    fn accepted() -> String {
+        "<width>x<height>".to_owned()
+    }
+}
+
+choice! {
+    /// The platform a host runs on, as far as the client cares: where `Cmd` in a shortcut means
+    /// the Command key, and where it means Control. The player does not choose it, but Settings
+    /// reads it to leave out the rows that the operating system decides, so a settings story
+    /// names it.
+    pub enum Platform {
+        #[default]
+        Mac = "desktop",
+        Other = "non-mac",
+        /// A phone or tablet, which uses Control and whose operating system decides the window.
+        Handheld = "handheld",
     }
 }
 

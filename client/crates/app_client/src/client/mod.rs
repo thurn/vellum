@@ -42,6 +42,7 @@ use app_screens::screens::{Screen, bug_report, start, testing};
 use game_hud::hud::banner;
 use game_play::play::Show;
 use game_table::faces::FaceList;
+use game_table::settings::Platform;
 use game_table::table::{Table, Window};
 use kit_base::data::Data;
 use kit_frame::frame::{self, Frame, Wake};
@@ -76,16 +77,6 @@ mod story;
 mod update_notice;
 mod viewing;
 mod words;
-
-/// The platform a host runs on, as far as the client cares: where `Cmd` in a shortcut means
-/// the Command key, and where it means Control. `Handheld` is a phone or tablet, which uses
-/// Control and whose operating system decides the window, which Settings reads.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-enum Platform {
-    Mac,
-    Other,
-    Handheld,
-}
 
 /// Frame capacities and host capabilities set at startup.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

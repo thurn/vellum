@@ -33,8 +33,8 @@ impl Story {
         }
     }
 
-    /// The interface font scale percent the story header sets, if it sets one.
-    pub fn font_scale(&self) -> Option<u32> {
+    /// The interface font scale the story header sets, if it sets one.
+    pub fn font_scale(&self) -> Option<app_client::settings::FontScale> {
         match self {
             Self::Toolkit(_) => None,
             Self::Game(story) => story.font_scale,

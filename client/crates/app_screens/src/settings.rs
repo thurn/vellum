@@ -1,9 +1,8 @@
 //! The settings sheet's controls and the changes a player can make from it.
 
-mod choices;
 mod stored;
 
-pub use choices::{
+pub use game_table::settings::{
     FontScale, FpsLimit, Graphics, Locale, Named, ReduceMotion, RenderScale, WindowMode, WindowSize,
 };
 pub use kit_scene::rebinds::Overrides;

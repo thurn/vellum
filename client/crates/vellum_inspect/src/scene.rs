@@ -183,10 +183,7 @@ impl Scene {
         }
         let source = stories::open(name)?;
         let effective_font_scale = if font_scale == FontScale::Normal {
-            source
-                .font_scale()
-                .and_then(crate::font_scale::from_percent)
-                .unwrap_or_default()
+            source.font_scale().unwrap_or_default()
         } else {
             font_scale
         };

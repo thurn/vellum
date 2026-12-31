@@ -12,20 +12,12 @@ use crate::pages::Windows;
 ///
 /// When `value` is not a supported percentage.
 pub fn parse(value: &str) -> Result<FontScale, String> {
-    FontScale::from_name(value)
-        .ok_or_else(|| format!("unknown font scale {value:?}; expected 100, 115, 130 or 150"))
-}
-
-/// Converts a numeric percentage from a profile or story header to a [`FontScale`].
-#[must_use]
-pub const fn from_percent(percent: u32) -> Option<FontScale> {
-    match percent {
-        100 => Some(FontScale::Normal),
-        115 => Some(FontScale::Percent115),
-        130 => Some(FontScale::Percent130),
-        150 => Some(FontScale::Percent150),
-        _ => None,
-    }
+    FontScale::from_name(value).ok_or_else(|| {
+        format!(
+            "unknown font scale {value:?}; expected {}",
+            FontScale::accepted()
+        )
+    })
 }
 
 /// The test-name suffix for `font_scale`, or `None` for the default 100% scale.

@@ -12,6 +12,10 @@ use std::collections::BTreeMap;
 use std::fmt::Write;
 use std::sync::Arc;
 
+use game_table::settings::{
+    FontScale, FpsLimit, Graphics, Locale, Named, Platform, ReduceMotion, RenderScale, WindowMode,
+    WindowSize,
+};
 use kit_base::geometry::Insets;
 use kit_probe::story::{Header, parse_header};
 use kit_scene::rebinds::{Device, Overrides};
@@ -50,31 +54,17 @@ pub struct SettingsStory {
     pub colourblind: Option<bool>,
     /// The saved input overrides. A binding of `none` represents an explicitly unbound cell.
     pub input: Overrides,
-    /// The settings that take one of a few values, by key, each written as the settings
-    /// file writes it, such as `fps-limit 60` or `window-size 1600x900`.
-    pub choices: Vec<(String, String)>,
+    pub graphics: Option<Graphics>,
+    pub locale: Option<Locale>,
+    pub fps_limit: Option<FpsLimit>,
+    pub window_mode: Option<WindowMode>,
+    pub render_scale: Option<RenderScale>,
+    pub window_size: Option<WindowSize>,
+    pub font_scale: Option<FontScale>,
+    pub reduce_motion: Option<ReduceMotion>,
+    /// The kind of device the story is shown on.
+    pub host: Option<Platform>,
 }
-
-/// The settings story keys whose value is one of a few words, with those words. A key with no
-/// words, `window-size`, takes `<width>x<height>`.
-pub const SETTINGS_CHOICES: &[(&str, &[&str])] = &[
-    ("graphics", &["automatic", "baseline", "enhanced"]),
-    (
-        "locale",
-        &[
-            "english", "japanese", "french", "italian", "german", "spanish",
-        ],
-    ),
-    ("fps-limit", &["display", "60", "30"]),
-    ("window-mode", &["fullscreen", "windowed"]),
-    ("render-scale", &["100", "85", "70", "50"]),
-    ("window-size", &[]),
-    ("font-scale", &["100", "115", "130", "150"]),
-    ("reduce-motion", &["system", "on", "off"]),
-    // The kind of device the story's host is, which the Settings page reads to leave out rows the
-    // operating system decides.
-    ("host", &["desktop", "handheld", "non-mac"]),
-];
 
 /// An active binding edit. The proposed binding is present only while another action owns it.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -120,15 +110,6 @@ impl InputEdit {
     }
 }
 
-/// Whether `value` is `<width>x<height>`, each a whole number above zero.
-fn is_size(value: &str) -> bool {
-    value.split_once('x').is_some_and(|(width, height)| {
-        [width, height]
-            .into_iter()
-            .all(|n| n.parse::<u32>().is_ok_and(|n| n > 0))
-    })
-}
-
 /// A moment played from its own stream of protocol messages, without the recordings pack.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Capture {
@@ -168,9 +149,9 @@ pub struct Story {
     /// `safe <top> <right> <bottom> <left>` in logical points, such as a notched laptop's top
     /// inset. Without one, the window takes its profile's test inset.
     pub safe_area: Option<Insets>,
-    /// The interface font scale percent carried into the client's settings for the run, from a
-    /// line `font-scale <percent>` (`100`, `115`, `130` or `150`).
-    pub font_scale: Option<u32>,
+    /// The interface font scale carried into the client's settings for the run, from a line
+    /// `font-scale <percent>`.
+    pub font_scale: Option<FontScale>,
     pub body: Body,
 }
 
@@ -213,8 +194,8 @@ impl Story {
         let lines = &lines[usize::from(colourblind.is_some())..];
         let font_scale = match lines.first() {
             Some(&(index, line)) if line.starts_with("font-scale ") => Some(
-                parse_font_scale(&line["font-scale ".len()..])
-                    .ok_or_else(|| format!("line {index}: write font-scale <100|115|130|150>"))?,
+                named("font-scale", line["font-scale ".len()..].trim())
+                    .map_err(|error| format!("line {index}: {error}"))?,
             ),
             _ => None,
         };
@@ -287,17 +268,6 @@ fn parse_colourblind(word: &str) -> Option<bool> {
     match word.trim() {
         "on" | "true" => Some(true),
         "off" | "false" => Some(false),
-        _ => None,
-    }
-}
-
-/// An interface font scale percent in a story header (`100`, `115`, `130` or `150`).
-fn parse_font_scale(word: &str) -> Option<u32> {
-    match word.trim() {
-        "100" => Some(100),
-        "115" => Some(115),
-        "130" => Some(130),
-        "150" => Some(150),
         _ => None,
     }
 }
@@ -458,15 +428,6 @@ impl Capture {
 }
 
 impl SettingsStory {
-    /// The value the story gives the one-of-a-few-words setting `key`, such as `fps-limit`.
-    #[must_use]
-    pub fn choice(&self, key: &str) -> Option<&str> {
-        self.choices
-            .iter()
-            .find(|(name, _)| name == key)
-            .map(|(_, value)| value.as_str())
-    }
-
     /// Writes editable state and view inputs for a settings sheet.
     #[must_use]
     pub fn write(&self, header: Header, profile: Option<&str>) -> String {
@@ -508,8 +469,20 @@ impl SettingsStory {
                 let _ = writeln!(text, "{key} {value}");
             }
         }
-        for (key, value) in &self.choices {
-            let _ = writeln!(text, "{key} {value}");
+        for (key, name) in [
+            ("graphics", self.graphics.map(Named::name)),
+            ("locale", self.locale.map(Named::name)),
+            ("fps-limit", self.fps_limit.map(Named::name)),
+            ("window-mode", self.window_mode.map(Named::name)),
+            ("render-scale", self.render_scale.map(Named::name)),
+            ("window-size", self.window_size.map(Named::name)),
+            ("font-scale", self.font_scale.map(Named::name)),
+            ("reduce-motion", self.reduce_motion.map(Named::name)),
+            ("host", self.host.map(Named::name)),
+        ] {
+            if let Some(name) = name {
+                let _ = writeln!(text, "{key} {name}");
+            }
         }
         if let Some(edit) = &self.edit {
             edit.write(&mut text);
@@ -590,23 +563,24 @@ impl SettingsStory {
             "input-state" => self.edit = Some(InputEdit::parse(value)?),
             "key-binding" => set_binding(&mut self.input.keyboard, key, value)?,
             "button-binding" => set_binding(&mut self.input.controller, key, value)?,
-            _ => {
-                let Some(&(_, words)) = SETTINGS_CHOICES.iter().find(|(name, _)| *name == key)
-                else {
-                    return Err(format!("unknown settings input {key:?}"));
-                };
-                if words.is_empty() && !is_size(value) {
-                    return Err(format!("{key} takes <width>x<height>"));
-                }
-                if !words.is_empty() && !words.contains(&value) {
-                    return Err(format!("{key} takes one of {}", words.join(", ")));
-                }
-                self.choices.retain(|(name, _)| name != key);
-                self.choices.push((key.to_owned(), value.to_owned()));
-            }
+            "graphics" => self.graphics = Some(named(key, value)?),
+            "locale" => self.locale = Some(named(key, value)?),
+            "fps-limit" => self.fps_limit = Some(named(key, value)?),
+            "window-mode" => self.window_mode = Some(named(key, value)?),
+            "render-scale" => self.render_scale = Some(named(key, value)?),
+            "window-size" => self.window_size = Some(named(key, value)?),
+            "font-scale" => self.font_scale = Some(named(key, value)?),
+            "reduce-motion" => self.reduce_motion = Some(named(key, value)?),
+            "host" => self.host = Some(named(key, value)?),
+            _ => return Err(format!("unknown settings input {key:?}")),
         }
         Ok(())
     }
+}
+
+/// Reads the value of the setting `key` from its name in the settings file.
+fn named<T: Named>(key: &str, value: &str) -> Result<T, String> {
+    T::from_name(value).ok_or_else(|| format!("{key} takes {}", T::accepted()))
 }
 
 fn set_binding(
