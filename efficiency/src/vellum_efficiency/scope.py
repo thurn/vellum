@@ -64,7 +64,8 @@ def local_time(moment: datetime) -> datetime:
 
 
 def parse_since(value: str, at: datetime | None = None) -> Range:
-    """`24h`, `7d`, `all`, or a date (`2026-11-01`, the start of that day in local time)."""
+    """`24h`, `7d`, `all`, a date (`2026-11-01`, the start of that day in local time), or
+    a time with its offset (`2026-11-01T22:00:00-07:00`)."""
     if value == "all":
         return Range(None, None, value)
     found = RELATIVE.match(value)
@@ -74,6 +75,12 @@ def parse_since(value: str, at: datetime | None = None) -> Range:
             timedelta(hours=count) if found.group(2) == "h" else timedelta(days=count)
         )
         return Range(stamp((at or now()) - step), None, value)
+    try:
+        moment = datetime.fromisoformat(value.replace("Z", "+00:00"))
+    except ValueError:
+        moment = None
+    if moment is not None and moment.tzinfo is not None:
+        return Range(stamp(moment), None, value)
     try:
         day = datetime.strptime(value, "%Y-%m-%d")
     except ValueError:

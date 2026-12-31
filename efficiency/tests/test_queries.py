@@ -545,6 +545,8 @@ def test_since_takes_hours_days_all_and_dates() -> None:
     assert parse_since("24h", noon).since == "2026-11-14T12:00:00"
     assert parse_since("7d", noon).since == "2026-11-08T12:00:00"
     assert parse_since("all").since is None
+    evening = parse_since("2026-11-01T22:00:00-07:00")
+    assert evening.since == "2026-11-02T05:00:00"
     day = parse_since("2026-11-01")
     assert day.since is not None and day.since[:10] in ("2026-10-31", "2026-11-01")
     before = parse_since("2026-11-01").before()
