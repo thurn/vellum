@@ -2328,6 +2328,9 @@ combustion-man/the-targets-controller-declines-damage-and-loses-the-permanent-ye
 command-beacon/ability-1
 command-beacon/nothing-to-do
 command-beacon/stops-their-end
+command-tower/a-commander-costs-2-more-for-each-earlier-cast-from-the-command-zone
+command-tower/makes-the-first-commanders-color
+command-tower/makes-the-second-commanders-color
 commander-background
 commander-background-stolen
 commander-pod-3
@@ -4869,6 +4872,10 @@ grim-monolith/four-mana-untaps-a-tapped-grim-monolith-next-turn
 grim-monolith/lands-tapped
 grim-monolith/stops-main
 grim-monolith/stops-their-end
+griselbrand/21-combat-damage-from-one-commander-loses-the-game
+griselbrand/21-combat-damage-from-one-commander-loses-the-game-0
+griselbrand/21-combat-damage-from-one-commander-loses-the-game-ask-3
+griselbrand/21-combat-damage-from-one-commander-loses-the-game-pass
 griselbrand/6-life-cannot-pay
 griselbrand/ability-0
 griselbrand/bounced
@@ -5101,6 +5108,9 @@ hermit-druid/with-no-basic-land-puts-every-card-into-the-graveyard
 hermit-druid/with-no-basic-land-puts-every-card-into-the-graveyard-bounced-0
 hero-of-bladehold/battle-cry-gives-other-attacking-creatures-10
 hero-of-bladehold/battle-cry-resolving-first-leaves-the-soldiers-11
+hero-of-bladehold/s-tokens-may-attack-different-opponents
+hero-of-bladehold/s-tokens-may-attack-different-opponents-ask-2
+hero-of-bladehold/s-tokens-may-attack-different-opponents-ask-3
 heroes-of-the-revel/generated-1-cast-from-hand
 heroes-of-the-revel/generated-10-cast-a-sorcery-on-the-battlefield-with-filter-partners
 heroes-of-the-revel/generated-11-cast-a-sorcery-and-on-to-the-next-upkeep-on-the-battlefield-with-filter-partners
@@ -5565,6 +5575,8 @@ karmic-guide/stays-when-echo-is-paid-and-asks-only-once
 karmic-guide/stays-when-echo-is-paid-and-asks-only-once-0
 karmic-guide/stays-when-echo-is-paid-and-asks-only-once-no-2
 karmic-guide/stays-when-echo-is-paid-and-does-not-trigger-again
+karn-liberated/a-player-who-leaves-a-game-karn-restarted-has-the-permanents-it-gave-them-exiled-3
+karn-liberated/a-player-who-leaves-a-game-karn-restarted-has-the-permanents-it-gave-them-exiled-bounced-0
 karn-liberated/ability-0
 karn-liberated/ability-1
 karn-liberated/ability-2
@@ -5573,6 +5585,11 @@ karn-liberated/karn-restarts-even-when-a-library-cannot-deal-seven-cards
 karn-liberated/karn-restarts-with-the-linked-non-aura-permanent-cards-0
 karn-liberated/karn-restarts-with-the-linked-non-aura-permanent-cards-10
 karn-liberated/karn-restarts-with-the-linked-non-aura-permanent-cards-4
+karn-liberated/karns-restart-puts-each-commander-back-in-the-command-zone
+karn-liberated/karns-restart-puts-each-commander-back-in-the-command-zone-pass
+karn-liberated/karns-restart-resets-commander-tax-and-commander-damage
+karn-liberated/karns-restart-resets-commander-tax-and-commander-damage-pass
+karn-liberated/restart-after-one-player-loses-skips-the-first-draw-step
 kashi-tribe-warriors/a-blocker-it-deals-combat-damage-to-is-tapped
 kashi-tribe-warriors/an-attacker-it-blocks-stays-tapped-through-its-controllers-next-untap-step
 kashi-tribe-warriors/combat-damage-to-a-player-does-nothing
