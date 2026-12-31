@@ -234,9 +234,7 @@ impl Ctx {
             crate::Filter::Types(crate::Types::CREATURE),
             Filter::Whose(&Players::EachOpponent),
         ]));
-        if first != theirs
-            || second != TargetSpec::creature().controlled_by_target(0)
-        {
+        if first != theirs || second != TargetSpec::creature().controlled_by_target(0) {
             return None;
         }
         self.mentioned[0] = true;

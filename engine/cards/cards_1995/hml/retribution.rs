@@ -48,28 +48,34 @@ pub static CARD: CardDef = Printed::Retribution
 pub mod scenarios {
     use crate::prelude::*;
 
-    pub const SCENARIOS: &[Scenario] = &[
-        Scenario::new("a player who can't sacrifice gets a counter on only the other creature")
-            .interaction(&[Card::TajuruPreserver])
-            .battlefield(
-                P0,
-                &[Card::Mountain, Card::Mountain, Card::Mountain, Card::Mountain],
-            )
-            .hand(P0, &[Card::Retribution])
-            .battlefield(
-                P1,
-                &[Card::GrizzlyBears, Card::HillGiant, Card::TajuruPreserver],
-            )
-            .actions(&[
-                ME.casts(Card::Retribution),
-                ME.targets(Card::GrizzlyBears),
-                ME.targets(Card::HillGiant),
-                Resolve,
-                THEM.picks(Card::GrizzlyBears),
-                THEM.controls(Card::GrizzlyBears, 1),
-                // The 3/3 took the counter, and the 2/2 that was chosen did not.
-                THEM.pt(Card::HillGiant, 2, 2),
-                THEM.pt(Card::GrizzlyBears, 2, 2),
-            ]),
-    ];
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("a player who can't sacrifice gets a counter on only the other creature")
+                .interaction(&[Card::TajuruPreserver])
+                .battlefield(
+                    P0,
+                    &[
+                        Card::Mountain,
+                        Card::Mountain,
+                        Card::Mountain,
+                        Card::Mountain,
+                    ],
+                )
+                .hand(P0, &[Card::Retribution])
+                .battlefield(
+                    P1,
+                    &[Card::GrizzlyBears, Card::HillGiant, Card::TajuruPreserver],
+                )
+                .actions(&[
+                    ME.casts(Card::Retribution),
+                    ME.targets(Card::GrizzlyBears),
+                    ME.targets(Card::HillGiant),
+                    Resolve,
+                    THEM.picks(Card::GrizzlyBears),
+                    THEM.controls(Card::GrizzlyBears, 1),
+                    // The 3/3 took the counter, and the 2/2 that was chosen did not.
+                    THEM.pt(Card::HillGiant, 2, 2),
+                    THEM.pt(Card::GrizzlyBears, 2, 2),
+                ]),
+        ];
 }
