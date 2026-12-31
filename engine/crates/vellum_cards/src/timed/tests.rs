@@ -132,7 +132,9 @@ fn a_stop_in_the_step_of_a_cast_comes_after_it_resolves() {
 fn a_player_who_never_gets_priority_is_offered_nothing() {
     let mut check = timed("playable", 0, json!({"ability": "Cast Shock", "not": true}));
     check["player"] = "B".into();
-    agrees(record(&[], &[], &[check]));
+    let mut record = record(&[], &[], &[check]);
+    record["stop"] = json!({"turn": 1, "step": "End"});
+    agrees(record);
 }
 
 #[test]
