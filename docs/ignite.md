@@ -2713,7 +2713,11 @@ The fields:
 - `list` prints the family's checks, each with any inputs of its own. A check
   that reads something no file holds, such as the commit subjects since the
   branch left staging, also prints a `digest` of it, which enters its input
-  hash. `run` runs the checks named. In a `nextest` family's `list` and `run`,
+  hash. `run` runs the checks named. A `jsonl` family's `run` gets
+  `IGNITE_NARROWED` when its `list` got `IGNITE_GATE_PATHS`. Without it, a check
+  must read everything that the whole listing names: a run that reads only what
+  differs from `staging` would otherwise store its pass for the whole tree. In a
+  `nextest` family's `list` and `run`,
   `{packages}` stands for Cargo's arguments that select packages, as in a
   product's build: `-p` for each package of the checks a run runs, or the whole
   workspace less the `exclude` of the first product in `needs`. cargo-nextest

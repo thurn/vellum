@@ -37,6 +37,14 @@ fn lists(w: &World) -> Vec<Option<String>> {
         .collect()
 }
 
+/// Whether each run command was told that its listing was narrowed.
+fn narrowed_runs(w: &World) -> Vec<bool> {
+    let runs = w.launcher.runs.lock().unwrap();
+    let runs = runs.iter().filter(|s| s.args[0] == "runner");
+    runs.map(|s| s.env.iter().any(|(k, _)| k == "IGNITE_NARROWED"))
+        .collect()
+}
+
 #[test]
 fn subset_cache_includes_untracked_bytes_and_never_replaces_the_complete_listing() {
     let w = setup();
@@ -49,6 +57,7 @@ fn subset_cache_includes_untracked_bytes_and_never_replaces_the_complete_listing
         assert!(w.checks.latest_listing("unit").is_none());
     }
     assert_eq!(lists(&w), std::slice::from_ref(&partial));
+    assert_eq!(narrowed_runs(&w), [true]);
     fs::write(w.dir.join("src/b.py"), "edited").unwrap();
     assert!(w.checks.gate(&w.ctx, &tree, &options(false)).run.passed());
     *w.launcher.listing.lock().unwrap() =
@@ -66,6 +75,7 @@ fn a_deletion_or_rollback_uses_the_complete_listing() {
     w.ctx.config.gate.zero_extra_builds = false;
     assert!(w.checks.gate(&w.ctx, &tree, &options(false)).run.passed());
     assert_eq!(lists(&w), [None]);
+    assert_eq!(narrowed_runs(&w), [false]);
     w.ctx.config.gate.zero_extra_builds = true;
     fs::remove_file(w.dir.join("src/b.py")).unwrap();
     let mut trees = FakeTrees::new(&w.dir, &["src/a.py", "src/b.py"]);

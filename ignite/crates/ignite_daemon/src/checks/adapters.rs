@@ -43,6 +43,12 @@ use ignite_core::protocol::hub::{
 /// The variable that names the file a `jsonl` family's `run` command writes its results to.
 pub const RESULTS_ENV: &str = "IGNITE_RESULTS";
 
+/// The variable that tells a `jsonl` family's `run` command that its `list` was given
+/// `IGNITE_GATE_PATHS`, so a check may read only the files its listed inputs name. A run
+/// without it must read all that the whole listing names, or a pass of part of the tree would be
+/// stored for the whole.
+pub const NARROWED_ENV: &str = "IGNITE_NARROWED";
+
 /// The variable that tells a `jsonl` family's `run` command that a result marked
 /// `"unkeyed": true` is not stored. A daemon that does not set it ignores the mark and would
 /// store the result, so a command must then report such a check another way.

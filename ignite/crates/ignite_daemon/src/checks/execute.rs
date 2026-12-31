@@ -587,6 +587,9 @@ impl Checks {
                 let (unkeyed, known) = adapters::UNKEYED_ENV;
                 env.push((unkeyed.to_owned(), known.to_owned()));
                 env.extend(base_env(ctx).into_iter().chain(batch));
+                if tree.gate_paths.get(name).is_some() {
+                    env.push((adapters::NARROWED_ENV.to_owned(), "1".to_owned()));
+                }
                 // The run reads the same history its listing read. The oracle adapter decides
                 // from it whether an explained unsupported scenario failed before and so is a
                 // harness advisory; without it, every such scenario failed every candidate.
