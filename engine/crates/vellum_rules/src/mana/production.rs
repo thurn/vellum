@@ -357,6 +357,7 @@ pub(super) fn consume<L: Layout>(
     if let Some(permanent) = s.permanent_at(slot) {
         remembered::keep_source(s, t, permanent)?;
     }
+    super::outlet::keep_waiting_sources(s, t, Bitboard::single(slot))?;
     if printed.exiles_permanent() {
         return event::move_one(s, t, sink, slot, Zone::Exile, event::Reason::Exile);
     }

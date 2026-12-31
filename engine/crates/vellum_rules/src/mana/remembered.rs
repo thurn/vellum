@@ -25,6 +25,7 @@ use vellum_kernel::chosen::ChosenValue;
 use vellum_kernel::mana_memory::{REMEMBERED_MANA, RememberedMana, RestrictionId};
 use vellum_kernel::reference::{Permanent, Spell};
 
+mod activated;
 mod reserved;
 use reserved::Spared;
 mod rider;
@@ -408,13 +409,9 @@ impl<L: Layout> Paying<L> {
             }
             StackItem::Activated { of, .. } => Paying {
                 activates: true,
-                ..(of.source).filter(|&source| s.is_current(source)).map_or(
-                    Paying::NOTHING,
-                    |source| {
-                        let keyworded = entry.ability_in(t).map_or(Keyworded::No, Keyworded::of);
-                        abilities_of(s, t, source.slot, keyworded)
-                    },
-                )
+                ..(of.source).map_or(Paying::NOTHING, |source| {
+                    activated::activated(s, t, entry, source)
+                })
             },
             StackItem::Triggered { .. } => Paying::NOTHING,
         };
