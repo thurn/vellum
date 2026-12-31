@@ -9,7 +9,7 @@ use vellum_search::RolloutPolicy;
 
 const ROBOT: &str = names::TICKETOMATON;
 const BEARS: &str = names::GRIZZLY_BEARS;
-const DANDAN: &str = names::DANDAN;
+const THOPTER: &str = names::ORNITHOPTER;
 const MOUNTAIN: &str = names::MOUNTAIN;
 const BOOTH: AttractionPrint = AttractionPrint(49);
 const OTHER_BOOTH: AttractionPrint = AttractionPrint(50);
@@ -146,16 +146,23 @@ fn rollout_is_not_offered_a_creature_it_controls_but_does_not_own() {
                 BEARS, MOUNTAIN, MOUNTAIN, MOUNTAIN, MOUNTAIN, MOUNTAIN, MOUNTAIN,
             ],
         )
-        .battlefield(P1, &[DANDAN])
+        .battlefield(P1, &[THOPTER])
         .sticker_sheets(P0, SHEETS);
     let mut live = live(&STOLEN);
-    for action in [ME.casts(names::ACT_OF_TREASON), ME.targets(DANDAN), Resolve] {
+    for action in [
+        ME.casts(names::ACT_OF_TREASON),
+        ME.targets(THOPTER),
+        Resolve,
+    ] {
         live.act(action).unwrap();
     }
     cast_robot(&mut live);
     let object = asked(&mut live, ME.picks_up_to(BEARS), P0);
     let names = named(&live, &object);
     assert!(names.contains(&BEARS), "{names:?}");
-    assert!(!names.contains(&DANDAN), "another player's card: {names:?}");
+    assert!(
+        !names.contains(&THOPTER),
+        "another player's card: {names:?}"
+    );
     answer(&mut live, &object);
 }
