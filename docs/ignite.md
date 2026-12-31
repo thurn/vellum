@@ -12610,10 +12610,10 @@ on with a positive share and clear of applicable usage holds.
 
 ### Reserving a provider for a label
 
-`ignite fleet provider <name> --reserve-for <label>` reserves a provider: it then
-takes only tickets that have the label or inherit it from an ancestor.
-`--reserve-for none` ends the reservation. `ignite fleet` and the Fleet page show
-it, and an older client that writes the fleet settings leaves it in place.
+`ignite fleet provider <name> --reserve-for <label>` reserves a provider: it
+then takes only tickets that have the label or inherit it from an ancestor.
+`--reserve-for none` ends the reservation. `ignite fleet` and the Fleet page
+show it, and an older client that writes the fleet settings leaves it in place.
 
 A reservation excludes the provider from every other ticket, in the mix, in
 cloud launches, including manual ones, as a fallback provider, and when the

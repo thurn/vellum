@@ -3,9 +3,7 @@
 use std::fmt::Write as _;
 
 use ignite_core::fleet::CloudPolicy;
-use ignite_core::protocol::cloud::{
-    CloudProvider, CloudStatus, MISROUTE_DAYS, session_url,
-};
+use ignite_core::protocol::cloud::{CloudProvider, CloudStatus, MISROUTE_DAYS, session_url};
 
 pub(super) fn cloud_lines(text: &mut String, policy: CloudPolicy, status: &CloudStatus) {
     let state = if policy.enabled { "on" } else { "off" };

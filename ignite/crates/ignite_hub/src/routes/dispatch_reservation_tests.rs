@@ -8,7 +8,9 @@ use ignite_core::ids::TicketId;
 use ignite_core::protocol::tickets::BatchRequest;
 use ignite_store::hub::{self, batch, fleet_settings};
 
-use super::tests::{Parent, at, claim, file, file_under, free, open, post, register, release, start};
+use super::tests::{
+    Parent, at, claim, file, file_under, free, open, post, register, release, start,
+};
 
 const LABEL: &str = "sprint:proven";
 
@@ -125,7 +127,9 @@ fn a_manual_cloud_launch_names_the_reservation() {
     let (status, reply) = super::cloud_tests::manual_launch(&mut conn, "operator", &id, start());
     assert_ne!(status, 200, "{reply}");
     assert!(
-        reply.to_string().contains("claude is reserved for sprint:proven"),
+        reply
+            .to_string()
+            .contains("claude is reserved for sprint:proven"),
         "{reply}"
     );
 }

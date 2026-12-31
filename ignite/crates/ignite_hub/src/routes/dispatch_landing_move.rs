@@ -148,10 +148,11 @@ fn target(
     // A peer whose only usable providers are reserved from the ticket could not claim it.
     let mut reserved = Pins::default();
     let reservations = settings.reservations.clone().unwrap_or_default();
-    reserved.excluded = super::queue::pins::reserved_against(conn, ticket.id.as_str(), &reservations)?
-        .into_iter()
-        .map(|(provider, _)| provider)
-        .collect();
+    reserved.excluded =
+        super::queue::pins::reserved_against(conn, ticket.id.as_str(), &reservations)?
+            .into_iter()
+            .map(|(provider, _)| provider)
+            .collect();
     let machines = fleet::machines(conn)?;
     let here = machines
         .iter()

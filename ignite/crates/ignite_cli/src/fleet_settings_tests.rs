@@ -1,6 +1,6 @@
-use ignite_core::fleet::CloudPolicy;
 use super::*;
 use clap::Parser;
+use ignite_core::fleet::CloudPolicy;
 
 use crate::args::{Cli, Command};
 

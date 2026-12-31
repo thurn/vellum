@@ -8,8 +8,8 @@ use clap::{Subcommand, ValueEnum};
 use serde_json::{Value, json};
 
 use ignite_core::fleet::{
-    FleetSettings, FleetUpdate, FleetView, MachineState, ProviderSample,
-    SESSION_STATE_HOURS, TreeSpace, summary,
+    FleetSettings, FleetUpdate, FleetView, MachineState, ProviderSample, SESSION_STATE_HOURS,
+    TreeSpace, summary,
 };
 use ignite_core::machine_speed::Speed;
 use ignite_core::protocol::client::{Exit, Reply};

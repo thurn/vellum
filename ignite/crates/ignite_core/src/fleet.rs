@@ -432,7 +432,10 @@ impl FleetSettings {
 
     /// The label `provider` is reserved for, if it is reserved.
     pub fn reservation(&self, provider: &str) -> Option<&str> {
-        self.reservations.as_ref()?.get(provider).map(String::as_str)
+        self.reservations
+            .as_ref()?
+            .get(provider)
+            .map(String::as_str)
     }
 
     /// Reserves `provider` for `label`, or ends its reservation when `label` is

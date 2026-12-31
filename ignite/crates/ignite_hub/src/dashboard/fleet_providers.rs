@@ -35,7 +35,13 @@ pub(super) fn section(
         // Their blocks hold the only controls for the cloud policy's session caps.
         names.extend([CloudProvider::Claude, CloudProvider::Codex].map(|p| p.as_str().to_owned()));
     }
-    names.extend(view.settings.reservations.iter().flatten().map(|(n, _)| n.clone()));
+    names.extend(
+        view.settings
+            .reservations
+            .iter()
+            .flatten()
+            .map(|(n, _)| n.clone()),
+    );
     for machine in machines {
         let apps: Vec<String> = serde_json::from_str(&machine.cli_apps)
             .map_err(|error| ReadError(error.to_string()))?;
