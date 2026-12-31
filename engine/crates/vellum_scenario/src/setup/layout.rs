@@ -15,7 +15,8 @@ use crate::{Failure, Scenario};
 /// the life paid to activate an ability, kept in the same record
 /// ([`Capability::ReadsActivationLife`]), none adds more
 /// restricted mana than Small's pool holds, none has assist, whose undone casts need the state
-/// before them, which only Large keeps ([`State::keep_before_cast`]), and none changes a
+/// before them, which only Large keeps ([`State::keep_before_cast`]), none counts the name
+/// stickers on itself, whose changed name only Large remembers once it leaves, and none changes a
 /// power or toughness past Small's numbers ([`Modification::ModifyPtLarge`]). A game in a
 /// session widens into Large as it runs out of room; a scenario starts there, so it can inspect
 /// decisions in a subgame, after an activation that records mana or after such a change.
@@ -73,6 +74,7 @@ fn play_with_layout<T, Table: Borrow<GameTable>, Context>(
         && !has_large_change(t)
         && !large::overfills_the_pool(t)
         && !large::keeps_names(t)
+        && !large::counts_own_stickers(t)
         && let Ok(s) = State::new(t, seed, Profile::EXACT)
     {
         let s = arrange(t, s, scenario, slots)?;

@@ -1,7 +1,7 @@
 //! Cards whose games do not stay in Small.
 
 use std::cell::Cell;
-use vellum_card::ManaGain;
+use vellum_card::{ManaGain, Node, Objects};
 
 use vellum_engine::card::{Amount, Effect};
 use vellum_engine::{GameTable, LargeCardIx, REMEMBERED_MANA};
@@ -53,5 +53,24 @@ pub(super) fn keeps_names(table: &GameTable) -> bool {
         (table.def(card).faces.iter())
             .flat_map(|face| face.abilities.iter().chain(face.grants))
             .any(vellum_engine::card::Ability::goads_named_here)
+    })
+}
+
+/// Whether a card of the game counts the name stickers on itself, as "the number of o's in name
+/// stickers on this enchantment" does: a source that leaves while that ability waits is remembered
+/// under its changed name, which only Large holds.
+pub(super) fn counts_own_stickers(table: &GameTable) -> bool {
+    table.indices::<LargeCardIx>().any(|card| {
+        let mut counts = false;
+        table.def(card).walk(&mut |node| {
+            counts |= matches!(
+                node,
+                Node::Amount(Amount::NameStickers {
+                    on: Some(Objects::This),
+                    ..
+                })
+            );
+        });
+        counts
     })
 }
