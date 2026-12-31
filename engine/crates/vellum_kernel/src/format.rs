@@ -371,6 +371,7 @@ impl Format {
     /// # Panics
     ///
     /// As [`Format::new`] does, on teams it refuses or a number of seats the format doesn't allow.
+    #[must_use]
     pub const fn with_teams(self, seats: u8, teams: TeamRules) -> Self {
         assert!(
             self.0.seats.contains(seats as usize),

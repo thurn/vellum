@@ -255,7 +255,7 @@ fn table_of_cards(cards: &'static CardTable, scenario: &Scenario) -> Result<Game
         let mut decks = vec![shared_deck];
         decks.resize_with(players.len(), Vec::new);
         let decks: Vec<&[(u8, &str)]> = decks.iter().map(Vec::as_slice).collect();
-        let format = teams::format(scenario, Format::shared_deck())?;
+        let format = teams::format(scenario, Format::shared_deck());
         GameTable::for_seats(format, cards, &decks, &sideboards).map_err(table_failure)?
     } else if commander {
         commander_table(cards, scenario)?
@@ -264,7 +264,7 @@ fn table_of_cards(cards: &'static CardTable, scenario: &Scenario) -> Result<Game
         let decks: Vec<&[(u8, &str)]> = decks.iter().map(Vec::as_slice).collect();
         let given = attractions::decks(cards, players);
         let supplements = attractions::supplements(&given, players);
-        let format = teams::format(scenario, Format::constructed())?;
+        let format = teams::format(scenario, Format::constructed());
         GameTable::with_supplements(format, cards, &decks, &[], &sideboards, &[], &supplements)
             .map_err(table_failure)?
     };
@@ -330,7 +330,7 @@ fn commander_table(cards: &'static CardTable, scenario: &Scenario) -> Result<Gam
             })
         })
         .collect();
-    let format = teams::format(scenario, Format::commander())?;
+    let format = teams::format(scenario, Format::commander());
     let given = attractions::decks(cards, scenario.setup.players());
     GameTable::with_supplements(
         format,

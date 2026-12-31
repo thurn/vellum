@@ -51,9 +51,9 @@ fn teammates_whose_shared_totals_differ_are_refused() {
 #[test]
 fn a_game_in_progress_has_no_winning_team() {
     const EARLY: Scenario = PAIRS.actions(&[team_wins(vellum_scenario::prelude::Player(P0))]);
+    const NOBODY: Scenario = PAIRS.actions(&[wins(vellum_scenario::prelude::Player(P1))]);
     let failure = run(&CARDS, &EARLY).unwrap_err().to_string();
     assert!(failure.contains("in progress"), "{failure}");
-    const NOBODY: Scenario = PAIRS.actions(&[wins(vellum_scenario::prelude::Player(P1))]);
     run(&CARDS, &NOBODY).unwrap_err();
 }
 

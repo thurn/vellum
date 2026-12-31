@@ -6,11 +6,11 @@ use super::{Failure, setup_failure};
 use crate::Scenario;
 
 /// `format` as the scenario plays it: between its teams, where it has them.
-pub(super) fn format(scenario: &Scenario, format: Format) -> Result<Format, Failure> {
-    Ok(match scenario.setup.teams {
+pub(super) fn format(scenario: &Scenario, format: Format) -> Format {
+    match scenario.setup.teams {
         Some(teams) => format.with_teams(scenario.setup.seats, teams),
         None => format,
-    })
+    }
 }
 
 /// Refuses a layout that can't record teams: only [`vellum_engine::Small`] keeps nothing

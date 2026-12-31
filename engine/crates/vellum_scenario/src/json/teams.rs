@@ -5,6 +5,7 @@ use vellum_scenario_types::{TeamHands, TeamRules};
 
 #[derive(Serialize)]
 #[serde(remote = "TeamRules")]
+#[allow(clippy::struct_excessive_bools)] // the fields of the type it mirrors
 struct TeamRulesDef {
     /// The team of each seat. An exporter reads those of the seats the game has.
     of_seat: [u8; vellum_engine::Seat::MAX],
@@ -25,6 +26,7 @@ enum TeamHandsDef {
     All,
 }
 
+#[allow(clippy::ref_option)] // the signature `serialize_with` calls
 pub(super) fn teams<S: Serializer>(teams: &Option<TeamRules>, s: S) -> Result<S::Ok, S::Error> {
     #[derive(Serialize)]
     struct Written(#[serde(with = "TeamRulesDef")] TeamRules);
