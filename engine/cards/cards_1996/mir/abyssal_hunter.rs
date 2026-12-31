@@ -37,7 +37,6 @@ pub mod scenarios {
     .actions(&[
         ME.activates(Card::AbyssalHunter, 0),
         ME.targets(Prop::Flier),
-        ME.passes(),
         THEM.casts(Card::Boomerang),
         THEM.targets(Card::AbyssalHunter),
         Resolve,
