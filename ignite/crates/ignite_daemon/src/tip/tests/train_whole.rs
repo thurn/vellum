@@ -388,11 +388,8 @@ fn a_trains_whole_listing_serves_the_trains_after_it_for_3_hours_and_no_sweep() 
 /// `master` went unswept. The overdue families now run at the shipped `master` first.
 #[test]
 fn a_whole_listing_that_a_train_stops_is_finished_after_a_newer_master_arrives() {
-    for (later_h, resumes, overdue) in [
-        (0.0, true, false),
-        (12.0, false, false),
-        (0.0, true, true),
-    ] {
+    for (later_h, resumes, overdue) in [(0.0, true, false), (12.0, false, false), (0.0, true, true)]
+    {
         let (fleet, verifier) = swept();
         let path = ignite_core::test_files::temp_dir().join(format!(
             "ignite-unfinished-listing-{resumes}-{overdue}-{}.db",
