@@ -3,8 +3,10 @@
 //! ([`Governed::AttackCostPart`]): "Costs may include paying mana, tapping permanents,
 //! sacrificing permanents, discarding cards, and so on."
 //!
-//! Each attacker that says so owes its own cost, whatever it attacks, and one permanent pays for
-//! only one of them. A creature is offered as an attacker only while its cost can be paid beside
+//! Each attacker that says so owes its own cost, whatever it attacks, and so does each that another
+//! permanent says it of, as "Green creatures can't attack unless their controller sacrifices a land
+//! of their choice for each green creature they control that's attacking." does
+//! ([`attack_tolls`]). One permanent pays for only one of these costs. A creature is offered as an attacker only while its cost can be paid beside
 //! those of the attackers already chosen ([`cant_pay`]), so a declaration never has to be undone.
 //! "Unless you tap an untapped creature you control not declared as an attacking or blocking creature
 //! this combat" ([`Governed::AttackOrBlockCostPart`]) takes a creature that then can't attack, so the
@@ -25,14 +27,16 @@
 pub(crate) mod blocks;
 mod tapped;
 
-use vellum_card::{Chosen, CostAction, Governed, Measure};
+#[cfg(doc)]
+use vellum_card::Governed;
+use vellum_card::{Chosen, CostAction, Measure};
 
 use super::attack_cost::attacking;
 use super::defenders::attack_cost_most;
 use crate::bitboard::Bitboard;
 use crate::card::Prompt;
 use crate::casting::parts;
-use crate::continuous::combat_rules::combat_rules_on;
+use crate::continuous::combat_rules::attack_tolls;
 use crate::continuous::layers;
 use crate::decision::{Decision, DecisionKind};
 use crate::engine::collapse;
@@ -45,11 +49,12 @@ use crate::table::GameTable;
 use tapped::{any_way, taps};
 pub(super) use tapped::{leaves_mana, taps_first};
 
-/// One permanent owed: the attacker whose cost it is part of, what is done to it, and which
-/// permanents can pay it. A cost of two permanents is owed as two of these.
+/// One permanent owed: the attacker whose cost it is part of, the permanent whose ability says so,
+/// what is done to the one that pays, and which permanents can pay. A cost of two permanents is owed as two of these.
 #[derive(Clone, Copy)]
 struct Owed<L: Layout> {
     attacker: L::Slot,
+    source: L::Slot,
     action: CostAction,
     chosen: &'static Chosen,
     able: Bitboard<L::Slot>,
@@ -63,8 +68,8 @@ struct Owed<L: Layout> {
 /// [CR 508.1d]: https://yawgatog.com/resources/magic-rules/#R5081d
 #[inline]
 pub(crate) fn owes<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> bool {
-    let of_kind = t.rules_of(RuleKind::AttackCostPart);
-    !of_kind.is_empty() && !combat_rules_on(s, t, slot).common(of_kind).is_empty()
+    !t.rules_of(RuleKind::AttackCostPart).is_empty()
+        && !attack_tolls::owed_by(s, t, slot, false).is_empty()
 }
 
 /// Whether the creature in `slot` can't attack because a cost can't be paid beside those of the
@@ -138,39 +143,32 @@ fn owed_by<L: Layout>(
     creatures: &[L::Slot],
     blocking: bool,
 ) -> Vec<Owed<L>> {
-    let of_kind = t.rules_of(RuleKind::AttackCostPart);
     let mut owed = Vec::new();
-    if of_kind.is_empty() {
+    if t.rules_of(RuleKind::AttackCostPart).is_empty() {
         return owed;
     }
     for &creature in creatures {
-        for id in combat_rules_on(s, t, creature).common(of_kind).iter() {
-            let cost = if let Governed::AttackOrBlockCostPart(cost) = t.rule(id).what {
-                cost
-            } else if let Governed::AttackCostPart { cost, .. } = t.rule(id).what {
-                if blocking {
-                    continue;
-                }
-                cost
-            } else {
-                unreachable!("a rule of kind `AttackCostPart`");
-            };
-            let Some((action, chosen)) = cost.paid_to_attack() else {
+        for toll in attack_tolls::owed_by(s, t, creature, blocking) {
+            let source = toll.source;
+            let Some((action, chosen)) = toll.cost.paid_to_attack() else {
                 unreachable!("the card table refuses any other cost to attack");
             };
             let Measure::Count(n) = chosen.measure else {
                 unreachable!("a cost to attack pays with a number of permanents");
             };
-            let mut able = parts::outside_casting(s, t, player, creature, action, chosen);
+            let mut able = parts::outside_casting(s, t, player, source, action, chosen);
             if action == CostAction::Tap {
                 able = able.filter(|slot| {
                     let declared = creatures.iter().filter(|&&other| other == slot).count() as u64;
                     !super::in_combat_now(s, slot) && declared < s.multiplicity(slot)
                 });
             }
-            for _ in 0..n {
+            // One more than can be paid is as good as any larger number.
+            let most = s.count_objects(able).saturating_add(1);
+            for _ in 0..toll.times.saturating_mul(u64::from(n)).min(most) {
                 owed.push(Owed {
                     attacker: creature,
+                    source,
                     action,
                     chosen,
                     able,
@@ -450,7 +448,9 @@ fn pay_with<L: Layout>(
             continue;
         };
         let same = |(other, _): &&mut (Owed<L>, _)| {
-            other.attacker == owed.attacker && std::ptr::eq(other.chosen, owed.chosen)
+            other.attacker == owed.attacker
+                && other.source == owed.source
+                && std::ptr::eq(other.chosen, owed.chosen)
         };
         if let Some((_, objects)) = paying.iter_mut().find(same) {
             objects.insert(permanents[row]);
@@ -459,7 +459,7 @@ fn pay_with<L: Layout>(
         }
     }
     for (owed, objects) in paying {
-        sink.enter_source(|| s.object_ref(owed.attacker));
+        sink.enter_source(|| s.object_ref(owed.source));
         let paid = parts::pay_with_all(s, t, sink, owed.action, owed.chosen, player, objects);
         sink.leave();
         paid?;

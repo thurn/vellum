@@ -1,7 +1,7 @@
 //! The enumerating reference's model of costs to attack that are not mana (see [CR 508.1h]):
 //! whether a set of attackers can be paid for with different permanents, found by trying every
 //! one for each. It shares no code with `combat::attack_parts`, which matches them by augmenting
-//! paths, but for which permanents a cost accepts.
+//! paths, but for which costs a creature owes and which permanents each accepts.
 //!
 //! [CR 508.1h]: https://yawgatog.com/resources/magic-rules/#R5081h
 //!
@@ -9,12 +9,12 @@
 
 use crate::bitboard::Bitboard;
 use crate::casting::parts::outside_casting;
-use crate::continuous::combat_rules::combat_rules_on;
+use crate::continuous::combat_rules::attack_tolls;
 use crate::ids::Seat;
 use crate::layout::Layout;
-use crate::state::{RuleKind, State};
+use crate::state::State;
 use crate::table::GameTable;
-use vellum_card::{CostAction, Governed, Measure};
+use vellum_card::{CostAction, Measure};
 
 /// Whether the creature in `slot` owes a cost to attack that is not mana.
 pub(super) fn owes<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> bool {
@@ -34,25 +34,18 @@ fn costs<L: Layout>(
     slot: L::Slot,
     blocking: bool,
 ) -> Vec<(Bitboard<L::Slot>, bool)> {
-    let rules = combat_rules_on(s, t, slot).common(t.rules_of(RuleKind::AttackCostPart));
     let mut owed = Vec::new();
-    for id in rules.iter() {
-        let cost = if let Governed::AttackOrBlockCostPart(cost) = t.rule(id).what {
-            Some(cost)
-        } else if let Governed::AttackCostPart { cost, .. } = t.rule(id).what {
-            (!blocking).then_some(cost)
-        } else {
-            None
-        };
-        if let Some(cost) = cost
-            && let Some((action, chosen)) = cost.paid_to_attack()
+    for toll in attack_tolls::owed_by(s, t, slot, blocking) {
+        if let Some((action, chosen)) = toll.cost.paid_to_attack()
             && let Measure::Count(n) = chosen.measure
         {
             let taps = action == CostAction::Tap;
             // A creature that is tapped for it is neither attacking nor blocking.
-            let able = outside_casting(s, t, player, slot, action, chosen)
+            let able = outside_casting(s, t, player, toll.source, action, chosen)
                 .filter(|slot| !(taps && in_combat(s, slot)));
-            owed.extend((0..n).map(|_| (able, taps)));
+            let times = toll.times.saturating_mul(u64::from(n));
+            let times = times.min(s.count_objects(able).saturating_add(1));
+            owed.extend((0..times).map(|_| (able, taps)));
         }
     }
     owed

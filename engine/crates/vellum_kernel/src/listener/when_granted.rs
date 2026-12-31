@@ -11,7 +11,7 @@ use super::granted_kind;
 #[cfg(doc)]
 use super::of;
 use crate::event::ReplacementKind;
-use crate::rule_changes::RuleKind;
+use crate::rule_changes::{RuleKind, bans_regenerating_a_group};
 
 /// Whether the engine reads `ability` when another object grants it to a permanent
 /// (see [CR 613.1f]): "Layer 6: Ability-adding effects, keyword counters, ability-removing
@@ -43,6 +43,7 @@ pub fn read_when_granted(ability: &Ability) -> bool {
                 || taxes_targeting(ability)
                 || reduces_your_costs(ability)
                 || goads_a_group(ability)
+                || bans_regeneration(ability)
                 || changes_player_rules(ability)
                 || super::classify::triggers_again(ability)
         }
@@ -291,6 +292,17 @@ fn taxes_targeting(ability: &Ability) -> bool {
             ) && rule.when == When::AsUsual
                 && rule.players == Players::EachOpponent
         })
+}
+
+/// Whether `ability` is a static ability that only keeps the permanents a filter accepts from being
+/// regenerated, as "Creatures dealt damage by this creature this turn can't be regenerated this turn."
+/// does. A destruction reads the abilities each permanent has, granted ones among them (the rules'
+/// `object_rules`).
+fn bans_regeneration(ability: &Ability) -> bool {
+    (ability.rule()).is_some_and(|rule| {
+        bans_regenerating_a_group(rule) && RuleKind::of(rule) == Ok(RuleKind::CantBeRegenerated)
+    }) && ability.layer().is_none()
+        && ability.replacement().is_none()
 }
 
 /// Whether `ability` is a static ability that only goads the creatures a filter accepts, as "Other

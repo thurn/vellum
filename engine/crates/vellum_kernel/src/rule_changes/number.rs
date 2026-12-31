@@ -94,6 +94,19 @@ pub(super) fn named_by(ability: &Ability, rules: &mut RuleChanges) -> Result<Rep
     Ok(replaces)
 }
 
+/// Whether `rule` says that the permanents a filter accepts can't be regenerated, as "Creatures dealt
+/// damage by this creature this turn can't be regenerated this turn." does. The filter is read of the
+/// permanent that says it (the rules' `replacement::destruction`), so only a static ability may.
+pub(crate) fn bans_regenerating_a_group(rule: &RuleChange) -> bool {
+    matches!(
+        rule.what,
+        Governed::Regenerate(Objects::All {
+            zone: vellum_card::Zone::Battlefield,
+            ..
+        })
+    ) && !rule.what.is_about_what_the_target_damages()
+}
+
 /// Whether a resolved effect can start `rule`, about the permanents a filter accepts
 /// ([`Governed::started_group`]), and its filter can be read while the effect lasts: one with no
 /// value of the object that started it. Creatures that can't block or can't attack may be compared
@@ -470,14 +483,16 @@ fn number_for(
         {
             Err(Unchecked::Rule)
         }
-        // A lock on the permanents it names, and a ban on regenerating one, are found by the entries
+        // A lock on the permanents it names, and a ban on regenerating one, but not one on a group
+        // ([`bans_regenerating_a_group`]), are found by the entries
         // of the effects that started them, and a permission for one cast is an entry that the cast
         // uses up.
         (true, _)
             if matches!(
                 kind,
                 RuleKind::CantActivateOn | RuleKind::CantBeRegenerated | RuleKind::IgnoresShroud
-            ) || matches!(rule.what, Governed::CastOnceFromGraveyard { .. }) =>
+            ) && !bans_regenerating_a_group(rule)
+                || matches!(rule.what, Governed::CastOnceFromGraveyard { .. }) =>
         {
             Err(Unchecked::Rule)
         }
@@ -509,6 +524,7 @@ fn number_for(
                 && kind != RuleKind::CantBeTargeted
                 && !matches!(rule.what.about(), Some(Objects::This | Objects::AttachedTo))
                 && rule.what.group().is_none()
+                && !bans_regenerating_a_group(rule)
                 && !super::permanents::holds_out_every_permanent(rule)
                 && !matches!(
                     rule.what,
@@ -654,6 +670,8 @@ fn number_for(
                 Err(Unchecked::Rule)
             }
         }
+        // Read of the permanents that say it, which a resolved effect is none of.
+        (false, false) if bans_regenerating_a_group(rule) => Err(Unchecked::Rule),
         // "Only land creatures can attack during that combat phase": a restriction that comes with
         // a phase the ability adds, which the declaration of attackers reads for that phase.
         (false, false) if kind.started_on_a_permanent() => Ok(Replaces::NONE),

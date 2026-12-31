@@ -33,7 +33,7 @@ pub(super) fn keeps(face: &Face, a: &Ability) -> bool {
             Some(CostPart::Chosen(
                 CostAction::Exile,
                 Chosen {
-                    zone: Zone::Graveyard,
+                    zone: Zone::Graveyard | Zone::Battlefield,
                     measure: Measure::Count(1),
                     ..
                 },

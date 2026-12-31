@@ -18,6 +18,7 @@ use super::rule_change::{
 
 mod as_hasty;
 pub(crate) mod attack_prices;
+pub(crate) mod attack_tolls;
 mod barring;
 pub(crate) mod block_tolls;
 mod blocked_by;

@@ -36,6 +36,20 @@ pub(super) fn of(rule: &RuleChange) -> Result<RuleKind, Unchecked> {
         (what, When::Never) if what.is_about_what_the_target_damages() => {
             for_controller(RuleKind::CantBeRegenerated)
         }
+        // "Creatures dealt damage by this creature this turn can't be regenerated this turn.": a
+        // static ability, asked of each permanent that would regenerate.
+        (
+            Governed::Regenerate(Objects::All {
+                zone: Zone::Battlefield,
+                filter,
+            }),
+            When::Never,
+        ) => {
+            if filter.needs_a_resolution() || filter.reads_source_power() {
+                return Err(Unchecked::Filter);
+            }
+            for_controller(RuleKind::CantBeRegenerated)
+        }
         // "Enchanted creature ... can't become suspected": asked of it, or of its Aura.
         (Governed::BecomeSuspected(Objects::This | Objects::AttachedTo), When::Never) => {
             for_controller(RuleKind::CantBecomeSuspected)

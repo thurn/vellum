@@ -105,6 +105,12 @@
 //! player pay ([CR 508.1d]). Made with [`When::AsUsual`] for "you" by a static ability about
 //! [`Objects::This`]. Floodtide Serpent.
 //!
+//! "Green creatures can't attack unless their controller sacrifices a land of their choice for each
+//! green creature they control that's attacking.": of the permanents a filter accepts
+//! ([`Objects::All`]), whoever controls them. The player who controls the attacker pays, not the one
+//! who controls the permanent that says it, and two such permanents make two costs. Flooded
+//! Woodlands.
+//!
 //! # `AttackOrBlockCostPart`
 //!
 //! "This creature can't attack or block unless you pay this cost".

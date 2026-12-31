@@ -15,6 +15,7 @@ use crate::facade::{
 use vellum_kernel::format::Format;
 
 mod cards;
+mod group_parts;
 mod life;
 mod own;
 mod parts;
