@@ -3,8 +3,8 @@
 //!
 //! [CR 123.7]: https://yawgatog.com/resources/magic-rules/#R1237
 
-use vellum_card::{CounterKind, SheetId};
-use vellum_engine::{DecisionKind, ManaColor, TurnStep, Zone};
+use vellum_card::{CounterKind, ManaColor, SheetId};
+use vellum_engine::{DecisionKind, TurnStep, Zone};
 use vellum_scenario::{P0, P1, Scenario};
 use vellum_scenario_types::{Counters, ME, Permanent, Resolve, THEM, advance_to};
 
