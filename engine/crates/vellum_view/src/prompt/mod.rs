@@ -70,6 +70,7 @@
 mod ahead;
 mod attacked;
 mod catalog;
+mod chosen_for;
 mod declare;
 mod divide;
 mod forage;

@@ -1133,6 +1133,17 @@ prompt-choose-graveyard = Choose cards to put into their owner's graveyard.
 # Composed: the line under "Choose One" where a player exiles one of their own permanents or cards.
 prompt-choose-exile-own = Exile a permanent or card.
 
+# Composed: an opponent picks one of another player's cards, which is then put into that
+# player's graveyard. The printed words speak to the card's owner.
+prompt-choose-for-graveyard = Choose a card to put into its owner's graveyard.
+
+# Composed: as `prompt-choose-for-graveyard`, where the picked card is exiled.
+prompt-choose-for-exile = Choose a card to exile.
+
+# Composed: an opponent may take any number of their own creatures, none included, for another
+# player's ability (Oracle en-Vec).
+prompt-choose-any-creatures = Choose any number of creatures.
+
 # Composed: for a choice between taking damage and losing a permanent.
 prompt-accept-damage = Have { $source } deal { $damage } damage to you?
 # Composed: the line under `prompt-accept-damage`.

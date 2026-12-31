@@ -33,5 +33,39 @@ pub static CARD: CardDef = Printed::EchoChamber
 pub mod scenarios {
     use crate::prelude::*;
 
-    pub const SCENARIOS: &[Scenario] = &[];
+    const CHAMBER: &str = Card::EchoChamber;
+
+    pub const SCENARIOS: &[Scenario] = &[
+        Scenario::new("Echo Chamber: the opponent is asked to choose")
+            .battlefield(
+                P0,
+                &[
+                    CHAMBER,
+                    Card::Island,
+                    Card::Island,
+                    Card::Island,
+                    Card::Island,
+                ],
+            )
+            .battlefield(P1, &[Card::GrizzlyBears, Card::HillGiant])
+            .actions(&[ME.activates(CHAMBER, 0)]),
+        Scenario::new("Echo Chamber: the opponent chooses which of their creatures is copied")
+            .battlefield(
+                P0,
+                &[
+                    CHAMBER,
+                    Card::Island,
+                    Card::Island,
+                    Card::Island,
+                    Card::Island,
+                ],
+            )
+            .battlefield(P1, &[Card::GrizzlyBears, Card::HillGiant])
+            .actions(&[
+                ME.activates(CHAMBER, 0),
+                THEM.targets(Card::HillGiant),
+                Resolve,
+                ME.has(Zone::Battlefield, Card::HillGiant, 1),
+            ]),
+    ];
 }
