@@ -183,7 +183,7 @@ fn replaces_payment<L: Layout>(s: &State<L>, t: &GameTable, player: Seat) -> boo
     let cards = s.only_cards(s.zone(ZoneKey::Of(player, Zone::Graveyard)));
     sacrifices
         || super::amounts::mill_order_matters(s, t, player)
-        || cards.count() > 1
+        || s.unstacked(cards).count() > 1
             && says(ReplacementKind::Damage, |rewrite| {
                 matches!(
                     rewrite,

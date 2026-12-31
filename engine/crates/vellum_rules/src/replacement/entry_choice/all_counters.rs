@@ -48,9 +48,7 @@ pub(super) fn remove<L: Layout>(
     (slot, player): (L::Slot, crate::ids::Seat),
     permanents: Bitboard<L::Slot>,
 ) -> Result<u32, Full> {
-    let held = |s: &State<L>| {
-        permanents.sum(|p| (s.counters(p).total()).saturating_mul(s.multiplicity(p)))
-    };
+    let held = |s: &State<L>| s.each_token(permanents).sum(|p| s.counters(p).total());
     let before = held(s);
     let by = Some(player);
     apart(s, t, sink, slot, |game| {

@@ -191,7 +191,8 @@ fn reference_grants<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> Op
         }
     }
     if t.can(Capability::SpellStatics) {
-        for from in s.in_zone(crate::state::Zone::Stack).sorted(|slot| slot) {
+        let spells = s.in_zone(crate::state::Zone::Stack);
+        for from in s.unstacked(spells).sorted(|slot| slot) {
             let you = s.controller_or_owner(from)?;
             let works = vellum_kernel::elsewhere::on_the_stack_of_permanents;
             granted_from_elsewhere(s, t, slot, (you, from, works), &mut grants)?;

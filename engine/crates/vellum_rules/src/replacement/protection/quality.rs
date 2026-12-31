@@ -437,7 +437,9 @@ pub(super) fn types_among<L: Layout>(
     let (Objects::ExiledWithThis, Some(giver)) = (objects, reader.giver) else {
         return Types::NONE;
     };
-    s.exiled_with(t, s.object_ref(giver))
-        .filter(|card| !s.object(card).is_token())
+    let cards = s
+        .exiled_with(t, s.object_ref(giver))
+        .filter(|card| !s.object(card).is_token());
+    s.unstacked(cards)
         .fold(Types::NONE, |types, card| types.union(s.types(t, card)))
 }

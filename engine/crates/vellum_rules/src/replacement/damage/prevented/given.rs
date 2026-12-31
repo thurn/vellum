@@ -85,7 +85,7 @@ pub(super) fn put<L: Layout>(game: &mut Game<'_, L>, given: &[Given<L>]) -> Resu
             stacks.insert(permanent.slot());
         }
         let several = L::Multiplicity::SUPPORTED && game.state.opponents_of(each.you).count() > 1;
-        for stack in stacks.sorted(|slot| slot) {
+        for stack in stacks.one_per_stack().sorted(|slot| slot) {
             while several && game.state.multiplicity(stack) > 1 {
                 let one = split_one(game.state, game.sink, stack)?;
                 give(game, one, each.you)?;

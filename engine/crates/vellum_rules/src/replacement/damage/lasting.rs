@@ -180,7 +180,7 @@ pub(super) fn one_dealer<L: Layout>(
     run: &mut Run<'_, '_, L>,
     dealer: Objects,
 ) -> Result<Option<ObjectRef<L>>, Full> {
-    let Some(dealer) = run.permanents(dealer).slots().sole() else {
+    let Some(dealer) = run.permanents(dealer).slots().one_per_stack().sole() else {
         return Ok(None);
     };
     // One token of a stack of equal ones (see CR 115.1).
@@ -197,7 +197,7 @@ fn one_spell<L: Layout>(
     run: &mut Run<'_, '_, L>,
     dealer: Objects,
 ) -> Result<Option<ObjectRef<L>>, Full> {
-    let Some(spell) = run.scene().objects(dealer).sole() else {
+    let Some(spell) = run.scene().objects(dealer).one_per_stack().sole() else {
         return Ok(None);
     };
     let game = run.game();
@@ -247,14 +247,16 @@ fn redirection<L: Layout>(
     } else {
         None
     };
-    let Some(chosen) = run.scene().objects(to).sole() else {
+    let named = run.scene().objects(to);
+    let Some(chosen) = run.state().each_token(named).sole() else {
         return Ok(Outcome::NOTHING);
     };
     if !run.game().state.object(chosen).on_battlefield() {
         return Ok(Outcome::NOTHING);
     }
     let protected = if let Some(Recipients::Permanents(from @ Objects::This)) = matching.to {
-        let Some(from) = run.permanents(from).slots().sole() else {
+        let from = run.permanents(from).slots();
+        let Some(from) = run.state().each_token(from).sole() else {
             return Ok(Outcome::NOTHING);
         };
         Some(run.state().object_ref(from))

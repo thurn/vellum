@@ -31,12 +31,16 @@ pub(super) fn sacrificed<L: Layout>(
     m: Move<L>,
     picked: Bitboard<L::Slot>,
 ) -> Result<Move<L>, Full> {
-    let (power, toughness) = picked.fold((0i64, 0i64), |(power, toughness), slot| {
-        (
-            power.saturating_add(s.power(t, slot).to_i64()),
-            toughness.saturating_add(s.toughness(t, slot).to_i64()),
-        )
-    });
+    let (power, toughness) =
+        s.each_token(picked)
+            .fold((0i64, 0i64), |(power, toughness), slot, tokens| {
+                let tokens = i64::try_from(tokens).unwrap_or(i64::MAX);
+                let total = |sum: i64, one: i64| sum.saturating_add(one.saturating_mul(tokens));
+                (
+                    total(power, s.power(t, slot).to_i64()),
+                    total(toughness, s.toughness(t, slot).to_i64()),
+                )
+            });
     if !picked.is_empty() {
         sacrifice(s, t, sink, m.slot, picked)?;
     }

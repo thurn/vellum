@@ -38,13 +38,15 @@ pub(super) fn instruction<L: Layout>(
     let Some(Recipients::Permanents(from_objects)) = matching.to else {
         return Ok(Outcome::NOTHING);
     };
-    let Some(protected_slot) = run.scene().objects(from_objects).sole() else {
+    let protected = run.scene().objects(from_objects);
+    let Some(protected_slot) = run.state().each_token(protected).sole() else {
         return Ok(Outcome::NOTHING);
     };
     if !run.state().object(protected_slot).on_battlefield() {
         return Ok(Outcome::NOTHING);
     }
-    let Some(to_slot) = run.scene().objects(to).sole() else {
+    let target = run.scene().objects(to);
+    let Some(to_slot) = run.state().each_token(target).sole() else {
         return Ok(Outcome::NOTHING);
     };
     if !run.state().object(to_slot).on_battlefield() {

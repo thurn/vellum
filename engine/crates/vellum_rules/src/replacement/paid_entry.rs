@@ -134,7 +134,8 @@ pub(crate) fn payable_with<L: Layout>(
     for &other in entering {
         able.remove(other);
     }
-    (able.count() >= n).then_some(able)
+    // A stack counts once, because `pick` offers its slot once and takes no token off it.
+    (able.one_per_stack().count() >= n).then_some(able)
 }
 
 /// Whether to pay a cost to enter, before its picks: a yes or no about the objects `able`
@@ -164,7 +165,7 @@ pub(crate) fn pick<L: Layout>(
     x: u32,
 ) -> Decision<L> {
     let (action, chosen, n) = parts_of(cost, x);
-    let left = n.saturating_sub(picked.count());
+    let left = n.saturating_sub(picked.one_per_stack().count());
     let prompt = Prompt::new(parts::purpose(action, chosen)).most(u16::try_from(left).unwrap_or(1));
     Decision::objects(
         player,
@@ -176,7 +177,7 @@ pub(crate) fn pick<L: Layout>(
 
 /// Whether `picked` is enough to pay `cost`.
 pub(crate) fn enough<L: Layout>(cost: &CostPart, picked: Bitboard<L::Slot>, x: u32) -> bool {
-    picked.count() >= parts_of(cost, x).2
+    picked.one_per_stack().count() >= parts_of(cost, x).2
 }
 
 /// `player` pays `cost` with `objects` for the permanent in `slot`. The batch of moves under

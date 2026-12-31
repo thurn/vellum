@@ -108,7 +108,7 @@ pub(super) fn finish<L: Layout>(s: &mut State<L>, sink: &mut Sink<L>) -> Result<
             AfterMoved::Returns(returns) => returns,
             AfterMoved::Barred(source) => {
                 let held = cards.filter(|slot| s.object(slot).zone() == Zone::Hand);
-                for slot in held.sorted(|slot| slot) {
+                for slot in held.one_per_stack().sorted(|slot| slot) {
                     let Some(owner) = s.object(slot).owner() else {
                         continue;
                     };

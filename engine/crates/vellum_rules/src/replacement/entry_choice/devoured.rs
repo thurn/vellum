@@ -53,7 +53,7 @@ pub(super) fn matching<L: Layout>(
     };
     let words = crate::card::Words::NONE;
     let passing = picked.filter(|slot| filter.matches(s, t, slot, player, &words));
-    L::Count::try_from_u64(passing.count().into()).ok_or(Full::here())
+    L::Count::try_from_u64(s.each_token(passing).count()).ok_or(Full::here())
 }
 
 /// Has the permanent in `slot`, which devoured something as it entered as `entry` says, remember

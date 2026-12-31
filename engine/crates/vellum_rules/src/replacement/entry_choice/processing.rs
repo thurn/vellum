@@ -31,7 +31,7 @@ pub(super) fn candidates<L: Layout>(
     batch: &[L::Slot],
 ) -> Bitboard<L::Slot> {
     let able = process::candidates(s, player, Some(slot)).filter(|card| !batch.contains(&card));
-    if able.count() < u32::from(n) {
+    if s.unstacked(able).count() < u32::from(n) {
         return Bitboard::EMPTY;
     }
     able

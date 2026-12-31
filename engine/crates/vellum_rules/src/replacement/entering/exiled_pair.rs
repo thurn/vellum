@@ -63,14 +63,14 @@ pub(super) fn elect<L: Layout>(
 ) -> Result<Option<Elected<L>>, Full> {
     const PAIR: u32 = 2;
     let able = candidates(s, t, slot, player, filter, batch);
-    if able.count() < PAIR || !agrees(s, sink, slot, player)? {
+    if s.unstacked(able).count() < PAIR || !agrees(s, sink, slot, player)? {
         return Ok(None);
     }
     let about = Bitboard::single(slot);
     let mut picked = Bitboard::EMPTY;
-    while picked.count() < PAIR {
-        let (left, wanted) = (able & !picked, PAIR - picked.count());
-        if left.count() == wanted {
+    while s.unstacked(picked).count() < PAIR {
+        let (left, wanted) = (able & !picked, PAIR - s.unstacked(picked).count());
+        if s.unstacked(left).count() == wanted {
             picked = able;
             break;
         }
@@ -91,7 +91,7 @@ pub(super) fn elect<L: Layout>(
     exile(s, t, sink, slot, player, picked)?;
     let exiled = picked & s.in_zone(Zone::Exile);
     // "If you do": only if both were exiled.
-    if exiled.count() < PAIR {
+    if s.unstacked(exiled).count() < PAIR {
         return Ok(None);
     }
     layers::refresh(s, t, sink)?;
@@ -106,7 +106,7 @@ pub(super) fn elect<L: Layout>(
     let Some(copied) = d.candidates.object(answer(s, sink, &d)?) else {
         return Ok(None);
     };
-    let other = (exiled & !Bitboard::single(copied)).sole();
+    let other = s.unstacked(exiled & !Bitboard::single(copied)).sole();
     let power = other.map_or(0, |other| s.power(t, other).to_i64().max(0));
     let counters = L::Count::try_from_i64(power).ok_or(Full::here())?;
     Ok(Some((copied, counters)))

@@ -239,7 +239,10 @@ pub(super) fn perform_machine<L: Layout>(
             sba::replaced::answer(s, t, &mut x.events, chosen.as_slice(), option)
         }
         Pending::CommandZone { chosen } => {
-            let slot = d.about.sole().expect("the commander asked about");
+            let slot = s
+                .unstacked(d.about)
+                .sole()
+                .expect("the commander asked about");
             let yes = d.candidates.option(c) == Some(Opt::Yes);
             act(s, &mut x.events, d.player, None);
             let done = crate::zones::command::answer(s, t, &mut x.events, chosen, slot, yes);
