@@ -684,12 +684,15 @@ impl<T: Item + Default, const N: usize> Queue<T> for Fixed<T, N> {
         Fixed::as_mut_slice(self)
     }
 
+    // Debug builds name the caller as what ran out of room, not this line.
     #[inline]
+    #[cfg_attr(debug_assertions, track_caller)]
     fn push(&mut self, item: T) -> Result<(), Full> {
         Fixed::push(self, item)
     }
 
     #[inline]
+    #[cfg_attr(debug_assertions, track_caller)]
     fn insert(&mut self, index: usize, item: T) -> Result<(), Full> {
         Fixed::insert(self, index, item)
     }

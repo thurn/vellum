@@ -346,7 +346,7 @@ impl<L: Layout> Policy<'_, L> {
                 .obs
                 .battlefield()
                 .iter()
-                .any(|&slot| self.obs.object(slot).is_attacking() && self.creature(slot))
+                .any(|&slot| self.obs.is_attacking(slot) && self.creature(slot))
         }
     }
 

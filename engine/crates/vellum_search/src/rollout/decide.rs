@@ -785,9 +785,8 @@ fn self_and_creature_damage_target<L: Layout>(
     if derived.keywords.contains(Keywords::INDESTRUCTIBLE) {
         return Some(0);
     }
-    let lethal = (derived.toughness.quantity_i64()
-        - obs.object(obj_ref.slot).damage().quantity_i64())
-    .max(0);
+    let lethal =
+        (derived.toughness.quantity_i64() - obs.damage(obj_ref.slot).quantity_i64()).max(0);
     let life = obs.player(player).life().quantity_i64();
     Some(if lethal > 0 && life > lethal {
         lethal
