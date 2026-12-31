@@ -1593,11 +1593,12 @@ def test_a_listed_card_may_show_too_little_without_a_line_but_not_be_wrong(
     monkeypatch.setattr(paths, "REPO", repo)
     monkeypatch.setattr(card_files, "CARDS", repo / "engine/cards")
     named = {BOLT: "Lightning Bolt", BEND: "Bolt Bend", ROD: "Crystal Rod"}
+    by_path = {repo / rel: name for rel, name in named.items()}
     monkeypatch.setattr(
         card_scenarios,
         "card_names",
         lambda files: {
-            (rel := path.relative_to(repo).as_posix()): named[rel] for path in files
+            path.relative_to(repo).as_posix(): by_path[path] for path in files
         },
     )
     bolt, bend, rod = (card_scenarios.check_name(repo / rel) for rel in named)
