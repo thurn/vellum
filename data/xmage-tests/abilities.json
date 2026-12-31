@@ -424,7 +424,7 @@
   "cards/abilities/equipped/EquipRestrictedTest.java::testMagneticTheftAttachesAcrossControllers": {
     "hash": "9a675b0dc72c",
     "scenario": [
-      "Magnetic Theft moves an opponent's O-Naginata between creatures"
+      "Magnetic Theft moves O-Naginata only onto a creature with enough power"
     ]
   },
   "cards/abilities/equipped/GolemSkinGauntletsTest.java::testBoostOnEquip": {
@@ -4496,7 +4496,7 @@
   "cards/abilities/oneshot/counterspell/CounterspellTest.java::testCopyCounterToCounter": {
     "hash": "76e00fdaedd0",
     "scenario": [
-      "A copied Memory Lapse puts the original Memory Lapse on top of its library"
+      "A copied Memory Lapse sends the original Memory Lapse to its library"
     ]
   },
   "cards/abilities/oneshot/counterspell/CounterspellTest.java::testCopyCounterToCounterExile": {
@@ -4616,7 +4616,7 @@
   "cards/abilities/oneshot/damage/FlameheartWerewolfTest.java::testKessigForgemaster": {
     "hash": "7f4220a96187",
     "scenario": [
-      "Flameheart Werewolf damages the creatures that block it"
+      "Kessig Forgemaster damages the creatures that block it"
     ]
   },
   "cards/abilities/oneshot/damage/IzzetStaticasterTest.java::testAllReceiveDamage": {
@@ -4632,7 +4632,7 @@
   "cards/abilities/oneshot/damage/JayaBallardTaskMageTest.java::testDamageWithDeathPitsOfRath": {
     "hash": "76abd9cd946e",
     "scenario": [
-      "Death Pits of Rath destroys each creature that Jaya Ballard damages"
+      "Jaya Ballard damages every creature while Death Pits of Rath is out"
     ]
   },
   "cards/abilities/oneshot/damage/JayaBallardTaskMageTest.java::testDamageWithRepercussion": {

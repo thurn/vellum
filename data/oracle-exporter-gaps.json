@@ -962,8 +962,8 @@
   {
     "oracle": "xmage",
     "card": "Kessig Forgemaster",
-    "scenario": "Flameheart Werewolf damages the creatures that block it",
-    "gap": "XMage's test player asks for the order of two copies of Flameheart Werewolf's blocks trigger, which the exporter answers with the card's name, and it rejects the answer. The order changes nothing."
+    "scenario": "Kessig Forgemaster damages the creatures that block it",
+    "gap": "XMage's test player asks for the order of Kessig Forgemaster's blocks triggers, which the exporter answers with the card's name, and it rejects the answer. The order changes nothing."
   },
   {
     "oracle": "forge",

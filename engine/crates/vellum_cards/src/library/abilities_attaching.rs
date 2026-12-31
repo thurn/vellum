@@ -124,46 +124,46 @@ pub(crate) static BY_CARD: &[(&str, &[Scenario])] =
         ),
         (
             "Magnetic Theft",
-            &[
-                Scenario::new("Magnetic Theft moves an opponent's O-Naginata between creatures")
-                    .interaction(&["O-Naginata"])
-                    .at(1, P0, TurnStep::PrecombatMain)
-                    .battlefield(P0, &["O-Naginata", "Mountain", "Mountain"])
-                    .hand(P0, &["Magnetic Theft", "Magnetic Theft"])
-                    .library(P0, &[ISLAND; 20])
-                    .battlefield(P1, &["Craw Wurm", "Memnite"])
-                    .library(P1, &[ISLAND; 20])
-                    .actions(&[
-                        Action::cast(P0, "Magnetic Theft"),
-                        Action::choose(P0, DecisionKind::Target, "Craw Wurm"),
-                        Action::pass(P0),
-                        Action::cast(P0, "Magnetic Theft"),
-                        Action::choose(P0, DecisionKind::Target, "Memnite"),
-                        Action::AdvanceTo {
-                            turn: 1,
-                            step: TurnStep::PostcombatMain,
-                        },
-                        Action::assert(Assertion::Pt {
-                            player: P1,
-                            card: "Craw Wurm",
-                            token: false,
-                            power: 9,
-                            toughness: 4,
-                        }),
-                        Action::assert(Assertion::Pt {
-                            player: P1,
-                            card: "Memnite",
-                            token: false,
-                            power: 1,
-                            toughness: 1,
-                        }),
-                        Action::assert(Assertion::Controls {
-                            player: P0,
-                            card: "O-Naginata",
-                            count: 1,
-                        }),
-                    ]),
-            ],
+            &[Scenario::new(
+                "Magnetic Theft moves O-Naginata only onto a creature with enough power",
+            )
+            .interaction(&["O-Naginata"])
+            .at(1, P0, TurnStep::PrecombatMain)
+            .battlefield(P0, &["O-Naginata", "Mountain", "Mountain"])
+            .hand(P0, &["Magnetic Theft", "Magnetic Theft"])
+            .library(P0, &[ISLAND; 20])
+            .battlefield(P1, &["Craw Wurm", "Memnite"])
+            .library(P1, &[ISLAND; 20])
+            .actions(&[
+                Action::cast(P0, "Magnetic Theft"),
+                Action::choose(P0, DecisionKind::Target, "Craw Wurm"),
+                Action::pass(P0),
+                Action::cast(P0, "Magnetic Theft"),
+                Action::choose(P0, DecisionKind::Target, "Memnite"),
+                Action::AdvanceTo {
+                    turn: 1,
+                    step: TurnStep::PostcombatMain,
+                },
+                Action::assert(Assertion::Pt {
+                    player: P1,
+                    card: "Craw Wurm",
+                    token: false,
+                    power: 9,
+                    toughness: 4,
+                }),
+                Action::assert(Assertion::Pt {
+                    player: P1,
+                    card: "Memnite",
+                    token: false,
+                    power: 1,
+                    toughness: 1,
+                }),
+                Action::assert(Assertion::Controls {
+                    player: P0,
+                    card: "O-Naginata",
+                    count: 1,
+                }),
+            ])],
         ),
         (
             "O-Naginata",

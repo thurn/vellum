@@ -12,7 +12,7 @@ pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
     (
         "Kessig Forgemaster",
         &[
-            Scenario::new("Flameheart Werewolf damages the creatures that block it")
+            Scenario::new("Kessig Forgemaster damages the creatures that block it")
                 .interaction(&["Explosive Apparatus", "Stern Constable", "Wily Bandar"])
                 .at(1, P0, TurnStep::PrecombatMain)
                 .battlefield(P0, &["Kessig Forgemaster", "Island"])
@@ -143,7 +143,7 @@ pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
     (
         "Jaya Ballard, Task Mage",
         &[
-            Scenario::new("Death Pits of Rath destroys each creature that Jaya Ballard damages")
+            Scenario::new("Jaya Ballard damages every creature while Death Pits of Rath is out")
                 .interaction(&["Death Pits of Rath"])
                 .at(1, P0, TurnStep::PrecombatMain)
                 .battlefield(

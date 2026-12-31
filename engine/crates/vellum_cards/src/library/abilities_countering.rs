@@ -182,56 +182,54 @@ pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
     (
         "Twincast",
         &[
-            Scenario::new(
-                "A copied Memory Lapse puts the original Memory Lapse on top of its library",
-            )
-            .interaction(&["Lightning Bolt", "Memory Lapse"])
-            .at(1, P0, TurnStep::PrecombatMain)
-            .battlefield(P0, &["Mountain", "Island", "Island"])
-            .hand(P0, &["Lightning Bolt", "Twincast"])
-            .library(P0, &[ISLAND; 20])
-            .battlefield(P1, &["Island", "Island"])
-            .hand(P1, &["Memory Lapse"])
-            .library(P1, &[ISLAND; 20])
-            .actions(&[
-                Action::cast(P0, "Lightning Bolt"),
-                Action::answer(P0, DecisionKind::Target, Pick::Player { player: P1 }),
-                Action::pass(P0),
-                Action::cast(P1, "Memory Lapse"),
-                Action::cast(P0, "Twincast"),
-                Action::choose(P0, DecisionKind::Target, "Memory Lapse"),
-                Action::choose(P0, DecisionKind::Target, "Memory Lapse"),
-                Action::AdvanceTo {
-                    turn: 1,
-                    step: TurnStep::End,
-                },
-                Action::assert(Assertion::Count {
-                    player: P0,
-                    zone: Zone::Graveyard,
-                    card: Some("Lightning Bolt"),
-                    count: 1,
-                }),
-                Action::assert(Assertion::Count {
-                    player: P0,
-                    zone: Zone::Graveyard,
-                    card: Some("Twincast"),
-                    count: 1,
-                }),
-                Action::assert(Assertion::Count {
-                    player: P1,
-                    zone: Zone::Library,
-                    card: Some("Memory Lapse"),
-                    count: 1,
-                }),
-                Action::assert(Assertion::Life {
-                    player: P0,
-                    life: 20,
-                }),
-                Action::assert(Assertion::Life {
-                    player: P1,
-                    life: 17,
-                }),
-            ]),
+            Scenario::new("A copied Memory Lapse sends the original Memory Lapse to its library")
+                .interaction(&["Lightning Bolt", "Memory Lapse"])
+                .at(1, P0, TurnStep::PrecombatMain)
+                .battlefield(P0, &["Mountain", "Island", "Island"])
+                .hand(P0, &["Lightning Bolt", "Twincast"])
+                .library(P0, &[ISLAND; 20])
+                .battlefield(P1, &["Island", "Island"])
+                .hand(P1, &["Memory Lapse"])
+                .library(P1, &[ISLAND; 20])
+                .actions(&[
+                    Action::cast(P0, "Lightning Bolt"),
+                    Action::answer(P0, DecisionKind::Target, Pick::Player { player: P1 }),
+                    Action::pass(P0),
+                    Action::cast(P1, "Memory Lapse"),
+                    Action::cast(P0, "Twincast"),
+                    Action::choose(P0, DecisionKind::Target, "Memory Lapse"),
+                    Action::choose(P0, DecisionKind::Target, "Memory Lapse"),
+                    Action::AdvanceTo {
+                        turn: 1,
+                        step: TurnStep::End,
+                    },
+                    Action::assert(Assertion::Count {
+                        player: P0,
+                        zone: Zone::Graveyard,
+                        card: Some("Lightning Bolt"),
+                        count: 1,
+                    }),
+                    Action::assert(Assertion::Count {
+                        player: P0,
+                        zone: Zone::Graveyard,
+                        card: Some("Twincast"),
+                        count: 1,
+                    }),
+                    Action::assert(Assertion::Count {
+                        player: P1,
+                        zone: Zone::Library,
+                        card: Some("Memory Lapse"),
+                        count: 1,
+                    }),
+                    Action::assert(Assertion::Life {
+                        player: P0,
+                        life: 20,
+                    }),
+                    Action::assert(Assertion::Life {
+                        player: P1,
+                        life: 17,
+                    }),
+                ]),
             Scenario::new("A copied Dissipate exiles the original Dissipate")
                 .interaction(&["Dissipate", "Lightning Bolt"])
                 .at(1, P0, TurnStep::PrecombatMain)
