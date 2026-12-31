@@ -5,7 +5,7 @@
 //! Sunburst (This creature enters with a +1/+1 counter on it for each color of mana spent to cast
 //! it.)
 // End of the generated card header.
-// Provisional (unread ec957a1da233, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
