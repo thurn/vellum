@@ -913,6 +913,12 @@
     "hash": "a7454772c59a",
     "unsupported": "unanswered: ChooseObject"
   },
+  "cards/triggers/ZadaHedronGrinderTest.java::testWithStriveSpell": {
+    "hash": "f951f903b763",
+    "scenario": [
+      "Rouse the Mob aimed only at Zada is copied for the other creature"
+    ]
+  },
   "cards/triggers/ZurTheEnchanterTest.java::testAuraToBattlefieldDoesNotTarget": {
     "hash": "26b468c480b6",
     "unsupported": "unanswered: YesNo"

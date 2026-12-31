@@ -1264,7 +1264,9 @@
   },
   "cards/single/bro/ThranVigilTest.java::test_Panharmonicon_CardEntersBattlefield_TriggersAdditionalTime": {
     "hash": "d3b279d63e20",
-    "failing": "Panharmonicon does not add a trigger to Thran Vigil when a creature leaves the graveyard by entering.",
+    "scenario": [
+      "Panharmonicon doubles Thran Vigil when a creature returns from the graveyard"
+    ],
     "bug": true
   },
   "cards/single/bro/ThranVigilTest.java::test_Panharmonicon_CardExiled_NoAdditionalTrigger": {
@@ -7322,18 +7324,6 @@
     "scenario": [
       "blinking a creature ends Spatial Binding's ban on it"
     ]
-  },
-  "cards/single/mir/SunDropletTest.java::test_NoTrigger_OtherPlayer": {
-    "hash": "847444f8f222",
-    "failing": "Vellum asks whether to remove a charge counter at an upkeep where Sun Droplet has none"
-  },
-  "cards/single/mir/SunDropletTest.java::test_Trigger_Combat": {
-    "hash": "c58cf4bfa10f",
-    "failing": "Vellum asks whether to remove a charge counter at an upkeep where Sun Droplet has none"
-  },
-  "cards/single/mir/SunDropletTest.java::test_Trigger_NonCombat": {
-    "hash": "358379cc46d8",
-    "failing": "Vellum asks whether to remove a charge counter at an upkeep where Sun Droplet has none"
   },
   "cards/single/mir/TeferisImpTest.java::test_Phasing_triggers": {
     "hash": "85081be13b3c",
