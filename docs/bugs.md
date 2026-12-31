@@ -12,9 +12,10 @@ was not found and fixed in the same session. Newest first.
   CR 701.39a and CR 701.68a say one creature. Both took the only candidate slot
   themselves and skipped `choices::pick`, which is what splits one token off a
   stack. They now always ask it, and it answers a single candidate by itself.
-  Guard: a test with a stack of two for each, `one_token_of_a_stack_gets_the_counters`
-  and `one_token_of_a_stack_is_blighted`; no type stops a new choice from
-  skipping the split.
+  Guard: a test with a stack of two for each,
+  `one_token_of_a_stack_gets_the_counters` and
+  `one_token_of_a_stack_is_blighted`; no type stops a new choice from skipping
+  the split.
 
 - **A suspendable card named by Pithing Needle was also reported as refused.** A
   player whose opponent named Rift Bolt was offered suspending it, and at the
