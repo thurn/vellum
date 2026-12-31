@@ -1,8 +1,10 @@
 use vellum_module::{
-    CardFacts, Color, ColorSet, DeckList, DeckRole, ModuleMessage, Msg, marked_colors,
+    CardFacts, Color, ColorSet, DeckList, DeckRole, Mode, ModuleMessage, Msg, marked_colors,
     recorded_deck_color_choices,
 };
-use vellum_module_commander_rules::{MODE, validate_with_color};
+use vellum_module_commander_rules::{MODES, validate_with_color};
+
+const MODE: Mode = MODES[0];
 use vellum_module_testing::StoredCardFacts;
 
 struct Deck<'a> {

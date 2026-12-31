@@ -123,9 +123,7 @@ def test_module_policy_lists_modes_in_the_menu_and_switches_off_modules(
     root, _ = trees
     path = root / "modules/demo/module.toml"
     path.write_text(
-        path.read_text().replace(
-            "kind = []", 'kind = ["mode"]\nmodes = ["demo-teams"]'
-        )
+        path.read_text().replace("kind = []", 'kind = ["mode"]\nmodes = ["demo-teams"]')
     )
     sync.write(sync.changes(root / "modules"))
     module_policy(root, main_menu=["commander", "demo-teams"])

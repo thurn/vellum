@@ -110,7 +110,9 @@ def test_registry_order_targets_roles_and_descriptor_ids(root: Path) -> None:
     }
     source = (registry / "rules/src/lib.rs").read_text(encoding="utf-8")
     modes = source[source.index("pub static MODES") :]
-    assert modes.index("module_first::MODES[0]") < modes.index("module_last_mode::MODES[0]")
+    assert modes.index("module_first::MODES[0]") < modes.index(
+        "module_last_mode::MODES[0]"
+    )
     assert f"#[{target}]\n    module_last_mode::MODES[0]," in modes
     assert 'b"last-mode"' in source
     assert "client" not in source

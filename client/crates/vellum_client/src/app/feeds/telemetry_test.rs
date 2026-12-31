@@ -21,12 +21,16 @@ use kit_ui::input::{
 };
 use serde_json::{Value, json};
 use vellum_host::{Class, Draw, FrameLoop, Handle, Inbox, Opened, Shown, Ticks, spawn_named};
+use vellum_module::{Deck, DeckList, DeckRole, Format, Mode, Modes};
+use vellum_module_client::{ClientRegistration, ModuleMessage, ModuleWords};
 use vellum_protocol::{DECKS, GameUpdate, Status};
 use vellum_telemetry::{Consent, FakeClock, Headers, Kind, Telemetry, Urls, identity};
 
 use super::{Finish, Parts, Saver, Source, surface_app_feed};
+use crate::app::{AppModes, mode_pick};
 use crate::bugs::Bugs;
 use crate::session;
+use crate::session::{ModeFactory, Selection};
 use crate::test_modes::installed_modes;
 use crate::tier::Tiered;
 
@@ -73,6 +77,12 @@ fn automatic_tier() -> crate::tier::Pending {
 
 impl PlayedMatch {
     fn new(data: &Path, urls: Urls) -> Self {
+        let client = Client::new(test_data::data(), Config::LARGEST);
+        Self::with_modes(data, urls, installed_modes(), client)
+    }
+
+    /// The same host for `client`, whose session offers `modes`.
+    fn with_modes(data: &Path, urls: Urls, modes: ModeFactory, client: Client) -> Self {
         let dirs = vellum_shell::Dirs {
             data: data.to_owned(),
             bugs: data.join("bugs"),
@@ -102,25 +112,20 @@ impl PlayedMatch {
                 let dirs = dirs.clone();
                 let inbox = inbox.clone();
                 move || {
-                    session::Live::showing(
-                        Some(dirs.clone()),
-                        inbox.clone(),
-                        installed_modes(),
-                        Some,
-                    )
-                    .offering(&["random".to_owned()])
-                    .on_calling_thread(crate::sync::BUDGET)
-                    .uploading(replays.clone())
-                    .calibrating(
-                        None,
-                        Some(analytics.clone()),
-                        Box::new(|| {
-                            Some(vellum_search::calibrate::Calibration {
-                                steps_per_second: 250_000.0,
-                                level: 60,
-                            })
-                        }),
-                    )
+                    session::Live::showing(Some(dirs.clone()), inbox.clone(), modes, Some)
+                        .offering(&["random".to_owned()])
+                        .on_calling_thread(crate::sync::BUDGET)
+                        .uploading(replays.clone())
+                        .calibrating(
+                            None,
+                            Some(analytics.clone()),
+                            Box::new(|| {
+                                Some(vellum_search::calibrate::Calibration {
+                                    steps_per_second: 250_000.0,
+                                    level: 60,
+                                })
+                            }),
+                        )
                 }
             },
             inbox,
@@ -149,7 +154,6 @@ impl PlayedMatch {
                 console_history_path: None,
             },
         );
-        let client = Client::new(test_data::data(), Config::LARGEST);
         let mut frames = FrameLoop::new(client, Headless).with_feed(feed);
         frames.feed().opened(&Opened {
             display_hz: 60.0,
@@ -653,4 +657,83 @@ fn first_match_analytics_switches_off_keep_only_reports_and_receipts() {
     run.frames.exiting();
     drop(run);
     assert_saved(dir.path(), false);
+}
+
+/// A mode that nothing in the client names.
+const SKIRMISH: Mode = Mode::new(
+    "skirmish",
+    || {
+        ModuleMessage {
+            module: "skirmish",
+            id: "title",
+            args: Vec::new(),
+        }
+        .into()
+    },
+    Format::CONSTRUCTED,
+    &[
+        Deck {
+            key: "ember",
+            title: "Ember",
+            lists: &[DeckList {
+                role: DeckRole::Library,
+                cards: vellum_cards::decks::FORGETFUL_FISH,
+            }],
+        },
+        Deck {
+            key: "tide",
+            title: "Tide",
+            lists: &[DeckList {
+                role: DeckRole::Library,
+                cards: vellum_cards::decks::FORGETFUL_FISH,
+            }],
+        },
+    ],
+);
+
+const SKIRMISH_CLIENTS: &[ClientRegistration] = &[ClientRegistration {
+    words: Some(ModuleWords {
+        module: "skirmish",
+        files: |locale| match locale {
+            "en-US" => &[("module.ftl", "title = Skirmish\n")],
+            _ => &[],
+        },
+    }),
+    ..ClientRegistration::new("skirmish")
+}];
+
+#[test]
+fn a_mode_the_client_does_not_name_is_listed_and_starts_a_game() {
+    let pick = mode_pick(&SKIRMISH).unwrap();
+    let menu: &start::ModeMenu = Box::leak(Box::new(start::ModeMenu::new(
+        &[FormatPick::CONSTRUCTED, pick],
+        &["skirmish".to_owned()],
+        &[],
+    )));
+    let games = ModeFactory::new(
+        |id| Selection::find(id, &Modes::new(&[SKIRMISH]).unwrap(), SKIRMISH_CLIENTS),
+        &[("skirmish", "1")],
+    );
+    let mut client = Client::with_menu(test_data::data(), Config::LARGEST, menu);
+    AppModes {
+        games,
+        clients: SKIRMISH_CLIENTS,
+        ..AppModes::default()
+    }
+    .install_words(&mut client);
+    let dir = tempfile::tempdir().unwrap();
+    let stub = Stub::new();
+    let mut run = PlayedMatch::with_modes(dir.path(), stub.urls(), games, client);
+    run.start();
+    run.dispatch(&Action::new(start::Message::Menu(MenuAction::Visit(
+        Page::SinglePlayer,
+    ))));
+    run.draw();
+    run.press("Skirmish");
+    assert!(run.has_label("Ember"), "the first deck is chosen");
+    run.dispatch(&Action::new(start::Message::Seed("1".to_owned())));
+    run.dispatch(&Action::new(start::Message::FairDeal));
+    run.dispatch(&Action::new(start::Message::Start(None)));
+    run.draw();
+    run.receive(|input| matches!(input, Input::GameStarted { .. }));
 }
