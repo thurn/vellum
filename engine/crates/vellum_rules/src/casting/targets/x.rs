@@ -20,10 +20,16 @@ use crate::state::{ObjectRef, State};
 use crate::table::{Capability, GameTable};
 use vellum_kernel::Number as _;
 
-use super::{Itself, chosen_type, costs, domain, specs_fillable, targetable, targetable_through};
+use super::{
+    Itself, TargetSet, chosen_type, costs, domain, specs_fillable, targetable, targetable_through,
+};
 use crate::casting::costs::within_x_max;
 use crate::casting::divide::shares_allow_x;
 use crate::casting::modal;
+
+mod protection;
+
+pub(in crate::casting) use protection::reads_x;
 
 pub(in crate::casting) struct XTargets<'a, L: Layout> {
     s: &'a State<L>,
@@ -64,17 +70,30 @@ impl<'a, L: Layout> XTargets<'a, L> {
             .targets()
             .iter()
             .any(TargetSpec::filled_by_x)
-            .then(|| Self {
-                s,
-                t,
-                of: Of::Spell(face, costs),
-                ability,
-                modes: None,
-                player,
-                itself,
-                source: None,
-                priced: costs::priced(t),
-            })
+            .then(|| Self::with(s, t, face, costs, ability, player, itself))
+    }
+
+    /// The targets of `ability`, the one of the spell `face`.
+    fn with(
+        s: &'a State<L>,
+        t: &'a GameTable,
+        face: &'a Face,
+        costs: Castings,
+        ability: &'a Ability,
+        player: Seat,
+        itself: Itself<L>,
+    ) -> Self {
+        Self {
+            s,
+            t,
+            of: Of::Spell(face, costs),
+            ability,
+            modes: None,
+            player,
+            itself,
+            source: None,
+            priced: costs::priced(t),
+        }
     }
 
     /// [`XTargets::of`] for the modal spell `face` with the modes `picks`, which are chosen before
@@ -94,15 +113,8 @@ impl<'a, L: Layout> XTargets<'a, L> {
         let ability = face.spell_ability_with(costs)?;
         let modal = ability.modes().filter(|modal| modal.filled_by_x())?;
         Some(Self {
-            s,
-            t,
-            of: Of::Spell(face, costs),
-            ability,
             modes: Some((modal, picks)),
-            player,
-            itself,
-            source: None,
-            priced: costs::priced(t),
+            ..Self::with(s, t, face, costs, ability, player, itself)
         })
     }
 
@@ -145,6 +157,18 @@ impl<'a, L: Layout> XTargets<'a, L> {
             })
     }
 
+    /// What `spec` may choose without asking what X it is compared with, at every X of `protected`,
+    /// those at which the protection of some permanent from the spell may change.
+    fn domains(&self, spec: &TargetSpec, protected: &[u64]) -> TargetSet<L> {
+        let of = |itself| domain(self.s, self.t, spec, self.player, itself, self.source);
+        protected
+            .iter()
+            .fold(of(self.itself), |found, &x| TargetSet {
+                objects: found.objects | of(self.itself.announcing(x)).objects,
+                ..found
+            })
+    }
+
     /// Split the X range wherever the target set can change, the cost can fall or one value of
     /// X is stopped.
     /// A comparison can change only at a candidate's stat or the next integer, even
@@ -153,13 +177,17 @@ impl<'a, L: Layout> XTargets<'a, L> {
     /// sparse choice in Large without scanning every number up to the mana in the pool.
     pub(in crate::casting) fn boundaries(&self, least: u64) -> Vec<u64> {
         let mut starts = vec![least];
+        let protected = match self.of {
+            Of::Spell(..) => protection::starts(self.s, self.t, self.player, &self.itself, least),
+            Of::Ability(_) => Vec::new(),
+        };
+        starts.extend(&protected);
         let specs = self.specs();
         for spec in &specs {
             let Some((stat, more)) = spec.required_x_stat() else {
                 continue;
             };
-            let (player, itself) = (self.player, self.itself);
-            let objects = domain(self.s, self.t, spec, player, itself, self.source).objects;
+            let objects = self.domains(spec, &protected).objects;
             for n in objects.sorted(|slot| self.s.filter_stat(self.t, slot, stat)) {
                 if let Ok(n) = u64::try_from(n - i64::from(more))
                     && n >= least
@@ -174,7 +202,7 @@ impl<'a, L: Layout> XTargets<'a, L> {
         // Each X target may take more off the cost than a greater X adds to it.
         if self.priced && lowers_per_target(self.t) {
             for spec in specs.iter().filter(|spec| spec.exactly_x) {
-                let set = domain(self.s, self.t, spec, self.player, self.itself, self.source);
+                let set = self.domains(spec, &protected);
                 starts.extend(least + 1..=set.count(self.s).min(u8::MAX.into()));
             }
         }
@@ -292,6 +320,7 @@ impl<'a, L: Layout> XTargets<'a, L> {
                 return Ok(aimed && pays(Raise::NONE)?);
             }
         };
+        let itself = itself.announcing(x);
         if (t.can(Capability::DynamicCastLimit)
             && rule_change::prohibits_cast_at_x(s, t, player, face, x, probe))
             || !within_x_max(s, t, player, itself.spell, face, cast_costs, x)?
@@ -359,12 +388,13 @@ pub(in crate::casting) fn refusal<L: Layout>(
     // Where neither the targets nor a rule changes the cost, no X costs less than the least, and
     // modes whose targets don't depend on X can be cast with that one.
     let least_is_cheapest = least_is_cheapest(t);
+    let protected = reads_x(s, t, &itself);
     if least_is_cheapest && let Some(refusal) = refused(u64::from(least), Raise::NONE) {
         return Some(Some(refusal));
     }
     let mut reason = Refusal::Target;
     let found = modal::some_complete(s, t, modal, face, costs, player, itself, &mut |picks| {
-        if least_is_cheapest && !modal.picks_filled_by_x(picks) {
+        if least_is_cheapest && !protected && !modal.picks_filled_by_x(picks) {
             return Ok(true);
         }
         let targets = XTargets::of_modes(s, t, face, costs, picks, player, itself);

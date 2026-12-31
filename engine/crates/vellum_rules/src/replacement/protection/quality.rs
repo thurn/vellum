@@ -84,6 +84,19 @@ impl<L: Layout> Reader<L> {
 }
 
 impl<L: Layout> Source<L> {
+    /// Its mana value as it is, or for a spell whose stack entry doesn't say its X
+    /// ([`Source::x`]), the one that this X gives it (see CR 202.3e).
+    fn mana_value(self, s: &State<L>, t: &GameTable) -> u64 {
+        let Some((x, spell)) = self.x.zip(s.spell(s.object_ref(self.slot))) else {
+            return s.mana_value(t, self.slot);
+        };
+        let (card, face) = match s.spell_entry(spell) {
+            Some(entry) => (entry.card(), entry.face()),
+            None => s.definition(self.slot).record(t),
+        };
+        face_mana_value(t.def(card), face, x)
+    }
+
     /// Read the name only for protection that specifies a name (see [CR 702.16a]). A spell
     /// has the name of the face being cast. For a source that has left its zone, "the effect
     /// uses the object’s last known information" (see [CR 608.2h]).
@@ -118,8 +131,11 @@ impl<L: Layout> Qualities<L> {
                 supertypes: spell.supertypes,
                 subtypes: spell.subtypes,
                 colors: spell.colors,
-                // X is chosen once the spell is on the stack (see CR 601.2b).
-                mana_value: face_mana_value(t.def(s.definition(slot).record(t).0), face, 0),
+                mana_value: face_mana_value(
+                    t.def(s.definition(slot).record(t).0),
+                    face,
+                    source.x.unwrap_or(0),
+                ),
                 player: source.player.or_else(|| s.controller_or_owner(slot)),
                 is_spell,
                 is_permanent: false,
@@ -154,7 +170,7 @@ impl<L: Layout> Qualities<L> {
             supertypes: s.supertypes(t, slot),
             subtypes: s.subtypes_now(t, slot),
             colors: source.colors(s, t),
-            mana_value: s.mana_value(t, slot),
+            mana_value: source.mana_value(s, t),
             player: source.player.or_else(|| s.controller_or_owner(slot)),
             is_spell,
             is_permanent: s.permanent_at(slot).is_some(),
@@ -326,13 +342,25 @@ fn has_mana_value_among<L: Layout>(
     reader: &Reader<L>,
     value: u64,
 ) -> bool {
+    among(s, t, objects, reader).any(|slot| s.mana_value(t, slot) == value)
+}
+
+/// The permanents that `objects`, read by `reader`, accepts.
+pub(super) fn among<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    objects: Objects,
+    reader: &Reader<L>,
+) -> impl Iterator<Item = L::Slot> {
     // The card table refuses any other set.
-    let Objects::All { filter, .. } = objects else {
-        return false;
+    let filter = if let Objects::All { filter, .. } = objects {
+        Some(filter)
+    } else {
+        None
     };
-    (s.battlefield().iter())
-        .filter(|&&slot| filter.matches(s, t, slot, reader.you, &reader.words))
-        .any(|&slot| s.mana_value(t, slot) == value)
+    (s.battlefield().iter().copied()).filter(move |&slot| {
+        filter.is_some_and(|filter| filter.matches(s, t, slot, reader.you, &reader.words))
+    })
 }
 
 /// Whether `from`, read by `reader`, is protection from what `player` controls and has no object

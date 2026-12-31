@@ -29,7 +29,7 @@ use super::super::reduced::{self, Both, Reduced};
 use super::super::targets::{Itself, costs as target_costs, targetable, x as by_x};
 use super::super::{any_mana, color_for_life, life_for_less, owed};
 use super::payment::{pays_without_spending_mana, permitted};
-use super::{Funds, OBJECT_PAYMENT_KEYWORDS, Situation, convoke, delve, mana};
+use super::{Funds, OBJECT_PAYMENT_KEYWORDS, Situation, convoke, delve, higher_x, mana};
 
 /// Whether the caster can pay `cost` (with `base` before spell cost changes and `less` off it)
 /// without spending any permanent in `kept`, of which the cost taps those in `tapped`: via plain, restricted, or rich/priced mana
@@ -184,11 +184,11 @@ pub(super) fn refused<L: Layout, const TARGETS: bool>(
     (slot, face_index, face, costs, itself): (L::Slot, FaceIx, &'static Face, Castings, Itself<L>),
     base: &dyn Fn(u64) -> ManaCost<u64>,
     increase: u8,
-    free: bool,
+    from: From,
     least: Option<u8>,
     reduces: Reduction,
 ) -> Option<Refusal<L>> {
-    let player = now.player;
+    let (player, free) = (now.player, from.free());
     // The counters that the number being tried removes, which the mana must leave.
     let counters = std::cell::Cell::new(0);
     let paying = mana::Paying::casting(s, t, slot, face_index)
@@ -364,22 +364,21 @@ pub(super) fn refused<L: Layout, const TARGETS: bool>(
     if !may_fall && let Some(refusal) = refusal_at(x, Raise::NONE) {
         return Some(refusal);
     }
-    (TARGETS
-        && (!targetable(s, t, ability, player, itself, 0, None)
-            || (target_costs::priced(t)
-                && !target_costs::some_payable(
-                    s,
-                    t,
-                    ability,
-                    face,
-                    player,
-                    itself,
-                    x,
-                    &mut |raise| {
-                        let checked = !may_fall && raise.mana == 0 && raise.life == 0;
-                        Ok(checked || refusal_at(x, raise).is_none())
-                    },
-                )
-                .unwrap_or(true))))
-    .then_some(Refusal::Target)
+    let itself = itself.announcing(x);
+    let mut payable = |raise: Raise| {
+        let checked = !may_fall && raise.mana == 0 && raise.life == 0;
+        Ok(checked || refusal_at(x, raise).is_none())
+    };
+    if !TARGETS
+        || targetable(s, t, ability, player, itself, 0, None)
+            && (!target_costs::priced(t)
+                || target_costs::some_payable(s, t, ability, face, player, itself, x, &mut payable)
+                    .unwrap_or(true))
+    {
+        return None;
+    }
+    let way = (slot, face, costs, from);
+    higher_x::refusal(s, t, player, way, itself, least, &now.probe, &mut {
+        refusal_at
+    })
 }

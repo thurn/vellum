@@ -4,7 +4,7 @@
 
 use vellum_card::Modal;
 
-use crate::casting::targets::{Itself, distinct, enough_candidates, paid, printed_on};
+use crate::casting::targets::{Itself, distinct, enough_candidates, paid, printed_on, x::reads_x};
 use crate::ids::Seat;
 use crate::layout::Layout;
 use crate::state::{ObjectRef, State};
@@ -28,7 +28,8 @@ pub(in crate::casting) fn legal_modes<L: Layout>(
 }
 
 /// [`legal_modes`], where with `any_x` X is not announced yet: a target that X counts or is
-/// compared with is passed over, since whether there is one depends on the X.
+/// compared with is passed over, since whether there is one depends on the X. So is every target of
+/// a spell that a permanent has protection from with some X only.
 #[inline]
 #[allow(clippy::too_many_arguments)]
 pub(super) fn modes_with<L: Layout>(
@@ -41,21 +42,23 @@ pub(super) fn modes_with<L: Layout>(
     source: Option<ObjectRef<L>>,
     any_x: bool,
 ) -> u8 {
+    let protected = any_x && reads_x(s, t, &itself);
     modal
         .modes
         .iter()
         .enumerate()
         .fold(0, |legal, (index, mode)| {
             let available = mode.targets.iter().all(|spec| {
-                any_x && spec.filled_by_x()
+                any_x && (protected || spec.filled_by_x())
                     || paid::required(s, t, spec, itself, x) == 0
                     || enough_candidates(s, t, spec, player, itself, x, source, &|| {
                         printed_on(s, itself, source)
                     })
-            }) && distinct::linked(mode.targets).is_none_or(|n| {
-                let words = printed_on(s, itself, source);
-                distinct::fillable(s, t, mode.targets, n, player, itself, x, source, words)
-            });
+            }) && (protected
+                || distinct::linked(mode.targets).is_none_or(|n| {
+                    let words = printed_on(s, itself, source);
+                    distinct::fillable(s, t, mode.targets, n, player, itself, x, source, words)
+                }));
             if available {
                 legal | (1 << index)
             } else {

@@ -33,6 +33,7 @@
 //! [`Replaces::PROTECTION`]: crate::replacement::event::Replaces::PROTECTION
 
 mod lent;
+mod mana_values;
 mod quality;
 
 use std::cell::OnceCell;
@@ -48,12 +49,14 @@ use crate::layout::Layout;
 use crate::replacement::damage::colorless;
 use crate::state::{ObjectRef, State};
 use crate::table::{Capability, GameTable};
+use vellum_kernel::UnsignedNumber as _;
 use vellum_kernel::chosen::ChosenValue;
 use vellum_kernel::protection::{Protections, is_on_the_face};
 use vellum_kernel::reference::Permanent;
 use vellum_kernel::trackers::Tracker;
 
 pub(crate) use lent::{colors_lent_by, lent_by};
+pub(crate) use mana_values::mana_values_read;
 use quality::{Qualities, Reader};
 
 /// Whether the object in `slot` is a permanent with protection from `source`
@@ -115,14 +118,25 @@ pub(crate) enum Threat<L: Layout> {
     Damage(ObjectRef<L>),
     /// An Aura that is attached to the player, or would be.
     Aura(L::Slot),
-    /// A spell or ability of `you` that targets the player, described as for
-    /// [`targetable_by`].
-    Choosing {
-        source: Option<ObjectRef<L>>,
-        spell: Option<L::Slot>,
-        cast_face: Option<FaceIx>,
-        you: Seat,
-    },
+    /// A spell or ability that targets the player.
+    Choosing(Choosing<L>),
+}
+
+/// The spell or ability that is choosing targets.
+#[derive(Clone, Copy)]
+pub(crate) struct Choosing<L: Layout> {
+    /// The source of the ability choosing.
+    pub(crate) source: Option<ObjectRef<L>>,
+    /// The spell choosing, which an ability has none of.
+    pub(crate) spell: Option<L::Slot>,
+    /// The face a spell not yet on the stack will be cast with, whose characteristics it is read
+    /// with ([`Source`]).
+    pub(crate) cast_face: Option<FaceIx>,
+    /// The X tried for a spell that has not announced it yet, or that of a resolving one, which its
+    /// mana value counts (see CR 202.3e).
+    pub(crate) x: Option<u64>,
+    /// The player who controls it.
+    pub(crate) you: Seat,
 }
 
 /// The source protection is asked about: an object as it is, or a spell whose targets are being
@@ -141,6 +155,9 @@ struct Source<L: Layout> {
     object: Option<ObjectRef<L>>,
     casting: bool,
     face: Option<FaceIx>,
+    /// The X tried for a spell that has not announced it yet, or that of a resolving one, whose
+    /// entry the stack no longer holds. None where the entry says it.
+    x: Option<u64>,
     /// Who controls the spell or ability that is choosing targets. `None` where the source itself
     /// is asked about, which its own controller controls.
     player: Option<Seat>,
@@ -158,6 +175,7 @@ impl<L: Layout> Source<L> {
             object: None,
             casting: false,
             face: None,
+            x: None,
             player: None,
             stays: false,
             colorless: false,
@@ -166,12 +184,14 @@ impl<L: Layout> Source<L> {
 
     /// The source of the ability that is choosing targets, or else the spell that is. `None`
     /// where there is no object to read, as for an emblem's ability.
-    fn choosing(
-        source: Option<ObjectRef<L>>,
-        spell: Option<L::Slot>,
-        cast_face: Option<FaceIx>,
-        you: Seat,
-    ) -> Option<Self> {
+    fn choosing(choosing: Choosing<L>) -> Option<Self> {
+        let Choosing {
+            source,
+            spell,
+            cast_face,
+            x,
+            you,
+        } = choosing;
         match (source, spell) {
             (Some(object), _) => Some(Source {
                 player: Some(you),
@@ -180,6 +200,7 @@ impl<L: Layout> Source<L> {
             (None, Some(slot)) => Some(Source {
                 casting: true,
                 face: cast_face,
+                x,
                 player: Some(you),
                 ..Source::object(slot)
             }),
@@ -200,6 +221,10 @@ impl<L: Layout> Source<L> {
     fn damaging(s: &State<L>, t: &GameTable, object: ObjectRef<L>) -> Self {
         Self {
             colorless: colorless::is_colorless(s, t, object),
+            // What a resolving spell remembers of its X (`crate::stack::resolve`'s `spell_x`).
+            x: (s.spell(object))
+                .map(|_| s.x_of(object.slot).to_u64())
+                .filter(|&x| x > 0),
             ..Self::known(object)
         }
     }
@@ -420,9 +445,6 @@ fn any_quality<L: Layout>(
 /// `objects` without the permanents that have protection from what is choosing targets
 /// ([CR 702.16b]): "A permanent or player with protection can’t be targeted by spells with the
 /// stated quality and can’t be targeted by abilities from a source with the stated quality."
-/// `source` is the source of the ability choosing, and `spell` the spell choosing, which an
-/// ability has none of, and `you` the player who controls it. `cast_face` is the face a spell not yet on the stack will be cast with,
-/// whose characteristics it is read with ([`Source`]).
 ///
 /// [CR 702.16b]: https://yawgatog.com/resources/magic-rules/#R70216b
 #[inline]
@@ -430,17 +452,14 @@ pub(crate) fn targetable_by<L: Layout>(
     s: &State<L>,
     t: &GameTable,
     objects: Bitboard<L::Slot>,
-    source: Option<ObjectRef<L>>,
-    spell: Option<L::Slot>,
-    cast_face: Option<FaceIx>,
-    you: Seat,
+    choosing: Choosing<L>,
 ) -> Bitboard<L::Slot> {
     if !s.may_protect() {
         return objects;
     }
-    match Source::choosing(source, spell, cast_face, you) {
+    match Source::choosing(choosing) {
         Some(from) => unprotected(s, t, objects, from),
-        None => unprotected_from_player(s, t, objects, you),
+        None => unprotected_from_player(s, t, objects, choosing.you),
     }
 }
 
@@ -505,14 +524,9 @@ pub(crate) fn player_protection_giver<L: Layout>(
     let source = match threat {
         Threat::Damage(object) => Some(Source::damaging(s, t, object)),
         Threat::Aura(slot) => Some(Source::object(slot)),
-        Threat::Choosing {
-            source,
-            spell,
-            cast_face,
-            you,
-        } => {
-            chooser = Some(you);
-            Source::choosing(source, spell, cast_face, you)
+        Threat::Choosing(choosing) => {
+            chooser = Some(choosing.you);
+            Source::choosing(choosing)
         }
     };
     let qualities = OnceCell::new();
