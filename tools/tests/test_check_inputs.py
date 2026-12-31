@@ -351,3 +351,27 @@ def test_compiling_products_in_cloud_gates_declare_warm_gb() -> None:
         "compiling products used in cloud gate/candidate families must declare warm_gb: "
         + "; ".join(missing)
     )
+
+
+def test_every_check_input_that_names_one_path_exists() -> None:
+    """Ignite refuses a check whose family or product names a missing path, so a scheduled
+    sweep of that family runs again and again without a result. Entries with wildcards are
+    left to `ignite manifest lint`.
+    """
+    import tomllib
+
+    repo = Path(__file__).resolve().parents[2]
+    missing: list[str] = []
+    for manifest in sorted((repo / "ignite/checks").glob("*.toml")):
+        with manifest.open("rb") as f:
+            data = tomllib.load(f)
+        for table in ("family", "product"):
+            for name, entry in data.get(table, {}).items():
+                for pattern in entry.get("inputs", []):
+                    path = pattern.removesuffix("/**")
+                    # `crate:`, `crate-lib:` and `crate-closure` name packages, not paths.
+                    if pattern.startswith("crate") or any(c in path for c in "*?[{"):
+                        continue
+                    if not (repo / path).exists():
+                        missing.append(f"{table}.{name}: {pattern}")
+    assert missing == []
