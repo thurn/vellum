@@ -26330,11 +26330,8 @@
       "#cardHasProperty"
     ],
     "cr": [
-      "CR 701.44b (https://yawgatog.com/resources/magic-rules/#R70144b): \"A ",
-      "permanent \"explores\" after the process described in rule 701.44a is ",
-      "complete, even if some or all of those actions were impossible.\" CR ",
-      "608.2h (https://yawgatog.com/resources/magic-rules/#R6082h): \"If the ",
-      "effect requires information from a specific object, including the ",
+      "CR 608.2h (https://yawgatog.com/resources/magic-rules/#R6082h): \"If ",
+      "the effect requires information from a specific object, including the ",
       "source of the ability itself, the effect uses the current information ",
       "of that object if it's in the public zone it was expected to be in; if ",
       "it's no longer in that zone, or if the effect has moved it from a ",
