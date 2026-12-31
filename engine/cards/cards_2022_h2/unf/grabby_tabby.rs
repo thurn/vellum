@@ -50,7 +50,11 @@ pub mod scenarios {
     pub const SCENARIOS: &[Scenario] = &[
         Scenario::new("with no stickered permanent, attacking taps it")
             .battlefield(P0, &[TABBY, BEARS])
-            .actions(&[ME.attacks_with(TABBY), ME.done_attacking(), ME.tapped(TABBY, 1)]),
+            .actions(&[
+                ME.attacks_with(TABBY),
+                ME.done_attacking(),
+                ME.tapped(TABBY, 1),
+            ]),
         scene("an art sticker on itself gives it vigilance")
             .sticker_sheets(P0, SIZES)
             .actions(&[
