@@ -4305,5 +4305,23 @@
       "target of a spell trigger at this point; they'll wait to be put on the ",
       "stack until the spell has finished being cast.)\""
     ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Norritt",
+    "scenario": [
+      "generated 69: activate ability 1 on the battlefield with filter ",
+      "partners"
+    ],
+    "kind": "unproven",
+    "reason": [
+      "XMage stops partway through the script of this position and the code ",
+      "at fault was not found; Forge plays it as Vellum does."
+    ],
+    "cr": [
+      "CR 602.5 (https://yawgatog.com/resources/magic-rules/#R6025): \"A ",
+      "player can't begin to activate an ability that's prohibited from being ",
+      "activated.\""
+    ]
   }
 ]

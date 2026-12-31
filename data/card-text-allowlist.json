@@ -25717,5 +25717,119 @@
     "diff": [
       "Tombstone Stairwell: at the beginning of each upkeep , if [-~ is-] {+it's+} on the battlefield , each player creates a 2/2 black Zombie creature token with haste named Tombspawn for each creature card in their graveyard ."
     ]
+  },
+  "Arcum's Sleigh": {
+    "reason": "wording",
+    "note": "\"Only during combat and only if defending player controls a snow land\" is said as one condition: it is a combat phase and a defending player, any opponent of the active player, controls one or more snow lands.",
+    "missing": [
+      "during"
+    ],
+    "extra": [
+      "1",
+      "least",
+      "phase"
+    ]
+  },
+  "Arcum's Whistle": {
+    "reason": "wording",
+    "note": "\"That player may pay {X}. If they don't, ...\" is said as \"... unless its controller pays {X}\", and the delayed destruction stays inside the unpaid part. The controller of the target is the active player.",
+    "missing": [
+      "may"
+    ],
+    "extra": [
+      "began",
+      "control",
+      "controller",
+      "unless"
+    ]
+  },
+  "Chaos Lord": {
+    "reason": "wording",
+    "note": "An even number is said as one equal to twice its half rounded down, and \"unless it entered\" as \"as long as it didn't enter\". Both hold in the same positions.",
+    "missing": [
+      "entered",
+      "even",
+      "unless"
+    ],
+    "extra": [
+      "battlefield",
+      "down",
+      "enter",
+      "half",
+      "long",
+      "not",
+      "rounded",
+      "twice"
+    ]
+  },
+  "Chaos Moon": {
+    "reason": "wording",
+    "note": "An odd number is said as one that twice its half, rounded down, is less than, and \"if the number is even\" as \"otherwise\". Both hold in the same positions.",
+    "missing": [
+      "count",
+      "even",
+      "odd"
+    ],
+    "extra": [
+      "battlefield",
+      "down",
+      "half",
+      "less",
+      "otherwise",
+      "rounded",
+      "twice"
+    ]
+  },
+  "Kjeldoran Guard": {
+    "reason": "wording",
+    "note": "\"Defending player controls no snow lands\" is said as the fewest snow lands among the defending players being 0, so one defending player with none is enough.",
+    "missing": [
+      "during",
+      "no"
+    ],
+    "extra": [
+      "0",
+      "among",
+      "least",
+      "phase",
+      "you"
+    ]
+  },
+  "Norritt": {
+    "reason": "wording",
+    "note": "\"Choose target creature ... That creature attacks\" is said in one sentence, and \"the active player has controlled\" as the active player controlling it and its controller having held it since the turn began.",
+    "missing": [],
+    "extra": [
+      "began",
+      "control",
+      "controller"
+    ]
+  },
+  "Ritual of Subdual": {
+    "reason": "wording",
+    "note": "\"If a land is tapped for mana\" is said as \"if a player taps a land for mana\". Every player's lands are covered either way.",
+    "missing": [
+      "tapped"
+    ],
+    "extra": [
+      "player",
+      "tap"
+    ],
+    "order": " -> tap"
+  },
+  "Total War": {
+    "reason": "wording",
+    "note": "\"Attacks with one or more creatures\" is what attacking is, and the exemption for creatures not controlled continuously is said as part of which creatures are destroyed. The same creatures are destroyed.",
+    "missing": [
+      "1",
+      "beginning",
+      "except",
+      "least"
+    ],
+    "extra": [
+      "began",
+      "combat",
+      "controller"
+    ]
   }
 }

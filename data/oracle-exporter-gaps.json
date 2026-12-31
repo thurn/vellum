@@ -373,6 +373,30 @@
   },
   {
     "oracle": "xmage",
+    "card": "Errant Minion",
+    "scenario": "generated 100: reach a step while attached from hand",
+    "gap": "XMage asks for the payment through playerPaysXGenericMana, a choice the script gives no answer to when Vellum pays at the upkeep."
+  },
+  {
+    "oracle": "forge",
+    "card": "Errant Minion",
+    "scenario": "generated 100: reach a step while attached from hand",
+    "gap": "Forge asks for the mana as a number only when it can be paid, and in this position it never asks, so Vellum's X answer has nothing to answer."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Errant Minion",
+    "scenario": "Errant Minion's damage is prevented by what its controller pays",
+    "gap": "XMage asks for the payment through playerPaysXGenericMana, a choice the script gives no answer to when Vellum pays at the upkeep."
+  },
+  {
+    "oracle": "forge",
+    "card": "Errant Minion",
+    "scenario": "Errant Minion's damage is prevented by what its controller pays",
+    "gap": "Forge asks for the mana as a number only when it can be paid, and in this position it never asks, so Vellum's X answer has nothing to answer."
+  },
+  {
+    "oracle": "xmage",
     "card": "Ether Well",
     "scenario": "generated 4: cast from hand with filter partners",
     "gap": "XMage asks whether to put a red creature on the bottom with a yes-or-no chooseUse, and the exporter answers Vellum's choice between top and bottom as a numbered branch, which XMage leaves unused."
