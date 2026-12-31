@@ -236,7 +236,8 @@ fn triggers_on(def: &vellum_card::CardDef, asks: impl Fn(TriggerEvent) -> bool) 
 }
 
 /// What a trigger on casting a spell reads: the number of the cast this turn, and the name its
-/// source chose, which the matcher of a cast compares the spell with.
+/// source chose or the creature types its source has, which the matcher of a cast compares the
+/// spell with.
 pub(super) fn cast_facts(trigger: &Trigger) -> Capabilities {
     let number = match trigger.cast_number {
         None => Capabilities::NONE,
@@ -252,7 +253,11 @@ pub(super) fn cast_facts(trigger: &Trigger) -> Capabilities {
             Capability::TracksSpellCasts.bit() | Capability::MarksMana.bit()
         }
     };
-    number | Capabilities::when(names_the_spell(trigger), Capability::ManaValueAmount)
+    number
+        | Capabilities::when(
+            names_the_spell(trigger) || shares_type_with_the_spell(trigger),
+            Capability::ManaValueAmount,
+        )
 }
 
 /// Whether `trigger` waits for "a spell with the chosen name", which its matcher compares with the
@@ -261,6 +266,17 @@ fn names_the_spell(trigger: &Trigger) -> bool {
     trigger.event.is_cast()
         && matches!(trigger.subject, Subject::A(filter) | Subject::Another(filter)
             if filter.compares_names())
+}
+
+/// Whether `trigger` waits for "a spell that shares a creature type with this creature", which its
+/// matcher compares with the ability's source ([`vellum_card::Filter::SharesCreatureTypeWithThis`]).
+fn shares_type_with_the_spell(trigger: &Trigger) -> bool {
+    trigger.event.is_cast()
+        && matches!(
+            trigger.subject,
+            Subject::A(filter) | Subject::Another(filter) | Subject::ThisOr(filter)
+                if filter.shares_type_with_source()
+        )
 }
 
 /// What `ability` needs of damage: a choice to prevent some of what a mana ability deals, or of the

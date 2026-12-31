@@ -463,7 +463,8 @@ impl Scope<'_> {
             ) => Err(Malformed::NotYet(
                 "a spell by its number among those a filter accepts, or before the first of the turn",
             )),
-            // Only amplify's entering choice passes the source it compares with.
+            // Only amplify's entering choice, the cost of a spell and the matcher of a cast trigger
+            // pass the source it compares with, and none checks its filter here.
             Filter::SharesCreatureTypeWithThis => Err(Malformed::NotYet(
                 "a creature type shared with this outside amplify",
             )),

@@ -339,7 +339,9 @@ impl<L: Layout> MatchSubject<'_, L> {
     /// [`MatchSubject::matches`] for the spell of a cast, in a game where a cast trigger's
     /// filter may read a value its source chose ([`vellum_card::Filter::Chosen`]), compare the
     /// spell's mana value with an amount ([`vellum_card::StatValue::Amount`]) or ask what the
-    /// spell targets ([`vellum_card::Filter::Targets`]), which reads the ability's source, compare
+    /// spell targets ([`vellum_card::Filter::Targets`]) or whether it shares a creature type with
+    /// "this creature" ([`vellum_card::Filter::SharesCreatureTypeWithThis`]), which both read the
+    /// ability's source (for a granted ability, the permanent that has it), compare
     /// its name with those of the cards exiled with the source or in `caster`'s graveyard
     /// ([`vellum_card::Filter::compares_with_cards`]), or in
     /// which a rule may give a spell `caster` casts convoke, delve or improvise
@@ -370,10 +372,10 @@ impl<L: Layout> MatchSubject<'_, L> {
         };
         let amount = filter.reads_amount();
         let chosen = self.table.can(Capability::ReadsChosen) && filter.reads_chosen();
-        let targets = filter.reads_spell_targets();
+        let by_source = filter.reads_spell_targets() || filter.shares_type_with_source();
         let named = filter.compares_names();
         let given = self.given_keywords(spell, caster);
-        if amount.is_none() && !chosen && !targets && !named && given.is_none() {
+        if amount.is_none() && !chosen && !by_source && !named && given.is_none() {
             return Ok(self.matches(spell, words));
         }
         if (self.source == Some(spell.slot) && matches!(self.subject, Subject::Another(_)))
@@ -402,9 +404,9 @@ impl<L: Layout> MatchSubject<'_, L> {
                     crate::interpret::counted_amount_for(s, t, source, you, *amount, words)?;
                 u32::try_from(count.to_i64()).unwrap_or(0)
             }
-            // A filter that asks what the spell targets reads "this creature" as the
-            // source's slot ([`vellum_card::Filter::Targets`]); with no source, nothing is.
-            (Some(source), None) if targets => crate::filter::source_as_x(source),
+            // A filter that asks what the spell targets, or for a creature type in common, reads
+            // "this creature" as the source's slot; with no source, nothing is.
+            (Some(source), None) if by_source => crate::filter::source_as_x(source),
             (None, _) | (Some(_), None) => 0,
         };
         let passes = |filter: &Filter| {
