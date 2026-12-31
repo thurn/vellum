@@ -32,33 +32,27 @@ pub static CARD: CardDef = Printed::Excavator
 pub mod scenarios {
     use crate::prelude::*;
 
-    const OMO: &str = names::OMO_QUEEN_OF_VESUVA;
-    const DESERT: &str = names::RAMUNAP_RUINS;
-    const BEARS: &str = names::GRIZZLY_BEARS;
-    const LIONS: &str = names::SAVANNAH_LIONS;
-    const FOREST: &str = names::FOREST;
-
     pub const SCENARIOS: &[Scenario] = &[
         // Omo's everything counter makes the sacrificed Forest a Desert too.
         Scenario::new("a sacrificed Forest that is every land type gives desertwalk")
-            .interaction(&[OMO, DESERT])
+            .interaction(&[Card::OmoQueenOfVesuva, Card::RamunapRuins])
             .permanents(
                 P0,
                 &[
-                    Permanent::new(names::EXCAVATOR),
-                    Permanent::new(OMO),
-                    Permanent::new(BEARS),
-                    Permanent::new(FOREST).counters(CounterKind::Everything, 1),
+                    Permanent::new(Card::Excavator),
+                    Permanent::new(Card::OmoQueenOfVesuva),
+                    Permanent::new(Card::GrizzlyBears),
+                    Permanent::new(Card::Forest).counters(CounterKind::Everything, 1),
                 ],
             )
-            .battlefield(P1, &[DESERT, LIONS])
+            .battlefield(P1, &[Card::RamunapRuins, Card::SavannahLions])
             .actions(&[
-                ME.activates(names::EXCAVATOR, 0),
-                ME.targets(BEARS),
+                ME.activates(Card::Excavator, 0),
+                ME.targets(Card::GrizzlyBears),
                 Resolve,
                 advance_to(1, TurnStep::BeginningOfCombat),
                 ME.passes(),
-                ME.attacks_with(BEARS),
+                ME.attacks_with(Card::GrizzlyBears),
                 advance_to(1, TurnStep::PostcombatMain),
                 THEM.life(18),
             ]),
