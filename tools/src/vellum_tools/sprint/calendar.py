@@ -166,7 +166,7 @@ def place(records: Mapping[str, Json], calendar: tuple[Day, ...]) -> Placement:
     carriers = Counter(named[mechanic] for mechanic in lead.values())
     size = {day.number: day.size for day in calendar}
     # The day after which a card may be placed.
-    after = dict.fromkeys(records, 0)
+    after: dict[str, int] = {name: 0 for name in records}
     for name in sorted(lead, key=lambda name: (rarity(lead[name]), name)):
         number = named[lead[name]]
         if len(out[number]) < size[number]:
