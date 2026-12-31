@@ -8,8 +8,8 @@ use std::sync::LazyLock;
 
 use vellum_card::effect::build::{create_attacking_tokens, each_opponent, modify, target};
 use vellum_card::{
-    Ability, CardDef, Duration, Effect, Face, Keywords, Modification, Players, Purpose, TargetSpec,
-    Trigger, Types,
+    Ability, CardDef, Duration, Effect, Face, Governed, Keywords, ManaColor, ManaCost, ManaSet,
+    Modification, Players, Purpose, RuleChange, TargetSpec, Trigger, Types, When,
 };
 
 use super::LAND;
@@ -149,7 +149,42 @@ static ENLISTER: CardDef = CardDef {
     tokens: &[],
 };
 
+/// "Creatures can't attack you unless their controller pays {2} for each creature they control
+/// that's attacking you."
+static TAX: CardDef = CardDef {
+    name: "Test Tax",
+    shape: vellum_card::definition::Shape::Single,
+    faces: &[Face {
+        types: Types::ENCHANTMENT,
+        abilities: &[Ability::rule_change(&RuleChange {
+            players: Players::You,
+            what: Governed::AttackCost(ManaCost::generic(2)),
+            when: When::AsUsual,
+        })],
+        has_mana_cost: true,
+        ..Face::EMPTY
+    }],
+    tokens: &[],
+};
+
+/// A 1/1 creature that taps for mana.
+static ELF: CardDef = CardDef {
+    name: "Test Elf",
+    shape: vellum_card::definition::Shape::Single,
+    faces: &[Face {
+        types: Types::CREATURE,
+        power: Some(1),
+        toughness: Some(1),
+        abilities: &[Ability::tap_for_mana(ManaSet::one(ManaColor::Green))],
+        has_mana_cost: true,
+        ..Face::EMPTY
+    }],
+    tokens: &[],
+};
+
 const DEFS: &[&CardDef] = &[
+    &TAX,
+    &ELF,
     &LAND,
     &DECAYED,
     &BEAR,
@@ -176,6 +211,8 @@ fn game() -> Game {
             (1, PUMP_FOUR.name),
             (1, SPAWNER.name),
             (1, ENLISTER.name),
+            (1, TAX.name),
+            (1, ELF.name),
         ],
         Profile::EXACT,
     )
@@ -336,4 +373,33 @@ fn enlist_reads_tapped_creatures_power_on_resolution() {
     g.pass_both();
     let _ = g.decide();
     assert_eq!(g.s.player(Seat::P1).life(), 11);
+}
+
+/// Enlist is chosen before the cost to attack is paid (see CR 508.1g), so a creature whose mana
+/// that cost still needs is not offered.
+#[test]
+fn enlist_does_not_offer_a_creature_whose_mana_the_cost_to_attack_needs() {
+    for (lands, elf_offered) in [(1, false), (2, true)] {
+        let mut g = game();
+        g.give(Seat::P1, TAX.name, Zone::Battlefield);
+        let enlister = g.give(Seat::P0, ENLISTER.name, Zone::Battlefield);
+        let elf = g.give(Seat::P0, ELF.name, Zone::Battlefield);
+        let bear = g.give(Seat::P0, BEAR.name, Zone::Battlefield);
+        for _ in 0..lands {
+            g.give(Seat::P0, LAND.name, Zone::Battlefield);
+        }
+
+        declare(&mut g, &[enlister]);
+
+        let d = g.decide();
+        let options: Vec<Opt> = (0..d.len() as u16)
+            .map(|i| d.candidates.option(Choice(i)).expect("an option"))
+            .collect();
+        assert!(options.contains(&Opt::Object(bear)), "{options:?}");
+        assert_eq!(
+            options.contains(&Opt::Object(elf)),
+            elf_offered,
+            "{lands} lands"
+        );
+    }
 }
