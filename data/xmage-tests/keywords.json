@@ -2058,7 +2058,9 @@
   },
   "cards/abilities/keywords/HideawayTest.java::testMultipleHideawayTriggers": {
     "hash": "a3a83676ac86",
-    "failing": "A hideaway land with two exiled cards offers to play only one of them, though CR 607.3 applies the ability to each.",
+    "scenario": [
+      "Windbrisk Heights under Elesh Norn plays both cards its two hideaways exiled"
+    ],
     "bug": true
   },
   "cards/abilities/keywords/HideawayTest.java::testMultipleHideawayTriggersPlayMultipleLands": {
