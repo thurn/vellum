@@ -6195,5 +6195,10 @@
     "label": "A check that the gate left to the replay runs to its end although `staging` moves, also when the landing owes other checks, and its pass is kept. From 7 AM to 4:33 PM Pacific on December 30, 2026, 32 of the 119 builds of the scenario program in replays (116 of 423 minutes, 6.9 of 25 CPU hours) were for such checks in passes that ended before the check had finished.",
     "metric": "ignite.landing-minutes",
     "expect": "down"
+  },
+  {
+    "label": "The engine copies the state for a resolution or step only while a replacement that a player may have to order is in play or may enter, reads the battlefield once for attachments, Sagas and deathtouch, and shares the bound on a player's mana among one decision's payment checks. The rollout benchmark counts 829,658,060 instructions before and 797,273,634 after.",
+    "metric": "ignite.gate-instructions",
+    "expect": "down"
   }
 ]
