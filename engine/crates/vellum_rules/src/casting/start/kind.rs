@@ -161,9 +161,9 @@ impl Limit {
     };
 
     /// Notes on `spell`, just put on the stack as `index` of its card, the values of X with which
-    /// it stays within this limit, where some value of its text doesn't. CR 702.85a allows cascade's
-    /// cast only "if the resulting spell’s mana value is less than this spell’s mana value", and
-    /// see CR 202.3e: X is part of that mana value.
+    /// it stays within this limit, where some value of its text doesn't. Cascade allows its cast
+    /// only "if the resulting spell’s mana value is less than this spell’s mana value" (see
+    /// CR 702.85a), and X is part of that mana value (see CR 202.3e).
     #[allow(
         clippy::disallowed_methods,
         reason = "reads the face the spell is cast as"
