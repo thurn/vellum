@@ -334,7 +334,8 @@ impl Answers {
     fn choice(&mut self, seat: Seat, picks: &[Pick]) -> Option<Pick> {
         let choices = &mut self.player(seat).choices;
         // XMage asks "may you" before the choice itself; Vellum offers declining with it.
-        let declining = (picks.iter().copied()).find(|p| matches!(p, Pick::Done | Pick::No));
+        let declining =
+            (picks.iter().copied()).find(|p| matches!(p, Pick::Done | Pick::No | Pick::Pass));
         if let (Some(yes), Some(declining)) = (head_flag(choices), declining)
             && !picks.contains(&Pick::Yes)
         {
