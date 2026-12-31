@@ -5,7 +5,7 @@
 //! Draw cards equal to the greatest mana value among historic permanents you control. (Artifacts,
 //! legendaries, and Sagas are historic.)
 // End of the generated card header.
-// Provisional (unread 14673dda68a2, proof, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

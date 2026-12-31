@@ -6,7 +6,7 @@
 //! Celebration — Whenever Ash attacks, if two or more nonland permanents entered the battlefield
 //! under your control this turn, put a +1/+1 counter on Ash.
 // End of the generated card header.
-// Provisional (unread ac41c6d7c762, proof, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

@@ -4,7 +4,7 @@
 //!
 //! Whenever a creature deals damage to you, destroy it.
 // End of the generated card header.
-// Provisional (unread df76ce676eaf, proof, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 use vellum_card::Subject;

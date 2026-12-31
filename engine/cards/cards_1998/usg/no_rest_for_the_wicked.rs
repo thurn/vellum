@@ -5,7 +5,7 @@
 //! Sacrifice this enchantment: Return to your hand all creature cards in your graveyard that were
 //! put there from the battlefield this turn.
 // End of the generated card header.
-// Provisional (unread 1024e523953f, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

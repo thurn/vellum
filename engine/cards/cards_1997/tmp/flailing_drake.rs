@@ -6,7 +6,7 @@
 //! Whenever this creature blocks or becomes blocked by a creature, that creature gets +1/+1 until
 //! end of turn.
 // End of the generated card header.
-// Provisional (unread 9132b315e809, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

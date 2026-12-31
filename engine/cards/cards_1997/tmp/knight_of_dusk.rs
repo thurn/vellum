@@ -4,7 +4,7 @@
 //!
 //! {B}{B}: Destroy target creature blocking this creature.
 // End of the generated card header.
-// Provisional (unread 0133b4aafe84, proof, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

@@ -7,7 +7,7 @@
 //! Whenever another creature is put into your graveyard from the battlefield, you may pay {B}. If
 //! you do, return this card from your graveyard to the battlefield.
 // End of the generated card header.
-// Provisional (unread fbb8464812d6, proof, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

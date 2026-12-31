@@ -5,7 +5,7 @@
 //! Flying, ward {2}
 //! Whenever you cast a Faerie or Wizard permanent spell, copy it. (The copy becomes a token.)
 // End of the generated card header.
-// Provisional (unread 44082b9a9ac8, proof, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 const TRIGGER_0: Trigger = Trigger::casts(

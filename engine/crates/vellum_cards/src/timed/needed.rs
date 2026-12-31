@@ -34,9 +34,7 @@ pub(super) fn report(cards: &'static CardTable, record: &Record, report: &mut Re
 
 /// A line that only says what mana a land taps for. On a land with basic land types that is
 /// reminder text for the types' intrinsic abilities (CR 305.6: "The basic land types are Plains,
-/// Island, Swamp, Mountain, and Forest. ... an object with the land card type and a basic land type
-/// has the intrinsic ability "{T}: Add [mana symbol]," even if the text box doesn't actually
-/// contain that text").
+/// Island, Swamp, Mountain, and Forest.").
 fn only_mana(line: &str) -> bool {
     let added = line
         .strip_prefix("{T}: Add ")

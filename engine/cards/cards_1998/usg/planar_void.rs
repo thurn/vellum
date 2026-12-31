@@ -4,7 +4,7 @@
 //!
 //! Whenever another card is put into a graveyard from anywhere, exile that card.
 // End of the generated card header.
-// Provisional (unread e41a15cc16dc, proof, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

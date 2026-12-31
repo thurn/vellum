@@ -6,7 +6,7 @@
 //! 2/2 white Reflection creature token.
 //! {0}: Destroy target Reflection.
 // End of the generated card header.
-// Provisional (unread 47ba54c7b454, proof, oracle-gap, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (proof, oracle-gap, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 static REFLECTION: CardDef = unprinted_token(

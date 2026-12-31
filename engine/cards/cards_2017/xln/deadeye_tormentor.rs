@@ -4,7 +4,7 @@
 //!
 //! Raid — When this creature enters, if you attacked this turn, target opponent discards a card.
 // End of the generated card header.
-// Provisional (unread 857e1f37c102, proof, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
