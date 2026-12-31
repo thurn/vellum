@@ -598,13 +598,7 @@ fn of(effect: &Effect) -> Vec<&'static Witness> {
         }
         Effect::ExchangeControl(..) => out.push(&OWN_ARTIFACT),
         Effect::SkipNextUntap(_) => out.push(&TAPPED_CREATURE),
-        Effect::DealDamageSplit { .. } => {
-            out.extend([
-                &SHIELD_COUNTER,
-                &damage::LARGE_CREATURE,
-                &damage::LIFELINK_CREATURE,
-            ]);
-        }
+        Effect::DealDamageSplit { parts, .. } => out.extend(damage::split_witnesses(parts)),
         Effect::DealDamageFromExcess { .. }
         | Effect::DealDamageFrom { .. }
         | Effect::Fight(..)
