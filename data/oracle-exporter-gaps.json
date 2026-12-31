@@ -11986,12 +11986,6 @@
   },
   {
     "oracle": "xmage",
-    "card": "Head Games",
-    "scenario": "generated 10: cast from hand",
-    "gap": "XMage picks the cards searched for as targets, and the exported script answers the search as a choice, so XMage's test player reports a missing target."
-  },
-  {
-    "oracle": "xmage",
     "card": "Phage the Untouchable",
     "scenario": "generated 11: attack on the battlefield with creatures to block and be blocked by",
     "gap": "XMage's test setup puts Phage onto the battlefield as an entering permanent, so its enters trigger asks for an order the exported script never answers."

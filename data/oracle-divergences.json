@@ -24881,5 +24881,31 @@
       "condition, it still affects that object even if the object has changed ",
       "characteristics.\""
     ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Jester's Mask",
+    "scenario": "an empty hand still has its owner's library shuffled",
+    "reason": [
+      "apply searches and shuffles only when originalHandSize > 0, so an ",
+      "empty hand leaves the library unshuffled, although the card says that ",
+      "player shuffles"
+    ],
+    "code": [
+      "Mage/src/main/java/mage/abilities/effects/common/",
+      "ReplaceOpponentCardsInHandWithSelectedEffect.java#apply"
+    ],
+    "cr": [
+      "CR 608.2c (https://yawgatog.com/resources/magic-rules/#R6082c): \"The ",
+      "controller of the spell or ability follows its instructions in the ",
+      "order written. However, replacement effects may modify these actions. ",
+      "In some cases, later text on the card may modify the meaning of ",
+      "earlier text (for example, 'Destroy target creature. It can't be ",
+      "regenerated' or 'Counter target spell. If that spell is countered this ",
+      "way, put it on top of its owner's library instead of into its owner's ",
+      "graveyard.') Don't just apply effects step by step without thinking in ",
+      "these cases--read the whole text and apply the rules of English to the ",
+      "text.\""
+    ]
   }
 ]

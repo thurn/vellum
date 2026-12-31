@@ -6,6 +6,15 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
+- `Jester's Mask` and `Head Games` left their target's library unshuffled when
+  that player's hand was empty, so a known top card stayed on top. A search of a
+  named player's zones stopped before the search and the shuffle when the number
+  of cards was 0, unless the amount was X or a count; theirs is "that many". A
+  search for 0 cards now goes on, whatever the amount is. An earlier fix for
+  `Nightmare Incursion` had listed only the kinds of amount then seen to be 0.
+  Guard: `Jester's Mask`'s scenario with an empty hand, in which
+  `Cosi's Trickster` triggers on the shuffle. Found by reading the code.
+
 - The game panicked when a resolving effect started a rule for the defending
   player, as Stromgald Spy's does. The kernel's check of rule changes had just
   begun to accept such a rule, but the function that finds a starting rule's

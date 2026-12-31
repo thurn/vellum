@@ -35,3 +35,24 @@ pub static CARD: CardDef = Printed::JestersMask
             ])),
     ])
     .card();
+
+pub mod scenarios {
+    use crate::prelude::*;
+
+    const MASK: &str = Card::JestersMask;
+    const TRICKSTER: &str = Card::CosisTrickster;
+    const ISLAND: &str = Card::Island;
+
+    pub const SCENARIOS: &[Scenario] = &[
+        // "Then shuffles" with no card in that hand too, which Cosi's Trickster sees.
+        Scenario::new("an empty hand still has its owner's library shuffled")
+            .interaction(&[TRICKSTER])
+            .battlefield(P0, &[MASK, ISLAND, TRICKSTER])
+            .library(P1, &[ISLAND; 4])
+            .actions(&[
+                ME.activates(MASK, 1),
+                ME.yes(),
+                ME.counters(TRICKSTER, CounterKind::PlusOne, 1),
+            ]),
+    ];
+}
