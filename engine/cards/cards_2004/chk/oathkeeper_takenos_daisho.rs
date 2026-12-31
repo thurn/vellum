@@ -33,3 +33,93 @@ pub static CARD: CardDef = Printed::OathkeeperTakenosDaisho
         Ability::equip(mana("{2}")),
     ])
     .card();
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    pub const SCENARIOS: &[Scenario] = &[
+        Scenario::new("Oathkeeper returns the equipped Samurai that Path of Peace destroys")
+            .interaction(&[Card::DevotedRetainer, Card::PathOfPeace])
+            .seed(0)
+            .at(1, P0, TurnStep::Upkeep)
+            .battlefield(
+                P0,
+                &[
+                    Card::Plains,
+                    Card::Plains,
+                    Card::Plains,
+                    Card::Plains,
+                    Card::Plains,
+                    Card::Plains,
+                    Card::OathkeeperTakenosDaisho,
+                    Card::DevotedRetainer,
+                ],
+            )
+            .hand(P0, &[Card::PathOfPeace])
+            .library(P0, &[Card::Island; 20])
+            .library(P1, &[Card::Island; 20])
+            .actions(&[
+                Action::AdvanceTo {
+                    turn: 1,
+                    step: TurnStep::PrecombatMain,
+                },
+                Action::activate(P0, Card::OathkeeperTakenosDaisho, 3),
+                Action::cast(P0, Card::PathOfPeace),
+                Action::AdvanceTo {
+                    turn: 1,
+                    step: TurnStep::BeginningOfCombat,
+                },
+                Action::assert(Assertion::Controls {
+                    player: P0,
+                    card: Card::DevotedRetainer,
+                    count: 1,
+                }),
+                Action::assert(Assertion::Life {
+                    player: P0,
+                    life: 24,
+                }),
+            ]),
+        Scenario::new(
+            "Oathkeeper exiles the equipped creature when Lucky Offering destroys the Daisho",
+        )
+        .interaction(&[Card::DevotedRetainer, Card::LuckyOffering])
+        .seed(0)
+        .at(1, P0, TurnStep::Upkeep)
+        .battlefield(
+            P0,
+            &[
+                Card::Plains,
+                Card::Plains,
+                Card::Plains,
+                Card::OathkeeperTakenosDaisho,
+                Card::DevotedRetainer,
+            ],
+        )
+        .hand(P0, &[Card::LuckyOffering])
+        .library(P0, &[Card::Island; 20])
+        .library(P1, &[Card::Island; 20])
+        .actions(&[
+            Action::AdvanceTo {
+                turn: 1,
+                step: TurnStep::PrecombatMain,
+            },
+            Action::activate(P0, Card::OathkeeperTakenosDaisho, 3),
+            Action::cast(P0, Card::LuckyOffering),
+            Action::AdvanceTo {
+                turn: 1,
+                step: TurnStep::BeginningOfCombat,
+            },
+            Action::assert(Assertion::Count {
+                player: P0,
+                zone: Zone::Exile,
+                card: Some(Card::DevotedRetainer),
+                count: 1,
+            }),
+            Action::assert(Assertion::Life {
+                player: P0,
+                life: 23,
+            }),
+        ]),
+    ];
+}

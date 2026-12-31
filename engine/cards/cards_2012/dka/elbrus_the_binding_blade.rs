@@ -53,3 +53,60 @@ pub static CARD: CardDef = card_with_shape(
             ]),
     ],
 );
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    pub const SCENARIOS: &[Scenario] = &[Scenario::new(
+        "Elbrus transforms into Withengar when its creature deals combat damage to a player",
+    )
+    .interaction(&[Card::AirElemental])
+    .seed(0)
+    .at(1, P0, TurnStep::Upkeep)
+    .battlefield(
+        P0,
+        &[
+            Card::Mountain,
+            Card::AirElemental,
+            Card::ElbrusTheBindingBlade,
+        ],
+    )
+    .library(P0, &[Card::Island; 20])
+    .library(P1, &[Card::Island; 20])
+    .actions(&[
+        Action::AdvanceTo {
+            turn: 1,
+            step: TurnStep::PrecombatMain,
+        },
+        Action::activate(P0, Card::ElbrusTheBindingBlade, 2),
+        Action::choose(P0, DecisionKind::Attacker, Card::AirElemental),
+        Action::AdvanceTo {
+            turn: 1,
+            step: TurnStep::EndOfCombat,
+        },
+        Action::assert(Assertion::Life {
+            player: P0,
+            life: 20,
+        }),
+        Action::assert(Assertion::Life {
+            player: P1,
+            life: 15,
+        }),
+        Action::assert(Assertion::Controls {
+            player: P0,
+            card: Card::AirElemental,
+            count: 1,
+        }),
+        Action::assert(Assertion::Controls {
+            player: P0,
+            card: Card::ElbrusTheBindingBlade,
+            count: 0,
+        }),
+        Action::assert(Assertion::Controls {
+            player: P0,
+            card: Card::WithengarUnbound,
+            count: 1,
+        }),
+    ])];
+}

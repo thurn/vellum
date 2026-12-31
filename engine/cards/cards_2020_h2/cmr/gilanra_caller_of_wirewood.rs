@@ -29,3 +29,61 @@ pub static CARD: CardDef = Printed::GilanraCallerOfWirewood
     ])
     .wordings(&[Wording::of(1).says_you_spend()])
     .card();
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    pub const SCENARIOS: &[Scenario] = &[Scenario::new(
+        "Gilanra's mana spent on a spell of mana value six or greater draws a card",
+    )
+    .interaction(&[Card::AngelOfDeliverance])
+    .seed(0)
+    .at(1, P0, TurnStep::Upkeep)
+    .battlefield(
+        P0,
+        &[
+            Card::GilanraCallerOfWirewood,
+            Card::Plains,
+            Card::Plains,
+            Card::Plains,
+            Card::Plains,
+            Card::Plains,
+            Card::Plains,
+            Card::Plains,
+        ],
+    )
+    .hand(P0, &[Card::AngelOfDeliverance])
+    .library(P0, &[Card::Island; 20])
+    .library(P1, &[Card::Island; 20])
+    .actions(&[
+        Action::AdvanceTo {
+            turn: 1,
+            step: TurnStep::PrecombatMain,
+        },
+        Action::cast(P0, Card::AngelOfDeliverance),
+        Action::AdvanceTo {
+            turn: 1,
+            step: TurnStep::PrecombatMain,
+        },
+        Action::assert(Assertion::Stack { count: 2 }),
+        Action::pass(P0),
+        Action::pass(P0),
+        Action::pass(P0),
+        Action::AdvanceTo {
+            turn: 1,
+            step: TurnStep::End,
+        },
+        Action::assert(Assertion::Controls {
+            player: P0,
+            card: Card::AngelOfDeliverance,
+            count: 1,
+        }),
+        Action::assert(Assertion::Count {
+            player: P0,
+            zone: Zone::Hand,
+            card: None,
+            count: 1,
+        }),
+    ])];
+}

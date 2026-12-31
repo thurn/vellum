@@ -49,3 +49,10 @@ pub static CARD: CardDef = Printed::AkromasWill
         }),
     )])
     .card();
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    pub const SCENARIOS: &[Scenario] = &[];
+}

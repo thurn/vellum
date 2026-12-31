@@ -24,3 +24,62 @@ pub static CARD: CardDef = Printed::MorgueBurst
             },
         ]))])
     .card();
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    pub const SCENARIOS: &[Scenario] = &[Scenario::new(
+        "Morgue Burst returns Nightmare and deals damage equal to its power in the graveyard",
+    )
+    .interaction(&[Card::Nightmare])
+    .seed(0)
+    .at(1, P0, TurnStep::Upkeep)
+    .battlefield(
+        P0,
+        &[
+            Card::Swamp,
+            Card::Swamp,
+            Card::Swamp,
+            Card::Swamp,
+            Card::Mountain,
+            Card::Mountain,
+        ],
+    )
+    .hand(P0, &[Card::MorgueBurst])
+    .graveyard(P0, &[Card::Nightmare])
+    .library(P0, &[Card::Island; 20])
+    .library(P1, &[Card::Island; 20])
+    .actions(&[
+        Action::AdvanceTo {
+            turn: 1,
+            step: TurnStep::PrecombatMain,
+        },
+        Action::cast(P0, Card::MorgueBurst),
+        Action::answer(P0, DecisionKind::Target, Pick::Player { player: P1 }),
+        Action::AdvanceTo {
+            turn: 1,
+            step: TurnStep::PostcombatMain,
+        },
+        Action::assert(Assertion::Life {
+            player: P0,
+            life: 20,
+        }),
+        Action::assert(Assertion::Life {
+            player: P1,
+            life: 16,
+        }),
+        Action::assert(Assertion::Count {
+            player: P0,
+            zone: Zone::Graveyard,
+            card: Some(Card::MorgueBurst),
+            count: 1,
+        }),
+        Action::assert(Assertion::Count {
+            player: P0,
+            zone: Zone::Hand,
+            card: None,
+            count: 1,
+        }),
+    ])];
+}

@@ -46,3 +46,71 @@ pub static CARD: CardDef = Printed::ChainerNightmareAdept
         )),
     ])
     .card();
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    pub const SCENARIOS: &[Scenario] = &[Scenario::new(
+        "A Feral Maaka reanimated from an opponent's graveyard attacks with haste under Chainer",
+    )
+    .interaction(&[Card::Reanimate])
+    .seed(0)
+    .at(1, P0, TurnStep::Upkeep)
+    .battlefield(P0, &[Card::ChainerNightmareAdept, Card::Swamp])
+    .hand(P0, &[Card::Reanimate])
+    .library(P0, &[Card::Island; 20])
+    .graveyard(P1, &[Card::FeralMaaka])
+    .library(P1, &[Card::Island; 20])
+    .actions(&[
+        Action::AdvanceTo {
+            turn: 1,
+            step: TurnStep::PrecombatMain,
+        },
+        Action::cast(P0, Card::Reanimate),
+        Action::choose(P0, DecisionKind::Attacker, Card::FeralMaaka),
+        Action::answer(P0, DecisionKind::Attacker, Pick::Done),
+        Action::AdvanceTo {
+            turn: 1,
+            step: TurnStep::End,
+        },
+        Action::assert(Assertion::Controls {
+            player: P0,
+            card: Card::FeralMaaka,
+            count: 1,
+        }),
+        Action::assert(Assertion::Count {
+            player: P1,
+            zone: Zone::Graveyard,
+            card: Some(Card::FeralMaaka),
+            count: 0,
+        }),
+        Action::assert(Assertion::PermanentState {
+            object: SnapshotRef {
+                zone: Zone::Battlefield,
+                player: P0,
+                name: Some(Card::FeralMaaka),
+                index: 0,
+            },
+            state: vellum_scenario_types::PermanentState {
+                colors: vellum_card::Colors(8),
+                types: vellum_card::Types(4),
+                subtypes: vellum_card::Subtypes([0, 0, 0, 67_108_864, 0, 0, 0, 0, 0]),
+                all_creature_types: false,
+                keywords: vellum_card::Keywords(4),
+                damage: 0,
+                attached_to: None,
+                enchanted_player: None,
+                pt: Some((2, 2)),
+            },
+        }),
+        Action::assert(Assertion::Life {
+            player: P0,
+            life: 18,
+        }),
+        Action::assert(Assertion::Life {
+            player: P1,
+            life: 18,
+        }),
+    ])];
+}

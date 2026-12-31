@@ -22,3 +22,69 @@ pub static CARD: CardDef = Printed::TwinningStaff
             .effect(&copy_spell(target())),
     ])
     .card();
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    pub const SCENARIOS: &[Scenario] =
+        &[Scenario::new("Twinning Staff adds a second copy to a Fork")
+            .interaction(&[
+                Card::Badlands,
+                Card::Disfigure,
+                Card::Fork,
+                Card::ScalebanesElite,
+            ])
+            .seed(0)
+            .at(1, P0, TurnStep::Upkeep)
+            .battlefield(
+                P0,
+                &[
+                    Card::Badlands,
+                    Card::Badlands,
+                    Card::Badlands,
+                    Card::TwinningStaff,
+                    Card::GrizzlyBears,
+                    Card::ScalebanesElite,
+                ],
+            )
+            .hand(P0, &[Card::Disfigure, Card::Fork])
+            .library(P0, &[Card::Island; 20])
+            .library(P1, &[Card::Island; 20])
+            .actions(&[
+                Action::pass(P0),
+                Action::pass(P0),
+                Action::cast(P0, Card::Disfigure),
+                Action::cast(P0, Card::Fork),
+                Action::choose(P0, DecisionKind::Target, Card::ScalebanesElite),
+                Action::choose(P0, DecisionKind::Target, Card::ScalebanesElite),
+                Action::AdvanceTo {
+                    turn: 1,
+                    step: TurnStep::End,
+                },
+                Action::assert(Assertion::Count {
+                    player: P0,
+                    zone: Zone::Graveyard,
+                    card: Some(Card::Disfigure),
+                    count: 1,
+                }),
+                Action::assert(Assertion::Count {
+                    player: P0,
+                    zone: Zone::Graveyard,
+                    card: Some(Card::Fork),
+                    count: 1,
+                }),
+                Action::assert(Assertion::Count {
+                    player: P0,
+                    zone: Zone::Graveyard,
+                    card: Some(Card::GrizzlyBears),
+                    count: 1,
+                }),
+                Action::assert(Assertion::Count {
+                    player: P0,
+                    zone: Zone::Graveyard,
+                    card: Some(Card::ScalebanesElite),
+                    count: 1,
+                }),
+            ])];
+}

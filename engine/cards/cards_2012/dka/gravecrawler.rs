@@ -5,7 +5,7 @@
 //! This creature can't block.
 //! You may cast this card from your graveyard as long as you control a Zombie.
 // End of the generated card header.
-// Provisional (unread 3addf191261e, proof, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
@@ -30,3 +30,42 @@ pub static CARD: CardDef = Printed::Gravecrawler
         )),
     ])
     .card();
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("Gravecrawler may be cast from the graveyard while you control a Zombie")
+                .interaction(&[Card::BlackCat])
+                .seed(0)
+                .at(1, P0, TurnStep::Upkeep)
+                .battlefield(P0, &[Card::BlackCat, Card::Swamp])
+                .graveyard(P0, &[Card::Gravecrawler])
+                .library(P0, &[Card::Island; 20])
+                .library(P1, &[Card::Island; 20])
+                .actions(&[
+                    Action::AdvanceTo {
+                        turn: 1,
+                        step: TurnStep::PrecombatMain,
+                    },
+                    Action::cast(P0, Card::Gravecrawler),
+                    Action::AdvanceTo {
+                        turn: 1,
+                        step: TurnStep::BeginningOfCombat,
+                    },
+                    Action::assert(Assertion::Controls {
+                        player: P0,
+                        card: Card::Gravecrawler,
+                        count: 1,
+                    }),
+                    Action::assert(Assertion::Count {
+                        player: P0,
+                        zone: Zone::Graveyard,
+                        card: None,
+                        count: 0,
+                    }),
+                ]),
+        ];
+}

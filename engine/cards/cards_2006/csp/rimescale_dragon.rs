@@ -30,3 +30,58 @@ pub static CARD: CardDef = Printed::RimescaleDragon
         }),
     ])
     .card();
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    pub const SCENARIOS: &[Scenario] = &[Scenario::new(
+        "A creature with an ice counter untaps once Rimescale Dragon leaves the battlefield",
+    )
+    .interaction(&[Card::Terror])
+    .seed(0)
+    .at(1, P0, TurnStep::Upkeep)
+    .battlefield(
+        P0,
+        &[
+            Card::RimescaleDragon,
+            Card::SnowCoveredMountain,
+            Card::SnowCoveredMountain,
+            Card::SnowCoveredMountain,
+        ],
+    )
+    .library(P0, &[Card::Island; 20])
+    .battlefield(P1, &[Card::Ornithopter, Card::Swamp, Card::Swamp])
+    .hand(P1, &[Card::Terror])
+    .library(P1, &[Card::Island; 20])
+    .actions(&[
+        Action::pass(P0),
+        Action::pass(P1),
+        Action::pass(P0),
+        Action::pass(P1),
+        Action::activate(P0, Card::RimescaleDragon, 0),
+        Action::choose(P0, DecisionKind::Target, Card::Ornithopter),
+        Action::pass(P1),
+        Action::pass(P1),
+        Action::pass(P1),
+        Action::answer(P0, DecisionKind::Attacker, Pick::Done),
+        Action::pass(P1),
+        Action::pass(P1),
+        Action::cast(P1, Card::Terror),
+        Action::AdvanceTo {
+            turn: 2,
+            step: TurnStep::Upkeep,
+        },
+        Action::assert(Assertion::Tapped {
+            player: P1,
+            card: Card::Ornithopter,
+            count: 0,
+        }),
+        Action::assert(Assertion::Counters {
+            player: P1,
+            card: Card::Ornithopter,
+            kind: CounterKind::Ice,
+            count: 1,
+        }),
+    ])];
+}

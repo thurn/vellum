@@ -54,3 +54,138 @@ pub static CARD: CardDef = Printed::PromiseOfTomorrow
             .refers(&[(1, Reference::It)]),
     ])
     .card();
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    pub const SCENARIOS: &[Scenario] = &[Scenario::new(
+        "Promise of Tomorrow exiles a dead commander and returns it when it sacrifices itself",
+    )
+    .interaction(&[Card::LightningBolt])
+    .seed(0)
+    .at(1, P0, TurnStep::Upkeep)
+    .seats(4)
+    .format(GameFormat::Commander)
+    .life(P0, 20)
+    .battlefield(
+        P0,
+        &[
+            Card::PromiseOfTomorrow,
+            Card::Mountain,
+            Card::Forest,
+            Card::Forest,
+        ],
+    )
+    .hand(P0, &[Card::LightningBolt])
+    .library(P0, &[Card::Island; 20])
+    .command_zone(P0, &[Card::BalduvianBears])
+    .life(P1, 20)
+    .library(P1, &[Card::Island; 20])
+    .command_zone(P1, &[Card::IsamaruHoundOfKonda])
+    .life(P2, 20)
+    .library(P2, &[Card::Island; 20])
+    .command_zone(P2, &[Card::IsamaruHoundOfKonda])
+    .life(P3, 20)
+    .library(P3, &[Card::Island; 20])
+    .command_zone(P3, &[Card::IsamaruHoundOfKonda])
+    .actions(&[
+        Action::pass(P0),
+        Action::pass(P0),
+        Action::AdvanceTo {
+            turn: 1,
+            step: TurnStep::PrecombatMain,
+        },
+        Action::activate(P0, Card::Forest, 0),
+        Action::AdvanceTo {
+            turn: 1,
+            step: TurnStep::PrecombatMain,
+        },
+        Action::activate(P0, Card::Forest, 0),
+        Action::AdvanceTo {
+            turn: 1,
+            step: TurnStep::PrecombatMain,
+        },
+        Action::cast(P0, Card::BalduvianBears),
+        Action::answer(P0, DecisionKind::PaymentPlan, Pick::Plan { i: 0 }),
+        Action::AdvanceTo {
+            turn: 1,
+            step: TurnStep::PrecombatMain,
+        },
+        Action::pass(P0),
+        Action::AdvanceTo {
+            turn: 1,
+            step: TurnStep::PrecombatMain,
+        },
+        Action::assert(Assertion::Controls {
+            player: P0,
+            card: Card::BalduvianBears,
+            count: 1,
+        }),
+        Action::cast(P0, Card::LightningBolt),
+        Action::choose(P0, DecisionKind::Target, Card::BalduvianBears),
+        Action::AdvanceTo {
+            turn: 1,
+            step: TurnStep::PrecombatMain,
+        },
+        Action::pass(P0),
+        Action::answer(P0, DecisionKind::YesNo, Pick::No),
+        Action::AdvanceTo {
+            turn: 1,
+            step: TurnStep::PrecombatMain,
+        },
+        Action::pass(P0),
+        Action::answer(P0, DecisionKind::YesNo, Pick::No),
+        Action::AdvanceTo {
+            turn: 1,
+            step: TurnStep::PrecombatMain,
+        },
+        Action::assert(Assertion::Count {
+            player: P0,
+            zone: Zone::Exile,
+            card: Some(Card::BalduvianBears),
+            count: 1,
+        }),
+        Action::assert(Assertion::Count {
+            player: P1,
+            zone: Zone::Exile,
+            card: Some(Card::BalduvianBears),
+            count: 0,
+        }),
+        Action::assert(Assertion::Count {
+            player: P2,
+            zone: Zone::Exile,
+            card: Some(Card::BalduvianBears),
+            count: 0,
+        }),
+        Action::assert(Assertion::Count {
+            player: P3,
+            zone: Zone::Exile,
+            card: Some(Card::BalduvianBears),
+            count: 0,
+        }),
+        Action::pass(P0),
+        Action::pass(P0),
+        Action::AdvanceTo {
+            turn: 2,
+            step: TurnStep::PrecombatMain,
+        },
+        Action::assert(Assertion::Controls {
+            player: P0,
+            card: Card::BalduvianBears,
+            count: 1,
+        }),
+        Action::assert(Assertion::Count {
+            player: P0,
+            zone: Zone::Graveyard,
+            card: Some(Card::PromiseOfTomorrow),
+            count: 1,
+        }),
+        Action::pass(P1),
+        Action::pass(P1),
+        Action::AdvanceTo {
+            turn: 2,
+            step: TurnStep::End,
+        },
+    ])];
+}

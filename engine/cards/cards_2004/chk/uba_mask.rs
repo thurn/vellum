@@ -62,5 +62,75 @@ pub mod scenarios {
                 Resolve,
                 ME.controls(Prop::GreenCreature, 1),
             ]),
+        Scenario::new("Uba Mask exiles a modal double-faced card, which may be played from exile")
+            .interaction(&[Card::ValkiGodOfLies])
+            .seed(0)
+            .at(1, P0, TurnStep::Upkeep)
+            .battlefield(P0, &[Card::UbaMask])
+            .library(P0, &[Card::Island; 20])
+            .battlefield(P1, &[Card::Swamp, Card::Swamp])
+            .library(
+                P1,
+                &[
+                    Card::ValkiGodOfLies,
+                    Card::Island,
+                    Card::Island,
+                    Card::Island,
+                    Card::Island,
+                    Card::Island,
+                    Card::Island,
+                    Card::Island,
+                    Card::Island,
+                    Card::Island,
+                    Card::Island,
+                    Card::Island,
+                    Card::Island,
+                    Card::Island,
+                    Card::Island,
+                    Card::Island,
+                    Card::Island,
+                    Card::Island,
+                    Card::Island,
+                    Card::Island,
+                    Card::Island,
+                ],
+            )
+            .actions(&[
+                Action::AdvanceTo {
+                    turn: 2,
+                    step: TurnStep::PrecombatMain,
+                },
+                Action::assert(Assertion::Count {
+                    player: P0,
+                    zone: Zone::Exile,
+                    card: Some(Card::ValkiGodOfLies),
+                    count: 0,
+                }),
+                Action::assert(Assertion::Count {
+                    player: P1,
+                    zone: Zone::Exile,
+                    card: Some(Card::ValkiGodOfLies),
+                    count: 1,
+                }),
+                Action::assert(Assertion::CastAvailable {
+                    player: P1,
+                    zone: Zone::Exile,
+                    card: Card::ValkiGodOfLies,
+                    available: true,
+                }),
+                Action::pass(P1),
+                Action::cast(P1, Card::ValkiGodOfLies),
+                Action::pass(P1),
+                Action::pass(P1),
+                Action::AdvanceTo {
+                    turn: 2,
+                    step: TurnStep::End,
+                },
+                Action::assert(Assertion::Controls {
+                    player: P1,
+                    card: Card::ValkiGodOfLies,
+                    count: 1,
+                }),
+            ]),
     ];
 }
