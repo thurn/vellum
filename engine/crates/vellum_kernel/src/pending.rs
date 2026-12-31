@@ -641,6 +641,16 @@ pub enum Pending<L: Layout = Small> {
         card: L::Card,
         asks: BeforeShuffle,
     },
+    /// The land in `slot` moving onto the battlefield as it is played with `face`, paused at a
+    /// choice it makes as it enters. A land that an effect has enter as a copy asks these as
+    /// the move does, since they are the copied card's and which card that is may depend on an
+    /// order its controller chooses (see CR 616.1c). `pay_life` is what they agreed to before.
+    PlayingLand {
+        paused: Resolving<L>,
+        slot: L::Slot,
+        face: FaceIx,
+        pay_life: bool,
+    },
 }
 
 impl Copy for Pending<Small> {}
@@ -648,7 +658,7 @@ impl Copy for Pending<Small> {}
 /// A run outside a resolution that can pause at a question and run again from its start
 /// ([`State::pause_run`]).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum PausedRun {
+pub enum PausedRun<S = ()> {
     /// [`Pending::StepActions`].
     StepActions,
     /// [`Pending::TurnStart`].
@@ -657,6 +667,12 @@ pub enum PausedRun {
     Returning,
     /// [`Pending::ReplacingLoss`].
     ReplacingLoss,
+    /// [`Pending::PlayingLand`].
+    PlayingLand {
+        slot: S,
+        face: FaceIx,
+        pay_life: bool,
+    },
 }
 
 impl<L: Layout> Pending<L> {
@@ -668,7 +684,8 @@ impl<L: Layout> Pending<L> {
             | Pending::StepActions(r)
             | Pending::TurnStart(r)
             | Pending::ReplacingLoss(r)
-            | Pending::Returning(r) => Some(r),
+            | Pending::Returning(r)
+            | Pending::PlayingLand { paused: r, .. } => Some(r),
             Pending::None
             | Pending::PlayOrDraw { .. }
             | Pending::Mulligans

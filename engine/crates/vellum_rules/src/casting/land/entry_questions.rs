@@ -14,6 +14,7 @@ use crate::replacement::{self, event::Sink};
 use crate::saga;
 use crate::state::{EntryAnswers, Pending, State};
 use crate::table::{Capability, GameTable};
+use crate::turn::paused_step;
 use vellum_card::FaceIx;
 use vellum_kernel::chosen::ANOTHER;
 use vellum_kernel::query::Copiable;
@@ -39,11 +40,12 @@ impl<L: Layout> Asked<L> {
         }
     }
 
-    /// The values the land in `slot` enters with as a copy, if it is to be one: of the card an
-    /// effect has it copy, of the one its controller chose, or both in that order. Its other
-    /// questions are those of the copied card (see [CR 707.5]): "If the text that’s being
-    /// copied includes any abilities that replace the enters-the-battlefield event (such as
-    /// “enters with” or “as [this] enters” abilities), those abilities will take effect."
+    /// The values the land in `slot` enters with as a copy of the card its controller chose, if
+    /// it is to be one. Its other questions are those of the copied card (see [CR 707.5]): "If
+    /// the text that’s being copied includes any abilities that replace the
+    /// enters-the-battlefield event (such as “enters with” or “as [this] enters” abilities),
+    /// those abilities will take effect." No effect has this land enter as a copy: one that
+    /// would leaves every question to the move ([`enter_or_choose`]).
     ///
     /// [CR 707.5]: https://yawgatog.com/resources/magic-rules/#R7075
     fn values(
@@ -52,40 +54,14 @@ impl<L: Layout> Asked<L> {
         t: &GameTable,
         slot: L::Slot,
     ) -> Result<Option<Copiable<L>>, Full> {
-        Ok(self.foreseen(s, t, slot)?.values)
-    }
-
-    /// The values of [`Asked::values`], and where among its questions the move asks to order the
-    /// effects that have the land enter as a copy. Those apply before its own ability that may
-    /// have it enter as a copy, or after it, if only what it chose to copy is an object of theirs
-    /// (see CR 616.1c).
-    fn foreseen(self, s: &State<L>, t: &GameTable, slot: L::Slot) -> Result<Foreseen<L>, Full> {
-        let entry = played(s, slot, self.face);
-        let named = replacement::foreseen_named_copy(s, t, slot, entry, None)?;
-        let mut found = Foreseen {
-            values: named.as_ref().map(|named| named.values),
-            order_before: named.as_ref().is_some_and(|named| named.asks_order),
-            order_after: false,
-        };
         let Some(copied) = self.copied else {
-            return Ok(found);
+            return Ok(None);
         };
-        let own = replacement::values_copied(s, t, slot, entry, (found.values, copied))?;
-        let Some(own) = own else {
-            return Ok(found);
-        };
-        found.values = Some(own);
-        if named.is_none()
-            && let Some(after) = replacement::foreseen_named_copy(s, t, slot, entry, Some(own))?
-        {
-            found.values = Some(after.values);
-            found.order_after = after.asks_order;
-        }
-        Ok(found)
+        let entry = played(s, slot, self.face);
+        replacement::values_copied(s, t, slot, entry, (None, copied))
     }
 
-    /// The question what the land in `slot` enters as a copy of, if it asks one: its own, or that
-    /// of the card an effect has it copy.
+    /// The question what the land in `slot` enters as a copy of, if it asks one.
     fn copy_question(
         self,
         s: &State<L>,
@@ -93,16 +69,8 @@ impl<L: Layout> Asked<L> {
         slot: L::Slot,
     ) -> Result<Option<Decision<L>>, Full> {
         let entry = played(s, slot, self.face);
-        let named = replacement::foreseen_named_copy(s, t, slot, entry, None)?;
-        replacement::copy_question(s, t, slot, entry, named.map(|named| named.values))
+        replacement::copy_question(s, t, slot, entry, None)
     }
-}
-
-/// What a land being played would copy ([`Asked::foreseen`]).
-struct Foreseen<L: Layout> {
-    values: Option<Copiable<L>>,
-    order_before: bool,
-    order_after: bool,
 }
 
 /// Goes on with the land being played once its controller chose the value it asks for, option
@@ -233,8 +201,7 @@ pub(crate) fn answer_choosing<L: Layout>(
 
 /// Puts the land being played onto the battlefield with what its controller chose: the card it
 /// copies, the value, and the additional counters. Its entering asks the same questions again, of
-/// the same candidates and in the same order: the order of the effects that have it enter as a
-/// copy, answered with the first; what to copy; then the value page by page, where each page
+/// the same candidates and in the same order: what to copy; then the value page by page, where each page
 /// passed over was answered with its last option, "another card", and the last with this answer;
 /// then each counter.
 #[cold]
@@ -248,10 +215,6 @@ fn enter_answered<L: Layout>(
     answers: EntryAnswers,
 ) -> Result<(), Full> {
     let mut record: L::Queue<L::Index, ANSWERS> = Default::default();
-    let found = asked.foreseen(s, t, slot)?;
-    if found.order_before {
-        record.push(index::<L>(0))?;
-    }
     if let Some(d) = asked.copy_question(s, t, slot)?
         && asks(s, &d)
     {
@@ -260,9 +223,6 @@ fn enter_answered<L: Layout>(
             .position(|i| copies(Choice::at(i)))
             .unwrap_or(0);
         record.push(index::<L>(position))?;
-    }
-    if found.order_after {
-        record.push(index::<L>(0))?;
     }
     if let Some((page, picked)) = answers.chosen {
         for _ in 0..page {
@@ -296,7 +256,8 @@ fn asks<L: Layout>(s: &State<L>, d: &Decision<L>) -> bool {
 /// Puts the land being played onto the battlefield, or first asks what it enters as a copy of
 /// ([`Pending::EnterCopying`]), for the cost it enters only if its controller pays
 /// ([`Pending::EnterPaying`]) or for the value it chooses as it enters
-/// ([`Pending::EnterChoosing`]).
+/// ([`Pending::EnterChoosing`]). While an effect has permanents enter as copies, the move asks
+/// all of these itself ([`Pending::PlayingLand`]).
 pub(crate) fn enter_or_choose<L: Layout>(
     s: &mut State<L>,
     t: &GameTable,
@@ -308,6 +269,9 @@ pub(crate) fn enter_or_choose<L: Layout>(
         copied: None,
         ..asked
     };
+    if replacement::enters_as_named_copy(s, t) {
+        return paused_step::start_land(s, t, sink, (slot, asked.face, asked.pay_life));
+    }
     if t.can(Capability::ChoosesAsEnters) {
         // What it copies comes first, since the other questions are the copied card's (see
         // CR 616.1c). With no card to copy there is no question.

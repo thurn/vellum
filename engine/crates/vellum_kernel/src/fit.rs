@@ -556,7 +556,8 @@ impl<L: Layout> State<L> {
             | Pending::StepActions(paused)
             | Pending::TurnStart(paused)
             | Pending::ReplacingLoss(paused)
-            | Pending::Returning(paused) => Self::fits_paused::<M>(paused),
+            | Pending::Returning(paused)
+            | Pending::PlayingLand { paused, .. } => Self::fits_paused::<M>(paused),
             Pending::ReplaceDestruction { chosen } => room(
                 "replaced destructions",
                 chosen.len(),

@@ -1030,7 +1030,9 @@ machine never has to rewind an illegal cast.
   picks can still reach n. It gates on `Capability::PaysWithObjects`.
 - `Rewrite::EntersUnless` makes a permanent enter only if a cost is paid (Mox
   Diamond's discard); the question is asked as the card moves, or by
-  `Pending::EnterPaying` for a played land.
+  `Pending::EnterPaying` for a played land. While an effect has permanents enter
+  as copies, a played land asks nothing of its own beforehand: the move asks, in
+  a run paused as `Pending::PlayingLand`.
 
 **Casting inside a resolution** (CR 608.2g). An effect can offer a cast from a
 set of cards during its resolution (`Effect::MayCast`), and need not be the last

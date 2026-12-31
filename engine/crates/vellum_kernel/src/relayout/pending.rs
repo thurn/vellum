@@ -417,6 +417,17 @@ impl<L: Layout> Relayout for Pending<L> {
             Pending::TurnStart(r) => Pending::TurnStart(r.relayout()),
             Pending::ReplacingLoss(r) => Pending::ReplacingLoss(r.relayout()),
             Pending::Returning(r) => Pending::Returning(r.relayout()),
+            &Pending::PlayingLand {
+                ref paused,
+                slot: s,
+                face,
+                pay_life,
+            } => Pending::PlayingLand {
+                paused: paused.relayout(),
+                slot: slot(s),
+                face,
+                pay_life,
+            },
             &Pending::TurningFaceUp {
                 slot: s,
                 cost,

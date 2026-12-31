@@ -250,15 +250,43 @@ pub(crate) fn enter_played<L: Layout>(
     slot: L::Slot,
     asked: Asked<L>,
 ) -> Result<(), Full> {
-    let player = land_player(s, slot);
-    let objects = Bitboard::single(slot);
-    let changed = use_permanents_permission(s, t, slot, asked.face)?;
-    let mut entry = Entry {
+    let entry = Entry {
         pay_life: Some(asked.pay_life),
         cost_paid: true,
-        changed,
         ..played(s, slot, asked.face)
     };
+    move_played(s, t, sink, slot, entry)
+}
+
+/// [`enter_played`] for a land that was asked nothing before it moves, other than whether it
+/// pays life: the move asks the rest, its cost to enter included.
+#[cold]
+#[inline(never)]
+pub(crate) fn enter_asking<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    sink: &mut Sink<L>,
+    slot: L::Slot,
+    (face, pay_life): (FaceIx, bool),
+) -> Result<(), Full> {
+    let entry = Entry {
+        pay_life: Some(pay_life),
+        ..played(s, slot, face)
+    };
+    move_played(s, t, sink, slot, entry)
+}
+
+/// The move of the land being played in `slot`, entering as `entry` says.
+fn move_played<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    sink: &mut Sink<L>,
+    slot: L::Slot,
+    mut entry: Entry<L>,
+) -> Result<(), Full> {
+    let player = land_player(s, slot);
+    let objects = Bitboard::single(slot);
+    entry.changed = use_permanents_permission(s, t, slot, entry.face)?;
     if s.object(slot).owner() == Some(player) {
         entry.controller = None;
         event::put_batch(s, t, sink, player, objects, Reason::Play, entry)

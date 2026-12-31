@@ -308,6 +308,13 @@ was not found and fixed in the same session. Newest first.
   `a_creature_land_that_will_copy_a_copier_asks_what_to_copy` in
   `vellum_rules_tests`. No type stops a new entering choice from being left out
   of the questions a land asks before it moves.
+  The same land was still not asked about devour or tribute, or which of two
+  differing copy effects applies last. While an effect has permanents enter as
+  copies, a played land now moves in a run that stops at each question the move
+  asks, so no copy's question is predicted beforehand. Guard: the move and a
+  played land share those questions under a copy effect, with the tests
+  `a_creature_land_under_two_effects_asks_which_applies_last` and the devourer
+  and tribute ones beside it.
 
 - **A cost asked for a cast from a library shut out alternative costs.** With
   Falco Spara, Pactweaver, a creature on top of the library was not offered for

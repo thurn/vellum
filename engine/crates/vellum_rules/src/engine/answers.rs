@@ -45,7 +45,8 @@ pub(super) fn perform_machine<L: Layout>(
         Pending::StepActions(_)
         | Pending::TurnStart(_)
         | Pending::ReplacingLoss(_)
-        | Pending::Returning(_) => {
+        | Pending::Returning(_)
+        | Pending::PlayingLand { .. } => {
             crate::resolution::record_choice(d, c, false, |word| s.record_answer(word))
                 .and_then(|()| paused_step::run_again(s, t, x, a))
         }

@@ -249,7 +249,8 @@ fn decision_of<L: Layout>(
         | Pending::StepActions(ref r)
         | Pending::TurnStart(ref r)
         | Pending::ReplacingLoss(ref r)
-        | Pending::Returning(ref r) => Ok(r.question.clone()),
+        | Pending::Returning(ref r)
+        | Pending::PlayingLand { paused: ref r, .. } => Ok(r.question.clone()),
     }
 }
 

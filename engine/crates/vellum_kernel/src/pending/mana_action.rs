@@ -150,6 +150,7 @@ impl<L: Layout> ManaActionStart<L> {
             | Pending::TurnStart(_)
             | Pending::ReplacingLoss(_)
             | Pending::Returning(_)
+            | Pending::PlayingLand { .. }
             | Pending::Companion { .. }
             | Pending::CommanderColor { .. }
             | Pending::ExileBeforeShuffle { .. }
