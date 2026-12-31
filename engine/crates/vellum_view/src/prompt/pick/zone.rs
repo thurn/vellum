@@ -16,7 +16,7 @@ use vellum_engine::{Layout, SlotId as _};
 use vellum_messages::Msg;
 
 use super::super::open::evidence_needed;
-use super::{Objects, Opens, Tabs, card, evidence::Evidence, object};
+use super::{AboutEarlier, Objects, Opens, Tabs, card, evidence::Evidence, object};
 use crate::prompt::held::{Table, offered};
 use crate::prompt::{Lies, ObjectId, PartName};
 use crate::protocol::{DecisionView, ObjectView, Side, ZoneName};
