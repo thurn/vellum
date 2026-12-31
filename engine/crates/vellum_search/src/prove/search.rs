@@ -429,7 +429,7 @@ impl<'a, 't, L: Layout> Attempt<'a, 't, L> {
             let mut copy = s.clone();
             self.x.counts.copied();
             if crate::shortcut::run(self.t, &mut copy, d, self.shortcuts, self.finisher, self.x)
-                && copy.outcome() == Some(Outcome::Win(self.me))
+                && copy.winners().contains(self.me)
                 && let Some(proof) = self.win(&copy, ctx)
             {
                 return Found::Won(proof);
@@ -768,7 +768,7 @@ impl<'a, 't, L: Layout> Attempt<'a, 't, L> {
                 ctx.life = Some(ctx.life.map_or(life, |low| low.min(life)));
             }
             match step {
-                Step::Over(Outcome::Win(winner)) if winner == self.me => {
+                Step::Over(Outcome::Win(winner)) if s.team(self.me).contains(winner) => {
                     return Leaf::Won;
                 }
                 Step::Over(_) => return Leaf::Dead,

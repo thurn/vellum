@@ -5,6 +5,10 @@
 //! those scores. For two players that is the logistic function of the difference between the
 //! two scores, which is how the weights were fitted.
 //!
+//! A position's value for a player is their team's: the sum of the shares of the team's
+//! players, so teammates have one value and one value for each team sums to 1. A game without
+//! teams is a game of teams of one.
+//!
 //! Search keeps one value per seat ([`Values`], the max-n rule): each player is assumed to
 //! play for their own chance of winning, so a node adds the value of the player who moves
 //! there. A finished game scores by the same rule ([`outcome_values`]).
@@ -159,7 +163,7 @@ pub fn softmax(scores: &Values, players: PlayerSet) -> Values {
     out
 }
 
-/// The chance each player wins `s`, a game of `format`.
+/// The chance each player wins `s`, a game of `format`: their team's chance.
 pub fn evaluate<L: Layout>(s: &State<L>, format: Format, values: &CardValues) -> Values {
     let players = s.players();
     if first_two(players) {
@@ -184,31 +188,77 @@ fn evaluate_many<L: Layout>(
     for p in players.in_seat_order() {
         scores[p.index()] = linear(&features(s, format, values, p), &WEIGHTS);
     }
-    softmax(&scores, players)
+    if !has_teams(s) {
+        return softmax(&scores, players);
+    }
+    // A team is lost with its leader, so no member counts for more than the leader does.
+    for leader in s.leaders().intersection(players).in_seat_order() {
+        let most = scores[leader.index()];
+        for p in s.team(leader).intersection(players).in_seat_order() {
+            scores[p.index()] = scores[p.index()].min(most);
+        }
+    }
+    team_sums(s, &softmax(&scores, players))
 }
 
-/// Each player's reward from a game that ended in `outcome` with `players` still in it: 1 for
-/// the winner and 0 for everyone else; for a draw or a stall, an even share for each player
-/// still in the game and 0 for those who left. For two players that is 1, 0 and 0.5.
-pub fn outcome_values(outcome: Outcome, players: PlayerSet) -> Values {
+/// Whether anyone has a teammate.
+fn has_teams<L: Layout>(s: &State<L>) -> bool {
+    s.seated().in_seat_order().any(|p| s.team(p).count() > 1)
+}
+
+/// Each player's team's total of `shares`, which holds 0 for a player who has left the game.
+/// A player who has left still has their team's total, as they win with it.
+fn team_sums<L: Layout>(s: &State<L>, shares: &Values) -> Values {
+    let mut out = [0.0; Seat::MAX];
+    for p in s.seated().in_seat_order() {
+        out[p.index()] = s.team(p).in_seat_order().map(|q| shares[q.index()]).sum();
+    }
+    out
+}
+
+/// Each player's reward from the game at `s`, which ended in `outcome`: 1 for every player on
+/// the winning team and 0 for everyone else; for a draw or a stall, an [`even`] share. For two
+/// players that is 1, 0 and 0.5.
+pub fn outcome_values<L: Layout>(outcome: Outcome, s: &State<L>) -> Values {
     match outcome {
         Outcome::Win(winner) => {
             let mut out = [0.0; Seat::MAX];
-            out[winner.index()] = 1.0;
+            for p in s.team(winner).in_seat_order() {
+                out[p.index()] = 1.0;
+            }
             out
         }
-        Outcome::Draw | Outcome::Stalled(_) => even(players),
+        Outcome::Draw | Outcome::Stalled(_) => even(s),
     }
 }
 
-/// An even share of 1 for each of `players`, and 0 for every other seat.
-pub fn even(players: PlayerSet) -> Values {
+/// An even share of 1 for each team with a player still in the game, which each of its members
+/// has, and 0 for every other seat. Without teams that is each player still in the game.
+pub fn even<L: Layout>(s: &State<L>) -> Values {
+    let players = s.players();
+    if has_teams(s) {
+        return even_teams(s, players);
+    }
     let share = 1.0 / f64::from(players.count().max(1));
     let mut out = [0.0; Seat::MAX];
     for p in players.in_seat_order() {
         out[p.index()] = share;
     }
     out
+}
+
+/// [`even`] for a game with teams, `players` still in it.
+#[cold]
+#[inline(never)]
+fn even_teams<L: Layout>(s: &State<L>, players: PlayerSet) -> Values {
+    // The first player still in of each team stands for it.
+    let first = players.filter(|p| s.team(p).intersection(players).in_seat_order().next() == Some(p));
+    let share = 1.0 / f64::from(first.count().max(1));
+    let mut shares = [0.0; Seat::MAX];
+    for p in first.in_seat_order() {
+        shares[p.index()] = share;
+    }
+    team_sums(s, &shares)
 }
 
 /// The values of a game of the first two seats in which the first wins with chance `p0`.

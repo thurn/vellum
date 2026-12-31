@@ -80,6 +80,7 @@ mod shared;
 mod shrink;
 mod splinter_twin;
 mod supplements;
+mod teams;
 mod throws;
 mod turn;
 mod untap_self;

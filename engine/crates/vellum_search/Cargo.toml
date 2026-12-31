@@ -35,6 +35,8 @@ vellum_cards = { path = "../vellum_cards", features = ["scenarios"] }
 # package's tests alone builds what the whole workspace's does (vellum_workspace_hack).
 vellum_workspace_hack = { path = "../vellum_workspace_hack" }
 vellum_scenario = { path = "../vellum_scenario" }
+# The team formats, which the tests of a team's value play.
+vellum_module_testing = { path = "../vellum_module_testing" }
 # The invariants that the fuzz shrinking tests check at every position.
 vellum_exhaust = { path = "../vellum_exhaust" }
 # Reports a random game that does not end.

@@ -33,7 +33,7 @@ use std::thread;
 use std::time::{Duration, Instant};
 
 use vellum_engine::rng::SplitMix64;
-use vellum_engine::{CardTable, GameTable, Layout, Outcome, Profile, Scratch, Seat, State};
+use vellum_engine::{CardTable, GameTable, Layout, Outcome, PlayerSet, Profile, Scratch, Seat, State};
 use vellum_search::{RolloutPolicy, Softmax, rollout_to, soft_rollout};
 
 use crate::game::with_stops_for;
@@ -168,20 +168,26 @@ impl Judge {
         playouts: u32,
     ) {
         let mut x = Scratch::new();
-        self.play_with(playouts, |soft| {
+        self.play_with(state.team(Seat::P0), playouts, |soft| {
             soft_rollout(&mut state.clone(), table, &mut x, policy, soft)
         });
     }
 
-    /// Plays `playouts` more playouts with `rollout`, each drawing from this deal's stream.
-    fn play_with(&mut self, playouts: u32, mut rollout: impl FnMut(&mut Softmax<'_>) -> Outcome) {
+    /// Plays `playouts` more playouts with `rollout`, each drawing from this deal's stream. A
+    /// win by any seat of `first`, the first seat's team, is the first seat's.
+    fn play_with(
+        &mut self,
+        first: PlayerSet,
+        playouts: u32,
+        mut rollout: impl FnMut(&mut Softmax<'_>) -> Outcome,
+    ) {
         for _ in 0..playouts {
             let mut soft = Softmax {
                 rng: &mut self.rng,
                 temperature: TEMPERATURE,
             };
             self.points += match rollout(&mut soft) {
-                Outcome::Win(Seat::P0) => 2,
+                Outcome::Win(winner) if first.contains(winner) => 2,
                 Outcome::Win(_) => 0,
                 Outcome::Draw | Outcome::Stalled(_) => 1,
             };
@@ -281,13 +287,13 @@ mod tests {
         let played = in_rounds(&mut rounds, 120, &|| false, |judges, round| {
             sizes.push(round);
             for judge in judges {
-                judge.play_with(round, coin);
+                judge.play_with(PlayerSet::only(Seat::P0), round, coin);
             }
         });
         assert_eq!((played, sizes), (120, vec![50, 50, 20]));
         for (seed, judged) in seeds.iter().zip(&rounds) {
             let mut once = Judge::new(*seed);
-            once.play_with(120, coin);
+            once.play_with(PlayerSet::only(Seat::P0), 120, coin);
             assert_eq!(judged.points, once.points, "seed {seed}");
         }
     }

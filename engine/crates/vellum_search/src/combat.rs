@@ -682,7 +682,7 @@ impl<'a, L: Layout, J: Judgments<L>> Sim<'a, L, J> {
     /// damage the opponent's creatures could swing back with next turn past our blockers.
     fn score(&self, s: &State<L>, ours: bool) -> i32 {
         match s.outcome() {
-            Some(Outcome::Win(p)) if p == self.me => return DECIDED,
+            Some(Outcome::Win(p)) if s.team(self.me).contains(p) => return DECIDED,
             Some(Outcome::Win(_)) => return -DECIDED,
             Some(_) => return 0,
             None => {}

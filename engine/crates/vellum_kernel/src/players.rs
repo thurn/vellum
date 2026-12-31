@@ -131,6 +131,15 @@ impl<L: Layout> State<L> {
             .unwrap_or(player)
     }
 
+    /// The players whose loss is their team's loss (see [CR 104.3i]: "a team loses the game if
+    /// its emperor loses the game.").
+    ///
+    /// [CR 104.3i]: https://yawgatog.com/resources/magic-rules/#R1043i
+    #[inline]
+    pub fn leaders(&self) -> PlayerSet {
+        self.seating.teams().leaders()
+    }
+
     /// Who loses the game if `player` does: `player`, and with them their teammates still in the
     /// game if the team wins and loses together (see [CR 810.8a]: "If either player on a team loses
     /// the game, the team loses the game.") or `player` leads it (see [CR 104.3i]: "a team loses the
