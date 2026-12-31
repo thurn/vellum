@@ -257,6 +257,7 @@ pub(in crate::check) const fn may_sacrifice(effect: &Effect) -> bool {
 }
 
 /// Whether paying `cost` as an instruction resolves may sacrifice something.
+#[allow(clippy::wildcard_enum_match_arm, reason = "only these parts sacrifice")]
 const fn sacrifices(cost: &Cost) -> bool {
     let parts = cost.parts();
     let mut i = 0;

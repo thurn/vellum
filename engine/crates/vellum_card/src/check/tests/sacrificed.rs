@@ -62,15 +62,14 @@ fn nothing_is_read_of_what_no_earlier_instruction_can_sacrifice() {
         may(you(), &sacrifice(this())),
         if_then(Condition::Did, &GAIN),
     ]));
+    const COST: Cost = Cost::of_parts(&[CostPart::sacrifice(creature())]);
+    const PAID: &[Ability] = &spell(&sequence(&[may_pay_cost(you(), COST), GAIN]));
+    const UNLESS: &[Ability] = &spell(&sequence(&[unless(&draw(you(), 1), you(), COST), GAIN]));
     assert_eq!(checked(ALONE), Err(Malformed::NothingSacrificed));
     assert_eq!(checked(BEFORE), Err(Malformed::NothingSacrificed));
     assert_eq!(checked(AFTER), Ok(()));
     assert_eq!(checked(AFTER_OPTIONAL), Ok(()));
-
     // A cost paid as the effect resolves is kept, but not one paid to stop an "unless".
-    const COST: Cost = Cost::of_parts(&[CostPart::sacrifice(creature())]);
-    const PAID: &[Ability] = &spell(&sequence(&[may_pay_cost(you(), COST), GAIN]));
-    const UNLESS: &[Ability] = &spell(&sequence(&[unless(&draw(you(), 1), you(), COST), GAIN]));
     assert_eq!(checked(PAID), Ok(()));
     assert_eq!(checked(UNLESS), Err(Malformed::NothingSacrificed));
 }
