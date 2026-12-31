@@ -16,6 +16,7 @@ action nav down
 action nav down
 action nav confirm
 action still
+action nav next_group
 action nav confirm
 action still
 action key T
