@@ -4563,9 +4563,19 @@ next pass would run them again. Only the rest of the recheck's rules depend on
 its time. Such a pass counts as lost, so it brings the landing nearer to its
 turn. After two of them in a row the checks begin whatever the tip is, so a
 `staging` that moves during every listing cannot put them off for ever. The
-switched-off checks that a ticket holds run first and follow the same rules, the
-early end below included. Until December 26, 2026 the landing did not compare
-what they read with the tip, so they ran to their end on an outdated one.
+switched-off checks that a ticket holds run before the others.
+
+A recheck that owes such a held check, or a repair, follows neither this rule
+nor the early end below. Once it has begun it runs to its end, unless the change
+conflicts with the new tip or a turn reaches its limit. Listing a held check
+builds its program, which takes minutes. A pass that ended after that build
+threw away the held checks that had passed, and did not note how long the build
+had taken. Now the next pass runs only the checks whose inputs a commit has
+changed since, in the same landing tree, and the landing takes its turn by the
+time of its last build and run. The time of the held checks counts in addition
+to that of the others, which run after them. On December 30, 2026 a landing that
+held two switched-off checks built their program 11 times between 5:22 and 6:19
+PM Pacific, 36 minutes in all, before a pass of 3 minutes landed it.
 
 A recheck that needs more than 4 minutes ends early when `staging` moves under
 it. Once it has run longer than 4 minutes without the lease, the landing reads

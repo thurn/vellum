@@ -29,6 +29,9 @@ pub(super) struct SavedVerdict {
 pub(super) struct Owes {
     /// For each check, how many seconds after its last recheck began it was done.
     pub(super) took: HashMap<CheckName, f64>,
+    /// The same for the switched-off checks that the ticket holds. They run before the others,
+    /// whose times do not include theirs.
+    pub(super) held: HashMap<CheckName, f64>,
     /// Whether some checks have never been timed, because no recheck has run to its end.
     untimed: bool,
     /// Whether only the landing's first recheck has been timed, and its checks had begun. Its time
@@ -41,6 +44,19 @@ pub(super) struct Owes {
 }
 
 impl Owes {
+    /// How long the timed checks take of which `owed` is true: the held ones, then the others.
+    /// None when there is no such check.
+    fn longest(&self, owed: impl Fn(&CheckName) -> bool) -> Option<f64> {
+        let of = |took: &HashMap<CheckName, f64>| {
+            let owed = took.iter().filter(|(check, _)| owed(check));
+            owed.map(|(_, seconds)| *seconds).reduce(f64::max)
+        };
+        match (of(&self.held), of(&self.took)) {
+            (Some(held), Some(others)) => Some(held + others),
+            (held, others) => held.or(others),
+        }
+    }
+
     pub(super) fn seconds(&self) -> Option<f64> {
         self.seconds
     }
@@ -110,7 +126,7 @@ impl Turns {
     /// least that long.
     pub(super) fn unfinished(&mut self, seconds: f64) {
         self.owes.untimed |= self.recheck_s.is_none();
-        for (check, took) in &mut self.owes.took {
+        for (check, took) in self.owes.took.iter_mut().chain(&mut self.owes.held) {
             if !self.verdicts.contains_key(check) {
                 *took = took.max(seconds);
             }
@@ -130,7 +146,7 @@ impl Turns {
         if !any {
             return;
         }
-        let rest = self.owes.took.values().copied().reduce(f64::max);
+        let rest = self.owes.longest(|_| true);
         self.recheck_s = Some(rest.unwrap_or(0.0));
         if rest.is_none() {
             self.outlasted = false;
@@ -165,7 +181,7 @@ impl Turns {
         if !any || !(ready || left.is_empty()) {
             return;
         }
-        let rest = self.owes.took.values().copied().reduce(f64::max);
+        let rest = self.owes.longest(|_| true);
         // Checks that the next recheck owes and that never ran have no time to go by.
         let untimed = rest.is_none() && self.owes.untimed;
         self.recheck_s = (!untimed).then(|| rest.unwrap_or(0.0));
@@ -217,9 +233,8 @@ impl Turns {
             && let Ok(tip) = &tip
         {
             self.drop_changed(ctx, gate, tip);
-            let (verdicts, took) = (&self.verdicts, &self.owes.took);
-            let owed = took.iter().filter(|(c, _)| !verdicts.contains_key(*c));
-            self.owes.seconds = owed.map(|(_, seconds)| *seconds).reduce(f64::max);
+            let verdicts = &self.verdicts;
+            self.owes.seconds = self.owes.longest(|check| !verdicts.contains_key(check));
         }
         let Some(read) = &mut self.read else { return };
         let landed = tip.and_then(|tip| ctx.git.changed(&read.onto, &tip));
@@ -275,7 +290,7 @@ impl Turns {
     /// builds its programs at the new commit.
     pub(in crate::land) fn remember_held(&mut self, onto: &Commit, held: &CheckRun, seconds: f64) {
         for key in &held.passed_keys {
-            self.owes.took.insert(key.check.clone(), seconds);
+            self.owes.held.insert(key.check.clone(), seconds);
             let Some(hashed) = held.verified_inputs.get(&key.check) else {
                 continue;
             };

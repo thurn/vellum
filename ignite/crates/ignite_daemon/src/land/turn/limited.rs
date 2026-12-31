@@ -24,21 +24,27 @@ pub(in crate::land) enum AtLimit {
 impl Turns {
     /// How a run of checks heeds a `staging` that moves, whether it may end after its listing, and
     /// what happens to it at the limit of a turn. It is `on_replay` or on a `staging` commit, and
-    /// its passes may `count` on any tip, so that it is not ended once begun.
-    pub(in crate::land) fn rules(&self, on_replay: bool, count: bool) -> (Heeds, bool, AtLimit) {
+    /// its passes may `count` on any tip, so that it is not ended once begun. One that `finishes`
+    /// is not ended once begun either, not even after its listing, which builds its programs.
+    pub(in crate::land) fn rules(
+        &self,
+        on_replay: bool,
+        count: bool,
+        finishes: bool,
+    ) -> (Heeds, bool, AtLimit) {
         // A tip move while waiting for or resetting the tree would discard a replay
         // that can still settle every outstanding check. The push still checks the tip.
-        let heeds = if on_replay && !count {
-            self.heeds()
-        } else {
-            Heeds::Nothing
+        let heeds = match self.heeds() {
+            _ if !on_replay || count => Heeds::Nothing,
+            Heeds::Always if finishes => Heeds::BeforeItBegins,
+            heeds => heeds,
         };
         let at_limit = if count {
             AtLimit::FreesLease
         } else {
             AtLimit::Stops
         };
-        (heeds, !count && self.may_skip(), at_limit)
+        (heeds, !count && !finishes && self.may_skip(), at_limit)
     }
 
     /// Runs `work`, part of a landing's checks, stopping its commands when the turn reaches its

@@ -31,6 +31,13 @@
 //! with such a recheck ended or cut off, before one finished and found that the check failed on
 //! `staging` too.
 //!
+//! A recheck that owes a switched-off check of its ticket, or a repair, is not ended once it has
+//! begun, not even after its listing ([`super::by_verdict`]'s `Recheck::finishes`). Listing such a
+//! check builds its program, for minutes. On December 30, 2026 a landing that held two of them
+//! built that program 11 times from 5:22 to 6:19 PM Pacific. Most of its passes were ended after
+//! the build, because `staging` had changed what one of the two reads. That threw away the pass of
+//! the other, and left no measure of the build, so an older and longer one ruled out a turn.
+//!
 //! What had passed stays in the result cache, and Cargo keeps the crates it had compiled. The
 //! pass after one that ended so runs to its end (see [`super::turn::Turns::heeds`]), so
 //! that a `staging` that moves all the time cannot stop the same long compile again and again.
@@ -48,6 +55,7 @@ use ignite_core::traits::Rebase;
 
 use super::env::CheckVerdict;
 use super::watch::Replay;
+use crate::checks::CheckRun;
 use crate::checks::reach::Side;
 use crate::server::Context;
 use crate::steps::{self, Activity};
@@ -96,6 +104,9 @@ pub(super) struct Stale {
     pub only_listed: bool,
     /// Any check verdicts that finished before the recheck was ended, kept for the next pass.
     pub verdicts: Vec<CheckVerdict>,
+    /// The run of the switched-off checks that the ticket holds, which comes before the others,
+    /// and the seconds it took. Its passes are kept for the next pass too.
+    pub held: (CheckRun, f64),
 }
 
 impl Stale {
@@ -106,6 +117,7 @@ impl Stale {
             ran_s: None,
             only_listed: false,
             verdicts: Vec::new(),
+            held: (CheckRun::default(), 0.0),
         }
     }
 }
@@ -399,6 +411,7 @@ impl ReadPaths {
             ran_s: None,
             only_listed,
             verdicts: Vec::new(),
+            held: (CheckRun::default(), 0.0),
         });
     }
 }

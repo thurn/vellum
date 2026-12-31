@@ -83,6 +83,14 @@ impl Recheck<'_> {
         left.filter(|check| !judged_there(check)).cloned().collect()
     }
 
+    /// Whether it runs a switched-off check that the ticket holds, or a repair. Each has to pass on
+    /// the commit that is pushed. Once such a recheck has begun it runs to its end although
+    /// `staging` moves, so that its builds are done once, each pass is kept for the next tip, and
+    /// its time is known.
+    pub(super) fn finishes(&self) -> bool {
+        !self.held.is_empty() || self.checks.iter().any(|check| self.repairs.contains(check))
+    }
+
     /// Whether only the held checks run.
     pub(super) fn judges_nothing(&self) -> bool {
         self.checks.is_empty() && self.families.is_empty()

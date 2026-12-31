@@ -90,6 +90,7 @@ fn a_second_recheck_ended_for_a_moved_tip_rules_a_turn_out_and_the_next_one_is_t
         ran_s,
         only_listed: false,
         verdicts: Vec::new(),
+        held: Default::default(),
     };
     assert_eq!(turns.heeds(), Heeds::Always);
     // What the first recheck had built is there for the next one, so its time rules nothing out.
@@ -123,6 +124,7 @@ fn a_recheck_ended_after_its_listing_is_a_lost_pass_without_a_measure_twice_in_a
         ran_s: Some(60.0),
         only_listed: true,
         verdicts: Vec::new(),
+        held: Default::default(),
     };
     for skipped in [true, false] {
         turns.went_stale("staging", &old, &listed);
@@ -145,6 +147,7 @@ fn a_landing_sends_no_estimate_until_a_recheck_has_run_to_its_end() {
         ran_s: Some(8.0),
         only_listed: false,
         verdicts: Vec::new(),
+        held: Default::default(),
     };
     turns.went_stale("staging", &commit("a"), &ended);
     assert_eq!(turns.estimate(), None);
@@ -174,10 +177,12 @@ fn settled_checks_say_nothing_about_the_next_recheck() {
 fn only_checks_that_have_to_run_on_the_pushed_commit_are_ended_for_a_moved_tip() {
     let turns = Turns::default();
     let stops = (Heeds::Always, true, AtLimit::Stops);
-    assert_eq!(turns.rules(true, false), stops);
+    assert_eq!(turns.rules(true, false, false), stops);
     let goes_on = (Heeds::Nothing, false, AtLimit::FreesLease);
-    assert_eq!(turns.rules(true, true), goes_on);
-    assert_eq!(turns.rules(false, false).0, Heeds::Nothing);
+    assert_eq!(turns.rules(true, true, false), goes_on);
+    assert_eq!(turns.rules(false, false, false).0, Heeds::Nothing);
+    let finishes = (Heeds::BeforeItBegins, false, AtLimit::Stops);
+    assert_eq!(turns.rules(true, false, true), finishes);
 }
 
 /// Excusing checks that took longer than a turn recomputes the remaining recheck time so the next
@@ -197,4 +202,24 @@ fn excused_checks_say_nothing_about_the_next_recheck() {
     turns.forget_times([check("unit:owed")].iter());
     assert_eq!(turns.recheck_limit(), Limit::Turn);
     assert_eq!(turns.lost_passes(), 1);
+}
+
+/// The held checks run before the others, so a turn needs the time of both. What only one of them
+/// takes decides once the other is answered.
+#[test]
+fn a_recheck_needs_the_time_of_its_held_checks_and_of_the_others_after_them() {
+    let check = |name: &str| name.parse::<CheckName>().unwrap();
+    let mut turns = Turns::default();
+    turns.owes.held.insert(check("unit:held"), 200.0);
+    turns.owes.took.insert(check("unit:a"), 60.0);
+    turns.owes.took.insert(check("unit:b"), 50.0);
+    turns.owes.took.insert(check("unit:known"), 1.0);
+
+    turns.forget_times([&check("unit:known")].into_iter());
+    assert_eq!(turns.recheck_limit(), Limit::TooLong(260.0));
+
+    let cleared = [check("unit:a"), check("unit:b")];
+    turns.settled(&mut cleared.to_vec(), &cleared, true);
+    assert_eq!(turns.recheck_s, Some(200.0));
+    assert_eq!(turns.recheck_limit(), Limit::Turn);
 }

@@ -3,27 +3,44 @@
 //! on.
 
 use std::path::{Path, PathBuf};
-use std::sync::Arc;
+use std::sync::atomic::{AtomicU32, Ordering};
+use std::sync::{Arc, Mutex};
+use std::time::Duration;
 
 use ignite_core::ids::Commit;
 use ignite_core::protocol::client::Exit;
 use ignite_core::protocol::hub::{OpenRegression, ResultKey};
+use ignite_core::traits::Clock;
 
 use super::super::express::{FakeExpress, express_world};
 use super::super::fakes::key;
-use super::turn::{LONG_S, SHORT_S, others_land_during_first_rechecks};
+use super::super::watch::in_activity;
+use super::turn::{LONG_S, SHORT_S, other_lands, others_land_during_first_rechecks};
 use super::{TREE, World, in_verdict_mode, world, world_with_checks};
+use crate::steps;
 
 const LANDING_TREE: &str = "/ignite-test-trees/landing-1";
 
 /// Has `t.1` hold `check`, which is switched off.
 fn switch_off(world: &World, check: &str) {
-    world.hub.hub.set_open_regressions(vec![OpenRegression {
+    hold_off(world, &[check]);
+}
+
+/// Has `t.1` hold `checks`, which are switched off.
+fn hold_off(world: &World, checks: &[&str]) {
+    let held = checks.iter().map(|check| OpenRegression {
         check: check.parse().unwrap(),
         ticket: "t.1".parse().unwrap(),
         off: true,
         retiring: false,
-    }]);
+    });
+    world.hub.hub.set_open_regressions(held.collect());
+}
+
+/// Has `hook` happen while the next recheck without one lists its first checks.
+fn on_listing(world: &World, hook: impl FnOnce() + Send + 'static) {
+    let mut hooks = world.gate.on_replay_listing.lock().unwrap();
+    hooks.push_back(Box::new(hook));
 }
 
 /// `t.1` fixes `a.txt` and holds `unit:both`, which reads `b.txt` as well. While its gate runs,
@@ -236,6 +253,129 @@ fn held_checks_take_a_turn_only_when_they_fit_in_one() {
             .any(|ask| ask["ticket"] == "t.1" && ask["turn"] == true);
         assert_eq!(turn, lands_under_lease, "{said:?}");
     }
+}
+
+/// `t.1` holds `unit:both` and `unit:c`. While the first recheck lists them, which builds their
+/// program, and again while they run, other landings write `c.txt`, and the recheck outlasts a
+/// turn. It used to end at its listing, and the next pass built and ran both checks again.
+#[test]
+fn a_held_check_is_built_and_run_once_while_staging_moves_and_only_the_changed_one_runs_again() {
+    let world = moved_during_the_gate("b.txt", "theirs");
+    hold_off(&world, &["unit:both", "unit:c"]);
+    world.gate.hooks.lock().unwrap().clear();
+    let git = world.git.clone();
+    world.queue_hook(move || git.land_other(&[("b.txt", "theirs"), ("c.txt", "zero")]));
+    let (git, clock) = (world.git.clone(), world.clock.clone());
+    on_listing(&world, move || {
+        git.land_other(&[("c.txt", "one")]);
+        clock.advance(LONG_S);
+    });
+    let (git, count) = (world.git.clone(), AtomicU32::new(0));
+    world.gate.during_recheck(move || {
+        if count.fetch_add(1, Ordering::SeqCst) == 0 {
+            git.land_other(&[("c.txt", "two")]);
+            git.land_other(&[("c.txt", "three")]);
+        }
+    });
+
+    let (_, reply) = in_activity(|| world.land_as("tree-01", "local_a"));
+
+    assert_eq!(reply.exit, Exit::Success, "{}", reply.text);
+    let passes = world.gate.passes.lock().unwrap().clone();
+    assert_eq!(passes[1..], [vec!["unit:both", "unit:c"], vec!["unit:c"]]);
+    // Each listing builds: one for both checks, and one for the check that changed.
+    assert_eq!(judged_in(&world).len() - 1, 2);
+    // The second pass ran in the tree of the first, which holds the builds.
+    assert_eq!(world.trees.leased.lock().unwrap().len(), 1);
+    // The hub gets the passes under the keys of the pushed files.
+    let pushed = world.git.pushes()[0].1.clone();
+    let tree = Path::new(LANDING_TREE);
+    world.git.check_out(tree, &pushed);
+    let mut proven = world.landings()[0].work.replay_passes.clone();
+    proven.sort_by(|a, b| a.check.cmp(&b.check));
+    let on_c = key(&world.ctx, tree, "unit:c", &["c.txt"]);
+    assert_eq!(proven, [key_on_replay(&world), on_c]);
+}
+
+/// Each time the check's program is built, another landing changes what the check reads. The
+/// first build takes too long for a turn, and the second does not. The landing takes its turn by
+/// the second, and nobody can move the tip during it.
+#[test]
+fn a_held_check_takes_its_turn_by_the_time_of_its_last_build() {
+    let world = moved_during_the_gate("b.txt", "theirs");
+    let tries = Arc::new(Mutex::new(Vec::new()));
+    for (n, seconds) in [(1, LONG_S), (2, 200.0), (3, 200.0)] {
+        let (hub, git, clock) = (world.hub.clone(), world.git.clone(), world.clock.clone());
+        let slot = tries.clone();
+        on_listing(&world, move || {
+            let won = other_lands(&hub, &git, n);
+            slot.lock().unwrap().push(won);
+            if won {
+                clock.advance(seconds);
+            }
+        });
+    }
+
+    let (_, reply) = in_activity(|| world.land_as("tree-01", "local_a"));
+
+    assert_eq!(reply.exit, Exit::Success, "{}", reply.text);
+    assert_eq!(*tries.lock().unwrap(), [true, true, false]);
+    assert_eq!(world.hub.turns_taken(), 1);
+    assert_eq!(judged_in(&world).len() - 1, 3);
+    assert_eq!(
+        world.landings()[0].work.replay_passes,
+        [key_on_replay(&world)]
+    );
+}
+
+/// The other checks of a turn outlast it, after the held check has passed in it. The turn ends at
+/// its limit and pushes nothing. The next pass does not run the held check again.
+#[test]
+fn a_held_check_that_passed_in_a_turn_that_was_cut_off_does_not_run_again() {
+    let mut world = moved_during_the_gate("b.txt", "theirs");
+    world.ctx.config.land.recheck_builds = true;
+    world.gate.builds.lock().unwrap().push("unit");
+    switch_off(&world, "unit:c");
+    world.gate.hooks.lock().unwrap().clear();
+    let both = |n: &str| [("b.txt", n.to_owned()), ("c.txt", n.to_owned())];
+    let land = move |git: &super::super::fakes::TestGit, n: &str| {
+        let edits = both(n);
+        git.land_other(&edits.each_ref().map(|(path, text)| (*path, text.as_str())));
+    };
+    let git = world.git.clone();
+    world.queue_hook(move || land(&git, "one"));
+    let (hub, git, clock) = (world.hub.clone(), world.git.clone(), world.clock.clone());
+    let (began, count) = (Mutex::new(None), AtomicU32::new(0));
+    // Each recheck runs the held check, then the checks of the build family.
+    world.gate.during_recheck(move || {
+        match count.fetch_add(1, Ordering::SeqCst) + 1 {
+            2 => {
+                assert!(hub.other_takes("staging", || land(&git, "two")));
+                clock.advance(60.0);
+            }
+            3 => {
+                assert_eq!(hub.holder("staging").as_deref(), Some("m-1:t.1"));
+                *began.lock().unwrap() = Some(clock.now());
+            }
+            4 => {
+                clock.advance(SHORT_S);
+                let activity = steps::current().expect("the landing's activity");
+                assert!(activity.wait_stop_requested(Duration::from_secs(120)));
+                let began = began.lock().unwrap().expect("the turn");
+                assert!(clock.now().seconds_since(began) <= SHORT_S);
+            }
+            _ => {}
+        }
+    });
+
+    let (_, reply) = in_activity(|| world.land_as("tree-01", "local_a"));
+
+    assert_eq!(reply.exit, Exit::Success, "{}", reply.text);
+    let ended = "turn ended after 4 minutes";
+    assert!(reply.text.contains(ended), "{}", reply.text);
+    let passes = world.gate.passes.lock().unwrap().clone();
+    assert_eq!(passes[1..], [["unit:c"], ["unit:c"]]);
+    assert_eq!(world.git.pushes().len(), 1);
 }
 
 /// Strict mode, a change to Ignite's own source and one the express lane takes gate the change on

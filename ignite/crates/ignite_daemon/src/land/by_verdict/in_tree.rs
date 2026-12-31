@@ -62,7 +62,8 @@ impl Landing {
     /// kept tree ends first, so that the lease is not held for a cold build. The held checks run
     /// first, and nothing else runs when one of them did not pass. A run on the replayed commit
     /// outside a turn gives up when `staging` has moved before it begins, or moves during it in a
-    /// way that makes it useless (see [`stale`]). Checks whose pass counts on any tip
+    /// way that makes it useless (see [`stale`]). One that owes held checks or repairs goes on once
+    /// it has begun ([`Recheck::finishes`]). Checks whose pass counts on any tip
     /// ([`Recheck::counts_on_any_tip`]) ignore tip moves even during checkout. When they outlast a turn,
     /// the lease is freed and they go on. `Ok(Err)` says why the pass ended first.
     #[allow(clippy::too_many_arguments)]
@@ -114,7 +115,8 @@ impl Landing {
         };
         let counts = *commit == candidate.head
             && recheck.counts_on_any_tip(&ctx.config.land.recheck_on_overlap);
-        let (heeds, skips, at_limit) = turns.rules(*commit == candidate.head, counts);
+        let (heeds, skips, at_limit) =
+            turns.rules(*commit == candidate.head, counts, recheck.finishes());
         let in_turn = turns.has_turn();
         // A fixed turn excludes other pushes. Checks that count on any tip can
         // outlast their lease, so keep watching them for conflicts.
@@ -122,6 +124,7 @@ impl Landing {
         let mut families = recheck.tree_families.to_vec();
         families.extend(recheck.held.iter().map(|check| check.family().to_owned()));
         let mut partial_verdicts = Vec::new();
+        let mut partial_held = (CheckRun::default(), 0.0);
         let mut cut_off = None;
         let mut moved = None;
         let mut answered = false;
@@ -152,9 +155,9 @@ impl Landing {
                 });
             if steps::stop_requested() {
                 if let Ok(Some((found, tree))) = replay {
-                    partial_verdicts = match found {
-                        Ok((verdicts, ..)) => verdicts,
-                        Err(stale) => stale.verdicts,
+                    (partial_verdicts, partial_held) = match found {
+                        Ok((verdicts, held, ..)) => (verdicts, held),
+                        Err(stale) => (stale.verdicts, stale.held),
                     };
                     cut_off = Some(tree);
                 }
@@ -191,8 +194,10 @@ impl Landing {
             }
             if !on_replay {
                 partial_verdicts.clear();
+                partial_held = (CheckRun::default(), 0.0);
             }
             turns.remember_verdicts(&candidate.onto, &partial_verdicts, 0.0);
+            turns.remember_held(&candidate.onto, &partial_held.0, partial_held.1);
             let why = turns.ahead_stopped();
             let why = why.unwrap_or_else(|| turns.over_limit("recheck"));
             return Ok(Err(Ended::new(why, &partial_verdicts)));
@@ -235,8 +240,10 @@ impl Landing {
             Some((Err(mut stale), tree)) => {
                 if !on_replay {
                     stale.verdicts.clear();
+                    stale.held = (CheckRun::default(), 0.0);
                 }
                 turns.remember_verdicts(&candidate.onto, &stale.verdicts, 0.0);
+                turns.remember_held(&candidate.onto, &stale.held.0, stale.held.1);
                 if let Some(files) = stale.conflicts.clone() {
                     let tip = stale.tip;
                     let settled = Settled::Conflicts { tip, files };
@@ -320,8 +327,7 @@ impl Landing {
             let held = self.run_held(ctx, tree, recheck.held, options, reads);
             let refused = !held::unproven(recheck.held, &held).is_empty();
             let held_s = ctx.clock.now().seconds_since(started).max(0.0);
-            let offset = (held_s * 1000.0) as u64;
-            let mut verdicts = if refused || recheck.judges_nothing() {
+            let verdicts = if refused || recheck.judges_nothing() {
                 Vec::new()
             } else {
                 self.gate.run_replay(
@@ -335,9 +341,6 @@ impl Landing {
                     reads,
                 )
             };
-            for verdict in &mut verdicts {
-                verdict.took_ms += offset;
-            }
             (verdicts, (held, held_s), reads.take())
         };
         let ran = if let Some((heeds, skips)) = watch {
@@ -347,9 +350,10 @@ impl Landing {
         };
         let seconds = ctx.clock.now().seconds_since(started);
         ran.map(|(verdicts, held, reads)| (verdicts, held, seconds, reads))
-            .map_err(|(mut stale, (verdicts, _, _))| {
+            .map_err(|(mut stale, (verdicts, held, _))| {
                 stale.ran_s = Some(seconds);
                 stale.verdicts = verdicts;
+                stale.held = held;
                 stale
             })
     }

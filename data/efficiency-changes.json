@@ -6215,5 +6215,10 @@
     "label": "A ticket for a check family with no verdict at `master` for a day stays closed for 8 hours after a landing closes it, so the fix can be released and a sweep can run. On December 30, 2026 the `client-autoplay` ticket reopened 7 minutes after its fix landed and the `client-test` ticket reopened twice, and each time another worker investigated the same wait.",
     "metric": "bead.dollars",
     "expect": "down"
+  },
+  {
+    "label": "A replay that owes a switched-off check of its ticket, or a repair, runs to its end although `staging` moves. Each pass is kept, the next one runs only the checks whose inputs changed, in the same tree, and the time of the last build decides about a turn. On December 30, 2026 one such landing built `rust-tests` 11 times in its replays (36 minutes) before it landed.",
+    "metric": "ignite.landing-minutes",
+    "expect": "down"
   }
 ]
