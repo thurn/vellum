@@ -26310,5 +26310,36 @@
       "exists--or as it most recently existed--that does it, not the ",
       "ability.\""
     ]
+  },
+  {
+    "oracle": "forge",
+    "card": "Merfolk Branchwalker",
+    "scenario": [
+      "Merfolk Branchwalker phased out before its trigger resolves still ",
+      "explores"
+    ],
+    "reason": [
+      "Forge gives a phased-out card no property unless the property asks for ",
+      "phased-out cards, so Wildgrowth Walker's 'a creature you control' does ",
+      "not match the Branchwalker that explored after phasing out, and the ",
+      "Walker does not trigger. The ability reads the Branchwalker's last ",
+      "known information, which says its controller had a creature."
+    ],
+    "code": [
+      "forge-game/src/main/java/forge/game/card/CardProperty.java",
+      "#cardHasProperty"
+    ],
+    "cr": [
+      "CR 701.44b (https://yawgatog.com/resources/magic-rules/#R70144b): \"A ",
+      "permanent “explores” after the process described in rule 701.44a is ",
+      "complete, even if some or all of those actions were impossible.\" CR ",
+      "608.2h (https://yawgatog.com/resources/magic-rules/#R6082h): \"If the ",
+      "effect requires information from a specific object, including the ",
+      "source of the ability itself, the effect uses the current information ",
+      "of that object if it's in the public zone it was expected to be in; if ",
+      "it's no longer in that zone, or if the effect has moved it from a ",
+      "public zone to a hidden zone, the effect uses the object's last known ",
+      "information.\""
+    ]
   }
 ]
