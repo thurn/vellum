@@ -492,10 +492,16 @@ remembered. Four rules replace that:
    them names every field of the game's state, and doesn't compile when a new
    one is missing.
 
-Each batch plays its own cards in pairs (`just card pairs`, about 4 seconds of
-CPU a card), so every card has been through it by the end of the sprint. A card
-that differs is not done. Random four-player games are played in pairs each
-night for what one card alone doesn't show.
+Once these rules have landed, one run plays all 31,600 cards in pairs, about 35
+hours of CPU on the fleet's machines. Its differences are sorted by cause, so
+that each cause is fixed once and not again by every batch that meets it. The
+cards that still differ then stand in a list,
+`data/token-stack-differences.txt`, which only gets shorter, and the card check
+plays every other card in pairs from then on.
+
+Until that run is done, each batch plays its own cards in pairs
+(`just card pairs`), and a card that differs is not done. Random four-player
+games are played in pairs each night for what one card alone doesn't show.
 
 ### The question after each bug
 
@@ -738,6 +744,7 @@ except the one ticket that tests them, and any account may take them.
 | `just sprint spellings`                                                                | `tools/src/vellum_tools/sprint/`                                                                      | day 3      | the vocabulary tickets search by hand                                |
 | Tokens carry their count (the first of the five changes)                               | `vellum_kernel`, `engine/clippy.toml`                                                                 | day 7      | the token family swaps with a later day                              |
 | Paired games, and the other three rules for token stacks                               | `engine/crates/vellum_scenario/src/run/`, `engine/crates/vellum_rules/src/`                           | day 7      | the token family swaps with a later day                              |
+| The run over all cards in pairs                                                        | the fleet's machines                                                                                  | day 7      | each batch plays its own cards in pairs                              |
 | `just sprint gallery`                                                                  | `tools/src/vellum_tools/sprint/`                                                                      | January 10 | the steward attaches the films by hand                               |
 
 A change to Ignite lands alone, so its three rows are three tickets. Each tool
