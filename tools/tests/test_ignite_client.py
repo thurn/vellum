@@ -1071,8 +1071,7 @@ def test_validation_and_landing_replay_reuse_unchanged_results(
     monkeypatch.setattr(client_validation.paths, "DATA", tmp_path)
     monkeypatch.setattr(client_validation, "unmade_fixtures", lambda *_: [])
     # The mechanic records have their own tests (`test_client_mechanics.py`).
-    monkeypatch.setattr(client_validation.mechanics, "problems", lambda *_: [])
-    monkeypatch.setattr(client_validation.calendar, "all_mechanics", frozenset)
+    monkeypatch.setattr(client_validation, "mechanic_problems", list)
     commands: list[str] = []
 
     def run(command: list[str], **_options: object) -> subprocess.CompletedProcess[str]:
