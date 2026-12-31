@@ -58,11 +58,7 @@ impl Ctx {
     /// counts.
     pub(in crate::render) fn mana_for_each(&mut self, color: ManaColor, amount: Amount) -> String {
         let symbol = crate::render::words::symbol(color);
-        if amount == Amount::ThatMany
-            && let Some(counted) = self.counted
-        {
-            format!("pay {symbol} for each {}", counted.each())
-        } else if let Amount::Counters(objects, kind) = amount {
+        if let Amount::Counters(objects, kind) = amount {
             let on = self.objects(objects);
             format!("pay {symbol} for each {} counter on {on}", kind.name())
         } else {
