@@ -50,7 +50,7 @@ pub mod scenarios {
             .interaction(&[Card::DressDown])
             .battlefield(P0, &[Card::DressDown, Card::SaprolingBurst])
             .actions(&[
-                ME.activates(Card::SaprolingBurst),
+                ME.activates(Card::SaprolingBurst, 2),
                 Resolve,
                 ME.controls(Token::SaprolingToken.name, 0),
             ]),
