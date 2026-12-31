@@ -382,12 +382,20 @@ fn a_trains_whole_listing_serves_the_trains_after_it_for_3_hours_and_no_sweep() 
 /// On December 28, 2026 trains stopped four whole listings, and the next sweep of a newer
 /// `master` started again with the first card. A sweep now goes on at the `master` it began
 /// with, for 12 hours, even in a new process.
+///
+/// On December 30 `client-autoplay` had waited longer than the costly family. The sweeps went back
+/// to the earlier `master` and left the listing out there, round after round, while the shipped
+/// `master` went unswept. The overdue families now run at the shipped `master` first.
 #[test]
 fn a_whole_listing_that_a_train_stops_is_finished_after_a_newer_master_arrives() {
-    for (later_h, resumes) in [(0.0, true), (12.0, false)] {
+    for (later_h, resumes, overdue) in [
+        (0.0, true, false),
+        (12.0, false, false),
+        (0.0, true, true),
+    ] {
         let (fleet, verifier) = swept();
         let path = ignite_core::test_files::temp_dir().join(format!(
-            "ignite-unfinished-listing-{resumes}-{}.db",
+            "ignite-unfinished-listing-{resumes}-{overdue}-{}.db",
             std::process::id()
         ));
         let _ = std::fs::remove_file(&path);
@@ -416,6 +424,10 @@ fn a_whole_listing_that_a_train_stops_is_finished_after_a_newer_master_arrives()
             assert!(matches!(outcome, TipOutcome::Swept { .. }), "{outcome:?}");
             (tip, partly(&fleet).is_empty())
         };
+        if overdue {
+            measure(&fleet, &[("unit", 30.0), ("zeta", 2.0)]);
+            assert_eq!(next(&mut verifier).0, commit("cccc011"));
+        }
         if resumes {
             assert_eq!(next(&mut verifier), (earlier, true));
         }

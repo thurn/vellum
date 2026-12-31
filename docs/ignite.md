@@ -7085,6 +7085,14 @@ generation it has passed.
   newest `master`. While the family is listed, the sweep stops for a train that
   must be cut, verified or recovered on this machine, but not for a portable
   batch, which another machine runs.
+- A sweep does not go back to that earlier `master` while another family has
+  waited longer for a verdict, as described above. It first sweeps the newest
+  `master` without the costly family, and the round after that goes back and
+  finishes the listing. Until December 30, 2026 it went back at once and then
+  left the listing out there too, so nothing released it from the old commit.
+  That afternoon cygnus swept a `master` that a train had already replaced in
+  three rounds in a row. One of them built for 23 minutes and ran 37 checks,
+  while `client-autoplay` went over 24 hours without a verdict.
 - On December 28, 2026, between 11:30 AM and 1:25 PM Pacific, trains stopped
   four whole listings of `script`, which had used 8.4 CPU-hours. One on jarvis
   stopped for a verification. Of three on cygnus, one stopped while `staging`

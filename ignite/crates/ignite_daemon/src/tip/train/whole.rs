@@ -51,6 +51,10 @@
 //! verdict. So when another family has waited longer, and more than half the verdict bound, the
 //! sweep first lists and runs everything but the costly families. The next round at the same
 //! `master` lists those (see [`TipVerifier::postponed_listings`]).
+//!
+//! While the newest `master` has such overdue families, no sweep goes back to an earlier `master`
+//! to finish a whole listing. Until that evening a verifier did go back, and then left the listing
+//! out there too, so it went on sweeping a `master` that was no longer shipped.
 
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -204,12 +208,14 @@ impl TipVerifier {
     }
 
     /// The earlier `master` at which this verifier's sweep began a whole listing and has not
-    /// finished, now that `master` is newer.
+    /// finished, now that `master` is newer. There is none while a sweep of `master` would
+    /// postpone the listing: the families that have waited longer are owed verdicts at `master`,
+    /// and going back without making the listing would never finish it.
     pub(super) fn unfinished_whole_sweep(&self, ctx: &Context, master: &Commit) -> Option<Commit> {
         self.canonical_platform(ctx)?;
         let making = self.whole.making(ctx.clock.now())?;
         let earlier = making != master && ctx.git.is_ancestor(making, master).unwrap_or(false);
-        earlier.then(|| making.clone())
+        (earlier && self.postponed_listings(ctx, master).is_empty()).then(|| making.clone())
     }
 
     /// The files a sweep of `master` lists each costly family for: those edited since the last

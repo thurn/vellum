@@ -136,7 +136,7 @@ impl TipVerifier {
     /// A sweep of the deferred checks at `master`, when `[train] sweep_deferred` is on and this
     /// verifier has not yet swept `master` to the end, or listed a costly family there only in
     /// part and is due to list it whole. A sweep that began a whole listing at an earlier
-    /// `master` goes on there first.
+    /// `master` goes on there first, unless other families have waited longer for a verdict.
     pub(in crate::tip) fn sweep_target(&self, ctx: &Context, master: &Commit) -> Option<Selected> {
         if self.work.replay_waits() {
             return None;
@@ -291,7 +291,8 @@ impl TipVerifier {
         self.own_outputs.clear();
         let coverage = ctx.hub.tip_coverage()?;
         let scope = Scope::new(ctx, self, master, master, &coverage)?;
-        let postponed = self.postponed_listings(ctx, master);
+        // A sweep that went back to an earlier `master` did so to list, so it postpones nothing.
+        let postponed = self.postponed_listings(ctx, &current);
         if !postponed.is_empty() {
             let families: Vec<&str> = postponed.iter().map(String::as_str).collect();
             eprintln!(
