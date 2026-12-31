@@ -6,6 +6,7 @@
 //! {1}, {T}: The next time target player would roll one or more dice this turn, instead they roll
 //! that many dice plus one and you choose one of those rolls to ignore.
 // End of the generated card header.
+// Provisional (oracle-gap, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
