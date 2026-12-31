@@ -26,3 +26,49 @@ pub static CARD: CardDef = Printed::SoulScarMage
         )),
     ])
     .card();
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    pub const SCENARIOS: &[Scenario] = &[
+Scenario::new("A creature Magma Spray damages under Soul-Scar Mage is exiled though the damage was counters").interaction(&[Card::MagmaSpray])
+    .seed(0)
+    .at(1, P0, TurnStep::PrecombatMain)
+    .battlefield(P0, &[Card::SoulScarMage, Card::Mountain])
+    .hand(P0, &[Card::MagmaSpray])
+    .library(P0, &[Card::Island; 20])
+    .battlefield(P1, &[Card::GrizzlyBears])
+    .library(P1, &[Card::Island; 20])
+    .actions(&[
+        Action::cast(P0, Card::MagmaSpray),
+        Action::choose(P0, DecisionKind::Target, Card::GrizzlyBears),
+        Action::AdvanceTo { turn: 1, step: TurnStep::BeginningOfCombat },
+        Action::assert(Assertion::Controls { player: P0, card: Card::SoulScarMage, count: 1 }),
+        Action::assert(Assertion::Count { player: P0, zone: Zone::Graveyard, card: Some(Card::MagmaSpray), count: 1 }),
+        Action::assert(Assertion::Controls { player: P1, card: Card::GrizzlyBears, count: 0 }),
+        Action::assert(Assertion::Pt { player: P0, card: Card::SoulScarMage, token: false, power: 2, toughness: 3 }),
+        Action::assert(Assertion::Count { player: P1, zone: Zone::Graveyard, card: Some(Card::GrizzlyBears), count: 0 }),
+        Action::assert(Assertion::Count { player: P1, zone: Zone::Exile, card: Some(Card::GrizzlyBears), count: 1 }),
+    ]),
+Scenario::new("A creature Incendiary Flow damages under Soul-Scar Mage dies, because no damage was dealt to it").interaction(&[Card::IncendiaryFlow, Card::HillGiant])
+    .seed(0)
+    .at(1, P0, TurnStep::PrecombatMain)
+    .battlefield(P0, &[Card::Mountain, Card::Mountain, Card::SoulScarMage])
+    .hand(P0, &[Card::IncendiaryFlow])
+    .library(P0, &[Card::Island; 20])
+    .battlefield(P1, &[Card::HillGiant])
+    .library(P1, &[Card::Island; 20])
+    .actions(&[
+        Action::cast(P0, Card::IncendiaryFlow),
+        Action::choose(P0, DecisionKind::Target, Card::HillGiant),
+        Action::AdvanceTo { turn: 1, step: TurnStep::BeginningOfCombat },
+        Action::assert(Assertion::Controls { player: P0, card: Card::SoulScarMage, count: 1 }),
+        Action::assert(Assertion::Count { player: P0, zone: Zone::Graveyard, card: Some(Card::IncendiaryFlow), count: 1 }),
+        Action::assert(Assertion::Controls { player: P1, card: Card::HillGiant, count: 0 }),
+        Action::assert(Assertion::Pt { player: P0, card: Card::SoulScarMage, token: false, power: 2, toughness: 3 }),
+        Action::assert(Assertion::Count { player: P1, zone: Zone::Graveyard, card: Some(Card::HillGiant), count: 1 }),
+        Action::assert(Assertion::Count { player: P1, zone: Zone::Exile, card: Some(Card::HillGiant), count: 0 }),
+    ]),
+    ];
+}

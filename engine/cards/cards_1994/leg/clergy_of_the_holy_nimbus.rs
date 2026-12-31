@@ -30,5 +30,64 @@ pub static CARD: CardDef = Printed::ClergyOfTheHolyNimbus
 pub mod scenarios {
     use crate::prelude::*;
 
-    pub const SCENARIOS: &[Scenario] = &[];
+    pub const SCENARIOS: &[Scenario] = &[
+        Scenario::new("Clergy of the Holy Nimbus regenerates from Doom Blade")
+            .interaction(&[Card::DoomBlade])
+            .seed(0)
+            .at(1, P0, TurnStep::PrecombatMain)
+            .battlefield(P0, &[Card::Swamp, Card::Swamp])
+            .hand(P0, &[Card::DoomBlade])
+            .library(P0, &[Card::Island; 20])
+            .battlefield(P1, &[Card::ClergyOfTheHolyNimbus])
+            .library(P1, &[Card::Island; 20])
+            .actions(&[
+                Action::cast(P0, Card::DoomBlade),
+                Action::AdvanceTo {
+                    turn: 1,
+                    step: TurnStep::BeginningOfCombat,
+                },
+                Action::assert(Assertion::Count {
+                    player: P0,
+                    zone: Zone::Graveyard,
+                    card: Some(Card::DoomBlade),
+                    count: 1,
+                }),
+                Action::assert(Assertion::Controls {
+                    player: P1,
+                    card: Card::ClergyOfTheHolyNimbus,
+                    count: 1,
+                }),
+            ]),
+        Scenario::new("Wrath of God stops Clergy of the Holy Nimbus from regenerating")
+            .interaction(&[Card::WrathOfGod])
+            .seed(0)
+            .at(1, P0, TurnStep::PrecombatMain)
+            .battlefield(
+                P0,
+                &[Card::Plains, Card::Plains, Card::Plains, Card::Plains],
+            )
+            .hand(P0, &[Card::WrathOfGod])
+            .library(P0, &[Card::Island; 20])
+            .battlefield(P1, &[Card::ClergyOfTheHolyNimbus])
+            .library(P1, &[Card::Island; 20])
+            .actions(&[
+                Action::cast(P0, Card::WrathOfGod),
+                Action::AdvanceTo {
+                    turn: 1,
+                    step: TurnStep::BeginningOfCombat,
+                },
+                Action::assert(Assertion::Count {
+                    player: P0,
+                    zone: Zone::Graveyard,
+                    card: Some(Card::WrathOfGod),
+                    count: 1,
+                }),
+                Action::assert(Assertion::Count {
+                    player: P1,
+                    zone: Zone::Graveyard,
+                    card: Some(Card::ClergyOfTheHolyNimbus),
+                    count: 1,
+                }),
+            ]),
+    ];
 }

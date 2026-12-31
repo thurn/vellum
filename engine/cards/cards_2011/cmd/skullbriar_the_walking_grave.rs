@@ -22,3 +22,40 @@ pub static CARD: CardDef = Printed::SkullbriarTheWalkingGrave
     ])
     .wordings(&[Wording::of(0).refers(&[(1, Reference::It)])])
     .card();
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("Cloudshift removes Skullbriar's counters as it goes to exile")
+                .interaction(&[Card::Battlegrowth, Card::Cloudshift])
+                .seed(0)
+                .at(1, P0, TurnStep::Upkeep)
+                .library(P0, &[Card::Island; 20])
+                .battlefield(
+                    P1,
+                    &[Card::SkullbriarTheWalkingGrave, Card::Plains, Card::Forest],
+                )
+                .hand(P1, &[Card::Battlegrowth, Card::Cloudshift])
+                .library(P1, &[Card::Island; 20])
+                .actions(&[
+                    Action::cast(P1, Card::Battlegrowth),
+                    Action::pass(P1),
+                    Action::pass(P1),
+                    Action::pass(P1),
+                    Action::cast(P1, Card::Cloudshift),
+                    Action::AdvanceTo {
+                        turn: 1,
+                        step: TurnStep::BeginningOfCombat,
+                    },
+                    Action::assert(Assertion::Counters {
+                        player: P1,
+                        card: Card::SkullbriarTheWalkingGrave,
+                        kind: CounterKind::PlusOne,
+                        count: 1,
+                    }),
+                ]),
+        ];
+}

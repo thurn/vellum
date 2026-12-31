@@ -34,3 +34,51 @@ pub static CARD: CardDef = Printed::SanctifierEnVec
         )),
     ])
     .card();
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    pub const SCENARIOS: &[Scenario] = &[Scenario::new(
+        "Sanctifier en-Vec exiles black and red cards from graveyards as it enters",
+    )
+    .interaction(&[Card::Divination, Card::LightningBolt, Card::FatalPush])
+    .seed(0)
+    .at(1, P0, TurnStep::PrecombatMain)
+    .battlefield(P0, &[Card::Plains, Card::Plains])
+    .hand(P0, &[Card::SanctifierEnVec])
+    .graveyard(P0, &[Card::Divination, Card::LightningBolt])
+    .library(P0, &[Card::Island; 20])
+    .graveyard(P1, &[Card::FatalPush])
+    .library(P1, &[Card::Island; 20])
+    .actions(&[
+        Action::cast(P0, Card::SanctifierEnVec),
+        Action::AdvanceTo {
+            turn: 1,
+            step: TurnStep::End,
+        },
+        Action::assert(Assertion::Controls {
+            player: P0,
+            card: Card::SanctifierEnVec,
+            count: 1,
+        }),
+        Action::assert(Assertion::Count {
+            player: P0,
+            zone: Zone::Graveyard,
+            card: Some(Card::Divination),
+            count: 1,
+        }),
+        Action::assert(Assertion::Count {
+            player: P0,
+            zone: Zone::Exile,
+            card: Some(Card::LightningBolt),
+            count: 1,
+        }),
+        Action::assert(Assertion::Count {
+            player: P1,
+            zone: Zone::Exile,
+            card: Some(Card::FatalPush),
+            count: 1,
+        }),
+    ])];
+}

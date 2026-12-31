@@ -76,5 +76,54 @@ pub mod scenarios {
                 THEM.has(Zone::Exile, Prop::Vanilla, 1),
                 THEM.has(Zone::Graveyard, Prop::Vanilla, 0),
             ]),
+        Scenario::new("Anafenza exiles a creature that dies in combat with it")
+            .interaction(&[Card::SkyrakerGiant])
+            .seed(0)
+            .at(1, P0, TurnStep::PrecombatMain)
+            .battlefield(P0, &[Card::AnafenzaTheForemost])
+            .library(P0, &[Card::Island; 20])
+            .battlefield(P1, &[Card::SkyrakerGiant])
+            .library(P1, &[Card::Island; 20])
+            .actions(&[
+                Action::answer(P0, DecisionKind::Attacker, Pick::Done),
+                Action::pass(P1),
+                Action::choose(P1, DecisionKind::Attacker, Card::SkyrakerGiant),
+                Action::choose(P0, DecisionKind::Blocker, Card::AnafenzaTheForemost),
+                Action::AdvanceTo {
+                    turn: 2,
+                    step: TurnStep::PostcombatMain,
+                },
+                Action::assert(Assertion::Life {
+                    player: P0,
+                    life: 20,
+                }),
+                Action::assert(Assertion::Life {
+                    player: P1,
+                    life: 20,
+                }),
+                Action::assert(Assertion::Count {
+                    player: P0,
+                    zone: Zone::Exile,
+                    card: Some(Card::SkyrakerGiant),
+                    count: 0,
+                }),
+                Action::assert(Assertion::Count {
+                    player: P1,
+                    zone: Zone::Exile,
+                    card: Some(Card::SkyrakerGiant),
+                    count: 1,
+                }),
+                Action::assert(Assertion::Controls {
+                    player: P0,
+                    card: Card::AnafenzaTheForemost,
+                    count: 0,
+                }),
+                Action::assert(Assertion::Count {
+                    player: P0,
+                    zone: Zone::Graveyard,
+                    card: Some(Card::AnafenzaTheForemost),
+                    count: 1,
+                }),
+            ]),
     ];
 }

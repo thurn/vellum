@@ -91,5 +91,48 @@ pub mod scenarios {
                 THEM.has(Zone::Graveyard, Card::PulmonicSliver, 0),
                 THEM.library_top(&[Card::PulmonicSliver]),
             ]),
+        Scenario::new(
+            "Pulmonic Sliver lets a destroyed Sliver go to the top of its owner's library",
+        )
+        .interaction(&[Card::VenomSliver, Card::DoomBlade])
+        .seed(0)
+        .at(1, P0, TurnStep::PrecombatMain)
+        .battlefield(P0, &[Card::PulmonicSliver, Card::VenomSliver])
+        .library(P0, &[Card::Island; 20])
+        .battlefield(P1, &[Card::Swamp, Card::Swamp])
+        .hand(P1, &[Card::DoomBlade])
+        .library(P1, &[Card::Island; 20])
+        .actions(&[
+            Action::cast(P1, Card::DoomBlade),
+            Action::choose(P1, DecisionKind::Target, Card::VenomSliver),
+            Action::answer(P0, DecisionKind::YesNo, Pick::Yes),
+            Action::AdvanceTo {
+                turn: 1,
+                step: TurnStep::BeginningOfCombat,
+            },
+            Action::assert(Assertion::Count {
+                player: P1,
+                zone: Zone::Graveyard,
+                card: Some(Card::DoomBlade),
+                count: 1,
+            }),
+            Action::assert(Assertion::Count {
+                player: P0,
+                zone: Zone::Graveyard,
+                card: Some(Card::VenomSliver),
+                count: 0,
+            }),
+            Action::assert(Assertion::Controls {
+                player: P0,
+                card: Card::VenomSliver,
+                count: 0,
+            }),
+            Action::assert(Assertion::Count {
+                player: P0,
+                zone: Zone::Library,
+                card: Some(Card::VenomSliver),
+                count: 1,
+            }),
+        ]),
     ];
 }

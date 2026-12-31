@@ -171,5 +171,61 @@ pub mod scenarios {
                     toughness: 2,
                 }),
             ]),
+        Scenario::new(
+            "Hardened Scales adds to the counter Metallic Mimic gives an entering Construct",
+        )
+        .interaction(&[Card::HardenedScales, Card::HangarbackWalker])
+        .seed(0)
+        .at(1, P0, TurnStep::PrecombatMain)
+        .battlefield(
+            P0,
+            &[
+                Card::HardenedScales,
+                Card::Wastes,
+                Card::Wastes,
+                Card::Wastes,
+                Card::Wastes,
+            ],
+        )
+        .hand(P0, &[Card::MetallicMimic, Card::HangarbackWalker])
+        .library(P0, &[Card::Island; 20])
+        .library(P1, &[Card::Island; 20])
+        .actions(&[
+            Action::cast(P0, Card::MetallicMimic),
+            Action::answer(
+                P0,
+                DecisionKind::ChooseObject,
+                Pick::Named { name: "Construct" },
+            ),
+            Action::cast(P0, Card::HangarbackWalker),
+            Action::answer(P0, DecisionKind::X, Pick::Number { n: 1 }),
+            Action::AdvanceTo {
+                turn: 1,
+                step: TurnStep::BeginningOfCombat,
+            },
+            Action::assert(Assertion::Controls {
+                player: P0,
+                card: Card::MetallicMimic,
+                count: 1,
+            }),
+            Action::assert(Assertion::Controls {
+                player: P0,
+                card: Card::HangarbackWalker,
+                count: 1,
+            }),
+            Action::assert(Assertion::Counters {
+                player: P0,
+                card: Card::HangarbackWalker,
+                kind: CounterKind::PlusOne,
+                count: 3,
+            }),
+            Action::assert(Assertion::Pt {
+                player: P0,
+                card: Card::HangarbackWalker,
+                token: false,
+                power: 3,
+                toughness: 3,
+            }),
+        ]),
     ];
 }

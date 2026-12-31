@@ -118,5 +118,27 @@ pub mod scenarios {
             .battlefield(P0, &[HUMILITY, Card::Tarmogoyf])
             .graveyard(P0, &[Prop::Flier, Prop::Sorcery, Prop::Instant])
             .actions(&[ME.pt(Card::Tarmogoyf, 1, 1)]),
+        Scenario::new("Humility makes Masumaro 1/1 whatever its controller's hand holds")
+            .interaction(&[Card::MasumaroFirstToLive])
+            .seed(0)
+            .at(1, P0, TurnStep::PrecombatMain)
+            .battlefield(P0, &[Card::Humility])
+            .library(P0, &[Card::Island; 20])
+            .battlefield(P1, &[Card::MasumaroFirstToLive])
+            .hand(P1, &[Card::Plains, Card::Plains, Card::Plains])
+            .library(P1, &[Card::Island; 20])
+            .actions(&[
+                Action::AdvanceTo {
+                    turn: 1,
+                    step: TurnStep::PrecombatMain,
+                },
+                Action::assert(Assertion::Pt {
+                    player: P1,
+                    card: Card::MasumaroFirstToLive,
+                    token: false,
+                    power: 1,
+                    toughness: 1,
+                }),
+            ]),
     ];
 }

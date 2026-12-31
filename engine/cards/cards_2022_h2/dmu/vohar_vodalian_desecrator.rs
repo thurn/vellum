@@ -36,3 +36,53 @@ pub static CARD: CardDef = Printed::VoharVodalianDesecrator
     ])
     .wordings(&[Wording::of(0).joined(&[Join::Then, Join::Stop, Join::And])])
     .card();
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    pub const SCENARIOS: &[Scenario] = &[Scenario::new(
+        "A spell cast with Vohar's permission is exiled instead of going to the graveyard",
+    )
+    .interaction(&[Card::LavaSpike])
+    .seed(0)
+    .at(1, P0, TurnStep::PrecombatMain)
+    .battlefield(
+        P0,
+        &[
+            Card::VoharVodalianDesecrator,
+            Card::Mountain,
+            Card::Mountain,
+            Card::Mountain,
+        ],
+    )
+    .graveyard(P0, &[Card::LavaSpike])
+    .library(P0, &[Card::Island; 20])
+    .library(P1, &[Card::Island; 20])
+    .actions(&[
+        Action::activate(P0, Card::VoharVodalianDesecrator, 1),
+        Action::pass(P0),
+        Action::cast(P0, Card::LavaSpike),
+        Action::answer(P0, DecisionKind::Target, Pick::Player { player: P1 }),
+        Action::AdvanceTo {
+            turn: 1,
+            step: TurnStep::End,
+        },
+        Action::assert(Assertion::Life {
+            player: P1,
+            life: 17,
+        }),
+        Action::assert(Assertion::Count {
+            player: P0,
+            zone: Zone::Exile,
+            card: Some(Card::LavaSpike),
+            count: 1,
+        }),
+        Action::assert(Assertion::Count {
+            player: P1,
+            zone: Zone::Exile,
+            card: Some(Card::LavaSpike),
+            count: 0,
+        }),
+    ])];
+}

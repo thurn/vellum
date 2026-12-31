@@ -20,3 +20,48 @@ pub static CARD: CardDef = Printed::Progenitus
         Ability::replacing(&Replacement::this_shuffled_instead(Zone::Graveyard)).everywhere(),
     ])
     .card();
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("Progenitus under Humility goes to the graveyard when sacrificed")
+                .interaction(&[Card::Humility, Card::DiabolicEdict])
+                .seed(0)
+                .at(1, P0, TurnStep::PrecombatMain)
+                .battlefield(
+                    P0,
+                    &[Card::Progenitus, Card::Humility, Card::Swamp, Card::Swamp],
+                )
+                .hand(P0, &[Card::DiabolicEdict])
+                .library(P0, &[Card::Island; 20])
+                .library(P1, &[Card::Island; 20])
+                .actions(&[
+                    Action::cast(P0, Card::DiabolicEdict),
+                    Action::answer(P0, DecisionKind::Target, Pick::Player { player: P0 }),
+                    Action::AdvanceTo {
+                        turn: 1,
+                        step: TurnStep::BeginningOfCombat,
+                    },
+                    Action::assert(Assertion::Controls {
+                        player: P0,
+                        card: Card::Progenitus,
+                        count: 0,
+                    }),
+                    Action::assert(Assertion::Count {
+                        player: P0,
+                        zone: Zone::Graveyard,
+                        card: Some(Card::Progenitus),
+                        count: 1,
+                    }),
+                    Action::assert(Assertion::Count {
+                        player: P0,
+                        zone: Zone::Graveyard,
+                        card: None,
+                        count: 2,
+                    }),
+                ]),
+        ];
+}

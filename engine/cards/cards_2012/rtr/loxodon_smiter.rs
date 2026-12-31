@@ -16,3 +16,88 @@ pub static CARD: CardDef = Printed::LoxodonSmiter
         Ability::discarded_onto_battlefield(),
     ])
     .card();
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    pub const SCENARIOS: &[Scenario] = &[
+        Scenario::new(
+            "Loxodon Smiter discarded to an opponent's Thoughtseize enters the battlefield",
+        )
+        .interaction(&[Card::Thoughtseize])
+        .seed(0)
+        .at(1, P0, TurnStep::PrecombatMain)
+        .battlefield(P0, &[Card::Swamp])
+        .hand(P0, &[Card::Thoughtseize])
+        .library(P0, &[Card::Island; 20])
+        .hand(P1, &[Card::LoxodonSmiter])
+        .library(P1, &[Card::Island; 20])
+        .actions(&[
+            Action::cast(P0, Card::Thoughtseize),
+            Action::answer(P0, DecisionKind::Target, Pick::Player { player: P1 }),
+            Action::AdvanceTo {
+                turn: 1,
+                step: TurnStep::BeginningOfCombat,
+            },
+            Action::assert(Assertion::Life {
+                player: P0,
+                life: 18,
+            }),
+            Action::assert(Assertion::Count {
+                player: P0,
+                zone: Zone::Graveyard,
+                card: Some(Card::Thoughtseize),
+                count: 1,
+            }),
+            Action::assert(Assertion::Count {
+                player: P1,
+                zone: Zone::Graveyard,
+                card: Some(Card::LoxodonSmiter),
+                count: 0,
+            }),
+            Action::assert(Assertion::Controls {
+                player: P1,
+                card: Card::LoxodonSmiter,
+                count: 1,
+            }),
+        ]),
+        Scenario::new("Loxodon Smiter discarded to its owner's Sift goes to the graveyard")
+            .interaction(&[Card::Sift])
+            .seed(0)
+            .at(1, P0, TurnStep::PrecombatMain)
+            .battlefield(
+                P0,
+                &[Card::Island, Card::Island, Card::Island, Card::Island],
+            )
+            .hand(P0, &[Card::LoxodonSmiter, Card::Sift])
+            .library(P0, &[Card::Island; 20])
+            .library(P1, &[Card::Island; 20])
+            .actions(&[
+                Action::cast(P0, Card::Sift),
+                Action::choose(P0, DecisionKind::ChooseObject, Card::LoxodonSmiter),
+                Action::pass(P0),
+                Action::AdvanceTo {
+                    turn: 1,
+                    step: TurnStep::BeginningOfCombat,
+                },
+                Action::assert(Assertion::Count {
+                    player: P0,
+                    zone: Zone::Graveyard,
+                    card: Some(Card::Sift),
+                    count: 1,
+                }),
+                Action::assert(Assertion::Count {
+                    player: P0,
+                    zone: Zone::Graveyard,
+                    card: Some(Card::LoxodonSmiter),
+                    count: 1,
+                }),
+                Action::assert(Assertion::Controls {
+                    player: P0,
+                    card: Card::LoxodonSmiter,
+                    count: 0,
+                }),
+            ]),
+    ];
+}

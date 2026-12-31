@@ -31,3 +31,66 @@ pub static CARD: CardDef = Printed::ApocalypseHydra
     ])
     .wordings(&[Wording::of(2).refers(&[(1, Reference::It)])])
     .card();
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    pub const SCENARIOS: &[Scenario] = &[Scenario::new(
+        "Apocalypse Hydra put onto the battlefield by Beacon of Unrest has no counters and dies",
+    )
+    .interaction(&[Card::BeaconOfUnrest])
+    .seed(0)
+    .at(1, P0, TurnStep::PrecombatMain)
+    .battlefield(
+        P0,
+        &[
+            Card::Forest,
+            Card::Mountain,
+            Card::Swamp,
+            Card::Swamp,
+            Card::Swamp,
+        ],
+    )
+    .hand(P0, &[Card::BeaconOfUnrest, Card::ApocalypseHydra])
+    .library(P0, &[Card::Island; 20])
+    .battlefield(P1, &[Card::Island, Card::Island])
+    .hand(P1, &[Card::Counterspell])
+    .library(P1, &[Card::Island; 20])
+    .actions(&[
+        Action::cast(P0, Card::ApocalypseHydra),
+        Action::answer(P0, DecisionKind::X, Pick::Number { n: 3 }),
+        Action::cast(P1, Card::Counterspell),
+        Action::pass(P1),
+        Action::pass(P1),
+        Action::cast(P0, Card::BeaconOfUnrest),
+        Action::pass(P0),
+        Action::AdvanceTo {
+            turn: 3,
+            step: TurnStep::BeginningOfCombat,
+        },
+        Action::assert(Assertion::Count {
+            player: P1,
+            zone: Zone::Graveyard,
+            card: Some(Card::Counterspell),
+            count: 1,
+        }),
+        Action::assert(Assertion::Count {
+            player: P0,
+            zone: Zone::Hand,
+            card: Some(Card::BeaconOfUnrest),
+            count: 0,
+        }),
+        Action::assert(Assertion::Controls {
+            player: P0,
+            card: Card::ApocalypseHydra,
+            count: 0,
+        }),
+        Action::assert(Assertion::Count {
+            player: P0,
+            zone: Zone::Graveyard,
+            card: Some(Card::ApocalypseHydra),
+            count: 1,
+        }),
+    ])];
+}

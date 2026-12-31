@@ -39,3 +39,25 @@ pub static CARD: CardDef = Printed::BladewingsThrall
         .effect(&may(you(), &return_to_battlefield(this()))),
     ])
     .card();
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    pub const SCENARIOS: &[Scenario] = &[
+Scenario::new("Bladewing's Thrall in the graveyard does not return for a creature that is not a Dragon entering").interaction(&[Card::Panharmonicon, Card::ScionOfUgin])
+    .seed(0)
+    .at(1, P0, TurnStep::PrecombatMain)
+    .battlefield(P0, &[Card::Panharmonicon, Card::Plains, Card::Plains, Card::Plains, Card::Plains, Card::Plains, Card::Plains])
+    .hand(P0, &[Card::ScionOfUgin])
+    .graveyard(P0, &[Card::BladewingsThrall])
+    .library(P0, &[Card::Island; 20])
+    .library(P1, &[Card::Island; 20])
+    .actions(&[
+        Action::cast(P0, Card::ScionOfUgin),
+        Action::answer(P0, DecisionKind::YesNo, Pick::No),
+        Action::AdvanceTo { turn: 1, step: TurnStep::PostcombatMain },
+        Action::assert(Assertion::Count { player: P0, zone: Zone::Graveyard, card: Some(Card::BladewingsThrall), count: 1 }),
+    ]),
+    ];
+}

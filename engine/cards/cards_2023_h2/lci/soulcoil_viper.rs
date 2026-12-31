@@ -32,3 +32,125 @@ pub static CARD: CardDef = Printed::SoulcoilViper
             })),
     ])
     .card();
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    pub const SCENARIOS: &[Scenario] = &[
+        Scenario::new("A creature returned by Soulcoil Viper is exiled instead of dying")
+            .interaction(&[Card::Murder, Card::WalkingCorpse])
+            .seed(0)
+            .at(1, P0, TurnStep::PrecombatMain)
+            .battlefield(
+                P0,
+                &[
+                    Card::Swamp,
+                    Card::Swamp,
+                    Card::Swamp,
+                    Card::Swamp,
+                    Card::SoulcoilViper,
+                ],
+            )
+            .hand(P0, &[Card::Murder])
+            .graveyard(P0, &[Card::WalkingCorpse])
+            .library(P0, &[Card::Island; 20])
+            .library(P1, &[Card::Island; 20])
+            .actions(&[
+                Action::activate(P0, Card::SoulcoilViper, 0),
+                Action::pass(P0),
+                Action::pass(P0),
+                Action::pass(P0),
+                Action::pass(P0),
+                Action::cast(P0, Card::Murder),
+                Action::AdvanceTo {
+                    turn: 1,
+                    step: TurnStep::End,
+                },
+                Action::assert(Assertion::Controls {
+                    player: P0,
+                    card: Card::SoulcoilViper,
+                    count: 0,
+                }),
+                Action::assert(Assertion::Count {
+                    player: P0,
+                    zone: Zone::Graveyard,
+                    card: Some(Card::SoulcoilViper),
+                    count: 1,
+                }),
+                Action::assert(Assertion::Controls {
+                    player: P0,
+                    card: Card::WalkingCorpse,
+                    count: 0,
+                }),
+                Action::assert(Assertion::Count {
+                    player: P0,
+                    zone: Zone::Graveyard,
+                    card: Some(Card::WalkingCorpse),
+                    count: 0,
+                }),
+                Action::assert(Assertion::Count {
+                    player: P0,
+                    zone: Zone::Exile,
+                    card: Some(Card::WalkingCorpse),
+                    count: 1,
+                }),
+            ]),
+        Scenario::new("A creature returned by Soulcoil Viper can be returned to hand")
+            .interaction(&[Card::UndergroundSea, Card::Unsummon, Card::WalkingCorpse])
+            .seed(0)
+            .at(1, P0, TurnStep::PrecombatMain)
+            .battlefield(
+                P0,
+                &[
+                    Card::UndergroundSea,
+                    Card::UndergroundSea,
+                    Card::SoulcoilViper,
+                ],
+            )
+            .hand(P0, &[Card::Unsummon])
+            .graveyard(P0, &[Card::WalkingCorpse])
+            .library(P0, &[Card::Island; 20])
+            .library(P1, &[Card::Island; 20])
+            .actions(&[
+                Action::activate(P0, Card::SoulcoilViper, 0),
+                Action::pass(P0),
+                Action::pass(P0),
+                Action::pass(P0),
+                Action::pass(P0),
+                Action::cast(P0, Card::Unsummon),
+                Action::AdvanceTo {
+                    turn: 1,
+                    step: TurnStep::End,
+                },
+                Action::assert(Assertion::Controls {
+                    player: P0,
+                    card: Card::SoulcoilViper,
+                    count: 0,
+                }),
+                Action::assert(Assertion::Count {
+                    player: P0,
+                    zone: Zone::Graveyard,
+                    card: Some(Card::SoulcoilViper),
+                    count: 1,
+                }),
+                Action::assert(Assertion::Controls {
+                    player: P0,
+                    card: Card::WalkingCorpse,
+                    count: 0,
+                }),
+                Action::assert(Assertion::Count {
+                    player: P0,
+                    zone: Zone::Hand,
+                    card: Some(Card::WalkingCorpse),
+                    count: 1,
+                }),
+                Action::assert(Assertion::Count {
+                    player: P0,
+                    zone: Zone::Exile,
+                    card: Some(Card::WalkingCorpse),
+                    count: 0,
+                }),
+            ]),
+    ];
+}

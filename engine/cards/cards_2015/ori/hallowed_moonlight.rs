@@ -99,5 +99,99 @@ pub mod scenarios {
                 Resolve,
                 THEM.controls(JACE, 1),
             ]),
+        Scenario::new("Hallowed Moonlight exiles the creatures Rally the Ancestors would return")
+            .interaction(&[
+                Card::RallyTheAncestors,
+                Card::PillarfieldOx,
+                Card::SilvercoatLion,
+            ])
+            .seed(0)
+            .at(1, P0, TurnStep::PrecombatMain)
+            .battlefield(P0, &[Card::Plains, Card::Plains])
+            .hand(P0, &[Card::HallowedMoonlight])
+            .library(P0, &[Card::Island; 20])
+            .battlefield(
+                P1,
+                &[
+                    Card::Plains,
+                    Card::Plains,
+                    Card::Plains,
+                    Card::Plains,
+                    Card::Plains,
+                    Card::Plains,
+                ],
+            )
+            .hand(P1, &[Card::RallyTheAncestors])
+            .graveyard(P1, &[Card::PillarfieldOx, Card::SilvercoatLion])
+            .library(P1, &[Card::Island; 20])
+            .actions(&[
+                Action::pass(P0),
+                Action::pass(P1),
+                Action::pass(P0),
+                Action::pass(P1),
+                Action::pass(P0),
+                Action::pass(P1),
+                Action::pass(P0),
+                Action::pass(P1),
+                Action::pass(P0),
+                Action::pass(P1),
+                Action::pass(P0),
+                Action::pass(P1),
+                Action::pass(P1),
+                Action::pass(P0),
+                Action::pass(P1),
+                Action::pass(P0),
+                Action::cast(P1, Card::RallyTheAncestors),
+                Action::answer(P1, DecisionKind::X, Pick::Number { n: 4 }),
+                Action::cast(P0, Card::HallowedMoonlight),
+                Action::pass(P1),
+                Action::pass(P1),
+                Action::AdvanceTo {
+                    turn: 2,
+                    step: TurnStep::End,
+                },
+                Action::assert(Assertion::Count {
+                    player: P0,
+                    zone: Zone::Graveyard,
+                    card: Some(Card::HallowedMoonlight),
+                    count: 1,
+                }),
+                Action::assert(Assertion::Count {
+                    player: P0,
+                    zone: Zone::Exile,
+                    card: Some(Card::RallyTheAncestors),
+                    count: 0,
+                }),
+                Action::assert(Assertion::Count {
+                    player: P1,
+                    zone: Zone::Exile,
+                    card: Some(Card::RallyTheAncestors),
+                    count: 1,
+                }),
+                Action::assert(Assertion::Count {
+                    player: P0,
+                    zone: Zone::Exile,
+                    card: Some(Card::PillarfieldOx),
+                    count: 0,
+                }),
+                Action::assert(Assertion::Count {
+                    player: P1,
+                    zone: Zone::Exile,
+                    card: Some(Card::PillarfieldOx),
+                    count: 1,
+                }),
+                Action::assert(Assertion::Count {
+                    player: P0,
+                    zone: Zone::Exile,
+                    card: Some(Card::SilvercoatLion),
+                    count: 0,
+                }),
+                Action::assert(Assertion::Count {
+                    player: P1,
+                    zone: Zone::Exile,
+                    card: Some(Card::SilvercoatLion),
+                    count: 1,
+                }),
+            ]),
     ];
 }

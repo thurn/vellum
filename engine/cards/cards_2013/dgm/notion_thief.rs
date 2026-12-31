@@ -149,5 +149,135 @@ pub mod scenarios {
                 THEM.has(Zone::Graveyard, Card::Island, 1),
                 THEM.library_top(&[Card::Plains]),
             ]),
+        Scenario::new("Notion Thief takes the cards an opponent's Opportunity would draw")
+            .interaction(&[Card::Opportunity])
+            .seed(0)
+            .at(1, P0, TurnStep::PrecombatMain)
+            .battlefield(
+                P0,
+                &[
+                    Card::Island,
+                    Card::Island,
+                    Card::Island,
+                    Card::Island,
+                    Card::Island,
+                    Card::Island,
+                    Card::NotionThief,
+                ],
+            )
+            .hand(P0, &[Card::Opportunity])
+            .library(P0, &[Card::Island; 20])
+            .library(P1, &[Card::Island; 20])
+            .actions(&[
+                Action::pass(P0),
+                Action::pass(P0),
+                Action::answer(P0, DecisionKind::Attacker, Pick::Done),
+                Action::pass(P0),
+                Action::pass(P0),
+                Action::pass(P0),
+                Action::pass(P0),
+                Action::cast(P0, Card::Opportunity),
+                Action::answer(P0, DecisionKind::Target, Pick::Player { player: P1 }),
+                Action::AdvanceTo {
+                    turn: 2,
+                    step: TurnStep::PrecombatMain,
+                },
+                Action::assert(Assertion::Count {
+                    player: P0,
+                    zone: Zone::Graveyard,
+                    card: Some(Card::Opportunity),
+                    count: 1,
+                }),
+                Action::assert(Assertion::Count {
+                    player: P0,
+                    zone: Zone::Hand,
+                    card: None,
+                    count: 4,
+                }),
+                Action::assert(Assertion::Count {
+                    player: P1,
+                    zone: Zone::Hand,
+                    card: None,
+                    count: 1,
+                }),
+            ]),
+        Scenario::new("Notion Thief takes an opponent's draws from Reforge the Soul")
+            .interaction(&[Card::SilvercoatLion, Card::ReforgeTheSoul])
+            .seed(0)
+            .at(1, P0, TurnStep::PrecombatMain)
+            .battlefield(
+                P0,
+                &[
+                    Card::Mountain,
+                    Card::Mountain,
+                    Card::Mountain,
+                    Card::Mountain,
+                    Card::Mountain,
+                    Card::NotionThief,
+                ],
+            )
+            .hand(P0, &[Card::ReforgeTheSoul])
+            .library(
+                P0,
+                &[
+                    Card::SilvercoatLion,
+                    Card::SilvercoatLion,
+                    Card::SilvercoatLion,
+                    "Island",
+                    "Island",
+                    "Island",
+                    "Island",
+                    "Island",
+                    "Island",
+                    "Island",
+                    "Island",
+                    "Island",
+                    "Island",
+                    "Island",
+                    "Island",
+                    "Island",
+                    "Island",
+                    "Island",
+                    "Island",
+                    "Island",
+                    "Island",
+                    "Island",
+                    "Island",
+                ],
+            )
+            .hand(P1, &[Card::Mountain])
+            .library(P1, &[Card::Island; 20])
+            .actions(&[
+                Action::cast(P0, Card::ReforgeTheSoul),
+                Action::pass(P0),
+                Action::AdvanceTo {
+                    turn: 1,
+                    step: TurnStep::BeginningOfCombat,
+                },
+                Action::assert(Assertion::Count {
+                    player: P0,
+                    zone: Zone::Graveyard,
+                    card: Some(Card::ReforgeTheSoul),
+                    count: 1,
+                }),
+                Action::assert(Assertion::Count {
+                    player: P1,
+                    zone: Zone::Graveyard,
+                    card: Some(Card::Mountain),
+                    count: 1,
+                }),
+                Action::assert(Assertion::Count {
+                    player: P0,
+                    zone: Zone::Hand,
+                    card: None,
+                    count: 14,
+                }),
+                Action::assert(Assertion::Count {
+                    player: P1,
+                    zone: Zone::Hand,
+                    card: None,
+                    count: 0,
+                }),
+            ]),
     ];
 }
