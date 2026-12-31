@@ -318,8 +318,6 @@ def test_a_vocabulary_change_drafts_nothing_and_builds_nothing(
         assert tree.check(base, name)["outcome"] == "pass"
         assert tree.made == [], name
     assert set(programs) == {"git"}
-    assert tree.check(base, "every-draft")["outcome"] == "pass"
-    assert sorted(tree.made) == sorted(DRAFTS), "the daily family drafts every file"
 
 
 def test_a_draft_that_borrows_is_left_to_the_family_that_has_the_binary(
@@ -381,7 +379,7 @@ def test_a_borrowed_card_is_rendered_by_the_built_binary_only(
     assert asked == [binary]
 
 
-def test_every_draft_is_made_without_a_base_at_a_tip_and_daily(tree: Tree) -> None:
+def test_every_draft_is_made_without_a_base_and_at_a_tip(tree: Tree) -> None:
     first = commit(tree.root)
     path(tree.root, OTHER).write_text(hand_written("when_attacks(&gain_life(1))"))
     tip = commit(tree.root)
@@ -391,9 +389,6 @@ def test_every_draft_is_made_without_a_base_at_a_tip_and_daily(tree: Tree) -> No
     git(tree.root, "checkout", "--quiet", first)
     assert tree.redrafted(tip) == sorted(DRAFTS), "a tip that staging has passed"
     assert tree.redrafted("0" * 40) == sorted(DRAFTS), "a base git does not have"
-    git(tree.root, "checkout", "--quiet", tip)
-    assert tree.check(first, "every-draft")["outcome"] == "pass"
-    assert sorted(tree.made) == sorted(DRAFTS)
 
 
 def test_what_a_landing_leaves_alone_is_its_own_change_not_stagings(tree: Tree) -> None:
@@ -418,10 +413,9 @@ def test_a_landing_must_draft_what_borrows_for_each_path_that_selects_drafts() -
         f"{draft_scope.CARDS}/**",
         *(f"{s}**" if s.endswith("/") else s for s in draft_scope.SHARED),
     ]
-    for name in ("phase-drafts-borrowed", "phase-drafts-daily"):
-        assert "engine-scenario" in families[name]["needs"]
-        # Listing one of them must not wait for the build.
-        assert families[name]["list_needs"] == ["python-env"]
+    assert "engine-scenario" in family["needs"]
+    # Listing it must not wait for the build.
+    assert family["list_needs"] == ["python-env"]
     assert "needs" not in families["source"]
 
 

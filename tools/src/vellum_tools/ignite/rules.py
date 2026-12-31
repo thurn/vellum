@@ -1,6 +1,6 @@
 """Ignite's source-rule and repository checks: the `commit`, `source`, `markdown` and
-`repository` families of `ignite/checks/rules.toml`, and its two families of Phase drafts,
-`phase-drafts-borrowed` and `phase-drafts-daily`.
+`repository` families of `ignite/checks/rules.toml`, and its families of Phase drafts,
+`phase-drafts-borrowed` and `phase-drafts-compile`.
 
 Two commands, both run from the checkout's root:
 
@@ -80,7 +80,6 @@ from .rule_checks import (
     discarded_push_check,
     divergences,
     draft_compile_check,
-    every_phase_draft_check,
     file_length_check,
     function_length_check,
     justfile_format_check,
@@ -402,12 +401,6 @@ CHECKS: tuple[Check, ...] = (
         "borrowed-drafts",
         "phase-drafts-borrowed",
         borrowed_drafts_check,
-        PHASE_DRAFT_INPUTS,
-    ),
-    whole(
-        "every-draft",
-        "phase-drafts-daily",
-        every_phase_draft_check,
         PHASE_DRAFT_INPUTS,
     ),
     whole(

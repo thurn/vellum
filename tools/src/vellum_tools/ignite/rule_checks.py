@@ -279,11 +279,6 @@ def borrowed_drafts_check(root: Path) -> list[str]:
     return phase_drafts(root, os.environ.get("IGNITE_BASE"), "borrowed")
 
 
-def every_phase_draft_check(root: Path) -> list[str]:
-    """What the two checks above hold, with every file drafted again whatever changed."""
-    return former_lines(root) or phase_drafts(root, None, "all")
-
-
 def phase_drafts(root: Path, base: str | None, part: str) -> list[str]:
     """The problems of `card_recall.problems`, with how many files it drafted on standard
     error. A tree with no unread draft passes without drafting anything. The cards a draft

@@ -28,11 +28,11 @@ unchanged, rewritten, withdrawn and edited, and exits 2 when any file was edited
 nothing and exits 1 when the pinned Phase data or the rendered cards the drafter borrows from
 are unavailable, since a draft made without them would differ for that reason alone.
 
-`problems` is behind three checks of `ignite/checks/rules.toml`: every marked file must be what
+`problems` is behind two checks of `ignite/checks/rules.toml`: every marked file must be what
 the current translator drafts. In a landing they draft only the files whose inputs the landing
 changes (`draft_scope.affected`). `phase-drafts` makes the drafts that need no rendered card, so
 it builds nothing, and leaves the few that borrow an ability to `borrowed-drafts`, which has the
-binary that renders cards. The `phase-drafts-daily` family drafts every file.
+binary that renders cards.
 """
 
 from __future__ import annotations

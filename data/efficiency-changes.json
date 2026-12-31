@@ -6270,5 +6270,10 @@
     "label": "`ignite test eye_of_doom gluntch` in a cloud container built the client and listed `client-completion`, whose check names never hold a card's name. A family can now declare `names_hold`, and a bare word without that text no longer lists it where no listing is kept. Most of the `tier:light` time in this check came from test file paths, which were already fixed on December 30, 2026.",
     "metric": "ignite.gate-wait-seconds",
     "expect": "down"
+  },
+  {
+    "label": "The `phase-drafts-daily` sweep, which drafted every unread Phase draft again once a day, is deleted: it had to build `engine-scenario` first, and on December 30, 2026 it had run 3 times on cygnus without one result, after 43 minutes of native time in a day. Landing checks already draft the files a change can alter.",
+    "metric": "ignite.local-tip-round-minutes",
+    "expect": "down"
   }
 ]
