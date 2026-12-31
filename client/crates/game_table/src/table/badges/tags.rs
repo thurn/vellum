@@ -62,11 +62,14 @@ pub(super) struct Line {
 /// How many statuses a permanent can wear as a label in the copy label's style.
 const STATUSES: usize = 10;
 
+/// Whether a permanent has each status, and the word its label says.
+type Statuses = [(bool, fn() -> Msg); STATUSES];
+
 /// Whether `object` has each of those statuses, and the word its label says. `None` when
 /// nothing any status reads is set, as for most permanents: every one on the board is asked
 /// each frame, and checking each status in turn costs a large board close to a million
 /// instructions. A status read from another field has to be checked here too.
-fn statuses(object: &ObjectView) -> Option<[(bool, fn() -> Msg); STATUSES]> {
+fn statuses(object: &ObjectView) -> Option<Statuses> {
     if !object.renowned && object.paired_with.is_none() && object.designations.is_empty() {
         return None;
     }
