@@ -36,7 +36,7 @@ use vellum_session::{
     Game, InspectSnapshot, PauseError, PauseGuard, Sessions, inspect_replay_file,
 };
 
-use crate::session::{SharedSessions, decklist_records};
+use crate::session::{SharedSessions, attraction_lists, decklist_records};
 
 /// Name of the console service thread in `vellum_threads`.
 pub const THREAD: &str = "console service";
@@ -361,7 +361,11 @@ impl ConsoleContext {
             return;
         };
         let printings = vellum_session::printings::printings_of(&replay.decks);
-        let lists: Vec<_> = replay.decks.into_iter().chain(replay.sideboards).collect();
+        let attractions = attraction_lists(&replay.supplements);
+        let lists: Vec<_> = (replay.decks.into_iter())
+            .chain(replay.sideboards)
+            .chain(attractions)
+            .collect();
         let mut records = decklist_records(&lists);
         vellum_session::card_records::add_printings(&mut records, printings);
         self.inbox.send(Input::Cards(Box::new(records)));

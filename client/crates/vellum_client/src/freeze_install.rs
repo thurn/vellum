@@ -310,6 +310,7 @@ fn conceded_game(dirs: &Dirs) -> Result<(), String> {
         opponent_deck: None,
         work: None,
         ante: false,
+        supplements: Vec::new(),
     }));
     if let Reply::Started(Err(error)) = reply {
         return Err(format!("the game did not start: {error:?}"));

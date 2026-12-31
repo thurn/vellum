@@ -229,6 +229,7 @@ fn a_joined_guests_console_refuses_to_rewind_or_resume() {
         format: None,
         opponents: None,
         ante: false,
+        supplements: Vec::new(),
     };
     assert_eq!(
         guest.run(SessionCommand::Start(start)),

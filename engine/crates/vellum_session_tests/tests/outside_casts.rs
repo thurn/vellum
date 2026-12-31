@@ -36,6 +36,7 @@ fn game() -> Game {
         stops: StopsSetting::EXACT,
         sideboards: vec![outside, Vec::new()],
         ante: false,
+        supplements: Vec::new(),
     };
     let mut game = Game::new(&CARDS, &start, SESSION).unwrap();
     play_on(&mut game);
@@ -177,6 +178,7 @@ pub(crate) mod matches {
             stops: StopsSetting::SMART,
             sideboards: vec![owned(outside), Vec::new()],
             ante: false,
+            supplements: Vec::new(),
         }
     }
 

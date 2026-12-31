@@ -28,6 +28,7 @@ fn new_game() -> Game {
         stops: StopsSetting::SMART,
         sideboards: Vec::new(),
         ante: false,
+        supplements: Vec::new(),
     };
     Game::new(&CARDS, &start, SESSION).unwrap()
 }

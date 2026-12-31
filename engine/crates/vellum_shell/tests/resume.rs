@@ -42,6 +42,7 @@ fn a_game_dropped_mid_game_resumes_from_a_second_sessions_on_the_same_dirs() {
         stops: StopsSetting::EXACT,
         sideboards: Vec::new(),
         ante: false,
+        supplements: Vec::new(),
     };
 
     let (sent, views) = channel();

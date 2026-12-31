@@ -34,6 +34,7 @@ fn start_two_player_game(seed: u64) -> Game {
         stops: StopsSetting::EXACT,
         sideboards: Vec::new(),
         ante: false,
+        supplements: Vec::new(),
     };
     Game::new(&CARDS, &start, SESSION).expect("valid two-player game")
 }
@@ -556,6 +557,7 @@ fn start_shared_deck_game(seed: u64) -> Game {
         stops: StopsSetting::EXACT,
         sideboards: Vec::new(),
         ante: false,
+        supplements: Vec::new(),
     };
     Game::new(&CARDS, &start, SESSION).expect("valid shared-deck game")
 }

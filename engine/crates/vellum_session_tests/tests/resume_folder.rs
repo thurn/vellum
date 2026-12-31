@@ -367,6 +367,7 @@ fn a_game_of_four_the_human_left_is_saved_and_never_resumed() {
             stops: StopsSetting::SMART,
             sideboards: Vec::new(),
             ante: false,
+            supplements: Vec::new(),
         };
         let dir = tempfile::tempdir().unwrap();
         let (sent, views) = channel();

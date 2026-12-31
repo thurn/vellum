@@ -545,6 +545,7 @@ fn plays(keystone: &Keystone) {
         stops: StopsSetting::EXACT,
         sideboards: vec![owned(keystone.sideboard), Vec::new()],
         ante: false,
+        supplements: Vec::new(),
     };
     let sideboard: Vec<&str> = keystone.sideboard.iter().map(|&(_, name)| name).collect();
     let mut game = Game::new(&CARDS, &start, SESSION).unwrap();

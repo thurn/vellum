@@ -1,11 +1,12 @@
 //! A room keeps the selected rules and deck order until it closes.
 
 use super::{check_seats, decks, for_ante, invalid, owned, unknown_deck};
-use crate::{Format, SessionError, StartGame};
+use crate::{Format, SessionError, StartGame, check_supplement};
 use vellum_engine::CardTable;
+use vellum_messages::Msg;
 use vellum_module::{DeckRole, Mode, Play, SeatChoice, SplitMix64};
 use vellum_protocol::{CONSTRUCTED_MODE, RANDOM_DECK};
-use vellum_protocol::{DECKS, SelectedMode};
+use vellum_protocol::{DECKS, SeatSupplement, SelectedMode, SupplementLists};
 
 #[derive(Clone, Debug)]
 pub struct RoomMode {
@@ -73,6 +74,21 @@ impl RoomMode {
         } else {
             self.keys.contains(&key)
         }
+    }
+
+    /// Whether a player here may submit `lists`. A limited pool is dealt as the game starts, so
+    /// [`StartGame::bring`] is what refuses a limited pick that was not opened.
+    ///
+    /// # Errors
+    ///
+    /// The first rule that the lists break.
+    pub fn check_supplement(&self, cards: &CardTable, lists: &SupplementLists) -> Result<(), Msg> {
+        let limited = self.rules.is_some_and(|mode| mode.limited);
+        let supplement = SeatSupplement {
+            lists: lists.clone(),
+            pool: limited.then(|| lists.clone()),
+        };
+        check_supplement(cards, &supplement).map(|_| ())
     }
 
     /// Resolve random picks in seat order. Unpicked AI seats remain the mode's

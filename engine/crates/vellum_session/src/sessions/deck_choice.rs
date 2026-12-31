@@ -10,8 +10,9 @@ use vellum_module::{
     AssignedDeck, Assignment, BuiltList, CardFacts, CardRecord, DeckList, DeckRole, Mode, Play,
     SeatChoice, SetupInput, SplitMix64,
 };
-use vellum_protocol::{DECKS, SelectedMode};
+use vellum_protocol::{DECKS, SeatSupplement, SelectedMode, SupplementLists};
 
+use crate::supplement::check_supplement;
 use crate::{Format, MatchState, ReplayFile, Seat, SessionError, StartGame, StartRequest};
 
 mod room;
@@ -151,6 +152,7 @@ impl StartGame {
             .map_or_else(super::control::clock_seed, u64::from);
         with_input(mode, &selected, Play::Solo, &seats, seed, |input| {
             let start = Self::assign_mode(cards, mode, input, &crate::ai::opponent(request))?;
+            let start = start.bring(cards, &request.supplements)?;
             finish(for_ante(start, request.ante)?, input, &selected)
         })
     }
@@ -201,7 +203,11 @@ impl StartGame {
                     "unexpected or repeated assignment for {seat:?}"
                 )));
             };
-            let lists = match deck {
+            let mut pool = None;
+            let mut lists = match deck {
+                AssignedDeck::Offered(_) | AssignedDeck::Built(_) if mode.limited => {
+                    return Err(invalid("a limited deck needs the cards it was built from"));
+                }
                 AssignedDeck::Offered(key) => offered(mode, &key)?
                     .iter()
                     .map(|list| BuiltList {
@@ -210,9 +216,24 @@ impl StartGame {
                     })
                     .collect(),
                 AssignedDeck::Built(lists) => lists,
+                AssignedDeck::Limited { .. } if !mode.limited => {
+                    return Err(invalid("a constructed mode dealt opened cards"));
+                }
+                AssignedDeck::Limited { lists, opened } => {
+                    pool = Some(supplement_lists(opened)?);
+                    lists
+                }
             };
+            // Neither list of a supplement is part of the deck, so the mode's rules never see it.
+            let after = (lists.iter()).position(|list| supplementary(list.role));
+            let brought = lists.split_off(after.unwrap_or(lists.len()));
             check_lists(cards, mode, &lists)?;
-            *slot = Some(lists);
+            let supplement = SeatSupplement {
+                lists: supplement_lists(brought)?,
+                pool,
+            };
+            check_supplement(cards, &supplement).map_err(|reason| SessionError::Deck { reason })?;
+            *slot = Some((lists, supplement));
         }
         let humans = seats
             .iter()
@@ -220,8 +241,11 @@ impl StartGame {
             .map(|choice| choice.seat)
             .collect();
         let mut start = Self::table(mode.format, seed, seats.len(), humans, agent);
+        let mut supplements = Vec::with_capacity(count);
         for (index, lists) in by_seat.into_iter().enumerate() {
-            let lists = lists.ok_or_else(|| invalid(format!("no assignment for seat {index}")))?;
+            let (lists, supplement) =
+                lists.ok_or_else(|| invalid(format!("no assignment for seat {index}")))?;
+            supplements.push(supplement);
             for list in lists {
                 match list.role {
                     DeckRole::Library | DeckRole::SharedLibrary => start.decks[index] = list.cards,
@@ -235,7 +259,32 @@ impl StartGame {
                 }
             }
         }
+        if !supplements.iter().all(SeatSupplement::is_empty) {
+            start.supplements = supplements;
+        }
         Ok(start)
+    }
+}
+
+fn supplementary(role: DeckRole) -> bool {
+    matches!(role, DeckRole::Attractions | DeckRole::StickerSheets)
+}
+
+/// The two lists of a supplement, each given at most once and in this order.
+fn supplement_lists(lists: Vec<BuiltList>) -> Result<SupplementLists, SessionError> {
+    let mut read = SupplementLists::default();
+    let mut remaining = lists.into_iter().peekable();
+    for (role, into) in [
+        (DeckRole::Attractions, &mut read.attractions),
+        (DeckRole::StickerSheets, &mut read.sticker_sheets),
+    ] {
+        if let Some(list) = remaining.next_if(|list| list.role == role) {
+            *into = list.cards;
+        }
+    }
+    match remaining.next() {
+        Some(list) => Err(invalid(format!("unexpected {:?} list", list.role))),
+        None => Ok(read),
     }
 }
 
@@ -353,7 +402,10 @@ fn check_lists(
 }
 
 /// Only Constructed can start without an installed mode descriptor.
-pub(super) fn requested_game(request: &StartRequest) -> Result<StartGame, SessionError> {
+pub(super) fn requested_game(
+    cards: &'static CardTable,
+    request: &StartRequest,
+) -> Result<StartGame, SessionError> {
     let opponent = crate::ai::opponent(request);
     let selected = request
         .normalized_mode(&DECKS)
@@ -376,7 +428,7 @@ pub(super) fn requested_game(request: &StartRequest) -> Result<StartGame, Sessio
         &opponent,
         seed,
     )?;
-    for_ante(start, request.ante)
+    for_ante(start.bring(cards, &request.supplements)?, request.ante)
 }
 
 /// Builds the [`StartGame`] for `deck` (a key in `vellum_protocol::DECKS`) against `opponent`,

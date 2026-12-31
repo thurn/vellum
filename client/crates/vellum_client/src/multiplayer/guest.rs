@@ -512,6 +512,9 @@ impl crate::session::Session for Remote {
                 SessionCommand::PickDeck(deck) => {
                     Reply::Done(self.tell(&Message::PickDeck { deck }))
                 }
+                SessionCommand::PickSupplement(supplement) => {
+                    Reply::Done(self.tell(&Message::PickSupplement { supplement }))
+                }
                 SessionCommand::Ready(ready) => Reply::Done(self.tell(&Message::Ready(ready))),
                 SessionCommand::Rename(name) => Reply::Done(self.tell(&Message::Rename { name })),
                 SessionCommand::LeaveRoom => {
@@ -571,6 +574,7 @@ fn seat_command(command: &SessionCommand) -> Option<SeatCommand> {
         | SessionCommand::LetAgentPlay(_)
         | SessionCommand::ReopenSeat(_)
         | SessionCommand::PickDeck(_)
+        | SessionCommand::PickSupplement(_)
         | SessionCommand::Ready(_)
         | SessionCommand::LeaveRoom
         | SessionCommand::WatchLobbies(_)
@@ -617,6 +621,7 @@ fn refused(command: &SessionCommand, error: SessionError) -> Reply {
         | SessionCommand::LetAgentPlay(_)
         | SessionCommand::ReopenSeat(_)
         | SessionCommand::PickDeck(_)
+        | SessionCommand::PickSupplement(_)
         | SessionCommand::Ready(_)
         | SessionCommand::LeaveRoom
         | SessionCommand::WatchLobbies(_) => Reply::Done(Err(error)),

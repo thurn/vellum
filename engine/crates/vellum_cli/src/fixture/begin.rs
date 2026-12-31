@@ -42,6 +42,7 @@ pub(super) fn start(
                 stops,
                 sideboards: Vec::new(),
                 ante: false,
+                supplements: Vec::new(),
             };
             let stand_in = &agents[human.index()];
             if def.clicks.is_empty() {

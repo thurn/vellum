@@ -10,7 +10,9 @@ use vellum_protocol::ipc::{
 use vellum_protocol::match_play::SideboardReply;
 use vellum_protocol::prompt::{ClickReply, ClickRequest};
 use vellum_protocol::protocol::Side;
-use vellum_protocol::{DecisionId, MatchOptions, SessionId, StartRequest, StopsSetting};
+use vellum_protocol::{
+    DecisionId, MatchOptions, SessionId, StartRequest, StopsSetting, SupplementLists,
+};
 
 use crate::settings::Settings;
 use app_screens::screens::testing::playground::Card;
@@ -97,6 +99,9 @@ pub enum SessionCommand {
     ReopenSeat(u8),
     /// As a guest before the start, play the deck with this key from `DECKS`.
     PickDeck(String),
+    /// Before the start of the room this app hosts or joined, bring this Attraction deck and these
+    /// sticker sheets in place of those the player's deck lists. `None` brings those again.
+    PickSupplement(Option<SupplementLists>),
     /// As a guest before the start, say whether this player is ready.
     Ready(bool),
     /// As a guest, leave the room or game this app joined.

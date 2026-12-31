@@ -3,7 +3,7 @@
 use serde_json::json;
 use vellum_protocol::{
     CandidateIndex, DecisionId, MatchLength, MatchOptions, PlayerView, SessionError, SessionId,
-    StartRequest, StopsSetting,
+    StartRequest, StopsSetting, SupplementLists,
     ipc::{
         CancelProposalRequest, CancelRequest, ChooseRequest, ConcedeRequest, DelegateRequest,
         PassOnRequest, ProposeRequest, RespondRequest, SetStopsRequest, SubmitSideboardRequest,
@@ -40,6 +40,8 @@ fn room() -> RoomView {
                 deck: Some("mono-red".into()),
                 ready: true,
                 connected: true,
+                attractions: 0,
+                sticker_sheets: 0,
             },
             SeatView {
                 player: SeatPlayer::Guest {
@@ -48,22 +50,29 @@ fn room() -> RoomView {
                 deck: None,
                 ready: false,
                 connected: false,
+                attractions: 0,
+                sticker_sheets: 0,
             },
             SeatView {
                 player: SeatPlayer::Open,
                 deck: None,
                 ready: false,
                 connected: false,
+                attractions: 0,
+                sticker_sheets: 0,
             },
             SeatView {
                 player: SeatPlayer::Agent,
                 deck: Some("mono-blue".into()),
                 ready: true,
                 connected: true,
+                attractions: 0,
+                sticker_sheets: 0,
             },
         ],
         you: 1,
         state: RoomState::Gathering,
+        supplement: None,
     }
 }
 
@@ -180,6 +189,13 @@ fn messages() -> Vec<Message> {
         Message::PickDeck {
             deck: "mono-red".into(),
         },
+        Message::PickSupplement {
+            supplement: Some(SupplementLists {
+                attractions: vec![(1, "unf:218a".into())],
+                sticker_sheets: vec![(1, "sunf:12".into())],
+            }),
+        },
+        Message::PickSupplement { supplement: None },
         Message::Ready(true),
         Message::Leave,
         Message::Reply {

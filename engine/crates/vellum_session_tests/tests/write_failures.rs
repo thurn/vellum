@@ -70,6 +70,7 @@ fn a_ledger_that_cannot_be_written_is_reported_and_the_game_goes_on() {
         stops: StopsSetting::SMART,
         sideboards: Vec::new(),
         ante: false,
+        supplements: Vec::new(),
     };
     let session = sessions.start_game(&start, None).unwrap();
     loop {

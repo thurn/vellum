@@ -12,7 +12,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::{
     DecisionId, DeckChoice, GameUpdate, MatchOptions, ModeError, RANDOM_DECK, SelectedMode,
-    SessionError, SessionId,
+    SessionError, SessionId, SupplementLists,
     ipc::{
         CancelProposalRequest, CancelRequest, ChooseRequest, ConcedeRequest, DelegateRequest,
         PassOnRequest, ProposeRequest, RespondRequest, SetStopsRequest, SubmitSideboardRequest,
@@ -60,6 +60,11 @@ pub enum Message {
     /// Guest to host: the deck the guest's seat plays, by key from [`crate::DECKS`].
     PickDeck {
         deck: String,
+    },
+    /// Guest to host: the Attraction deck and sticker sheets the guest's seat brings, in place of
+    /// those its deck lists. Nothing brings those its deck lists again.
+    PickSupplement {
+        supplement: Option<SupplementLists>,
     },
     /// Guest to host: whether the guest is ready to start.
     Ready(bool),
@@ -143,6 +148,10 @@ pub struct RoomView {
     /// The index in `seats` of the player this view is for.
     pub you: u8,
     pub state: RoomState,
+    /// What this player submitted with `PickSupplement`. The others see its counts alone
+    /// ([`SeatView`]).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub supplement: Option<SupplementLists>,
 }
 
 impl RoomView {
@@ -173,6 +182,20 @@ pub struct SeatView {
     pub ready: bool,
     /// Whether the seat's player is connected. The host and an AI always are.
     pub connected: bool,
+    /// How many cards the Attraction deck the player submitted has.
+    #[serde(default, skip_serializing_if = "is_zero")]
+    pub attractions: u8,
+    /// How many sticker sheets the player submitted.
+    #[serde(default, skip_serializing_if = "is_zero")]
+    pub sticker_sheets: u8,
+}
+
+#[allow(
+    clippy::trivially_copy_pass_by_ref,
+    reason = "serde passes the field by reference"
+)]
+fn is_zero(count: &u8) -> bool {
+    *count == 0
 }
 
 /// Who plays a seat.

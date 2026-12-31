@@ -546,6 +546,7 @@ fn dealt(seed: u64) -> Play {
         stops: StopsSetting::SMART,
         sideboards: Vec::new(),
         ante: false,
+        supplements: Vec::new(),
     })
 }
 

@@ -36,7 +36,7 @@ use vellum_link::{Connection, Link, LinkError, Outbox};
 use vellum_protocol::match_play::{MatchId, MatchPhase};
 use vellum_protocol::multiplayer::{Message, Refusal, RoomState};
 use vellum_protocol::protocol::Status;
-use vellum_protocol::{GameUpdate, MatchLength, SessionError, SessionId};
+use vellum_protocol::{GameUpdate, MatchLength, SessionError, SessionId, SupplementLists};
 use vellum_session::{Seat, Sessions, StartGame};
 
 use super::attempt::{self, GuestLink, Stage};
@@ -272,6 +272,14 @@ impl Hosting {
     /// Before the start, the host plays `deck`.
     pub(crate) fn pick_deck(&self, deck: &str) -> Result<(), SessionError> {
         self.change(|room| room.pick_deck(0, deck))
+    }
+
+    /// Before the start, the host brings `supplement` ([`Room::pick_supplement`]).
+    pub(crate) fn pick_supplement(
+        &self,
+        supplement: Option<&SupplementLists>,
+    ) -> Result<(), SessionError> {
+        self.change(|room| room.pick_supplement(0, supplement))
     }
 
     /// The opening deal and match length once every guest is ready. The AI fills open seats.

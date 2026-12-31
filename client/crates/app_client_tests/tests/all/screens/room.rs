@@ -25,6 +25,8 @@ pub(super) fn seat(player: SeatPlayer, deck: Option<&str>, ready: bool) -> SeatV
         deck: deck.map(str::to_owned),
         ready,
         connected: true,
+        attractions: 0,
+        sticker_sheets: 0,
     }
 }
 
@@ -53,6 +55,7 @@ pub(super) fn room(you: u8, alex_ready: bool) -> RoomView {
         ],
         you,
         state: RoomState::Gathering,
+        supplement: None,
     }
 }
 
@@ -443,6 +446,7 @@ fn two_seat_room_top_aligns_roster_and_sizes_start_button_comfortably() {
         ],
         you: 0,
         state: RoomState::Gathering,
+        supplement: None,
     };
     let mut page = in_room(two_seat);
     let body = page.find("region \"menu body\"").rect();
@@ -684,6 +688,7 @@ fn two_seat_room(format: &str, second: SeatView) -> RoomView {
         ],
         you: 0,
         state: RoomState::Gathering,
+        supplement: None,
     }
 }
 
@@ -804,6 +809,7 @@ fn dandan_and_commander_follow_the_same_vacant_seat_rule() {
         ],
         you: 0,
         state: RoomState::Gathering,
+        supplement: None,
     };
     page.give_input(Input::Room(commander_open));
     page.still();
@@ -846,6 +852,7 @@ fn dandan_and_commander_follow_the_same_vacant_seat_rule() {
         ],
         you: 0,
         state: RoomState::Gathering,
+        supplement: None,
     };
     page.give_input(Input::Room(commander_full));
     page.still();

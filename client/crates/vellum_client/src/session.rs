@@ -51,7 +51,7 @@ use crate::cards::CardFeed;
 use crate::multiplayer::JoinedWatch;
 #[cfg(feature = "tools")]
 use crate::playground;
-pub use decklist::decklist_records;
+pub use decklist::{attraction_lists, decklist_records};
 pub use modes::{ModeFactory, Selection};
 #[cfg(not(feature = "tools"))]
 use no_playground as playground;
@@ -138,7 +138,7 @@ impl Commands {
         // panicked, and the panic has already been printed.
         if let Some(sender) = &self.sender {
             self.awaiting.fetch_add(1, Ordering::SeqCst);
-            let _ = sender.send(Work::Command(command));
+            let _ = sender.send(Work::Command(Box::new(command)));
         }
     }
 
@@ -249,7 +249,7 @@ pub fn spawn<S: Session>(
 
 /// What the session thread is sent.
 enum Work {
-    Command(SessionCommand),
+    Command(Box<SessionCommand>),
     StartScreenReady,
     Bug(Box<Job>),
 }
@@ -565,7 +565,11 @@ impl Live {
         // A sideboard card can enter the game (a wish's pick, a companion), so it needs a
         // record as a main deck card does.
         let printings = vellum_session::printings::printings_of(&replay.decks);
-        let lists: Vec<_> = replay.decks.into_iter().chain(replay.sideboards).collect();
+        let attractions = decklist::attraction_lists(&replay.supplements);
+        let lists: Vec<_> = (replay.decks.into_iter())
+            .chain(replay.sideboards)
+            .chain(attractions)
+            .collect();
         let match_id = replay.match_game.map(|game| game.match_id);
         // Give every match basic up front so a later catalog cannot reveal which one
         // the opponent added privately, and the editor can immediately draw any choice.
@@ -778,6 +782,7 @@ impl Session for Live {
             // answered these while this app was joined to a game. A host with a room picks
             // its deck or renames itself, and `host` answered those.
             SessionCommand::PickDeck(_)
+            | SessionCommand::PickSupplement(_)
             | SessionCommand::Rename(_)
             | SessionCommand::Ready(_)
             | SessionCommand::LeaveRoom => Reply::Done(Err(SessionError::Disconnected)),

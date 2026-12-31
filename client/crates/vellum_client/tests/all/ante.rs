@@ -33,6 +33,7 @@ fn a_game_started_for_ante_has_a_card_in_each_ante_pile_before_the_hands_are_kep
             opponent_deck: None,
             work: None,
             ante: true,
+            supplements: Vec::new(),
         })
         .unwrap();
     let view = loop {

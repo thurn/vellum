@@ -54,6 +54,7 @@ fn from_checkpoint(scenario: &Scenario, stops: StopsSetting) -> Play {
         format: vellum_session::Format::CONSTRUCTED,
         decks: decks.into(),
         sideboards: Vec::new(),
+        supplements: Vec::new(),
         humans: vec![0],
         agents: vec![(1, "random".to_owned())],
         stops,

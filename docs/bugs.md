@@ -6,6 +6,14 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
+- A game with an Attraction deck whose save no longer replayed was rebuilt from
+  the board as a turn began, although that board holds neither the printing of
+  an opened Attraction, nor the junkyard, nor the order of the deck. The rebuilt
+  game could light up other numbers than the printed ones. `State::off_board`
+  now names the deck, so such a save is refused. Guard: the test
+  `no_turns_board_claims_to_hold_an_attraction_deck`. No type can tell which
+  state a checkpoint leaves out.
+
 - A creature given banding did not act as a bander in a game where no card
   printed it: the attacking player still divided the damage of an attacker it
   blocked. The capability that turns banding on was set from printed keywords

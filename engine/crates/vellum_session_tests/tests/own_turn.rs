@@ -21,6 +21,7 @@ fn each_players_first_turn_is_turn_one() {
         stops: StopsSetting::default(),
         sideboards: Vec::new(),
         ante: false,
+        supplements: Vec::new(),
     };
     let mut game = Game::new(&CARDS, &start, SessionId(1)).unwrap();
     let (mut last, mut taken) = (0, [0u16; 2]);

@@ -69,6 +69,7 @@ fn plays_and_resumes_at(agent: &str, work: u64, recorded: &str) {
             opponent_deck: None,
             work: Some(work),
             ante: false,
+            supplements: Vec::new(),
         })
         .unwrap();
     next_view(&views, |status| matches!(status, Status::Deciding { .. }));

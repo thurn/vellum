@@ -59,6 +59,7 @@ fn request() -> StartRequest {
         fair: false,
         work: None,
         ante: false,
+        supplements: Vec::new(),
     }
 }
 

@@ -11,9 +11,10 @@ use std::path::{Path, PathBuf};
 use crate::session::ModeFactory;
 use serde::{Deserialize, Serialize};
 use vellum_module::SeatChoice;
+use vellum_protocol::match_play::CardCounts;
 use vellum_protocol::multiplayer::{Refusal, RoomState, RoomView, SeatPlayer, SeatView};
 pub use vellum_protocol::{CONSTRUCTED_MODE as CONSTRUCTED, DANDAN_MODE as DANDAN};
-use vellum_protocol::{DECKS, MatchLength, MatchOptions, SelectedMode, SessionId};
+use vellum_protocol::{DECKS, MatchLength, MatchOptions, SelectedMode, SessionId, SupplementLists};
 use vellum_session::{RoomMode, Seat, StartGame};
 
 fn module_version(mode: &RoomMode, modes: ModeFactory) -> Option<&'static str> {
@@ -92,6 +93,9 @@ impl<'de> Deserialize<'de> for Key {
 pub(crate) struct Place {
     pub player: Player,
     pub deck: Option<String>,
+    /// What the player brings in place of the Attraction deck and sticker sheets `deck` lists.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub supplement: Option<SupplementLists>,
     #[serde(skip)]
     pub ready: bool,
     /// Whether a guest's link is up. The host and an agent always count as connected.
@@ -188,6 +192,7 @@ impl Room {
                 name: name.to_owned(),
             },
             deck: Some(deck.to_owned()),
+            supplement: None,
             ready: true,
             connected: true,
             handed: false,
@@ -195,6 +200,7 @@ impl Room {
         let open = Place {
             player: Player::Open,
             deck: None,
+            supplement: None,
             ready: false,
             connected: false,
             handed: false,
@@ -245,6 +251,9 @@ impl Room {
                 .iter()
                 .filter_map(|place| place.deck.as_deref())
                 .any(|key| !mode.offers(key))
+            || (room.seats.iter())
+                .filter_map(|place| place.supplement.as_ref())
+                .any(|lists| mode.check_supplement(&vellum_cards::CARDS, lists).is_err())
         {
             return None;
         }
@@ -292,6 +301,12 @@ impl Room {
 
     /// The room as the player in seat `you` sees it, with no invite: `Hosting` fills it in.
     pub fn view(&self, you: u8) -> RoomView {
+        let count = |place: &Place, list: fn(&SupplementLists) -> &CardCounts| {
+            let lists = place.supplement.as_ref();
+            lists.map_or(0, |lists| {
+                (list(lists).iter()).fold(0_u8, |sum, &(copies, _)| sum.saturating_add(copies))
+            })
+        };
         let seats = (self.seats.iter())
             .map(|place| SeatView {
                 player: match &place.player {
@@ -306,6 +321,8 @@ impl Room {
                 deck: place.deck.clone(),
                 ready: place.ready,
                 connected: place.connected,
+                attractions: count(place, |lists| &lists.attractions),
+                sticker_sheets: count(place, |lists| &lists.sticker_sheets),
             })
             .collect();
         RoomView {
@@ -316,6 +333,8 @@ impl Room {
             seats,
             you,
             state: self.state(),
+            supplement: (self.seats.get(usize::from(you)))
+                .and_then(|place| place.supplement.clone()),
         }
     }
 
@@ -374,6 +393,7 @@ impl Room {
         self.seats[at] = Place {
             player: Player::Guest { name, key },
             deck: None,
+            supplement: None,
             ready: false,
             connected: true,
             handed: false,
@@ -399,7 +419,36 @@ impl Room {
             return false;
         }
         place.deck = Some(deck.to_owned());
+        // What went with the deck before is no part of this one.
+        place.supplement = None;
         // A guest says again that it is ready with its new deck. The host is always ready.
+        place.ready = matches!(place.player, Player::Host { .. });
+        true
+    }
+
+    /// The player in `seat` (the host or a guest) brings `supplement` in place of what their deck
+    /// lists, or with `None` what it lists. False when the lists are not legal, the game has
+    /// started or the room's deck is shared, and nothing changes.
+    pub fn pick_supplement(&mut self, seat: u8, supplement: Option<&SupplementLists>) -> bool {
+        if !self.gathering() {
+            return false;
+        }
+        let Some(mode) = self.mode.as_ref().filter(|mode| !mode.shared()) else {
+            return false;
+        };
+        if supplement
+            .is_some_and(|lists| mode.check_supplement(&vellum_cards::CARDS, lists).is_err())
+        {
+            return false;
+        }
+        let Some(place) = self.seats.get_mut(usize::from(seat)) else {
+            return false;
+        };
+        if !matches!(place.player, Player::Host { .. } | Player::Guest { .. }) {
+            return false;
+        }
+        place.supplement = supplement.cloned();
+        // As with a new deck, a guest says again that it is ready.
         place.ready = matches!(place.player, Player::Host { .. });
         true
     }
@@ -436,6 +485,7 @@ impl Room {
         *place = Place {
             player: Player::Open,
             deck: None,
+            supplement: None,
             ready: false,
             connected: false,
             handed: false,
@@ -513,6 +563,7 @@ impl Room {
         self.seats.push(Place {
             player: if agent { Player::Agent } else { Player::Open },
             deck: None,
+            supplement: None,
             ready: false,
             connected: agent,
             handed: false,
@@ -600,6 +651,12 @@ impl Room {
                 vellum_search::CHAMPION,
                 self.options.ante,
             )
+            .and_then(|start| {
+                let submitted: Vec<_> = (self.seats.iter())
+                    .map(|place| place.supplement.clone())
+                    .collect();
+                start.bring(&vellum_cards::CARDS, &submitted)
+            })
             .ok()?;
 
         self.converted.clear();
@@ -663,6 +720,7 @@ impl Room {
                 *place = Place {
                     player: Player::Open,
                     deck: None,
+                    supplement: None,
                     ready: false,
                     connected: false,
                     handed: false,

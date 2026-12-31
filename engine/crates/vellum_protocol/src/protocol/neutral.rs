@@ -82,6 +82,7 @@ impl PlayerState {
             commander_tax: Vec::new(),
             attraction_deck: 0,
             junkyard: Vec::new(),
+            sticker_sheets: Vec::new(),
             commander_damage: Vec::new(),
         }
     }

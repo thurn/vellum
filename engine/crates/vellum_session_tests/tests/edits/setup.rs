@@ -70,6 +70,7 @@ fn deal_mode(deck: &str, mode: &Mode, choice: Choice) -> Result<Game, SessionErr
         fair: false,
         work: None,
         ante: false,
+        supplements: Vec::new(),
     };
     Game::from_mode_request(&CARDS, &request, mode, SESSION, &mut |seat, _, options| {
         assert_eq!(seat, Seat::P0);

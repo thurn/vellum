@@ -36,6 +36,7 @@ fn start(seed: u64, decks: [Vec<(u8, String)>; 2], human: Seat, stops: StopsSett
         stops,
         sideboards: Vec::new(),
         ante: false,
+        supplements: Vec::new(),
     }
 }
 

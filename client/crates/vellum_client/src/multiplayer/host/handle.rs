@@ -33,6 +33,9 @@ pub(super) fn handle(
     };
     match message {
         Message::PickDeck { deck } => change(&|room, seat| room.pick_deck(seat, &deck)),
+        Message::PickSupplement { supplement } => {
+            change(&|room, seat| room.pick_supplement(seat, supplement.as_ref()))
+        }
         Message::Ready(ready) => change(&|room, seat| room.ready(seat, ready)),
         Message::Rename { name } => {
             let mut state = shared.lock();

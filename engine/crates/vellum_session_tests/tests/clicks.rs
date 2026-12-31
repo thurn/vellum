@@ -997,6 +997,7 @@ fn a_save_made_through_clicks_replays() {
         stops: StopsSetting::SMART,
         sideboards: Vec::new(),
         ante: false,
+        supplements: Vec::new(),
     };
     let mut play = Play::seeded(&start);
     let mut untapped = 0;

@@ -22,6 +22,7 @@ pub mod printings;
 pub mod replay;
 mod session;
 mod sessions;
+mod supplement;
 mod writer;
 
 use vellum_save::json;
@@ -42,6 +43,7 @@ pub use sessions::{
     ThreadState, check_resume, inspect_replay_file, list_saves, newest_save, start_game,
     start_match,
 };
+pub use supplement::check_supplement;
 pub use vellum_engine::{Format, Seat};
 use vellum_engine::{GameTable, Small, State};
 pub use writer::{GENERATIONS, is_backup_generation};
@@ -49,7 +51,8 @@ pub use writer::{GENERATIONS, is_backup_generation};
 pub use perturb::Deal;
 use vellum_messages::{MessageId, Msg};
 pub use vellum_protocol::{
-    AgentView, GameUpdate, SessionError, SessionIds, StartRequest, WIRE_HASH, wire_hash,
+    AgentView, GameUpdate, SeatSupplement, SessionError, SessionIds, StartRequest, WIRE_HASH,
+    wire_hash,
 };
 use vellum_search::GameAgent;
 
@@ -77,6 +80,9 @@ pub struct StartGame {
     /// (count, card name), seat `i` having `sideboards[i]`, and a seat past its end none. A wish such as Burning Wish picks from
     /// it, and a companion such as Lurrus of the Dream-Den is revealed from it before the game.
     pub sideboards: Vec<Vec<(u8, String)>>,
+    /// The Attraction deck and sticker sheets each seat brings beside its deck, seat `i` bringing
+    /// `supplements[i]`, and a seat past its end nothing.
+    pub supplements: Vec<SeatSupplement>,
     /// Whether the game is played for ante ([`vellum_engine::GameTable::play_for_ante`]).
     pub ante: bool,
 }
@@ -95,6 +101,7 @@ impl StartGame {
             stops: StopsSetting::SMART,
             sideboards: vec![Vec::new(); seats],
             ante: false,
+            supplements: Vec::new(),
         }
     }
 

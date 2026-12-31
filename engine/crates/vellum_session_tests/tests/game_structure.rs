@@ -269,6 +269,7 @@ fn play_until(
         stops: StopsSetting::EXACT,
         sideboards: Vec::new(),
         ante: false,
+        supplements: Vec::new(),
     };
     let mut game = Game::new(&CARDS, &start, SESSION).unwrap();
     let mut seen = BTreeSet::new();

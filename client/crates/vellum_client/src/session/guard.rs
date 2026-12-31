@@ -60,7 +60,7 @@ pub(super) fn run<S: Session>(
         let answer = catch_unwind(AssertUnwindSafe(|| {
             let session = session.as_mut().expect("session built");
             match work {
-                Work::Command(command) => Some(Input::Reply(session.run(command))),
+                Work::Command(command) => Some(Input::Reply(session.run(*command))),
                 Work::Bug(job) => Some(Input::BugSaved(session.save_bug(*job))),
                 Work::StartScreenReady => {
                     session.start_screen_ready();

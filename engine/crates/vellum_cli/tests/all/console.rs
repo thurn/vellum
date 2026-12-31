@@ -53,6 +53,7 @@ fn record_sample_game() -> (ReplayFile, u16) {
         stops: StopsSetting::SMART,
         sideboards: Vec::new(),
         ante: false,
+        supplements: Vec::new(),
     };
     let mut game = Game::new(&CARDS, &start, SessionId(1)).unwrap();
     let mut view = to_human(&mut game);

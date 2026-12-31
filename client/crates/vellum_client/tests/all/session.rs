@@ -206,6 +206,7 @@ fn a_fair_start_judged_on_the_session_thread_leaves_the_frame_loop_drawing() {
         opponent_deck: None,
         work: None,
         ante: false,
+        supplements: Vec::new(),
     }));
     for tick in 0..30_u32 {
         frames.handle(Input::Device(DeviceInput::Lifecycle(Lifecycle::Resumed)));
@@ -496,6 +497,7 @@ fn make_unfinished_save(dirs: &vellum_shell::Dirs) -> std::path::PathBuf {
             opponent_deck: None,
             work: None,
             ante: false,
+            supplements: Vec::new(),
         })
         .unwrap();
     loop {

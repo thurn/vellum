@@ -151,6 +151,7 @@ fn a_shared_deck_is_not_played_for_ante() {
         format: None,
         opponents: None,
         ante: true,
+        supplements: Vec::new(),
     });
     assert!(
         matches!(refused, Err(SessionError::Deck { .. })),
