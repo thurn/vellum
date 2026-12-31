@@ -247,7 +247,6 @@ static SANCTUARY: CardDef = card(
                 combat: None,
             }),
             rewrite: Rewrite::InsteadDamagedPlayerExiles,
-            ..Replacement::NONE
         })])],
 );
 /// "Damage can't be prevented."

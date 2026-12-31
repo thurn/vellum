@@ -21,7 +21,6 @@ pub static CARD: CardDef = Printed::CrumblingSanctuary
     .abilities(&[Ability::replacing(&Replacement {
         replaces: Replaced::Damage(TO_A_PLAYER),
         rewrite: Rewrite::InsteadDamagedPlayerExiles,
-        ..Replacement::NONE
     })])
     .card();
 

@@ -46,9 +46,12 @@ pub(super) fn instruction<L: Layout>(
     let by_this = matching.source == Filter::OneOf(&Objects::This);
     // "The next time target attacking creature would deal combat damage": the effect keeps that
     // object.
-    let dealer = match matching.source {
-        Filter::OneOf(&dealer) if !by_this => Some(dealer),
-        _ => None,
+    let dealer = if let Filter::OneOf(&dealer) = matching.source
+        && !by_this
+    {
+        Some(dealer)
+    } else {
+        None
     };
     let from = if choose_source {
         crate::combat::damage::shields::choose_source(run, &matching.source)?
