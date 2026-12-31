@@ -35,31 +35,30 @@ pub mod scenarios {
     const DROPLET: &str = Card::SunDroplet;
     const BOLT: &str = Card::LightningBolt;
 
-    pub const SCENARIOS: &[Scenario] =
-        &[
-            Scenario::new("damage becomes counters that each upkeep turns back into life")
-                .interaction(&[BOLT])
-                .battlefield(P0, &[DROPLET, Card::Mountain])
-                .hand(P0, &[BOLT])
-                .library(P0, &[Card::Island; 4])
-                .library(P1, &[Card::Island; 4])
-                .actions(&[
-                    ME.casts(BOLT),
-                    ME.targets_player(ME),
-                    Resolve,
-                    Resolve,
-                    ME.life(17),
-                    ME.counters(DROPLET, CounterKind::Charge, 3),
-                    advance_to(2, TurnStep::Upkeep),
-                    Resolve,
-                    ME.yes(),
-                    ME.life(18),
-                    ME.counters(DROPLET, CounterKind::Charge, 2),
-                ]),
-            Scenario::new("an upkeep with no charge counter asks nothing")
-                .battlefield(P0, &[DROPLET])
-                .library(P0, &[Card::Island; 4])
-                .library(P1, &[Card::Island; 4])
-                .actions(&[advance_to(2, TurnStep::Upkeep), Resolve, ME.life(20)]),
-        ];
+    pub const SCENARIOS: &[Scenario] = &[
+        Scenario::new("damage becomes counters that each upkeep turns back into life")
+            .interaction(&[BOLT])
+            .battlefield(P0, &[DROPLET, Card::Mountain])
+            .hand(P0, &[BOLT])
+            .library(P0, &[Card::Island; 4])
+            .library(P1, &[Card::Island; 4])
+            .actions(&[
+                ME.casts(BOLT),
+                ME.targets_player(ME),
+                Resolve,
+                Resolve,
+                ME.life(17),
+                ME.counters(DROPLET, CounterKind::Charge, 3),
+                advance_to(2, TurnStep::Upkeep),
+                Resolve,
+                ME.yes(),
+                ME.life(18),
+                ME.counters(DROPLET, CounterKind::Charge, 2),
+            ]),
+        Scenario::new("an upkeep with no charge counter asks nothing")
+            .battlefield(P0, &[DROPLET])
+            .library(P0, &[Card::Island; 4])
+            .library(P1, &[Card::Island; 4])
+            .actions(&[advance_to(2, TurnStep::Upkeep), Resolve, ME.life(20)]),
+    ];
 }
