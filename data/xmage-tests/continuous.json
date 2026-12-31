@@ -209,7 +209,7 @@
   },
   "cards/continuous/BecomesCreatureTargetEffectTest.java::test_BecomeArtifactCreature_WelcomeTo": {
     "hash": "ec7eca961517",
-    "harness": "the setup puts a Saga onto the battlefield without its first lore counter, so chapter I never triggers"
+    "passes": true
   },
   "cards/continuous/BecomesCreatureTargetEffectTest.java::test_BecomeInAddition_DoesMachines": {
     "hash": "d8d9897ff0f4",

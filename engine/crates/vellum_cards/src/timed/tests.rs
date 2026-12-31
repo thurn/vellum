@@ -111,6 +111,16 @@ fn timed(check: &str, after: usize, mut fields: Value) -> Value {
 }
 
 #[test]
+fn an_upkeep_ability_triggers_in_the_first_turn() {
+    let life = [json!({"check": "life", "player": "A", "value": 19})];
+    let mut record = record(&[], &[], &life);
+    record["setup"].as_array_mut().expect("a setup").push(json!(
+        {"player": "A", "zone": "battlefield", "card": "Phyrexian Arena", "count": 1,
+         "tapped": false}));
+    agrees(record);
+}
+
+#[test]
 fn a_player_can_draw_on_several_turns() {
     let mut record = record(
         &[],

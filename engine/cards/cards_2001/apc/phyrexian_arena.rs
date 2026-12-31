@@ -14,3 +14,25 @@ pub static CARD: CardDef = Printed::PhyrexianArena
             .effect(&sequence(&[draw(you(), 1), lose_life(you(), 1)])),
     ])
     .card();
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    const ARENA: &str = Card::PhyrexianArena;
+
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("a setup at the untap step triggers in that turn's upkeep")
+                .at(3, P0, TurnStep::Untap)
+                .battlefield(P0, &[ARENA])
+                .library(P0, &[Card::Island; 4])
+                .library(P1, &[Card::Island; 4])
+                .actions(&[
+                    advance_to(3, TurnStep::Upkeep),
+                    Resolve,
+                    ME.life(19),
+                    advance_to(3, TurnStep::PrecombatMain),
+                ]),
+        ];
+}

@@ -70,7 +70,9 @@ pub struct Setup {
     pub turn: u16,
     pub active: Seat,
     /// The step the game starts in, with the active player holding priority and the step's
-    /// turn-based actions already done.
+    /// turn-based actions already done. `TurnStep::Untap`, where no player has priority, says
+    /// instead that the turn hasn't begun: the game plays its untap step and upkeep, with what
+    /// triggers in them.
     pub step: TurnStep,
     /// How many players the game seats, from 2 to [`Seat::MAX`]: the first `seats` entries of
     /// `players` ([`Setup::players`]).

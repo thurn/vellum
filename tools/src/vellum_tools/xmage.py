@@ -107,8 +107,9 @@ class Exporter:
         xmage_guards.drop_inert_grants(self.cards, setup, actions)
         self.setup: Json = setup
         self.first_turn: int = cast(int, setup["turn"])
-        self.restore_first_draw: bool = (
-            self.first_turn > 1 and setup["step"] == "Upkeep"
+        self.restore_first_draw: bool = self.first_turn > 1 and setup["step"] in (
+            "Untap",
+            "Upkeep",
         )
         self.active: int = cast(int, setup["active"])
         self.names: list[str] = xmage_commander.names(setup)

@@ -5838,15 +5838,15 @@
   },
   "cards/single/mir/SunDropletTest.java::test_NoTrigger_OtherPlayer": {
     "hash": "847444f8f222",
-    "passes": true
+    "failing": "Vellum asks whether to remove a charge counter at an upkeep where Sun Droplet has none"
   },
   "cards/single/mir/SunDropletTest.java::test_Trigger_Combat": {
     "hash": "c58cf4bfa10f",
-    "passes": true
+    "failing": "Vellum asks whether to remove a charge counter at an upkeep where Sun Droplet has none"
   },
   "cards/single/mir/SunDropletTest.java::test_Trigger_NonCombat": {
     "hash": "358379cc46d8",
-    "passes": true
+    "failing": "Vellum asks whether to remove a charge counter at an upkeep where Sun Droplet has none"
   },
   "cards/single/mir/TeferisImpTest.java::test_Phasing_triggers": {
     "hash": "85081be13b3c",
@@ -7841,7 +7841,8 @@
   },
   "cards/single/soi/SageOfAncientLoreTest.java::testFrontFacePowerToughness": {
     "hash": "572d7758c409",
-    "passes": true
+    "disputed": "No spell was cast last turn at the first turn's upkeep, so the werewolf transforms; the test expects the first turn to be exempt, and no rule exempts it",
+    "cr": "603.4"
   },
   "cards/single/soi/SilverfurPartisanTest.java::opponentTargetsSilverfurTest": {
     "hash": "a4f802a39628",

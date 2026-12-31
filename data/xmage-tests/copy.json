@@ -303,7 +303,7 @@
   },
   "cards/copy/CryptoplasmTest.java::testTransformMultipleTime": {
     "hash": "9b3bd34cd229",
-    "harness": "A scenario starts in a step that has begun, so the first turn upkeep triggers nothing (CR 503.1a)."
+    "passes": true
   },
   "cards/copy/DeceiverOfFormTest.java::testCopyEndsEndOfTurn": {
     "hash": "a18eb8d0d7a0",

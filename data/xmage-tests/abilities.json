@@ -4021,7 +4021,8 @@
   },
   "cards/abilities/keywords/TransformTest.java::testNoSpellsCastLastTurnTransformDoesNotTriggerTurn1": {
     "hash": "d782fbe95bf4",
-    "passes": true
+    "disputed": "No spell was cast last turn at the first turn's upkeep, so the werewolf transforms; the test expects the first turn to be exempt, and no rule exempts it",
+    "cr": "603.4"
   },
   "cards/abilities/keywords/TransformTest.java::testPersistentNightmareTrigger": {
     "hash": "7a765705bf28",

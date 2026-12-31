@@ -12,6 +12,7 @@ pub use layout::with_layout;
 pub(crate) use layout::with_shared_layout;
 use placed::{exile_before_the_game, place_permanent, ring};
 
+use vellum_card::TurnStep;
 use vellum_engine::card::Colors;
 use vellum_engine::rng::SplitMix64;
 use vellum_engine::state::CounterKind;
@@ -404,7 +405,11 @@ fn arrange<L: Layout>(
     let shared = setup.shared.is_some();
     slots.apply(&mut s);
     s.stack_attraction_decks(t);
-    if setup.turn > 0 {
+    // A setup in the untap step, where no player ever has priority, is a turn that hasn't begun.
+    let beginning = setup.turn > 0 && setup.step == TurnStep::Untap;
+    if beginning {
+        s.board().begin_before_turn(setup.turn, setup.active);
+    } else if setup.turn > 0 {
         s.board().begin_at(setup.turn, setup.active, setup.step);
         if t.can(vellum_engine::table::Capability::TurnStructure) {
             s.plan_from_current_step(t).map_err(|_| {
