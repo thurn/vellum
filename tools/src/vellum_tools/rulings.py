@@ -595,9 +595,9 @@ def titled_in(titles: set[str], cards: Path) -> set[str]:
 
 
 def audit_xmage(root: Path, *, library_names: set[str]) -> list[str]:
-    """Check the form of the XMage test ledgers. Which tests are missing or stale takes the
-    XMage checkout, so `just card xmage-tests` reports that."""
-    from . import citations
+    """Check the form of the XMage test ledgers and, on a machine with the XMage checkout
+    at the pin, that no entry is missing or stale."""
+    from . import citations, xmage_pin
 
     found: list[str] = []
     ledgers: dict[str, dict[str, object]] = {}
@@ -627,7 +627,7 @@ def audit_xmage(root: Path, *, library_names: set[str]) -> list[str]:
         for where, title in wanted
         if title not in in_cards
     )
-    return found
+    return found + xmage_pin.pin_problems(ledgers)
 
 
 def audit_sources(

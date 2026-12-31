@@ -9,7 +9,7 @@ from typing import cast
 
 import pytest
 
-from vellum_tools import card, card_store, rulings, set_groups
+from vellum_tools import card, card_store, oracles, rulings, set_groups, xmage_test_parse
 
 CARD = "Tundra"
 FIRST: card_store.Json = {
@@ -441,6 +441,12 @@ def test_a_ruling_is_not_untestable_because_games_have_two_players(
     assert ["remove it" in line for line in stale] == [True] * (not refused)
 
 
+@pytest.fixture(autouse=True)
+def no_xmage_checkout(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Tests write their own ledgers, which the machine's XMage checkout must not judge."""
+    monkeypatch.setattr(oracles, "checkout", lambda _: tmp_path / "no-checkout")
+
+
 @pytest.mark.parametrize(
     ("entry", "message"),
     [
@@ -479,3 +485,41 @@ def test_xmage_test_ledgers_are_checked(
         assert errors == []
     else:
         assert len(errors) == 1 and message in errors[0], errors
+
+
+def test_xmage_test_entries_must_match_the_pinned_checkout(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    checkout = tmp_path / "xmage"
+    java = checkout / xmage_test_parse.TESTS / "cards" / "copy" / "A.java"
+    java.parent.mkdir(parents=True)
+    source = "class A extends CardTestPlayerBase { @Test public void a() {} }"
+    java.write_text(source, encoding="utf-8")
+    [record] = xmage_test_parse.parse(source, "cards/copy/A.java")
+    ledger = tmp_path / rulings.XMAGE_TESTS / "copy.json"
+    ledger.parent.mkdir(parents=True)
+
+    def audit(entries: dict[str, str]) -> list[str]:
+        ledger.write_text(
+            json.dumps({k: {"hash": v, "passes": True} for k, v in entries.items()}),
+            encoding="utf-8",
+        )
+        return rulings.audit_xmage(tmp_path, library_names=set())
+
+    right = {record["id"]: record["hash"]}
+    wrong = {record["id"]: "0" * 12}
+    extra = {**right, "cards/copy/A.java::gone": "0" * 12}
+    # Without a checkout, and with one at another commit, only the form is checked.
+    assert audit(wrong) == []
+    monkeypatch.setattr(oracles, "checkout", lambda _: checkout)
+    monkeypatch.setattr(oracles, "head", lambda _: "0" * 40)
+    assert audit(wrong) == []
+    monkeypatch.setattr(oracles, "head", lambda _: oracles.XMAGE.commit)
+    assert audit(right) == []
+    for entries, message in (
+        ({}, "missing an entry for cards/copy/A.java::a"),
+        (wrong, "stale"),
+        (extra, "cards/copy/A.java::gone: no such test"),
+    ):
+        [error] = audit(entries)
+        assert message in error

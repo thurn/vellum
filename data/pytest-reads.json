@@ -1812,6 +1812,7 @@
       "tools/src/vellum_tools/phase_coverage.py",
       "tools/src/vellum_tools/phase_pin.py",
       "tools/src/vellum_tools/render_diff.py",
+      "tools/src/vellum_tools/xmage_pin.py",
       "tools/src/vellum_tools/xmage_tests.py"
     ],
     "tools/tests/test_scale.py": [
@@ -1849,7 +1850,8 @@
       "modules"
     ],
     "tools/tests/test_source_scoping.py": [
-      "data/set-groups.json"
+      "data/set-groups.json",
+      "tools/src/vellum_tools/xmage_pin.py"
     ],
     "tools/tests/test_specs.py": [
       "data/card-store.tsv"
