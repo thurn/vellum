@@ -41,20 +41,20 @@ pub mod scenarios {
     pub const SCENARIOS: &[Scenario] = &[Scenario::new(
         "Rakdos Charm's creatures deal their damage at once, so life is lost once",
     )
-    .interaction(&[names::VAMPIRE_SCRIVENER])
+    .interaction(&[Card::VampireScrivener])
     .battlefield(
         P0,
         &[
-            names::VAMPIRE_SCRIVENER,
-            names::KOBOLDS_OF_KHER_KEEP,
-            names::KOBOLDS_OF_KHER_KEEP,
-            names::BADLANDS,
-            names::BADLANDS,
+            Card::VampireScrivener,
+            Card::KoboldsOfKherKeep,
+            Card::KoboldsOfKherKeep,
+            Card::Badlands,
+            Card::Badlands,
         ],
     )
-    .hand(P0, &[names::RAKDOS_CHARM])
+    .hand(P0, &[Card::RakdosCharm])
     .actions(&[
-        Action::cast(P0, names::RAKDOS_CHARM),
+        Action::cast(P0, Card::RakdosCharm),
         Action::answer(P0, DecisionKind::Mode, Pick::Number { n: 2 }),
         Action::pass(P0),
         Action::pass(P1),
@@ -66,7 +66,7 @@ pub mod scenarios {
         }),
         Action::assert(Assertion::Counters {
             player: P0,
-            card: names::VAMPIRE_SCRIVENER,
+            card: Card::VampireScrivener,
             kind: CounterKind::PlusOne,
             count: 1,
         }),
