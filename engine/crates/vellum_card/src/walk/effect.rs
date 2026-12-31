@@ -1,5 +1,6 @@
 //! Walking an [`Effect`] tree and collecting the subtypes its instructions name.
 
+use crate::effect::Objects;
 use crate::characteristics::{BasicLandTypes, Subtypes};
 use crate::continuous::Modification;
 use crate::counter::CounterKind;
