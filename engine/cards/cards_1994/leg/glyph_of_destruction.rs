@@ -38,21 +38,21 @@ pub mod scenarios {
         // The 0/2 Wall takes no damage from the 3/3 it blocks and deals it 10. The bonus ends
         // with combat, and the Wall is destroyed at the next end step.
         Scenario::new("Glyph of Destruction's Wall survives combat and dies at the end step")
-            .battlefield(P0, &[Card::KarplusanGiant])
+            .interaction(&[Card::WallOfCorpses])
+            .battlefield(P0, &[Prop::GreenWhiteCreature])
             .battlefield(P1, &[Card::WallOfCorpses, Card::Mountain])
             .hand(P1, &[Card::GlyphOfDestruction])
             .actions(&[
                 advance_to(1, TurnStep::BeginningOfCombat),
                 ME.passes(),
-                ME.attacks_with(Card::KarplusanGiant),
+                ME.attacks_with(Prop::GreenWhiteCreature),
                 THEM.chooses(DecisionKind::Blocker, Card::WallOfCorpses),
                 advance_to(1, TurnStep::DeclareBlockers),
                 ME.passes(),
                 THEM.casts(Card::GlyphOfDestruction),
-                Resolve,
                 THEM.pt(Card::WallOfCorpses, 10, 2),
                 advance_to(1, TurnStep::PostcombatMain),
-                ME.has(Zone::Graveyard, Card::KarplusanGiant, 1),
+                ME.has(Zone::Graveyard, Prop::GreenWhiteCreature, 1),
                 THEM.pt(Card::WallOfCorpses, 0, 2),
                 advance_to(2, TurnStep::Upkeep),
                 THEM.has(Zone::Graveyard, Card::WallOfCorpses, 1),
