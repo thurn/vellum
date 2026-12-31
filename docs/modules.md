@@ -49,15 +49,25 @@ directory, manifest, descriptors, saves and messages. `constructed` and
 `registry` are reserved. Keep `needs` empty and use stable IDs to refer to other
 modes. Cross-module imports are forbidden.
 
-A rules registration exports `MODE` with type `vellum_module::Mode`. A client
-registration exports `REGISTRATION` with type
-`vellum_module_client::ClientRegistration`. The generator validates the manifest
-and rejects unsupported registrations and collisions in normalized names and
-paths. The registries are sorted by ID and honor declared target conditions.
+A rules registration exports `MODES` with type `&[vellum_module::Mode]`, one
+entry for each mode the module offers. The first mode's id is the module's id.
+Each further id is the module's id, a hyphen and a suffix, such as
+`commander-teams`, and `module.toml` lists those in `modes`, in the order of
+`MODES`. The registry does not build when the two differ. A mode names itself
+with `title`, its module's generated Fluent constructor, and each deck has its
+own `title`. A client registration exports `REGISTRATION` with type
+`vellum_module_client::ClientRegistration`. Its `modes` lists the mode ids it
+serves, and is empty for the module's own id alone. The words it registers are
+one set for the module, and the start menu needs them to show the mode titles.
+The generator validates the manifest and rejects unsupported registrations and
+collisions in normalized names and paths. The registries are sorted by ID and honor declared target conditions.
 Keep the scaffold's generated Fluent build scripts.
 
 The installed app links the registries through `vellum_app` for desktop and
-phone. It supplies menu descriptors and resolves the requested mode by ID. The
+phone. It lists every installed mode in the start menu and resolves the
+requested mode by ID. In `data/modules.json`, `main_menu` lists modes in menu
+order, while `core` and `switched_off` list modules and cover all their modes.
+The
 session and table get only the selected contributions. Core libraries, tools,
 tests and benchmarks are independent of real mode crates and the registries.
 Game state and search use the resulting position and format.
@@ -69,7 +79,7 @@ Commander owns its deck catalog, seat assignments and deck validation. Shared
 zones and command-zone mechanics live in the engine. See
 [Dandân's rules crate](../modules/dandan/rules/src/lib.rs) and
 [Commander's client crate](../modules/commander/client/src/lib.rs) for shipped
-registrations.
+registrations. Dandân's client crate registers only its words.
 
 In `Mode::prepare`, use the restricted `Setup` handle in either layout.
 `Setup::place` moves the first matching card from the top of a library.
