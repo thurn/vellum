@@ -10,11 +10,11 @@ use crate::characteristics::Keywords;
 use crate::cost::CostPart;
 use crate::effect::build::onto_battlefield_under;
 use crate::effect::{
-    Amount, CastFace, ChoiceEffect, Comparison, Condition, Effect, Found, Objects, PickLimit,
-    Players, Recipients, Regeneration, Taken,
+    Amount, CastFace, ChoiceEffect, Condition, Effect, Found, Objects, PickLimit, Players,
+    Recipients, Taken,
 };
 use crate::effect::{LibraryOrder, LibraryRest};
-use crate::filter::{Filter, StatValue};
+use crate::filter::Filter;
 use crate::trigger::{Dealing, Trigger, TriggerEvent};
 use crate::{Behavior, ChosenKind, Duration, Modification, Subtype, TurnStep, Types, Zone};
 
@@ -82,7 +82,10 @@ impl Ctx {
             .or_else(|| self.kicked_lands_become_creatures(effects))
             .or_else(|| self.searches_for_each_who_lost_one(effects))
             .or_else(|| self.may_bury_what_was_looked_at(effects))
-            .or_else(|| self.least_one_destroyed(effects))
+            .or_else(|| self.least_one_chosen(effects))
+            .or_else(|| self.greatest_exchanged(effects))
+            .or_else(|| self.lands_balanced(effects))
+            .or_else(|| self.number_and_color_guessed(effects))
             .or_else(|| self.chosen_returned_to_hand(effects))
             .or_else(|| self.put_from_revealed_hand(effects))
             .or_else(|| self.chosen_type_revealed_sorted(effects))
@@ -446,60 +449,6 @@ impl Ctx {
         Some(clauses)
     }
 
-    /// "Destroy the creature with the least power. It can't be regenerated. If two or more
-    /// creatures are tied for least power, you choose one of them": a choice of one among
-    /// those with the least, which asks nothing where there is only one.
-    fn least_one_destroyed(&mut self, effects: &[Effect]) -> Option<Vec<String>> {
-        let [
-            Effect::Choose {
-                player: Players::You,
-                among:
-                    Objects::All {
-                        zone: Zone::Battlefield,
-                        filter:
-                            Filter::All(
-                                [
-                                    kind_of,
-                                    Filter::Stat {
-                                        stat,
-                                        cmp: Comparison::AtMost,
-                                        value:
-                                            StatValue::Amount(Amount::Least(
-                                                least,
-                                                Objects::All {
-                                                    zone: Zone::Battlefield,
-                                                    filter: among,
-                                                },
-                                            )),
-                                    },
-                                ],
-                            ),
-                    },
-                prompt,
-                optional: false,
-                hidden: false,
-            },
-            Effect::Destroy {
-                objects: Objects::Those,
-                regeneration: Regeneration::Forbidden,
-            },
-        ] = effects
-        else {
-            return None;
-        };
-        if *stat != *least || *kind_of != *among || prompt.most != 1 {
-            return None;
-        }
-        let kind = Kind::Permanent;
-        let noun = self.noun(*kind_of, kind);
-        let (one, many, stat) = (noun.singular(kind), noun.plural(kind), stat.name());
-        Some(vec![
-            format!("destroy the {one} with the least {stat}"),
-            "it can't be regenerated".to_owned(),
-            format!("if two or more {many} are tied for least {stat}, you choose one of them"),
-        ])
-    }
-
     /// "Return two creatures you control to their owner's hand": chosen as the instruction is
     /// carried out, and said in one sentence.
     fn chosen_returned_to_hand(&mut self, effects: &[Effect]) -> Option<Vec<String>> {
@@ -777,6 +726,7 @@ impl Ctx {
     /// "[Do this] or [do that]", but for the choice of which two counters go on at once.
     pub(super) fn one_of_instructions(&mut self, options: &'static [Effect]) -> Vec<String> {
         self.counter_and_one_of_counters(options)
+            .or_else(|| self.keyword_lost_by_choice(options))
             .or_else(|| self.chosen_direction(options))
             .or_else(|| self.rotated_either_way(options))
             .or_else(|| self.destroys_either(options))

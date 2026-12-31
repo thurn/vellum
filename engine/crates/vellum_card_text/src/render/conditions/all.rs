@@ -10,6 +10,9 @@ use crate::ids::Zone;
 
 impl Ctx {
     pub(super) fn all_conditions(&mut self, conditions: &[Condition]) -> String {
+        if let Some(clause) = self.lives_within(conditions) {
+            return clause;
+        }
         if let Some(clause) = self.same_graveyard(conditions) {
             return clause;
         }

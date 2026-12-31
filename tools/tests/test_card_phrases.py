@@ -11,6 +11,13 @@ class Phrases(unittest.TestCase):
     def assert_same_words(self, oracle: str, rendered: str) -> None:
         self.assertEqual(card_words.spoken(oracle), card_words.spoken(rendered))
 
+    def test_an_opponent_chosen_to_gain_control(self) -> None:
+        self.assert_same_words(
+            "if you lose the flip , choose one of your opponents . that player gains control"
+            " of ~ .",
+            "if you lose the flip , an opponent gains control of ~ .",
+        )
+
     def test_base_power_and_toughness_each_equal(self) -> None:
         self.assert_same_words(
             "it becomes a creature with power and toughness each equal to its mana value .",

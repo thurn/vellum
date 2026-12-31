@@ -673,6 +673,11 @@ PHRASES: list[tuple[str, str | Callable[[re.Match[str]], str]]] = [
         r"\bchoose a (color|creature type) ?\. (destroy all [^.]*?)\bof (?:the chosen|that) (?:\1|type)\b",
         r"\2of the \1 of your choice",
     ),
+    # The opponent is chosen as the instruction is carried out either way.
+    (
+        r"\bchoose one of your opponents ?\. that player gains control\b",
+        "an opponent gains control",
+    ),
 ]
 PHRASES[:0] = card_phrases.SENTENCES
 PHRASES += card_phrases.GENERAL_PHRASES + card_offers.PHRASES + card_phrases.PHRASES

@@ -956,6 +956,18 @@
   },
   {
     "oracle": "forge",
+    "card": "Natural Balance",
+    "scenario": "generated 10: cast from hand",
+    "gap": "Forge's script for Natural Balance asks which lands to sacrifice, and our exporter answers it with the lands that Vellum chose to keep, so Forge sacrifices those five and keeps seven."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Natural Balance",
+    "scenario": "generated 10: cast from hand",
+    "gap": "XMage asks once for the five lands to keep (a target choice named \"lands to keep\"), and the exporter's answers for Vellum's five picks leave that choice unanswered."
+  },
+  {
+    "oracle": "forge",
     "card": "Nexos",
     "scenario": "a basic land pays a cost with X with two colorless mana",
     "gap": "The harness asks Forge to cast Blaze for X of 2 with a Mountain and the {C}{C} that Nexos grants a Forest, and Forge's AI does not play it: it finds no payment with the granted mana restricted to costs with {X}. XMage plays the scenario."
@@ -1523,6 +1535,12 @@
     "card": "Scapegoat",
     "scenario": "generated 2: cast from hand with filter partners",
     "gap": "The only target is the creature sacrificed for the additional cost. Forge's AI (forge-ai), which casts for the harness, will not put the spell on the stack with that target."
+  },
+  {
+    "oracle": "forge",
+    "card": "Scrying Glass",
+    "scenario": "generated 12: pay exactly for ability 0 on the battlefield",
+    "gap": "Vellum records an answer of 0 to a number asked over a long range, which means the least number, 1. The exporter passes the 0 on, and Forge refuses a number below its minimum of 1. XMage plays the scenario."
   },
   {
     "oracle": "xmage",

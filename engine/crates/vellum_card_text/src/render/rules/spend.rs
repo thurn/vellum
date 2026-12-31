@@ -339,6 +339,9 @@ impl Ctx {
         if restriction.cast == Filter::Any && restriction.from == ZoneSet::OUTSIDE_HAND {
             return "This mana can't be spent to cast spells from your hand.".to_owned();
         }
+        if restriction.cast == Filter::AnyOf(&[]) {
+            return "This mana can't be spent to cast spells.".to_owned();
+        }
         let spell = self
             .noun(Filter::Not(&restriction.cast), Kind::Spell)
             .indefinite(Kind::Spell);
