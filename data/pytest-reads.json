@@ -598,7 +598,8 @@
       "justfile",
       "rustfmt.toml",
       "tools/src/vellum_tools/card_ingest/driver.py",
-      "tools/src/vellum_tools/card_recall.py"
+      "tools/src/vellum_tools/card_recall.py",
+      "tools/src/vellum_tools/xmage_pin.py"
     ],
     "tools/tests/test_ignite_rust.py": [
       "Cargo.lock",
@@ -1809,6 +1810,8 @@
       "tools/src/vellum_tools/card_ingest/marker.py",
       "tools/src/vellum_tools/card_new.py",
       "tools/src/vellum_tools/card_recall.py",
+      "tools/src/vellum_tools/card_text.py",
+      "tools/src/vellum_tools/citations.py",
       "tools/src/vellum_tools/phase_coverage.py",
       "tools/src/vellum_tools/phase_pin.py",
       "tools/src/vellum_tools/render_diff.py",
