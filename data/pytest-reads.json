@@ -562,6 +562,7 @@
       "data/card-store.tsv",
       "data/oracle-token-names.json",
       "data/oracle-xmage-card-bugs.json",
+      "data/supplements.json",
       "tools/src/vellum_tools/ignite/stage_history.py",
       "tools/src/vellum_tools/xmage_ring.py",
       "tools/tests/fixtures/scenarios-xmage.json"
