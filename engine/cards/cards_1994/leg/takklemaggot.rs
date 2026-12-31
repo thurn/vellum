@@ -107,6 +107,8 @@ pub mod scenarios {
                 Resolve,
                 THEM.picks(Card::HillGiant),
                 ME.has(Zone::Battlefield, MAGGOT, 1),
+                advance_to(2, TurnStep::DeclareAttackers),
+                THEM.done_attacking(),
                 advance_to(4, TurnStep::Upkeep),
                 Resolve,
                 THEM.pt(Card::HillGiant, 3, 2),
@@ -116,7 +118,6 @@ pub mod scenarios {
             .battlefield(P1, &[Card::SavannahLions])
             .actions(&[
                 ME.casts(MAGGOT),
-                ME.targets(Card::SavannahLions),
                 Resolve,
                 advance_to(2, TurnStep::Upkeep),
                 Resolve,
