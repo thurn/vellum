@@ -181,6 +181,10 @@
       "Bloodbond March returns the other copies but leaves Griselbrand's controller's other cards"
     ]
   },
+  "cards/triggers/BloodbondMarchTest.java::testCastNoExtraCardsInGraveyard": {
+    "hash": "60c20a94f26b",
+    "passes": true
+  },
   "cards/triggers/BloodbraidElfTest.java::testCascade": {
     "hash": "42a226d4e018",
     "unsupported": "unanswered: CastOffer"
@@ -287,6 +291,10 @@
       "Doctor Doom drains when Raven's Crime discards a land"
     ]
   },
+  "cards/triggers/DoctorDoomKingOfLatveriaTest.java::testDoctorDoomKingOfLatveriaNonLandDiscardTrigger": {
+    "hash": "0a7e40c962a7",
+    "passes": true
+  },
   "cards/triggers/DrawNCardsTest.java::testAdditionalTriggers": {
     "hash": "8d4f5ea3d81c",
     "unsupported": "unmatched_ability: {3}, {T}: Draw two cards"
@@ -349,6 +357,10 @@
       "Reanimate putting Dread Cacodemon back does not destroy or tap anything"
     ]
   },
+  "cards/triggers/EntersTheBattlefieldTriggerTest.java::testDreadCacodemonConditionTrue": {
+    "hash": "f5a03681dbab",
+    "passes": true
+  },
   "cards/triggers/EntersTheBattlefieldTriggerTest.java::testHearthcageGiant": {
     "hash": "945f71ab1aaa",
     "unsupported": "unknown card Elemental Shaman Token"
@@ -362,6 +374,10 @@
   "cards/triggers/EntersTheBattlefieldTriggerTest.java::testNoxiousGhoul2": {
     "hash": "05fb248f36b1",
     "unsupported": "unknown card Whenever"
+  },
+  "cards/triggers/EntersTheBattlefieldTriggerTest.java::testReanimateHarmonicSliver": {
+    "hash": "96ccff5a3e85",
+    "passes": true
   },
   "cards/triggers/EntersTheBattlefieldTriggerTest.java::testReanimateHarmonicSliverOther": {
     "hash": "edca238b5880",
@@ -413,6 +429,10 @@
     "hash": "2140167ec3d5",
     "passes": true
   },
+  "cards/triggers/ExpendTest.java::test_Expend4_XSpell_3_NoTrigger": {
+    "hash": "2e0d46b27484",
+    "passes": true
+  },
   "cards/triggers/ExpendTest.java::test_Expend4_XSpell_4_Trigger": {
     "hash": "d45d11d21bac",
     "scenario": [
@@ -437,6 +457,10 @@
   },
   "cards/triggers/ExpendTest.java::test_OneTriggerEachTurn": {
     "hash": "8bce90d604db",
+    "passes": true
+  },
+  "cards/triggers/ExpendTest.java::test_RememberManaSpentBefore_NoTrigger": {
+    "hash": "5b0d557e1bd7",
     "passes": true
   },
   "cards/triggers/ExpendTest.java::test_RememberManaSpentBefore_Trigger": {
@@ -568,6 +592,10 @@
     "scenario": [
       "Oblivion Ring destroyed returns Hangarback Walker without its counters"
     ]
+  },
+  "cards/triggers/OblivionRingTest.java::testSecondTriggeredAbility": {
+    "hash": "09d2437562bd",
+    "passes": true
   },
   "cards/triggers/OblivionRingTest.java::testWithOblivionRingExile": {
     "hash": "3ec9b38c4cd2",
