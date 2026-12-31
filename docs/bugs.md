@@ -6,6 +6,22 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
+- **An activated ability that its targets make cheaper was offered or refused by
+  the wrong cost.** Where abilities cost less by the power of what they target,
+  "{3}: Tap two target creatures" was not offered to a player with one Island
+  and two 1/1s, though both together leave {1} to pay. Where abilities that
+  target a large creature also cost more, "{4}: Tap target creature" was offered
+  at a cost that no target gives, and its player then had no target to choose.
+  Before the last target is chosen, the engine added the least increase of any
+  target to the largest reduction of any one target, which may be different
+  targets, and it counted only one target still to come. The choice of X left
+  the increases out. The offer, the modes, X, the number of targets and each
+  target now look for one legal choice of all the targets that can be paid for,
+  with the search that spells already used (`Completions` in
+  `vellum_rules/src/casting/targets/completion.rs`). Guard: the tests of
+  `reduced_costs.rs` ask each of those questions. No type can stop it, since any
+  number is a cost.
+
 - **Vazi, Keen Negotiator gave away four Treasure tokens for two.** In a `Large`
   game, where identical tokens share one slot, "the number of Treasure tokens
   you created this turn" counted two new Treasures as four, and three as nine.

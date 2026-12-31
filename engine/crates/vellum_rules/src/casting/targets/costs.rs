@@ -15,12 +15,11 @@
 
 use crate::bitboard::Bitboard;
 use crate::card::{Ability, Face, ManaCost, SpecIx, TargetSpec};
-use crate::continuous::ability_cost::{aimed_increase, aimed_reduction, any_aimed_increase};
 use crate::continuous::spell_cost::{Raise, TargetPrices, targets_only_raise};
 use crate::fixed::Full;
 use crate::ids::Seat;
 use crate::layout::{Layout, Queue as _};
-use crate::state::{CastKind, CastStep, Casting, StackEntry, StackItem, State};
+use crate::state::{CastStep, Casting, StackEntry, StackItem, State};
 use crate::table::{Capability, GameTable};
 use vellum_card::mana::{HybridCounts as _, SymbolCount};
 use vellum_card::{Behavior, Effect, Modal, ModePicks};
@@ -28,9 +27,9 @@ use vellum_kernel::UnsignedNumber;
 use vellum_kernel::layout::PaymentCost;
 
 use super::super::costs::{Payability, total_cost_raised, total_cost_with};
-use super::super::steps::{target_spec, top};
+use super::super::steps::top;
 use super::super::{cost_choice, divide, modal, reduced, splice, strive};
-use super::completion::{Completions, Need};
+use super::completion::{Completions, Need, Prices};
 use super::{Itself, TargetSet, aimed, paid, printed_on};
 
 /// Whether the game has a rule that changes a spell's cost by what the spell targets, so a
@@ -77,6 +76,8 @@ pub(in crate::casting) fn covers<L: Layout>(
 ) -> Result<bool, Full> {
     if priced(t) && entry.spell().is_some() {
         leaves_priced_targets(s, t, c, entry, None)
+    } else if aimed::may_price(t, c, entry) {
+        aimed::picks_payable(s, t, c, entry, s.entry_modes(entry))
     } else {
         payability.covers(s, t, c, entry, cost)
     }
@@ -101,7 +102,7 @@ pub(super) fn affordable<L: Layout>(
     set: &mut TargetSet<L>,
 ) -> Result<(), Full> {
     let StackItem::Spell { .. } = entry.item else {
-        return affordable_activation(s, t, c, entry, set);
+        return aimed::affordable(s, t, c, entry, set);
     };
     if !priced(t) {
         return Ok(());
@@ -141,6 +142,7 @@ pub(super) fn affordable<L: Layout>(
         check.covers(Raise {
             mana: delta,
             life: raise.life,
+            ..Raise::NONE
         })
     };
     if prices.is_empty() {
@@ -160,7 +162,7 @@ pub(super) fn affordable<L: Layout>(
     let mut completions = Completions::of(
         s,
         t,
-        prices,
+        Prices::Spell(prices),
         needs,
         (c.player, itself, x, source, words),
         &mut payable,
@@ -173,89 +175,6 @@ pub(super) fn affordable<L: Layout>(
     }
     for target in refused {
         set.remove(target);
-    }
-    Ok(())
-}
-
-/// [`affordable`] for an activated ability whose cost some target changes: an object whose
-/// choice leaves the cost unpayable is not offered.
-#[cold]
-#[inline(never)]
-fn affordable_activation<L: Layout>(
-    s: &State<L>,
-    t: &GameTable,
-    c: &Casting<L>,
-    entry: &StackEntry<L>,
-    set: &mut TargetSet<L>,
-) -> Result<(), Full> {
-    let (Some(ability), Some(source)) = (entry.ability_in(t), entry.source()) else {
-        return Ok(());
-    };
-    if c.kind != CastKind::Activation
-        || !crate::continuous::ability_cost::may_be_aimed(t, ability)
-        || !s.is_current(source)
-    {
-        return Ok(());
-    }
-    let raises = any_aimed_increase(t) || ability.cost().reads_target();
-    let chosen = aimed::chosen_objects(entry);
-    // Another target of this instance of "target", or one of a later instance, may lower the cost
-    // that this one leaves as it is.
-    let several = if let CastStep::Target { left } = c.step {
-        left > 1
-    } else {
-        // The number of targets is asked for with what each of them may be.
-        target_spec(s, t, entry, c.spec)
-            .is_some_and(|spec| spec.count > 1 || spec.up_to_x || spec.up_to_amount.is_some())
-    };
-    let next = if several { c.spec } else { c.spec.next() };
-    let to_come = aimed::reduction_to_come(s, t, c.player, entry, next, &chosen, entry.x.to_u64());
-    let less = |target: L::Slot| {
-        let targets: Vec<L::Slot> = chosen.iter().copied().chain([target]).collect();
-        // Whether all of the targets are of one kind depends on this one and those after it.
-        if ability.reduces_for_all_targets() {
-            let x = entry.x.to_u64();
-            return aimed::reduction_to_come(s, t, c.player, entry, next, &targets, x);
-        }
-        let now = aimed_reduction(s, t, c.player, source.slot, ability, &targets);
-        now.max(to_come)
-    };
-    let more = |target: Option<L::Slot>| {
-        if !raises {
-            return 0;
-        }
-        let targets: Vec<L::Slot> = chosen.iter().copied().chain(target).collect();
-        aimed_increase(s, t, c.player, source.slot, ability, &targets)
-    };
-    if set
-        .objects
-        .one_per_stack()
-        .sorted(|slot| slot)
-        .into_iter()
-        .all(|slot| less(slot) == 0 && more(Some(slot)) == 0)
-        && more(None) == 0
-    {
-        return Ok(());
-    }
-    let total = |more: u32| {
-        let c = super::super::costs::with_aimed_increase(s, t, c, more)?;
-        super::super::costs::total_cost(s, t, entry, &c)
-    };
-    let payability = super::super::costs::Payability::of(s, t, entry);
-    let mut objects = Bitboard::EMPTY;
-    for slot in set.objects.one_per_stack().sorted(|slot| slot) {
-        let lowered = raised(total(more(Some(slot)))?, -i64::from(less(slot)));
-        if payability.covers(s, t, c, entry, lowered)? {
-            objects.insert(slot);
-        }
-    }
-    set.objects = objects;
-    // A player and an ability are no object a change reads, so only the targets chosen do.
-    let others = !set.players.is_empty() || set.abilities != 0;
-    let lowered = |cost| raised(cost, -i64::from(to_come));
-    if others && !payability.covers(s, t, c, entry, lowered(total(more(None))?))? {
-        set.players = vellum_kernel::PlayerSet::NOBODY;
-        set.abilities = 0;
     }
     Ok(())
 }
@@ -316,7 +235,7 @@ fn needs_payable<L: Layout>(
     Completions::of(
         s,
         t,
-        prices,
+        Prices::Spell(prices),
         needs.found,
         (you, itself, x, None, words),
         payable,
@@ -551,7 +470,7 @@ impl<'a, L: Layout> RaiseCheck<'a, L> {
 
 /// How many targets of the spec being announced are still to be chosen.
 #[derive(Clone, Copy)]
-enum Current {
+pub(super) enum Current {
     /// Exactly this many: their number is announced.
     Exactly(u8),
     /// Those left once one is chosen, whose number is still to be announced.
@@ -592,7 +511,7 @@ fn remaining_needs<L: Layout>(
 }
 
 /// The effect of `ability` that its targets are for, where it is data.
-fn effect_of(ability: &Ability) -> Option<&'static Effect> {
+pub(super) fn effect_of(ability: &Ability) -> Option<&'static Effect> {
     if let Behavior::Data(effect) = ability.body() {
         Some(effect)
     } else {
@@ -601,7 +520,7 @@ fn effect_of(ability: &Ability) -> Option<&'static Effect> {
 }
 
 /// The targets a spell needs and may have, collected from one group of specs after another.
-struct Needs<'a, L: Layout> {
+pub(super) struct Needs<'a, L: Layout> {
     s: &'a State<L>,
     t: &'a GameTable,
     /// Who chooses them, for what, with which X.
@@ -613,9 +532,9 @@ struct Needs<'a, L: Layout> {
     /// for a target takes away.
     strives: bool,
     /// The spec being announced, and what is left of it. Those before it are passed over.
-    from: Option<(SpecIx, Current)>,
+    pub(super) from: Option<(SpecIx, Current)>,
     start: usize,
-    found: Vec<Need>,
+    pub(super) found: Vec<Need>,
 }
 
 impl<'a, L: Layout> Needs<'a, L> {
@@ -632,8 +551,30 @@ impl<'a, L: Layout> Needs<'a, L> {
         }
     }
 
+    /// Those of an activated ability, whose optional targets may each lower its cost.
+    pub(super) fn of_ability(
+        s: &'a State<L>,
+        t: &'a GameTable,
+        chooser: (Seat, Itself<L>, u64),
+    ) -> Self {
+        Self {
+            s,
+            t,
+            chooser,
+            optional: true,
+            strives: false,
+            from: None,
+            start: 0,
+            found: Vec::new(),
+        }
+    }
+
     /// Adds the targets of `specs`, those of one ability or mode with this `effect`.
-    fn add(&mut self, specs: &'static [TargetSpec], effect: Option<&Effect>) -> Result<(), Full> {
+    pub(super) fn add(
+        &mut self,
+        specs: &'static [TargetSpec],
+        effect: Option<&Effect>,
+    ) -> Result<(), Full> {
         let start = self.start;
         self.start += specs.len();
         for (local, spec) in specs.iter().enumerate() {
@@ -786,9 +727,10 @@ fn completes_with<L: Layout>(
         check.covers(Raise {
             mana: raise.mana - now.mana,
             life: raise.life,
+            ..Raise::NONE
         })
     };
-    Completions::of(s, t, prices, needs, chooser, &mut payable).from(&mut chosen)
+    Completions::of(s, t, Prices::Spell(prices), needs, chooser, &mut payable).from(&mut chosen)
 }
 
 /// `cost`, a total cost, with `raise` generic mana more, or less where it is negative.

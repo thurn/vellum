@@ -3,14 +3,15 @@
 //! and what is paid.
 
 use vellum_card::definition::card;
-use vellum_card::effect::build::{change_rule, gain_life, sequence, target, you};
+use vellum_card::effect::build::{change_rule, gain_life, nth_target, sequence, target, you};
 use vellum_card::{
-    Ability, AbilityCost, AbilitySources, Amount, CardDef, CastingKind, CastingOption, Condition,
-    Cost, CostPart, CostedAbilities, Duration, Effect, Face, FaceIx, Filter, Modal, Mode,
-    ObjectAbility, Objects, Players, RuleChange, SpellCost, TargetSpec, Types, mana,
+    Ability, AbilityCost, AbilitySources, Amount, CardDef, CastingKind, CastingOption, Comparison,
+    Condition, Cost, CostPart, CostedAbilities, Duration, Effect, Face, FaceIx, Filter, Modal,
+    Mode, ModeCount, ObjectAbility, Objects, Players, RuleChange, SpellCost, Stat, StatValue,
+    TargetKind, TargetSpec, Types, mana,
 };
 
-use super::cast::{BEAR, Game, ISLAND, index_of};
+use super::cast::{BEAR, Game, ISLAND, index_of, object_index};
 use crate::facade::card::Castings;
 use crate::facade::ids::Slot;
 use crate::facade::state::{Tracker, Zone};
@@ -225,7 +226,90 @@ static AIMED: CardDef = card(
     }],
 );
 
+const CREATURE: Filter = Filter::Types(Types::CREATURE);
+
+/// 0/4. "{3}: Tap two target creatures." "{3}: Tap target creature. Tap another target creature."
+/// "{X}{2}: Tap target creature. You gain X life." "{4}: Tap target creature." "{3}: Tap up to two
+/// target creatures." "{3}: Choose one or both — • Tap target creature. • Untap target creature."
+static TEAM_TAPPER: CardDef = card(
+    "Test Team Tapper",
+    &[Face {
+        types: Types::CREATURE,
+        power: Some(0),
+        toughness: Some(4),
+        abilities: &[
+            Ability::activated(Cost::mana(mana("{3}")))
+                .target(&TargetSpec::exactly(2, TargetKind::Permanent, CREATURE))
+                .effect(&Effect::Tap(target())),
+            Ability::activated(Cost::mana(mana("{3}")))
+                .targeting(&[TargetSpec::creature(), TargetSpec::creature().distinct()])
+                .effect(&sequence(&[
+                    Effect::Tap(target()),
+                    Effect::Tap(nth_target(1)),
+                ])),
+            Ability::activated(Cost::mana(mana("{X}{2}")))
+                .target(&TargetSpec::creature())
+                .effect(&sequence(&[
+                    Effect::Tap(target()),
+                    Effect::GainLife {
+                        player: you(),
+                        amount: Amount::X,
+                    },
+                ])),
+            Ability::activated(Cost::mana(mana("{4}")))
+                .target(&TargetSpec::creature())
+                .effect(&Effect::Tap(target())),
+            Ability::activated(Cost::mana(mana("{3}")))
+                .target(&TargetSpec::up_to(2, TargetKind::Permanent, CREATURE))
+                .effect(&Effect::Tap(target())),
+            Ability::activated_modal(
+                Cost::mana(mana("{3}")),
+                &Modal::choose(
+                    ModeCount::range(1, 2),
+                    &[
+                        Mode::new(&Effect::Tap(target()), &[TargetSpec::creature()]),
+                        Mode::new(&Effect::Untap(target()), &[TargetSpec::creature()]),
+                    ],
+                ),
+            ),
+        ],
+        has_mana_cost: true,
+        ..Face::EMPTY
+    }],
+);
+
+/// Abilities that target a creature with power 2 or greater cost {2} more to activate.
+static WARDEN: CardDef = card(
+    "Test Warden",
+    &[Face {
+        types: Types::ENCHANTMENT,
+        abilities: &[Ability::rule_change(&RuleChange::ability_costs(
+            Players::EachPlayer,
+            AbilityCost {
+                sources: AbilitySources::Any,
+                mana_abilities: false,
+                less: 0,
+                min_mana: 0,
+                more: 2,
+                only: CostedAbilities::Any,
+                targeting: Some(&Filter::All(&[
+                    CREATURE,
+                    Filter::Stat {
+                        stat: Stat::Power,
+                        cmp: Comparison::AtLeast,
+                        value: StatValue::Number(2),
+                    },
+                ])),
+            },
+        ))],
+        has_mana_cost: true,
+        ..Face::EMPTY
+    }],
+);
+
 static CARDS: CardTable = CardTable::new(&[
+    &TEAM_TAPPER,
+    &WARDEN,
     &TAPPER,
     &AIMED,
     &ISLAND,
@@ -242,6 +326,8 @@ static CARDS: CardTable = CardTable::new(&[
 const DECK: &Decklist = &[
     (10, ISLAND.name),
     (4, TAPPER.name),
+    (4, TEAM_TAPPER.name),
+    (4, WARDEN.name),
     (4, AIMED.name),
     (4, BEAR.name),
     (4, BARGAINED.name),
@@ -414,4 +500,141 @@ fn a_reduction_by_the_targets_power_is_read_of_the_target_chosen() {
     g.pass_both();
     assert!(g.s.object(bear).is_tapped());
     assert!(!g.s.object(slot).is_tapped());
+}
+
+/// A game in which the player to act has `islands` Islands, the team tapper, whose slot is
+/// returned first, and `others`, whose slots follow in their order.
+fn with_team(islands: usize, others: &[&CardDef]) -> (Game, Slot, Vec<Slot>) {
+    let mut g = Game::with(&CARDS, DECK, Profile::EXACT);
+    for _ in 0..islands {
+        g.give(g.me, ISLAND.name, Zone::Battlefield);
+    }
+    let team = g.give(g.me, TEAM_TAPPER.name, Zone::Battlefield);
+    let others = (others.iter())
+        .map(|card| g.give(g.me, card.name, Zone::Battlefield))
+        .collect();
+    (g, team, others)
+}
+
+/// Whether the ability of `slot` at `index` is offered.
+fn activates(g: &mut Game, slot: Slot, index: u8) -> bool {
+    let ability = ObjectAbility::own(index);
+    let d = g.current();
+    index_of(&d, Opt::Activate { slot, ability }).is_some()
+}
+
+/// Starts to activate the ability of `slot` at `index`.
+fn activate(g: &mut Game, slot: Slot, index: u8) {
+    let ability = ObjectAbility::own(index);
+    g.pick(Opt::Activate { slot, ability });
+}
+
+/// The objects that the open question offers as targets.
+fn offered_among(g: &mut Game, slots: &[Slot]) -> Vec<Slot> {
+    let d = g.current();
+    (slots.iter().copied())
+        .filter(|&slot| object_index(&d, slot).is_some())
+        .collect()
+}
+
+/// X is chosen before the targets (see CR 601.2b and see CR 601.2c), so each X is priced with what
+/// the best target takes off: with one Island and a 2/2 to target, {X}{2} costs {X}.
+#[test]
+fn an_x_is_offered_that_only_a_targets_reduction_makes_payable() {
+    let (mut g, team, others) = with_team(1, &[&AIMED, &BEAR]);
+    activate(&mut g, team, 2);
+    assert_eq!(g.current().len(), 2, "an X of 0 or 1");
+    g.pick(Opt::Number(1));
+    g.pass_both();
+    assert_eq!(g.s.player(g.me).life(), 21);
+    assert!(g.s.object(others[1]).is_tapped());
+}
+
+/// The best target for an X is not one whose increase takes back what it lowers: with two Islands,
+/// {X}{2} costs {X}{1} aimed at the 1/1 and {X}{2} aimed at the 2/2.
+#[test]
+fn an_x_is_priced_with_the_increase_and_the_reduction_of_one_target() {
+    let (mut g, team, others) = with_team(2, &[&AIMED, &WARDEN, &BEAR, &TAPPER]);
+    activate(&mut g, team, 2);
+    assert_eq!(g.current().len(), 2, "an X of 0 or 1");
+    g.pick(Opt::Number(1));
+    g.pass_both();
+    assert_eq!(g.s.player(g.me).life(), 21);
+    assert!(g.s.object(others[3]).is_tapped());
+}
+
+/// The total cost is found once every target is chosen (see CR 601.2f), so the reductions of two
+/// 1/1s count together: {3} costs {1}. With one of them, nobody can pay.
+#[test]
+fn the_reductions_of_every_target_count_together() {
+    for index in [0, 1] {
+        let (mut g, team, _) = with_team(1, &[&AIMED, &TAPPER]);
+        assert!(!activates(&mut g, team, index));
+
+        let (mut g, team, others) = with_team(1, &[&AIMED, &TAPPER, &TAPPER]);
+        activate(&mut g, team, index);
+        g.pass_both();
+        assert!(g.s.object(others[1]).is_tapped());
+        assert!(g.s.object(others[2]).is_tapped());
+        assert!(!g.s.object(team).is_tapped());
+    }
+}
+
+/// After the 2/2 is chosen, either 1/1 may be the second target, and so may the 0/4, since the 2/2
+/// alone lowers {3} to {1}. After a 1/1, the 0/4 may not.
+#[test]
+fn a_later_target_is_priced_with_those_already_chosen() {
+    for index in [0, 1] {
+        let (mut g, team, others) = with_team(1, &[&AIMED, &BEAR, &TAPPER, &ADEPT]);
+        let creatures = [team, others[1], others[2], others[3]];
+        activate(&mut g, team, index);
+        assert_eq!(offered_among(&mut g, &creatures), creatures);
+        g.pick_object(others[1]);
+        let left = [team, others[2], others[3]];
+        assert_eq!(offered_among(&mut g, &creatures), left);
+
+        let (mut g, team, others) = with_team(1, &[&AIMED, &BEAR, &TAPPER, &ADEPT]);
+        let creatures = [team, others[1], others[2], others[3]];
+        activate(&mut g, team, index);
+        g.pick_object(others[2]);
+        assert_eq!(offered_among(&mut g, &creatures), [others[1], others[3]]);
+        g.pick_object(others[3]);
+        g.pass_both();
+        assert!(g.s.object(others[2]).is_tapped());
+        assert!(g.s.object(others[3]).is_tapped());
+    }
+}
+
+/// "Up to two target creatures" is only asked about with a number of targets that can be paid for,
+/// and "one or both" modes only with modes whose targets lower the cost far enough.
+#[test]
+fn a_number_of_targets_or_modes_is_offered_only_if_it_can_be_paid_for() {
+    // The tapper alone leaves {2}, so both 1/1s are needed.
+    let (mut g, team, others) = with_team(1, &[&AIMED, &TAPPER, &TAPPER]);
+    activate(&mut g, team, 4);
+    g.pass_both();
+    assert!(g.s.object(others[1]).is_tapped());
+    assert!(g.s.object(others[2]).is_tapped());
+
+    // One mode leaves {2}, and both together, which may have one target, leave {1}.
+    let (mut g, team, others) = with_team(1, &[&AIMED, &TAPPER]);
+    activate(&mut g, team, 5);
+    let d = g.current();
+    assert!(index_of(&d, Opt::Pass).is_none());
+    g.pick(Opt::Number(0));
+    g.pass_both();
+    assert!(!g.s.object(others[1]).is_tapped(), "tapped, then untapped");
+}
+
+/// An ability whose cheapest increase and largest reduction come from different targets is not
+/// offered for the two of them: {4} costs {4} aimed at the 2/2 and at the 0/4, and {3} aimed at a
+/// 1/1.
+#[test]
+fn an_increase_and_a_reduction_are_counted_for_the_same_target() {
+    let (mut g, team, _) = with_team(2, &[&AIMED, &WARDEN, &BEAR, &TAPPER]);
+    assert!(!activates(&mut g, team, 3));
+    let (mut g, team, others) = with_team(3, &[&AIMED, &WARDEN, &BEAR, &TAPPER]);
+    activate(&mut g, team, 3);
+    g.pass_both();
+    assert!(g.s.object(others[3]).is_tapped());
 }

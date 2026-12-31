@@ -19,7 +19,8 @@ use crate::interpret;
 use crate::state::{State, Target};
 use crate::table::{Capability, GameTable};
 
-/// What choosing some targets adds to the total cost of a spell ([`TargetPrices`]).
+/// What choosing some targets adds to the total cost of a spell ([`TargetPrices`]) or an activation
+/// ([`crate::continuous::ability_cost::ActivationPrices`]).
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, PartialOrd, Ord)]
 pub(crate) struct Raise {
     /// Generic mana, negative where the cost is less.
@@ -28,16 +29,29 @@ pub(crate) struct Raise {
     /// many of the spell's targets it names; [`SpellCost::LifePerTarget`] adds its own for each
     /// target. [`u8::MAX`] stands for that much or more, which no choice of targets may cost.
     pub(crate) life: u8,
+    /// The part of `mana` that increases add to an activation. A reduction that has to leave one
+    /// mana is found after them, so they are told apart from what is taken off. 0 for a spell.
+    pub(crate) added: u32,
 }
 
 impl Raise {
     /// No change.
-    pub(crate) const NONE: Raise = Raise { mana: 0, life: 0 };
+    pub(crate) const NONE: Raise = Raise {
+        mana: 0,
+        life: 0,
+        added: 0,
+    };
+
+    /// What is taken off, as a negative number, once [`Raise::added`] is counted.
+    pub(crate) fn lowered(self) -> i64 {
+        self.mana - i64::from(self.added)
+    }
 
     fn times(self, n: u32) -> Raise {
         Raise {
             mana: self.mana.saturating_mul(i64::from(n)),
             life: u8::try_from(u32::from(self.life).saturating_mul(n)).unwrap_or(u8::MAX),
+            added: self.added.saturating_mul(n),
         }
     }
 
@@ -45,6 +59,7 @@ impl Raise {
         Raise {
             mana: self.mana.saturating_add(other.mana),
             life: self.life.saturating_add(other.life),
+            added: self.added.saturating_add(other.added),
         }
     }
 }
@@ -146,6 +161,7 @@ impl<'a, L: Layout> TargetPrices<'a, L> {
                     } else {
                         0
                     },
+                    added: 0,
                 };
                 if by != Raise::NONE {
                     rules.push(PricedRule {
@@ -320,6 +336,7 @@ impl<'a, L: Layout> TargetPrices<'a, L> {
                 None => Raise {
                     mana: by.mana.min(0),
                     life: 0,
+                    ..Raise::NONE
                 },
             }
         })

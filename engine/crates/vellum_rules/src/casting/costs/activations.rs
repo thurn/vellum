@@ -10,6 +10,8 @@ use vellum_kernel::{Number as _, UnsignedNumber as _};
 
 use crate::card::{Ability, Cost, ManaCost};
 use crate::casting::{cost_choice, own_mana_cost};
+use crate::continuous::ability_cost::Reductions;
+use crate::continuous::spell_cost::Raise;
 use crate::continuous::{ability_cost, rule_change};
 use crate::fixed::Full;
 use crate::ids::Seat;
@@ -360,37 +362,39 @@ fn changed_mana<L: Layout>(
         return Ok(cost);
     }
     let own = own_reduction(s, t, player, slot, ability)?;
-    let mut rules = ability_cost::reductions(s, t, player, slot, ability);
-    let aimed = ability_cost::may_be_aimed(t, ability);
+    let rules = ability_cost::reductions(s, t, player, slot, ability);
+    let less = mana_reduction(s, t, player, slot, ability);
+    // The cost and what is taken off it, once the targets change it by `raise`.
+    let changed = |raise: Raise| {
+        let rules = Reductions {
+            more: rules.more.saturating_add(raise.added),
+            ..rules
+        };
+        let mut cost = rules.raised(cost);
+        if less {
+            cost = less_mana(ability, cost, 0);
+        }
+        cost = super::super::power_up::powered_up(s, t, slot, ability, cost.map_generic(u64::from))
+            .map_generic(|n| u8::try_from(n).unwrap_or(u8::MAX));
+        if life > 0 {
+            cost = cost.paying_life(life);
+        }
+        let reduction = ability_cost::reduction_of(cost, own, rules)
+            .saturating_add(raise.lowered().unsigned_abs());
+        cost.generic = cost
+            .generic
+            .saturating_sub(u8::try_from(reduction).unwrap_or(u8::MAX));
+        (cost, reduction)
+    };
     // Before a target is chosen, the cost is the least that some legal targets leave.
-    if aimed {
-        let more = super::super::targets::aimed::least_increase(s, t, player, slot, ability);
-        rules.more = rules.more.saturating_add(more);
-    }
-    let mut cost = rules.raised(cost);
-    if mana_reduction(s, t, player, slot, ability) {
-        cost = less_mana(ability, cost, 0);
-    }
-    cost = super::super::power_up::powered_up(s, t, slot, ability, cost.map_generic(u64::from))
-        .map_generic(|n| u8::try_from(n).unwrap_or(u8::MAX));
-    if life > 0 {
-        cost = cost.paying_life(life);
-    }
-    let mut reduction = ability_cost::reduction_of(cost, own, rules);
-    if aimed {
-        let aimed = super::super::targets::aimed::most_reduction(
-            s,
-            t,
-            player,
-            slot,
-            ability,
-            with.map_or(0, |(x, _)| x),
-        );
-        reduction = reduction.saturating_add(aimed.into());
-    }
-    cost.generic = cost
-        .generic
-        .saturating_sub(u8::try_from(reduction).unwrap_or(u8::MAX));
+    let raise = if ability_cost::may_be_aimed(t, ability) {
+        let x = with.map_or(0, |(x, _)| x);
+        let generic = |raise| changed(raise).0.generic;
+        super::super::targets::aimed::cheapest(s, t, player, slot, ability, x, &generic)?
+    } else {
+        Raise::NONE
+    };
+    let (mut cost, reduction) = changed(raise);
     if t.can(Capability::SpendOnlyOnX)
         && let Some((x, _)) = with
     {

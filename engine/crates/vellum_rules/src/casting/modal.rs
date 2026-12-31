@@ -14,8 +14,8 @@ use crate::fixed::Full;
 use crate::layout::{Layout, Queue};
 use crate::replacement::event::Sink;
 use crate::state::{
-    CastKind, CastStep, Casting, ObjectRef, PendingTrigger, StackEntry, StackItem, State,
-    TargetPlaces, placed,
+    CastStep, Casting, ObjectRef, PendingTrigger, StackEntry, StackItem, State, TargetPlaces,
+    placed,
 };
 use crate::table::{Capability, GameTable};
 
@@ -23,7 +23,7 @@ use super::costs::{Payability, add_mode_costs, as_mana_pays, base_spell_cost, fi
 use super::parts::escalate;
 use super::steps::top;
 use super::targets::costs as target_costs;
-use super::targets::{Itself, distinct};
+use super::targets::{Itself, aimed, distinct};
 
 mod bounds;
 pub(super) mod by_opponent;
@@ -565,11 +565,15 @@ pub(super) fn decision<L: Layout>(
             done = pays(picks)?;
         }
         (offered, u8::MAX)
-    } else if c.kind == CastKind::Activation && crate::continuous::ability_cost::any_aimed(t) {
-        // Each mode offered has targets with which the caster can pay the cost they change.
-        let pays =
-            |picks| super::targets::aimed::picked_modes_payable(s, t, c, entry, modal, picks);
-        (payable_modes(modal, picks, legal, bounds, pays)?, u8::MAX)
+    } else if aimed::may_price(t, c, entry) {
+        // Each mode offered has targets with which the caster can pay the cost they change, some of
+        // them those of a mode more.
+        let pays = |picks| aimed::picks_payable(s, t, c, entry, picks);
+        let offered = payable_modes(modal, picks, legal, (min_choose, max_choose), pays)?;
+        if done && offered != 0 {
+            done = pays(picks)?;
+        }
+        (offered, u8::MAX)
     } else {
         (unpicked(modal, picks, legal), u8::MAX)
     };
