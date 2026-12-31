@@ -126,6 +126,16 @@ was not found and fixed in the same session. Newest first.
   file, and `only_a_granter_that_returns_grants_the_ability_anew` in
   `vellum_rules_tests`.
 
+- **A creature land entering as a copy was not asked the copy's choices.**
+  Played while an effect had the next creature enter as a copy, a land that is
+  also a creature asked nothing about riot, a color to choose or a Clone's own
+  copy, and took the first answer to each. A land is asked before it moves, and
+  those questions read its own face. They now read the card it will copy. Guard:
+  the tests `a_creature_land_asks_what_the_creature_it_will_copy_asks` and
+  `a_creature_land_that_will_copy_a_copier_asks_what_to_copy` in
+  `vellum_rules_tests`. No type stops a new entering choice from being left out
+  of the questions a land asks before it moves.
+
 - **Erg Raiders dealt damage after leaving the turn it arrived.** Returned to
   its owner's hand in response to its end step ability, it still dealt 2 damage
   to its controller, though it had come under their control that turn (see CR

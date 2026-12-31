@@ -22,7 +22,7 @@ use crate::ids::Seat;
 use crate::layout::{Layout, Queue};
 use crate::replacement::event::Sink;
 use crate::state::{ColorForLife, ContinuousEffect, DelayedTrigger, Pending, State, Zone};
-use crate::table::GameTable;
+use crate::table::{Capability, GameTable};
 use crate::{casting, combat, continuous, engine, game, mana, sba, turn, zones};
 
 /// What the open question was about, read before the player's objects leave.
@@ -340,21 +340,24 @@ pub(super) fn settle<L: Layout>(
             s.settle_question();
             Ok(())
         }
-        // The card it copies left with its owner, so what to copy is asked again.
+        // The card it copies left with its owner, or an effect that had it enter as a copy may
+        // have ended with them, so what it asks is asked again from the start.
         Pending::EnterPaying {
             slot,
             face,
             pay_life,
-            copied: Some(copied),
+            copied,
             ..
         }
         | Pending::EnterChoosing {
             slot,
             face,
             pay_life,
-            copied: Some(copied),
+            copied,
             ..
-        } if s.object(copied).zone() == Zone::Nowhere => {
+        } if t.can(Capability::CopiesToEnter)
+            || copied.is_some_and(|copied| s.object(copied).zone() == Zone::Nowhere) =>
+        {
             s.settle_question();
             let asked = Asked {
                 pay_life,

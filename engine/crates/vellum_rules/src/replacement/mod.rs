@@ -115,12 +115,14 @@ pub use entering::life_to_enter;
 pub(crate) use entering::others::settle_entering_counters;
 pub(crate) use entering::{
     choose_player, choose_value, chosen_to_enter, controls_at_least, copy_question,
-    entering_player, entering_values, enters_as_named_copy, few_other_lands, shown_with_face,
-    tokens_choose_whom, tokens_enter_as_named_copy, told_to_enter_untapped, values_copied,
+    entering_player, entering_values, enters_as_named_copy, few_other_lands, foreseen_named_copy,
+    shown_with_face, tokens_choose_whom, tokens_enter_as_named_copy, told_to_enter_untapped,
+    values_copied,
 };
 use entering::{entering, entering_as, entering_destinations, selected_copy};
 pub(crate) use entry_choice::{
-    adding_counter, for_each, holds_to_reveal, reveal_question, tribute, with_chosen_counters,
+    adding_counter, counter_question, for_each, holds_to_reveal, reveal_question, tribute,
+    with_chosen_counters,
 };
 pub use paid_entry::entering_cost;
 pub(crate) use paid_entry::{

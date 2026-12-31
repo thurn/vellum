@@ -11,9 +11,12 @@ use vellum_card::effect::build::{
 use vellum_card::phrases::damage_times;
 use vellum_card::prelude::card;
 use vellum_card::{
-    Ability, CardDef, DamageMatch, Duration, Effect, Face, Filter, ManaCost, Objects, Players,
-    Prompt, Purpose, Recipients, Replacement, Rewrite, TargetSpec, Types, Zone as CardZone,
+    Ability, CardDef, ChosenKind, Colors, DamageMatch, Duration, Effect, Face, Filter, Keywords,
+    ManaCost, Objects, Players, Prompt, Purpose, Recipients, Replacement, Rewrite, TargetSpec,
+    Types, Zone as CardZone,
 };
+
+use vellum_kernel::chosen::ChosenValue;
 
 use super::LAND;
 use super::cast::{Game, cast};
@@ -98,7 +101,7 @@ static STANDARD: CardDef = card(
 );
 
 static CARDS: CardTable = CardTable::new(&[
-    &LAND, &BUCKLER, &DOUBLER, &SMALL, &BIG, &PLAIN, &MIRROR, &STANDARD,
+    &LAND, &BUCKLER, &DOUBLER, &SMALL, &BIG, &PLAIN, &MIRROR, &STANDARD, &ARBOR, &PAINTER, &MIMIC,
 ]);
 const DECK: &Decklist = &[
     (30, LAND.name),
@@ -109,6 +112,9 @@ const DECK: &Decklist = &[
     (2, BIG.name),
     (2, PLAIN.name),
     (2, MIRROR.name),
+    (1, ARBOR.name),
+    (1, PAINTER.name),
+    (1, MIMIC.name),
 ];
 
 fn game() -> Game {
@@ -182,6 +188,70 @@ fn the_controller_orders_two_copies_and_both_are_used_up() {
 }
 
 #[test]
+fn a_creature_land_asks_what_the_creature_it_will_copy_asks() {
+    let mut g = game();
+    g.give(g.them, PAINTER.name, Zone::Battlefield);
+    let mirror = g.give(g.me, MIRROR.name, Zone::Hand);
+    let arbor = g.give(g.me, ARBOR.name, Zone::Hand);
+    // The only creature, so it is targeted without asking.
+    g.pick(cast(mirror));
+    g.pass_both();
+    g.pick(Opt::PlayLand(arbor));
+    g.pick(Opt::Number(RED));
+    assert_eq!(g.current().prompt.purpose, Purpose::Riot);
+    assert_eq!(
+        g.s.object(arbor).zone(),
+        Zone::Hand,
+        "asked before it moves"
+    );
+    g.pick(Opt::Yes);
+    assert_eq!(g.s.chosen(arbor), Some(ChosenValue::Color(Colors::RED)));
+    assert_eq!(g.s.power(&g.t, arbor), 4);
+}
+
+/// The move also asks which of the two effects applies last, which a land is not asked, so the
+/// answers to the copy's own questions must not be read as that one's.
+#[test]
+fn a_creature_land_under_two_effects_keeps_its_answers_in_order() {
+    let mut g = game();
+    let painter = g.give(g.them, PAINTER.name, Zone::Battlefield);
+    let small = g.give(g.them, SMALL.name, Zone::Battlefield);
+    let mirrors = [(); 2].map(|()| g.give(g.me, MIRROR.name, Zone::Hand));
+    let arbor = g.give(g.me, ARBOR.name, Zone::Hand);
+    for original in [painter, small] {
+        cast_one(&mut g, mirrors);
+        g.pick_object(original);
+        g.pass_both();
+    }
+    g.pick(Opt::PlayLand(arbor));
+    g.pick(Opt::Number(RED));
+    g.pick(Opt::No);
+    g.decide();
+    assert_eq!(g.s.chosen(arbor), Some(ChosenValue::Color(Colors::RED)));
+    assert_eq!(g.s.power(&g.t, arbor), 3);
+    assert!(g.s.derived(arbor).keywords.contains(Keywords::HASTE));
+}
+
+#[test]
+fn a_creature_land_that_will_copy_a_copier_asks_what_to_copy() {
+    let mut g = game();
+    let mimic = g.give(g.them, MIMIC.name, Zone::Battlefield);
+    let painter = g.give(g.them, PAINTER.name, Zone::Battlefield);
+    let mirror = g.give(g.me, MIRROR.name, Zone::Hand);
+    let arbor = g.give(g.me, ARBOR.name, Zone::Hand);
+    g.pick(cast(mirror));
+    g.pick_object(mimic);
+    g.pass_both();
+    g.pick(Opt::PlayLand(arbor));
+    g.pick(Opt::Object(painter));
+    g.pick(Opt::Number(RED));
+    g.pick(Opt::No);
+    g.decide();
+    assert_eq!(g.s.power(&g.t, arbor), 3);
+    assert!(g.s.derived(arbor).keywords.contains(Keywords::HASTE));
+}
+
+#[test]
 fn damage_to_your_creatures_is_dealt_to_the_chosen_one_until_it_leaves() {
     let mut g = game();
     let theirs = g.give(g.them, BIG.name, Zone::Battlefield);
@@ -222,6 +292,35 @@ fn damage_to_your_creatures_is_dealt_to_the_chosen_one_until_it_leaves() {
     deal(&mut g, theirs, to_small, 2);
     assert_eq!(g.s.object(small).damage(), 2, "the chosen one has left");
 }
+
+/// Red among the colors offered, in their printed order.
+const RED: u8 = 3;
+static ARBOR: CardDef = card(
+    "Test Arbor",
+    &[FREE
+        .types(Types::LAND.union(Types::CREATURE))
+        .power_toughness(1, 1)],
+);
+static PAINTER: CardDef = card(
+    "Test Painter",
+    &[FREE
+        .types(Types::CREATURE)
+        .power_toughness(3, 9)
+        .abilities(&[
+            Ability::replacing(&Replacement::choose_as_enters(ChosenKind::Color)),
+            Ability::riot(),
+        ])],
+);
+static MIMIC: CardDef = card(
+    "Test Mimic",
+    &[FREE
+        .types(Types::CREATURE)
+        .power_toughness(0, 9)
+        .abilities(&[Ability::replacing(&Replacement::enter_as_copy(
+            &Filter::Types(Types::CREATURE),
+            None,
+        ))])],
+);
 
 static BOLT: CardDef = card(
     "Test Damage",
