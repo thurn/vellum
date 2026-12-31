@@ -178,27 +178,25 @@ const ANGEL_OF_JUBILATION: &[Scenario] = &[
     Scenario::new(
         "under Angel of Jubilation an opponent can't sacrifice a creature to pump Nantuko Husk",
     )
-    .interaction(&[names::CORPSE_TRADERS, names::NANTUKO_HUSK])
+    .interaction(&[
+        names::CORPSE_TRADERS,
+        names::NANTUKO_HUSK,
+        names::LIGHTNING_BOLT,
+    ])
     .seed(0)
     .at(1, P0, TurnStep::PrecombatMain)
     .battlefield(P0, &[names::ANGEL_OF_JUBILATION])
-    .battlefield(P1, &[names::NANTUKO_HUSK, names::CORPSE_TRADERS])
+    .battlefield(
+        P1,
+        &[names::NANTUKO_HUSK, names::CORPSE_TRADERS, names::MOUNTAIN],
+    )
+    .hand(P1, &[names::LIGHTNING_BOLT])
     .actions(&[
-        Action::AdvanceTo {
-            turn: 1,
-            step: TurnStep::PrecombatMain,
-        },
         Action::assert(Assertion::ActivationAvailable {
             player: P1,
             card: names::NANTUKO_HUSK,
             available: false,
         }),
-        Action::pass(P0),
-        Action::answer(P0, DecisionKind::Attacker, Pick::Done),
-        Action::AdvanceTo {
-            turn: 1,
-            step: TurnStep::End,
-        },
         Action::assert(Assertion::Pt {
             player: P1,
             card: names::NANTUKO_HUSK,
@@ -213,27 +211,18 @@ const ANGEL_OF_JUBILATION: &[Scenario] = &[
         }),
     ]),
     Scenario::new("under Angel of Jubilation Children of Korlis can't sacrifice itself")
-        .interaction(&[names::CHILDREN_OF_KORLIS])
+        .interaction(&[names::CHILDREN_OF_KORLIS, names::LIGHTNING_BOLT])
         .seed(0)
         .at(1, P0, TurnStep::PrecombatMain)
         .battlefield(P0, &[names::ANGEL_OF_JUBILATION])
-        .battlefield(P1, &[names::CHILDREN_OF_KORLIS])
+        .battlefield(P1, &[names::CHILDREN_OF_KORLIS, names::MOUNTAIN])
+        .hand(P1, &[names::LIGHTNING_BOLT])
         .actions(&[
-            Action::AdvanceTo {
-                turn: 1,
-                step: TurnStep::PrecombatMain,
-            },
             Action::assert(Assertion::ActivationAvailable {
                 player: P1,
                 card: names::CHILDREN_OF_KORLIS,
                 available: false,
             }),
-            Action::pass(P0),
-            Action::answer(P0, DecisionKind::Attacker, Pick::Done),
-            Action::AdvanceTo {
-                turn: 1,
-                step: TurnStep::End,
-            },
             Action::assert(Assertion::Controls {
                 player: P1,
                 card: names::CHILDREN_OF_KORLIS,
