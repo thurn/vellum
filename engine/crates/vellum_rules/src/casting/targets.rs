@@ -109,6 +109,9 @@ pub(crate) struct Itself<L: Layout = Small> {
     /// The object a triggered ability triggered on, which a spec for "other than that creature"
     /// leaves out and one for "with lesser mana value" compares with.
     triggered_on: Option<ObjectRef<L>>,
+    /// The object the cost of the spell or ability took, once it is paid, which a spec for
+    /// "other than the creature tapped this way" leaves out.
+    paid: Option<ObjectRef<L>>,
     /// What kind of spell or ability chooses or checks the targets.
     chooser: Chooser,
     /// Whether the permission a spell would be cast under has it cost more, which the right target
@@ -161,6 +164,7 @@ impl<L: Layout> Default for Itself<L> {
             changing: None,
             carried: None,
             triggered_on: None,
+            paid: None,
             chooser: Chooser::SpellOrActivated,
             increased: false,
             flash_target: false,
@@ -216,15 +220,20 @@ impl<L: Layout> Itself<L> {
     /// triggered ability carries, read in one test of what the entry is.
     #[inline]
     fn of_entry(entry: &StackEntry<L>, on_stack: bool) -> Itself<L> {
-        let (spell, cast, carried, triggered_on) = match &entry.item {
+        let (spell, cast, carried, triggered_on, paid) = match &entry.item {
             StackItem::Spell {
                 object,
                 face,
                 costs,
+                paid,
                 ..
-            } => (Some(object.slot), Some((*face, *costs)), None, None),
-            StackItem::Triggered { info, .. } => (None, None, Some(info.player()), info.object),
-            StackItem::Activated { of, .. } => (None, None, of.controller.defender(), None),
+            } => (Some(object.slot), Some((*face, *costs)), None, None, *paid),
+            StackItem::Triggered { info, .. } => {
+                (None, None, Some(info.player()), info.object, None)
+            }
+            StackItem::Activated { of, paid, .. } => {
+                (None, None, of.controller.defender(), None, *paid)
+            }
         };
         Itself {
             spell,
@@ -234,6 +243,7 @@ impl<L: Layout> Itself<L> {
             changing: None,
             carried,
             triggered_on,
+            paid,
             chooser: Chooser::of(entry.item),
             increased: false,
             flash_target: false,
@@ -242,10 +252,14 @@ impl<L: Layout> Itself<L> {
     }
 
     /// The same, naming what the triggered ability in `entry` triggered on or carries, and the
-    /// player it carries: a copy of it compares with them too (see CR 707.10).
+    /// player it carries, and what its cost took: a copy of it compares with them too (see CR
+    /// 707.10).
     pub(crate) fn naming_triggered_on(mut self, entry: &StackEntry<L>) -> Itself<L> {
         if self.triggered_on.is_none() {
             self.triggered_on = entry.info().and_then(|info| info.object);
+        }
+        if self.paid.is_none() {
+            self.paid = Itself::of_entry(entry, false).paid;
         }
         if self.carried.is_none() {
             self.carried = entry.info().map(|info| info.player());

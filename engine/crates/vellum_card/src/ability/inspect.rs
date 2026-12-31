@@ -693,9 +693,17 @@ impl Ability {
         found
     }
 
-    /// Whether its effect or its intervening "if" reads what its cost took
+    /// Whether its effect, its intervening "if" or one of its targets reads what its cost took
     /// ([`Objects::Paid`]). A Rust body names nothing of the vocabulary.
     pub const fn names_paid(&self) -> bool {
+        let targets = self.targets();
+        let mut i = 0;
+        while i < targets.len() {
+            if targets[i].filter.excludes_tapped_as_cost() {
+                return true;
+            }
+            i += 1;
+        }
         if let Some(modal) = self.modes() {
             if let Some(shared) = modal.shared
                 && shared.names_paid()

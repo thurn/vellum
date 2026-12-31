@@ -371,6 +371,9 @@ impl Ctx {
                 let one = with_article(&self.one_of_counted(*objects));
                 noun.suffix(format!("that doesn't have the same name as {one}"));
             }
+            Filter::OneOf(Objects::Paid(vellum_card::CostAction::Tap)) => {
+                noun.suffix("other than the creature tapped this way".to_owned());
+            }
             // "A permanent other than that creature or this Equipment".
             Filter::OneOf(objects) => {
                 let was = std::mem::replace(&mut self.excluding, true);
