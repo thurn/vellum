@@ -120,8 +120,8 @@ impl BuiltSupplement {
         let count = self.attractions.len();
         if (1..least).contains(&count) {
             return Err(Msg::error_deck_attraction_count(
-                count.to_string(),
                 least.to_string(),
+                count.to_string(),
             ));
         }
         let name = |print: AttractionPrint| {
@@ -145,7 +145,7 @@ impl BuiltSupplement {
             return Err(Msg::error_deck_attraction_repeated(name));
         }
         if (1..10).contains(&sheets) {
-            return Err(Msg::error_deck_sheet_count(sheets.to_string(), "10"));
+            return Err(Msg::error_deck_sheet_count("10", sheets.to_string()));
         }
         match repeated(&self.sheets) {
             Some(sheet) => Err(Msg::error_deck_sheet_repeated(sheet.number().to_string())),

@@ -2871,6 +2871,21 @@ recordings do not show them.
   creatures attacking you or your planeswalkers, so only those are marked.
   Opponents who block declare one after another in turn order, each with the
   two-player block's motion.
+- **Attractions and sticker sheets beside a deck.** Where a player's deck has a
+  use for either, or a mode has players build decks from opened cards, the
+  deck's setup and the player's own seat of a room have a button named
+  "Attractions and stickers" that says how many of each they bring, such as "10
+  Attractions · 12 sticker sheets", or "None". Every other deck's setup looks as
+  it did. The button opens a page with a tab for each list. An Attraction opens
+  on its printings, each a row of the numbers 1 to 6 with the lit ones on gold
+  discs, and a sheet opens on its ten stickers by number with their ticket
+  costs. Minus and plus change how many are brought. In a constructed deck,
+  adding another printing of an Attraction takes the place of the one chosen.
+  "Done" is disabled while the lists break a rule, with the reason above it, and
+  closing the page keeps what was brought before. A player choosing from opened
+  cards sees "Choose up to three sticker sheets." and can press "Done" with
+  none. In a room the others see only how many cards a player brings, under that
+  player's name.
 - **Awaken.** Choose One shows Cast With above Awaken and the alternative price.
   Only that cast asks for a land you control. Use the existing target arc,
   counter update and land animation on the same permanent.

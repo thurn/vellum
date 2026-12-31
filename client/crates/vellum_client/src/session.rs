@@ -630,6 +630,8 @@ impl Session for Live {
         let mut moved_aside = false;
         let mut resumed = false;
         let mut solo = None;
+        self.inbox
+            .send(Input::Supplements(Arc::new(self.modes.supplements())));
         if self.recovery_mode {
             // Even find_latest replays the save and may move it aside. Leave it untouched
             // until the player asks the console to inspect or resume it.

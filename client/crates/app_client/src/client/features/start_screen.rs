@@ -16,6 +16,8 @@ use crate::client::menu::invite_code;
 use crate::client::{JoinFailure, JoinState};
 use crate::command::OpenRoom;
 use app_screens::links::PeerLink;
+use std::sync::Arc;
+use vellum_protocol::SessionError;
 use vellum_protocol::multiplayer::{LobbyOffer, RoomState, RoomView};
 
 impl Client {
@@ -112,13 +114,25 @@ impl Client {
         }
     }
 
+    /// What the start screen can offer beside each deck.
+    pub(crate) fn take_supplements(&mut self, catalog: Arc<start::SupplementCatalog>) {
+        self.update_start(&start::Message::Supplement(
+            start::SupplementMessage::Catalog(catalog),
+        ));
+        self.show_screen();
+    }
+
     /// The session refused the game the start screen asked for. No view will follow, so the
     /// start screen stops waiting for one and comes back, if the player had already been taken
     /// to the game screen, and the failure notice says the game could not start.
-    pub(crate) fn start_refused(&mut self) {
+    pub(crate) fn start_refused(&mut self, error: Option<SessionError>) {
+        let reason = match error {
+            Some(SessionError::Deck { reason }) => Some(reason),
+            _ => None,
+        };
         self.features.awaiting_room = false;
         self.update_analytics(AnalyticsMessage::MatchChosen(false));
-        self.update_start(&start::Message::StartRefused);
+        self.update_start(&start::Message::StartRefused(reason));
         self.features.screen = Screen::Start;
         self.show_failure(Failure::GameNotStarted);
         self.show_screen();
@@ -413,6 +427,7 @@ fn room_command(command: start::RoomCommand) -> SessionCommand {
         start::RoomCommand::Start => SessionCommand::StartRoom,
         start::RoomCommand::PlayAgain => SessionCommand::PlayAgain,
         start::RoomCommand::Deck(deck) => SessionCommand::PickDeck(deck),
+        start::RoomCommand::Supplement(lists) => SessionCommand::PickSupplement(lists),
         start::RoomCommand::Ready(ready) => SessionCommand::Ready(ready),
         start::RoomCommand::Leave => SessionCommand::LeaveRoom,
     }

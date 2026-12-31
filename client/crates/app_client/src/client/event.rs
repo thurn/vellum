@@ -139,6 +139,9 @@ pub enum Input {
     /// changes: from the host when this app is a guest, and from this app's own room when it
     /// hosts.
     Room(RoomView),
+    /// The Attractions and the decks that the start screen offers an Attraction deck and sticker
+    /// sheets with.
+    Supplements(std::sync::Arc<app_screens::screens::start::SupplementCatalog>),
     /// How a `SessionCommand::Join` or `SessionCommand::Rejoin` in progress stands. A join
     /// that succeeds sends `Input::Room` instead.
     Joining(JoinState),

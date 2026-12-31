@@ -4,6 +4,7 @@
 mod about;
 mod developer;
 mod room;
+mod supplement;
 
 #[cfg(test)]
 mod stories;
@@ -59,6 +60,11 @@ pub(super) fn view(page: Page, state: &State, input: &Inputs) -> Element {
         Page::Multiplayer => multiplayer(card, state, input),
         Page::Room => {
             let (body, actions) = room::view(card, state, input);
+            footer = actions;
+            body
+        }
+        Page::Supplements => {
+            let (body, actions) = supplement::view(card, state, input);
             footer = actions;
             body
         }
@@ -290,7 +296,10 @@ fn setup(card: Card, state: &State, input: &Inputs) -> Element {
     // Keep Start in the same scroll and focus order as the fields, so that even a
     // keyboard-sized window can reveal the active control in full. The space above Start
     // takes what the rows leave, which puts Start at the foot of the card.
+    let supplements =
+        supplement::opener(card, state, input, false).map(|row| [row, preferences::rule()]);
     body.children(decks.into_iter().flatten())
+        .children(supplements.into_iter().flatten())
         .children(state.format.constructed().then(|| {
             match_setup(
                 card,

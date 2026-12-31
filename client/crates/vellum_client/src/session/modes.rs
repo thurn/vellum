@@ -1,12 +1,15 @@
 //! Only the app has a catalog. A session asks for one mode when a player starts a game.
 
+use std::collections::BTreeSet;
 use std::sync::{Arc, Mutex, PoisonError};
 
-use vellum_module::{Mode, Modes};
+use app_screens::screens::start::SupplementCatalog;
+use vellum_cards::CARDS;
+use vellum_module::{DeckRole, Mode, Modes};
 use vellum_module_client::ClientRegistration;
 use vellum_protocol::match_play::MatchId;
-use vellum_protocol::{CONSTRUCTED_MODE, DECKS, StartRequest};
-use vellum_session::{SessionError, SessionId};
+use vellum_protocol::{CONSTRUCTED_MODE, DECKS, StartRequest, SupplementLists};
+use vellum_session::{SessionError, SessionId, listed_supplement};
 
 use super::Live;
 
@@ -83,6 +86,51 @@ impl ModeFactory {
         self.by_id(id).client
     }
 
+    /// What the start screen can offer beside each deck.
+    pub(super) fn supplements(self) -> SupplementCatalog {
+        let mut catalog = SupplementCatalog {
+            attractions: (CARDS.attractions().iter())
+                .filter(|card| CARDS.get(card.name).is_some())
+                .copied()
+                .collect(),
+            ..SupplementCatalog::default()
+        };
+        for deck in DECKS.iter().filter(|deck| !deck.shared) {
+            let named = vellum_cards::decks::named(deck.key);
+            let cards = named.into_iter().flat_map(|named| {
+                [named.list, named.sideboard]
+                    .into_iter()
+                    .flatten()
+                    .map(|&(_, name)| name)
+                    .chain(named.commanders.iter().copied())
+            });
+            if cards.into_iter().any(uses_supplement) {
+                catalog
+                    .decks
+                    .insert(deck.key.to_owned(), SupplementLists::default());
+            }
+        }
+        let ids: BTreeSet<_> = (DECKS.iter().map(|deck| deck.mode_id))
+            .chain(self.module_versions.iter().map(|&(id, _)| id))
+            .collect();
+        for mode in ids.into_iter().filter_map(|id| self.by_id(id).rules) {
+            if mode.format.decks().contains(&DeckRole::SharedLibrary) {
+                continue;
+            }
+            if mode.limited {
+                catalog.limited.push(mode.id.as_str().to_owned());
+            }
+            for deck in mode.decks {
+                let listed = listed_supplement(deck.lists);
+                let mut cards = deck.lists.iter().flat_map(|list| list.cards);
+                if !listed.is_empty() || cards.any(|&(_, name)| uses_supplement(name)) {
+                    catalog.decks.insert(deck.key.to_owned(), listed);
+                }
+            }
+        }
+        catalog
+    }
+
     fn by_id(self, id: &str) -> Selection {
         if id == CONSTRUCTED_MODE {
             Selection::default()
@@ -90,6 +138,20 @@ impl ModeFactory {
             (self.select)(id)
         }
     }
+}
+
+/// Whether the card has any use for an Attraction deck or sticker sheets. This decides only whether
+/// the start screen offers them, and the printed text says so for every card there is.
+fn uses_supplement(name: &str) -> bool {
+    vellum_card_store::STORE.card(name).is_some_and(|record| {
+        (record.faces.iter())
+            .filter_map(|face| face.oracle_text.as_deref())
+            .any(|text| {
+                ["Attraction", "sticker", "{TK}"]
+                    .iter()
+                    .any(|word| text.contains(word))
+            })
+    })
 }
 
 /// The game can send its first view before the start command returns. The synchronous

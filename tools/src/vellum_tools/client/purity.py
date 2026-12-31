@@ -79,6 +79,10 @@ SCENE_DEPENDENCIES: set[str] = SCENE_CRATES | {
     # Command grammar, registry, highlighting, completion, and line editor: pure data and serde,
     # no clock or thread; only `History::load_file`/`save_file` touch files, and no scene crate calls them.
     "vellum_console",
+    "vellum_card",  # Card definition types and sticker sheets: plain data, no clock, thread or file.
+    # The rule that checks a player's deck lists. It reads no clock and starts no thread; of what
+    # it links, only `vellum_card_store::load` reads a file, and no scene crate calls it.
+    "vellum_module",
     "vellum_card_records",  # Reads the embedded card store; no clock, thread or file.
     "vellum_pad",  # Controller event types: plain data, no clock, thread or file.
     "bytemuck",

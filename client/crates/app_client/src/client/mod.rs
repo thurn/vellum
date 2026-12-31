@@ -206,7 +206,7 @@ impl Client {
             // The session thread caught a panic while it judged a fair deal or dealt the game:
             // no view will follow, so the start screen stops waiting, as for a refused start.
             Input::Failure(Failure::GameStopped) if self.features.start_dealing() => {
-                self.start_refused();
+                self.start_refused(None);
             }
             Input::Failure(failure) => self.show_failure(failure),
             Input::Update(update) => self.take_game_update(update),
@@ -281,7 +281,7 @@ impl Client {
                 self.handle_game_started(resumed);
             }
             Input::GameStopped(_) => self.handle_game_stopped(),
-            Input::Reply(Reply::Started(Err(_))) => self.start_refused(),
+            Input::Reply(Reply::Started(Err(error))) => self.start_refused(Some(error)),
             Input::Reply(Reply::Sideboard(reply)) => self.take_sideboard_reply(reply),
             Input::ConsoleReply(reply) => self.take_console_reply(reply),
             Input::ConsoleHistory(text) => self.take_console_history(&text),
@@ -298,6 +298,7 @@ impl Client {
             Input::ResetSettings => self.reset_all_settings(),
             Input::UiReset => self.reset_ui(),
             Input::Room(room) => self.take_room(room),
+            Input::Supplements(catalog) => self.take_supplements(catalog),
             Input::Joining(state) => self.take_joining(state),
             // Any other refusal raises no notice: it is usually a stale click, which the next
             // view corrects. The host journals it (`Feed::failed`).

@@ -49,6 +49,12 @@ pub const LINKS: &str = "vellum-client-links";
 /// people's apps (`Input::Room`), as the host sends it. Its payload is the `RoomView`.
 pub const ROOM: &str = "vellum-client-room";
 
+/// The Attractions and decks that a story's start screen offers an Attraction deck and sticker
+/// sheets with (`Input::Supplements`), as the session sends them. Its payload is an object of
+/// `attractions`, each an `id` such as `unf:200a`, a `name` and the numbers `lit` up on it, with an optional
+/// `decks`, what each deck lists by its key, and an optional `limited`, the IDs of limited modes.
+pub const SUPPLEMENTS: &str = "vellum-client-supplements";
+
 /// A story's startup value for Colourblind indicators, as a JSON boolean.
 pub const COLOURBLIND: &str = "vellum-client-colourblind";
 

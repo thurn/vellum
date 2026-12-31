@@ -1,7 +1,7 @@
 //! A room keeps the selected rules and deck order until it closes.
 
 use super::{check_seats, decks, for_ante, invalid, owned, unknown_deck};
-use crate::{Format, SessionError, StartGame, check_supplement};
+use crate::{Format, SessionError, StartGame, check_supplement, listed_supplement};
 use vellum_engine::CardTable;
 use vellum_messages::Msg;
 use vellum_module::{DeckRole, Mode, Play, SeatChoice, SplitMix64};
@@ -74,6 +74,14 @@ impl RoomMode {
         } else {
             self.keys.contains(&key)
         }
+    }
+
+    /// What the deck with this key brings when its player submits nothing.
+    pub fn listed_supplement(&self, key: &str) -> SupplementLists {
+        (self
+            .rules
+            .and_then(|mode| mode.decks.iter().find(|deck| deck.key == key)))
+        .map_or_default(|deck| listed_supplement(deck.lists))
     }
 
     /// Whether a player here may submit `lists`. A limited pool is dealt as the game starts, so

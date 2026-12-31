@@ -24,6 +24,8 @@ vellum_card_records = { path = "../../../engine/crates/vellum_card_records" }
 vellum_card_store = { path = "../../../engine/crates/vellum_card_store" }
 vellum_console.workspace = true
 vellum_messages.workspace = true
+# The printings of Attractions that a test offers the start screen.
+vellum_card = { path = "../../../engine/crates/vellum_card" }
 vellum_protocol = { workspace = true, features = ["testing"] }
 vellum_test_files = { path = "../../../engine/crates/vellum_test_files" }
 vellum_words = { workspace = true, features = ["pseudo"] }

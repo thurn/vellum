@@ -540,3 +540,49 @@ fn another_deck_drops_the_supplement_of_the_one_before() {
     .unwrap();
     assert!(!shared.pick_supplement(0, Some(&lists(&[], 1..=10))));
 }
+
+#[test]
+fn a_deck_that_lists_attractions_is_counted_until_its_player_submits_others() {
+    use crate::session::Selection;
+    use vellum_module::{Deck, DeckList, DeckRole, Format, Mode, Modes};
+
+    const LISTED: Mode = Mode::new(
+        "listed",
+        vellum_module::Msg::screen_multiplayer,
+        Format::CONSTRUCTED,
+        &[Deck {
+            key: "rides",
+            title: "Rides",
+            lists: &[
+                DeckList {
+                    role: DeckRole::Library,
+                    cards: &[(60, "Island")],
+                },
+                DeckList {
+                    role: DeckRole::Attractions,
+                    cards: &[(1, "unf:200a"), (1, "unf:201a")],
+                },
+            ],
+        }],
+    );
+    let modes = ModeFactory::new(
+        |id| Selection::find(id, &Modes::new(&[LISTED]).unwrap(), &[]),
+        &[("listed", "v1")],
+    );
+    let mut room = Room::open(
+        modes,
+        Some("listed"),
+        2,
+        MatchOptions::default(),
+        "rides",
+        "Ada",
+        "k".into(),
+    )
+    .unwrap();
+    let seen = room.view(1);
+    assert_eq!(seen.seats[0].attractions, 2);
+    assert_eq!(seen.supplement, None);
+    // Bringing nothing is a choice of its own.
+    assert!(room.pick_supplement(0, Some(&SupplementLists::default())));
+    assert_eq!(room.view(1).seats[0].attractions, 0);
+}

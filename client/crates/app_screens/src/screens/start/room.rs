@@ -3,6 +3,7 @@
 //! player's deck, and the guest's Ready and Leave.
 
 use kit_scene::Context;
+use vellum_protocol::SupplementLists;
 use vellum_protocol::multiplayer::{RoomState, RoomView};
 
 use super::menu::MenuAction;
@@ -44,6 +45,9 @@ pub enum RoomCommand {
     PlayAgain,
     /// The player's deck key in the room's mode.
     Deck(String),
+    /// The Attraction deck and sticker sheets the player brings, or `None` for what their deck
+    /// lists.
+    Supplement(Option<SupplementLists>),
     Ready(bool),
     Leave,
 }
@@ -85,7 +89,10 @@ pub(super) fn update(
         RoomMessage::Shown(_) => {}
         &RoomMessage::AddSeat { agent } => command(context, RoomCommand::AddSeat { agent }),
         &RoomMessage::RemoveSeat(seat) => command(context, RoomCommand::RemoveSeat(seat)),
-        RoomMessage::Start => command(context, RoomCommand::Start),
+        RoomMessage::Start => {
+            state.supplements.refusal = None;
+            command(context, RoomCommand::Start);
+        }
         RoomMessage::PlayAgain => command(context, RoomCommand::PlayAgain),
         RoomMessage::Invite => {
             let Some(room) = &state.multiplayer.room else {
@@ -103,6 +110,8 @@ pub(super) fn update(
             {
                 return false;
             }
+            // The host forgets what went with the deck before.
+            state.supplements.refusal = None;
             command(context, RoomCommand::Deck(pick.key().to_owned()));
         }
         &RoomMessage::Ready(ready) => command(context, RoomCommand::Ready(ready)),

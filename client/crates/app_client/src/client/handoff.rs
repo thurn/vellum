@@ -28,7 +28,7 @@ impl Client {
         let form = self.features.start_form();
         let mut handoff = Map::new();
         handoff.insert("screen".to_owned(), json!(self.features.screen.name()));
-        let saved_form = json!({
+        let mut saved_form = json!({
             "deck": form.deck,
             "opponentDeck": form.opponent_deck,
             "commander": form.commander,
@@ -42,6 +42,10 @@ impl Client {
             "matchOptions": form.match_options,
             "hostOptions": form.host_options,
         });
+        // Most decks have no use for Attractions or stickers, and their form says nothing of them.
+        if let Some(lists) = form.supplement {
+            saved_form["supplement"] = json!(lists);
+        }
         handoff.insert("start".to_owned(), saved_form);
         if let Some(name) = self.focused_name() {
             handoff.insert("focus".to_owned(), json!(name));
@@ -145,6 +149,8 @@ impl Client {
         if let Some(seed) = given.get("seed").and_then(Value::as_str) {
             seed.clone_into(&mut form.seed);
         }
+        form.supplement =
+            (given.get("supplement")).and_then(|value| serde_json::from_value(value.clone()).ok());
         self.update_start(&start::Message::Restore(form, self.features.mode_menu));
     }
 

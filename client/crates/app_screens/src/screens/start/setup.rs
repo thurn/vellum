@@ -46,10 +46,11 @@ pub(super) fn start(
         seed,
         fair,
         work: Some(work(state.effort())),
-        supplements: Vec::new(),
+        supplements: state.solo_supplements(),
     };
     context.command(Command::Start(request));
     state.confirming = None;
+    state.supplements.refusal = None;
     state.open = None;
     if fair {
         // The game screen would show the previous game until the deal is judged.

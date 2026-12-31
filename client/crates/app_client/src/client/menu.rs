@@ -421,6 +421,7 @@ impl Client {
                             Page::SinglePlayer | Page::Multiplayer | Page::About,
                         ) | (Page::SinglePlayer, Page::Draft)
                             | (Page::Multiplayer, Page::HostGame)
+                            | (Page::Format(_) | Page::Room, Page::Supplements)
                             | (
                                 Page::About,
                                 Page::DeveloperTools | Page::Amethyst | Page::ConfirmUninstall(_)

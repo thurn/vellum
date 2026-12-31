@@ -52,6 +52,8 @@ pub enum Page {
     MoreHostGame,
     /// The room of a game with several human players, which the host and each guest see.
     Room,
+    /// The Attraction deck and sticker sheets that go with the deck of the setup it opens from.
+    Supplements,
     About,
     ConfirmUninstall(Uninstall),
     /// The top-level overview page of the Amethyst design system gallery.
@@ -87,6 +89,7 @@ impl Page {
             Self::Multiplayer => Msg::screen_multiplayer(),
             Self::HostGame => Msg::screen_host_game(),
             Self::Room => Msg::screen_room(),
+            Self::Supplements => Msg::screen_supplements(),
             Self::About => Msg::screen_about(),
             Self::ConfirmUninstall(_) => Msg::screen_uninstall_title(),
             Self::Amethyst => Msg::screen_amethyst(),

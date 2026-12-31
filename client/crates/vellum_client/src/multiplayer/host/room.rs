@@ -301,14 +301,22 @@ impl Room {
 
     /// The room as the player in seat `you` sees it, with no invite: `Hosting` fills it in.
     pub fn view(&self, you: u8) -> RoomView {
-        let count = |place: &Place, list: fn(&SupplementLists) -> &CardCounts| {
-            let lists = place.supplement.as_ref();
-            lists.map_or(0, |lists| {
-                (list(lists).iter()).fold(0_u8, |sum, &(copies, _)| sum.saturating_add(copies))
-            })
+        let count = |list: &CardCounts| {
+            (list.iter()).fold(0_u8, |sum, &(copies, _)| sum.saturating_add(copies))
+        };
+        // A player who has submitted nothing brings what their deck lists.
+        let brought = |place: &Place| {
+            let listed = || {
+                let deck = place.deck.as_deref()?;
+                Some(self.mode.as_ref()?.listed_supplement(deck))
+            };
+            (place.supplement.clone())
+                .or_else(listed)
+                .unwrap_or_default()
         };
         let seats = (self.seats.iter())
-            .map(|place| SeatView {
+            .map(|place| (place, brought(place)))
+            .map(|(place, brought)| SeatView {
                 player: match &place.player {
                     Player::Host { name } => SeatPlayer::Host { name: name.clone() },
                     // Other guests see a reserved seat as its guest, who is not connected.
@@ -321,8 +329,8 @@ impl Room {
                 deck: place.deck.clone(),
                 ready: place.ready,
                 connected: place.connected,
-                attractions: count(place, |lists| &lists.attractions),
-                sticker_sheets: count(place, |lists| &lists.sticker_sheets),
+                attractions: count(&brought.attractions),
+                sticker_sheets: count(&brought.sticker_sheets),
             })
             .collect();
         RoomView {

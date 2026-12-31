@@ -568,6 +568,27 @@ screen-room-name = Your name
 # Composed: the label above the player's deck selector in the room.
 screen-room-deck = Your deck
 
+# Composed: the page that edits what a player brings beside their deck, and the button that opens
+# it. Arena has neither Attractions nor stickers.
+screen-supplements = Attractions and stickers
+screen-supplement-attractions =
+    { $count } { $count ->
+        [one] Attraction
+       *[other] Attractions
+    }
+screen-supplement-sheets =
+    { $count } { $count ->
+        [one] sticker sheet
+       *[other] sticker sheets
+    }
+screen-supplement-none = None
+# One printing of an Attraction, by the numbers lit up on it.
+screen-attraction-printing = { $name } ({ $lights })
+screen-supplement-add = Add { $name }
+screen-supplement-remove = Remove { $name }
+# A sticker sheet by its number and its name.
+screen-sheet-title = { $number }. { $name }
+
 # Composed: the name of a seat of the room that no player has taken yet.
 screen-open-seat = Open seat
 

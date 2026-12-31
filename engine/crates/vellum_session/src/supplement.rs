@@ -4,7 +4,7 @@
 //! [`crate::ReplayFile::setup`], so none can accept what another refuses.
 
 use vellum_engine::{CardTable, GameTable, Seat};
-use vellum_module::{BuiltList, BuiltSupplement, DeckRole, Format, Msg};
+use vellum_module::{BuiltList, BuiltSupplement, DeckList, DeckRole, Format, Msg};
 use vellum_protocol::{SeatSupplement, SupplementLists};
 
 use crate::{ReplayFile, SessionError, StartGame};
@@ -39,6 +39,21 @@ pub fn check_supplement(
     let built = read(cards, &supplement.lists)?;
     built.check(cards.attractions(), pool.transpose()?.as_ref())?;
     Ok(built)
+}
+
+/// What a deck of `lists` brings beside its cards.
+#[must_use]
+pub fn listed_supplement(lists: &[DeckList<'_>]) -> SupplementLists {
+    let of = |role| {
+        (lists.iter().filter(|list| list.role == role))
+            .flat_map(|list| list.cards)
+            .map(|&(copies, printing)| (copies, printing.to_owned()))
+            .collect()
+    };
+    SupplementLists {
+        attractions: of(DeckRole::Attractions),
+        sticker_sheets: of(DeckRole::StickerSheets),
+    }
 }
 
 /// What each seat brings, checked for a game of `seats` seats: nothing at all when nobody brings

@@ -12,6 +12,7 @@ mod library_log;
 mod lobby_discovery;
 #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
 mod mobile_telemetry;
+mod opened_cards;
 mod piles;
 mod relay_play;
 mod relay_refusals;

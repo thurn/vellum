@@ -3,6 +3,7 @@
 
 mod invite;
 mod starting;
+mod supplements;
 
 use super::page;
 use app_client::command::{Request, SessionCommand};
@@ -76,6 +77,7 @@ pub(super) fn in_room(room: RoomView) -> Page {
                 "add_seat",
                 "start_room",
                 "pick_deck",
+                "pick_supplement",
                 "ready",
                 "rename",
                 "leave_room",

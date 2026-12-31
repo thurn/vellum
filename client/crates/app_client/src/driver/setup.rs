@@ -284,9 +284,9 @@ impl Page {
         if let Some(continuable) = self.recording.saved_game() {
             self.give(Input::SavedGame(continuable));
         }
-        let offers = self.recording.multiplayer();
-        let links = self.recording.links();
-        for input in (offers.into_iter().chain(links)).chain(self.recording.rooms()) {
+        let supplements = self.recording.supplements();
+        let offers = supplements.into_iter().chain(self.recording.multiplayer());
+        for input in (offers.chain(self.recording.links())).chain(self.recording.rooms()) {
             self.give(input);
         }
         for failure in self.recording.failures() {

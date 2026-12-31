@@ -9,7 +9,7 @@ pub use kit_probe::driver::{
 };
 pub use recording::{
     ARRIVE, COLOURBLIND, EFFORT, FAILURE, HANDOFF, LINKS, LOBBIES, MULTIPLAYER, OPEN, RECORDINGS,
-    ROOM, SAVED_GAME, UPDATE, plays_on,
+    ROOM, SAVED_GAME, SUPPLEMENTS, UPDATE, plays_on,
 };
 
 /// How long after the table comes to rest a recorded reply is given.

@@ -2,7 +2,7 @@
 //! open seat or add another seat. Guests can mark themselves ready.
 
 use kit_base::tokens::{color, size, space, type_style};
-use kit_ui::element::{Action, Align, Element, Justify, row, text};
+use kit_ui::element::{Action, Align, Element, Justify, column, row, text};
 use kit_ui::widgets::amethyst::{self, Card, form};
 use kit_ui::widgets::{FieldState, MenuRow, icon_button, icons};
 use vellum_messages::Msg;
@@ -61,7 +61,7 @@ pub(super) fn view(card: Card, state: &State, input: &Inputs) -> (Element, Optio
         let at = u8::try_from(index).unwrap_or(u8::MAX);
         let panel = if at == room.you && gathering {
             let open = state.open == Some(Side::Own) && !dealing;
-            own_seat(card, input, mode, host, seat, open)
+            own_seat(card, state, input, mode, seat, open)
         } else {
             let player = seat_row(input, room, (at, seat), host && gathering, mode.min_seats);
             if gathering && host && Some(index) == open {
@@ -170,20 +170,21 @@ fn startable(room: &RoomView) -> bool {
 
 fn own_seat(
     card: Card,
+    state: &State,
     input: &Inputs,
     mode: FormatPick,
-    host: bool,
     seat: &SeatView,
     open: bool,
 ) -> Element {
     let words = input.words;
-    let state = FieldState {
+    let host = matches!(seat.player, SeatPlayer::Host { .. });
+    let field = FieldState {
         placeholder: words.format(&Msg::screen_player_name()),
         ..input.fields.get(NAME)
     };
     let name = form::labeled(
         &words.format(&Msg::screen_room_name()),
-        card.compact_control(amethyst::text_field(NAME, &state)),
+        card.compact_control(amethyst::text_field(NAME, &field)),
     );
     let fields = if mode.setup == Setup::Shared {
         name
@@ -204,7 +205,9 @@ fn own_seat(
                 .child(label(&words.format(&Msg::screen_room_host()))),
         );
     }
-    panel = panel.child(fields);
+    panel = panel
+        .child(fields)
+        .children(super::supplement::opener(card, state, input, true));
     if !host {
         panel = panel.child(card.preference_toggle(
             &words.format(&Msg::screen_ready()),
@@ -230,9 +233,18 @@ fn seat_row(
         SeatPlayer::Open => words.format(&Msg::screen_open_seat()),
         SeatPlayer::Agent => words.format(&Msg::screen_ai_seat()),
     };
-    let mut name = label(&name).grow(1.0).basis(0.0);
+    let mut name = label(&name);
     if !seat.connected && matches!(seat.player, SeatPlayer::Guest { .. }) {
         name.style.opacity = DISCONNECTED_OPACITY;
+    }
+    // Everyone sees how many cards another player brings beside their deck, and not which.
+    let (attractions, sheets) = (u32::from(seat.attractions), u32::from(seat.sticker_sheets));
+    if attractions + sheets > 0 {
+        let brought = super::supplement::counts(input, attractions, sheets);
+        name = column()
+            .min_width(0.0)
+            .child(name)
+            .child(label(&brought).color(color::TEXT_DIM));
     }
     let icon = match seat.player {
         SeatPlayer::Host { .. } => icons::CROWN,
@@ -265,7 +277,7 @@ fn seat_row(
         .align_items(Align::Center)
         .gap(space::M)
         .child(form::mark(icon, size::CHECK))
-        .child(name)
+        .child(name.grow(1.0).basis(0.0))
         .children(tick)
         .children(remove)
 }

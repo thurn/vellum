@@ -24,6 +24,7 @@ mod recording;
 mod setup;
 pub use setup::Opening;
 mod story;
+mod supplements;
 
 use crate::client;
 use client::{Client, Config, Input, SessionCommand};

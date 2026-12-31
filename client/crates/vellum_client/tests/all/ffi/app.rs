@@ -8,6 +8,7 @@ use std::time::{Duration, Instant};
 use super::*;
 use kit_frame::frame::{Role, StateBits};
 use kit_probe::agent::{press_point, pressable};
+use vellum_client::app::AppModes;
 use vellum_client::ffi::{
     VELLUM_BUTTON_PRIMARY, VELLUM_PHASE_DOWN, VELLUM_PHASE_UP, VELLUM_REQUEST_COPY, last_frame,
     start_from_config, vellum_client_pointer,
@@ -34,18 +35,29 @@ impl TestApp {
         Self::start_with_handoff(connector, dir, &[])
     }
 
+    /// An app that installs `modes` in place of the usual test modes.
+    pub(super) fn start_assembled(
+        connector: Connector,
+        dir: &Path,
+        handoff: &[u8],
+        modes: AppModes,
+    ) -> Self {
+        connect_this_thread_with(connector);
+        Self::open(dir, None, handoff, modes)
+    }
+
     pub(crate) fn start_with_handoff(connector: Connector, dir: &Path, handoff: &[u8]) -> Self {
         connect_this_thread_with(connector);
-        Self::open(dir, None, handoff)
+        Self::open(dir, None, handoff, modes())
     }
 
     pub(super) fn replay(dir: &Path, name: &str) -> Self {
         fixture::write(name, &dir.join(format!("{name}.json"))).expect("the recording writes");
         let name = CString::new(name).expect("no NUL in recording name");
-        Self::open(dir, Some(&name), &[])
+        Self::open(dir, Some(&name), &[], modes())
     }
 
-    fn open(dir: &Path, recording: Option<&CStr>, handoff: &[u8]) -> Self {
+    fn open(dir: &Path, recording: Option<&CStr>, handoff: &[u8], modes: AppModes) -> Self {
         let path = CString::new(dir.to_string_lossy().as_bytes()).expect("no NUL in data path");
         let (sender, woke) = channel::<u64>();
         let sender = Box::new(sender);
@@ -69,7 +81,7 @@ impl TestApp {
         // heap until after `vellum_client_close` in `Drop`.
         let app = unsafe {
             start_from_config(
-                modes(),
+                modes,
                 &raw const config,
                 std::ptr::null(),
                 false,
@@ -289,10 +301,11 @@ impl TestApp {
     pub(crate) fn click(&mut self, name: &str) {
         // SAFETY: `app` is live on this thread.
         let visible = unsafe { last_frame(self.app) }.expect("frame rendered");
-        let element = visible
-            .resolved
-            .iter()
-            .find(|each| visible.name(each.name) == name)
+        let named = || (visible.resolved.iter()).filter(|each| visible.name(each.name) == name);
+        // The caption of a field can have the same name as its button.
+        let element = named()
+            .find(|each| each.role == Role::Button)
+            .or_else(|| named().next())
             .unwrap_or_else(|| panic!("no visible element named {name:?}"));
         let at = (element.corners[0] + element.corners[2]) * 0.5;
         self.click_point(at.x, at.y);

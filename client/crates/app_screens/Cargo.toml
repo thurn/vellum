@@ -12,6 +12,11 @@ workspace = true
 # Every label is a message, which `Words` formats.
 vellum_messages.workspace = true
 vellum_protocol.workspace = true
+# Checks an Attraction deck and sticker sheets as the session does, before they are submitted. It
+# replaces a second copy of the construction rules, and vellum_card supplies what each sheet has
+# printed on it. vellum_protocol already depends on vellum_card.
+vellum_module = { path = "../../../engine/crates/vellum_module" }
+vellum_card = { path = "../../../engine/crates/vellum_card" }
 glam.workspace = true
 kit_base.workspace = true
 kit_text.workspace = true

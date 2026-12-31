@@ -30,28 +30,28 @@ error-deck-second-deck = a shared deck was given a second deck of { $count } car
 error-deck-attraction-unknown = { $entry } is not an Attraction printing
 
 # Composed.
-error-deck-attraction-count = this Attraction deck has { $count } cards and needs at least { $minimum }
+error-deck-attraction-count = An Attraction deck needs at least { $minimum } cards, and this one has { $count }
 
 # Composed.
-error-deck-attraction-repeated = an Attraction deck can't have two cards named { $name }
+error-deck-attraction-repeated = An Attraction deck can't have two cards named { $name }
 
 # Composed: a limited player brings only what they opened.
-error-deck-attraction-unopened = the Attraction deck has more copies of { $name } than were opened
+error-deck-attraction-unopened = The Attraction deck has more copies of { $name } than were opened
 
 # Composed.
 error-deck-sheet-unknown = { $entry } is not a sticker sheet
 
 # Composed.
-error-deck-sheet-count = this list has { $count } sticker sheets and needs at least { $minimum }
+error-deck-sheet-count = This list needs at least { $minimum } sticker sheets, and has { $count }
 
 # Composed.
-error-deck-sheet-limit = this list has { $count } sticker sheets and may have at most { $maximum }
+error-deck-sheet-limit = This list has { $count } sticker sheets and may have at most { $maximum }
 
 # Composed.
-error-deck-sheet-repeated = sticker sheet { $number } is listed twice
+error-deck-sheet-repeated = Sticker sheet { $number } is listed twice
 
 # Composed: a limited player brings only what they opened.
-error-deck-sheet-unopened = the list has more copies of sticker sheet { $number } than were opened
+error-deck-sheet-unopened = The list has more copies of sticker sheet { $number } than were opened
 
 # Composed.
 error-deck-supplement-empty = { $entry } is listed with no copies

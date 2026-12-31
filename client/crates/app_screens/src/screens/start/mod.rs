@@ -13,12 +13,14 @@ pub mod menu;
 mod multiplayer;
 mod room;
 mod setup;
+mod supplement;
 mod view;
 
 pub use deck::{DeckEntry, DeckPick, FormatPick, ModeMenu};
 pub use effort::{NotASeed, effort_label, effort_level, seed, work};
 pub use keys::{SHORTCUTS, tool_press};
 pub use room::{RoomCommand, RoomMessage};
+pub use supplement::{SupplementCatalog, SupplementKind, SupplementMessage};
 
 use crate::links::PeerLink;
 use crate::screens::amethyst;
@@ -30,7 +32,9 @@ use kit_ui::widgets::Fields;
 use kit_ui::widgets::screen::ScreenColumn;
 use vellum_protocol::multiplayer::LobbyOffer;
 use vellum_protocol::protocol::Status;
-use vellum_protocol::{AgentView, MatchLength, MatchOptions, SessionId, StartRequest};
+use vellum_protocol::{
+    AgentView, MatchLength, MatchOptions, SessionId, StartRequest, SupplementLists,
+};
 
 use super::Screen;
 
@@ -112,6 +116,8 @@ pub struct State {
     waiting: Waiting,
     /// The Multiplayer page's state: the host setup's choices and what the page offers.
     multiplayer: multiplayer::Multiplayer,
+    /// The Attraction decks and sticker sheets the player brings, and the page that edits them.
+    supplements: supplement::Supplements,
     /// Ephemeral interactive demo state for the Amethyst design system gallery.
     amethyst: amethyst::Demo,
 }
@@ -153,8 +159,8 @@ pub enum Message {
         resuming: bool,
     },
     /// The session refused the game the start button asked for: nothing is waited for any
-    /// more, and the form stays as it was.
-    StartRefused,
+    /// more, and the form stays as it was. Holds the reason when it is what a player brings.
+    StartRefused(Option<vellum_messages::Msg>),
     Leave,
     Open(Screen),
     Start(Option<SessionId>),
@@ -228,6 +234,8 @@ pub enum Message {
     },
     /// The room of a game with several human players, and the presses on its card.
     Room(RoomMessage),
+    /// The Attraction deck and sticker sheets, and the presses on their page.
+    Supplement(SupplementMessage),
     /// Interactive controls inside the Amethyst design system gallery.
     Amethyst(amethyst::Message),
     /// Set every control of the new-game form at once, as when a new version of the library
@@ -254,6 +262,8 @@ pub struct Form {
     pub host_options: MatchOptions,
     /// The seed's text (`State::seed`).
     pub seed: String,
+    /// The Attraction deck and sticker sheets the player set for the deck shown, if they did.
+    pub supplement: Option<SupplementLists>,
 }
 
 pub enum Command {
@@ -366,11 +376,13 @@ impl Feature for StartScreen {
     ) -> bool {
         // Leaving or changing the setup requires a fresh confirmation.
         let reset = !matches!(message, Message::Start(_)) && state.confirming.take().is_some();
-        if let Message::Room(message) = message {
-            return room::update(state, message, context);
-        }
-        if let Message::Amethyst(message) = message {
-            return state.amethyst.update(message) || reset;
+        match message {
+            Message::Room(message) => return room::update(state, message, context),
+            Message::Supplement(message) => {
+                return supplement::update(state, message, context) || reset;
+            }
+            Message::Amethyst(message) => return state.amethyst.update(message) || reset,
+            _ => {}
         }
         if multiplayer::handles(message) {
             return multiplayer::update(state, message, context);
@@ -393,23 +405,15 @@ impl Feature for StartScreen {
                 return reset;
             }
             Message::NewSession { resuming } => {
-                match std::mem::take(&mut state.waiting) {
-                    Waiting::Deal => {
-                        context.request(Request::EnterGame);
-                        return true;
-                    }
-                    Waiting::Resume => context.request(Request::ResumeGame),
-                    Waiting::Nothing if *resuming => context.request(Request::ResumeGame),
-                    Waiting::Nothing | Waiting::Board => {}
-                }
-                return reset;
+                return new_session(state, *resuming, context) || reset;
             }
             Message::Leave => {
                 state.waiting = Waiting::Nothing;
                 return reset;
             }
-            Message::StartRefused => {
+            Message::StartRefused(reason) => {
                 state.waiting = Waiting::Nothing;
+                state.supplements.refusal.clone_from(reason);
                 return true;
             }
             Message::Open(screen) => {
@@ -508,6 +512,7 @@ impl Default for State {
             seed: String::new(),
             waiting: Waiting::Nothing,
             multiplayer: multiplayer::Multiplayer::default(),
+            supplements: supplement::Supplements::default(),
             amethyst: amethyst::Demo::default(),
         }
     }
@@ -538,6 +543,7 @@ impl State {
             match_options: self.match_options,
             host_options: self.multiplayer.options,
             seed: self.seed.clone(),
+            supplement: self.kept_supplement(),
         }
     }
 
@@ -594,6 +600,24 @@ impl State {
     pub fn dealing(&self) -> bool {
         self.waiting == Waiting::Deal
     }
+}
+
+/// Does what the screen waited for a new session's view to do. Returns whether the screen changed.
+fn new_session(
+    state: &mut State,
+    resuming: bool,
+    context: &mut Context<'_, Command, Request>,
+) -> bool {
+    match std::mem::take(&mut state.waiting) {
+        Waiting::Deal => {
+            context.request(Request::EnterGame);
+            return true;
+        }
+        Waiting::Resume => context.request(Request::ResumeGame),
+        Waiting::Nothing if resuming => context.request(Request::ResumeGame),
+        Waiting::Nothing | Waiting::Board => {}
+    }
+    false
 }
 
 /// Asks the client to go to another page of the menu, unless a fair deal is being judged. The
@@ -672,6 +696,9 @@ fn restore(state: &mut State, form: &Form, menu: &ModeMenu) {
     state.match_options = form.match_options;
     state.multiplayer.options = form.host_options;
     state.seed.clone_from(&form.seed);
+    if let Some(lists) = &form.supplement {
+        state.keep_supplement(lists.clone());
+    }
 }
 
 /// Whether `view` is of an engine game that goes on, which a new game concedes first: one

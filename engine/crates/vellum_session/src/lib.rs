@@ -43,7 +43,7 @@ pub use sessions::{
     ThreadState, check_resume, inspect_replay_file, list_saves, newest_save, start_game,
     start_match,
 };
-pub use supplement::check_supplement;
+pub use supplement::{check_supplement, listed_supplement};
 pub use vellum_engine::{Format, Seat};
 use vellum_engine::{GameTable, Small, State};
 pub use writer::{GENERATIONS, is_backup_generation};
