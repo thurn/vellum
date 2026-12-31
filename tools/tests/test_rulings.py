@@ -503,7 +503,7 @@ def test_xmage_test_entries_must_match_the_pinned_checkout(
     source = "class A extends CardTestPlayerBase { @Test public void a() {} }"
     java.write_text(source, encoding="utf-8")
     [record] = xmage_test_parse.parse(source, "cards/copy/A.java")
-    ledger = tmp_path / rulings.XMAGE_TESTS / "copy.json"
+    ledger: Path = tmp_path / rulings.XMAGE_TESTS / "copy.json"
     ledger.parent.mkdir(parents=True)
 
     def audit(entries: dict[str, str]) -> list[str]:
