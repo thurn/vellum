@@ -5,7 +5,7 @@
 //! This land enters tapped unless you control a Mountain or a Plains.
 //! {T}: Add {R} or {W}.
 // End of the generated card header.
-// Provisional (unread 00597f8de3b1, proof, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

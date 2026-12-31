@@ -5,7 +5,7 @@
 //! This creature has flying as long as you control a Dragon.
 //! When a Dragon enters, you may return this card from your graveyard to the battlefield.
 // End of the generated card header.
-// Provisional (unread e960472e348f, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

@@ -5,7 +5,7 @@
 //! Enchant creature
 //! Enchanted creature gets +2/+0 and has "{2}{B}: Regenerate this creature."
 // End of the generated card header.
-// Provisional (unread c9a81d7979c9, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

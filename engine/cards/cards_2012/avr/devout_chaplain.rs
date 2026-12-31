@@ -4,7 +4,7 @@
 //!
 //! {T}, Tap two untapped Humans you control: Exile target artifact or enchantment.
 // End of the generated card header.
-// Provisional (unread 6254079b9622, proof, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 use vellum_card::cost::{Chosen, Measure};

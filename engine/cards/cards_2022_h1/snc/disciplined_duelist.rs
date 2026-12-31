@@ -6,7 +6,7 @@
 //! This creature enters with a shield counter on it. (If it would be dealt damage or destroyed,
 //! remove a shield counter from it instead.)
 // End of the generated card header.
-// Provisional (unread a229579277c0, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

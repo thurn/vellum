@@ -6,7 +6,7 @@
 //! Haste, protection from blue
 //! This creature enters with X +1/+1 counters on it.
 // End of the generated card header.
-// Provisional (unread 84272e914aa8, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
