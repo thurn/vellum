@@ -2,7 +2,7 @@
 //!
 //! Implements: none. The letters are `vellum_card::NameMetric`'s.
 
-use vellum_card::{NameMetric, Objects, StickerFace};
+use vellum_card::{NameMetric, Objects};
 
 use crate::interpret::scene::Scene;
 use crate::layout::{Layout, UnsignedNumber as _};
@@ -26,12 +26,7 @@ impl<L: Layout> Scene<'_, L> {
         }
         let chosen = self.registers.letter;
         let count = (stickers.iter())
-            .map(|sticker| match sticker.printed().face {
-                StickerFace::Name(words) => metric.of(words, chosen),
-                StickerFace::Art(_) | StickerFace::Ability(_) | StickerFace::PowerToughness(..) => {
-                    0
-                }
-            })
+            .map(|sticker| sticker.counted(metric, chosen))
             .sum::<usize>();
         i64::try_from(count).unwrap_or(i64::MAX)
     }

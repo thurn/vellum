@@ -110,6 +110,7 @@ pub(in crate::continuous::layers) fn amount_reads<L: Layout>(
             | Amount::AttacksThisTurn(Objects::Those)
             | Amount::GreatestExiledThisTurn(Objects::This)
             | Amount::LargestStoredResultGroup(Objects::This)
+            | Amount::NameStickers { on: Some(Objects::This), .. }
             | Amount::Devoured(Objects::This)
             | Amount::Paid(PaidAmount::EntryLifePaid(Objects::This))
             | Amount::ManaSymbols { objects: Objects::Those, .. }

@@ -21,7 +21,9 @@
 //! [CR 123.1]: https://yawgatog.com/resources/magic-rules/#R1231
 //! [CR 123.5]: https://yawgatog.com/resources/magic-rules/#R1235
 
-use vellum_card::{SheetId, StickerDef, StickerFace, StickerId, StickerKind, Subtype, Types};
+use vellum_card::{
+    NameMetric, SheetId, StickerDef, StickerFace, StickerId, StickerKind, Subtype, Types,
+};
 
 use super::{Affects, Continuous, ContinuousEffect, Kinds, Payload};
 use crate::bitboard::Bitboard;
@@ -50,6 +52,15 @@ impl Placed {
     /// What is printed on it, and its cost.
     pub fn printed(self) -> StickerDef {
         self.sheet.sticker(self.id.slot)
+    }
+
+    /// What `metric` counts on it, where `chosen` is the letter chosen before, if any: zero for a
+    /// sticker that is no name sticker.
+    pub fn counted(self, metric: NameMetric, chosen: Option<u8>) -> usize {
+        match self.printed().face {
+            StickerFace::Name(words) => metric.of(words, chosen),
+            StickerFace::Art(_) | StickerFace::Ability(_) | StickerFace::PowerToughness(..) => 0,
+        }
     }
 }
 
@@ -143,6 +154,14 @@ impl<L: Layout> State<L> {
             .collect();
         crate::sorting::by(&mut placed, |a, b| a.timestamp.cmp(&b.timestamp));
         placed
+    }
+
+    /// What `metric` counts on the name stickers on the object in `slot`, for a static ability,
+    /// which has no letter chosen before.
+    pub fn counted_on_stickers(&self, slot: L::Slot, metric: NameMetric) -> usize {
+        (self.stickers(slot).iter())
+            .map(|sticker| sticker.counted(metric, None))
+            .sum()
     }
 
     /// Whether the object in `slot` is stickered ([CR 123.4]), or with `kind`, whether it has a

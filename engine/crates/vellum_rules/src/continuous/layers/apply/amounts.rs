@@ -143,6 +143,12 @@ pub(super) fn defined<L: Layout>(
         Amount::LargestStoredResultGroup(Objects::This) => by
             .at
             .map_or(0, |at| s.largest_stored_group(s.battlefield()[at])),
+        // "For each name sticker on this Aura with eight or more letters": the stickers on the
+        // permanent with the ability. Putting one on it marks the results stale.
+        Amount::NameStickers {
+            on: Some(Objects::This),
+            metric,
+        } => (by.at).map_or(0, |at| s.counted_on_stickers(s.battlefield()[at], metric)),
         // "For each point of bushido it has", of each permanent the ability affects.
         Amount::BushidoPoints(Objects::Those) => bushido_points(s, t, by, member)?,
         // "The number of [kind] counters on it", of each permanent the ability affects.
