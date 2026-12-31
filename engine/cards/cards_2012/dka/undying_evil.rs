@@ -20,6 +20,7 @@ pub static CARD: CardDef = Printed::UndyingEvil
     .grants(&[Ability::undying()])
     .card();
 
+#[cfg(feature = "scenarios")]
 pub mod scenarios {
     use crate::prelude::*;
 

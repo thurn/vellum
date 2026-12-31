@@ -33,6 +33,7 @@ pub static CARD: CardDef = Printed::DistortionStrike
     ])
     .card();
 
+#[cfg(feature = "scenarios")]
 pub mod scenarios {
     use crate::prelude::*;
 

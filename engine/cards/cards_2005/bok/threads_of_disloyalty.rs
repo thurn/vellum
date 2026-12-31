@@ -23,6 +23,7 @@ pub static CARD: CardDef = Printed::ThreadsOfDisloyalty
     ])
     .card();
 
+#[cfg(feature = "scenarios")]
 pub mod scenarios {
     use crate::prelude::*;
 

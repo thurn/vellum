@@ -22,6 +22,7 @@ pub static CARD: CardDef = Printed::TrustedForcemage
     ])
     .card();
 
+#[cfg(feature = "scenarios")]
 pub mod scenarios {
     use crate::prelude::*;
 

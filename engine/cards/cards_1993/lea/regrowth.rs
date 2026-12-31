@@ -17,6 +17,7 @@ pub static CARD: CardDef = Printed::Regrowth
         .effect(&return_to_hand(target()))])
     .card();
 
+#[cfg(feature = "scenarios")]
 pub mod scenarios {
     use crate::prelude::*;
 

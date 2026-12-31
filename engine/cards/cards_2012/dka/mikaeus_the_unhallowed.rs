@@ -36,6 +36,7 @@ pub static CARD: CardDef = Printed::MikaeusTheUnhallowed
     .grants(&[Ability::undying()])
     .card();
 
+#[cfg(feature = "scenarios")]
 pub mod scenarios {
     use crate::prelude::*;
 

@@ -21,6 +21,7 @@ pub static CARD: CardDef = Printed::VirulentSliver
     .grants(&[Ability::poisonous(1)])
     .card();
 
+#[cfg(feature = "scenarios")]
 pub mod scenarios {
     use crate::prelude::*;
 

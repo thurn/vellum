@@ -18,6 +18,7 @@ pub static CARD: CardDef = Printed::SunsBounty
     ])
     .card();
 
+#[cfg(feature = "scenarios")]
 pub mod scenarios {
     use crate::prelude::*;
 

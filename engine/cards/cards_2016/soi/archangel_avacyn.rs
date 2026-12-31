@@ -69,6 +69,7 @@ pub static CARD: CardDef = card_with_shape(
     ],
 );
 
+#[cfg(feature = "scenarios")]
 pub mod scenarios {
     use crate::prelude::*;
 

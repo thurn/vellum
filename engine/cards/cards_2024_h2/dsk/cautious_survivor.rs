@@ -18,6 +18,7 @@ pub static CARD: CardDef = Printed::CautiousSurvivor
     .flavor_words(&[FlavorWord::new(0, "Survival")])
     .card();
 
+#[cfg(feature = "scenarios")]
 pub mod scenarios {
     use crate::prelude::*;
 

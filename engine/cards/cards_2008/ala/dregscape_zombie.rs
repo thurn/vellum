@@ -13,6 +13,7 @@ pub static CARD: CardDef = Printed::DregscapeZombie
     .abilities(&[Ability::unearth(mana("{B}"), 1), Ability::unearth_exile()])
     .card();
 
+#[cfg(feature = "scenarios")]
 pub mod scenarios {
     use crate::prelude::*;
 
