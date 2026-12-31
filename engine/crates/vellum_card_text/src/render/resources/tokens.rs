@@ -252,7 +252,11 @@ impl Ctx {
             return self.named_only_tokens(token.name, count, adjectives);
         }
         let subtypes = &self.token_subtypes(token, face);
-        let (one, many) = if let (Some(power), Some(toughness)) = (face.power, face.toughness) {
+        // A token whose ability sets its size may have no printed power and toughness.
+        let printed = face.power.zip(face.toughness);
+        let sized = printed.is_some() || face.abilities.iter().any(sets_own_size);
+        let (one, many) = if sized {
+            let (power, toughness) = printed.unwrap_or_default();
             let all_colors = face.defined_colors() == crate::Colors::ALL;
             let colors = said_first(face.defined_colors());
             let types = words::type_line(face.types.minus(Types::KINDRED));
