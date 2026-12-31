@@ -31,7 +31,7 @@ pub(super) fn repeats_an_earlier<L: Layout>(
             .filter_map(|shield| {
                 let (you, words) = match shield.shield.filter {
                     ShieldFilter::DealsBack(rider) if rider.source() == p.source => {
-                        (Some(rider.you), Some(rider.at().words))
+                        (Some(rider.you()), Some(rider.at().words))
                     }
                     ShieldFilter::Reflects(_) => (shield.player, None),
                     ShieldFilter::ByObject(rider) if rider.target() == p.source => {

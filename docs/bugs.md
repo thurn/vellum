@@ -6,6 +6,15 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
+- Undergrowth cast without its additional cost did not prevent the damage of red
+  creatures, though only the paid version leaves them out. A prevention shield
+  kept which ability made it but not which instruction, so the filter was read
+  from the ability's first prevention instruction, whichever branch had run. A
+  shield now keeps the number of its instruction. Guard: the scenarios in the
+  card's file, and `a_shield_covers_what_its_own_instruction_names` in
+  `vellum_rules_tests`. No type stops an effect in the store from naming only
+  the ability that made it.
+
 - The game panicked when a resolving effect started a rule for the defending
   player, as Stromgald Spy's does. The kernel's check of rule changes had just
   begun to accept such a rule, but the function that finds a starting rule's

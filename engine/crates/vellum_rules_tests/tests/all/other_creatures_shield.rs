@@ -18,22 +18,32 @@ const PING: Ability = Ability::activated(Cost::NONE)
     .target(&TargetSpec::any_target())
     .effect(&deal_damage_to_any_target(1));
 
-/// It can prevent the damage of the others, and deal damage itself.
+const fn prevent_all_by(whose: Objects) -> Effect {
+    Effect::PreventDamage {
+        to: Recipients::Permanents(whose),
+        prevention: Prevention::All,
+        from: None,
+        side: PreventSide::By,
+        combat_only: false,
+        then: None,
+    }
+}
+
+/// It can prevent the damage of the others, deal damage itself, and prevent the damage of lands and
+/// then of creatures by two instructions of one ability.
 static WARDEN: CardDef = card(
     "Test Warden",
     &[Face::EMPTY
         .types(Types::CREATURE)
         .power_toughness(1, 1)
         .abilities(&[
-            Ability::activated(Cost::NONE).effect(&Effect::PreventDamage {
-                to: Recipients::Permanents(Objects::Other(&permanents(creature()))),
-                prevention: Prevention::All,
-                from: None,
-                side: PreventSide::By,
-                combat_only: false,
-                then: None,
-            }),
+            Ability::activated(Cost::NONE)
+                .effect(&prevent_all_by(Objects::Other(&permanents(creature())))),
             PING,
+            Ability::activated(Cost::NONE).effect(&Effect::Sequence(&[
+                prevent_all_by(permanents(land())),
+                prevent_all_by(permanents(creature())),
+            ])),
         ])],
 );
 static SNIPER: CardDef = card(
@@ -84,4 +94,18 @@ fn a_shield_about_other_creatures_leaves_out_one_object() {
     assert_eq!(life_after(&mut g, warden, 1), 19, "the source come back");
     assert_eq!(life_after(&mut g, late, 0), 19, "the shield is still there");
     assert_eq!(i64::from(g.s.player(them).life()), 19);
+}
+
+/// Each instruction of one ability makes a shield about the permanents that it names itself, not
+/// about those that the ability's first prevention instruction names.
+#[test]
+fn a_shield_covers_what_its_own_instruction_names() {
+    let mut g = Game::with(&CARDS, DECK, Profile::EXACT);
+    let me = g.me;
+    let warden = g.give(me, WARDEN.name, Zone::Battlefield);
+    let sniper = g.give(me, SNIPER.name, Zone::Battlefield);
+    assert_eq!(life_after(&mut g, sniper, 0), 19, "before any shield");
+    activate(&mut g, warden, 2);
+    g.pass_both();
+    assert_eq!(life_after(&mut g, sniper, 0), 19, "creatures are second");
 }

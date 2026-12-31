@@ -275,6 +275,10 @@ pub struct FilterAt {
     /// ones ([`State::words_by`]): those of the ability's source as the ability went on the stack,
     /// which the shield keeps once that object has changed or gone ([`vellum_card::Words`]).
     pub words: u8,
+    /// Which prevention instruction of that ability made the shield, counted from 0 in the order the
+    /// ability is written. The branches of an "if", or two instructions of one text, may each prevent
+    /// the damage of different permanents.
+    pub instruction: u8,
 }
 
 /// When a prevention shield is used up.
@@ -329,6 +333,7 @@ pub struct ChosenSource<L: Layout = Small> {
     incarnation: u16,
     ability: Option<FaceAbility>,
     words: u8,
+    instruction: u8,
 }
 
 impl<L: Layout> ChosenSource<L> {
@@ -339,6 +344,7 @@ impl<L: Layout> ChosenSource<L> {
             incarnation: object.incarnation,
             ability: filter.ability,
             words: filter.words,
+            instruction: filter.instruction,
         }
     }
 
@@ -362,6 +368,7 @@ impl<L: Layout> ChosenSource<L> {
             face: self.face,
             ability: self.ability,
             words: self.words,
+            instruction: self.instruction,
         }
     }
 
@@ -372,6 +379,7 @@ impl<L: Layout> ChosenSource<L> {
             incarnation: self.incarnation,
             ability: self.ability,
             words: self.words,
+            instruction: self.instruction,
         }
     }
 }

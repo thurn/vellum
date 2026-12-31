@@ -5,7 +5,8 @@
 
 mod instruction;
 
-use instruction::prevention_filter;
+use instruction::instruction_at;
+pub(crate) use instruction::number_of;
 use vellum_card::{
     ColorWords, Colors, Filter, Follow, Governed, Objects, Players, Prevention, Recipients,
     Replaced, Replacement, Rewrite, Words,
@@ -15,16 +16,16 @@ use vellum_kernel::filter::Evaluate as _;
 
 use super::modifiers::{accepts, accepts_source_x};
 use super::{
-    Candidate, Change, Damage, Key, Recipient, ability_of, accepts_source, affected, body_of,
-    shield_follows,
+    Candidate, Change, Damage, Key, Recipient, ability_of, accepts_source, affected, shield_follows,
 };
+use crate::card::Effect;
 use crate::continuous::rule_change;
 use crate::fixed::Full;
 use crate::ids::Seat;
 use crate::layout::{Layout, Queue as _};
 use crate::state::{
-    ChosenSource, FilterAt, LinkedRider, ObjectRef, PlayerRider, ReturnRider, RuleKind, ShieldAt,
-    ShieldFilter, ShieldFollow, ShieldScope, State, Zone, ZoneKey,
+    AS_PRINTED, ChosenSource, FilterAt, LinkedRider, ObjectRef, PlayerRider, ReturnRider, RuleKind,
+    ShieldAt, ShieldFilter, ShieldFollow, ShieldScope, State, Zone, ZoneKey,
 };
 use crate::table::GameTable;
 
@@ -387,10 +388,13 @@ pub(super) fn other_than<L: Layout>(
     card: L::Card,
     link: LinkedRider<L>,
 ) -> Option<&'static Filter> {
-    let ability = Some(vellum_card::FaceAbility::Own(link.ability));
-    prevention_filter(body_of(t, card, link.face, ability)?, |to, _, _| {
-        but_one(*to).map(|(base, _)| base)
-    })
+    let at = FilterAt {
+        face: link.face,
+        ability: Some(vellum_card::FaceAbility::Own(link.ability)),
+        words: AS_PRINTED,
+        instruction: link.instruction,
+    };
+    filter_at::<L, _>(t, card, at, |to, _, _| but_one(*to).map(|(base, _)| base))
 }
 
 /// The player whom the spell that made a shield of `card` deals as much damage as the shield prevents:
@@ -420,20 +424,25 @@ pub(super) fn dealt_back_to<L: Layout>(
     super::source_controller(s, source)
 }
 
-/// The filter of a shield of the card `card`, which `read` finds in the prevention
-/// instruction of the ability that made it, or of one of that ability's modes.
+/// The filter of a shield of the card `card`, which `read` finds in the one prevention
+/// instruction that made it ([`FilterAt::instruction`]).
 fn filter_at<L: Layout, T>(
     t: &GameTable,
     card: L::Card,
     at: FilterAt,
     read: FilterOf<T>,
 ) -> Option<T> {
-    body_of(t, card, at.face, at.ability)
-        .and_then(|body| prevention_filter(body, read))
-        .or_else(|| {
-            let modes = ability_of(t, card, at.face, at.ability)?.modes()?.modes;
-            (modes.iter()).find_map(|mode| prevention_filter(mode.effect, read))
-        })
+    let ability = ability_of(t, card, at.face, at.ability)?;
+    let Effect::PreventDamage {
+        to,
+        from,
+        prevention,
+        ..
+    } = instruction_at(ability, at.instruction)?
+    else {
+        return None;
+    };
+    read(to, *from, *prevention)
 }
 
 /// The spell that deals damage because of what `shield` prevents, while its card is in a public

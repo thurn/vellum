@@ -4,7 +4,7 @@
 //!
 //! Implements: none. The parent module declares the rules of shields.
 
-use vellum_card::{AbilityIx, Objects, PreventSide, Prevention, Recipients, Zone};
+use vellum_card::{AbilityIx, Effect, Objects, PreventSide, Prevention, Recipients, Zone};
 
 use super::parts;
 use crate::Resolution;
@@ -14,7 +14,7 @@ use crate::continuous;
 use crate::ids::Seat;
 use crate::interpret::{Outcome, Run};
 use crate::layout::Layout;
-use crate::replacement::damage::but_one;
+use crate::replacement::damage::{but_one, number_of};
 use crate::state::{Continuous, Duration, Shield, ShieldFilter, ShieldLimit, ShieldScope, Subject};
 use crate::table::GameTable;
 
@@ -63,6 +63,7 @@ pub(super) fn all_but_one<L: Layout>(
     to: Recipients,
     side: PreventSide,
     combat_only: bool,
+    made_by: &Effect,
 ) -> Result<Option<Outcome<L>>, Stop> {
     let Some((base, excluded)) = but_one(to).filter(|_| side == PreventSide::By) else {
         return Ok(None);
@@ -85,12 +86,15 @@ pub(super) fn all_but_one<L: Layout>(
     let shield = Shield {
         limit: ShieldLimit::All,
         scope: ShieldScope::new(side, combat_only),
-        filter: ShieldFilter::Linked(crate::state::LinkedRider::new(
-            by,
-            game.state().object_ref(excluded),
-            resolution.text().1,
-            ability,
-        )),
+        filter: ShieldFilter::Linked(
+            crate::state::LinkedRider::new(
+                by,
+                game.state().object_ref(excluded),
+                resolution.text().1,
+                ability,
+            )
+            .made_by(number_of(resolution.ability, made_by)),
+        ),
     };
     let effect = Continuous::Prevent(Subject::Player(resolution.controller()), shield);
     continuous::start(game, resolution, effect, Duration::EndOfTurn)?;
