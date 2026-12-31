@@ -346,6 +346,7 @@ pub(super) fn acted<L: Layout>(
         | Act::Discovers
         | Act::Proliferates
         | Act::ShuffleLibrary
+        | Act::ShuffleLibraryByOwnEffect
         | Act::CompletesDungeon
         | Act::PaysLife
         | Act::Foretells

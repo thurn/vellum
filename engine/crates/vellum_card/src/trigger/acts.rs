@@ -250,6 +250,13 @@ crate::bit_kinds! {
         ///
         /// [CR 701.24e]: https://yawgatog.com/resources/magic-rules/#R70124e
         ShuffleLibrary,
+        /// A player shuffles their library because of a spell or ability that they control
+        /// ([CR 701.24a]): "To shuffle a library or a face-down pile of cards, randomize the
+        /// cards within it so that no player knows their order." Widespread Panic's "whenever
+        /// a spell or ability causes its controller to shuffle their library".
+        ///
+        /// [CR 701.24a]: https://yawgatog.com/resources/magic-rules/#R70124a
+        ShuffleLibraryByOwnEffect,
         /// A creature enlists another ([CR 702.154c]): "A creature “enlists” another creature when
         /// you pay the cost of the creature’s enlist ability by tapping the other creature." The
         /// trigger records the creature tapped. Guardian of New Benalia's "whenever this creature
@@ -477,6 +484,7 @@ impl Act {
             | Act::Discovers
             | Act::Proliferates
             | Act::ShuffleLibrary
+            | Act::ShuffleLibraryByOwnEffect
             | Act::Enlists
             | Act::ActivatesNinjutsu
             | Act::ActivatesLoyalty
@@ -534,6 +542,7 @@ impl Acts {
         .or(Acts::of(Act::Discovers))
         .or(Acts::of(Act::Proliferates))
         .or(Acts::of(Act::ShuffleLibrary))
+        .or(Acts::of(Act::ShuffleLibraryByOwnEffect))
         .or(Acts::of(Act::ActivatesNinjutsu))
         .or(Acts::of(Act::ActivatesLoyalty))
         .or(Acts::of(Act::ActivatesBoast))
@@ -671,6 +680,12 @@ impl Trigger {
     /// "Whenever [whose] shuffle their library" ([`Act::ShuffleLibrary`]): Cosi's Trickster's.
     pub const fn shuffles(whose: Players) -> Trigger {
         Trigger::player_acts(whose, Acts::of(Act::ShuffleLibrary))
+    }
+
+    /// "Whenever a spell or ability causes its controller to shuffle their library", of the
+    /// players `whose` ([`Act::ShuffleLibraryByOwnEffect`]): Widespread Panic's.
+    pub const fn shuffles_by_own(whose: Players) -> Trigger {
+        Trigger::player_acts(whose, Acts::of(Act::ShuffleLibraryByOwnEffect))
     }
 
     /// "Whenever [whose] discover" ([`Act::Discovers`]): Curator of Sun's Creation's. The value

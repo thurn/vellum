@@ -145,7 +145,7 @@ pub(super) fn act(def: &'static CardDef, place: Place, player: Seat, act: Act) -
             2,
             names::DEMONIC_TUTOR,
         ),
-        Act::ShuffleLibrary => (
+        Act::ShuffleLibrary | Act::ShuffleLibraryByOwnEffect => (
             "shuffle their library",
             names::SWAMP,
             2,

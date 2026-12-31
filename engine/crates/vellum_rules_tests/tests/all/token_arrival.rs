@@ -3,8 +3,8 @@
 //! player who controlled each, in one event.
 
 use vellum_card::effect::build::{
-    create_attacking_tokens, create_copies_arriving, create_tapped_tokens, create_tokens_arriving,
-    each_opponent, permanents, target, you,
+    create_attacking_tokens, create_copies_arriving, create_copies_blocking, create_tapped_tokens,
+    create_tokens_arriving, each_opponent, permanents, target, you,
 };
 use vellum_card::prelude::{
     Duration, Keywords, Objects, Players, Trigger, TriggerEvent, add_counters, controller_of,
@@ -60,6 +60,13 @@ static ATTACKING_COPY: Ability = does(&create_copies_arriving(
     &Arrival::attacking(each_opponent()),
 ))
 .targeting(&[ANY_PERMANENT]);
+
+/// "For each attacking creature, its controller's opponent creates a token that's a copy of it
+/// and that's blocking it."
+static BLOCKING_COPIES: Ability = does(&create_copies_blocking(
+    each_opponent(),
+    permanents(Filter::Attacking),
+));
 
 /// A game whose turn 1 is `active`'s, at `step`, with a land of `active`'s on the battlefield
 /// to be the source of abilities.
@@ -546,4 +553,33 @@ fn no_exiled_creature_gives_no_token() {
     settle(&mut g);
     assert_eq!(each_has(&mut g, "Test Sphinx"), [0, 0]);
     assert_eq!(each_has(&mut g, "Test Bear"), [1, 0]);
+}
+
+/// [CR 509.4](https://yawgatog.com/resources/magic-rules/#R5094): a creature put onto the
+/// battlefield blocking is "blocking" the creature the effect names. Each copy blocks the one it
+/// copies and no other, and the copied creature becomes blocked.
+#[test]
+fn each_copy_created_blocking_blocks_the_creature_it_copies() {
+    let (t, mut s, mut x, _, land) = game_at(TurnStep::DeclareAttackers);
+    let source = s.object_ref(land);
+    for _ in 0..2 {
+        assert!(resolve(&t, &mut s, &mut x, source, &ATTACKING_INSECT, &[], &[]).is_none());
+    }
+    let attackers: Vec<Slot> = (s.battlefield().iter().copied())
+        .filter(|&slot| s.object(slot).is_attacking())
+        .collect();
+    assert_eq!(attackers.len(), 2);
+    assert!(resolve(&t, &mut s, &mut x, source, &BLOCKING_COPIES, &[], &[]).is_none());
+    let mut blocked = Vec::new();
+    for slot in s.battlefield().iter().copied() {
+        if s.object(slot).is_blocking() {
+            assert_eq!(s.controller(slot), Seat::P1);
+            let theirs: Vec<Slot> = s.object(slot).blocked_attackers().iter().collect();
+            assert_eq!(theirs.len(), 1);
+            blocked.extend(theirs);
+        }
+    }
+    blocked.sort_unstable();
+    assert_eq!(blocked, attackers);
+    assert!(attackers.iter().all(|&slot| s.object(slot).is_blocked()));
 }

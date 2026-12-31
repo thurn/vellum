@@ -6,6 +6,10 @@ use vellum_card::{Bring, Effect};
 use super::super::super::operands::{objects_in, objects_of};
 use super::Kind;
 
+#[allow(
+    clippy::too_many_lines,
+    reason = "one exhaustive match, an arm per instruction"
+)]
 pub(super) fn neighbours(bring: Bring, add: &mut impl FnMut(Kind, String, Effect)) {
     match bring {
         Bring::ExileUntilLeaves { objects, anchor } => {
@@ -107,6 +111,7 @@ pub(super) fn neighbours(bring: Bring, add: &mut impl FnMut(Kind, String, Effect
         | Bring::TokenWithStats { .. }
         | Bring::TokenWithSizeArriving { .. }
         | Bring::PlayFromOutsideThisTurn
+        | Bring::CopiesBlocking(..)
         | Bring::CastAnyNumberFromOutsideFree { .. }
         | Bring::ExchangeHandAndLibrary(_) => {}
     }

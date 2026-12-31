@@ -37,8 +37,12 @@ pub(super) fn finish_omen<L: Layout>(
 ) -> Result<(), Full> {
     let owner = s.object(spell.slot()).owner();
     leave_stack(s, t, sink, entry, Zone::Library, Reason::Resolve)?;
-    shuffle::shuffle(
+    // The spell that is finishing resolving causes its controller's shuffle.
+    let outer = sink.resolving_for.replace(entry.controller());
+    let done = shuffle::shuffle(
         &mut Game::new(s, t, sink),
         owner.unwrap_or(entry.controller()),
-    )
+    );
+    sink.resolving_for = outer;
+    done
 }

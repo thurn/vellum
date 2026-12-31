@@ -363,6 +363,20 @@ impl<L: Layout> Walk<L> {
         })
     }
 
+    /// Whether `d` is a priority with nothing to do but pass that only a probe stops at: a
+    /// replay stops at one only after a scripted resolution or advance, so a pass recorded here
+    /// would answer no question there.
+    fn silent_in_replay(&self, probe: Action, d: &Decision<L>) -> bool {
+        // The resolution probe can finish a paused effect and stop at such a priority.
+        let replay_stops = matches!(
+            self.run.actions.last(),
+            Some(Action::Resolve | Action::AdvanceTo { .. })
+        );
+        (matches!(probe, Action::Resolve) || !replay_stops)
+            && d.len() == 1
+            && !self.live.state().profile().full_control.contains(d.player)
+    }
+
     /// Carry out an action prescribed by a recipe when it applies to this decision.
     fn try_stimulus(&mut self, pending: Option<Stimulus>, decision: &Decision<L>) -> bool {
         let at_priority =
@@ -538,6 +552,12 @@ pub(super) fn walk<L: Layout>(
                         walk.next += 1;
                         continue;
                     }
+                    // A trigger that resolved while a probe looked on can leave a silent
+                    // priority that a replay never asks about.
+                    if walk.silent_in_replay(probe, &d) {
+                        walk.live.act(Action::pass(d.decider))?;
+                        continue;
+                    }
                     (Action::pass(d.decider), false)
                 }
                 Some(Stimulus::PassUntil(turn, step)) => {
@@ -560,18 +580,8 @@ pub(super) fn walk<L: Layout>(
                         continue;
                     }
                     let pass = Action::pass(d.decider);
-                    // The resolution probe can finish a paused effect and stop at an
-                    // otherwise silent priority. A scripted pass would not set that breakpoint.
                     // The stop stays open for the next stimulus too, whose probe is a pass.
-                    // Only after a scripted resolution or advance does a replay stop there.
-                    let replay_stops = matches!(
-                        walk.run.actions.last(),
-                        Some(Action::Resolve | Action::AdvanceTo { .. })
-                    );
-                    if (matches!(probe, Action::Resolve) || !replay_stops)
-                        && d.len() == 1
-                        && !walk.live.state().profile().full_control.contains(d.player)
-                    {
+                    if walk.silent_in_replay(probe, &d) {
                         walk.live.act(pass)?;
                         continue;
                     }

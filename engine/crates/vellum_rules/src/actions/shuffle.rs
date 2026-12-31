@@ -38,6 +38,10 @@ pub(crate) fn shuffled<L: Layout>(
     sink.note(Event::LibraryShuffled { player });
     if t.listens_anywhere().hears(EventKind::Acted) {
         crate::stack::trigger::player_acted(s, t, player, Act::ShuffleLibrary)?;
+        // A spell or ability that the player controls caused it, not another player's.
+        if sink.resolving_for == Some(player) {
+            crate::stack::trigger::player_acted(s, t, player, Act::ShuffleLibraryByOwnEffect)?;
+        }
     }
     Ok(())
 }
