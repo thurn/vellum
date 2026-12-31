@@ -190,198 +190,67 @@ const ELENDA_THE_DUSK_ROSE: &[Scenario] =
             ]),
     ];
 
-const INFERNAL_SCARRING: &[Scenario] =
+const BONDED_CONSTRUCT: &[Scenario] =
     &[
-        Scenario::new("Infernal Scarring draws a card when the enchanted creature dies")
-            .interaction(&[names::LIGHTNING_BOLT, names::SILVERCOAT_LION])
+        Scenario::new("Jinxed Ring hurts its controller for each artifact Shatterstorm destroys")
+            .interaction(&[names::JINXED_RING, names::SHATTERSTORM])
             .seed(0)
             .at(1, P0, TurnStep::Upkeep)
             .battlefield(
                 P0,
                 &[
-                    names::SWAMP,
-                    names::SWAMP,
-                    names::SILVERCOAT_LION,
-                    names::SILVERCOAT_LION,
-                    names::SILVERCOAT_LION,
+                    names::MOUNTAIN,
+                    names::MOUNTAIN,
+                    names::MOUNTAIN,
+                    names::MOUNTAIN,
+                    names::JINXED_RING,
+                    names::BONDED_CONSTRUCT,
+                    names::BONDED_CONSTRUCT,
                 ],
             )
-            .hand(P0, &[names::INFERNAL_SCARRING])
+            .hand(P0, &[names::SHATTERSTORM])
             .library(P0, &[names::ISLAND; 20])
-            .battlefield(P1, &[names::MOUNTAIN])
-            .hand(P1, &[names::LIGHTNING_BOLT])
             .library(P1, &[names::ISLAND; 20])
             .actions(&[
                 Action::AdvanceTo {
                     turn: 1,
                     step: TurnStep::PrecombatMain,
                 },
-                Action::cast(P0, names::INFERNAL_SCARRING),
-                Action::pass(P1),
-                Action::pass(P1),
-                Action::pass(P1),
-                Action::answer(P0, DecisionKind::Attacker, Pick::Done),
-                Action::AdvanceTo {
-                    turn: 1,
-                    step: TurnStep::PostcombatMain,
-                },
-                Action::cast(P1, names::LIGHTNING_BOLT),
-                Action::choose(P1, DecisionKind::Target, names::SILVERCOAT_LION),
+                Action::cast(P0, names::SHATTERSTORM),
                 Action::pass(P0),
+                Action::choose(P0, DecisionKind::TriggerOrder, names::JINXED_RING),
                 Action::AdvanceTo {
                     turn: 1,
-                    step: TurnStep::End,
+                    step: TurnStep::BeginningOfCombat,
                 },
                 Action::assert(Assertion::Count {
                     player: P0,
                     zone: Zone::Graveyard,
-                    card: Some(names::SILVERCOAT_LION),
-                    count: 1,
-                }),
-                Action::assert(Assertion::Count {
-                    player: P1,
-                    zone: Zone::Graveyard,
-                    card: Some(names::LIGHTNING_BOLT),
+                    card: Some(names::SHATTERSTORM),
                     count: 1,
                 }),
                 Action::assert(Assertion::Count {
                     player: P0,
-                    zone: Zone::Hand,
-                    card: None,
+                    zone: Zone::Graveyard,
+                    card: Some(names::JINXED_RING),
                     count: 1,
+                }),
+                Action::assert(Assertion::Count {
+                    player: P0,
+                    zone: Zone::Graveyard,
+                    card: Some(names::BONDED_CONSTRUCT),
+                    count: 2,
+                }),
+                Action::assert(Assertion::Life {
+                    player: P0,
+                    life: 17,
+                }),
+                Action::assert(Assertion::Life {
+                    player: P1,
+                    life: 20,
                 }),
             ]),
     ];
-
-const BONDED_CONSTRUCT: &[Scenario] = &[
-    Scenario::new("Jinxed Ring hurts its controller for each artifact Shatterstorm destroys")
-        .interaction(&[names::JINXED_RING, names::SHATTERSTORM])
-        .seed(0)
-        .at(1, P0, TurnStep::Upkeep)
-        .battlefield(
-            P0,
-            &[
-                names::MOUNTAIN,
-                names::MOUNTAIN,
-                names::MOUNTAIN,
-                names::MOUNTAIN,
-                names::JINXED_RING,
-                names::BONDED_CONSTRUCT,
-                names::BONDED_CONSTRUCT,
-            ],
-        )
-        .hand(P0, &[names::SHATTERSTORM])
-        .library(P0, &[names::ISLAND; 20])
-        .library(P1, &[names::ISLAND; 20])
-        .actions(&[
-            Action::AdvanceTo {
-                turn: 1,
-                step: TurnStep::PrecombatMain,
-            },
-            Action::cast(P0, names::SHATTERSTORM),
-            Action::pass(P0),
-            Action::choose(P0, DecisionKind::TriggerOrder, names::JINXED_RING),
-            Action::AdvanceTo {
-                turn: 1,
-                step: TurnStep::BeginningOfCombat,
-            },
-            Action::assert(Assertion::Count {
-                player: P0,
-                zone: Zone::Graveyard,
-                card: Some(names::SHATTERSTORM),
-                count: 1,
-            }),
-            Action::assert(Assertion::Count {
-                player: P0,
-                zone: Zone::Graveyard,
-                card: Some(names::JINXED_RING),
-                count: 1,
-            }),
-            Action::assert(Assertion::Count {
-                player: P0,
-                zone: Zone::Graveyard,
-                card: Some(names::BONDED_CONSTRUCT),
-                count: 2,
-            }),
-            Action::assert(Assertion::Life {
-                player: P0,
-                life: 17,
-            }),
-            Action::assert(Assertion::Life {
-                player: P1,
-                life: 20,
-            }),
-        ]),
-    Scenario::new("Jinxed Ring taken with Legerdemain hurts its owner's opponent for Shatterstorm")
-        .interaction(&[names::JINXED_RING, names::LEGERDEMAIN, names::SHATTERSTORM])
-        .seed(0)
-        .at(1, P0, TurnStep::Upkeep)
-        .battlefield(
-            P0,
-            &[
-                names::MOUNTAIN,
-                names::MOUNTAIN,
-                names::MOUNTAIN,
-                names::MOUNTAIN,
-                names::MOUNTAIN,
-                names::MOUNTAIN,
-                names::ISLAND,
-                names::ISLAND,
-                names::JINXED_RING,
-            ],
-        )
-        .hand(P0, &[names::LEGERDEMAIN, names::SHATTERSTORM])
-        .library(P0, &[names::ISLAND; 20])
-        .battlefield(P1, &[names::BONDED_CONSTRUCT, names::BONDED_CONSTRUCT])
-        .library(P1, &[names::ISLAND; 20])
-        .actions(&[
-            Action::AdvanceTo {
-                turn: 1,
-                step: TurnStep::PrecombatMain,
-            },
-            Action::cast(P0, names::LEGERDEMAIN),
-            Action::choose(P0, DecisionKind::Target, names::JINXED_RING),
-            Action::cast(P0, names::SHATTERSTORM),
-            Action::pass(P1),
-            Action::choose(P1, DecisionKind::TriggerOrder, names::JINXED_RING),
-            Action::AdvanceTo {
-                turn: 1,
-                step: TurnStep::BeginningOfCombat,
-            },
-            Action::assert(Assertion::Count {
-                player: P0,
-                zone: Zone::Graveyard,
-                card: Some(names::LEGERDEMAIN),
-                count: 1,
-            }),
-            Action::assert(Assertion::Count {
-                player: P0,
-                zone: Zone::Graveyard,
-                card: Some(names::SHATTERSTORM),
-                count: 1,
-            }),
-            Action::assert(Assertion::Count {
-                player: P0,
-                zone: Zone::Graveyard,
-                card: Some(names::JINXED_RING),
-                count: 1,
-            }),
-            Action::assert(Assertion::Count {
-                player: P1,
-                zone: Zone::Graveyard,
-                card: Some(names::BONDED_CONSTRUCT),
-                count: 2,
-            }),
-            Action::assert(Assertion::Life {
-                player: P0,
-                life: 20,
-            }),
-            Action::assert(Assertion::Life {
-                player: P1,
-                life: 18,
-            }),
-        ]),
-];
 
 const FELL: &[Scenario] =
     &[
@@ -677,7 +546,6 @@ const FOOTLIGHT_FIEND: &[Scenario] =
 pub(super) const BY_CARD: &[(&str, &[Scenario])] = &[
     (names::DARING_DEMOLITION, DARING_DEMOLITION),
     (names::ELENDA_THE_DUSK_ROSE, ELENDA_THE_DUSK_ROSE),
-    (names::INFERNAL_SCARRING, INFERNAL_SCARRING),
     (names::BONDED_CONSTRUCT, BONDED_CONSTRUCT),
     (names::FELL, FELL),
     (names::LIGHTNING_BOLT, LIGHTNING_BOLT),

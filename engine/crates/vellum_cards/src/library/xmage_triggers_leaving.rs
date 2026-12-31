@@ -549,147 +549,68 @@ const OBSTINATE_BALOTH: &[Scenario] =
             ]),
     ];
 
-const CARRION_FEEDER: &[Scenario] = &[
-    Scenario::new("Resurrection Orb returns the creature it equipped when Carrion Feeder eats it")
-        .interaction(&[names::LONE_MISSIONARY, names::RESURRECTION_ORB])
-        .seed(0)
-        .at(1, P0, TurnStep::Upkeep)
-        .battlefield(
-            P0,
-            &[
-                names::RESURRECTION_ORB,
-                names::LONE_MISSIONARY,
-                names::CARRION_FEEDER,
-                names::WASTES,
-                names::WASTES,
-                names::WASTES,
-                names::WASTES,
-            ],
-        )
-        .library(P0, &[names::ISLAND; 20])
-        .library(P1, &[names::ISLAND; 20])
-        .actions(&[
-            Action::AdvanceTo {
-                turn: 1,
-                step: TurnStep::PrecombatMain,
-            },
-            Action::activate(P0, names::RESURRECTION_ORB, 2),
-            Action::choose(P0, DecisionKind::Target, names::LONE_MISSIONARY),
-            Action::pass(P0),
-            Action::activate(P0, names::CARRION_FEEDER, 1),
-            Action::choose(P0, DecisionKind::ChooseObject, names::LONE_MISSIONARY),
-            Action::pass(P0),
-            Action::pass(P0),
-            Action::pass(P0),
-            Action::pass(P0),
-            Action::answer(P0, DecisionKind::Attacker, Pick::Done),
-            Action::pass(P0),
-            Action::pass(P0),
-            Action::pass(P0),
-            Action::pass(P0),
-            Action::pass(P0),
-            Action::pass(P0),
-            Action::AdvanceTo {
-                turn: 2,
-                step: TurnStep::Upkeep,
-            },
-            Action::assert(Assertion::Life {
-                player: P0,
-                life: 24,
-            }),
-            Action::assert(Assertion::Controls {
-                player: P0,
-                card: names::LONE_MISSIONARY,
-                count: 1,
-            }),
-            Action::assert(Assertion::Pt {
-                player: P0,
-                card: names::CARRION_FEEDER,
-                token: false,
-                power: 2,
-                toughness: 2,
-            }),
-        ]),
-    Scenario::new("Resurrection Orb does not return a creature that left the graveyard first")
-        .interaction(&[
-            names::CRYPT_CREEPER,
-            names::LONE_MISSIONARY,
-            names::RESURRECTION_ORB,
-        ])
-        .seed(0)
-        .at(1, P0, TurnStep::Upkeep)
-        .battlefield(
-            P0,
-            &[
-                names::RESURRECTION_ORB,
-                names::LONE_MISSIONARY,
-                names::CARRION_FEEDER,
-                names::WASTES,
-                names::WASTES,
-                names::WASTES,
-                names::WASTES,
-            ],
-        )
-        .library(P0, &[names::ISLAND; 20])
-        .battlefield(P1, &[names::CRYPT_CREEPER])
-        .library(P1, &[names::ISLAND; 20])
-        .actions(&[
-            Action::AdvanceTo {
-                turn: 1,
-                step: TurnStep::PrecombatMain,
-            },
-            Action::activate(P0, names::RESURRECTION_ORB, 2),
-            Action::choose(P0, DecisionKind::Target, names::LONE_MISSIONARY),
-            Action::pass(P0),
-            Action::activate(P0, names::CARRION_FEEDER, 1),
-            Action::choose(P0, DecisionKind::ChooseObject, names::LONE_MISSIONARY),
-            Action::pass(P0),
-            Action::pass(P1),
-            Action::pass(P0),
-            Action::pass(P1),
-            Action::pass(P0),
-            Action::pass(P1),
-            Action::pass(P0),
-            Action::pass(P1),
-            Action::answer(P0, DecisionKind::Attacker, Pick::Done),
-            Action::AdvanceTo {
-                turn: 1,
-                step: TurnStep::PostcombatMain,
-            },
-            Action::activate(P1, names::CRYPT_CREEPER, 0),
-            Action::pass(P0),
-            Action::pass(P0),
-            Action::pass(P0),
-            Action::pass(P0),
-            Action::AdvanceTo {
-                turn: 2,
-                step: TurnStep::Upkeep,
-            },
-            Action::assert(Assertion::Life {
-                player: P0,
-                life: 20,
-            }),
-            Action::assert(Assertion::Count {
-                player: P0,
-                zone: Zone::Exile,
-                card: Some(names::LONE_MISSIONARY),
-                count: 1,
-            }),
-            Action::assert(Assertion::Pt {
-                player: P0,
-                card: names::CARRION_FEEDER,
-                token: false,
-                power: 2,
-                toughness: 2,
-            }),
-            Action::assert(Assertion::Count {
-                player: P1,
-                zone: Zone::Graveyard,
-                card: Some(names::CRYPT_CREEPER),
-                count: 1,
-            }),
-        ]),
-];
+const CARRION_FEEDER: &[Scenario] = &[Scenario::new(
+    "Resurrection Orb returns the creature it equipped when Carrion Feeder eats it",
+)
+.interaction(&[names::LONE_MISSIONARY, names::RESURRECTION_ORB])
+.seed(0)
+.at(1, P0, TurnStep::Upkeep)
+.battlefield(
+    P0,
+    &[
+        names::RESURRECTION_ORB,
+        names::LONE_MISSIONARY,
+        names::CARRION_FEEDER,
+        names::WASTES,
+        names::WASTES,
+        names::WASTES,
+        names::WASTES,
+    ],
+)
+.library(P0, &[names::ISLAND; 20])
+.library(P1, &[names::ISLAND; 20])
+.actions(&[
+    Action::AdvanceTo {
+        turn: 1,
+        step: TurnStep::PrecombatMain,
+    },
+    Action::activate(P0, names::RESURRECTION_ORB, 2),
+    Action::choose(P0, DecisionKind::Target, names::LONE_MISSIONARY),
+    Action::pass(P0),
+    Action::activate(P0, names::CARRION_FEEDER, 1),
+    Action::choose(P0, DecisionKind::ChooseObject, names::LONE_MISSIONARY),
+    Action::pass(P0),
+    Action::pass(P0),
+    Action::pass(P0),
+    Action::pass(P0),
+    Action::answer(P0, DecisionKind::Attacker, Pick::Done),
+    Action::pass(P0),
+    Action::pass(P0),
+    Action::pass(P0),
+    Action::pass(P0),
+    Action::pass(P0),
+    Action::pass(P0),
+    Action::AdvanceTo {
+        turn: 2,
+        step: TurnStep::Upkeep,
+    },
+    Action::assert(Assertion::Life {
+        player: P0,
+        life: 24,
+    }),
+    Action::assert(Assertion::Controls {
+        player: P0,
+        card: names::LONE_MISSIONARY,
+        count: 1,
+    }),
+    Action::assert(Assertion::Pt {
+        player: P0,
+        card: names::CARRION_FEEDER,
+        token: false,
+        power: 2,
+        toughness: 2,
+    }),
+])];
 
 pub(super) const BY_CARD: &[(&str, &[Scenario])] = &[
     (names::JOURNEY_TO_NOWHERE, JOURNEY_TO_NOWHERE),

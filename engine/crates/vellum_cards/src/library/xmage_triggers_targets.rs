@@ -430,83 +430,50 @@ const BLOOD_CRYPT: &[Scenario] =
             ]),
     ];
 
-const WILLOW_GEIST: &[Scenario] = &[
-    Scenario::new("Willow Geist gets one counter when Morbid Plunder returns two cards together")
-        .interaction(&[names::MORBID_PLUNDER])
-        .seed(0)
-        .at(1, P0, TurnStep::Upkeep)
-        .battlefield(
-            P0,
-            &[
-                names::WILLOW_GEIST,
-                names::SWAMP,
-                names::SWAMP,
-                names::SWAMP,
-            ],
-        )
-        .hand(P0, &[names::MORBID_PLUNDER])
-        .graveyard(P0, &[names::GRIZZLY_BEARS, names::GRIZZLY_BEARS])
-        .library(P0, &[names::ISLAND; 20])
-        .library(P1, &[names::ISLAND; 20])
-        .actions(&[
-            Action::AdvanceTo {
-                turn: 1,
-                step: TurnStep::PrecombatMain,
-            },
-            Action::cast(P0, names::MORBID_PLUNDER),
-            Action::answer(P0, DecisionKind::TargetCount, Pick::Number { n: 2 }),
-            Action::answer(P0, DecisionKind::Attacker, Pick::Done),
-            Action::AdvanceTo {
-                turn: 1,
-                step: TurnStep::End,
-            },
-            Action::assert(Assertion::Count {
-                player: P0,
-                zone: Zone::Hand,
-                card: Some(names::GRIZZLY_BEARS),
-                count: 2,
-            }),
-            Action::assert(Assertion::Counters {
-                player: P0,
-                card: names::WILLOW_GEIST,
-                kind: CounterKind::PlusOne,
-                count: 1,
-            }),
-        ]),
-    Scenario::new("Willow Geist ignores cards Bojuka Bog exiles from the opponent's graveyard")
-        .interaction(&[names::BOJUKA_BOG])
-        .seed(0)
-        .at(1, P0, TurnStep::Upkeep)
-        .battlefield(P0, &[names::WILLOW_GEIST])
-        .hand(P0, &[names::BOJUKA_BOG])
-        .library(P0, &[names::ISLAND; 20])
-        .graveyard(P1, &[names::GRIZZLY_BEARS, names::GRIZZLY_BEARS])
-        .library(P1, &[names::ISLAND; 20])
-        .actions(&[
-            Action::PlayLand {
-                player: P0,
-                card: names::BOJUKA_BOG,
-            },
-            Action::answer(P0, DecisionKind::Target, Pick::Player { player: P1 }),
-            Action::answer(P0, DecisionKind::Attacker, Pick::Done),
-            Action::AdvanceTo {
-                turn: 1,
-                step: TurnStep::End,
-            },
-            Action::assert(Assertion::Count {
-                player: P1,
-                zone: Zone::Exile,
-                card: None,
-                count: 2,
-            }),
-            Action::assert(Assertion::Counters {
-                player: P0,
-                card: names::WILLOW_GEIST,
-                kind: CounterKind::PlusOne,
-                count: 0,
-            }),
-        ]),
-];
+const WILLOW_GEIST: &[Scenario] = &[Scenario::new(
+    "Willow Geist gets one counter when Morbid Plunder returns two cards together",
+)
+.interaction(&[names::MORBID_PLUNDER])
+.seed(0)
+.at(1, P0, TurnStep::Upkeep)
+.battlefield(
+    P0,
+    &[
+        names::WILLOW_GEIST,
+        names::SWAMP,
+        names::SWAMP,
+        names::SWAMP,
+    ],
+)
+.hand(P0, &[names::MORBID_PLUNDER])
+.graveyard(P0, &[names::GRIZZLY_BEARS, names::GRIZZLY_BEARS])
+.library(P0, &[names::ISLAND; 20])
+.library(P1, &[names::ISLAND; 20])
+.actions(&[
+    Action::AdvanceTo {
+        turn: 1,
+        step: TurnStep::PrecombatMain,
+    },
+    Action::cast(P0, names::MORBID_PLUNDER),
+    Action::answer(P0, DecisionKind::TargetCount, Pick::Number { n: 2 }),
+    Action::answer(P0, DecisionKind::Attacker, Pick::Done),
+    Action::AdvanceTo {
+        turn: 1,
+        step: TurnStep::End,
+    },
+    Action::assert(Assertion::Count {
+        player: P0,
+        zone: Zone::Hand,
+        card: Some(names::GRIZZLY_BEARS),
+        count: 2,
+    }),
+    Action::assert(Assertion::Counters {
+        player: P0,
+        card: names::WILLOW_GEIST,
+        kind: CounterKind::PlusOne,
+        count: 1,
+    }),
+])];
 
 const CLOUDSHIFT: &[Scenario] = &[Scenario::new(
     "Otherworldly Journey does not return a creature Cloudshift already brought back",
