@@ -145,22 +145,24 @@ pub mod scenarios {
         ]),
         // Abzan Falconer looks for counters on creatures, so a counter put on one Saga can change
         // what the other Saga is read as.
-        Scenario::new("Two Urza's Sagas each get their lore counter beside a card that reads counters")
-            .interaction(&[Card::AbzanFalconer])
-            .battlefield(P0, &[Card::AbzanFalconer])
-            .permanents(
-                P0,
-                &[
-                    Permanent::new(SAGA).counters(CounterKind::Lore, 1),
-                    Permanent::new(SAGA).counters(CounterKind::Lore, 1),
-                ],
-            )
-            .at(5, P0, TurnStep::Draw)
-            .actions(&[
-                advance_to(5, TurnStep::PrecombatMain),
-                ME.controls(SAGA, 2),
-                ME.counters(SAGA, CounterKind::Lore, 2),
-            ]),
+        Scenario::new(
+            "Two Urza's Sagas each get their lore counter beside a card that reads counters",
+        )
+        .interaction(&[Card::AbzanFalconer])
+        .battlefield(P0, &[Card::AbzanFalconer])
+        .permanents(
+            P0,
+            &[
+                Permanent::new(SAGA).counters(CounterKind::Lore, 1),
+                Permanent::new(SAGA).counters(CounterKind::Lore, 1),
+            ],
+        )
+        .at(5, P0, TurnStep::Draw)
+        .actions(&[
+            advance_to(5, TurnStep::PrecombatMain),
+            ME.controls(SAGA, 2),
+            ME.counters(SAGA, CounterKind::Lore, 2),
+        ]),
         Scenario::new(
             "Urza's Saga fetches an artifact with mana cost zero or one, then is sacrificed",
         )
