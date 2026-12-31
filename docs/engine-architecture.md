@@ -298,14 +298,19 @@ seats are always seated, a game of two ends when either player leaves it, and a
 table with commanders is refused (`Misfit::Commanders`), so neither costs a byte
 or a branch. `LargeSeating` holds the seated and the departed as player sets;
 `Command` is a lazy store in `Large`, hashed only while it holds a commander, so
-a game without one hashes as it did before the store. Per-player tables are
-`L::PerPlayer`, with an entry per `Seat::ALL` (`P0` to `P5`); a walk over
-players uses `State::players()` (the seated minus the departed) or
-`State::seated()` and writes only seated entries. So `ObjectRef`, `Decision`,
-`Opt`, `Pending` and `Event` take the layout as a parameter, and `Relayout`
-moves any of them to the other layout by slot number; the session keeps its own
-copies in `Large`. The mana solver (§10) grows too: in `Large` a payment holds
-any number of classes of interchangeable sources, plans and spent units.
+a game without one hashes as it did before the store. `LargeSeating` also keeps
+who is on whose team and what teams share, from the format, because a `State`
+method can't reach the format. A game without teams is a game of teams of one,
+which `Small` answers from constants, and a table with teams is refused there
+(`Misfit::Teams`). The teams never change during a game, so no hash includes
+them. Per-player tables are `L::PerPlayer`, with an entry per `Seat::ALL` (`P0`
+to `P5`); a walk over players uses `State::players()` (the seated minus the
+departed) or `State::seated()` and writes only seated entries. So `ObjectRef`,
+`Decision`, `Opt`, `Pending` and `Event` take the layout as a parameter, and
+`Relayout` moves any of them to the other layout by slot number; the session
+keeps its own copies in `Large`. The mana solver (§10) grows too: in `Large` a
+payment holds any number of classes of interchangeable sources, plans and spent
+units.
 
 ### 4.2 Objects and slots
 
@@ -1863,16 +1868,30 @@ opening hand, the mulligan, who skips the first draw, the turn's steps, land
 plays, the hand limit, which zones each player has, the roles of a player's
 decklists and the losses. Constructed is built in. A mode supplies a checked
 `FormatRules` value through `Format::new`. It specifies the seat range, starting
-life, zones, mulligan, deck roles and size limits, and commander damage limit.
-The opening hand size, hand limit, turn steps and land plays remain constants.
-`zones()` distinguishes per-player zones from a shared library and graveyard.
-`decks()` says which lists to expect, including commanders and companions. What
-a rollout needs of the format is copied into the state at the deal: whether the
-zones are shared is `Zones::mask` (§4.3), and no hot path reads the format. The
-rules read the starting life, opening hand, mulligan, first draw, hand limit,
-land plays, losses and seats. Nothing reads the turn's steps (the plan fills
-from `TurnStep::ALL`), and the poison threshold in the losses is recorded but
-not checked.
+life for all players or by seat, zones, mulligan, deck roles and size limits,
+the commander damage and poison limits, who starts, and the teams. The opening
+hand size, hand limit, turn steps and land plays remain constants. `zones()`
+distinguishes per-player zones from a shared library and graveyard. `decks()`
+says which lists to expect, including commanders and companions. What a rollout
+needs of the format is copied into the state at the deal: whether the zones are
+shared is `Zones::mask` (§4.3), and no hot path reads the format. The rules read
+the starting life, opening hand, mulligan, first draw, hand limit, land plays,
+losses and seats. Nothing reads the turn's steps (the plan fills from
+`TurnStep::ALL`).
+
+`Teams::Of` names the team of each seat and turns on each option of the team
+rules by itself, so teams may differ in size and need not sit together.
+`vellum_module_testing::teams` states each team format of the Comprehensive
+Rules with these options. The rules read who is on whose team; shared turns,
+shared totals, the leaders of teams, who starts and handing creatures to a
+teammate are stored but not yet played. Two choices settle what the rules leave
+open:
+
+- A team's primary player is its first member in seat order who is still in the
+  game (`State::primary`), so `Format::new` refuses a team that takes its turn
+  together across the last seat and the first.
+- Two teammates sit next to each other when nobody still in the game sits
+  between them (`State::sees_hand_of`).
 
 The shared-deck format follows the rules Wizards of the Coast published with the
 Secret Lair Dandân deck (magic.wizards.com, 2026-03-15): 20 life, seven-card
@@ -2013,13 +2032,13 @@ of `Format` would return). The modes not built yet are to be modules, whose
 hooks and side piles take the place of new kernel code where they can
 ([Vellum modules](modules.md)):
 
-| Mode             | Values of `Format`                     | Still to build                                                                                                             |
-| ---------------- | -------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
-| Commander        | `modules/commander`                    | Nothing: built, as described above                                                                                         |
-| Two-Headed Giant | Teams of two (`Teams` needs a variant) | Life shared by a team (life is per player); a shared turn; team blocks                                                     |
-| Planechase       | None                                   | A planar `DeckRole` variant; the planar die as a special action; plane and phenomenon cards as objects in the command zone |
-| Archenemy        | None                                   | `Teams` and `DeckRole` variants for one against many and a scheme deck; scheme cards                                       |
-| DanDân           | `modules/dandan`                       | Nothing: built, as described above                                                                                         |
+| Mode             | Values of `Format`             | Still to build                                                                                                             |
+| ---------------- | ------------------------------ | -------------------------------------------------------------------------------------------------------------------------- |
+| Commander        | `modules/commander`            | Nothing: built, as described above                                                                                         |
+| Two-Headed Giant | Teams of two (`TeamRules`)     | Life shared by a team (life is per player); a shared turn; team blocks                                                     |
+| Planechase       | None                           | A planar `DeckRole` variant; the planar die as a special action; plane and phenomenon cards as objects in the command zone |
+| Archenemy        | One against many (`TeamRules`) | A shared turn; a `DeckRole` variant for a scheme deck; scheme cards                                                        |
+| DanDân           | `modules/dandan`               | Nothing: built, as described above                                                                                         |
 
 A subgame and a restart each take one starting player and carry no seat count,
 and the sideboard is per seat, keyed by `DeckRole::Sideboard`.

@@ -248,13 +248,33 @@ pub fn is_for(players: &Players, player: Seat, you: Seat) -> bool {
     }
 }
 
+impl<L: Layout> State<L> {
+    /// Whether `player` is one of the players `players` names, read for `you` in this game: as
+    /// [`is_for`], but a teammate of `you` is none of [`Players::EachOpponent`] (see [CR 102.3]):
+    /// "a player's teammates are the other players on their team, and the player's opponents are
+    /// all players not on their team."
+    ///
+    /// # Panics
+    ///
+    /// For players [`reads`] refuses, which nothing in a game's table says here.
+    ///
+    /// [CR 102.3]: https://yawgatog.com/resources/magic-rules/#R1023
+    #[inline]
+    pub fn is_for(&self, players: &Players, player: Seat, you: Seat) -> bool {
+        if matches!(players, Players::EachOpponent) {
+            self.are_opponents(player, you)
+        } else {
+            is_for(players, player, you)
+        }
+    }
+}
+
 /// [`Players::EachOpponent`]: whether `player` is one of `you`'s opponents ([CR 102.2]): "In a
 /// two-player game, a player's opponent is the other player."
 ///
-/// The one place that entry is read, and [`crate::State::opponents_of`] is the set it tests. With
-/// more players and no teams every other player is an opponent, as written here. Between teams,
-/// "the player's opponents are all players not on their team" (see [CR 102.3]): this function changes
-/// then, and no card does.
+/// It reads every other player as an opponent, which holds in a game without teams. Between teams,
+/// "the player's opponents are all players not on their team" (see [CR 102.3]), which a caller that
+/// has the game asks of [`State::is_for`] and [`State::are_opponents`].
 ///
 /// [CR 102.2]: https://yawgatog.com/resources/magic-rules/#R1022
 /// [CR 102.3]: https://yawgatog.com/resources/magic-rules/#R1023

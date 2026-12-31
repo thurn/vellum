@@ -400,11 +400,11 @@ impl<L: Layout> Scene<'_, L> {
             Amount::LandsPlayedThisTurn(players) => {
                 self.marked(players, |s, player| s.player(player).lands_played())
             }
-            // The format gives every player the same one (see CR 103.4).
+            // The format gives each player theirs (see CR 103.4).
             Amount::StartingLife(players) => self
                 .players(players)
                 .in_seat_order()
-                .map(|_| i64::from(self.t.format().starting_life()))
+                .map(|player| i64::from(self.t.format().starting_life(player)))
                 .sum(),
             // See CR 700.11 and see CR 700.13: each player's tally of the span, summed
             // (`scene::amounts::tally`).

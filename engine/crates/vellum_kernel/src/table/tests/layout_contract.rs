@@ -16,7 +16,7 @@ use vellum_card::{
 use crate::effects::{ContinuousEffect, Permission};
 use crate::event::{Event, EventKind};
 use crate::fit::Misfit;
-use crate::format::{DeckRoles, Format, FormatRules, SeatRange};
+use crate::format::{DeckRoles, Format, FormatRules, SeatRange, StartingLife};
 use crate::ids::{LargeSlot, Seat, Slot, SlotId};
 use crate::layout::{Large, Layout, Small};
 use crate::memos::{AbilityKey, Link, Memo, ObjectMarks, Remembered};
@@ -738,7 +738,7 @@ fn format_hashes_keep_the_original_table_bytes() {
     }
     let custom = |life| {
         Format::new(FormatRules {
-            starting_life: life,
+            starting_life: StartingLife::Each(life),
             ..Format::CONSTRUCTED.rules()
         })
     };
@@ -749,7 +749,7 @@ fn format_hashes_keep_the_original_table_bytes() {
 fn format_fit_uses_the_dealt_seats_and_roles() {
     let format = Format::new(FormatRules {
         seats: SeatRange { min: 2, max: 3 },
-        starting_life: 25,
+        starting_life: StartingLife::Each(25),
         decks: DeckRoles::Library,
         maximum_sideboard: 0,
         ..Format::CONSTRUCTED.rules()

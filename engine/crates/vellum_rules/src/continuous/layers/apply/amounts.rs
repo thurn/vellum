@@ -353,7 +353,9 @@ pub(super) fn defined<L: Layout>(
         // "For each opponent whose life total is less than half their starting life total", of the
         // controller as layer 2 left the permanent.
         ref counted if let Some(threshold) = static_ability::LifeThreshold::of(counted) => {
-            threshold.count(s, by.you, i64::from(t.format().starting_life()))
+            threshold.count(s, by.you, &|player| {
+                i64::from(t.format().starting_life(player))
+            })
         }
         // "Each foretold card you own in exile".
         Amount::Count(objects) if crate::filter::foretold_you_own(objects) => {

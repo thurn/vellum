@@ -85,9 +85,9 @@ pub trait LayerResults {
         unreachable!("the top card of a library is read as the layer applies")
     }
 
-    /// The starting life total of that player in this game's format. Only the layers' own results,
+    /// The starting life total of `player` in this game's format. Only the layers' own results,
     /// which have the game's table, read it.
-    fn starting_life(&self) -> i64 {
+    fn starting_life(&self, _player: Seat) -> i64 {
         unreachable!("a starting life total is read as the layer applies")
     }
 

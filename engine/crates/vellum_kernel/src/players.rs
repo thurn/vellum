@@ -7,6 +7,7 @@
 use vellum_card::Zone;
 
 use crate::bitboard::Bitboard;
+use crate::decision::Outcome;
 use crate::ids::Seat;
 use crate::layout::{Item, Layout, Seating as _, Table};
 use crate::player_set::PlayerSet;
@@ -24,12 +25,7 @@ impl<L: Layout> State<L> {
     /// [CR 104.3a]: https://yawgatog.com/resources/magic-rules/#R1043a
     #[inline]
     pub fn players(&self) -> PlayerSet {
-        let seating = self.seating;
-        let mut players = seating.seated();
-        for player in seating.left().in_seat_order() {
-            players.remove(player);
-        }
-        players
+        self.seating.players()
     }
 
     /// Every player dealt into the game, those who have left it included: for what reads a
@@ -85,14 +81,131 @@ impl<L: Layout> State<L> {
     /// The opponents of `player` (see [CR 102.2]): "In a two-player game, a player's opponent is the
     /// other player."
     ///
-    /// With more players and no teams it is every other player, as written here. Between teams,
+    /// With more players and no teams it is every other player still in the game. Between teams,
     /// "the player's opponents are all players not on their team" (see [CR 102.3]).
     ///
     /// [CR 102.2]: https://yawgatog.com/resources/magic-rules/#R1022
     /// [CR 102.3]: https://yawgatog.com/resources/magic-rules/#R1023
     #[inline]
     pub fn opponents_of(&self, player: Seat) -> PlayerSet {
-        self.players().without(player)
+        self.players().without_all(self.team(player))
+    }
+
+    /// The team of `player`: they and their teammates, those who have left the game included (see
+    /// [CR 102.3]): "a player's teammates are the other players on their team". It is `player`
+    /// alone in a game without teams.
+    ///
+    /// [CR 102.3]: https://yawgatog.com/resources/magic-rules/#R1023
+    #[inline]
+    pub fn team(&self, player: Seat) -> PlayerSet {
+        self.seating.team(player)
+    }
+
+    /// The teammates of `player` still in the game, without `player`.
+    #[inline]
+    pub fn teammates_of(&self, player: Seat) -> PlayerSet {
+        self.team(player)
+            .intersection(self.players())
+            .without(player)
+    }
+
+    /// Whether `a` and `b` are on different teams, whether or not either has left the game
+    /// ([`State::opponents_of`]).
+    #[inline]
+    pub fn are_opponents(&self, a: Seat, b: Seat) -> bool {
+        !self.team(a).contains(b)
+    }
+
+    /// Who acts for the team of `player` where one player does (see [CR 805.2]): "Within each team,
+    /// the player seated in the rightmost seat from that team's perspective is the primary player."
+    /// The turn order goes to the left in ascending seat order, so it is the first of the team's
+    /// seats whose player is still in the game. If the whole team has left, it is `player`.
+    ///
+    /// [CR 805.2]: https://yawgatog.com/resources/magic-rules/#R8052
+    #[inline]
+    pub fn primary(&self, player: Seat) -> Seat {
+        self.team(player)
+            .intersection(self.players())
+            .in_seat_order()
+            .next()
+            .unwrap_or(player)
+    }
+
+    /// Who loses the game if `player` does: `player`, and with them their teammates still in the
+    /// game if the team wins and loses together (see [CR 810.8a]: "If either player on a team loses
+    /// the game, the team loses the game.") or `player` leads it (see [CR 104.3i]: "a team loses the
+    /// game if its emperor loses the game.").
+    ///
+    /// [CR 104.3i]: https://yawgatog.com/resources/magic-rules/#R1043i
+    /// [CR 810.8a]: https://yawgatog.com/resources/magic-rules/#R8108a
+    #[inline]
+    pub fn lose_together(&self, player: Seat) -> PlayerSet {
+        let alone = PlayerSet::only(player);
+        let teams = self.seating.teams();
+        if teams.shares_totals() || teams.leaders().contains(player) {
+            alone.union(self.teammates_of(player))
+        } else {
+            alone
+        }
+    }
+
+    /// The teammates still in the game who may look at the hand of `player` (see [CR 808.5]):
+    /// "Teammates may review each other's hands and discuss strategies at any time." Where only
+    /// neighbors may (see [CR 811.5]: "Teammates can't review each other's hands unless they are
+    /// sitting next to each other."), two teammates sit next to each other when nobody still in the
+    /// game sits between them.
+    ///
+    /// [CR 808.5]: https://yawgatog.com/resources/magic-rules/#R8085
+    /// [CR 811.5]: https://yawgatog.com/resources/magic-rules/#R8115
+    #[inline]
+    pub fn sees_hand_of(&self, player: Seat) -> PlayerSet {
+        let teams = self.seating.teams();
+        if !teams.opens_hands() {
+            PlayerSet::NOBODY
+        } else if teams.opens_hands_to_neighbors() {
+            let beside = [true, false].map(|left| self.seated_beside(player, left));
+            PlayerSet::of(beside.into_iter().flatten()).intersection(self.team(player))
+        } else {
+            self.teammates_of(player)
+        }
+    }
+
+    /// Whether teams take turns, have priority, attack and block together (see [CR 805.1]): "Some
+    /// multiplayer games between teams use the shared team turns option."
+    ///
+    /// [CR 805.1]: https://yawgatog.com/resources/magic-rules/#R8051
+    #[inline]
+    pub fn shares_turns(&self) -> bool {
+        self.seating.teams().shares_turns()
+    }
+
+    /// Whether teammates share one life total and their poison counters, and win and lose together
+    /// (see [CR 810.8a]): "Players win and lose the game only as a team, not as individuals."
+    ///
+    /// [CR 810.8a]: https://yawgatog.com/resources/magic-rules/#R8108a
+    #[inline]
+    pub fn shares_totals(&self) -> bool {
+        self.seating.teams().shares_totals()
+    }
+
+    /// Whether some teammates may look at each other's hands ([`State::sees_hand_of`]).
+    #[inline]
+    pub fn opens_hands(&self) -> bool {
+        self.seating.teams().opens_hands()
+    }
+
+    /// The players who won the game: the whole team of the player that [`State::outcome`] names,
+    /// with those who had lost (see [CR 104.2c]): "Each player on the winning team wins the game,
+    /// even if one or more of those players had previously lost that game." Nobody while the game
+    /// goes on, and nobody in a game that ended otherwise.
+    ///
+    /// [CR 104.2c]: https://yawgatog.com/resources/magic-rules/#R1042c
+    #[inline]
+    pub fn winners(&self) -> PlayerSet {
+        match self.outcome() {
+            Some(Outcome::Win(winner)) => self.team(winner),
+            _ => PlayerSet::NOBODY,
+        }
     }
 
     /// The player after `player` in turn order (see [CR 103.1]): "The game's default turn order begins

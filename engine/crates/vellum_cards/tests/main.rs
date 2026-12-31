@@ -45,6 +45,7 @@ mod shared_ownerless;
 mod shared_zones;
 mod source_that_stays;
 mod sourceless;
+mod starting_life;
 mod taps_beside_mana;
 mod target_order;
 mod traded_owners;

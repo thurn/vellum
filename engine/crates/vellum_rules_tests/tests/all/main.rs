@@ -833,28 +833,56 @@ use crate::facade::{
     CardTable, Choice, Decision, DecisionKind, Decklist, GameTable, Observation, Opt, Outcome,
     Replay, Scratch, State, Step, apply, next,
 };
-use vellum_kernel::format::{DeckRoles, Format, FormatRules, Mulligan, SeatRange, ZoneRule};
+use vellum_kernel::format::{
+    DeckRoles, Format, FormatRules, Mulligan, SeatRange, StartingLife, StartingPlayer, TeamHands,
+    TeamRules, Teams, ZoneRule,
+};
 
 const SHARED_ZONES_FORMAT: Format = Format::new(FormatRules {
     zones: ZoneRule::SharedLibraryAndGraveyard,
     mulligan: Mulligan::LondonWithFreeRedraw,
     seats: SeatRange { min: 2, max: 2 },
-    starting_life: 20,
+    starting_life: StartingLife::Each(20),
     decks: DeckRoles::SharedLibrary,
     minimum_deck: None,
     maximum_sideboard: 0,
     commander_damage: None,
+    poison: 10,
+    starts: StartingPlayer::PlayOrDraw,
+    teams: Teams::None,
 });
 
 const COMMANDER_FORMAT: Format = Format::new(FormatRules {
     zones: ZoneRule::PerPlayer,
     mulligan: Mulligan::London,
     seats: SeatRange { min: 2, max: 6 },
-    starting_life: 40,
+    starting_life: StartingLife::Each(40),
     decks: DeckRoles::CommanderLibraryAndCompanion,
     minimum_deck: None,
     maximum_sideboard: 1,
     commander_damage: Some(21),
+    poison: 10,
+    starts: StartingPlayer::PlayOrDraw,
+    teams: Teams::None,
+});
+
+/// Four players in teams of two, P0 and P1 against P2 and P3, with every option off: only who is
+/// whose opponent differs from a free-for-all game.
+#[allow(dead_code, reason = "a fixture for the tests of each rule about teams")]
+const TEAMS_FORMAT: Format = Format::new(FormatRules {
+    seats: SeatRange { min: 4, max: 4 },
+    decks: DeckRoles::Library,
+    maximum_sideboard: 0,
+    teams: Teams::Of(TeamRules {
+        of_seat: [0, 0, 1, 1, 0, 0],
+        shared_turns: false,
+        shared_totals: false,
+        leaders: [false; crate::facade::ids::Seat::MAX],
+        hands: TeamHands::Hidden,
+        first_team_skips_draw: false,
+        deploy_creatures: false,
+    }),
+    ..Format::CONSTRUCTED.rules()
 });
 
 fn fixture_slots<S: crate::facade::ids::SlotId>(

@@ -1,5 +1,7 @@
 //! Position fixtures for module tests that use the kernel in memory.
 
+pub mod teams;
+
 pub use vellum_kernel::table::{CardTable, Decklist, TableError};
 pub use vellum_kernel::{GameTable, Large, Layout, Misfit, Small, State};
 

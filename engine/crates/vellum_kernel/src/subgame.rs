@@ -174,7 +174,7 @@ impl<L: Layout> State<L> {
         );
         inner.seating = self.seating.for_new_game();
         for player in self.seated().in_seat_order() {
-            inner.players[player.index()] = crate::new::new_player(format);
+            inner.players[player.index()] = crate::new::new_player(format, player);
         }
         let mut seed = self.rng.other;
         inner.rng = Rng::new(seed.next_u64());

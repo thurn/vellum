@@ -697,6 +697,9 @@
 //! | --- | --- |
 //! | every player (see CR 102.1) | [`State::players`] |
 //! | a player's opponents (see CR 102.2, 102.3) | [`State::opponents_of`] |
+//! | a player's team, with those who have left, and the teammates still in the game (see CR 102.3) | [`State::team`], [`State::teammates_of`] |
+//! | whether players are named by a card's words, or are opponents | [`State::is_for`], [`State::are_opponents`] |
+//! | who acts for a team (see CR 805.2), who loses with a player (see CR 810.8a) | [`State::primary`], [`State::lose_together`] |
 //! | the defending players of this turn's combat (see CR 506.2, 802.2) | [`State::defending_players`] |
 //! | the defending player an attacker attacks (see CR 508.5) | [`State::defending_player`] |
 //! | the next player in turn order: who takes the next turn, who gets priority on a pass (see CR 103.1, 117.3d) | [`State::next_player`] |

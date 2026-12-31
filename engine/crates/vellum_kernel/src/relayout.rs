@@ -7,6 +7,7 @@
 
 use crate::bitboard::Bitboard;
 use crate::decision::{Candidates, Decision, Opt, Refusal, Step};
+use crate::format::Teams;
 use crate::ids::{CardId, SlotId};
 use crate::last_known::ChangedNames;
 use crate::layout::{Item, Layout, Number, Piles, Queue, Table, index};
@@ -756,7 +757,8 @@ impl<L: Layout> Relayout for State<L> {
 /// The seating `from` in layout `M`, which seats as many players ([`State::fits`]).
 fn relayout_seating<L: Layout, M: Layout>(from: L::Seating) -> M::Seating {
     let seats = u8::try_from(from.seated().count()).expect("a seat count fits in u8");
-    let mut to = M::Seating::dealt(seats);
+    let mut to = M::Seating::dealt(seats, &Teams::None);
+    to.set_teams(from.teams());
     for player in from.left().in_seat_order() {
         to.leave(player);
     }
