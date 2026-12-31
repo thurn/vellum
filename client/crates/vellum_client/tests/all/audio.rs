@@ -886,11 +886,11 @@ fn a_recipe_starts_a_source_per_layer_with_its_pitch_gain_and_delay() {
 
 #[test]
 fn a_recipe_is_one_voice_with_the_limit_of_its_first_layer() {
-    // `tick` allows one copy and `resolve` more.
+    // `tick` allows one copy at once and `resolve` two.
     let layers = [layer("tick", 0.0, 0.0, 0), layer("resolve", 0.0, 0.0, 20)];
     assert_eq!(play_recipe(&layers, 3, 100).len(), 2);
     let layers = [layer("resolve", 0.0, 0.0, 0), layer("tick", 0.0, 0.0, 20)];
-    assert_eq!(play_recipe(&layers, 3, 100).len(), 6);
+    assert_eq!(play_recipe(&layers, 3, 100).len(), 4);
 }
 
 #[test]
