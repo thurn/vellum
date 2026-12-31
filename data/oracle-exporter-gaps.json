@@ -103,6 +103,24 @@
   },
   {
     "oracle": "xmage",
+    "card": "Barrin's Spite",
+    "scenario": "a controller who can't sacrifice gets back only the other creature",
+    "gap": "XMage's Barrin's Spite asks its controller a yes or no question (`chooseUse`) for which of the two creatures to sacrifice, where Vellum asks for the creature. The exporter has no translation from the pick to the answer, so XMage does not play the choice."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Barrin's Spite",
+    "scenario": "generated 10: cast from hand with filter partners",
+    "gap": "XMage's Barrin's Spite asks its controller a yes or no question (`chooseUse`) for which of the two creatures to sacrifice, where Vellum asks for the creature. The exporter has no translation from the pick to the answer, so XMage does not play the choice."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Barrin's Spite",
+    "scenario": "generated 11: cast from hand with filter partners",
+    "gap": "XMage's Barrin's Spite asks its controller a yes or no question (`chooseUse`) for which of the two creatures to sacrifice, where Vellum asks for the creature. The exporter has no translation from the pick to the answer, so XMage does not play the choice."
+  },
+  {
+    "oracle": "xmage",
     "card": "Battle at the Helvault",
     "scenario": "generated 11: cast from hand with filter partners",
     "gap": "XMage asks the caster one 0..1 target for each player. The player chooses a creature of their own and none of the opponent's, and the exporter does not say to skip the opponent's, so the test player finds no answer. Forge plays the scenario."

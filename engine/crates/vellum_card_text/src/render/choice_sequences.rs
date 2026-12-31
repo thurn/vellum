@@ -22,6 +22,7 @@ impl Ctx {
         self.landwalk_of_sacrificed(effects)
             .or_else(|| self.one_of_two_exiled(effects))
             .or_else(|| self.copy_of_opponents_choice(effects))
+            .or_else(|| self.one_of_two_sacrificed(effects))
     }
 
     /// "Target creature gains landwalk of each of the land types of the sacrificed land until
@@ -58,6 +59,57 @@ impl Ctx {
             "{objects} gains landwalk of each of the land types of the sacrificed land until end \
              of turn"
         )])
+    }
+
+    /// "Their controller chooses and sacrifices one of them. Return the other to its owner's
+    /// hand": the choice is made first, so that the other is known if the sacrifice can't be
+    /// made (CR 609.3).
+    fn one_of_two_sacrificed(&mut self, effects: &[Effect]) -> Option<Vec<String>> {
+        let [first, second] = self.targets[..] else {
+            return None;
+        };
+        // The choice and both branches must name exactly the two targets, each the other way
+        // round, or the words would say something the card doesn't do.
+        let (one, other) = (
+            Objects::Target(crate::index::SpecIx::new(0)),
+            Objects::Target(crate::index::SpecIx::new(1)),
+        );
+        let [
+            Effect::Choose {
+                player: Players::ControllerOf(whose),
+                among: among @ Objects::And(a, b),
+                prompt,
+                optional: false,
+                hidden: false,
+            },
+            Effect::If {
+                condition: Condition::Is(Objects::Those, Filter::OneOf(chosen)),
+                then: Effect::Sequence([Effect::Sacrifice(lost), Effect::ReturnToHand(kept)]),
+                otherwise:
+                    Some(Effect::Sequence([Effect::Sacrifice(lost_else), Effect::ReturnToHand(kept_else)])),
+            },
+        ] = *effects
+        else {
+            return None;
+        };
+        if whose != among
+            || (*a, *b) != (one, other)
+            || prompt.most != 1
+            || *chosen != one
+            || (*lost, *kept) != (one, other)
+            || (*lost_else, *kept_else) != (other, one)
+            || first != TargetSpec::creature()
+            || second != TargetSpec::creature().controlled_by_target(0)
+        {
+            return None;
+        }
+        self.mentioned[0] = true;
+        self.mentioned[1] = true;
+        Some(vec![
+            "choose two target creatures controlled by the same player".to_owned(),
+            "their controller chooses and sacrifices one of them".to_owned(),
+            "return the other to its owner's hand".to_owned(),
+        ])
     }
 
     /// "Choose two target creatures controlled by the same player. Exile one of those creatures

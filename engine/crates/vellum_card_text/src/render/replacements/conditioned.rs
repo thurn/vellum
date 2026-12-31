@@ -13,6 +13,19 @@ impl Ctx {
         let &Replacement { replaces, rewrite } =
             ability.replacement().unwrap_or(&Replacement::NONE);
         if let Some(&condition) = ability.condition() {
+            // "As long as you control a permanent of each color, prevent all damage that would
+            // be dealt to you": five colors among them is each of the five (CR 105.1).
+            if matches!(replaces, Replaced::DamageTo(_))
+                && rewrite == Rewrite::PreventAll
+                && is_each_color_you_control(condition)
+            {
+                if let Some(first) = clauses.first_mut() {
+                    *first = format!(
+                        "as long as you control a permanent of each color, {first}"
+                    );
+                }
+                return;
+            }
             // "This land enters tapped unless it's your first, second, or third turn of the
             // game."
             if rewrite == Rewrite::EntersTapped
@@ -90,4 +103,21 @@ impl Ctx {
             }
         }
     }
+}
+
+/// Whether `condition` is that the permanents you control have all five colors among them.
+fn is_each_color_you_control(condition: crate::Condition) -> bool {
+    let crate::Condition::Compare(
+        crate::Amount::Distinct(crate::Quality::Color, among),
+        crate::Comparison::AtLeast,
+        crate::Amount::Fixed(5),
+    ) = condition
+    else {
+        return false;
+    };
+    *among
+        == Objects::All {
+            zone: crate::Zone::Battlefield,
+            filter: Filter::Whose(&crate::Players::You),
+        }
 }

@@ -395,7 +395,15 @@ impl Ctx {
         let reveal = self.clause(*players, ("reveal", "reveals"), |c| {
             format!("{} hand", c.possessive(*players))
         });
-        let cards = self.noun(filter, Kind::Card(None)).plural(Kind::Card(None));
+        // "All cards of each of the sacrificed creature's colors": a card with any of them.
+        let cards = if filter
+            == crate::Filter::SharesColorWithObjects(&Objects::Paid(crate::CostAction::Sacrifice))
+        {
+            let whose = self.objects_possessive(Objects::Paid(crate::CostAction::Sacrifice));
+            format!("cards of each of {whose} colors")
+        } else {
+            self.noun(filter, Kind::Card(None)).plural(Kind::Card(None))
+        };
         let discards = if reveal.starts_with("reveal ") {
             "discard"
         } else {
