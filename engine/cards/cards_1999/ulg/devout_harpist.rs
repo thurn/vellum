@@ -36,23 +36,24 @@ pub mod scenarios {
         })
     }
 
-    pub const SCENARIOS: &[Scenario] = &[
-        Scenario::new("Devout Harpist destroys an Aura on a creature, not one on a land")
-            .interaction(&[GROWTH, STRENGTH])
-            .battlefield(P0, &[HARPIST, Card::Plains, Card::Forest])
-            .hand(P0, &[STRENGTH, GROWTH])
-            .actions(&[
-                ME.casts(GROWTH),
-                ME.targets(Card::Forest),
-                Resolve,
-                harpist_offered(false),
-                ME.casts(STRENGTH),
-                Resolve,
-                harpist_offered(true),
-                ME.activates(HARPIST, 0),
-                Resolve,
-                ME.has(Zone::Graveyard, STRENGTH, 1),
-                ME.controls(GROWTH, 1),
-            ]),
-    ];
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("Devout Harpist destroys an Aura on a creature, not one on a land")
+                .interaction(&[GROWTH, STRENGTH])
+                .battlefield(P0, &[HARPIST, Card::Plains, Card::Forest])
+                .hand(P0, &[STRENGTH, GROWTH])
+                .actions(&[
+                    ME.casts(GROWTH),
+                    ME.targets(Card::Forest),
+                    Resolve,
+                    harpist_offered(false),
+                    ME.casts(STRENGTH),
+                    Resolve,
+                    harpist_offered(true),
+                    ME.activates(HARPIST, 0),
+                    Resolve,
+                    ME.has(Zone::Graveyard, STRENGTH, 1),
+                    ME.controls(GROWTH, 1),
+                ]),
+        ];
 }
