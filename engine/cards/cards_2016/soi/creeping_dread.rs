@@ -28,3 +28,83 @@ pub static CARD: CardDef = Printed::CreepingDread
         ])),
     ])
     .card();
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    pub const SCENARIOS: &[Scenario] = &[
+Scenario::new("Creeping Dread takes life only from opponents whose discard shares a type with its controller's")
+    .interaction(&[Card::BoneSaw])
+    .at(1, P0, TurnStep::Untap)
+    .seats(4)
+    .life(P0, 40)
+    .battlefield(P0, &[Card::CreepingDread])
+    .hand(P0, &[Card::BronzeSable])
+    .life(P1, 40)
+    .hand(P1, &[Card::BoneSaw])
+    .life(P2, 40)
+    .hand(P2, &[Card::Swamp])
+    .life(P3, 40)
+    .hand(P3, &[Card::HillGiant])
+    .actions(&[
+        Action::AdvanceTo { turn: 1, step: TurnStep::Draw },
+        Action::assert(Assertion::Count { player: P0, zone: Zone::Graveyard, card: Some(Card::BronzeSable), count: 1 }),
+        Action::assert(Assertion::Count { player: P3, zone: Zone::Graveyard, card: Some(Card::HillGiant), count: 1 }),
+        Action::assert(Assertion::Count { player: P2, zone: Zone::Graveyard, card: Some(Card::Swamp), count: 1 }),
+        Action::assert(Assertion::Count { player: P1, zone: Zone::Graveyard, card: Some(Card::BoneSaw), count: 1 }),
+        Action::assert(Assertion::Life { player: P0, life: 40 }),
+        Action::assert(Assertion::Life { player: P3, life: 37 }),
+        Action::assert(Assertion::Life { player: P2, life: 40 }),
+        Action::assert(Assertion::Life { player: P1, life: 37 }),
+    ]),
+Scenario::new("Creeping Dread drains each opponent who discards a creature card like its controller's")
+    .interaction(&[Card::MerfolkLooter])
+    .at(1, P0, TurnStep::Untap)
+    .seats(4)
+    .life(P0, 40)
+    .battlefield(P0, &[Card::CreepingDread])
+    .hand(P0, &[Card::MerfolkLooter])
+    .life(P1, 40)
+    .hand(P1, &[Prop::Artifact])
+    .life(P2, 40)
+    .hand(P2, &[Card::EliteVanguard])
+    .life(P3, 40)
+    .hand(P3, &[Card::HillGiant])
+    .actions(&[
+        Action::AdvanceTo { turn: 1, step: TurnStep::Draw },
+        Action::assert(Assertion::Count { player: P0, zone: Zone::Graveyard, card: Some(Card::MerfolkLooter), count: 1 }),
+        Action::assert(Assertion::Count { player: P3, zone: Zone::Graveyard, card: Some(Card::HillGiant), count: 1 }),
+        Action::assert(Assertion::Count { player: P2, zone: Zone::Graveyard, card: Some(Card::EliteVanguard), count: 1 }),
+        Action::assert(Assertion::Count { player: P1, zone: Zone::Graveyard, card: Some(Prop::Artifact), count: 1 }),
+        Action::assert(Assertion::Life { player: P0, life: 40 }),
+        Action::assert(Assertion::Life { player: P3, life: 37 }),
+        Action::assert(Assertion::Life { player: P2, life: 37 }),
+        Action::assert(Assertion::Life { player: P1, life: 40 }),
+    ]),
+Scenario::new("Creeping Dread takes no life when no opponent's discard is an enchantment like its controller's")
+    .interaction(&[Card::Moat])
+    .at(1, P0, TurnStep::Untap)
+    .seats(4)
+    .life(P0, 40)
+    .battlefield(P0, &[Card::CreepingDread])
+    .hand(P0, &[Card::Moat])
+    .life(P1, 40)
+    .hand(P1, &[Prop::Artifact])
+    .life(P2, 40)
+    .hand(P2, &[Card::Swamp])
+    .life(P3, 40)
+    .hand(P3, &[Card::HillGiant])
+    .actions(&[
+        Action::AdvanceTo { turn: 1, step: TurnStep::Draw },
+        Action::assert(Assertion::Count { player: P0, zone: Zone::Graveyard, card: Some(Card::Moat), count: 1 }),
+        Action::assert(Assertion::Count { player: P3, zone: Zone::Graveyard, card: Some(Card::HillGiant), count: 1 }),
+        Action::assert(Assertion::Count { player: P2, zone: Zone::Graveyard, card: Some(Card::Swamp), count: 1 }),
+        Action::assert(Assertion::Count { player: P1, zone: Zone::Graveyard, card: Some(Prop::Artifact), count: 1 }),
+        Action::assert(Assertion::Life { player: P0, life: 40 }),
+        Action::assert(Assertion::Life { player: P3, life: 40 }),
+        Action::assert(Assertion::Life { player: P2, life: 40 }),
+        Action::assert(Assertion::Life { player: P1, life: 40 }),
+    ]),
+    ];
+}

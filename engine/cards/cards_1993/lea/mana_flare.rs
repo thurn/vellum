@@ -170,5 +170,36 @@ pub mod scenarios {
                 ME.controls(Prop::Equipment, 1),
                 ME.tapped(Card::Island, 1),
             ]),
+        Scenario::new("An opponent's Mana Flare lets one Island pay for Vedalken Mastermind")
+            .interaction(&[Card::VedalkenMastermind])
+            .at(1, P0, TurnStep::PrecombatMain)
+            .format(GameFormat::Commander)
+            .battlefield(P0, &[Card::Island])
+            .hand(P0, &[Card::VedalkenMastermind])
+            .command_zone(P0, &[Prop::Vanilla])
+            .battlefield(P1, &[Card::ManaFlare])
+            .command_zone(P1, &[Prop::Vanilla])
+            .actions(&[
+                Action::activate(P0, Card::Island, 0),
+                Action::AdvanceTo {
+                    turn: 1,
+                    step: TurnStep::PrecombatMain,
+                },
+                Action::cast(P0, Card::VedalkenMastermind),
+                Action::AdvanceTo {
+                    turn: 1,
+                    step: TurnStep::PrecombatMain,
+                },
+                Action::pass(P0),
+                Action::AdvanceTo {
+                    turn: 1,
+                    step: TurnStep::PrecombatMain,
+                },
+                Action::assert(Assertion::Controls {
+                    player: P0,
+                    card: Card::VedalkenMastermind,
+                    count: 1,
+                }),
+            ]),
     ];
 }

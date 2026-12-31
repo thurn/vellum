@@ -19,3 +19,53 @@ pub static CARD: CardDef = Printed::SkyfirePhoenix
             .effect(&return_to_battlefield(this())),
     ])
     .card();
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("Casting a partner commander returns Skyfire Phoenix from the graveyard")
+                .interaction(&[
+                    Card::ThrasiosTritonHero,
+                    Card::IshaiOjutaiDragonspeaker,
+                    Card::TropicalIsland,
+                ])
+                .at(1, P0, TurnStep::PrecombatMain)
+                .format(GameFormat::Commander)
+                .battlefield(
+                    P0,
+                    &[
+                        Card::TropicalIsland,
+                        Card::TropicalIsland,
+                        Card::TropicalIsland,
+                        Card::TropicalIsland,
+                    ],
+                )
+                .graveyard(P0, &[Card::SkyfirePhoenix])
+                .command_zone(
+                    P0,
+                    &[Card::IshaiOjutaiDragonspeaker, Card::ThrasiosTritonHero],
+                )
+                .command_zone(P1, &[Prop::Vanilla])
+                .actions(&[
+                    Action::cast(P0, Card::ThrasiosTritonHero),
+                    Action::answer(P0, DecisionKind::Attacker, Pick::Done),
+                    Action::AdvanceTo {
+                        turn: 1,
+                        step: TurnStep::End,
+                    },
+                    Action::assert(Assertion::Controls {
+                        player: P0,
+                        card: Card::ThrasiosTritonHero,
+                        count: 1,
+                    }),
+                    Action::assert(Assertion::Controls {
+                        player: P0,
+                        card: Card::SkyfirePhoenix,
+                        count: 1,
+                    }),
+                ]),
+        ];
+}

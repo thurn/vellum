@@ -21,3 +21,70 @@ pub static CARD: CardDef = Printed::MythUnbound
             .effect(&draw(you(), 1)),
     ])
     .card();
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("Myth Unbound takes {1} off the tax of a commander cast a second time")
+                .interaction(&[Card::OviyaPashiriSageLifecrafter, Card::LightningBolt])
+                .at(1, P0, TurnStep::PrecombatMain)
+                .format(GameFormat::Commander)
+                .battlefield(
+                    P0,
+                    &[
+                        Card::Forest,
+                        Card::Forest,
+                        Card::Forest,
+                        Card::Forest,
+                        Card::MythUnbound,
+                    ],
+                )
+                .command_zone(P0, &[Card::OviyaPashiriSageLifecrafter])
+                .battlefield(P1, &[Card::Mountain])
+                .hand(P1, &[Card::LightningBolt])
+                .command_zone(P1, &[Prop::Vanilla])
+                .actions(&[
+                    Action::cast(P0, Card::OviyaPashiriSageLifecrafter),
+                    Action::pass(P1),
+                    Action::pass(P1),
+                    Action::cast(P1, Card::LightningBolt),
+                    Action::choose(P1, DecisionKind::Target, Card::OviyaPashiriSageLifecrafter),
+                    Action::answer(P0, DecisionKind::YesNo, Pick::Yes),
+                    Action::cast(P0, Card::OviyaPashiriSageLifecrafter),
+                    Action::pass(P0),
+                    Action::AdvanceTo {
+                        turn: 1,
+                        step: TurnStep::End,
+                    },
+                    Action::assert(Assertion::Controls {
+                        player: P0,
+                        card: Card::MythUnbound,
+                        count: 1,
+                    }),
+                    Action::assert(Assertion::Count {
+                        player: P1,
+                        zone: Zone::Graveyard,
+                        card: Some(Card::LightningBolt),
+                        count: 1,
+                    }),
+                    Action::assert(Assertion::Controls {
+                        player: P0,
+                        card: Card::OviyaPashiriSageLifecrafter,
+                        count: 1,
+                    }),
+                    Action::assert(Assertion::Tapped {
+                        player: P0,
+                        card: Card::Forest,
+                        count: 3,
+                    }),
+                    Action::assert(Assertion::Tapped {
+                        player: P1,
+                        card: Card::Forest,
+                        count: 0,
+                    }),
+                ]),
+        ];
+}

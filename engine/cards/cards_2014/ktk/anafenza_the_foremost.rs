@@ -230,5 +230,133 @@ pub mod scenarios {
                     count: 1,
                 }),
             ]),
+        Scenario::new(
+            "Anafenza exiles an opponent's animated Chimeric Idol instead of letting it die",
+        )
+        .interaction(&[Card::ChimericIdol])
+        .at(1, P0, TurnStep::PrecombatMain)
+        .format(GameFormat::Commander)
+        .battlefield(P0, &[Card::Plains, Card::Swamp, Card::Forest])
+        .library(
+            P0,
+            &[
+                Card::Island,
+                Card::Island,
+                Card::Island,
+                Card::Island,
+                Card::Island,
+                Card::Island,
+                Card::Island,
+                Card::Island,
+                Card::Island,
+                Card::Island,
+                Card::Island,
+                Card::Island,
+                Card::Island,
+                Card::Island,
+                Card::Island,
+                Card::Island,
+                Card::Island,
+                Card::Island,
+                Card::Island,
+                Card::Island,
+            ],
+        )
+        .command_zone(P0, &[Card::AnafenzaTheForemost])
+        .battlefield(
+            P1,
+            &[
+                Card::ChimericIdol,
+                Card::Mountain,
+                Card::Mountain,
+                Card::Mountain,
+            ],
+        )
+        .library(
+            P1,
+            &[
+                Card::Island,
+                Card::Island,
+                Card::Island,
+                Card::Island,
+                Card::Island,
+                Card::Island,
+                Card::Island,
+                Card::Island,
+                Card::Island,
+                Card::Island,
+                Card::Island,
+                Card::Island,
+                Card::Island,
+                Card::Island,
+                Card::Island,
+                Card::Island,
+                Card::Island,
+                Card::Island,
+                Card::Island,
+                Card::Island,
+            ],
+        )
+        .command_zone(P1, &[Prop::Vanilla])
+        .actions(&[
+            Action::cast(P0, Card::AnafenzaTheForemost),
+            Action::Resolve,
+            Action::AdvanceTo {
+                turn: 2,
+                step: TurnStep::PrecombatMain,
+            },
+            Action::activate(P1, Card::ChimericIdol, 0),
+            Action::Resolve,
+            Action::pass(P1),
+            Action::pass(P1),
+            Action::choose(P1, DecisionKind::Attacker, Card::ChimericIdol),
+            Action::pass(P1),
+            Action::choose(P0, DecisionKind::Blocker, Card::AnafenzaTheForemost),
+            Action::AdvanceTo {
+                turn: 2,
+                step: TurnStep::PostcombatMain,
+            },
+            Action::assert(Assertion::Life {
+                player: P0,
+                life: 40,
+            }),
+            Action::assert(Assertion::Life {
+                player: P1,
+                life: 40,
+            }),
+            Action::assert(Assertion::Count {
+                player: P0,
+                zone: Zone::Exile,
+                card: Some(Card::ChimericIdol),
+                count: 0,
+            }),
+            Action::assert(Assertion::Count {
+                player: P1,
+                zone: Zone::Exile,
+                card: Some(Card::ChimericIdol),
+                count: 1,
+            }),
+            Action::assert(Assertion::Count {
+                player: P1,
+                zone: Zone::Graveyard,
+                card: Some(Card::ChimericIdol),
+                count: 0,
+            }),
+            Action::assert(Assertion::Controls {
+                player: P1,
+                card: Card::ChimericIdol,
+                count: 0,
+            }),
+            Action::assert(Assertion::Tapped {
+                player: P0,
+                card: Card::Mountain,
+                count: 0,
+            }),
+            Action::assert(Assertion::Tapped {
+                player: P1,
+                card: Card::Mountain,
+                count: 3,
+            }),
+        ]),
     ];
 }
