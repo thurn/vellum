@@ -83,7 +83,9 @@ static SPELLS: CardDef = card(
         ..Face::EMPTY
     }
     .types(Types::SORCERY)
-    .abilities(&[LOSS, GRANT, PAINT])],
+    .abilities(&[LOSS])
+    // A face has one spell ability; the others are listed only for `resolves`.
+    .grants(&[GRANT, PAINT])],
 );
 
 const fn creature(colors: Colors) -> Face {
