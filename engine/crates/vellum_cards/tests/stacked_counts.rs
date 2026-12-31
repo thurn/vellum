@@ -199,34 +199,36 @@ fn a_counter_put_on_a_creature_goes_to_one_token_of_a_stack() {
     assert_eq!((with_power(1), with_power(2)), (2, 1), "{goblins:?}");
 }
 
-/// Whether player 0 may cast March of the Multitudes, {X}{G}{W}{W} with convoke, whose only
-/// sources of green or white are a stack of three Avacyn's Pilgrim tokens, each a green
-/// creature that makes {W}: two tap for mana and the third is tapped for convoke, as green.
-fn may_convoke_with_part_of_a_stack(permanents: &[&'static str]) -> bool {
+/// March of the Multitudes, {X}{G}{W}{W} with convoke, beside ten Swamps, Ashnod's Altar and a
+/// stack of three Avacyn's Pilgrim tokens, each a green creature that makes {W}. The most X is
+/// 14: two Pilgrims tap for {W} and are then sacrificed for {C}{C} each, and the third is tapped
+/// for convoke, as green.
+#[test]
+fn a_stack_pays_both_ways_beside_an_outlet() {
     let (t, mut s) = game(
         [
             &[names::MARCH_OF_THE_MULTITUDES, names::AVACYNS_PILGRIM],
             &[],
         ],
-        [permanents, &[]],
+        [&[names::ASHNODS_ALTAR], &[]],
         names::SWAMP,
     );
     put_token_stack(&t, &mut s, Seat::P0, names::AVACYNS_PILGRIM, 3);
-    let Step::Decide(d) = next(&mut s, &t, &mut Scratch::new(), &mut Replay) else {
-        panic!("the game ended: {:?}", s.outcome());
+    let mut decide = |s: &mut State<Large>| match next(s, &t, &mut Scratch::new(), &mut Replay) {
+        Step::Decide(d) => d,
+        Step::Over(o) => panic!("the game ended: {o:?}"),
     };
-    options(&d).any(|opt| {
+    let d = decide(&mut s);
+    choose(&t, &mut s, &d, |opt| {
         matches!(opt, Opt::Cast { slot, .. }
             if s.definition_name(&t, slot) == names::MARCH_OF_THE_MULTITUDES)
-    })
-}
-
-#[test]
-fn a_stack_pays_partly_with_mana_and_partly_with_convoke() {
-    assert!(may_convoke_with_part_of_a_stack(&[]));
-}
-
-#[test]
-fn a_stack_pays_both_ways_beside_an_outlet() {
-    assert!(may_convoke_with_part_of_a_stack(&[names::ASHNODS_ALTAR]));
+    });
+    let d = decide(&mut s);
+    let most = options(&d)
+        .filter_map(|opt| match opt {
+            Opt::Number(n) => Some(n),
+            _ => None,
+        })
+        .max();
+    assert_eq!(most, Some(14), "{:?}", d.kind);
 }

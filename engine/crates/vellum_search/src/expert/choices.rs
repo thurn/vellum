@@ -27,14 +27,16 @@ impl<L: Layout> Expert<'_, L> {
         );
         c += mana_i32(pool[ManaColor::Colorless]);
         for s in self.permanents(me).filter(|&s| !self.tapped(s)) {
-            match (self.makes(s), self.name(s)) {
-                ((true, true), _) => both += 1,
-                ((true, false), _) => w += 1,
-                ((false, true), _) => u += 1,
-                (_, Some(names::STRIP_MINE)) => c += 1,
-                (_, Some(names::MANA_CRYPT)) => c += 2,
-                _ => {}
-            }
+            let (kind, each) = match (self.makes(s), self.name(s)) {
+                ((true, true), _) => (&mut both, 1),
+                ((true, false), _) => (&mut w, 1),
+                ((false, true), _) => (&mut u, 1),
+                (_, Some(names::STRIP_MINE)) => (&mut c, 1),
+                (_, Some(names::MANA_CRYPT)) => (&mut c, 2),
+                _ => continue,
+            };
+            let tokens = i32::try_from(self.obs().shown().multiplicity(s)).unwrap_or(i32::MAX);
+            *kind = kind.saturating_add(tokens.saturating_mul(each));
         }
         let total = w + u + both + c;
         3 * total

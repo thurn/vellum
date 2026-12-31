@@ -8,6 +8,9 @@ use vellum_engine::card::{Ability, FaceIx, Keywords, Types};
 use vellum_engine::state::Tracker;
 use vellum_engine::{Layout, TurnStep};
 
+/// The most untapped blockers [`Expert::lethal_blockers`] looks for removal among.
+const WALL: usize = 12;
+
 impl<L: Layout> Expert<'_, L> {
     /// For a removal spell: the value of its best target, if worth it, and whether that
     /// target is a planeswalker. `None` for any other card, or a removal spell with nothing
@@ -131,12 +134,19 @@ impl<L: Layout> Expert<'_, L> {
                 {
                     return None;
                 }
+                // One entry for each blocker, a stack's tokens each their own, as each removal
+                // takes one. No more than one past the wall below is listed.
                 let blockers: Vec<L::Slot> = self
                     .creatures(self.opp())
                     .filter(|&s| !self.tapped(s))
+                    .flat_map(|s| {
+                        let tokens = self.obs().shown().multiplicity(s).min(WALL as u64 + 1);
+                        std::iter::repeat_n(s, tokens as usize)
+                    })
+                    .take(WALL + 1)
                     .collect();
                 // A wall of more blockers than this is not one removal or two from lethal.
-                let most = if blockers.len() > 12 {
+                let most = if blockers.len() > WALL {
                     0
                 } else {
                     self.removals_now().min(blockers.len())
@@ -222,7 +232,7 @@ impl<L: Layout> Expert<'_, L> {
     }
 
     /// The damage our creatures able to attack would deal past the opponent's untapped
-    /// creatures but those `removed`, `pumped` with one more power, as before combat; blocked
+    /// creatures but those `removed`, one token of a stack for each time it is listed, `pumped` with one more power, as before combat; blocked
     /// as [`through`] has it.
     fn attack_power(&self, removed: &[L::Slot], pumped: Option<L::Slot>) -> i64 {
         if self.obs().turn().step() != TurnStep::PrecombatMain {
@@ -248,8 +258,13 @@ impl<L: Layout> Expert<'_, L> {
         }
         let blockers: Vec<(bool, u64)> = self
             .creatures(self.opp())
-            .filter(|&s| !self.tapped(s) && !removed.contains(&s))
-            .map(|s| (self.reaches(s), self.obs().shown().multiplicity(s)))
+            .filter(|&s| !self.tapped(s))
+            .map(|s| {
+                let gone = removed.iter().filter(|&&r| r == s).count() as u64;
+                let left = self.obs().shown().multiplicity(s).saturating_sub(gone);
+                (self.reaches(s), left)
+            })
+            .filter(|&(_, left)| left > 0)
             .collect();
         through(attackers, blockers)
     }

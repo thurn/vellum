@@ -273,11 +273,11 @@ impl<L: Layout> Expert<'_, L> {
     /// drop and Mana Crypt's two.
     fn opp_major_next(&self) -> bool {
         let opp = self.opp();
-        let crypts = self
-            .permanents(opp)
-            .filter(|&s| self.is(s, names::MANA_CRYPT))
-            .count();
-        self.lands(opp) + 1 + 2 * crypts >= 3
+        let crypts = self.tokens(
+            self.permanents(opp)
+                .filter(|&s| self.is(s, names::MANA_CRYPT)),
+        );
+        (self.lands(opp).saturating_add(1)).saturating_add(crypts.saturating_mul(2)) >= 3
     }
 
     /// Whether spending `cost` leaves the mana for the cheapest counterspell or flash threat
@@ -314,11 +314,11 @@ impl<L: Layout> Expert<'_, L> {
     )]
     pub(super) fn pay_life(&self, d: &Decision<L>) -> Choice {
         let springs = |s: L::Slot| self.is(s, names::SINK_INTO_STUPOR);
-        let others = self.mana(self.me())
-            - self
-                .permanents(self.me())
-                .filter(|&s| springs(s) && !self.tapped(s))
-                .count() as i32;
+        let untapped_springs = self.tokens(
+            self.permanents(self.me())
+                .filter(|&s| springs(s) && !self.tapped(s)),
+        );
+        let others = self.mana(self.me()) - untapped_springs as i32;
         // Its {U} with the white and blue we have up, Soporific Springs left out.
         let (white, blue) = self.colors_up(self.me());
         let up = i32::from(
