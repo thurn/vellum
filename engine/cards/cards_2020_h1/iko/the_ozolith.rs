@@ -39,7 +39,7 @@ pub mod scenarios {
     use crate::prelude::*;
 
     pub const SCENARIOS: &[Scenario] = &[
-        Scenario::new("an animated ozolith killed by damage keeps the counters it collects")
+        Scenario::new("an animated ozolith collects the counters of a creature killed by damage")
             .interaction(&[
                 "Taiga",
                 "March of the Machines",

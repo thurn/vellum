@@ -1,7 +1,7 @@
 {
   "cards/single/_40k/AbaddonTheDespoilerTest.java::cascadeWorks": {
     "hash": "eecec64133f9",
-    "passes": true
+    "unsupported": "unanswered: CastOffer"
   },
   "cards/single/_40k/AnrakyrTheTravellerTest.java::testEverflowingChaliceMultikicker1_ShouldCast": {
     "hash": "6e5302cc8816",
@@ -1799,6 +1799,10 @@
     "hash": "d5eed0e5654b",
     "unsupported": "unknown card Spirit Token"
   },
+  "cards/single/dtk/LivingLoreTest.java::testCastSpell": {
+    "hash": "0f46f05819e5",
+    "unsupported": "unanswered: CastOffer"
+  },
   "cards/single/dtk/QarsiDeceiverTest.java::testCostReduction": {
     "hash": "cf9179efb580",
     "unsupported": "unsupported: unresolved value"
@@ -1926,6 +1930,10 @@
   "cards/single/emn/SoulSeparatorTest.java::testExileTreeOfPerdition": {
     "hash": "055279052030",
     "unsupported": "unsupported: local variable, call Assert.assertTrue"
+  },
+  "cards/single/emn/SpellQuellerTest.java::testExileSpellAndDiesAllowsFreeCast": {
+    "hash": "f4d0f53cffb1",
+    "unsupported": "unanswered: CastOffer"
   },
   "cards/single/emn/TamiyoFieldResearcherTest.java::testFieldResearcherFirstAbilityTargetOpponentCreature": {
     "hash": "4aae9e550d11",
@@ -2754,7 +2762,7 @@
   "cards/single/iko/TheOzolithTest.java::testTheOzolithMinusPlus": {
     "hash": "1d0d7c35c072",
     "scenario": [
-      "an animated ozolith killed by damage keeps the counters it collects"
+      "an animated ozolith collects the counters of a creature killed by damage"
     ]
   },
   "cards/single/iko/TheOzolithTest.java::testTheOzolithMultiples": {
@@ -3359,6 +3367,10 @@
     "hash": "a50b5cfee146",
     "unsupported": "unknown card Gnome Soldier Token"
   },
+  "cards/single/lci/CuratorOfSunsCreationTest.java::test_trigger": {
+    "hash": "0decbfcd19ce",
+    "unsupported": "unanswered: CastOffer"
+  },
   "cards/single/lci/DeeprootPilgrimageTest.java::test_batch_tapped": {
     "hash": "3788f51a876d",
     "unsupported": "unknown card Merfolk Token"
@@ -3879,6 +3891,10 @@
     "hash": "ba455a077611",
     "unsupported": "unknown card Mizzium Mortars with overload"
   },
+  "cards/single/m14/JacesMindseekerTest.java::testJacesMindseeker": {
+    "hash": "12418d8ec67d",
+    "unsupported": "unanswered: CastOffer"
+  },
   "cards/single/m14/PyromancersGauntletTest.java::opponentsPyromancersGauntletAppliedToOwnPlaneswalkerTest": {
     "hash": "6d1bfab6caca",
     "unsupported": "unmatched_ability: -2:"
@@ -4282,6 +4298,10 @@
   "cards/single/mh1/SaddledRimestagTest.java::test_DetectToken": {
     "hash": "9eaf033e25de",
     "unsupported": "unknown card Saproling Token"
+  },
+  "cards/single/mh1/UnboundFlourishingTest.java::testDiscoverWanShiTong": {
+    "hash": "130f5d4cd750",
+    "unsupported": "unanswered: CastOffer"
   },
   "cards/single/mh2/AeveProgenitorOozeTest.java::testAeve": {
     "hash": "cf950676c32e",
@@ -5207,6 +5227,10 @@
     "hash": "8f71c7202b21",
     "unsupported": "unmatched_ability: Sacrifice"
   },
+  "cards/single/mom/InvasionOfFioraTest.java::testSiege": {
+    "hash": "6a79c22d4622",
+    "unsupported": "unanswered: CastOffer"
+  },
   "cards/single/mom/JinGitaxiasTest.java::test_SimplePlay": {
     "hash": "cdc56eb7487c",
     "unsupported": "unanswered: ChooseObject"
@@ -5386,6 +5410,30 @@
   "cards/single/msc/KingSolomonsFrogsTest.java::test_Cast_TargetIllegalOnResolution_NoDraw": {
     "hash": "37a831deb6bc",
     "unsupported": "unknown card When"
+  },
+  "cards/single/msc/LadyLokiAgentOfChaosTest.java::test_Instant_LowerManaValue_CastFree": {
+    "hash": "2569cc76d56e",
+    "unsupported": "unanswered: CastOffer"
+  },
+  "cards/single/msc/LadyLokiAgentOfChaosTest.java::test_ManaValueOfSpellWithX": {
+    "hash": "9c579d03e0fb",
+    "unsupported": "unanswered: CastOffer"
+  },
+  "cards/single/msc/LadyLokiAgentOfChaosTest.java::test_SameManaValue_NoDamage": {
+    "hash": "636870b2f29e",
+    "unsupported": "unanswered: CastOffer"
+  },
+  "cards/single/msc/LadyLokiAgentOfChaosTest.java::test_SecondSpellEachTurn_NoTrigger": {
+    "hash": "603da2a259db",
+    "unsupported": "unanswered: CastOffer"
+  },
+  "cards/single/msc/LadyLokiAgentOfChaosTest.java::test_Sorcery_HigherManaValue_DeclineCast": {
+    "hash": "dd7b591570de",
+    "unsupported": "unanswered: CastOffer"
+  },
+  "cards/single/msc/LadyLokiAgentOfChaosTest.java::test_VillainCreatureSpell_AfterNonVillainCreature": {
+    "hash": "69277ae5e26b",
+    "unsupported": "unanswered: CastOffer"
   },
   "cards/single/msc/LokiTheDeceiverTest.java::test_CantTargetItself": {
     "hash": "3b8a09269262",
@@ -5723,6 +5771,10 @@
     "hash": "f4d03c70da36",
     "unsupported": "unanswered: ChooseUpTo"
   },
+  "cards/single/ncc/SyrixCarrierOfTheFlameTest.java::testCast": {
+    "hash": "e0ccd1cdd52f",
+    "unsupported": "unanswered: CastOffer"
+  },
   "cards/single/ncc/SyrixCarrierOfTheFlameTest.java::testDamageTrigger": {
     "hash": "b63068b04585",
     "unsupported": "unknown card Spirit Token"
@@ -5995,6 +6047,10 @@
     "hash": "d89093096b51",
     "passes": true
   },
+  "cards/single/otc/SmolderingStagecoachTest.java::test_Cascade_Into_Cascade": {
+    "hash": "0d32cd27d67d",
+    "unsupported": "unanswered: CastOffer"
+  },
   "cards/single/otc/VihaanGoldwakerTest.java::test_Simple": {
     "hash": "bca2f9301bea",
     "unsupported": "unmatched_ability: {T}, Sacrifice"
@@ -6107,9 +6163,13 @@
     "hash": "802bb7736de8",
     "unsupported": "unknown card Goblin Token"
   },
+  "cards/single/otj/TinybonesThePickpocketTest.java::test_CastPermanent_WithOtherType": {
+    "hash": "e7e74544a308",
+    "unsupported": "unanswered: CastOffer"
+  },
   "cards/single/otj/TinybonesThePickpocketTest.java::test_NoToCast": {
     "hash": "3d4775cf2176",
-    "passes": true
+    "unsupported": "unanswered: CastOffer"
   },
   "cards/single/pc2/FracturedPowerstoneTest.java::testIchorElixir": {
     "hash": "f232bb585ce8",
@@ -6422,6 +6482,14 @@
   "cards/single/shm/ElsewhereFlaskTest.java::testElsewhereFlask2": {
     "hash": "1a2aeb0d41dd",
     "passes": true
+  },
+  "cards/single/shm/MemoryPlunderTest.java::test_Divination_Cast": {
+    "hash": "1514efecb45c",
+    "unsupported": "unanswered: CastOffer"
+  },
+  "cards/single/shm/MemoryPlunderTest.java::test_Divination_No_Cast": {
+    "hash": "ec8f777387de",
+    "unsupported": "unanswered: CastOffer"
   },
   "cards/single/sir/BrainInAJarTest.java::test_scry2": {
     "hash": "9c23f27c137a",
@@ -6943,6 +7011,10 @@
     "hash": "6ab0337b9e0b",
     "unsupported": "unanswered: ChooseUpTo"
   },
+  "cards/single/stx/MageDuelTest.java::testCopiedCardCast": {
+    "hash": "cbcb87deabd5",
+    "unsupported": "unanswered: CastOffer"
+  },
   "cards/single/stx/MageDuelTest.java::testCostReductionNotAlwaysOn": {
     "hash": "818fa23bddd8",
     "unsupported": "no card with the ability CastMage Duel"
@@ -7018,6 +7090,14 @@
   "cards/single/tdm/TaigamMasterOpportunistTest.java::testCardWithSpellOption": {
     "hash": "046ccbbd7cb7",
     "unsupported": "unsupported: call checkCardCounters"
+  },
+  "cards/single/tdm/TaigamMasterOpportunistTest.java::testMDFC": {
+    "hash": "d19cc4aa3f28",
+    "unsupported": "unanswered: CastOffer"
+  },
+  "cards/single/tdm/TaigamMasterOpportunistTest.java::testMDFC2": {
+    "hash": "3a7b5345292e",
+    "unsupported": "unanswered: CastOffer"
   },
   "cards/single/thb/AshiokSculptorOfFearsTest.java::test_Minus11": {
     "hash": "ce80b870c47a",
@@ -7126,6 +7206,10 @@
   "cards/single/tle/FireLordOzaiTest.java::test_PlayLandThenOthersNotPlayable": {
     "hash": "daf050dad190",
     "unsupported": "unmatched_ability: {6}: Exile"
+  },
+  "cards/single/tle/StormOfMemoriesTest.java::test_StormCopyCastsAndOriginalDeclines": {
+    "hash": "b1096931a06f",
+    "unsupported": "unanswered: CastOffer"
   },
   "cards/single/tmc/CaseyAndRaphHotheadsTest.java::testBothModesDifferentPlayers": {
     "hash": "631501b8a674",
