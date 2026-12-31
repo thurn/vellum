@@ -103,7 +103,9 @@ def mechanics_of(record: Json) -> frozenset[str]:
     found |= {name for name, shown in UNLISTED.items() if re.search(shown, text)}
     faces = cast(list[Json], record["faces"])
     types = {
-        word for face in faces for word in str(face.get("type_line", "")).lower().split()
+        word
+        for face in faces
+        for word in str(face.get("type_line", "")).lower().split()
     }
     return frozenset(found | (types & set(TYPES)))
 
@@ -141,7 +143,9 @@ def _matches(theme: str, mechanics: frozenset[str], record: Json) -> bool:
         return True
     if theme not in catalog("keyword-actions"):
         return False
-    return re.search(rf"\b{re.escape(theme)}(s|d|ed)?\b", rules_text(record)) is not None
+    return (
+        re.search(rf"\b{re.escape(theme)}(s|d|ed)?\b", rules_text(record)) is not None
+    )
 
 
 def place(records: Mapping[str, Json], calendar: tuple[Day, ...]) -> Placement:

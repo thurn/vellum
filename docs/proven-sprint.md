@@ -155,10 +155,10 @@ things go with targeting, and cards that make tokens go with token stacks. A
 card whose day is past or full fills a later day.
 
 A day runs from 10:00 PM to 10:00 PM Pacific. Day 1 ends on the evening of
-Monday, January 4. `data/proven-sprint.json` holds the calendar, and `just
-sprint days` prints it with today's counts. It assigns all 30,588 cards. `just
-sprint plan` (see [Setup](#setup-before-sunday)) makes the exact lists, and
-the daily review may swap days.
+Monday, January 4. `data/proven-sprint.json` holds the calendar, and
+`just sprint days` prints it with today's counts. It assigns all 30,588 cards.
+`just sprint plan` (see [Setup](#setup-before-sunday)) makes the exact lists,
+and the daily review may swap days.
 
 | Day | Ends   | Family                               | Mechanics that lead the day                                              | Cards that carry them | Cards |
 | --: | ------ | ------------------------------------ | ------------------------------------------------------------------------ | --------------------: | ----: |
