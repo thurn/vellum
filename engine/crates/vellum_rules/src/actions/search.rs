@@ -84,6 +84,7 @@ pub fn search_library<L: Layout>(
     .map(|(cards, _)| cards)
 }
 
+#[allow(clippy::too_many_arguments)]
 fn library_picks<L: Layout>(
     game: &mut Game<'_, L>,
     resolution: &mut Resolution<'_, L>,

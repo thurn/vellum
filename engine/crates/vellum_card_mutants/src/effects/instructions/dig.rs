@@ -130,8 +130,6 @@ pub(super) fn neighbours(effect: &Effect, add: &mut impl FnMut(Kind, String, Eff
                 chooser: &Players::EachOpponent,
             }),
         ),
-        // Every opponent expression a targeted separator has is the target itself.
-        Taken::SearchOneOfTwoPiles { .. } => {}
         Taken::ExiledPiles { chooser } => {
             let build = |chooser| with_take(Taken::ExiledPiles { chooser });
             pile_choosers(*chooser, &build, add);
@@ -301,7 +299,9 @@ pub(super) fn neighbours(effect: &Effect, add: &mut impl FnMut(Kind, String, Eff
         | Taken::OneOfEachLooked(_)
         | Taken::OneOfEachCastNoncreatureType
         | Taken::ExiledOneOfEachType
-        | Taken::Alternate { .. } => {}
+        | Taken::Alternate { .. }
+        // Every opponent expression a targeted separator has is the target itself.
+        | Taken::SearchOneOfTwoPiles { .. } => {}
     }
     if let Some(&whose) = library {
         for (name, whose) in recipients(whose) {

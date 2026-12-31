@@ -271,12 +271,10 @@ fn kinds(
             // so they add no kind to the mask the layers fold over permanents: the game's table says
             // whether any card has dredge ([`crate::table::Capability::Dredge`]), and learn looks in
             // the graveyard itself.
-            // What a permanent sacrifices as it enters goes as it is moved, asking nothing.
             // The regeneration of its own permanent is found as another effect of a destruction is.
             (Replaced::Destroyed(Objects::This), Rewrite::Regenerate)
             | (Replaced::Draw(Players::You, Draws::Each), Rewrite::Dredge(1..))
             | (Replaced::Learn, Rewrite::ReturnToBattlefield)
-            | (Replaced::ThisEnters, Rewrite::SacrificeAllFirst(_))
             // The card chosen as this becomes attached, one exiled with it, is asked for as it is
             // attached, and so are a name, a creature type and a color, also as it enters attached, in a game with [`crate::table::Capability::ActsAsAttached`].
             | (
@@ -294,7 +292,8 @@ fn kinds(
             )
             | (
                 Replaced::ThisEnters,
-                Rewrite::EntersTapped
+                Rewrite::SacrificeAllFirst(_)
+                | Rewrite::EntersTapped
                 | Rewrite::NoteLifeTotal
                 | Rewrite::PayLifeAsEnters
                 | Rewrite::LoseLifeAsEnters(_)

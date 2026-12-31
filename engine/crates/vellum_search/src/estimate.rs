@@ -439,8 +439,6 @@ fn cards_from_look(look: Amount, take: Taken) -> i16 {
         })
         // `look` is the size of one of the two piles.
         | Taken::ExiledPiles { .. } => amount(look),
-        // One card is found, and the rest stays in the library.
-        Taken::SearchOneOfTwoPiles { .. } => 1,
         // A card manifested or cloaked is a creature in play, which counts as one card, as
         // manifest dread's does.
         Taken::Choose(&Choose {
@@ -486,7 +484,9 @@ fn cards_from_look(look: Amount, take: Taken) -> i16 {
         }
         | Taken::ChooseElse(..)
         | Taken::OneOfEachLooked(_)
-        | Taken::RevealMayCastBelowOrHand(_) => 1,
+        | Taken::RevealMayCastBelowOrHand(_)
+        // One card is found, and the rest stays in the library.
+        | Taken::SearchOneOfTwoPiles { .. } => 1,
         // Exiled ones reach the hand too, but for the one cast.
         Taken::OneOfEachType | Taken::OneOfEachCastNoncreatureType | Taken::ExiledOneOfEachType => {
             amount(look).min(Types::NAMED.len() as i16)
