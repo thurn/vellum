@@ -140,11 +140,11 @@ in the same places as a real decision. Never shape the benchmark so a count
 looks better.
 
 **The corpus** is in `engine/crates/vellum_bench/corpus/`: `lucca/<a>--<b>.json`
-for each of the 78 pairings of `lucca::DECKS` (the twelve Legacy decks, the two
+for each of the 36 pairings of `lucca::DECKS` (the eight Legacy decks, the two
 deck keys in `lucca::PAIRINGS` order, mirrors included), `dandan.json` for
 Dandân (`forgetful-fish` in `Format::shared_deck()`) and `commander.json` for
 four-player Commander. Each file is
-`{"fixture": "lucca-champion-decisions/v2", "decks": [...], "positions": [...]}`,
+`{"fixture": "lucca-champion-decisions/v1", "decks": [...], "positions": [...]}`,
 and a position is a `Checkpoint` taken as a turn began, with its seed, turn and
 kind. The `lucca-corpus` example plays one game per pairing between two
 `APP_OPPONENT`s and cuts the positions; a fixed seed rebuilds byte-identical
@@ -195,7 +195,7 @@ and scoring worlds 2, 4 and 8, keeping those whose `decide` count is 1.2G to
 least 5% of the reference's steps. Only work 1,000 with 2 PIMC worlds stays in
 that range: every count at more work is over it, and work 1,000 with 1 world,
 whose gap was smaller (11.9 points against 15.4), counted 1.14G. Shares of the
-72 pairing decisions' steps in the first, eight-deck corpus:
+72 pairing decisions' steps:
 
 | Search                                | Rollouts | Trees | Paired check | Dealing | Iterations |
 | ------------------------------------- | -------- | ----- | ------------ | ------- | ---------- |
@@ -230,7 +230,7 @@ by repeating this procedure and recording the new shares here.
 - `lucca_steps` prints the same line per pairing, and one for Dandân, from a
   native run. The gate does not build it: linking a benchmark program optimizes
   the whole engine again, for several CPU-minutes. It also prints the share of
-  the steps each search phase took. `-- --reference` searches the 156 pairing
+  the steps each search phase took. `-- --reference` searches the 72 pairing
   decisions at `DEEP_WORK` on every core with no miniature and prints each
   line's largest gap from it; `--work`, `--pimc` and `--scoring` try other
   settings.
@@ -242,7 +242,7 @@ by repeating this procedure and recording the new shares here.
   output under `$HOME/gungraun/<worktree>/vellum_bench/lucca_counts/`.
 
 **Pins.** `lucca::tests::corpus_never_changes` pins the hash of every file and
-each reached state's `canonical_hash`. `decisions_never_change` runs the 156
+each reached state's `canonical_hash`. `decisions_never_change` runs the 72
 pairing decisions, Dandân's eight and Commander's eight natively at the chosen
 settings and pins a hash of each choice (as a `vellum_session::save::Chosen`)
 and the steps it spent. A change that moves either updates the pin in the same
@@ -253,7 +253,7 @@ thread, so the moves do not depend on the thread count.
 **The per-deck report.** A deck's instructions per step are the sum of the
 counts of the pairings containing it divided by the sum of their steps (a mirror
 counts once). `just count-gate` prints a table with each deck's instructions per
-step and its ratio to the median of the twelve decks, and prints the tracked
+step and its ratio to the median of the eight decks, and prints the tracked
 counts beside the total. It is how a deck that costs more than the others shows.
 
 **The trends.** `tools/src/vellum_tools/count_trend.py` keeps the gated total's
@@ -272,7 +272,7 @@ tracked and file nothing. Ignite reports the check as `counts:champion`, with
 the per-deck table in its detail.
 
 **A deck joining the pool.** When a deck is added to `lucca::DECKS`, regenerate
-the corpus under the next fixture version (`lucca-champion-decisions/v3`),
+the corpus under the next fixture version (`lucca-champion-decisions/v2`),
 keeping two positions per pairing while the cygnus total stays at most 1.8G
 instructions and dropping to the `turn` position alone otherwise. Record a bar
 on every verifier, which is reason 6 in `count-gate.toml`. If the new deck's

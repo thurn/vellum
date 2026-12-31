@@ -1,12 +1,12 @@
 {
-  "fixture": "lucca-champion-decisions/v2",
+  "fixture": "lucca-champion-decisions/v1",
   "decks": [
     "legacy-badgermole-elves",
     "legacy-badgermole-elves"
   ],
   "positions": [
     {
-      "seed": 12633839,
+      "seed": 12639983,
       "turn": 4,
       "kind": "turn",
       "board": {
@@ -16,88 +16,126 @@
           {
             "life": 19,
             "hand": [
-              "Bayou",
-              "Forest",
-              "Formidable Speaker",
-              "Fyndhorn Elves",
-              "Natural Order",
-              "Quirion Ranger",
-              "Wooded Foothills"
-            ],
-            "graveyard": [],
-            "library": 52
-          },
-          {
-            "life": 20,
-            "hand": [
               "Allosaurus Shepherd",
-              "Atraxa, Grand Unifier",
-              "Collector Ouphe",
-              "Fyndhorn Elves",
-              "Verdant Catacombs"
+              "Badgermole Cub",
+              "Dryad Arbor",
+              "Gaea's Cradle",
+              "Green Sun's Zenith",
+              "Quirion Ranger"
+            ],
+            "shown": [
+              "Badgermole Cub"
             ],
             "graveyard": [
+              "Wooded Foothills",
               "Once Upon a Time"
             ],
-            "library": 52
-          }
-        ],
-        "battlefield": [
-          {
-            "card": "Dryad Arbor",
-            "owner": 1,
-            "controller": 1,
-            "tapped": true
+            "library": 51
           },
-          {
-            "card": "Gaea's Cradle",
-            "owner": 0,
-            "controller": 0
-          },
-          {
-            "card": "Dryad Arbor",
-            "owner": 1,
-            "controller": 1,
-            "sick": true
-          }
-        ]
-      }
-    },
-    {
-      "seed": 12633836,
-      "turn": 5,
-      "kind": "reply",
-      "board": {
-        "turn": 5,
-        "active": 0,
-        "players": [
           {
             "life": 19,
             "hand": [
               "Badgermole Cub",
+              "Badgermole Cub",
+              "Bayou",
+              "Green Sun's Zenith",
+              "Natural Order",
               "Natural Order"
             ],
+            "shown": [
+              "Bayou"
+            ],
             "graveyard": [
-              "Windswept Heath"
+              "Wooded Foothills",
+              "Once Upon a Time"
             ],
-            "library": 53
-          },
-          {
-            "life": 20,
-            "hand": [
-              "Gaea's Cradle",
-              "Natural Order",
-              "Natural Order",
-              "Vibrance",
-              "Wooded Foothills"
-            ],
-            "graveyard": [],
             "library": 51
           }
         ],
         "battlefield": [
           {
-            "card": "Forest",
+            "card": "Dryad Arbor",
+            "owner": 1,
+            "controller": 1,
+            "sick": true
+          },
+          {
+            "card": "Dryad Arbor",
+            "owner": 0,
+            "controller": 0
+          }
+        ]
+      }
+    },
+    {
+      "seed": 12639983,
+      "turn": 6,
+      "kind": "reply",
+      "board": {
+        "turn": 6,
+        "active": 0,
+        "players": [
+          {
+            "life": 19,
+            "hand": [
+              "Allosaurus Shepherd",
+              "Badgermole Cub",
+              "Gaea's Cradle",
+              "Green Sun's Zenith",
+              "Quirion Ranger"
+            ],
+            "shown": [
+              "Badgermole Cub"
+            ],
+            "graveyard": [
+              "Wooded Foothills",
+              "Once Upon a Time"
+            ],
+            "library": 50
+          },
+          {
+            "life": 19,
+            "hand": [
+              "Badgermole Cub",
+              "Badgermole Cub",
+              "Bayou",
+              "Natural Order",
+              "Natural Order"
+            ],
+            "shown": [
+              "Bayou"
+            ],
+            "graveyard": [
+              "Wooded Foothills",
+              "Once Upon a Time"
+            ],
+            "library": 50,
+            "known": [
+              {
+                "depth": 0,
+                "card": "Green Sun's Zenith",
+                "by": [
+                  0,
+                  1
+                ]
+              }
+            ]
+          }
+        ],
+        "battlefield": [
+          {
+            "card": "Dryad Arbor",
+            "owner": 1,
+            "controller": 1,
+            "tapped": true
+          },
+          {
+            "card": "Dryad Arbor",
+            "owner": 0,
+            "controller": 0
+          },
+          {
+            "card": "Llanowar Elves",
             "owner": 0,
             "controller": 0
           },
@@ -107,34 +145,13 @@
             "controller": 0
           },
           {
-            "card": "Bayou",
-            "owner": 1,
-            "controller": 1,
-            "tapped": true
-          },
-          {
-            "card": "Allosaurus Shepherd",
-            "owner": 1,
-            "controller": 1
-          },
-          {
-            "card": "Llanowar Elves",
-            "owner": 0,
-            "controller": 0
-          },
-          {
-            "card": "Llanowar Elves",
-            "owner": 0,
-            "controller": 0
-          },
-          {
-            "card": "Windswept Heath",
+            "card": "Dryad Arbor",
             "owner": 1,
             "controller": 1,
             "sick": true
           },
           {
-            "card": "Fyndhorn Elves",
+            "card": "Misty Rainforest",
             "owner": 1,
             "controller": 1,
             "sick": true

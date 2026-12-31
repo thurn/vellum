@@ -1,54 +1,58 @@
 {
-  "fixture": "lucca-champion-decisions/v2",
+  "fixture": "lucca-champion-decisions/v1",
   "decks": [
     "legacy-lands",
     "legacy-doomsday"
   ],
   "positions": [
     {
-      "seed": 12635118,
-      "turn": 4,
+      "seed": 12640238,
+      "turn": 12,
       "kind": "turn",
       "board": {
-        "turn": 4,
+        "turn": 12,
         "active": 0,
         "players": [
           {
-            "life": 20,
+            "life": 18,
             "hand": [
-              "Elvish Reclaimer",
-              "Elvish Reclaimer",
+              "Crop Rotation",
+              "Maze of Ith"
+            ],
+            "shown": [
+              "Crop Rotation",
+              "Maze of Ith"
+            ],
+            "graveyard": [
               "Life from the Loam",
-              "Pithing Needle",
-              "Taiga",
               "Urza's Saga",
+              "Crop Rotation",
+              "Karakas",
               "Urza's Saga"
             ],
-            "graveyard": [],
-            "library": 53
+            "library": 47
           },
           {
-            "life": 20,
+            "life": 9,
             "hand": [
               "Dark Ritual",
               "Daze",
-              "Doomsday",
-              "Ponder",
-              "Thoughtseize"
+              "Force of Will",
+              "Force of Will",
+              "Thassa's Oracle"
             ],
-            "graveyard": [],
-            "library": 54,
+            "graveyard": [
+              "Thoughtseize",
+              "Ponder",
+              "Dark Ritual",
+              "Ponder",
+              "Street Wraith"
+            ],
+            "library": 46,
             "known": [
               {
-                "depth": 52,
-                "card": "Flow State",
-                "by": [
-                  1
-                ]
-              },
-              {
-                "depth": 53,
-                "card": "Misty Rainforest",
+                "depth": 0,
+                "card": "Lion's Eye Diamond",
                 "by": [
                   1
                 ]
@@ -58,62 +62,121 @@
         ],
         "battlefield": [
           {
-            "card": "Polluted Delta",
+            "card": "Ancient Tomb",
+            "owner": 0,
+            "controller": 0
+          },
+          {
+            "card": "Expedition Map",
+            "owner": 0,
+            "controller": 0
+          },
+          {
+            "card": "Undercity Sewers",
             "owner": 1,
-            "controller": 1
+            "controller": 1,
+            "tapped": true
+          },
+          {
+            "card": "Construct Token",
+            "owner": 0,
+            "controller": 0,
+            "token": true
           },
           {
             "card": "Thespian's Stage",
             "owner": 0,
             "controller": 0
+          },
+          {
+            "card": "Mox Diamond",
+            "owner": 0,
+            "controller": 0
+          },
+          {
+            "card": "Elvish Reclaimer",
+            "owner": 0,
+            "controller": 0
+          },
+          {
+            "card": "Underground Sea",
+            "owner": 1,
+            "controller": 1,
+            "tapped": true
+          },
+          {
+            "card": "Pithing Needle",
+            "owner": 0,
+            "controller": 0
+          },
+          {
+            "card": "Wasteland",
+            "owner": 0,
+            "controller": 0
+          },
+          {
+            "card": "Thassa's Oracle",
+            "owner": 1,
+            "controller": 1,
+            "sick": true
+          },
+          {
+            "card": "Polluted Delta",
+            "owner": 1,
+            "controller": 1,
+            "sick": true
           }
         ]
       }
     },
     {
-      "seed": 12635118,
-      "turn": 4,
+      "seed": 12640238,
+      "turn": 12,
       "kind": "reply",
       "board": {
-        "turn": 4,
+        "turn": 12,
         "active": 0,
         "players": [
           {
-            "life": 20,
+            "life": 18,
             "hand": [
-              "Elvish Reclaimer",
-              "Elvish Reclaimer",
+              "Crop Rotation",
+              "Maze of Ith"
+            ],
+            "shown": [
+              "Crop Rotation",
+              "Maze of Ith"
+            ],
+            "graveyard": [
               "Life from the Loam",
-              "Pithing Needle",
-              "Taiga",
               "Urza's Saga",
+              "Crop Rotation",
+              "Karakas",
               "Urza's Saga"
             ],
-            "graveyard": [],
-            "library": 53
+            "library": 47
           },
           {
-            "life": 20,
+            "life": 9,
             "hand": [
               "Dark Ritual",
               "Daze",
-              "Doomsday",
-              "Ponder",
-              "Thoughtseize"
+              "Force of Will",
+              "Force of Will",
+              "Thassa's Oracle"
             ],
-            "graveyard": [],
-            "library": 54,
+            "graveyard": [
+              "Thoughtseize",
+              "Ponder",
+              "Dark Ritual",
+              "Ponder",
+              "Street Wraith"
+            ],
+            "library": 46,
             "known": [
               {
-                "depth": 52,
-                "card": "Flow State",
-                "by": [
-                  1
-                ]
-              },
-              {
-                "depth": 53,
-                "card": "Misty Rainforest",
+                "depth": 0,
+                "card": "Lion's Eye Diamond",
                 "by": [
                   1
                 ]
@@ -123,14 +186,69 @@
         ],
         "battlefield": [
           {
-            "card": "Polluted Delta",
+            "card": "Ancient Tomb",
+            "owner": 0,
+            "controller": 0
+          },
+          {
+            "card": "Expedition Map",
+            "owner": 0,
+            "controller": 0
+          },
+          {
+            "card": "Undercity Sewers",
             "owner": 1,
-            "controller": 1
+            "controller": 1,
+            "tapped": true
+          },
+          {
+            "card": "Construct Token",
+            "owner": 0,
+            "controller": 0,
+            "token": true
           },
           {
             "card": "Thespian's Stage",
             "owner": 0,
             "controller": 0
+          },
+          {
+            "card": "Mox Diamond",
+            "owner": 0,
+            "controller": 0
+          },
+          {
+            "card": "Elvish Reclaimer",
+            "owner": 0,
+            "controller": 0
+          },
+          {
+            "card": "Underground Sea",
+            "owner": 1,
+            "controller": 1,
+            "tapped": true
+          },
+          {
+            "card": "Pithing Needle",
+            "owner": 0,
+            "controller": 0
+          },
+          {
+            "card": "Wasteland",
+            "owner": 0,
+            "controller": 0
+          },
+          {
+            "card": "Thassa's Oracle",
+            "owner": 1,
+            "controller": 1,
+            "sick": true
+          },
+          {
+            "card": "Polluted Delta",
+            "owner": 1,
+            "controller": 1,
+            "sick": true
           }
         ]
       }

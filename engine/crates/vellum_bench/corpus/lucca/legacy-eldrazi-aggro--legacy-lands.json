@@ -1,33 +1,40 @@
 {
-  "fixture": "lucca-champion-decisions/v2",
+  "fixture": "lucca-champion-decisions/v1",
   "decks": [
     "legacy-eldrazi-aggro",
     "legacy-lands"
   ],
   "positions": [
     {
-      "seed": 12637422,
-      "turn": 4,
+      "seed": 12641518,
+      "turn": 5,
       "kind": "turn",
       "board": {
-        "turn": 4,
+        "turn": 5,
         "active": 1,
         "players": [
           {
             "life": 20,
             "hand": [
               "Elvish Reclaimer",
-              "Malevolent Rumble",
-              "Urza's Saga"
+              "Exploration",
+              "Exploration",
+              "Exploration",
+              "Malevolent Rumble"
             ],
-            "graveyard": [
-              "Dark Depths"
-            ],
+            "graveyard": [],
             "library": 54,
             "known": [
               {
+                "depth": 52,
+                "card": "Pithing Needle",
+                "by": [
+                  0
+                ]
+              },
+              {
                 "depth": 53,
-                "card": "Life from the Loam",
+                "card": "Expedition Map",
                 "by": [
                   0
                 ]
@@ -35,79 +42,92 @@
             ]
           },
           {
-            "life": 18,
+            "life": 20,
             "hand": [
               "Eldrazi Linebreaker",
-              "It That Heralds the End",
-              "Kozilek's Command",
-              "Kozilek's Command",
-              "Thought-Knot Seer",
-              "Wasteland"
+              "Reality Smasher",
+              "Reality Smasher",
+              "Thought-Knot Seer"
             ],
-            "graveyard": [],
+            "graveyard": [
+              "Chalice of the Void"
+            ],
             "library": 52
           }
         ],
         "battlefield": [
           {
-            "card": "Maze of Ith",
-            "owner": 0,
-            "controller": 0
-          },
-          {
-            "card": "Ancient Tomb",
+            "card": "Eye of Ugin",
             "owner": 1,
             "controller": 1
           },
           {
             "card": "Chalice of the Void",
             "owner": 1,
-            "controller": 1,
+            "controller": 1
+          },
+          {
+            "card": "Maze of Ith",
+            "owner": 0,
+            "controller": 0
+          },
+          {
+            "card": "Cavern of Souls",
+            "owner": 1,
+            "controller": 1
+          },
+          {
+            "card": "Dark Depths",
+            "owner": 0,
+            "controller": 0,
+            "sick": true,
             "counters": [
               {
-                "kind": "charge",
-                "count": 1
+                "kind": "ice",
+                "count": 10
               }
             ]
-          },
-          {
-            "card": "Ghost Quarter",
-            "owner": 0,
-            "controller": 0,
-            "sick": true
-          },
-          {
-            "card": "Mox Diamond",
-            "owner": 0,
-            "controller": 0,
-            "sick": true
           }
         ]
       }
     },
     {
-      "seed": 12637422,
-      "turn": 4,
+      "seed": 12641518,
+      "turn": 7,
       "kind": "reply",
       "board": {
-        "turn": 4,
+        "turn": 7,
         "active": 1,
         "players": [
           {
             "life": 20,
             "hand": [
               "Elvish Reclaimer",
-              "Malevolent Rumble",
+              "Exploration",
+              "Exploration",
+              "Urza's Saga"
+            ],
+            "shown": [
               "Urza's Saga"
             ],
             "graveyard": [
-              "Dark Depths"
+              "Malevolent Rumble",
+              "Crop Rotation",
+              "Boseiju, Who Endures",
+              "Wasteland"
             ],
-            "library": 54,
+            "library": 49,
             "known": [
               {
-                "depth": 53,
-                "card": "Life from the Loam",
+                "depth": 47,
+                "card": "Pithing Needle",
+                "by": [
+                  0
+                ]
+              },
+              {
+                "depth": 48,
+                "card": "Expedition Map",
                 "by": [
                   0
                 ]
@@ -115,49 +135,70 @@
             ]
           },
           {
-            "life": 18,
+            "life": 20,
             "hand": [
               "Eldrazi Linebreaker",
-              "It That Heralds the End",
-              "Kozilek's Command",
-              "Kozilek's Command",
-              "Thought-Knot Seer",
-              "Wasteland"
+              "Reality Smasher",
+              "Reality Smasher",
+              "Thought-Knot Seer"
             ],
-            "graveyard": [],
-            "library": 52
+            "graveyard": [
+              "Chalice of the Void",
+              "Chalice of the Void"
+            ],
+            "library": 51
           }
         ],
         "battlefield": [
           {
-            "card": "Maze of Ith",
-            "owner": 0,
-            "controller": 0
-          },
-          {
-            "card": "Ancient Tomb",
+            "card": "Eye of Ugin",
             "owner": 1,
             "controller": 1
           },
           {
             "card": "Chalice of the Void",
             "owner": 1,
-            "controller": 1,
+            "controller": 1
+          },
+          {
+            "card": "Maze of Ith",
+            "owner": 0,
+            "controller": 0,
+            "tapped": true
+          },
+          {
+            "card": "Cavern of Souls",
+            "owner": 1,
+            "controller": 1
+          },
+          {
+            "card": "Dark Depths",
+            "owner": 0,
+            "controller": 0,
+            "tapped": true,
             "counters": [
               {
-                "kind": "charge",
-                "count": 1
+                "kind": "ice",
+                "count": 10
               }
             ]
           },
           {
-            "card": "Ghost Quarter",
+            "card": "Yavimaya, Cradle of Growth",
             "owner": 0,
             "controller": 0,
+            "tapped": true,
             "sick": true
           },
           {
-            "card": "Mox Diamond",
+            "card": "Eldrazi Spawn Token",
+            "owner": 0,
+            "controller": 0,
+            "token": true,
+            "sick": true
+          },
+          {
+            "card": "Exploration",
             "owner": 0,
             "controller": 0,
             "sick": true

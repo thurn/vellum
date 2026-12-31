@@ -94,11 +94,17 @@ fn decklist(path: &str) -> (List, List) {
     (main, sideboard)
 }
 
-/// Each deck of `TEST_DECKS` matches its `docs/sample-decks/<key>.txt` file, main deck and
-/// sideboard, in the file's order.
+/// Each deck of `TEST_DECKS`, and each Legacy deck its comment says is left out of it, matches its
+/// `docs/sample-decks/<key>.txt` file, main deck and sideboard, in the file's order.
 #[test]
 fn the_test_decks_match_their_decklist_files() {
-    for &key in decks::TEST_DECKS {
+    let left_out = [
+        "legacy-beseech-storm",
+        "legacy-cephalid-breakfast",
+        "legacy-mystic-forge",
+        "legacy-goblin-welder",
+    ];
+    for &key in decks::TEST_DECKS.iter().chain(&left_out) {
         let path = format!("docs/sample-decks/{key}.txt");
         let deck = decks::named(key).unwrap();
         let (main, sideboard) = decklist(&path);

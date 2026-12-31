@@ -1,12 +1,12 @@
 {
-  "fixture": "lucca-champion-decisions/v2",
+  "fixture": "lucca-champion-decisions/v1",
   "decks": [
     "legacy-omni-aluren",
     "legacy-deadguy-ale"
   ],
   "positions": [
     {
-      "seed": 12644846,
+      "seed": 12645870,
       "turn": 4,
       "kind": "turn",
       "board": {
@@ -14,39 +14,36 @@
         "active": 0,
         "players": [
           {
-            "life": 19,
+            "life": 20,
             "hand": [
-              "Brainstorm",
-              "Force of Will",
+              "Ancient Tomb",
+              "Atraxa, Grand Unifier",
+              "Atraxa, Grand Unifier",
+              "Misty Rainforest",
               "Misty Rainforest",
               "Ponder",
-              "Stock Up",
               "Stock Up"
             ],
-            "shown": [
-              "Brainstorm",
-              "Force of Will",
-              "Misty Rainforest",
-              "Ponder",
-              "Stock Up",
-              "Stock Up"
-            ],
-            "graveyard": [
-              "Show and Tell"
-            ],
+            "graveyard": [],
             "library": 52
           },
           {
-            "life": 19,
+            "life": 20,
             "hand": [
               "Ajani, Nacatl Pariah",
-              "Overlord of the Balemurk",
-              "Swords to Plowshares",
-              "Thoughtseize",
-              "Thoughtseize"
+              "Ajani, Nacatl Pariah",
+              "Karakas",
+              "Staff of the Storyteller",
+              "Wasteland"
+            ],
+            "shown": [
+              "Ajani, Nacatl Pariah",
+              "Ajani, Nacatl Pariah",
+              "Staff of the Storyteller",
+              "Wasteland"
             ],
             "graveyard": [
-              "Thoughtseize"
+              "Cabal Therapy"
             ],
             "library": 52
           }
@@ -55,124 +52,80 @@
           {
             "card": "Scrubland",
             "owner": 1,
-            "controller": 1,
-            "tapped": true
+            "controller": 1
           },
           {
-            "card": "Ocelot Pride",
-            "owner": 1,
-            "controller": 1,
-            "tapped": true
-          },
-          {
-            "card": "Ancient Tomb",
+            "card": "City of Traitors",
             "owner": 0,
             "controller": 0
           },
           {
-            "card": "Cat Token",
+            "card": "Marsh Flats",
             "owner": 1,
             "controller": 1,
-            "token": true,
             "sick": true
           }
         ]
       }
     },
     {
-      "seed": 12644846,
-      "turn": 6,
+      "seed": 12645870,
+      "turn": 4,
       "kind": "reply",
       "board": {
-        "turn": 6,
+        "turn": 4,
         "active": 0,
         "players": [
           {
-            "life": 16,
+            "life": 20,
             "hand": [
-              "Brainstorm",
-              "Force of Will",
-              "Ponder",
-              "Show and Tell"
-            ],
-            "shown": [
-              "Brainstorm",
-              "Force of Will",
-              "Ponder",
-              "Show and Tell"
-            ],
-            "graveyard": [
-              "Stock Up",
-              "Stock Up",
+              "Ancient Tomb",
+              "Atraxa, Grand Unifier",
+              "Atraxa, Grand Unifier",
               "Misty Rainforest",
-              "Show and Tell"
+              "Misty Rainforest",
+              "Ponder",
+              "Stock Up"
             ],
-            "library": 50,
-            "known": [
-              {
-                "depth": 0,
-                "card": "Polluted Delta",
-                "by": [
-                  0
-                ]
-              }
-            ]
+            "graveyard": [],
+            "library": 52
           },
           {
             "life": 20,
             "hand": [
               "Ajani, Nacatl Pariah",
-              "Overlord of the Balemurk",
-              "Swords to Plowshares",
-              "Thoughtseize",
-              "Thoughtseize"
+              "Ajani, Nacatl Pariah",
+              "Karakas",
+              "Staff of the Storyteller",
+              "Wasteland"
             ],
             "shown": [
               "Ajani, Nacatl Pariah",
-              "Overlord of the Balemurk",
-              "Swords to Plowshares",
-              "Thoughtseize",
-              "Thoughtseize"
+              "Ajani, Nacatl Pariah",
+              "Staff of the Storyteller",
+              "Wasteland"
             ],
             "graveyard": [
-              "Thoughtseize"
+              "Cabal Therapy"
             ],
-            "exile": [
-              {
-                "card": "Cabal Therapy"
-              }
-            ],
-            "library": 51
+            "library": 52
           }
         ],
         "battlefield": [
           {
             "card": "Scrubland",
             "owner": 1,
-            "controller": 1,
-            "tapped": true
+            "controller": 1
           },
           {
-            "card": "Ocelot Pride",
-            "owner": 1,
-            "controller": 1,
-            "tapped": true
-          },
-          {
-            "card": "Ancient Tomb",
+            "card": "City of Traitors",
             "owner": 0,
             "controller": 0
           },
           {
-            "card": "Hedge Maze",
-            "owner": 0,
-            "controller": 0
-          },
-          {
-            "card": "Cat Token",
+            "card": "Marsh Flats",
             "owner": 1,
             "controller": 1,
-            "token": true,
             "sick": true
           }
         ]

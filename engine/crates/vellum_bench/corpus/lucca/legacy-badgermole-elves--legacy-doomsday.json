@@ -1,12 +1,12 @@
 {
-  "fixture": "lucca-champion-decisions/v2",
+  "fixture": "lucca-champion-decisions/v1",
   "decks": [
     "legacy-badgermole-elves",
     "legacy-doomsday"
   ],
   "positions": [
     {
-      "seed": 12633582,
+      "seed": 12639726,
       "turn": 5,
       "kind": "turn",
       "board": {
@@ -16,62 +16,51 @@
           {
             "life": 19,
             "hand": [
-              "Allosaurus Shepherd",
-              "Boseiju, Who Endures",
+              "Badgermole Cub",
+              "Collector Ouphe",
+              "Craterhoof Behemoth",
+              "Elvish Mystic",
               "Forest",
-              "Natural Order",
-              "Wirewood Symbiote"
+              "Green Sun's Zenith"
             ],
             "graveyard": [
-              "Misty Rainforest"
+              "Wooded Foothills"
             ],
             "library": 51
           },
           {
-            "life": 18,
+            "life": 19,
             "hand": [
               "Dark Ritual",
-              "Doomsday",
+              "Dark Ritual",
               "Doomsday",
               "Flow State",
-              "Polluted Delta",
+              "Flow State",
+              "Ponder",
               "Thassa's Oracle"
             ],
             "graveyard": [
-              "Street Wraith"
+              "Thoughtseize",
+              "Ponder",
+              "Polluted Delta"
             ],
-            "library": 50
+            "library": 49
           }
         ],
         "battlefield": [
           {
-            "card": "Scalding Tarn",
-            "owner": 1,
-            "controller": 1
+            "card": "Dryad Arbor",
+            "owner": 0,
+            "controller": 0
           },
           {
-            "card": "Lotus Petal",
+            "card": "Island",
             "owner": 1,
-            "controller": 1
+            "controller": 1,
+            "tapped": true
           },
           {
             "card": "Forest",
-            "owner": 0,
-            "controller": 0
-          },
-          {
-            "card": "Llanowar Elves",
-            "owner": 0,
-            "controller": 0
-          },
-          {
-            "card": "Swamp",
-            "owner": 1,
-            "controller": 1,
-            "sick": true
-          },
-          {
-            "card": "Dryad Arbor",
             "owner": 0,
             "controller": 0
           }
@@ -79,41 +68,41 @@
       }
     },
     {
-      "seed": 12633582,
-      "turn": 5,
+      "seed": 12639727,
+      "turn": 4,
       "kind": "reply",
       "board": {
-        "turn": 5,
+        "turn": 4,
         "active": 0,
         "players": [
           {
             "life": 19,
             "hand": [
-              "Allosaurus Shepherd",
-              "Boseiju, Who Endures",
-              "Forest",
-              "Natural Order",
+              "Atraxa, Grand Unifier",
+              "Badgermole Cub",
+              "Badgermole Cub",
+              "Quirion Ranger",
+              "Vibrance",
+              "Windswept Heath",
               "Wirewood Symbiote"
             ],
             "graveyard": [
-              "Misty Rainforest"
+              "Wooded Foothills"
             ],
             "library": 51
           },
           {
-            "life": 18,
+            "life": 20,
             "hand": [
-              "Dark Ritual",
-              "Doomsday",
-              "Doomsday",
-              "Flow State",
-              "Polluted Delta",
-              "Thassa's Oracle"
+              "Daze",
+              "Force of Will",
+              "Island",
+              "Ponder",
+              "Ponder",
+              "Underground Sea"
             ],
-            "graveyard": [
-              "Street Wraith"
-            ],
-            "library": 50
+            "graveyard": [],
+            "library": 52
           }
         ],
         "battlefield": [
@@ -123,28 +112,13 @@
             "controller": 1
           },
           {
-            "card": "Lotus Petal",
-            "owner": 1,
-            "controller": 1
-          },
-          {
-            "card": "Forest",
-            "owner": 0,
-            "controller": 0
-          },
-          {
-            "card": "Llanowar Elves",
-            "owner": 0,
-            "controller": 0
-          },
-          {
-            "card": "Swamp",
+            "card": "Polluted Delta",
             "owner": 1,
             "controller": 1,
             "sick": true
           },
           {
-            "card": "Dryad Arbor",
+            "card": "Forest",
             "owner": 0,
             "controller": 0
           }

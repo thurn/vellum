@@ -1,12 +1,12 @@
 {
-  "fixture": "lucca-champion-decisions/v2",
+  "fixture": "lucca-champion-decisions/v1",
   "decks": [
     "legacy-doomsday",
     "legacy-doomsday"
   ],
   "positions": [
     {
-      "seed": 12632302,
+      "seed": 12639470,
       "turn": 5,
       "kind": "turn",
       "board": {
@@ -14,27 +14,47 @@
         "active": 0,
         "players": [
           {
-            "life": 20,
+            "life": 19,
             "hand": [
-              "Dark Ritual",
-              "Force of Will",
-              "Personal Tutor",
-              "Ponder",
-              "Thassa's Oracle",
-              "Thoughtseize"
+              "Doomsday",
+              "Flow State",
+              "Island"
             ],
-            "graveyard": [],
-            "library": 54,
+            "graveyard": [
+              "Force of Will",
+              "Brainstorm",
+              "Lotus Petal"
+            ],
+            "exile": [
+              {
+                "card": "Brainstorm"
+              }
+            ],
+            "library": 53,
             "known": [
               {
-                "depth": 52,
-                "card": "Consider",
+                "depth": 0,
+                "card": "Thoughtseize",
                 "by": [
                   0
                 ]
               },
               {
-                "depth": 53,
+                "depth": 1,
+                "card": "Brainstorm",
+                "by": [
+                  0
+                ]
+              },
+              {
+                "depth": 51,
+                "card": "Polluted Delta",
+                "by": [
+                  0
+                ]
+              },
+              {
+                "depth": 52,
                 "card": "Underground Sea",
                 "by": [
                   0
@@ -43,48 +63,28 @@
             ]
           },
           {
-            "life": 20,
+            "life": 18,
             "hand": [
-              "Flow State",
-              "Polluted Delta",
-              "Ponder",
-              "Thoughtseize"
+              "Force of Will",
+              "Undercity Sewers"
             ],
-            "graveyard": [],
-            "library": 54,
-            "known": [
-              {
-                "depth": 51,
-                "card": "Scalding Tarn",
-                "by": [
-                  1
-                ]
-              },
-              {
-                "depth": 52,
-                "card": "Brainstorm",
-                "by": [
-                  1
-                ]
-              },
-              {
-                "depth": 53,
-                "card": "Lotus Petal",
-                "by": [
-                  1
-                ]
-              }
-            ]
+            "shown": [
+              "Undercity Sewers"
+            ],
+            "graveyard": [
+              "Edge of Autumn",
+              "Underground Sea",
+              "Daze",
+              "Scalding Tarn",
+              "Flow State",
+              "Scalding Tarn"
+            ],
+            "library": 51
           }
         ],
         "battlefield": [
           {
-            "card": "Cavern of Souls",
-            "owner": 1,
-            "controller": 1
-          },
-          {
-            "card": "Polluted Delta",
+            "card": "Thassa's Oracle",
             "owner": 1,
             "controller": 1,
             "sick": true
@@ -93,35 +93,48 @@
       }
     },
     {
-      "seed": 12632302,
-      "turn": 5,
+      "seed": 12639470,
+      "turn": 7,
       "kind": "reply",
       "board": {
-        "turn": 5,
+        "turn": 7,
         "active": 0,
         "players": [
           {
-            "life": 20,
+            "life": 18,
             "hand": [
-              "Dark Ritual",
-              "Force of Will",
-              "Personal Tutor",
-              "Ponder",
-              "Thassa's Oracle",
+              "Doomsday",
+              "Flow State",
               "Thoughtseize"
             ],
-            "graveyard": [],
-            "library": 54,
+            "graveyard": [
+              "Force of Will",
+              "Brainstorm",
+              "Lotus Petal"
+            ],
+            "exile": [
+              {
+                "card": "Brainstorm"
+              }
+            ],
+            "library": 52,
             "known": [
               {
-                "depth": 52,
-                "card": "Consider",
+                "depth": 0,
+                "card": "Brainstorm",
                 "by": [
                   0
                 ]
               },
               {
-                "depth": 53,
+                "depth": 50,
+                "card": "Polluted Delta",
+                "by": [
+                  0
+                ]
+              },
+              {
+                "depth": 51,
                 "card": "Underground Sea",
                 "by": [
                   0
@@ -130,50 +143,40 @@
             ]
           },
           {
-            "life": 20,
+            "life": 18,
             "hand": [
-              "Flow State",
-              "Polluted Delta",
-              "Ponder",
-              "Thoughtseize"
+              "Daze",
+              "Force of Will"
             ],
-            "graveyard": [],
-            "library": 54,
-            "known": [
-              {
-                "depth": 51,
-                "card": "Scalding Tarn",
-                "by": [
-                  1
-                ]
-              },
-              {
-                "depth": 52,
-                "card": "Brainstorm",
-                "by": [
-                  1
-                ]
-              },
-              {
-                "depth": 53,
-                "card": "Lotus Petal",
-                "by": [
-                  1
-                ]
-              }
-            ]
+            "graveyard": [
+              "Personal Tutor",
+              "Edge of Autumn",
+              "Underground Sea",
+              "Daze",
+              "Scalding Tarn",
+              "Flow State",
+              "Scalding Tarn"
+            ],
+            "library": 49
           }
         ],
         "battlefield": [
           {
-            "card": "Cavern of Souls",
-            "owner": 1,
-            "controller": 1
-          },
-          {
-            "card": "Polluted Delta",
+            "card": "Thassa's Oracle",
             "owner": 1,
             "controller": 1,
+            "tapped": true
+          },
+          {
+            "card": "Island",
+            "owner": 0,
+            "controller": 0
+          },
+          {
+            "card": "Undercity Sewers",
+            "owner": 1,
+            "controller": 1,
+            "tapped": true,
             "sick": true
           }
         ]

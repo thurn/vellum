@@ -1,5 +1,5 @@
 {
-  "fixture": "lucca-champion-decisions/v2",
+  "fixture": "lucca-champion-decisions/v1",
   "decks": [
     "dimir-hogaak",
     "legacy-lands"
@@ -7,40 +7,27 @@
   "positions": [
     {
       "seed": 12647150,
-      "turn": 5,
+      "turn": 4,
       "kind": "turn",
       "board": {
-        "turn": 5,
+        "turn": 4,
         "active": 1,
         "players": [
           {
             "life": 20,
             "hand": [
-              "Malevolent Rumble"
+              "Forest",
+              "Mox Diamond",
+              "Wasteland"
             ],
             "graveyard": [
-              "Elvish Reclaimer",
-              "Ghost Quarter"
+              "Thespian's Stage"
             ],
-            "library": 55,
+            "library": 54,
             "known": [
               {
-                "depth": 52,
-                "card": "Wasteland",
-                "by": [
-                  0
-                ]
-              },
-              {
                 "depth": 53,
-                "card": "Thespian's Stage",
-                "by": [
-                  0
-                ]
-              },
-              {
-                "depth": 54,
-                "card": "Exploration",
+                "card": "Dark Depths",
                 "by": [
                   0
                 ]
@@ -48,42 +35,112 @@
             ]
           },
           {
-            "life": 17,
+            "life": 19,
             "hand": [
-              "Daze",
-              "Daze",
-              "Misty Rainforest"
-            ],
-            "graveyard": [
-              "Misty Rainforest",
-              "Force of Will",
-              "Moonshadow",
               "Brainstorm",
-              "Kaito, Bane of Nightmares",
+              "Daze",
+              "Daze",
+              "Force of Will",
+              "Stitcher's Supplier",
+              "Swamp",
               "Verdant Catacombs"
             ],
-            "exile": [
-              {
-                "card": "Brainstorm"
-              }
+            "graveyard": [
+              "Brainstorm",
+              "Misty Rainforest"
             ],
-            "library": 47
+            "library": 50
           }
         ],
         "battlefield": [
           {
-            "card": "Forest",
-            "owner": 0,
-            "controller": 0,
-            "tapped": true
-          },
-          {
-            "card": "Exploration",
+            "card": "Yavimaya, Cradle of Growth",
             "owner": 0,
             "controller": 0
           },
           {
             "card": "Mox Diamond",
+            "owner": 0,
+            "controller": 0
+          },
+          {
+            "card": "Bojuka Bog",
+            "owner": 0,
+            "controller": 0,
+            "tapped": true,
+            "sick": true
+          },
+          {
+            "card": "Undercity Sewers",
+            "owner": 1,
+            "controller": 1
+          }
+        ]
+      }
+    },
+    {
+      "seed": 12647150,
+      "turn": 6,
+      "kind": "reply",
+      "board": {
+        "turn": 6,
+        "active": 1,
+        "players": [
+          {
+            "life": 20,
+            "hand": [
+              "Disruptor Flute",
+              "Wasteland"
+            ],
+            "graveyard": [
+              "Mox Diamond",
+              "Thespian's Stage"
+            ],
+            "library": 53,
+            "known": [
+              {
+                "depth": 52,
+                "card": "Dark Depths",
+                "by": [
+                  0
+                ]
+              }
+            ]
+          },
+          {
+            "life": 19,
+            "hand": [
+              "Daze",
+              "Daze",
+              "Force of Will",
+              "Force of Will",
+              "Verdant Catacombs",
+              "Wasteland"
+            ],
+            "graveyard": [
+              "Kaito, Bane of Nightmares",
+              "Thoughtseize",
+              "Stitcher's Supplier",
+              "Brainstorm",
+              "Brainstorm",
+              "Misty Rainforest"
+            ],
+            "library": 45
+          }
+        ],
+        "battlefield": [
+          {
+            "card": "Yavimaya, Cradle of Growth",
+            "owner": 0,
+            "controller": 0
+          },
+          {
+            "card": "Mox Diamond",
+            "owner": 0,
+            "controller": 0
+          },
+          {
+            "card": "Bojuka Bog",
             "owner": 0,
             "controller": 0
           },
@@ -93,139 +150,17 @@
             "controller": 1
           },
           {
-            "card": "Stitcher's Supplier",
+            "card": "Swamp",
             "owner": 1,
             "controller": 1
           },
           {
-            "card": "Underground Sea",
+            "card": "Dark Matter Manipulator",
             "owner": 1,
             "controller": 1
-          }
-        ]
-      }
-    },
-    {
-      "seed": 12647150,
-      "turn": 11,
-      "kind": "reply",
-      "board": {
-        "turn": 11,
-        "active": 1,
-        "players": [
-          {
-            "life": 4,
-            "hand": [
-              "Icetill Explorer"
-            ],
-            "shown": [
-              "Icetill Explorer"
-            ],
-            "graveyard": [
-              "Life from the Loam",
-              "Urza's Saga",
-              "Malevolent Rumble",
-              "Boseiju, Who Endures",
-              "Maze of Ith",
-              "Mox Diamond",
-              "Talon Gates of Madara",
-              "Elvish Reclaimer",
-              "Malevolent Rumble",
-              "Mox Diamond",
-              "Crop Rotation",
-              "Elvish Reclaimer",
-              "Ghost Quarter"
-            ],
-            "library": 43
           },
-          {
-            "life": 14,
-            "hand": [
-              "Daze",
-              "Undercity Sewers"
-            ],
-            "shown": [
-              "Undercity Sewers"
-            ],
-            "graveyard": [
-              "Daze",
-              "Dryad Arbor",
-              "Thoughtseize",
-              "Mockingbird",
-              "Dark Matter Manipulator",
-              "Mockingbird",
-              "Misty Rainforest",
-              "Wasteland",
-              "Daze",
-              "Verdant Catacombs",
-              "Misty Rainforest",
-              "Force of Will",
-              "Moonshadow",
-              "Brainstorm",
-              "Kaito, Bane of Nightmares",
-              "Verdant Catacombs"
-            ],
-            "exile": [
-              {
-                "card": "Brainstorm"
-              }
-            ],
-            "library": 37
-          }
-        ],
-        "battlefield": [
           {
             "card": "Forest",
-            "owner": 0,
-            "controller": 0,
-            "tapped": true
-          },
-          {
-            "card": "Exploration",
-            "owner": 0,
-            "controller": 0
-          },
-          {
-            "card": "Mox Diamond",
-            "owner": 0,
-            "controller": 0,
-            "tapped": true
-          },
-          {
-            "card": "Stitcher's Supplier",
-            "owner": 1,
-            "controller": 1
-          },
-          {
-            "card": "Underground Sea",
-            "owner": 1,
-            "controller": 1
-          },
-          {
-            "card": "Dark Matter Manipulator",
-            "owner": 1,
-            "controller": 1
-          },
-          {
-            "card": "Eldrazi Spawn Token",
-            "owner": 0,
-            "controller": 0,
-            "token": true
-          },
-          {
-            "card": "Dark Matter Manipulator",
-            "owner": 1,
-            "controller": 1
-          },
-          {
-            "card": "Construct Token",
-            "owner": 0,
-            "controller": 0,
-            "token": true,
-            "tapped": true
-          },
-          {
-            "card": "Expedition Map",
             "owner": 0,
             "controller": 0,
             "sick": true

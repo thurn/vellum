@@ -1,5 +1,5 @@
 {
-  "fixture": "lucca-champion-decisions/v2",
+  "fixture": "lucca-champion-decisions/v1",
   "decks": [
     "dimir-hogaak",
     "legacy-deadguy-ale"
@@ -7,96 +7,48 @@
   "positions": [
     {
       "seed": 12647662,
-      "turn": 5,
+      "turn": 6,
       "kind": "turn",
       "board": {
-        "turn": 5,
+        "turn": 6,
         "active": 1,
         "players": [
           {
             "life": 16,
             "hand": [
-              "Ajani, Nacatl Pariah",
-              "Ocelot Pride",
-              "Staff of the Storyteller",
-              "Wasteland"
+              "Arid Mesa",
+              "Swords to Plowshares"
             ],
             "graveyard": [
               "Arid Mesa",
-              "Thoughtseize",
-              "Marsh Flats"
+              "Thoughtseize"
             ],
-            "library": 50
+            "library": 51
           },
           {
-            "life": 20,
+            "life": 19,
             "hand": [
-              "Hogaak, Arisen Necropolis"
+              "Daze",
+              "Force of Will",
+              "Kaito, Bane of Nightmares",
+              "Mockingbird",
+              "Stitcher's Supplier",
+              "Stitcher's Supplier"
             ],
             "shown": [
-              "Hogaak, Arisen Necropolis"
+              "Daze",
+              "Force of Will",
+              "Kaito, Bane of Nightmares",
+              "Stitcher's Supplier"
             ],
             "graveyard": [
-              "Moonshadow",
-              "Brainstorm"
+              "Verdant Catacombs",
+              "Dark Matter Manipulator"
             ],
-            "exile": [
-              {
-                "card": "Brainstorm"
-              },
-              {
-                "card": "Moonshadow"
-              },
-              {
-                "card": "Moonshadow"
-              },
-              {
-                "card": "Verdant Catacombs"
-              },
-              {
-                "card": "Verdant Catacombs"
-              }
-            ],
-            "library": 48,
-            "known": [
-              {
-                "depth": 46,
-                "card": "Force of Will",
-                "by": [
-                  1
-                ]
-              },
-              {
-                "depth": 47,
-                "card": "Daze",
-                "by": [
-                  1
-                ]
-              }
-            ]
+            "library": 51
           }
         ],
         "battlefield": [
-          {
-            "card": "Underground Sea",
-            "owner": 1,
-            "controller": 1
-          },
-          {
-            "card": "Dark Matter Manipulator",
-            "owner": 1,
-            "controller": 1
-          },
-          {
-            "card": "Stitcher's Supplier",
-            "owner": 1,
-            "controller": 1
-          },
-          {
-            "card": "Hogaak, Arisen Necropolis",
-            "owner": 1,
-            "controller": 1
-          },
           {
             "card": "Swamp",
             "owner": 0,
@@ -104,147 +56,15 @@
             "tapped": true
           },
           {
-            "card": "Scrubland",
-            "owner": 0,
-            "controller": 0,
-            "tapped": true,
-            "sick": true
-          },
-          {
-            "card": "Guide of Souls",
-            "owner": 0,
-            "controller": 0,
-            "sick": true
-          }
-        ]
-      }
-    },
-    {
-      "seed": 12647662,
-      "turn": 7,
-      "kind": "reply",
-      "board": {
-        "turn": 7,
-        "active": 1,
-        "players": [
-          {
-            "life": 12,
-            "hand": [
-              "Staff of the Storyteller",
-              "Wasteland"
-            ],
-            "graveyard": [
-              "Arid Mesa",
-              "Thoughtseize",
-              "Marsh Flats"
-            ],
-            "library": 49,
-            "counters": [
-              {
-                "kind": "energy",
-                "count": 4
-              }
-            ]
-          },
-          {
-            "life": 20,
-            "hand": [],
-            "graveyard": [
-              "Hogaak, Arisen Necropolis"
-            ],
-            "exile": [
-              {
-                "card": "Brainstorm"
-              },
-              {
-                "card": "Brainstorm"
-              },
-              {
-                "card": "Kaito, Bane of Nightmares"
-              },
-              {
-                "card": "Mockingbird"
-              },
-              {
-                "card": "Moonshadow"
-              },
-              {
-                "card": "Moonshadow"
-              },
-              {
-                "card": "Moonshadow"
-              },
-              {
-                "card": "Verdant Catacombs"
-              },
-              {
-                "card": "Verdant Catacombs"
-              },
-              {
-                "card": "Wasteland"
-              }
-            ],
-            "library": 44,
-            "known": [
-              {
-                "depth": 42,
-                "card": "Force of Will",
-                "by": [
-                  1
-                ]
-              },
-              {
-                "depth": 43,
-                "card": "Daze",
-                "by": [
-                  1
-                ]
-              }
-            ]
-          }
-        ],
-        "battlefield": [
-          {
-            "card": "Underground Sea",
+            "card": "Dryad Arbor",
             "owner": 1,
             "controller": 1
           },
           {
-            "card": "Dark Matter Manipulator",
-            "owner": 1,
-            "controller": 1
-          },
-          {
-            "card": "Stitcher's Supplier",
-            "owner": 1,
-            "controller": 1
-          },
-          {
-            "card": "Swamp",
+            "card": "Shadowy Backstreet",
             "owner": 0,
             "controller": 0,
             "tapped": true
-          },
-          {
-            "card": "Scrubland",
-            "owner": 0,
-            "controller": 0,
-            "tapped": true
-          },
-          {
-            "card": "Guide of Souls",
-            "owner": 0,
-            "controller": 0
-          },
-          {
-            "card": "Dark Matter Manipulator",
-            "owner": 1,
-            "controller": 1
-          },
-          {
-            "card": "Hogaak, Arisen Necropolis",
-            "owner": 1,
-            "controller": 1
           },
           {
             "card": "Ocelot Pride",
@@ -253,7 +73,7 @@
             "sick": true
           },
           {
-            "card": "Scrubland",
+            "card": "Karakas",
             "owner": 0,
             "controller": 0,
             "tapped": true,
@@ -271,12 +91,77 @@
             "controller": 0,
             "token": true,
             "sick": true
+          }
+        ]
+      }
+    },
+    {
+      "seed": 12647662,
+      "turn": 4,
+      "kind": "reply",
+      "board": {
+        "turn": 4,
+        "active": 1,
+        "players": [
+          {
+            "life": 18,
+            "hand": [
+              "Arid Mesa",
+              "Karakas",
+              "Ocelot Pride",
+              "Swords to Plowshares"
+            ],
+            "graveyard": [
+              "Thoughtseize"
+            ],
+            "library": 53,
+            "known": [
+              {
+                "depth": 52,
+                "card": "Thoughtseize",
+                "by": [
+                  0
+                ]
+              }
+            ]
           },
           {
-            "card": "Cat Token",
+            "life": 19,
+            "hand": [
+              "Daze",
+              "Force of Will",
+              "Kaito, Bane of Nightmares",
+              "Stitcher's Supplier",
+              "Stitcher's Supplier"
+            ],
+            "shown": [
+              "Daze",
+              "Force of Will",
+              "Kaito, Bane of Nightmares",
+              "Stitcher's Supplier"
+            ],
+            "graveyard": [
+              "Verdant Catacombs",
+              "Dark Matter Manipulator"
+            ],
+            "library": 52
+          }
+        ],
+        "battlefield": [
+          {
+            "card": "Swamp",
+            "owner": 0,
+            "controller": 0
+          },
+          {
+            "card": "Dryad Arbor",
+            "owner": 1,
+            "controller": 1
+          },
+          {
+            "card": "Arid Mesa",
             "owner": 0,
             "controller": 0,
-            "token": true,
             "sick": true
           }
         ]

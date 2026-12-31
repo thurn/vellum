@@ -2796,7 +2796,7 @@ confirmed with ABBA ratios and their intervals, which an unattended run can take
 at any time; no time target is a gate, because load moves absolute times.
 
 **The champion decision benchmark** is the workload the targets are measured on:
-a pinned corpus of decisions from every pairing of the twelve Legacy decks and
+a pinned corpus of decisions from every pairing of the eight Legacy decks and
 from Dandân, each made by the app's champion on one thread at a small step
 budget ([benchmarking.md](benchmarking.md#the-champion-decision-benchmark)). It
 counts instructions, reports instructions per step for each deck, and its

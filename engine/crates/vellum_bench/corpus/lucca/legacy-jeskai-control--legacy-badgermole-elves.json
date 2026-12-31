@@ -1,12 +1,12 @@
 {
-  "fixture": "lucca-champion-decisions/v2",
+  "fixture": "lucca-champion-decisions/v1",
   "decks": [
     "legacy-jeskai-control",
     "legacy-badgermole-elves"
   ],
   "positions": [
     {
-      "seed": 12641518,
+      "seed": 12643566,
       "turn": 5,
       "kind": "turn",
       "board": {
@@ -14,161 +14,44 @@
         "active": 1,
         "players": [
           {
-            "life": 20,
+            "life": 19,
             "hand": [
               "Badgermole Cub",
-              "Green Sun's Zenith",
-              "Temur Sabertooth"
-            ],
-            "graveyard": [],
-            "library": 54,
-            "known": [
-              {
-                "depth": 51,
-                "card": "Natural Order",
-                "by": [
-                  0
-                ]
-              },
-              {
-                "depth": 52,
-                "card": "Fyndhorn Elves",
-                "by": [
-                  0
-                ]
-              },
-              {
-                "depth": 53,
-                "card": "Elvish Mystic",
-                "by": [
-                  0
-                ]
-              }
-            ]
-          },
-          {
-            "life": 20,
-            "hand": [
-              "Flame of Anor",
-              "Force of Negation",
-              "Mountain",
-              "Swords to Plowshares",
-              "Wrath of the Skies"
-            ],
-            "graveyard": [],
-            "library": 52
-          }
-        ],
-        "battlefield": [
-          {
-            "card": "Island",
-            "owner": 1,
-            "controller": 1
-          },
-          {
-            "card": "Tamiyo, Inquisitive Student",
-            "owner": 1,
-            "controller": 1
-          },
-          {
-            "card": "Gaea's Cradle",
-            "owner": 0,
-            "controller": 0
-          },
-          {
-            "card": "Island",
-            "owner": 1,
-            "controller": 1
-          },
-          {
-            "card": "Forest",
-            "owner": 0,
-            "controller": 0,
-            "tapped": true,
-            "sick": true
-          },
-          {
-            "card": "Allosaurus Shepherd",
-            "owner": 0,
-            "controller": 0,
-            "sick": true
-          }
-        ]
-      }
-    },
-    {
-      "seed": 12641518,
-      "turn": 7,
-      "kind": "reply",
-      "board": {
-        "turn": 7,
-        "active": 1,
-        "players": [
-          {
-            "life": 20,
-            "hand": [
-              "Badgermole Cub",
+              "Boseiju, Who Endures",
+              "Elvish Mystic",
+              "Forest",
+              "Formidable Speaker",
+              "Fyndhorn Elves",
               "Temur Sabertooth"
             ],
             "graveyard": [
-              "Allosaurus Shepherd"
+              "Windswept Heath"
             ],
-            "library": 53
+            "library": 50
           },
           {
-            "life": 20,
+            "life": 17,
             "hand": [
               "Force of Negation",
               "Island",
-              "Swords to Plowshares",
-              "Tamiyo, Inquisitive Student",
+              "Plains",
+              "Prismatic Ending",
               "Tundra",
               "Wrath of the Skies"
             ],
             "graveyard": [
-              "Flame of Anor"
+              "Flooded Strand",
+              "Scalding Tarn"
             ],
-            "library": 49
+            "library": 50
           }
         ],
         "battlefield": [
           {
-            "card": "Island",
-            "owner": 1,
-            "controller": 1
-          },
-          {
-            "card": "Gaea's Cradle",
-            "owner": 0,
-            "controller": 0
-          },
-          {
-            "card": "Island",
-            "owner": 1,
-            "controller": 1
-          },
-          {
-            "card": "Forest",
+            "card": "Dryad Arbor",
             "owner": 0,
             "controller": 0,
             "tapped": true
-          },
-          {
-            "card": "Mountain",
-            "owner": 1,
-            "controller": 1
-          },
-          {
-            "card": "Tamiyo, Inquisitive Student",
-            "owner": 1,
-            "controller": 1,
-            "face": "back",
-            "counters": [
-              {
-                "kind": "loyalty",
-                "count": 2
-              }
-            ]
           },
           {
             "card": "Misty Rainforest",
@@ -177,10 +60,81 @@
             "sick": true
           },
           {
+            "card": "Mountain",
+            "owner": 1,
+            "controller": 1
+          },
+          {
+            "card": "Plateau",
+            "owner": 1,
+            "controller": 1
+          }
+        ]
+      }
+    },
+    {
+      "seed": 12643566,
+      "turn": 5,
+      "kind": "reply",
+      "board": {
+        "turn": 5,
+        "active": 1,
+        "players": [
+          {
+            "life": 19,
+            "hand": [
+              "Badgermole Cub",
+              "Boseiju, Who Endures",
+              "Elvish Mystic",
+              "Forest",
+              "Formidable Speaker",
+              "Fyndhorn Elves",
+              "Temur Sabertooth"
+            ],
+            "graveyard": [
+              "Windswept Heath"
+            ],
+            "library": 50
+          },
+          {
+            "life": 17,
+            "hand": [
+              "Force of Negation",
+              "Island",
+              "Plains",
+              "Prismatic Ending",
+              "Tundra",
+              "Wrath of the Skies"
+            ],
+            "graveyard": [
+              "Flooded Strand",
+              "Scalding Tarn"
+            ],
+            "library": 50
+          }
+        ],
+        "battlefield": [
+          {
             "card": "Dryad Arbor",
             "owner": 0,
             "controller": 0,
+            "tapped": true
+          },
+          {
+            "card": "Misty Rainforest",
+            "owner": 0,
+            "controller": 0,
             "sick": true
+          },
+          {
+            "card": "Mountain",
+            "owner": 1,
+            "controller": 1
+          },
+          {
+            "card": "Plateau",
+            "owner": 1,
+            "controller": 1
           }
         ]
       }

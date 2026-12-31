@@ -1,212 +1,137 @@
 {
-  "fixture": "lucca-champion-decisions/v2",
+  "fixture": "lucca-champion-decisions/v1",
   "decks": [
     "legacy-deadguy-ale",
     "legacy-deadguy-ale"
   ],
   "positions": [
     {
-      "seed": 12639982,
-      "turn": 5,
+      "seed": 12643054,
+      "turn": 4,
       "kind": "turn",
       "board": {
-        "turn": 5,
+        "turn": 4,
         "active": 0,
         "players": [
-          {
-            "life": 21,
-            "hand": [
-              "Karakas",
-              "Ocelot Pride",
-              "Phelia, Exuberant Shepherd",
-              "Scrubland"
-            ],
-            "graveyard": [
-              "Ocelot Pride",
-              "Solitude",
-              "Thoughtseize",
-              "Staff of the Storyteller"
-            ],
-            "exile": [
-              {
-                "card": "Guide of Souls"
-              }
-            ],
-            "library": 48
-          },
           {
             "life": 20,
             "hand": [
               "Ajani, Nacatl Pariah",
-              "Arid Mesa",
+              "Guide of Souls",
               "Ocelot Pride",
-              "Orcish Bowmasters",
-              "Scrubland"
+              "Swamp",
+              "Thoughtseize",
+              "Wasteland"
             ],
             "graveyard": [
-              "Swords to Plowshares",
-              "Swords to Plowshares",
-              "Cabal Therapy",
-              "Staff of the Storyteller",
-              "Swords to Plowshares"
+              "Karakas"
             ],
-            "library": 47
+            "library": 52
+          },
+          {
+            "life": 20,
+            "hand": [
+              "Marsh Flats",
+              "Ocelot Pride",
+              "Orcish Bowmasters",
+              "Plains"
+            ],
+            "graveyard": [
+              "Wasteland"
+            ],
+            "library": 53,
+            "known": [
+              {
+                "depth": 52,
+                "card": "Marsh Flats",
+                "by": [
+                  1
+                ]
+              }
+            ]
           }
         ],
         "battlefield": [
           {
-            "card": "Scrubland",
-            "owner": 0,
-            "controller": 0
-          },
-          {
-            "card": "Karakas",
+            "card": "Shadowy Backstreet",
             "owner": 1,
             "controller": 1,
             "tapped": true
           },
           {
-            "card": "Wasteland",
+            "card": "Guide of Souls",
             "owner": 0,
             "controller": 0
           },
           {
-            "card": "Overlord of the Balemurk",
-            "owner": 0,
-            "controller": 0,
-            "counters": [
-              {
-                "kind": "time",
-                "count": 4
-              }
-            ],
-            "impending": true
-          },
-          {
-            "card": "Scrubland",
+            "card": "Guide of Souls",
             "owner": 1,
             "controller": 1,
-            "tapped": true,
             "sick": true
-          },
-          {
-            "card": "Overlord of the Balemurk",
-            "owner": 1,
-            "controller": 1,
-            "sick": true,
-            "counters": [
-              {
-                "kind": "time",
-                "count": 4
-              }
-            ],
-            "impending": true
           }
         ]
       }
     },
     {
-      "seed": 12639982,
-      "turn": 7,
+      "seed": 12643054,
+      "turn": 4,
       "kind": "reply",
       "board": {
-        "turn": 7,
+        "turn": 4,
         "active": 0,
         "players": [
-          {
-            "life": 21,
-            "hand": [
-              "Phelia, Exuberant Shepherd",
-              "Scrubland",
-              "Swords to Plowshares"
-            ],
-            "graveyard": [
-              "Wasteland",
-              "Ocelot Pride",
-              "Solitude",
-              "Thoughtseize",
-              "Staff of the Storyteller"
-            ],
-            "exile": [
-              {
-                "card": "Guide of Souls"
-              }
-            ],
-            "library": 47
-          },
           {
             "life": 20,
             "hand": [
               "Ajani, Nacatl Pariah",
-              "Orcish Bowmasters",
-              "Scrubland",
-              "Staff of the Storyteller"
+              "Guide of Souls",
+              "Ocelot Pride",
+              "Swamp",
+              "Thoughtseize",
+              "Wasteland"
             ],
             "graveyard": [
-              "Scrubland",
-              "Swords to Plowshares",
-              "Swords to Plowshares",
-              "Cabal Therapy",
-              "Staff of the Storyteller",
-              "Swords to Plowshares"
+              "Karakas"
             ],
-            "library": 46
+            "library": 52
+          },
+          {
+            "life": 20,
+            "hand": [
+              "Marsh Flats",
+              "Ocelot Pride",
+              "Orcish Bowmasters",
+              "Plains"
+            ],
+            "graveyard": [
+              "Wasteland"
+            ],
+            "library": 53,
+            "known": [
+              {
+                "depth": 52,
+                "card": "Marsh Flats",
+                "by": [
+                  1
+                ]
+              }
+            ]
           }
         ],
         "battlefield": [
           {
-            "card": "Scrubland",
-            "owner": 0,
-            "controller": 0
-          },
-          {
-            "card": "Karakas",
+            "card": "Shadowy Backstreet",
             "owner": 1,
             "controller": 1,
             "tapped": true
           },
           {
-            "card": "Overlord of the Balemurk",
-            "owner": 0,
-            "controller": 0,
-            "counters": [
-              {
-                "kind": "time",
-                "count": 3
-              }
-            ],
-            "impending": true
-          },
-          {
-            "card": "Overlord of the Balemurk",
-            "owner": 1,
-            "controller": 1,
-            "counters": [
-              {
-                "kind": "time",
-                "count": 3
-              }
-            ],
-            "impending": true
-          },
-          {
-            "card": "Karakas",
+            "card": "Guide of Souls",
             "owner": 0,
             "controller": 0
           },
           {
-            "card": "Ocelot Pride",
-            "owner": 0,
-            "controller": 0
-          },
-          {
-            "card": "Arid Mesa",
-            "owner": 1,
-            "controller": 1,
-            "sick": true
-          },
-          {
-            "card": "Ocelot Pride",
+            "card": "Guide of Souls",
             "owner": 1,
             "controller": 1,
             "sick": true

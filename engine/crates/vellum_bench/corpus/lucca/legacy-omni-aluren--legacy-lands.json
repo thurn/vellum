@@ -1,50 +1,71 @@
 {
-  "fixture": "lucca-champion-decisions/v2",
+  "fixture": "lucca-champion-decisions/v1",
   "decks": [
     "legacy-omni-aluren",
     "legacy-lands"
   ],
   "positions": [
     {
-      "seed": 12644334,
-      "turn": 4,
+      "seed": 12645358,
+      "turn": 7,
       "kind": "turn",
       "board": {
-        "turn": 4,
+        "turn": 7,
         "active": 0,
         "players": [
           {
-            "life": 20,
+            "life": 19,
             "hand": [
-              "Aluren",
-              "Misty Rainforest",
+              "Atraxa, Grand Unifier",
+              "Force of Will",
+              "Force of Will",
+              "Island",
+              "Omniscience",
               "Stock Up",
-              "Tropical Island",
-              "Veil of Summer"
+              "Tropical Island"
             ],
             "graveyard": [
+              "Aluren",
+              "Show and Tell",
+              "Ancient Tomb",
+              "Veil of Summer",
+              "Misty Rainforest",
               "Brainstorm",
               "Lotus Petal"
             ],
-            "library": 52,
+            "library": 41,
             "known": [
               {
-                "depth": 0,
-                "card": "Polluted Delta",
-                "by": [
-                  0
-                ]
-              },
-              {
-                "depth": 1,
-                "card": "Show and Tell",
-                "by": [
-                  0
-                ]
-              },
-              {
-                "depth": 51,
+                "depth": 36,
                 "card": "Lotus Petal",
+                "by": [
+                  0
+                ]
+              },
+              {
+                "depth": 37,
+                "card": "Veil of Summer",
+                "by": [
+                  0
+                ]
+              },
+              {
+                "depth": 38,
+                "card": "Force of Will",
+                "by": [
+                  0
+                ]
+              },
+              {
+                "depth": 39,
+                "card": "Force of Will",
+                "by": [
+                  0
+                ]
+              },
+              {
+                "depth": 40,
+                "card": "Brainstorm",
                 "by": [
                   0
                 ]
@@ -52,115 +73,223 @@
             ]
           },
           {
-            "life": 20,
+            "life": 12,
             "hand": [
-              "Boseiju, Who Endures",
-              "Malevolent Rumble",
-              "Malevolent Rumble",
+              "Bojuka Bog",
+              "Dark Depths",
+              "Life from the Loam",
               "Wasteland"
             ],
             "graveyard": [
-              "Crop Rotation",
-              "Yavimaya, Cradle of Growth"
+              "Malevolent Rumble",
+              "Life from the Loam",
+              "Yavimaya, Cradle of Growth",
+              "Glacial Chasm",
+              "Wasteland",
+              "Urza's Saga",
+              "Mox Diamond"
             ],
-            "library": 52
+            "library": 47
           }
         ],
         "battlefield": [
           {
-            "card": "Polluted Delta",
+            "card": "Ancient Tomb",
             "owner": 0,
             "controller": 0
           },
           {
-            "card": "Karakas",
+            "card": "Thespian's Stage",
             "owner": 1,
             "controller": 1,
             "tapped": true
           },
           {
-            "card": "Wasteland",
+            "card": "Tropical Island",
+            "owner": 0,
+            "controller": 0
+          },
+          {
+            "card": "Tropical Island",
+            "owner": 0,
+            "controller": 0
+          },
+          {
+            "card": "Aluren",
+            "owner": 0,
+            "controller": 0
+          },
+          {
+            "card": "Treasure Token",
+            "owner": 0,
+            "controller": 0,
+            "token": true
+          },
+          {
+            "card": "Goblin Token",
+            "owner": 0,
+            "controller": 0,
+            "token": true
+          },
+          {
+            "card": "Goblin Token",
+            "owner": 0,
+            "controller": 0,
+            "token": true
+          },
+          {
+            "card": "Goblin Token",
+            "owner": 0,
+            "controller": 0,
+            "token": true
+          },
+          {
+            "card": "Goblin Token",
+            "owner": 0,
+            "controller": 0,
+            "token": true
+          },
+          {
+            "card": "Goblin Token",
+            "owner": 0,
+            "controller": 0,
+            "token": true
+          },
+          {
+            "card": "Treasure Token",
+            "owner": 0,
+            "controller": 0,
+            "token": true
+          },
+          {
+            "card": "The Atropal",
+            "owner": 0,
+            "controller": 0,
+            "token": true
+          },
+          {
+            "card": "Acererak the Archlich",
+            "owner": 0,
+            "controller": 0
+          },
+          {
+            "card": "Forest",
             "owner": 1,
             "controller": 1,
             "tapped": true,
             "sick": true
           },
           {
-            "card": "Disruptor Flute",
+            "card": "Elvish Reclaimer",
             "owner": 1,
             "controller": 1,
+            "sick": true
+          },
+          {
+            "card": "Eldrazi Spawn Token",
+            "owner": 1,
+            "controller": 1,
+            "token": true,
             "sick": true
           }
         ]
       }
     },
     {
-      "seed": 12644334,
-      "turn": 8,
+      "seed": 12645358,
+      "turn": 7,
       "kind": "reply",
       "board": {
-        "turn": 8,
+        "turn": 7,
         "active": 0,
         "players": [
           {
-            "life": 18,
+            "life": 19,
             "hand": [
-              "Aluren",
-              "Stock Up",
+              "Atraxa, Grand Unifier",
+              "Force of Will",
+              "Force of Will",
+              "Island",
+              "Omniscience",
               "Stock Up",
               "Tropical Island"
             ],
             "graveyard": [
+              "Aluren",
+              "Show and Tell",
+              "Ancient Tomb",
               "Veil of Summer",
-              "Polluted Delta",
-              "Polluted Delta",
+              "Misty Rainforest",
               "Brainstorm",
               "Lotus Petal"
             ],
-            "library": 48
+            "library": 41,
+            "known": [
+              {
+                "depth": 36,
+                "card": "Lotus Petal",
+                "by": [
+                  0
+                ]
+              },
+              {
+                "depth": 37,
+                "card": "Veil of Summer",
+                "by": [
+                  0
+                ]
+              },
+              {
+                "depth": 38,
+                "card": "Force of Will",
+                "by": [
+                  0
+                ]
+              },
+              {
+                "depth": 39,
+                "card": "Force of Will",
+                "by": [
+                  0
+                ]
+              },
+              {
+                "depth": 40,
+                "card": "Brainstorm",
+                "by": [
+                  0
+                ]
+              }
+            ]
           },
           {
-            "life": 20,
+            "life": 12,
             "hand": [
-              "Boseiju, Who Endures",
-              "Exploration",
-              "Malevolent Rumble"
-            ],
-            "shown": [
-              "Boseiju, Who Endures"
+              "Bojuka Bog",
+              "Dark Depths",
+              "Life from the Loam",
+              "Wasteland"
             ],
             "graveyard": [
+              "Malevolent Rumble",
               "Life from the Loam",
               "Yavimaya, Cradle of Growth",
-              "Disruptor Flute",
-              "Malevolent Rumble",
-              "Icetill Explorer",
+              "Glacial Chasm",
+              "Wasteland",
               "Urza's Saga",
-              "Urza's Saga",
-              "Crop Rotation",
-              "Yavimaya, Cradle of Growth"
+              "Mox Diamond"
             ],
-            "library": 44
+            "library": 47
           }
         ],
         "battlefield": [
           {
-            "card": "Karakas",
-            "owner": 1,
-            "controller": 1
+            "card": "Ancient Tomb",
+            "owner": 0,
+            "controller": 0
           },
           {
-            "card": "Wasteland",
-            "owner": 1,
-            "controller": 1
-          },
-          {
-            "card": "Disruptor Flute",
-            "owner": 1,
-            "controller": 1
-          },
-          {
-            "card": "Boseiju, Who Endures",
+            "card": "Thespian's Stage",
             "owner": 1,
             "controller": 1,
             "tapped": true
@@ -176,14 +305,81 @@
             "controller": 0
           },
           {
-            "card": "Misty Rainforest",
+            "card": "Aluren",
             "owner": 0,
             "controller": 0
           },
           {
-            "card": "Wasteland",
+            "card": "Treasure Token",
+            "owner": 0,
+            "controller": 0,
+            "token": true
+          },
+          {
+            "card": "Goblin Token",
+            "owner": 0,
+            "controller": 0,
+            "token": true
+          },
+          {
+            "card": "Goblin Token",
+            "owner": 0,
+            "controller": 0,
+            "token": true
+          },
+          {
+            "card": "Goblin Token",
+            "owner": 0,
+            "controller": 0,
+            "token": true
+          },
+          {
+            "card": "Goblin Token",
+            "owner": 0,
+            "controller": 0,
+            "token": true
+          },
+          {
+            "card": "Goblin Token",
+            "owner": 0,
+            "controller": 0,
+            "token": true
+          },
+          {
+            "card": "Treasure Token",
+            "owner": 0,
+            "controller": 0,
+            "token": true
+          },
+          {
+            "card": "The Atropal",
+            "owner": 0,
+            "controller": 0,
+            "token": true
+          },
+          {
+            "card": "Acererak the Archlich",
+            "owner": 0,
+            "controller": 0
+          },
+          {
+            "card": "Forest",
             "owner": 1,
             "controller": 1,
+            "tapped": true,
+            "sick": true
+          },
+          {
+            "card": "Elvish Reclaimer",
+            "owner": 1,
+            "controller": 1,
+            "sick": true
+          },
+          {
+            "card": "Eldrazi Spawn Token",
+            "owner": 1,
+            "controller": 1,
+            "token": true,
             "sick": true
           }
         ]

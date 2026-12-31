@@ -49,10 +49,6 @@ TEST_DECKS: tuple[str, ...] = (
     "legacy-lands",
     "legacy-badgermole-elves",
     "legacy-doomsday",
-    "legacy-beseech-storm",
-    "legacy-cephalid-breakfast",
-    "legacy-mystic-forge",
-    "legacy-goblin-welder",
 )
 
 FRAME_LIMITS = f"{FRAME_LIMITS_FAMILY}:corpus"

@@ -1,12 +1,12 @@
 {
-  "fixture": "lucca-champion-decisions/v2",
+  "fixture": "lucca-champion-decisions/v1",
   "decks": [
     "legacy-jeskai-control",
     "legacy-lands"
   ],
   "positions": [
     {
-      "seed": 12641774,
+      "seed": 12643823,
       "turn": 5,
       "kind": "turn",
       "board": {
@@ -14,90 +14,68 @@
         "active": 0,
         "players": [
           {
-            "life": 20,
+            "life": 19,
             "hand": [
-              "Force of Will",
-              "Mountain",
-              "Swords to Plowshares",
-              "Teferi, Time Raveler",
-              "Wrath of the Skies",
-              "Wrath of the Skies"
-            ],
-            "shown": [
-              "Swords to Plowshares"
+              "Flow State",
+              "Force of Negation",
+              "Island",
+              "Ponder",
+              "Ponder",
+              "Prismatic Vista"
             ],
             "graveyard": [
-              "Brainstorm"
+              "Flooded Strand"
             ],
-            "library": 50
+            "library": 51
           },
           {
             "life": 20,
             "hand": [
-              "Boseiju, Who Endures"
-            ],
-            "graveyard": [
+              "Dark Depths",
+              "Elvish Reclaimer",
+              "Icetill Explorer",
+              "Icetill Explorer",
               "Life from the Loam",
+              "Maze of Ith",
               "Urza's Saga"
             ],
+            "graveyard": [],
             "library": 52
           }
         ],
         "battlefield": [
           {
-            "card": "Tundra",
-            "owner": 0,
-            "controller": 0
-          },
-          {
-            "card": "Taiga",
-            "owner": 1,
-            "controller": 1,
-            "tapped": true
-          },
-          {
-            "card": "Exploration",
+            "card": "Wasteland",
             "owner": 1,
             "controller": 1
           },
           {
-            "card": "Thespian's Stage",
-            "owner": 1,
-            "controller": 1
-          },
-          {
-            "card": "Mox Diamond",
-            "owner": 1,
-            "controller": 1
-          },
-          {
-            "card": "Volcanic Island",
+            "card": "Mountain",
             "owner": 0,
             "controller": 0
           },
           {
-            "card": "Thundertrap Trainer",
+            "card": "Dark Depths",
+            "owner": 1,
+            "controller": 1,
+            "sick": true,
+            "counters": [
+              {
+                "kind": "ice",
+                "count": 10
+              }
+            ]
+          },
+          {
+            "card": "Plains",
             "owner": 0,
             "controller": 0
-          },
-          {
-            "card": "Boseiju, Who Endures",
-            "owner": 1,
-            "controller": 1,
-            "tapped": true,
-            "sick": true
-          },
-          {
-            "card": "Ancient Tomb",
-            "owner": 1,
-            "controller": 1,
-            "sick": true
           }
         ]
       }
     },
     {
-      "seed": 12641774,
+      "seed": 12643823,
       "turn": 5,
       "kind": "reply",
       "board": {
@@ -105,84 +83,62 @@
         "active": 0,
         "players": [
           {
-            "life": 20,
+            "life": 19,
             "hand": [
-              "Force of Will",
-              "Mountain",
-              "Swords to Plowshares",
-              "Teferi, Time Raveler",
-              "Wrath of the Skies",
-              "Wrath of the Skies"
-            ],
-            "shown": [
-              "Swords to Plowshares"
+              "Flow State",
+              "Force of Negation",
+              "Island",
+              "Ponder",
+              "Ponder",
+              "Prismatic Vista"
             ],
             "graveyard": [
-              "Brainstorm"
+              "Flooded Strand"
             ],
-            "library": 50
+            "library": 51
           },
           {
             "life": 20,
             "hand": [
-              "Boseiju, Who Endures"
-            ],
-            "graveyard": [
+              "Dark Depths",
+              "Elvish Reclaimer",
+              "Icetill Explorer",
+              "Icetill Explorer",
               "Life from the Loam",
+              "Maze of Ith",
               "Urza's Saga"
             ],
+            "graveyard": [],
             "library": 52
           }
         ],
         "battlefield": [
           {
-            "card": "Tundra",
-            "owner": 0,
-            "controller": 0
-          },
-          {
-            "card": "Taiga",
-            "owner": 1,
-            "controller": 1,
-            "tapped": true
-          },
-          {
-            "card": "Exploration",
+            "card": "Wasteland",
             "owner": 1,
             "controller": 1
           },
           {
-            "card": "Thespian's Stage",
-            "owner": 1,
-            "controller": 1
-          },
-          {
-            "card": "Mox Diamond",
-            "owner": 1,
-            "controller": 1
-          },
-          {
-            "card": "Volcanic Island",
+            "card": "Mountain",
             "owner": 0,
             "controller": 0
           },
           {
-            "card": "Thundertrap Trainer",
+            "card": "Dark Depths",
+            "owner": 1,
+            "controller": 1,
+            "sick": true,
+            "counters": [
+              {
+                "kind": "ice",
+                "count": 10
+              }
+            ]
+          },
+          {
+            "card": "Plains",
             "owner": 0,
             "controller": 0
-          },
-          {
-            "card": "Boseiju, Who Endures",
-            "owner": 1,
-            "controller": 1,
-            "tapped": true,
-            "sick": true
-          },
-          {
-            "card": "Ancient Tomb",
-            "owner": 1,
-            "controller": 1,
-            "sick": true
           }
         ]
       }

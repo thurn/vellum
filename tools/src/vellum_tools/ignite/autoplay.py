@@ -37,10 +37,6 @@ DECKS: tuple[str, ...] = (
     "legacy-lands",
     "legacy-badgermole-elves",
     "legacy-doomsday",
-    "legacy-beseech-storm",
-    "legacy-cephalid-breakfast",
-    "legacy-mystic-forge",
-    "legacy-goblin-welder",
     "forgetful-fish",
 )
 SEEDS: Path = paths.REPO / "data/client/autoplay-seeds.json"

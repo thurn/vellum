@@ -151,6 +151,14 @@ pub mod decks {
     /// The constructed decks that tests, the champion and count gates and the AI tools play, by
     /// the keys [`named`] knows them by. It grows as decks are added; nothing may assume its
     /// length.
+    ///
+    /// Four more Legacy decks are known to [`named`] but left out of this list for now:
+    /// `legacy-beseech-storm`, `legacy-cephalid-breakfast`, `legacy-mystic-forge` and
+    /// `legacy-goblin-welder`. Every deck here also joins the champion decision benchmark, which
+    /// measures each pairing of the list. With these four it counted about 9.6 billion
+    /// instructions, over five times its cap of 1.8 billion (`docs/benchmarking.md`), and more than
+    /// half of them were spent in Lands against Goblin Welder, mostly searching for ways to pay
+    /// mana. Add them once the benchmark is redesigned to take more decks.
     pub const TEST_DECKS: &[&str] = &[
         "dimir-hogaak",
         "legacy-omni-aluren",
@@ -160,10 +168,6 @@ pub mod decks {
         "legacy-lands",
         "legacy-badgermole-elves",
         "legacy-doomsday",
-        "legacy-beseech-storm",
-        "legacy-cephalid-breakfast",
-        "legacy-mystic-forge",
-        "legacy-goblin-welder",
     ];
 
     /// The key of the deck of [`TEST_DECKS`] at `index`, wrapping around the list.

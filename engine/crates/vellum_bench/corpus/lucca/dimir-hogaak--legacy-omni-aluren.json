@@ -1,5 +1,5 @@
 {
-  "fixture": "lucca-champion-decisions/v2",
+  "fixture": "lucca-champion-decisions/v1",
   "decks": [
     "dimir-hogaak",
     "legacy-omni-aluren"
@@ -17,9 +17,9 @@
             "life": 19,
             "hand": [
               "Atraxa, Grand Unifier",
-              "Bayou",
               "Boseiju, Who Endures",
               "Force of Will",
+              "Polluted Delta",
               "Polluted Delta"
             ],
             "graveyard": [
@@ -59,7 +59,7 @@
             "controller": 0
           },
           {
-            "card": "Polluted Delta",
+            "card": "Bayou",
             "owner": 0,
             "controller": 0,
             "sick": true
@@ -79,9 +79,9 @@
             "life": 19,
             "hand": [
               "Atraxa, Grand Unifier",
-              "Bayou",
               "Boseiju, Who Endures",
               "Force of Will",
+              "Polluted Delta",
               "Polluted Delta"
             ],
             "graveyard": [
@@ -121,7 +121,7 @@
             "controller": 0
           },
           {
-            "card": "Polluted Delta",
+            "card": "Bayou",
             "owner": 0,
             "controller": 0,
             "sick": true

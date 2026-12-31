@@ -1,12 +1,12 @@
 {
-  "fixture": "lucca-champion-decisions/v2",
+  "fixture": "lucca-champion-decisions/v1",
   "decks": [
     "legacy-omni-aluren",
     "legacy-doomsday"
   ],
   "positions": [
     {
-      "seed": 12643822,
+      "seed": 12644846,
       "turn": 4,
       "kind": "turn",
       "board": {
@@ -17,82 +17,55 @@
             "life": 20,
             "hand": [
               "Aluren",
-              "Ancient Tomb",
-              "Atraxa, Grand Unifier",
+              "Bayou",
+              "Brainstorm",
               "Force of Will",
-              "Omniscience",
-              "Tropical Island"
+              "Stock Up",
+              "Stock Up"
             ],
-            "graveyard": [
-              "Aluren"
-            ],
-            "library": 51
+            "graveyard": [],
+            "library": 53,
+            "known": [
+              {
+                "depth": 52,
+                "card": "Acererak the Archlich",
+                "by": [
+                  0
+                ]
+              }
+            ]
           },
           {
             "life": 20,
             "hand": [
-              "Doomsday",
+              "Dark Ritual",
+              "Dark Ritual",
+              "Dark Ritual",
               "Flow State",
-              "Ponder",
-              "Thassa's Oracle"
+              "Force of Will",
+              "Thassa's Oracle",
+              "Thoughtseize"
             ],
-            "graveyard": [
-              "Brainstorm",
-              "Lotus Petal"
-            ],
-            "library": 52,
-            "known": [
-              {
-                "depth": 0,
-                "card": "Personal Tutor",
-                "by": [
-                  1
-                ]
-              },
-              {
-                "depth": 1,
-                "card": "Brainstorm",
-                "by": [
-                  1
-                ]
-              },
-              {
-                "depth": 51,
-                "card": "Ponder",
-                "by": [
-                  1
-                ]
-              }
-            ]
+            "graveyard": [],
+            "library": 52
           }
         ],
         "battlefield": [
           {
-            "card": "Scalding Tarn",
+            "card": "Cavern of Souls",
             "owner": 1,
             "controller": 1
           },
           {
-            "card": "Hedge Maze",
+            "card": "Misty Rainforest",
             "owner": 0,
             "controller": 0
-          },
-          {
-            "card": "Lotus Petal",
-            "owner": 0,
-            "controller": 0
-          },
-          {
-            "card": "Swamp",
-            "owner": 1,
-            "controller": 1,
-            "sick": true
           }
         ]
       }
     },
     {
-      "seed": 12643822,
+      "seed": 12644846,
       "turn": 4,
       "kind": "reply",
       "board": {
@@ -103,76 +76,49 @@
             "life": 20,
             "hand": [
               "Aluren",
-              "Ancient Tomb",
-              "Atraxa, Grand Unifier",
+              "Bayou",
+              "Brainstorm",
               "Force of Will",
-              "Omniscience",
-              "Tropical Island"
+              "Stock Up",
+              "Stock Up"
             ],
-            "graveyard": [
-              "Aluren"
-            ],
-            "library": 51
+            "graveyard": [],
+            "library": 53,
+            "known": [
+              {
+                "depth": 52,
+                "card": "Acererak the Archlich",
+                "by": [
+                  0
+                ]
+              }
+            ]
           },
           {
             "life": 20,
             "hand": [
-              "Doomsday",
+              "Dark Ritual",
+              "Dark Ritual",
+              "Dark Ritual",
               "Flow State",
-              "Ponder",
-              "Thassa's Oracle"
+              "Force of Will",
+              "Thassa's Oracle",
+              "Thoughtseize"
             ],
-            "graveyard": [
-              "Brainstorm",
-              "Lotus Petal"
-            ],
-            "library": 52,
-            "known": [
-              {
-                "depth": 0,
-                "card": "Personal Tutor",
-                "by": [
-                  1
-                ]
-              },
-              {
-                "depth": 1,
-                "card": "Brainstorm",
-                "by": [
-                  1
-                ]
-              },
-              {
-                "depth": 51,
-                "card": "Ponder",
-                "by": [
-                  1
-                ]
-              }
-            ]
+            "graveyard": [],
+            "library": 52
           }
         ],
         "battlefield": [
           {
-            "card": "Scalding Tarn",
+            "card": "Cavern of Souls",
             "owner": 1,
             "controller": 1
           },
           {
-            "card": "Hedge Maze",
+            "card": "Misty Rainforest",
             "owner": 0,
             "controller": 0
-          },
-          {
-            "card": "Lotus Petal",
-            "owner": 0,
-            "controller": 0
-          },
-          {
-            "card": "Swamp",
-            "owner": 1,
-            "controller": 1,
-            "sick": true
           }
         ]
       }

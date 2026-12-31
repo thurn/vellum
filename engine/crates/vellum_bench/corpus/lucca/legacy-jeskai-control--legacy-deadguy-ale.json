@@ -1,12 +1,12 @@
 {
-  "fixture": "lucca-champion-decisions/v2",
+  "fixture": "lucca-champion-decisions/v1",
   "decks": [
     "legacy-jeskai-control",
     "legacy-deadguy-ale"
   ],
   "positions": [
     {
-      "seed": 12642286,
+      "seed": 12644334,
       "turn": 5,
       "kind": "turn",
       "board": {
@@ -14,70 +14,80 @@
         "active": 0,
         "players": [
           {
-            "life": 18,
+            "life": 17,
             "hand": [
-              "Force of Negation",
-              "Island",
-              "Karakas",
-              "Swords to Plowshares",
-              "Thundertrap Trainer"
+              "Flame of Anor",
+              "Force of Will",
+              "Force of Will",
+              "Prismatic Ending",
+              "Tamiyo, Inquisitive Student",
+              "Tundra"
             ],
             "graveyard": [
               "Scalding Tarn",
-              "Brainstorm",
-              "Ponder"
+              "Prismatic Vista"
             ],
             "library": 50
           },
           {
-            "life": 21,
+            "life": 22,
             "hand": [
               "Cabal Therapy",
-              "Scrubland",
-              "Scrubland",
-              "Solitude",
+              "Orcish Bowmasters",
               "Staff of the Storyteller",
-              "Staff of the Storyteller"
+              "Thoughtseize"
             ],
             "graveyard": [],
-            "library": 51,
+            "library": 52,
             "known": [
               {
-                "depth": 0,
-                "card": "Ajani, Nacatl Pariah",
+                "depth": 51,
+                "card": "Thoughtseize",
                 "by": [
                   1
                 ]
+              }
+            ],
+            "counters": [
+              {
+                "kind": "energy",
+                "count": 2
               }
             ]
           }
         ],
         "battlefield": [
           {
-            "card": "Volcanic Island",
-            "owner": 0,
-            "controller": 0
-          },
-          {
-            "card": "Plains",
-            "owner": 1,
-            "controller": 1
-          },
-          {
-            "card": "Ocelot Pride",
+            "card": "Scrubland",
             "owner": 1,
             "controller": 1,
             "tapped": true
           },
           {
-            "card": "Shadowy Backstreet",
+            "card": "Guide of Souls",
             "owner": 1,
             "controller": 1,
-            "tapped": true,
+            "tapped": true
+          },
+          {
+            "card": "Ocelot Pride",
+            "owner": 1,
+            "controller": 1,
             "sick": true
           },
           {
-            "card": "Tundra",
+            "card": "Marsh Flats",
+            "owner": 1,
+            "controller": 1,
+            "sick": true
+          },
+          {
+            "card": "Mountain",
+            "owner": 0,
+            "controller": 0
+          },
+          {
+            "card": "Island",
             "owner": 0,
             "controller": 0
           },
@@ -92,7 +102,7 @@
       }
     },
     {
-      "seed": 12642286,
+      "seed": 12644334,
       "turn": 5,
       "kind": "reply",
       "board": {
@@ -100,70 +110,80 @@
         "active": 0,
         "players": [
           {
-            "life": 18,
+            "life": 17,
             "hand": [
-              "Force of Negation",
-              "Island",
-              "Karakas",
-              "Swords to Plowshares",
-              "Thundertrap Trainer"
+              "Flame of Anor",
+              "Force of Will",
+              "Force of Will",
+              "Prismatic Ending",
+              "Tamiyo, Inquisitive Student",
+              "Tundra"
             ],
             "graveyard": [
               "Scalding Tarn",
-              "Brainstorm",
-              "Ponder"
+              "Prismatic Vista"
             ],
             "library": 50
           },
           {
-            "life": 21,
+            "life": 22,
             "hand": [
               "Cabal Therapy",
-              "Scrubland",
-              "Scrubland",
-              "Solitude",
+              "Orcish Bowmasters",
               "Staff of the Storyteller",
-              "Staff of the Storyteller"
+              "Thoughtseize"
             ],
             "graveyard": [],
-            "library": 51,
+            "library": 52,
             "known": [
               {
-                "depth": 0,
-                "card": "Ajani, Nacatl Pariah",
+                "depth": 51,
+                "card": "Thoughtseize",
                 "by": [
                   1
                 ]
+              }
+            ],
+            "counters": [
+              {
+                "kind": "energy",
+                "count": 2
               }
             ]
           }
         ],
         "battlefield": [
           {
-            "card": "Volcanic Island",
-            "owner": 0,
-            "controller": 0
-          },
-          {
-            "card": "Plains",
-            "owner": 1,
-            "controller": 1
-          },
-          {
-            "card": "Ocelot Pride",
+            "card": "Scrubland",
             "owner": 1,
             "controller": 1,
             "tapped": true
           },
           {
-            "card": "Shadowy Backstreet",
+            "card": "Guide of Souls",
             "owner": 1,
             "controller": 1,
-            "tapped": true,
+            "tapped": true
+          },
+          {
+            "card": "Ocelot Pride",
+            "owner": 1,
+            "controller": 1,
             "sick": true
           },
           {
-            "card": "Tundra",
+            "card": "Marsh Flats",
+            "owner": 1,
+            "controller": 1,
+            "sick": true
+          },
+          {
+            "card": "Mountain",
+            "owner": 0,
+            "controller": 0
+          },
+          {
+            "card": "Island",
             "owner": 0,
             "controller": 0
           },

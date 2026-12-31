@@ -1,5 +1,5 @@
 {
-  "fixture": "lucca-champion-decisions/v2",
+  "fixture": "lucca-champion-decisions/v1",
   "decks": [
     "dimir-hogaak",
     "legacy-jeskai-control"
@@ -19,13 +19,13 @@
               "Brazen Borrower",
               "Force of Will",
               "Kaito, Bane of Nightmares",
-              "Stitcher's Supplier",
-              "Verdant Catacombs"
+              "Misty Rainforest",
+              "Stitcher's Supplier"
             ],
             "graveyard": [
               "Misty Rainforest",
               "Moonshadow",
-              "Misty Rainforest"
+              "Verdant Catacombs"
             ],
             "library": 50
           },
@@ -98,13 +98,13 @@
               "Brazen Borrower",
               "Force of Will",
               "Kaito, Bane of Nightmares",
-              "Stitcher's Supplier",
-              "Verdant Catacombs"
+              "Misty Rainforest",
+              "Stitcher's Supplier"
             ],
             "graveyard": [
               "Misty Rainforest",
               "Moonshadow",
-              "Misty Rainforest"
+              "Verdant Catacombs"
             ],
             "library": 50
           },

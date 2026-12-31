@@ -1,12 +1,12 @@
 {
-  "fixture": "lucca-champion-decisions/v2",
+  "fixture": "lucca-champion-decisions/v1",
   "decks": [
     "legacy-deadguy-ale",
     "legacy-lands"
   ],
   "positions": [
     {
-      "seed": 12639470,
+      "seed": 12642542,
       "turn": 4,
       "kind": "turn",
       "board": {
@@ -16,25 +16,43 @@
           {
             "life": 20,
             "hand": [
-              "Crop Rotation",
-              "Icetill Explorer",
-              "Life from the Loam",
-              "Life from the Loam",
-              "Malevolent Rumble",
-              "Thespian's Stage"
+              "Crop Rotation"
             ],
             "graveyard": [],
-            "library": 53
+            "library": 56,
+            "known": [
+              {
+                "depth": 53,
+                "card": "Wasteland",
+                "by": [
+                  0
+                ]
+              },
+              {
+                "depth": 54,
+                "card": "Exploration",
+                "by": [
+                  0
+                ]
+              },
+              {
+                "depth": 55,
+                "card": "Boseiju, Who Endures",
+                "by": [
+                  0
+                ]
+              }
+            ]
           },
           {
             "life": 20,
             "hand": [
-              "Guide of Souls",
-              "Guide of Souls",
-              "Guide of Souls",
-              "Marsh Flats",
-              "Orcish Bowmasters",
-              "Staff of the Storyteller"
+              "Ajani, Nacatl Pariah",
+              "Cabal Therapy",
+              "Ocelot Pride",
+              "Overlord of the Balemurk",
+              "Scrubland",
+              "Wasteland"
             ],
             "graveyard": [],
             "library": 52
@@ -47,32 +65,38 @@
             "controller": 0
           },
           {
+            "card": "Elvish Reclaimer",
+            "owner": 0,
+            "controller": 0
+          },
+          {
             "card": "Scrubland",
             "owner": 1,
             "controller": 1
           },
           {
-            "card": "Ocelot Pride",
+            "card": "Guide of Souls",
             "owner": 1,
             "controller": 1
           },
           {
-            "card": "Dark Depths",
+            "card": "Yavimaya, Cradle of Growth",
             "owner": 0,
             "controller": 0,
-            "sick": true,
-            "counters": [
-              {
-                "kind": "ice",
-                "count": 10
-              }
-            ]
+            "tapped": true,
+            "sick": true
+          },
+          {
+            "card": "Elvish Reclaimer",
+            "owner": 0,
+            "controller": 0,
+            "sick": true
           }
         ]
       }
     },
     {
-      "seed": 12639470,
+      "seed": 12642542,
       "turn": 4,
       "kind": "reply",
       "board": {
@@ -82,25 +106,43 @@
           {
             "life": 20,
             "hand": [
-              "Crop Rotation",
-              "Icetill Explorer",
-              "Life from the Loam",
-              "Life from the Loam",
-              "Malevolent Rumble",
-              "Thespian's Stage"
+              "Crop Rotation"
             ],
             "graveyard": [],
-            "library": 53
+            "library": 56,
+            "known": [
+              {
+                "depth": 53,
+                "card": "Wasteland",
+                "by": [
+                  0
+                ]
+              },
+              {
+                "depth": 54,
+                "card": "Exploration",
+                "by": [
+                  0
+                ]
+              },
+              {
+                "depth": 55,
+                "card": "Boseiju, Who Endures",
+                "by": [
+                  0
+                ]
+              }
+            ]
           },
           {
             "life": 20,
             "hand": [
-              "Guide of Souls",
-              "Guide of Souls",
-              "Guide of Souls",
-              "Marsh Flats",
-              "Orcish Bowmasters",
-              "Staff of the Storyteller"
+              "Ajani, Nacatl Pariah",
+              "Cabal Therapy",
+              "Ocelot Pride",
+              "Overlord of the Balemurk",
+              "Scrubland",
+              "Wasteland"
             ],
             "graveyard": [],
             "library": 52
@@ -113,26 +155,32 @@
             "controller": 0
           },
           {
+            "card": "Elvish Reclaimer",
+            "owner": 0,
+            "controller": 0
+          },
+          {
             "card": "Scrubland",
             "owner": 1,
             "controller": 1
           },
           {
-            "card": "Ocelot Pride",
+            "card": "Guide of Souls",
             "owner": 1,
             "controller": 1
           },
           {
-            "card": "Dark Depths",
+            "card": "Yavimaya, Cradle of Growth",
             "owner": 0,
             "controller": 0,
-            "sick": true,
-            "counters": [
-              {
-                "kind": "ice",
-                "count": 10
-              }
-            ]
+            "tapped": true,
+            "sick": true
+          },
+          {
+            "card": "Elvish Reclaimer",
+            "owner": 0,
+            "controller": 0,
+            "sick": true
           }
         ]
       }

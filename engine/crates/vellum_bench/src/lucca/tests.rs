@@ -67,7 +67,7 @@ fn corpus_never_changes() {
 fn every_position_reaches_its_kind() {
     let sets = corpus();
     let positions: usize = sets.iter().map(|s| s.file.positions.len()).sum();
-    assert_eq!(positions, 172);
+    assert_eq!(positions, 88);
     for set in &sets {
         for (k, position) in set.file.positions.iter().enumerate() {
             assert_eq!(position.kind, Kind::BOTH[k % 2], "{:?}", set.file.decks);
@@ -152,23 +152,12 @@ fn decisions_never_change() {
 /// the sequence reference once counted as one permanent and the payment's rich path as one
 /// source, and an Eldrazi Temple under Yavimaya, Cradle of Growth, whose restricted {C}{C} the
 /// prefilter once counted as one mana, and an Ancient Tomb under Yavimaya, whose {C}{C} the
-/// payment once made where its plan expected one {C}. Each entry is a pairing's two decks and a
-/// seed that reached one of those boards.
+/// payment once made where its plan expected one {C}. Each pair is a pairing and a seed that
+/// reached one of those boards.
 #[test]
 fn eldrazi_games_agree_with_the_references() {
     use vellum_engine::{Profile, check_references};
-    const ELDRAZI: &str = "legacy-eldrazi-aggro";
-    for (decks, seed) in [
-        (["legacy-deadguy-ale", ELDRAZI], 0),
-        ([ELDRAZI, ELDRAZI], 2),
-        ([ELDRAZI, "legacy-lands"], 0),
-        ([ELDRAZI, "legacy-lands"], 5),
-        ([ELDRAZI, "legacy-badgermole-elves"], 2),
-    ] {
-        let p = PAIRINGS
-            .iter()
-            .position(|&(i, j)| [DECKS[i], DECKS[j]] == decks)
-            .unwrap();
+    for (p, seed) in [(22, 0), (26, 2), (27, 0), (27, 5), (28, 2)] {
         let t = table(p);
         let policy = RolloutPolicy::new(&t);
         let mut s = State::<Large>::deal(&t, seed, Profile::SMART).unwrap();
@@ -189,7 +178,7 @@ fn eldrazi_games_agree_with_the_references() {
 }
 
 /// The corpus's pairings are made of `DECKS`, which is fixed so that the committed corpus stays
-/// the champion benchmark's input. It equals the test deck list while that list has these twelve
+/// the champion benchmark's input. It equals the test deck list while that list has these eight
 /// decks. Adding a deck to `TEST_DECKS` fails this test on purpose: the deck joins `DECKS`, the
 /// corpus is regenerated with it, and every verifier records a new bar, which a changed pool
 /// allows (rule 6 of `count-gate.toml`).
