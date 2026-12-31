@@ -641,7 +641,7 @@ fn a_departed_permanent_keeps_the_modes_of_its_waiting_ability() {
     s.remember_modes_chosen(&waiting, pick(1), true).unwrap();
     s.remember_modes_chosen(&waiting, pick(3), false).unwrap();
     s.remember_modes_chosen(&other, pick(2), true).unwrap();
-    s.keep_modes_chosen(bear, &waiting, true).unwrap();
+    s.keep_modes_chosen(&t, bear, &waiting, true).unwrap();
     s.move_object(&mut Sink::off(), slots[0], Zone::Graveyard, Place::Top)
         .unwrap();
     assert_eq!(s.modes_chosen_before(&waiting, true), 0b010);

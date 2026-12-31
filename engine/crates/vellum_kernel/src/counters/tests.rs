@@ -316,7 +316,7 @@ fn the_counters_an_object_held_outlive_it() {
     let held = s.counters(slots[0]).held();
     derive(&t, &mut s);
     let source = s.object_ref(slots[0]);
-    s.record_last_known(s.permanent_at(slots[0]).unwrap())
+    s.record_last_known(&t, s.permanent_at(slots[0]).unwrap())
         .unwrap();
     s.move_object(&mut Sink::off(), slots[0], Zone::Exile, Place::Top)
         .unwrap();
@@ -350,7 +350,7 @@ fn last_known_counters_widen_for_more_kinds() {
     derive(&t, &mut small);
     assert!(
         small
-            .record_last_known(small.permanent_at(slot).unwrap())
+            .record_last_known(&t, small.permanent_at(slot).unwrap())
             .is_err()
     );
     assert!(small.last_known_rows().is_empty());
@@ -358,7 +358,7 @@ fn last_known_counters_widen_for_more_kinds() {
     let slot = slot.to::<LargeSlot>().unwrap();
     let source = large.object_ref(slot);
     large
-        .record_last_known(large.permanent_at(slot).unwrap())
+        .record_last_known(&t, large.permanent_at(slot).unwrap())
         .unwrap();
     large
         .move_object(&mut Sink::off(), slot, Zone::Exile, Place::Top)

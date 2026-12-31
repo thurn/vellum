@@ -560,7 +560,7 @@ impl<'c, 'a, L: Layout> Run<'c, 'a, L> {
             && leaving.contains(source.slot)
             && let Some(permanent) = game.state.permanent(source)
         {
-            game.state.record_last_known(permanent)?;
+            game.state.record_last_known(game.table, permanent)?;
         }
         // Nor for what granted it, as an Aura its own ability sacrifices.
         if game.table.can(Capability::ReadsGranter)
@@ -568,7 +568,7 @@ impl<'c, 'a, L: Layout> Run<'c, 'a, L> {
             && leaving.contains(granter.slot)
             && let Some(permanent) = game.state.permanent(granter)
         {
-            game.state.record_last_known(permanent)?;
+            game.state.record_last_known(game.table, permanent)?;
         }
         // Nor for what it triggered on.
         if game.table.can(Capability::ReadsTriggeringController) {
@@ -595,7 +595,7 @@ impl<'c, 'a, L: Layout> Run<'c, 'a, L> {
                     && leaving.contains(object.slot)
                     && let Some(permanent) = game.state.permanent(object)
                 {
-                    game.state.record_last_known(permanent)?;
+                    game.state.record_last_known(game.table, permanent)?;
                 }
             }
         }

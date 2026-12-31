@@ -283,7 +283,7 @@ impl<L: Layout> MatchSubject<'_, L> {
         s.card_names_chosen(t, chooser).any(|name| {
             left.map_or_else(
                 || s.has_name(t, source.slot, name),
-                |row| row.copiable.has_name(t, name),
+                |row| row.names(t).include(name),
             )
         })
     }

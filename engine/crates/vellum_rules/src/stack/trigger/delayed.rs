@@ -572,7 +572,7 @@ pub(super) fn match_leaving<L: Layout>(
                 )?;
             }
         }
-        keep_last_known(s, object, waiting)?;
+        keep_last_known(s, t, object, waiting)?;
     }
     Ok(())
 }

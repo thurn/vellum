@@ -108,7 +108,7 @@ pub(super) fn match_batched_exiles<L: Layout>(
                         s, t, of, info, words, about, caused,
                     )?;
                     if triggered && let Some(permanent) = s.permanent(object) {
-                        s.record_last_known(permanent)?;
+                        s.record_last_known(t, permanent)?;
                     }
                     continue;
                 }
@@ -132,7 +132,7 @@ pub(super) fn match_batched_exiles<L: Layout>(
                 let triggered =
                     super::zone_batch::queue_batched_zone_trigger(s, t, of, info, words, caused)?;
                 if triggered && let Some(permanent) = s.permanent(object) {
-                    s.record_last_known(permanent)?;
+                    s.record_last_known(t, permanent)?;
                 }
                 // Whether it triggers depends on nothing of the one object that matched, but an
                 // ability that carries the batch has claimed all of it already.

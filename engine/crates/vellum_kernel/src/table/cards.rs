@@ -220,6 +220,12 @@ impl CardTable {
         })
     }
 
+    /// Every card of the table: those written in files and those complete from the store.
+    pub(crate) fn every_card(&self) -> impl Iterator<Item = &'static CardDef> {
+        let base = self.base.map_or(&[] as &[_], CardTable::cards);
+        (self.cards().iter().chain(base).chain(self.from_store())).copied()
+    }
+
     /// The cards written in files, which tests, generators and sweeps walk.
     #[inline]
     pub fn cards(&self) -> &'static [&'static CardDef] {

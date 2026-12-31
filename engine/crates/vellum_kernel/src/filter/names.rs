@@ -9,6 +9,7 @@ use super::Evaluate as _;
 use super::object_as_x;
 use crate::ids::Seat;
 use crate::layout::{Layout, Queue};
+use crate::query::sticker_names::{Added, before_stickers, with_stickers};
 use crate::state::{State, Zone};
 use crate::table::{Capability, CardTable, GameTable};
 
@@ -34,12 +35,16 @@ pub struct Names {
 pub(crate) struct AllNames {
     pub(crate) cards: &'static CardTable,
     pub(crate) filter: &'static Filter,
+    /// The words of the name stickers later than the effect, which are part of each of the names,
+    /// with how many words are before each (see CR 123.6c).
+    pub(crate) stickers: Added,
 }
 
-/// Within one game, whose cards are of one table, the filter says which names they are.
+/// Within one game, whose cards are of one table, the filter and the stickers say which names they
+/// are.
 impl PartialEq for AllNames {
     fn eq(&self, other: &AllNames) -> bool {
-        self.filter == other.filter
+        self.filter == other.filter && self.stickers == other.stickers
     }
 }
 
@@ -48,13 +53,33 @@ impl Eq for AllNames {}
 impl std::hash::Hash for AllNames {
     fn hash<H: std::hash::Hasher>(&self, h: &mut H) {
         self.filter.hash(h);
+        self.stickers.hash(h);
     }
 }
 
 impl AllNames {
     /// Whether `name` is one of them.
     pub(crate) fn include(self, name: &str) -> bool {
+        if self.stickers.is_empty() {
+            self.includes_printed(name)
+        } else {
+            (before_stickers(name, self.stickers).iter()).any(|name| self.includes_printed(name))
+        }
+    }
+
+    /// [`AllNames::include`] of the names as the cards have them.
+    fn includes_printed(self, name: &str) -> bool {
         (self.cards.card_named(name)).is_some_and(|card| self.filter.accepts_printed(card.front()))
+    }
+
+    /// Whether these and `other` have a name in common. With the same stickers on both, they do.
+    #[cold]
+    #[inline(never)]
+    fn share_one_with(self, other: AllNames) -> bool {
+        self.stickers == other.stickers
+            || (self.cards.every_card())
+                .filter(|card| self.filter.accepts_printed(card.front()))
+                .any(|card| other.include(&with_stickers(card.name, self.stickers)))
     }
 }
 
@@ -112,7 +137,10 @@ impl Names {
 pub fn same_name(one: impl Into<Names>, other: impl Into<Names>) -> bool {
     let (one, other) = (one.into(), other.into());
     one.own().any(|name| other.include(name))
-        || (one.all.is_some() && (other.all.is_some() || other.own().any(|name| one.include(name))))
+        || one.all.is_some_and(|all| {
+            other.all.is_some_and(|theirs| all.share_one_with(theirs))
+                || other.own().any(|name| one.include(name))
+        })
 }
 
 /// How many different names objects with these `names` have (see [CR 201.2b]): "Those objects have
@@ -126,9 +154,17 @@ pub fn different_names(names: impl Iterator<Item = Names>) -> usize {
     let own: Vec<_> = (plain.into_iter().flat_map(Names::own))
         .filter(|name| !name.is_empty())
         .collect();
-    let apart =
-        !all.is_empty() && !(all.iter()).any(|names| own.iter().any(|name| names.include(name)));
-    count_different(own) + usize::from(apart)
+    // Those with all names that share none with each other or with another object's: one for each
+    // set of stickers that tells them apart.
+    let mut apart: Vec<Names> = Vec::new();
+    for names in &all {
+        if !own.iter().any(|name| names.include(name))
+            && !apart.iter().any(|&other| same_name(*names, other))
+        {
+            apart.push(*names);
+        }
+    }
+    count_different(own) + apart.len()
 }
 
 impl<L: Layout> State<L> {
@@ -222,7 +258,7 @@ pub(super) fn shares_with_spell<L: Layout>(
     let theirs = on_stack.map(|spell| s.names_of(t, spell)).or_else(|| {
         (s.departed_spells().iter())
             .find(|row| row.entry.spell().is_some_and(is))
-            .map(|row| row.copiable.names(t).into())
+            .map(|row| row.names(t))
     });
     theirs.is_some_and(|theirs| same_name(s.names_of(t, slot), theirs))
 }
@@ -248,7 +284,7 @@ pub(super) fn shares_with_source<L: Layout>(
     let theirs = there.map(|&source| s.names_of(t, source)).or_else(|| {
         (s.last_known.iter())
             .find(|row| is(row.object()))
-            .map(|row| row.copiable.names(t).into())
+            .map(|row| row.names(t))
     });
     theirs.is_some_and(|theirs| same_name(s.names_of(t, slot), theirs))
 }

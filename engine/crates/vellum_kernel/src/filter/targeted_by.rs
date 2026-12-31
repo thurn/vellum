@@ -74,7 +74,7 @@ fn accepts<L: Layout>(
     } else if let Filter::SubtypeWord(word) = *filter {
         (row.derived.subtypes).contains(t.subtypes(), word.read(words))
     } else if let Filter::Named(name) = *filter {
-        row.copiable.names(t).contains(&Some(name))
+        row.names(t).include(name)
     } else {
         *filter == Filter::Any
     }

@@ -70,7 +70,7 @@ pub(super) fn keep<L: Layout>(
     if t.can(Capability::ReadsDepartedConvokers) {
         for (slot, _) in leaving.clone() {
             if let Some(permanent) = s.permanent_at(slot) {
-                s.keep_convoker(permanent)?;
+                s.keep_convoker(t, permanent)?;
             }
         }
     }
@@ -90,7 +90,7 @@ pub(super) fn keep<L: Layout>(
     }
     // These two come last, so that the rows the others made say it too.
     if t.can(Capability::ReadsBlockingAtDeath) {
-        keep_blocking(s, leaving.clone())?;
+        keep_blocking(s, t, leaving.clone())?;
     }
     if t.can(Capability::ReadsModified) {
         keep_modified(s, t, leaving)?;
@@ -123,7 +123,7 @@ fn keep_activated_source<L: Layout>(
         if source != permanent.into() {
             continue;
         }
-        s.record_last_known(permanent)?;
+        s.record_last_known(t, permanent)?;
         if t.can(Capability::ReadsDepartedHost) {
             for i in 0..s.battlefield().len() {
                 let attached = s.battlefield()[i];
@@ -143,6 +143,7 @@ fn keep_activated_source<L: Layout>(
 #[inline(never)]
 fn keep_blocking<L: Layout>(
     s: &mut State<L>,
+    t: &GameTable,
     leaving: impl Iterator<Item = (L::Slot, Zone)>,
 ) -> Result<(), Full> {
     for (slot, _) in leaving {
@@ -156,7 +157,7 @@ fn keep_blocking<L: Layout>(
         if s.stack().iter().any(|entry| entry.source() == source)
             || (s.triggers().iter()).any(|pending| pending.of.source == source)
         {
-            s.record_last_known(permanent)?;
+            s.record_last_known(t, permanent)?;
         }
         s.note_blocking(permanent.into());
     }
@@ -189,7 +190,7 @@ fn keep_modified<L: Layout>(
             && (s.stack().iter().any(|entry| entry.source() == source)
                 || (s.triggers().iter()).any(|pending| pending.of.source == source))
         {
-            s.record_last_known(permanent)?;
+            s.record_last_known(t, permanent)?;
         }
         s.note_modified(permanent.into(), modified);
     }
@@ -227,7 +228,7 @@ fn keep_copy_sources<L: Layout>(
                         .is_some_and(Ability::copies_permanent_source)
             })
         {
-            s.record_last_known(permanent)?;
+            s.record_last_known(t, permanent)?;
         }
     }
     Ok(())
@@ -280,7 +281,7 @@ fn keep_triggering_objects<L: Layout>(
                 })
             })
         {
-            s.record_last_known(permanent)?;
+            s.record_last_known(t, permanent)?;
         }
     }
     Ok(())
@@ -325,7 +326,7 @@ fn keep_explorers<L: Layout>(
                 })
             })
         {
-            s.record_last_known(permanent)?;
+            s.record_last_known(t, permanent)?;
         }
     }
     Ok(())
@@ -360,7 +361,7 @@ fn keep_paid_objects<L: Layout>(
                         && entry.ability_in(t).is_some_and(reads_paid_object)
             })
         {
-            s.record_last_known(permanent)?;
+            s.record_last_known(t, permanent)?;
         }
     }
     Ok(())
@@ -400,7 +401,7 @@ fn keep_source_stats<L: Layout>(
                 .iter()
                 .any(|pending| pending.of.source == source)
         {
-            s.record_last_known(permanent)?;
+            s.record_last_known(t, permanent)?;
             if t.can(Capability::CountsFormerAttachments) {
                 s.keep_attachment_counts(t, permanent.into())?;
             }
@@ -447,7 +448,7 @@ fn keep_choosers<L: Layout>(
                         && (entry.ability_in(t)).is_some_and(Ability::goads_named_here)
                 })
             {
-                s.record_last_known(permanent)?;
+                s.record_last_known(t, permanent)?;
             }
             continue;
         }
@@ -455,7 +456,7 @@ fn keep_choosers<L: Layout>(
             || (s.triggers().iter()).any(|pending| pending.of.source == source)
             || (s.delayed().iter()).any(|delayed| delayed.of.source == source)
         {
-            s.record_last_known(permanent)?;
+            s.record_last_known(t, permanent)?;
         }
     }
     Ok(())
@@ -503,7 +504,7 @@ fn keep_hosts<L: Layout>(
             }
         }
         if named {
-            s.record_last_known(permanent)?;
+            s.record_last_known(t, permanent)?;
             for i in 0..s.battlefield().len() {
                 let source = s.battlefield()[i];
                 if attached.contains(source) {
@@ -531,7 +532,7 @@ pub(crate) fn keep_resolving_object<L: Layout>(
         && let Some(permanent) = s.permanent(object)
         && entry.ability_in(t).is_some_and(reads_triggering_object)
     {
-        s.record_last_known(permanent)?;
+        s.record_last_known(t, permanent)?;
     }
     Ok(())
 }
@@ -566,7 +567,7 @@ pub(crate) fn keep_resolving_host<L: Layout>(
     if !entry.ability_in(t).is_some_and(Ability::names_attached) {
         return Ok(());
     }
-    s.record_last_known(host)?;
+    s.record_last_known(t, host)?;
     if attached {
         s.remember_host(source.slot, host.into())?;
     }
@@ -591,7 +592,7 @@ fn keep_causes<L: Layout>(
             && (super::times::Caused::dying(slot).is_asked_about(s, t)
                 || super::times::death_is_silent(s, t, slot, to))
         {
-            s.record_last_known(permanent)?;
+            s.record_last_known(t, permanent)?;
         }
     }
     Ok(())
@@ -638,7 +639,7 @@ fn keep_sharing_targets<L: Layout>(
                     ) || followed(t, entry, target.spec()))
             })
         }) {
-            s.record_last_known(permanent)?;
+            s.record_last_known(t, permanent)?;
         }
     }
     Ok(())
@@ -711,7 +712,7 @@ fn keep_marked_sources<L: Layout>(
                 .iter()
                 .any(|pending| pending.of.source == source)
         {
-            s.record_last_known(permanent)?;
+            s.record_last_known(t, permanent)?;
             if declared {
                 s.keep_declaration(permanent.into());
             }

@@ -69,7 +69,7 @@ pub(super) fn keep<L: Layout>(
         if reads_the_exiled(t, by)
             && let Some(permanent) = s.permanent(by.exiled)
         {
-            s.record_last_known(permanent)?;
+            s.record_last_known(t, permanent)?;
         }
     }
     Ok(())

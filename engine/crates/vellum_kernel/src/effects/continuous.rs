@@ -73,7 +73,7 @@ impl<L: Layout> Continuous<L> {
             | Continuous::KeepTapped(player, ..)
             | Continuous::DamageToPlayer(player, ..)
             | Continuous::PlayerRuleWith(player, ..)
-            | Continuous::SpellCast(player, _)
+            | Continuous::SpellCast(player, ..)
             | Continuous::SpellResolved(player, _)
             | Continuous::DamageSource(player, _)
             | Continuous::ControlledDamageBy(player, ..)
@@ -135,7 +135,7 @@ impl<L: Layout> Continuous<L> {
                 Payload::DamageBy(source, n)
             }
             Continuous::TurnFact(_, fact) => Payload::TurnFact(fact),
-            Continuous::SpellCast(_, values) => Payload::SpellCast(values),
+            Continuous::SpellCast(_, values, names) => Payload::SpellCast(values, names),
             Continuous::SpellResolved(_, values) => Payload::SpellResolved(values),
             Continuous::CardAbility(_, grant) => Payload::CardAbility(grant),
             Continuous::CardJumpStart(_) => Payload::CardJumpStart,

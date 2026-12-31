@@ -92,13 +92,14 @@ impl<L: Layout> Source<L> {
     /// [CR 608.2h]: https://yawgatog.com/resources/magic-rules/#R6082h
     fn has_name(self, s: &State<L>, t: &GameTable, name: &str) -> bool {
         if let Some(face) = self.face {
-            return s.copiable(self.slot).turned(t, face).has_name(t, name);
+            let spell = s.copiable(self.slot).turned(t, face);
+            return s.names_as_spell(t, self.slot, spell).contains(&Some(name));
         }
         if let Some(object) = self.object
             && !s.is_current(object)
             && let Some(known) = s.last_known(object)
         {
-            return known.copiable.has_name(t, name);
+            return known.names(t).include(name);
         }
         s.has_name(t, self.slot, name)
     }

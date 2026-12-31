@@ -11,7 +11,7 @@ use vellum_card::mana::{HybridCounts as _, SymbolCount};
 
 use crate::decision::{Candidates, OPTIONS, Opt};
 use crate::ids::{CardId, Seat, SlotId, SlotPlace};
-use crate::last_known::OtherNames as _;
+use crate::last_known::{ChangedNames as _, OtherNames as _};
 use crate::layout::{Item, Layout, Number, Queue, Table, UnsignedNumber as _};
 use crate::object::{Derived, Object};
 use crate::pending::{CastStep, Casting, Pending, Resolving, hidden_pick_of};
@@ -461,6 +461,7 @@ impl<L: Layout> State<L> {
             fits_number::<M::Count>("the kinds of crewer", row.crewer_kinds.to_i64())?;
             fits_number::<M::Count>("damage taken that turn", row.damage_taken.to_i64())?;
             row.helped.fits::<M>()?;
+            M::ChangedNames::keep(row.changed_names.names()).map_err(|_| Misfit::DepartedNames)?;
             let mut names = M::OtherNames::default();
             for &name in row.other_names.numbers() {
                 names.push(name).map_err(|_| Misfit::DepartedNames)?;
@@ -473,6 +474,7 @@ impl<L: Layout> State<L> {
         }
         for row in departed_spells.iter() {
             row.copiable.fits::<M>()?;
+            M::ChangedNames::keep(row.changed_names.names()).map_err(|_| Misfit::DepartedNames)?;
             fits_number::<M::Count>("announced X", row.entry.x.to_i64())?;
             fits_number::<M::Count>("kept spell kicks", row.times_kicked.to_i64())?;
             for &share in row.damage_shares.as_slice() {

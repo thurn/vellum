@@ -356,7 +356,7 @@ pub(super) fn look_back_granted<L: Layout>(
                 true,
             )?;
         }
-        keep_last_known(s, object, waiting)?;
+        keep_last_known(s, t, object, waiting)?;
     }
     Ok(())
 }
@@ -403,7 +403,7 @@ pub(super) fn look_back_given<L: Layout>(
                 }
             }
         }
-        keep_last_known(s, object, waiting)?;
+        keep_last_known(s, t, object, waiting)?;
     }
     Ok(())
 }
@@ -637,7 +637,7 @@ pub(super) fn look_back_away<L: Layout>(
                 }
             }
         }
-        keep_last_known(s, object, waiting)?;
+        keep_last_known(s, t, object, waiting)?;
     }
     Ok(())
 }
@@ -682,7 +682,7 @@ pub(super) fn look_back_emblems<L: Layout>(
                 }
             }
         }
-        keep_last_known(s, object, waiting)?;
+        keep_last_known(s, t, object, waiting)?;
     }
     Ok(())
 }

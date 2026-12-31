@@ -3,15 +3,19 @@
 //!
 //! Implements: CR 123.6, CR 612.9
 
-use vellum_card::{StickerFace, StickerKind};
+use std::collections::BTreeSet;
+use std::sync::{Mutex, PoisonError};
 
+use vellum_card::{Face, StickerFace, StickerKind};
+
+use crate::copiable::Copiable;
 use crate::copiable::reading::kept;
 use crate::effects::Placed;
 use crate::filter::UNLISTED_NAME;
 use crate::layout::Layout;
 use crate::object::ObjectRef;
 use crate::state::State;
-use crate::table::GameTable;
+use crate::table::{Capability, GameTable};
 
 /// The names an object has: the second only for a split card or a Room, and none for a nameless
 /// object.
@@ -35,12 +39,72 @@ fn words_in(name: &str) -> u16 {
     u16::try_from(words.count()).unwrap_or(u16::MAX)
 }
 
+/// The words of name stickers in timestamp order, each with how many words are before it.
+pub(crate) type Added = &'static [(&'static str, u16)];
+
+/// `words` for as long as the process runs, as [`kept`] keeps a name.
+pub(super) fn kept_words(words: Vec<(&'static str, u16)>) -> Added {
+    static WORDS: Mutex<BTreeSet<Added>> = Mutex::new(BTreeSet::new());
+    if words.is_empty() {
+        return &[];
+    }
+    let mut kept = WORDS.lock().unwrap_or_else(PoisonError::into_inner);
+    if let Some(&found) = kept.get(words.as_slice()) {
+        return found;
+    }
+    let leaked: Added = words.leak();
+    kept.insert(leaked);
+    leaked
+}
+
+/// `name` with each of the `stickers`' words added in turn.
+pub(crate) fn with_stickers(name: &str, stickers: Added) -> String {
+    (stickers.iter()).fold(name.to_owned(), |name, &(added, after)| {
+        said_with(&name, added, after)
+    })
+}
+
+/// The names that the `stickers` would turn into `name`.
+pub(crate) fn before_stickers(name: &str, stickers: Added) -> Vec<String> {
+    (stickers.iter().rev()).fold(vec![name.to_owned()], |names, &(added, after)| {
+        (names.iter())
+            .flat_map(|name| without_words(name, added, after))
+            .collect()
+    })
+}
+
+/// The names that `added` after `after` words would turn into `name`: without the words, or with
+/// the blank line that they filled.
+fn without_words(name: &str, added: &str, after: u16) -> Vec<String> {
+    let said: Vec<&str> = name.split_whitespace().collect();
+    let words: Vec<&str> = added.split_whitespace().collect();
+    let mut before = Vec::new();
+    for at in 0..=said.len().saturating_sub(words.len()) {
+        if said[at..].starts_with(&words) {
+            for blank in [None, Some("_____")] {
+                let rest = (said[..at].iter().copied())
+                    .chain(blank)
+                    .chain(said[at + words.len()..].iter().copied());
+                let one = rest.collect::<Vec<_>>().join(" ");
+                if said_with(&one, added, after) == name && !before.contains(&one) {
+                    before.push(one);
+                }
+            }
+        }
+    }
+    before
+}
+
 /// `name` with `added` after its first `after` words ([CR 123.6c]): "If there are fewer words in the
 /// object’s current name, the word on that sticker is added at the end of its name instead." It
 /// goes on a blank line at that place, if there is one.
 ///
 /// [CR 123.6c]: https://yawgatog.com/resources/magic-rules/#R1236c
 fn with_words(name: &str, added: &str, after: u16) -> &'static str {
+    kept(said_with(name, added, after))
+}
+
+fn said_with(name: &str, added: &str, after: u16) -> String {
     let mut tokens = name.split_whitespace().peekable();
     let mut said = Vec::new();
     let mut before = 0;
@@ -53,7 +117,7 @@ fn with_words(name: &str, added: &str, after: u16) -> &'static str {
     tokens.next_if(|token| is_blank(token));
     said.push(added);
     said.extend(tokens);
-    kept(said.join(" "))
+    said.join(" ")
 }
 
 /// `names` with a sticker's words added to each ([CR 612.9]): "A name sticker on a permanent or on a
@@ -107,6 +171,38 @@ impl<L: Layout> State<L> {
         })
     }
 
+    /// The names that the card in `slot` would have as a spell with the copiable values `spell`:
+    /// its name stickers go with it from a public zone (see [CR 123.5]) and add their words to the
+    /// name of the face being cast ([CR 123.6c]).
+    ///
+    /// [CR 123.5]: https://yawgatog.com/resources/magic-rules/#R1235
+    /// [CR 123.6c]: https://yawgatog.com/resources/magic-rules/#R1236c
+    pub fn names_as_spell(&self, t: &GameTable, slot: L::Slot, spell: Copiable<L>) -> Names {
+        let own = spell.names(t);
+        if !t.can(Capability::SetsNames) {
+            return own;
+        }
+        (self.name_stickers_since(slot, None).iter()).fold(own, |names, &(words, after)| {
+            with_sticker(names, words, after)
+        })
+    }
+
+    /// Whether the card in `slot` would have the name `name` if cast with `face`
+    /// ([`Copiable::has_name_as_spell`]), with the words of its name stickers.
+    pub fn has_name_as_spell(&self, t: &GameTable, slot: L::Slot, face: &Face, name: &str) -> bool {
+        let card = self.copiable(slot);
+        if !t.can(Capability::SetsNames) || !self.is_stickered(slot, Some(StickerKind::Name)) {
+            return card.has_name_as_spell(t, face, name);
+        }
+        let def = t.def(card.card());
+        def.face_ixs()
+            .find(|&index| std::ptr::eq(def.face(index), face))
+            .is_some_and(|index| {
+                self.names_as_spell(t, slot, card.turned(t, index))
+                    .contains(&Some(name))
+            })
+    }
+
     /// The whole name of the object in `slot` as effects and its name stickers leave it, if they
     /// change it: the two names of a split card or a Room as on the card.
     pub fn stickered_name(&self, t: &GameTable, slot: L::Slot) -> Option<&'static str> {
@@ -130,7 +226,7 @@ impl<L: Layout> State<L> {
     /// The words of each name sticker on the object in `slot` that is later than the name `set`, and
     /// how many words are before them, in timestamp order. Only an object in a public zone has any
     /// (see CR 123.5).
-    fn name_stickers_since(
+    pub(super) fn name_stickers_since(
         &self,
         slot: L::Slot,
         set: Option<(u16, &'static str)>,

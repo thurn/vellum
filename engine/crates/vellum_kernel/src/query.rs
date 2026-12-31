@@ -35,7 +35,7 @@ mod keywords_elsewhere;
 mod names;
 mod party;
 mod proposed;
-mod sticker_names;
+pub(crate) mod sticker_names;
 mod totals;
 pub use party::{party_among, party_roles};
 pub mod zone_characteristics;

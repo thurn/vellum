@@ -42,7 +42,7 @@ impl<L: Layout> Run<'_, '_, L> {
         while let Some(permanent) = game.state.next_permanent(&mut permanents) {
             departed.push((permanent.into(), game.state.x_of(permanent.slot())));
             refs.push((permanent.into(), game.state.multiplicity(permanent.slot())));
-            game.state.record_last_known(permanent)?;
+            game.state.record_last_known(game.table, permanent)?;
         }
         let mut sacrificed = self.scene().sacrificing(slots);
         sacrificed.departed = departed;

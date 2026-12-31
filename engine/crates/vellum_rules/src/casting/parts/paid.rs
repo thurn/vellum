@@ -244,7 +244,7 @@ pub(in crate::casting) fn record_paid<L: Layout>(
         crate::continuous::layers::refresh(s, t, sink)?;
         let mut permanents = s.permanents_in(chosen);
         while let Some(permanent) = s.next_permanent(&mut permanents) {
-            s.record_last_known(permanent)?;
+            s.record_last_known(t, permanent)?;
         }
         s.record_paid_group(chosen)?;
         return Ok(());
@@ -273,7 +273,7 @@ pub(in crate::casting) fn record_paid<L: Layout>(
     ) && let Some(permanent) = s.permanent_at(slot)
     {
         crate::continuous::layers::refresh(s, t, sink)?;
-        s.record_last_known(permanent)?;
+        s.record_last_known(t, permanent)?;
         // Asked while its Auras and Equipment are still attached to it, of the row just
         // made or of one made earlier in this casting.
         if t.can(Capability::ReadsModified) {

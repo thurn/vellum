@@ -15,7 +15,7 @@ use vellum_card::{
     ChosenKind, FaceIx, Filter, Governed, Named, Objects, RuleChange, SpecIx, Supertypes,
 };
 use vellum_kernel::chosen::ChosenValue;
-use vellum_kernel::filter::same_name;
+use vellum_kernel::filter::{Names, same_name};
 use vellum_kernel::query::Copiable;
 
 use super::super::change_rule_by;
@@ -113,7 +113,7 @@ pub(super) fn casts_a_prohibited_name<L: Layout>(
     t: &GameTable,
     of_kind: Rules,
     player: Seat,
-    spell: Copiable<L>,
+    (slot, spell): (L::Slot, Copiable<L>),
 ) -> bool {
     let in_force = s.rules_for(player).common(of_kind);
     if in_force.is_empty() {
@@ -124,11 +124,12 @@ pub(super) fn casts_a_prohibited_name<L: Layout>(
         .fold(Rules::NONE, Rules::with);
     let by_choice = in_force.without(by_exiled);
     let (of_permanents, by_choice) = of_permanents(t, by_choice);
-    prohibited_names(s, t, by_choice, player).any(|name| spell.has_name(t, name))
-        || started_names(s, t, by_choice, player).any(|name| spell.has_name(t, name))
+    let names = Names::from(s.names_as_spell(t, slot, spell));
+    prohibited_names(s, t, by_choice, player).any(|name| names.include(name))
+        || started_names(s, t, by_choice, player).any(|name| names.include(name))
         || (!of_permanents.is_empty()
-            && names_a_permanent(s, t, of_permanents, player, (spell, false)))
-        || (!by_exiled.is_empty() && names_an_exiled_card(s, t, by_exiled, player, spell))
+            && names_a_permanent(s, t, of_permanents, player, (names, spell, false)))
+        || (!by_exiled.is_empty() && names_an_exiled_card(s, t, by_exiled, player, names))
 }
 
 /// Whether a rule change in force stops `player` from playing the card in `slot` as a land with its
@@ -181,12 +182,13 @@ fn has_a_prohibited_name<L: Layout>(
         .filter(|&id| matching(id).is_some())
         .fold(Rules::NONE, Rules::with);
     let (of_permanents, by_choice) = of_permanents(t, in_force.without(of_a_filter));
-    prohibited_names(s, t, by_choice, player).any(|name| land.has_name(t, name))
-        || started_names(s, t, by_choice, player).any(|name| land.has_name(t, name))
+    let names = Names::from(s.names_as_spell(t, slot, land));
+    prohibited_names(s, t, by_choice, player).any(|name| names.include(name))
+        || started_names(s, t, by_choice, player).any(|name| names.include(name))
         || (!of_permanents.is_empty() && {
             // An effect may have made the card basic where it is, as in a library.
             let made_basic = s.supertypes(t, slot).contains(Supertypes::BASIC);
-            names_a_permanent(s, t, of_permanents, player, (land, made_basic))
+            names_a_permanent(s, t, of_permanents, player, (names, land, made_basic))
         })
 }
 
@@ -227,9 +229,8 @@ fn names_a_permanent<L: Layout>(
     t: &GameTable,
     rules: Rules,
     player: Seat,
-    (card, made_basic): (Copiable<L>, bool),
+    (names, card, made_basic): (Names, Copiable<L>, bool),
 ) -> bool {
-    let names = card.names(t);
     let basic = made_basic || card.face(t).supertypes.contains(Supertypes::BASIC);
     s.permanents_with_derived().any(|(maker, d)| {
         made_for(s, t, rules, player, maker)
@@ -261,9 +262,8 @@ fn names_an_exiled_card<L: Layout>(
     t: &GameTable,
     rules: Rules,
     player: Seat,
-    spell: Copiable<L>,
+    names: Names,
 ) -> bool {
-    let names = spell.names(t);
     s.permanents_with_derived().any(|(maker, _)| {
         (made_for(s, t, rules, player, maker).next().is_some())
             && s.exiled_with(t, s.object_ref(maker))

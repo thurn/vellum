@@ -93,7 +93,7 @@ impl<L: Layout> Run<'_, '_, L> {
         {
             let object = game.state.object_ref(slot);
             if let Some(permanent) = game.state.permanent(object) {
-                game.state.record_last_known(permanent)?;
+                game.state.record_last_known(game.table, permanent)?;
                 refs.push((object, crate::combat::damage::tokens_of(game.state, object)));
             }
         }

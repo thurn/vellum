@@ -692,7 +692,8 @@ fn departed_creatures_of_different_base_powers_are_not_alike() {
     let power = s.derived[0].power;
     s.base_pt = vec![(power, 2), (power, 2), (power + 1, 2)];
     for slot in slots {
-        s.record_last_known(s.permanent_at(slot).unwrap()).unwrap();
+        s.record_last_known(&t, s.permanent_at(slot).unwrap())
+            .unwrap();
     }
     let [first, same, other] = slots.map(|slot| s.last_known(s.object_ref(slot)).unwrap());
     assert!(first.alike(same));

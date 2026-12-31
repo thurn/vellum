@@ -23,6 +23,16 @@ was not found and fixed in the same session. Newest first.
   Autumn triggers once when a creature exploits itself". No type stops the
   class: an ability's card and its source's card are both `L::Card`.
 
+- A stickered "Eldrazi Bear" that had left was compared as "Bear", a stickered
+  card cast from a graveyard was stopped by its printed name and not by its real
+  one, and a creature with Spy Kit had the names of creature cards without a
+  later sticker's word. Each read a name from copiable values, which hold no
+  sticker's words and no name an effect set. Last-known rows, departed spells
+  and the record of spells cast now keep the changed names, and a spell being
+  cast adds its stickers' words. Guard: the departed, cast and all-names tests
+  in `vellum_rules_tests`' `sticker_names`. No type stops a new comparison from
+  reading `Copiable::names`.
+
 - A creature given banding did not act as a bander in a game where no card
   printed it: the attacking player still divided the damage of an attacker it
   blocked. The capability that turns banding on was set from printed keywords

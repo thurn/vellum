@@ -386,7 +386,7 @@ fn toxic_before_and_after_leaving(g: &mut Game, slot: Slot) -> [bool; 2] {
     g.decide();
     let before = g.s.total_toxic(&g.t, slot) != 0;
     let left = g.s.object_ref(slot);
-    g.s.record_last_known(g.s.permanent_at(slot).unwrap())
+    g.s.record_last_known(&g.t, g.s.permanent_at(slot).unwrap())
         .unwrap();
     g.s.move_object(&mut Sink::off(), slot, Zone::Graveyard, Place::Top)
         .unwrap();

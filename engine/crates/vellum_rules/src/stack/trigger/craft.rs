@@ -80,7 +80,7 @@ pub(crate) fn craft_materials<L: Layout>(
                 look_back(s, t, trigger, of, &own, left, words.is_some())
             },
         )?;
-        keep_last_known(s, object, waiting)?;
+        keep_last_known(s, t, object, waiting)?;
     }
     Ok(())
 }

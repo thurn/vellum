@@ -6,19 +6,20 @@ use vellum_card::effect::build::{
     may_put_sticker_of, modify, nonland_permanent_you_own, target, transform, turn_face_down,
 };
 use vellum_card::{ObjectAbility, SheetId, StickerId, StickerKind, card, card_with_shape};
+use vellum_kernel::relayout::Relayout as _;
 
 use super::LAND;
 use super::cast::Game;
 use crate::facade::card::{
-    Ability, CardDef, Cost, Duration, Face, FaceIx, Modification, Purpose, TargetKind, TargetSpec,
-    Types,
+    Ability, CardDef, Cost, Duration, Face, FaceIx, LayerSpec, Modification, Objects, Purpose,
+    Subtype, Subtypes, TargetKind, TargetSpec, Types,
 };
 use crate::facade::filter::{Filter, same_name};
 use crate::facade::ids::Slot;
 use crate::facade::replacement::event::Sink;
 use crate::facade::state::Zone;
 use crate::facade::zone::Place;
-use crate::facade::{CardTable, Decklist, Opt, Profile};
+use crate::facade::{CardTable, Decklist, Large, Opt, Profile};
 
 static CREATURE: TargetSpec =
     TargetSpec::one(TargetKind::Permanent, Filter::Types(Types::CREATURE));
@@ -79,9 +80,23 @@ static WOLF: CardDef = card_with_shape(
     ],
 );
 
-static CARDS: CardTable = CardTable::new(&[&LAND, &DEVICE, &BEAR, &WOLF]);
+/// "Equipped creature has all names of nonlegendary creature cards in addition to its name."
+static KIT: CardDef = card(
+    "Test Spy Gear",
+    &[Face::EMPTY
+        .types(Types::ARTIFACT)
+        .subtypes(Subtypes::of(&[Subtype::Equipment]))
+        .abilities(&[Ability::static_ability(&LayerSpec {
+            affected: Objects::AttachedTo,
+            condition: None,
+            modifications: &[Modification::AllNames(&Filter::Types(Types::CREATURE))],
+        })])],
+);
+
+static CARDS: CardTable = CardTable::new(&[&LAND, &DEVICE, &BEAR, &WOLF, &KIT]);
 const DECK: &Decklist = &[
-    (43, LAND.name),
+    (42, LAND.name),
+    (1, KIT.name),
     (1, DEVICE.name),
     (8, BEAR.name),
     (8, WOLF.name),
@@ -238,4 +253,68 @@ fn a_nameless_creature_is_named_by_its_sticker() {
     start(&mut g, device, bear, ELDRAZI);
     assert_ne!(g.current().prompt.purpose, Purpose::NamePosition);
     assert_eq!(name(&g, bear), ["Eldrazi"]);
+}
+
+/// CR 608.2h: a permanent that has left is compared "using its last known information", which holds
+/// the words of its name stickers. Only the `Large` layout keeps them, so a `Small` game goes on there.
+#[test]
+fn a_departed_permanent_keeps_its_stickered_name() {
+    let (mut g, device) = game();
+    let bear = g.give(g.me, BEAR.name, Zone::Battlefield);
+    place(&mut g, device, bear, ELDRAZI, 0);
+    let object = g.s.object_ref(bear);
+    let permanent = g.s.permanent_at(bear).unwrap();
+    assert!(g.s.record_last_known(&g.t, permanent).is_err());
+    let mut large = g.s.try_relayout::<Large>(&g.t).unwrap();
+    let (object, bear) = (object.relayout::<Large>(), bear.into());
+    let permanent = large.permanent_at(bear).unwrap();
+    large.record_last_known(&g.t, permanent).unwrap();
+    (large.move_object(&mut Sink::off(), bear, Zone::Hand, Place::Top)).unwrap();
+    let names = large.last_known(object).unwrap().names(&g.t);
+    assert!(names.include("Eldrazi Test Bear"));
+    assert!(!names.include(BEAR.name));
+    assert!(large.try_relayout::<vellum_kernel::Small>(&g.t).is_err());
+}
+
+/// CR 123.5: a stickered card keeps its stickers as it is cast from a public zone, so the spell has
+/// the changed name, both as it is proposed and among the names cast this turn.
+#[test]
+fn a_stickered_card_is_cast_under_its_changed_name() {
+    let (mut g, device) = game();
+    let bear = g.give(g.me, BEAR.name, Zone::Battlefield);
+    place(&mut g, device, bear, ELDRAZI, 0);
+    (g.s.move_object(&mut Sink::off(), bear, Zone::Graveyard, Place::Top)).unwrap();
+    let face = &BEAR.faces[0];
+    assert!(g.s.has_name_as_spell(&g.t, bear, face, "Eldrazi Test Bear"));
+    assert!(!g.s.has_name_as_spell(&g.t, bear, face, BEAR.name));
+    let mut large = g.s.try_relayout::<Large>(&g.t).unwrap();
+    let me = g.me;
+    large.note_spell_names(&g.t, me, bear.into()).unwrap();
+    assert!(large.shares_name_with_cast(&g.t, [Some("Eldrazi Test Bear"), None].into()));
+    assert!(!large.shares_name_with_cast(&g.t, [Some(BEAR.name), None].into()));
+}
+
+/// CR 123.6c and CR 612.7: a sticker later than the effect that gives all names adds its word to
+/// each of them.
+#[test]
+fn a_later_sticker_adds_its_word_to_all_names() {
+    let (mut g, device) = game();
+    let me = g.me;
+    let bear = g.give(me, BEAR.name, Zone::Battlefield);
+    let kit = g.give(me, KIT.name, Zone::Battlefield);
+    g.s.board().attach(kit, bear);
+    let wolf = |g: &Game, name: &str| g.s.has_name(&g.t, bear, name);
+    assert!(wolf(&g, WOLF.name));
+    place(&mut g, device, bear, ELDRAZI, 0);
+    assert!(wolf(&g, "Eldrazi Test Wolf of Four Words"));
+    assert!(wolf(&g, "Eldrazi Howler"));
+    assert!(!wolf(&g, WOLF.name));
+    assert!(!wolf(&g, "Eldrazi Test Spy Gear"));
+    let other = g.give(me, WOLF.name, Zone::Battlefield);
+    let share = |g: &Game| same_name(g.s.names_of(&g.t, bear), g.s.names_of(&g.t, other));
+    assert!(!share(&g));
+    place(&mut g, device, other, GUACAMOLE, 0);
+    // No card's name has both words, and the wolf's own name is not among the bear's.
+    assert!(!share(&g));
+    assert!(!wolf(&g, "Guacamole Test Wolf of Four Words"));
 }

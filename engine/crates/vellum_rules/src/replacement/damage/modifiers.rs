@@ -325,7 +325,7 @@ fn source_has_name<L: Layout>(
         .then(|| s.last_known(source))
         .flatten()
     {
-        Some(known) => known.copiable.has_name(t, name),
+        Some(known) => known.names(t).include(name),
         None => s.has_name(t, source.slot, name),
     }
 }

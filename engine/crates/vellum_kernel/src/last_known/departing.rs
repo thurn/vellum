@@ -121,14 +121,14 @@ impl<L: Layout> State<L> {
                 self.record_waiting_source(t, slot)?;
             }
             if t.can(Capability::CarriesEntrants) {
-                self.record_carried_entrant(slot)?;
+                self.record_carried_entrant(t, slot)?;
             }
             // "They enter as copies of the chosen creature", which has left (see CR 608.2h).
             if t.can(Capability::CopiesToEnter)
                 && let Some(permanent) = self.permanent_at(slot)
                 && self.replacing_about(permanent.into())
             {
-                self.record_last_known(permanent)?;
+                self.record_last_known(t, permanent)?;
             }
             if t.can(Capability::NotesForSource) {
                 self.keep_notes(t, slot)?;
@@ -150,7 +150,7 @@ impl<L: Layout> State<L> {
                 ))
                 && let Some(permanent) = self.permanent_at(slot)
             {
-                self.record_last_known(permanent)?;
+                self.record_last_known(t, permanent)?;
             }
         }
         Ok(())
@@ -277,11 +277,11 @@ impl<L: Layout> State<L> {
     /// [CR 608.2h]: https://yawgatog.com/resources/magic-rules/#R6082h
     #[cold]
     #[inline(never)]
-    fn record_carried_entrant(&mut self, slot: L::Slot) -> Result<(), Full> {
+    fn record_carried_entrant(&mut self, t: &GameTable, slot: L::Slot) -> Result<(), Full> {
         match self.permanent_at(slot) {
             Some(permanent) if self.carries_entrant(permanent.into()) => {
                 self.note_entrant_leaving(permanent.into());
-                self.record_last_known(permanent)
+                self.record_last_known(t, permanent)
             }
             _ => Ok(()),
         }

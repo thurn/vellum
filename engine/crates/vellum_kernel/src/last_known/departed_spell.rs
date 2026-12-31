@@ -57,6 +57,8 @@ pub struct DepartedSpell<L: Layout = Small> {
     pub announced: Announced,
     /// The shares announced as the spell was cast or the ability activated (see CR 707.10).
     pub damage_shares: crate::stack::Shares<L>,
+    /// The names that stickers had given it, read with [`DepartedSpell::names`].
+    pub(crate) changed_names: L::ChangedNames,
 }
 
 impl<L: Layout> std::hash::Hash for DepartedSpell<L> {
@@ -162,6 +164,7 @@ impl<L: Layout> State<L> {
         let row = DepartedSpell {
             entry: entry.clone(),
             copiable: self.copiable(spell.slot()),
+            changed_names: self.names_to_keep(t, spell.slot())?,
             damage_shares,
             announced: Announced::of(
                 if t.can(Capability::ModalSpells) {

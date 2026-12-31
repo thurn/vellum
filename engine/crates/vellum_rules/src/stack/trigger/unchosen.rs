@@ -46,7 +46,7 @@ pub(super) fn keep_sources<L: Layout>(
             (modal.choose.unchosen).then_some((pending.of, modal.choose.this_turn))
         });
         if let Some((of, this_turn)) = waiting {
-            s.keep_modes_chosen(permanent, &of, this_turn)?;
+            s.keep_modes_chosen(t, permanent, &of, this_turn)?;
         }
         let copying = s.stack().iter().find_map(|entry| match entry.item {
             StackItem::Activated { of, .. } if of.source == source => {
@@ -58,7 +58,7 @@ pub(super) fn keep_sources<L: Layout>(
             }
         });
         if let Some(of) = copying {
-            s.keep_modes_chosen(permanent, &of, false)?;
+            s.keep_modes_chosen(t, permanent, &of, false)?;
         }
         let guessing = s.stack().iter().find_map(|entry| match entry.item {
             StackItem::Triggered { of, .. } if of.source == source => {
@@ -70,7 +70,7 @@ pub(super) fn keep_sources<L: Layout>(
             }
         });
         if let Some(of) = guessing {
-            s.keep_modes_chosen(permanent, &of, false)?;
+            s.keep_modes_chosen(t, permanent, &of, false)?;
         }
     }
     Ok(())

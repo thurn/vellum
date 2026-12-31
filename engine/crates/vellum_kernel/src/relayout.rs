@@ -8,6 +8,7 @@
 use crate::bitboard::Bitboard;
 use crate::decision::{Candidates, Decision, Opt, Refusal, Step};
 use crate::ids::{CardId, SlotId};
+use crate::last_known::ChangedNames;
 use crate::layout::{Item, Layout, Number, Piles, Queue, Table, index};
 use crate::mana_memory::RememberedMana;
 use crate::object::AbilityMask as _;
@@ -158,6 +159,7 @@ impl<L: Layout> Relayout for DepartedSpell<L> {
             times_kicked: number(self.times_kicked),
             announced: self.announced,
             damage_shares: self.damage_shares.relayout(),
+            changed_names: relayout_changed(self.changed_names),
         }
     }
 }
@@ -183,6 +185,7 @@ impl<L: Layout> Relayout for LastKnown<L> {
             damaged_and_bearer: self.damaged_and_bearer.relayout(),
             combat_history: self.combat_history,
             modes_chosen: self.modes_chosen,
+            changed_names: relayout_changed(self.changed_names),
             chosen: self.chosen,
             other_names: crate::last_known::relayout_names(&self.other_names),
             paid: self.paid,
@@ -195,6 +198,11 @@ impl<L: Layout> Relayout for LastKnown<L> {
 
 /// A mask of lost abilities in layout `M`: "all of them" stays all of them, whatever the
 /// width, "all but mana abilities" stays that, and any other mask keeps its bits.
+/// Changed names, which [`crate::fit`] refuses before a layout that holds none would drop them.
+pub(crate) fn relayout_changed<From: ChangedNames, To: ChangedNames>(names: From) -> To {
+    To::keep(names.names()).unwrap_or_default()
+}
+
 fn widen_mask<L: Layout, M: Layout>(lost: L::AbilityMask) -> M::AbilityMask {
     use crate::object::AbilityMask;
     if lost == L::AbilityMask::ALL {
