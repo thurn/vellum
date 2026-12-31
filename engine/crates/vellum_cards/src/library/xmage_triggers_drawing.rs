@@ -48,10 +48,10 @@ const SENGIR_VAMPIRE: &[Scenario] =
             ]),
     ];
 
-const BENALISH_KNIGHT: &[Scenario] =
+const GLIMPSE_OF_NATURE: &[Scenario] =
     &[
         Scenario::new("Glimpse of Nature draws for each creature spell its caster casts")
-            .interaction(&[names::GLIMPSE_OF_NATURE, names::SILVERCOAT_LION])
+            .interaction(&[names::BENALISH_KNIGHT, names::SILVERCOAT_LION])
             .seed(0)
             .at(1, P0, TurnStep::Upkeep)
             .battlefield(
@@ -579,7 +579,7 @@ const BLOODFLOW_CONNOISSEUR: &[Scenario] = &[
 
 pub(super) const BY_CARD: &[(&str, &[Scenario])] = &[
     (names::SENGIR_VAMPIRE, SENGIR_VAMPIRE),
-    (names::BENALISH_KNIGHT, BENALISH_KNIGHT),
+    (names::GLIMPSE_OF_NATURE, GLIMPSE_OF_NATURE),
     (names::HONOR_GUARD, HONOR_GUARD),
     (names::ANGELIC_DESTINY, ANGELIC_DESTINY),
     (names::BLOOD_ARTIST, BLOOD_ARTIST),
