@@ -412,7 +412,7 @@ rules and are good to about a third either way.
 | Information about something that has left              |   143 | one way to read it, and no other             |
 | Replacement and prevention effects                     |   122 | a scenario with two of them                  |
 | Triggers that fired twice, late or never               |   103 | a scenario, and the static card check        |
-| Stacks of identical tokens                             |   100 | a type that carries the count                |
+| Stacks of identical tokens                             |   100 | playing the same game without stacks         |
 | Three or more players, or one who has left             |    90 | playing the same scenario with more seats    |
 | Limits, hangs and slowness                             |    79 | an assertion in random games                 |
 | Values that were out of date                           |    77 | an assertion in random games                 |
@@ -439,7 +439,8 @@ Each is one Opus ticket, or a short chain, in the first two weeks:
 1. **The count can't be forgotten.** Code that walks over objects gets each with
    its number of tokens, and must say "each token" or "one of them". Clippy
    refuses the bare walk where stacks can occur. This is the most frequent
-   repeat, so it lands before day 7.
+   repeat, so it lands before day 7, with the rest of the audit under "Token
+   stacks" below.
 2. **One way to read what has left.** A single accessor returns an object as it
    is, or as it last was, with its controller and owner. Clippy refuses the
    direct reads.
@@ -456,6 +457,45 @@ Each is one Opus ticket, or a short chain, in the first two weeks:
    player", attacked players or control gets its generated scenarios with three
    seats as well as two, and with two teams once team games land. Three places
    in `engine/crates/vellum_cards/src/derive/` do this today.
+
+### Token stacks
+
+In a large game, one slot can hold many identical tokens. A wrong count is only
+one of the ways that goes wrong. Of the 102 bugs with stacks so far, many came
+from code that changed a whole stack where the rules mean one token, or that
+lost something when a token left its stack. The present check compares games
+with and without stacks, but only for a scenario that makes a stack itself, and
+few do. So the owner asked for an audit of all of it.
+
+**The cards are audited by playing them in pairs.** A paired game takes a card's
+scenario and puts three alike tokens in place of one permanent, once in a shared
+slot and once in a slot each. It then plays both games with the same random
+choices and stops at the first difference in what a player is offered or sees. A
+prototype played 790 cards, chosen evenly from all of them. 41 differed, and by
+their rules text at least 21 of those are bugs. "Sacrifice another creature",
+for example, isn't offered when the other creature is a twin in the same stack.
+On that sample, several hundred cards have a bug of this kind today, from
+perhaps twenty causes.
+
+**The code is audited by making the safe thing the default.** About 160 calls in
+the rules engine take tokens off a stack by hand, each because someone
+remembered. Four rules replace that:
+
+1. Code that counts says which tokens it counts (the first change above).
+2. A player's answer names one token. The engine takes it off its stack in the
+   two places that every answer goes through, before any rule reads it.
+3. An effect, event or ability acts on one token at a time, unless a list says
+   that it may act on a whole stack. Today the lists name the exceptions, so
+   whatever nobody added is wrong. A list that is short of an entry then costs
+   speed and not correctness.
+4. A token that leaves its stack takes a copy of everything. The code that parts
+   them names every field of the game's state, and doesn't compile when a new
+   one is missing.
+
+Each batch plays its own cards in pairs (`just card pairs`, about 4 seconds of
+CPU a card), so every card has been through it by the end of the sprint. A card
+that differs is not done. Random four-player games are played in pairs each
+night for what one card alone doesn't show.
 
 ### The question after each bug
 
@@ -479,8 +519,8 @@ same way. The session compares the definition with the Oracle text clause by
 clause, then the rulings, then asks:
 
 - What if the source, the target or its controller has left?
-- What if the object is a token in a stack, a copy, face down, or has another
-  face?
+- What if the object is one token of a stack? Does "another" include its twins?
+- What if the object is a copy, face down, or has another face?
 - What if there are three players, two teams, or a player who has left? Whom
   does "they" mean?
 - What if controller and owner differ?
@@ -696,6 +736,7 @@ except the one ticket that tests them, and any account may take them.
 | More CC0 sound packs, and the sound palette                                            | `just audio`, `data/audio/`                                                                           | day 3      | the present sounds                                                   |
 | `just sprint spellings`                                                                | `tools/src/vellum_tools/sprint/`                                                                      | day 3      | the vocabulary tickets search by hand                                |
 | Tokens carry their count (the first of the five changes)                               | `vellum_kernel`, `engine/clippy.toml`                                                                 | day 7      | the token family swaps with a later day                              |
+| Paired games, and the other three rules for token stacks                               | `engine/crates/vellum_scenario/src/run/`, `engine/crates/vellum_rules/src/`                           | day 7      | the token family swaps with a later day                              |
 | `just sprint gallery`                                                                  | `tools/src/vellum_tools/sprint/`                                                                      | January 10 | the steward attaches the films by hand                               |
 
 A change to Ignite lands alone, so its three rows are three tickets. Each tool
@@ -737,19 +778,20 @@ which is one more batch.
 
 ## How we will know it worked
 
-| Measure                                           | December 31 | February 3                    |
-| ------------------------------------------------- | ----------: | ----------------------------- |
-| Cards with a `// Provisional` line                |      30,588 | 0                             |
-| Mechanics in the card data with a complete record |           0 | all, about 338                |
-| Card actions that stand beside Pass               |     3 kinds | 0, from day 3                 |
-| Refusals that point at the object responsible     |     3 kinds | every one that has an object  |
-| Words on each prompt                              | not counted | lower every week              |
-| Cards without full confirmation by an oracle      |       1,496 | under 500                     |
-| Differences in wording from the Oracle text       |       2,635 | under 1,300                   |
-| Bugs whose fix guards the class, not the example  |      1 in 6 | 1 in 2, for the sprint's bugs |
-| Lines of card definitions and vocabulary          | not counted | fewer than on day 1           |
-| AI and client speed                               |  the limits | within the same limits        |
-| Quota used each day, by account                   |   0% to 86% | 12% to 16%                    |
+| Measure                                            | December 31 | February 3                    |
+| -------------------------------------------------- | ----------: | ----------------------------- |
+| Cards with a `// Provisional` line                 |      30,588 | 0                             |
+| Mechanics in the card data with a complete record  |           0 | all, about 338                |
+| Card actions that stand beside Pass                |     3 kinds | 0, from day 3                 |
+| Refusals that point at the object responsible      |     3 kinds | every one that has an object  |
+| Words on each prompt                               | not counted | lower every week              |
+| Cards without full confirmation by an oracle       |       1,496 | under 500                     |
+| Differences in wording from the Oracle text        |       2,635 | under 1,300                   |
+| Cards that play differently with a stack of tokens |   41 of 790 | 0                             |
+| Bugs whose fix guards the class, not the example   |      1 in 6 | 1 in 2, for the sprint's bugs |
+| Lines of card definitions and vocabulary           | not counted | fewer than on day 1           |
+| AI and client speed                                |  the limits | within the same limits        |
+| Quota used each day, by account                    |   0% to 86% | 12% to 16%                    |
 
 ## Risks
 
