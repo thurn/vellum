@@ -1,4 +1,1507 @@
 {
+  "cards/abilities/keywords/AffinityForArtifactsTest.java::testCastForCheaperCost": {
+    "hash": "df92ca8a2a29",
+    "passes": true
+  },
+  "cards/abilities/keywords/AffinityForArtifactsTest.java::testCorrectCostReduction": {
+    "hash": "5dc54e6edc43",
+    "unsupported": "unknown card Myr"
+  },
+  "cards/abilities/keywords/AfflictTest.java::testBecomesBlocked": {
+    "hash": "01cce7a6a985",
+    "scenario": [
+      "Khenra Eternal's afflict makes the defending player lose 1 life when it is blocked"
+    ]
+  },
+  "cards/abilities/keywords/AfflictTest.java::testBecomesDoubleBlocked": {
+    "hash": "dbf7407777da",
+    "unsupported": "unsupported: alias, unresolved value"
+  },
+  "cards/abilities/keywords/AfflictTest.java::testNotBlocked": {
+    "hash": "5a7b1983d68a",
+    "passes": true
+  },
+  "cards/abilities/keywords/AfflictTest.java::testRemoveAfflictCreatureAfterAfflictIsOnTheStack": {
+    "hash": "1df4895d6175",
+    "scenario": [
+      "Afflict still resolves after Endless Sands exiles the blocked creature"
+    ]
+  },
+  "cards/abilities/keywords/AftermathTest.java::testCastFromGraveyard": {
+    "hash": "c94b62a6482f",
+    "passes": true
+  },
+  "cards/abilities/keywords/AmplifyTest.java::test_Amplify_OneCard": {
+    "hash": "744b12193144",
+    "harness": "XMage asks a question that Vellum answers itself, so the test's answer goes unused; the checks hold. The Dragon to reveal is named as a target, where Vellum asks for a choice."
+  },
+  "cards/abilities/keywords/AmplifyTest.java::test_Amplify_PutOntoBattlefieldFromHand": {
+    "hash": "8e5db580c4af",
+    "scenario": [
+      "Kilnmouth Dragon put onto the battlefield by Through the Breach is not amplified with no Dragon left in hand"
+    ]
+  },
+  "cards/abilities/keywords/AmplifyTest.java::test_Amplify_TwoCards": {
+    "hash": "0ca028b055c5",
+    "unsupported": "unanswered: ChooseUpTo"
+  },
+  "cards/abilities/keywords/AmplifyTest.java::test_Amplify_WithClone": {
+    "hash": "8be8cabddfe2",
+    "scenario": [
+      "A Clone of Kilnmouth Dragon is amplified by a Dragon card revealed"
+    ],
+    "bug": true
+  },
+  "cards/abilities/keywords/AnnihilatorTest.java::testCardItThatBetrays": {
+    "hash": "035aa19904a7",
+    "unsupported": "unknown card Annihilator"
+  },
+  "cards/abilities/keywords/AnnihilatorTest.java::testCardsSacrificedToAnnihilatorTrigger": {
+    "hash": "b6daccdb4eba",
+    "unsupported": "permanent_count with no card"
+  },
+  "cards/abilities/keywords/AssistTest.java::test_PlayAssist_AI_MustIgnoreAssist": {
+    "hash": "d50f358a603c",
+    "unsupported": "unsupported: base class CardTestPlayerBaseWithAIHelps, AI play"
+  },
+  "cards/abilities/keywords/AssistTest.java::test_PlayAssist_Manual": {
+    "hash": "46e84236d599",
+    "unsupported": "unsupported: base class CardTestPlayerBaseWithAIHelps, call disableManaAutoPayment"
+  },
+  "cards/abilities/keywords/AssistTest.java::test_Playable_ManaPartly_AssistPartly": {
+    "hash": "8618d324f46c",
+    "unsupported": "unsupported: base class CardTestPlayerBaseWithAIHelps"
+  },
+  "cards/abilities/keywords/AssistTest.java::test_Playable_Mana_Assist": {
+    "hash": "11ae45168e72",
+    "unsupported": "unsupported: base class CardTestPlayerBaseWithAIHelps"
+  },
+  "cards/abilities/keywords/AssistTest.java::test_Playable_Mana_NoAssist": {
+    "hash": "567d30d4c06e",
+    "unsupported": "unsupported: base class CardTestPlayerBaseWithAIHelps"
+  },
+  "cards/abilities/keywords/AssistTest.java::test_Playable_NoMana_Assist": {
+    "hash": "807798cb0da7",
+    "unsupported": "unsupported: base class CardTestPlayerBaseWithAIHelps"
+  },
+  "cards/abilities/keywords/AssistTest.java::test_Playable_NoMana_NoAssist": {
+    "hash": "0d240b38754b",
+    "unsupported": "unsupported: base class CardTestPlayerBaseWithAIHelps"
+  },
+  "cards/abilities/keywords/AuraSwapTest.java::testAuraSwap1": {
+    "hash": "55343b5c3ef5",
+    "scenario": [
+      "Arcanum Wings swaps for Eldrazi Conscription on the creature it enchants"
+    ]
+  },
+  "cards/abilities/keywords/AuraSwapTest.java::testAuraSwap2": {
+    "hash": "9d2b08601f3d",
+    "unsupported": "unknown card Aura swap"
+  },
+  "cards/abilities/keywords/AwakenTest.java::testCastWithAwaken": {
+    "hash": "8db7dda3dc0f",
+    "unsupported": "unknown card Ruinous Path with awaken"
+  },
+  "cards/abilities/keywords/AwakenTest.java::testClutchOfCurrents": {
+    "hash": "0f7c320299b6",
+    "unsupported": "unknown card Clutch of Currents with awaken"
+  },
+  "cards/abilities/keywords/AwakenTest.java::testShamblingVent": {
+    "hash": "1448462b30bf",
+    "unsupported": "unknown card Scatter to the Winds with awaken"
+  },
+  "cards/abilities/keywords/AwakenTest.java::testShamblingVentAndAnimation": {
+    "hash": "c28f6d9c6b83",
+    "unsupported": "unknown card Scatter to the Winds with awaken"
+  },
+  "cards/abilities/keywords/AwakenTest.java::test_CastAwakenSpell": {
+    "hash": "2e41768ec78a",
+    "unsupported": "unknown card Scatter to the Winds with awaken"
+  },
+  "cards/abilities/keywords/AwakenTest.java::test_CastNormalSpell": {
+    "hash": "9655397458b1",
+    "unsupported": "unanswered: which way to cast Scatter to the Winds"
+  },
+  "cards/abilities/keywords/BackupTest.java::ConclaveSledgeCaptainSelfTest": {
+    "hash": "8d5209a3d0c0",
+    "unsupported": "unanswered: TriggerOrder"
+  },
+  "cards/abilities/keywords/BackupTest.java::ConclaveSledgeCaptainSplitTest": {
+    "hash": "1a7c74aeb470",
+    "unsupported": "unanswered: TriggerOrder"
+  },
+  "cards/abilities/keywords/BackupTest.java::ConclaveSledgeCaptainTest": {
+    "hash": "084a553d6b2b",
+    "unsupported": "unanswered: TriggerOrder"
+  },
+  "cards/abilities/keywords/BackupTest.java::MirrorShieldHopliteSourceTest": {
+    "hash": "b9bb77e6e9a1",
+    "scenario": [
+      "Mirror-Shield Hoplite copies the backup trigger that targets it and keeps its counters when the source dies"
+    ]
+  },
+  "cards/abilities/keywords/BackupTest.java::MirrorShieldHopliteStrictTest": {
+    "hash": "8b0ac0dad644",
+    "passes": true
+  },
+  "cards/abilities/keywords/BackupTest.java::MirrorShieldHopliteTriggeredTest": {
+    "hash": "b5ef7f15aab9",
+    "unsupported": "unanswered: Target"
+  },
+  "cards/abilities/keywords/BackupTest.java::StreetwiseNegotiatorTest": {
+    "hash": "5ad8123fb45e",
+    "scenario": [
+      "Backup gives a creature the Negotiator's ability to assign damage by toughness"
+    ]
+  },
+  "cards/abilities/keywords/BandingTest.java::BandingAttackSimple": {
+    "hash": "50347996fe82",
+    "unsupported": "unsupported: call assertDamageReceived"
+  },
+  "cards/abilities/keywords/BandingTest.java::BandingBlockSimple": {
+    "hash": "c5f3e3b7deba",
+    "unsupported": "unsupported: call assertDamageReceived"
+  },
+  "cards/abilities/keywords/BandingTest.java::DoubleBanding": {
+    "hash": "d84fb77bd49e",
+    "unsupported": "unsupported: call assertDamageReceived"
+  },
+  "cards/abilities/keywords/BargainTest.java::testBargainNotPaidOuphe": {
+    "hash": "9d4141d5e188",
+    "scenario": [
+      "Troublemaker Ouphe that was not bargained exiles nothing"
+    ]
+  },
+  "cards/abilities/keywords/BargainTest.java::testBargainNotPaidTorch": {
+    "hash": "bcc90d3973d8",
+    "unsupported": "unsupported: call assertDamageReceived, call after execute, second execute"
+  },
+  "cards/abilities/keywords/BargainTest.java::testBargainNothingToBargain": {
+    "hash": "e355d9e1fe13",
+    "passes": true
+  },
+  "cards/abilities/keywords/BargainTest.java::testBargainOn5ManaGlutton": {
+    "hash": "44bb9547b280",
+    "harness": "XMage asks a question that Vellum answers itself, so the test's answer goes unused; the checks hold. Only one way to cast the spell is offered."
+  },
+  "cards/abilities/keywords/BargainTest.java::testBargainOn7ManaGlutton": {
+    "hash": "0b2f7f4dbed2",
+    "scenario": [
+      "Hamlet Glutton can be bargained with an artifact cast first"
+    ]
+  },
+  "cards/abilities/keywords/BargainTest.java::testBargainPaidOuphe": {
+    "hash": "52fa4302ba2c",
+    "passes": true
+  },
+  "cards/abilities/keywords/BargainTest.java::testBargainPaidOupheNothingToTarget": {
+    "hash": "ae407268d3a9",
+    "passes": true
+  },
+  "cards/abilities/keywords/BargainTest.java::testBargainPaidOupheThenFlicker": {
+    "hash": "3c8b540de8b2",
+    "scenario": [
+      "A flickered Troublemaker Ouphe is no longer bargained"
+    ]
+  },
+  "cards/abilities/keywords/BargainTest.java::testBargainPaidTorch": {
+    "hash": "7a32a70538e3",
+    "unsupported": "unsupported: call assertDamageReceived, call after execute, second execute"
+  },
+  "cards/abilities/keywords/BargainTest.java::testCantBargainOn7ManaGlutton": {
+    "hash": "3c427952b435",
+    "passes": true
+  },
+  "cards/abilities/keywords/BargainTest.java::testCantBargainWithRestriction": {
+    "hash": "a9ac14c65936",
+    "passes": true
+  },
+  "cards/abilities/keywords/BargainTest.java::testNoBargainOn7ManaGlutton": {
+    "hash": "816c45170d3e",
+    "passes": true
+  },
+  "cards/abilities/keywords/BattleCryTest.java::testBoostDurationNotNextTurn": {
+    "hash": "cc6cd667bf12",
+    "harness": "XMage asks a question that Vellum answers itself, so the test's answer goes unused; the checks hold. The triggers to order are copies of one ability."
+  },
+  "cards/abilities/keywords/BattleCryTest.java::testBoostDurationUntilEndTurn": {
+    "hash": "2396bff5b0d3",
+    "unsupported": "unsupported: comparison scope"
+  },
+  "cards/abilities/keywords/BeamMeUpTest.java::testExiledInsteadOfReturningToHand": {
+    "hash": "0d2c967dad68",
+    "unsupported": "unmatched_ability: Beam me up {2}{U}"
+  },
+  "cards/abilities/keywords/BeamMeUpTest.java::testExiledWhenCountered": {
+    "hash": "af60b51d9012",
+    "unsupported": "unmatched_ability: Beam me up {2}{U}"
+  },
+  "cards/abilities/keywords/BeamMeUpTest.java::testGraveyardCastReturnsWithoutTargetingAndPaysItsOwnCost": {
+    "hash": "cb12ac664296",
+    "unsupported": "unmatched_ability: Beam me up {2}{U}"
+  },
+  "cards/abilities/keywords/BeamMeUpTest.java::testNormalCastDoesNotRequireReturningACreatureOrExile": {
+    "hash": "29625da34201",
+    "passes": true
+  },
+  "cards/abilities/keywords/BeamMeUpTest.java::testOnlyFromGraveyardAtSorcerySpeed": {
+    "hash": "03bc3e80ec05",
+    "unsupported": "no card with the ability Beam me up {2}{U}"
+  },
+  "cards/abilities/keywords/BeamMeUpTest.java::testRequiresACreatureBeforeCasting": {
+    "hash": "c264e296b238",
+    "unsupported": "no card with the ability Beam me up {2}{U}"
+  },
+  "cards/abilities/keywords/BeamMeUpTest.java::testReturnsToOwnerRatherThanController": {
+    "hash": "de6dc6f475f5",
+    "unsupported": "unmatched_ability: Beam me up {2}{U}"
+  },
+  "cards/abilities/keywords/BestowTest.java::bestowCheckForCorrectCMC": {
+    "hash": "8139901c3fc1",
+    "unsupported": "unknown card Hypnotic Siren using bestow"
+  },
+  "cards/abilities/keywords/BestowTest.java::bestowCopiesTest": {
+    "hash": "c62b5b101ea9",
+    "unsupported": "unsupported: call assertTokenCount, local variable, call filter.add, call Assert.assertEquals, loop"
+  },
+  "cards/abilities/keywords/BestowTest.java::bestowEnchantmentBecomesCreature": {
+    "hash": "732585c2fad5",
+    "unsupported": "unknown card Hopeful Eidolon using bestow"
+  },
+  "cards/abilities/keywords/BestowTest.java::bestowEnchantmentDoesNotTriggerEvolve": {
+    "hash": "d940a7b0b81d",
+    "unsupported": "unsupported: local variable, call Assert.assertTrue"
+  },
+  "cards/abilities/keywords/BestowTest.java::bestowEnchantmentToCreature": {
+    "hash": "7bf610bc9ae8",
+    "unsupported": "unknown card Hopeful Eidolon using bestow"
+  },
+  "cards/abilities/keywords/BestowTest.java::bestowEnchantmentWillNotBeTapped": {
+    "hash": "b2b958d1eb5b",
+    "unsupported": "unsupported: custom card"
+  },
+  "cards/abilities/keywords/BestowTest.java::bestowMogissWarhound": {
+    "hash": "726c261b9f60",
+    "unsupported": "unknown card Mogis's Warhound using bestow"
+  },
+  "cards/abilities/keywords/BestowTest.java::bestowNighthowlerTest": {
+    "hash": "2bc52fa6c78c",
+    "unsupported": "unsupported: local variable, call Assert.assertEquals"
+  },
+  "cards/abilities/keywords/BestowTest.java::bestowStaysEnchantment": {
+    "hash": "b0c15363d981",
+    "unsupported": "unknown card Hopeful Eidolon using bestow"
+  },
+  "cards/abilities/keywords/BestowTest.java::bestowWithFusedSpell": {
+    "hash": "5de19a5e6ebc",
+    "unsupported": "unknown card Nyxborn Rollicker using bestow"
+  },
+  "cards/abilities/keywords/BestowTest.java::testBestowSBATiming": {
+    "hash": "4b543a09f3af",
+    "unsupported": "unsupported: call assertDamageReceived"
+  },
+  "cards/abilities/keywords/BestowTest.java::testBestowSubtype": {
+    "hash": "a8876ad39959",
+    "unsupported": "unknown card Hopeful Eidolon using bestow"
+  },
+  "cards/abilities/keywords/BestowTest.java::testCastBestowFlash": {
+    "hash": "7c1331d73e9b",
+    "unsupported": "unknown card Nylea's Emissary using bestow"
+  },
+  "cards/abilities/keywords/BestowTest.java::testCastBestowFlashRootwaterShaman": {
+    "hash": "9354d0dbe37e",
+    "unsupported": "unknown card Nylea's Emissary using bestow"
+  },
+  "cards/abilities/keywords/BestowTest.java::testCastBestowWithCostReduction": {
+    "hash": "5dbbe9e14cf8",
+    "unsupported": "unknown card Nylea's Emissary using bestow"
+  },
+  "cards/abilities/keywords/BestowTest.java::testEnchantedChangedWithSongOfTheDryads": {
+    "hash": "5e130e6ce122",
+    "unsupported": "unsupported: local variable, call Assert.assertEquals, call Assert.assertFalse"
+  },
+  "cards/abilities/keywords/BestowTest.java::testSightlessBrawlerAttacksWithOthers": {
+    "hash": "3e98318317ed",
+    "harness": "Once Sightless Brawler is declared as an attacker, Vellum adds the only creature that can attack with it, so the test's second declaration goes unused; the checks hold."
+  },
+  "cards/abilities/keywords/BestowTest.java::testSightlessBrawlerBestowedAttacksWithOthers": {
+    "hash": "e33d57715f11",
+    "unsupported": "unknown card Sightless Brawler using bestow"
+  },
+  "cards/abilities/keywords/BestowTest.java::testSightlessBrawlerBestowedCantAttackAloneEnforced": {
+    "hash": "e74c0ad61565",
+    "unsupported": "unknown card Sightless Brawler using bestow"
+  },
+  "cards/abilities/keywords/BestowTest.java::testSightlessBrawlerCantAttackAloneEnforced": {
+    "hash": "f835e306c417",
+    "harness": "The test declares an attack to show that it is not allowed, and Vellum doesn't offer it; the checks hold."
+  },
+  "cards/abilities/keywords/BlitzTest.java::testBlitz": {
+    "hash": "1236f4f85762",
+    "unsupported": "unsupported: local variable, call Assert.assertEquals, lambda"
+  },
+  "cards/abilities/keywords/BlitzTest.java::testBlitzClone": {
+    "hash": "48423de5da1c",
+    "unsupported": "unknown card Riveteers Decoy with Blitz"
+  },
+  "cards/abilities/keywords/BlitzTest.java::testBlitzCopy": {
+    "hash": "a3b789ab7264",
+    "unsupported": "unknown card Riveteers Decoy with Blitz"
+  },
+  "cards/abilities/keywords/BlitzTest.java::testBlitzSacrificed": {
+    "hash": "eadee8215cdc",
+    "unsupported": "unknown card Riveteers Decoy with Blitz"
+  },
+  "cards/abilities/keywords/BlitzTest.java::testNoBlitz": {
+    "hash": "4be373c09bd3",
+    "unsupported": "unsupported: local variable, call Assert.assertEquals, lambda"
+  },
+  "cards/abilities/keywords/BlitzTest.java::testTenaciousUnderdogBlitz": {
+    "hash": "f29463e4d8ed",
+    "unsupported": "unsupported: local variable, call Assert.assertEquals, lambda"
+  },
+  "cards/abilities/keywords/BlitzTest.java::testTenaciousUnderdogNormal": {
+    "hash": "ad065aa37709",
+    "unsupported": "unsupported: branch, assert before execute"
+  },
+  "cards/abilities/keywords/BlitzTest.java::testTenaciousUnderdogSTP": {
+    "hash": "68703fdfa0f7",
+    "unsupported": "unknown card Tenacious Underdog with Blitz"
+  },
+  "cards/abilities/keywords/BlitzTest.java::testTenaciousUnderdogTwice": {
+    "hash": "87ab0488f5f0",
+    "unsupported": "unknown card Tenacious Underdog with Blitz"
+  },
+  "cards/abilities/keywords/BlitzTest.java::testTenaciousUnderdogYawgmothsWill": {
+    "hash": "d087fadac1f4",
+    "unsupported": "unsupported: local variable, call Assert.assertEquals, lambda"
+  },
+  "cards/abilities/keywords/BlitzTest.java::test_Rollback_MustNotLostBlitz_ManaAbilityFailedWhilePaying": {
+    "hash": "743638b00458",
+    "unsupported": "unknown card Riveteers Decoy with Blitz"
+  },
+  "cards/abilities/keywords/BloodthirstTest.java::testBloodlord": {
+    "hash": "8ea351f64ec9",
+    "unsupported": "unsupported: local variable, loop, call Assert.assertTrue"
+  },
+  "cards/abilities/keywords/BloodthirstTest.java::testNormal": {
+    "hash": "a6f38bd2f332",
+    "passes": true
+  },
+  "cards/abilities/keywords/BolsterTest.java::Basic1Test": {
+    "hash": "25091f2ace34",
+    "passes": true
+  },
+  "cards/abilities/keywords/BolsterTest.java::Basic2Test": {
+    "hash": "4f67094653f6",
+    "passes": true
+  },
+  "cards/abilities/keywords/BolsterTest.java::EliteScaleguardTriggerTest": {
+    "hash": "1d4539dff372",
+    "passes": true
+  },
+  "cards/abilities/keywords/BolsterTest.java::EliteScaleguardTriggerTwiceTest": {
+    "hash": "539e5e4ce44c",
+    "passes": true
+  },
+  "cards/abilities/keywords/BushidoTest.java::testBeingBlocked": {
+    "hash": "6b33eee06ea5",
+    "passes": true
+  },
+  "cards/abilities/keywords/BushidoTest.java::testBlocking": {
+    "hash": "355c8ca87947",
+    "passes": true
+  },
+  "cards/abilities/keywords/BushidoTest.java::testMultipleBlocker": {
+    "hash": "55d26439d356",
+    "unsupported": "unsupported: unresolved value"
+  },
+  "cards/abilities/keywords/BuybackTest.java::testBuybackSpellFizzles": {
+    "hash": "70375592ea84",
+    "scenario": [
+      "A bought back Elvish Fury that fizzles goes to the graveyard"
+    ]
+  },
+  "cards/abilities/keywords/BuybackTest.java::testBuybackSpellWasCountered": {
+    "hash": "23ad33828761",
+    "scenario": [
+      "A bought back Elvish Fury that is countered goes to the graveyard"
+    ]
+  },
+  "cards/abilities/keywords/BuybackTest.java::testNormal_AI": {
+    "hash": "a3d031d746de",
+    "unsupported": "unsupported: ignored by XMage"
+  },
+  "cards/abilities/keywords/BuybackTest.java::testNormal_User": {
+    "hash": "f5e6d6119596",
+    "passes": true
+  },
+  "cards/abilities/keywords/BuybackTest.java::test_FreeCast": {
+    "hash": "aa5443cb7cbd",
+    "unsupported": "unsupported: call checkPermanentTapped"
+  },
+  "cards/abilities/keywords/CascadeTest.java::testEmptyLibraryCascasde": {
+    "hash": "ff6e7b5c5ec7",
+    "unsupported": "unsupported: call playerA.getLibrary, call Assert.assertEquals, call Assert.assertTrue"
+  },
+  "cards/abilities/keywords/CascadeTest.java::testEmptyLibraryCascasdeNexus": {
+    "hash": "abdc4faaabae",
+    "unsupported": "unsupported: call playerA.getLibrary, call Assert.assertTrue, call Assert.assertEquals"
+  },
+  "cards/abilities/keywords/CascadeTest.java::testGainsCascade": {
+    "hash": "846327d7350a",
+    "unsupported": "unanswered: CastOffer"
+  },
+  "cards/abilities/keywords/CascadeTest.java::testHaveToPayAdditionalCosts": {
+    "hash": "3ffdf87ae7cc",
+    "unsupported": "unsupported: call playerA.getLibrary"
+  },
+  "cards/abilities/keywords/CascadeTest.java::testLosesCascade": {
+    "hash": "ccf5241332a4",
+    "unsupported": "unanswered: CastOffer"
+  },
+  "cards/abilities/keywords/CascadeTest.java::testRecastCascadeCard": {
+    "hash": "feffc62de8bc",
+    "unsupported": "unsupported: call playerA.getLibrary"
+  },
+  "cards/abilities/keywords/CascadeTest.java::testRemovedFromStack": {
+    "hash": "1acbd1842246",
+    "unsupported": "unsupported: call playerA.getLibrary"
+  },
+  "cards/abilities/keywords/CascadeTest.java::testWithSplitSpell": {
+    "hash": "7e749c9f50a6",
+    "unsupported": "unsupported: call playerA.getLibrary"
+  },
+  "cards/abilities/keywords/CascadeTest.java::testWithXCost": {
+    "hash": "e2bea2786a88",
+    "unsupported": "unsupported: call playerA.getLibrary"
+  },
+  "cards/abilities/keywords/CasualtyTest.java::testCanOnlyPayCasualtyOnce": {
+    "hash": "c9148c9cf874",
+    "harness": "XMage asks a question that Vellum answers itself, so the test's answer goes unused; the checks hold. The test names a target that Vellum never asks for."
+  },
+  "cards/abilities/keywords/CasualtyTest.java::testCasualtySorceryInstant": {
+    "hash": "75b6e9cb263a",
+    "harness": "XMage asks a question that Vellum answers itself, so the test's answer goes unused; the checks hold. The test names a target that Vellum never asks for."
+  },
+  "cards/abilities/keywords/CasualtyTest.java::testVariableCasualtyOnCreature": {
+    "hash": "613193a894ec",
+    "unsupported": "unsupported: call after execute, second execute"
+  },
+  "cards/abilities/keywords/CelebrationTest.java::testBasic1": {
+    "hash": "7b90007ed3c8",
+    "passes": true
+  },
+  "cards/abilities/keywords/CelebrationTest.java::testBasic2": {
+    "hash": "15f65b0bd856",
+    "harness": "XMage asks a question that Vellum answers itself, so the test's answer goes unused; the checks hold. The mana color follows from the cost being paid."
+  },
+  "cards/abilities/keywords/CelebrationTest.java::testContinuousModifier1": {
+    "hash": "35c96750c372",
+    "harness": "XMage asks a question that Vellum answers itself, so the test's answer goes unused; the checks hold. The mana color follows from the cost being paid."
+  },
+  "cards/abilities/keywords/CelebrationTest.java::testContinuousModifier2": {
+    "hash": "0deb740a4d2f",
+    "unsupported": "unsupported: ignored by XMage"
+  },
+  "cards/abilities/keywords/ChampionTest.java::testChampionCreature": {
+    "hash": "276620603474",
+    "passes": true
+  },
+  "cards/abilities/keywords/ChampionTest.java::testExiledCreatureReturns": {
+    "hash": "eeae7cf6c9dd",
+    "passes": true
+  },
+  "cards/abilities/keywords/ChampionTest.java::testMistbindClique": {
+    "hash": "9b8b9d5adffe",
+    "scenario": [
+      "Mistbind Clique champions a Faerie and taps the targeted player's lands"
+    ]
+  },
+  "cards/abilities/keywords/ChangelingTest.java::kasetoOrochiArchmageSnakeTest": {
+    "hash": "3690968b49e7",
+    "passes": true
+  },
+  "cards/abilities/keywords/ChangelingTest.java::testGainingChangeling": {
+    "hash": "c617d78afe3d",
+    "unsupported": "unsupported: local variable, loop, call Assert.assertTrue"
+  },
+  "cards/abilities/keywords/ChangelingTest.java::testLongForgottenGohei": {
+    "hash": "a0c90be71050",
+    "unsupported": "unknown card Woodlan"
+  },
+  "cards/abilities/keywords/ChangelingTest.java::testLoseAbilities": {
+    "hash": "0785201faa6f",
+    "scenario": [
+      "A changeling that loses its abilities keeps every creature type"
+    ]
+  },
+  "cards/abilities/keywords/ChangelingTest.java::testLoseAllCreatureTypes": {
+    "hash": "133e2650ab8e",
+    "scenario": [
+      "A changeling that loses all creature types no longer gets a Goblin bonus"
+    ]
+  },
+  "cards/abilities/keywords/CipherTest.java::testStolenIdentity": {
+    "hash": "4bd47f927cc0",
+    "harness": "XMage's first target answers which creature to encode on, which Vellum chooses itself when there is one, so the landfall trigger took that answer (see CR 702.99a)."
+  },
+  "cards/abilities/keywords/ClashEffectTest.java::testClashNoWin": {
+    "hash": "f6701f53db2f",
+    "harness": "XMage asks a question that Vellum answers itself, so the test's answer goes unused; the checks hold. The only opponent to clash with is chosen."
+  },
+  "cards/abilities/keywords/ClashEffectTest.java::testClashOppWin": {
+    "hash": "291c60b49839",
+    "harness": "XMage asks a question that Vellum answers itself, so the test's answer goes unused; the checks hold. The only opponent to clash with is chosen."
+  },
+  "cards/abilities/keywords/ClashEffectTest.java::testClashYouWin": {
+    "hash": "8a1d7b566727",
+    "harness": "XMage asks a question that Vellum answers itself, so the test's answer goes unused; the checks hold. The only opponent to clash with is chosen."
+  },
+  "cards/abilities/keywords/ClashEffectTest.java::testHoardersGreed": {
+    "hash": "377d099c40e8",
+    "harness": "XMage asks a question that Vellum answers itself, so the test's answer goes unused; the checks hold. The only opponent to clash with is chosen."
+  },
+  "cards/abilities/keywords/CommittedCrimeTest.java::testActivateOpponent": {
+    "hash": "e4bd2f34bf1c",
+    "unsupported": "unsupported: custom card"
+  },
+  "cards/abilities/keywords/CommittedCrimeTest.java::testActivateSelf": {
+    "hash": "813e4c647ba5",
+    "unsupported": "unsupported: custom card"
+  },
+  "cards/abilities/keywords/CommittedCrimeTest.java::testCounterAbilityOpponent": {
+    "hash": "3664f0009471",
+    "unsupported": "unsupported: custom card"
+  },
+  "cards/abilities/keywords/CommittedCrimeTest.java::testCounterAbilitySelf": {
+    "hash": "631df703ebc5",
+    "unsupported": "unsupported: custom card"
+  },
+  "cards/abilities/keywords/CommittedCrimeTest.java::testCounterSpellOpponent": {
+    "hash": "d7b851809dbb",
+    "unsupported": "unsupported: custom card"
+  },
+  "cards/abilities/keywords/CommittedCrimeTest.java::testCounterSpellSelf": {
+    "hash": "fa6108b5a90a",
+    "unsupported": "unsupported: custom card"
+  },
+  "cards/abilities/keywords/CommittedCrimeTest.java::testGraveyardOpponent": {
+    "hash": "af887a16644e",
+    "unsupported": "unsupported: custom card"
+  },
+  "cards/abilities/keywords/CommittedCrimeTest.java::testGraveyardSelf": {
+    "hash": "ddd4f64828b1",
+    "unsupported": "unsupported: custom card"
+  },
+  "cards/abilities/keywords/CommittedCrimeTest.java::testMurderOpponent": {
+    "hash": "ad8ba251d5d6",
+    "unsupported": "unsupported: custom card"
+  },
+  "cards/abilities/keywords/CommittedCrimeTest.java::testMurderSelf": {
+    "hash": "c99e664eedec",
+    "unsupported": "unsupported: custom card"
+  },
+  "cards/abilities/keywords/CommittedCrimeTest.java::testSpikeOpponent": {
+    "hash": "33b4c0c97553",
+    "unsupported": "unsupported: custom card"
+  },
+  "cards/abilities/keywords/CommittedCrimeTest.java::testSpikeSelf": {
+    "hash": "909f8d00727b",
+    "unsupported": "unsupported: custom card"
+  },
+  "cards/abilities/keywords/CommittedCrimeTest.java::testTriggerOpponent": {
+    "hash": "8138a3cbd25a",
+    "unsupported": "unsupported: custom card"
+  },
+  "cards/abilities/keywords/CommittedCrimeTest.java::testTriggerSelf": {
+    "hash": "569c8a46b77a",
+    "unsupported": "unsupported: custom card"
+  },
+  "cards/abilities/keywords/CompleatedTest.java::testLifePaid": {
+    "hash": "8a94f65a7f80",
+    "harness": "XMage asks a question that Vellum answers itself, so the test's answer goes unused; the checks hold. Paying life for Phyrexian mana is part of the payment, not a yes or no."
+  },
+  "cards/abilities/keywords/CompleatedTest.java::testManaPaid": {
+    "hash": "396875720c67",
+    "unsupported": "unanswered: Mode"
+  },
+  "cards/abilities/keywords/ConniveTest.java::test_LKI_ChangeOfPlans_Fizzle": {
+    "hash": "52950cdab2a3",
+    "unsupported": "unsupported: custom card"
+  },
+  "cards/abilities/keywords/ConniveTest.java::test_LKI_ChangeOfPlans_MultipleTargets": {
+    "hash": "df00f7057199",
+    "unsupported": "unsupported: custom card"
+  },
+  "cards/abilities/keywords/ConniveTest.java::test_LKI_ChangeOfPlans_Normal": {
+    "hash": "c4f666fd0343",
+    "passes": true
+  },
+  "cards/abilities/keywords/ConniveTest.java::test_LKI_PsychicPickpocket": {
+    "hash": "0337f2d9588a",
+    "unsupported": "unknown card When"
+  },
+  "cards/abilities/keywords/ConniveTest.java::test_LKI_Source_Dies": {
+    "hash": "faa5c8db0d78",
+    "passes": true
+  },
+  "cards/abilities/keywords/ConniveTest.java::test_LKI_Source_Normal": {
+    "hash": "7398ab3ba6bf",
+    "passes": true
+  },
+  "cards/abilities/keywords/ConniveTest.java::test_LKI_SpymastersVault_Fizzle": {
+    "hash": "59c310612644",
+    "unsupported": "unsupported: custom card"
+  },
+  "cards/abilities/keywords/ConniveTest.java::test_LKI_SpymastersVault_Normal": {
+    "hash": "5b9404039f71",
+    "unsupported": "unsupported: custom card"
+  },
+  "cards/abilities/keywords/ConniveTest.java::test_Madness": {
+    "hash": "e9c51459ba47",
+    "scenario": [
+      "A card discarded by connive can be cast for its madness cost"
+    ]
+  },
+  "cards/abilities/keywords/ConniveTest.java::test_OnCreatureDiscard": {
+    "hash": "a032cc7fefd8",
+    "scenario": [
+      "Hypnotic Grifter connives away a nonland card and gets a counter"
+    ]
+  },
+  "cards/abilities/keywords/ConniveTest.java::test_OnLandDiscard": {
+    "hash": "16cb6e6b08bd",
+    "passes": true
+  },
+  "cards/abilities/keywords/ConniveTest.java::test_OpponentCreature": {
+    "hash": "76b688d9be97",
+    "passes": true
+  },
+  "cards/abilities/keywords/ConspireTest.java::testConspire": {
+    "hash": "48f8a53e5a71",
+    "unsupported": "unanswered: Target"
+  },
+  "cards/abilities/keywords/ConspireTest.java::testConspireNotUsed": {
+    "hash": "446e5a7c3273",
+    "scenario": [
+      "Burn Trail cast without conspire taps no creature"
+    ]
+  },
+  "cards/abilities/keywords/ConspireTest.java::testConspire_AI_can": {
+    "hash": "55c5d5fabb83",
+    "unsupported": "unanswered: which way to cast Burn Trail"
+  },
+  "cards/abilities/keywords/ConspireTest.java::testConspire_AI_cannot": {
+    "hash": "fa53ad78f637",
+    "passes": true
+  },
+  "cards/abilities/keywords/ConspireTest.java::testConspire_User": {
+    "hash": "fa1ce604dea1",
+    "unsupported": "unanswered: Target"
+  },
+  "cards/abilities/keywords/ConspireTest.java::testWortTheRaidmother": {
+    "hash": "f9e4ab85bc5d",
+    "unsupported": "unanswered: Target"
+  },
+  "cards/abilities/keywords/ConspireTest.java::testWortTheRaidmotherTwoSpells": {
+    "hash": "e4a1d583b7d6",
+    "unsupported": "unanswered: Target"
+  },
+  "cards/abilities/keywords/ConspireTest.java::testWortTheRaidmotherWithConspireSpellOnce": {
+    "hash": "2df8a2b1723a",
+    "unsupported": "unanswered: Target"
+  },
+  "cards/abilities/keywords/ConspireTest.java::testWortTheRaidmotherWithConspireSpellTwice": {
+    "hash": "7b77b42e623f",
+    "harness": "A spell with two instances of conspire is paid for each separately (CR 702.78b). Vellum offers that, and the player takes the first way that pays any, which pays one."
+  },
+  "cards/abilities/keywords/ConspireTest.java::testWortTheRaidmotherWithSakashimaOnce": {
+    "hash": "ed07447f2acc",
+    "unsupported": "unanswered: Target"
+  },
+  "cards/abilities/keywords/ConspireTest.java::testWortTheRaidmotherWithSakashimaTwice": {
+    "hash": "92f3f47e2453",
+    "harness": "A spell with two instances of conspire is paid for each separately (CR 702.78b). Vellum offers that, and the player takes the first way that pays any, which pays one."
+  },
+  "cards/abilities/keywords/ConstellationTest.java::test_DaxosGotBoostAndNewTypeByDependencyEffects_DifferentWay": {
+    "hash": "a2e16e9a278c",
+    "unsupported": "unsupported: branch"
+  },
+  "cards/abilities/keywords/ConstellationTest.java::test_DaxosGotBoostAndNewTypeByDependencyEffects_RegularWay": {
+    "hash": "91921ea34936",
+    "unsupported": "unsupported: branch"
+  },
+  "cards/abilities/keywords/ConstellationTest.java::test_DaxosGotBoostAndSaveColor": {
+    "hash": "660f2cdd6098",
+    "scenario": [
+      "Daxos's Torment made red by Chaoslace becomes a creature again at the next enchantment"
+    ]
+  },
+  "cards/abilities/keywords/ConstellationTest.java::test_DaxosGotBoostAndWithPTLose": {
+    "hash": "14e55d0b269c",
+    "scenario": [
+      "Daxos's Torment with constellation survives a penalty to its toughness"
+    ]
+  },
+  "cards/abilities/keywords/ConstellationTest.java::test_DaxosGotBoostOnEnter": {
+    "hash": "480b8dde69bf",
+    "unsupported": "unsupported: branch"
+  },
+  "cards/abilities/keywords/ConstellationTest.java::test_DaxosGotBoostOnOtherEnchantment": {
+    "hash": "40a5a5b381e9",
+    "unsupported": "unsupported: branch"
+  },
+  "cards/abilities/keywords/ConstellationTest.java::test_DaxosGotBoostWithLoseFly": {
+    "hash": "211d44470afe",
+    "scenario": [
+      "Invert the Skies takes flying from a constellation flyer and leaves its haste"
+    ]
+  },
+  "cards/abilities/keywords/ConstellationTest.java::test_DaxosGotBoostWithLoseFlyAndGotItAgain": {
+    "hash": "b84a36057e81",
+    "scenario": [
+      "A later constellation trigger gives Daxos's Torment flying over Gravity Sphere"
+    ]
+  },
+  "cards/abilities/keywords/ConstellationTest.java::test_DaxosLostBoostOnNextTurn": {
+    "hash": "e2212ac57ccf",
+    "unsupported": "unsupported: branch"
+  },
+  "cards/abilities/keywords/ConvergeTest.java::testOnlyOneColor": {
+    "hash": "a6842f5abb7b",
+    "scenario": [
+      "Radiant Flames with one color of mana kills only the one-toughness creatures"
+    ]
+  },
+  "cards/abilities/keywords/ConvergeTest.java::testWithArtifactManaSources": {
+    "hash": "b44beafc6bfa",
+    "unsupported": "the printed scenario does not replay: cards/abilities/keywords/ConvergeTest.java::testWithArtifactManaSources: action 3: unscripted decision: player 1 Priority (priority) in turn 2 PrecombatMain, among [Pass, PlayLand(Slot(100)) (Island)], where the scenario has player 0 answer Priority"
+  },
+  "cards/abilities/keywords/ConvergeTest.java::testWithTwoColors": {
+    "hash": "c18532eee52a",
+    "passes": true
+  },
+  "cards/abilities/keywords/ConvokeTest.java::test_AncientImperiosaur_Convoke": {
+    "hash": "6bd456ffc22c",
+    "unsupported": "unsupported: base class CardTestPlayerBaseWithAIHelps"
+  },
+  "cards/abilities/keywords/ConvokeTest.java::test_Clone_Counters_Convoke": {
+    "hash": "16f71184e7af",
+    "unsupported": "unsupported: base class CardTestPlayerBaseWithAIHelps, call disableManaAutoPayment"
+  },
+  "cards/abilities/keywords/ConvokeTest.java::test_Copy_Counters_Convoke": {
+    "hash": "548284c84d71",
+    "unsupported": "unsupported: base class CardTestPlayerBaseWithAIHelps, call disableManaAutoPayment"
+  },
+  "cards/abilities/keywords/ConvokeTest.java::test_Mana_MemoryOverflow": {
+    "hash": "9f5b0aec875d",
+    "unsupported": "unsupported: base class CardTestPlayerBaseWithAIHelps"
+  },
+  "cards/abilities/keywords/ConvokeTest.java::test_Other_CantUseConvokeBeforeManaAbilities": {
+    "hash": "20789d2513c3",
+    "unsupported": "unsupported: base class CardTestPlayerBaseWithAIHelps, ignored by XMage"
+  },
+  "cards/abilities/keywords/ConvokeTest.java::test_Other_CastFromGraveayrd_Convoke": {
+    "hash": "6f333aa6c343",
+    "unsupported": "unsupported: base class CardTestPlayerBaseWithAIHelps"
+  },
+  "cards/abilities/keywords/ConvokeTest.java::test_Other_CastFromGraveayrd_ConvokeAndDelve": {
+    "hash": "9f1bec94db89",
+    "unsupported": "unsupported: base class CardTestPlayerBaseWithAIHelps"
+  },
+  "cards/abilities/keywords/ConvokeTest.java::test_Other_ConvokeAsGains": {
+    "hash": "175968849b2f",
+    "unsupported": "unsupported: base class CardTestPlayerBaseWithAIHelps"
+  },
+  "cards/abilities/keywords/ConvokeTest.java::test_Other_ConvokeProtection": {
+    "hash": "be6fd00cb023",
+    "unsupported": "unsupported: base class CardTestPlayerBaseWithAIHelps"
+  },
+  "cards/abilities/keywords/ConvokeTest.java::test_Other_ConvokeTwoCreatures": {
+    "hash": "fd646b5c8eb3",
+    "unsupported": "unsupported: base class CardTestPlayerBaseWithAIHelps"
+  },
+  "cards/abilities/keywords/ConvokeTest.java::test_PlayConvoke_AI_AutoPay": {
+    "hash": "67474f1923eb",
+    "unsupported": "unsupported: base class CardTestPlayerBaseWithAIHelps"
+  },
+  "cards/abilities/keywords/ConvokeTest.java::test_PlayConvoke_AI_AutoPayAsConvoke": {
+    "hash": "3a78ea99dc28",
+    "unsupported": "unsupported: base class CardTestPlayerBaseWithAIHelps"
+  },
+  "cards/abilities/keywords/ConvokeTest.java::test_PlayConvoke_AI_FullPlay": {
+    "hash": "d6a079917010",
+    "unsupported": "unsupported: base class CardTestPlayerBaseWithAIHelps, AI play"
+  },
+  "cards/abilities/keywords/ConvokeTest.java::test_PlayConvoke_Manual": {
+    "hash": "7117afc64833",
+    "unsupported": "unsupported: base class CardTestPlayerBaseWithAIHelps, call disableManaAutoPayment"
+  },
+  "cards/abilities/keywords/ConvokeTest.java::test_Playable_ManaPartly_ConvokePartly": {
+    "hash": "f4ee05861422",
+    "unsupported": "unsupported: base class CardTestPlayerBaseWithAIHelps"
+  },
+  "cards/abilities/keywords/ConvokeTest.java::test_Playable_Mana_Convoke": {
+    "hash": "5fe6c29a89b5",
+    "unsupported": "unsupported: base class CardTestPlayerBaseWithAIHelps"
+  },
+  "cards/abilities/keywords/ConvokeTest.java::test_Playable_Mana_NoConvoke": {
+    "hash": "1e560ad985ea",
+    "unsupported": "unsupported: base class CardTestPlayerBaseWithAIHelps"
+  },
+  "cards/abilities/keywords/ConvokeTest.java::test_Playable_NoMana_Convoke": {
+    "hash": "af46d85b4aba",
+    "unsupported": "unsupported: base class CardTestPlayerBaseWithAIHelps"
+  },
+  "cards/abilities/keywords/ConvokeTest.java::test_Playable_NoMana_NoConvoke": {
+    "hash": "d880a98d93b2",
+    "unsupported": "unsupported: base class CardTestPlayerBaseWithAIHelps"
+  },
+  "cards/abilities/keywords/CraftTest.java::testEffigy": {
+    "hash": "49b8f85bd93a",
+    "unsupported": "unanswered: ChooseObject"
+  },
+  "cards/abilities/keywords/CraftTest.java::testEffigyMultiple": {
+    "hash": "ef6d89684830",
+    "unsupported": "unsupported: ignored by XMage"
+  },
+  "cards/abilities/keywords/CraftTest.java::testExileCard": {
+    "hash": "31ae53016a58",
+    "harness": "XMage asks a question that Vellum answers itself, so the test's answer goes unused; the checks hold. Only one object can pay the craft cost."
+  },
+  "cards/abilities/keywords/CraftTest.java::testExilePermanent": {
+    "hash": "a14d9d66f00d",
+    "harness": "XMage asks a question that Vellum answers itself, so the test's answer goes unused; the checks hold. Only one object can pay the craft cost."
+  },
+  "cards/abilities/keywords/CraftTest.java::testMarketGnomeBattlefieldExileOther": {
+    "hash": "2436581caddd",
+    "unsupported": "unanswered: ChooseObject"
+  },
+  "cards/abilities/keywords/CraftTest.java::testMarketGnomeExileCard": {
+    "hash": "2061142e4486",
+    "harness": "XMage asks a question that Vellum answers itself, so the test's answer goes unused; the checks hold. Only one object can pay the craft cost."
+  },
+  "cards/abilities/keywords/CraftTest.java::testMarketGnomeExilePermanent": {
+    "hash": "6606e7c2ad84",
+    "harness": "XMage asks a question that Vellum answers itself, so the test's answer goes unused; the checks hold. Only one object can pay the craft cost."
+  },
+  "cards/abilities/keywords/CraftTest.java::testMarketGnomeExiledExileOther": {
+    "hash": "aa5e0a7197c0",
+    "unsupported": "unsupported: zone exiled"
+  },
+  "cards/abilities/keywords/CraftTest.java::test_JadeSeedstonesAndMultiTargets": {
+    "hash": "b89ccf8f4a1d",
+    "unsupported": "unsupported: ignored by XMage"
+  },
+  "cards/abilities/keywords/CraftTest.java::test_OreRichStalactite": {
+    "hash": "03e1b3bb3c72",
+    "unsupported": "unanswered: ChooseObject"
+  },
+  "cards/abilities/keywords/CrewTest.java::crewBasicTest": {
+    "hash": "c12984d266cc",
+    "passes": true
+  },
+  "cards/abilities/keywords/CrewTest.java::crewTriggerPilotTest": {
+    "hash": "98e40b5bcacd",
+    "passes": true
+  },
+  "cards/abilities/keywords/CrewTest.java::testGiantOx": {
+    "hash": "a801e25dfab4",
+    "scenario": [
+      "Giant Ox crews with its toughness"
+    ]
+  },
+  "cards/abilities/keywords/CrewTest.java::testGrantedAbility": {
+    "hash": "385c37ef8c8a",
+    "scenario": [
+      "Kotori gives a vehicle crew 2 and it can be crewed that way"
+    ]
+  },
+  "cards/abilities/keywords/CrewTest.java::testHeartOfKiran": {
+    "hash": "90c34dcf82d6",
+    "harness": "XMage asks a question that Vellum answers itself, so the test's answer goes unused; the checks hold. Whether to crew by removing a loyalty counter is not asked as a yes or no."
+  },
+  "cards/abilities/keywords/CrewTest.java::testHotshotMechanic": {
+    "hash": "16182b3c9776",
+    "scenario": [
+      "Hotshot Mechanic crews as though its power were 2 greater"
+    ]
+  },
+  "cards/abilities/keywords/CrewTest.java::testThatBouncingACrewedVehicleWillUncrewIt": {
+    "hash": "db582a7e1908",
+    "scenario": [
+      "A crewed vehicle that is bounced and recast is not a creature"
+    ]
+  },
+  "cards/abilities/keywords/CumulativeUpkeepTest.java::basicTest": {
+    "hash": "6e9080bc0baa",
+    "passes": true
+  },
+  "cards/abilities/keywords/CumulativeUpkeepTest.java::controlChangeTest": {
+    "hash": "a3e63ce3e98b",
+    "unsupported": "unanswered: TriggerOrder"
+  },
+  "cards/abilities/keywords/CyclingTest.java::cycleAndTriggerTest": {
+    "hash": "8f072fa2e532",
+    "passes": true
+  },
+  "cards/abilities/keywords/CyclingTest.java::cycleFromGraveyard": {
+    "hash": "9b16d5e8df6e",
+    "scenario": [
+      "Cycling can't be activated from a graveyard"
+    ]
+  },
+  "cards/abilities/keywords/CyclingTest.java::cycleFromHomingSliver": {
+    "hash": "7914e9152be7",
+    "harness": "Vellum offers the slivercycling that Homing Sliver gives a card in hand, but the player looks only at abilities an object has, not those given to cards."
+  },
+  "cards/abilities/keywords/CyclingTest.java::cycleShadowOfTheGrave": {
+    "hash": "f406a638b0c2",
+    "scenario": [
+      "Shadow of the Grave returns a card that was cycled this turn"
+    ]
+  },
+  "cards/abilities/keywords/CyclingTest.java::cycleSharkTyphoon": {
+    "hash": "90930059fc41",
+    "unsupported": "unknown card Shark Token"
+  },
+  "cards/abilities/keywords/CyclingTest.java::cycleWithNewPerspectives": {
+    "hash": "288bf387b006",
+    "harness": "XMage asks a question that Vellum answers itself, so the test's answer goes unused; the checks hold. Only one way to pay the cycling cost is offered."
+  },
+  "cards/abilities/keywords/DashTest.java::testDash": {
+    "hash": "26fc4ca9a336",
+    "unsupported": "the game never stops at turn 2 Untap"
+  },
+  "cards/abilities/keywords/DashTest.java::testDashedCreatureDiesInCombat": {
+    "hash": "a63f7d61c28f",
+    "unsupported": "the game never stops at turn 2 Untap"
+  },
+  "cards/abilities/keywords/DashTest.java::testDashedCreatureDiesInCombatAndIsLaterRecast": {
+    "hash": "633b46562958",
+    "harness": "XMage asks a question that Vellum answers itself, so the test's answer goes unused; the checks hold. Only one way to cast the spell is offered."
+  },
+  "cards/abilities/keywords/DashTest.java::testNoDash": {
+    "hash": "566fc55ca9b6",
+    "unsupported": "unsupported: unresolved string"
+  },
+  "cards/abilities/keywords/DashTest.java::testRegularCostReduction": {
+    "hash": "f104f4c06d67",
+    "harness": "XMage asks a question that Vellum answers itself, so the test's answer goes unused; the checks hold. Only one way to cast the spell is offered."
+  },
+  "cards/abilities/keywords/DashTest.java::testWarbringerCostReduction": {
+    "hash": "79d51975443e",
+    "harness": "XMage asks a question that Vellum answers itself, so the test's answer goes unused; the checks hold. Only one way to cast the spell is offered."
+  },
+  "cards/abilities/keywords/DayNightTest.java::testBrimstoneVandalBecomeDay": {
+    "hash": "d3475eec3ffb",
+    "unsupported": "unsupported: call Assert.assertTrue, call Assert.assertFalse"
+  },
+  "cards/abilities/keywords/DayNightTest.java::testBrimstoneVandalTrigger": {
+    "hash": "b1fb7ab5859d",
+    "unsupported": "unsupported: call Assert.assertTrue, call Assert.assertFalse, call after execute, second execute"
+  },
+  "cards/abilities/keywords/DayNightTest.java::testCopy": {
+    "hash": "840423d6bd11",
+    "unsupported": "unsupported: lambda"
+  },
+  "cards/abilities/keywords/DayNightTest.java::testCurseOfLeechesDayToNight": {
+    "hash": "3631a86233ff",
+    "unsupported": "unsupported: lambda, call Assert.assertTrue, call Assert.assertFalse"
+  },
+  "cards/abilities/keywords/DayNightTest.java::testCurseOfLeechesNightToDay": {
+    "hash": "453d9ac07ea2",
+    "unsupported": "unsupported: call currentGame.setDaytime, unresolved value, lambda, call Assert.assertTrue, call Assert.assertFalse, local variable"
+  },
+  "cards/abilities/keywords/DayNightTest.java::testCurseOfLeechesNightbound": {
+    "hash": "92a89da968d2",
+    "unsupported": "unsupported: call currentGame.setDaytime, call Assert.assertTrue, call Assert.assertFalse"
+  },
+  "cards/abilities/keywords/DayNightTest.java::testCurseOfLeechesRegular": {
+    "hash": "3924f163e498",
+    "unsupported": "unsupported: call Assert.assertTrue, call Assert.assertFalse, local variable"
+  },
+  "cards/abilities/keywords/DayNightTest.java::testDayToNightTransform": {
+    "hash": "3211eee3d619",
+    "unsupported": "unsupported: lambda, call Assert.assertTrue, call Assert.assertFalse, branch"
+  },
+  "cards/abilities/keywords/DayNightTest.java::testImmerwolfPreventsTransformation": {
+    "hash": "1e798852f174",
+    "unsupported": "unsupported: call currentGame.setDaytime, lambda, call Assert.assertTrue, call Assert.assertFalse"
+  },
+  "cards/abilities/keywords/DayNightTest.java::testImmerwolfRemoved": {
+    "hash": "e4014a18ec0a",
+    "unsupported": "unsupported: call currentGame.setDaytime, lambda, call Assert.assertTrue, call Assert.assertFalse, call after execute, second execute, branch"
+  },
+  "cards/abilities/keywords/DayNightTest.java::testMoonmistFails": {
+    "hash": "b07a7efc59ab",
+    "unsupported": "unsupported: call Assert.assertTrue, call Assert.assertFalse, branch"
+  },
+  "cards/abilities/keywords/DayNightTest.java::testNightToDayTransform": {
+    "hash": "ca10a469b4cc",
+    "unsupported": "unsupported: call currentGame.setDaytime, lambda, call Assert.assertTrue, call Assert.assertFalse, branch"
+  },
+  "cards/abilities/keywords/DayNightTest.java::testNightbound": {
+    "hash": "1dedcf0b3e12",
+    "unsupported": "unsupported: call currentGame.setDaytime, call Assert.assertTrue, call Assert.assertFalse, branch"
+  },
+  "cards/abilities/keywords/DayNightTest.java::testNoSpellsBecomesNight": {
+    "hash": "4b51fd4d02ef",
+    "unsupported": "unsupported: call Assert.assertTrue, call Assert.assertFalse, branch, call after execute, second execute"
+  },
+  "cards/abilities/keywords/DayNightTest.java::testRegularDay": {
+    "hash": "e38feb84f049",
+    "unsupported": "unsupported: call Assert.assertTrue, call Assert.assertFalse, branch"
+  },
+  "cards/abilities/keywords/DayNightTest.java::testTwoSpellsBecomesDay": {
+    "hash": "5d7287fb312b",
+    "unsupported": "unsupported: call currentGame.setDaytime, call Assert.assertTrue, call Assert.assertFalse, branch, call after execute, second execute"
+  },
+  "cards/abilities/keywords/DayNightTest.java::test_TransformDayboundPerformance": {
+    "hash": "f46e9d858d0d",
+    "unsupported": "unsupported: ignored by XMage, call playerA.setMaxCallsWithoutAction, call playerB.setMaxCallsWithoutAction, loop, call Assert.assertEquals"
+  },
+  "cards/abilities/keywords/DeathtouchTest.java::simpleDeathtouchDuringCombat": {
+    "hash": "5db33c98f58f",
+    "scenario": [
+      "A deathtouch attacker kills the Archangel of Thune that blocks it"
+    ]
+  },
+  "cards/abilities/keywords/DeathtouchTest.java::testMarathWillOfTheWild": {
+    "hash": "0cc9d4e406dc",
+    "unsupported": "unsupported: stack clause"
+  },
+  "cards/abilities/keywords/DeathtouchTest.java::testMarathWillOfTheWildEleshNorn": {
+    "hash": "91d205b06cd8",
+    "scenario": [
+      "Marath's damage with Basilisk Collar kills Elesh Norn and gains life"
+    ]
+  },
+  "cards/abilities/keywords/DecayedTest.java::decayedPermanent": {
+    "hash": "fd6ddbcebfed",
+    "scenario": [
+      "A creature returned with decayed is sacrificed after it attacks"
+    ]
+  },
+  "cards/abilities/keywords/DecayedTest.java::decayedToken": {
+    "hash": "be9e669674e0",
+    "unsupported": "unknown card Zombie Token"
+  },
+  "cards/abilities/keywords/DeliriumTest.java::ItsDeliriumTest": {
+    "hash": "76641ce198bb",
+    "unsupported": "unsupported: base class CardTestPlayerBaseWithAIHelps"
+  },
+  "cards/abilities/keywords/DeliriumTest.java::noDeliriumTest": {
+    "hash": "c816af0f4054",
+    "unsupported": "unsupported: base class CardTestPlayerBaseWithAIHelps"
+  },
+  "cards/abilities/keywords/DeliriumTest.java::noDeliriumWithCreatureEnchantmentTest": {
+    "hash": "1786d88adb65",
+    "unsupported": "unsupported: base class CardTestPlayerBaseWithAIHelps"
+  },
+  "cards/abilities/keywords/DeliriumTest.java::noDeliriumWithDoubleFacedCardsTest": {
+    "hash": "5ed79735236a",
+    "unsupported": "unsupported: base class CardTestPlayerBaseWithAIHelps"
+  },
+  "cards/abilities/keywords/DeliriumTest.java::triggersOnItself": {
+    "hash": "a1c84960dced",
+    "unsupported": "unsupported: base class CardTestPlayerBaseWithAIHelps"
+  },
+  "cards/abilities/keywords/DelveTest.java::test_CheatWithCancel": {
+    "hash": "b8f09f6b0e4d",
+    "unsupported": "unsupported: base class CardTestPlayerBaseWithAIHelps, call disableManaAutoPayment, unresolved string"
+  },
+  "cards/abilities/keywords/DelveTest.java::test_PlayDelve_AI_AutoPay": {
+    "hash": "947cdea9ad61",
+    "unsupported": "unsupported: base class CardTestPlayerBaseWithAIHelps"
+  },
+  "cards/abilities/keywords/DelveTest.java::test_PlayDelve_AI_FullPlay": {
+    "hash": "d72a019daa41",
+    "unsupported": "unsupported: base class CardTestPlayerBaseWithAIHelps, AI play"
+  },
+  "cards/abilities/keywords/DelveTest.java::test_PlayDelve_Manual": {
+    "hash": "db97a878ebdd",
+    "unsupported": "unsupported: base class CardTestPlayerBaseWithAIHelps, call disableManaAutoPayment"
+  },
+  "cards/abilities/keywords/DethroneTest.java::testAddingOnceACounterForEqualLife": {
+    "hash": "859a736da2cd",
+    "passes": true
+  },
+  "cards/abilities/keywords/DevourTest.java::Caprichrome_IllegalDevour": {
+    "hash": "2819160dfc36",
+    "unsupported": "unsupported: branch"
+  },
+  "cards/abilities/keywords/DevourTest.java::Caprichrome_NoDevour": {
+    "hash": "e21d6bacbc37",
+    "unsupported": "unsupported: branch, unresolved value"
+  },
+  "cards/abilities/keywords/DevourTest.java::Caprichrome_OneDevour": {
+    "hash": "407cfcb45b86",
+    "unsupported": "unsupported: branch, unresolved value"
+  },
+  "cards/abilities/keywords/DevourTest.java::Caprichrome_ThreeDevour": {
+    "hash": "89d6a5575ac4",
+    "unsupported": "unsupported: branch, unresolved value"
+  },
+  "cards/abilities/keywords/DevourTest.java::Caprichrome_TwoDevour": {
+    "hash": "6b3a53709780",
+    "unsupported": "unsupported: branch, unresolved value"
+  },
+  "cards/abilities/keywords/DevourTest.java::Chomper_IllegalDevour": {
+    "hash": "c5465d95f263",
+    "unsupported": "unsupported: branch"
+  },
+  "cards/abilities/keywords/DevourTest.java::Chomper_NoDevour": {
+    "hash": "247cbf50e868",
+    "unsupported": "unsupported: branch, unresolved value"
+  },
+  "cards/abilities/keywords/DevourTest.java::Chomper_OneDevour": {
+    "hash": "63dac5338aa4",
+    "unsupported": "unsupported: branch, unresolved value"
+  },
+  "cards/abilities/keywords/DevourTest.java::Chomper_ThreeDevour": {
+    "hash": "a204f1b746b8",
+    "unsupported": "unsupported: branch, unresolved value"
+  },
+  "cards/abilities/keywords/DevourTest.java::Chomper_TwoDevour": {
+    "hash": "185d3305b3d9",
+    "unsupported": "unsupported: branch, unresolved value"
+  },
+  "cards/abilities/keywords/DevourTest.java::Hatchling_IllegalDevour": {
+    "hash": "f80f963186d2",
+    "unsupported": "unsupported: branch"
+  },
+  "cards/abilities/keywords/DevourTest.java::Hatchling_NoDevour": {
+    "hash": "0974b421f47b",
+    "unsupported": "unsupported: branch, unresolved value"
+  },
+  "cards/abilities/keywords/DevourTest.java::Hatchling_OneDevour": {
+    "hash": "b44dd8c82eb7",
+    "unsupported": "unsupported: branch, unresolved value"
+  },
+  "cards/abilities/keywords/DevourTest.java::Hatchling_ThreeDevour": {
+    "hash": "c6a3289e1b17",
+    "unsupported": "unsupported: branch, unresolved value"
+  },
+  "cards/abilities/keywords/DevourTest.java::Hatchling_TwoDevour": {
+    "hash": "a838feff9cf4",
+    "unsupported": "unsupported: branch, unresolved value"
+  },
+  "cards/abilities/keywords/DevourTest.java::Hobbit_IllegalDevour": {
+    "hash": "b49497e72dca",
+    "unsupported": "unsupported: branch"
+  },
+  "cards/abilities/keywords/DevourTest.java::Hobbit_NoDevour": {
+    "hash": "b8f6cae60109",
+    "unsupported": "unsupported: branch, unresolved value"
+  },
+  "cards/abilities/keywords/DevourTest.java::Hobbit_OneDevour": {
+    "hash": "35fc88b2aff2",
+    "unsupported": "unsupported: branch, unresolved value"
+  },
+  "cards/abilities/keywords/DevourTest.java::Thromok_IllegalDevour": {
+    "hash": "ba2939ec3dc4",
+    "unsupported": "unsupported: branch"
+  },
+  "cards/abilities/keywords/DevourTest.java::Thromok_NoDevour": {
+    "hash": "c5181bc6405c",
+    "unsupported": "unsupported: branch, unresolved value"
+  },
+  "cards/abilities/keywords/DevourTest.java::Thromok_OneDevour": {
+    "hash": "71f471c6ae6b",
+    "unsupported": "unsupported: branch, unresolved value"
+  },
+  "cards/abilities/keywords/DevourTest.java::Thromok_ThreeDevour": {
+    "hash": "aefccdcf89b0",
+    "unsupported": "unsupported: branch, unresolved value"
+  },
+  "cards/abilities/keywords/DevourTest.java::Thromok_TwoDevour": {
+    "hash": "0fae8c3fa575",
+    "unsupported": "unsupported: branch, unresolved value"
+  },
+  "cards/abilities/keywords/DevourTest.java::Wurm_IllegalDevour": {
+    "hash": "5c6efae518e8",
+    "unsupported": "unsupported: branch"
+  },
+  "cards/abilities/keywords/DevourTest.java::Wurm_NoDevour": {
+    "hash": "4c395340fb35",
+    "unsupported": "unsupported: branch, unresolved value"
+  },
+  "cards/abilities/keywords/DevourTest.java::Wurm_OneDevour": {
+    "hash": "229fc2981a13",
+    "unsupported": "unsupported: branch, unresolved value"
+  },
+  "cards/abilities/keywords/DevourTest.java::Wurm_ThreeDevour": {
+    "hash": "56af8f3806b2",
+    "unsupported": "unsupported: branch, unresolved value"
+  },
+  "cards/abilities/keywords/DevourTest.java::Wurm_TwoDevour": {
+    "hash": "52a6ee9e0920",
+    "unsupported": "unsupported: branch, unresolved value"
+  },
+  "cards/abilities/keywords/DevourTest.java::hellionIllegalDevour": {
+    "hash": "f2284030c873",
+    "unsupported": "unsupported: branch"
+  },
+  "cards/abilities/keywords/DevourTest.java::hellionNoDevour": {
+    "hash": "0dd244c6c658",
+    "unsupported": "unsupported: branch, unresolved value"
+  },
+  "cards/abilities/keywords/DevourTest.java::hellionOneDevour": {
+    "hash": "ff7309d646fb",
+    "unsupported": "unsupported: branch, unresolved value"
+  },
+  "cards/abilities/keywords/DevourTest.java::hellionThreeDevour": {
+    "hash": "bfb4da09c95a",
+    "unsupported": "unsupported: branch, unresolved value"
+  },
+  "cards/abilities/keywords/DevourTest.java::hellionTwoDevour": {
+    "hash": "d0bf4c1c3a8a",
+    "unsupported": "unsupported: branch, unresolved value"
+  },
+  "cards/abilities/keywords/DiscardTest.java::AmnesiaTest": {
+    "hash": "22cdd4bb6a0d",
+    "passes": true
+  },
+  "cards/abilities/keywords/DiscardTest.java::GruesomeDiscoveryTest": {
+    "hash": "34d445006f4b",
+    "passes": true
+  },
+  "cards/abilities/keywords/DiscardTest.java::testBazaarOfBaghdad": {
+    "hash": "a99e29d1658b",
+    "passes": true
+  },
+  "cards/abilities/keywords/DiscardTest.java::testCabalTherapyAfterMathCard": {
+    "hash": "b8379e0a9504",
+    "passes": true
+  },
+  "cards/abilities/keywords/DiscardTest.java::testLilianasCaress": {
+    "hash": "b1a4a59309d0",
+    "scenario": [
+      "Liliana's Caress makes a player lose 2 life for a discarded card"
+    ]
+  },
+  "cards/abilities/keywords/DiscardTest.java::testRestInPeaceAndCycle": {
+    "hash": "738ac100cd06",
+    "scenario": [
+      "Cycling under Rest in Peace exiles the card and still draws"
+    ]
+  },
+  "cards/abilities/keywords/DiscardTest.java::testRestInPeaceAndDiscard": {
+    "hash": "395b1d57c31e",
+    "scenario": [
+      "Discarding Orvar to an opponent's spell copies a permanent under Rest in Peace"
+    ]
+  },
+  "cards/abilities/keywords/DisguiseTest.java::testCostAdjuster": {
+    "hash": "c9e334bb9b03",
+    "unsupported": "unknown card Fugitive Codebreaker using Disguise"
+  },
+  "cards/abilities/keywords/DisguiseTest.java::testCostReduction": {
+    "hash": "52d7e7e27f97",
+    "unsupported": "unsupported: unresolved value"
+  },
+  "cards/abilities/keywords/DisguiseTest.java::test_NormalPlay_ClientData_CostRulesVisible": {
+    "hash": "6c31502dd96b",
+    "unsupported": "unsupported: alias, helper method, unresolved value, lambda"
+  },
+  "cards/abilities/keywords/DisturbTest.java::testDisturbAura": {
+    "hash": "71ccdd58abca",
+    "unsupported": "unsupported: call after execute, second execute"
+  },
+  "cards/abilities/keywords/DisturbTest.java::test_ConditionalCostModifications": {
+    "hash": "f54f0b1ef5ea",
+    "unsupported": "unmatched_ability: Cast Sinner's Judgment using Disturb"
+  },
+  "cards/abilities/keywords/DisturbTest.java::test_CopySpell": {
+    "hash": "76d688069c6a",
+    "unsupported": "unknown card Hook-Haunt Drifter using Disturb"
+  },
+  "cards/abilities/keywords/DisturbTest.java::test_CostModification_CanNotPlay": {
+    "hash": "653cab81b0bd",
+    "unsupported": "unsupported: custom card"
+  },
+  "cards/abilities/keywords/DisturbTest.java::test_CostModification_CanPlay": {
+    "hash": "3319ef3c2076",
+    "unsupported": "unsupported: custom card, lambda"
+  },
+  "cards/abilities/keywords/DisturbTest.java::test_Counter": {
+    "hash": "f4353ceaf26a",
+    "unsupported": "unknown card Hook-Haunt Drifter using Disturb"
+  },
+  "cards/abilities/keywords/DisturbTest.java::test_DisturbAuraWithoutTarget_TwinbladeGeist": {
+    "hash": "b0f46548f4d3",
+    "unsupported": "unknown card Twinblade Invocation using Disturb"
+  },
+  "cards/abilities/keywords/DisturbTest.java::test_DisturbAura_TwinbladeGeist": {
+    "hash": "8a1ca6ce60f9",
+    "unsupported": "unmatched_ability: Cast Twinblade Invocation using Disturb"
+  },
+  "cards/abilities/keywords/DisturbTest.java::test_SpellAttributesIndirectCostModifications": {
+    "hash": "0553f5447ca9",
+    "unsupported": "unsupported: ignored by XMage"
+  },
+  "cards/abilities/keywords/DisturbTest.java::test_SpellAttributesIndirectTrigger": {
+    "hash": "5c46f40adb39",
+    "unsupported": "unknown card Elf Warrior Token"
+  },
+  "cards/abilities/keywords/DisturbTest.java::test_SpellAttributesOnStack": {
+    "hash": "ea289120147f",
+    "unsupported": "unsupported: call checkStackObject, lambda"
+  },
+  "cards/abilities/keywords/DisturbTest.java::test_SpellAttributesOnStack2": {
+    "hash": "d079d6085087",
+    "unsupported": "unsupported: call checkStackObject, lambda"
+  },
+  "cards/abilities/keywords/DisturbTest.java::test_SpellAttributesTrigger": {
+    "hash": "8d2c56d92958",
+    "unsupported": "permanent_count with no card"
+  },
+  "cards/abilities/keywords/DomainTest.java::testCollapsingBorders": {
+    "hash": "1c5077f6f44f",
+    "passes": true
+  },
+  "cards/abilities/keywords/DredgeTest.java::testDredgeWithSidisiBroodTyrant": {
+    "hash": "e777c8c57d62",
+    "unsupported": "unknown card Zombie Token"
+  },
+  "cards/abilities/keywords/DredgeTest.java::testSultaiSoothsayerWithSidisiBroodTyrant": {
+    "hash": "f5361358bf0d",
+    "unsupported": "unknown card Zombie Token"
+  },
+  "cards/abilities/keywords/EarthbendTest.java::testEarthbendTDFC": {
+    "hash": "aeb2040ab2ea",
+    "scenario": [
+      "An earthbent back face returns as its front face when it dies"
+    ]
+  },
+  "cards/abilities/keywords/EarthbendTest.java::testMultipleEarthbend": {
+    "hash": "5d35bf9d4379",
+    "passes": true
+  },
+  "cards/abilities/keywords/EchoTest.java::testEchoTriggerChecksIdentity": {
+    "hash": "f6147b193284",
+    "scenario": [
+      "A blinked Avalanche Riders is not sacrificed by the old object's echo"
+    ]
+  },
+  "cards/abilities/keywords/EchoTest.java::testEchoTriggerClone": {
+    "hash": "beda3c47be32",
+    "harness": "XMage asks a question that Vellum answers itself, so the test's answer goes unused; the checks hold. The triggers to order are copies of one ability."
+  },
+  "cards/abilities/keywords/EmbalmTest.java::testCreatureETBAfterEmbalm": {
+    "hash": "fce534401f1e",
+    "scenario": [
+      "A creature Angel of Sanctions exiled returns when the Angel dies"
+    ]
+  },
+  "cards/abilities/keywords/EmbalmTest.java::testCreatureExiledByEmbalmCreatureReturns": {
+    "hash": "3ad9e929e856",
+    "unsupported": "the game never stops at turn 1 Cleanup"
+  },
+  "cards/abilities/keywords/EmbalmTest.java::testCreatureWithEmbalmJustCastAndTarget": {
+    "hash": "751161ff0d1b",
+    "scenario": [
+      "Angel of Sanctions exiles only the creature it targets"
+    ]
+  },
+  "cards/abilities/keywords/EmergeTest.java::testCastWithEmerge": {
+    "hash": "dd627c418d38",
+    "unsupported": "unknown card Wretched Gryff with emerge"
+  },
+  "cards/abilities/keywords/EmergeTest.java::testGainEmerge": {
+    "hash": "6075cba301c4",
+    "unsupported": "unknown card Vastwood Gorger with emerge"
+  },
+  "cards/abilities/keywords/EnlistTest.java::testAttackWithBoth": {
+    "hash": "3c7f4b526832",
+    "passes": true
+  },
+  "cards/abilities/keywords/EnlistTest.java::testHaste": {
+    "hash": "14e2c4cb7402",
+    "scenario": [
+      "A creature with haste can be enlisted the turn it enters"
+    ]
+  },
+  "cards/abilities/keywords/EnlistTest.java::testRegularChooseNo": {
+    "hash": "fcda7e077d05",
+    "passes": true
+  },
+  "cards/abilities/keywords/EnlistTest.java::testRegularChooseYes": {
+    "hash": "d518121c8c7d",
+    "passes": true
+  },
+  "cards/abilities/keywords/EnlistTest.java::testSummoningSick": {
+    "hash": "bef962d6813f",
+    "passes": true
+  },
+  "cards/abilities/keywords/EnlistTest.java::testVigilance": {
+    "hash": "64ec0d62f098",
+    "scenario": [
+      "A creature attacking with vigilance can't be enlisted"
+    ]
+  },
+  "cards/abilities/keywords/EntwineTest.java::test_CastEntwine_CostIncreasing": {
+    "hash": "d2f147711623",
+    "unsupported": "unsupported: custom card"
+  },
+  "cards/abilities/keywords/EntwineTest.java::test_CastEntwine_CostReduction": {
+    "hash": "e1bedbd87a9a",
+    "unsupported": "unsupported: custom card"
+  },
+  "cards/abilities/keywords/EntwineTest.java::test_CastEntwine_FreeFromHand": {
+    "hash": "76e6c68db604",
+    "unsupported": "unanswered: which way to cast Barbed Lightning"
+  },
+  "cards/abilities/keywords/EntwineTest.java::test_CastEntwine_Normal": {
+    "hash": "77a8c5f768db",
+    "passes": true
+  },
+  "cards/abilities/keywords/EntwineTest.java::test_CastWithoutEntwine": {
+    "hash": "db65eec99c3b",
+    "harness": "XMage asks a question that Vellum answers itself, so the test's answer goes unused; the checks hold. Whether to entwine is not asked when only one way to cast is offered."
+  },
+  "cards/abilities/keywords/EntwineTest.java::test_ToothAndNail": {
+    "hash": "ad3c261d47ed",
+    "unsupported": "unanswered: ChooseUpTo"
+  },
+  "cards/abilities/keywords/EpicTest.java::testEndlessSwarm": {
+    "hash": "23cb4db4f570",
+    "unsupported": "unknown card Snake Token"
+  },
+  "cards/abilities/keywords/EpicTest.java::testEndlessSwarmCopied": {
+    "hash": "9008029b5b07",
+    "unsupported": "unanswered: TriggerOrder"
+  },
+  "cards/abilities/keywords/EscalateTest.java::testGaddockTeegInteraction_ThreeCMC_OneMode": {
+    "hash": "37a1a264b02c",
+    "scenario": [
+      "Gaddock Teeg doesn't stop a three-mana spell cast with one mode"
+    ]
+  },
+  "cards/abilities/keywords/EscalateTest.java::testGaddockTeegInteraction_ThreeCMC_TwoModes": {
+    "hash": "1d19c18aa0fd",
+    "unsupported": "unsupported: mode target"
+  },
+  "cards/abilities/keywords/EscalateTest.java::testSpellQuellerInteraction_ThreeCMC_ThreeModes": {
+    "hash": "8dd9b6a973a5",
+    "unsupported": "unsupported: mode target"
+  },
+  "cards/abilities/keywords/EscalateTest.java::testUseOneMode": {
+    "hash": "e3d85dc7ff68",
+    "unsupported": "unsupported: mode target"
+  },
+  "cards/abilities/keywords/EternalizeTest.java::testEternalize": {
+    "hash": "3afa3afd246f",
+    "harness": "The eternalized token is a 4/4 Zombie as expected (CR 702.129a); the player's power and toughness check reads only a card, not a token."
+  },
+  "cards/abilities/keywords/EternalizeTest.java::testEternalizeAndFatalPush": {
+    "hash": "ffc20099e7a4",
+    "scenario": [
+      "Fatal Push kills an eternalized token, whose mana value is 0"
+    ]
+  },
   "cards/abilities/keywords/PlotTest.java::TestKellanJoinsUpTriggerSharpshooter": {
     "hash": "709a4c8949cb",
     "unsupported": "unknown card Longhorn Sharpshooter using Plot"
