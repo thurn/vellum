@@ -3,9 +3,9 @@
 //!
 //! [CR 123.1]: https://yawgatog.com/resources/magic-rules/#R1231
 
-use vellum_card::{CounterKind, ManaColor, SheetId, Subtype};
+use vellum_card::{Castings, CounterKind, FaceIx, ManaColor, SheetId, Subtype};
 use vellum_engine::{DecisionKind, TurnStep, Zone};
-use vellum_scenario::{P0, P1, Scenario};
+use vellum_scenario::{Action, P0, P1, Scenario};
 use vellum_scenario_types::{Counters, ME, Resolve, THEM, advance_to, stack};
 
 use crate::{names, props};
@@ -30,6 +30,15 @@ const CHAMELEON: &str = names::CLANDESTINE_CHAMELEON;
 const PINS: &str = names::PIN_COLLECTION;
 const AMBASSADOR: &str = names::AMBASSADOR_BLORPITYBLORPBOOP;
 const ROXI: &str = names::ROXI_PUBLICIST_TO_THE_STARS;
+const BOLT: &str = names::LIGHTNING_BOLT;
+
+/// Player 0 casts Ticketomaton from their graveyard by paying the 2 life that its sticker asks.
+const RECAST: Action = Action::Cast {
+    player: P0,
+    card: ROBOT,
+    face: FaceIx::FRONT,
+    costs: Castings::NONE.with_added_way(0),
+};
 
 /// "Eldrazi Guacamole Tightrope": its powers and toughnesses are 1/4 for two tickets and 5/3 for
 /// three.
@@ -106,6 +115,30 @@ pub const TICKETS: &[Scenario] = &[
             ME.puts_sticker(0, SIZES[1]),
             ME.pt(BEARS, 5, 3),
             ME.player_counters(CounterKind::Ticket, 0),
+        ]),
+    Scenario::new("Ticketomaton is cast from the graveyard by its sticker for 2 life")
+        .hand(P0, &[ROBOT, BOLT])
+        .battlefield(
+            P0,
+            &[
+                MOUNTAIN, MOUNTAIN, MOUNTAIN, MOUNTAIN, MOUNTAIN, MOUNTAIN, MOUNTAIN,
+            ],
+        )
+        .player_counters(P0, &[tickets(4)])
+        .sticker_sheets(P0, FIRST)
+        .interaction(&[BOLT])
+        .actions(&[
+            ME.casts(ROBOT),
+            Resolve,
+            Resolve,
+            ME.puts_sticker(0, SheetId::FIRST_ABILITY + 1),
+            ME.casts(BOLT),
+            ME.targets(ROBOT),
+            Resolve,
+            ME.has(Zone::Graveyard, ROBOT, 1),
+            RECAST,
+            Resolve,
+            ME.life(18),
         ]),
     Scenario::new("a second Ticketomaton places another art sticker while one is used")
         .hand(P0, &[ROBOT, ROBOT])

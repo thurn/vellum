@@ -6,6 +6,11 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
+- A game could not be set up with a sticker sheet whose ability lets its card be
+  cast from a graveyard: the check of granted abilities did not list the new
+  kind among those the engine reads. Guard: that check itself, which refuses
+  such a table, and the tests in `sticker_abilities` that build one.
+
 - A creature card cast face down while an ability resolved (Illusionary Mask)
   was never offered with an additional cost that a permanent gives creature
   spells, such as the offspring of Zinnia, Valley's Voice, because that offer
@@ -87,7 +92,6 @@ was not found and fixed in the same session. Newest first.
   only. Banding, delve, convoke and improvise are now declared where grants are
   read too. Guard: `a_granted_keyword_has_the_capabilities_of_a_printed_one` in
   `vellum_kernel`, which compares the two for every keyword.
-
 - A creature that may enter as a copy, returned from `Tawnos's Coffin` with
   three or more kinds of counter, got only two of them, whether or not it copied
   anything. The kinds past what an entry holds wait in the sink with those of a

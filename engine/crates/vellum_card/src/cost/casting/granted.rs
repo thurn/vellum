@@ -405,6 +405,9 @@ pub enum AddedBy {
     /// A permanent, for one cast from its controller's graveyard on each of their turns
     /// ([`crate::Ability::cast_from_graveyard_each_turn_paying`]).
     EachTurn,
+    /// An ability the card itself was granted, for casts of it from its owner's graveyard
+    /// ([`crate::Ability::cast_this_from_graveyard_paying`]).
+    OwnAbility,
     /// A rule change, for casts from the top of the caster's library
     /// ([`crate::Governed::CastFromLibraryTopWithParts`]).
     LibraryTop,
@@ -429,6 +432,17 @@ pub struct AddedGrant {
 }
 
 impl AddedGrant {
+    /// What [`crate::Ability::cast_this_from_graveyard_paying`] asks for, for any spell.
+    pub const fn own_ability(parts: &'static [CostPart]) -> AddedGrant {
+        AddedGrant {
+            by: AddedBy::OwnAbility,
+            spells: Filter::Any,
+            parts,
+            enters_with: None,
+            exiled_instead: false,
+        }
+    }
+
     /// The most ways one can be paid: forage's two.
     pub const MOST_WAYS: u8 = 2;
 
@@ -441,11 +455,13 @@ impl AddedGrant {
             parts => (way == 0).then_some(parts)?,
         };
         Some(match self.by {
-            AddedBy::GraveyardRule | AddedBy::EachTurn => CastingOption::FromGraveyard {
-                only_if: None,
-                parts,
-                enters_with: self.enters_with,
-            },
+            AddedBy::GraveyardRule | AddedBy::EachTurn | AddedBy::OwnAbility => {
+                CastingOption::FromGraveyard {
+                    only_if: None,
+                    parts,
+                    enters_with: self.enters_with,
+                }
+            }
             AddedBy::LibraryTop | AddedBy::LinkedExile => CastingOption::Additional {
                 cost: ManaCost::NONE,
                 parts,

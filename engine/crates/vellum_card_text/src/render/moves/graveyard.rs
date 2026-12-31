@@ -3,10 +3,13 @@
 use super::super::words::{list, with_article};
 use super::super::zones::owners;
 use super::Ctx;
+use crate::ability::Ability;
 use crate::characteristics::Types;
+use crate::cost::{Cost, CostPart};
 use crate::effect::{Amount, Effect, Objects, Players, Regeneration};
 use crate::filter::Filter;
 use crate::ids::Zone;
+use crate::mana::ManaCost;
 use crate::trigger::Trigger;
 
 /// What [`Regeneration::ForbiddenToCreatures`] says after the destruction.
@@ -184,5 +187,25 @@ impl Ctx {
             format!("choose {chosen}"),
             format!("destroy the chosen {noun}"),
         ])
+    }
+
+    /// A permission to cast from a graveyard for a cost beside the spell's others: a permanent's
+    /// for one spell each turn, or one the card itself was granted.
+    pub(in crate::render) fn paid_graveyard_cast(&mut self, ability: &Ability) -> Option<String> {
+        if let Some(parts) = ability.cast_this_from_graveyard() {
+            return Some(self.cast_this_from_graveyard(parts));
+        }
+        let terms = ability.graveyard_cast_terms()?;
+        Some(self.cast_from_graveyard_each_turn_paying(terms))
+    }
+
+    /// "You may cast this card from your graveyard by paying 2 life in addition to paying its other
+    /// costs" ([`Ability::cast_this_from_graveyard_paying`]).
+    fn cast_this_from_graveyard(&mut self, parts: &'static [CostPart]) -> String {
+        let paying = self.cost_gerunds(Cost::of(ManaCost::NONE, parts));
+        format!(
+            "you may cast this card from your graveyard by {} in addition to paying its other costs",
+            list(&paying, "and")
+        )
     }
 }

@@ -111,6 +111,7 @@ fn open_in<L: Layout>(s: &State<L>, t: &GameTable, player: Seat, slot: L::Slot) 
             (AddedBy::EachTurn, Zone::Graveyard) => {
                 graveyard::paying_permitter(s, player, t, grant).is_some()
             }
+            (AddedBy::OwnAbility, Zone::Graveyard) => graveyard::own::has(s, t, slot, grant),
             (AddedBy::LibraryTop, Zone::Library) => in_force(RuleKind::CastFromLibraryTop, grant),
             (AddedBy::LinkedExile, Zone::Exile) => {
                 exiled::paying(s, t, player, grant).contains(slot)
@@ -118,6 +119,7 @@ fn open_in<L: Layout>(s: &State<L>, t: &GameTable, player: Seat, slot: L::Slot) 
             (
                 AddedBy::GraveyardRule
                 | AddedBy::EachTurn
+                | AddedBy::OwnAbility
                 | AddedBy::LibraryTop
                 | AddedBy::LinkedExile,
                 _,

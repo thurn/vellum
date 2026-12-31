@@ -12,8 +12,8 @@
 //! Implements: none. Classifies and indexes rule changes described by card definitions.
 
 use vellum_card::{
-    AbilityKind, AbilitySources, CardDef, Condition, Effect, Face, Filter, Governed, KeyedGrants,
-    Players, RuleChange, When,
+    AbilityKind, AbilitySources, AddedGrant, CardDef, Condition, Effect, Face, Filter, Governed,
+    KeyedGrants, Players, RuleChange, When,
 };
 
 mod activation;
@@ -293,6 +293,11 @@ impl RuleChanges {
             && !(ability.graveyard_cast()).is_some_and(|spells| of_a_spell_whatever_x(*spells))
         {
             return Err(Unchecked::Filter);
+        }
+        if let Some(parts) = ability.cast_this_from_graveyard()
+            && !self.keyed_grants.add_beside(AddedGrant::own_ability(parts))
+        {
+            return Err(Unchecked::KeyedGrants);
         }
         let Some(terms) = ability.graveyard_cast_terms() else {
             return Ok(());
