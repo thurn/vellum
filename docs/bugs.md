@@ -6,6 +6,14 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
+- **Fangs of Kalonia doubled counters where it put none.** With Vorinclex,
+  Monstrous Raider keeping a creature from getting the +1/+1 counter, Fangs still
+  doubled that creature's counters, because its definition doubled everything it
+  targeted instead of what got a counter. Guard: the scenario "Fangs of Kalonia
+  doubles nothing on a creature Vorinclex keeps from getting a counter", from
+  XMage's tests. No check tells "it" from "what got a counter" in a definition,
+  but the card's rendered text now says which it means.
+
 - **Mind Extraction discarded nothing.** Its discard names the cards that share
   a color with the sacrificed creature, and `Filter::compares_with_paid` did not
   list `SharesColorWithObjects`, so the engine never recorded what the cost took

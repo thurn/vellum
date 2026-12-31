@@ -4668,5 +4668,84 @@
       "chooses to do something will go on the stack normally; the 'unless' ",
       "part of the ability is dealt with when the ability resolves.\""
     ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Dauthi Voidwalker",
+    "scenario": [
+      "Dauthi Voidwalker exiles a countered Lightning Bolt from the stack"
+    ],
+    "kind": "unproven",
+    "reason": [
+      "XMage finds no Lightning Bolt to cast at this point of the exported ",
+      "script; the cause in XMage is not traced."
+    ],
+    "cr": [
+      "CR 601.2 (https://yawgatog.com/resources/magic-rules/#R6012): \"To ",
+      "cast a spell is to take it from where it is (usually the hand), put it ",
+      "on the stack, and pay its costs, so that it will eventually resolve ",
+      "and have its effect. Casting a spell includes proposal of the spell ",
+      "(rules 601.2a-d) and determination and payment of costs (rules ",
+      "601.2f-h). To cast a spell, a player follows the steps listed below, ",
+      "in order. A player must be legally allowed to cast the spell to begin ",
+      "this process (see rule 601.3). If a player is unable to comply with ",
+      "the requirements of a step listed below while performing that step, ",
+      "the casting of the spell is illegal; the game returns to the moment ",
+      "before the casting of that spell was proposed (see rule 734, 'Handling ",
+      "Illegal Actions').\""
+    ]
+  },
+  {
+    "oracle": "forge",
+    "card": "Abstruse Appropriation",
+    "scenario": [
+      "Abstruse Appropriation lets colorless mana pay a gold creature's color"
+    ],
+    "kind": "unproven",
+    "reason": [
+      "Forge does not offer the exiled creature card with colorless mana ",
+      "paying for one of its colors; the cause in Forge is not traced."
+    ],
+    "cr": [
+      "CR 609.4b (https://yawgatog.com/resources/magic-rules/#R6094b): \"If ",
+      "an effect allows a player to spend mana 'as though it were mana of any ",
+      "[type or color],' this affects only how the player may pay a cost. It ",
+      "doesn't change that cost, and it doesn't change what mana was actually ",
+      "spent to pay that cost. The same is true for effects that say 'mana of ",
+      "any type can be spent.'\""
+    ]
+  },
+  {
+    "oracle": "forge",
+    "card": "Tamiyo, Inquisitive Student",
+    "scenario": "Tamiyo transforms on the third card drawn with Divination",
+    "kind": "unproven",
+    "reason": [
+      "Forge has no untapped Island left where the scenario taps one; the ",
+      "cause is not traced."
+    ],
+    "cr": [
+      "CR 601.2g (https://yawgatog.com/resources/magic-rules/#R6012g): \"If ",
+      "the total cost includes a mana payment, the player then has a chance ",
+      "to activate mana abilities (see rule 605, 'Mana Abilities'). Mana ",
+      "abilities must be activated before costs are paid.\""
+    ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Unstable Amulet",
+    "scenario": [
+      "Unstable Amulet lets either half of Fire // Ice be cast from exile"
+    ],
+    "kind": "unproven",
+    "reason": [
+      "XMage does not list Fire // Ice as castable from exile under its full ",
+      "name; the cause is not traced."
+    ],
+    "cr": [
+      "CR 709.3 (https://yawgatog.com/resources/magic-rules/#R7093): \"A ",
+      "player chooses which half of a split card they are casting before ",
+      "putting it onto the stack.\""
+    ]
   }
 ]
