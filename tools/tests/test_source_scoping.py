@@ -254,7 +254,11 @@ def test_rulings_audit_tree_scans_library_scenarios_once(
 def test_a_landing_is_refused_for_a_finding_the_tip_does_not_have(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    root = _init_repo(tmp_path)
+    root: Path = _init_repo(tmp_path)
+    # The other file-local checks need allowlists and data this tree does not have.
+    monkeypatch.setattr(
+        rules, "FILE_LOCAL", tuple(rules.find("source", ["conflict-markers"]))
+    )
     red = "engine/crates/vellum_rules/src/red.rs"
     added = "engine/crates/vellum_rules/src/added.rs"
     _write(root, red, "<<<<<<< ours\n")
