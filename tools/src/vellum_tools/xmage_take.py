@@ -370,7 +370,11 @@ def look_take(
             "OpponentSeparatesPiles",
         ) or (
             isinstance(taken, dict)
-            and bool(taken.get("revealed") or taken.get("looked"))
+            and bool(
+                taken.get("revealed")
+                or taken.get("looked")
+                or taken.get("search_one_of_two_piles")
+            )
         )
         picks_target = source is not None and xmage_classes.uses(
             source, "RevealLibraryPickControllerEffect"

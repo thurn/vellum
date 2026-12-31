@@ -7,6 +7,7 @@
 //! creature cards were put into that graveyard this way, sacrifice this artifact and put one of
 //! them onto the battlefield under your control. X can't be 0.
 // End of the generated card header.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

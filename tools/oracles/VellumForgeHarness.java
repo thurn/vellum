@@ -8037,8 +8037,13 @@ public final class VellumForgeHarness {
                 return (exiled.get("n").getAsInt() == 0) == firstIsZero;
             }
             JsonObject pick = run.take(player, CHOOSE_PILE, "choose a pile");
+            // Where the pile not chosen is exiled and the chosen one searched, Vellum asks
+            // which to exile.
+            SpellAbility unchosen = sa.getAdditionalAbility("UnchosenPile");
+            boolean asksExiled = unchosen != null && "Exile".equals(unchosen.getParam("Destination"))
+                    && sa.hasParam("FaceDown");
             return pick != null
-                    ? pick.get("n").getAsInt() == 0
+                    ? (pick.get("n").getAsInt() == 0) != asksExiled
                     : super.chooseCardsPile(sa, pile1, pile2, faceUp);
         }
 

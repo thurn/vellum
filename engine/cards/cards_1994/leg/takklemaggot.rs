@@ -11,6 +11,7 @@
 //! non-Aura enchantment. It loses "enchant creature" and gains "At the beginning of that player's
 //! upkeep, this enchantment deals 1 damage to that player."
 // End of the generated card header.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 use vellum_card::{Subject, TriggerEvent};

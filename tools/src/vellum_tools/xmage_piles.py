@@ -85,6 +85,13 @@ def first_pile(exporter: Exporter) -> list[Json]:
     return cards
 
 
+def _searches_one_pile(exporter: Exporter, resolving: str) -> bool:
+    """Whether `resolving` exiles one of two face-down piles and searches the other."""
+    dig = exporter.cards.instruction(resolving, "Dig")
+    taken = None if dig is None else dig.get("take")
+    return isinstance(taken, dict) and "search_one_of_two_piles" in taken
+
+
 def answered(
     exporter: Exporter,
     who: str,
@@ -178,6 +185,16 @@ def answered(
         if "they look at the top" in exporter.faces.oracle.get(resolving, "").lower():
             exporter.pile_opponent_named = True
             exporter.emit('setChoice(playerA, "PlayerB");')
+    if p.stack and _searches_one_pile(exporter, cast(str, p.stack[-1]["name"])):
+        # `PhyrexianPortalEffect` asks which pile to search, where Vellum asks which to exile,
+        # and takes the card searched for from the choice queue.
+        if purpose == "choose-pile":
+            search_first = pick["n"] == 1
+            exporter.emit(f"setChoice({who}, {'true' if search_first else 'false'});")
+            return True
+        if purpose == "search" and card is not None:
+            exporter.emit(f"setChoice({who}, {java_string(p.object_name(card))});")
+            return True
     if purpose == "choose-pile":
         # `CuratorOfDestiniesEffect` asks the opponent a yes or no, whose yes is the face-down pile.
         face_down = pick["n"] == 0
