@@ -28,6 +28,23 @@ impl Holes<'_> {
         Said::picks(title).declining()
     }
 
+    /// A "may" with no question of its own: the upkeep action it offers, the tokens it would
+    /// create, or else its asker.
+    fn other_may(&self) -> Said {
+        let what = self.what;
+        Said::may(match what {
+            Some(action) if self.does == Does::UpkeepAction => {
+                Msg::prompt_may_upkeep_action_title(i64::from(self.count), action)
+            }
+            Some(what) => Msg::prompt_may_create_tokens_title(what),
+            None => named(
+                self.source,
+                |source| Msg::prompt_may_title(source),
+                Msg::prompt_may_unnamed(),
+            ),
+        })
+    }
+
     /// The question a player can answer or decline, in the words of its effect.
     #[allow(clippy::too_many_lines, reason = "one arm for each question")]
     pub(super) fn optional_question(&self, purpose: Purpose) -> Said {
@@ -78,15 +95,7 @@ impl Holes<'_> {
                 |card| Msg::prompt_may_convert_title(card),
                 Msg::prompt_may_convert_unnamed(),
             )),
-            Purpose::May => Said::may(if let Some(what) = what {
-                Msg::prompt_may_create_tokens_title(what)
-            } else {
-                named(
-                    self.source,
-                    |source| Msg::prompt_may_title(source),
-                    Msg::prompt_may_unnamed(),
-                )
-            }),
+            Purpose::May => self.other_may(),
             Purpose::MayShuffle => Said::may(Msg::prompt_may_shuffle_title()),
             Purpose::MayVoteAgain => Said::may(Msg::prompt_may_vote_again_title()),
             Purpose::MayDraw => Said::may(Msg::prompt_may_draw_title(i64::from(self.count))),

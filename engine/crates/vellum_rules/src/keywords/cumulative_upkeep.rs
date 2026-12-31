@@ -157,7 +157,10 @@ pub(crate) fn action<L: Layout>(run: &mut Run<'_, '_, L>, upkeep: &'static Upkee
     let player = run.resolution().controller();
     let paid = if can_pay_action(run, upkeep, ages) {
         let (game, resolution) = run.resolving();
-        let yes = choices::yes_no(game, resolution, player, Prompt::new(Purpose::May), about)?;
+        // The question words how many times the action is taken.
+        let times = u16::try_from(ages).unwrap_or(u16::MAX);
+        let ask = Prompt::new(Purpose::May).count(times);
+        let yes = choices::yes_no(game, resolution, player, ask, about)?;
         if yes {
             for _ in 0..ages {
                 pay_action_once(run, upkeep, player)?;

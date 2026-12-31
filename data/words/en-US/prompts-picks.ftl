@@ -729,6 +729,16 @@ prompt-may =
     .title = { $source }
     .unnamed = Take Action?
 
+# Composed: the recordings have no cumulative upkeep. A cost that is an action is asked in the
+# card's words, over Decline and Take Action. `$action` is that action, and `$count` is how many
+# age counters it is taken for.
+prompt-may-upkeep-action =
+    .title =
+        { $count ->
+            [one] { $action }?
+           *[other] { $action }, { $count } times?
+        }
+
 # Composed: the recordings show no optional sacrifice of several permanents. `$count` is how many,
 # all of them or none, with Decline.
 prompt-may-sacrifice =

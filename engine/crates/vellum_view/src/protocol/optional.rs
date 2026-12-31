@@ -7,7 +7,7 @@ use vellum_card::{
     Ability, Amount, AnteEffect, Arrival, Behavior, Effect, KeywordEffect, Objects, Players,
     StackEffect, TriggerEvent,
 };
-use vellum_card_text::{render_counters, render_created_tokens};
+use vellum_card_text::{render_counters, render_created_tokens, render_upkeep_action};
 use vellum_engine::layout::Queue;
 use vellum_engine::state::StackEntry;
 use vellum_engine::{GameTable, Layout, Observation};
@@ -31,6 +31,10 @@ pub(super) fn words<L: Layout>(
     entry: &StackEntry<L>,
 ) -> Option<String> {
     let ability = entry.ability_in(t)?;
+    if asks_upkeep_action(ability) {
+        let words = obs.shown().entry_words(entry);
+        return render_upkeep_action(t.def(entry.card()), entry.face(), ability, &words);
+    }
     if returns_permanent(ability) {
         let target = entry.targets.as_slice().first()?.as_object()?;
         return super::name(t, obs, target.slot).map(str::to_owned);
@@ -64,8 +68,19 @@ pub(super) fn words<L: Layout>(
     }
 }
 
+/// Cumulative upkeep whose cost is an action, which is asked about in that action's words.
+fn asks_upkeep_action(ability: &Ability) -> bool {
+    matches!(
+        ability.body(),
+        Behavior::Data(Effect::Keyword(KeywordEffect::CumulativeUpkeepAction(_)))
+    )
+}
+
 /// What the optional effect of `ability` does, where its question is worded after it.
 pub(super) fn does(ability: &Ability) -> Option<Does> {
+    if asks_upkeep_action(ability) {
+        return Some(Does::UpkeepAction);
+    }
     if let Behavior::Data(Effect::OnStack(StackEffect::CounterThenMayCopy { .. })) = ability.body()
     {
         return Some(Does::CopyThatSpell);

@@ -15284,3 +15284,9 @@ was not found and fixed in the same session. Newest first.
   an object asks as its parts are paid, but this card is chosen earlier, as X is
   announced. It now answers nothing at that step. Guard: the card's own
   scenarios, which describe every position they reach.
+- The cumulative upkeep of Aboroth and Psychic Vortex, whose cost is an action,
+  asked a question titled with the card's name, so the player could not tell
+  what they would do or how many times. The optional-effect wording only read
+  `May` effects, and fell back to the asker's name. The view now words it from
+  the action and the number of age counters. Guard:
+  `an_upkeep_action_says_what_and_how_often`.

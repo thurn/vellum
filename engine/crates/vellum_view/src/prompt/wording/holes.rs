@@ -114,6 +114,8 @@ pub enum Does {
     Transform,
     /// The question offers to convert a permanent in place.
     Convert,
+    /// Cumulative upkeep whose cost is an action, taken once for each age counter.
+    UpkeepAction,
     /// A station cost that can tap a creature which stations with another number than its power.
     StationNotByPower,
     /// A spell is being cast for creatures with a total power, any of its caster's.
