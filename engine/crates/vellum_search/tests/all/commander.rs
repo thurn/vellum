@@ -480,3 +480,39 @@ fn the_last_player_to_declare_a_mulligan_can_leave() {
     // After the play-or-draw choice and three declarations.
     leaves_during_the_mulligans(4, |asked| asked);
 }
+
+#[test]
+fn zz_repro_outlet() {
+    use vellum_engine::rng::SplitMix64;
+    use vellum_search::{ROLLOUT_TEMPERATURE, RolloutPolicy, Softmax};
+    let decks: Vec<_> = ["commander-urza", "commander-reki", "commander-griselbrand", "commander-adeline"]
+        .iter()
+        .map(|k| {
+            let d = named(k).unwrap();
+            (d.list, [(1u8, d.commanders[0])])
+        })
+        .collect();
+    let lists: Vec<&Decklist> = decks.iter().map(|(l, _)| *l).collect();
+    let leaders: Vec<&Decklist> = decks.iter().map(|(_, l)| l.as_slice()).collect();
+    let t = GameTable::with_commanders(COMMANDER_FORMAT, &CARDS, &lists, &leaders, &[]).unwrap();
+    let policy = RolloutPolicy::new(&t);
+    for bit in 0..12u64 {
+        let seed = 0x00C0_FEEE ^ bit;
+        let mut s = State::<Large>::deal(&t, seed, Profile::SMART).unwrap();
+        let mut rng = SplitMix64::new(seed);
+        let mut x = Scratch::new();
+        let mut n = 0;
+        loop {
+            let Step::Decide(d) = next(&mut s, &t, &mut x, &mut Replay) else { break };
+            if s.turn().number() > 30 || s.outcome().is_some() { break; }
+            if let Err(v) = vellum_engine::check_references(&s, &t) {
+                panic!("seed bit {bit} turn {} decision {n}: {v:?} {d:?}", s.turn().number());
+            }
+            n += 1;
+            let mut soft = Softmax { rng: &mut rng, temperature: ROLLOUT_TEMPERATURE };
+            let c = policy.choose_soft(&t, Observation::new(&s, d.decider), &d, &mut soft);
+            apply(&mut s, &t, &mut x, &mut Replay, c);
+        }
+        eprintln!("bit {bit}: ok, turn {} {n} {:?}", s.turn().number(), s.outcome());
+    }
+}
