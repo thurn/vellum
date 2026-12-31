@@ -4,7 +4,7 @@ use std::cell::RefCell;
 
 use vellum_card::{
     Ability, AbilityKind, Amount, CardDef, CounterKind, Effect, FaceIx, Filter, Keywords,
-    ModeCount, Node, Objects, PreventSide, Prevention, Recipients, Subject, TargetKind,
+    ModeCount, Node, Objects, Players, PreventSide, Prevention, Recipients, Subject, TargetKind,
     TriggerEvent, TurnStep, Types,
 };
 use vellum_engine::{DecisionKind, Zone};
@@ -60,6 +60,36 @@ pub(super) const LIFELINK_CREATURE: Witness = Witness {
     mine_library: &[],
     prelude: &[],
 };
+
+/// A Wizard of player 0's, so that an amount read from their party is one rather than zero.
+const PARTY_MEMBER: Witness = Witness {
+    words: "with a party of one",
+    mine: &[Permanent::new(names::FUGITIVE_WIZARD)],
+    theirs: &[],
+    hand: &[],
+    theirs_graveyard: &[],
+    mine_graveyard: &[],
+    mine_library: &[],
+    prelude: &[],
+};
+
+/// The witnesses of an [`Effect::DealDamageSplit`] of `parts`.
+pub(super) fn split_witnesses(parts: &[(Recipients, Amount)]) -> Vec<&'static Witness> {
+    let mut out = vec![&super::SHIELD_COUNTER, &LARGE_CREATURE, &LIFELINK_CREATURE];
+    if (parts.iter()).any(|&(_, amount)| matches!(amount, Amount::Party(_))) {
+        out.push(&PARTY_MEMBER);
+    }
+    let names_an_object_s_player = parts.iter().any(|&(to, _)| {
+        matches!(
+            to,
+            Recipients::Players(Players::ControllerOf(_) | Players::OwnerOf(_))
+        )
+    });
+    if names_an_object_s_player {
+        out.push(&super::STOLEN);
+    }
+    out
+}
 
 /// Who `effect` has this object deal damage to, and how much: [`Effect::DealDamage`], and each
 /// part of an [`Effect::DealDamageSplit`] from this object.
