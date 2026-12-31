@@ -43,8 +43,13 @@ impl<L: Layout> Policy<'_, L> {
                 if matches!(self.damage_change(slot), Some(Rewrite::PreventAllBut(_) | Rewrite::AtMost(_) | Rewrite::SetDamage(_))))
         });
         pick.choose_fixed(d, |c| {
-            let slot = c.object()?;
-            Some(match self.damage_change(slot) {
+            // A player stands for a shield or a redirection that has the damage dealt to them,
+            // where its card stands for another effect too. It is ordered as its card would be.
+            let change = match c.option() {
+                Some(Opt::Player(_)) => None,
+                _ => self.damage_change(c.object()?),
+            };
+            Some(match change {
                 // A permanent that counts what it prevents gets the most counters, or the
                 // largest trigger, last.
                 Some(

@@ -15305,3 +15305,14 @@ was not found and fixed in the same session. Newest first.
   loop sees each change of recipient, and
   `all_the_damage_of_a_stack_is_dealt_to_the_creature_it_is_redirected_to` in
   `vellum_rules_tests`.
+- A creature was protected by Acolyte's Reward, which deals the damage it
+  prevents to one player, and by a copy of that spell, which deals it to another.
+  The creature's controller was never asked which of the two applied first: the
+  first one made always did. A copy of a spell has no card, so its shield was
+  shown by the card of the original, and one card is no choice. Two uses of
+  Harm's Way aimed at two players had the same fault. Such an effect is now shown
+  by the player whom it has damage dealt to where its card can't tell it from
+  another effect. Guards:
+  `a_copied_shield_is_told_from_the_original_by_the_player_it_deals_to` and
+  `two_redirections_of_one_card_are_told_apart_by_the_player_dealt_the_damage` in
+  `vellum_rules_tests`. No type stops two effects from being shown by one object.

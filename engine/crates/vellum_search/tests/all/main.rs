@@ -18,6 +18,7 @@ mod chosen_combat;
 mod commander;
 mod costs_everything;
 mod crowded;
+mod damage_player_order;
 mod deadguy_ale;
 mod deadline;
 mod decking;

@@ -2,13 +2,15 @@
 //!
 //! Implements: none. Asks about the effects that its parent module gathers.
 
-use super::super::{Candidate, Damage, Key, affected};
+use super::super::{Candidate, Damage, Key, affected, subject};
 use super::shown_by_its_card;
 use crate::decision::{Decision, DecisionKind, OPTIONS, Opt};
 use crate::fixed::Full;
 use crate::game::Game;
+use crate::ids::Seat;
 use crate::layout::{Layout, Queue as _};
 use crate::replacement::event::Recipient;
+use crate::state::{ShieldFilter, State};
 
 use vellum_card::Prompt;
 use vellum_card::prompt::Purpose;
@@ -35,7 +37,7 @@ pub(super) fn linked<L: Layout>(
         }
         choices.push(Some(choice))?;
     }
-    for shield in s.shields_for(super::super::subject(p.to), p.source, p.combat) {
+    for shield in s.shields_for(subject(p.to), p.source, p.combat) {
         let Some((_, Some(target))) = shield.shield.filter.dealing() else {
             continue;
         };
@@ -54,8 +56,8 @@ pub(super) fn linked<L: Layout>(
     ask(game, p, choices.as_slice(), first)
 }
 
-/// The effect of `kinds` that the player affected by `p` chooses to apply next, by the object shown
-/// for it, and `first` without asking where fewer than two objects can be shown.
+/// The effect of `kinds` that the player affected by `p` chooses to apply next, by what [`shown_as`]
+/// gives for it, and `first` without asking where fewer than two of them can be told apart.
 pub(super) fn ask<L: Layout>(
     game: &mut Game<'_, L>,
     p: &Damage<L>,
@@ -63,11 +65,12 @@ pub(super) fn ask<L: Layout>(
     first: Candidate<L::Slot>,
 ) -> Result<Option<Candidate<L::Slot>>, Full> {
     let mut options = <L::Queue<Opt<L>, OPTIONS>>::default();
+    let shown = |s: &State<L>, c: &Candidate<L::Slot>| shown_as(s, p, kinds, c);
     for c in kinds.iter().flatten() {
-        if let Some(slot) = c.shown
-            && !options.as_slice().contains(&Opt::Object(slot))
+        if let Some(option) = shown(game.state(), c)
+            && !options.as_slice().contains(&option)
         {
-            options.push(Opt::Object(slot))?;
+            options.push(option)?;
         }
     }
     if options.len() < 2 {
@@ -80,9 +83,48 @@ pub(super) fn ask<L: Layout>(
         Prompt::new(Purpose::Replace),
     );
     let c = crate::replacement::answer(game.state, game.sink, &d)?;
-    let chosen = match d.candidates.option(c) {
-        Some(Opt::Object(slot)) => kinds.iter().flatten().find(|c| c.shown == Some(slot)),
-        _ => None,
-    };
+    let option = d.candidates.option(c);
+    let mut kinds_shown = kinds.iter().flatten();
+    let chosen = kinds_shown.find(|c| option.is_some() && shown(game.state(), c) == option);
     Ok(Some(chosen.copied().unwrap_or(first)))
+}
+
+/// What a player choosing among `kinds` is shown for `c`: its object, or the player whom it has
+/// damage dealt to where that object also stands for an effect that doesn't. A copy of a spell has
+/// no card of its own, so its effect would be shown by the card of the original, whose effect may
+/// have its damage dealt to someone else.
+fn shown_as<L: Layout>(
+    s: &State<L>,
+    p: &Damage<L>,
+    kinds: &[Option<Candidate<L::Slot>>],
+    c: &Candidate<L::Slot>,
+) -> Option<Opt<L>> {
+    let slot = c.shown?;
+    let player = player_dealt_to(s, p, c).filter(|&player| {
+        (kinds.iter().flatten())
+            .any(|other| other.shown == Some(slot) && player_dealt_to(s, p, other) != Some(player))
+    });
+    Some(player.map_or(Opt::Object(slot), Opt::Player))
+}
+
+/// The player whom `c` has damage dealt to: a shield whose spell deals what it prevents
+/// ([`ShieldFilter::DealsToPlayer`], [`ShieldFilter::SourceDealsToPlayer`]), or a redirection.
+#[expect(
+    clippy::wildcard_enum_match_arm,
+    reason = "no other shield names the player its spell deals damage to"
+)]
+fn player_dealt_to<L: Layout>(s: &State<L>, p: &Damage<L>, c: &Candidate<L::Slot>) -> Option<Seat> {
+    match c.key {
+        Key::RedirectToPlayer(_, player) => Some(player),
+        Key::Shield(timestamp) => {
+            let mut shields = s.shields_for(subject(p.to), p.source, p.combat);
+            let shield = shields.find(|shield| shield.timestamp == timestamp)?;
+            match shield.shield.filter {
+                ShieldFilter::DealsToPlayer(rider) => Some(rider.player),
+                ShieldFilter::SourceDealsToPlayer(rider) => Some(rider.player),
+                _ => None,
+            }
+        }
+        Key::Protection | Key::ShieldCounter | Key::Redirect(..) | Key::Ability(..) => None,
+    }
 }
