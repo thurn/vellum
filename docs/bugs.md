@@ -85,6 +85,13 @@ was not found and fixed in the same session. Newest first.
   row is now kept just before, and `State::mana_value` reads it. Guard: the test
   `a_resolving_spell_keeps_the_mana_value_of_its_x`.
 
+- **A storm spell with a hundred copies triggered ward once.** In the `Large`
+  layout one stack entry stands for more than 64 alike copies of a spell, or
+  alike triggered abilities. Becoming its target was matched as one event, so
+  one copy had to be paid for and the others resolved. It now counts once for
+  each copy. Guard: the `batched_targeting` tests in `vellum_rules_tests`, which
+  play the same game in `Small` and in `Large` below and above that number.
+
 - **Erg Raiders dealt damage after leaving the turn it arrived.** Returned to
   its owner's hand in response to its end step ability, it still dealt 2 damage
   to its controller, though it had come under their control that turn (see CR

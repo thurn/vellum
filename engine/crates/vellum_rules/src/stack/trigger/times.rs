@@ -125,6 +125,17 @@ pub(super) fn members<L: Layout>(s: &State<L>, object: ObjectRef<L>) -> u64 {
     }
 }
 
+/// How many alike spells or abilities the entry at `place` on the stack, counted from the bottom,
+/// stands for. Each of them targets what the entry does, so each is an event of its own for an
+/// ability that triggers on something becoming a target (see CR 603.2c). It is always one in
+/// `Small`.
+pub(super) fn copies_at<L: Layout>(s: &State<L>, place: usize) -> u64 {
+    if !L::Batch::SUPPORTED {
+        return 1;
+    }
+    (s.stack().get(place)).map_or(1, |entry| entry.batch.count())
+}
+
 /// Notes on the ability `of`, which `trigger` had trigger on `e`, that a permanent entering
 /// caused that, if one did, and whether it was the ability's own source, for "whenever a permanent
 /// entering causes a triggered ability to trigger" to read as the ability is put on the stack. A land played enters too, but "whenever a
@@ -585,6 +596,10 @@ pub(super) fn batch<L: Layout>(
         {
             pair_count(source, object, &trigger.subject, ms, members(object)).saturating_mul(base)
         }
+        // Each copy that the spell or ability's entry stands for became one that targets.
+        MatchedEvent::Targeted { place, .. } | MatchedEvent::PlayerTargeted { place, .. } => ms
+            .saturating_mul(copies_at(s, place.into()))
+            .saturating_mul(base),
         // Each attached token is an attachment of its own.
         MatchedEvent::Attachment { attachment, .. } => pair_count(
             source,
@@ -610,8 +625,6 @@ pub(super) fn batch<L: Layout>(
         | MatchedEvent::Played { .. }
         | MatchedEvent::DiscardBatch { .. }
         | MatchedEvent::Draw { .. }
-        | MatchedEvent::Targeted { .. }
-        | MatchedEvent::PlayerTargeted { .. }
         | MatchedEvent::PutOntoStack { .. }
         | MatchedEvent::TargetsChosen { .. }
         | MatchedEvent::Mutated { .. }

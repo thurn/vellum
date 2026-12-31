@@ -127,9 +127,10 @@ pub(super) fn put_copy<L: Layout>(
 
 /// Whether each of `count` copies of `original` is an entry of its own in `Large`, because an
 /// ability of the game triggers on each one: on it being put onto the stack, or on its targets
-/// becoming the target of a spell or ability, as ward does. An entry that stands for several copies
-/// would raise either once, and each copy may be countered apart from the rest. Past
-/// [`TARGETED_BATCH_CAP`] the copies are kept together all the same.
+/// becoming the target of a spell or ability, as ward does. Each copy may be countered apart from
+/// the rest. Past [`TARGETED_BATCH_CAP`] the copies are kept together all the same: their entry then
+/// triggers an ability on becoming a target once for each copy, and one on being put onto the stack
+/// only once.
 pub(super) fn triggers_apart<L: Layout>(
     t: &GameTable,
     original: &StackEntry<L>,

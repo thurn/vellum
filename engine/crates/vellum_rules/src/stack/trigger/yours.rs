@@ -5,9 +5,11 @@
 //! Implements: none. Matches a trigger on what one spell or ability targets as a whole.
 
 use vellum_card::TriggerEvent;
+use vellum_kernel::stacks::TriggerBatch as _;
 use vellum_kernel::{Number as _, PlayerSet};
 
 use super::subject::MatchSubject;
+use super::times::copies_at;
 use super::{ability, enqueue, visit_kind};
 use crate::bitboard::Bitboard;
 use crate::card::Words;
@@ -23,7 +25,8 @@ use crate::table::GameTable;
 /// ability, once for the spell or ability at `place` on the stack, however many of `players`
 /// and `objects`, its new targets, are theirs (see CR 603.2c: "An ability triggers only once
 /// each time its trigger event occurs."). An event names one object, so these are matched
-/// against all the targets together and not through the event of each object.
+/// against all the targets together and not through the event of each object. An entry that stands
+/// for several alike copies is one event for each of them.
 #[cold]
 #[inline(never)]
 pub(crate) fn you_or_yours<L: Layout>(
@@ -37,6 +40,7 @@ pub(crate) fn you_or_yours<L: Layout>(
     let controller = entry.controller();
     let spell = entry.spell();
     let activated = matches!(entry.item, StackItem::Activated { .. });
+    let batch = L::Batch::of(copies_at(s, place), false).unwrap_or_default();
     visit_kind(s, t, EventKind::Targeted, &mut |s, trigger, of, words| {
         let you = of.controller.seat();
         let several = trigger.event == TriggerEvent::BecomeTargetOfActivatedAbility;
@@ -70,7 +74,7 @@ pub(crate) fn you_or_yours<L: Layout>(
             of,
             info,
             words: None,
-            batch: Default::default(),
+            batch,
         };
         enqueue(s, t, pending)
     })
