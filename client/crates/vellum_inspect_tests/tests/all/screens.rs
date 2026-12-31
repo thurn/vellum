@@ -5,7 +5,7 @@ use vellum_inspect::cli::words::{self as word_counts, prompt_count};
 use vellum_inspect::{pages, recordings};
 use vellum_messages::Msg;
 use vellum_protocol::prompt::{
-    ButtonId, PartName, PromptButton, PromptView, Purpose, ShapeBody, shape_name,
+    ButtonId, ButtonKind, PartName, PromptButton, PromptView, Purpose, ShapeBody, shape_name,
 };
 use vellum_protocol::protocol::{Side, Status};
 use vellum_words::Words;
@@ -107,7 +107,7 @@ fn names_and_costs_add_no_words_and_a_longer_label_adds_its_words() {
             caption: Msg::default(),
             enabled: true,
             primary: true,
-            kind: Default::default(),
+            kind: ButtonKind::default(),
         };
         let prompt = PromptView::new(
             Purpose::ALL[0],

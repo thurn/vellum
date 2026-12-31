@@ -74,6 +74,7 @@ def test_client_clippy_rechecks_only_compile_inputs() -> None:
         "frame-limit-sample.json",
         "levels.json",
         "motion-recordings.json",
+        "prompt-words.json",
         "screens.json",
         "type-style-literals.json",
     }
