@@ -120,6 +120,7 @@ const VISITS: &[Scenario] = &[
         .hand(P0, &[BOOMERANG])
         .actions(&[
             Player(P0).casts(BOOMERANG),
+            Player(P0).targets(BOOTH),
             Resolve,
             Player(P1).has(Zone::Command, BOOTH, 1),
             Player(P1).has_cards(Zone::Hand, 0),
