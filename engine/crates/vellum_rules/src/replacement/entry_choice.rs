@@ -54,6 +54,7 @@ use moves::{return_to_hand, sacrifice};
 pub(super) use processing::agrees;
 use vellum_card::{ChosenKind, EntryAction, Filter};
 use vellum_kernel::chosen::ChosenValue;
+use vellum_kernel::filter::{creature_types, subtypes_share_creature_type};
 use vellum_kernel::{Number as _, UnsignedNumber as _};
 
 /// Whether tribute was paid for an arriving permanent
@@ -211,7 +212,7 @@ pub(crate) fn for_each<L: Layout>(
     else {
         return Ok(m);
     };
-    let able = candidates(s, t, m.slot, player, action, filter, batch);
+    let able = candidates(s, t, Some(sink), m.slot, player, action, filter, batch);
     if let EntryAction::RemoveEveryCounter = action {
         let removed = all_counters::remove(s, t, sink, (m.slot, player), able)?;
         return with_counters(m, removed, per);
@@ -457,7 +458,16 @@ fn reveal_decision<L: Layout>(
     player: Seat,
     filter: &Filter,
 ) -> Result<Option<Decision<L>>, Full> {
-    let able = candidates(s, t, slot, player, EntryAction::RevealFromHand, filter, &[]);
+    let able = candidates(
+        s,
+        t,
+        None,
+        slot,
+        player,
+        EntryAction::RevealFromHand,
+        filter,
+        &[],
+    );
     if able.is_empty() {
         return Ok(None);
     }
@@ -517,9 +527,18 @@ pub(crate) fn holds_to_reveal<L: Layout>(
 /// hand it accepts with the permanent as "this", to reveal, the cards in their graveyard it
 /// accepts, to exile, or the cards their opponents own in exile. None is the permanent itself or
 /// another object of `batch`, which enters at the same time (CR 702.38a).
+///
+/// A permanent that enters as a copy shares creature types as what it copies does, and has that
+/// card's amplify (see [CR 707.5]): "If the text that's being copied includes any abilities that
+/// replace the enters-the-battlefield event (such as 'enters with' or 'as [this] enters'
+/// abilities), those abilities will take effect."
+///
+/// [CR 707.5]: https://yawgatog.com/resources/magic-rules/#R7075
+#[allow(clippy::too_many_arguments)]
 fn candidates<L: Layout>(
     s: &State<L>,
     t: &GameTable,
+    sink: Option<&Sink<L>>,
     slot: L::Slot,
     player: Seat,
     action: EntryAction,
@@ -545,10 +564,18 @@ fn candidates<L: Layout>(
             let this = crate::filter::source_as_x(slot);
             let amplify = matches!(filter, Filter::SharesCreatureTypeWithThis);
             let hand = s.only_cards(s.zone(ZoneKey::Of(player, Zone::Hand)));
+            let copied = sink.and_then(|sink| selected_copy(sink, slot));
+            let copied_types =
+                (copied.filter(|_| amplify)).map(|values| values.excepted_subtypes(t));
             hand.filter(|card| {
                 card != slot
                     && !(amplify && batch.contains(&card))
-                    && filter.matches_x(s, t, card, player, &words, this)
+                    && match copied_types {
+                        Some(types) => {
+                            subtypes_share_creature_type(t, creature_types(s, t, card), types)
+                        }
+                        None => filter.matches_x(s, t, card, player, &words, this),
+                    }
             })
         }
         EntryAction::DiscardForCounters(_) => {
