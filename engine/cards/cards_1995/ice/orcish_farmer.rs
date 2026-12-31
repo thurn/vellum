@@ -58,5 +58,82 @@ pub mod scenarios {
                 ME.has_subtype(Card::Island, Subtype::Swamp, false),
                 ME.has_subtype(Card::Island, Subtype::Island, true),
             ]),
+        Scenario::new("the Swamp type lasts until its controller's next untap step")
+            .interaction(&["Reliquary Tower"])
+            .at(1, P0, TurnStep::PrecombatMain)
+            .battlefield(P0, &["Orcish Farmer", "Orcish Farmer", "Plains"])
+            .library(P0, &[Card::Island; 10])
+            .battlefield(P1, &["Reliquary Tower"])
+            .library(P1, &[Card::Island; 10])
+            .actions(&[
+                Action::activate(P0, "Orcish Farmer", 0),
+                Action::choose(P0, DecisionKind::Target, "Plains"),
+                Action::activate(P0, "Orcish Farmer", 0),
+                Action::choose(P0, DecisionKind::Target, "Reliquary Tower"),
+                Action::AdvanceTo {
+                    turn: 1,
+                    step: TurnStep::End,
+                },
+                Action::assert(Assertion::Subtype {
+                    player: P0,
+                    card: "Plains",
+                    subtype: Subtype::Swamp,
+                    has: true,
+                }),
+                Action::assert(Assertion::Subtype {
+                    player: P0,
+                    card: "Plains",
+                    subtype: Subtype::Plains,
+                    has: false,
+                }),
+                Action::assert(Assertion::Subtype {
+                    player: P1,
+                    card: "Reliquary Tower",
+                    subtype: Subtype::Swamp,
+                    has: true,
+                }),
+                Action::pass(P0),
+                Action::AdvanceTo {
+                    turn: 2,
+                    step: TurnStep::Upkeep,
+                },
+                Action::assert(Assertion::Subtype {
+                    player: P1,
+                    card: "Reliquary Tower",
+                    subtype: Subtype::Swamp,
+                    has: false,
+                }),
+                Action::assert(Assertion::Subtype {
+                    player: P0,
+                    card: "Plains",
+                    subtype: Subtype::Swamp,
+                    has: true,
+                }),
+                Action::assert(Assertion::Subtype {
+                    player: P0,
+                    card: "Plains",
+                    subtype: Subtype::Plains,
+                    has: false,
+                }),
+                Action::pass(P1),
+                Action::pass(P1),
+                Action::pass(P1),
+                Action::AdvanceTo {
+                    turn: 3,
+                    step: TurnStep::Upkeep,
+                },
+                Action::assert(Assertion::Subtype {
+                    player: P0,
+                    card: "Plains",
+                    subtype: Subtype::Swamp,
+                    has: false,
+                }),
+                Action::assert(Assertion::Subtype {
+                    player: P0,
+                    card: "Plains",
+                    subtype: Subtype::Plains,
+                    has: true,
+                }),
+            ]),
     ];
 }

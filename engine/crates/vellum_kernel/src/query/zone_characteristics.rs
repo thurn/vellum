@@ -558,7 +558,15 @@ impl<L: Layout> State<L> {
         if !granted(spec.modifications[usize::from(reach.part)]) {
             return false;
         }
-        let you = self.controller(reach.source);
+        // A dependency check asks this while the layers are being applied (see CR 613.8a: "An
+        // effect is said to “depend on” another if (a) it's applied in the same layer (and, if
+        // applicable, sublayer) as the other effect"), when only the results so far hold a
+        // permanent's controller.
+        // https://yawgatog.com/resources/magic-rules/#R6138a
+        let you = match self.battlefield_position(reach.source) {
+            Some(i) => self.derived[i].controller,
+            None => self.controller(reach.source),
+        };
         if let Some(condition) = &spec.condition
             && !self.turn_condition_holds(condition, you)
         {

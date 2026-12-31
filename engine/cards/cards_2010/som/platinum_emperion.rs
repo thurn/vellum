@@ -93,5 +93,108 @@ pub mod scenarios {
                 ME.has(Zone::Hand, Card::ForceOfWill, 1),
                 THEM.has(Zone::Graveyard, BOLT, 1),
             ]),
+        Scenario::new("its controller gains no life from a spell")
+            .interaction(&["Reviving Dose"])
+            .at(1, P0, TurnStep::PrecombatMain)
+            .battlefield(P0, &["Platinum Emperion", "Plains", "Plains", "Plains"])
+            .hand(P0, &["Reviving Dose"])
+            .library(P0, &[Card::Island; 10])
+            .library(P1, &[Card::Island; 10])
+            .actions(&[
+                Action::cast(P0, "Reviving Dose"),
+                Action::pass(P0),
+                Action::answer(P0, DecisionKind::Attacker, Pick::Done),
+                Action::pass(P0),
+                Action::pass(P1),
+                Action::AdvanceTo {
+                    turn: 2,
+                    step: TurnStep::BeginningOfCombat,
+                },
+                Action::assert(Assertion::Count {
+                    player: P0,
+                    zone: Zone::Graveyard,
+                    card: Some("Reviving Dose"),
+                    count: 1,
+                }),
+                Action::assert(Assertion::Count {
+                    player: P0,
+                    zone: Zone::Hand,
+                    card: None,
+                    count: 1,
+                }),
+                Action::assert(Assertion::Life {
+                    player: P0,
+                    life: 20,
+                }),
+            ]),
+        Scenario::new("its controller draws but loses no life")
+            .interaction(&["Night's Whisper"])
+            .at(1, P0, TurnStep::PrecombatMain)
+            .battlefield(P0, &["Platinum Emperion", "Swamp", "Swamp"])
+            .hand(P0, &["Night's Whisper"])
+            .library(P0, &[Card::Island; 10])
+            .library(P1, &[Card::Island; 10])
+            .actions(&[
+                Action::cast(P0, "Night's Whisper"),
+                Action::pass(P0),
+                Action::AdvanceTo {
+                    turn: 1,
+                    step: TurnStep::BeginningOfCombat,
+                },
+                Action::assert(Assertion::Count {
+                    player: P0,
+                    zone: Zone::Graveyard,
+                    card: Some("Night's Whisper"),
+                    count: 1,
+                }),
+                Action::assert(Assertion::Count {
+                    player: P0,
+                    zone: Zone::Hand,
+                    card: None,
+                    count: 2,
+                }),
+                Action::assert(Assertion::Life {
+                    player: P0,
+                    life: 20,
+                }),
+            ]),
+        Scenario::new("the creature is exiled and no life is gained")
+            .interaction(&["Swords to Plowshares", "Silvercoat Lion"])
+            .at(1, P0, TurnStep::PrecombatMain)
+            .battlefield(P0, &["Platinum Emperion", "Silvercoat Lion"])
+            .library(P0, &[Card::Island; 10])
+            .battlefield(P1, &["Plains"])
+            .hand(P1, &["Swords to Plowshares"])
+            .library(P1, &[Card::Island; 10])
+            .actions(&[
+                Action::cast(P1, "Swords to Plowshares"),
+                Action::choose(P1, DecisionKind::Target, "Silvercoat Lion"),
+                Action::AdvanceTo {
+                    turn: 1,
+                    step: TurnStep::BeginningOfCombat,
+                },
+                Action::assert(Assertion::Count {
+                    player: P1,
+                    zone: Zone::Graveyard,
+                    card: Some("Swords to Plowshares"),
+                    count: 1,
+                }),
+                Action::assert(Assertion::Count {
+                    player: P0,
+                    zone: Zone::Exile,
+                    card: Some("Silvercoat Lion"),
+                    count: 1,
+                }),
+                Action::assert(Assertion::Count {
+                    player: P1,
+                    zone: Zone::Exile,
+                    card: Some("Silvercoat Lion"),
+                    count: 0,
+                }),
+                Action::assert(Assertion::Life {
+                    player: P0,
+                    life: 20,
+                }),
+            ]),
     ];
 }

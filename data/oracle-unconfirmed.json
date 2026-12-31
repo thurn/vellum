@@ -4605,5 +4605,21 @@
       "to activate mana abilities (see rule 605, 'Mana Abilities'). Mana ",
       "abilities must be activated before costs are paid.\""
     ]
+  },
+  {
+    "oracle": "forge",
+    "card": "Yixlid Jailer",
+    "scenario": "Gravecrawler can be cast again once it leaves",
+    "kind": "unproven",
+    "reason": [
+      "Forge offers no cast of Gravecrawler from the graveyard after Yixlid ",
+      "Jailer has died, though XMage and the rules give it its ability back."
+    ],
+    "cr": [
+      "CR 613.1f (https://yawgatog.com/resources/magic-rules/#R6131f): ",
+      "\"Layer 6: Ability-adding effects, keyword counters, ability-removing ",
+      "effects, and effects that say an object can't have an ability are ",
+      "applied.\""
+    ]
   }
 ]

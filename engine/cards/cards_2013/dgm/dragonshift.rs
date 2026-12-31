@@ -32,3 +32,58 @@ pub static CARD: CardDef = Printed::Dragonshift
     ])
     .casting(&[CastingOption::overload(mana("{3}{U}{U}{R}{R}"), 1)])
     .card();
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("a Food Golem keeps Food and becomes a Dragon")
+                .interaction(&["Gingerbrute", "Volcanic Island"])
+                .at(1, P0, TurnStep::PrecombatMain)
+                .battlefield(
+                    P0,
+                    &[
+                        "Volcanic Island",
+                        "Volcanic Island",
+                        "Volcanic Island",
+                        "Gingerbrute",
+                    ],
+                )
+                .hand(P0, &["Dragonshift"])
+                .library(P0, &[Card::Island; 10])
+                .library(P1, &[Card::Island; 10])
+                .actions(&[
+                    Action::cast(P0, "Dragonshift"),
+                    Action::answer(P0, DecisionKind::Attacker, Pick::Done),
+                    Action::AdvanceTo {
+                        turn: 1,
+                        step: TurnStep::End,
+                    },
+                    Action::assert(Assertion::Subtype {
+                        player: P0,
+                        card: "Gingerbrute",
+                        subtype: Subtype::Food,
+                        has: true,
+                    }),
+                    Action::assert(Assertion::Creature {
+                        player: P0,
+                        card: "Gingerbrute",
+                        creature: true,
+                    }),
+                    Action::assert(Assertion::Subtype {
+                        player: P0,
+                        card: "Gingerbrute",
+                        subtype: Subtype::Dragon,
+                        has: true,
+                    }),
+                    Action::assert(Assertion::Subtype {
+                        player: P0,
+                        card: "Gingerbrute",
+                        subtype: Subtype::Golem,
+                        has: false,
+                    }),
+                ]),
+        ];
+}
