@@ -6,6 +6,14 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
+- **A trampler assigned 1 damage to a blocker that needed none.** An
+  indestructible blocker that already had lethal damage marked on it, such as
+  Darksteel Gargoyle after first strike damage, still took 1 of the trampler's
+  damage, so the defending player lost 1 life too little. The lethal amount was
+  floored at 1, against CR 702.19b. It is now zero once that much is marked.
+  Guard: the scenario "a trampler owes no damage to an indestructible blocker
+  already dealt lethal damage". Found by XMage's damage tests.
+
 - **Mind Extraction discarded nothing.** Its discard names the cards that share
   a color with the sacrificed creature, and `Filter::compares_with_paid` did not
   list `SharesColorWithObjects`, so the engine never recorded what the cost took

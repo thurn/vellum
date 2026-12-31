@@ -4619,9 +4619,25 @@
     "hash": "ee5d3cd15c36",
     "unsupported": "unanswered: ChooseUpTo"
   },
+  "cards/abilities/other/CastFromGraveyardOnceTest.java::testDanithaAllowsOneCast": {
+    "hash": "c2ee05f99bb3",
+    "scenario": [
+      "Danitha lets one Equipment a turn be cast from the graveyard"
+    ]
+  },
+  "cards/abilities/other/CastFromGraveyardOnceTest.java::testDanithaMDFC": {
+    "hash": "d9a264f7976f",
+    "harness": "the check names one face of a modal double-faced card, and Vellum's cast check asks about the whole card: only the Equipment face is castable"
+  },
   "cards/abilities/other/CastFromGraveyardOnceTest.java::testDanithaMorph": {
     "hash": "5e6e34513cbd",
     "unsupported": "unknown card Gift of Doom using Morph"
+  },
+  "cards/abilities/other/CastFromGraveyardOnceTest.java::testKaradorCastAdventure": {
+    "hash": "d0c5294522b1",
+    "scenario": [
+      "Karador casts the creature of an adventurer card from the graveyard"
+    ]
   },
   "cards/abilities/other/CastFromGraveyardOnceTest.java::testKaradorCastWithMorph": {
     "hash": "49a1b3152fc1",
@@ -4651,13 +4667,31 @@
     "hash": "2d3912f0630b",
     "unsupported": "unmatched_ability: Play Swamp"
   },
+  "cards/abilities/other/DevastationTideTest.java::testReturnNonLandPermanents": {
+    "hash": "334f8223d081",
+    "scenario": [
+      "Devastation Tide returns a planeswalker with the other nonland permanents"
+    ]
+  },
   "cards/abilities/other/EndTurnEffectTest.java::testSpellAftermath": {
     "hash": "33c54156adfd",
     "unsupported": "the game never stops at turn 1 BeginningOfCombat"
   },
+  "cards/abilities/other/EndTurnEffectTest.java::testSpellSplitCard": {
+    "hash": "f545d4ec6bbf",
+    "scenario": [
+      "Time Stop exiles a split card spell on the stack"
+    ]
+  },
   "cards/abilities/other/EndTurnEffectTest.java::testSpellsAffinity": {
     "hash": "5b30f4183045",
     "passes": true
+  },
+  "cards/abilities/other/EndTurnEffectTest.java::testSundialOfTheInfinite": {
+    "hash": "a5d134f63049",
+    "scenario": [
+      "Sundial of the Infinite ends the turn and exiles a removal spell"
+    ]
   },
   "cards/abilities/other/FeatherTheRedeemedTest.java::test_Adventure": {
     "hash": "90b871e98ea9",
@@ -4671,6 +4705,12 @@
     "hash": "36484f489fd4",
     "unsupported": "unsupported: custom card"
   },
+  "cards/abilities/other/FeatherTheRedeemedTest.java::test_ExileSpellWithReturnAtTheEnd": {
+    "hash": "bd36d0749c7c",
+    "scenario": [
+      "Feather exiles Lightning Bolt and returns it at the end step"
+    ]
+  },
   "cards/abilities/other/FeatherTheRedeemedTest.java::test_SplitCard": {
     "hash": "e25760224288",
     "unsupported": "unanswered: Target"
@@ -4678,6 +4718,14 @@
   "cards/abilities/other/GainAbilitiesTest.java::gainAbilitiesDontRemoveEachOther": {
     "hash": "3245498c7680",
     "unsupported": "unsupported: ignored by XMage, local variable, call Assert.assertEquals"
+  },
+  "cards/abilities/other/GainAbilitiesTest.java::nextSpellCastHasConvoke": {
+    "hash": "20898c374693",
+    "harness": "Vellum pays the convoke itself and taps the named creature, so the scripted target goes unused"
+  },
+  "cards/abilities/other/GainAbilitiesTest.java::onlyNextSpellCastHasConvoke": {
+    "hash": "7f6f593dd44d",
+    "harness": "Vellum pays the convoke itself and taps the named creature, so the scripted target goes unused"
   },
   "cards/abilities/other/GainAbilitiesTest.java::testGainAbilityControlledSpells": {
     "hash": "c02892f7e8ff",
@@ -4723,6 +4771,22 @@
     "hash": "b9a1f0f0204f",
     "passes": true
   },
+  "cards/abilities/other/LimitedCountedActivationsTest.java::testDragonWhelpDontSacrificeNewObject": {
+    "hash": "1978464c9106",
+    "passes": true
+  },
+  "cards/abilities/other/LimitedCountedActivationsTest.java::testDragonWhelpTwoObjects": {
+    "hash": "145c72566eb4",
+    "scenario": [
+      "a reanimated Dragon Whelp counts its activations as a new object"
+    ]
+  },
+  "cards/abilities/other/MachinateTest.java::checkDrawCount": {
+    "hash": "ccc44d0d3a2f",
+    "scenario": [
+      "Machinate looks at one card for each artifact you control"
+    ]
+  },
   "cards/abilities/other/MachinateTest.java::checkNoDraw": {
     "hash": "bb9d5c247399",
     "passes": true
@@ -4738,6 +4802,12 @@
   "cards/abilities/other/MycosynthGolemTest.java::test_AffinityForNormalSpells": {
     "hash": "125194ac7382",
     "unsupported": "unsupported: local variable, branch, call Assert.assertEquals"
+  },
+  "cards/abilities/other/NaturesWillTest.java::testAttackMultiplePlayers": {
+    "hash": "a92436a825fb",
+    "scenario": [
+      "Nature's Will taps the damaged player's lands and untaps yours"
+    ]
   },
   "cards/abilities/other/NaturesWillTest.java::testAttackOnePlayer": {
     "hash": "60ebb8868319",
@@ -4759,9 +4829,36 @@
     "hash": "1a976c096e81",
     "passes": true
   },
+  "cards/abilities/other/NecromancyTest.java::testNecromancyLeaves": {
+    "hash": "b85a67a7863c",
+    "scenario": [
+      "the creature is sacrificed when Disenchant destroys Necromancy"
+    ]
+  },
+  "cards/abilities/other/NecromancyTest.java::testNecromancyLeavesWithYarok": {
+    "hash": "505c61f4ba33",
+    "passes": true
+  },
+  "cards/abilities/other/NecromancyTest.java::testNecromancyWithYarok": {
+    "hash": "d91edf6bdfae",
+    "scenario": [
+      "Yarok doubles Necromancy's enters trigger"
+    ]
+  },
+  "cards/abilities/other/OathOfKayaTest.java::test_AttackingPlaneswalker": {
+    "hash": "f3ab68e7ca53",
+    "scenario": [
+      "Oath of Kaya damages a player who attacks your planeswalker"
+    ]
+  },
   "cards/abilities/other/OathOfKayaTest.java::test_AttackingPlayer": {
     "hash": "e6af524ecca4",
     "passes": true
+  },
+  "cards/abilities/other/OathOfKayaTest.java::test_AttackingTwoPlaneswalkers": {
+    "hash": "18c77359556b",
+    "disputed": "the test expects one Oath of Kaya trigger for two attacked planeswalkers; it triggers once for each, as its 2019-05-03 ruling says",
+    "cr": "603.2c"
   },
   "cards/abilities/other/PastInFlamesTest.java::testSpellsGainFlashback": {
     "hash": "2f91831bf83a",
@@ -4783,6 +4880,16 @@
     "hash": "c4baa8e84b1f",
     "passes": true
   },
+  "cards/abilities/other/RielleTheEverwiseTest.java::testRielleTheEverwiseAbilityCycling": {
+    "hash": "493bcc920b70",
+    "passes": true
+  },
+  "cards/abilities/other/RielleTheEverwiseTest.java::testRielleTheEverwiseAbilityDiscarding": {
+    "hash": "a53245f72115",
+    "scenario": [
+      "Rielle draws for the first cards discarded to Faithless Looting"
+    ]
+  },
   "cards/abilities/other/RielleTheEverwiseTest.java::testRielleTheEverwiseAbilityTransmute": {
     "hash": "117c5744e100",
     "unsupported": "unanswered: ChooseUpTo"
@@ -4791,9 +4898,31 @@
     "hash": "a22c5326ae4d",
     "unsupported": "unanswered: YesNo"
   },
+  "cards/abilities/other/SakashimaTheImpostorTest.java::copySpellStutterTest": {
+    "hash": "ad1c45cc5952",
+    "scenario": [
+      "a Sakashima copying Spellstutter Sprite counters a spell"
+    ]
+  },
+  "cards/abilities/other/SoulConduitTest.java::basicTwoPlayerGame_SoulConduitEffect": {
+    "hash": "4f16de544c85",
+    "scenario": [
+      "Soul Conduit exchanges life totals after Live Fast"
+    ]
+  },
   "cards/abilities/other/SoulfireGrandMasterTest.java::testActivatedAbility": {
     "hash": "fbadc5f42a14",
     "unsupported": "unanswered: Target"
+  },
+  "cards/abilities/other/SoulfireGrandMasterTest.java::testSearinBlood2": {
+    "hash": "5a4a3dae7a08",
+    "passes": true
+  },
+  "cards/abilities/other/SoulfireGrandMasterTest.java::testSearingBlood1": {
+    "hash": "ba5779d9aa9b",
+    "scenario": [
+      "Soulfire Grand Master gives Searing Blood lifelink"
+    ]
   },
   "cards/abilities/other/SoulfireGrandMasterTest.java::testSoulfireCounteredSpellDontGoesBack": {
     "hash": "bf44496a0d18",
@@ -4814,6 +4943,12 @@
   "cards/abilities/other/SoulfireGrandMasterTest.java::testSpellsReturnToHand": {
     "hash": "a3c11a8497b7",
     "passes": true
+  },
+  "cards/abilities/other/SoulfireGrandMasterTest.java::testWithDeflectingPalm": {
+    "hash": "3cb15ac35bf1",
+    "scenario": [
+      "Soulfire Grand Master gives the damage of Deflecting Palm lifelink"
+    ]
   },
   "cards/abilities/other/SoulfireGrandMasterTest.java::test_CopiesMustHaveGainedLifelink": {
     "hash": "8368700f2ef9",
