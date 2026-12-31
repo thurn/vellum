@@ -26,3 +26,30 @@ pub static CARD: CardDef = Printed::Mindreaver
     ])
     .wordings(&[Wording::of(1).refers(&[(1, Reference::Name)])])
     .card();
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    const POOL: &str = Card::BottomlessPoolLockerRoom;
+
+    pub const SCENARIOS: &[Scenario] = &[Scenario::new(
+        "Mindreaver counters a Room spell named like a card it exiled",
+    )
+    .interaction(&[Card::Twiddle, POOL])
+    .battlefield(P0, &[Card::Mindreaver, Card::Island, Card::Island, Card::Island, Card::Island])
+    .hand(P0, &[POOL, Card::Twiddle])
+    .library(P0, &[POOL, Card::Island, Card::Island, Card::Island])
+    .actions(&[
+        ME.casts(Card::Twiddle),
+        ME.targets_player(ME),
+        Resolve,
+        Resolve,
+        ME.no(),
+        ME.casts(POOL),
+        ME.activates(Card::Mindreaver, 1),
+        Resolve,
+        ME.has(Zone::Graveyard, POOL, 1),
+        ME.has(Zone::Battlefield, POOL, 0),
+    ])];
+}
