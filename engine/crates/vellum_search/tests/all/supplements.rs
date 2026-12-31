@@ -8,6 +8,7 @@ use crate::common::{agents, dealt, greedy_pair, play};
 use std::collections::HashMap;
 use vellum_card::{AttractionPrint, CounterKind, SheetId, Supplement};
 use vellum_cards::{CARDS, names};
+use vellum_engine::event::Event;
 use vellum_engine::state::StackItem;
 use vellum_engine::{Format, GameTable, Large, Outcome, Profile, Scratch, Seat, State};
 
@@ -177,24 +178,21 @@ fn seeded_games_with_supplements_open_visit_and_spend_tickets() {
         let mut s = dealt_large(&t, seed);
         let start = [Seat::P0, Seat::P1].map(|p| (p, s.attraction_deck(p).len()));
         let mut tickets = [0; 2].map(|_: u8| Default::default());
-        play(
-            &t,
-            &mut s,
-            &mut Scratch::new(),
-            &mut agents(seed),
-            |s, _| {
-                opened |= start.iter().any(|&(p, n)| s.attraction_deck(p).len() < n);
-                visited |= s.stack().iter().any(|entry| {
-                    matches!(entry.item, StackItem::Triggered { of, .. }
-                    if of.source.is_some_and(|from| s.is_attraction_card(from.slot)))
-                });
-                for (held, player) in tickets.iter_mut().zip([Seat::P0, Seat::P1]) {
-                    let now = s.player_counters_of(player, CounterKind::Ticket);
-                    spent |= now < *held;
-                    *held = now;
-                }
-            },
-        );
+        // A visit ability can resolve with nobody asked anything, so it is read from the events.
+        let mut x = Scratch::recording();
+        play(&t, &mut s, &mut x, &mut agents(seed), |s, _| {
+            opened |= start.iter().any(|&(p, n)| s.attraction_deck(p).len() < n);
+            for (held, player) in tickets.iter_mut().zip([Seat::P0, Seat::P1]) {
+                let now = s.player_counters_of(player, CounterKind::Ticket);
+                spent |= now < *held;
+                *held = now;
+            }
+        });
+        visited |= x.events.events().iter().any(|event| {
+            matches!(event, Event::Ability { entry }
+                if matches!(entry.item, StackItem::Triggered { of, .. }
+                    if of.source.is_some_and(|from| s.is_attraction_card(from.slot))))
+        });
     }
     assert!(opened, "no game opened an Attraction");
     assert!(visited, "no game visited one");
