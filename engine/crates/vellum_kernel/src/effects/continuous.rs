@@ -78,6 +78,7 @@ impl<L: Layout> Continuous<L> {
             | Continuous::DamageSource(player, _)
             | Continuous::ControlledDamageBy(player, ..)
             | Continuous::Sheet(player, ..)
+            | Continuous::KnownSticker(_, player, _)
             | Continuous::CastOncePerType(player, _) => Affects::Player(player),
             Continuous::Mana(_) | Continuous::DamageBy(..) | Continuous::Lingering(_) => {
                 Affects::Game
@@ -156,6 +157,7 @@ impl<L: Layout> Continuous<L> {
             Continuous::Sheet(_, instance, sheet) => Payload::Sheet { instance, sheet },
             Continuous::Sticker(_, id, after) => Payload::Sticker { id, after },
             Continuous::StickerHeir(_, holder) => Payload::StickerHeir(holder),
+            Continuous::KnownSticker(of, owner, id) => Payload::KnownSticker { of, owner, id },
         }
     }
 }

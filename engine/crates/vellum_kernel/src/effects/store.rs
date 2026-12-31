@@ -203,6 +203,7 @@ impl<L: Layout> Store<L> for Effects<L> {
                 | Payload::Sheet { .. }
                 | Payload::Sticker { .. }
                 | Payload::StickerHeir(_)
+                | Payload::KnownSticker { .. }
                 | Payload::Lingering(_)
                 | Payload::CastOncePerType(..)
                 | Payload::TurnFact(
@@ -625,6 +626,7 @@ fn is_player_payload<L: Layout>(payload: Payload<L>) -> bool {
             | Payload::OneTime(_)
             | Payload::DamageSource(_)
             | Payload::DamageToPlayer(..)
+            | Payload::KnownSticker { .. }
             // What a source dealt while the player controlled it.
             | Payload::DamageBy(..)
             | Payload::TurnFact(

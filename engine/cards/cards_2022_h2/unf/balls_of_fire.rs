@@ -98,5 +98,36 @@ pub mod scenarios {
                 stack(0),
                 THEM.life(20),
             ]),
+        Scenario::new("returned to hand, it deals damage for the o's it last had")
+            .interaction(&[Card::Boomerang])
+            .hand(
+                P0,
+                &[Card::BallsOfFire, Card::Boomerang, Prop::ColorlessCreature],
+            )
+            .battlefield(
+                P0,
+                &[
+                    Card::Mountain,
+                    Card::Mountain,
+                    Card::Mountain,
+                    Card::Mountain,
+                    Card::Island,
+                    Card::Island,
+                ],
+            )
+            .sticker_sheets(P0, WORDS)
+            .actions(&[
+                ME.casts(Card::BallsOfFire),
+                Resolve,
+                Resolve,
+                ME.puts_sticker(2, 2),
+                ME.puts_words_after(0),
+                ME.targets_player(THEM),
+                ME.casts(Card::Boomerang),
+                ME.targets(Card::BallsOfFire),
+                Resolve,
+                Resolve,
+                THEM.life(18),
+            ]),
     ];
 }

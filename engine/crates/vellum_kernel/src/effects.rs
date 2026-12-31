@@ -277,6 +277,9 @@ pub enum Continuous<L: Layout = Small> {
     Sticker(ObjectRef<L>, vellum_card::StickerId, u16),
     /// The first card may have the stickers of the second instead ([`State::sticker_split`]).
     StickerHeir(ObjectRef<L>, ObjectRef<L>),
+    /// A permanent that left the battlefield had this sticker of this player's on it
+    /// ([`State::last_known_stickers`]).
+    KnownSticker(ObjectRef<L>, Seat, vellum_card::StickerId),
 }
 
 pub use continuous::Subject;
@@ -458,6 +461,13 @@ pub enum Payload<L: Layout = Small> {
     },
     /// The affected card may have the stickers of this one instead ([`Continuous::StickerHeir`]).
     StickerHeir(ObjectRef<L>),
+    /// What the departed permanent `of` last had: a sticker of `owner`'s
+    /// ([`Continuous::KnownSticker`]).
+    KnownSticker {
+        of: ObjectRef<L>,
+        owner: Seat,
+        id: vellum_card::StickerId,
+    },
 }
 
 /// A continuous effect from a resolved spell or ability

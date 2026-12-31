@@ -138,6 +138,7 @@ impl<L: Layout> State<L> {
                 | Continuous::Sheet(..)
                 | Continuous::Sticker(..)
                 | Continuous::StickerHeir(..)
+                | Continuous::KnownSticker(..)
                 | Continuous::Lingering(_)
                 | Continuous::ExtraTurn(..) => {}
             }

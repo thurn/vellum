@@ -517,7 +517,11 @@ impl<L: Layout> State<L> {
 
             copiable: self.copiable(slot),
         };
-        self.last_known.push(row)
+        self.last_known.push(row)?;
+        if self.has_sheets() {
+            self.keep_known_stickers(object)?;
+        }
+        Ok(())
     }
 
     /// The statuses of the permanent in `slot` a row keeps: whether it is saddled, whether it
@@ -625,6 +629,9 @@ impl<L: Layout> State<L> {
             kept.push_bounded(row.clone());
         }
         self.last_known = kept;
+        if self.has_sheets() {
+            self.forget_known_stickers();
+        }
     }
 
     /// Drops the rows of those of `slots` whose object is still the one the row is of: a
@@ -643,6 +650,9 @@ impl<L: Layout> State<L> {
             }
         }
         self.last_known = kept;
+        if self.has_sheets() {
+            self.forget_known_stickers();
+        }
     }
 
     /// Each row describes a different object that left its zone or is phased out.

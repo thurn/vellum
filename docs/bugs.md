@@ -31,6 +31,14 @@ was not found and fixed in the same session. Newest first.
   was affected. Guard:
   `what_a_moved_object_was_is_refused_where_it_is_not_kept`.
 
+- `_____ Balls of Fire` returned to hand with its trigger on the stack dealt no
+  damage, though its ruling counts the o's its stickers had when it was last on
+  the battlefield. Only the live sticker rows were counted, and a sticker is
+  released as its object enters a hidden zone. A departing stickered source now
+  keeps its stickers beside its last-known row (see CR 608.2h). Guard: the
+  card's scenario "returned to hand, it deals damage for the o's it last had".
+  No type says which of a source's facts an amount still reads once it has left.
+
 - A game with an Attraction deck whose save no longer replayed was rebuilt from
   the board as a turn began, although that board holds neither the printing of
   an opened Attraction, nor the junkyard, nor the order of the deck. The rebuilt
@@ -72,6 +80,7 @@ was not found and fixed in the same session. Newest first.
   only. Banding, delve, convoke and improvise are now declared where grants are
   read too. Guard: `a_granted_keyword_has_the_capabilities_of_a_printed_one` in
   `vellum_kernel`, which compares the two for every keyword.
+
 - A creature that may enter as a copy, returned from `Tawnos's Coffin` with
   three or more kinds of counter, got only two of them, whether or not it copied
   anything. The kinds past what an entry holds wait in the sink with those of a
@@ -135,6 +144,7 @@ was not found and fixed in the same session. Newest first.
   card's file, and `a_shield_covers_what_its_own_instruction_names` in
   `vellum_rules_tests`. No type stops an effect in the store from naming only
   the ability that made it.
+
 - `Jester's Mask` and `Head Games` left their target's library unshuffled when
   that player's hand was empty, so a known top card stayed on top. A search of a
   named player's zones stopped before the search and the shuffle when the number
@@ -143,6 +153,7 @@ was not found and fixed in the same session. Newest first.
   `Nightmare Incursion` had listed only the kinds of amount then seen to be 0.
   Guard: `Jester's Mask`'s scenario with an empty hand, in which
   `Cosi's Trickster` triggers on the shuffle. Found by reading the code.
+
 - With three or more players, a cascade into Spoils of War, whose text defines
   X, offered an X that took the spell's mana value past cascade's limit when the
   opponents' graveyards differed. The limit was applied to the smallest X as the
@@ -15044,6 +15055,7 @@ was not found and fixed in the same session. Newest first.
   token that receives is now split off, each attacker is asked for itself, and a
   chosen creature is offered apart from its twins. Guard: the `stacked_choosers`
   tests in `vellum_rules_tests`.
+
 - A creature that had mutated, exiled by Tawnos's Coffin and returned, came back
   without the counters it had, while the card was being added. The counters are
   noted on one of its cards, and the return looked for them only when it moved

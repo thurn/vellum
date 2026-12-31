@@ -66,7 +66,8 @@ pub(crate) fn match_look_back<L: Layout>(
             ])
             .union(kept::MARKED_SOURCES)
         },
-    ) {
+    ) || s.has_sheets()
+    {
         if t.can(Capability::SharingTargets) {
             let cards = leaving_graveyards.clone().map(|(slot, ..)| slot);
             kept::keep_sharing_cards(s, t, cards)?;

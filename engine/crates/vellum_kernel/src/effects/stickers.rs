@@ -101,6 +101,57 @@ impl<L: Layout> State<L> {
         !self.effects.of(Kinds::STICKER).is_empty()
     }
 
+    /// Keeps the stickers on `object`, a permanent about to leave the battlefield, as part of
+    /// its last-known information (see CR 608.2h).
+    ///
+    /// # Errors
+    ///
+    /// When the effects have no room.
+    #[cold]
+    #[inline(never)]
+    pub(crate) fn keep_known_stickers(&mut self, object: ObjectRef<L>) -> Result<(), Full> {
+        let Some(owner) = self.object(object.slot).owner() else {
+            return Ok(());
+        };
+        for placed in self.stickers(object.slot) {
+            let known = Continuous::KnownSticker(object, owner, placed.id);
+            self.start_effect(L::Card::FIRST, known, Duration::Indefinite)?;
+        }
+        Ok(())
+    }
+
+    /// Ends the kept stickers of the permanents that have no last-known row any more.
+    #[cold]
+    #[inline(never)]
+    pub(crate) fn forget_known_stickers(&mut self) {
+        let rows = &self.last_known;
+        let done = self.effects.end(|e| {
+            if let Payload::KnownSticker { of, .. } = e.payload {
+                rows.iter().any(|row| row.object() == of)
+            } else {
+                true
+            }
+        });
+        self.settle_ended(done);
+    }
+
+    /// The stickers that `object`, a permanent that has left the battlefield, had on it when it
+    /// was last there (see CR 608.2h).
+    pub fn last_known_stickers(&self, object: ObjectRef<L>) -> impl Iterator<Item = Placed> + '_ {
+        (self.effects.of(Kinds::STICKER).iter()).filter_map(move |e| {
+            let Payload::KnownSticker { of, owner, id } = e.payload else {
+                return None;
+            };
+            let (_, sheet) = self.sheets(owner).find(|&(place, _)| place == id.sheet)?;
+            (of == object).then_some(Placed {
+                id,
+                sheet,
+                after: 0,
+                timestamp: e.timestamp,
+            })
+        })
+    }
+
     /// Gives `player` one more sheet to play with (see [CR 123.2c]): "Each player has access to only
     /// the stickers on the chosen sheets during the game, and those sticker sheets remain
     /// revealed."

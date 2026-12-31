@@ -262,6 +262,7 @@ impl<L: Layout> State<L> {
                 Payload::Sheet { .. }
                 | Payload::Sticker { .. }
                 | Payload::StickerHeir(_)
+                | Payload::KnownSticker { .. }
                 | Payload::Move(_)
                 | Payload::Rule(_)
                 | Payload::RuleBy(..)

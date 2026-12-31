@@ -104,9 +104,10 @@ impl<L: Layout> Payload<L> {
             Payload::SpellCast(..) => Kinds::SPELL_CAST,
             Payload::SpellResolved(_) => Kinds::SPELL_RESOLVED,
             Payload::Lingering(_) => Kinds::LINGERING,
-            Payload::Sheet { .. } | Payload::Sticker { .. } | Payload::StickerHeir(_) => {
-                Kinds::STICKER
-            }
+            Payload::Sheet { .. }
+            | Payload::Sticker { .. }
+            | Payload::StickerHeir(_)
+            | Payload::KnownSticker { .. } => Kinds::STICKER,
         }
     }
 }

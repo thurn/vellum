@@ -17,7 +17,9 @@ use crate::layout::{Layout, Queue as _};
 use crate::replacement::event::EventKind;
 use crate::state::{LastKnown, ObjectRef, StackEntry, StackItem, State, Zone};
 use crate::table::{Capabilities, Capability, GameTable};
-use vellum_card::{Amount, Condition, Effect, Filter, Node, Objects, Players, SpecIx, Words};
+use vellum_card::{
+    Amount, Condition, Effect, Filter, Node, Objects, Players, SpecIx, StickerKind, Words,
+};
 
 /// What a card asks of an ability's source that has left which [`keep_marked_sources`] keeps. The
 /// caller of [`keep`] tests these too, so that neither list can miss one that the other has.
@@ -85,7 +87,7 @@ pub(super) fn keep<L: Layout>(
     if t.can(Capability::RemembersModes) {
         super::unchosen::keep_sources(s, t, leaving.clone())?;
     }
-    if t.can_any(MARKED_SOURCES) {
+    if t.can_any(MARKED_SOURCES) || s.has_sheets() {
         keep_marked_sources(s, t, leaving.clone())?;
     }
     // These two come last, so that the rows the others made say it too.
@@ -673,8 +675,8 @@ pub(super) fn keep_sharing_cards<L: Layout>(
 
 /// A waiting ability can still ask about its source after it leaves. See CR 608.2h,
 /// "the effect uses the object's last known information." Keep the departing permanent
-/// if it has a fact the ability could read, such as who crewed it or which players it
-/// damaged this game. With none of those facts, a missing row gives the same answers.
+/// if it has a fact the ability could read, such as who crewed it, which players it
+/// damaged this game or the name stickers on it. With none of those facts, a missing row gives the same answers.
 #[cold]
 #[inline(never)]
 fn keep_marked_sources<L: Layout>(
@@ -698,6 +700,7 @@ fn keep_marked_sources<L: Layout>(
             && !declared
             && !s.attacked_this_turn(slot)
             && !(tapped && s.object(slot).is_tapped())
+            && !s.is_stickered(slot, Some(StickerKind::Name))
             && !s.marks(slot).intersects(
                 vellum_kernel::memos::ObjectMarks::SADDLED
                     .union(vellum_kernel::memos::ObjectMarks::SUSPECTED)

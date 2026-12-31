@@ -711,6 +711,7 @@ impl<L: Layout> State<L> {
                 | Payload::Sheet { .. }
                 | Payload::Sticker { .. }
                 | Payload::StickerHeir(_)
+                | Payload::KnownSticker { .. }
                 | Payload::Lingering(_)
                 | Payload::CastOncePerType(..)
                 | Payload::Mana(_) => None,

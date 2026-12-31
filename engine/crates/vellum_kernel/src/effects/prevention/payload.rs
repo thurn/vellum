@@ -78,6 +78,7 @@ impl<L: Layout> Payload<L> {
             | Payload::Sheet { .. }
             | Payload::Sticker { .. }
             | Payload::StickerHeir(_)
+            | Payload::KnownSticker { .. }
             | Payload::Lingering(_)
             | Payload::RuleWords(..) => AS_PRINTED,
         }
@@ -87,6 +88,10 @@ impl<L: Layout> Payload<L> {
 impl<L: Layout> Relayout for Payload<L> {
     type In<M: Layout> = Payload<M>;
 
+    #[allow(
+        clippy::too_many_lines,
+        reason = "One exhaustive match, an arm per payload."
+    )]
     fn relayout<M: Layout>(&self) -> Payload<M> {
         match *self {
             Payload::Layer(change) => Payload::Layer(change.relayout()),
@@ -170,6 +175,14 @@ impl<L: Layout> Relayout for Payload<L> {
                 slot: slot(holder.slot),
                 incarnation: holder.incarnation,
             }),
+            Payload::KnownSticker { of, owner, id } => Payload::KnownSticker {
+                of: ObjectRef {
+                    slot: slot(of.slot),
+                    incarnation: of.incarnation,
+                },
+                owner,
+                id,
+            },
             Payload::CastOncePerType(source, used) => Payload::CastOncePerType(
                 ObjectRef {
                     slot: slot(source.slot),
