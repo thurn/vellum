@@ -7,6 +7,7 @@
 //! other pile for a card, put it into your hand, then shuffle the rest of that pile into your
 //! library.
 // End of the generated card header.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
