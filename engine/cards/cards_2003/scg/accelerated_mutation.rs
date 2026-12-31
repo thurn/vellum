@@ -5,7 +5,7 @@
 //! Target creature gets +X/+X until end of turn, where X is the greatest mana value among
 //! permanents you control.
 // End of the generated card header.
-// Provisional (unread 0c33d629452e, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

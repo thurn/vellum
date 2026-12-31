@@ -6,7 +6,7 @@
 //! you control, except her name is Irma, Part-Time Mutant and she has this ability. Then put a
 //! +1/+1 counter on her.
 // End of the generated card header.
-// Provisional (unread 5c16cfe66bba, proof, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
