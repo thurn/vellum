@@ -211,12 +211,15 @@ fixes = [
   # sync` keeps the base when no file the branch changes changed on `staging` since it, and
   # `ignite sync --rebase` moves it anyway. `false` rebases on every sync.
   keep_base_on_sync = true
-  # Run these cheap source checks before independent builds. Edits can pass separately
-  # and exceed the line limit or conflict over rule ownership after replay.
+  # Run these cheap checks before the gate builds anything, and before the independent builds
+  # of a replay. Edits can pass separately and exceed the line limit or conflict over rule
+  # ownership after replay. A commit subject is repaired by its message alone: 12 landings were
+  # refused for one on December 30, 2026, each after its gate had started.
   recheck_on_overlap = [
     "source:file-length",
     "source:function-length",
     "source:rule-ownership",
+    "commit:commit-subject",
   ]
   # A busy staging branch can advance several times during a single replay build.
   # Trust the ticket's passing gate on clean replays. Keep overlap and repair checks,
