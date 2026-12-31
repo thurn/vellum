@@ -6,6 +6,14 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
+- **A suspendable card named by Pithing Needle was also reported as refused.**
+  A player whose opponent named Rift Bolt was offered suspending it, and at the
+  same time told why the card could not be played. The check for whether a
+  refused card can still be activated dropped the whole card under a name ban,
+  though a special action is no activated ability (CR 116.2). It now asks each
+  ability. Guard: the scenario "naming Rift Bolt leaves suspending it", whose
+  reference check rejects a card that is both offered and refused.
+
 - **Damage from several sources was several life losses.** Rakdos Charm's third
   mode with two creatures put two +1/+1 counters on Vampire Scrivener. Each
   source's noncombat damage was matched as a life loss of its own, though the

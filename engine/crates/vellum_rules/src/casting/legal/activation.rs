@@ -43,7 +43,8 @@ use some_x::{least_counters_there, least_x_payable, some_x_has_targets};
 mod untapped;
 use untapped::{can_untap, granter_payable, spent_with_granter};
 
-/// Checks one source against the same prohibitions as the priority scan.
+/// Checks one source against the same prohibitions as the priority scan. A prohibited source
+/// keeps its special actions, which are not activated abilities (see CR 116.2).
 pub(super) fn prohibited<L: Layout>(
     s: &State<L>,
     t: &GameTable,
