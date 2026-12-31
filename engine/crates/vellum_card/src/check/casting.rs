@@ -2,8 +2,8 @@
 
 use super::{Checked, Malformed, Moved, Scope, Source};
 use crate::{
-    Ability, Amount, CastFace, CastTerms, CastingOption, Comparison, Condition, Cost, CostPart,
-    Effect, Face, Filter, Objects, Stat,
+    Ability, AbilityKind, Amount, CastFace, CastTerms, CastingOption, Comparison, Condition, Cost,
+    CostPart, Effect, Face, Filter, Objects, Stat,
 };
 
 /// A face's restriction, its permission to be cast as though it had flash and its alternative
@@ -198,6 +198,9 @@ pub(super) const fn check_casting(face: &Face) -> Checked {
     if face.casting.len() > crate::Castings::MOST {
         return Err(Malformed::TooManyCastingOptions);
     }
+    if let Err(error) = check_spell_abilities(face) {
+        return Err(error);
+    }
     if let Err(error) = check_teamwork(face.casting) {
         return Err(error);
     }
@@ -312,6 +315,33 @@ pub(super) const fn check_casting(face: &Face) -> Checked {
 /// a kind each time, and takes at least {1} off a mana cost with no {X}, since the count is
 /// announced after X. It is the only cost the cast announces a number for, and no printed cost of the
 /// face is lowered by a chosen object, which shares the total cost.
+/// Whether a cast reaches each spell ability of a face: the one it has with no option paid
+/// ([`Face::spell_ability`]), and those a casting option names ([`CastingOption::ability`]).
+const fn check_spell_abilities(face: &Face) -> Checked {
+    let mut unnamed = 0u8;
+    let mut index = 0;
+    while index < face.abilities.len() {
+        if matches!(face.abilities[index].kind(), AbilityKind::Spell) {
+            let mut named = false;
+            let mut i = 0;
+            while i < face.casting.len() {
+                if let Some(ability) = face.casting[i].ability() {
+                    named |= ability.index() == index;
+                }
+                i += 1;
+            }
+            if !named {
+                unnamed += 1;
+                if unnamed > 1 {
+                    return Err(Malformed::UnreachedSpellAbility);
+                }
+            }
+        }
+        index += 1;
+    }
+    Ok(())
+}
+
 const fn check_counters_for_reduction(face: &Face) -> Checked {
     let (mut counted, mut others) = (0u8, false);
     let mut i = 0;
@@ -678,4 +708,33 @@ const fn asks_another_number(face: &Face) -> bool {
         i += 1;
     }
     false
+}
+
+#[test]
+fn a_spell_ability_that_no_cast_reaches_is_refused() {
+    use crate::{CardDef, definition::Shape, mana};
+    const TWO: &[Ability] = &[Ability::spell(), Ability::spell()];
+    static UNREACHED: &[Face] = &[Face {
+        abilities: TWO,
+        ..Face::EMPTY
+    }];
+    static OVERLOADED: &[Face] = &[Face {
+        abilities: TWO,
+        casting: &[CastingOption::overload(mana("{U}"), 1)],
+        ..Face::EMPTY
+    }];
+    let def = |faces| CardDef {
+        name: "Test",
+        shape: Shape::Single,
+        faces,
+        tokens: &[],
+    };
+    assert_eq!(
+        def(UNREACHED).check(),
+        Err(Malformed::UnreachedSpellAbility)
+    );
+    assert_ne!(
+        def(OVERLOADED).check(),
+        Err(Malformed::UnreachedSpellAbility)
+    );
 }

@@ -579,6 +579,10 @@ pub enum Malformed {
     TooManyDistinct,
     /// A face lists more casting options than a cast has bits for ([`crate::Castings::MOST`]).
     TooManyCastingOptions,
+    /// A face's second [`crate::Ability::spell`] that no [`CastingOption::ability`](crate::CastingOption::ability)
+    /// names: a cast has only the first ([`Face::spell_ability`](crate::Face::spell_ability)),
+    /// so the second never happens.
+    UnreachedSpellAbility,
     /// A [`Modification::LoseKeywords`] or [`Modification::CantHaveKeywords`] of no keyword,
     /// or of an intrinsic mana ability of a basic land type ([`crate::Keywords::PLAINS_MANA`]),
     /// which is not a keyword ability a card can lose by name.
