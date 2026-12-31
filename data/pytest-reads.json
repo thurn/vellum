@@ -616,6 +616,7 @@
       "client/crates/vellum_setup/Cargo.toml",
       "client/crates/vellum_setup/src/main.rs",
       "data/catalogs.json",
+      "data/unproven-cards.txt",
       "engine/cards/cards_1993/lea/lightning_bolt.rs",
       "engine/cards/cards_2019_h1/war/bolt_bend.rs",
       "engine/crates",
