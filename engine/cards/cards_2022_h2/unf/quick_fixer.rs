@@ -27,8 +27,11 @@ pub mod scenarios {
     const PRINT: AttractionPrint = AttractionPrint(49);
     const FIXER: &str = Card::QuickFixer;
 
-    pub const SCENARIOS: &[Scenario] = &[
-        Scenario::new("Quick Fixer opens an Attraction after dealing combat damage to a player")
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new(
+                "Quick Fixer opens an Attraction after dealing combat damage to a player",
+            )
             .interaction(&[BOOTH])
             .attractions(P0, &[PRINT])
             .battlefield(P0, &[FIXER])
@@ -41,5 +44,5 @@ pub mod scenarios {
                 THEM.life(18),
                 ME.controls(BOOTH, 1),
             ]),
-    ];
+        ];
 }

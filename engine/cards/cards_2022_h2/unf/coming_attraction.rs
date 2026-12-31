@@ -32,13 +32,13 @@ pub mod scenarios {
     const PRINT: AttractionPrint = AttractionPrint(49);
     const COMING: &str = Card::ComingAttraction;
 
-    pub const SCENARIOS: &[Scenario] = &[
-        Scenario::new("Coming Attraction opens an Attraction when there is no basic land to find")
-            .interaction(&[BOOTH])
-            .attractions(P0, &[PRINT])
-            .battlefield(P0, &[Card::Forest, Card::Forest, Card::Forest])
-            .hand(P0, &[COMING])
-            .library(P0, &[Card::Ornithopter])
-            .actions(&[ME.casts(COMING), Resolve, ME.controls(BOOTH, 1)]),
-    ];
+    pub const SCENARIOS: &[Scenario] = &[Scenario::new(
+        "Coming Attraction opens an Attraction when there is no basic land to find",
+    )
+    .interaction(&[BOOTH])
+    .attractions(P0, &[PRINT])
+    .battlefield(P0, &[Card::Forest, Card::Forest, Card::Forest])
+    .hand(P0, &[COMING])
+    .library(P0, &[Card::Ornithopter])
+    .actions(&[ME.casts(COMING), Resolve, ME.controls(BOOTH, 1)])];
 }
