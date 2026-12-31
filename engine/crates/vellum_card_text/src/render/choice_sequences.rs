@@ -5,9 +5,8 @@ use super::filters::Kind;
 use crate::effect::{Amount, Effect, Objects, Players, Regeneration};
 use crate::phrases::NONBASIC_LANDWALK_TYPES;
 use crate::{
-    Chosen, ChosenKind, Condition, CostAction, CostPart, Measure, CounterKind, Duration, Filter, Keywords, Modification,
-    OpponentsChoice,
-    Subtype, Supertypes, TargetSpec, Types, Zone,
+    Chosen, ChosenKind, Condition, CostAction, CostPart, CounterKind, Duration, Filter, Keywords,
+    Measure, Modification, OpponentsChoice, Subtype, Supertypes, TargetSpec, Types, Zone,
 };
 
 /// The first two targets together.

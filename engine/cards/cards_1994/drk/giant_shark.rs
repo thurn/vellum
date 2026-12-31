@@ -11,10 +11,7 @@
 
 use crate::prelude::*;
 
-const DAMAGED: Filter = Filter::All(&[
-    Filter::Types(Types::CREATURE),
-    Filter::DealtDamageThisTurn,
-]);
+const DAMAGED: Filter = Filter::All(&[Filter::Types(Types::CREATURE), Filter::DealtDamageThisTurn]);
 
 pub static CARD: CardDef = Printed::GiantShark
     .abilities(&[

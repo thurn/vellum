@@ -35,7 +35,11 @@ pub static CARD: CardDef = Printed::RohgahhOfKherKeep
             ),
         ])),
         Ability::static_ability(&LayerSpec {
-            affected: permanents(Filter::All(&[Filter::Types(Types::CREATURE), yours(), KOBOLDS])),
+            affected: permanents(Filter::All(&[
+                Filter::Types(Types::CREATURE),
+                yours(),
+                KOBOLDS,
+            ])),
             condition: None,
             modifications: &[Modification::ModifyPt(2, 2)],
         }),

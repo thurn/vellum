@@ -559,6 +559,6 @@ def test_a_creature_that_has_been_dealt_damage() -> None:
 
 
 def test_a_power_of_one_or_more() -> None:
-    assert card_words.spoken("if ~'s power is 1 or more , draw a card .") == card_words.spoken(
-        "if ~'s power is 1 or greater , draw a card ."
-    )
+    assert card_words.spoken(
+        "if ~'s power is 1 or more , draw a card ."
+    ) == card_words.spoken("if ~'s power is 1 or greater , draw a card .")

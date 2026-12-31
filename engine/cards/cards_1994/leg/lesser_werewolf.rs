@@ -28,7 +28,11 @@ pub static CARD: CardDef = Printed::LesserWerewolf
         .effect(&if_then(
             Condition::Compare(Amount::Power(this()), Comparison::AtLeast, Amount::Fixed(1)),
             &sequence(&[
-                modify(this(), &[Modification::ModifyPt(-1, 0)], Duration::EndOfTurn),
+                modify(
+                    this(),
+                    &[Modification::ModifyPt(-1, 0)],
+                    Duration::EndOfTurn,
+                ),
                 add_counters(target(), CounterKind::MinusZeroMinusOne, 1),
             ]),
         ))])
