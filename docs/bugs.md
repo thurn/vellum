@@ -6,6 +6,15 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
+- A creature that may enter as a copy, returned from `Tawnos's Coffin` with
+  three or more kinds of counter, got only two of them, whether or not it copied
+  anything. The kinds past what an entry holds wait in the sink with those of a
+  copy choice, and the copy search cleared all that waited for the card. Each
+  waiting counter now says whether it is the copy's, and only those are cleared.
+  Guard: `a_copy_returns_with_every_kind_of_counter_noted` and
+  `a_copier_that_declines_returns_with_every_kind_of_counter_noted` in
+  `vellum_rules_tests`. No type stops another step from clearing the whole list.
+
 - Undergrowth cast without its additional cost did not prevent the damage of red
   creatures, though only the paid version leaves them out. A prevention shield
   kept which ability made it but not which instruction, so the filter was read

@@ -511,7 +511,7 @@ fn settle<L: Layout>(
     {
         *amount = put(*kind, *amount)?;
     }
-    for (kind, amount) in &mut waiting {
+    for (kind, amount, _) in &mut waiting {
         *amount = put(*kind, *amount)?;
     }
     if entry.saga_lore > L::Count::default() {
@@ -519,7 +519,7 @@ fn settle<L: Layout>(
     }
     let waiting = waiting
         .into_iter()
-        .map(|(kind, amount)| (slot, kind, amount));
+        .map(|(kind, amount, of_copy)| (slot, kind, amount, of_copy));
     sink.copied_counters.extend(waiting);
     Ok(())
 }

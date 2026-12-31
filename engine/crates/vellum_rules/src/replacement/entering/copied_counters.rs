@@ -34,11 +34,17 @@ pub(super) fn give<L: Layout>(
     copied: L::Slot,
 ) -> Result<(), Full> {
     let slot = proposal.slot;
-    sink.copied_counters.retain(|&(copier, ..)| copier != slot);
+    forget(sink, slot);
     for (kind, n) in in_order(s, copied) {
-        add(sink, slot, &mut proposal.entry, kind, n)?;
+        add_from(sink, slot, &mut proposal.entry, (kind, n), true)?;
     }
     Ok(())
+}
+
+/// Takes back the counters of a copy that wait for the object in `slot`, for a choice of copy made
+/// again. Those it enters with whatever it copies, such as the ones noted as it was exiled, stay.
+pub(super) fn forget<L: Layout>(sink: &mut Sink<L>, slot: L::Slot) {
+    (sink.copied_counters).retain(|&(copier, .., of_copy)| copier != slot || !of_copy);
 }
 
 /// The counters on the permanent in `slot`, +1/+1 counters first.
@@ -99,7 +105,8 @@ pub(crate) fn enters_with_noted<L: Layout>(
         .collect();
     for slot in cards.sorted(|slot| slot) {
         if slot != keeper {
-            (sink.copied_counters).extend(waiting.iter().map(|&(_, kind, n)| (slot, kind, n)));
+            (sink.copied_counters)
+                .extend(waiting.iter().map(|&(_, kind, n, of)| (slot, kind, n, of)));
         }
     }
     Ok(())
@@ -115,8 +122,21 @@ pub(in crate::replacement) fn add<L: Layout>(
     kind: CounterKind,
     n: L::Count,
 ) -> Result<(), Full> {
+    add_from(sink, slot, entry, (kind, n), false)
+}
+
+/// [`add`], with whether the counters are of the permanent copied. Those of a copy wait apart from
+/// the others, so that [`forget`] can take them back.
+fn add_from<L: Layout>(
+    sink: &mut Sink<L>,
+    slot: L::Slot,
+    entry: &mut Entry<L>,
+    (kind, n): (CounterKind, L::Count),
+    of_copy: bool,
+) -> Result<(), Full> {
     let mut waiting = sink.copied_counters.iter_mut();
-    if let Some((.., have)) = waiting.find(|(by, other, _)| *by == slot && *other == kind) {
+    let same = waiting.find(|(by, other, _, of)| *by == slot && *other == kind && *of == of_copy);
+    if let Some((_, _, have, _)) = same {
         *have = have.checked_add(n).ok_or_else(Full::here)?;
         return Ok(());
     }
@@ -132,23 +152,26 @@ pub(in crate::replacement) fn add<L: Layout>(
     if has || held < IN_ENTRY && kind != CounterKind::Lore {
         entry.enters_with(kind, n)
     } else {
-        sink.copied_counters.push((slot, kind, n));
+        sink.copied_counters.push((slot, kind, n, of_copy));
         Ok(())
     }
 }
 
 /// Takes the counters waiting for the object in `slot` out of the sink. Those of a kind that
 /// `entry` has too join the entry's, because the counters of a kind are one sum to the effects that
-/// change how many a permanent enters with. Returns the others.
+/// change how many a permanent enters with. Returns the others, each kind once, with whether all
+/// of them are of a copy.
 #[cold]
 #[inline(never)]
 pub(super) fn merge<L: Layout>(
     sink: &mut Sink<L>,
     slot: L::Slot,
     entry: &mut Entry<L>,
-) -> Result<Vec<(CounterKind, L::Count)>, Full> {
-    let mut others = Vec::new();
-    for (_, kind, n) in (sink.copied_counters).extract_if(.., |&mut (copier, ..)| copier == slot) {
+) -> Result<Vec<(CounterKind, L::Count, bool)>, Full> {
+    let mut others: Vec<(CounterKind, L::Count, bool)> = Vec::new();
+    for (_, kind, n, of_copy) in
+        (sink.copied_counters).extract_if(.., |&mut (copier, ..)| copier == slot)
+    {
         let place = if kind == CounterKind::Lore {
             Some(&mut entry.saga_lore).filter(|lore| !lore.is_zero())
         } else {
@@ -160,8 +183,11 @@ pub(super) fn merge<L: Layout>(
         };
         if let Some(have) = place {
             *have = have.checked_add(n).ok_or_else(Full::here)?;
+        } else if let Some((_, have, all)) = others.iter_mut().find(|(other, ..)| *other == kind) {
+            *have = have.checked_add(n).ok_or_else(Full::here)?;
+            *all &= of_copy;
         } else {
-            others.push((kind, n));
+            others.push((kind, n, of_copy));
         }
     }
     Ok(others)
@@ -175,7 +201,7 @@ pub(in crate::replacement) fn put_waiting<L: Layout>(
     s: &mut State<L>,
     sink: &mut Sink<L>,
 ) -> Result<(), Full> {
-    for (slot, kind, n) in std::mem::take(&mut sink.copied_counters) {
+    for (slot, kind, n, _) in std::mem::take(&mut sink.copied_counters) {
         if let Some(permanent) = s.permanent_at(slot) {
             let object = s.current(ObjectRef::from(permanent)).expect("just arrived");
             let _ = s.add_counters(object, kind, n, false)?;

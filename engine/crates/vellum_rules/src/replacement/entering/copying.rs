@@ -351,7 +351,7 @@ fn copy_to_enter<L: Layout>(
         return Ok(None);
     }
     if applied.is_none() && !sink.copied_counters.is_empty() {
-        sink.copied_counters.retain(|&(copier, ..)| copier != slot);
+        super::copied_counters::forget(sink, slot);
     }
     let player = entering_player(s, slot, entry.controller);
     let (copied, paired) = if offer.pair {
