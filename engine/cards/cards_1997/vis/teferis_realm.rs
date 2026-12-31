@@ -7,7 +7,7 @@
 //! they're treated as though they don't exist. Each one phases in before its controller untaps
 //! during their next untap step.)
 // End of the generated card header.
-// Provisional (no-oracle, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (oracle-gap, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
@@ -52,15 +52,15 @@ pub mod scenarios {
         // permanents of it phase out, until their controllers untap.
         Scenario::new("Teferi's Realm phases out the type its upkeep's player chooses")
             .at(1, P1, TurnStep::PrecombatMain)
-            .battlefield(P0, &[REALM, Prop::Vanilla])
-            .battlefield(P1, &[Prop::GreenCreature])
+            .battlefield(P0, &[REALM, "Forest", Prop::Vanilla])
+            .battlefield(P1, &["Island"])
             .actions(&[
-                THEM.done_attacking(),
                 advance_to(2, TurnStep::Upkeep),
                 Resolve,
-                ME.answers(DecisionKind::Mode, Pick::Number { n: 1 }),
-                ME.controls(Prop::Vanilla, 0),
-                THEM.controls(Prop::GreenCreature, 0),
+                ME.answers(DecisionKind::Mode, Pick::Number { n: 2 }),
+                ME.controls("Forest", 0),
+                THEM.controls("Island", 0),
+                ME.controls(Prop::Vanilla, 1),
                 ME.controls(REALM, 1),
             ]),
     ];
