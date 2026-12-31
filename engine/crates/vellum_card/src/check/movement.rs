@@ -215,6 +215,7 @@ pub(super) const fn moved_by(effect: &Effect) -> Option<&Objects> {
         | Effect::FlipCoin(_)
         | Effect::Throw(_)
         | Effect::DealDamage { .. }
+        | Effect::DealDamageToEach { .. }
         | Effect::DealDamageExcess { .. }
         | Effect::DealDamageUnpreventable { .. }
         | Effect::DealDamageUnstoppable { .. }

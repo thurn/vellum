@@ -122,6 +122,7 @@ impl Effect {
             | Effect::CumulativeUpkeep
             | Effect::OnStack(_)
             | Effect::DealDamage { .. }
+            | Effect::DealDamageToEach { .. }
             | Effect::DealDamageExcess { .. }
             | Effect::DealDamageUnpreventable { .. }
             | Effect::DealDamageUnstoppable { .. }

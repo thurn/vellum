@@ -284,6 +284,7 @@ impl Ctx {
             | Amount::DestroyedThisWay
             | Amount::ManaValueDestroyed
             | Amount::WereAttached(_)
+            | Amount::AttachedToRecipient(_)
             | Amount::WerePermanents(_)
             | Amount::BushidoPoints(_)) => format!("{unit} equal to {}", self.amount(other)),
         }

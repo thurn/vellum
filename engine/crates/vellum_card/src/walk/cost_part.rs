@@ -38,7 +38,8 @@ impl CostPart {
             CostPart::LifeFor(amount)
             | CostPart::GenericFor(amount)
             | CostPart::GenericMana(amount)
-            | CostPart::PayCountersFor(_, amount) => amount.walk(visit),
+            | CostPart::PayCountersFor(_, amount)
+            | CostPart::ManaForEach(_, amount) => amount.walk(visit),
             CostPart::Chosen(action, chosen) => {
                 if let CostAction::PutCounters(kind, _) | CostAction::PutXCounters(kind) = action {
                     visit(Node::PlacedCounter(*kind));

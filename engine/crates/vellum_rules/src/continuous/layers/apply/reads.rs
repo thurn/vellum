@@ -347,6 +347,7 @@ pub(in crate::continuous::layers) fn amount_reads<L: Layout>(
             | Amount::AsCast(_)
             | Amount::AbsoluteDifference(..)
             | Amount::DieResult
+            | Amount::AttachedToRecipient(_)
             | Amount::WereAttached(_)
             | Amount::WerePermanents(_)
             | Amount::BushidoPoints(_)

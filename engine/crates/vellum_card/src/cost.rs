@@ -136,6 +136,14 @@ pub enum CostPart {
     ///
     /// [CR 118.12]: https://yawgatog.com/resources/magic-rules/#R11812
     GenericFor(&'static Amount),
+    /// "Pay {G} for each [counted object]": as many mana of the colour as the amount says when
+    /// the cost is asked for, paid all at once or not at all, as Cyclone's "unless you pay {G}
+    /// for each wind counter on it". Only an [`crate::Effect::Unless`] takes it, as it resolves
+    /// ([CR 118.12]): "The action [do something] is a cost, paid when the spell or ability
+    /// resolves."
+    ///
+    /// [CR 118.12]: https://yawgatog.com/resources/magic-rules/#R11812
+    ManaForEach(crate::ManaColor, &'static Amount),
     /// Pay one generic mana for each other matching card in the caster's graveyard. This
     /// belongs to the chosen spell cost ([CR 601.2f]): "plus all additional costs and cost
     /// increases, and minus all cost reductions."
@@ -428,6 +436,7 @@ impl Cost {
                 | CostPart::LifeX
                 | CostPart::GenericFor(_)
                 | CostPart::ManaForOthersInGraveyard(_)
+                | CostPart::ManaForEach(..)
                 | CostPart::PayCounters(..)
                 | CostPart::PayCountersFor(..)
                 | CostPart::PayCountersX(_)
@@ -664,6 +673,7 @@ impl Cost {
             | CostPart::LifeX
             | CostPart::GenericFor(_)
             | CostPart::ManaForOthersInGraveyard(_)
+            | CostPart::ManaForEach(..)
             | CostPart::PayCounters(..)
             | CostPart::PayCountersFor(..)
             | CostPart::PayCountersX(_)

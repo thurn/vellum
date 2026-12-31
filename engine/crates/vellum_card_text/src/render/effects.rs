@@ -508,6 +508,7 @@ impl Ctx {
                 permanents,
             } => self.untap_up_to(player, count, permanents),
             Effect::DealDamage { to, amount } => self.damage_this_way(to, amount),
+            Effect::DealDamageToEach { to, amount } => vec![self.damage_to_each(to, amount)],
             Effect::DealDamageExcess { to, amount } => self.deal_excess_damage(to, amount),
             Effect::DealDamageToPlayerOrPlaneswalker { player, amount } => {
                 let mut clauses =

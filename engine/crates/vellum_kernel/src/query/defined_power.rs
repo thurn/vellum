@@ -659,6 +659,7 @@ impl<L: Layout> State<L> {
             | Amount::AbsoluteDifference(..)
             | Amount::DieResult
             | Amount::WereAttached(_)
+            | Amount::AttachedToRecipient(_)
             | Amount::WerePermanents(_)
             | Amount::BushidoPoints(_)
             | Amount::Greatest(..)

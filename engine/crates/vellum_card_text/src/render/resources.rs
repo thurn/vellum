@@ -330,6 +330,7 @@ impl Ctx {
             | Amount::AsCast(_)
             | Amount::DieResult
             | Amount::WereAttached(_)
+            | Amount::AttachedToRecipient(_)
             | Amount::WerePermanents(_)
             | Amount::BushidoPoints(_)) => {
                 format!("an amount of {} equal to {}", symbol(kind), c.amount(other))
@@ -484,6 +485,7 @@ impl Ctx {
             | Amount::AsCast(_)
             | Amount::DieResult
             | Amount::WereAttached(_)
+            | Amount::AttachedToRecipient(_)
             | Amount::WerePermanents(_)
             | Amount::BushidoPoints(_)) => {
                 format!("X mana {colors}, where X is {}", c.amount(other))
@@ -657,6 +659,7 @@ impl Ctx {
                         | Amount::AsCast(_)
                         | Amount::DieResult
                         | Amount::WereAttached(_)
+                        | Amount::AttachedToRecipient(_)
                         | Amount::WerePermanents(_)
                         | Amount::BushidoPoints(_)
                         | Amount::PlayerCounters(..)

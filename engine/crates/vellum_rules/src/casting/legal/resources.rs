@@ -53,6 +53,7 @@ pub(super) fn ability_payable<L: Layout>(
         | CostPart::LifeFor(_)
         | CostPart::LifeX
         | CostPart::GenericFor(_)
+        | CostPart::ManaForEach(..)
         | CostPart::ManaForOthersInGraveyard(_)
         | CostPart::PayCounters(..)
         | CostPart::PayCountersX(_)
@@ -165,7 +166,7 @@ pub(super) fn player_resources_payable<L: Layout>(
     least_x: u8,
 ) -> bool {
     parts.iter().all(|part| match part {
-        CostPart::GenericFor(_) | CostPart::PayCountersFor(..) => {
+        CostPart::GenericFor(_) | CostPart::ManaForEach(..) | CostPart::PayCountersFor(..) => {
             unreachable!("the card table refuses a cost the engine cannot pay")
         }
         CostPart::Life(n) => life::can_pay_to_cast(s, t, player, *n),

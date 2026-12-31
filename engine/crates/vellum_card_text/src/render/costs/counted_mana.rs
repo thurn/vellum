@@ -6,6 +6,7 @@ use std::fmt::Write as _;
 use super::{Amount, Ctx, Filter, Kind, Players};
 use crate::Ability;
 use crate::effect::Objects;
+use crate::mana::ManaColor;
 
 impl Ctx {
     /// The sentence after an ability's effect that says what the {X} of its cost is: "X is the mana
@@ -23,6 +24,11 @@ impl Ctx {
                 let _ = write!(text, " This ability costs {more}.");
                 continue;
             }
+            let amount = if let Amount::Times(_, &each) = amount {
+                each
+            } else {
+                amount
+            };
             let x = if let Amount::ManaValue(objects) = amount {
                 format!("the mana value of {}", self.objects(objects))
             } else {
@@ -42,6 +48,19 @@ impl Ctx {
             (ability.cost().generic_amounts())
                 .any(|amount| *amount == Amount::ManaValue(Objects::ExiledWithThis))
         })
+    }
+
+    /// "Pay {G} for each wind counter on it": a mana of the colour for each of what `amount`
+    /// counts.
+    pub(in crate::render) fn mana_for_each(&mut self, color: ManaColor, amount: Amount) -> String {
+        let symbol = crate::render::words::symbol(color);
+        if let Amount::Counters(objects, kind) = amount {
+            let on = self.objects(objects);
+            format!("pay {symbol} for each {} counter on {on}", kind.name())
+        } else {
+            let amount = self.amount(amount);
+            format!("pay {symbol} X times, where X is {amount}")
+        }
     }
 
     /// As much generic mana as `amount` says: "{1} for each card in your graveyard", or "{X},

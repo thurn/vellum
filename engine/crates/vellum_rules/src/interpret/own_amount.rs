@@ -230,6 +230,7 @@ fn own_amount<L: Layout>(s: &State<L>, slot: L::Slot, you: Seat, amount: Amount)
         | Amount::DamageDealtByThisToPlayerThisTurn(_)
         | Amount::AsCast(_)
         | Amount::DieResult
+        | Amount::AttachedToRecipient(_)
         | Amount::WereAttached(_)
         | Amount::WerePermanents(_)
         | Amount::BushidoPoints(_)

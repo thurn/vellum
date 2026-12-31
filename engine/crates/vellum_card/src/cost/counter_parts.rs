@@ -234,6 +234,7 @@ impl Cost {
             | CostPart::LifeX
             | CostPart::GenericFor(_)
             | CostPart::ManaForOthersInGraveyard(_)
+            | CostPart::ManaForEach(..)
             | CostPart::PayCounters(..)
             | CostPart::PayCountersFor(..)
             | CostPart::PayCountersX(_)

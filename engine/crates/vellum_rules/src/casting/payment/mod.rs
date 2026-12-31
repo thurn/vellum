@@ -402,6 +402,10 @@ fn offer_unless<L: Layout>(
             let more = run.scene().amount(**amount)?.to_u64();
             unless_generic(run, effect, player, more, cost)?
         }
+        // "Unless you pay {G} for each wind counter on it."
+        (Some(player), [CostPart::ManaForEach(color, amount)]) => {
+            unless_amounts::unless_mana_for_each(run, effect, player, *color, **amount)?
+        }
         (Some(player), [CostPart::LifeFor(amount)]) => {
             unless_life_for(run, effect, player, **amount)?
         }
@@ -509,6 +513,10 @@ fn offer_unless<L: Layout>(
         }
         // "Unless that player sacrifices a creature of their choice or pays 3 life."
         (Some(player), _) if let Some((ways, _)) = cost.sacrifice_or_life() => {
+            optional::one_of::may_pay_either(run, player, ways)?.did
+        }
+        // "Unless that player pays {1} or 1 life."
+        (Some(player), [CostPart::OneOf(ways)]) if cost.life_or_mana().is_some() => {
             optional::one_of::may_pay_either(run, player, ways)?.did
         }
         // "Ward—Discard a card or pay {2}."

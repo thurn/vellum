@@ -519,6 +519,7 @@ impl<L: Layout> Payment<'_, L> {
                 | CostPart::Choose(_)
                 | CostPart::DiscardHand
                 | CostPart::RevealHand
+                | CostPart::ManaForEach(..)
                 | CostPart::ManaForOthersInGraveyard(_) => {}
                 CostPart::PayCounters(kind, _) => {
                     if !super::counter_parts_fit(s, self.t, self.player, *kind, || {

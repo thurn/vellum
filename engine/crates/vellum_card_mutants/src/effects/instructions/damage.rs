@@ -405,6 +405,14 @@ pub(super) fn target_and_creatures(
     }
 }
 
+/// The neighbours of an [`Effect::DealDamageToEach`]: other recipients, or another amount.
+pub(super) fn to_each(to: Objects, amount: Amount, add: &mut impl FnMut(Kind, String, Effect)) {
+    objects_of(to, |to| Effect::DealDamageToEach { to, amount }, add);
+    for (name, amount) in amounts(amount) {
+        add(Kind::Amount, name, Effect::DealDamageToEach { to, amount });
+    }
+}
+
 /// The neighbours of an [`Effect::DealDamageSplit`]: another source, and each part dealt to
 /// other recipients, in another amount or not at all.
 pub(super) fn split(

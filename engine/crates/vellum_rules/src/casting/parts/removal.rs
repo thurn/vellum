@@ -38,6 +38,7 @@ pub(super) fn removes<L: Layout>(
         | CostPart::LifeFor(_)
         | CostPart::LifeX
         | CostPart::GenericFor(_)
+        | CostPart::ManaForEach(..)
         | CostPart::ManaForOthersInGraveyard(_)
         | CostPart::PayCounters(..)
         | CostPart::PayCountersFor(..)

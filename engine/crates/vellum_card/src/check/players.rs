@@ -184,6 +184,9 @@ impl Scope<'_> {
             | Players::OpponentsOfController(Objects::TriggeredOn) => {
                 self.objects(&Objects::TriggeredOn)
             }
+            // The controller of what the source is attached to is kept after an instruction
+            // destroyed it, as the permanent last was (see CR 608.2h).
+            Players::ControllerOf(Objects::AttachedTo) => self.objects(&Objects::AttachedTo),
             Players::ControllerOf(objects)
             | Players::OpponentsOfController(objects)
             | Players::OwnerOf(objects) => both(self.kept(objects), self.objects(objects)),

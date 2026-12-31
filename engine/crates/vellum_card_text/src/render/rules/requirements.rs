@@ -290,6 +290,10 @@ impl Ctx {
         };
         if let Governed::MustAttack(objects) = what {
             Some(self.attacks_if_able(objects, when))
+        } else if let Governed::Attack(objects) = what
+            && duration == Duration::DuringTheirNextTurn
+        {
+            Some(format!("{} can't attack {when}", self.objects(objects)))
         } else if let Governed::AttacksPermanentIfAble(objects, attacked) = what {
             let attacked = self.objects(attacked);
             Some(self.attacks_if_able(objects, &format!("{attacked} {when}")))

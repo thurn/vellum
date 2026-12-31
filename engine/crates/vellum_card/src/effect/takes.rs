@@ -298,6 +298,7 @@ impl Effect {
             | Effect::Subgame
             | Effect::FlipCoin(_)
             | Effect::DealDamage { .. }
+            | Effect::DealDamageToEach { .. }
             | Effect::DealDamageExcess { .. }
             | Effect::DealDamageUnpreventable { .. }
             | Effect::DealDamageUnstoppable { .. }

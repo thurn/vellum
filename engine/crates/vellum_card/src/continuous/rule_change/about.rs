@@ -21,13 +21,15 @@ pub struct Group {
 }
 
 impl Governed {
-    /// Whether this is a requirement to attack on creatures an instruction names, which
+    /// Whether this is a requirement to attack, or "can't attack", on creatures an instruction
+    /// names, which
     /// [`crate::Duration::DuringTheirNextTurn`] has wait for the next turn of whoever controls
     /// each of them.
     pub const fn awaits_controllers_turn(self) -> bool {
         matches!(
             self,
             Governed::MustAttack(Objects::Target(_) | Objects::Those)
+                | Governed::Attack(Objects::Target(_) | Objects::Those | Objects::TriggeredOn)
                 | Governed::AttacksPermanentIfAble(Objects::Target(_) | Objects::Those, _)
         )
     }

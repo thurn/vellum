@@ -177,6 +177,7 @@ pub(super) fn prevention_filter<T>(effect: &'static Effect, read: FilterOf<T>) -
         | Effect::Subgame
         | Effect::FlipCoin(_)
         | Effect::DealDamage { .. }
+        | Effect::DealDamageToEach { .. }
         | Effect::DealDamageExcess { .. }
         | Effect::DealDamageUnpreventable { .. }
         | Effect::DealDamageUnstoppable { .. }

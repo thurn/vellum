@@ -181,6 +181,7 @@ impl Ctx {
             | Amount::AsCast(_)
             | Amount::DieResult
             | Amount::WereAttached(_)
+            | Amount::AttachedToRecipient(_)
             | Amount::WerePermanents(_)
             | Amount::BushidoPoints(_)) => format!(" for each of {}", self.amount(other)),
         }

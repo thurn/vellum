@@ -108,6 +108,9 @@ impl Effect {
             | Effect::DealDamageUnstoppable { to, .. } => {
                 tone_if(is_target_recipient(to, target), TargetTone::Harmful)
             }
+            Effect::DealDamageToEach { to, .. } => {
+                tone_if(is_target_obj(to, target), TargetTone::Harmful)
+            }
             Effect::DealDamageToPlayerOrPlaneswalker { player, .. } => tone_if(
                 is_target_recipient(Recipients::Players(player), target),
                 TargetTone::Harmful,

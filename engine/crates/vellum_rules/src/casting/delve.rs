@@ -290,6 +290,7 @@ pub(super) fn delve_most<L: Layout>(
             | CostPart::LifeFor(_)
             | CostPart::LifeX
             | CostPart::GenericFor(_)
+            | CostPart::ManaForEach(..)
             | CostPart::ManaForOthersInGraveyard(_)
             | CostPart::PayCounters(..)
             | CostPart::PayCountersFor(..)

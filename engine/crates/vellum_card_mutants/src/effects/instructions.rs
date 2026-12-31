@@ -381,6 +381,7 @@ pub(super) fn local(effect: &'static Effect) -> Vec<(Kind, String, Effect)> {
             }
         }
         Effect::DealDamage { to, amount } => damage::dealing(to, amount, &mut add),
+        Effect::DealDamageToEach { to, amount } => damage::to_each(to, amount, &mut add),
         Effect::DealDamageExcess { to, amount } => damage::excess(to, amount, &mut add),
         Effect::DealDamageUnpreventable { to, amount }
         | Effect::DealDamageUnstoppable { to, amount } => {

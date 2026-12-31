@@ -461,6 +461,7 @@ pub(super) const fn generic_x(mana: ManaCost, parts: &[CostPart]) -> Checked {
             | CostPart::LifeX
             | CostPart::GenericFor(_)
             | CostPart::ManaForOthersInGraveyard(_)
+            | CostPart::ManaForEach(..)
             | CostPart::DiscardHand
             | CostPart::RevealHand
             | CostPart::GetPoison(_)

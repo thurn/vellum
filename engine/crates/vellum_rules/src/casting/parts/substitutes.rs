@@ -59,6 +59,7 @@ pub(in crate::casting) fn substitute(
         | CostPart::LifeFor(_)
         | CostPart::LifeX
         | CostPart::GenericFor(_)
+        | CostPart::ManaForEach(..)
         | CostPart::ManaForOthersInGraveyard(_)
         | CostPart::PayCounters(..)
         | CostPart::PayCountersFor(..)

@@ -155,6 +155,9 @@ impl Ctx {
             TriggerEvent::AttacksAndIsntBlocked => {
                 format!("{}{}", Self::unblocked_verb(trigger), this_combat(trigger))
             }
+            TriggerEvent::Blocks { what: Some(what) } if trigger.batched => {
+                self.blocks_one_or_more(*what)
+            }
             TriggerEvent::Blocks { what: Some(what) } => self.blocks_what(what),
             TriggerEvent::Blocks { what: None } if trigger.batched => "block".to_owned(),
             TriggerEvent::Blocks { what: None } => "blocks".to_owned(),

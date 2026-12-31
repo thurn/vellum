@@ -10,6 +10,7 @@ const fn needs_source(effect: &Effect) -> bool {
     matches!(
         effect,
         Effect::DealDamage { .. }
+            | Effect::DealDamageToEach { .. }
             | Effect::DealDamageExcess { .. }
             | Effect::DealDamageUnpreventable { .. }
             | Effect::DealDamageUnstoppable { .. }

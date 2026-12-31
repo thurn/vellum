@@ -124,6 +124,20 @@ impl Ctx {
         self.stated(player, ("gain", "gains"), |c| c.quantity(amount, "life"))
     }
 
+    /// "This deals 2 damage to each creature for each Aura attached to that creature"
+    /// ([`crate::Effect::DealDamageToEach`]).
+    pub(super) fn damage_to_each(&mut self, to: crate::Objects, amount: Amount) -> String {
+        let to = self.each_of(to);
+        let this = self.this_word();
+        if let Amount::Times(n, &Amount::AttachedToRecipient(&filter)) = amount {
+            let what = self.attachment_noun(filter, false);
+            format!("{this} deals {n} damage to {to} for each {what} attached to that creature")
+        } else {
+            let amount = self.amount(amount);
+            format!("{this} deals damage to {to} equal to {amount}")
+        }
+    }
+
     /// Damage, which after cards were put into a hand is "1 damage ... for each card put into
     /// your hand this way".
     pub(super) fn damage_this_way(&mut self, to: Recipients, amount: Amount) -> Vec<String> {

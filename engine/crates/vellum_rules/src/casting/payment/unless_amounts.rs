@@ -5,7 +5,7 @@
 //!
 //! Implements: none. The amounts are those of the parent module's instructions.
 
-use vellum_card::{Amount, Cost, CostAction, CostPart, CounterKind, Players, Removed};
+use vellum_card::{Amount, Cost, CostAction, CostPart, CounterKind, ManaColor, Players, Removed};
 use vellum_kernel::{Number as _, UnsignedNumber as _};
 
 use super::super::own_mana_cost;
@@ -142,6 +142,31 @@ pub(super) fn unless_generic<L: Layout>(
     let (game, resolution) = run.resolving();
     let paying = crate::mana::Paying::NOTHING.with_x(asks_for_x(&cost));
     may_pay_for(game, resolution, player, mana, UNLESS, about, paying)
+}
+
+/// "Sacrifice this enchantment unless you pay {G} for each wind counter on it": as many mana of
+/// the colour as the amount says now, all paid at once or none, asked for though it is {0} (see
+/// CR 118.5). The counters of a source that has left are those it last had (see [CR 608.2h]).
+/// Returns whether `player` paid; a cost too large to write down is one nobody can pay.
+///
+/// [CR 608.2h]: https://yawgatog.com/resources/magic-rules/#R6082h
+#[cold]
+#[inline(never)]
+pub(super) fn unless_mana_for_each<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    effect: &'static Effect,
+    player: Seat,
+    color: ManaColor,
+    amount: Amount,
+) -> Result<bool, Stop> {
+    let Ok(count) = u8::try_from(run.scene().amount(amount)?.to_u64()) else {
+        return Ok(false);
+    };
+    let mut mana = ManaCost::default();
+    mana.symbols[color.index()] = count;
+    let about = unless_about(run, effect);
+    let (game, resolution) = run.resolving();
+    may_pay(game, resolution, player, mana, UNLESS, about)
 }
 
 /// The mana of `cost` with `more` generic mana beside it. A cost keeps its generic part in a byte, so

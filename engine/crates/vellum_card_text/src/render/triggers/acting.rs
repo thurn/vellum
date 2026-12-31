@@ -43,6 +43,13 @@ impl Ctx {
         format!("whenever damage that would be dealt to {who} is prevented")
     }
 
+    /// "Blocks one or more black creatures" ([`Trigger::blocks_one_or_more`]).
+    pub(super) fn blocks_one_or_more(&mut self, what: crate::Filter) -> String {
+        let creatures =
+            (self.noun(what, Kind::Permanent)).phrase_joined(Kind::Permanent, true, "or");
+        format!("blocks one or more {creatures}")
+    }
+
     /// "Becomes blocked by one or more colorless creatures"
     /// ([`Trigger::becomes_blocked_by_one_or_more`]).
     pub(super) fn blocked_by_one_or_more(&mut self, by: crate::Filter) -> String {

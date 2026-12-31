@@ -138,6 +138,7 @@ impl CostPart {
             | Self::LifeX
             | Self::GenericFor(_)
             | Self::ManaForOthersInGraveyard(_)
+            | Self::ManaForEach(..)
             | Self::DiscardHand
             | Self::GetPoison(_)
             | Self::RevealHand
@@ -183,6 +184,7 @@ impl CostPart {
             | Self::LifeX
             | Self::GenericFor(_)
             | Self::ManaForOthersInGraveyard(_)
+            | Self::ManaForEach(..)
             | Self::DiscardHand
             | Self::GetPoison(_)
             | Self::RevealHand
@@ -259,6 +261,7 @@ impl CostPart {
             | Self::LifeX
             | Self::GenericFor(_)
             | Self::ManaForOthersInGraveyard(_)
+            | Self::ManaForEach(..)
             | Self::OneOf(_)
             | Self::DiscardHand
             | Self::GetPoison(_)

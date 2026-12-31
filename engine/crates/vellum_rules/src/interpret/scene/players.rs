@@ -245,6 +245,14 @@ impl<L: Layout> Scene<'_, L> {
         {
             return targeted;
         }
+        // "That land's controller", once the land the source was attached to has left: as it
+        // last was (see CR 608.2h).
+        if objects == Objects::AttachedTo
+            && self.objects(objects).is_empty()
+            && let Some(host) = self.departed_host()
+        {
+            return PlayerSet::only(host.derived.controller);
+        }
         let moved = objects == Objects::Those;
         let mut who = self.objects(objects).fold(PlayerSet::NOBODY, |mut who, s| {
             who.insert(if objects == Objects::Each {

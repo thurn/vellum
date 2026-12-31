@@ -16,6 +16,11 @@ impl Ctx {
         let they = player == Players::ThatPlayer && self.group.is_some();
         let who = if they { "they" } else { who };
         let bare_verb = player == Players::You || who == "they";
+        // "Unless that player pays {1} or 1 life."
+        if let Some((life, mana)) = cost.life_or_mana() {
+            let pays = if bare_verb { "pay" } else { "pays" };
+            return format!("{who} {pays} {} or {life} life", words::mana_text(mana));
+        }
         if let [CostPart::OneOf(alternatives)] = cost.parts() {
             let yours = player == Players::You;
             let either = self.either(alternatives, bare_verb, yours);
