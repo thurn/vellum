@@ -12,7 +12,6 @@ pub static CARD: CardDef = Printed::GlyphOfDestruction
     .abilities(&[
         Ability::spell()
             .target(&TargetSpec::permanent(Filter::All(&[
-                Filter::Types(Types::CREATURE),
                 Filter::Subtype(Subtype::Wall),
                 Filter::Blocking,
                 Filter::Whose(&Players::You),

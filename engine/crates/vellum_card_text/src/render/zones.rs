@@ -176,6 +176,13 @@ impl Ctx {
             let counted = self.counted_objects(objects);
             self.exiled_this_way = Some(format!("the number of {counted} exiled this way"));
         }
+        if let Objects::All {
+            zone: Zone::Battlefield,
+            filter,
+        } = objects
+        {
+            self.exiled_every = Some(filter);
+        }
         vec![clause]
     }
 

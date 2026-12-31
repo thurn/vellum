@@ -64,7 +64,9 @@ pub(in crate::render) fn names_the_steps_player(ability: &crate::Ability) -> boo
     {
         return false;
     }
-    let mut found = false;
+    // A target that player controls refers to them too: "destroy target creature that player
+    // controls".
+    let mut found = ability.targets().iter().any(|spec| spec.whose_carried);
     ability.walk(&mut |node| {
         found |= matches!(node, crate::Node::Players(Players::ThatPlayer));
     });

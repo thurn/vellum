@@ -2,10 +2,11 @@
 
 use super::Ctx;
 use super::filters::Kind;
-use crate::effect::{Amount, Effect, Objects, Players};
+use crate::effect::{Amount, Effect, Objects, Players, PreventSide, Prevention, Recipients};
 use crate::phrases::NONBASIC_LANDWALK_TYPES;
 use crate::{
-    Condition, CostAction, CounterKind, Duration, Filter, Keywords, Modification, OpponentsChoice,
+    ChosenKind, CombatSide, Condition, CostAction, CounterKind, Duration, Filter, Keywords, Modification,
+    OpponentsChoice,
     Subtype, Supertypes, TargetSpec,
 };
 
@@ -33,6 +34,9 @@ impl Ctx {
             .or_else(|| self.one_of_two_sacrificed(effects))
             .or_else(|| self.one_sacrificed_other_countered(effects))
             .or_else(|| self.sacrifice_supertype_or_else(effects))
+            .or_else(|| self.sacrifice_kind_then(effects))
+            .or_else(|| self.tap_and_give_away(effects))
+            .or_else(|| self.tap_blockers_and_prevent(effects))
     }
 
     /// "Target creature gains landwalk of each of the land types of the sacrificed land until
@@ -256,6 +260,120 @@ impl Ctx {
             "that player chooses and sacrifices one of those creatures".to_owned(),
             "put a -1/-1 counter on the other".to_owned(),
         ])
+    }
+
+    /// "Sacrifice a land. If you sacrifice an Island this way, ...": what the instruction
+    /// before had you sacrifice.
+    fn sacrifice_kind_then(&mut self, effects: &[Effect]) -> Option<Vec<String>> {
+        let [
+            sacrifice @ Effect::SacrificeChosen {
+                player: Players::You,
+                count: Amount::Fixed(1),
+                ..
+            },
+            Effect::If {
+                condition: Condition::Is(Objects::Sacrificed, filter @ Filter::SubtypeWord(_)),
+                then,
+                otherwise: None,
+            },
+        ] = *effects
+        else {
+            return None;
+        };
+        let mut clauses = self.effect(&sacrifice);
+        let noun = self
+            .noun(filter, Kind::Permanent)
+            .indefinite(Kind::Permanent);
+        let then = self.effect(then).join(". ");
+        clauses.push(format!("if you sacrifice {noun} this way, {then}"));
+        Some(clauses)
+    }
+
+    /// "Tap Rohgahh and all creatures named Kobolds of Kher Keep, then an opponent gains
+    /// control of them": the permanents tapped are the ones given away.
+    fn tap_and_give_away(&mut self, effects: &[Effect]) -> Option<Vec<String>> {
+        let [
+            Effect::Tap(tapped),
+            Effect::ChooseValue {
+                player: Players::You,
+                kind: ChosenKind::Opponent,
+                among: None,
+            },
+            Effect::Modify {
+                objects,
+                modifications: &[Modification::ControlBy(&Players::Chosen)],
+                duration: Duration::Indefinite,
+            },
+        ] = *effects
+        else {
+            return None;
+        };
+        let Objects::All {
+            zone: Zone::Battlefield,
+            filter: Filter::AnyOf([Filter::OneOf(Objects::This), group]),
+        } = tapped
+        else {
+            return None;
+        };
+        if objects != tapped {
+            return None;
+        }
+        let group = self.every_object(Zone::Battlefield, *group, true);
+        Some(vec![
+            format!("tap {} and all {group}", self.this_word()),
+            "an opponent gains control of them".to_owned(),
+        ])
+    }
+
+    /// "Tap all creatures blocking target attacking creature. Prevent all combat damage that
+    /// would be dealt this turn by that creature and each creature blocking it."
+    fn tap_blockers_and_prevent(&mut self, effects: &[Effect]) -> Option<Vec<String>> {
+        let [
+            tap @ Effect::Tap(blockers),
+            Effect::PreventDamage {
+                to: Recipients::Permanents(attacker @ Objects::Target(_)),
+                prevention: Prevention::All,
+                from: None,
+                side: PreventSide::By,
+                combat_only: true,
+                then: None,
+            },
+            Effect::ForEachObject {
+                objects,
+                effect:
+                    &Effect::PreventDamage {
+                        to: Recipients::Permanents(Objects::Each),
+                        prevention: Prevention::All,
+                        from: None,
+                        side: PreventSide::By,
+                        combat_only: true,
+                        then: None,
+                    },
+            },
+        ] = *effects
+        else {
+            return None;
+        };
+        let Objects::All {
+            filter: Filter::All(parts),
+            ..
+        } = blockers
+        else {
+            return None;
+        };
+        let blocks_it = parts.iter().any(|part| {
+            matches!(part, Filter::InCombatWith(CombatSide::Blocking, &of) if of == attacker)
+        });
+        if objects != blockers || !blocks_it {
+            return None;
+        }
+        let mut clauses = self.effect(&tap);
+        clauses.push(
+            "prevent all combat damage that would be dealt this turn by that creature and each \
+             creature blocking it"
+                .to_owned(),
+        );
+        Some(clauses)
     }
 
     /// "You may sacrifice a Forest. If you sacrifice a snow Forest this way, ... If you don't

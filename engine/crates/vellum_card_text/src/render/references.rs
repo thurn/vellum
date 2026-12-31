@@ -280,6 +280,15 @@ impl Ctx {
                 &Objects::BlockedOrWasBlockedByThisTurn(&of),
                 Filter::BlockedThisTurn,
             ) => format!("all creatures that blocked {} this turn", self.objects(of)),
+            // What never blocked this turn among those in a block with it is what it blocked: an
+            // attacking creature doesn't block (CR 509.1a).
+            Objects::Matching(
+                &Objects::BlockedOrWasBlockedByThisTurn(&of),
+                Filter::Not(&Filter::BlockedThisTurn),
+            ) => format!(
+                "all creatures that were blocked by {} this turn",
+                self.objects(of)
+            ),
             Objects::Matching(objects, filter) => {
                 let kind = Kind::of_matching(*objects);
                 let noun = self.noun(filter, kind).plural(kind);

@@ -11,16 +11,11 @@ use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::ElderSpawn
     .abilities(&[
-        Ability::triggered(&Trigger::step(TurnStep::Upkeep, Players::You)).effect(&sequence(&[
-            may_pay_cost(
-                you(),
-                Cost::of_parts(&[CostPart::sacrifice(Filter::Subtype(Subtype::Island))]),
-            ),
-            if_then(
-                Condition::Not(&Condition::Did),
-                &sequence(&[sacrifice(this()), deal_damage_to(you(), 6)]),
-            ),
-        ])),
+        Ability::triggered(&Trigger::step(TurnStep::Upkeep, Players::You)).effect(&unless(
+            &sequence(&[sacrifice(this()), deal_damage_to(you(), 6)]),
+            you(),
+            Cost::of_parts(&[CostPart::sacrifice(Filter::Subtype(Subtype::Island))]),
+        )),
         Ability::rule_change(&blocked_by(
             Objects::This,
             BlockedBy::Matching(&Filter::Colors(Colors::RED)),

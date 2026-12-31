@@ -145,6 +145,7 @@ impl Ctx {
             that_player: None,
             put_for_colors: None,
             exiled_this_way: None,
+            exiled_every: None,
             counted_exile: None,
             returned_this_way: None,
             shuffled_this_way: None,
@@ -232,6 +233,7 @@ impl Ctx {
         self.excess_named = false;
         self.put_for_colors = None;
         self.exiled_this_way = None;
+        self.exiled_every = None;
         self.counted_exile = None;
         self.returned_this_way = None;
         self.shuffled_this_way = None;
