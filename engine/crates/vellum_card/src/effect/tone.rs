@@ -33,7 +33,6 @@ impl Effect {
         self.tone_acc(target, kind).finish()
     }
 
-    #[allow(clippy::too_many_lines)] // One exhaustive match over Effect instructions.
     fn tone_acc(&self, target: SpecIx, kind: TargetKind) -> ToneAcc {
         match *self {
             Effect::Destroy { objects, .. }

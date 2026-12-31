@@ -9,10 +9,6 @@ use crate::render::filters::Kind;
 
 impl Ctx {
     /// How mana may be spent, with the permissions to play from exile that say it.
-    #[allow(
-        clippy::too_many_lines,
-        reason = "one arm for each rule a card may change"
-    )]
     pub(super) fn mana_spending_rule(&mut self, rule: &RuleChange, who: &str) -> String {
         match rule.what {
             // "You can spend mana of any type to cast creature spells."

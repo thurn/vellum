@@ -126,10 +126,6 @@ pub(crate) fn lacks_only_mana<L: Layout>(s: &State<L>, t: &GameTable, player: Se
 }
 
 #[allow(
-    clippy::too_many_lines,
-    reason = "one step for each way to cast a card, in the order `cast_options` lists them"
-)]
-#[allow(
     clippy::disallowed_methods,
     reason = "reads each face the card may be cast as"
 )]

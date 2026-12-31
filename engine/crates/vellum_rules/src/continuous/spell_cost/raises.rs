@@ -106,7 +106,6 @@ impl<'a, L: Layout> TargetPrices<'a, L> {
     #[cold]
     #[inline(never)]
     #[allow(clippy::too_many_arguments)]
-    #[allow(clippy::too_many_lines, reason = "one block per kind of maker")]
     pub(crate) fn of(
         s: &'a State<L>,
         t: &'a GameTable,
@@ -494,7 +493,6 @@ fn targets_match<L: Layout>(
 /// Whether `spells` accepts the spell with `face`, where `targets` answers each question about
 /// its targets ([`Filter::Targets`]), or answers none while that is still open. None if the
 /// open questions decide it.
-#[allow(clippy::too_many_lines, reason = "one arm per filter")]
 fn verdict(
     spells: Filter,
     face: &Face,

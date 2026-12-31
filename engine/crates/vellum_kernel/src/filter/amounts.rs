@@ -171,7 +171,6 @@ const fn equals_amount(filter: &Filter) -> bool {
 
 /// How many [`Filter::Stat`] terms "equal to" an amount ([`equals_amount`]) appear directly in `filter`'s boolean structure,
 /// without descending into an amount or object expression inside it.
-#[allow(clippy::too_many_lines, reason = "one arm per filter")]
 fn direct_equals_amount(filter: &Filter) -> usize {
     match filter {
         Filter::Stat { .. } => usize::from(equals_amount(filter)),

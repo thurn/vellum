@@ -4,7 +4,6 @@ use crate::effect::{Effect, Players};
 use vellum_card::{KeepEffect, ManaGain};
 
 /// The player an instruction is about, when it is one a player carries out.
-#[allow(clippy::too_many_lines, reason = "each effect is listed")]
 pub(in crate::render) fn subject_of(effect: &Effect) -> Option<Players> {
     match *effect {
         Effect::Keyword(keyword) => keyword.subject(),

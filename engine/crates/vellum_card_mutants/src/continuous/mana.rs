@@ -19,7 +19,6 @@ fn changing(ability: &Ability, changed: ManaChange) -> Ability {
 }
 
 /// Neighbours of a permanent's mana-changing ability ([`ManaChange`]).
-#[allow(clippy::too_many_lines, reason = "one match arm per kind of change")]
 pub(super) fn mana_changes(
     ability: &Ability,
     change: &ManaChange,

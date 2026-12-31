@@ -34,7 +34,6 @@ use crate::trackers::TurnFlag;
 
 /// The facts an ability reads and the counter capabilities of any counters it places, whether
 /// they appear in its body, its modes, its replacement effect or its conditions.
-#[allow(clippy::too_many_lines, reason = "one check per ability capability")]
 pub(super) fn facts_read_by(ability: &Ability) -> Capabilities {
     let mut found = ability
         .rule()
@@ -279,7 +278,6 @@ pub(super) fn facts_read_by_cost_filters(part: &CostPart) -> Capabilities {
     found
 }
 
-#[allow(clippy::too_many_lines, reason = "one arm per entry")]
 fn facts_read_by_node(node: Node<'_>, works_on_stack: bool) -> Capabilities {
     match node {
         Node::Condition(

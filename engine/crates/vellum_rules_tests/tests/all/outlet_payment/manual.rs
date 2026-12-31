@@ -134,7 +134,6 @@ fn manual_payment_keeps_unspent_mana() {
 /// `{2}{U}` spell with final pools that match `reference_outlet_outcome`, and mutating the
 /// resulting pool to lose or invent one mana is rejected by the reference.
 #[test]
-#[allow(clippy::too_many_lines)]
 fn treasure_token_and_outlet_final_pools_match_reference() {
     let deck = [
         (12, ISLAND.name),

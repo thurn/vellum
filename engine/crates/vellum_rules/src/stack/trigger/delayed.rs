@@ -63,7 +63,6 @@ use crate::table::{Capability, GameTable};
 /// [CR 603.2c]: https://yawgatog.com/resources/magic-rules/#R6032c
 #[cold]
 #[inline(never)]
-#[allow(clippy::too_many_lines, reason = "one pass over the waiting abilities")]
 pub(super) fn match_delayed<L: Layout>(
     s: &mut State<L>,
     t: &GameTable,

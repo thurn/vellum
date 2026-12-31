@@ -55,10 +55,6 @@ impl<L: Layout> Run<'_, '_, L> {
     ///
     /// [CR 608.2f]: https://yawgatog.com/resources/magic-rules/#R6082f
     #[inline(never)]
-    #[allow(
-        clippy::too_many_lines,
-        reason = "one loop, after the passages that are one event"
-    )]
     pub(super) fn for_each_object(&mut self, objects: Objects, effect: &'static Effect) -> Flow {
         let (mut before, outer) = (self.registers.outcome, self.registers.each);
         let by_controllers = effect.is_by_each_controller();

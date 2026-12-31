@@ -16,7 +16,6 @@ use crate::script::{
 /// for a case Arena's instances do not have, which is played with its verb's values. `found`
 /// is the table the step finds, which says whether a life total rises or falls, and `beside`
 /// the acts of its whole beat, which say whether a card is drawn alone.
-#[allow(clippy::too_many_lines)] // One branch for each verb.
 pub fn case_of(act: &Act, found: &Table, beside: &[&Act]) -> Option<&'static str> {
     match act {
         Act::Affect { tone, .. } => Some(match tone {

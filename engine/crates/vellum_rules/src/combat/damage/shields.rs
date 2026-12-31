@@ -67,7 +67,6 @@ use super::parts;
 ///
 /// [CR 615.3]: https://yawgatog.com/resources/magic-rules/#R6153
 /// [CR 609.7a]: https://yawgatog.com/resources/magic-rules/#R6097a
-#[allow(clippy::too_many_lines, reason = "one branch for each kind of shield")]
 pub(crate) fn prevent_instruction<L: Layout>(
     run: &mut Run<'_, '_, L>,
     to: Recipients,

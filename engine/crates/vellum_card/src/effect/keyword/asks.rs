@@ -6,7 +6,6 @@ use crate::effect::Effect;
 
 impl KeywordEffect {
     /// Whether carrying it out may ask a player to choose ([`Effect::asks`]).
-    #[allow(clippy::too_many_lines, reason = "one arm per keyword instruction")]
     pub const fn asks(&self) -> bool {
         match self {
             // Its instructions may ask as they are carried out instead of the loss.

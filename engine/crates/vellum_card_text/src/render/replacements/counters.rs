@@ -14,7 +14,6 @@ use crate::ids::Zone;
 
 impl Ctx {
     /// "This creature enters with two +1/+1 counters on it", in the words of each amount.
-    #[allow(clippy::too_many_lines, reason = "one case per way to say the count")]
     pub(super) fn enters_with_counters(
         &mut self,
         this: &str,

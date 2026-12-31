@@ -114,7 +114,7 @@ pub(in crate::mana) fn collect_extra<L: Layout>(
 /// [`collect_extra`] for a permanent that may activate a mana ability now.
 #[cold]
 #[inline(never)]
-#[allow(clippy::too_many_arguments, clippy::too_many_lines)]
+#[allow(clippy::too_many_arguments)]
 fn collect_usable<L: Layout>(
     s: &State<L>,
     t: &GameTable,
@@ -433,7 +433,7 @@ struct Numbers {
     x: u8,
 }
 
-#[allow(clippy::too_many_arguments, clippy::too_many_lines)]
+#[allow(clippy::too_many_arguments)]
 fn eval_activation<L: Layout>(
     s: &State<L>,
     t: &GameTable,

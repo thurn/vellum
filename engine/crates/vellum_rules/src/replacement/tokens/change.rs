@@ -80,10 +80,6 @@ impl Change {
     }
 
     /// The change a rewrite of a number makes, if it is one.
-    #[expect(
-        clippy::too_many_lines,
-        reason = "one exhaustive match, a line per rewrite"
-    )]
     pub(in crate::replacement) fn of(rewrite: Rewrite) -> Option<Change> {
         match rewrite {
             Rewrite::Multiply(n) => Some(Change::Multiply(n)),

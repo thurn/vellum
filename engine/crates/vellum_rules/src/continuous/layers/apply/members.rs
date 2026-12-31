@@ -45,7 +45,6 @@ fn pair<L: Layout>(s: &Rederive<'_, L>, slot: L::Slot) -> Bitboard<L::Slot> {
 /// [CR 611.3a]: https://yawgatog.com/resources/magic-rules/#R6113a
 /// [CR 613.1]: https://yawgatog.com/resources/magic-rules/#R6131
 /// [CR 109.5]: https://yawgatog.com/resources/magic-rules/#R1095
-#[allow(clippy::too_many_lines, reason = "one arm per kind of objects")]
 pub(in crate::continuous::layers) fn static_members<L: Layout>(
     s: &Rederive<'_, L>,
     t: &GameTable,
@@ -302,7 +301,6 @@ impl<L: Layout> SoFar<'_, '_, L> {
 
     /// The permanents that pass `filter`. Resolve a subtype word once for the whole
     /// battlefield so each permanent only tests its subtype bits.
-    #[allow(clippy::too_many_lines, reason = "one arm per filter")]
     fn select(&self, filter: Filter) -> Bitboard<L::Slot> {
         match filter {
             Filter::SubtypeWord(word) => {

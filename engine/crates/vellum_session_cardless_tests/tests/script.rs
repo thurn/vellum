@@ -515,7 +515,6 @@ const RED_MANA: Stream = Stream::Mana {
 };
 
 #[test]
-#[expect(clippy::too_many_lines, reason = "one act after another")]
 fn damage_strikes_or_streaks_and_numbers_count() {
     let hurt = ObjectView::from(ObjectRecord {
         damage: 2,

@@ -12,10 +12,6 @@ use crate::filter::Filter;
 ///
 /// For one that governs something else, which no caller gives.
 #[inline]
-#[allow(
-    clippy::too_many_lines,
-    reason = "every governed action is matched explicitly"
-)]
 pub(super) fn spells_of(rule: &RuleChange) -> Filter {
     match rule.what {
         Governed::CastSpells(filter) => filter,

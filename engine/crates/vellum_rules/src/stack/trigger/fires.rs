@@ -34,7 +34,6 @@ mod other;
 /// Each kind of event says what it is about, and the subject and the players are read the
 /// same way for every one ([`MatchSubject`], [`is_for`]). The card table has refused
 /// every trigger this would not match ([`vellum_kernel::listener::listens_to`]).
-#[allow(clippy::too_many_lines)]
 pub(super) fn fires<L: Layout>(
     s: &State<L>,
     t: &GameTable,

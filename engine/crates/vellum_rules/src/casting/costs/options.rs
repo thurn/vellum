@@ -223,10 +223,6 @@ pub(super) fn option_sets_for<
 
 /// Whether [`option_sets_for`] offers the set `costs`, which is not empty. Apart from it, with
 /// `dyn` questions, so that it is compiled once and not for each caller's closures.
-#[allow(
-    clippy::too_many_lines,
-    reason = "one arm for each casting option, so that every option is decided in one place"
-)]
 fn pays_together<const GRAVEYARD: bool, const FORETOLD: bool, const WINDOW: bool>(
     face: &Face,
     alternative: bool,

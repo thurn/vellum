@@ -24,7 +24,6 @@ fn walk_roll(roll: vellum_card::Roll, shape: &Shape, out: &mut Vec<Instruction>)
 }
 
 /// Appends the instructions of `effect` to `out`, in the order written.
-#[allow(clippy::too_many_lines, reason = "one arm per kind of instruction")]
 pub(crate) fn walk(effect: &Effect, shape: &Shape, out: &mut Vec<Instruction>) {
     match *effect {
         Effect::Sequence(effects) => effects.iter().for_each(|e| walk(e, shape, out)),

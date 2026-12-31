@@ -525,10 +525,6 @@ impl Renderer {
 
     /// Encodes and submits the passes that draw `frame` into `view`, `width` by `height` physical
     /// pixels, from the slot `write_scene` just filled with its first `kept` records.
-    #[expect(
-        clippy::too_many_lines,
-        reason = "scene encoding keeps disjoint borrows of `self` inline across passes"
-    )]
     fn encode_scene(
         &mut self,
         frame: &Frame,

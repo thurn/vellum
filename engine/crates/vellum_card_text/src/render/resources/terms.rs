@@ -61,7 +61,6 @@ impl Ctx {
     }
 
     /// One term of a mana ability's product ([`Term`]).
-    #[allow(clippy::too_many_lines, reason = "one arm per kind of mana")]
     pub(super) fn term(&mut self, term: Term) -> String {
         let count = |this: &mut Self| {
             if let Amount::Fixed(n) = term.amount {

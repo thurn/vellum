@@ -30,7 +30,6 @@ impl RolloutPolicy {
 
     /// [`RolloutPolicy::decide_by`] past its shortcut rule: the answer of the policy's other
     /// rules, for a decision of `d`'s own player.
-    #[allow(clippy::too_many_lines)] // One exhaustive match, an arm per decision kind.
     pub(super) fn decide_rules<L: Layout>(
         &self,
         t: &GameTable,

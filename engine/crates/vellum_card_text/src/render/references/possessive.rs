@@ -14,7 +14,6 @@ impl Ctx {
         self.naming(objects, said)
     }
 
-    #[allow(clippy::too_many_lines, reason = "one arm per kind of objects")]
     fn possessive_named(&mut self, objects: Objects) -> String {
         if let Some(named) = self.possessive_by_kind(objects) {
             return named;

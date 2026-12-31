@@ -25,10 +25,6 @@ impl Filter {
     /// Whether this reads a value its source chose ([`Filter::Chosen`]) or the chosen player
     /// (`Filter::Whose(&Players::Chosen)`, `Filter::Owned(&Players::Chosen)`), itself or
     /// through a filter it is made of: its reader passes the chosen value as X.
-    #[allow(
-        clippy::too_many_lines,
-        reason = "one exhaustive match, a line per filter"
-    )]
     pub const fn reads_chosen(&self) -> bool {
         match self {
             Filter::Chosen(_)
@@ -227,10 +223,6 @@ impl Filter {
 
     /// The kind of the chosen value this reads ([`Filter::Chosen`]), the first one found
     /// itself or through a filter it is made of. A chosen player is no [`Filter::Chosen`].
-    #[allow(
-        clippy::too_many_lines,
-        reason = "one exhaustive match, a line per filter"
-    )]
     pub const fn chosen_kind(&self) -> Option<ChosenKind> {
         match self {
             Filter::Chosen(kind) => Some(*kind),
@@ -429,10 +421,6 @@ impl Filter {
     /// How many chosen values this reads as X ([`Filter::reads_chosen`]), itself or through
     /// the filters it is made of: a chosen name is compared by its reader and counts none
     /// (`check`'s `Malformed::ChosenValues`).
-    #[allow(
-        clippy::too_many_lines,
-        reason = "one exhaustive match, a line per filter"
-    )]
     pub const fn chosen_values(&self) -> usize {
         match self {
             Filter::Chosen(ChosenKind::CardName) => 0,
@@ -631,7 +619,6 @@ impl Filter {
 
     /// Whether this is or has a [`Filter::Chosen`] of a player or a word, which are no
     /// characteristics (`check`'s `Malformed::ChosenValues`).
-    #[allow(clippy::too_many_lines, reason = "one arm per filter")]
     pub const fn chooses_no_characteristic(&self) -> bool {
         match self {
             Filter::Chosen(kind) => matches!(

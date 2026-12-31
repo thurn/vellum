@@ -3,7 +3,6 @@
 use super::super::{Checked, Malformed, Objects, Scope, TargetKind, Zone, both, trigger};
 
 impl Scope<'_> {
-    #[allow(clippy::too_many_lines)] // One exhaustive match, a line per reference.
     pub(in crate::check) const fn objects(self, objects: &Objects) -> Checked {
         match objects {
             Objects::This

@@ -151,12 +151,7 @@ pub(super) fn with_run<L: Layout, R>(
 }
 
 /// Attempts O(1) closed-form resolution of `count > 1` identical linear effects.
-#[allow(
-    clippy::too_many_arguments,
-    clippy::too_many_lines,
-    clippy::wildcard_enum_match_arm,
-    reason = "closed-form batching handles linear effects; every other effect falls back to peel-one"
-)]
+#[allow(clippy::too_many_arguments, clippy::wildcard_enum_match_arm, reason = "closed-form batching handles linear effects; every other effect falls back to peel-one")]
 fn resolve_linear<L: Layout>(
     s: &mut State<L>,
     t: &GameTable,

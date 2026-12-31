@@ -47,11 +47,7 @@ pub(super) fn domain<L: Layout>(
 }
 
 /// [`domain`] by the spec's kind, before how many targets a spell or ability has is asked.
-#[allow(
-    clippy::inline_always,
-    clippy::too_many_lines,
-    reason = "one arm per kind"
-)]
+#[allow(clippy::inline_always)]
 #[inline(always)]
 fn domain_of_kind<L: Layout>(
     s: &State<L>,

@@ -42,10 +42,6 @@ pub(super) const fn narrows(kind: ChosenKind, filter: Filter) -> bool {
 /// Whether `choice` is one the engine asks: a secret choice among two or more creature types,
 /// one pick for each player, one of two or more tokens, a counter put or removed, or one of up to
 /// eight different card names.
-#[expect(
-    clippy::too_many_lines,
-    reason = "one exhaustive match, an arm per choice effect"
-)]
 pub(super) const fn choice(choice: &ChoiceEffect) -> Checked {
     match choice {
         ChoiceEffect::ChooseSecretly { kind, among } => {

@@ -203,7 +203,6 @@ impl Filter {
     /// spell's colors.
     /// [`Filter::SharesCreatureTypeWithThis`] counts as one too, since its reader passes the source's slot where it would pass X.
     /// So does [`Filter::EnchantedByAnother`], whose reader passes the source.
-    #[allow(clippy::too_many_lines, reason = "one arm per filter")]
     pub const fn stat_values(&self) -> usize {
         match self {
             Filter::Stat {

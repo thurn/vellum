@@ -9,10 +9,6 @@ use crate::effect::Objects;
 
 impl Ctx {
     /// What can't happen to a permanent, and how permanents untap, turn face up, crew and station.
-    #[allow(
-        clippy::too_many_lines,
-        reason = "one arm for each rule a card may change"
-    )]
     pub(super) fn permanent_restriction(&mut self, rule: &RuleChange, who: &str) -> String {
         match rule.what {
             // "You may choose not to untap this artifact during your untap step."

@@ -7,7 +7,6 @@ use super::super::super::{Neighbours, costs, leak};
 use super::super::chooser;
 use super::{amounts, zone_moves};
 
-#[allow(clippy::too_many_lines, reason = "one arm per amount")]
 pub(super) fn other(amount: Amount) -> Option<Neighbours<Amount>> {
     Some(match amount {
         Amount::CommanderCasts(who) => {

@@ -453,10 +453,6 @@ fn attack(def: &'static CardDef, place: Place, attacker: Permanent) -> Opening {
 
 /// Append these after every earlier opening. In particular, a play on which the
 /// original trigger does nothing can still expose a broader subject or timing.
-#[allow(
-    clippy::too_many_lines,
-    reason = "one arm for each event whose filter or subject another play tells apart"
-)]
 pub(in crate::derive) fn trigger_contrasts(def: &'static CardDef) -> Vec<Opening> {
     let mut out = Vec::new();
     for place in Place::of(def) {

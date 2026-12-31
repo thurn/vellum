@@ -191,7 +191,6 @@ fn counted_removal(part: CostPart) -> Neighbours<CostPart> {
     }
 }
 
-#[allow(clippy::too_many_lines, reason = "one arm per kind of cost part")]
 fn changes(part: CostPart) -> Neighbours<CostPart> {
     let number = |n, build: fn(u8) -> CostPart| {
         unsigned(n)

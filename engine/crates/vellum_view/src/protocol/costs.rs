@@ -273,7 +273,6 @@ pub(super) fn total_mana<L: Layout>(
 /// ([CR 601.2b](https://yawgatog.com/resources/magic-rules/#R6012b): "If the spell has
 /// alternative or additional costs that will be paid as it's being cast ... the player
 /// announces their intentions to pay any or all of those costs").
-#[allow(clippy::too_many_lines, reason = "one arm per casting option")]
 pub(super) fn casting_options(
     options: impl Iterator<Item = (CastingOption, Option<String>)>,
 ) -> Option<Msg> {

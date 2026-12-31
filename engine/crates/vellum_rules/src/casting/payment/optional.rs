@@ -59,7 +59,6 @@ pub(crate) use times::may_give_up_times;
 /// whether they paid, for a following "if you do" or "when you do".
 #[cold]
 #[inline(never)]
-#[allow(clippy::too_many_lines, reason = "one arm per shape of cost")]
 pub(crate) fn may_pay_instruction<L: Layout>(
     run: &mut Run<'_, '_, L>,
     who: Players,

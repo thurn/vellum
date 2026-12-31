@@ -8,7 +8,6 @@ use super::{
 impl Scope<'_> {
     /// The check of an instruction's entry alone, for those no earlier arm of
     /// [`Scope::instruction`] takes.
-    #[allow(clippy::too_many_lines)] // Each instruction is classified in one match.
     pub(super) const fn later_instruction(self, effect: &Effect) -> Checked {
         match effect {
             Effect::LoseLifeUnlessEach { cost, life, .. } => self.cost_each_time(cost, *life),

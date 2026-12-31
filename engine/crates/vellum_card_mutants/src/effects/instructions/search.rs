@@ -8,10 +8,6 @@ use super::super::super::targets::{Scope, filters_matching};
 use super::super::accepted;
 use crate::leak;
 
-#[allow(
-    clippy::too_many_lines,
-    reason = "one arm per search instruction, each with its filter and count"
-)]
 pub(super) fn neighbours(effect: Effect, add: &mut impl FnMut(Kind, String, Effect)) {
     match effect {
         Effect::Wish { filter } => {

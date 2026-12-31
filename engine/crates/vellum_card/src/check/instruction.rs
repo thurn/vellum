@@ -20,7 +20,6 @@ use crate::{Filter, PickLimit, TurnStep};
 
 impl Scope<'_> {
     /// One instruction without those it holds: its entry alone, and each of its operands.
-    #[allow(clippy::too_many_lines)] // Each instruction is classified in one match.
     #[allow(
         clippy::wildcard_enum_match_arm,
         reason = "`later_instruction` names every variant"

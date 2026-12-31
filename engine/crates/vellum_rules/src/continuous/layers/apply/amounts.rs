@@ -31,7 +31,6 @@ use crate::table::GameTable;
 /// The card table admits only amounts supported by `static_ability::read_amounts`.
 ///
 /// [CR 202.3]: https://yawgatog.com/resources/magic-rules/#R2023
-#[allow(clippy::too_many_lines)] // One arm per amount the layers read.
 #[allow(
     clippy::match_wildcard_for_single_variants,
     reason = "the guards pick amounts by shape"

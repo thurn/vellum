@@ -233,7 +233,6 @@ impl<L: Layout> Scene<'_, L> {
     /// objects are read.
     #[cold]
     #[inline(never)]
-    #[allow(clippy::too_many_lines, reason = "one arm for each quality")]
     pub(super) fn distinct(&self, quality: Quality, objects: Objects) -> i64 {
         // Counted when the cards arrived: one may have left since (see CR 608.2h).
         if quality == Quality::CardType

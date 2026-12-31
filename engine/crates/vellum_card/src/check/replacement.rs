@@ -33,10 +33,6 @@ impl Scope<'_> {
 
     /// [`Scope::rewrite`] of `replacement`, the ability's or the counters alone of one that enters
     /// with something else too.
-    #[expect(
-        clippy::too_many_lines,
-        reason = "one exhaustive match, a line per rewrite"
-    )]
     const fn rewritten(self, replacement: Option<&crate::Replacement>) -> Checked {
         match replacement {
             Some(replacement) if matches!(replacement.replaces, Replaced::ThisTurnedFaceUp) => {

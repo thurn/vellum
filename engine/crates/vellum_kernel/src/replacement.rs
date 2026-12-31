@@ -105,10 +105,6 @@ pub(crate) fn only_in_play(defs: &[&CardDef], replaces: &[Replaces]) -> Replaces
 
 /// The kinds of event that `abilities`, each of a face of `def` or granted by one, replace, or
 /// the first the engine cannot apply ([`check`]).
-#[allow(
-    clippy::too_many_lines,
-    reason = "every pair of event and rewrite is classified explicitly"
-)]
 fn kinds(
     def: &CardDef,
     abilities: &mut dyn Iterator<Item = &'static Ability>,

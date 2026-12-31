@@ -109,7 +109,6 @@ pub(super) fn activate_resolving<L: Layout>(
 /// they control an outlet: by hand under [`Payment::Manual`], else by plan, with the outlets
 /// and the mana abilities of the permanents they could sacrifice among the options. Each
 /// option keeps the rest payable, so the loop ends with the cost paid.
-#[allow(clippy::too_many_lines)]
 pub(in crate::casting) fn pay_resolving<L: Layout>(
     game: &mut Game<'_, L>,
     resolution: &mut Resolution<'_, L>,

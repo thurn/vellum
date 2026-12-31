@@ -114,10 +114,6 @@ impl Effect {
     /// it puts a +1/+1 counter on it, gives it a keyword, or gives it +N/+N with neither
     /// number negative. Such a target belongs on its controller's side even when the target's
     /// filter would allow either side.
-    #[expect(
-        clippy::too_many_lines,
-        reason = "The match classifies every instruction explicitly."
-    )]
     pub fn helps_target(&self, target: SpecIx) -> bool {
         let is_target = |objects: &Objects| *objects == Objects::Target(target);
         self.any(&|instruction| match instruction {

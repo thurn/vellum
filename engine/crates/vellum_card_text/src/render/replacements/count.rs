@@ -18,10 +18,6 @@ pub(in crate::render) enum Count {
 impl Count {
     /// The count `rewrite` makes: a `Plus` of 0 for a rewrite of no number, which no caller
     /// passes.
-    #[expect(
-        clippy::too_many_lines,
-        reason = "one exhaustive match, a line per rewrite"
-    )]
     pub(in crate::render) fn of(rewrite: Rewrite) -> Count {
         match rewrite {
             Rewrite::Multiply(n) => Count::Multiply(n),

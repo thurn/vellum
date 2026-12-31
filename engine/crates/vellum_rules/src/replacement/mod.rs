@@ -337,10 +337,6 @@ type Destinations<S> = Fixed<Option<(Source<S>, Destination<S>)>, MOST>;
 /// [CR 616.1c]: https://yawgatog.com/resources/magic-rules/#R6161c
 /// [CR 616.1e]: https://yawgatog.com/resources/magic-rules/#R6161e
 #[inline(never)]
-#[allow(
-    clippy::too_many_lines,
-    reason = "one step for each source of a replacement of a move, collected again after each"
-)]
 fn moving_with_replacements<L: Layout>(
     s: &mut State<L>,
     t: &GameTable,

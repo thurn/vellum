@@ -324,10 +324,6 @@ impl Reductions {
 /// [CR 613.1f]: https://yawgatog.com/resources/magic-rules/#R6131f
 #[cold]
 #[inline(never)]
-#[allow(
-    clippy::too_many_lines,
-    reason = "one arm per kind of ability and of source"
-)]
 fn reductions_in_force<L: Layout>(
     s: &State<L>,
     t: &GameTable,

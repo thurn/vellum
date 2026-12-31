@@ -165,7 +165,6 @@ pub(super) const fn misplaced_total(take: &Taken, top: u8) -> bool {
 /// cards face down or revealing and choosing among them, with the rest going to the bottom in a
 /// random order and nothing kept on top; putting one card back and the rest into its owner's
 /// graveyard; or putting all of them back in any order.
-#[allow(clippy::too_many_lines)] // One exhaustive match of what each way of taking cards allows.
 pub(super) const fn dig(effect: &Effect) -> Checked {
     let Effect::Dig {
         library,

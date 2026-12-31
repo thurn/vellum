@@ -96,7 +96,6 @@ pub(crate) fn mana_text(cost: ManaCost) -> Option<String> {
 /// What a dig takes, as the oracle exporter reads it: a count for "put [n] of them into your
 /// hand", `"MayReveal"` for "you may reveal a [filter] card from among them and put it into
 /// your hand", and the parts of any other choice.
-#[allow(clippy::too_many_lines)] // One arm for each way of taking cards.
 pub(crate) fn take_fact(take: Taken) -> Value {
     match take {
         Taken::None => Value::from(0),

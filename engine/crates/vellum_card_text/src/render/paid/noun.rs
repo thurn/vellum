@@ -83,7 +83,6 @@ impl Ctx {
     /// "the sacrificed creature", "the tapped creature" (see CR 608.2k). A cost with no such
     /// part, or one that takes any permanent or a choice between several kinds of permanent
     /// ("sacrifice another creature or artifact"), says "the sacrificed permanent".
-    #[allow(clippy::too_many_lines, reason = "one arm per action")]
     pub(in crate::render) fn paid_noun(&mut self, action: CostAction) -> String {
         // "Sacrifice this artifact and any number of creatures you control" put cards in graveyards.
         if action == CostAction::Sacrifice

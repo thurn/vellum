@@ -68,7 +68,6 @@ impl<L: Layout> Scene<'_, L> {
     }
 
     /// The value of `amount` before it is used, which may be below zero.
-    #[allow(clippy::too_many_lines)]
     pub(crate) fn value(&self, amount: Amount) -> Result<i64, Full> {
         Ok(match amount {
             Amount::Fixed(n) => i64::from(n),

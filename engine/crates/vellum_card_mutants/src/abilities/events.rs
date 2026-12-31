@@ -70,7 +70,6 @@ fn damage_event(event: TriggerEvent) -> TriggerEvent {
 }
 
 /// The neighbouring event of a trigger's, or `None` for an event that has none.
-#[allow(clippy::too_many_lines)] // One match, an arm per trigger event.
 pub(super) fn neighbour_event(trigger: &Trigger) -> Option<TriggerEvent> {
     use TriggerEvent as Event;
     // Choose an event with the same kind of subject, and prefer adjacent timing for

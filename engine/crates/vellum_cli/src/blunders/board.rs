@@ -104,7 +104,6 @@ fn give_emblems(s: &mut State, t: &GameTable, p: Seat, names: &[String]) -> Resu
 
 /// The state `b` describes, in the game of `t`, as `vellum_scenario` arranges its setups:
 /// every card starts in its owner's library and moves to its zone.
-#[allow(clippy::too_many_lines)] // A few lines per zone of the board, in order.
 pub fn arrange(t: &GameTable, b: &Board) -> Result<State, String> {
     let profile = with_stops(Profile::SMART, b.stops, seat(b.human)?);
     game::only_two_seats(t)?;

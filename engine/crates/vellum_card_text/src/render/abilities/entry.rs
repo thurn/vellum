@@ -12,10 +12,6 @@ use crate::render::words::{counted, number, with_article};
 
 impl Ctx {
     /// The keyword line of devour, exploit or fabricate, or `None` for any other ability.
-    #[allow(
-        clippy::too_many_lines,
-        reason = "exhaustive match over entry keyword effects"
-    )]
     pub(super) fn entry_keyword_line(
         &mut self,
         ability: &Ability,

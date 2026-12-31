@@ -132,7 +132,6 @@ fn counted_objects(which: Objects) -> Neighbours<Objects> {
 }
 
 /// [`amounts`], recording no site for `amount` itself (inner operands still record their own).
-#[allow(clippy::too_many_lines)]
 pub(in super::super) fn other_amounts(amount: Amount) -> Neighbours<Amount> {
     match amount {
         Amount::Fixed(n) => {

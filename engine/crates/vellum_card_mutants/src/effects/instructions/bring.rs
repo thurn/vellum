@@ -7,10 +7,6 @@ use vellum_card::{Bring, Effect, Players};
 use super::super::super::operands::{objects_in, objects_of, recipients};
 use super::Kind;
 
-#[allow(
-    clippy::too_many_lines,
-    reason = "one exhaustive match, an arm per instruction"
-)]
 pub(super) fn neighbours(bring: Bring, add: &mut impl FnMut(Kind, String, Effect)) {
     match bring {
         Bring::ExileUntilLeaves { objects, anchor } => {

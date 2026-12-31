@@ -98,7 +98,6 @@ fn timing_capabilities(face: &Face) -> Capabilities {
 }
 
 /// The capabilities that come from a face's casting options, costs and permissions.
-#[allow(clippy::too_many_lines)] // One exhaustive match, a line per option.
 pub(super) fn casting_capabilities(face: &Face) -> Capabilities {
     let searching = face.permits_cast_while_searching();
     let mut found = Capabilities::when(searching, Capability::CastWhileSearching)

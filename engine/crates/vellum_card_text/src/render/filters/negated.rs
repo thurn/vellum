@@ -82,7 +82,6 @@ impl Ctx {
     }
 
     /// Adds what "not [filter]" says: "nonland", "untapped", "you don't control".
-    #[allow(clippy::too_many_lines)] // One exhaustive match, an arm per filter.
     pub(super) fn add_not(&mut self, noun: &mut Noun, filter: Filter, kind: Kind) {
         match filter {
             Filter::Types(set) => noun

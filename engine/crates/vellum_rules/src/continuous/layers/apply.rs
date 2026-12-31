@@ -432,7 +432,6 @@ fn lose_ward<L: Layout>(s: &mut Rederive<'_, L>, t: &GameTable, i: usize) -> Res
 /// nothing, and inlined into the recompute it costs the rollout benchmark 0.07% of its
 /// instructions.
 #[inline(never)]
-#[allow(clippy::too_many_lines, reason = "one arm per change")]
 fn modify<L: Layout>(
     t: &GameTable,
     derived: &mut [Derived<L>],

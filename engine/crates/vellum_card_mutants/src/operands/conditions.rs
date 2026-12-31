@@ -40,7 +40,6 @@ fn build_compound(parts: Vec<Condition>, any: bool) -> Condition {
     }
 }
 
-#[allow(clippy::too_many_lines, reason = "one arm per condition")]
 fn parts_with(
     condition: Condition,
     rebuild: &dyn Fn(Condition) -> Condition,
@@ -353,7 +352,6 @@ fn parts_with(
     }
 }
 
-#[allow(clippy::too_many_lines, reason = "one arm per condition")]
 fn player_condition_parts(
     condition: Condition,
     rebuild: &dyn Fn(Condition) -> Condition,

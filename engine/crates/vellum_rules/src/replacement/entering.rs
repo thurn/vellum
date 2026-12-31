@@ -152,10 +152,6 @@ pub(crate) fn entering_player<L: Layout>(
     clippy::disallowed_methods,
     reason = "reads the face the permanent enters with (see CR 614.12)"
 )]
-#[allow(
-    clippy::too_many_lines,
-    reason = "one exhaustive match, a line per rewrite of entering"
-)]
 pub(super) fn entering<L: Layout>(
     s: &mut State<L>,
     t: &GameTable,

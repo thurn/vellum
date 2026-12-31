@@ -89,7 +89,6 @@ pub(super) fn group<L: Layout, const ALL: bool>(
 
 /// The remaining filters of [`Evaluate::matches_wide`], away from the common tests and loops.
 #[inline(never)]
-#[allow(clippy::too_many_lines, reason = "one arm per filter")]
 pub(super) fn combined<L: Layout>(
     filter: &Filter,
     s: &State<L>,

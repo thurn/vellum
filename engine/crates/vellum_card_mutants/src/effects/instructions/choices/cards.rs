@@ -13,7 +13,6 @@ use super::in_each_graveyard;
 use super::{Kind, objects_in};
 
 /// Neighbours for the arms of [`ChoiceEffect`] that `super::neighbours` sends here.
-#[allow(clippy::too_many_lines, reason = "one arm per choice")]
 pub(super) fn neighbours(choice: ChoiceEffect, add: &mut impl FnMut(Kind, String, Effect)) {
     #[allow(
         clippy::wildcard_enum_match_arm,

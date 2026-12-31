@@ -1070,7 +1070,6 @@ mod combat_and_type_choices {
     }
 
     #[test]
-    #[allow(clippy::too_many_lines, reason = "drives full 3-player combat")]
     fn descendants_fury_groups_by_damaged_player_and_excludes_removed_attacker() {
         let (t, mut s) = setup(3);
         let mut x = Scratch::recording();

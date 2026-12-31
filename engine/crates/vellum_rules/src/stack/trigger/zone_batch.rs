@@ -29,10 +29,6 @@ use vellum_card::{Types, ZoneMoves};
 /// [CR 603.2c]: https://yawgatog.com/resources/magic-rules/#R6032c
 #[cold]
 #[inline(never)]
-#[allow(
-    clippy::too_many_lines,
-    reason = "one pass over the listeners of a batch"
-)]
 pub(crate) fn match_batched_graveyard<L: Layout>(
     s: &mut State<L>,
     t: &GameTable,

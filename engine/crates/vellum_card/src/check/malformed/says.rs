@@ -6,7 +6,6 @@ impl Malformed {
     /// What is wrong and what to change in the card file, as the build failure says it. A
     /// card writer reads it with the card file open, so it names the builder, the entry or
     /// the field to change.
-    #[allow(clippy::too_many_lines)] // One exhaustive match, a message per variant.
     pub const fn says(self) -> &'static str {
         match self {
             Malformed::Flanking => {

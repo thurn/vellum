@@ -71,7 +71,6 @@ pub(super) fn lists_unpriced<L: Layout>() -> bool {
     crate::mana::approximate::take() && std::mem::size_of::<L::Mana>() == 1
 }
 
-#[allow(clippy::too_many_lines)]
 fn decision_of<L: Layout>(
     s: &State<L>,
     t: &GameTable,

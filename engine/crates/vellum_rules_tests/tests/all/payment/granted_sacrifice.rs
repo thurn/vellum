@@ -375,7 +375,6 @@ fn verify_manual(
     steps
 }
 
-#[allow(clippy::too_many_lines)]
 /// `cradle` is the land that makes a counted amount of mana for a price.
 fn run_generated_boards(with_priced_source: bool, cradle: &'static str, seed: u64) {
     static CARDS: CardTable = CardTable::new(&[

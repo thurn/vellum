@@ -14,7 +14,6 @@ impl Ctx {
     /// A cost part that acts on objects its payer chooses: "sacrifice another creature",
     /// "exile a blue card from your hand", "tap any number of untapped creatures you
     /// control with total power 5 or greater".
-    #[allow(clippy::too_many_lines, reason = "one arm per action and zone")]
     pub(super) fn chosen(&mut self, action: CostAction, chosen: Chosen) -> Option<String> {
         if let CostAction::PutCounters(kind, n) = action {
             return self.put_counters(kind, n, chosen);

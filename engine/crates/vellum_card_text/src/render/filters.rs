@@ -163,7 +163,6 @@ impl Ctx {
     }
 
     /// Adds what `filter` says to `noun`: each entry's template.
-    #[allow(clippy::too_many_lines)] // One exhaustive match, an arm per filter.
     pub(super) fn add(&mut self, noun: &mut Noun, filter: Filter, kind: Kind) {
         match filter {
             // The zone of `Filter::InZone` is the noun's own ("card in your graveyard"), which

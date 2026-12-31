@@ -71,11 +71,7 @@ pub fn matches_cast_face_counting(
 /// of a split card count. `double_faced` says whether a card read outside the game is, which no
 /// face says: a face read on its own is not. `x` is the value a filter's X reads, and `x_paid` the value of X in
 /// the mana cost.
-#[allow(
-    clippy::too_many_lines,
-    clippy::too_many_arguments,
-    reason = "one arm per filter"
-)]
+#[allow(clippy::too_many_arguments)]
 fn matches_printed(
     filter: &Filter,
     front: &Face,

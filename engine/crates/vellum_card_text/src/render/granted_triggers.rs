@@ -63,7 +63,6 @@ impl Ctx {
     }
 
     /// [`Ctx::grant_trigger`] without the player it is about.
-    #[expect(clippy::too_many_lines, reason = "one arm per duration lead")]
     fn granted_trigger(&mut self, ability: AbilityIx) -> Vec<String> {
         let granted = self
             .face

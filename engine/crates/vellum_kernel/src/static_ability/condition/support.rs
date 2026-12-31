@@ -8,7 +8,6 @@ use super::{asked_of_top, counted, during_supported, flag_compared, turn_of};
 use crate::static_ability::read_by_the_layers;
 
 /// Whether [`holds`](super::holds) reads `condition`.
-#[allow(clippy::too_many_lines, reason = "one arm per condition")]
 pub(crate) fn supported(condition: &Condition) -> bool {
     match condition {
         Condition::Paid(_)

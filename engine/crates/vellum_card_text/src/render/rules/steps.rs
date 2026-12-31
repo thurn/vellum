@@ -162,7 +162,6 @@ pub(super) fn search_ban(rule: &RuleChange, who: &str) -> String {
 }
 
 /// Renders opponent-controlled rule restrictions and hexproof bypasses.
-#[allow(clippy::too_many_lines, reason = "one arm per rule change")]
 pub(super) fn opponent_rule(ctx: &mut Ctx, what: Governed) -> String {
     match what {
         Governed::CantSearchLibraryByOpponents => {

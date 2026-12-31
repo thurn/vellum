@@ -39,7 +39,6 @@ impl Ctx {
     /// A change to a rule of the game, such as "each opponent can cast spells only any time
     /// they could cast a sorcery" or "you may cast sorcery spells as though they had flash"
     /// ([CR 613.11](https://yawgatog.com/resources/magic-rules/#R61311)).
-    #[allow(clippy::too_many_lines)] // One arm per rule a card may change.
     pub(super) fn rule_change(&mut self, rule: &RuleChange) -> String {
         if let Some(text) = self.parity_restriction(rule) {
             return text;

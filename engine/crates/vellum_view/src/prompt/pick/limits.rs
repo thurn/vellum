@@ -110,7 +110,6 @@ fn times(picked: &[Subject], on: ObjectId) -> usize {
 }
 
 impl Limit {
-    #[allow(clippy::too_many_lines, reason = "one arm per limit")]
     pub(super) fn open<L: Layout>(table: &Table<'_, L>, eligible: &[Subject]) -> Self {
         let Some(d) = table.d else { return Self::None };
         let cards = eligible.iter().filter_map(|&on| {

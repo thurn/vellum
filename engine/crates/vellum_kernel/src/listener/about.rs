@@ -25,10 +25,6 @@ pub(super) enum About {
 }
 
 /// What the trigger's event happens to, and whether it names a player.
-#[allow(
-    clippy::too_many_lines,
-    reason = "every kind of trigger is classified explicitly"
-)]
 pub(super) fn watched(
     classified: ClassifiedTrigger,
     trigger: &Trigger,

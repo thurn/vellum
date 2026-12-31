@@ -44,10 +44,6 @@ impl Ctx {
 /// The search reads each subtype through the same text changes ([CR 612.1]).
 ///
 /// [CR 612.1]: https://yawgatog.com/resources/magic-rules/#R6121
-#[allow(
-    clippy::too_many_lines,
-    reason = "one exhaustive match, a line per filter"
-)]
 fn typecycling_type(filter: Filter, words: &Words) -> String {
     match filter {
         Filter::SubtypeWord(word) => word.read(words).name().to_owned(),

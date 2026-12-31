@@ -367,7 +367,7 @@ pub(super) fn pays_from_state_memo<L: Layout>(
 
 /// [`pays_from_state_with`] with the pool and any unplayed land already counted in `base`,
 /// remembering the answer of a search in `memo` when one is given.
-#[allow(clippy::too_many_arguments, clippy::too_many_lines)]
+#[allow(clippy::too_many_arguments)]
 pub(super) fn pays_from_units_with<L: Layout>(
     mut base: RichSupply,
     sources: &Sources<L>,

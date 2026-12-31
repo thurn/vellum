@@ -517,7 +517,6 @@ impl Ctx {
     /// [alternative], otherwise [instruction]", where the two differ only in their numbers:
     /// the same base power and toughness, or twice the damage. Or in the flashback cost they give
     /// ([`Ctx::flashback_instead_if`]).
-    #[allow(clippy::too_many_lines, reason = "one arm per wording")]
     pub(super) fn instead_of_same(
         &mut self,
         condition: Condition,

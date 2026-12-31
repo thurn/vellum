@@ -55,7 +55,6 @@ impl Ctx {
 
     /// A rendering of an ability with no face to read: it refers to itself as "this spell"
     /// or "this permanent".
-    #[allow(clippy::too_many_lines, reason = "one line per field")]
     pub(super) fn bare(kind: AbilityKind) -> Ctx {
         Ctx {
             face: None,

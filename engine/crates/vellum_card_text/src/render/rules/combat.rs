@@ -16,7 +16,6 @@ impl Ctx {
     /// A combat requirement, restriction or cost to attack, said of the creatures it is about
     /// or, of a cost to attack, of the players `who` it protects: "All creatures able to block
     /// this creature do so.", "No more than one creature can attack each combat."
-    #[allow(clippy::too_many_lines)] // One exhaustive match, an arm per rule.
     pub(super) fn combat_rule(&mut self, what: Governed, who: &str) -> String {
         match what {
             Governed::MustBlock(objects) => {

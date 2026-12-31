@@ -170,7 +170,6 @@ impl Holes<'_> {
     }
 
     /// The words of a purpose of the picks and looks, or None for another.
-    #[allow(clippy::too_many_lines)]
     fn moved(&self, prompt: &Prompt, zone: Option<Zone>) -> Option<Said> {
         let Prompt {
             purpose,

@@ -41,10 +41,6 @@ impl Ctx {
 
     /// "Search your library for a basic land card, reveal it, put it into your hand, then
     /// shuffle" ([CR 701.23](https://yawgatog.com/resources/magic-rules/#R70123)).
-    #[allow(
-        clippy::too_many_lines,
-        reason = "one arm for each place a found card goes"
-    )]
     pub(in crate::render) fn search(
         &mut self,
         player: Players,

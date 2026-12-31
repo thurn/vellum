@@ -59,7 +59,6 @@ pub(in crate::casting) fn chosen_for_player<L: Layout>(
 }
 
 /// The open question of the machine.
-#[allow(clippy::too_many_lines, reason = "one exhaustive match over the steps")]
 pub(crate) fn decision<L: Layout>(
     s: &State<L>,
     t: &GameTable,
@@ -228,7 +227,6 @@ pub(crate) fn announce_chosen<L: Layout>(
 }
 
 /// Applies an answer to the machine's question: an option, or an object for a target.
-#[allow(clippy::too_many_lines)]
 pub(crate) fn perform<L: Layout>(
     s: &mut State<L>,
     t: &GameTable,

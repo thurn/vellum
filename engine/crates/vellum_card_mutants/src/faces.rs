@@ -277,7 +277,6 @@ fn other_entering_counters(
     }
 }
 
-#[allow(clippy::too_many_lines, reason = "one arm per casting option")]
 fn casting_option_parts(
     face: &Face,
     index: usize,

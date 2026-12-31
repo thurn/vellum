@@ -4,7 +4,6 @@
 use super::*;
 use crate::protocol::{DoorSide, ExileCastKind};
 
-#[allow(clippy::too_many_lines)] // One act per case.
 pub(super) fn individual_acts() -> BTreeSet<String> {
     let table = Table::empty(20);
     let mut beginning = Table::empty(20);

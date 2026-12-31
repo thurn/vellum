@@ -49,7 +49,6 @@ impl<L: Layout> State<L> {
     }
 
     /// Hashes this game's position, with the budgets or without them ([`State::canonical_hash`]).
-    #[allow(clippy::too_many_lines, reason = "a line for every field of the state")]
     pub(crate) fn hash_position<H: std::hash::Hasher>(&self, h: &mut H, with_budgets: bool) {
         use std::hash::Hash;
         let State {

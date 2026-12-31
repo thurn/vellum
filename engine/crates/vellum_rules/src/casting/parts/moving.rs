@@ -450,10 +450,6 @@ impl<L: Layout> Payment<'_, L> {
         Ok(false)
     }
 
-    #[allow(
-        clippy::too_many_lines,
-        reason = "one arm for each kind of cost or move"
-    )]
     fn remaining_fit(
         &self,
         s: &State<L>,

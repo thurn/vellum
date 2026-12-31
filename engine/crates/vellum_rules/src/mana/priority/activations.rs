@@ -63,7 +63,6 @@ pub(super) fn tapped_sacrifice<L: Layout>(
     })
 }
 
-#[allow(clippy::too_many_lines)] // One pass over the ways a source is offered.
 pub(super) fn add_activations<L: Layout, const AT_PRIORITY: bool>(
     s: &State<L>,
     t: &GameTable,

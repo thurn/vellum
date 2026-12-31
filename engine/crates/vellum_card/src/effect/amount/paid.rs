@@ -4,7 +4,6 @@ use super::{Amount, DividedTotal, PaidAmount};
 
 impl Amount {
     /// Whether it reads what a cost took ([`Objects::Paid`]).
-    #[allow(clippy::too_many_lines, reason = "one arm per amount")]
     pub const fn names_paid(&self) -> bool {
         match self {
             Amount::Paid(PaidAmount::TotalPowerPaid) => true,

@@ -207,7 +207,6 @@ fn put_in_random_order<L: Layout>(
 /// [CR 609.3]: https://yawgatog.com/resources/magic-rules/#R6093
 /// [CR 401.4]: https://yawgatog.com/resources/magic-rules/#R4014
 #[allow(clippy::too_many_arguments)]
-#[allow(clippy::too_many_lines)] // One exhaustive match, an arm per way of taking cards.
 pub fn dig<L: Layout>(
     run: &mut Run<'_, '_, L>,
     player: Seat,

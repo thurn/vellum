@@ -312,10 +312,6 @@ fn exile_cost_picker_follows_mana_and_cancel_restores_payment() {
 }
 
 #[test]
-#[allow(
-    clippy::too_many_lines,
-    reason = "one scenario, set up and then checked step by step"
-)]
 fn cancelling_an_activation_restores_the_cards_available_to_pay_it() {
     use vellum_card::definition::card;
     use vellum_card::effect::build::{gain_life, you};

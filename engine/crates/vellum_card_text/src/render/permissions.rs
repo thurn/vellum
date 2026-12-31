@@ -417,10 +417,6 @@ impl Ctx {
     }
 
     /// A rule change from a resolving spell or ability, with how long it lasts.
-    #[allow(
-        clippy::too_many_lines,
-        reason = "one case per wording of a rule change"
-    )]
     pub(super) fn change_rule(&mut self, rule: &RuleChange, duration: Duration) -> Vec<String> {
         let next = self.during_next_turn(rule, duration);
         let lock = next.or_else(|| self.untap_lock(rule, duration));

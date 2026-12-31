@@ -13,10 +13,6 @@ use super::super::{RuleKind, Unchecked};
 use super::for_controller;
 
 /// [`super::of_combat`] for a rule about blocking or of being blocked.
-#[allow(
-    clippy::too_many_lines,
-    reason = "every combat rule change is classified explicitly"
-)]
 pub(super) fn of(rule: &RuleChange) -> Result<RuleKind, Unchecked> {
     #[allow(
         clippy::wildcard_enum_match_arm,

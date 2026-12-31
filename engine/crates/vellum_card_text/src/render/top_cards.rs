@@ -150,7 +150,6 @@ impl Ctx {
         self.library_cards(player, count, "bottom")
     }
 
-    #[allow(clippy::too_many_lines, reason = "one arm per amount")]
     fn library_cards(&mut self, player: Players, count: Amount, end: &str) -> String {
         // A sum is said after the library, as X: "the top X cards of your library, where X is
         // one plus the mana value of the sacrificed artifact".

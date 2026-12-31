@@ -29,7 +29,6 @@ pub(super) fn chosen_by<L: Layout>(s: &Rederive<'_, L>, by: Reader) -> Option<cr
 
 /// Whether the permanent at battlefield position `i` passes `filter` using the layer results so
 /// far. Layers do not change tapped status or mana value, so those are read from the object.
-#[allow(clippy::too_many_lines, reason = "one arm per filter")]
 pub(super) fn passes<L: Layout>(
     s: &Rederive<'_, L>,
     t: &GameTable,
@@ -490,7 +489,6 @@ pub(super) fn any<L: Layout>(
 /// The characteristics `filter` reads of a permanent's layer results ([`passes`]): whether it
 /// is tapped or attacking, is a token, its name and its mana value are the object's, which no layer after
 /// the first changes.
-#[allow(clippy::too_many_lines, reason = "one arm per filter")]
 pub(crate) fn filter_reads(filter: Filter) -> Characteristics {
     match filter {
         Filter::Any

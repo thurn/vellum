@@ -35,7 +35,6 @@ impl<L: Layout> Scene<'_, L> {
     }
 
     /// Reads a resolving condition, where an unrepresentable quantity stalls the layout.
-    #[allow(clippy::too_many_lines, reason = "one arm for each kind of condition")]
     pub(crate) fn try_holds(&self, condition: &Condition) -> Result<bool, Full> {
         Ok(match *condition {
             Condition::AbilityNotUsedThisTurn => self

@@ -96,7 +96,6 @@ impl Ctx {
     /// A condition, as it follows "if" or "as long as": "you do", "it was kicked", "an
     /// opponent controls more lands than you", "there are five or more cards in your
     /// graveyard".
-    #[allow(clippy::too_many_lines)] // One arm per condition, each a line or few.
     pub(super) fn condition(&mut self, condition: Condition) -> String {
         if let Some(text) =
             (self.another_than_those_and_this(condition)).or_else(|| Self::owns_in_exile(condition))

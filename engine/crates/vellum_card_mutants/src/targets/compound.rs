@@ -56,7 +56,6 @@ pub(super) fn compound_parts(
     out
 }
 
-#[allow(clippy::too_many_lines, reason = "one arm per filter")]
 pub(super) fn not_parts(
     inner: &'static Filter,
     scope: Scope,

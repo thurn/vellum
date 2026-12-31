@@ -7,7 +7,6 @@ use crate::trigger::{Dealing, DealtTo, TriggerEvent};
 
 impl Ctx {
     /// The clauses of an instruction about the cards of a library or hand.
-    #[allow(clippy::too_many_lines)] // A line or two per instruction.
     pub(super) fn library_clauses(&mut self, effect: &Effect) -> Vec<String> {
         match *effect {
             Effect::Search {

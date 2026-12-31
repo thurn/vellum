@@ -76,7 +76,6 @@ pub(super) fn recipes(event: Trigger, acts: Acts, filter: Filter) -> Vec<Recipe>
 /// A permanent's acts are played by player 0 only. The opponent starts with creatures of their
 /// own, so their crew or saddle payment would be a choice among several creatures, which
 /// neither oracle harness answers yet; player 0's is the card alone, or a vanilla 2/2.
-#[allow(clippy::too_many_lines, reason = "each act has an arm of its own")]
 pub(super) fn act(def: &'static CardDef, place: Place, player: Seat, act: Act) -> Option<Opening> {
     if player != P0 && Acts::OBJECTS.has(act) {
         return None;

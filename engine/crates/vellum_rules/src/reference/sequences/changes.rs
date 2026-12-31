@@ -75,11 +75,7 @@ pub(super) fn colored_as(color: u8, kinds: u8) -> u8 {
 
 /// Reads fixed additions, same-type additions, multipliers, and replacements independently
 /// of the engine's solver. Counts beyond the reference's byte representation are skipped.
-#[allow(
-    clippy::disallowed_methods,
-    clippy::too_many_lines,
-    reason = "reads the source card's printed face to look up the ChangeMana instruction data"
-)]
+#[allow(clippy::disallowed_methods, reason = "reads the source card's printed face to look up the ChangeMana instruction data")]
 pub(in crate::reference) fn live_mana_changes<L: Layout>(
     s: &State<L>,
     t: &GameTable,

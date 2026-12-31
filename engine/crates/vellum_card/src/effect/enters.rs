@@ -7,7 +7,6 @@ use crate::filter::Filter;
 
 /// Whether `filter` requires the Basic supertype: a basic land never chooses as it enters
 /// and is never an Aura.
-#[allow(clippy::too_many_lines, reason = "one arm per filter")]
 fn requires_basic(filter: Filter) -> bool {
     match filter {
         Filter::Supertypes(s) => s.contains(Supertypes::BASIC),
@@ -223,7 +222,6 @@ impl Effect {
 
     /// Whether this instruction, not one inside it, may put a permanent onto the battlefield.
     /// One that does so only later, as a delayed trigger does, does not: that resolves apart.
-    #[allow(clippy::too_many_lines)] // One exhaustive match, a line per instruction.
     pub fn enters_itself(&self) -> bool {
         match *self {
             Effect::Keyword(keyword) => keyword.enters_itself(),

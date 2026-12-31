@@ -227,7 +227,6 @@ pub(super) fn reference_sequences_with<L: Layout>(
 /// ability with the tap symbol or the untap symbol in its activation cost can't be activated
 /// unless the creature has been under its controller's control continuously since their most
 /// recent turn began."
-#[allow(clippy::too_many_lines)]
 fn activations<L: Layout>(
     s: &State<L>,
     t: &GameTable,

@@ -56,7 +56,6 @@ pub(super) use subject::subject_of;
 impl Ctx {
     /// Each instruction's clauses in turn, with adjacent instructions joined where Oracle
     /// text puts them in one sentence.
-    #[allow(clippy::too_many_lines)] // One chain of joins, then one loop over them.
     pub(super) fn sequence(&mut self, effects: &[Effect]) -> Vec<String> {
         // [`Effect::OwnersPut`] has no words of its own, and the sentences below read the steps
         // beside one another, so they read the instruction inside it.
@@ -398,7 +397,6 @@ impl Ctx {
 
     /// Render an instruction whose wording can depend on the preceding instruction, and on
     /// `made`, the instruction whose outcome "those" names.
-    #[allow(clippy::too_many_lines)] // One match, an arm per pair of instructions.
     fn sequence_step(
         &mut self,
         previous: Option<&Effect>,

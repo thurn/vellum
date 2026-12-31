@@ -72,7 +72,6 @@ impl Ctx {
     }
 
     #[allow(clippy::too_many_arguments)]
-    #[allow(clippy::too_many_lines)] // One sentence shape per way of taking cards.
     fn dig_clauses(
         &mut self,
         player: Players,

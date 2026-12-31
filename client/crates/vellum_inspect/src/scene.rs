@@ -161,7 +161,7 @@ impl Scene {
     /// # Errors
     ///
     /// When the scene cannot be opened in the given seat.
-    #[allow(clippy::too_many_arguments, clippy::too_many_lines)]
+    #[allow(clippy::too_many_arguments)]
     pub fn open_with_settings(
         name: &str,
         seat: Side,

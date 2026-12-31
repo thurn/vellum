@@ -80,7 +80,6 @@ pub(crate) fn add_instruction<L: Layout>(
 /// A term of several kinds adds the kind its activator chose as they activated the ability,
 /// which must be one of them: the payments that choose a kind for each unit apart plan with
 /// the terms themselves. The outcome is the mana added.
-#[allow(clippy::too_many_lines, reason = "one arm per kind of mana")]
 pub(crate) fn add_product_instruction<L: Layout>(
     run: &mut Run<'_, '_, L>,
     players: Players,

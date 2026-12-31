@@ -250,7 +250,6 @@ impl Scope<'_> {
 
     /// Checks `filter` as what a set of objects accepts ([`Objects::All`],
     /// [`Objects::Matching`]).
-    #[allow(clippy::too_many_lines, reason = "one arm per filter")]
     pub(in crate::check) const fn set_filter(self, filter: &Filter) -> Checked {
         let chosen = filter.chosen_values();
         if self.casting() && chosen > 0 {

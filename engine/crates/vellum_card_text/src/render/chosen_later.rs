@@ -13,7 +13,6 @@ use crate::effect::{Amount, Arrival, ChoiceEffect, CounterChoice, Effect, Object
 use crate::filter::Filter;
 
 impl Ctx {
-    #[allow(clippy::too_many_lines, reason = "one arm per choice")]
     pub(super) fn later_choice(&mut self, choice: &ChoiceEffect) -> String {
         match *choice {
             ChoiceEffect::ChooseOneOfEach { among, .. } => {

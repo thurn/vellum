@@ -429,10 +429,6 @@ impl Scope<'_> {
         .held(effect)
     }
 
-    #[allow(
-        clippy::too_many_lines,
-        reason = "one arm per way of holding instructions"
-    )]
     const fn held(self, effect: &Effect) -> Result<Moved, Malformed> {
         // What each player picks among may name them as "that player".
         let own = Scope {

@@ -258,7 +258,6 @@ impl<L: Layout> State<L> {
     ///
     /// Every field of the state is named here, so a new field does not compile until it says
     /// whether it fits, as [`Relayout`] would otherwise panic on it.
-    #[allow(clippy::too_many_lines)] // A line for every field of the state.
     pub fn fits<M: Layout>(&self, t: &GameTable) -> Result<(), Misfit> {
         let State {
             // Each has a slot at its place in `M` ([`State::fits_slots`]).
@@ -512,10 +511,6 @@ impl<L: Layout> State<L> {
         Self::fits_pending::<M>(&self.pending)
     }
 
-    #[allow(
-        clippy::too_many_lines,
-        reason = "one exhaustive match, an arm per question"
-    )]
     fn fits_pending<M: Layout>(pending: &Pending<L>) -> Result<(), Misfit> {
         match pending {
             Pending::ManaAction(action) => {

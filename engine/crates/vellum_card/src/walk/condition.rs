@@ -6,7 +6,6 @@ use crate::effect::Objects;
 
 impl Condition {
     /// Calls `visit` with this condition and then with every part inside it.
-    #[allow(clippy::too_many_lines)] // One exhaustive match, an arm per condition.
     pub fn walk(&self, visit: Visit) {
         visit(Node::Condition(self));
         match self {

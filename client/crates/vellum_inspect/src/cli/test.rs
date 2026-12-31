@@ -136,7 +136,6 @@ fn resolve_variant(options: &Options, prefix: &str) -> Result<(Locale, FontScale
     Ok((locale, font_scale))
 }
 
-#[allow(clippy::too_many_lines)]
 fn audit(options: &Options, prefix: &str) -> Result<Printed, Usage> {
     let (mode, windows) = switches(options)?;
     let (locale, font_scale) = resolve_variant(options, prefix)?;

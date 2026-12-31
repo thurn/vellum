@@ -93,7 +93,6 @@ pub(super) const fn reorders(effect: &Effect) -> bool {
 
 /// Whether Oracle text joins two instructions with ", then": "draw a card, then discard a
 /// card", "shuffles ... into their library, then draws seven cards".
-#[allow(clippy::too_many_lines, reason = "one arm per pair of instructions")]
 pub(super) fn joined_by_then(before: &Effect, after: &Effect) -> bool {
     if let (Effect::Exile(_), Effect::PutOntoBattlefield(onto)) = (before, after) {
         return onto.objects == Objects::Those;
@@ -378,7 +377,6 @@ const fn gains_excess_damage(effect: &Effect) -> bool {
 /// Whether Oracle text joins two instructions with "and": a player losing life and you
 /// gaining it, one player gaining life and getting counters, creating tokens and exiling cards,
 /// or putting counters on something and drawing a card (Yawgmoth, Thran Physician).
-#[allow(clippy::too_many_lines)] // One match, a pattern per pair of instructions.
 pub(super) fn joined_by_and(before: &Effect, after: &Effect, following: Option<&Effect>) -> bool {
     if let (
         Effect::GainLife { player: first, .. },

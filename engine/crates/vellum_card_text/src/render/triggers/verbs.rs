@@ -22,7 +22,6 @@ impl Ctx {
     }
 
     /// What happens to the object: "enters", "dies", "attacks", "deals combat damage to a player".
-    #[allow(clippy::too_many_lines)]
     pub(in crate::render) fn event_verb(&mut self, trigger: &Trigger) -> String {
         match trigger.event {
             TriggerEvent::Enters if trigger.batched || self.paired_this(trigger) => {

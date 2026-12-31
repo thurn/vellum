@@ -16,10 +16,6 @@ use super::{Kind, leak};
 /// Ward reads the cost on the ability. A change of targets can name only a spell
 /// or ability on the stack, control is gained only of a target spell, and rebound is given only to the spell that triggered. When there
 /// is no other target, omit the instruction.
-#[expect(
-    clippy::too_many_lines,
-    reason = "one arm per entry of the vocabulary that has fields to change"
-)]
 pub(super) fn on_stack(instruction: StackEffect, add: &mut impl FnMut(Kind, String, Effect)) {
     let mut found = Vec::new();
     if let StackEffect::GainControl { of } = instruction {
@@ -310,7 +306,6 @@ pub(super) fn permit_free_for(effect: &Effect, add: &mut impl FnMut(Kind, String
 
 /// "During your turn", dropped, and waterbending for the mana value replaced by a free cast and
 /// by the mana cost. Mana of any type for the spell becomes mana of its own colors.
-#[allow(clippy::too_many_lines, reason = "one step for each term")]
 fn other_terms(terms: CastTerms) -> Vec<(&'static str, CastTerms)> {
     let mut out = Vec::new();
     if terms.mandatory {

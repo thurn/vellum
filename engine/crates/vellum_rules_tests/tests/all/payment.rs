@@ -1175,7 +1175,6 @@ static TEST_SWAMP_COUNT_LAND: CardDef = CardDef {
 /// `Payment::Manual` agree with `reference_sequences` across 200 seeded boards of up to four
 /// priced sources and six lands.
 #[test]
-#[allow(clippy::too_many_lines)]
 fn rich_pays_and_plans_agree_with_reference_sequences_on_generated_boards() {
     static CARDS: CardTable = CardTable::new(&[
         &LAND,
@@ -1371,7 +1370,6 @@ fn rich_pays_and_plans_agree_with_reference_sequences_on_generated_boards() {
 /// A mana ability whose term counts permanents on the battlefield ("for each Swamp you control")
 /// evaluates the count for the board as it stands, both unpriced and priced.
 #[test]
-#[allow(clippy::too_many_lines)]
 fn counted_mana_ability_reads_the_board() {
     static CARDS: CardTable = CardTable::new(&[
         &TEST_SWAMP,
@@ -1529,7 +1527,6 @@ static TEST_TUNDRA: CardDef = CardDef {
 /// On 200 seeded boards with one or two live mana-changing effects, the solver's payability,
 /// plans (both `KeepMostPayable` and `Greedy`), and `Payment::Manual` agree with `reference_sequences`.
 #[test]
-#[allow(clippy::too_many_lines)]
 fn reference_agrees_with_mana_changes_on_200_seeded_boards() {
     static CARDS: CardTable = CardTable::new(&[
         &LAND,
@@ -2389,7 +2386,6 @@ fn mana_flare_two_type_land_asks_choice_at_priority() {
 /// the solver's payability, plans (`KeepMostPayable` and `Greedy`), and `Payment::Manual` agree
 /// with `reference_sequences`.
 #[test]
-#[allow(clippy::too_many_lines)]
 fn reference_agrees_with_permanent_mana_changes_on_200_seeded_boards() {
     static CARDS: CardTable = CardTable::new(&[
         &LAND,
@@ -2896,7 +2892,6 @@ fn zero_output_mana_activation_adds_no_extra_mana() {
 /// Tundra, Island, Mana Flare, and tapped/opponent lands agree between `Funds`, `mana::plans`,
 /// `mana::pay`, `manual_options`/`manual_pay`, and `reference_sequences`.
 #[test]
-#[allow(clippy::too_many_lines)]
 fn mana_reflection_and_reflecting_pool_agree_with_reference_on_200_seeded_boards() {
     static CARDS: CardTable = CardTable::new(&[
         &ISLAND,
@@ -3086,7 +3081,6 @@ fn mana_reflection_and_reflecting_pool_agree_with_reference_on_200_seeded_boards
 /// with the solver, `Funds`, `plans`, and `Payment::Manual`, and duplicate grantors offer each
 /// color once.
 #[test]
-#[allow(clippy::too_many_lines)]
 fn reference_agrees_with_granted_mana_on_200_seeded_boards() {
     use crate::facade::card::{LayerSpec, ManaSet, Modification, Objects, Subtype, Subtypes};
     use vellum_card::{Filter, SubtypeWords};
@@ -3601,7 +3595,6 @@ static TEST_U_TO_WG_SIGNET: CardDef = CardDef {
 };
 
 #[test]
-#[allow(clippy::too_many_lines)]
 fn priced_source_at_priority_offered_while_price_payable_and_activates() {
     static CARDS: CardTable = CardTable::new(&[&LAND, &ISLAND, &TEST_SIGNET, &TEST_WU_SPELL]);
     let deck: &[(u8, &str)] = &[
@@ -3861,7 +3854,6 @@ fn priced_source_not_offered_without_taps_mana_and_idle_priority_passes_silently
 }
 
 #[test]
-#[allow(clippy::too_many_lines)]
 fn lookahead_keeps_later_two_color_spell_payable_through_priced_source() {
     static CARDS: CardTable = CardTable::new(&[
         &ISLAND,

@@ -280,7 +280,6 @@ impl<L: Layout> Scene<'_, L> {
     /// The objects `objects` names that are where they were: one that has changed zones is
     /// a new object (see [CR 400.7](https://yawgatog.com/resources/magic-rules/#R4007)), which
     /// only [`Objects::Those`] follows.
-    #[allow(clippy::too_many_lines)] // One exhaustive match, a line or few per reference.
     pub(crate) fn objects(&self, objects: Objects) -> Bitboard<L::Slot> {
         let s = self.s;
         match objects {

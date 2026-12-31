@@ -703,7 +703,6 @@ impl Act {
     }
 
     /// Older saves named face-down cards by the card behind them.
-    #[allow(clippy::too_many_lines, reason = "one arm per option")]
     fn of_named<L: Layout>(
         t: &GameTable,
         s: &State<L>,

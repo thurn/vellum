@@ -272,10 +272,6 @@ fn names_battlefield_group(objects: &Objects) -> bool {
 /// suspend, a creature type noted for its source, or a prevention shield or redirection that asks
 /// what a source of damage is, a permanent that has left included. Even an unrestricted choice needs a departed token's
 /// last known name once its slot is empty.
-#[allow(
-    clippy::too_many_lines,
-    reason = "one capability binding per named instruction kind"
-)]
 fn named_capabilities(instruction: &Effect) -> Capabilities {
     let prevents_by = matches!(
         instruction,

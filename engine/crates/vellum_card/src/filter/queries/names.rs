@@ -10,7 +10,6 @@ impl Filter {
     /// ([`Filter::AttackingPlayer`] of "that player"), or compares names with a
     /// chosen name ([`Filter::Chosen`] of [`ChosenKind::CardName`]), itself or through a filter
     /// it is made of.
-    #[allow(clippy::too_many_lines, reason = "one arm per filter")]
     pub const fn compares_names(&self) -> bool {
         match self {
             Filter::SameNameAs(_)

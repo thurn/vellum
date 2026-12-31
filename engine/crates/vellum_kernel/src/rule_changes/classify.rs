@@ -27,10 +27,6 @@ fn is_plain_sacrifice(chosen: &vellum_card::Chosen) -> bool {
 
 impl RuleKind {
     /// The kind of change `rule` is, or the part of it no code reads.
-    #[allow(
-        clippy::too_many_lines,
-        reason = "every pair of change and time is classified explicitly"
-    )]
     pub fn of(rule: &RuleChange) -> Result<RuleKind, Unchecked> {
         let for_controller = |kind| {
             matches!(rule.players, Players::You)

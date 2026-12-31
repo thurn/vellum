@@ -19,7 +19,6 @@ pub(super) enum ManaValues {
     Any,
 }
 
-#[allow(clippy::too_many_lines, reason = "one arm per filter")]
 pub(super) fn of_spell_characteristics(filter: Filter, values: ManaValues) -> bool {
     match filter {
         Filter::Any

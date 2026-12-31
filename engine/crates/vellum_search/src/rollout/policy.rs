@@ -354,7 +354,6 @@ impl<L: Layout> Policy<'_, L> {
         clippy::disallowed_methods,
         reason = "reads the face an option casts, or the face up of a permanent"
     )]
-    #[allow(clippy::too_many_lines, reason = "one arm per casting option")]
     pub(crate) fn cast(&self, slot: L::Slot, face: FaceIx, costs: Castings) -> i32 {
         let Some(card) = self.obs.card(slot) else {
             return 0;

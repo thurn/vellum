@@ -7,10 +7,6 @@ use super::super::super::super::operands::{objects_in, single_in};
 use super::super::super::super::{Kind, leak};
 use super::given::{exile_face_down, exiles_face_down};
 
-#[allow(
-    clippy::too_many_lines,
-    reason = "one arm for each instruction that puts cards down"
-)]
 pub(super) fn returns_face_down(
     effect: FaceDownEffect,
     add: &mut impl FnMut(Kind, String, Effect),

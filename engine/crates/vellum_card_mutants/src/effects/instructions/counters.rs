@@ -503,7 +503,6 @@ pub(super) fn moved(
 }
 
 /// The neighbours of an instruction that puts, removes or moves counters.
-#[expect(clippy::too_many_lines, reason = "one arm per counter instruction")]
 pub(super) fn instruction(effect: &'static Effect, add: &mut impl FnMut(Kind, String, Effect)) {
     match *effect {
         Effect::AddPlayerCounters { .. }

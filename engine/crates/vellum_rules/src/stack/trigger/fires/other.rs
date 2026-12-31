@@ -18,7 +18,7 @@ use crate::replacement::event::MatchedEvent;
 use crate::state::{AbilityRef, Count, ObjectRef, State, TriggerInfo, TriggeredAbility};
 use crate::table::GameTable;
 
-#[allow(clippy::too_many_arguments, clippy::too_many_lines)]
+#[allow(clippy::too_many_arguments)]
 pub(super) fn fires_other<L: Layout>(
     s: &State<L>,
     t: &GameTable,

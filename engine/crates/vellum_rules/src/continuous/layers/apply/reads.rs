@@ -49,7 +49,6 @@ pub(in crate::continuous::layers) fn existence_reads(
 
 /// The characteristics a static ability's change reads to get its amounts as the layer applies,
 /// or the player it names.
-#[allow(clippy::too_many_lines, reason = "one arm per amount")]
 #[allow(
     clippy::match_wildcard_for_single_variants,
     reason = "the guards pick amounts by shape"

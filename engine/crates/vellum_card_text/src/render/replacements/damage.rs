@@ -8,10 +8,6 @@ use crate::continuous::{Replaced, Rewrite};
 impl Ctx {
     /// The clauses of a replacement of damage, such as "if a source would deal damage to you, prevent
     /// 1 of that damage", or `None` for a pair that this doesn't word.
-    #[allow(
-        clippy::too_many_lines,
-        reason = "one arm per pair of event and rewrite"
-    )]
     pub(super) fn damage_replaced(
         &mut self,
         this: &str,

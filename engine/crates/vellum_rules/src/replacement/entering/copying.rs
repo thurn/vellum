@@ -490,7 +490,6 @@ impl<L: Layout> Offer<L> {
         clippy::disallowed_methods,
         reason = "reads the face the permanent enters with (see CR 614.12)"
     )]
-    #[allow(clippy::too_many_lines, reason = "one branch per rewrite that copies")]
     fn of(
         s: &State<L>,
         t: &GameTable,

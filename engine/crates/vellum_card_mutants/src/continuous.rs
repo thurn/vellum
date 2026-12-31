@@ -386,7 +386,6 @@ fn replacement_events(
 }
 
 /// Every neighbour of a replacement: another event, or another thing that happens instead.
-#[allow(clippy::too_many_lines, reason = "one arm per replacement rewrite")]
 pub(super) fn replacements(
     replacement: &Replacement,
 ) -> Vec<(&'static str, Kind, String, Replacement)> {

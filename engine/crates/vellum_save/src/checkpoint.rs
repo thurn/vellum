@@ -330,7 +330,6 @@ impl Checkpoint {
     /// the engine's next call begins the turn ([`State::begin_before_turn`]). The library's
     /// cards no player knows go in an order `seed` shuffles. Fails, saying why, where the
     /// game's decks cannot hold the board.
-    #[allow(clippy::too_many_lines)] // A few lines per zone of the board, in order.
     pub fn arrange<L: Layout>(
         &self,
         t: &GameTable,

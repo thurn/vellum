@@ -311,7 +311,6 @@ pub(crate) fn accepts(filter: Filter, face: &Face, x: u64) -> bool {
 }
 
 #[inline]
-#[allow(clippy::too_many_lines, reason = "one arm per filter")]
 fn accepts_face(filter: Filter, face: &Face, x: u64, words: &Words) -> bool {
     match filter {
         Filter::Any => true,

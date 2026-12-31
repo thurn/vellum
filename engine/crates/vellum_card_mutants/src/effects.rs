@@ -68,7 +68,6 @@ use walking::{
 
 /// Each neighbour of each node of `effect`, at `at`: the node, the neighbour and the whole
 /// effect with that node replaced.
-#[allow(clippy::too_many_lines)] // One exhaustive match, an arm per effect that holds others.
 pub(super) fn effect_neighbours(
     effect: &'static Effect,
     at: &str,

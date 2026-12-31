@@ -178,7 +178,6 @@ pub(in crate::derive) fn source_name(def: &CardDef, place: Place) -> &'static st
     }
 }
 
-#[allow(clippy::too_many_lines)]
 pub(in crate::derive) fn open_recipe(
     def: &'static CardDef,
     place: Place,

@@ -8,7 +8,6 @@ use super::super::super::accepted;
 use super::Kind;
 
 /// Neighbours of the instruction that makes `choice`.
-#[allow(clippy::too_many_lines, reason = "one arm per choice")]
 pub(super) fn neighbours(choice: CounterChoice, add: &mut impl FnMut(Kind, String, Effect)) {
     match choice {
         // The kinds of counters among other permanents.

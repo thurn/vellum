@@ -77,10 +77,6 @@ pub(super) use unless_also::{Also, Partners, has_partners};
 /// [CR 508.1d]: https://yawgatog.com/resources/magic-rules/#R5081d
 #[cold]
 #[inline(never)]
-#[allow(
-    clippy::too_many_lines,
-    reason = "The fast path, requirements search and banding picks share the declaration inputs."
-)]
 pub(super) fn attack_options<L: Layout>(
     s: &State<L>,
     t: &GameTable,

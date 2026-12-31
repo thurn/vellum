@@ -7,7 +7,6 @@ use crate::trigger::{Act, Acts, ManaEvent, Subject, Trigger, TriggerEvent};
 use super::{Checked, Malformed, Scope, Those, both, departed};
 
 impl Scope<'_> {
-    #[allow(clippy::too_many_lines, reason = "one arm per amount")]
     pub(super) const fn amount(self, amount: &Amount) -> Checked {
         match amount {
             // [CR 608.2c]: instructions are followed in the order written, so before the first

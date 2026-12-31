@@ -59,7 +59,6 @@ impl Effect {
     /// does so only later, as a delayed or reflexive trigger, or a room of a dungeon does, does
     /// not: that resolves apart. Putting a card into a hand other than by drawing it, as a dig
     /// or a search does, is no draw.
-    #[allow(clippy::too_many_lines)] // One exhaustive match, a line per instruction.
     pub fn draws_itself(&self) -> bool {
         match *self {
             Effect::Keyword(keyword) => keyword.draws_itself(),

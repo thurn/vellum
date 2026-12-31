@@ -36,7 +36,6 @@ fn put_into(filter: &'static Filter, zone: Zone) -> Vec<Recipe> {
 }
 
 /// Exhaustive for the same reason as `trigger`. There is no event for `Replaced::None`.
-#[allow(clippy::too_many_lines, reason = "one arm per kind of event")]
 pub(super) fn replacement(event: Replaced) -> Vec<Recipe> {
     match event {
         // No static ability replaces how the next objects enter. An instruction transforms the source, which the recipes of its ability reach. No recipe

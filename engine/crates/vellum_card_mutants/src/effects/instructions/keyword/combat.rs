@@ -6,10 +6,6 @@ use super::super::super::super::operands::objects_in;
 use super::super::super::super::{Kind, leak};
 use super::given::status;
 
-#[allow(
-    clippy::too_many_lines,
-    reason = "one arm for each instruction that changes a combat"
-)]
 pub(super) fn neighbours(effect: CombatEffect, add: &mut impl FnMut(Kind, String, Effect)) {
     match effect {
         CombatEffect::RemoveFromCombat(objects) => {

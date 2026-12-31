@@ -98,10 +98,6 @@ pub(super) fn of_creatures_cant_attack_you(rule: &RuleChange) -> Result<RuleKind
 
 /// [`RuleKind::of`] for a combat requirement, restriction or cost to attack: the shapes the
 /// combat declarations find, each made with [`When::AsUsual`].
-#[allow(
-    clippy::too_many_lines,
-    reason = "every combat rule change is classified explicitly"
-)]
 pub(super) fn of_combat(rule: &RuleChange) -> Result<RuleKind, Unchecked> {
     if rule.when != When::AsUsual {
         return Err(Unchecked::Rule);

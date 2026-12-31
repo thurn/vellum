@@ -213,7 +213,7 @@ fn refused<L: Layout, const TARGETS: bool>(
               the priority decision's casts, which cost the rollout benchmark 0.25%"
 )]
 #[inline(always)]
-#[allow(clippy::too_many_arguments, clippy::too_many_lines)]
+#[allow(clippy::too_many_arguments)]
 fn refused_on_face<L: Layout, const TARGETS: bool>(
     s: &State<L>,
     t: &GameTable,

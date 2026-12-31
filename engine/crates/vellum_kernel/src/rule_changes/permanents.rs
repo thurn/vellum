@@ -149,7 +149,6 @@ pub(super) fn of_loyalty_timing(permanents: Objects) -> Result<RuleKind, Uncheck
 }
 
 /// The kind of a rule about permanents: each is asked where the rules can find what it is about.
-#[allow(clippy::too_many_lines, reason = "one arm per kind of rule")]
 pub(super) fn of_permanents(
     permanents: Objects,
     rule: PermanentRule,

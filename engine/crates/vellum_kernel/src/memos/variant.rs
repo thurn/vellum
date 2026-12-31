@@ -13,7 +13,6 @@ impl<L: Layout> Memo<L> {
     /// Whether it says something, and of an exiler that is where such a memo needs it:
     /// what the store's invariant holds each memo to, given the zone of the object in a
     /// slot.
-    #[allow(clippy::too_many_lines, reason = "one exhaustive match over the memos")]
     pub(super) fn holds(self, zone: impl Fn(L::Slot) -> Zone) -> bool {
         match self {
             Memo::Resolutions(_,x) | Memo::X(x)
@@ -413,7 +412,6 @@ impl<L: Layout> Memo<L> {
     }
 
     /// The memo in layout `M`: a slot it names at the same number.
-    #[allow(clippy::too_many_lines, reason = "one arm per memo")]
     pub(super) fn relayout<M: Layout>(self) -> Memo<M> {
         match self {
             Memo::Paid(paid) => Memo::Paid(paid),
@@ -610,7 +608,6 @@ impl<L: Layout> Memo<L> {
     /// The zone of an object that remembers it: a permanent remembers its spell, a card in
     /// exile what exiled it.
     #[inline]
-    #[allow(clippy::too_many_lines, reason = "one exhaustive match over the memos")]
     pub(super) fn zone(self) -> Zone {
         match self {
             Memo::Paid(_)

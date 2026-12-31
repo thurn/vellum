@@ -50,7 +50,6 @@ const fn asks_each_player(choice: &ChoiceEffect) -> bool {
 /// [`ChoiceEffect::RevealForDestroyed`], [`ChoiceEffect::MayRevealAnyNumberFromHand`],
 /// [`ChoiceEffect::RevealHandAndTopChooseBottom`], [`ChoiceEffect::BalanceToFewest`], or one of
 /// the keeps, exchanges and copies after it.
-#[allow(clippy::too_many_lines, reason = "one check per choice variant")]
 pub(super) const fn held(choice: &ChoiceEffect) -> Operands<'_> {
     if let ChoiceEffect::KeepAmountSacrificeRest {
         players,

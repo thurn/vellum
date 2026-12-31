@@ -32,7 +32,6 @@ fn mentions_mana_ability(filter: Filter) -> bool {
 }
 
 /// [`read_by_the_layers`] for an effect that finds its set once `settled` is final.
-#[allow(clippy::too_many_lines, reason = "one arm per filter")]
 pub(super) fn read_when(filter: Filter, settled: Settled) -> bool {
     match filter {
         // Layer 6 has given and taken every ability before layer 7 ([`reads_mana_abilities`]).

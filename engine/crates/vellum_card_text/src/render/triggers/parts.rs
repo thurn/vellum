@@ -170,10 +170,6 @@ impl Ctx {
     }
 
     /// A player casts a spell, optionally specifying its previous zone.
-    #[allow(
-        clippy::too_many_lines,
-        reason = "one arm per cast number and trigger shape"
-    )]
     pub(in crate::render) fn cast_trigger_text(
         &mut self,
         trigger: &Trigger,

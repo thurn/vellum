@@ -46,10 +46,6 @@ use crate::zones::library;
 #[cold]
 #[inline(never)]
 #[allow(clippy::too_many_arguments)]
-#[allow(
-    clippy::too_many_lines,
-    reason = "one arm for each place a found card goes"
-)]
 pub(crate) fn zones_instruction<L: Layout>(
     run: &mut Run<'_, '_, L>,
     searcher: Players,

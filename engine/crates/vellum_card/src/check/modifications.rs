@@ -59,7 +59,6 @@ impl Scope<'_> {
     }
 
     /// The parts of a resolving effect: at least one, each checked.
-    #[allow(clippy::too_many_lines, reason = "one arm per modification")]
     pub(super) const fn resolved_modifications(
         self,
         objects: &Objects,
@@ -259,10 +258,6 @@ impl Scope<'_> {
             && matches!(trigger.subject, crate::Subject::This)
     }
 
-    #[allow(
-        clippy::too_many_lines,
-        reason = "one exhaustive match, an arm per modification"
-    )]
     pub(super) const fn modification(self, modification: &Modification) -> Checked {
         match modification {
             Modification::Grant(grant) if grant.index() >= self.face.grants.len() => {

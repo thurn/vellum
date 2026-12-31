@@ -29,10 +29,6 @@ impl Ctx {
     /// "Whenever you attack", "whenever you attack with one or more [subject]", "whenever you
     /// attack with three or more creatures" and "whenever two or more creatures attack"
     /// ([`crate::TriggerEvent::PlayerAttacks`]).
-    #[allow(
-        clippy::too_many_lines,
-        reason = "one arm per way of declaring attackers"
-    )]
     pub(super) fn player_attacks_text(&mut self, trigger: &Trigger, declared: Declared) -> String {
         if declared.is_at_your_opponents() {
             return "whenever one or more of your opponents are attacked".to_owned();

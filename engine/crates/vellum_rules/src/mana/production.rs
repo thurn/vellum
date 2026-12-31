@@ -43,7 +43,6 @@ use crate::continuous::ability_cost::mana_life_added;
 /// [CR 605.3b]: https://yawgatog.com/resources/magic-rules/#R6053b
 #[cold]
 #[inline(never)]
-#[allow(clippy::too_many_lines)]
 pub(super) fn activate_product<L: Layout>(
     s: &mut State<L>,
     t: &GameTable,

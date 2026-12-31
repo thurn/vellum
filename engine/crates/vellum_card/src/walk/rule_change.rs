@@ -4,7 +4,6 @@ use super::{Node, Visit};
 use crate::{AbilitySources, Governed};
 
 impl crate::RuleChange {
-    #[allow(clippy::too_many_lines)] // One arm per rule a card may change.
     pub fn walk(&self, visit: Visit) {
         self.players.walk(visit);
         match &self.what {

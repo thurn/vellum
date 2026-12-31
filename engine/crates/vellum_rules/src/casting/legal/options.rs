@@ -24,10 +24,6 @@ use super::{
 
 /// Appends the spells `player` can cast now, by card, face and casting options.
 #[allow(
-    clippy::too_many_lines,
-    reason = "one step for each way to cast a card, all behind the same checks"
-)]
-#[allow(
     clippy::disallowed_methods,
     reason = "reads each face the card may be cast as"
 )]

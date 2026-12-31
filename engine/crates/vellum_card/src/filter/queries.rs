@@ -60,7 +60,6 @@ impl Filter {
     /// Whether this reads whether an object is tapped ([`Filter::Tapped`]) or its power or
     /// toughness, itself or through a filter it is made of: what tapping permanents for mana
     /// can change about which objects pass, directly or through a continuous effect.
-    #[allow(clippy::too_many_lines, reason = "one arm per filter")]
     pub const fn reads_tapped_or_size(&self) -> bool {
         match self {
             Filter::Tapped => true,
@@ -285,10 +284,6 @@ impl Filter {
 
     /// The amount this compares a stat with ([`StatValue::Amount`]), itself or through a
     /// filter it is made of.
-    #[allow(
-        clippy::too_many_lines,
-        reason = "one exhaustive match, a line per filter"
-    )]
     pub const fn reads_amount(&self) -> Option<&'static crate::Amount> {
         match self {
             Filter::Stat { value, .. } => value.amount(),
@@ -484,7 +479,6 @@ impl Filter {
     }
 
     /// The filters required together, when this is a conjunction.
-    #[allow(clippy::too_many_lines, reason = "one arm per filter")]
     pub const fn conjunction(self) -> Option<&'static [Filter]> {
         match self {
             Filter::All(filters) => Some(filters),

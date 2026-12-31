@@ -9,7 +9,6 @@ use crate::effect::{Amount, CastFace, CastTerms, Objects, Players};
 impl Ctx {
     /// How long a permission for `cards`, said as `what`, lasts: what goes before the clause,
     /// how the clause names the cards, and what goes after it.
-    #[allow(clippy::too_many_lines, reason = "one arm for each duration's words")]
     fn permitted_when(
         &self,
         cards: Objects,

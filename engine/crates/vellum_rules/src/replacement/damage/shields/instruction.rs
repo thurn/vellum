@@ -69,10 +69,6 @@ pub(super) fn instruction_at(ability: &'static Ability, number: u8) -> Option<&'
 
 /// The first answer `visit` gives for a prevention instruction of `effect`, asked in the order they
 /// are written.
-#[expect(
-    clippy::too_many_lines,
-    reason = "the exhaustive match classifies each effect instruction"
-)]
 fn find_prevention<T>(
     effect: &'static Effect,
     visit: &dyn Fn(&'static Effect) -> Option<T>,

@@ -167,7 +167,6 @@ impl Evaluate for Filter {
         self.matches_wide(s, t, slot, you, words, u64::from(x))
     }
 
-    #[allow(clippy::too_many_lines, reason = "one arm per filter")]
     fn matches_wide<L: Layout>(
         &self,
         s: &State<L>,

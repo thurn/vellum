@@ -130,7 +130,6 @@ impl Ctx {
     }
 
     /// `tally` of `players` in `span` compared with `n`.
-    #[allow(clippy::too_many_lines, reason = "one arm per tally")]
     fn tally_compared(
         &mut self,
         players: Players,
@@ -361,10 +360,6 @@ impl Ctx {
     /// "[Who] gained 3 or more life", "[who] cast two or more spells": a tally compared with a
     /// number other than 0 or 1.
     #[allow(clippy::unused_self)] // A method like its neighbours, for one call shape.
-    #[allow(
-        clippy::too_many_lines,
-        reason = "one exhaustive match, an arm per tally"
-    )]
     fn tally_counted(
         &self,
         who: &str,

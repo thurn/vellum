@@ -446,7 +446,6 @@ impl Layout for Large {
             .expect("part of a cost is no larger than it")
     }
 
-    #[allow(clippy::too_many_lines)] // A line for every field of the state.
     fn clone_state(state: &State<Self>) -> State<Self> {
         let State {
             objects,

@@ -202,7 +202,6 @@ pub(super) type Openings = Vec<(String, Vec<Stimulus>)>;
 /// response to a spell of theirs that they could not take there, and each event a triggered
 /// ability of the card's waits for that the position can bring about. As mana, each spell
 /// its owner can cast.
-#[allow(clippy::too_many_lines)]
 pub(super) fn openings<L: Layout>(
     cards: &'static CardTable,
     def: &'static CardDef,
@@ -438,7 +437,6 @@ impl<L: Layout> Walk<L> {
 /// question answered. The first question takes answer `first` where it is given; each other
 /// takes its first answer, and each of its other answers not yet in `taken` joins `taken`
 /// and goes to `branches` with a copy of the walk at that question, for a later run.
-#[allow(clippy::too_many_lines)]
 pub(super) fn walk<L: Layout>(
     def: &'static CardDef,
     stimuli: &[Stimulus],

@@ -179,10 +179,6 @@ fn targets_left<L: Layout>(s: &State<L>, t: &GameTable, c: &Casting<L>, spec: &T
 }
 
 /// Moves the machine on to its next question, or finishes.
-#[allow(
-    clippy::too_many_lines,
-    reason = "one step of the machine after another"
-)]
 pub(super) fn advance<L: Layout>(
     s: &mut State<L>,
     t: &GameTable,
@@ -533,11 +529,7 @@ pub(super) fn after_mana<L: Layout>(
 /// controller had priority before casting it, they get priority." see CR 608.2g: after a spell
 /// cast during a resolution, "no player receives priority". The enclosing resolution
 /// continues and gives priority when it finishes (see CR 117.3b).
-#[allow(
-    clippy::disallowed_methods,
-    clippy::too_many_lines,
-    reason = "reads the face being cast (see CR 709.3b), one thing that happens as it is after another"
-)]
+#[allow(clippy::disallowed_methods, reason = "reads the face being cast (see CR 709.3b), one thing that happens as it is after another")]
 pub(super) fn finish<L: Layout>(
     s: &mut State<L>,
     t: &GameTable,

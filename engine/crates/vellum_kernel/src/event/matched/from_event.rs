@@ -15,7 +15,6 @@ impl<L: Layout> Event<L> {
     /// also matched as [`MatchedEvent::PutIntoGraveyard`] via [`Self::as_put_into_graveyard`]. A
     /// card leaving a graveyard is matched before it moves, not through this method.
     #[inline]
-    #[allow(clippy::too_many_lines)]
     pub fn matched(&self) -> Option<MatchedEvent<L>> {
         Some(match self {
             &Event::ZoneChange {
@@ -222,7 +221,6 @@ impl<L: Layout> Event<L> {
     /// life, counters put on an object, a player getting counters, a player rolling a die and a player
     /// winning a coin flip. Out of line, as the trigger matcher asks it only in a game whose cards listen to one of those kinds.
     #[cold]
-    #[allow(clippy::too_many_lines)] // One exhaustive match, an arm per kind of event.
     pub fn matched_secondary(&self) -> Option<MatchedEvent<L>> {
         Some(match *self {
             Event::Tap { object, by } => MatchedEvent::Tapped { object, by },

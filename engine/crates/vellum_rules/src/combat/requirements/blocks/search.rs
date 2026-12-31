@@ -150,7 +150,6 @@ pub(super) struct BlockSearch {
 /// declared. When given a goal, stop as soon as a legal completion reaches it.
 #[cold]
 #[inline(never)]
-#[allow(clippy::too_many_lines)]
 pub(super) fn best_block<L: Layout>(
     board: &BlockBoard<L>,
     s: &State<L>,
@@ -561,7 +560,7 @@ impl BlockSearch {
     /// Branch over normal blocker classes, assigning counts of creatures from each class.
     #[cold]
     #[inline(never)]
-    #[allow(clippy::too_many_arguments, clippy::too_many_lines)]
+    #[allow(clippy::too_many_arguments)]
     pub(super) fn search_normal(
         &mut self,
         class_idx: usize,

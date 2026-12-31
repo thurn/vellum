@@ -552,7 +552,6 @@ fn sequences_from(
 /// mana abilities, a spell is offered exactly when it can be paid, and every sequence of the
 /// options its payment offers ends with it cast, under each of the three payment modes.
 #[test]
-#[allow(clippy::too_many_lines)]
 fn outlet_payments_agree_with_the_reference_on_200_seeded_boards() {
     let t = table();
     let mut rng = SplitMix64::new(0x0071_E7ED);

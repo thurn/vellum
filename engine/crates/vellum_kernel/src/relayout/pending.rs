@@ -20,7 +20,6 @@ fn payment_cost<L: Layout, M: Layout>(cost: PaymentCost<L>) -> PaymentCost<M> {
 impl<L: Layout> Relayout for Pending<L> {
     type In<M: Layout> = Pending<M>;
 
-    #[allow(clippy::too_many_lines)]
     fn relayout<M: Layout>(&self) -> Pending<M> {
         match self {
             Pending::None => Pending::None,

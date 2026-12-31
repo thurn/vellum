@@ -8,10 +8,6 @@ use crate::{Filter, Players};
 
 impl Ctx {
     /// Alternative and additional costs, and the keywords and abilities that a rule gives to spells.
-    #[allow(
-        clippy::too_many_lines,
-        reason = "one arm for each rule a card may change"
-    )]
     pub(super) fn granted_to_spells(&mut self, rule: &RuleChange, who: &str) -> String {
         match rule.what {
             Governed::AlternativeCost { .. } => self.alternative_cost(rule, who),

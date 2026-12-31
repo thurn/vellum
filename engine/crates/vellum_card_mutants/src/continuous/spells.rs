@@ -93,7 +93,6 @@ pub(super) fn untap_limit_neighbours(permanents: Filter, limit: u8) -> Neighbour
 /// The neighbours of a change to what spells cost: its number one higher and one lower, or
 /// its amount's neighbours, and its filter's. Of a change to only the nth spell, the next one,
 /// and every spell.
-#[allow(clippy::too_many_lines)] // One arm per kind of change.
 pub(super) fn spell_cost_neighbours(
     spells: Filter,
     change: SpellCost,
@@ -527,7 +526,6 @@ pub(super) fn alternative_cost_neighbours(what: Governed) -> Neighbours<Governed
 /// The neighbours of "[sources'] activated abilities cost {less} less to activate", or more: one
 /// less or one more, a floor one lower or higher, whether mana abilities cost less too, and
 /// the sources of a filter's neighbours.
-#[allow(clippy::too_many_lines, reason = "one list, an entry for each field")]
 pub(super) fn ability_cost_neighbours(cost: AbilityCost) -> Neighbours<Governed> {
     // A change is an increase or a reduction, and only a reduction has a floor.
     let raises = cost.more > 0;

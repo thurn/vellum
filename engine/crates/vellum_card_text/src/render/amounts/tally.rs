@@ -32,10 +32,6 @@ impl Ctx {
 
     /// "The number of [tally] [players] [span]", the sum over the players: the life they
     /// gained or lost, the spells they cast, the cards they drew, the creatures that died.
-    #[allow(
-        clippy::too_many_lines,
-        reason = "one exhaustive match, an arm per tally"
-    )]
     pub(in crate::render) fn tally_amount(
         &mut self,
         players: Players,

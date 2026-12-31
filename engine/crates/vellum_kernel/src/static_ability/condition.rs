@@ -39,7 +39,6 @@ pub use watched::{shared, watched};
 
 /// Whether `condition` asks a filter predicate of the permanent with the ability or of the
 /// permanents it counts.
-#[allow(clippy::too_many_lines, reason = "one arm per condition")]
 pub(super) fn reads_filter(condition: &Condition, mentions: fn(Filter) -> bool) -> bool {
     match condition {
         Condition::Is(_, filter) | Condition::CardIs(_, filter) => mentions(*filter),
@@ -207,7 +206,6 @@ pub(super) fn reads_filter(condition: &Condition, mentions: fn(Filter) -> bool) 
 
 /// Whether `condition` compares an amount, as a static ability's condition reads it
 /// ([`counted`]), that `read` accepts.
-#[allow(clippy::too_many_lines, reason = "one arm per condition")]
 fn compares(condition: &Condition, read: &dyn Fn(&Counted) -> bool) -> bool {
     let mentions = |amount: &Amount| reads_amount(amount, read);
     match condition {
@@ -497,7 +495,6 @@ fn read_amount_cold<L: Layout>(
 ///
 /// If the condition needs a permanent and `at` is outside the battlefield list, or if
 /// [`applied`](super::applied) refuses the condition.
-#[allow(clippy::too_many_lines)] // One arm per condition a static ability may ask.
 pub fn holds<L: Layout>(
     s: &State<L>,
     at: usize,

@@ -10,10 +10,6 @@ use super::turn_history::cast_zone;
 
 /// "[Who] gained life this turn", "[who] descended this turn", "a creature died this turn":
 /// that the tally happened at least once.
-#[allow(
-    clippy::too_many_lines,
-    reason = "one exhaustive match, an arm per tally"
-)]
 pub(super) fn happened_phrase(who: &str, you: bool, tally: Tally, span: Span) -> String {
     let when = span_words(span);
     match tally {

@@ -103,7 +103,6 @@ pub fn forage_label(index: u8) -> Option<String> {
 
 /// What candidate `o` of `d` is called where `d` asks for a value of a catalog: the value's
 /// name ("Red", "Goblin", "Counterspell", "Another card") in place of its number.
-#[allow(clippy::too_many_lines, reason = "one branch for each purpose")]
 pub fn catalog_label<L: Layout>(
     t: &GameTable,
     obs: Observation<'_, L>,
@@ -222,7 +221,6 @@ pub fn catalog_label<L: Layout>(
         .map(|value| value.name(t))
 }
 
-#[allow(clippy::too_many_lines, reason = "one arm for each option")]
 pub(super) fn candidate<L: Layout>(
     t: &GameTable,
     obs: Observation<'_, L>,

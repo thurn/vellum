@@ -650,7 +650,7 @@ fn picked_kinds<L: Layout>(
     Ok(kinds)
 }
 
-#[allow(clippy::too_many_arguments, clippy::too_many_lines)]
+#[allow(clippy::too_many_arguments)]
 pub(super) fn manual_step<
     L: Layout,
     N: vellum_kernel::UnsignedNumber,

@@ -5,7 +5,6 @@ use super::{Operands, search};
 use crate::effect::{Effect, Taken};
 
 /// The expressions `effect` holds.
-#[allow(clippy::too_many_lines)] // A line or five per entry.
 #[allow(
     clippy::wildcard_enum_match_arm,
     reason = "`Effect::operands` sends only these here"

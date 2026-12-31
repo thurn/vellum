@@ -14,7 +14,6 @@ impl Ctx {
 
     /// An amount of something measured: "3 life", "X damage", "that much life", "2 damage
     /// for each card in your hand", "damage equal to its power".
-    #[allow(clippy::too_many_lines, reason = "one arm per amount")]
     pub(in crate::render) fn quantity(&mut self, amount: Amount, unit: &str) -> String {
         if (self.where_x || self.carried_x || self.said_x.is_some()) && self.says_x(amount) {
             return format!("X {unit}");

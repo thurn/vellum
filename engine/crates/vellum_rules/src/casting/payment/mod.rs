@@ -372,7 +372,6 @@ pub(crate) fn unless_instruction<L: Layout>(
 }
 
 /// Offers `player` the cost that keeps `effect` from happening, and returns whether they paid.
-#[allow(clippy::too_many_lines, reason = "one arm per kind of cost")]
 fn offer_unless<L: Layout>(
     run: &mut Run<'_, '_, L>,
     effect: &'static Effect,

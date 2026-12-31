@@ -7,7 +7,6 @@ use crate::filter::Filter;
 
 impl Filter {
     /// Calls `visit` with this filter and then with every part inside it.
-    #[allow(clippy::too_many_lines, reason = "one arm per filter")]
     pub fn walk(&self, visit: Visit) {
         visit(Node::Filter(self));
         match self {

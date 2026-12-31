@@ -12,7 +12,6 @@ use super::super::super::{leak, leak_slice};
 use super::{Kind, objects_in};
 
 /// Neighbours for the later arms of [`ChoiceEffect`] in `super::neighbours`.
-#[allow(clippy::too_many_lines, reason = "one arm per choice")]
 pub(super) fn later_neighbours(choice: ChoiceEffect, add: &mut impl FnMut(Kind, String, Effect)) {
     match choice {
         // One pile more or fewer, and the separation of other permanents.

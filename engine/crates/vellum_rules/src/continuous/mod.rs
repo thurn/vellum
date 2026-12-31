@@ -236,7 +236,6 @@ fn settle_base<L: Layout>(run: &mut Run<'_, '_, L>, amount: &Amount) -> Result<L
 /// (see [CR 613.6](https://yawgatog.com/resources/magic-rules/#R6136)): "If an effect should be
 /// applied in different layers and/or sublayers, the parts of the effect each apply in their
 /// appropriate ones."
-#[allow(clippy::too_many_lines)] // One exhaustive match over the modifications.
 pub(crate) fn instruction<L: Layout>(
     run: &mut Run<'_, '_, L>,
     objects: Objects,

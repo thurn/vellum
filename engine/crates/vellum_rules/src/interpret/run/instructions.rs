@@ -33,7 +33,6 @@ impl<L: Layout> Run<'_, '_, L> {
 
     /// Carries out one instruction, an arm for each entry. A group's outcome is its last one's.
     #[inline]
-    #[allow(clippy::too_many_lines)]
     pub(super) fn instruction(&mut self, effect: &'static Effect) -> Result<Outcome<L>, Stop> {
         Ok(match *effect {
             Effect::Sequence(effects) => {

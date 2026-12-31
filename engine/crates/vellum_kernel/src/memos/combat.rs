@@ -225,7 +225,6 @@ impl<L: Layout> State<L> {
     /// same object on the battlefield. `None` if it remembers nothing, or a planeswalker that
     /// has left (see CR 508.4a).
     #[inline]
-    #[allow(clippy::too_many_lines, reason = "one exhaustive match over the memos")]
     pub fn cost_attacked(&self, card: L::Slot) -> Option<AttackTarget<L>> {
         self.memos
             .find(Kinds::COST_ATTACKED, card, |memo| match memo {

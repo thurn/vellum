@@ -31,7 +31,6 @@ use crate::{bitboard::Bitboard, continuous};
 /// deals ([`Filter::OneOf`]) keeps that object.
 ///
 /// [CR 611.2c]: https://yawgatog.com/resources/magic-rules/#R6112c
-#[allow(clippy::too_many_lines, reason = "one step for each change of damage")]
 #[cold]
 #[inline(never)]
 pub(crate) fn instruction<L: Layout>(
@@ -338,7 +337,6 @@ fn to_player<L: Layout>(
     clippy::wildcard_enum_match_arm,
     reason = "the definition check refuses every other change of damage"
 )]
-#[allow(clippy::too_many_lines, reason = "one arm for each change of damage")]
 #[cold]
 #[inline(never)]
 pub(super) fn candidates<L: Layout>(
