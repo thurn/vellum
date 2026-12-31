@@ -706,7 +706,7 @@ inputs = ["game"]
     for (word, listed) in [
         ("eye_of_doom", &[["lister", "cards"]][..]),
         (
-            "completion/oust",
+            "completion/eye_of_doom",
             &[["lister", "cards"], ["lister", "prompts"]][..],
         ),
     ] {
