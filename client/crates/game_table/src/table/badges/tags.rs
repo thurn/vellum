@@ -60,7 +60,7 @@ pub(super) struct Line {
 }
 
 /// How many statuses a permanent can wear as a label in the copy label's style.
-const STATUSES: usize = 10;
+const STATUSES: usize = 11;
 
 /// Whether a permanent has each status, and the word its label says.
 type Statuses = [(bool, fn() -> Msg); STATUSES];
@@ -81,6 +81,10 @@ fn statuses(object: &ObjectView) -> Option<Statuses> {
             || designated(DesignationView::BlockedFromPile { side })
     };
     Some([
+        (
+            designated(DesignationView::Prepared),
+            Msg::hud_control_prepared,
+        ),
         (object.renowned, Msg::hud_control_renowned),
         (object.paired_with.is_some(), Msg::hud_control_paired),
         (
@@ -575,8 +579,9 @@ mod tests {
     fn a_harnessed_permanent_and_a_commander_wear_a_label_and_a_suspected_one_none() {
         for (designation, at) in [
             (DesignationView::Suspected, None),
-            (DesignationView::Harnessed, Some(2)),
-            (DesignationView::Commander, Some(8)),
+            (DesignationView::Prepared, Some(0)),
+            (DesignationView::Harnessed, Some(3)),
+            (DesignationView::Commander, Some(9)),
         ] {
             let mut object = permanent(None);
             assert!(statuses(&object).is_none());

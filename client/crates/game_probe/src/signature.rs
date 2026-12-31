@@ -395,8 +395,8 @@ fn card_group(group: &CardGroup<'_>, words: &mut Words) -> [Vec<(Value, usize)>;
     })
 }
 
-/// The sector and the "left" and "right" piles the creature is in, each of which has a corner mark
-/// of its own.
+/// The designations that mark a creature and leave the signature of any other object as it is:
+/// prepared, a sector, and the "left" and "right" piles.
 fn corner_marks(object: &ObjectView) -> Vec<&DesignationView> {
     (object.designations.iter())
         .filter(|designation| {
@@ -406,6 +406,7 @@ fn corner_marks(object: &ObjectView) -> Vec<&DesignationView> {
                     | DesignationView::PileChoice { .. }
                     | DesignationView::InPile { .. }
                     | DesignationView::BlockedFromPile { .. }
+                    | DesignationView::Prepared
             )
         })
         .collect()

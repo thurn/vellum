@@ -44,6 +44,10 @@ hud-control-text-changed = Text changed
 # Composed: the label a copy of a permanent wears.
 hud-control-copy = Copy
 
+# Composed: the label a prepared creature wears at the foot of its card, in the style of "Copy".
+# The rules' own word for the status. Arena shows a badge and says "Prepare" on hover.
+hud-control-prepared = Prepared
+
 # Composed: the label a renowned creature wears at the foot of its card, in the style of "Copy".
 # Renown is not in the recordings; Arena's own word for the status is "Renowned".
 hud-control-renowned = Renowned
