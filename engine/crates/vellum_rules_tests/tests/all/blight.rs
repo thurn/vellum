@@ -11,6 +11,9 @@ use vellum_card::{CostPart, KeywordEffect, PermanentRule, RuleChange, Stat, When
 
 use super::LAND;
 use super::cast::Game;
+use super::stacks::{
+    cast_the_spell, large_game_of, put_token_stack_on_battlefield, refresh_and_decide,
+};
 use crate::facade::card::Purpose;
 use crate::facade::{CardTable, Choice, Decision, DecisionKind, Decklist, Opt, Profile, Slot};
 
@@ -226,6 +229,17 @@ static SHIELDED: CardDef = card(
     }],
 );
 
+/// "Blight 1." for nothing.
+static FREE_BLIGHT: CardDef = card(
+    "Test Free Blight",
+    &[Face {
+        types: Types::SORCERY,
+        abilities: &[Ability::spell().effect(&BLIGHT_ONE)],
+        has_mana_cost: true,
+        ..Face::EMPTY
+    }],
+);
+
 static CARDS: CardTable = CardTable::new(&[
     &LAND,
     &IMMOLATE,
@@ -242,7 +256,9 @@ static CARDS: CardTable = CardTable::new(&[
     &CREATURE_FORAGER,
     &EXILE,
     &SPAWN,
+    &FREE_BLIGHT,
 ]);
+const LARGE_DECK: &Decklist = &[(56, "Test Land"), (4, "Test Free Blight")];
 const DECK: &Decklist = &[
     (30, "Test Land"),
     (1, "Test Blight Immolate"),
@@ -766,4 +782,23 @@ fn a_creature_sacrificed_for_mana_does_not_get_the_x_counters() {
     g.give(g.me, SPAWN.name, Zone::Battlefield);
     cast(&mut g, IMMOLATE.name);
     assert_eq!(x_offered(&mut g), [0, 1, 2, 3, 4]);
+}
+
+/// Two identical tokens share one place in a large game, and only one of them is blighted.
+#[test]
+fn one_token_of_a_stack_is_blighted() {
+    let (t, mut s) = large_game_of(&CARDS, LARGE_DECK);
+    let me = refresh_and_decide(&t, &mut s).player;
+    let stack = put_token_stack_on_battlefield(&t, &mut s, me, &LARGE, 2);
+    cast_the_spell(&t, &mut s, FREE_BLIGHT.name, stack);
+    let mut found: Vec<_> = (s.battlefield().iter())
+        .map(|&slot| {
+            (
+                s.counters_of(slot, CounterKind::MinusOne),
+                s.multiplicity(slot),
+            )
+        })
+        .collect();
+    found.sort_unstable();
+    assert_eq!(found, [(0, 1), (1, 1)]);
 }

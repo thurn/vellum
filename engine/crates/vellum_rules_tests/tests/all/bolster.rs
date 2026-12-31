@@ -6,6 +6,9 @@ use vellum_card::{ColorWords, KeywordEffect};
 
 use super::LAND;
 use super::cast::Game;
+use super::stacks::{
+    cast_the_spell, large_game_of, put_token_stack_on_battlefield, refresh_and_decide,
+};
 use crate::facade::{CardTable, DecisionKind, Decklist, Opt, Profile, Slot};
 
 const fn creature(toughness: i8) -> Face {
@@ -105,6 +108,8 @@ const DECK: &Decklist = &[
     (1, "Test Bolster"),
     (1, "Test Bolster X"),
 ];
+
+const LARGE_DECK: &Decklist = &[(56, "Test Land"), (4, "Test Bolster")];
 
 fn game() -> Game {
     Game::with(&CARDS, DECK, Profile::EXACT)
@@ -208,4 +213,23 @@ fn bolster_can_choose_a_creature_with_hexproof_and_protection() {
     g.pick_object(warded);
     assert_eq!(plus_ones(&g, warded), 2);
     assert_eq!(plus_ones(&g, one), 0);
+}
+
+/// Two identical tokens share one place in a large game, and only one of them is bolstered.
+#[test]
+fn one_token_of_a_stack_gets_the_counters() {
+    let (t, mut s) = large_game_of(&CARDS, LARGE_DECK);
+    let me = refresh_and_decide(&t, &mut s).player;
+    let stack = put_token_stack_on_battlefield(&t, &mut s, me, &ONE, 2);
+    cast_the_spell(&t, &mut s, SPELL.name, stack);
+    let mut found: Vec<_> = (s.battlefield().iter())
+        .map(|&slot| {
+            (
+                s.counters_of(slot, CounterKind::PlusOne),
+                s.multiplicity(slot),
+            )
+        })
+        .collect();
+    found.sort_unstable();
+    assert_eq!(found, [(0, 1), (2, 1)]);
 }
