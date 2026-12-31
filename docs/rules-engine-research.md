@@ -686,7 +686,7 @@ this.getSpellAbility().addEffect(new DamageTargetEffect(3));
 - XMage's MIT license makes it the legally clean reference for decomposing
   abilities.
 - Its test suite (`Mage.Tests`) can be mined for rules test cases, as Ironsmith
-  did.
+  did. `just card xmage-tests <folder>` plays them in Vellum.
 - It is a convenient engine to play differentially against Vellum's (mtg-kernel
   bridges to it).
 

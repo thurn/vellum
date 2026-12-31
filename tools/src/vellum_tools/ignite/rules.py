@@ -379,6 +379,7 @@ CHECKS: tuple[Check, ...] = (
             "data/rulings-two-player.json",
             rulings.JUDGE_QUESTIONS,
             rulings.RULES_EXAMPLES,
+            rulings.XMAGE_TESTS + "/*.json",
             RULES_VERSION,
             module("citations"),
             "data/card-store.tsv",
@@ -389,6 +390,7 @@ CHECKS: tuple[Check, ...] = (
             "engine/crates/vellum_card/src/**",
             "engine/crates/vellum_card_text/src/**",
             module("rulings"),
+            module("xmage_tests"),
         ),
     ),
     whole(

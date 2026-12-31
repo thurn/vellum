@@ -1800,7 +1800,8 @@
       "tools/src/vellum_tools/card_recall.py",
       "tools/src/vellum_tools/phase_coverage.py",
       "tools/src/vellum_tools/phase_pin.py",
-      "tools/src/vellum_tools/render_diff.py"
+      "tools/src/vellum_tools/render_diff.py",
+      "tools/src/vellum_tools/xmage_tests.py"
     ],
     "tools/tests/test_scale.py": [
       "Cargo.lock",

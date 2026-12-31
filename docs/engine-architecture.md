@@ -2419,6 +2419,15 @@ these pools. Python exporters in `tools/` generate:
   Oracle text. A scenario outside that vocabulary is reported as unsupported
   with the reason.
 
+XMage's own tests are a second use of it. `just card xmage-tests <folder>`
+parses the tests of a folder of `Mage.Tests`, plays them in Vellum
+(`vellum_scenario timed`), prints a count for each outcome and the tests that
+need reading, and exits 1 while the folder's ledger
+(`data/xmage-tests/<folder>.json`) lacks a current entry for a test. `--add`
+writes the entries that need no reading, and `--test <method>` prints one test's
+record, report and scenario source. What XMage expects is a claim to check: the
+Comprehensive Rules and the card's rulings decide.
+
 For effects that let a player choose one or more colors, the exporters collect
 the trace's picks through Done or the fifth color. Forge takes one set. XMage
 takes the first color, then a yes and a color for each additional pick, and a no

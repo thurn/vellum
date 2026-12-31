@@ -86,6 +86,19 @@ This adds to the root `AGENTS.md`, whose rules all apply here.
   `just citations rulesguru [N] --after <id> --add` fetches the next matching
   batch from RulesGuru's API and drafts their entries. The file keeps the hash
   and metadata only.
+- `xmage-tests/<folder>.json`: examined tests of XMage's `Mage.Tests`, one file
+  per test folder, keyed by test id (the file and method). Each entry has the
+  test's `hash` and exactly one disposition. `scenario` lists the exact titles
+  of the kept scenarios. `passes` (played and agreed, not kept) and
+  `unsupported` (Vellum could not take the test, with why) are written only by
+  `just card xmage-tests <folder> --add`, which may rewrite them. A person or
+  agent writes the rest: `failing` is the symptom of a Vellum bug that an open
+  ticket holds, `disputed` why the test contradicts the rule number in `cr`, and
+  `harness` how the translation misread a test that Vellum and XMage both have
+  right. `bug: true` beside `scenario` or `failing` marks a Vellum bug the test
+  found. No Java text is committed. The `rulings` check holds this form; only
+  `just card xmage-tests`, which needs the XMage checkout, finds missing and
+  stale entries.
 - `rules-examples.json`: examined example paragraphs, grouped by rule number in
   the release pinned by `rules-version.json`. Each entry has the example's
   `hash`, a `cards` list of full names from the store and one disposition.

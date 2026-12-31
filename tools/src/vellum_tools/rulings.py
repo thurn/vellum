@@ -25,6 +25,11 @@ LIBRARY_DIR = "engine/crates/vellum_cards/src/library"
 LIBRARY: Path = paths.REPO / LIBRARY_DIR
 JUDGE_QUESTIONS = "data/judge-questions.json"
 RULES_EXAMPLES = "data/rules-examples.json"
+# The ledgers of examined XMage tests, one file per test folder (`xmage_tests.py`).
+XMAGE_TESTS = "data/xmage-tests"
+# The dispositions of an XMage test that only the command writes, and those of a person or agent.
+XMAGE_WRITTEN = {"passes", "unsupported"}
+XMAGE_DISPOSITIONS: set[str] = XMAGE_WRITTEN | {"scenario", "failing", "disputed", "harness"}
 DISPOSITIONS = {
     "scenario",
     "covered",
@@ -520,6 +525,106 @@ class RulesUnavailable(OSError):
     """The pinned rules could not be fetched into the machine's cache."""
 
 
+def pinned_rules(root: Path) -> str:
+    """The text of the rules release that `root` cites."""
+    from . import citations
+
+    version = citations.pinned(root)
+    try:
+        return citations.rules_text(version, timeout=citations.STEP_FETCH_TIMEOUT)
+    except (OSError, http.client.HTTPException) as error:
+        raise RulesUnavailable(
+            f"the {version.effective} rules could not be fetched: {error}"
+        ) from error
+
+
+def xmage_entry_problems(entry: object, rules: dict[str, str]) -> list[str]:
+    """What is wrong with one entry of an XMage test ledger. `rules` is read only for a
+    `disputed` entry."""
+    from . import citations
+
+    if not isinstance(entry, dict):
+        return ["must be an object"]
+    fields = cast(Json, entry)
+    found: list[str] = []
+    hash_ = fields.get("hash")
+    if not isinstance(hash_, str) or not HASH.fullmatch(hash_):
+        found.append("needs a 12-digit lowercase hex hash")
+    states = fields.keys() - {"hash", "cr", "bug"}
+    if len(states) != 1 or not states <= XMAGE_DISPOSITIONS:
+        names = ", ".join(sorted(XMAGE_DISPOSITIONS))
+        return [*found, f"needs exactly one of {names}"]
+    state = next(iter(states))
+    value = fields[state]
+    if state == "scenario":
+        titles = cast(list[object], value) if isinstance(value, list) else []
+        if not titles or not all(isinstance(title, str) for title in titles):
+            found.append("scenario must be a nonempty list of titles")
+    elif state == "passes":
+        if value is not True:
+            found.append("passes must be true")
+    elif not isinstance(value, str) or not value.strip():
+        found.append(f"{state} needs a nonempty string")
+    if state == "disputed":
+        if not citations.has_rule(fields.get("cr"), rules):
+            found.append("disputed needs a rule number from the pinned release in cr")
+    elif "cr" in fields:
+        found.append("cr belongs only beside disputed")
+    if "bug" in fields and (
+        fields["bug"] is not True or state not in ("scenario", "failing")
+    ):
+        found.append("bug must be true, and only beside scenario or failing")
+    return found
+
+
+def titled_in(titles: set[str], cards: Path) -> set[str]:
+    """Those of `titles` that a card file under `cards` names. Only the files that hold one of
+    them as text are read as Rust."""
+    spellings = {t: (t, json.dumps(t, ensure_ascii=False)[1:-1]) for t in titles}
+    found: set[str] = set()
+    for path in cards.rglob("*.rs") if titles else ():
+        text = path.read_text(encoding="utf-8")
+        if any(a in text or b in text for a, b in spellings.values()):
+            found |= scenarios([path]) & titles
+    return found
+
+
+def audit_xmage(root: Path, *, library_names: set[str]) -> list[str]:
+    """Check the form of the XMage test ledgers. Which tests are missing or stale takes the
+    XMage checkout, so `just card xmage-tests` reports that."""
+    from . import citations
+
+    found: list[str] = []
+    ledgers: dict[str, dict[str, object]] = {}
+    for path in sorted((root / XMAGE_TESTS).glob("*.json")):
+        name = f"{XMAGE_TESTS}/{path.name}"
+        try:
+            ledgers[name] = load(path, "test id")
+        except ValueError as error:
+            found.append(f"{name}: {error}")
+    entries = [
+        (f"{name} {key}", entry)
+        for name, ledger in ledgers.items()
+        for key, entry in ledger.items()
+    ]
+    disputed = any(isinstance(e, dict) and "disputed" in e for _, e in entries)
+    rules = citations.parse_rules(pinned_rules(root)) if disputed else {}
+    wanted: list[tuple[str, str]] = []
+    for where, entry in entries:
+        errors = xmage_entry_problems(entry, rules)
+        found.extend(f"{where}: {error}" for error in errors)
+        if not errors and isinstance(entry, dict):
+            titles = cast(list[str], cast(Json, entry).get("scenario", []))
+            wanted.extend((where, t) for t in titles if t not in library_names)
+    in_cards = titled_in({title for _, title in wanted}, root / "engine" / "cards")
+    found.extend(
+        f"{where}: names a missing scenario {title!r}"
+        for where, title in wanted
+        if title not in in_cards
+    )
+    return found
+
+
 def audit_sources(
     root: Path,
     *,
@@ -532,16 +637,10 @@ def audit_sources(
     examples = load(root / RULES_EXAMPLES, "rule number")
     if not questions and not examples:
         return []
-    version = citations.pinned(root)
-    try:
-        text = citations.rules_text(version, timeout=citations.STEP_FETCH_TIMEOUT)
-    except (OSError, http.client.HTTPException) as error:
-        raise RulesUnavailable(
-            f"the {version.effective} rules could not be fetched: {error}"
-        ) from error
+    text = pinned_rules(root)
     rules = citations.parse_rules(text)
     if not rules:
-        raise ValueError(f"no rules found in {version.url}")
+        raise ValueError("no rules found in the pinned release")
     example_hashes: dict[str, set[str]] = {}
     for rule, paragraph in citations.examples_in(text):
         example_hashes.setdefault(rule, set()).add(digest(paragraph))
@@ -632,6 +731,7 @@ def audit_tree(root: Path, bulk: Path) -> list[str]:
         + audit_sources(
             root, library_names=library_names, shared_coverage=shared_coverage
         )
+        + audit_xmage(root, library_names=library_names)
     )
 
 

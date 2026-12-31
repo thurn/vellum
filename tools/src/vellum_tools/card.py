@@ -560,6 +560,7 @@ def register(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> None:
         phase_coverage,
         phase_pin,
         render_diff,
+        xmage_tests,
     )
 
     card_new.register(commands)
@@ -573,3 +574,4 @@ def register(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> None:
     card_crates.register(commands)
     card_ingest.register(commands)
     card_recall.register(commands)
+    xmage_tests.register(commands)

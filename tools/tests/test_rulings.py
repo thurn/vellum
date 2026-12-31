@@ -439,3 +439,43 @@ def test_a_ruling_is_not_untestable_because_games_have_two_players(
     # A pinned ruling passes while it still gives that reason, and must be removed after.
     stale = rulings.two_player_problems(ledger, pinned)
     assert ["remove it" in line for line in stale] == [True] * (not refused)
+
+
+@pytest.mark.parametrize(
+    ("entry", "message"),
+    [
+        ({"passes": True}, None),
+        ({"scenario": ["in the library"], "bug": True}, None),
+        ({"scenario": ["in a card file"]}, None),
+        ({"disputed": "why", "cr": "100.1"}, None),
+        ({}, "needs exactly one of"),
+        ({"passes": True, "harness": "why"}, "needs exactly one of"),
+        ({"scenario": ["nowhere"]}, "names a missing scenario 'nowhere'"),
+        ({"disputed": "why"}, "needs a rule number"),
+        ({"disputed": "why", "cr": "999.9"}, "needs a rule number"),
+        ({"passes": True, "bug": True}, "only beside scenario or failing"),
+    ],
+)
+def test_xmage_test_ledgers_are_checked(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    entry: dict[str, object],
+    message: str | None,
+) -> None:
+    monkeypatch.setattr(rulings, "pinned_rules", lambda _: "100.1. A rule.\n")
+    ledger = tmp_path / rulings.XMAGE_TESTS / "copy.json"
+    ledger.parent.mkdir(parents=True)
+    ledger.write_text(
+        json.dumps({"cards/copy/A.java::a": {"hash": "0" * 12, **entry}}),
+        encoding="utf-8",
+    )
+    card_file = tmp_path / "engine" / "cards" / "c" / "card.rs"
+    card_file.parent.mkdir(parents=True)
+    card_file.write_text('Scenario::new("in a card file")', encoding="utf-8")
+
+    errors = rulings.audit_xmage(tmp_path, library_names={"in the library"})
+
+    if message is None:
+        assert errors == []
+    else:
+        assert len(errors) == 1 and message in errors[0], errors
