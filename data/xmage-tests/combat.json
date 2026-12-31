@@ -191,6 +191,46 @@
     "hash": "1073c6f256e2",
     "unsupported": "unknown card Warrior Token"
   },
+  "combat/AttackLimitTest.java::test_LimitOnDeclare_Crawlspace": {
+    "hash": "5608626c1476",
+    "harness": "the test declares an illegal attack or block on purpose, which Vellum never offers"
+  },
+  "combat/AttackLimitTest.java::test_LimitOnDeclare_JudoonEnforcers": {
+    "hash": "8db0972dc59d",
+    "harness": "the test declares an illegal attack or block on purpose, which Vellum never offers"
+  },
+  "combat/AttackLimitTest.java::test_LimitOnDeclare_MirriWeatherlightDuelist": {
+    "hash": "42de0c26c711",
+    "harness": "the test declares an illegal attack or block on purpose, which Vellum never offers"
+  },
+  "combat/AttackPlaneswalkerTest.java::testAttackPlaneswalker": {
+    "hash": "aec9dc075a1c",
+    "scenario": [
+      "a creature attacking Kiora takes loyalty from her, not life from you"
+    ]
+  },
+  "combat/AttackPlaneswalkerTest.java::testAttackPlaneswalkerTriggers": {
+    "hash": "f85d811272e9",
+    "scenario": [
+      "Silent Skimmer drains when it attacks a planeswalker"
+    ]
+  },
+  "combat/AttackPlaneswalkerTest.java::testAttackPlaneswalkerWithHexproof": {
+    "hash": "4fa429a9f441",
+    "passes": true
+  },
+  "combat/AttackPlaneswalkerTest.java::testAttackPlaneswalkerWithHexproofPrivilegedPosition": {
+    "hash": "cc07a2c8ac6a",
+    "scenario": [
+      "a hexproof planeswalker can still be attacked"
+    ]
+  },
+  "combat/AttackPlaneswalkerTest.java::testAttackedPlaneswalkerDestroyed": {
+    "hash": "b6c3b62d5dfa",
+    "scenario": [
+      "an attacker deals no damage once its planeswalker is destroyed"
+    ]
+  },
   "combat/AttackingByEffectsTest.java::test_GainControlAndAttacking_TahngarthFirstMate": {
     "hash": "9202b6aa0100",
     "unsupported": "unsupported: its own game setup"
@@ -198,6 +238,24 @@
   "combat/AttackingByEffectsTest.java::test_ReselectAttackedPlayer_Capricopian": {
     "hash": "cb794d6369cc",
     "unsupported": "unsupported: its own game setup"
+  },
+  "combat/BecomesBlockedTest.java::testCantBeBlockedBecomesBlocked": {
+    "hash": "9d620fea8633",
+    "scenario": [
+      "Trap Runner blocks a creature that can't be blocked"
+    ]
+  },
+  "combat/BecomesBlockedTest.java::testForestwalkerBecomesBlockedNoForest": {
+    "hash": "c9889319d0e4",
+    "passes": true
+  },
+  "combat/BecomesBlockedTest.java::testForestwalkerBecomesBlockedWithForest": {
+    "hash": "a7af0b57ab6c",
+    "passes": true
+  },
+  "combat/BecomesBlockedTest.java::testTrampleBlocked": {
+    "hash": "6647819c1cd1",
+    "passes": true
   },
   "combat/CanBlockMultipleCreaturesTest.java::testCanBlockMultiple": {
     "hash": "9dbb4d7377d8",
@@ -219,9 +277,31 @@
     "hash": "c40dccd5f468",
     "unsupported": "unsupported: branch"
   },
+  "combat/CantAttackOrBlockAloneTest.java::testCanAttackWithThree": {
+    "hash": "61b49a1880f0",
+    "passes": true
+  },
+  "combat/CantAttackOrBlockAloneTest.java::testCanAttackWithTwo": {
+    "hash": "c21e545f24ae",
+    "passes": true
+  },
   "combat/CantAttackOrBlockAloneTest.java::testCantAttackAlone": {
     "hash": "d297fc003d47",
     "unsupported": "unsupported: local variable, call Assert.assertFalse"
+  },
+  "combat/CantAttackOrBlockAloneTest.java::testCantAttackAlone2": {
+    "hash": "e336349fd458",
+    "passes": true
+  },
+  "combat/CantAttackOrBlockAloneTest.java::testCantBlockAlone": {
+    "hash": "975c330f68f2",
+    "harness": "the test declares an illegal attack or block on purpose, which Vellum never offers"
+  },
+  "combat/CantAttackOrBlockAloneTest.java::testCantBlockAlone2": {
+    "hash": "5a2098251fa5",
+    "scenario": [
+      "Mogg Flunkies blocks beside Ember Beast"
+    ]
   },
   "combat/CombatDamageByToughnessTest.java::testByToughnessAll": {
     "hash": "4aed09e6d61c",
@@ -243,9 +323,22 @@
     "hash": "32525297878d",
     "unsupported": "unsupported: call assertDamageReceived"
   },
+  "combat/DamageDistributionTest.java::testCombatDamagePhyrexianUnlife": {
+    "hash": "16d7f93ae60b",
+    "scenario": [
+      "combat damage that takes life below 0 at once gives Phyrexian Unlife no poison"
+    ]
+  },
   "combat/DamageDistributionTest.java::testDoubleStrike": {
     "hash": "24e1b9015bde",
     "unsupported": "unsupported: local variable, call Assert.assertNotEquals, call Assert.assertEquals"
+  },
+  "combat/DamageDistributionTest.java::testDoubleStrikeTrampleVersusIndestructible": {
+    "hash": "ab14cd1ad7f2",
+    "scenario": [
+      "a trampler owes no damage to an indestructible blocker already dealt lethal damage"
+    ],
+    "bug": true
   },
   "combat/DamageDistributionTest.java::testDoubleStrikeTrampleVersusIndestructibleGod": {
     "hash": "742710f774df",
@@ -254,6 +347,16 @@
   "combat/DamageDistributionTest.java::testDoubleStrikeUnblocked": {
     "hash": "7367022ba13c",
     "passes": true
+  },
+  "combat/DamageDistributionTest.java::testNotAttackingVersusDoubleStrike": {
+    "hash": "e20d622534ec",
+    "passes": true
+  },
+  "combat/DamageDistributionTest.java::testTrampleDeathtouch": {
+    "hash": "700b0f0fc2af",
+    "scenario": [
+      "a deathtouch trampler assigns 1 damage to its blocker"
+    ]
   },
   "combat/EnterAttackingDefenderChoiceStateTest.java::test_EnterAttacking_Cards": {
     "hash": "758fb3af4ba9",
@@ -307,6 +410,12 @@
     "hash": "ebdff4edbb4f",
     "unsupported": "unknown card Inkling Token"
   },
+  "combat/EnterAttackingThatPlayerTest.java::test_EnterAttackingThatPlayer_EchoingAssault": {
+    "hash": "c2fa60955e94",
+    "scenario": [
+      "Echoing Assault's copy attacks the player its original attacks"
+    ]
+  },
   "combat/EnterAttackingThatPlayerTest.java::test_EnterAttackingThatPlayer_OwlbearCub": {
     "hash": "82e38f2a04f3",
     "unsupported": "unanswered: YesNo"
@@ -322,6 +431,18 @@
   "combat/FirstStrikeTest.java::damageDealtInBetween": {
     "hash": "e681fd1dd117",
     "unsupported": "unsupported: call assertDamageReceived"
+  },
+  "combat/FirstStrikeTest.java::doubleStrikeGainedMidCombat": {
+    "hash": "5cb9be6745c7",
+    "scenario": [
+      "a first striker given double strike after first damage deals damage again"
+    ]
+  },
+  "combat/FirstStrikeTest.java::doubleStrikeLostMidCombat": {
+    "hash": "fea8073fb856",
+    "scenario": [
+      "losing double strike after first strike damage stops the second damage"
+    ]
   },
   "combat/FirstStrikeTest.java::doubleStrikePump": {
     "hash": "6292c0972da5",
@@ -339,6 +460,12 @@
     "hash": "d8774618ebea",
     "unsupported": "unsupported: call checkDamage"
   },
+  "combat/FirstStrikeTest.java::firstStrikeDamagePrevented": {
+    "hash": "990eccfb21a0",
+    "scenario": [
+      "preventing first strike damage leaves no second damage"
+    ]
+  },
   "combat/FirstStrikeTest.java::firstStrikeGainedAttacker": {
     "hash": "697e8be28539",
     "passes": true
@@ -346,6 +473,32 @@
   "combat/FirstStrikeTest.java::firstStrikeGainedBlocker": {
     "hash": "88f046262cd3",
     "passes": true
+  },
+  "combat/FirstStrikeTest.java::firstStrikeGainedBothDie": {
+    "hash": "fa10d385d3c3",
+    "scenario": [
+      "first strike given before damage lets a creature strike first"
+    ]
+  },
+  "combat/FirstStrikeTest.java::firstStrikeGainedMidCombat": {
+    "hash": "fbeeb2d4a847",
+    "passes": true
+  },
+  "combat/FirstStrikeTest.java::firstStrikeLostDoubleStrikeGained": {
+    "hash": "65a794e21962",
+    "passes": true
+  },
+  "combat/FirstStrikeTest.java::firstStrikeLostMidCombat": {
+    "hash": "8099e963679a",
+    "scenario": [
+      "a creature that loses first strike deals no second damage"
+    ]
+  },
+  "combat/FirstStrikeTest.java::firstStrikeZeroDamage": {
+    "hash": "56d029d1d48f",
+    "scenario": [
+      "a 0-power first striker that grows after first damage deals none"
+    ]
   },
   "combat/FirstStrikeTest.java::ninjutsuTwice": {
     "hash": "d773c18c418d",
@@ -363,9 +516,17 @@
     "hash": "f5dc0c48f880",
     "passes": true
   },
+  "combat/LifelinkInCombatTest.java::testOneBlockerTrample": {
+    "hash": "9570b88f7d83",
+    "harness": "Vellum assigns the same combat damage itself, so the scripted amount goes unused"
+  },
   "combat/LifelinkInCombatTest.java::testPlayerDamagePrevented": {
     "hash": "416a5b1f83fd",
     "unsupported": "unanswered: ChooseObject"
+  },
+  "combat/LifelinkInCombatTest.java::testSomeDamagePreventedTrample": {
+    "hash": "d2d4013cf67d",
+    "harness": "Vellum assigns the same combat damage itself, so the scripted amount goes unused"
   },
   "combat/LifelinkInCombatTest.java::testTwoBlockers": {
     "hash": "1fd0a7482088",
@@ -375,8 +536,30 @@
     "hash": "bc8dbd021148",
     "unsupported": "unanswered: DamageDivision"
   },
+  "combat/PowerToughnessCalculationAfterCombatDamageTest.java::powerToughnessCalculation": {
+    "hash": "f2a2a3d49493",
+    "scenario": [
+      "Nighthowler grows only after combat damage is dealt"
+    ]
+  },
+  "combat/RemoveFromCombatTest.java::test_Defender_AttackPlaneswalkerAndRemoveDefender": {
+    "hash": "6469f6b5c080",
+    "scenario": [
+      "one attacker destroys a planeswalker while another hits its controller"
+    ]
+  },
+  "combat/RemoveFromCombatTest.java::test_Defender_AttackPlayer": {
+    "hash": "6469bfc93e6e",
+    "harness": "Vellum assigns the same combat damage itself, so the scripted amount goes unused"
+  },
   "combat/RemoveFromCombatTest.java::test_LeavesCombatIfNoLongerACreature": {
     "hash": "fd31c7b9915e",
     "unsupported": "unsupported: local variable, call Assert.assertEquals"
+  },
+  "combat/RemoveFromCombatTest.java::test_RemoveAttackerWithDefendingPlayerTriggeredAbilityOnStack": {
+    "hash": "3f9d815dd32b",
+    "scenario": [
+      "an attack trigger resolves after its attacker is exiled"
+    ]
   }
 }

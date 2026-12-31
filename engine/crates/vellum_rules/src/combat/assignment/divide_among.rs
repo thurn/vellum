@@ -62,7 +62,8 @@ pub(super) fn divide_among<L: Layout>(
         return (out, L::Count::ZERO);
     }
     for b in entered(recipients & !killed) {
-        let n = (lethal_damage(s, t, b, deathtouch) - L::Count::ONE).min(left);
+        let lethal = lethal_damage(s, t, b, deathtouch).max(L::Count::ONE);
+        let n = (lethal - L::Count::ONE).min(left);
         left -= n;
         if !n.is_zero() {
             out.push_bounded((b, n));

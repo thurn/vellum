@@ -181,14 +181,39 @@ impl Answers {
 
     /// Takes from the queues what the engine answered without asking, as `XMage`'s test
     /// player would have used its entry for the lone candidate.
-    pub(super) fn note_forced<L: Layout>(&mut self, live: &Live<L>) {
+    pub(super) fn note_forced<L: Layout>(&mut self, record: &Record, live: &Live<L>) {
         let forced: Vec<Action> = live.forced().skip(self.forced).collect();
         self.forced += forced.len();
+        let turn = live.state().turn().number();
         for action in forced {
             let Action::Answer { player, kind, pick } = action else {
                 continue;
             };
             match kind {
+                // A creature that must attack or block beside another is declared by the
+                // engine, and the test scripted it.
+                DecisionKind::Attacker => {
+                    let due = (record.attacks.iter().enumerate()).find(|&(i, a)| {
+                        !self.attacks[i]
+                            && a.player.seat() == player
+                            && a.turn == turn
+                            && called(pick, &a.card)
+                    });
+                    if let Some((i, _)) = due {
+                        self.attacks[i] = true;
+                    }
+                }
+                DecisionKind::Blocker => {
+                    let due = (record.blocks.iter().enumerate()).find(|&(i, b)| {
+                        !self.blocks[i]
+                            && b.player.seat() == player
+                            && b.turn == turn
+                            && called(pick, &b.card)
+                    });
+                    if let Some((i, _)) = due {
+                        self.blocks[i] = true;
+                    }
+                }
                 DecisionKind::Target => {
                     if self.take_aim(player, &[pick]).is_none()
                         && take(&mut self.player(player).targets, &[pick]).is_none()

@@ -3,9 +3,37 @@
     "hash": "eecec64133f9",
     "unsupported": "unanswered: CastOffer"
   },
+  "cards/single/_40k/AnrakyrTheTravellerTest.java::testCastArtifactCardForLifeFromGraveyard_ShouldCastForLife": {
+    "hash": "b7c14692343e",
+    "harness": "XMage asks whether to use the ability and whether to pay life; Vellum offers one choice of what to cast, so the yes answers go unused"
+  },
+  "cards/single/_40k/AnrakyrTheTravellerTest.java::testCastArtifactCardForLifeFromHand_ShouldCastForLife": {
+    "hash": "381ea8fa8a15",
+    "harness": "XMage asks whether to use the ability and whether to pay life; Vellum offers one choice of what to cast, so the yes answers go unused"
+  },
+  "cards/single/_40k/AnrakyrTheTravellerTest.java::testEverflowingChaliceMultikicker0_ShouldCast": {
+    "hash": "491a32beccc4",
+    "harness": "XMage asks whether to use the ability and whether to pay life; Vellum offers one choice of what to cast, so the yes answers go unused"
+  },
+  "cards/single/_40k/AnrakyrTheTravellerTest.java::testEverflowingChaliceMultikicker1NoMana_ShouldNotCast": {
+    "hash": "b1206424a18e",
+    "harness": "XMage chooses to kick and then abandons the unpayable cast; Vellum offers only payable castings, so the test's choice to kick is lost and Everflowing Chalice is cast unkicked"
+  },
   "cards/single/_40k/AnrakyrTheTravellerTest.java::testEverflowingChaliceMultikicker1_ShouldCast": {
     "hash": "6e5302cc8816",
     "unsupported": "unanswered: Mode"
+  },
+  "cards/single/_40k/AnrakyrTheTravellerTest.java::testLesserMasticoreNoCardInHand_ShouldNotCast": {
+    "hash": "4f2f8f59b2b2",
+    "harness": "XMage asks whether to use the ability and whether to pay life; Vellum offers one choice of what to cast, so the yes answers go unused"
+  },
+  "cards/single/_40k/AnrakyrTheTravellerTest.java::testLesserMasticore_ShouldCast": {
+    "hash": "94c9deee1922",
+    "harness": "XMage asks whether to use the ability and whether to pay life; Vellum offers one choice of what to cast, so the yes answers go unused"
+  },
+  "cards/single/_40k/AnrakyrTheTravellerTest.java::testNotEnoughLife_ShouldNotCast": {
+    "hash": "884e80a29b69",
+    "harness": "XMage asks whether to use the ability and whether to pay life; Vellum offers one choice of what to cast, so the yes answers go unused"
   },
   "cards/single/_40k/KharnTheBetrayerTest.java::testEffect": {
     "hash": "bdbb2a04d242",
@@ -14,6 +42,20 @@
   "cards/single/_40k/KharnTheBetrayerTest.java::testLostControl": {
     "hash": "da9d1898f308",
     "unsupported": "unknown card Kharn the Betrayer"
+  },
+  "cards/single/_40k/LuciusTheEternalTest.java::testLuciusDelayedOnDieTrigger": {
+    "hash": "d2e452d2744e",
+    "scenario": [
+      "Lucius the Eternal is exiled from the graveyard when it dies"
+    ]
+  },
+  "cards/single/_40k/LuciusTheEternalTest.java::testLuciusDelayedOnReturnTrigger": {
+    "hash": "c28767b07a13",
+    "passes": true
+  },
+  "cards/single/_40k/LuciusTheEternalTest.java::testLuciusNeverReturn": {
+    "hash": "6afd4efad75a",
+    "passes": true
   },
   "cards/single/_40k/NeyamShaiMuradTest.java::testEffect": {
     "hash": "f4271466b6d7",
@@ -27,6 +69,20 @@
     "hash": "e4ead679e6f0",
     "unsupported": "unanswered: which way to cast Redemptor Dreadnought"
   },
+  "cards/single/_40k/TheHorusHeresyTest.java::test_SimplePlay": {
+    "hash": "ed635b6376cc",
+    "scenario": [
+      "The Horus Heresy resolves its first chapter"
+    ]
+  },
+  "cards/single/_40k/TheRedTerrorTest.java::testDoubleTriggerCombatRed": {
+    "hash": "3929d9d3e17f",
+    "harness": "Vellum orders identical triggers itself, so the scripted order goes unused"
+  },
+  "cards/single/_40k/TheRedTerrorTest.java::testDoubleTriggerDuelTwoRed": {
+    "hash": "6cfb9f81c683",
+    "harness": "Vellum orders identical triggers itself, so the scripted order goes unused"
+  },
   "cards/single/_40k/TheRedTerrorTest.java::testNoTriggerCombatNonRed": {
     "hash": "0ec24b3413d8",
     "passes": true
@@ -38,6 +94,12 @@
   "cards/single/_40k/TheRedTerrorTest.java::testTriggerBoltCreature": {
     "hash": "ba40d792164d",
     "unsupported": "unsupported: call assertDamageReceived"
+  },
+  "cards/single/_40k/TheRedTerrorTest.java::testTriggerBoltFace": {
+    "hash": "dc02dc647700",
+    "scenario": [
+      "The Red Terror gets a counter when a red spell damages a player"
+    ]
   },
   "cards/single/_40k/TheRedTerrorTest.java::testTriggerCombatRed": {
     "hash": "c26e585de778",
@@ -54,6 +116,10 @@
   "cards/single/_40k/TheRedTerrorTest.java::testTriggerRedBlockedByRed": {
     "hash": "8b7511d21241",
     "unsupported": "unsupported: call assertDamageReceived"
+  },
+  "cards/single/_40k/TheRedTerrorTest.java::testTripleTriggerFieryConfluence": {
+    "hash": "bc021c159223",
+    "harness": "Vellum orders identical triggers itself, so the scripted order goes unused"
   },
   "cards/single/_5ed/AnHavvaConstableTest.java::testAnHavva": {
     "hash": "0e89f53e6f25",
