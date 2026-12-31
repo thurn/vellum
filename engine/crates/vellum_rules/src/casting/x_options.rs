@@ -14,7 +14,8 @@ use crate::decision::{OPTIONS, Opt};
 use crate::fixed::Full;
 use crate::layout::{Layout, Queue};
 use crate::mana;
-use crate::state::{Casting, Seat, StackItem, State};
+use crate::ids::Seat;
+use crate::state::{Casting, StackItem, State};
 use crate::table::{Capability, GameTable};
 
 mod cover;
