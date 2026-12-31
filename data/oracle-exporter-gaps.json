@@ -998,6 +998,18 @@
   },
   {
     "oracle": "forge",
+    "card": "Lineprancers",
+    "scenario": "a creature must block the other creature with a size sticker",
+    "gap": "The harness gives Forge no sticker sheets, so Forge never asks which sticker to put on the creature, and Vellum's answer to that question has none to match."
+  },
+  {
+    "oracle": "forge",
+    "card": "Lineprancers",
+    "scenario": "Lineprancers can't be the stickered creature that must be blocked",
+    "gap": "The harness gives Forge no sticker sheets, so Forge never asks which sticker to put on the creature, and Vellum's answer to that question has none to match."
+  },
+  {
+    "oracle": "forge",
     "card": "Lodestone Bauble",
     "scenario": "generated 12: activate ability 0 on the battlefield with exclusive partners",
     "gap": "Forge's script for Lodestone Bauble targets the cards only and picks no target player, so the script's answer that targets the player has no counterpart and the ability is not activated as scripted."
@@ -1745,6 +1757,12 @@
     "card": "Romana II",
     "scenario": "generated 3: activate ability 0 on the battlefield with a creature token",
     "gap": "The script puts the starting token onto the battlefield without marking it as having entered this turn, so Forge finds no legal target for Romana II. Vellum counts it as entered this turn, and XMage plays the scenario."
+  },
+  {
+    "oracle": "forge",
+    "card": "Scampire",
+    "scenario": "a sticker stays on the creature card as it is reanimated and exiled",
+    "gap": "The harness gives Forge no sticker sheets, so Forge never asks which sticker to put on the creature, and Vellum's answer to that question has none to match."
   },
   {
     "oracle": "forge",

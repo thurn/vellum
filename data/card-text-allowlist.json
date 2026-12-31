@@ -26003,5 +26003,26 @@
       "time"
     ],
     "extra": []
+  },
+  "Lineprancers": {
+    "reason": "wording",
+    "note": "\"Another target creature\" and \"target creature ... other than Lineprancers\" both exclude only the source.",
+    "missing": [
+      "other"
+    ],
+    "extra": [
+      "another"
+    ]
+  },
+  "Scampire": {
+    "reason": "wording",
+    "note": "CR 123.4 calls an object with any sticker on it stickered, and \"it\" is the returned creature.",
+    "missing": [
+      "sticker"
+    ],
+    "extra": [
+      "stickered"
+    ],
+    "order": "sticker, exile, activate -> exile, activate"
   }
 }
