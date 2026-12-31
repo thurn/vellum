@@ -26067,5 +26067,25 @@
       "exists--or as it most recently existed--that does it, not the ",
       "ability.\""
     ]
+  },
+  {
+    "oracle": "forge",
+    "card": "Merfolk Trickster",
+    "scenario": [
+      "A changeling that loses its abilities keeps every creature type"
+    ],
+    "reason": [
+      "Forge takes every creature type from a changeling that loses all ",
+      "abilities. Changeling is a characteristic-defining ability, which ",
+      "applies in layer 4, before an ability-removing effect applies in layer ",
+      "6, so the creature keeps the types."
+    ],
+    "code": "forge-gui/res/cardsfolder/m/merfolk_trickster.txt",
+    "cr": [
+      "CR 702.73a (https://yawgatog.com/resources/magic-rules/#R70273a): ",
+      "\"Changeling is a characteristic-defining ability. “Changeling” means ",
+      "“This object is every creature type.” This ability works everywhere, ",
+      "even outside the game. See rule 604.3.\""
+    ]
   }
 ]
