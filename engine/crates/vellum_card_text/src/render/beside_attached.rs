@@ -29,6 +29,10 @@ impl Ctx {
         (objects == Objects::TriggeredOn
             && matches!(trigger.subject, Subject::AttachedTo)
             && !self.targets.is_empty())
-        .then_some("the first creature")
+        .then_some(match trigger.event {
+            // "If that player does, the attacking creature assigns no combat damage".
+            TriggerEvent::AttacksAndIsntBlocked => "the attacking creature",
+            _ => "the first creature",
+        })
     }
 }

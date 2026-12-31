@@ -2,10 +2,11 @@
 //! enchants, and of the creature itself with the condition that lifts the ban after "unless".
 
 use super::{one_face, render};
+use crate::effect::build::permanents;
 use crate::prelude::*;
 use crate::prelude::{
-    Ability, Amount, CardDef, Comparison, Condition, Face, Filter, Governed, Objects, Players,
-    RuleChange, Subtype, Subtypes, TargetSpec, Types, When, Zone,
+    Ability, Amount, CardDef, Colors, Comparison, Condition, CostPart, Face, Filter, Governed,
+    Objects, Players, RuleChange, Subtype, Subtypes, TargetSpec, Types, When, Zone,
 };
 use crate::render::render_ability;
 
@@ -154,5 +155,29 @@ fn hexproof_from_its_own_colors_is_said_of_each_creature() {
     assert_eq!(
         render_ability(&ABILITY),
         "Each other creature you control has hexproof from each of its colors."
+    );
+}
+
+/// A cost on a color's creatures, whoever controls them, is each attacker's controller's to
+/// pay (Flooded Woodlands), where a cost on this creature alone is yours.
+#[test]
+fn a_cost_on_every_green_creature_is_paid_by_its_controller() {
+    static LAND: CostPart = CostPart::sacrifice(Filter::Types(Types::LAND));
+    static GREEN: Filter = Filter::All(&[
+        Filter::Types(Types::CREATURE),
+        Filter::Colors(Colors::GREEN),
+    ]);
+    static TOLL: Ability = Ability::rule_change(&RuleChange {
+        players: Players::You,
+        what: Governed::AttackCostPart {
+            creatures: permanents(GREEN),
+            cost: &LAND,
+        },
+        when: When::AsUsual,
+    });
+    assert_eq!(
+        render_ability(&TOLL),
+        "Green creatures can't attack unless their controller sacrifices a land of their \
+         choice for each green creature they control that's attacking."
     );
 }

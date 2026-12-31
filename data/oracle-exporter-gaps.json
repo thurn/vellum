@@ -950,6 +950,18 @@
   },
   {
     "oracle": "xmage",
+    "card": "Minion of Leshrac",
+    "scenario": "generated 30: block a black attacker under protection on the battlefield",
+    "gap": "The XMage test starts in the second main phase of turn 2 and leaves a skipped choice of PlayerB unused, so the script does not reach the end of the scenario. Forge plays it."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Minion of Leshrac",
+    "scenario": "generated 36: block a black attacker under protection on the battlefield",
+    "gap": "The XMage test starts in the second main phase of turn 2 and then finds no attack declaration for PlayerB on that turn. Forge plays it."
+  },
+  {
+    "oracle": "xmage",
     "card": "Minn, Wily Illusionist",
     "scenario": "generated 29: destroy a matching permanent on the battlefield",
     "gap": "XMage's test player rejects the scripted answers to the choices Minn's triggers raise (\"Found wrong choice command\"). Forge plays the scenario."

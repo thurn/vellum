@@ -676,6 +676,22 @@ PHRASES: list[tuple[str, str | Callable[[re.Match[str]], str]]] = [
         r"\2of the \1 of your choice",
     ),
 ]
+PHRASES += [
+    # "Its controller may have it deal damage ... to another target creature": "it" is the
+    # enchanted creature, which the renderer names to say what the target can't be.
+    (
+        r"(\bhave (?:it|that creature) deal damage [^.]*? to )target creature other than "
+        r"enchanted creature\b",
+        r"\1another target creature",
+    ),
+    # A +1/+1 counter doesn't expire, so "until end of turn" after a "whenever you cast" ability
+    # that puts one can only say how long the ability lasts.
+    (
+        r"(\bwhenever you cast an? [\w ]+? spell) ?, (put an? [+-]1/[+-]1 counter on ~) "
+        r"until end of turn\b",
+        r"\1 this turn , \2",
+    ),
+]
 PHRASES[:0] = card_phrases.SENTENCES
 PHRASES += card_phrases.GENERAL_PHRASES + card_offers.PHRASES + card_phrases.PHRASES
 
