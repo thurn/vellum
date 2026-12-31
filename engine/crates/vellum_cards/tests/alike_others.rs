@@ -77,6 +77,15 @@ fn a_token_that_taps_itself_sacrifices_a_twin() {
 }
 
 #[test]
+fn a_token_told_to_sacrifice_another_creature_takes_a_twin() {
+    let (t, mut s, _) = three_of(names::DEMONIC_TASKMASTER);
+    play(&t, &mut s, |_| false, |s, _| {
+        s.turn().number() >= 3 && s.turn().step() >= TurnStep::Draw && s.stack().is_empty()
+    });
+    assert_eq!(total_by_name(&t, &s, names::DEMONIC_TASKMASTER), 1);
+}
+
+#[test]
 fn a_token_with_twins_controls_other_creatures() {
     let (t, mut s, _) = three_of(names::EMPEROR_CROCODILE);
     play(&t, &mut s, |_| false, opponents_turn);

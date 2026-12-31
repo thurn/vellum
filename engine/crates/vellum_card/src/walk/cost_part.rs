@@ -45,6 +45,10 @@ impl CostPart {
                 if let CostAction::PutCounters(kind, _) | CostAction::PutXCounters(kind) = action {
                     visit(Node::PlacedCounter(*kind));
                 }
+                // "Sacrifice another": the others of the source.
+                if chosen.other {
+                    visit(Node::Objects(&Objects::Other(&Objects::This)));
+                }
                 if *action == CostAction::PutExiledWithThis {
                     visit(Node::Objects(&Objects::ExiledWithThis));
                 }
