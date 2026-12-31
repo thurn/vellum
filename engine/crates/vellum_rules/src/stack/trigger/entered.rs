@@ -3,8 +3,7 @@
 //!
 //! Implements: none. The trigger module declares the rules of trigger events (see CR 603.2).
 
-use vellum_card::definition::Shape;
-use vellum_card::{Amount, FaceIx, Node, Objects, PaidAmount, TriggerEvent};
+use vellum_card::{Amount, Node, Objects, PaidAmount, TriggerEvent};
 use vellum_kernel::Number as _;
 use vellum_kernel::mana_memory::marks::ManaMark;
 
@@ -148,8 +147,7 @@ pub(super) fn count_again<L: Layout>(s: &State<L>, t: &GameTable, tr: &mut Pendi
 #[cold]
 #[inline(never)]
 pub(super) fn transformed<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> bool {
-    s.object(slot).face() == FaceIx::BACK
-        && t.def(s.card_really_is(slot)).shape == Shape::Transforming
+    s.is_transformed(t, slot)
 }
 
 /// Whether the ability's targets are bounded by the mana spent to cast its source, as

@@ -31,7 +31,8 @@ use barred::free_to_transform;
 /// it over so that its other face is up." A single-faced card that copies a double-faced
 /// card cannot transform ([CR 701.27d]): "If a spell or ability instructs a player to
 /// transform a permanent that isn’t represented by a double-faced token or a double-faced
-/// card, nothing happens." A modal double-faced card is one, so it transforms too. A
+/// card, nothing happens." A double-faced card that copies a single-faced one can: it turns over,
+/// and still shows what it copies. A modal double-faced card is one, so it transforms too. A
 /// face-down permanent cannot transform (see CR 712.12a).
 ///
 /// [CR 701.27a]: https://yawgatog.com/resources/magic-rules/#R70127a
@@ -42,15 +43,17 @@ use barred::free_to_transform;
 )]
 fn turned_face<L: Layout>(s: &State<L>, t: &GameTable, permanent: Permanent<L>) -> Option<FaceIx> {
     let slot = permanent.slot();
-    let printed = t.def(s.card_really_is(slot));
-    let visible = s.copiable(slot);
-    if !printed.shape.is_double_faced() || !visible.shape(t).is_double_faced() {
+    let printed = t.def(s.own_card(slot));
+    let shown = s.object(slot).face();
+    if !printed.shape.is_double_faced() || shown.is_face_down() {
         return None;
     }
-    let face = match s
-        .face_under_copy(slot)
-        .unwrap_or_else(|| s.object(slot).face())
-    {
+    // A merged permanent under a single-faced card has no face of its own to turn to.
+    let turns = s.side_under_copy(slot).is_some() || s.copiable(slot).shape(t).is_double_faced();
+    if !turns {
+        return None;
+    }
+    let face = match s.own_face(slot) {
         FaceIx::FRONT => FaceIx::BACK,
         FaceIx::BACK => FaceIx::FRONT,
         _ => return None,

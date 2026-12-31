@@ -60,7 +60,9 @@ pub enum Memo<L: Layout = Small> {
     /// copies, so that every reader of its values reads them as it would of any object, and
     /// this is what it is again once it leaves the battlefield (see [CR 707.2]): "When copying an
     /// object, the copy acquires the copiable values of the original object's characteristics".
-    /// A token has none: a token copy is what it copied wherever it is (see CR 111.3).
+    /// A token that was made as a copy has none, since it is what it copied wherever it is (see
+    /// CR 111.3), until another copy effect applies to it. Read it with
+    /// [`State::own_card`](crate::State::own_card).
     ///
     /// [CR 707.2]: https://yawgatog.com/resources/magic-rules/#R7072
     Really(L::Card),

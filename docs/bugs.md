@@ -14,6 +14,17 @@ was not found and fixed in the same session. Newest first.
   its controller" on Rakdos Charm; no type stops a new way of dealing damage
   from matching each source's life loss by itself.
 
+- **A double-faced permanent that became a copy forgot which of its own faces
+  was up.** A transformed Werewolf that was a copy of a creature until end of
+  turn stopped counting as a transformed permanent, a double-faced card that
+  copied a single-faced one could not transform, and a token that became a copy
+  with no duration was double-faced only if what it copied was (see CR 701.27d
+  and CR 701.27h). Each place compared or read the face that the copy shows.
+  They now ask `State::own_card` and `State::own_face`, and a token remembers
+  its own card under every later copy effect. Guard: the tests in
+  `activated_and_transformed.rs`, which turn cards and tokens over before and
+  during a copy effect. No type tells a shown face from the permanent's own.
+
 - **Erg Raiders dealt damage after leaving the turn it arrived.** Returned to
   its owner's hand in response to its end step ability, it still dealt 2 damage
   to its controller, though it had come under their control that turn (see CR
