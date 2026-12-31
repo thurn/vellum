@@ -255,7 +255,10 @@ GENERAL_PHRASES: list[tuple[str, str]] = [
 SENTENCES: list[tuple[str, str]] = [
     # A creature that was asked to block or be blocked "by a creature" has one other creature
     # to name, "that creature".
-    (r"(\bblocks or becomes blocked by a creature ?, )the other creature\b", r"\1that creature"),
+    (
+        r"(\bblocks or becomes blocked by a creature ?, )the other creature\b",
+        r"\1that creature",
+    ),
     # "This effect doesn't affect combat damage dealt by red creatures": the paid spell
     # prevents what the other creatures would deal.
     (

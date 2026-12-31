@@ -357,8 +357,7 @@ impl Ctx {
 pub(in crate::render) fn asks_for_creatures(filter: Filter) -> bool {
     let creatures = Filter::Types(Types::CREATURE);
     // "By creatures with first strike": creatures and no other type.
-    filter == creatures
-        || matches!(filter, Filter::All(each) if each.contains(&creatures))
+    filter == creatures || matches!(filter, Filter::All(each) if each.contains(&creatures))
 }
 
 /// "Damage", "combat damage" or "noncombat damage", as [`DamageMatch::combat`] says.
