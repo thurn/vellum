@@ -20,7 +20,8 @@ use super::{RuleKind, Unchecked};
 
 /// Whether `players` is allowed on a `Governed::CastSpells` rule with `when`. A resolving effect may
 /// ban its target's owner or controller from casting: "Counter target spell. Its controller can't
-/// cast spells this turn."
+/// cast spells this turn." A static ability of an Aura may ban whoever controls what it enchants:
+/// "Enchanted creature's controller can't cast creature spells."
 pub(super) const fn cast_spells_players_allowed(
     players: Players,
     when: When,
@@ -37,7 +38,8 @@ pub(super) const fn cast_spells_players_allowed(
     let attackers = matches!(when, When::Never)
         && matches!(
             players,
-            Players::OpponentsWhoAttackedYou
+            Players::ControllerOf(Objects::AttachedTo)
+                | Players::OpponentsWhoAttackedYou
                 | Players::OpponentsWho(_)
                 | Players::OpponentsControllingMore(_)
                 | Players::ControllingMostPermanents

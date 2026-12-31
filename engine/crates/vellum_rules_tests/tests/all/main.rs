@@ -53,6 +53,7 @@ mod attackers_count;
 mod attacking_doesnt_tap;
 mod attacking_groups;
 mod attractions;
+mod aura_host_rules;
 mod banded_with;
 mod banned;
 mod barred_counters;

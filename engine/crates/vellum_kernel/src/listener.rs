@@ -266,6 +266,13 @@ pub fn listens_to(trigger: &Trigger, zones: ZoneSet) -> Result<Option<EventKind>
         (About::Nothing, Subject::A(_)) if kind == EventKind::PlayerLost && trigger.delayed => {
             Ok(())
         }
+        // "At the beginning of the end step of enchanted creature's controller, destroy that
+        // creature": the step has no object, so the ability keeps what its source is attached to.
+        (About::Nothing, Subject::AttachedTo)
+            if matches!(trigger.event, TriggerEvent::Step(_)) && !trigger.delayed =>
+        {
+            Ok(())
+        }
         (About::Filtered | About::Nothing, Subject::This)
         | (About::This | About::Nothing, Subject::A(_) | Subject::Another(_))
         | (About::This | About::Filtered | About::Nothing, Subject::ThisOr(_))

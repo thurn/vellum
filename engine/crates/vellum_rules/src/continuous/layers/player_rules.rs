@@ -8,7 +8,7 @@ use vellum_kernel::derive::Rederive;
 use vellum_kernel::listener::changes_player_rules;
 
 use crate::bitboard::Bitboard;
-use crate::card::{AbilityIx, AbilityKind, Players, Types};
+use crate::card::{AbilityIx, AbilityKind, Objects, Players, Types};
 use crate::definition::Definition;
 use crate::filter;
 use crate::ids::Seat;
@@ -234,6 +234,7 @@ pub(crate) fn rule_applies<L: Layout>(
         Players::DefendingPlayer
             | Players::OpponentsControllingMore(_)
             | Players::ControllingMostPermanents
+            | Players::ControllerOf(Objects::AttachedTo)
     ) {
         found.contains(player)
     } else {
@@ -267,6 +268,11 @@ pub(super) fn found_among<L: Layout>(
         more_than(s, controller, types, rows)
     } else if matches!(players, Players::ControllingMostPermanents) {
         with_most(s, rows)
+    } else if matches!(players, Players::ControllerOf(Objects::AttachedTo)) {
+        // See CR 109.4: "Only objects on the stack or on the battlefield have a controller."
+        slot.and_then(|slot| s.object(slot).attached_to())
+            .and_then(|host| s.battlefield_position(host))
+            .map_or(PlayerSet::NOBODY, |i| PlayerSet::only(rows[i].controller))
     } else {
         PlayerSet::NOBODY
     }
