@@ -33,8 +33,8 @@ fn level_one_of_three(
     name: &'static str,
     land: &'static str,
     levels: u64,
-    unleveled: (i64, i64),
-    leveled: (i64, i64),
+    unleveled: (i32, i32),
+    leveled: (i32, i32),
 ) {
     let (t, mut s) = large_game(&[(1, name), (30, land)], &[(30, names::PLAINS)]);
     for _ in 0..8 {
@@ -73,7 +73,7 @@ fn level_one_of_three(
         assert_eq!(s.multiplicity(one), 1);
         assert_eq!(s.multiplicity(stack), 2);
         assert_eq!(s.counters_of(stack, CounterKind::Level), 0);
-        let pt = |slot| (i64::from(s.power(slot)), i64::from(s.toughness(slot)));
+        let pt = |slot| (s.power(&t, slot), s.toughness(&t, slot));
         assert_eq!(pt(one), leveled);
         assert_eq!(pt(stack), unleveled);
     };
