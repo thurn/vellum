@@ -19,25 +19,23 @@ static THEIRS: Objects = permanents_controlled_by(
 );
 
 pub static CARD: CardDef = Printed::GoblinLyre
-    .abilities(&[
-        Ability::activated(Cost::of_parts(&[CostPart::SACRIFICE]))
-            .target(&TargetSpec::one(
-                TargetKind::PermanentOrOpponent,
-                Filter::Types(Types::PLANESWALKER),
-            ))
-            .effect(&sequence(&[
-                flip_coin(you()),
-                if_else(
-                    if_you_win_the_flip(),
-                    &Effect::DealDamage {
-                        to: Recipients::target(SpecIx::new(0)),
-                        amount: Amount::Count(&YOURS),
-                    },
-                    &Effect::DealDamage {
-                        to: Recipients::Players(you()),
-                        amount: Amount::Count(&THEIRS),
-                    },
-                ),
-            ])),
-    ])
+    .abilities(&[Ability::activated(Cost::of_parts(&[CostPart::SACRIFICE]))
+        .target(&TargetSpec::one(
+            TargetKind::PermanentOrOpponent,
+            Filter::Types(Types::PLANESWALKER),
+        ))
+        .effect(&sequence(&[
+            flip_coin(you()),
+            if_else(
+                if_you_win_the_flip(),
+                &Effect::DealDamage {
+                    to: Recipients::target(SpecIx::new(0)),
+                    amount: Amount::Count(&YOURS),
+                },
+                &Effect::DealDamage {
+                    to: Recipients::Players(you()),
+                    amount: Amount::Count(&THEIRS),
+                },
+            ),
+        ]))])
     .card();

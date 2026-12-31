@@ -13,7 +13,10 @@ pub static CARD: CardDef = Printed::RainbowVale
     .abilities(&[
         Ability::mana_then(
             Cost::TAP,
-            &sequence(&[add_mana(you(), ManaSet::any_color(1)), delay_with(1, this())]),
+            &sequence(&[
+                add_mana(you(), ManaSet::any_color(1)),
+                delay_with(1, this()),
+            ]),
         ),
         Ability::triggered(&Trigger::step(TurnStep::End, Players::EachPlayer).next()).effect(
             &sequence(&[
