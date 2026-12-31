@@ -44,6 +44,7 @@ use other_parts::{other_parts_payable, pay_other_parts};
 use turn_up::turned_up;
 pub(crate) use turn_up::{
     before_use, can_turn_up, hides_instant_or_sorcery, note_face_down_play, turn_up_instruction,
+    turning_up_may_ask, use_may_ask,
 };
 
 /// The manifest and face-down-cast costs that can turn this permanent face up, in that order.

@@ -5,8 +5,8 @@
 //! Implements: CR 701.40g, CR 708.8, CR 708.11
 
 use vellum_card::{
-    Ability, Cost, ExceptIx, Filter, ManaCost, Objects, Prompt, Purpose, Replaced, Rewrite, Span,
-    Words,
+    Ability, Cost, ExceptIx, Filter, ManaCost, Objects, Prompt, Purpose, Replaced, Replacement,
+    Rewrite, Span, Words,
 };
 use vellum_kernel::Number as _;
 use vellum_kernel::copiable::additions::Addition;
@@ -27,7 +27,7 @@ use crate::interpret::{self, Outcome, Run};
 use crate::layout::{Layout, Queue as _};
 use crate::replacement;
 use crate::replacement::event::{self, Event, Sink};
-use crate::state::{Count, Duration, FaceUpPayment, Pending, State, Zone};
+use crate::state::{Count, Duration, FaceUpPayment, Flag, Pending, State, Zone};
 use crate::table::{Capability, GameTable};
 use crate::zones::{self, counters::Putter};
 
@@ -92,7 +92,14 @@ fn pending_choice<L: Layout>(
     t: &GameTable,
     slot: L::Slot,
 ) -> Option<(&'static Ability, TurnUpChoice)> {
-    replacement::statics(s, t, slot, |_, r| match (r.replaces, r.rewrite) {
+    replacement::statics(s, t, slot, |_, r| turn_up_choice(r))
+        .next()
+        .map(|(_, ability, choice)| (ability, choice))
+}
+
+/// The choice that `r` asks as its permanent is turned face up, if it asks one.
+fn turn_up_choice(r: &'static Replacement) -> Option<TurnUpChoice> {
+    match (r.replaces, r.rewrite) {
         (Replaced::ThisTurnedFaceUp, Rewrite::EntersAsForm(forms)) => {
             Some(TurnUpChoice::Form(forms))
         }
@@ -103,9 +110,7 @@ fn pending_choice<L: Layout>(
             Some(TurnUpChoice::Attach(among))
         }
         _ => None,
-    })
-    .next()
-    .map(|(_, ability, choice)| (ability, choice))
+    }
 }
 
 /// The decision for the turn-up choice of the face-up permanent in `slot`, used both inline
@@ -479,6 +484,41 @@ pub(crate) fn turn_up_instruction<L: Layout>(
         }
     }
     Ok(Outcome::acted_on(run.state(), turned))
+}
+
+/// Whether a permanent turned face up now may ask its controller something as it turns
+/// ([`TurnUpChoice`]), so that whatever may turn one up has to run where it can stop: a resolution,
+/// which an effect of any kind may have turn up any face-down permanent. One AND in a game
+/// with no card that does something as it is turned face up.
+#[inline]
+pub(crate) fn turning_up_may_ask<L: Layout>(s: &State<L>, t: &GameTable) -> bool {
+    t.can(Capability::ActsAsTurnedUp) && some_may_ask(s, t, |_| true)
+}
+
+/// [`turning_up_may_ask`] for what turns up only a permanent that it uses ([`before_use`]): an
+/// attack, a block, combat damage or a payment.
+#[inline]
+pub(crate) fn use_may_ask<L: Layout>(s: &State<L>, t: &GameTable) -> bool {
+    t.can(Capability::ActsAsTurnedUp) && some_may_ask(s, t, |slot| s.turns_up_when_used(slot))
+}
+
+/// Whether a face-down permanent that `turns` picks may ask as it turns face up. A card that only
+/// puts counters on itself as it is turned up asks nothing. A permanent that is a copy
+/// of something may have any ability once it is face up.
+#[cold]
+#[inline(never)]
+fn some_may_ask<L: Layout>(s: &State<L>, t: &GameTable, turns: impl Fn(L::Slot) -> bool) -> bool {
+    s.battlefield().iter().any(|&slot| {
+        let o = s.object(slot);
+        o.face().is_face_down()
+            && turns(slot)
+            && (o.flags().has(Flag::Copy)
+                || t.def(s.own_card(slot)).faces.iter().any(|face| {
+                    (face.abilities.iter())
+                        .filter_map(Ability::replacement)
+                        .any(|r| turn_up_choice(r).is_some())
+                }))
+    })
 }
 
 /// Turns the face-down permanent in `slot` face up first if it would now be used and remembers

@@ -653,7 +653,7 @@ fn perform<L: Layout>(
     d: &Decision<L>,
     c: Choice,
 ) -> Result<(), Full> {
-    if t.can(crate::table::Capability::ManaReplacementOrder) {
+    if t.can_either(Capability::ManaReplacementOrder, Capability::ActsAsTurnedUp) {
         if let Pending::ManaAction(action) = s.pending() {
             let mut action = action.clone();
             crate::resolution::record_choice(d, c, false, |word| action.record.push(word))?;
@@ -808,6 +808,7 @@ fn pass<L: Layout>(
     if s.stack().is_empty() {
         if crate::replacement::may_ask::<L>(t)
             || crate::combat::damage_may_ask(t)
+            || crate::objects::face_down::use_may_ask(s, t)
             || crate::replacement::turn_start_may_ask(t)
         {
             paused_step::end_step(s, t, x, a)
