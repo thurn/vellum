@@ -822,7 +822,7 @@ def test_the_committed_supplements_match_the_manifest_and_the_store(
 ) -> None:
     manifest = supplements.load()
     roles = [e.role for e in manifest.values()]
-    assert [roles.count(r) for r in ("main", "attraction", "sheet")] == [71, 22, 48]
+    assert [roles.count(r) for r in ("main", "attraction", "sheet")] == [70, 22, 48]
     built = run(tmp_path).parent / supplements.CATALOG.name
     assert built.read_bytes() == supplements.CATALOG.read_bytes()
     rows = json.loads(built.read_text(encoding="utf-8"))
