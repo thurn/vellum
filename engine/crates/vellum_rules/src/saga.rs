@@ -210,10 +210,10 @@ pub fn advance<L: Layout>(
     // The lore each Saga is given beside it.
     let mut befores = L::Queue::<Option<(L::Count, L::Count)>, 128>::default();
     sink.together();
+    // The counters are put on every Saga at once, so what each is given is settled before any
+    // is placed. Placing one can leave the layers stale, and a Saga's controller and the
+    // replacements of its counters are read from them.
     for &slot in ordered.as_slice() {
-        let object = s
-            .current(s.object_ref(slot))
-            .expect("Saga on the battlefield");
         // The turn-based action puts the counter, not an effect ([CR 715.3c]), so a
         // replacement of only the counters an effect puts does not apply, and any other does.
         // The Saga's controller puts it.
@@ -232,6 +232,13 @@ pub fn advance<L: Layout>(
             },
         )?;
         befores.push(Some((s.counters_of(slot, CounterKind::Lore), amount)))?;
+    }
+    for (&slot, &(_, amount)) in
+        (ordered.as_slice().iter()).zip(befores.as_slice().iter().flatten())
+    {
+        let object = s
+            .current(s.object_ref(slot))
+            .expect("Saga on the battlefield");
         let layered = s.layers_read_counters(t, slot, CounterKind::Lore);
         sink.push(s.add_counters(object, CounterKind::Lore, amount, layered)?);
         if t.can(Capability::LorePutBy) && amount != L::Count::default() {
