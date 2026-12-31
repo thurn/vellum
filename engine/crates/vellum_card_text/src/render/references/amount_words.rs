@@ -315,6 +315,10 @@ impl Ctx {
                 &Amount::Fixed(n),
                 &Amount::Most(Players::EachPlayer, &Amount::Life(Players::You)),
             ) => format!("{n} minus the highest life total among players"),
+            // "3 minus the number of cards they discarded this way".
+            Amount::Difference(&Amount::Fixed(n), gone @ &Amount::DiscardedThisWayBy(_)) => {
+                format!("{n} minus {}", self.amount(*gone))
+            }
             Amount::Difference(
                 &Amount::Life(Players::You),
                 &Amount::Most(Players::EachOpponent, &Amount::Life(Players::You)),
