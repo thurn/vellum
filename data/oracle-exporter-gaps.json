@@ -17182,5 +17182,11 @@
     "card": "Gabriel Angelfire",
     "scenario": "Gabriel Angelfire keeps the rampage 3 chosen at upkeep",
     "gap": "Forge never asks the one-of question that Vellum records when Gabriel Angelfire's controller picks which ability it gains, so the answer has no counterpart."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Malignant Growth",
+    "scenario": "an opponent draws a card for the growth counter and takes 1 damage",
+    "gap": "XMage asks the opponent for a choice in the upkeep that the exporter's script never answers, so XMage does not finish the scenario."
   }
 ]

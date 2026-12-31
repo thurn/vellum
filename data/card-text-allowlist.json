@@ -25408,5 +25408,47 @@
       "1",
       "least"
     ]
+  },
+  "Aether Storm": {
+    "reason": "wording",
+    "note": "\"Each player can't cast creature spells\" forbids the same casts as \"creature spells can't be cast\".",
+    "missing": [],
+    "extra": [
+      "player"
+    ]
+  },
+  "Favorable Destiny": {
+    "reason": "wording",
+    "note": "The enchanted creature is one of its controller's creatures, so controlling two or more creatures is controlling another creature.",
+    "missing": [
+      "another"
+    ],
+    "extra": [
+      "2",
+      "least"
+    ]
+  },
+  "Malignant Growth": {
+    "reason": "wording",
+    "note": "The renderer counts the growth counters for both the additional draw and, as \"that much\", the damage for the cards that draw actually drew.",
+    "diff": [
+      "Malignant Growth: at the beginning of each opponent's draw step , that player draws [-an-] {+a number of+} additional [-card for each growth counter on ~ , then ~ deals damage to the player-] {+cards+} equal to the number of [-cards they drew this way-] {+growth counters on ~+} . {+~ deals that much damage to that player .+}"
+    ]
+  },
+  "Pillar Tombs of Aku": {
+    "reason": "wording",
+    "note": "\"Sacrifice ~\" without a subject tells its controller, \"you\", to sacrifice it.",
+    "missing": [
+      "you"
+    ],
+    "extra": []
+  },
+  "Purgatory": {
+    "reason": "wording",
+    "note": "The return is under \"your\" control because you are the player told to return the card, who would control it anyway.",
+    "missing": [],
+    "extra": [
+      "control"
+    ]
   }
 }
