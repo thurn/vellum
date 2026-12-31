@@ -197,7 +197,7 @@ fn machine_refusal(
             .iter()
             .all(|provider| ticket.pins.excludes_provider(provider))
     {
-        return Some(all_excluded(&ticket.pins, &machine.providers));
+        return Some(all_excluded(&ticket.pins, machine.providers));
     }
     if let Some(provider) = &ticket.pins.provider
         && !machine.providers.is_empty()
