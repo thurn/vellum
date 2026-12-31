@@ -410,6 +410,7 @@
       "ignite.toml",
       "tools/cloud/setup_codex.sh",
       "tools/src/vellum_tools/additions_merge.py",
+      "tools/src/vellum_tools/bug_history_merge.py",
       "tools/src/vellum_tools/capability_merge.py",
       "tools/src/vellum_tools/efficiency_merge.py",
       "tools/src/vellum_tools/merge_drivers.py",
