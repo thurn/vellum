@@ -146,6 +146,16 @@ fn paid_what<L: Layout>(
     }
 }
 
+/// The cost that `d` asks the objects of, however the engine comes to ask for it.
+fn paying_cost<L: Layout>(
+    t: &GameTable,
+    obs: Observation<'_, L>,
+    d: &Decision<L>,
+) -> Option<(CostAction, &'static vellum_card::Chosen, vellum_card::Words)> {
+    vellum_engine::chosen_cost_being_paid(obs.shown(), t)
+        .or_else(|| vellum_engine::cost_asked_elsewhere(obs.shown(), t, d))
+}
+
 /// What the asker's filter or target spec says a prompt's candidates are, for `{what}`.
 pub(super) fn decision_what<L: Layout>(
     t: &GameTable,
@@ -169,8 +179,7 @@ pub(super) fn decision_what<L: Layout>(
             | Purpose::UntapCost
             | Purpose::Discard
     ) {
-        let paying = vellum_engine::chosen_cost_being_paid(obs.shown(), t)
-            .or_else(|| vellum_engine::cost_asked_elsewhere(obs.shown(), t, d));
+        let paying = paying_cost(t, obs, d);
         // Asked as an ability resolves, it pays no cost: the decision's filter names the objects.
         if let (None, Purpose::Sacrifice | Purpose::ReturnToHandCost) = (paying, d.prompt.purpose) {
             return resolved_filter_what(t, obs, d, resolving);

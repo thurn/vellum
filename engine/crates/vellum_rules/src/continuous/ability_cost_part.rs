@@ -184,11 +184,15 @@ fn part_per_symbol(
 /// "The total cost is the mana cost or alternative cost ..., plus all additional costs and cost
 /// increases").
 pub(crate) fn only_added(t: &GameTable) -> Option<&'static Chosen> {
-    let mut added =
-        (t.rules_of(RuleKind::AbilityCostPart).iter()).filter_map(|id| match t.rule(id).what {
-            Governed::AbilityCostPart { part, .. } => Some(paid_with(part).0),
-            what => part_per_symbol(what).map(|(part, _)| paid_with(part).0),
-        });
+    let mut added = (t.rules_of(RuleKind::AbilityCostPart).iter()).filter_map(|id| {
+        let what = t.rule(id).what;
+        let part = if let Governed::AbilityCostPart { part, .. } = what {
+            Some(part)
+        } else {
+            part_per_symbol(what).map(|(part, _)| part)
+        };
+        part.map(|part| paid_with(part).0)
+    });
     let first = added.next()?;
     added.all(|other| other == first).then_some(first)
 }

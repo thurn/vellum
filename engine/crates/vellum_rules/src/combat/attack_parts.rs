@@ -260,9 +260,9 @@ fn assigned<L: Layout>(owed: &[Owed<L>], picked: &[L::Slot]) -> Option<Vec<Optio
     })
 }
 
-/// What the attackers owe, when every part of it asks for the same thing (see CR 508.1h: "If
-/// any of the costs require paying mana ..." and the other costs to attack), or `None` when they
-/// differ and no one instruction names them.
+/// What the attackers owe, when every part of it asks for the same thing, or `None` when they
+/// differ and no one instruction names them (see CR 508.1h: "Costs may include paying mana,
+/// tapping permanents, sacrificing permanents, discarding cards, and so on.").
 pub(crate) fn asked<L: Layout>(
     s: &State<L>,
     t: &GameTable,
