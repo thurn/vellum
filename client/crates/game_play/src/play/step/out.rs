@@ -128,6 +128,14 @@ impl StepOut<'_> {
             at: self.own.from,
             step: self.number,
             zone,
+            opened_by: match act {
+                Act::Fly {
+                    from: ZoneName::AttractionDeck,
+                    object,
+                    ..
+                } => Some(object.owner),
+                _ => None,
+            },
         });
     }
 

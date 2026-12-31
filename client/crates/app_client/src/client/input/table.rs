@@ -4,7 +4,7 @@
 use app_screens::screens::Screen;
 use game_hud::inspect::Viewed;
 use game_table::table::labels::ABILITY_ROLE;
-use game_table::table::{Place as TablePlace, Table, host_slot, tucks_share_target};
+use game_table::table::{Place as TablePlace, Table, host_slot, is_card_pile, tucks_share_target};
 use kit_frame::frame::{Resolved, Role, ability_element};
 use kit_scene::input::Target;
 use kit_scene::targets::TableTarget;
@@ -118,9 +118,7 @@ impl TableScene<'_> {
                 (ZoneName::Stack, _) => STACK,
                 // The opponent's hand is drawn on their side of the table.
                 (ZoneName::Battlefield | ZoneName::Hand, Side::OPPONENT) => THEIRS,
-                (ZoneName::Library | ZoneName::Graveyard | ZoneName::Exile | ZoneName::Ante, _) => {
-                    PILES
-                }
+                (zone, _) if is_card_pile(zone) => PILES,
                 _ => return None,
             },
             (_, TablePlace::SharedPile(_)) => PILES,

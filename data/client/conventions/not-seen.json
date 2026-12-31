@@ -1,5 +1,10 @@
 {
   "entries": {
+    "Opening Attractions, their decks and junkyards": {
+      "recording": "attraction-junkyard",
+      "at": "end",
+      "shows": "pile \"Junkyard\""
+    },
     "Assist": {
       "recording": "assist-four-watch",
       "at": "end",

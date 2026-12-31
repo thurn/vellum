@@ -3545,6 +3545,21 @@ recordings do not show them.
   closes. The field's arrow fades from pointing down to pointing up as the list
   opens, and back as it closes. Nothing else moves. With reduced motion the list
   goes at once. Arena's menus have no such lists in the recordings.
+- **Opening Attractions, their decks and junkyards.** Arena has no Attractions,
+  so they use its nearest patterns. A player's Attraction deck lies face down
+  past their exile pile, or on a phone, smaller, in the place exile leaves free
+  under the graveyard, with the count badge of a group of identical permanents.
+  Nobody can press it, because no view lists its cards. Their junkyard lies face
+  up beside it and is browsed and counted like a graveyard. Each takes no room
+  until it holds a card, except that a hand keeps clear of the junkyard's place
+  while the deck has cards, so that the hand stays still when the first card
+  goes there. In a game for ante both stand one place farther along. An opened
+  Attraction flies from the deck and turns face up on the way, as a permanent
+  put onto the battlefield from a library does, one after another. One that
+  leaves play goes to its owner's junkyard as a card goes to the graveyard,
+  whoever controlled it. The numbers lit up on an Attraction stand on small
+  plates at the lower left of the card, so two printings never pile together.
+  Inspecting it lists 1 to 6 under the face with the lit ones in gold.
 - **Opponents on a phone in a game of more than two.** The bottom half of the
   table is your board and the top half one opponent's. A strip of badges above
   it holds one badge per opponent in turn order, with their life, their hand

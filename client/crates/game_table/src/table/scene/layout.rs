@@ -4,7 +4,7 @@ use std::sync::Arc;
 
 use kit_base::data::Data;
 use kit_frame::frame::OBJECTS;
-use vellum_protocol::protocol::{PlayerView, Side};
+use vellum_protocol::protocol::{PlayerView, Side, ZoneName};
 
 use super::{
     Doors, Fields, Fights, Loads, Objects, Placed, RowFits, Scroll, Shown, Table, TrayMotion,
@@ -77,7 +77,8 @@ impl Table {
 
     /// Takes the number of players `view` seats and follows the game from `before` to `view`
     /// with the pager's focus (`Focus::follow`). Returns whether the layout must be fitted
-    /// again (`resize`) for a new number of seats, a new focus or a game's first speed.
+    /// again (`resize`) for a new number of seats, a new focus, a game's first speed,
+    /// its first Attraction or Attraction piles that make way for an ante.
     pub fn follow(&mut self, before: Option<&PlayerView>, view: &PlayerView) -> bool {
         let seats = view.players.sides().count();
         let reseated = seats != self.seats;
@@ -86,8 +87,17 @@ impl Table {
         let speeds = view.players.sides().any(|(_, player)| player.speed > 0);
         let raced = speeds != self.layout.shows_speed && self.layout.speed.is_some();
         self.layout.shows_speed = speeds;
+        let attractions = (view.players.sides())
+            .any(|(_, player)| player.attraction_deck > 0 || !player.junkyard.is_empty())
+            || view.objects.iter().any(|o| o.attraction.is_some());
+        let piles = attractions.then(|| {
+            let antes = view.objects.iter().any(|o| o.zone == ZoneName::Ante);
+            f32::from(u8::from(antes))
+        });
+        let shifted = piles != self.layout.attraction_piles;
+        self.layout.attraction_piles = piles;
         let moved = seats > 2 && self.focus.follow(before, view);
-        reseated || raced || (moved && self.layout.pager.is_some())
+        reseated || raced || shifted || (moved && self.layout.pager.is_some())
     }
 
     /// Focuses the pager on `side` by hand, in turn `turn`. Returns whether the layout must be
@@ -123,11 +133,13 @@ impl Table {
         let profile = Profile::for_window(&self.data.profiles, window)
             .with_region_fit(self.layout.region_fit);
         let (shape, shows_speed) = (self.layout.shape, self.layout.shows_speed);
+        let attraction_piles = self.layout.attraction_piles;
         self.screen_projection = profile.screen_projection();
         self.bands = profile.bands();
         self.layout = profile.seated_layout(self.seats, self.focus.side);
         self.layout.shape = shape;
         self.layout.shows_speed = shows_speed;
+        self.layout.attraction_piles = attraction_piles;
         if self.hand_away {
             // The stage fills the height of the window, so two normalized device units span
             // its full height in stage points.

@@ -70,8 +70,9 @@ fn inside_battlefield(
         field.x += layout.phase_room;
         field.width -= layout.phase_room;
     } else {
-        field.x += layout.pile_room;
-        field.width -= layout.pile_room + layout.dock_room;
+        let pile_room = room_beside_piles(layout, camera);
+        field.x += pile_room;
+        field.width -= pile_room + layout.dock_room;
     }
     // Along a line of the table at one height, a point's place across the screen is linear in
     // its x. A card's edge runs the length of an untapped card, and of its two ends the one
@@ -95,6 +96,17 @@ fn inside_battlefield(
         right: area.right.min(right),
         ..area
     }
+}
+
+/// `Layout::pile_room`, and in a game with Attractions the way on to their junkyard, the last pile.
+fn room_beside_piles(layout: &Layout, camera: &Camera) -> f32 {
+    let Some(past_ante) = layout.attraction_piles.filter(|_| layout.pile_room > 0.0) else {
+        return layout.pile_room;
+    };
+    // The piles' places are in normalized device coordinates, 2 from edge to edge.
+    let [_, second, third] = layout.region(Side::YOU).piles;
+    let step = (third.x - second.x) * camera.window.size.width / 2.0;
+    layout.pile_room + step * (layout.pile.attractions.junkyard + past_ante)
 }
 
 /// Reserve the shared column, or the opponent's library and graveyard on a phone. Test the

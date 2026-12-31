@@ -72,7 +72,11 @@ fn settles_in_pile(before: &Rest, after: &Rest) -> bool {
         before.place,
         Place::SharedPile(_)
             | Place::Card {
-                zone: ZoneName::Library | ZoneName::Graveyard | ZoneName::Exile | ZoneName::Ante,
+                zone: ZoneName::Library
+                    | ZoneName::Graveyard
+                    | ZoneName::Exile
+                    | ZoneName::Ante
+                    | ZoneName::Junkyard,
                 row: None,
                 ..
             }

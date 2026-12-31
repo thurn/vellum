@@ -55,7 +55,9 @@ use kit_base::data::profiles::anchored::SpeedTile;
 use kit_base::geometry::Rect;
 pub use kit_space::camera::{Camera, CameraData};
 pub use look::{AttackChoice, Dress, Look};
-pub use pile::{PILE_IDS, PILE_SLOTS, PileShown};
+pub use pile::{
+    COUNTED_PILES, PILE_IDS, PILE_SLOTS, PileShown, PileSlots, is_card_pile, is_own_pile,
+};
 pub use pile_names::{pile_name, pile_names};
 pub use place::{
     ContainerDecision, Placement, ROWS, Rest, RowDecision, Rows, Scroll, Scroller, place,
@@ -327,6 +329,9 @@ pub struct Layout {
     /// Whether some player has a speed, so that the rows beside each player's tile keep clear of
     /// it. They all do from the first speed on, and none does in a game without one.
     pub(crate) shows_speed: bool,
+    /// In a game with Attractions, how many places farther along their piles stand to clear an
+    /// ante pile: 0 or 1.
+    pub(crate) attraction_piles: Option<f32>,
     /// Revealed cards' centre in normalized device coordinates and height as a fraction of
     /// the window's height.
     pub(crate) revealed: Option<(Vec2, f32)>,

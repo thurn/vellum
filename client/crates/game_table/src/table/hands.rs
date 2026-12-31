@@ -9,7 +9,8 @@ use kit_space::arrange::{
 };
 use vellum_protocol::protocol::{ObjectView, Side, ZoneName};
 
-use super::place::{Placement, Rest, in_hand_fan, turn};
+use super::pile;
+use super::place::{BESIDE_HAND, Placement, Rest, in_hand_fan, turn};
 use super::{Camera, Group, HandData, Layout, PileShown, Place, RowWindow, TableShape};
 
 pub(super) fn hand(
@@ -135,20 +136,7 @@ fn fan(
     if layout.shape == TableShape::SharedPiles {
         data.back_left = None;
     }
-    // A desktop hand can reach the fourth pile. Bound the centred fan by its inner
-    // edge, reflecting a left-hand pile across the fan's centre for clear_right.
-    // Phone uses the third position instead and clears it with the back row below.
-    let pile = placement.piles[PileShown::index(Some(side), ZoneName::Ante)];
-    let ante = pile.count > 0;
-    if ante && layout.bands.is_none() {
-        let centre = camera.window.size.width * f32::midpoint(data.across, 1.0);
-        let base = pile.base.extend(0.0);
-        let x = camera.to_screen(base).x;
-        let width = camera.points_per_millimetre(base) * camera.data.card.width * pile.scale;
-        let room = (centre - x).abs() - width * 0.5 - kit_base::tokens::space::S;
-        let edge = centre + room;
-        data.clear_right = Some(data.clear_right.map_or(edge, |right| right.min(edge)));
-    }
+    let crowded = clear_piles_beside(placement, side, &mut data, (layout, camera));
     let strip = layout.strip;
     let arrange = || {
         let mut centred = data;
@@ -161,7 +149,7 @@ fn fan(
             camera,
             scroll,
         );
-        if data.back_left.is_some() && covers_pile(&solved, layout, camera, ante) {
+        if data.back_left.is_some() && covers_pile(&solved, layout, camera, placement) {
             return fan_rests((count, split), (yours, turned), data, strip, camera, scroll);
         }
         solved
@@ -170,7 +158,7 @@ fn fan(
     // The cache holds fans by their count alone, so a fan with a gap is laid afresh.
     let plain = split == 0 || split == count;
     let solved = if let Some(cache) =
-        cache.filter(|_| !ante && plain && count <= HandFits::MAX_CACHED && scroll == 0)
+        cache.filter(|_| !crowded && plain && count <= HandFits::MAX_CACHED && scroll == 0)
     {
         if cache.0.len() <= side.index() {
             cache.0.resize_with(side.index() + 1, Vec::new);
@@ -245,19 +233,61 @@ fn split(objects: &[&ObjectView], side: Side) -> usize {
     }
 }
 
-/// The phone's piles need a press point even when the back row rises into their strip.
-fn covers_pile(fan: &Solved, layout: &Layout, camera: &Camera, ante: bool) -> bool {
-    let third = if ante {
-        ZoneName::Ante
-    } else {
-        ZoneName::Exile
+/// Narrows `data`'s fan so that `side`'s hand clears the piles past exile, if there are any, and
+/// returns whether there are.
+fn clear_piles_beside(
+    placement: &Placement,
+    side: Side,
+    data: &mut HandData,
+    (layout, camera): (&Layout, &Camera),
+) -> bool {
+    let Some(zone) = last_beside(placement, side) else {
+        return false;
     };
-    let piles = [ZoneName::Library, ZoneName::Graveyard, third];
-    let mut centres = piles
-        .into_iter()
+    let pile = pile::fit(layout, camera, (Some(side), zone), (1, None));
+    let base = pile.base.extend(0.0);
+    let x = camera.to_screen(base).x;
+    if layout.bands.is_none() {
+        // A desktop hand can reach these piles. Bound the centred fan by the inner edge of the
+        // last of them, reflecting a left-hand pile across the fan's centre for clear_right.
+        let half = camera.points_per_millimetre(base) * camera.data.card.width * pile.scale * 0.5;
+        let centre = camera.window.size.width * f32::midpoint(data.across, 1.0);
+        let room = (centre - x).abs() - half - kit_base::tokens::space::S;
+        let edge = centre + room;
+        data.clear_right = Some(data.clear_right.map_or(edge, |right| right.min(edge)));
+    } else if zone == ZoneName::Junkyard {
+        // A phone's back row clears the third position by `back_left`, and the junkyard stands
+        // past it.
+        let third = camera.to_screen(camera.on_table(layout.region(side).piles[2]).extend(0.0));
+        data.back_left = data.back_left.map(|left| left + (x - third.x).max(0.0));
+    }
+    true
+}
+
+/// The pile of `side` farthest along past its exile pile, if there is one. The junkyard keeps its
+/// place while the deck has cards, so the hand does not move as the first card goes there.
+fn last_beside(placement: &Placement, side: Side) -> Option<ZoneName> {
+    let holds = |zone| placement.piles[PileShown::index(Some(side), zone)].count > 0;
+    if holds(ZoneName::Junkyard) || holds(ZoneName::AttractionDeck) {
+        Some(ZoneName::Junkyard)
+    } else {
+        holds(ZoneName::Ante).then_some(ZoneName::Ante)
+    }
+}
+
+/// The phone's piles need a press point even when the back row rises into their strip.
+fn covers_pile(fan: &Solved, layout: &Layout, camera: &Camera, placement: &Placement) -> bool {
+    let side = Some(Side::YOU);
+    let ordinary = [ZoneName::Library, ZoneName::Graveyard, ZoneName::Exile];
+    let mut centres = (ordinary.into_iter())
         .zip(layout.region(Side::YOU).piles)
         .filter(|(zone, _)| layout.pile_visible(*zone))
-        .map(|(_, anchor)| camera.to_screen(camera.on_table(anchor).extend(0.0)));
+        .map(|(_, anchor)| camera.on_table(anchor))
+        .chain(BESIDE_HAND.into_iter().filter_map(|zone| {
+            let pile = placement.piles[PileShown::index(side, zone)];
+            (pile.count > 0).then_some(pile.base)
+        }))
+        .map(|base| camera.to_screen(base.extend(0.0)));
     centres.any(|centre| {
         fan.items.iter().filter(|card| card.in_view).any(|card| {
             let corners = camera.card_corners(card.pose.transform());

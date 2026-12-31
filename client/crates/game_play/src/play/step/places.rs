@@ -4,7 +4,7 @@ use vellum_protocol::protocol::{ObjectId, Side, Why, ZoneName};
 use vellum_protocol::script::{Act, Subject};
 
 use super::{Motion, hidden};
-use game_table::table::{Camera, Group, Layout, Table};
+use game_table::table::{Camera, Group, Layout, Table, is_card_pile, is_own_pile};
 use kit_base::pose::{Interval, Pose, Shape};
 
 impl Motion<'_> {
@@ -43,12 +43,17 @@ impl Motion<'_> {
                 Some(origin) => (origin.zone, origin.side),
                 None => (*from, object.owner),
             };
-            if matches!(
-                zone,
-                ZoneName::Library | ZoneName::Graveyard | ZoneName::Exile | ZoneName::Ante
-            ) {
-                let side = (zone == ZoneName::Ante || !table.layout().shape.is_shared())
-                    .then_some(raw_side);
+            if zone == ZoneName::AttractionDeck {
+                // The table has already taken the card off the deck.
+                let left = self.played.player(raw_side).attraction_deck;
+                let count = usize::from(left) + 1;
+                let mut pose = table.pile_top_pose(Some(raw_side), zone, count);
+                pose.turn = 1.0;
+                return pose;
+            }
+            if is_card_pile(zone) {
+                let side =
+                    (is_own_pile(zone) || !table.layout().shape.is_shared()).then_some(raw_side);
                 let count = self.members[Group::Pile { side, zone }.index()].len();
                 let mut pose = table.pile_top_pose(side, zone, count);
                 if zone == ZoneName::Library && object.name.is_none() {

@@ -513,7 +513,15 @@ fn game_event<L: Layout>(t: &GameTable, obs: Observation<'_, L>, e: &Event<L>) -
             multiplicity,
         } => GameEvent::ZoneChange {
             slot: ObjectId(object.slot.num()),
-            from: from.into(),
+            // A card of the command zone that is an Attraction's is opened from its deck. One that
+            // leaves the junkyard is known by the table the script plays over (`zone_change`).
+            from: if from == vellum_engine::Zone::Command
+                && obs.shown().is_attraction_card(object.slot)
+            {
+                ZoneName::AttractionDeck
+            } else {
+                from.into()
+            },
             to: if to == vellum_engine::Zone::Command && obs.shown().is_attraction_card(object.slot)
             {
                 ZoneName::Junkyard

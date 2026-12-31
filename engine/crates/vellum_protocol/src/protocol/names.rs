@@ -86,6 +86,11 @@ pub enum ZoneName {
     /// ([CR 718.6a](https://yawgatog.com/resources/magic-rules/#R7186a)): "The pile is not its own
     /// zone", but a table shows it as a pile of its own.
     Junkyard,
+    /// A player's face-down Attraction deck in the command zone
+    /// ([CR 718.2](https://yawgatog.com/resources/magic-rules/#R7182)). Nobody sees its cards, so
+    /// no object of a view lies there: a card only ever comes from it
+    /// ([`PlayerState::attraction_deck`](crate::protocol::PlayerState::attraction_deck)).
+    AttractionDeck,
 }
 
 impl From<Zone> for ZoneName {
@@ -119,7 +124,7 @@ impl TryFrom<ZoneName> for Zone {
             ZoneName::Stack => Self::Stack,
             ZoneName::Nowhere => Self::Nowhere,
             ZoneName::Merged => Self::Merged,
-            ZoneName::Command | ZoneName::Junkyard => Self::Command,
+            ZoneName::Command | ZoneName::Junkyard | ZoneName::AttractionDeck => Self::Command,
             ZoneName::Ante => Self::Ante,
             ZoneName::Sideboard => return Err("the engine has no sideboard zone"),
         })

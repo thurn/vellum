@@ -711,6 +711,7 @@ pub(super) fn layout(profile: &ProfileData, window: Window, data: &Banded) -> La
         phase_room: data.phase_room,
         speed: None,
         shows_speed: false,
+        attraction_piles: None,
         pile_room: if data.rows_clear_piles {
             // From the battlefield's left edge to a gap right of the third pile.
             data.piles.you.x.z + data.piles.you.width / 2.0 + data.hand.gap - sizes.side

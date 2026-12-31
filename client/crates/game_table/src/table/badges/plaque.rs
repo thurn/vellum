@@ -3,7 +3,7 @@
 use glam::{Affine3A, Vec2};
 use kit_base::tokens::{badge, color};
 use kit_frame::frame::FrameBuilder;
-use vellum_protocol::protocol::{ObjectView, StationView};
+use vellum_protocol::protocol::{AttractionView, ObjectView, StationView};
 
 use super::{Badges, On, Plate};
 use crate::faces::ListedFace;
@@ -48,13 +48,59 @@ impl Badges {
         self.write_foot_plate(&label, colors, corner, card, left, builder)
     }
 
+    /// The numbers lit up on an Attraction, a small plate each at the left foot. A roll of one of
+    /// them visits it (CR 718.3a). They end before `end`, an offset from the card's centre in
+    /// millimetres. Return the space they take beside what follows.
+    pub(super) fn write_lights(
+        &self,
+        attraction: &AttractionView,
+        (corner, taken): (Vec2, f32),
+        end: f32,
+        card: (Affine3A, &On),
+        left: &mut usize,
+        builder: &mut FrameBuilder,
+    ) -> f32 {
+        // An opened Attraction leaves its deck face down, and its back tells nobody what it is.
+        if card.1.pose.turn > 0.5 {
+            return 0.0;
+        }
+        let colors = (badge::COUNTER, color::METAL_BRIGHT);
+        let tuning = self.tuning().counter;
+        let start = tuning.left * self.em() - corner.x;
+        let mut wide = 0.0;
+        let mut others: u8 = attraction.lit().map(|_| 1).sum();
+        for number in attraction.lit() {
+            // An even share of what is left, so that no number is squeezed out by those before it.
+            let room = (end - start - taken - wide) / f32::from(others) - tuning.gap * self.em();
+            others -= 1;
+            let label = Label::light(number);
+            let at = (corner, taken + wide, room);
+            wide += self.write_plate_within(&label, colors, at, card, left, builder);
+        }
+        wide
+    }
+
     /// Draws `label` on a square plate of these `(fill, edge)` colors at the left foot, past
     /// the `taken` millimetres that plates before it use. Return the space it takes.
     fn write_foot_plate(
         &self,
         label: &Label,
-        (fill, edge): ([u8; 4], [u8; 4]),
+        colors: ([u8; 4], [u8; 4]),
         (corner, taken): (Vec2, f32),
+        card: (Affine3A, &On),
+        left: &mut usize,
+        builder: &mut FrameBuilder,
+    ) -> f32 {
+        let room = corner.x - self.tuning().counter.left * self.em() - taken;
+        self.write_plate_within(label, colors, (corner, taken, room), card, left, builder)
+    }
+
+    /// [`write_foot_plate`](Self::write_foot_plate), no wider than `room` millimetres.
+    fn write_plate_within(
+        &self,
+        label: &Label,
+        (fill, edge): ([u8; 4], [u8; 4]),
+        (corner, taken, room): (Vec2, f32, f32),
         (card, on): (Affine3A, &On),
         left: &mut usize,
         builder: &mut FrameBuilder,
@@ -67,7 +113,7 @@ impl Badges {
             self.tuning().plaque.numerals * em,
             tuning.padding * em,
             height,
-            corner.x - tuning.left * em - taken,
+            room,
         );
         let plate = Plate {
             at: -corner

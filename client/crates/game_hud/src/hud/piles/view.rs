@@ -1,5 +1,5 @@
 use game_art::badges::compact_unsigned;
-use game_table::table::{PILE_SLOTS, PileShown, pile_name};
+use game_table::table::{COUNTED_PILES, PileShown, pile_name};
 use game_table::words::Words;
 use kit_ui::element::Element;
 use kit_ui::widgets::tip_label;
@@ -8,7 +8,7 @@ use vellum_messages::Msg;
 /// A stack badge shows just its count. A hover label names its pile as well.
 pub(super) fn count_text(index: usize, count: u64, words: &Words) -> Element {
     let shown = compact_unsigned(count);
-    if index == PILE_SLOTS {
+    if index == COUNTED_PILES {
         return tip_label(shown)
             .name(&format!("Stack count {count}"))
             .passes(true);

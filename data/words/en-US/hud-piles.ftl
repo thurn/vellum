@@ -23,6 +23,12 @@ hud-pile-shared-graveyard = Graveyard
 hud-pile-shared-exile = Exile
 # Composed: both players can inspect either face-up ante pile.
 hud-pile-ante = Ante
+# Composed: the face-up pile of a player's Attractions that left play. The rules' own word (CR
+# 718.6a). Attractions are not in the recordings.
+hud-pile-junkyard = Junkyard
+# Composed: the face-down pile a player's Attractions are opened from. The rules' own words (CR
+# 718.2).
+hud-pile-attraction-deck = Attraction deck
 
 # Arena: 2VW6ZzmS8U4 12:47.0 (the title of the library viewer, capital L, with the owner's name
 # in front of it for the other player's).

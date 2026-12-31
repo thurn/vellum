@@ -6,8 +6,8 @@ use game_table::table::labels::{PHASED_OUT, PICKED, TAPPED};
 use kit_frame::frame::StateBits;
 use vellum_protocol::PlayerView;
 use vellum_protocol::protocol::{
-    CardType, Facing, ObjectId, PlayerState, RowName, SharedPiles, Side, StackItem, Status,
-    ZoneName,
+    AttractionView, CardType, Facing, ObjectId, PlayerState, RowName, SharedPiles, Side, StackItem,
+    Status, ZoneName,
 };
 use vellum_protocol::script::{Reset, Script, Table, replay, time_script};
 use vellum_protocol::testing::{self, ViewBuilder};
@@ -32,6 +32,7 @@ impl TableStory {
         let mut neutral = false;
         let mut shared = false;
         let mut actions = Vec::new();
+        let mut attractions = Vec::new();
         let mut battlefield_order = false;
         let mut extra = Vec::new();
         let mut lines = lines.iter();
@@ -62,6 +63,7 @@ impl TableStory {
                 "ability" => stack.ability(value).map_err(why)?,
                 "spell" => stack.spell(value).map_err(why)?,
                 "life" => read_life(&mut life, value).map_err(why)?,
+                "attractions" => read_attractions(&mut attractions, value).map_err(why)?,
                 "neutral" if value.is_empty() => neutral = true,
                 "shared" if value.is_empty() => shared = true,
                 "action" if !value.is_empty() => actions.push(value.to_owned()),
@@ -98,13 +100,7 @@ impl TableStory {
             share_piles(&mut start);
         }
         stack.finish(&mut start)?;
-        start
-            .players
-            .seats
-            .resize_with(life.len(), || PlayerState::neutral(20));
-        for (player, life) in start.players.seats.iter_mut().zip(life) {
-            player.life = life;
-        }
+        seat_players(&mut start, life, attractions)?;
         let mut views = play_views(start, scripts, neutral, battlefield_order)?;
         let end = views.last_mut().expect("a table story ends with a view");
         if let Some(decision) = decision {
@@ -292,19 +288,28 @@ impl Stack {
     }
 }
 
-fn read_life(life: &mut Vec<i64>, text: &str) -> Result<(), String> {
-    let Some((side, value)) = text.split_once(' ') else {
-        return Err("write life yours 20 or life theirs 20".to_owned());
-    };
-    let index = match side {
-        "yours" => Some(0),
-        "theirs" => Some(1),
-        _ => side
-            .strip_prefix("theirs-")
-            .and_then(|number| number.parse::<usize>().ok())
-            .filter(|index| (2..=5).contains(index)),
+/// Seats a player for each of `life`, with the counts of the Attraction decks the story names.
+fn seat_players(
+    start: &mut PlayerView,
+    life: Vec<i64>,
+    attractions: Vec<(usize, u8)>,
+) -> Result<(), String> {
+    let seats = &mut start.players.seats;
+    seats.resize_with(life.len(), || PlayerState::neutral(20));
+    for (player, life) in seats.iter_mut().zip(life) {
+        player.life = life;
     }
-    .ok_or("life takes yours, theirs, or theirs-2 through theirs-5")?;
+    for (index, cards) in attractions {
+        let seat = seats.get_mut(index);
+        seat.ok_or("attractions names a player with no seat")?
+            .attraction_deck = cards;
+    }
+    Ok(())
+}
+
+fn read_life(life: &mut Vec<i64>, text: &str) -> Result<(), String> {
+    let (index, value) =
+        read_seat(text).ok_or("life takes yours, theirs, or theirs-2 through theirs-5")?;
     if index >= life.len() {
         life.resize(index + 1, 20);
     }
@@ -312,6 +317,31 @@ fn read_life(life: &mut Vec<i64>, text: &str) -> Result<(), String> {
         .parse()
         .map_err(|_| "life takes a whole number".to_owned())?;
     Ok(())
+}
+
+/// Reads the count of a player's Attraction deck, `attractions yours 9`.
+fn read_attractions(decks: &mut Vec<(usize, u8)>, text: &str) -> Result<(), String> {
+    let (index, value) =
+        read_seat(text).ok_or("attractions takes yours, theirs, or theirs-2 through theirs-5")?;
+    let cards = value
+        .parse()
+        .map_err(|_| "attractions takes a number of cards up to 255".to_owned())?;
+    decks.push((index, cards));
+    Ok(())
+}
+
+/// The seat a line names first, and the rest of the line.
+fn read_seat(text: &str) -> Option<(usize, &str)> {
+    let (side, value) = text.split_once(' ')?;
+    let index = match side {
+        "yours" => 0,
+        "theirs" => 1,
+        _ => side
+            .strip_prefix("theirs-")
+            .and_then(|number| number.parse::<usize>().ok())
+            .filter(|index| (2..=5).contains(index))?,
+    };
+    Some((index, value))
 }
 
 /// Applies the script with the same table replay used by the session and client.
@@ -353,6 +383,8 @@ fn play(
         player.library.clone_from(&piles.library);
         player.graveyard.clone_from(&piles.graveyard);
         player.named_counters.clone_from(&piles.named_counters);
+        player.junkyard.clone_from(&piles.junkyard);
+        player.attraction_deck = piles.attraction_deck;
     }
     view.turn.number = after.turn.number;
     view.turn.own_number = after.turn.own_number;
@@ -394,6 +426,11 @@ impl Card {
             card.playable_from_their_hand = self.playable;
             card.attached_to = self.attached.map(ObjectId);
             card.printing = self.printing;
+            card.attraction = self.lights.map(|lights| AttractionView {
+                set: "unf".to_owned(),
+                number: String::new(),
+                lights,
+            });
             card.counters.clone_from(&self.counters);
             card.damage = i64::from(self.damage);
             if self.states.has(StateBits::FACE_DOWN) {

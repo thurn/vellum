@@ -363,9 +363,19 @@ impl Table {
     ) -> Result<(), String> {
         match act {
             Act::Fly {
-                object, at, item, ..
+                from,
+                object,
+                at,
+                item,
+                ..
+            } => {
+                if *from == ZoneName::AttractionDeck {
+                    let deck = &mut self.player_mut(object.owner).attraction_deck;
+                    *deck = deck.saturating_sub(1);
+                }
+                self.place(object, *at, item.as_ref(), note)
             }
-            | Act::Appear {
+            Act::Appear {
                 object, at, item, ..
             } => self.place(object, *at, item.as_ref(), note),
             Act::Vanish {

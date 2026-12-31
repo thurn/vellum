@@ -1,5 +1,5 @@
 use super::super::scene::Table;
-use super::{PileShown, ZONES, bottom_pose};
+use super::{OWN_ZONES, PileShown, ZONES, bottom_pose};
 
 impl Table {
     /// Space occupied by piles at the upper left, as a fraction of half
@@ -13,10 +13,7 @@ impl Table {
             if !region.turned() || !self.layout().shows(side) {
                 continue;
             }
-            for zone in ZONES
-                .into_iter()
-                .chain([vellum_protocol::protocol::ZoneName::Ante])
-            {
+            for zone in ZONES.into_iter().chain(OWN_ZONES) {
                 if !self.layout().pile_visible(zone) {
                     continue;
                 }

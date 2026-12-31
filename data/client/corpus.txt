@@ -952,6 +952,8 @@ attended-healer/stops-their-end
 attended-healer/the-lifelink-attended-healer-gives-ends-with-the-turn
 attended-healer/the-lifelink-attended-healer-gives-ends-with-the-turn-0
 attended-healer/the-lifelink-attended-healer-gives-ends-with-the-turn-bounced-0
+attraction-junkyard
+attraction-opens
 attraction-visits
 augur-il-vec/generated-1-cast-from-hand
 augur-il-vec/generated-1-cast-from-hand-next-turn

@@ -4,7 +4,7 @@ use vellum_protocol::protocol::{ObjectView, RowName, Side, ZoneName};
 
 use super::castable::{borrowed_side, is_borrowed};
 use super::{Place, ROWS, Rows, in_hand_fan, row_index, row_of, side_index, side_of};
-use crate::table::{MAX_SIDES, TableShape};
+use crate::table::{MAX_SIDES, TableShape, is_card_pile};
 
 /// What `Zones::of_table_grouped` holds for a slot with no object, or one the table does not
 /// show: no `Group::number`.
@@ -15,7 +15,7 @@ pub const NO_GROUP: u8 = u8::MAX;
 /// stack names some permanents and lands in other rows count toward the land threshold.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Group {
-    /// A library, graveyard, exile or ante pile (`None` for the shared piles of a shared-deck table).
+    /// A library, graveyard, exile, ante or Attraction pile (`None` for the shared piles of a shared-deck table).
     Pile {
         side: Option<Side>,
         zone: ZoneName,
@@ -47,6 +47,14 @@ const fn side_groups(side: Side) -> [Group; SIDE_GROUPS] {
             side: Some(side),
             zone: ZoneName::Ante,
         },
+        Group::Pile {
+            side: Some(side),
+            zone: ZoneName::AttractionDeck,
+        },
+        Group::Pile {
+            side: Some(side),
+            zone: ZoneName::Junkyard,
+        },
         Group::Hand(side),
         Group::Row { side, row: ROWS[0] },
         Group::Row { side, row: ROWS[1] },
@@ -54,8 +62,8 @@ const fn side_groups(side: Side) -> [Group; SIDE_GROUPS] {
     ]
 }
 
-/// How many groups each side has: four piles, a hand and three rows.
-const SIDE_GROUPS: usize = 8;
+/// How many groups each side has: six piles, a hand and three rows.
+const SIDE_GROUPS: usize = 10;
 /// The stack's `Group::index`, after the first two sides' groups.
 const STACK: usize = 2 * SIDE_GROUPS;
 /// The first shared pile's `Group::index`.
@@ -98,7 +106,7 @@ impl Group {
 
     /// How many of the groups in `ALL`, from the first, a table of `seats` sides uses. The
     /// groups after them belong to sides it does not seat, so a two-player table, which uses
-    /// the first 20, never loops over the groups of further sides.
+    /// the first 24, never loops over the groups of further sides.
     #[must_use]
     pub const fn used(seats: usize) -> usize {
         if seats <= 2 {
@@ -169,6 +177,8 @@ impl Group {
             ZoneName::Library => 0,
             ZoneName::Graveyard => 1,
             ZoneName::Ante => 3,
+            ZoneName::AttractionDeck => 4,
+            ZoneName::Junkyard => 5,
             _ => 2,
         };
         match self {
@@ -177,8 +187,8 @@ impl Group {
                 zone,
             } => first(side) + zone_slot(zone),
             Group::Pile { side: None, zone } => SHARED + zone_slot(zone),
-            Group::Hand(side) => first(side) + 4,
-            Group::Row { side, row } => first(side) + 5 + row_index(row),
+            Group::Hand(side) => first(side) + 6,
+            Group::Row { side, row } => first(side) + 7 + row_index(row),
             Group::Stack => STACK,
         }
     }
@@ -207,12 +217,10 @@ impl Group {
                 (ZoneName::Battlefield | ZoneName::Merged | ZoneName::Exile, Some(row)) => {
                     Group::Row { side, row }
                 }
-                (ZoneName::Library | ZoneName::Graveyard | ZoneName::Exile | ZoneName::Ante, _) => {
-                    Group::Pile {
-                        side: Some(side),
-                        zone,
-                    }
-                }
+                _ if is_card_pile(zone) => Group::Pile {
+                    side: Some(side),
+                    zone,
+                },
                 (ZoneName::Hand, _) => Group::Hand(side),
                 (ZoneName::Stack, _) => Group::Stack,
                 _ => return None,
@@ -246,7 +254,7 @@ impl Group {
             }));
         }
         Some(match object.zone {
-            ZoneName::Ante => Group::Pile {
+            ZoneName::Ante | ZoneName::Junkyard => Group::Pile {
                 side: Some(side),
                 zone: object.zone,
             },

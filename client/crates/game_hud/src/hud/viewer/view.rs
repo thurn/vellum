@@ -128,6 +128,7 @@ pub fn pile_title(side: Option<Side>, zone: ZoneName) -> Msg {
     let owner = Msg::hud_notices_opponent();
     match (side, zone) {
         (_, ZoneName::Ante) => Msg::hud_pile_ante(),
+        (_, ZoneName::Junkyard) => Msg::hud_pile_junkyard(),
         (Some(Side::YOU) | None, ZoneName::Library) => Msg::hud_library(),
         (Some(_), ZoneName::Library) => Msg::hud_viewer_opponent_library(owner),
         (Some(Side::YOU), ZoneName::Graveyard) => Msg::hud_viewer_your_graveyard(),

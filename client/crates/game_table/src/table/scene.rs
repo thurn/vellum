@@ -13,7 +13,7 @@ use super::doors::Doors;
 use super::loading::Loads;
 use super::look::Dress;
 use super::own::Fights;
-use super::pile::{PILE_SLOTS, PileShown, PilesNow, uncovered};
+use super::pile::{PileShown, PileSlots, PilesNow, uncovered};
 use super::place::{Placement, Rest, RowFits, Rows, Scroll, Zooms};
 use super::scroll::Scrolls;
 use super::shadows::Floors;
@@ -72,8 +72,8 @@ pub struct Objects {
     abilities: Vec<(u32, SceneObject)>,
     /// The numbers assigned to the stack's abilities, bottom first.
     pub(crate) numbers: Vec<u32>,
-    /// Each library, graveyard, exile and ante pile, by `PileShown::index`.
-    pub(crate) piles: [PileShown; PILE_SLOTS],
+    /// Each library, graveyard, exile, ante and Attraction pile, by `PileShown::index`.
+    pub(crate) piles: PileSlots<PileShown>,
     rows: Rows,
     /// The cards among `cards` that lie on the table, for contact shadows.
     pub(crate) floors: Floors,
@@ -529,11 +529,7 @@ impl Table {
                 builder,
             );
         }
-        self.write_piles(
-            &piles,
-            (dress.now, dress.pile_names, dress.focused_pile),
-            builder,
-        );
+        self.write_piles(&piles, dress, back, builder);
         self.write_tray_library(back, builder);
         self.write_abilities(view, motion, faces, (back, dress), builder);
         let times = self.scroll_times(builder);

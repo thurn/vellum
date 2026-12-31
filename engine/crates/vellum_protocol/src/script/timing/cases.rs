@@ -171,10 +171,14 @@ pub fn case_of(act: &Act, found: &Table, beside: &[&Act]) -> Option<&'static str
             } else {
                 "opponent land played"
             }),
-            (ZoneName::Library, ZoneName::Battlefield) if object.owner == Side::YOU => {
+            (ZoneName::Library | ZoneName::AttractionDeck, ZoneName::Battlefield)
+                if object.owner == Side::YOU =>
+            {
                 Some("library to battlefield")
             }
-            (ZoneName::Library, ZoneName::Battlefield) => Some("opponent library to battlefield"),
+            (ZoneName::Library | ZoneName::AttractionDeck, ZoneName::Battlefield) => {
+                Some("opponent library to battlefield")
+            }
             (ZoneName::Graveyard, ZoneName::Battlefield) => Some("graveyard to battlefield"),
             (ZoneName::Graveyard, ZoneName::Hand)
                 if object.owner == Side::OPPONENT && object.name.is_some() =>

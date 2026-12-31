@@ -142,6 +142,12 @@ impl Builder<'_> {
         cause: Option<Subject>,
     ) {
         let was = self.table.objects.get(&slot);
+        let from = match was {
+            Some(was) if from == ZoneName::AttractionDeck && was.zone == ZoneName::Junkyard => {
+                ZoneName::Junkyard
+            }
+            _ => from,
+        };
         let token = was.is_some_and(|o| o.token);
         // [CR 708.9](https://yawgatog.com/resources/magic-rules/#R7089): "If a face-down
         // permanent or a face-down component of a merged permanent moves from the
@@ -585,6 +591,8 @@ impl Builder<'_> {
                 at,
             }
         } else if why != Why::Companion
+            // An opened Attraction flies from its deck, which no view lists the cards of.
+            && from != ZoneName::AttractionDeck
             && (from == ZoneName::Nowhere || new || to_library || (still && to != ZoneName::Stack))
         {
             Act::Appear {

@@ -3,7 +3,7 @@
 use game_hud::prompts::bar;
 use game_probe::explain::{self, Probe};
 use game_table::table::labels::ABILITY_ROLE;
-use game_table::table::{PileShown, Place, Placement, RowDecision, Scroller};
+use game_table::table::{PileShown, Place, Placement, RowDecision, Scroller, is_card_pile};
 use kit_base::data::profiles::SlotName;
 use kit_frame::frame::{ABILITY_IDS, Place as FramePlace, Resolved, Role};
 use kit_space::arrange::Overflow;
@@ -273,10 +273,7 @@ fn table_place(
         }) {
             return count;
         }
-        if matches!(
-            zone,
-            ZoneName::Library | ZoneName::Graveyard | ZoneName::Exile | ZoneName::Ante
-        ) {
+        if is_card_pile(zone) {
             return placement.piles[PileShown::index(Some(side), zone)].count;
         }
         placement

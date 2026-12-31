@@ -4,6 +4,7 @@
 //! same game however the agents are tuned or the decks change.
 
 mod assist;
+mod attractions;
 mod behold;
 mod choices;
 mod coins;
@@ -55,6 +56,7 @@ pub const BOARDS: &[&[Scenario]] = &[
     costs::COSTS,
     foretell::FORETELL,
     assist::ASSIST,
+    attractions::ATTRACTIONS,
     behold::BEHOLD,
     innistrad::INNISTRAD,
     landfall::LANDFALL,

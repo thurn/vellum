@@ -437,14 +437,25 @@ pub mod floats {
         [FloatId(56), FloatId(57), FloatId(58)],
         [FloatId(59), FloatId(60), FloatId(61)],
     ];
-    /// The extra pile count for each player's ante, after the ordinary piles.
-    pub const ANTE_COUNT: [FloatId; SIDES] = [
-        FloatId(87),
-        FloatId(88),
-        FloatId(89),
-        FloatId(90),
-        FloatId(91),
-        FloatId(92),
+    /// The counts of each player's ante and then of each player's junkyard, after the ordinary
+    /// piles.
+    pub const OWN_PILE_COUNT: [[FloatId; SIDES]; 2] = [
+        [
+            FloatId(87),
+            FloatId(88),
+            FloatId(89),
+            FloatId(90),
+            FloatId(91),
+            FloatId(92),
+        ],
+        [
+            FloatId(94),
+            FloatId(95),
+            FloatId(96),
+            FloatId(97),
+            FloatId(98),
+            FloatId(99),
+        ],
     ];
     /// The inspector: the card under the pointer at full size beside the table
     /// (`inspect::inspector`).

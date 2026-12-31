@@ -88,13 +88,14 @@ impl ViewBuilder {
             ZoneName::Graveyard => player.graveyard.push(slot),
             ZoneName::Battlefield => self.view.battlefield.push(slot),
             ZoneName::Stack => self.view.stack.push(StackItem::spell(slot)),
+            ZoneName::Junkyard => player.junkyard.push(slot),
             ZoneName::Hand
             | ZoneName::Exile
             | ZoneName::Nowhere
             | ZoneName::Sideboard
             | ZoneName::Merged
             | ZoneName::Command
-            | ZoneName::Junkyard
+            | ZoneName::AttractionDeck
             | ZoneName::Ante => {}
         }
         let hidden =

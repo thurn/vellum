@@ -170,7 +170,11 @@ pub fn blank_cards(frame: &Frame, context: &Context) -> Vec<Fault> {
         })
         .map(|index| fault(index, "is drawn face up with no face of its own"));
     let bare = piles(frame)
-        .filter(|&index| !shows_a_top_card(frame, index))
+        // An Attraction deck lists no cards, so its own element draws the back on top.
+        .filter(|&index| {
+            let pile = &frame.resolved[index as usize];
+            !pile.state.has(StateBits::FACE_DOWN) && !shows_a_top_card(frame, index)
+        })
         .map(|index| fault(index, "holds cards but no card is drawn on top of it"));
     faceless.chain(bare).collect()
 }
