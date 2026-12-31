@@ -27,7 +27,7 @@ pub mod scenarios {
     use crate::prelude::*;
 
     const SEEDS: &str = Card::SeedsOfInnocence;
-    const GOLEM: &str = Card::ObsianusGolem;
+    const TOME: &str = Card::JayemdaeTome;
     const FORESTS: &[&str] = &[
         Card::Forest,
         Card::Forest,
@@ -38,38 +38,38 @@ pub mod scenarios {
 
     pub const SCENARIOS: &[Scenario] = &[
         // Each life total counts the permanent as it last was (see CR 608.2h), not the card
-        // that is now in the graveyard: 6 for the Golem and 6 for the copy, not Copy
+        // that is now in the graveyard: 4 for the Tome and 4 for the copy, not Copy
         // Artifact's own 2.
         Scenario::new("Seeds of Innocence reads a copy's mana value as it left")
-            .interaction(&[Card::CopyArtifact, GOLEM])
+            .interaction(&[Card::CopyArtifact, TOME])
             .battlefield(P0, FORESTS)
-            .battlefield(P0, &[GOLEM])
+            .battlefield(P0, &[TOME])
             .hand(P0, &[Card::CopyArtifact, SEEDS])
             .actions(&[
                 ME.casts(Card::CopyArtifact),
                 Resolve,
-                ME.picks_up_to(GOLEM),
+                ME.picks_up_to(TOME),
                 ME.casts(SEEDS),
                 Resolve,
-                ME.life(32),
+                ME.life(28),
             ]),
-        // The face-down card is Obsianus Golem, but the permanent destroyed has mana value 0.
+        // The face-down card is Jayemdae Tome, but the permanent destroyed has mana value 0.
         // Only Encroaching Mycosynth's 4 is gained.
         Scenario::new("Seeds of Innocence gives nothing for a face-down artifact")
-            .interaction(&[Card::EncroachingMycosynth, GOLEM])
+            .interaction(&[Card::EncroachingMycosynth, TOME])
             .battlefield(P0, FORESTS)
             .permanents(
                 P0,
                 &[
                     Permanent::new(Card::EncroachingMycosynth),
-                    Permanent::new(GOLEM).face_down(),
+                    Permanent::new(TOME).face_down(),
                 ],
             )
             .hand(P0, &[SEEDS])
             .actions(&[ME.casts(SEEDS), Resolve, ME.life(24)]),
         // "The controller of each of those artifacts": not the owner of the card.
         Scenario::new("Seeds of Innocence pays who controlled a stolen artifact")
-            .interaction(&[Card::StealArtifact, GOLEM])
+            .interaction(&[Card::StealArtifact, TOME])
             .battlefield(
                 P0,
                 &[
@@ -82,15 +82,15 @@ pub mod scenarios {
                     Card::Island,
                 ],
             )
-            .battlefield(P1, &[GOLEM])
+            .battlefield(P1, &[TOME])
             .hand(P0, &[Card::StealArtifact, SEEDS])
             .actions(&[
                 ME.casts(Card::StealArtifact),
                 Resolve,
-                ME.controls(GOLEM, 1),
+                ME.controls(TOME, 1),
                 ME.casts(SEEDS),
                 Resolve,
-                ME.life(26),
+                ME.life(24),
                 THEM.life(20),
             ]),
     ];
