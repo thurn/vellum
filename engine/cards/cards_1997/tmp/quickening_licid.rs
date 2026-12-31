@@ -38,7 +38,16 @@ pub mod scenarios {
 
     /// P0 has the Licid and the lands to use its ability and to pay once more.
     const SETUP: Scenario = Scenario::setup()
-        .battlefield(P0, &[LICID, Prop::GreenCreature, Card::Plains, Card::Plains, Card::Plains])
+        .battlefield(
+            P0,
+            &[
+                LICID,
+                Prop::GreenCreature,
+                Card::Plains,
+                Card::Plains,
+                Card::Plains,
+            ],
+        )
         .battlefield(P1, &[Prop::Vanilla])
         .library(P0, &[Card::Island, Card::Island])
         .library(P1, &[Card::Island, Card::Island]);
@@ -46,21 +55,21 @@ pub mod scenarios {
     pub const SCENARIOS: &[Scenario] = &[SETUP
         .titled("A creature with first strike kills its blocker before it deals damage")
         .actions(&[
-                ME.activates(LICID, 0),
-                ME.targets(Prop::GreenCreature),
-                Resolve,
-                ME.creature(LICID, false),
-                advance_to(1, TurnStep::BeginningOfCombat),
-                ME.passes(),
-                ME.attacks_with(Prop::GreenCreature),
-                ME.passes(),
-                THEM.chooses(DecisionKind::Blocker, Prop::Vanilla),
-                advance_to(1, TurnStep::EndOfCombat),
-                THEM.has(Zone::Graveyard, Prop::Vanilla, 1),
-                ME.controls(Prop::GreenCreature, 1),
-                ME.pays_to_end(LICID),
-                stack(0),
-                ME.creature(LICID, true),
-                ME.controls(LICID, 1),
-            ])];
+            ME.activates(LICID, 0),
+            ME.targets(Prop::GreenCreature),
+            Resolve,
+            ME.creature(LICID, false),
+            advance_to(1, TurnStep::BeginningOfCombat),
+            ME.passes(),
+            ME.attacks_with(Prop::GreenCreature),
+            ME.passes(),
+            THEM.chooses(DecisionKind::Blocker, Prop::Vanilla),
+            advance_to(1, TurnStep::EndOfCombat),
+            THEM.has(Zone::Graveyard, Prop::Vanilla, 1),
+            ME.controls(Prop::GreenCreature, 1),
+            ME.pays_to_end(LICID),
+            stack(0),
+            ME.creature(LICID, true),
+            ME.controls(LICID, 1),
+        ])];
 }

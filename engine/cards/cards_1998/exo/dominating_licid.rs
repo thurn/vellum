@@ -38,7 +38,16 @@ pub mod scenarios {
 
     /// P0 has the Licid and the lands to use its ability and to pay once more.
     const SETUP: Scenario = Scenario::setup()
-        .battlefield(P0, &[LICID, Card::Island, Card::Island, Card::Island, Card::Island])
+        .battlefield(
+            P0,
+            &[
+                LICID,
+                Card::Island,
+                Card::Island,
+                Card::Island,
+                Card::Island,
+            ],
+        )
         .battlefield(P1, &[Prop::Vanilla])
         .library(P0, &[Card::Island, Card::Island])
         .library(P1, &[Card::Island, Card::Island]);
@@ -46,16 +55,16 @@ pub mod scenarios {
     pub const SCENARIOS: &[Scenario] = &[SETUP
         .titled("Ending the effect gives the creature back")
         .actions(&[
-                ME.activates(LICID, 0),
-                ME.targets(Prop::Vanilla),
-                Resolve,
-                ME.creature(LICID, false),
-                ME.controls(Prop::Vanilla, 1),
-                THEM.controls(Prop::Vanilla, 0),
-                ME.pays_to_end(LICID),
-                stack(0),
-                THEM.controls(Prop::Vanilla, 1),
-                ME.controls(Prop::Vanilla, 0),
-                ME.creature(LICID, true),
-            ])];
+            ME.activates(LICID, 0),
+            ME.targets(Prop::Vanilla),
+            Resolve,
+            ME.creature(LICID, false),
+            ME.controls(Prop::Vanilla, 1),
+            THEM.controls(Prop::Vanilla, 0),
+            ME.pays_to_end(LICID),
+            stack(0),
+            THEM.controls(Prop::Vanilla, 1),
+            ME.controls(Prop::Vanilla, 0),
+            ME.creature(LICID, true),
+        ])];
 }

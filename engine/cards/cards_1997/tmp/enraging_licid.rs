@@ -38,7 +38,17 @@ pub mod scenarios {
 
     /// P0 has the Licid and the lands to use its ability and to pay once more.
     const SETUP: Scenario = Scenario::setup()
-        .battlefield(P0, &[LICID, Card::Mountain, Card::Mountain, Card::Mountain, Card::Forest, Card::Forest])
+        .battlefield(
+            P0,
+            &[
+                LICID,
+                Card::Mountain,
+                Card::Mountain,
+                Card::Mountain,
+                Card::Forest,
+                Card::Forest,
+            ],
+        )
         .battlefield(P1, &[])
         .hand(P0, &[Card::GrizzlyBears])
         .library(P0, &[Card::Island, Card::Island])
@@ -47,20 +57,20 @@ pub mod scenarios {
     pub const SCENARIOS: &[Scenario] = &[SETUP
         .titled("A creature cast this turn can attack with haste")
         .actions(&[
-                ME.casts(Card::GrizzlyBears),
-                Resolve,
-                ME.activates(LICID, 0),
-                ME.targets(Card::GrizzlyBears),
-                Resolve,
-                ME.creature(LICID, false),
-                advance_to(1, TurnStep::BeginningOfCombat),
-                ME.passes(),
-                ME.attacks_with(Card::GrizzlyBears),
-                advance_to(1, TurnStep::EndOfCombat),
-                THEM.life(18),
-                ME.pays_to_end(LICID),
-                stack(0),
-                ME.creature(LICID, true),
-                ME.controls(LICID, 1),
-            ])];
+            ME.casts(Card::GrizzlyBears),
+            Resolve,
+            ME.activates(LICID, 0),
+            ME.targets(Card::GrizzlyBears),
+            Resolve,
+            ME.creature(LICID, false),
+            advance_to(1, TurnStep::BeginningOfCombat),
+            ME.passes(),
+            ME.attacks_with(Card::GrizzlyBears),
+            advance_to(1, TurnStep::EndOfCombat),
+            THEM.life(18),
+            ME.pays_to_end(LICID),
+            stack(0),
+            ME.creature(LICID, true),
+            ME.controls(LICID, 1),
+        ])];
 }

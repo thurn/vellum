@@ -47,18 +47,18 @@ pub mod scenarios {
     pub const SCENARIOS: &[Scenario] = &[SETUP
         .titled("A creature with fear can't be blocked by a nonblack creature")
         .actions(&[
-                ME.activates(LICID, 0),
-                ME.targets(Prop::GreenCreature),
-                Resolve,
-                ME.creature(LICID, false),
-                advance_to(1, TurnStep::BeginningOfCombat),
-                ME.passes(),
-                ME.attacks_with(Prop::GreenCreature),
-                advance_to(1, TurnStep::EndOfCombat),
-                THEM.life(18),
-                ME.pays_to_end(LICID),
-                stack(0),
-                ME.creature(LICID, true),
-                ME.controls(LICID, 1),
-            ])];
+            ME.activates(LICID, 0),
+            ME.targets(Prop::GreenCreature),
+            Resolve,
+            ME.creature(LICID, false),
+            advance_to(1, TurnStep::BeginningOfCombat),
+            ME.passes(),
+            ME.attacks_with(Prop::GreenCreature),
+            advance_to(1, TurnStep::EndOfCombat),
+            THEM.life(18),
+            ME.pays_to_end(LICID),
+            stack(0),
+            ME.creature(LICID, true),
+            ME.controls(LICID, 1),
+        ])];
 }

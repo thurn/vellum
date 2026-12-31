@@ -42,7 +42,10 @@ pub mod scenarios {
 
     /// P0 has the Licid and the lands to use its ability and to pay once more.
     const SETUP: Scenario = Scenario::setup()
-        .battlefield(P0, &[LICID, Prop::GreenCreature, Card::Island, Card::Island])
+        .battlefield(
+            P0,
+            &[LICID, Prop::GreenCreature, Card::Island, Card::Island],
+        )
         .battlefield(P1, &[Prop::Vanilla])
         .library(P0, &[Card::Island, Card::Island])
         .library(P1, &[Card::Island, Card::Island]);
@@ -50,15 +53,15 @@ pub mod scenarios {
     pub const SCENARIOS: &[Scenario] = &[SETUP
         .titled("The enchanted creature gets +1/+1 until the effect is ended")
         .actions(&[
-                ME.activates(LICID, 0),
-                ME.targets(Prop::GreenCreature),
-                Resolve,
-                ME.creature(LICID, false),
-                ME.pt(Prop::GreenCreature, 3, 3),
-                ME.pays_to_end(LICID),
-                stack(0),
-                ME.creature(LICID, true),
-                ME.controls(LICID, 1),
-                ME.pt(Prop::GreenCreature, 2, 2),
-            ])];
+            ME.activates(LICID, 0),
+            ME.targets(Prop::GreenCreature),
+            Resolve,
+            ME.creature(LICID, false),
+            ME.pt(Prop::GreenCreature, 3, 3),
+            ME.pays_to_end(LICID),
+            stack(0),
+            ME.creature(LICID, true),
+            ME.controls(LICID, 1),
+            ME.pt(Prop::GreenCreature, 2, 2),
+        ])];
 }

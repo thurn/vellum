@@ -44,20 +44,20 @@ pub mod scenarios {
         .titled("The enchanted creature regenerates from Shock")
         .interaction(&[Card::Shock])
         .actions(&[
-                ME.activates(LICID, 0),
-                ME.targets(Prop::Vanilla),
-                Resolve,
-                ME.creature(LICID, false),
-                ME.activates(LICID, 1),
-                Resolve,
-                ME.passes(),
-                THEM.casts(Card::Shock),
-                THEM.targets(Prop::Vanilla),
-                Resolve,
-                THEM.controls(Prop::Vanilla, 1),
-                ME.pays_to_end(LICID),
-                stack(0),
-                ME.creature(LICID, true),
-                ME.controls(LICID, 1),
-            ])];
+            ME.activates(LICID, 0),
+            ME.targets(Prop::Vanilla),
+            Resolve,
+            ME.creature(LICID, false),
+            ME.activates(LICID, 1),
+            Resolve,
+            ME.passes(),
+            THEM.casts(Card::Shock),
+            THEM.targets(Prop::Vanilla),
+            Resolve,
+            THEM.controls(Prop::Vanilla, 1),
+            ME.pays_to_end(LICID),
+            stack(0),
+            ME.creature(LICID, true),
+            ME.controls(LICID, 1),
+        ])];
 }

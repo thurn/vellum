@@ -47,19 +47,19 @@ pub mod scenarios {
     pub const SCENARIOS: &[Scenario] = &[SETUP
         .titled("The enchanted creature's controller is damaged in their upkeep")
         .actions(&[
-                ME.activates(LICID, 0),
-                ME.targets(Prop::Vanilla),
-                Resolve,
-                ME.creature(LICID, false),
-                ME.life(20),
-                THEM.life(20),
-                advance_to(2, TurnStep::Draw),
-                THEM.life(19),
-                ME.life(20),
-                THEM.passes(),
-                ME.pays_to_end(LICID),
-                stack(0),
-                ME.creature(LICID, true),
-                ME.controls(LICID, 1),
-            ])];
+            ME.activates(LICID, 0),
+            ME.targets(Prop::Vanilla),
+            Resolve,
+            ME.creature(LICID, false),
+            ME.life(20),
+            THEM.life(20),
+            advance_to(2, TurnStep::Draw),
+            THEM.life(19),
+            ME.life(20),
+            THEM.passes(),
+            ME.pays_to_end(LICID),
+            stack(0),
+            ME.creature(LICID, true),
+            ME.controls(LICID, 1),
+        ])];
 }
