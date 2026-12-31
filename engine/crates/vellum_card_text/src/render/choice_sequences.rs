@@ -1,7 +1,7 @@
 //! Sequences of instructions that Oracle text says in one sentence of their own.
 
-use super::filters::Kind;
 use super::Ctx;
+use super::filters::Kind;
 use crate::effect::{Amount, Effect, Objects, Players};
 use crate::{
     Condition, CostAction, CounterKind, Duration, Filter, Keywords, Modification, OpponentsChoice,
@@ -195,30 +195,46 @@ impl Ctx {
             return None;
         };
         let [
-            Effect::SacrificeChosen {
+            Effect::Choose {
                 player: Players::ControllerOf(whose),
-                filter: Filter::OneOf(among),
-                count: Amount::Fixed(1),
-                other: false,
-                ..
+                among,
+                prompt,
+                optional: false,
+                hidden: false,
             },
-            Effect::AddCounters {
-                objects: Objects::ExceptThose(rest),
-                kind: CounterKind::MinusOne,
-                count: Amount::Fixed(1),
+            Effect::If {
+                condition: Condition::Is(Objects::Those, Filter::OneOf(chosen)),
+                then: Effect::Sequence([Effect::Sacrifice(lost), countered]),
+                otherwise: Some(Effect::Sequence([Effect::Sacrifice(lost_else), countered_else])),
             },
         ] = *effects
         else {
             return None;
         };
+        let (one, other) = (
+            Objects::Target(crate::index::SpecIx::new(0)),
+            Objects::Target(crate::index::SpecIx::new(1)),
+        );
+        let counter = |on| Effect::AddCounters {
+            objects: on,
+            kind: CounterKind::MinusOne,
+            count: Amount::Fixed(1),
+        };
+        // Each branch puts the counter on the creature that it doesn't sacrifice.
+        if whose != BOTH
+            || among != BOTH
+            || prompt.most != 1
+            || *chosen != one
+            || (*lost, *countered) != (one, counter(other))
+            || (*lost_else, *countered_else) != (other, counter(one))
+        {
+            return None;
+        }
         let theirs = TargetSpec::permanent(Filter::All(&[
             crate::Filter::Types(crate::Types::CREATURE),
             Filter::Whose(&Players::EachOpponent),
         ]));
-        if whose != BOTH
-            || *among != BOTH
-            || *rest != BOTH
-            || first != theirs
+        if first != theirs
             || second != TargetSpec::creature().controlled_by_target(0)
         {
             return None;
@@ -271,7 +287,9 @@ impl Ctx {
         self.this_is_it = true;
         let dealt = self.effect(&dealt).join(". ");
         self.this_is_it = was_it;
-        clauses.push(format!("if you don't sacrifice a {noun}, {lost} and {dealt}"));
+        clauses.push(format!(
+            "if you don't sacrifice a {noun}, {lost} and {dealt}"
+        ));
         Some(clauses)
     }
 }

@@ -395,6 +395,6 @@ def test_a_land_ban_for_this_turn_lasts_until_end_of_turn() -> None:
 
 
 def test_a_payment_deadline_may_name_its_step() -> None:
-    assert card_words.spoken("They lose 1 life unless they pay {1} before that draw step.") == (
-        card_words.spoken("They lose 1 life unless they pay {1} before that step.")
-    )
+    assert card_words.spoken(
+        "They lose 1 life unless they pay {1} before that draw step."
+    ) == (card_words.spoken("They lose 1 life unless they pay {1} before that step."))

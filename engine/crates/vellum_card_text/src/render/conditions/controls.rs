@@ -431,7 +431,6 @@ impl Ctx {
     }
 }
 
-/// Whether all `filter` asks of a permanent besides who controls it is a subtype.
 /// What is said of an instruction before that was mandatory and did nothing.
 fn nothing_done(condition: Condition, previous: Option<&Effect>) -> Option<&'static str> {
     if condition != Condition::Not(&Condition::Did) {
@@ -446,6 +445,7 @@ fn nothing_done(condition: Condition, previous: Option<&Effect>) -> Option<&'sta
     }
 }
 
+/// Whether all `filter` asks of a permanent besides who controls it is a subtype.
 fn asks_subtype_alone(filter: Filter) -> bool {
     let parts = if let Filter::All(filters) = filter {
         filters
