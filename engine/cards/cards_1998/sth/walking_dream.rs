@@ -26,7 +26,7 @@ pub static CARD: CardDef = Printed::WalkingDream
             Players::EachOpponent,
             &Amount::Count(&permanents(Filter::All(&[
                 Filter::Types(Types::CREATURE),
-                Filter::Whose(Players::You),
+                Filter::Whose(&Players::You),
             ]))),
         ),
         Comparison::AtLeast,
