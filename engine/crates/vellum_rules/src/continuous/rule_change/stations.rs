@@ -205,6 +205,7 @@ fn accepts_row<L: Layout>(filter: Filter, row: &LastKnown<L>, you: Seat) -> bool
         | Filter::DealtDamageThisTurn
         | Filter::DealtNoncombatDamageThisTurn
         | Filter::WasCast
+        | Filter::CastThisTurnByYou
         | Filter::RepresentedByCard
         | Filter::PaidWithManaFrom(_)
         | Filter::SpellCastOrdinalThisTurn(_)

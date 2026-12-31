@@ -4917,6 +4917,15 @@
       "untestable": "Needs a card that exiles a card from a graveyard in response, such as Crook of Condemnation, which is not implemented."
     }
   ],
+  "Cycle of Life": [
+    {
+      "published_at": "2004-10-04",
+      "hash": "210bbc617042",
+      "scenario": [
+        "Cycle of Life: only a creature you cast this turn is a target"
+      ]
+    }
+  ],
   "Dalkovan Packbeasts": [
     {
       "published_at": "2025-04-04",

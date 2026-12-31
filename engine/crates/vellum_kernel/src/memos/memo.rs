@@ -347,8 +347,9 @@ pub enum Memo<L: Layout = Small> {
     /// [CR 601.2i]: https://yawgatog.com/resources/magic-rules/#R6012i
     CastRank(L::Count, L::Count),
     /// The player who cast the spell this permanent was, and the kinds of which that spell was
-    /// the first. Ends as the next turn begins.
-    FirstCast(Seat, L::Count),
+    /// the first, which may be none. Ends as the next turn begins. Written only in a game with a
+    /// card that asks either.
+    CastThisTurn(Seat, L::Count),
     /// The player under whose control this permanent entered, and the kinds of which it was
     /// the first to enter this turn. Ends as the next turn begins.
     FirstEntry(Seat, L::Count),

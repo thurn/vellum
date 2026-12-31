@@ -92,7 +92,7 @@ impl<L: Layout> Memo<L> {
             | Memo::LoyaltyExtra(_)
             | Memo::DiscardedOn { .. }
             | Memo::ModeChosenThisTurn { .. }
-            | Memo::FirstCast(..)
+            | Memo::CastThisTurn(..)
             | Memo::PutIntoGraveyardThisCombat
             | Memo::BlockedThisTurn
             | Memo::CameUnderControlThisTurn

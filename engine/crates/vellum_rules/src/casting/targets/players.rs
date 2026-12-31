@@ -110,6 +110,7 @@ pub(crate) fn player_matches<L: crate::layout::Layout>(
             | Filter::DealtDamageThisTurn
             | Filter::DealtNoncombatDamageThisTurn
             | Filter::WasCast
+            | Filter::CastThisTurnByYou
             | Filter::RepresentedByCard
             | Filter::PaidWithManaFrom(_)
             | Filter::SpellCastOrdinalThisTurn(_)

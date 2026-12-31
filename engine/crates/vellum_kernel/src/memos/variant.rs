@@ -41,8 +41,7 @@ impl<L: Layout> Memo<L> {
             Memo::AddedParts(count) => count != 0,
             Memo::CastOrdinal(in_turn, by_caster) => !in_turn.is_zero() && !by_caster.is_zero(),
             Memo::CastRank(first, second) => !first.is_zero() || !second.is_zero(),
-            Memo::FirstCast(_, kinds)
-            | Memo::FirstEntry(_, kinds)
+            Memo::FirstEntry(_, kinds)
             | Memo::FirstEntryLastTurn(_, kinds)
             | Memo::CrewedByKinds(kinds) => !kinds.is_zero(),
             Memo::Paid(paid) => !paid.is_empty(),
@@ -64,6 +63,8 @@ impl<L: Layout> Memo<L> {
             // An encoded card stays in exile, encoded on nothing, once its creature has left.
             | Memo::EncodedOn(_)
             | Memo::ExiledCombatCast(_)
+            // Holds whatever kinds of spell it was the first of, even none.
+            | Memo::CastThisTurn(..)
             | Memo::Haunts(_)
             | Memo::PutOntoBattlefieldWith(_)
             | Memo::AssimilatedWith(_)
@@ -536,7 +537,7 @@ impl<L: Layout> Memo<L> {
             Memo::CastOrdinal(in_turn, by_caster) => {
                 Memo::CastOrdinal(number(in_turn), number(by_caster))
             }
-            Memo::FirstCast(caster, kinds) => Memo::FirstCast(caster, number(kinds)),
+            Memo::CastThisTurn(caster, kinds) => Memo::CastThisTurn(caster, number(kinds)),
             Memo::FirstEntry(under, kinds) => Memo::FirstEntry(under, number(kinds)),
             Memo::FirstEntryLastTurn(under, kinds) => {
                 Memo::FirstEntryLastTurn(under, number(kinds))
@@ -684,7 +685,7 @@ impl<L: Layout> Memo<L> {
             | Memo::LoyaltyExtra(_)
             | Memo::Doors(_)
             | Memo::TributePaid
-            | Memo::FirstCast(..)
+            | Memo::CastThisTurn(..)
             | Memo::CombatDamaged(_)
             | Memo::DamagedPlayers(_)
             | Memo::AttackedOrBlockedSinceUpkeep(_)

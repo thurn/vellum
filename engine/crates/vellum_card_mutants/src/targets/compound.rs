@@ -98,6 +98,7 @@ pub(super) fn not_parts(
                 | Filter::DealtDamageThisTurn
                 | Filter::DealtNoncombatDamageThisTurn
                 | Filter::WasCast
+                | Filter::CastThisTurnByYou
                 | Filter::RepresentedByCard
                 | Filter::PaidWithManaFrom(_)
                 | Filter::SpellCastOrdinalThisTurn(_)

@@ -467,6 +467,10 @@ fn facts_read_by_node(node: Node<'_>, works_on_stack: bool) -> Capabilities {
         }
         Node::Condition(Condition::Cast(_) | Condition::EnteredUncast)
         | Node::Filter(Filter::WasCast) => Capability::RemembersCast.bit(),
+        // A copy of a card that was cast is a token, which only the first says was cast.
+        Node::Filter(Filter::CastThisTurnByYou) => {
+            Capability::RemembersCast.bit() | Capability::NotesCasters.bit()
+        }
         Node::Filter(Filter::SpellCastOrdinalThisTurn(
             vellum_card::CastNumber::ByCasterPaidFrom(_, _),
         )) => Capability::MarksMana.bit() | Capability::TracksSpellCasts.bit(),

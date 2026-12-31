@@ -144,6 +144,7 @@ impl Ctx {
                 noun.suffix("that wasn't dealt noncombat damage this turn".to_owned());
             }
             Filter::WasCast => noun.suffix("that wasn't cast".to_owned()),
+            Filter::CastThisTurnByYou => noun.suffix("you didn't cast this turn".to_owned()),
             Filter::RepresentedByCard => noun.suffix("that isn't a card".to_owned()),
             Filter::SpellCastOrdinalThisTurn(number) => {
                 let nth = super::names::nth_spell(number);

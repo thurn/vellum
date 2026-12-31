@@ -245,6 +245,7 @@ impl Evaluate for Filter {
             Filter::DealtNoncombatDamageThisTurn => s.was_dealt_noncombat_damage(slot),
             // See CR 707.10: "a copy of a spell isn't cast". A copy that was cast remembers it.
             Filter::WasCast => o.zone() == Zone::Stack && (!o.is_token() || s.was_cast(slot)),
+            Filter::CastThisTurnByYou => s.cast_this_turn_by(slot, you),
             Filter::AttackedThisTurn => s.tracked(crate::trackers::Tracker::AttackedThisTurn, slot),
             Filter::AttackedOrBlockedSinceYourLastUpkeep => {
                 s.attacked_or_blocked_since_upkeep(slot, you)

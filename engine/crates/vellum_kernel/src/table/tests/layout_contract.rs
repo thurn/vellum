@@ -212,7 +212,7 @@ fn numbers() {
         (Memo::CrewedBy(link), 51),
         (Memo::LorePutBy(Seat::P0), 52),
         (Memo::CastRank(1, 1), 53),
-        (Memo::FirstCast(Seat::P0, 1), 54),
+        (Memo::CastThisTurn(Seat::P0, 1), 54),
         (Memo::FirstEntry(Seat::P0, 1), 55),
         (
             Memo::ModeChosenThisTurn {

@@ -794,7 +794,7 @@ impl<L: Layout> State<L> {
                         | Memo::LorePutBy(_)
                         | Memo::TargetedBy(_)
                         | Memo::LoyaltyExtra(_)
-                        | Memo::FirstCast(..)
+                        | Memo::CastThisTurn(..)
                         | Memo::FirstEntry(..)
                         | Memo::PutIntoGraveyardThisCombat
                         | Memo::BlockedThisTurn

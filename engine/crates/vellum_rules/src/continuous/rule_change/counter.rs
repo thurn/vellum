@@ -171,6 +171,7 @@ fn matches_spell<L: Layout>(
         Filter::Any
         | Filter::Keywords(_)
         | Filter::WasCast
+        | Filter::CastThisTurnByYou
         | Filter::RepresentedByCard
         | Filter::PaidWithManaFrom(_)
         | Filter::SpellCastOrdinalThisTurn(_)

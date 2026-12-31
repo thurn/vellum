@@ -397,6 +397,7 @@ impl Ctx {
             | Filter::TurnedUpThisTurn
             | Filter::Past(_)
             | Filter::EnteredThisTurn
+            | Filter::CastThisTurnByYou
             | Filter::CameUnderControlThisTurn
             | Filter::EnteredSinceYourLastTurnEnded
             | Filter::EnteredUnderYouThisTurn

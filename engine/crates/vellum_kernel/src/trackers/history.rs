@@ -576,7 +576,7 @@ impl<L: Layout> State<L> {
     }
 
     /// Whether the permanent in `slot` was a spell `player` cast this turn that was the first
-    /// that `filter` accepted ([`Memo::FirstCast`]).
+    /// that `filter` accepted ([`Memo::CastThisTurn`]).
     pub fn first_cast_was(
         &self,
         t: &GameTable,
@@ -586,9 +586,17 @@ impl<L: Layout> State<L> {
     ) -> bool {
         let bit = bit_of(t.tallies().cast_filters(), filter);
         self.memos(slot).iter().any(|memo| {
-            matches!(memo, Memo::FirstCast(caster, kinds)
+            matches!(memo, Memo::CastThisTurn(caster, kinds)
                 if caster == player && kinds.to_i64() & bit != 0)
         })
+    }
+
+    /// Whether the permanent in `slot` was a spell `player` cast this turn
+    /// ([`Memo::CastThisTurn`]).
+    pub fn cast_this_turn_by(&self, slot: L::Slot, player: Seat) -> bool {
+        self.memos(slot)
+            .iter()
+            .any(|memo| matches!(memo, Memo::CastThisTurn(caster, _) if caster == player))
     }
 
     /// Whether `kinds`, what a Vehicle remembers of its crewers ([`Memo::CrewedByKinds`]), says
