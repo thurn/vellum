@@ -24,6 +24,7 @@ pub static CARD: CardDef = Printed::ContagionEngine
     ])
     .card();
 
+#[cfg(feature = "scenarios")]
 pub mod scenarios {
     use crate::prelude::*;
 

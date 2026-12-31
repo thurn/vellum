@@ -38,6 +38,7 @@ pub static CARD: CardDef = Printed::TheGitrogMonster
     ])
     .card();
 
+#[cfg(feature = "scenarios")]
 pub mod scenarios {
     use crate::prelude::*;
 

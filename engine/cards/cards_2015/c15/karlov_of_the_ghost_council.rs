@@ -25,6 +25,7 @@ pub static CARD: CardDef = Printed::KarlovOfTheGhostCouncil
     ])
     .card();
 
+#[cfg(feature = "scenarios")]
 pub mod scenarios {
     use crate::prelude::*;
 

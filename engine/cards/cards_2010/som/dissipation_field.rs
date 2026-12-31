@@ -18,6 +18,7 @@ pub static CARD: CardDef = Printed::DissipationField
     .effect(&return_to_hand(that_card()))])
     .card();
 
+#[cfg(feature = "scenarios")]
 pub mod scenarios {
     use crate::prelude::*;
 

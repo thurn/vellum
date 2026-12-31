@@ -24,6 +24,7 @@ pub static CARD: CardDef = Printed::StarPupil
     ])
     .card();
 
+#[cfg(feature = "scenarios")]
 pub mod scenarios {
     use crate::prelude::*;
 

@@ -28,6 +28,7 @@ pub static CARD: CardDef = Printed::StalwartSuccessor
     .effect(&add_counters(Objects::TriggeredOn, CounterKind::PlusOne, 1))])
     .card();
 
+#[cfg(feature = "scenarios")]
 pub mod scenarios {
     use crate::prelude::*;
 

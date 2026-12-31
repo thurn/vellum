@@ -49,6 +49,7 @@ pub static CARD: CardDef = Printed::UnleashTheInferno
     ])
     .card();
 
+#[cfg(feature = "scenarios")]
 pub mod scenarios {
     use crate::prelude::*;
 

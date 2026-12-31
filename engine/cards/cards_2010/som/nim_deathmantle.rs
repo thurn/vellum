@@ -46,6 +46,7 @@ pub static CARD: CardDef = Printed::NimDeathmantle
     ])
     .card();
 
+#[cfg(feature = "scenarios")]
 pub mod scenarios {
     use crate::prelude::*;
 
@@ -113,9 +114,9 @@ pub mod scenarios {
             state: vellum_scenario_types::PermanentState {
                 colors: vellum_card::Colors(4),
                 types: vellum_card::Types(4),
-                subtypes: vellum_card::Subtypes([0, 0, 0, 0, 0, 0, 0, 0, 67108864]),
+                subtypes: vellum_card::Subtypes([0, 0, 0, 0, 0, 0, 0, 0, 67_108_864]),
                 all_creature_types: false,
-                keywords: vellum_card::Keywords(1099511627776),
+                keywords: vellum_card::Keywords(1_099_511_627_776),
                 damage: 0,
                 attached_to: None,
                 enchanted_player: None,
