@@ -25492,5 +25492,56 @@
     "missing": [],
     "extra": [],
     "order": "sacrifice, shuffle -> sacrifice, sacrifice, shuffle"
+  },
+  "Crown of the Ages": {
+    "reason": "wording",
+    "note": "The new creature is no target, so the renderer says it as a choice on resolution among creatures other than the Aura's host that it could enchant.",
+    "missing": [
+      "another"
+    ],
+    "extra": [
+      "could",
+      "enchant",
+      "other"
+    ]
+  },
+  "Infinite Hourglass": {
+    "reason": "wording",
+    "note": "The renderer puts the permission and the timing restriction in two sentences, and both still hold.",
+    "missing": [
+      "but"
+    ],
+    "extra": [],
+    "order": "activate -> activate, activate"
+  },
+  "Obelisk of Undoing": {
+    "reason": "wording",
+    "note": "A permanent you own goes to your hand, and \"you own and control\" asks for both.",
+    "missing": [
+      "both",
+      "your"
+    ],
+    "extra": [
+      "owner"
+    ]
+  },
+  "Phyrexian Marauder": {
+    "reason": "wording",
+    "note": "The cost is also said for blocking, which this creature can't do anyway.",
+    "missing": [],
+    "extra": [
+      "block"
+    ]
+  },
+  "Ventifact Bottle": {
+    "reason": "wording",
+    "note": "\"That many\" is the number of charge counters removed this way.",
+    "missing": [
+      "removed",
+      "thi"
+    ],
+    "extra": [
+      "many"
+    ]
   }
 }
