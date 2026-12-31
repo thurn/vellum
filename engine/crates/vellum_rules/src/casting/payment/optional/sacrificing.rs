@@ -120,9 +120,7 @@ fn controlled_by<L: Layout>(
         .map(|object| object.slot);
     let theirs: Bitboard<L::Slot> = (run.state().battlefield().iter().copied())
         .filter(|&slot| {
-            let s = run.state();
-            let itself = chosen.other && source == Some(slot) && s.multiplicity(slot) <= 1;
-            s.controller(slot) == player && !itself
+            run.state().controller(slot) == player && !(chosen.other && source == Some(slot))
         })
         .collect();
     // Asked as the resolving ability reads it, so that "an Aura attached to this creature" is

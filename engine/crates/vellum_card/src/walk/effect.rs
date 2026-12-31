@@ -316,6 +316,10 @@ impl Effect {
     }
 
     pub fn walk(&self, visit: Visit) {
+        // "Sacrifices another creature": the others of the source.
+        if let Effect::SacrificeChosen { other: true, .. } = self {
+            visit(Node::Objects(&Objects::Other(&Objects::This)));
+        }
         let arriving = self.arrival_counters().iter().map(|&(kind, _)| kind);
         for kind in self.placed_counter().into_iter().chain(arriving) {
             visit(Node::PlacedCounter(kind));
