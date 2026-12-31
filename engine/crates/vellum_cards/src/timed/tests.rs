@@ -111,6 +111,14 @@ fn timed(check: &str, after: usize, mut fields: Value) -> Value {
 }
 
 #[test]
+fn a_player_can_draw_on_several_turns() {
+    let mut record = record(&[], &[], &[json!({"check": "hand_count", "player": "A",
+                                                "value": 2})]);
+    record["stop"] = json!({"turn": 5, "step": "PrecombatMain"});
+    agrees(record);
+}
+
+#[test]
 fn a_second_spell_is_cast_while_the_first_is_on_the_stack() {
     let actions = [
         cast("Giant Growth", &json!("Grizzly Bears")),

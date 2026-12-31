@@ -1,0 +1,474 @@
+{
+  "cards/continuous/ActOfHeroismTest.java::testCanBlockMultiple": {
+    "hash": "a9939cbf0be9",
+    "unsupported": "unanswered: DamageDivision"
+  },
+  "cards/continuous/AddCardSubtypeAllEffectTest.java::testAddCardSubtypeAllEffect": {
+    "hash": "1f32e49ee86a",
+    "unsupported": "unsupported: loop"
+  },
+  "cards/continuous/AlmsBeastTest.java::testLifelink": {
+    "hash": "2666c1547070",
+    "passes": true
+  },
+  "cards/continuous/AngelOfJubilationTest.java::canSacToMondrakWithArtifacts": {
+    "hash": "0e7789e0f22f",
+    "unsupported": "unsupported: local variable, custom card"
+  },
+  "cards/continuous/AngelOfJubilationTest.java::testAthreosLifePayNotPrevented": {
+    "hash": "8c29fff38dba",
+    "passes": true
+  },
+  "cards/continuous/AngelOfJubilationTest.java::testGriselbrandCantPay": {
+    "hash": "708ad6e61b3e",
+    "unsupported": "the game never stops at turn 1 BeginningOfCombat"
+  },
+  "cards/continuous/AngelOfJubilationTest.java::testOpponentCanSacrificeAllLands": {
+    "hash": "0cc5f19b611c",
+    "passes": true
+  },
+  "cards/continuous/AngelOfJubilationTest.java::testOpponentCanSacrificeNonCreaturePermanents": {
+    "hash": "240ed9767ac6",
+    "passes": true
+  },
+  "cards/continuous/AngelOfJubilationTest.java::testOpponentCanSacrificeNonCreatureSource": {
+    "hash": "18b024dd2a15",
+    "unsupported": "unsupported: call playerB.addTarget"
+  },
+  "cards/continuous/AngelsTombTest.java::testUnsummonToAnimatedArtifact": {
+    "hash": "95fd5cf9980c",
+    "unsupported": "unanswered: YesNo"
+  },
+  "cards/continuous/AuratouchedMageTest.java::testSearch": {
+    "hash": "5b4667406015",
+    "unsupported": "unanswered: ChooseUpTo"
+  },
+  "cards/continuous/AvenTrailblazerTest.java::testAvenTrailblazerEffect": {
+    "hash": "48a0ead04a1d",
+    "passes": true
+  },
+  "cards/continuous/BecomesColorEffectTest.java::testBecomesColorSource": {
+    "hash": "464636da97f0",
+    "unsupported": "unsupported: unresolved color"
+  },
+  "cards/continuous/BecomesColorEffectTest.java::testBecomesColorTarget": {
+    "hash": "14b1cbc14e36",
+    "unsupported": "unsupported: unresolved color"
+  },
+  "cards/continuous/BecomesCreatureAttachedTest.java::test_AttachToLandWithColorAdd": {
+    "hash": "74719b7cf060",
+    "unsupported": "unsupported: unresolved object"
+  },
+  "cards/continuous/BecomesCreatureAttachedTest.java::test_AttachToLandWithColorReplace": {
+    "hash": "1150872ae281",
+    "unsupported": "unsupported: unresolved object"
+  },
+  "cards/continuous/BecomesCreatureAttachedTest.java::test_CreatureLandWithColor": {
+    "hash": "f69320667b06",
+    "passes": true
+  },
+  "cards/continuous/BecomesCreatureEffectTest.java::testBecomesCreatureAllEffect": {
+    "hash": "e75566e75bc4",
+    "unsupported": "unsupported: local variable, call filter.add, lambda"
+  },
+  "cards/continuous/BecomesCreatureEffectTest.java::testBecomesCreatureAttachedEffect": {
+    "hash": "24ac66eed517",
+    "unsupported": "unsupported: unresolved value"
+  },
+  "cards/continuous/BecomesCreatureTargetEffectTest.java::test_BecomeAndLoseAbilitiesAndCardTypes_VraskaBetrayalsSting_1": {
+    "hash": "b5f5eee4785d",
+    "unsupported": "unsupported: ability that is not a keyword"
+  },
+  "cards/continuous/BecomesCreatureTargetEffectTest.java::test_BecomeAndLoseAbilitiesAndCardTypes_VraskaBetrayalsSting_2": {
+    "hash": "8835460cb329",
+    "unsupported": "unsupported: ability that is not a keyword"
+  },
+  "cards/continuous/BecomesCreatureTargetEffectTest.java::test_BecomeAndLoseAbilities_HuntedByTheFamily": {
+    "hash": "162a4639a3f9",
+    "unsupported": "unanswered: Mode"
+  },
+  "cards/continuous/BecomesCreatureTargetEffectTest.java::test_BecomeAndLoseAbilities_KitesailLarcenist": {
+    "hash": "0128caf18067",
+    "unsupported": "unsupported: ability that is not a keyword"
+  },
+  "cards/continuous/BecomesCreatureTargetEffectTest.java::test_BecomeAndLoseAbilities_MercurialTransformation_1": {
+    "hash": "0bafdf673039",
+    "unsupported": "unanswered: Mode"
+  },
+  "cards/continuous/BecomesCreatureTargetEffectTest.java::test_BecomeAndLoseAbilities_MercurialTransformation_2": {
+    "hash": "2a353267483f",
+    "unsupported": "unanswered: Mode"
+  },
+  "cards/continuous/BecomesCreatureTargetEffectTest.java::test_BecomeAndLoseAbilities_TheCurseOfFenric_1": {
+    "hash": "8b0fb13140e4",
+    "unsupported": "unsupported: call Assert.assertTrue"
+  },
+  "cards/continuous/BecomesCreatureTargetEffectTest.java::test_BecomeAndLoseAbilities_TheCurseOfFenric_2": {
+    "hash": "577831128fb3",
+    "unsupported": "unsupported: call Assert.assertTrue"
+  },
+  "cards/continuous/BecomesCreatureTargetEffectTest.java::test_BecomeAndStillLand_AwakeningOfVituGhazi": {
+    "hash": "04fa599fff9b",
+    "unsupported": "unsupported: call Assert.assertTrue"
+  },
+  "cards/continuous/BecomesCreatureTargetEffectTest.java::test_BecomeAndStillLand_JolraelVoiceOfZhalfir": {
+    "hash": "1dde367c48f7",
+    "passes": true
+  },
+  "cards/continuous/BecomesCreatureTargetEffectTest.java::test_BecomeArtifactCreature_LivingBrain_1": {
+    "hash": "2802b6a94c50",
+    "unsupported": "unknown card Clue Token"
+  },
+  "cards/continuous/BecomesCreatureTargetEffectTest.java::test_BecomeArtifactCreature_LivingBrain_2": {
+    "hash": "a47718696944",
+    "unsupported": "unsupported: call Assert.assertTrue"
+  },
+  "cards/continuous/BecomesCreatureTargetEffectTest.java::test_BecomeArtifactCreature_TheMechanistAerialArtisan_1": {
+    "hash": "8d239c784f4d",
+    "unsupported": "unknown card Thopter Token"
+  },
+  "cards/continuous/BecomesCreatureTargetEffectTest.java::test_BecomeArtifactCreature_TheMechanistAerialArtisan_2": {
+    "hash": "2ac7c1608f2d",
+    "unsupported": "unknown card Clue Token"
+  },
+  "cards/continuous/BecomesCreatureTargetEffectTest.java::test_BecomeInAddition_PhantasmalForm": {
+    "hash": "2ba8a7042eb6",
+    "passes": true
+  },
+  "cards/continuous/BecomesCreatureTargetEffectTest.java::test_Become_CustomAllCreatureTypes": {
+    "hash": "0fc29f3f077d",
+    "unsupported": "unsupported: local variable, call ability.addTarget, custom card, call Assert.assertTrue"
+  },
+  "cards/continuous/BecomesCreatureTargetEffectTest.java::test_Become_CustomLandType_1": {
+    "hash": "db27c66a2ba6",
+    "unsupported": "unsupported: local variable, call ability.addTarget, custom card"
+  },
+  "cards/continuous/BecomesCreatureTargetEffectTest.java::test_Become_CustomLandType_2": {
+    "hash": "f2a7f51013f9",
+    "unsupported": "unsupported: local variable, call ability.addTarget, custom card"
+  },
+  "cards/continuous/BecomesCreatureTargetEffectTest.java::test_Become_Omnibian": {
+    "hash": "cd2ae56b9acc",
+    "passes": true
+  },
+  "cards/continuous/BecomesCreatureTargetEffectTest.java::test_Become_ScaleUp_1": {
+    "hash": "e4b9115d3f92",
+    "passes": true
+  },
+  "cards/continuous/BecomesCreatureTargetEffectTest.java::test_Become_SecretIdentity_1": {
+    "hash": "4ee0562e4c52",
+    "passes": true
+  },
+  "cards/continuous/BecomesCreatureTargetEffectTest.java::test_Become_SecretIdentity_2": {
+    "hash": "0fd54b365dd2",
+    "passes": true
+  },
+  "cards/continuous/BecomesCreatureTargetEffectTest.java::test_Become_SerpentineAmbush_1": {
+    "hash": "45cab0fe5f5d",
+    "passes": true
+  },
+  "cards/continuous/BecomesCreatureTest.java::testChimericMass": {
+    "hash": "4a7f784fa707",
+    "passes": true
+  },
+  "cards/continuous/BecomesCreatureTest.java::testChimericMassAbilityRemoved": {
+    "hash": "dc5beb24a823",
+    "unsupported": "unsupported: call Assert.assertTrue"
+  },
+  "cards/continuous/BoostEnchantedTest.java::testFirebreathingNormal": {
+    "hash": "d3b2d6b75ff7",
+    "passes": true
+  },
+  "cards/continuous/BoostEnchantedTest.java::testFirebreathingReturnToHand": {
+    "hash": "2836181ed2ff",
+    "passes": true
+  },
+  "cards/continuous/BoostEnchantedTest.java::testFirebreathingWithAuraGraft": {
+    "hash": "498e96f4b07e",
+    "unsupported": "unknown card {R}: Enchanted"
+  },
+  "cards/continuous/ChangelingTest.java::testMetallicMimicChangelingTrigger": {
+    "hash": "d72fe6a21692",
+    "unsupported": "unanswered: ChooseObject"
+  },
+  "cards/continuous/ChangelingTest.java::testTokensCanLoseTypes": {
+    "hash": "dba1eae05bb4",
+    "unsupported": "unknown card Shapeshifter Token"
+  },
+  "cards/continuous/ChangelingTest.java::testTokensHaveTypesAsTheyEnter": {
+    "hash": "2b4c315142dd",
+    "unsupported": "unknown card Shapeshifter Token"
+  },
+  "cards/continuous/ChiefOfTheFoundryTest.java::testBoostOtherFoundry": {
+    "hash": "898c788bee57",
+    "unsupported": "unsupported: comparison scope"
+  },
+  "cards/continuous/CommanderAsIndomitableCreativityCastTest.java::test_CastFromCommand": {
+    "hash": "e5b7fa338c51",
+    "unsupported": "unsupported: base class CardTestCommander4Players"
+  },
+  "cards/continuous/CommanderAsIndomitableCreativityCastTest.java::test_CastFromHand": {
+    "hash": "402bf932c020",
+    "unsupported": "unsupported: base class CardTestCommander4Players"
+  },
+  "cards/continuous/CommandersCastTest.java::test_AI_MustPlayCommander": {
+    "hash": "2d57c44de765",
+    "unsupported": "unsupported: base class CardTestCommander4PlayersWithAIHelps, lambda, AI play, call assertCommandZoneCount, call assertTappedCount"
+  },
+  "cards/continuous/CommandersCastTest.java::test_AdventureCard": {
+    "hash": "772f4530de68",
+    "unsupported": "unsupported: base class CardTestCommander4PlayersWithAIHelps, custom card, call checkCommandCardCount, call checkPermanentTapped, lambda"
+  },
+  "cards/continuous/CommandersCastTest.java::test_AlternativeSpellCommander": {
+    "hash": "e9b7d06ed433",
+    "unsupported": "unsupported: base class CardTestCommander4PlayersWithAIHelps"
+  },
+  "cards/continuous/CommandersCastTest.java::test_AlternativeSpellNormal": {
+    "hash": "efe25ca5fbea",
+    "unsupported": "unsupported: base class CardTestCommander4PlayersWithAIHelps"
+  },
+  "cards/continuous/CommandersCastTest.java::test_CastFromHandWithoutTaxIncrease": {
+    "hash": "24b2419b7cb1",
+    "unsupported": "unsupported: base class CardTestCommander4PlayersWithAIHelps, call checkCommandCardCount"
+  },
+  "cards/continuous/CommandersCastTest.java::test_CastToBattlefieldOneTime": {
+    "hash": "c4b6dbe9b3f1",
+    "unsupported": "unsupported: base class CardTestCommander4PlayersWithAIHelps, call assertCommandZoneCount, call assertTappedCount"
+  },
+  "cards/continuous/CommandersCastTest.java::test_CastToBattlefieldTwoTimes": {
+    "hash": "9932d8fde8ce",
+    "unsupported": "unsupported: base class CardTestCommander4PlayersWithAIHelps, check of another player's permanents, call assertCommandZoneCount, call assertTappedCount"
+  },
+  "cards/continuous/CommandersCastTest.java::test_Escape_CantBeCastableFromCommandZone": {
+    "hash": "2c8a08d9f250",
+    "unsupported": "unsupported: base class CardTestCommander4PlayersWithAIHelps"
+  },
+  "cards/continuous/CommandersCastTest.java::test_ExileWithDelvePayAndReturn": {
+    "hash": "8093a1cc3389",
+    "unsupported": "unsupported: base class CardTestCommander4PlayersWithAIHelps, call disableManaAutoPayment, call assertCommandZoneCount"
+  },
+  "cards/continuous/CommandersCastTest.java::test_ModalDoubleFacedCard_1": {
+    "hash": "b613e92d08c0",
+    "unsupported": "unsupported: base class CardTestCommander4PlayersWithAIHelps, call checkCommandCardCount, call checkPermanentTapped"
+  },
+  "cards/continuous/CommandersCastTest.java::test_ModalDoubleFacedCard_CanReturnAfterKillAndCommanderControlCondition": {
+    "hash": "3dac0c78941d",
+    "unsupported": "unsupported: base class CardTestCommander4PlayersWithAIHelps"
+  },
+  "cards/continuous/CommandersCastTest.java::test_ModesCommander": {
+    "hash": "09705e45d4bf",
+    "unsupported": "unsupported: base class CardTestCommander4PlayersWithAIHelps"
+  },
+  "cards/continuous/CommandersCastTest.java::test_ModesNormal": {
+    "hash": "85c06f6e8773",
+    "unsupported": "unsupported: base class CardTestCommander4PlayersWithAIHelps"
+  },
+  "cards/continuous/CommandersCastTest.java::test_PlayAsLandOneTime": {
+    "hash": "076ee57a6d12",
+    "unsupported": "unsupported: base class CardTestCommander4PlayersWithAIHelps, call assertCommandZoneCount"
+  },
+  "cards/continuous/CommandersCastTest.java::test_PlayAsLandTwoTimes": {
+    "hash": "606073ede78b",
+    "unsupported": "unsupported: base class CardTestCommander4PlayersWithAIHelps, call assertCommandZoneCount, call assertTappedCount"
+  },
+  "cards/continuous/CommandersCastTest.java::test_SplitCard": {
+    "hash": "a7f46df799b5",
+    "unsupported": "unsupported: base class CardTestCommander4PlayersWithAIHelps, call checkCommandCardCount, call checkPermanentTapped"
+  },
+  "cards/continuous/CommandersGameRestartTest.java::test_KarnLiberated_AI": {
+    "hash": "3a6d33fc3e95",
+    "unsupported": "unsupported: base class CardTestCommander4PlayersWithAIHelps, call addCounters, lambda, AI play"
+  },
+  "cards/continuous/CommandersGameRestartTest.java::test_KarnLiberated_Manual": {
+    "hash": "875ec4ef12c3",
+    "unsupported": "unsupported: base class CardTestCommander4PlayersWithAIHelps, helper method, call addCounters, lambda, local variable, call Assert.assertEquals"
+  },
+  "cards/continuous/ConcurrentModificationExceptionTest.java::massWarpWorld": {
+    "hash": "6af79fd4bdb1",
+    "unsupported": "unsupported: base class CardTestPlayerBaseWithAIHelps, ignored by XMage, AI play"
+  },
+  "cards/continuous/ConditionalCostModificationTest.java::test_ModificationConditionalActive": {
+    "hash": "bc14e6813448",
+    "unsupported": "unsupported: custom card, call assertTappedCount"
+  },
+  "cards/continuous/ConditionalCostModificationTest.java::test_ModificationConditionalNotActive": {
+    "hash": "e9fbb27d39be",
+    "unsupported": "unsupported: custom card, call assertTappedCount"
+  },
+  "cards/continuous/ConditionalCostModificationTest.java::test_ModificationConditionalNotActiveWithOtherEffect": {
+    "hash": "2ede91dbb835",
+    "unsupported": "unsupported: custom card, call assertTappedCount"
+  },
+  "cards/continuous/ConditionalCostModificationTest.java::test_ModificationNormal": {
+    "hash": "9eeb866f21b0",
+    "unsupported": "unsupported: custom card, call assertTappedCount"
+  },
+  "cards/continuous/ConditionalCostModificationTest.java::test_NoModification": {
+    "hash": "ec4022ce30fb",
+    "unsupported": "unsupported: call assertTappedCount"
+  },
+  "cards/continuous/ConditionalPreventionTest.java::test_NotPreventDamage": {
+    "hash": "57ec11c0c794",
+    "passes": true
+  },
+  "cards/continuous/ConditionalPreventionTest.java::test_PreventDamageConditionalActive": {
+    "hash": "7f5b0437c612",
+    "unsupported": "unsupported: custom card"
+  },
+  "cards/continuous/ConditionalPreventionTest.java::test_PreventDamageConditionalNotActive": {
+    "hash": "97f5073bae35",
+    "unsupported": "unsupported: custom card"
+  },
+  "cards/continuous/ConditionalPreventionTest.java::test_PreventDamageConditionalNotActiveWithOtherEffect": {
+    "hash": "ab5b09e5e971",
+    "unsupported": "unsupported: custom card"
+  },
+  "cards/continuous/ConditionalPreventionTest.java::test_PreventDamageNormal": {
+    "hash": "e0c529a0af0a",
+    "unsupported": "unsupported: custom card"
+  },
+  "cards/continuous/ConditionalPreventionTest.java::test_PreventSomeDamage_Kicked": {
+    "hash": "0d3cafb91a00",
+    "unsupported": "unanswered: Target"
+  },
+  "cards/continuous/ConditionalPreventionTest.java::test_PreventSomeDamage_Normal": {
+    "hash": "9f3a7f04924b",
+    "unsupported": "unanswered: Target"
+  },
+  "cards/continuous/DaxosTheReturnedTest.java::testCounterAddAndTokenStates": {
+    "hash": "cd05adf2366d",
+    "unsupported": "unsupported: comparison scope"
+  },
+  "cards/continuous/DearlyDepartedTest.java::testDoesntWorkFromHand": {
+    "hash": "73a022009564",
+    "passes": true
+  },
+  "cards/continuous/DearlyDepartedTest.java::testInGraveyard": {
+    "hash": "69cdcb913d70",
+    "passes": true
+  },
+  "cards/continuous/DearlyDepartedTest.java::testInOpponentGraveyard": {
+    "hash": "4d562ca34d4c",
+    "passes": true
+  },
+  "cards/continuous/DependentEffectsTest.java::testTokensAreDestroyed": {
+    "hash": "f58517663d83",
+    "unsupported": "unknown card Soldier Token"
+  },
+  "cards/continuous/DependentEffectsTest.java::testYixlidJailerAndNecroticOozeBasic": {
+    "hash": "1fb1accdb2d0",
+    "unsupported": "unsupported: local variable, loop, call Assert.assertEquals"
+  },
+  "cards/continuous/DependentEffectsTest.java::testYixlidJailerAndNecroticOozeLooseAll": {
+    "hash": "b06f92574b05",
+    "unsupported": "unsupported: local variable, loop, call Assert.assertEquals"
+  },
+  "cards/continuous/EightAndAHalfTailsTest.java::testColorChange": {
+    "hash": "35725ef6c540",
+    "unsupported": "unsupported: local variable, call Assert.assertTrue, call Assert.assertFalse"
+  },
+  "cards/continuous/EightAndAHalfTailsTest.java::testColorChangeIsReset": {
+    "hash": "706596a2ca32",
+    "unsupported": "unsupported: local variable, call Assert.assertFalse, call Assert.assertTrue"
+  },
+  "cards/continuous/EndOfTurnMultiOpponentsTest.java::test_EndOfTurnMulti": {
+    "hash": "b3cffacfc870",
+    "unsupported": "unsupported: base class CardTestMultiPlayerBaseWithRangeAll, custom card, call EndOfTurnOneOpponentTest.prepareStepChecks, unresolved string"
+  },
+  "cards/continuous/EndOfTurnMultiOpponentsTest.java::test_UntilEndOfYourNextTurnMulti": {
+    "hash": "d590f5140aea",
+    "unsupported": "unsupported: base class CardTestMultiPlayerBaseWithRangeAll, custom card, call EndOfTurnOneOpponentTest.prepareStepChecks, unresolved string"
+  },
+  "cards/continuous/EndOfTurnMultiOpponentsTest.java::test_UntilYourNextTurnMulti": {
+    "hash": "a665c99cebbd",
+    "unsupported": "unsupported: base class CardTestMultiPlayerBaseWithRangeAll, custom card, call EndOfTurnOneOpponentTest.prepareStepChecks, unresolved string"
+  },
+  "cards/continuous/EndOfTurnMultiOpponentsTest.java::test_UntilYourNextTurnMulti_Leaved": {
+    "hash": "f089746a8675",
+    "unsupported": "unsupported: base class CardTestMultiPlayerBaseWithRangeAll, custom card, call EndOfTurnOneOpponentTest.prepareStepChecks, unresolved string, call checkPlayerInGame"
+  },
+  "cards/continuous/EndOfTurnOneOpponentTest.java::test_EndOfTurnSingle": {
+    "hash": "8c4d6fe2710a",
+    "unsupported": "unsupported: custom card, helper method"
+  },
+  "cards/continuous/EndOfTurnOneOpponentTest.java::test_UntilEndOfYourNextTurnSingle": {
+    "hash": "39c7a1a6168c",
+    "unsupported": "unsupported: custom card, helper method"
+  },
+  "cards/continuous/EndOfTurnOneOpponentTest.java::test_UntilYourNextTurnSingle": {
+    "hash": "48675e0a5c52",
+    "unsupported": "unsupported: custom card, helper method"
+  },
+  "cards/continuous/ErsatzGnomesTest.java::testChangeColorOfBestowSpell": {
+    "hash": "aa613c19d3f8",
+    "unsupported": "unsupported: local variable, call Assert.assertTrue"
+  },
+  "cards/continuous/ErsatzGnomesTest.java::testChangeColorOfBestowSpellUnsummon": {
+    "hash": "eb60f92327c9",
+    "unsupported": "unsupported: local variable, call Assert.assertTrue"
+  },
+  "cards/continuous/ErsatzGnomesTest.java::testColorlessSpellCreatesColorlessPermanent": {
+    "hash": "4aacf6d093c7",
+    "unsupported": "unsupported: local variable, call Assert.assertTrue"
+  },
+  "cards/continuous/ErsatzGnomesTest.java::testColorlessSpellCreatesColorlessPermanentUntilItBattlefieldLeft": {
+    "hash": "c40a13b57ee5",
+    "unsupported": "unsupported: local variable, call Assert.assertTrue"
+  },
+  "cards/continuous/EvernightShadeTest.java::testBoostWithUndying": {
+    "hash": "67eb265f100e",
+    "passes": true
+  },
+  "cards/continuous/FavorableWindsTest.java::testBoostForFlyingCreatures": {
+    "hash": "338d5104db92",
+    "unsupported": "unsupported: loop, call Assert.assertEquals, assignment"
+  },
+  "cards/continuous/FavorableWindsTest.java::testMultiBoostForFlyingCreatures": {
+    "hash": "e8faec6180ef",
+    "unsupported": "unsupported: loop, call Assert.assertEquals, assignment"
+  },
+  "cards/continuous/GainAbilityDependenciesTest.java::test_GenerationByFilters": {
+    "hash": "1d3a3b749a92",
+    "unsupported": "unsupported: local variable, call filterOr.add, call filterTree.add, call filterNotTree.add, call Assert.assertFalse, call Assert.assertTrue"
+  },
+  "cards/continuous/GainAbilityDependenciesTest.java::test_SliverGain": {
+    "hash": "cb01a24dc1fd",
+    "unsupported": "unknown card Elephant Token"
+  },
+  "cards/continuous/GoblinBushwhackerTest.java::testDoesntWorkFromHand": {
+    "hash": "1ed1f424bb6c",
+    "passes": true
+  },
+  "cards/continuous/GoblinBushwhackerTest.java::testKicker": {
+    "hash": "71d1e4fad2c5",
+    "passes": true
+  },
+  "cards/continuous/InfestTest.java::testMassBoostEffectLocked": {
+    "hash": "2d494fc2e851",
+    "passes": true
+  },
+  "cards/continuous/IrencragFeatTest.java::castFirst": {
+    "hash": "30eba7f4e6af",
+    "passes": true
+  },
+  "cards/continuous/IrencragFeatTest.java::castThird": {
+    "hash": "25ab4301bde7",
+    "passes": true
+  },
+  "cards/continuous/IrencragFeatTest.java::castThirdNotOnStack": {
+    "hash": "3bbc80aa3c1f",
+    "passes": true
+  },
+  "cards/continuous/IrencragFeatTest.java::castThirdOnStack": {
+    "hash": "95aa173f9daf",
+    "passes": true
+  },
+  "cards/continuous/IrencragFeatTest.java::nextTurn": {
+    "hash": "22d0fa2afd27",
+    "passes": true
+  },
+  "cards/continuous/playereffects/PlayCardsFromGraveyardTest.java::testYawgmothsWillNoCastingCost": {
+    "hash": "ac1320b5ebd5",
+    "unsupported": "unknown card Ancestral"
+  }
+}
