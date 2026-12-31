@@ -63,6 +63,8 @@ pub(crate) struct Ran {
     pub why: Option<String>,
     pub stopped: bool,
     pub used_saved_checks: bool,
+    /// The checks that failed, when `outcome` says the run found failures.
+    pub failed: Vec<String>,
 }
 
 pub(crate) fn audit_options() -> RunOptions {
@@ -265,9 +267,12 @@ impl Idle {
                 tally.batches,
                 job.family,
                 if outcome == Outcome::Fail {
-                    "failures found"
+                    format!(
+                        "failures found{}",
+                        super::nightly_tally::named(&ran.failed, ": ")
+                    )
                 } else {
-                    "passed"
+                    "passed".into()
                 },
                 ran.cpu_s,
                 tally.charged_s
@@ -341,6 +346,7 @@ impl Idle {
             why = Some("the run used no measured CPU time".into());
         }
         let cpu_s = result.cpu_s;
+        let failed = super::nightly_tally::failed_checks(&result);
         self.update(|state| {
             state.pending_audit = Some(result);
             // A landing that stopped this run to take its tree builds there for minutes, and
@@ -359,6 +365,7 @@ impl Idle {
             why: why.filter(|_| outcome.is_none()),
             stopped,
             used_saved_checks,
+            failed,
         })
     }
 

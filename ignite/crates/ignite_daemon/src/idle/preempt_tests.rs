@@ -730,12 +730,26 @@ fn nightly_exploration_continues_past_a_failing_batch_and_a_timed_out_batch() {
     let verb = crate::idle::AuditVerb {
         idle: Arc::new(idle),
     };
+    let activity = crate::steps::global().begin(
+        crate::steps::Kind::Verb("audit".to_owned()),
+        crate::steps::Work::default(),
+    );
+    let steps = activity.subscribe();
+    let entered = activity.enter();
     let reply = verb.run(&ctx, &super::request("audit", &["--nightly", "T.1"]));
+    drop(entered);
     assert_eq!(reply.exit, super::Exit::Success, "{}", reply.text);
+    let steps: Vec<String> = steps.try_iter().collect();
     assert!(
-        reply
-            .text
-            .contains("2 batches with a result (1 with failures) used 35 CPU seconds")
+        steps
+            .iter()
+            .any(|step| step.contains("batch 1 of seeds: failures found: seeds:s0, ")),
+        "{steps:?}"
+    );
+    assert!(
+        reply.text.contains(
+            "2 batches with a result (1 with failures: seeds:s0) used 35 CPU seconds"
+        )
             && reply.text.contains(
                 "1 run without a result used 20 CPU seconds (time limit before a result from seeds:s1), 55 CPU seconds charged total"
             )
