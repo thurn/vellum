@@ -7079,7 +7079,13 @@ generation it has passed.
   helper on another platform lists that family locally instead of dropping its
   checks from the sweep: until December 25, three newer macOS listings of
   `client-interface` or `oracle` evicted `master`'s listing and left cygnus
-  sweeping neither family.
+  sweeping neither family. On December 30, 2026 the same thing came back for a
+  few hours: a sweep had begun to pass the families it leaves to its next round
+  along with its filter, and the fallback did not recognize that filter. The
+  first sweep of a new `master` on cygnus then left out `client-test`, `rust`,
+  `oracle` and `pytest` without a word, and all but `pytest` were already over
+  24 hours without a verdict. A sweep now names in its log each family it could
+  not list.
 - A sweep claims its batches with `/tips/claim`, outside any train lease. The
   hub refuses such a claim only at the head of a train that is being prepared,
   verified or repaired, whose batches go through the verifier lease. Until

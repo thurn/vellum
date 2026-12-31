@@ -25,7 +25,7 @@ impl Checks {
         filter: FamilyFilter<'_>,
     ) -> bool {
         train
-            && matches!(filter, FamilyFilter::Edited(narrowed) if !narrowed.required)
+            && filter.sweeps_master()
             && ctx.config.train_helper(&self.settings.hostname)
     }
 

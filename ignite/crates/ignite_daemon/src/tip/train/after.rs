@@ -318,6 +318,15 @@ impl TipVerifier {
         };
         require_running()?;
         let host = self.host.clone();
+        // The scope below keeps the gaps of this host's own families alone.
+        let missing = left_out(ctx, &host, &listing);
+        if !missing.is_empty() {
+            eprintln!(
+                "ignite: the sweep of {master} runs no check of {}, which this machine could \
+                 not list",
+                missing.join(", ")
+            );
+        }
         sweep_scope(ctx, self, platform, &mut listing);
         listing.checks = distinct_keys(std::mem::take(&mut listing.checks));
         self.record_listing(&listing);
@@ -572,6 +581,20 @@ fn sweep_scope(ctx: &Context, verifier: &TipVerifier, platform: Option<Os>, list
     let mut helped = helped.into_iter();
     listing.checks.extend(helped.next().into_iter().flatten());
     listing.off.extend(helped.next().into_iter().flatten());
+}
+
+/// The portable families that `host` runs and has no check of, because neither a kept listing nor
+/// one made here answered for them.
+fn left_out<'a>(ctx: &Context, host: &str, listing: &'a TipSet) -> Vec<&'a str> {
+    let listed: HashSet<&str> = listing.checks.iter().map(|c| c.family.as_str()).collect();
+    let missing: BTreeSet<&str> = listing
+        .unlisted
+        .iter()
+        .filter(|gap| gap.platforms.is_empty() && runs_on(ctx, host, &gap.family))
+        .map(|gap| gap.family.as_str())
+        .filter(|family| !listed.contains(family))
+        .collect();
+    missing.into_iter().collect()
 }
 
 /// Whether `check` is a portable check that `host` sweeps as a `[train] helpers` machine.

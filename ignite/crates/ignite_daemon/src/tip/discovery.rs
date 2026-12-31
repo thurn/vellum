@@ -72,6 +72,16 @@ impl<'a> FamilyFilter<'a> {
         }
     }
 
+    /// Whether a sweep of the deferred checks at `master` lists by this filter, with or without
+    /// the families it leaves to its next round. No train round's filter does.
+    pub(crate) fn sweeps_master(self) -> bool {
+        match self {
+            Self::Except(filter, _) => filter.sweeps_master(),
+            Self::Edited(narrowed) => !narrowed.required,
+            Self::All | Self::Required(..) | Self::Optional { .. } => false,
+        }
+    }
+
     pub(crate) fn includes(self, name: &str, builds: bool) -> bool {
         match self {
             Self::Except(filter, stopped) => {

@@ -588,10 +588,14 @@ inputs = ["src"]
     *world.launcher.listing.lock().unwrap() = r#"{"check":"portable:a"}"#.into();
     let tree = TreeId::new("tree-01").unwrap();
     let edited = std::collections::BTreeMap::new();
-    let sweep = crate::tip::FamilyFilter::Edited(crate::tip::Narrowed {
+    let every = crate::tip::FamilyFilter::Edited(crate::tip::Narrowed {
         edited: &edited,
         required: false,
     });
+    // A sweep wraps its filter in the families it leaves to its next round, even when it leaves
+    // none. While the fallback did not see through that, helpers dropped every such family.
+    let postponed = std::collections::BTreeSet::new();
+    let sweep = crate::tip::FamilyFilter::Except(&every, &postponed);
 
     // Without being a helper, Linux leaves the portable family waiting for the macOS listing.
     let without_helper = checks
