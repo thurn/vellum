@@ -5,7 +5,7 @@
 //! Whenever you cast a creature spell with mana value 6 or greater, put three +1/+1 counters on
 //! this creature.
 // End of the generated card header.
-// Provisional (unread b321b675b7ce, proof, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 const TRIGGER_0: Trigger = Trigger::casts(

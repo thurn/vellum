@@ -1,7 +1,7 @@
 {
   "cards/single/_40k/AbaddonTheDespoilerTest.java::cascadeWorks": {
     "hash": "eecec64133f9",
-    "unsupported": "unanswered: CastOffer"
+    "passes": true
   },
   "cards/single/_40k/AnrakyrTheTravellerTest.java::testEverflowingChaliceMultikicker1_ShouldCast": {
     "hash": "6e5302cc8816",
@@ -1799,10 +1799,6 @@
     "hash": "d5eed0e5654b",
     "unsupported": "unknown card Spirit Token"
   },
-  "cards/single/dtk/LivingLoreTest.java::testCastSpell": {
-    "hash": "0f46f05819e5",
-    "unsupported": "unanswered: CastOffer"
-  },
   "cards/single/dtk/QarsiDeceiverTest.java::testCostReduction": {
     "hash": "cf9179efb580",
     "unsupported": "unsupported: unresolved value"
@@ -1930,10 +1926,6 @@
   "cards/single/emn/SoulSeparatorTest.java::testExileTreeOfPerdition": {
     "hash": "055279052030",
     "unsupported": "unsupported: local variable, call Assert.assertTrue"
-  },
-  "cards/single/emn/SpellQuellerTest.java::testExileSpellAndDiesAllowsFreeCast": {
-    "hash": "f4d0f53cffb1",
-    "unsupported": "unanswered: CastOffer"
   },
   "cards/single/emn/TamiyoFieldResearcherTest.java::testFieldResearcherFirstAbilityTargetOpponentCreature": {
     "hash": "4aae9e550d11",
@@ -2223,6 +2215,10 @@
     "hash": "7875182d5ee4",
     "passes": true
   },
+  "cards/single/frc/TheUrSphinxTest.java::test_Eminence_Battlefield": {
+    "hash": "beeca57367bc",
+    "passes": true
+  },
   "cards/single/frc/TheUrSphinxTest.java::test_Eminence_CommandZone": {
     "hash": "bab8749a9d68",
     "unsupported": "unsupported: call assertCommandZoneCount"
@@ -2239,9 +2235,25 @@
     "hash": "c290456de5bc",
     "passes": true
   },
+  "cards/single/frc/VenserFerventForgerTest.java::testCantCopyOwnSpell": {
+    "hash": "0b4b512a800b",
+    "passes": true
+  },
   "cards/single/frc/VenserFerventForgerTest.java::testCopyOpponentCreature": {
     "hash": "267f6c7702e1",
     "unsupported": "unsupported: lambda"
+  },
+  "cards/single/frc/VenserFerventForgerTest.java::testCopyOpponentSpellTwiceWithFlash": {
+    "hash": "e52fcc25ecc9",
+    "passes": true
+  },
+  "cards/single/frf/MobRuleTest.java::testMobRuleBig": {
+    "hash": "bdfb923f65b9",
+    "passes": true
+  },
+  "cards/single/frf/MobRuleTest.java::testMobRuleSmall": {
+    "hash": "8a6e2439c0df",
+    "passes": true
   },
   "cards/single/fut/DaybreakCoronetTest.java::testCanBeCastIfEnchantedByAura": {
     "hash": "4e2970034964",
@@ -2250,6 +2262,10 @@
   "cards/single/fut/DaybreakCoronetTest.java::testCantEnchantTargetWithoutAura": {
     "hash": "3dd18cccc754",
     "unsupported": "unknown card Daybreak"
+  },
+  "cards/single/fut/DaybreakCoronetTest.java::testTargetGetsIllegal": {
+    "hash": "c7a32c419882",
+    "passes": true
   },
   "cards/single/fut/DustOfMomentsTest.java::testAddCounters": {
     "hash": "33d4f3defb19",
@@ -2279,6 +2295,14 @@
     "hash": "aff80d334b7d",
     "unsupported": "unsupported: unresolved value"
   },
+  "cards/single/fut/MuragandaPetroglyphsTest.java::grantAbilitiesTest": {
+    "hash": "deb66f129a27",
+    "passes": true
+  },
+  "cards/single/fut/MuragandaPetroglyphsTest.java::loseAbilitiesTest": {
+    "hash": "b827d3f46076",
+    "passes": true
+  },
   "cards/single/fut/MuragandaPetroglyphsTest.java::tokenTest": {
     "hash": "f0f960999875",
     "unsupported": "unknown card Soldier Token"
@@ -2295,8 +2319,32 @@
     "hash": "afbadb0dcb97",
     "unsupported": "unmatched_ability: {T}: Add {U}"
   },
+  "cards/single/fut/YixlidJailerTest.java::emrakulBaseCase": {
+    "hash": "cc9899494231",
+    "passes": true
+  },
+  "cards/single/fut/YixlidJailerTest.java::emrakulWithJailer": {
+    "hash": "99c561e9ee6e",
+    "passes": true
+  },
+  "cards/single/fut/YixlidJailerTest.java::emrakulWrathBaseCase": {
+    "hash": "cd45ed567c6e",
+    "passes": true
+  },
   "cards/single/fut/YixlidJailerTest.java::midnightReaperWithJailer": {
     "hash": "3fdd3adeadcc",
+    "passes": true
+  },
+  "cards/single/fut/YixlidJailerTest.java::midnightReaperWrathWithJailer": {
+    "hash": "5616023d3f21",
+    "passes": true
+  },
+  "cards/single/fut/YixlidJailerTest.java::narcomoebaBaseCase": {
+    "hash": "39f5ef76504f",
+    "passes": true
+  },
+  "cards/single/fut/YixlidJailerTest.java::narcomoebaWithJailer": {
+    "hash": "a3946637592e",
     "passes": true
   },
   "cards/single/gnt/MilitantAngelTest.java::test_AttackedThisTurnOpponentsCount": {
@@ -2315,8 +2363,40 @@
     "hash": "f1c2dd73f674",
     "unsupported": "unanswered: Mode"
   },
+  "cards/single/grn/BeamsplitterMageTest.java::testLightningBolt": {
+    "hash": "95d9f574e735",
+    "passes": true
+  },
+  "cards/single/grn/BeamsplitterMageTest.java::testSeedsOfStrength": {
+    "hash": "616e8909d748",
+    "passes": true
+  },
+  "cards/single/grn/PeltCollectorTest.java::testDiesTrigger": {
+    "hash": "ddd818be7606",
+    "passes": true
+  },
+  "cards/single/grn/PeltCollectorTest.java::testDiesTrigger2": {
+    "hash": "7bb6c7c06b00",
+    "passes": true
+  },
+  "cards/single/grn/PeltCollectorTest.java::testDiesTrigger3": {
+    "hash": "8f9643053bf9",
+    "passes": true
+  },
   "cards/single/grn/PeltCollectorTest.java::testEntersTrigger": {
     "hash": "58d6e9736396",
+    "passes": true
+  },
+  "cards/single/grn/PeltCollectorTest.java::testEntersTrigger2": {
+    "hash": "6300ffa61ec0",
+    "passes": true
+  },
+  "cards/single/grn/PeltCollectorTest.java::testInterveningIf": {
+    "hash": "a62f2d713c9e",
+    "passes": true
+  },
+  "cards/single/grn/PeltCollectorTest.java::testInterveningIf2": {
+    "hash": "e8106916eaf9",
     "passes": true
   },
   "cards/single/grn/PeltCollectorTest.java::test_Simple": {
@@ -2363,6 +2443,14 @@
     "hash": "a208917bf257",
     "passes": true
   },
+  "cards/single/grn/WandOfVertebraeTest.java::canChoosePreviouslyBuggedCard": {
+    "hash": "f341d7cd5f4c",
+    "passes": true
+  },
+  "cards/single/gtc/DiluvianPrimordialTest.java::test_MDFC": {
+    "hash": "a2793cf07120",
+    "passes": true
+  },
   "cards/single/gtc/DiluvianPrimordialTest.java::test_Split": {
     "hash": "c6d2c19adcec",
     "unsupported": "unanswered: CastOffer"
@@ -2374,6 +2462,10 @@
   "cards/single/gtc/SpellRuptureTest.java::test_4_power": {
     "hash": "bebe895122b5",
     "unsupported": "unsupported: call disableManaAutoPayment"
+  },
+  "cards/single/gtc/SpellRuptureTest.java::test_no_creature": {
+    "hash": "2a7af32c08ed",
+    "passes": true
   },
   "cards/single/hob/BolgOfTheNorthTest.java::dealsFullDamageToIndestructibleCreature": {
     "hash": "83169f700d66",
@@ -2403,6 +2495,14 @@
     "hash": "adad123d7a9f",
     "unsupported": "unsupported: call checkManaPool"
   },
+  "cards/single/hob/GandalfGoblinsBaneTest.java::testFlameshapeCardLeavesAndReturnsToExile": {
+    "hash": "60c9c73d140d",
+    "passes": true
+  },
+  "cards/single/hob/GandalfGoblinsBaneTest.java::testFlameshapeWizardRequirement": {
+    "hash": "a462ab1052e9",
+    "passes": true
+  },
   "cards/single/hob/StingBilbosSwordTest.java::testEtbAddsHoneByOppCreaturesAndAttaches": {
     "hash": "6ff74e00e53c",
     "passes": true
@@ -2414,6 +2514,14 @@
   "cards/single/hob/TheEaglesAreComingTest.java::testKicked": {
     "hash": "be58d0e4af21",
     "unsupported": "unknown card Bird Soldier Token"
+  },
+  "cards/single/hob/WizardsStaffTest.java::testDeathTrigger": {
+    "hash": "9e1a7ac2485b",
+    "passes": true
+  },
+  "cards/single/hob/WizardsStaffTest.java::testNonWizard": {
+    "hash": "74d6b077b2d2",
+    "passes": true
   },
   "cards/single/hob/WizardsStaffTest.java::testOtherTrigger": {
     "hash": "51c3a7d7010e",
@@ -2442,6 +2550,10 @@
   "cards/single/hou/AbandonedSarcophagusTest.java::nonCycledCardGoesToExile": {
     "hash": "4af96e898d8d",
     "unsupported": "the game never stops at turn 2 Untap"
+  },
+  "cards/single/hou/BontusLastReckoningTest.java::testDelayedUntap": {
+    "hash": "7cba299731b1",
+    "passes": true
   },
   "cards/single/hou/ChampionOfWitsTest.java::testEternalize": {
     "hash": "8aae6164a280",
@@ -2519,13 +2631,37 @@
     "hash": "8c6d45fbe297",
     "unsupported": "unsupported: helper method"
   },
+  "cards/single/iko/SkycatSovereignTest.java::test_BoostFromFlyers": {
+    "hash": "30c677c224c9",
+    "passes": true
+  },
   "cards/single/iko/SkycatSovereignTest.java::test_BoostFromToken": {
     "hash": "5b608ed0a13b",
     "unsupported": "unknown card Cat Bird Token"
   },
+  "cards/single/iko/SkycatSovereignTest.java::test_NoBoostIfFlyingLost": {
+    "hash": "0cbe783537d0",
+    "passes": true
+  },
   "cards/single/iko/TheOzolithTest.java::testTheOzolithCantGiveSomeCounters": {
     "hash": "754c8c0eef75",
     "unsupported": "unanswered: Target"
+  },
+  "cards/single/iko/TheOzolithTest.java::testTheOzolithGetCounters": {
+    "hash": "55bdcda2a9fe",
+    "passes": true
+  },
+  "cards/single/iko/TheOzolithTest.java::testTheOzolithGiveCounters": {
+    "hash": "b4b65a14b9be",
+    "passes": true
+  },
+  "cards/single/iko/TheOzolithTest.java::testTheOzolithMinusPlus": {
+    "hash": "1d0d7c35c072",
+    "passes": true
+  },
+  "cards/single/iko/TheOzolithTest.java::testTheOzolithMultiples": {
+    "hash": "39be1c7c6723",
+    "passes": true
   },
   "cards/single/iko/UnbreakableBondTest.java::testLifelinkCounter": {
     "hash": "7c40819928f1",
@@ -2547,6 +2683,14 @@
     "hash": "d18f6ed22fc9",
     "passes": true
   },
+  "cards/single/iko/UnpredictableCycloneTest.java::testStolenDraw": {
+    "hash": "1dd016cf18b6",
+    "passes": true
+  },
+  "cards/single/iko/ZilorthaStrengthIncarnateTest.java::testAbsent_entersBattlefield_damageResolvesLethalityUsingToughness_thenCheckedAgainstPower": {
+    "hash": "7f115ef96851",
+    "passes": true
+  },
   "cards/single/iko/ZilorthaStrengthIncarnateTest.java::testNotPresent_combatDamageResolvesLethalityAsNormal": {
     "hash": "a9eaab1226d8",
     "passes": true
@@ -2555,13 +2699,37 @@
     "hash": "c0aa4562b821",
     "passes": true
   },
+  "cards/single/iko/ZilorthaStrengthIncarnateTest.java::testPresent_combatDamageResolvesLethalityUsingPower": {
+    "hash": "a366e0ae1db4",
+    "passes": true
+  },
+  "cards/single/iko/ZilorthaStrengthIncarnateTest.java::testPresent_flameSpillResolvesUsingPower": {
+    "hash": "c4228ca3bd46",
+    "passes": true
+  },
+  "cards/single/iko/ZilorthaStrengthIncarnateTest.java::testPresent_leavesBattlefield_damageResolvesLethalityUsingPower_thenCheckedAgainstToughness": {
+    "hash": "c0ddab06115a",
+    "passes": true
+  },
   "cards/single/iko/ZilorthaStrengthIncarnateTest.java::testPresent_oneDamageRequiredToDestroyZeroPowerCreature": {
     "hash": "94dfbe090ea3",
+    "passes": true
+  },
+  "cards/single/iko/ZilorthaStrengthIncarnateTest.java::testPresent_ownedByBothPlayers": {
+    "hash": "344dac5a3fac",
     "passes": true
   },
   "cards/single/iko/ZirdaTheDawnwakerCompanionTest.java::testCompanionAbility": {
     "hash": "2af33e83a641",
     "unsupported": "unsupported: base class CardTestPlayerAPIImpl, its own game setup"
+  },
+  "cards/single/iko/ZirdaTheDawnwakerTest.java::testCycling": {
+    "hash": "531c7d00fa6a",
+    "passes": true
+  },
+  "cards/single/iko/ZirdaTheDawnwakerTest.java::testReduceToOne": {
+    "hash": "f33fcf9508f1",
+    "passes": true
   },
   "cards/single/inv/ManaMazeTest.java::test_DeepCopy_WithSelfReference": {
     "hash": "58807141b8a8",
@@ -2583,13 +2751,25 @@
     "hash": "072e4252adb8",
     "unsupported": "unknown card Ooze Token"
   },
+  "cards/single/isd/HomicidalBruteTest.java::testCard": {
+    "hash": "17966a6e9914",
+    "passes": true
+  },
   "cards/single/isd/HomicidalBruteTest.java::testCardBlinkNotTransform": {
     "hash": "df653f278474",
     "unsupported": "unsupported: call checkPermanentTapped"
   },
+  "cards/single/isd/HomicidalBruteTest.java::testCardNegative": {
+    "hash": "fa093b46a5f7",
+    "passes": true
+  },
   "cards/single/isd/HomicidalBruteTest.java::testCardNotTransform": {
     "hash": "9e3c61f1958d",
     "unsupported": "no permanents to read: the game is over (Win(P0))"
+  },
+  "cards/single/isd/HomicidalBruteTest.java::testCardTransform": {
+    "hash": "205a315efafb",
+    "passes": true
   },
   "cards/single/j22/AgrusKosEternalSoldierTest.java::testCopiedTriggerAbility": {
     "hash": "e2422fc4ae5c",
@@ -2602,6 +2782,22 @@
   "cards/single/j22/AgrusKosEternalSoldierTest.java::testTriggerDoesntCopySpell": {
     "hash": "8e011c391a6d",
     "unsupported": "unsupported: call assertDamageReceived"
+  },
+  "cards/single/j22/RunadiBehemothCallerTest.java::testSpellXChecked": {
+    "hash": "5e3d25ed9dfe",
+    "passes": true
+  },
+  "cards/single/jmp/ScholarOfTheLostTroveTest.java::test_Target_Artifact": {
+    "hash": "51ec1ec22ebb",
+    "passes": true
+  },
+  "cards/single/jmp/ScholarOfTheLostTroveTest.java::test_Target_Artifact_ChooseNotToCast": {
+    "hash": "5f300670b528",
+    "passes": true
+  },
+  "cards/single/jmp/ScholarOfTheLostTroveTest.java::test_Target_Sorcery": {
+    "hash": "077c2944ec09",
+    "passes": true
   },
   "cards/single/jmp/ScholarOfTheLostTroveTest.java::test_Target_Split": {
     "hash": "8ee3f6e364f0",
@@ -2622,6 +2818,10 @@
   "cards/single/jou/KruphixGodOfHorizonsTest.java::testKruphixRemoved": {
     "hash": "f26e16a3d0c8",
     "unsupported": "unsupported: call assertManaPool"
+  },
+  "cards/single/jou/SilenceTheBelieversTest.java::test_ExileAtSameTime_OneOrMore_KetramoseTheNewDawn": {
+    "hash": "6faafd3f7f6c",
+    "passes": true
   },
   "cards/single/jud/AnuridBarkripperTest.java::test_Threshold_Simple": {
     "hash": "911a979c1474",
@@ -2655,8 +2855,28 @@
     "hash": "18b6cc3defae",
     "unsupported": "unanswered: ChooseObject"
   },
+  "cards/single/khc/HeroOfBretagardTest.java::test_CardExiledFromHand": {
+    "hash": "66033eb3a303",
+    "passes": true
+  },
+  "cards/single/khc/HeroOfBretagardTest.java::test_PermanentExiledByOpponentSpell_NoTrigger": {
+    "hash": "6e77efcd93bc",
+    "passes": true
+  },
+  "cards/single/khc/HeroOfBretagardTest.java::test_TwoPermanentsExiledByOwnSpell_ThatManyCounters": {
+    "hash": "debef39f9693",
+    "passes": true
+  },
   "cards/single/khm/CodespellClericTest.java::testFirstSpell": {
     "hash": "b5739ba26733",
+    "passes": true
+  },
+  "cards/single/khm/CodespellClericTest.java::testSecondSpell": {
+    "hash": "5e698aefe873",
+    "passes": true
+  },
+  "cards/single/khm/CodespellClericTest.java::testThirdSpell": {
+    "hash": "4a7aef382206",
     "passes": true
   },
   "cards/single/khm/CripplingFearTest.java::testChooseCat": {
@@ -2671,6 +2891,14 @@
     "hash": "4a2e68ee2164",
     "unsupported": "unanswered: ChooseObject"
   },
+  "cards/single/khm/DraugrNecromancerTest.java::testCastAdventureCreatureFromExile": {
+    "hash": "9b1ffecc5ca6",
+    "passes": true
+  },
+  "cards/single/khm/DraugrNecromancerTest.java::testCastAdventureCreatureFromExileWithSnow": {
+    "hash": "7317076c32a3",
+    "passes": true
+  },
   "cards/single/khm/DraugrNecromancerTest.java::testCastAdventureSpellFromExile": {
     "hash": "f54212b17276",
     "unsupported": "unknown card Food Token"
@@ -2679,9 +2907,33 @@
     "hash": "253c487266cb",
     "unsupported": "unknown card Food Token"
   },
+  "cards/single/khm/DraugrNecromancerTest.java::testCastFromExile": {
+    "hash": "f5e0ed55bcf0",
+    "passes": true
+  },
+  "cards/single/khm/DraugrNecromancerTest.java::testCastFromExileWithSnow": {
+    "hash": "6be6d394cc7f",
+    "passes": true
+  },
   "cards/single/khm/DraugrNecromancerTest.java::testCastFromExileWithoutSnow": {
     "hash": "f8fbff68cad4",
     "unsupported": "unsupported: branch, assert before execute, call assertCounterOnExiledCardCount"
+  },
+  "cards/single/khm/DraugrNecromancerTest.java::testCastMDFCBackFromExile": {
+    "hash": "af1fa6ba4e97",
+    "passes": true
+  },
+  "cards/single/khm/DraugrNecromancerTest.java::testCastMDFCBackFromExileWithSnow": {
+    "hash": "3c9ef26dd048",
+    "passes": true
+  },
+  "cards/single/khm/DraugrNecromancerTest.java::testCastMDFCFrontFromExile": {
+    "hash": "8fbb78145b5f",
+    "passes": true
+  },
+  "cards/single/khm/DraugrNecromancerTest.java::testCastMDFCFrontFromExileWithSnow": {
+    "hash": "31bf0680bac8",
+    "passes": true
   },
   "cards/single/khm/DraugrNecromancerTest.java::testExilesWithCounter": {
     "hash": "9ae80d79e0b3",
@@ -2711,6 +2963,10 @@
     "hash": "5c5bc56c8fb2",
     "unsupported": "unanswered: ChooseUpTo"
   },
+  "cards/single/khm/FrostpyreArcanistTest.java::testCantFind": {
+    "hash": "f4ca936ad0d8",
+    "passes": true
+  },
   "cards/single/khm/GravenLoreTest.java::test_scry2": {
     "hash": "3c95f52ec191",
     "unsupported": "unanswered: ChooseUpTo"
@@ -2723,9 +2979,17 @@
     "hash": "5709ee8f91b7",
     "unsupported": "unknown card Flying"
   },
+  "cards/single/khm/KarfellHarbingerTest.java::testSpellMana": {
+    "hash": "c646f64f9fbb",
+    "passes": true
+  },
   "cards/single/khm/MaskwoodNexusTest.java::magdaSearch": {
     "hash": "97412ec47db6",
     "unsupported": "unanswered: ChooseUpTo"
+  },
+  "cards/single/khm/MaskwoodNexusTest.java::maskwoodAndJadeOrbCounterTest": {
+    "hash": "4c0a241acb2f",
+    "passes": true
   },
   "cards/single/khm/MoritteOfTheFrostTest.java::test_MustBeAnyTypeAfterCopy": {
     "hash": "a47fa227238f",
@@ -2786,6 +3050,34 @@
   "cards/single/khm/ValorOfTheWorthyTest.java::test_DieTarget": {
     "hash": "2779a1bcf566",
     "unsupported": "unsupported: custom card, call checkStackObject, call assertTokenCount"
+  },
+  "cards/single/khm/VorinclexMonstrousRaiderTest.java::testIDoubleCountersOnMyStuff": {
+    "hash": "31e8d6b744b2",
+    "passes": true
+  },
+  "cards/single/khm/VorinclexMonstrousRaiderTest.java::testIDoubleCountersOnMyself": {
+    "hash": "a9d4c767eebf",
+    "passes": true
+  },
+  "cards/single/khm/VorinclexMonstrousRaiderTest.java::testIDoubleCountersOnPlaneswalker": {
+    "hash": "45dce0b6ad6b",
+    "passes": true
+  },
+  "cards/single/khm/VorinclexMonstrousRaiderTest.java::testIDoubleCountersOnTheirStuff": {
+    "hash": "f9efede52a96",
+    "passes": true
+  },
+  "cards/single/khm/VorinclexMonstrousRaiderTest.java::testTheyHalveCountersOnMyStuff": {
+    "hash": "ed02611fcfb8",
+    "passes": true
+  },
+  "cards/single/khm/VorinclexMonstrousRaiderTest.java::testTheyHalveCountersOnMyself": {
+    "hash": "a05c48156512",
+    "passes": true
+  },
+  "cards/single/khm/VorinclexMonstrousRaiderTest.java::testTheyHalveCountersOnTheirStuff": {
+    "hash": "d4ed97c283ac",
+    "passes": true
   },
   "cards/single/kld/AnimationModuleTest.java::testGivePermanentCounter": {
     "hash": "a3e21cc99983",
@@ -2890,10 +3182,6 @@
   "cards/single/lci/BarracksOfTheThousandTest.java::trigger_simple": {
     "hash": "a50b5cfee146",
     "unsupported": "unknown card Gnome Soldier Token"
-  },
-  "cards/single/lci/CuratorOfSunsCreationTest.java::test_trigger": {
-    "hash": "0decbfcd19ce",
-    "unsupported": "unanswered: CastOffer"
   },
   "cards/single/lci/DeeprootPilgrimageTest.java::test_batch_tapped": {
     "hash": "3788f51a876d",
@@ -3415,10 +3703,6 @@
     "hash": "ba455a077611",
     "unsupported": "unknown card Mizzium Mortars with overload"
   },
-  "cards/single/m14/JacesMindseekerTest.java::testJacesMindseeker": {
-    "hash": "12418d8ec67d",
-    "unsupported": "unanswered: CastOffer"
-  },
   "cards/single/m14/PyromancersGauntletTest.java::opponentsPyromancersGauntletAppliedToOwnPlaneswalkerTest": {
     "hash": "6d1bfab6caca",
     "unsupported": "unmatched_ability: -2:"
@@ -3822,10 +4106,6 @@
   "cards/single/mh1/SaddledRimestagTest.java::test_DetectToken": {
     "hash": "9eaf033e25de",
     "unsupported": "unknown card Saproling Token"
-  },
-  "cards/single/mh1/UnboundFlourishingTest.java::testDiscoverWanShiTong": {
-    "hash": "130f5d4cd750",
-    "unsupported": "unanswered: CastOffer"
   },
   "cards/single/mh2/AeveProgenitorOozeTest.java::testAeve": {
     "hash": "cf950676c32e",
@@ -4751,10 +5031,6 @@
     "hash": "8f71c7202b21",
     "unsupported": "unmatched_ability: Sacrifice"
   },
-  "cards/single/mom/InvasionOfFioraTest.java::testSiege": {
-    "hash": "6a79c22d4622",
-    "unsupported": "unanswered: CastOffer"
-  },
   "cards/single/mom/JinGitaxiasTest.java::test_SimplePlay": {
     "hash": "cdc56eb7487c",
     "unsupported": "unanswered: ChooseObject"
@@ -4934,30 +5210,6 @@
   "cards/single/msc/KingSolomonsFrogsTest.java::test_Cast_TargetIllegalOnResolution_NoDraw": {
     "hash": "37a831deb6bc",
     "unsupported": "unknown card When"
-  },
-  "cards/single/msc/LadyLokiAgentOfChaosTest.java::test_Instant_LowerManaValue_CastFree": {
-    "hash": "2569cc76d56e",
-    "unsupported": "unanswered: CastOffer"
-  },
-  "cards/single/msc/LadyLokiAgentOfChaosTest.java::test_ManaValueOfSpellWithX": {
-    "hash": "9c579d03e0fb",
-    "unsupported": "unanswered: CastOffer"
-  },
-  "cards/single/msc/LadyLokiAgentOfChaosTest.java::test_SameManaValue_NoDamage": {
-    "hash": "636870b2f29e",
-    "unsupported": "unanswered: CastOffer"
-  },
-  "cards/single/msc/LadyLokiAgentOfChaosTest.java::test_SecondSpellEachTurn_NoTrigger": {
-    "hash": "603da2a259db",
-    "unsupported": "unanswered: CastOffer"
-  },
-  "cards/single/msc/LadyLokiAgentOfChaosTest.java::test_Sorcery_HigherManaValue_DeclineCast": {
-    "hash": "dd7b591570de",
-    "unsupported": "unanswered: CastOffer"
-  },
-  "cards/single/msc/LadyLokiAgentOfChaosTest.java::test_VillainCreatureSpell_AfterNonVillainCreature": {
-    "hash": "69277ae5e26b",
-    "unsupported": "unanswered: CastOffer"
   },
   "cards/single/msc/LokiTheDeceiverTest.java::test_CantTargetItself": {
     "hash": "3b8a09269262",
@@ -5295,10 +5547,6 @@
     "hash": "f4d03c70da36",
     "unsupported": "unanswered: ChooseUpTo"
   },
-  "cards/single/ncc/SyrixCarrierOfTheFlameTest.java::testCast": {
-    "hash": "e0ccd1cdd52f",
-    "unsupported": "unanswered: CastOffer"
-  },
   "cards/single/ncc/SyrixCarrierOfTheFlameTest.java::testDamageTrigger": {
     "hash": "b63068b04585",
     "unsupported": "unknown card Spirit Token"
@@ -5571,10 +5819,6 @@
     "hash": "d89093096b51",
     "passes": true
   },
-  "cards/single/otc/SmolderingStagecoachTest.java::test_Cascade_Into_Cascade": {
-    "hash": "0d32cd27d67d",
-    "unsupported": "unanswered: CastOffer"
-  },
   "cards/single/otc/VihaanGoldwakerTest.java::test_Simple": {
     "hash": "bca2f9301bea",
     "unsupported": "unmatched_ability: {T}, Sacrifice"
@@ -5687,13 +5931,9 @@
     "hash": "802bb7736de8",
     "unsupported": "unknown card Goblin Token"
   },
-  "cards/single/otj/TinybonesThePickpocketTest.java::test_CastPermanent_WithOtherType": {
-    "hash": "e7e74544a308",
-    "unsupported": "unanswered: CastOffer"
-  },
   "cards/single/otj/TinybonesThePickpocketTest.java::test_NoToCast": {
     "hash": "3d4775cf2176",
-    "unsupported": "unanswered: CastOffer"
+    "passes": true
   },
   "cards/single/pc2/FracturedPowerstoneTest.java::testIchorElixir": {
     "hash": "f232bb585ce8",
@@ -6006,14 +6246,6 @@
   "cards/single/shm/ElsewhereFlaskTest.java::testElsewhereFlask2": {
     "hash": "1a2aeb0d41dd",
     "passes": true
-  },
-  "cards/single/shm/MemoryPlunderTest.java::test_Divination_Cast": {
-    "hash": "1514efecb45c",
-    "unsupported": "unanswered: CastOffer"
-  },
-  "cards/single/shm/MemoryPlunderTest.java::test_Divination_No_Cast": {
-    "hash": "ec8f777387de",
-    "unsupported": "unanswered: CastOffer"
   },
   "cards/single/sir/BrainInAJarTest.java::test_scry2": {
     "hash": "9c23f27c137a",
@@ -6535,10 +6767,6 @@
     "hash": "6ab0337b9e0b",
     "unsupported": "unanswered: ChooseUpTo"
   },
-  "cards/single/stx/MageDuelTest.java::testCopiedCardCast": {
-    "hash": "cbcb87deabd5",
-    "unsupported": "unanswered: CastOffer"
-  },
   "cards/single/stx/MageDuelTest.java::testCostReductionNotAlwaysOn": {
     "hash": "818fa23bddd8",
     "unsupported": "no card with the ability CastMage Duel"
@@ -6614,14 +6842,6 @@
   "cards/single/tdm/TaigamMasterOpportunistTest.java::testCardWithSpellOption": {
     "hash": "046ccbbd7cb7",
     "unsupported": "unsupported: call checkCardCounters"
-  },
-  "cards/single/tdm/TaigamMasterOpportunistTest.java::testMDFC": {
-    "hash": "d19cc4aa3f28",
-    "unsupported": "unanswered: CastOffer"
-  },
-  "cards/single/tdm/TaigamMasterOpportunistTest.java::testMDFC2": {
-    "hash": "3a7b5345292e",
-    "unsupported": "unanswered: CastOffer"
   },
   "cards/single/thb/AshiokSculptorOfFearsTest.java::test_Minus11": {
     "hash": "ce80b870c47a",
@@ -6730,10 +6950,6 @@
   "cards/single/tle/FireLordOzaiTest.java::test_PlayLandThenOthersNotPlayable": {
     "hash": "daf050dad190",
     "unsupported": "unmatched_ability: {6}: Exile"
-  },
-  "cards/single/tle/StormOfMemoriesTest.java::test_StormCopyCastsAndOriginalDeclines": {
-    "hash": "b1096931a06f",
-    "unsupported": "unanswered: CastOffer"
   },
   "cards/single/tmc/CaseyAndRaphHotheadsTest.java::testBothModesDifferentPlayers": {
     "hash": "631501b8a674",
