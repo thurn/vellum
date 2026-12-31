@@ -5709,7 +5709,7 @@
   "cards/single/m20/RepeatedReverberationTest.java::test_WorksWithLoyaltyAbilities": {
     "hash": "4cbdc97e9733",
     "scenario": [
-      "Repeated Reverberation copies a loyalty ability twice"
+      "Repeated Reverberation copies Ajani Goldmane's ability twice"
     ]
   },
   "cards/single/m20/RepeatedReverberationTest.java::test_WorksWithSorceries": {

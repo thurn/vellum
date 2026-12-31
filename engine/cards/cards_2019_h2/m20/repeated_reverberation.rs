@@ -149,7 +149,7 @@ pub mod scenarios {
                     life: 25,
                 }),
             ]),
-        Scenario::new("Repeated Reverberation copies a loyalty ability twice")
+        Scenario::new("Repeated Reverberation copies Ajani Goldmane's ability twice")
             .interaction(&[Card::AjaniGoldmane])
             .seed(0)
             .at(1, P0, TurnStep::PrecombatMain)
