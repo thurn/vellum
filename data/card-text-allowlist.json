@@ -25972,5 +25972,13 @@
       "creature",
       "source"
     ]
+  },
+  "\"Lifetime\" Pass Holder": {
+    "reason": "wording",
+    "note": "The renderer calls the final result of the visit roll \"that amount\", and the trigger's condition that it equals 6 is \"if you roll a 6\".",
+    "missing": [],
+    "extra": [
+      "amount"
+    ]
   }
 }
