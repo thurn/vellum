@@ -196,7 +196,8 @@ def recorded_tap(
 
 def life_tap(cards: Cards, name: str, mana: list[JsonObject]) -> JsonObject | None:
     """The tap that made the only mana in `mana` with an ability whose cost is {T} and life,
-    such as `{T}, Pay 1 life: Add {R}`."""
+    such as `{T}, Pay 1 life: Add {R}`. An ability that lists no colors, as Horizon of
+    Progress's does, makes a type that depends on the game state."""
     if len(mana) != 1 or mana[0].get("amount", 1) != 1:
         return None
     [made] = mana
@@ -208,7 +209,10 @@ def life_tap(cards: Cards, name: str, mana: list[JsonObject]) -> JsonObject | No
             [part["action"] for part in cast(list[JsonObject], parts)]
             == ["Tap", "Life"]
             and made["color"]
-            in cast(list[str], cast(JsonObject, ability["produces"])["colors"])
+            in (
+                cast(list[str], cast(JsonObject, ability["produces"])["colors"])
+                or [made["color"]]
+            )
             and bool(ability.get("restricted")) == made["restricted"]
         ):
             color = SYMBOLS[cast(str, made["color"])].strip("{}")
