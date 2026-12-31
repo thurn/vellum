@@ -6459,6 +6459,10 @@ mind-bend/makes-circle-of-protection-red-a-circle-against-white-ask-2
 mind-bend/makes-circle-of-protection-red-a-circle-against-white-ask-3
 mind-bend/makes-urborg-give-every-land-the-island-type
 mind-bend/on-a-merfolk-doesnt-change-the-islandwalk-the-lord-gave
+mind-bomb/a-player-who-discards-nothing-takes-3-damage
+mind-bomb/each-card-a-player-discards-takes-one-from-their-damage
+mind-bomb/each-card-a-player-discards-takes-one-from-their-damage-0
+mind-bomb/each-card-a-player-discards-takes-one-from-their-damage-ask-3
 mind-twist/an-opponent-casts-mind-twist-for-three
 mind-twist/an-opponent-casts-mind-twist-for-three-1
 mind-twist/discards-three-cards-from-an-opponents-hand

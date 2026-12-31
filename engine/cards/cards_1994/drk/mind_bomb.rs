@@ -32,7 +32,10 @@ pub mod scenarios {
         Scenario::new("Each card a player discards takes one from their damage")
             .battlefield(P0, &[Card::Island])
             .hand(P0, &[Card::MindBomb, Card::Plains, Card::Plains])
-            .hand(P1, &[Card::Plains, Card::Plains, Card::Plains, Card::Plains])
+            .hand(
+                P1,
+                &[Card::Plains, Card::Plains, Card::Plains, Card::Plains],
+            )
             .actions(&[
                 ME.casts(Card::MindBomb),
                 Resolve,
