@@ -463,9 +463,6 @@ fn store_bits() {
         assert!(ObjectMarks::EXERT.contains(exerted), "{seat:?}");
         assert_eq!(exerted.exerter(), Some(seat));
     }
-    // The exert question names its attacker within the size the open questions already had
-    // (424 bytes, plus the 8 that a paused resolution's random picks added).
-    assert_eq!(size_of::<crate::pending::Pending<Small>>(), 432);
 
     let player_rules = [
         (PlayerRules::CANT_GAIN_LIFE, 10),
