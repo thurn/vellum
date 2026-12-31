@@ -24132,5 +24132,22 @@
       "information is used. The source can still perform the action even ",
       "though it no longer exists.\""
     ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Mindwhip Sliver",
+    "scenario": "generated 2: activate granted ability 0 on the battlefield",
+    "reason": [
+      "The granted ability has a DiscardTargetEffect but no TargetPlayer is ",
+      "added to it, so it has no target and no player discards."
+    ],
+    "code": "Mage.Sets/src/mage/cards/m/MindwhipSliver.java#MindwhipSliver",
+    "cr": [
+      "CR 115.1c (https://yawgatog.com/resources/magic-rules/#R1151c): \"An ",
+      "activated ability is targeted if it identifies something it will ",
+      "affect by using the phrase 'target [something],' where the 'something' ",
+      "is a phrase that describes an object and/or player. The target(s) are ",
+      "chosen as the ability is activated; see rule 602.2b.\""
+    ]
   }
 ]

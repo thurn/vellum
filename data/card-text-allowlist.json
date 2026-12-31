@@ -19636,17 +19636,6 @@
       "most"
     ]
   },
-  "Demonic Consultation": {
-    "reason": "wording",
-    "note": "After naming a card, \"that name\" is the chosen name, and the cards put into exile are every revealed card other than the one put into your hand.",
-    "missing": [
-      "other",
-      "revealed"
-    ],
-    "extra": [
-      "rest"
-    ]
-  },
   "Tinder Wall": {
     "reason": "wording",
     "note": "A creature blocked by this one is a creature it's blocking.",
@@ -24472,17 +24461,6 @@
       "blocked"
     ]
   },
-  "Divining Witch": {
-    "reason": "wording",
-    "note": "The chosen name is \"that name\", and the rest of the cards revealed this way, all but the named one, are exiled.",
-    "missing": [
-      "other",
-      "revealed"
-    ],
-    "extra": [
-      "rest"
-    ]
-  },
   "Magnigoth Treefolk": {
     "reason": "wording",
     "note": "Each of the five lines grants one basic landwalk while you control a land of that type, which together is landwalk of each basic land type among your lands.",
@@ -25298,5 +25276,17 @@
       "1",
       "other"
     ]
+  },
+  "Carrionette": {
+    "reason": "wording",
+    "note": "The ability functions only in the graveyard, which is what the activation restriction says, and \"its controller\" is the target creature's controller.",
+    "missing": [
+      "activate",
+      "graveyard",
+      "only",
+      "your"
+    ],
+    "extra": [],
+    "order": "exile, activate -> exile"
   }
 }

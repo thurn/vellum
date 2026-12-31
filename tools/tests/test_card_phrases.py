@@ -76,6 +76,14 @@ class Phrases(unittest.TestCase):
             " put that card onto the battlefield and the rest back into your library .",
         )
 
+    def test_exiling_the_other_revealed_cards_exiles_the_rest(self) -> None:
+        self.assert_same_words(
+            "reveal cards from the top of your library until you reveal a white card . put that"
+            " card into your hand and exile all other cards revealed this way .",
+            "reveal cards from the top of your library until you reveal a white card . put that"
+            " card into your hand and the rest into exile .",
+        )
+
     def test_a_permanent_put_into_a_graveyard_from_the_battlefield_dies(self) -> None:
         self.assert_same_words(
             "whenever ~ or another nonland permanent you control is put into a graveyard from"

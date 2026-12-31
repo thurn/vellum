@@ -76,6 +76,8 @@ PHRASES: list[tuple[str, str | Callable[[re.Match[str]], str]]] = [
         r"\bshuffle all other cards revealed this way into your library\b",
         "the rest back into your library",
     ),
+    # Once one revealed card is taken, "all other cards revealed this way" are the rest.
+    (r"\bexile all other cards revealed this way\b", "the rest into exile"),
     (
         r"\bif you reveal a card named ([^.,]+?) this way ?,",
         r"if it's a card named \1 ,",
