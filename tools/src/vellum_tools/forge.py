@@ -85,6 +85,7 @@ from .forge_abilities import (
     plot_selector,
 )
 from .distribution import add_shares, chooses_some, replays_share
+from .forge_card_bugs import refuse_card_bugs, refuse_unpaid_end
 from .forge_casting import (
     cast_cost,
     casting_option,
@@ -405,6 +406,12 @@ def export(
                 for permanent in cast(list[JsonObject], player.get("battlefield", [])):
                     described.refuse_unmade_player_choice(cast(str, permanent["card"]))
             refuse_random_piles(described, entry)
+            refuse_unpaid_end(cast(list[JsonObject], entry.get("trace", [])))
+            refuse_card_bugs(
+                cast(JsonObject, entry["setup"]),
+                cast(list[JsonObject], entry["actions"]),
+                lands,
+            )
             refuse_random_keywords(described, entry)
             refuse_random_discard_plays(
                 cast(list[JsonObject], entry["actions"]),

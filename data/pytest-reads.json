@@ -476,6 +476,7 @@
     "tools/tests/test_forge.py": [
       "data/card-store.tsv",
       "data/oracle-divergences.json",
+      "data/oracle-forge-card-bugs.json",
       "data/oracle-token-names.json",
       "data/oracle-unconfirmed.json",
       "data/supplements.json",

@@ -87,6 +87,7 @@ WAIT_NOTICE_S = 60.0
 STORE = "data/card-store.tsv"
 EXPORT_DATA: tuple[str, ...] = (
     "data/catalogs.json",
+    "data/oracle-forge-card-bugs.json",
     "data/oracle-token-names.json",
     "data/oracle-xmage-card-bugs.json",
     "data/set-groups.json",

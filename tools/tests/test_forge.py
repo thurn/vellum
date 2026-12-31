@@ -8,8 +8,10 @@ import pytest
 from vellum_tools import (
     card_store,
     forge,
+    forge_card_bugs,
     forge_casting,
     forge_positions,
+    mana_symbols,
     oracle_runner,
     oracle_summary,
     oracles,
@@ -4582,3 +4584,61 @@ def test_new_targets_chosen_in_a_resolve_need_no_other_resolve() -> None:
     # A spell that resolved as it was cast still has to resolve in Forge.
     assert not retargets_as_it_resolves([cast, answer], "retarget")
     assert not retargets_as_it_resolves(resolving, "target")
+
+
+def test_a_shared_confluence_draw_is_refused_for_forge() -> None:
+    def cast_with(targets: list[int]) -> list[Json]:
+        actions: list[Json] = [
+            {"action": "Cast", "player": 0, "card": "Wretched Confluence"}
+        ]
+        for _ in targets:
+            actions.append({"action": "Answer", "kind": "Mode", "pick": {"n": 0}})
+        for p in targets:
+            actions.append(
+                {"action": "Answer", "kind": "Target", "pick": {"player": p}}
+            )
+        return actions
+
+    setup: Json = {"players": [{}]}
+    forge_card_bugs.refuse_card_bugs(setup, cast_with([1, 1, 1]), set())
+    with pytest.raises(Unsupported, match="Wretched Confluence"):
+        forge_card_bugs.refuse_card_bugs(setup, cast_with([0, 1, 1]), set())
+
+
+def test_a_script_that_ends_mid_payment_is_refused() -> None:
+    forge_card_bugs.refuse_unpaid_end([{"kind": "Priority"}])
+    with pytest.raises(Unsupported, match="before the mana is paid"):
+        forge_card_bugs.refuse_unpaid_end([{"kind": "PaymentPlan"}])
+
+
+def test_discovering_only_lands_is_refused_for_forge() -> None:
+    actions: list[Json] = [
+        {"action": "Cast", "player": 0, "card": "Hit the Mother Lode"}
+    ]
+    setup: Json = {"players": [{"library": ["Island", "Grizzly Bears"]}]}
+    forge_card_bugs.refuse_card_bugs(setup, actions, {"Island"})
+    setup = {"players": [{"library": ["Island", "Island"]}]}
+    with pytest.raises(Unsupported, match="discovers no land"):
+        forge_card_bugs.refuse_card_bugs(setup, actions, {"Island"})
+
+
+def test_a_priced_tap_that_also_pays_life_is_named() -> None:
+    stones: Json = {
+        "kind": "Mana",
+        "cost": {
+            "mana": "{1}",
+            "parts": [
+                {"action": "Tap", "of": "This"},
+                {"action": "Life", "amount": 1},
+            ],
+        },
+        "produces": {
+            "colors": ["White", "Blue", "Black", "Red", "Green"],
+            "amount": 1,
+        },
+    }
+    text = "{1}, {T}, Pay 1 life: Add one mana of any color."
+    made: list[Json] = [{"color": "Green", "amount": 1, "restricted": False}]
+    assert mana_symbols.priced_made_text([stones], [text], made) == text.removesuffix(
+        "."
+    )
