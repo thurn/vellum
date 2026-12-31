@@ -353,21 +353,26 @@ const LIGHTNING_BOLT: &[Scenario] = &[Scenario::new(
 )
 .library(P1, &[names::ISLAND; 20])
 .actions(&[
-    Action::pass(P0),
-    Action::pass(P0),
+    Action::AdvanceTo {
+        turn: 1,
+        step: TurnStep::PrecombatMain,
+    },
     Action::cast(P0, names::LIGHTNING_BOLT),
     Action::choose(P0, DecisionKind::Target, names::SILVERCOAT_LION),
-    Action::pass(P0),
-    Action::pass(P0),
-    Action::pass(P0),
+    Action::AdvanceTo {
+        turn: 1,
+        step: TurnStep::BeginningOfCombat,
+    },
     Action::cast(P0, names::THOUGHT_SCOUR),
     Action::answer(P0, DecisionKind::Target, Pick::Player { player: P0 }),
     Action::pass(P0),
     Action::pass(P0),
     Action::pass(P0),
     Action::answer(P0, DecisionKind::Attacker, Pick::Done),
-    Action::pass(P0),
-    Action::pass(P0),
+    Action::AdvanceTo {
+        turn: 1,
+        step: TurnStep::PostcombatMain,
+    },
     Action::cast(P0, names::ONE_WITH_NOTHING),
     Action::AdvanceTo {
         turn: 1,
