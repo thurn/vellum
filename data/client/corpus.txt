@@ -2903,7 +2903,7 @@ daze/for-mana-when-the-spells-controller-pays
 daze/for-mana-when-the-spells-controller-pays-1
 daze/for-mana-when-the-spells-controller-pays-no-2
 daze/returning-an-island-when-cast-for-its-alternative-cost
-daze/returning-an-island-when-cast-for-its-alternative-cost-ask-3
+daze/returning-an-island-when-cast-for-its-alternative-cost-1
 daze/returning-an-island-when-cast-for-its-alternative-cost-ways-1
 daze/returning-an-island-when-cast-for-its-alternative-cost-yes-3
 daze/returning-an-island-when-the-spells-controller-declines
