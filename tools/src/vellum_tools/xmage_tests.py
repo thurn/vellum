@@ -3,7 +3,8 @@ examined.
 
 It parses the `@Test` methods of a folder of the XMage checkout (`xmage_test_parse`), plays
 them with `vellum_scenario timed`, and compares them with the folder's ledger,
-`data/xmage-tests/<folder>.json` (`data/AGENTS.md`). `--add` writes the entries that need no
+`data/xmage-tests/<folder>.json` (`data/AGENTS.md`). A test of a subfolder may be recorded in
+that subfolder's ledger instead. `--add` writes the entries that need no
 reading: a test that agrees and shows no new pair of cards, and one that Vellum could not take.
 It exits 1 while a test has no entry or a stale one, so a folder's ledger is complete when it
 exits 0.
@@ -17,9 +18,10 @@ import subprocess
 import sys
 import time
 from collections import Counter
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
+from types import MappingProxyType
 from typing import cast
 
 from . import card_recall, oracles, paths, rulings, system, xmage_test_parse
@@ -104,9 +106,11 @@ def compare(
     reports: Sequence[Json],
     *,
     add: bool,
+    elsewhere: Mapping[str, object] = MappingProxyType({}),
 ) -> Compared:
-    """`ledger` against the tests of `folder`. With `add`, writes the entries that need no
-    reading. An entry that a person or agent wrote changes only when its hash is stale.
+    """`ledger` against the tests of `folder`. `elsewhere` holds the entries of its subfolders'
+    ledgers, and a test with a fresh one needs none here. With `add`, writes the entries that
+    need no reading. An entry that a person or agent wrote changes only when its hash is stale.
     """
     entries = dict(ledger)
     result = Compared(entries)
@@ -115,6 +119,14 @@ def compare(
         old = cast(Json | None, entries.get(key))
         fresh = old is not None and old.get("hash") == hash_
         written = old is None or bool(old.keys() & rulings.XMAGE_WRITTEN)
+        other = cast(Json | None, elsewhere.get(key))
+        if other is not None and other.get("hash") == hash_ and written and not fresh:
+            # Recorded in a subfolder's ledger. A stale entry of the command's own goes.
+            if add:
+                entries.pop(key, None)
+                continue
+            if old is None:
+                continue
         if add and (written or not fresh):
             new = disposition(report)
             if new is not None:
@@ -138,6 +150,26 @@ def compare(
     return result
 
 
+def subfolder_entries(
+    data: Path, folder: str, records: Sequence[Record]
+) -> dict[str, object]:
+    """The entries for `records` in the ledgers of `folder`'s subfolders. A test's ledger there
+    is the one named for the directory that holds its file."""
+    ledgers: dict[str, list[str]] = {}
+    for record in records:
+        key = record["id"]
+        directory = Path(key.split("::")[0]).parent
+        if directory.as_posix() != folder and directory.name != Path(folder).name:
+            ledgers.setdefault(directory.name, []).append(key)
+    found: dict[str, object] = {}
+    for name, keys in ledgers.items():
+        path = data / f"{name}.json"
+        if path.is_file():
+            entries = rulings.load(path, "test id")
+            found.update((key, entries[key]) for key in keys if key in entries)
+    return found
+
+
 def record_results(
     path: Path,
     folder: str,
@@ -147,13 +179,16 @@ def record_results(
     add: bool,
 ) -> Compared:
     """`compare` with the ledger file at `path`, which `add` rewrites under its lock."""
+    elsewhere = subfolder_entries(path.parent, folder, records)
     if not add:
         ledger = rulings.load(path, "test id") if path.is_file() else {}
-        return compare(ledger, folder, records, reports, add=False)
+        return compare(ledger, folder, records, reports, add=False, elsewhere=elsewhere)
     path.parent.mkdir(parents=True, exist_ok=True)
     with system.file_lock(paths.cache_root() / f"xmage-tests-{path.stem}.lock"):
         ledger = rulings.load(path, "test id") if path.is_file() else {}
-        result = compare(ledger, folder, records, reports, add=True)
+        result = compare(
+            ledger, folder, records, reports, add=True, elsewhere=elsewhere
+        )
         if result.ledger != ledger:
             rulings.save(path, result.ledger)
     return result

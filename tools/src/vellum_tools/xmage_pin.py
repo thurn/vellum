@@ -54,5 +54,10 @@ def pin_problems(ledgers: dict[str, dict[str, object]]) -> list[str]:
             f"{name}: missing an entry for {key}"
             for key in hashes
             if key.split("::")[0] in files and key not in entries
+            # A test of a subfolder may be recorded in that subfolder's ledger.
+            and key
+            not in ledgers.get(
+                f"{XMAGE_TESTS}/{Path(key.split('::')[0]).parent.name}.json", {}
+            )
         )
     return found

@@ -139,6 +139,33 @@ def test_stale_entries_are_reported_until_they_are_redone(folder: Folder) -> Non
     assert folder.entries()["judged"]["passes"] is True
 
 
+def test_a_subfolder_ledger_records_its_tests_for_the_folder_above(
+    folder: Folder,
+) -> None:
+    folder.write({"judged": ""})
+    folder.reports = {"judged": {"outcome": "agrees"}}
+    assert folder.run(add=True) == 0
+    above = folder.data / "cards.json"
+
+    def check(*, add: bool) -> int:
+        return xmage_tests.run(
+            "cards",
+            checkout=folder.checkout,
+            data=folder.data,
+            player=folder.player,
+            add=add,
+        )
+
+    assert check(add=False) == 0
+    assert check(add=True) == 0
+    assert not above.exists() or json.loads(above.read_text(encoding="utf-8")) == {}
+
+    # XMage changed the test, so the subfolder's entry no longer counts.
+    folder.write({"judged": "setLife(playerA, 3);"})
+    folder.reports = {"judged": {"outcome": "disagrees"}}
+    assert check(add=False) == 1
+
+
 def test_a_test_that_kills_the_player_does_not_stop_the_others(tmp_path: Path) -> None:
     if sys.platform == "win32":
         pytest.skip("Windows cannot run a script as the player")
