@@ -14,11 +14,13 @@ use crate::facade::ids::Slot;
 use crate::facade::mana::{self, Paying};
 use crate::facade::replacement::event::Sink;
 use crate::facade::{CardTable, Choice, DecisionKind, Opt, Payment, Profile, reference};
-use vellum_card::effect::build::{add_mana, gain_life, if_then, sacrifice, sequence, you};
+use vellum_card::effect::build::{
+    add_mana, gain_life, if_then, permanents, sacrifice, sequence, you, yours,
+};
 use vellum_card::{
     Ability, AbilityIx, Amount, CardDef, Comparison, Condition, Cost, CostPart, CounterKind, Face,
-    ManaColor, ManaCost, ManaSet, ObjectAbility, Objects, Players, Purpose, Subtype, Subtypes,
-    Trigger, Types, Zone,
+    Filter, ManaColor, ManaCost, ManaSet, ObjectAbility, Objects, PaidAmount, Players, Purpose,
+    Subtype, Subtypes, Term, Trigger, Types, Zone,
 };
 
 static NO_MINING_COUNTERS: Condition = Condition::Compare(
@@ -376,4 +378,87 @@ fn a_mana_ability_paid_for_with_a_treasure_is_noticed() {
     // What it triggered resolves before the player may cast the spell.
     g.decide();
     assert_eq!(times_watched(&mut g), 1);
+}
+
+/// "{T}, Remove any number of charge counters from this artifact: Add {B}, then add an
+/// additional {B} for each charge counter removed this way."
+static BATTERY: CardDef = vellum_card::definition::card(
+    "Test Battery",
+    &[Face {
+        types: Types::ARTIFACT,
+        abilities: &[Ability::mana_of(
+            Cost::of_parts(&[
+                CostPart::TAP,
+                CostPart::remove_any_number(CounterKind::Charge),
+            ]),
+            &[
+                Term::one(ManaColor::Black),
+                Term::counted(ManaColor::Black, Amount::Paid(PaidAmount::CountersPaid)),
+            ],
+        )],
+        has_mana_cost: true,
+        ..Face::EMPTY
+    }],
+);
+
+/// A Swamp with "{2}, {T}: Add {B} for each Swamp you control."
+static COFFERS: CardDef = vellum_card::definition::card(
+    "Test Coffers",
+    &[Face {
+        types: Types::LAND,
+        subtypes: crate::facade::card::SubtypeWords::new(Subtypes::of(&[Subtype::Swamp])),
+        abilities: &[
+            Ability::tap_for_mana(ManaSet::one(ManaColor::Black)),
+            Ability::mana_of(
+                Cost::of(ManaCost::generic(2), &[CostPart::TAP]),
+                &[Term::counted(
+                    ManaColor::Black,
+                    Amount::Count(&permanents(Filter::All(&[
+                        Filter::Subtype(Subtype::Swamp),
+                        yours(),
+                    ]))),
+                )],
+            ),
+        ],
+        ..Face::EMPTY
+    }],
+);
+
+static FOUR: CardDef = vellum_card::definition::card(
+    "Test Four",
+    &[Face {
+        types: Types::SORCERY,
+        cost: vellum_card::mana("{4}"),
+        has_mana_cost: true,
+        ..Face::EMPTY
+    }],
+);
+
+#[test]
+fn a_battery_pays_the_price_of_coffers_among_tapped_swamps() {
+    static CARDS: CardTable = CardTable::new(&[&LAND, &BATTERY, &COFFERS, &FOUR]);
+    let deck = &[
+        (30, LAND.name),
+        (4, BATTERY.name),
+        (6, COFFERS.name),
+        (2, FOUR.name),
+    ];
+    for counters in [1, 2] {
+        let mut g = Game::with(&CARDS, deck, Profile::EXACT);
+        let battery = with_counters(&mut g, BATTERY.name, CounterKind::Charge, counters);
+        for _ in 0..4 {
+            let swamp = g.give(g.me, COFFERS.name, Zone::Battlefield);
+            g.s.board().set_tapped(swamp, true);
+        }
+        g.give(g.me, COFFERS.name, Zone::Battlefield);
+        assert!(payable(&mut g, generic(4)), "{counters} counters");
+        // With two counters, the Battery and Coffers' own {B} pay too, so the player chooses.
+        if counters == 1 {
+            let spell = g.give(g.me, FOUR.name, Zone::Hand);
+            g.pick(cast(spell));
+            assert_eq!(g.s.object(spell).zone(), Zone::Stack);
+            assert!(g.s.object(battery).is_tapped());
+            assert_eq!(g.s.counters_of(battery, CounterKind::Charge), 0);
+        }
+    }
 }
