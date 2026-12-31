@@ -163,6 +163,7 @@ pub(super) fn depends_on_you(filter: Filter) -> bool {
         | Filter::HasActivatedAbility
         | Filter::HasNonManaActivatedAbility
         | Filter::HasTapAbility
+        | Filter::HasRampage
         | Filter::HasManaAbility
         | Filter::CouldProduceColorless
         | Filter::WithToxic

@@ -171,6 +171,7 @@ pub(super) fn leaf_parts(filter: Filter, scope: Scope) -> Neighbours<Filter> {
         | Filter::HasActivatedAbility
         | Filter::HasNonManaActivatedAbility
         | Filter::HasTapAbility
+        | Filter::HasRampage
         | Filter::SharesColorWithLibraryTop
         | Filter::SharesMostCommonColor
         | Filter::HasManaAbility

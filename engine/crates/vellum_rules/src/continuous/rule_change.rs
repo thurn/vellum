@@ -464,6 +464,7 @@ fn accepts_face(filter: Filter, face: &Face, x: u64, words: &Words) -> bool {
         | Filter::HasActivatedAbility
         | Filter::HasNonManaActivatedAbility
         | Filter::HasTapAbility
+        | Filter::HasRampage
         | Filter::HasManaAbility
         | Filter::CouldProduceColorless
         | Filter::WithToxic

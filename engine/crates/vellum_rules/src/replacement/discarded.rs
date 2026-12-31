@@ -227,7 +227,11 @@ pub(super) fn by_opponent<L: Layout>(
             trigger::match_built(
                 s,
                 t,
-                &MatchedEvent::DiscardedByOpponent { object, discarder },
+                &MatchedEvent::DiscardedByOpponent {
+                    object,
+                    discarder,
+                    opponent: by,
+                },
             )?;
         }
     }

@@ -13,7 +13,7 @@ pub(crate) use tapped::{championed, enlisted, tapped_for_mount, tapped_for_teamw
 
 use super::subject::MatchSubject;
 use super::{ability, match_built};
-use crate::card::{Ability, Act, Limit, Words};
+use crate::card::{Ability, Act, CostAction, Limit, Words};
 use crate::filter::Filter;
 use crate::fixed::Full;
 use crate::ids::Seat;
@@ -187,7 +187,8 @@ pub(crate) fn sticker_placed<L: Layout>(
 /// otherwise responded to." It comes here before the costs are paid, so that a permanent its own
 /// ability sacrifices is still read on the battlefield. Nothing can stop the activation from then
 /// on, and no player receives priority before it has resolved, so what triggers waits as long as it
-/// would have after the payment. Its caller tests [`Capability::WatchesManaActivations`] first.
+/// would have after the payment. `tapped` says whether {T} is in the cost: without it, the player
+/// activated an ability without {T} too ([`Act::ActivatesWithoutTap`]). Its caller tests [`Capability::WatchesManaActivations`] first.
 ///
 /// [CR 605.3b]: https://yawgatog.com/resources/magic-rules/#R6053b
 #[cold]
@@ -197,9 +198,14 @@ pub(crate) fn mana_ability_activated<L: Layout>(
     t: &GameTable,
     player: Seat,
     source: L::Slot,
+    tapped: bool,
 ) -> Result<(), Full> {
-    let source = s.object_ref(source);
-    player_acted_on(s, t, player, Act::ActivatesMana, Some(source))
+    let source = Some(s.object_ref(source));
+    player_acted_on(s, t, player, Act::ActivatesMana, source)?;
+    if tapped {
+        return Ok(());
+    }
+    player_acted_on(s, t, player, Act::ActivatesWithoutTap, source)
 }
 
 /// The top of the stack has just been activated, its costs paid: its controller activates an
@@ -249,6 +255,8 @@ pub(crate) fn ability_activated<L: Layout>(s: &mut State<L>, t: &GameTable) -> R
         return Ok(());
     };
     let (player, object) = (entry.controller(), entry.source());
+    let without_tap = t.can(Capability::WatchesActivations)
+        && ability.is_some_and(|a| !a.cost().does(CostAction::Tap));
     let spent = s.take_activation_mana(t, player);
     // "If you removed two or more loyalty counters to activate it" reads the number later.
     let amount = if act == Act::ActivatesLoyalty {
@@ -269,7 +277,11 @@ pub(crate) fn ability_activated<L: Layout>(s: &mut State<L>, t: &GameTable) -> R
             after: spent,
             amount,
         },
-    )
+    )?;
+    if without_tap {
+        player_acted_on(s, t, player, Act::ActivatesWithoutTap, object)?;
+    }
+    Ok(())
 }
 
 /// Whether an act trigger, or an expend trigger, fires on the act of `event`, and with what: the
@@ -333,6 +345,7 @@ pub(super) fn acted<L: Layout>(
         }
         // The source of the mana ability, which has paid no cost yet.
         Act::ActivatesMana => object.is_some_and(|object| subject.matches_activated(object, words)),
+        Act::ActivatesWithoutTap => activated_without_tap(subject, object, words),
         Act::PaysEcho => object.is_some_and(|object| subject.matches(object, words)),
         // The champion's own trigger, about the permanent exiled, which has left.
         Act::Champions => {
@@ -452,6 +465,33 @@ fn activation_subject<L: Layout>(
         (!state.is_current(source) || state.permanent(source).is_some())
             && subject.matches_source(source, words)
     })
+}
+
+/// Whether the trigger's subject accepts `source`, whose ability without {T} in its cost was just
+/// activated ([`Act::ActivatesWithoutTap`]). A mana ability is on no stack, and its source is still
+/// where it was, since its costs are not yet paid. A permanent that the cost of an ability on the
+/// stack took off the battlefield is read as it last was (see CR 608.2h), and an Aura that was
+/// attached to it remembers it ([`State::departed_host`]).
+#[cold]
+#[inline(never)]
+fn activated_without_tap<L: Layout>(
+    subject: &MatchSubject<'_, L>,
+    source: Option<ObjectRef<L>>,
+    words: impl FnOnce() -> Words,
+) -> bool {
+    let state = subject.state;
+    let Some(object) = source else {
+        return false;
+    };
+    if state.permanent(object).is_some() {
+        return subject.matches(object, words);
+    }
+    if matches!(*subject.subject, Subject::AttachedTo) {
+        return (subject.source)
+            .and_then(|aura| state.departed_host(state.object_ref(aura)))
+            .is_some_and(|row| row.object() == object);
+    }
+    activation_subject(subject, source, words)
 }
 
 /// Whether the ability on top of the stack, just activated, is of `source` as a card in a

@@ -246,7 +246,8 @@ impl super::Trigger {
     /// records no player. Duskmantle Guildmage. "Attacks an opponent" and "attacks a player and isn't
     /// blocked" record that opponent as the player attacked (see CR 508.3a), and "one or more
     /// creatures attack you and aren't blocked" the player who controls them. A player who puts
-    /// counters on a permanent they control is named, too.
+    /// counters on a permanent they control is named, too, and so is the opponent whose spell or
+    /// ability caused one card's discard.
     pub const fn names_a_player(&self) -> bool {
         self.event.names_a_player()
             && (!self.is_batched_player_damage() || self.is_batched_by_source())
@@ -260,7 +261,9 @@ impl super::Trigger {
             || !self.batched
                 && matches!(
                     self.event,
-                    TriggerEvent::PutIntoGraveyard { .. } | TriggerEvent::PutIntoGraveyardFrom(_)
+                    TriggerEvent::PutIntoGraveyard { .. }
+                        | TriggerEvent::PutIntoGraveyardFrom(_)
+                        | TriggerEvent::DiscardedByOpponent
                 )
     }
 }

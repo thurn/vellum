@@ -14,7 +14,7 @@ use crate::card::{Trigger, TriggerEvent, Words};
 use crate::fixed::Full;
 use crate::ids::Seat;
 use crate::layout::Layout;
-use crate::replacement::event::EventKind;
+use crate::replacement::event::{EventKind, Reason};
 use crate::state::{AbilityRef, PendingTrigger, State, TriggerInfo, TriggeredAbility, Zone};
 use crate::table::GameTable;
 
@@ -112,7 +112,11 @@ pub(crate) fn match_destroyed<L: Layout>(
                     (of.source).map_or(Words::NONE, |source| s.words_of(source.slot))
                 });
                 let to = Zone::Graveyard;
-                let left = Departure { object, to };
+                let left = Departure {
+                    object,
+                    to,
+                    reason: Reason::Destroy,
+                };
                 look_back(s, t, trigger, of, &own, left, words.is_some())
             },
         )?;
@@ -155,7 +159,11 @@ pub(crate) fn match_put_by_opponent<L: Layout>(
                 (of.source).map_or(Words::NONE, |source| s.words_of(source.slot))
             });
             let to = Zone::Graveyard;
-            let left = Departure { object, to };
+            let left = Departure {
+                object,
+                to,
+                reason: Reason::Destroy,
+            };
             look_back(s, t, trigger, of, &own, left, words.is_some())
         },
     )?;

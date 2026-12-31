@@ -312,6 +312,7 @@ pub(super) fn passes<L: Layout>(
         | Filter::HasActivatedAbility
         | Filter::HasNonManaActivatedAbility
         | Filter::HasTapAbility
+        | Filter::HasRampage
         | Filter::CouldProduceColorless
         | Filter::Targets { .. }
         | Filter::SameNameAs(_)
@@ -651,6 +652,7 @@ pub(crate) fn filter_reads(filter: Filter) -> Characteristics {
         | Filter::HasActivatedAbility
         | Filter::HasNonManaActivatedAbility
         | Filter::HasTapAbility
+        | Filter::HasRampage
         | Filter::HasManaAbility
         | Filter::CouldProduceColorless => Characteristics::ADDS_ABILITIES
             .union(Characteristics::REMOVES_ABILITIES)

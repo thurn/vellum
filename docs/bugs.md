@@ -43,6 +43,15 @@ was not found and fixed in the same session. Newest first.
   decided. `State::pause_run` now takes the random outcomes too. Guard: that
   argument, which every caller must give, and the scenario of Xenosquirrels
   raising a main phase's roll.
+- An ability that triggers on a player activating an ability of a permanent
+  missed the activation when another permanent's mana ability sacrificed that
+  permanent to pay for it, as Krark-Clan Ironworks can. Only the cost of the
+  activated ability itself kept what the permanent was, and an Aura attached to
+  the permanent never remembered it. Whatever takes the source of the ability on
+  top of the stack away now keeps both (`keep_activated_source` in
+  `vellum_rules`). Guard:
+  `an_artifact_sacrificed_for_mana_for_its_own_ability_counts` in
+  `vellum_rules_tests`.
 
 - "Mill until a creature card" (Helm of Obedience) stopped at a card that stayed in
   the library, such as a Darksteel Colossus shuffled back, because the mill

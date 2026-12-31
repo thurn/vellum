@@ -240,6 +240,7 @@ impl Scope<'_> {
             | Filter::HasActivatedAbility
             | Filter::HasNonManaActivatedAbility
             | Filter::HasTapAbility
+            | Filter::HasRampage
             | Filter::HasManaAbility
             | Filter::CouldProduceColorless
             | Filter::WithToxic
@@ -409,12 +410,14 @@ pub(super) const fn trigger_subject(ability: &Ability) -> Checked {
     if let TriggerEvent::Acts(acts) = trigger.event
         && (acts.has(Act::ActivatesAbility)
             || acts.has(Act::ActivatesBySacrifice)
+            || acts.has(Act::ActivatesWithoutTap)
             || acts.has(Act::ActivatesMana))
     {
         // A mana ability has no targets (see CR 605.1a).
         if let Subject::A(Filter::Targets { what, .. }) = trigger.subject
             && !trigger.delayed
             && !acts.has(Act::ActivatesMana)
+            && !acts.has(Act::ActivatesWithoutTap)
         {
             return what_read(what);
         }
@@ -657,6 +660,7 @@ const fn whats_read(filter: &Filter) -> Checked {
         | Filter::HasActivatedAbility
         | Filter::HasNonManaActivatedAbility
         | Filter::HasTapAbility
+        | Filter::HasRampage
         | Filter::HasManaAbility
         | Filter::CouldProduceColorless
         | Filter::WithToxic

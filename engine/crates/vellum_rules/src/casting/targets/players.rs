@@ -225,6 +225,7 @@ pub(crate) fn player_matches<L: crate::layout::Layout>(
             | Filter::HasActivatedAbility
             | Filter::HasNonManaActivatedAbility
             | Filter::HasTapAbility
+            | Filter::HasRampage
             | Filter::HasManaAbility
             | Filter::CouldProduceColorless
             | Filter::WithToxic

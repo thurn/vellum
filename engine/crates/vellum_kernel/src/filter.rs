@@ -44,6 +44,7 @@ pub use self::activated::is_mana as is_mana_ability;
 pub use self::activated::prints_one as prints_activated_ability;
 pub use self::activated::prints_one_beyond_mana as prints_non_mana_activated_ability;
 pub use self::activated::prints_one_with_tap as prints_tap_ability;
+pub use self::activated::prints_rampage;
 pub use self::activated::{prints_colorless_mana, prints_mana as prints_mana_ability};
 pub use self::aimed::ability_targets;
 pub(crate) use self::amounts::reads_mana_value_of;
@@ -412,6 +413,7 @@ impl Evaluate for Filter {
             | Filter::HasActivatedAbility
             | Filter::HasNonManaActivatedAbility
             | Filter::HasTapAbility
+            | Filter::HasRampage
             | Filter::RepresentedByCard
             | Filter::HasManaAbility
             | Filter::CouldProduceColorless

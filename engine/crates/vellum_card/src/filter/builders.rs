@@ -168,6 +168,16 @@ pub const fn has_tap_ability() -> Filter {
     Filter::HasTapAbility
 }
 
+/// [`Filter::HasRampage`]: "if it doesn't have rampage" asks for its opposite. Any ability the
+/// object has now counts, printed or given by an effect, whose [`crate::Ability::rampage_n`] is
+/// some number ([CR 702.23a]): "“Rampage N” means “Whenever this creature becomes blocked, it gets
+/// +N/+N until end of turn for each creature blocking it beyond the first.”" Rapid Fire.
+///
+/// [CR 702.23a]: https://yawgatog.com/resources/magic-rules/#R70223a
+pub const fn has_rampage() -> Filter {
+    Filter::HasRampage
+}
+
 /// [`Filter::SharesColorWithLibraryTop`]: "creatures you control that share a color with that
 /// card", beside an "as long as" that names the top card of your library. No player need know the
 /// card. A colorless object or card shares a color with nothing (see CR 105.2c), and an empty

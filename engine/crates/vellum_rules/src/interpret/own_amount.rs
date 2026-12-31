@@ -331,6 +331,7 @@ pub(crate) fn without_a_scene<L: Layout>(
         | Condition::AttackingAlone(_)
         | Condition::AttackingThatPlayerAlone(_)
         | Condition::FoughtAlone(_)
+        | Condition::Sacrificed(_)
         | Condition::AttackedOrBlockedThisCombat(_)
         | Condition::HadToAttackThisCombat(_)
         | Condition::AttackedAlongside(..)

@@ -334,7 +334,15 @@ pub(super) fn look_back_granted<L: Layout>(
                 let ability = TriggeredAbility::of(FaceAbility::Grant(index));
                 let of = of_permanent(s, slot, row.card, face, ability);
                 let words = s.grant_words(row);
-                look_back(s, t, l.trigger, of, &words, Departure { object, to }, true)?;
+                look_back(
+                    s,
+                    t,
+                    l.trigger,
+                    of,
+                    &words,
+                    Departure { object, to, reason },
+                    true,
+                )?;
             }
         }
         for (of, trigger) in lending.iter().filter(|(_, trigger)| !trigger.batched) {
@@ -344,7 +352,7 @@ pub(super) fn look_back_granted<L: Layout>(
                 trigger,
                 *of,
                 &Words::NONE,
-                Departure { object, to },
+                Departure { object, to, reason },
                 true,
             )?;
         }
@@ -383,7 +391,15 @@ pub(super) fn look_back_given<L: Layout>(
                 if matches!(listens, Ok(Some(k)) if look_back_kinds(to, reason).any(|kind| kind == k))
                 {
                     let words = s.words_of(slot);
-                    look_back(s, t, trigger, of, &words, Departure { object, to }, false)?;
+                    look_back(
+                        s,
+                        t,
+                        trigger,
+                        of,
+                        &words,
+                        Departure { object, to, reason },
+                        false,
+                    )?;
                 }
             }
         }
@@ -428,7 +444,7 @@ pub(super) fn look_back_merged<L: Layout>(
                         l.trigger,
                         AbilityRef { ability, ..of },
                         &words,
-                        Departure { object, to },
+                        Departure { object, to, reason },
                         false,
                     )?;
                 }
@@ -613,7 +629,7 @@ pub(super) fn look_back_away<L: Layout>(
                                 l.trigger,
                                 of,
                                 &words,
-                                Departure { object, to },
+                                Departure { object, to, reason },
                                 false,
                             )?;
                         }
@@ -660,7 +676,7 @@ pub(super) fn look_back_emblems<L: Layout>(
                             ability: TriggeredAbility::own(l.ability),
                             controller: controller.into(),
                         };
-                        let departure = Departure { object, to };
+                        let departure = Departure { object, to, reason };
                         look_back(s, t, l.trigger, of, &Words::NONE, departure, false)?;
                     }
                 }

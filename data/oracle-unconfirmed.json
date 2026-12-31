@@ -4353,5 +4353,26 @@
       "amount and division were determined as the spell or ability was put ",
       "onto the stack rather than at this time; see rule 601.2d.)\""
     ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Artifact Possession",
+    "scenario": [
+      "An artifact sacrificed for its own ability still costs its controller 2"
+    ],
+    "kind": "unproven",
+    "reason": [
+      "XMage's checkTrigger compares ACTIVATED_ABILITY events with ",
+      "ACTIVATE_ABILITY, so no activation triggers the Aura. Whether an ",
+      "artifact that paid with its own sacrifice is still the enchanted ",
+      "artifact once the activation is complete is left open by the rules, ",
+      "and Vellum has the Aura trigger."
+    ],
+    "cr": [
+      "CR 603.2 (https://yawgatog.com/resources/magic-rules/#R6032): ",
+      "\"Whenever a game event or game state matches a triggered ability's ",
+      "trigger event, that ability automatically triggers. The ability ",
+      "doesn't do anything at this point.\""
+    ]
   }
 ]

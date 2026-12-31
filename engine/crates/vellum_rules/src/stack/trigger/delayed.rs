@@ -559,7 +559,7 @@ pub(super) fn match_leaving<L: Layout>(
                     &watched,
                     of,
                     &Words::NONE,
-                    Departure { object, to },
+                    Departure { object, to, reason },
                     false,
                 )?;
             }

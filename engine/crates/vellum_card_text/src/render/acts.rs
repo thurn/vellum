@@ -58,6 +58,9 @@ impl Ctx {
                     ability"
                 .to_owned();
         }
+        if acts.is_only(Act::ActivatesWithoutTap) {
+            return self.without_tap_trigger_text(trigger, who, third);
+        }
         if acts.within(Acts::PLAYERS) {
             // "Whenever you activate an ability that targets a creature or player".
             let aimed = if let Subject::A(Filter::Targets { what, only }) = trigger.subject {
@@ -130,6 +133,19 @@ impl Ctx {
             );
         }
         self.object_trigger_text(trigger)
+    }
+
+    /// "Whenever a player activates an artifact's ability without {T} in its activation cost",
+    /// "... an ability of enchanted artifact without {T} ..." ([`Act::ActivatesWithoutTap`]).
+    fn without_tap_trigger_text(&mut self, trigger: &Trigger, who: &str, third: bool) -> String {
+        let ability = if let Subject::A(filter) = trigger.subject {
+            let of = self.noun(filter, Kind::Permanent);
+            format!("{}'s ability", of.indefinite(Kind::Permanent))
+        } else {
+            format!("an ability of {}", self.objects(Objects::AttachedTo))
+        };
+        let activate = if third { "activates" } else { "activate" };
+        format!("whenever {who} {activate} {ability} without {{T}} in its activation cost")
     }
 
     /// "Whenever an opponent mills a nonland card", "whenever one or more nonland cards are

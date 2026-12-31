@@ -25,6 +25,14 @@ impl Ctx {
         format!("{what} {was} attacking or blocking alone")
     }
 
+    /// "It was sacrificed", or with `was` false, "it wasn't sacrificed", of the permanent that the
+    /// trigger has just named.
+    pub(super) fn sacrificed(&mut self, objects: Objects, was: bool) -> String {
+        let was = if was { "was" } else { "wasn't" };
+        let what = self.naming(objects, "it".to_owned());
+        format!("{what} {was} sacrificed")
+    }
+
     pub(super) fn combat_declaration(&mut self, objects: Objects, did: bool) -> String {
         let what = self.condition_subject(objects);
         let action = if did {

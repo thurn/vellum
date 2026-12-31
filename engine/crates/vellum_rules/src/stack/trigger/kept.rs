@@ -15,7 +15,7 @@ use crate::card::Ability;
 use crate::fixed::Full;
 use crate::layout::{Layout, Queue as _};
 use crate::replacement::event::EventKind;
-use crate::state::{LastKnown, ObjectRef, StackEntry, State, Zone};
+use crate::state::{LastKnown, ObjectRef, StackEntry, StackItem, State, Zone};
 use crate::table::{Capabilities, Capability, GameTable};
 use vellum_card::{Amount, Condition, Effect, Filter, Node, Objects, Players, SpecIx, Words};
 
@@ -58,6 +58,9 @@ pub(super) fn keep<L: Layout>(
     if t.can(Capability::ReadsDepartedHost) {
         keep_hosts(s, t, leaving.clone())?;
     }
+    if t.can(Capability::WatchesActivations) {
+        keep_activated_source(s, t, leaving.clone())?;
+    }
     if t.can(Capability::ReadsChosen) {
         keep_choosers(s, t, leaving.clone())?;
     }
@@ -91,6 +94,44 @@ pub(super) fn keep<L: Layout>(
     }
     if t.can(Capability::ReadsModified) {
         keep_modified(s, t, leaving)?;
+    }
+    Ok(())
+}
+
+/// Keeps the last-known information of a departing permanent whose ability is on top of the stack,
+/// for a trigger on that ability being activated: whatever cost takes the permanent away, that of
+/// the ability or that of a mana ability which pays for it, the activation is over only afterward
+/// (see CR 602.2b). What is attached to the permanent remembers it, so that an Aura which watches
+/// "enchanted artifact" still knows which that was ([`State::departed_host`]).
+#[cold]
+#[inline(never)]
+fn keep_activated_source<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    leaving: impl Iterator<Item = (L::Slot, Zone)>,
+) -> Result<(), Full> {
+    let activated = (s.stack().last())
+        .filter(|entry| matches!(entry.item, StackItem::Activated { .. }))
+        .and_then(StackEntry::source);
+    let Some(source) = activated else {
+        return Ok(());
+    };
+    for (slot, _) in leaving {
+        let Some(permanent) = s.permanent_at(slot) else {
+            continue;
+        };
+        if source != permanent.into() {
+            continue;
+        }
+        s.record_last_known(permanent)?;
+        if t.can(Capability::ReadsDepartedHost) {
+            for i in 0..s.battlefield().len() {
+                let attached = s.battlefield()[i];
+                if s.object(attached).attached_to() == Some(slot) {
+                    s.remember_host(attached, source)?;
+                }
+            }
+        }
     }
     Ok(())
 }

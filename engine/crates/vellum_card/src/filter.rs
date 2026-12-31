@@ -636,6 +636,8 @@ pub enum Filter {
     HasNonManaActivatedAbility,
     /// Has an activated ability with {T} in its cost ([`has_tap_ability`]).
     HasTapAbility,
+    /// Has rampage ([`has_rampage`]).
+    HasRampage,
     /// Has a mana ability, activated or triggered. [Rules](identity_docs#hasmanaability).
     HasManaAbility,
     /// A permanent that could produce {C}: Break the Ice's "land that is snow or could produce

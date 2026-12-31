@@ -58,6 +58,18 @@
 //! cost that taps other permanents, or has {Q}, has none. The cost does not change, so the
 //! ability need not ask again as it resolves ([`crate::Condition::settled_by_event`]). Imprison.
 //!
+//! # `Sacrificed`
+//!
+//! "It was sacrificed": the intervening "if" of an ability that triggers on each permanent put
+//! into a graveyard from the battlefield, mostly with [`crate::Condition::Not`] for "if it wasn't
+//! sacrificed". Any sacrifice counts ([CR 701.21a]): "To sacrifice a permanent, its controller
+//! moves it from the battlefield directly to its owner's graveyard." So does one that paid a
+//! cost or that an opponent caused. A permanent that was destroyed, or that a state-based action
+//! put there, wasn't sacrificed. Nothing later changes the answer, so the ability doesn't ask
+//! again as it resolves ([`crate::Condition::settled_by_event`]). Urza's Miter.
+//!
+//! [CR 701.21a]: https://yawgatog.com/resources/magic-rules/#R70121a
+//!
 //! # `AnotherPlayerSpentManaToCast`
 //!
 //! "When you cast that spell, if another player spent mana to cast it", the intervening "if" of an

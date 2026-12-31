@@ -145,6 +145,7 @@ impl Condition {
             | Condition::AttackingAlone(objects)
             | Condition::AttackingThatPlayerAlone(objects)
             | Condition::FoughtAlone(objects)
+            | Condition::Sacrificed(objects)
             | Condition::AttackedOrBlockedThisCombat(objects)
             | Condition::HadToAttackThisCombat(objects)
             | Condition::AttackedAlongside(objects, _)

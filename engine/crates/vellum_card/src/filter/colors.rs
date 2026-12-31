@@ -192,6 +192,7 @@ impl Filter {
             | Filter::HasActivatedAbility
             | Filter::HasNonManaActivatedAbility
             | Filter::HasTapAbility
+            | Filter::HasRampage
             | Filter::HasManaAbility
             | Filter::CouldProduceColorless
             | Filter::WithToxic
