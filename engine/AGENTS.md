@@ -24,7 +24,8 @@ heavy command.
   `crates/vellum_view` builds those views, prompts, scripts and previews from an
   observation, and `crates/vellum_save` holds saved answers and checkpoints. The
   session re-exports both crates' modules at the same paths.
-- `crates/vellum_kernel/src/lib.rs` describes the state and mutator contract.
+- `crates/vellum_kernel/src/lib.rs` describes the state and mutator contract,
+  and `store_contract.rs` beside it what each store holds.
   `crates/vellum_rules/src/lib.rs` maps rules to their modules, and
   `docs/engine-architecture.md` §16 says where a rule no module implements yet
   belongs. `just citations coverage` lists the rules no module declares.

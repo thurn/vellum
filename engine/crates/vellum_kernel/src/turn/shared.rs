@@ -1,4 +1,4 @@
-//! Who takes a turn: one player, or a team where teams share their turns (see [CR 805.4]): "Each team
+//! Who takes a turn: one player, or a team where teams share their turns ([CR 805.4]): "Each team
 //! takes turns rather than each player."
 //!
 //! [`crate::state::Turn::active`] stays one seat, the primary player of the active team
@@ -70,7 +70,7 @@ impl<L: Layout> State<L> {
     }
 
     /// Whose turns an effect on each of `players` adds, skips or controls, each named by its
-    /// [`State::turn_taker`] (see [CR 805.8]): "If a single effect causes more than one player on the
+    /// [`State::turn_taker`] ([CR 805.8]): "If a single effect causes more than one player on the
     /// same team to add or skip the same step, phase, or turn, that team adds or skips only that step,
     /// phase, or turn."
     ///
