@@ -221,7 +221,8 @@ impl<L: Layout> PermanentCost<L> {
         }
         Ok(
             convoke::part_of(s, t, player, slot, face).is_some_and(|index| {
-                convoke::convoke_pays(s, t, &funds, player, index, mana, paying, kept)
+                let rest = convoke::Rest::NOTHING;
+                convoke::convoke_pays(s, t, &funds, player, index, mana, paying, kept, rest)
             }),
         )
     }
@@ -283,7 +284,8 @@ impl<L: Layout> PermanentCost<L> {
         Ok(false)
     }
 
-    fn rest_is_payable(&self, s: &State<L>, t: &GameTable) -> Result<bool, Full> {
+    /// Whether every part of the cost but its mana can be paid in `s`.
+    pub(super) fn rest_is_payable(&self, s: &State<L>, t: &GameTable) -> Result<bool, Full> {
         let (player, slot, face, costs) = (self.player, self.slot, self.face, self.costs);
         Ok(parts::spell_payable(s, t, player, slot, face, costs)?
             && (self.x_objects == 0

@@ -113,7 +113,7 @@ impl<L: Layout> Payability<L> {
             return Ok(false);
         }
         if super::super::parts::forbids_mana(t, entry) {
-            return convoke::entry_pays(s, t, c, entry, cost, symbols, self.tapped);
+            return convoke::entry_pays(s, t, c, entry, cost, symbols, self.tapped, self.exclude);
         }
         let mut paying = owed::before(s, t, entry, c, self.paying);
         // Whether the cast is free of its mana cost is known of `c` alone.
@@ -141,7 +141,7 @@ impl<L: Layout> Payability<L> {
         };
         Ok(available
             || (t.can(Capability::PaysWithObjects)
-                && convoke::entry_pays(s, t, c, entry, cost, symbols, self.tapped)?))
+                && convoke::entry_pays(s, t, c, entry, cost, symbols, self.tapped, self.exclude)?))
     }
 
     /// [`Payability::covers`] for a cost whose Phyrexian symbols are not yet chosen, as X is

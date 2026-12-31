@@ -55,6 +55,8 @@ mod products;
 use products::Products;
 mod several;
 pub(in crate::mana) use several::{pays_through_outlets, pays_with_outlets};
+mod substitutes;
+pub(in crate::mana) use substitutes::{Pays, Substitutes, pays_with_outlets_and_objects};
 mod untappers;
 use untappers::{Untappers, untappers};
 
@@ -236,7 +238,7 @@ fn pays_unstacked<L: Layout>(
     cost: ManaCost<impl vellum_kernel::UnsignedNumber, impl SymbolCount>,
     exclude: Bitboard<L::Slot>,
     paying: Paying<L>,
-    substitutes: Option<(Bitboard<L::Slot>, u8)>,
+    substitutes: Option<Substitutes<'_, L>>,
 ) -> Result<bool, Full> {
     // The activation of an outlet may be the first of an artifact this turn, so the search counts
     // on no mana ability being the first for less, and then on each that could be in turn.
@@ -319,7 +321,7 @@ struct Search<'a, L: Layout> {
     cost: ManaCost<u64, u64>,
     exclude: Bitboard<L::Slot>,
     paying: Paying<L>,
-    substitutes: Option<(Bitboard<L::Slot>, u8)>,
+    substitutes: Option<Substitutes<'a, L>>,
     /// The sources with nothing used, for what a permanent makes when it is tapped for its
     /// own mana before it is sacrificed.
     sources: Sources<L>,
@@ -341,8 +343,9 @@ struct Search<'a, L: Layout> {
     used: Cell<u64>,
 }
 
-/// The value of an object to each outlet that can take it and how many substitutes its slot holds.
-type Takers = (Vec<Option<u64>>, u64);
+/// The value of an object to each outlet that can take it, and what it pays in place of mana
+/// ([`Substitutes::sort`]).
+type Takers = (Vec<Option<u64>>, (u64, u8));
 
 /// A position of the search: the permanents sacrificed, those tapped, the mana that may pay a
 /// price or the cost, the mana that pays only the cost, and the limited outlets activated.
@@ -500,8 +503,7 @@ impl<L: Layout> Search<'_, L> {
             let group = (
                 takers,
                 self.substitutes
-                    .filter(|(objects, _)| objects.contains(slot))
-                    .map_or(0, |_| self.s.multiplicity(slot)),
+                    .map_or((0, 0), |substitutes| substitutes.sort(self.s, slot)),
             );
             match groups.iter_mut().find(|(k, _)| *k == group) {
                 Some((_, group)) => group.insert(slot),
@@ -592,16 +594,6 @@ impl<L: Layout> Search<'_, L> {
         pays_from_units(pool, &sources, restricted, cost)
     }
 
-    /// Mana still owed after the untapped permanents left by the mana abilities pay their
-    /// part (see CR 118.3). For the upper bound, all substitutes remain available.
-    fn after_substitutes(&self, used: Bitboard<L::Slot>) -> ManaCost<u64, u64> {
-        let Some((objects, most)) = self.substitutes else {
-            return self.cost;
-        };
-        let available = self.s.count_objects(objects & !used);
-        crate::mana::paying_generic(self.cost, available.min(u64::from(most)))
-    }
-
     /// [`Search::dfs`], unless more mana than any order of activations makes does not pay.
     fn pays_from(
         &self,
@@ -614,13 +606,9 @@ impl<L: Layout> Search<'_, L> {
         // The bound counts no mana from {Q}, so the search alone answers where there is any.
         if self.untappers.each.is_empty() {
             let (most, counted) = self.most(pool);
-            if !self.rest_pays(
-                &most,
-                restricted,
-                counted | gone,
-                tapped,
-                self.after_substitutes(Bitboard::EMPTY),
-            )? {
+            // For the bound, all substitutes remain available.
+            let (cost, beside) = self.beside_substitutes(restricted, Bitboard::EMPTY);
+            if !self.rest_pays(&most, &beside, counted | gone, tapped, cost)? {
                 return Ok(false);
             }
         }
@@ -645,13 +633,9 @@ impl<L: Layout> Search<'_, L> {
         if !seen.insert(position) {
             return Ok(false);
         }
-        if self.rest_pays(
-            pool,
-            restricted,
-            gone,
-            tapped,
-            self.after_substitutes(gone | tapped),
-        )? {
+        // The untapped permanents left by the mana abilities pay their part (see CR 118.3).
+        let (cost, beside) = self.beside_substitutes(restricted, gone | tapped);
+        if self.rest_pays(pool, &beside, gone, tapped, cost)? {
             return Ok(true);
         }
         // A permanent tapped so far, left out of the other sources, sacrificed for its own mana

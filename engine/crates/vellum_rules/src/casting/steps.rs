@@ -509,6 +509,7 @@ pub(super) fn after_mana<L: Layout>(
     if c.assisting().is_some() {
         return super::assist::paid(s, t, sink, c);
     }
+    super::convoke::paid(s, t);
     if c.added_parts() > 0 {
         super::added_part::pay(s, t, sink, &c)?;
     }

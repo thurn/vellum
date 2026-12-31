@@ -324,9 +324,10 @@ impl<L: Layout> crate::state::State<L> {
     }
 
     /// Ends every [`Memo::Convoked`] naming `spell` when it leaves the stack without becoming
-    /// a permanent. With no convoke memo in the game, one AND.
+    /// a permanent, or once it is paid for in a game where only its payment asks. With no
+    /// convoke memo in the game, one AND.
     #[inline]
-    pub(crate) fn forget_convoked(&mut self, spell: ObjectRef<L>) {
+    pub fn forget_convoked(&mut self, spell: ObjectRef<L>) {
         if self.memos.kinds.0 & Kinds::CONVOKED != 0 {
             self.forget_convoked_of(spell);
         }

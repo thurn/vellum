@@ -114,7 +114,9 @@ fn pays_otherwise<L: Layout, const TARGETS: bool>(
                 s, t, funds, player, slot, face, costs, by_symbol, paying, kept,
             ))
             || convoke::part_among(keywords).is_some_and(|index| {
-                convoke::convoke_pays(s, t, funds, player, index, by_symbol, paying, kept)
+                // The spell's other parts are checked once its mana is found payable.
+                let rest = convoke::Rest::NOTHING;
+                convoke::convoke_pays(s, t, funds, player, index, by_symbol, paying, kept, rest)
             })
             || waterbend::card_pays(
                 s,

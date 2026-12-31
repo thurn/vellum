@@ -632,7 +632,9 @@ fn keep_granter<L: Layout>(
 
 /// What may not be spent paying for the entry being cast, before its other costs are paid: a
 /// source that pays with itself, or a permanent chosen for a spell's emerge cost whose mana
-/// abilities would move it, or for its harmonize cost ([`super::reduced::kept`]).
+/// abilities would move it, or for its harmonize cost ([`super::reduced::kept`]). So are the
+/// creatures that convoked a spell: mana abilities are activated before costs are paid (see CR
+/// 601.2g), so none of them can take a creature tapped to pay.
 pub(super) fn spent_by_entry<L: Layout>(
     s: &State<L>,
     t: &GameTable,
@@ -653,7 +655,26 @@ pub(super) fn spent_by_entry<L: Layout>(
                 spent
             }
         }
+        None if super::convoke::possible_beside_outlets(t) => held_for_spell(s, t, entry),
         None if t.can(Capability::UsesPermanentToCast) => super::reduced::kept(s, t, entry),
         None => Bitboard::EMPTY,
+    }
+}
+
+/// [`spent_by_entry`] for a spell in a game where creatures may convoke it and be what a mana
+/// ability takes.
+#[cold]
+#[inline(never)]
+fn held_for_spell<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    entry: &StackEntry<L>,
+) -> Bitboard<L::Slot> {
+    let convokers =
+        (entry.spell()).map_or(Bitboard::EMPTY, |spell| super::convoke::convokers(s, spell));
+    if t.can(Capability::UsesPermanentToCast) {
+        convokers | super::reduced::kept(s, t, entry)
+    } else {
+        convokers
     }
 }

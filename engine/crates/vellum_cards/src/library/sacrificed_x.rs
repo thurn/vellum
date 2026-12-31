@@ -13,13 +13,14 @@
 use vellum_engine::card::{Castings, FaceIx};
 use vellum_engine::state::CounterKind;
 use vellum_engine::{DecisionKind, Zone};
-use vellum_scenario::{Action, P0, P1, Permanent, Scenario};
+use vellum_scenario::{Action, Assertion, P0, P1, Permanent, Pick, Scenario};
 use vellum_scenario_types::{ME, Resolve, THEM};
 
 use crate::names::{
     BALDUVIAN_BEARS as OTHER_BEARS, ELIMINATE_THE_COMPETITION as ELIMINATE,
-    FALCO_SPARA_PACTWEAVER as FALCO, GRIZZLY_BEARS as BEARS, ISLAND, MAHAMOTI_DJINN as DJINN,
-    OMNISCIENCE, PHYREXIAN_TOWER as TOWER, SAVANNAH_LIONS as LIONS, SWAMP, TWINCAST,
+    FALCO_SPARA_PACTWEAVER as FALCO, GRIZZLY_BEARS as BEARS, HARROWING_JOURNEY as JOURNEY,
+    INVASION_OF_SEGOVIA as CAETUS, ISLAND, MAHAMOTI_DJINN as DJINN, OMNISCIENCE,
+    PHYREXIAN_TOWER as TOWER, SAVANNAH_LIONS as LIONS, SWAMP, TWINCAST,
 };
 
 /// Player 0 casts the spell with `costs`.
@@ -116,6 +117,91 @@ const BESIDE_MANA: &[Scenario] = &[
         .battlefield(P1, &[DJINN])
         .hand(P0, &[ELIMINATE])
         .actions(&[ME.casts(ELIMINATE), ME.deciding(DecisionKind::X, 2)]),
+];
+
+/// What Caetus is called while its back face is up.
+const CAETUS_FACE: &str = "Caetus, Sea Tyrant of Segovia";
+
+/// Phyrexian Tower beside convoke, which Caetus, Sea Tyrant of Segovia gives noncreature spells.
+/// The Tower's mana ability may be activated as the spell is cast
+/// ([CR 601.2g](https://yawgatog.com/resources/magic-rules/#R6012g)): "the player then has a
+/// chance to activate mana abilities". The creature it sacrifices is then not there to be tapped
+/// for convoke (see CR 702.51a).
+const BESIDE_CONVOKE: &[Scenario] = &[
+    // The Tower makes {B}{B} of the tapped Lions, and the other three creatures pay {3}.
+    Scenario::new("a tapped creature makes mana for a spell that three others convoke")
+        .interaction(&[TOWER, CAETUS])
+        .permanents(
+            P0,
+            &[
+                Permanent::new(CAETUS).transformed(),
+                Permanent::new(LIONS).tapped(),
+            ],
+        )
+        .battlefield(P0, &[TOWER, BEARS, OTHER_BEARS])
+        .hand(P0, &[JOURNEY])
+        .library(P1, &[SWAMP, SWAMP, SWAMP, SWAMP])
+        .actions(&[
+            ME.casts(JOURNEY),
+            ME.targets_player(THEM),
+            // Mana can't pay the rest yet, so there is no way to end the choice.
+            ME.deciding(DecisionKind::ManaPayment, 3),
+            ME.chooses(DecisionKind::ManaPayment, BEARS),
+            ME.chooses(DecisionKind::ManaPayment, OTHER_BEARS),
+            // The third creature and then the Lions for the Tower are each the one way left.
+            ME.tapped(CAETUS_FACE, 1),
+            ME.has(Zone::Graveyard, LIONS, 1),
+            ME.controls(BEARS, 1),
+            ME.controls(OTHER_BEARS, 1),
+            Resolve,
+            THEM.has(Zone::Hand, SWAMP, 3),
+        ]),
+    // One creature too few: whichever the Tower takes, the other two and {B}{B} pay only four.
+    Scenario::new("a creature sacrificed for mana can't convoke the same spell")
+        .interaction(&[TOWER, CAETUS])
+        .permanents(P0, &[Permanent::new(CAETUS).transformed()])
+        .battlefield(P0, &[TOWER, BEARS, OTHER_BEARS])
+        .hand(P0, &[JOURNEY])
+        .actions(&[Action::Assert {
+            assertion: Assertion::CastAvailable {
+                player: P0,
+                zone: Zone::Hand,
+                card: JOURNEY,
+                available: false,
+            },
+        }]),
+];
+
+const X_BESIDE_CONVOKE: &[Scenario] = &[
+    // With X 3 every creature is sacrificed as the cost is paid, so the Tower can take none of them
+    // and makes {C}. With the Swamps that is one mana too few, so a creature must convoke.
+    Scenario::new("the Tower leaves the creatures that X counts, and one of them convokes")
+        .interaction(&[TOWER, CAETUS])
+        .permanents(P0, &[Permanent::new(CAETUS).transformed()])
+        .battlefield(P0, &[TOWER, SWAMP, SWAMP, SWAMP, LIONS, BEARS])
+        .battlefield(P1, &[OTHER_BEARS, DJINN])
+        .hand(P0, &[ELIMINATE])
+        .actions(&[
+            ME.casts(ELIMINATE),
+            ME.deciding(DecisionKind::X, 4),
+            ME.x(3),
+            ME.targets(OTHER_BEARS),
+            ME.targets(DJINN),
+            ME.targets(BEARS),
+            // Any of the three creatures, and no way to end the choice.
+            ME.deciding(DecisionKind::ManaPayment, 3),
+            ME.chooses(DecisionKind::ManaPayment, LIONS),
+            ME.answers(DecisionKind::ManaPayment, Pick::Done),
+            // All three are sacrificed, in the order they are chosen.
+            ME.picks(BEARS),
+            ME.picks(LIONS),
+            ME.has(Zone::Graveyard, LIONS, 1),
+            ME.has(Zone::Graveyard, BEARS, 1),
+            ME.has(Zone::Graveyard, CAETUS, 1),
+            Resolve,
+            THEM.has(Zone::Graveyard, OTHER_BEARS, 1),
+            THEM.has(Zone::Graveyard, DJINN, 1),
+        ]),
 ];
 
 /// Falco Spara lets its controller cast the spell from their library by removing a counter from a
@@ -215,6 +301,8 @@ pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
     (ELIMINATE, BOUNDS),
     (ELIMINATE, FOR_FREE),
     (ELIMINATE, BESIDE_MANA),
+    (JOURNEY, BESIDE_CONVOKE),
+    (ELIMINATE, X_BESIDE_CONVOKE),
     (ELIMINATE, BESIDE_ANOTHER_PART),
     (ELIMINATE, TARGETS_THAT_PAY),
     (ELIMINATE, COPIED),

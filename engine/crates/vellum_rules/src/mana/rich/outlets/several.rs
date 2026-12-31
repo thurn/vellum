@@ -25,7 +25,7 @@ use crate::table::GameTable;
 
 use super::super::super::outlet::evidence_sets;
 use super::super::super::remembered::Paying;
-use super::{Position, RichSupply, Search, outlets_for, pays_unstacked};
+use super::{Position, RichSupply, Search, Substitutes, outlets_for, pays_unstacked};
 
 /// The most tokens [`pays_through_outlets`] takes off one stack, so that a cost of hundreds
 /// does not fill the board of the copy it searches.
@@ -51,7 +51,7 @@ pub(in crate::mana) fn pays_through_outlets<L: Layout>(
     pays_with_outlets(s, t, player, cost, exclude, paying, None)
 }
 
-/// Where permanents that make no mana of their own may pay generic mana, those an
+/// Where permanents that make no mana of their own may pay in place of mana, those an
 /// outlet takes cannot pay a second time (see CR 118.3).
 #[cold]
 #[inline(never)]
@@ -63,7 +63,7 @@ pub(in crate::mana) fn pays_with_outlets<L: Layout>(
     cost: ManaCost<impl UnsignedNumber, impl SymbolCount>,
     exclude: Bitboard<L::Slot>,
     paying: Paying<L>,
-    mut substitutes: Option<(Bitboard<L::Slot>, u8)>,
+    mut substitutes: Option<Substitutes<'_, L>>,
 ) -> Result<bool, Full> {
     if cost.has_other_ways() {
         return crate::mana::monocolored::any(cost, &mut |cost| {
@@ -94,10 +94,10 @@ pub(in crate::mana) fn pays_with_outlets<L: Layout>(
             // A second outlet that takes the same stack finds what the first left of it.
             for _ in 1..held.min(most) {
                 let split = after.split_token_stack(&mut Sink::off(), slot, 1)?;
-                if let Some((objects, _)) = &mut substitutes
-                    && objects.contains(slot)
+                if let Some(substitutes) = &mut substitutes
+                    && substitutes.objects.contains(slot)
                 {
-                    objects.insert(split);
+                    substitutes.objects.insert(split);
                 }
             }
         }
