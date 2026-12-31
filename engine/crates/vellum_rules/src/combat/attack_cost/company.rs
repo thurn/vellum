@@ -55,7 +55,10 @@ impl Needed {
         }
         // Of a stack of tokens one is chosen.
         let mut needed = Needed {
-            count: s.count_objects(attackers.filter(|slot| slot != chosen)) + 1,
+            count: s
+                .each_token(attackers.filter(|slot| slot != chosen))
+                .count()
+                + 1,
             company: 0,
             most_power: i64::MIN,
             needs_over: None,

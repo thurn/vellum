@@ -163,7 +163,8 @@ fn pick<L: Layout>(
     left: Bitboard<L::Slot>,
     pile: Bitboard<L::Slot>,
 ) -> Result<Option<L::Slot>, Full> {
-    let count = |slots: Bitboard<L::Slot>| u16::try_from(slots.count()).unwrap_or(u16::MAX);
+    let count =
+        |slots: Bitboard<L::Slot>| u16::try_from(s.each_token(slots).count()).unwrap_or(u16::MAX);
     let prompt = Prompt::new(Purpose::BlockerPile)
         .part(Part::First)
         .count(count(left))

@@ -7,6 +7,7 @@
 use super::*;
 use crate::facade::chance::{Chance, Random};
 use crate::facade::reference::verify_all_paths;
+use crate::stacks::put_token_stack_on_battlefield;
 use vellum_card::effect::build::{gain_life, sequence, target};
 use vellum_card::phrases::{ATTACKING_PLAYER, DEFENDING_PLAYERS};
 use vellum_card::{CombatEffect, KeywordEffect, Keywords, Modification, Purpose};
@@ -211,6 +212,28 @@ fn each_defending_player_makes_a_pile_for_each_of_their_attackers() {
     assert!(g.s.object(at_one).is_blocked());
     assert!(g.blocks(theirs).is_empty());
     assert!(!g.s.object(at_two).is_blocked());
+}
+
+/// The question for a pile says how many creatures are left, each token of a stack among them.
+#[test]
+fn a_pile_may_take_every_token_of_a_stack() {
+    let mut g = game(2, &[]);
+    let general = g.put(P[0], "Test General");
+    let attacker = g.put(P[0], "Test Bear");
+    let stack = put_token_stack_on_battlefield(&g.t, &mut g.s, P[1], &BEAR, 3);
+    g.attack_the_one(&[attacker]);
+    g.activate(general, 0, None);
+    for left in [3, 2, 1] {
+        let d = g.asked();
+        assert_eq!(d.prompt.purpose, Purpose::BlockerPile);
+        assert_eq!((d.prompt.count, d.prompt.most), (left, left));
+        g.pick(&d, Opt::Object(stack));
+    }
+    g.piles_done();
+    let blockers = (g.s.battlefield().iter().copied())
+        .filter(|&slot| g.s.object(slot).blocks(attacker))
+        .collect();
+    assert_eq!(g.s.each_token(blockers).count(), 3);
 }
 
 /// A creature blocks nothing when chance gives its pile an attacker it can't block, and menace,

@@ -148,7 +148,7 @@ pub(super) fn most_beside<L: Layout>(
     let own = own_costs(s, t, player, blocking).ok()?.and(price, 1).ok()?;
     let per = BlockPrice::of_mana(block_cost(s, t, player).ok()?);
     let funds = Funds::<L>::of(s, t, player).ok()?;
-    let count = u16::try_from(s.count_objects(blocking) + adding as u64).ok()?;
+    let count = u16::try_from(s.each_token(blocking).count() + adding as u64).ok()?;
     let pays = |n: u16| {
         (own.and(per, n.into())).is_ok_and(|total| pays_total(s, t, player, &funds, total, tapped))
     };
@@ -222,8 +222,9 @@ fn most_paid_for<L: Layout>(s: &State<L>, t: &GameTable, player: Seat) -> u8 {
     let creatures = s
         .permanents_with_derived()
         .filter(|(_, d)| d.controller == player && d.types.contains(Types::CREATURE))
-        .count();
-    let creatures = u8::try_from(creatures).unwrap_or(u8::MAX);
+        .map(|(slot, _)| slot)
+        .collect();
+    let creatures = u8::try_from(s.each_token(creatures).count()).unwrap_or(u8::MAX);
     // A cost or a pool too large for this layout is taken as one that can't be paid.
     let (Ok(per), Ok(funds)) = (block_cost(s, t, player), Funds::<L>::of(s, t, player)) else {
         return 0;
@@ -309,7 +310,7 @@ pub(super) fn blockers<L: Layout>(s: &State<L>, player: Seat) -> Bitboard<L::Slo
 fn owed<L: Layout>(s: &State<L>, t: &GameTable, player: Seat) -> Result<Owed<L>, Full> {
     let blocking = blockers(s, player);
     let per = BlockPrice::of_mana(block_cost(s, t, player)?);
-    own_costs(s, t, player, blocking)?.and(per, s.count_objects(blocking))
+    own_costs(s, t, player, blocking)?.and(per, s.each_token(blocking).count())
 }
 
 /// What the creature in `slot`, a declared blocker of `player`, costs for itself and for the attackers

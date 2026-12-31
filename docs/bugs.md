@@ -6,6 +6,32 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
+- **A stack of blocking tokens was counted as one creature in four places.** All
+  four need a `Large` game, where identical tokens share one slot. They were
+  found while every count of slots in `combat/` was read again.
+
+  - A player whose Defensive Formation let them assign the attackers' damage was
+    not asked how to divide it when a stack of tokens blocked. The damage killed
+    as many of the tokens as it could, though that player could have given all
+    of it to one (CR 510.1c). Tokens with banding had the same fault, where the
+    defending player divides the damage. Such a stack now comes apart before the
+    damage is assigned.
+  - Two tokens with "bands with other" in one stack didn't count as two such
+    creatures blocking together, so the attacking player divided the damage (CR
+    702.22j).
+  - While every creature's block cost mana, the most creatures a player could
+    pay for was at most the number of slots. A stack of three tokens could not
+    block a creature with menace, though its controller had the mana for two (CR
+    509.1d).
+  - The question of which creatures go in a pile of blockers gave a stack of
+    three as one creature left to choose.
+
+  Guard: `each_token`, `one_per_stack` and `unstacked` in `vellum_kernel` make
+  the code say how it counts a stack, and `combat/` uses nothing else. The lint
+  that refuses the bare methods is not on yet. The tests are in
+  `combat/stacks/divided.rs` of `vellum_rules_tests`, and
+  `a_pile_may_take_every_token_of_a_stack`.
+
 - **Bolster and blight put counters on every token of a stack.** In a `Large`
   game, identical tokens share one slot. A player whose only creature to choose
   was such a stack of two got the +1/+1 or -1/-1 counters on both tokens, though

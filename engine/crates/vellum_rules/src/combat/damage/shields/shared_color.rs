@@ -25,7 +25,7 @@ pub(super) fn source_sharing_color<L: Layout>(
     let named = run.scene().objects(of);
     let table = run.game().table;
     let s = run.state();
-    let colors = named.fold(Colors::NONE, |colors, slot| {
+    let colors = named.one_per_stack().fold(Colors::NONE, |colors, slot| {
         colors.union(s.colors(table, slot))
     });
     shield_from(run, colors, ShieldScope::ToAnything)

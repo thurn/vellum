@@ -92,6 +92,8 @@ impl<S: SlotId> SingleAttacker<S> {
         let others = available.filter(|other| {
             !(board.paid.iter()).any(|payer| payer.0 == other && payer.1.contains(slot))
         });
+        let count =
+            |slots, beside| u32::try_from(s.each_token(slots).count() + beside).unwrap_or(u32::MAX);
         Some(Self {
             slot,
             rule: rule.clone(),
@@ -100,9 +102,9 @@ impl<S: SlotId> SingleAttacker<S> {
             multiple,
             last,
             limit: u32::from(board.limit),
-            declared_count: declared.count(),
-            available_count: u32::try_from(s.count_objects(others) + paid).unwrap_or(u32::MAX),
-            free_count: (declared & multiple).count(),
+            declared_count: count(declared, 0),
+            available_count: count(others, paid),
+            free_count: count(declared & multiple, 0),
         })
     }
 

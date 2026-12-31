@@ -24,7 +24,7 @@ use crate::zones::tokens::stack::split_one;
 /// The most tokens of one stack that a player is asked about one at a time. A larger stack gets one
 /// question about all of its damage, because no player answers hundreds of them and no game has room
 /// for that many separate tokens.
-pub(super) const ASKED_APART: u64 = 16;
+pub(in crate::combat) const ASKED_APART: u64 = 16;
 
 /// Deals the damage of one source to one recipient.
 type Deal<'a, L> = dyn FnMut(&mut Game<'_, L>, Recipient<L>) -> Result<(), Full> + 'a;

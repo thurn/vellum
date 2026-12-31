@@ -325,7 +325,7 @@ pub(super) fn attacking_at_a_cost<L: Layout>(
             | None => false,
         }
     });
-    s.count_objects(paying)
+    s.each_token(paying).count()
 }
 
 /// The creatures attacking.
@@ -577,7 +577,7 @@ fn total_with<L: Layout>(
                 if facing.contains(chosen) { rest } else { 0 }
             },
         );
-        s.count_objects(facing) - staying
+        s.each_token(facing).count() - staying
     };
     for player in s.players_in_turn_order(s.defending_players()) {
         let facing = attackers

@@ -54,7 +54,7 @@ pub(super) fn offers_attack_all<L: Layout>(
     groups: bool,
 ) -> bool {
     (L::Multiplicity::SUPPORTED && s.multiplicity(slot) > 1)
-        || (groups && class_of(s, eligible, slot).count() > 1)
+        || (groups && class_of(s, eligible, slot).one_per_stack().several())
 }
 
 /// Applies [`crate::decision::Opt::AttackAll`] for `slot`: declares the entire stack (and any

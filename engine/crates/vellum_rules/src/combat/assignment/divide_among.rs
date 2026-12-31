@@ -131,7 +131,7 @@ pub fn preferred_damage<L: Layout>(
     };
     let deathtouch = has(s, *source, Keywords::DEATHTOUCH);
     let (_, unpicked, left) = division(s, t, *source, chosen.as_slice(), deathtouch);
-    let cost: u64 = unpicked.sum(|slot| {
+    let cost: u64 = unpicked.one_per_stack().sum(|slot| {
         let cost = lethal_damage(s, t, slot, deathtouch).to_u64();
         if cost <= left { cost } else { 0 }
     });

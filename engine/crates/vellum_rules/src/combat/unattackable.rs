@@ -112,7 +112,7 @@ pub(crate) fn room<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> Opt
     let most = rule_change::attackers_allowed(s, t, slot)?;
     let attacking = super::attack_cost::attacking(s)
         .filter(|a| s.object(a).attack_target() == Some(AttackTarget::Planeswalker(slot)));
-    Some(u64::from(most).saturating_sub(s.count_objects(attacking)))
+    Some(u64::from(most).saturating_sub(s.each_token(attacking).count()))
 }
 
 /// Removes from `targets` each planeswalker and player with no room for all the tokens of the stack

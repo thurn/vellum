@@ -269,6 +269,28 @@ impl<S: SlotId> Bitboard<S> {
         Slots(self)
     }
 
+    /// These slots, each counted once however many identical tokens it holds.
+    ///
+    /// This is the right word when a slot counted once is what the code means, and not only what it
+    /// has always done:
+    ///
+    /// - The code changes a whole stack alike, such as tapping it or putting a counter on every
+    ///   token in it.
+    /// - It asks a question whose answer is the same for one token as for many, such as the union
+    ///   of the members' colors.
+    /// - It splits one token off a stack before it changes that token.
+    /// - `f` already gives the amount for the whole stack.
+    ///
+    /// Where a rule counts creatures, permanents or tokens, use [`State::each_token`], and for
+    /// cards in a zone that never holds a stack use [`State::unstacked`], which checks that.
+    ///
+    /// [`State::each_token`]: crate::State::each_token
+    /// [`State::unstacked`]: crate::State::unstacked
+    #[inline]
+    pub const fn one_per_stack(self) -> OnePerStack<S> {
+        OnePerStack(self)
+    }
+
     /// Each word of `self` and `rhs` combined by `f`.
     #[inline]
     fn zip(mut self, rhs: Self, f: impl Fn(u64, u64) -> u64) -> Self {
@@ -276,6 +298,56 @@ impl<S: SlotId> Bitboard<S> {
             *a = f(*a, b);
         }
         self
+    }
+}
+
+/// Slots of which each counts once ([`Bitboard::one_per_stack`], [`State::unstacked`]).
+///
+/// [`State::unstacked`]: crate::State::unstacked
+#[derive(Clone, Copy, Debug)]
+#[must_use]
+pub struct OnePerStack<S: SlotId = Slot>(Bitboard<S>);
+
+impl<S: SlotId> OnePerStack<S> {
+    /// How many slots there are.
+    #[inline]
+    pub fn count(self) -> u32 {
+        self.0.count()
+    }
+
+    /// Whether there are two slots or more ([`Bitboard::several`]).
+    #[inline]
+    pub fn several(self) -> bool {
+        self.0.several()
+    }
+
+    /// Whether `f` holds for at least `n` slots ([`Bitboard::at_least`]).
+    #[inline]
+    pub fn at_least(self, n: usize, f: impl Fn(S) -> bool) -> bool {
+        self.0.at_least(n, f)
+    }
+
+    /// The only slot, which may hold a stack, and nothing for any other number of slots.
+    #[inline]
+    pub fn sole(self) -> Option<S> {
+        self.0.sole()
+    }
+
+    /// The sum of `f` over the slots ([`Bitboard::sum`]).
+    #[inline]
+    pub fn sum<T: core::iter::Sum<T>>(self, f: impl Fn(S) -> T) -> T {
+        self.0.sum(f)
+    }
+
+    /// Combines what each slot adds, in any order ([`Bitboard::fold`]).
+    #[inline]
+    pub fn fold<T>(self, initial: T, add: impl Fn(T, S) -> T) -> T {
+        self.0.fold(initial, add)
+    }
+
+    /// The value of each slot, in sorted order ([`Bitboard::sorted`]).
+    pub fn sorted<T: Ord>(self, map: impl Fn(S) -> T) -> Vec<T> {
+        self.0.sorted(map)
     }
 }
 

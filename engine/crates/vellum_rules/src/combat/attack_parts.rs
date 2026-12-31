@@ -164,7 +164,7 @@ fn owed_by<L: Layout>(
                 });
             }
             // One more than can be paid is as good as any larger number.
-            let most = s.count_objects(able).saturating_add(1);
+            let most = s.each_token(able).count().saturating_add(1);
             for _ in 0..toll.times.saturating_mul(u64::from(n)).min(most) {
                 owed.push(Owed {
                     attacker: creature,
@@ -226,7 +226,7 @@ pub(super) fn count_owed<L: Layout>(
 /// [CR 118.3]: https://yawgatog.com/resources/magic-rules/#R1183
 fn payable<L: Layout>(s: &State<L>, owed: &[Owed<L>], declared: Option<L::Slot>) -> bool {
     let able = (owed.iter()).fold(Bitboard::EMPTY, |able, owed| able | owed.able);
-    if s.count_objects(able) < owed.len() as u64 {
+    if s.each_token(able).count() < owed.len() as u64 {
         return false;
     }
     let taps = owed.iter().any(|owed| owed.action == CostAction::Tap);
@@ -383,7 +383,7 @@ fn question<L: Layout>(
                 _ => true,
             }
     });
-    let left = owed.len().saturating_sub(picked.count() as usize);
+    let left = (owed.len() as u64).saturating_sub(s.each_token(picked).count());
     let purpose = (owed.first()).map_or(vellum_card::Purpose::ReturnToHandCost, |owed| {
         parts::purpose(owed.action, owed.chosen)
     });
@@ -416,7 +416,7 @@ pub(crate) fn answer<L: Layout>(
     };
     picked.insert(crate::zones::tokens::stack::split_one(s, sink, slot)?);
     let owed = owed(s, t, attacking(s));
-    if (picked.count() as usize) < owed.len() {
+    if s.each_token(picked).count() < owed.len() as u64 {
         s.ask(Pending::PayingPartsToAttack { picked });
         return Ok(());
     }

@@ -162,7 +162,8 @@ pub fn assigner<L: Layout>(s: &State<L>, t: &GameTable, creature: L::Slot) -> Se
 }
 
 /// The next attacker whose damage needs dividing. A lone blocker takes all the damage or,
-/// against trample, enough to leave the most damage for the attacked player.
+/// against trample, enough to leave the most damage for the attacked player. A stack of tokens is
+/// one recipient: its damage kills as many of them as it can (`damage::on_stack`).
 fn next_attacker<L: Layout>(
     s: &State<L>,
     t: &GameTable,
@@ -173,7 +174,7 @@ fn next_attacker<L: Layout>(
             && !done.contains(slot)
             && assigns_now(s, slot)
             && !assigned(s, t, slot).is_zero()
-            && blockers_of(s, slot).count() > 1
+            && blockers_of(s, slot).one_per_stack().several()
     })
 }
 
@@ -235,8 +236,9 @@ fn division<L: Layout>(
     deathtouch: bool,
 ) -> (Bitboard<L::Slot>, Bitboard<L::Slot>, u64) {
     let killed = lethal_targets(source, lethal);
-    let spent: u64 = killed.sum(|slot| lethal_damage(s, t, slot, deathtouch).to_u64());
-    let left = assigned(s, t, source).to_u64() - spent;
+    // The lethal damage of a stack is that of all its tokens already.
+    let lethal = |slot| lethal_damage(s, t, slot, deathtouch).to_u64();
+    let left = assigned(s, t, source).to_u64() - killed.one_per_stack().sum::<u64>(lethal);
     (killed, recipients(s, source) & !killed, left)
 }
 
@@ -335,7 +337,7 @@ pub(crate) fn division_decision<L: Layout>(
     let deathtouch = has(s, source, Keywords::DEATHTOUCH);
     let (killed, unpicked, left) = division(s, t, source, lethal_picks, deathtouch);
     let cost = |slot| lethal_damage(s, t, slot, deathtouch).to_u64();
-    let absorbable: u64 = unpicked.sum(|slot| cost(slot).saturating_sub(1));
+    let absorbable: u64 = (unpicked.one_per_stack()).sum(|slot| cost(slot).saturating_sub(1));
     let mut list: L::Queue<Opt<L>, OPTIONS> = Default::default();
     if !killed.is_empty() || left <= absorbable {
         list.push(Opt::Done)?;
@@ -787,7 +789,7 @@ fn assign<L: Layout>(
             {
                 let blockers = blockers_of(s, slot);
                 let trample = over_planeswalkers::tramples(s, t, slot);
-                let excess = if let Some(blocker) = blockers.sole() {
+                let excess = if let Some(blocker) = blockers.one_per_stack().sole() {
                     let n = if trample {
                         lethal_damage(s, t, blocker, has(s, slot, Keywords::DEATHTOUCH)).min(amount)
                     } else {

@@ -38,6 +38,7 @@ mod sources;
 mod taken;
 
 mod dealt;
+mod divided;
 mod gains;
 
 static LAND: CardDef = CardDef {

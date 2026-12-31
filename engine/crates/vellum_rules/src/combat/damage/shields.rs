@@ -511,7 +511,10 @@ fn object_shield<L: Layout>(
 ) -> Result<Outcome<L>, Stop> {
     let shielded = run.scene().objects(object);
     let entry = &run.resolution().entry;
-    let (Some(slot), Some(by)) = (shielded.sole(), entry.spell().or(entry.object())) else {
+    let (Some(slot), Some(by)) = (
+        run.state().each_token(shielded).sole(),
+        entry.spell().or(entry.object()),
+    ) else {
         return Ok(Outcome::NOTHING);
     };
     let (you, face) = (entry.controller(), run.resolution().text().1);
@@ -630,7 +633,8 @@ fn in_combat_shield<L: Layout>(
     (side, of): (CombatSide, Objects),
     shield: Shield<L>,
 ) -> Result<Outcome<L>, Stop> {
-    let Some(slot) = run.scene().objects(of).sole() else {
+    let of = run.scene().objects(of);
+    let Some(slot) = run.state().each_token(of).sole() else {
         return Ok(Outcome::NOTHING);
     };
     let filter = ShieldFilter::InCombatWith(side, run.state().object_ref(slot));
@@ -752,7 +756,8 @@ fn deals_on<L: Layout>(
         return against(source);
     };
     let scene = run.scene();
-    if let Some(slot) = scene.objects(Objects::Target(to_deal)).sole() {
+    let target = scene.objects(Objects::Target(to_deal));
+    if let Some(slot) = run.state().each_token(target).sole() {
         let target = run.state().object_ref(slot);
         if let Some(source) = source {
             return ShieldFilter::SourceDealsTo(SourceRider::new(spell, source.object(), target));

@@ -88,7 +88,7 @@ pub(super) fn attack_options<L: Layout>(
     let attackers = collapse(s, eligible_attackers::<L, false>(s, t).collect());
     let declared = attack_cost::attacking(s);
     let has_alone = !t.rules_of(RuleKind::Alone).is_empty();
-    let count = usize::try_from(s.count_objects(declared)).unwrap_or(usize::MAX);
+    let count = usize::try_from(s.each_token(declared).count()).unwrap_or(usize::MAX);
     let mut limit = attack_limit(s, t, s.turn().active());
     if limits::possible(t)
         && let Some(places) = limits::places_left(s, t)?
