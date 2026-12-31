@@ -416,4 +416,44 @@ impl<L: Layout> State<L> {
         let taken = Payload::TurnFact(TurnFact::ActionTaken(source, card, ability));
         (self.effects.of(Kinds::DAMAGE_SOURCE).iter()).any(|e| e.payload == taken)
     }
+
+    /// Notes that the ability `ability` of `card` that `granter` grants the permanent in `slot`, one
+    /// that triggers only so many times each turn, triggered once more. An ability that another
+    /// object grants is another ability, and an object that left and came back is another object (see
+    /// CR 400.7), so the note names the object that grants it.
+    ///
+    /// # Errors
+    ///
+    /// [`Full`] if the Effects store has no room.
+    #[cold]
+    #[inline(never)]
+    pub fn note_grant_triggered(
+        &mut self,
+        slot: L::Slot,
+        granter: ObjectRef<L>,
+        card: L::Card,
+        ability: u8,
+    ) -> Result<(), Full> {
+        let ObjectRef { slot, incarnation } = self.object_ref(slot);
+        let affected = Affects::Object { slot, incarnation };
+        let fact = TurnFact::GrantTriggered(granter, card, ability);
+        self.note_turn_fact(card, affected, fact)
+    }
+
+    /// How many times this turn the ability that `granter` grants the permanent in `slot` has
+    /// triggered ([`State::note_grant_triggered`]).
+    pub fn grant_triggered_this_turn(
+        &self,
+        slot: L::Slot,
+        granter: ObjectRef<L>,
+        card: L::Card,
+        ability: u8,
+    ) -> u64 {
+        let fact = Payload::TurnFact(TurnFact::GrantTriggered(granter, card, ability));
+        (self.effects.of(Kinds::DAMAGE_SOURCE).iter())
+            .filter(|e| {
+                e.payload == fact && e.affected.as_object().is_some_and(|of| of.slot == slot)
+            })
+            .fold(0, |n, _| n + 1)
+    }
 }

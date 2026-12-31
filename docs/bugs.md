@@ -102,6 +102,16 @@ was not found and fixed in the same session. Newest first.
   file, and the card table refuses a replacement of counters whose filter names
   an object in any other way. Found by XMage's tests.
 
+- **A permanent that left and came back could not give a creature its
+  once-each-turn ability again.** Tyvar the Bellicose's granted ability
+  triggered for a Treasonous Ogre, Tyvar was exiled and returned, and the
+  ability did not trigger again that turn. The record of its triggers named the
+  card that grants the ability and not the object, so the new Tyvar's ability
+  was taken for the old one's (see CR 400.7). It now names the object. Guards:
+  the scenario "a Tyvar that left and returned grants a new ability" in its card
+  file, and `only_a_granter_that_returns_grants_the_ability_anew` in
+  `vellum_rules_tests`.
+
 - **Erg Raiders dealt damage after leaving the turn it arrived.** Returned to
   its owner's hand in response to its end step ability, it still dealt 2 damage
   to its controller, though it had come under their control that turn (see CR

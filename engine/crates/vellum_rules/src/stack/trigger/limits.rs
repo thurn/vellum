@@ -3,6 +3,7 @@
 //!
 //! Implements: none. Limits triggers under the rules declared by its parent module.
 
+use vellum_card::OneAtATime;
 use vellum_kernel::Number as _;
 use vellum_kernel::stacks::TriggerBatch as _;
 
@@ -11,16 +12,19 @@ use crate::filter::is_for;
 use crate::fixed::Full;
 use crate::ids::Seat;
 use crate::layout::Layout;
-use crate::state::{AbilityMask as _, AbilityRef, GrantRef, StackItem, State, TriggeredAbility};
-use crate::table::GameTable;
+use crate::state::{
+    AbilityMask as _, AbilityRef, GrantRef, GrantRow, GrantSource, ObjectRef, StackItem, State,
+    TriggeredAbility,
+};
+use crate::table::{Capability, GameTable};
 
 /// How many of the `wanted` triggers of an ability that triggers only `most` times each turn
 /// ([`crate::card::Limit::most_triggers`]) may trigger now, recording them on its source, which
 /// forgets them as the turn ends and as it becomes a new object (see CR 400.7). An additional
 /// time another effect gives the ability is one of the wanted ones. An ability that several
-/// effects grant the source is as many abilities, each with a limit of its own, so together they
-/// have that many times `most`. An ability with no source object has nothing to keep it on and
-/// always triggers. Asked only in a game whose table has
+/// effects grant the source is as many abilities, each with a limit of its own, recorded with
+/// the object that grants it ([`State::note_grant_triggered`]). An ability with no source
+/// object has nothing to keep it on and always triggers. Asked only in a game whose table has
 /// [`crate::table::Capability::AbilityUsedThisTurn`], which such an ability sets.
 ///
 /// No rule defines the sentence; speed's ability uses it (see [CR 702.179d]): "This ability
@@ -40,7 +44,38 @@ pub(super) fn claim<L: Layout>(
         return Ok(wanted);
     };
     let (slot, number) = (source.slot, of.ability.number());
-    let most = u64::from(most) * instances(s, t, of, slot);
+    let Some(vellum_card::FaceAbility::Grant(grant)) = of.ability.face_ability() else {
+        return claim_own(s, of, slot, most.into(), wanted);
+    };
+    let ability = GrantRef::<L>::on_face(t, of.card, of.face, grant);
+    let mut claimed = 0;
+    while claimed < wanted
+        && let Some(granter) = least_triggered(s, of, slot, ability, most)
+    {
+        s.note_grant_triggered(slot, granter, of.card, number)?;
+        claimed += 1;
+    }
+    // What is left is for the grants of no object, and for an ability no longer granted, which
+    // has the limit of one.
+    let (mut any, mut others) = (false, 0);
+    for from in granters(s, slot, ability) {
+        any = true;
+        others += u64::from(!matches!(from, GrantSource::Permanent(_)));
+    }
+    let others = if any { others } else { 1 };
+    Ok(claimed + claim_own(s, of, slot, u64::from(most) * others, wanted - claimed)?)
+}
+
+/// [`claim`] for an ability of the permanent in `slot` that no object grants it, which may
+/// trigger `most` times in all.
+fn claim_own<L: Layout>(
+    s: &mut State<L>,
+    of: &AbilityRef<L, TriggeredAbility>,
+    slot: L::Slot,
+    most: u64,
+    wanted: u64,
+) -> Result<u64, Full> {
+    let number = of.ability.number();
     let left = most.saturating_sub(s.triggered_this_turn(slot, of.card, number));
     let claimed = wanted.min(left);
     for _ in 0..claimed {
@@ -49,23 +84,78 @@ pub(super) fn claim<L: Layout>(
     Ok(claimed)
 }
 
-/// How many instances of the ability `of` the permanent in `slot` has: one for each effect that
-/// grants it that ability, and one of an ability of its own.
-fn instances<L: Layout>(
+/// Whether the ability `of`, which `row` grants its source, has triggered as many times this turn
+/// as it may. [`claim`] is not told which grant triggers, so a grant that is used up is passed over
+/// before it is matched. Otherwise its trigger would be counted against another grant's limit.
+#[inline]
+pub(super) fn used_up<L: Layout>(
     s: &State<L>,
     t: &GameTable,
     of: &AbilityRef<L, TriggeredAbility>,
-    slot: L::Slot,
-) -> u64 {
-    let Some(vellum_card::FaceAbility::Grant(grant)) = of.ability.face_ability() else {
-        return 1;
+    row: GrantRow<L>,
+) -> bool {
+    t.can(Capability::AbilityUsedThisTurn) && has_used_up(s, t, of, row)
+}
+
+/// [`used_up`], in a game with an ability that has such a limit.
+#[cold]
+#[inline(never)]
+fn has_used_up<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    of: &AbilityRef<L, TriggeredAbility>,
+    row: GrantRow<L>,
+) -> bool {
+    let (Some(most), Some(source)) = (super::ability(t, of).limit().most_triggers(), of.source)
+    else {
+        return false;
     };
-    let granted = GrantRef::<L>::on_face(t, of.card, of.face, grant);
+    let GrantSource::Permanent(granter) = row.source else {
+        return false;
+    };
+    let granter = s.object_ref(granter);
+    s.grant_triggered_this_turn(source.slot, granter, of.card, of.ability.number())
+        >= u64::from(most)
+}
+
+/// Where each effect comes from that grants the permanent in `slot` the ability `ability`.
+fn granters<L: Layout>(
+    s: &State<L>,
+    slot: L::Slot,
+    ability: GrantRef<L>,
+) -> impl Iterator<Item = GrantSource<L>> + '_ {
     let held = s.granted_to(slot);
-    let rows = (s.grant_rows().iter().enumerate())
-        .filter(|&(k, row)| held.has_row(k) && row.as_grant_ref() == Some(granted))
-        .count();
-    u64::try_from(rows).unwrap_or(u64::MAX).max(1)
+    OneAtATime(
+        (s.grant_rows().iter().enumerate())
+            .filter(move |&(k, row)| held.has_row(k) && row.as_grant_ref() == Some(ability))
+            .map(|(_, row)| row.source),
+    )
+}
+
+/// Of the objects that grant the permanent in `slot` the ability `of`, the one whose grant has
+/// triggered the fewest times this turn, if that is fewer than `most`. Each grants an ability
+/// with a limit of its own, and one that left and came back is a new object that grants a new
+/// ability (see CR 400.7).
+fn least_triggered<L: Layout>(
+    s: &State<L>,
+    of: &AbilityRef<L, TriggeredAbility>,
+    slot: L::Slot,
+    ability: GrantRef<L>,
+    most: u8,
+) -> Option<ObjectRef<L>> {
+    let number = of.ability.number();
+    granters(s, slot, ability)
+        .filter_map(|from| match from {
+            GrantSource::Permanent(granter) => Some(s.object_ref(granter)),
+            GrantSource::Effect(_) | GrantSource::Counter | GrantSource::Sticker(_) => None,
+        })
+        .map(|granter| {
+            let times = s.grant_triggered_this_turn(slot, granter, of.card, number);
+            (times, granter)
+        })
+        .filter(|&(times, _)| times < u64::from(most))
+        .min_by_key(|&(times, _)| times)
+        .map(|(_, granter)| granter)
 }
 
 /// [`claim`] for a batch of triggers that would be queued `rounds` times: how many times to
@@ -91,7 +181,8 @@ pub(super) fn claim_batch<L: Layout>(
 /// not yet triggered and records it on the source object (which survives turns and controller
 /// changes, and resets when the permanent becomes a new object, see CR 400.7), or 0 once it
 /// has triggered. Even if an effect would make the ability trigger an additional time (see
-/// CR 603.2d), it triggers at most once. An ability with no source object always triggers.
+/// CR 603.2d), it triggers at most once. An ability with no source object always triggers. The
+/// record does not say which object grants the ability, because no card grants one with this limit.
 #[cold]
 #[inline(never)]
 pub(super) fn claim_once<L: Layout>(

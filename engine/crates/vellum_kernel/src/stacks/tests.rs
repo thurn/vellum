@@ -180,6 +180,27 @@ fn a_token_split_off_keeps_what_the_stack_damaged_this_game() {
     }
 }
 
+/// A token split off a stack is granted its ability by the same permanent, and one split off a
+/// stack that grants the ability granted it as the stack did.
+#[test]
+fn a_token_split_off_keeps_which_granted_abilities_triggered() {
+    let (t, mut s) = dealt_large();
+    let card = LargeCardIx::FIRST;
+    let what = Copiable::of_card(card);
+    let granters = make_battlefield_stack(&t, &mut s, Seat::P0, 2, what);
+    let holders = make_battlefield_stack(&t, &mut s, Seat::P1, 2, what);
+    s.note_grant_triggered(holders, s.object_ref(granters), card, 0)
+        .unwrap();
+    let granter = (s.split_token_stack(&mut Sink::recording(), granters, 1)).unwrap();
+    let holder = (s.split_token_stack(&mut Sink::recording(), holders, 1)).unwrap();
+    for holder in [holders, holder] {
+        for granter in [granters, granter] {
+            let of = s.object_ref(granter);
+            assert_eq!(s.grant_triggered_this_turn(holder, of, card, 0), 1);
+        }
+    }
+}
+
 #[test]
 fn split_token_stack_preserves_all_stores_and_invariants() {
     let (t, mut s) = dealt_large();

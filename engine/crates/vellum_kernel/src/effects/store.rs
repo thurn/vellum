@@ -209,6 +209,7 @@ impl<L: Layout> Store<L> for Effects<L> {
                 | Payload::TurnFact(
                     super::damage_sources::TurnFact::EnteredWithAbility(..)
                     | super::damage_sources::TurnFact::ActionTaken(..)
+                    | super::damage_sources::TurnFact::GrantTriggered(..)
                     | super::damage_sources::TurnFact::Enlisted(_)
                     | super::damage_sources::TurnFact::HadToAttack(_)
                     | super::damage_sources::TurnFact::Blocked(..)

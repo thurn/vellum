@@ -153,6 +153,9 @@ pub(super) fn match_granted<L: Layout>(
             let (face, index) = row.grant_ref().printed(t);
             let ability = TriggeredAbility::of(FaceAbility::Grant(index));
             let of = of_permanent(s, slot, row.card, face, ability);
+            if super::limits::used_up(s, t, &of, row) {
+                continue;
+            }
             // "Equipped creature has '... you may sacrifice Sunfire Torch'": the granting
             // permanent goes with the trigger (see CR 201.5a).
             let granter = if let GrantSource::Permanent(granter) = row.source
@@ -333,6 +336,9 @@ pub(super) fn look_back_granted<L: Layout>(
                 let (face, index) = row.grant_ref().printed(t);
                 let ability = TriggeredAbility::of(FaceAbility::Grant(index));
                 let of = of_permanent(s, slot, row.card, face, ability);
+                if super::limits::used_up(s, t, &of, row) {
+                    continue;
+                }
                 let words = s.grant_words(row);
                 look_back(
                     s,

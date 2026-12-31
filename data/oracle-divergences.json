@@ -26217,5 +26217,28 @@
       "it once it's on the battlefield, and continuous effects that already ",
       "exist and would apply to the permanent.\""
     ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Tyvar the Bellicose",
+    "scenario": "a Tyvar that left and returned grants a new ability",
+    "reason": [
+      "XMage counts a turn's triggers under the granted ability's original id ",
+      "and the creature that has it. Neither changes when Tyvar is exiled and ",
+      "returns, so the ability the new Tyvar grants counts as already used ",
+      "and does not trigger. Tyvar's ruling of 2023-05-12 says that the ",
+      "ability granted by the new Tyvar is a different one and may trigger ",
+      "again."
+    ],
+    "code": [
+      "Mage/src/main/java/mage/abilities/TriggeredAbilityImpl.java",
+      "#getKeyLastTurnTriggeredCount"
+    ],
+    "cr": [
+      "CR 400.7 (https://yawgatog.com/resources/magic-rules/#R4007): \"An ",
+      "object that moves from one zone to another becomes a new object with ",
+      "no memory of, or relation to, its previous existence. This rule has ",
+      "the following exceptions.\""
+    ]
   }
 ]
