@@ -55,6 +55,12 @@ impl Ctx {
                         damage can't be regenerated"
                     .to_owned()
             }
+            // "Creatures dealt damage by this creature this turn can't be regenerated this turn."
+            Governed::Regenerate(objects @ Objects::All { filter, .. })
+                if filter.reads_damaged_by() =>
+            {
+                format!("{} can't be regenerated this turn", self.group(objects))
+            }
             Governed::Regenerate(objects) => {
                 format!("{} can't be regenerated", self.objects(objects))
             }

@@ -44,8 +44,23 @@ pub(super) fn of(rule: &RuleChange) -> Result<RuleKind, Unchecked> {
         Governed::AttackCostAnywhereBy(_) if matches!(rule.players, Players::EachPlayer) => {
             Ok(RuleKind::AttackCost)
         }
+        // Of the creature with the ability, or of the creatures a filter accepts, whoever controls
+        // them. Each one's controller pays.
         Governed::AttackCostPart {
-            creatures: Objects::This,
+            creatures:
+                Objects::All {
+                    zone: Zone::Battlefield,
+                    filter,
+                },
+            ..
+        } if filter.needs_a_resolution() || filter.reads_source_power() => Err(Unchecked::Filter),
+        Governed::AttackCostPart {
+            creatures:
+                Objects::This
+                | Objects::All {
+                    zone: Zone::Battlefield,
+                    ..
+                },
             cost,
         }
         | Governed::AttackOrBlockCostPart(cost) => match cost.paid_to_attack() {

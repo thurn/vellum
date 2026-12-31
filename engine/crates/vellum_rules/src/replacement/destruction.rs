@@ -10,7 +10,9 @@
 //! [CR 122.1c]: https://yawgatog.com/resources/magic-rules/#R1221c
 
 use crate::bitboard::Bitboard;
+use crate::continuous::rule_change::makers;
 use crate::decision::{Decision, DecisionKind, OPTIONS, Opt};
+use crate::filter::{Evaluate, source_as_x};
 use crate::fixed::Full;
 use crate::game::Game;
 use crate::layout::{Layout, Queue};
@@ -19,7 +21,7 @@ use crate::replacement::umbra_armor::{self, Cause};
 use crate::state::{CounterKind, RuleKind, State};
 use crate::table::{Capability, GameTable};
 use vellum_card::prompt::Purpose;
-use vellum_card::{Prompt, Regeneration, Types};
+use vellum_card::{Governed, Objects, Prompt, Regeneration, Types};
 use vellum_kernel::Number as _;
 use vellum_kernel::effects::RegenerationRider;
 use vellum_kernel::reference::{Permanent, Permanents};
@@ -179,7 +181,25 @@ pub(super) fn can_be_regenerated<L: Layout>(
         return false;
     }
     let bans = t.rules_of(RuleKind::CantBeRegenerated);
-    bans.is_empty() || s.effect_rules_on(permanent.into()).common(bans).is_empty()
+    bans.is_empty()
+        || s.effect_rules_on(permanent.into()).common(bans).is_empty()
+            && !regeneration_banned_by_a_permanent(s, t, permanent.slot())
+}
+
+/// Whether a static ability of some permanent says that the one in `slot` can't be regenerated, as
+/// "Creatures dealt damage by this creature this turn can't be regenerated this turn." does. The
+/// permanent that says it is the filter's X, by which a damaged one is recognized.
+#[cold]
+#[inline(never)]
+fn regeneration_banned_by_a_permanent<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    slot: L::Slot,
+) -> bool {
+    makers(s, t, RuleKind::CantBeRegenerated).any(|(maker, id, you)| {
+        matches!(t.rule(id).what, Governed::Regenerate(Objects::All { filter, .. })
+            if filter.matches_x(s, t, slot, you, &s.words_of(maker), source_as_x(maker)))
+    })
 }
 
 /// Of `permanents`, which a destruction that may be replaced would destroy, regenerates

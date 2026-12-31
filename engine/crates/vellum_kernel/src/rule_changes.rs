@@ -33,7 +33,7 @@ mod spell_cap;
 mod targeting;
 mod unchecked;
 mod votes;
-pub(crate) use number::number;
+pub(crate) use number::{bans_regenerating_a_group, number};
 use permanents::of_permanents;
 pub use set::{RuleId, Rules};
 use spell::{

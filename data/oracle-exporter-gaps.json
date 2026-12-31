@@ -17620,5 +17620,17 @@
     "card": "Soldevi Sentry",
     "scenario": "its controller chooses among its shields as damage destroys it",
     "gap": "The harness matches a choice among replacement effects by the card that hosts each, and both shields have the same one, so it cannot tell which opponent's shield the script names. It plays the scenario with one shield at a time."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Flooded Woodlands",
+    "scenario": "Flooded Woodlands makes an opponent's green attacker cost its controller a land",
+    "gap": "XMage asks whether to sacrifice a land as the creature is declared as an attacker (PayCostToAttackBlockEffectImpl#handleOtherCosts). The exporter answers that question for costs that return or tap a permanent, not for a sacrifice, so the creature doesn't attack in XMage. Forge plays the scenario as Vellum does."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Reclamation",
+    "scenario": "Reclamation makes an opponent's black attacker cost its controller a land",
+    "gap": "XMage asks whether to sacrifice a land as the creature is declared as an attacker (PayCostToAttackBlockEffectImpl#handleOtherCosts). The exporter answers that question for costs that return or tap a permanent, not for a sacrifice, so the creature doesn't attack in XMage. Forge plays the scenario as Vellum does."
   }
 ]

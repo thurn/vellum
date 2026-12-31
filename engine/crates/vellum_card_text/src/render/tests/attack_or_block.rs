@@ -181,3 +181,20 @@ fn a_cost_on_every_green_creature_is_paid_by_its_controller() {
          choice for each green creature they control that's attacking."
     );
 }
+
+/// A ban on regenerating that a static ability says of what its own permanent damaged (Bone Shaman).
+#[test]
+fn what_this_creature_damaged_cant_be_regenerated_this_turn() {
+    static BAN: Ability = Ability::rule_change(&RuleChange {
+        players: Players::You,
+        what: Governed::Regenerate(permanents(Filter::All(&[
+            Filter::Types(Types::CREATURE),
+            Filter::DealtDamageByThisThisTurn,
+        ]))),
+        when: When::Never,
+    });
+    assert_eq!(
+        render_ability(&BAN),
+        "Creatures dealt damage by this permanent this turn can't be regenerated this turn."
+    );
+}

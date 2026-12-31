@@ -685,12 +685,13 @@ pub enum RuleKind {
     ///
     /// [CR 508.1d]: https://yawgatog.com/resources/magic-rules/#R5081d
     AttacksPermanent,
-    /// The creature with this ability can't attack unless its controller pays a cost that is not
-    /// mana (see CR 508.1h). Only a static ability makes it. Asked of each creature as attackers
+    /// The creature with this ability, or each creature a filter accepts, can't attack unless its
+    /// controller pays a cost that is not mana (see CR 508.1h). Only a static ability makes it. Asked of each creature as attackers
     /// are declared, and of the attackers once they are chosen.
     AttackCostPart,
     /// The permanent this is on can't be regenerated (see CR 701.19c): no regeneration shield
-    /// on it is applied. Only a resolving effect starts it.
+    /// on it is applied. A resolving effect starts it on a permanent, or a static ability says it of
+    /// the permanents a filter accepts, which is read as a shield would be applied.
     CantBeRegenerated,
     /// The Equipment with this ability can be attached only to the creatures a filter accepts (see
     /// CR 701.3b). Only a static ability makes it. Asked as the Equipment would be attached to
