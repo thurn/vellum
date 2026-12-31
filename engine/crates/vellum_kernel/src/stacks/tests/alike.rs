@@ -2,10 +2,9 @@
 //! or names it in, and two tokens join in one stack only when they are alike in the same things.
 
 use super::*;
+use crate::PlayerSet;
 use crate::effects::damage_sources::TurnFact;
 use crate::effects::{Affects, MoveReplacement, OneTime, Subject};
-use crate::layout::Queue as _;
-use crate::PlayerSet;
 use crate::memos::{LinkKind, PackedLife};
 use crate::stacks::TokenMerge;
 use crate::state::ObjectRef;
@@ -93,7 +92,7 @@ fn a_split_token_has_each_kind_of_memo_counter_effect_and_tracker() {
 
     let [stack, one] = split(&mut s, stack);
     assert!(s.memos(stack.slot).iter().count() >= 14);
-    assert!(s.memos(stack.slot) == s.memos(one.slot));
+    assert_eq!(s.memos(stack.slot), s.memos(one.slot));
     assert_eq!(s.trackers(stack.slot), s.trackers(one.slot));
     for tracker in Tracker::ALL {
         assert!(s.tracked(tracker, one.slot), "{tracker:?}");
@@ -170,7 +169,7 @@ fn an_object_linked_to_each_token_of_a_stack_is_linked_to_one_split_off() {
 
 #[test]
 fn an_effect_that_names_each_token_of_a_stack_names_one_split_off() {
-    let (t, mut s, stack) = three();
+    let (t, s, stack) = three();
     let (card, player) = (LargeCardIx::FIRST, Affects::Player(Seat::P1));
     let this = s.object_ref(stack);
     let rule = t.rule_id(&LOYALTY).unwrap();
@@ -241,15 +240,14 @@ fn a_token_split_between_two_effects_joins_its_stack_again() {
 fn held_by(two_holders: bool) -> State<Large> {
     let (t, mut s) = dealt_large();
     let card = LargeCardIx::FIRST;
-    let mut token = |s: &mut State<Large>, owner| {
+    let token = |s: &mut State<Large>, owner| {
         make_battlefield_stack(&t, s, owner, 1, Copiable::of_card(card))
     };
     let tokens = [Seat::P0; 2].map(|owner| token(&mut s, owner));
     let holders = [Seat::P1; 2].map(|owner| token(&mut s, owner));
     for (i, token) in tokens.into_iter().enumerate() {
         let holder = holders[if two_holders { i } else { 0 }];
-        let [token, holder] =
-            [token, holder].map(|slot| s.permanent(s.object_ref(slot)).unwrap());
+        let [token, holder] = [token, holder].map(|slot| s.permanent(s.object_ref(slot)).unwrap());
         let haste = Continuous::Layer(token, LayerChange::AddKeywords(Keywords::HASTE));
         s.start_bound(holder, card, haste, Duration::WhileSourceHere)
             .unwrap();
