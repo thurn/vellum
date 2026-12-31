@@ -309,7 +309,10 @@ impl Ctx {
                 } else {
                     let (total, where_x) = if let PickLimit::UpToTotal(stat, total) = limit {
                         let (bound, where_x) = c.total_bound(*total);
-                        (format!(" with total {} {bound} or less", stat.name()), where_x)
+                        (
+                            format!(" with total {} {bound} or less", stat.name()),
+                            where_x,
+                        )
                     } else {
                         (String::new(), String::new())
                     };
