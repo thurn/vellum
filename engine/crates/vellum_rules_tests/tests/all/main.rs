@@ -105,6 +105,7 @@ mod cast_limit;
 mod cast_limits;
 mod cast_only_from;
 mod cast_parity;
+mod cast_shared_types;
 mod cast_targets;
 mod cast_triggers;
 mod cast_with_objects;

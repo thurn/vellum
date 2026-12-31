@@ -101,6 +101,26 @@ impl Filter {
         }
     }
 
+    /// Whether this asks for a creature type in common with the ability's source
+    /// ([`Filter::SharesCreatureTypeWithThis`]), itself or through a filter it is made of. The
+    /// reader passes the source's slot as X, without which nothing passes.
+    pub const fn shares_type_with_source(&self) -> bool {
+        if let Filter::Not(filter) = self {
+            return filter.shares_type_with_source();
+        }
+        if let Filter::All(filters) | Filter::AnyOf(filters) = self {
+            let mut i = 0;
+            while i < filters.len() {
+                if filters[i].shares_type_with_source() {
+                    return true;
+                }
+                i += 1;
+            }
+            return false;
+        }
+        matches!(self, Filter::SharesCreatureTypeWithThis)
+    }
+
     /// Whether this quality of a source that has left the battlefield is known only from what that last
     /// was (see CR 608.2h), itself or through a filter it is made of: a counter on it, that it was a
     /// permanent, how many creature types it had, or its mana value, which a copy takes from what it

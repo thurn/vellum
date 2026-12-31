@@ -373,6 +373,20 @@ pub(super) const fn trigger_subject(ability: &Ability) -> Checked {
     if filter.reads_banded_with() {
         return Err(super::scope::BANDED_ELSEWHERE);
     }
+    // Only the matcher of a cast passes the source as X, so nothing else in the filter may read X.
+    if filter.shares_type_with_source() {
+        if !trigger.event.is_cast() || trigger.delayed {
+            return Err(Malformed::NotYet(
+                "a creature type shared with this in a trigger other than on casting a spell",
+            ));
+        }
+        if filter.chosen_values() > 0 {
+            return Err(Malformed::ChosenValues);
+        }
+        if filter.stat_values() > 1 {
+            return Err(Malformed::TwoStatValues);
+        }
+    }
     if filter.reads_mounted_by() || filter.reads_phased_out_with() {
         return Err(Malformed::NotYet(
             "what crewed or saddled this, or what this phased out, in a trigger's subject",
