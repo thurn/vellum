@@ -4302,17 +4302,17 @@ family at `staging` to look for them, which took 2,432 CPU seconds.
   check on the same inputs, in a tip round or in a landing's comparison, because
   the hub then files a repair only for a failure at the tip. The next landing
   then compares the check at the tip. The landing reports an older failure at
-  the commit where it was seen. A landing does not take an older failure
-  from its own ticket's earlier attempt. On a fleet machine it does take one that
-  the same `ignite land` saw, where the alternative is building `staging` again
+  the commit where it was seen. A landing does not take an older failure from
+  its own ticket's earlier attempt. On a fleet machine it does take one that the
+  same `ignite land` saw, where the alternative is building `staging` again
   because it moved: on December 30, 2026 `AJ69Q` built `staging` again and again
   from 1:31 to 1:58 PM Pacific for one failing check. A cloud landing still
   compares again, because the hub files a repair only for a failure that the
-  fleet can reproduce at the tip. Cloud containers and fleet machines do not share
-  verdicts, and neither do operating systems, because a check can fail only in a
-  container. An earlier pass on a fleet machine does count for a container's
-  landing. A comparison that ends without a verdict, or that has run for 30
-  minutes, can be begun again by any landing.
+  fleet can reproduce at the tip. Cloud containers and fleet machines do not
+  share verdicts, and neither do operating systems, because a check can fail
+  only in a container. An earlier pass on a fleet machine does count for a
+  container's landing. A comparison that ends without a verdict, or that has run
+  for 30 minutes, can be begun again by any landing.
 
 These still refuse the landing: a check that fails with the change and passes on
 `staging` (or passed there, as above), a failure that nobody has seen without

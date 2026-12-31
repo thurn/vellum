@@ -328,7 +328,8 @@ impl Landing {
         for row in rows {
             if let Some(open) = self.held_by(ctx, &row, onto, ticket) {
                 out.held.insert(row.check, open);
-            } else if let Some((_, verdict)) = self.find_known_verdict(ctx, &question, &row, ticket, false)
+            } else if let Some((_, verdict)) =
+                self.find_known_verdict(ctx, &question, &row, ticket, false)
                 && verdict.outcome == Outcome::Fail
             {
                 out.settled.push(verdict);
@@ -673,9 +674,8 @@ impl Landing {
             // instead of reporting this ticket's old failure as new evidence. A failure
             // that this command compared is not old: each pass onto a newer commit used
             // to build `staging` again to see it.
-            let here = here
-                && !is_cloud(ctx)
-                && self.records.compared_here(ctx, &row.check, &run.commit);
+            let here =
+                here && !is_cloud(ctx) && self.records.compared_here(ctx, &row.check, &run.commit);
             if run.ticket == *ticket && !here {
                 return None;
             }
