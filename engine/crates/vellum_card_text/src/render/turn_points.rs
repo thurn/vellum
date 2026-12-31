@@ -252,6 +252,7 @@ impl Ctx {
     /// | `During { None, Step(DeclareAttackers) }` | "during the declare attackers step" |
     /// | `During { Some(EachOpponent), Step(Upkeep) }` | "during an opponent's upkeep" |
     /// | `During { Some(You), Step(End) }` | "during your end step" |
+    /// | `During { Some(EachOpponent), BeforeStep(BeginningOfCombat) }` | "during an opponent's turn and only before combat" |
     /// | `During { Some(You), Phase(Main) }` | "during your main phase" |
     /// | `All[During { None, Phase(Combat) }, During { None, BeforeStep(DeclareBlockers) }]` | "during combat before blockers are declared" |
     /// | `During { None, AfterBlockersDeclared }` | "during combat after blockers are declared" |
@@ -261,6 +262,10 @@ impl Ctx {
     )]
     pub(super) fn turn_point(&mut self, condition: Condition) -> Option<String> {
         match condition {
+            Condition::During {
+                turn: Some(Players::EachOpponent),
+                point: TurnPoint::BeforeStep(TurnStep::BeginningOfCombat),
+            } => Some("during an opponent's turn and only before combat".to_owned()),
             Condition::During { turn, point } => Some(self.during(turn, point)),
             Condition::DeclareAttackersWithMultipleDefenders => Some(
                 "during the declare attackers step and only if you're attacking two or more \
@@ -279,10 +284,6 @@ impl Ctx {
                     },
                 ],
             ) => Some(format!("during combat {}", self.during(None, *before))),
-            Condition::During {
-                turn: Some(Players::EachOpponent),
-                point: TurnPoint::BeforeStep(TurnStep::BeginningOfCombat),
-            } => Some("during an opponent's turn and only before combat".to_owned()),
             // "Before combat or during combat before blockers are declared".
             Condition::Any(
                 [
