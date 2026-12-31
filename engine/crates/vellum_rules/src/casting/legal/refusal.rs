@@ -331,12 +331,19 @@ fn activates_now<L: Layout>(
     if !facts.activates() {
         return false;
     }
-    if super::activation::prohibited(s, t, now.player, slot) {
-        return false;
-    }
+    // CR 116.2: special actions, such as suspending a card, are not activated abilities, so a
+    // ban on the source leaves them.
+    let banned = super::activation::prohibited(s, t, now.player, slot);
+    let special = |ability| {
+        s.abilities(t, slot)
+            .any(|(id, a)| id == ability && a.is_special_action())
+    };
     let lost = !s.has_every_ability(slot);
-    (facts.activated().map(ObjectAbility::Own))
-        .any(|ability| (!lost || s.has(t, slot, ability)) && activatable(s, t, now, slot, ability))
+    (facts.activated().map(ObjectAbility::Own)).any(|ability| {
+        (!banned || special(ability))
+            && (!lost || s.has(t, slot, ability))
+            && activatable(s, t, now, slot, ability)
+    })
 }
 
 /// The furthest refusal among the casts of a foretold card's `face` for its foretell cost

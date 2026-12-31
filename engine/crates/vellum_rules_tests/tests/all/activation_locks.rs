@@ -7,16 +7,20 @@
 use vellum_card::effect::build::{gain_life, you};
 use vellum_card::phrases::tap_and_sacrifice;
 use vellum_card::{AbilitySources, Filter, Governed, Objects, Players, RuleChange, When};
-use vellum_card::{Chosen, CostAction, CostPart, Measure};
+use vellum_card::{Chosen, ChosenKind, CostAction, CostPart, Measure, Named};
+use vellum_kernel::chosen::ChosenValue;
 
 use super::LAND;
 use super::cast::{Game, cast, index_of};
-use crate::facade::card::{Ability, CardDef, Cost, Face, ManaColor, ManaSet, ObjectAbility, Types};
+use crate::facade::card::{
+    Ability, CardDef, Cost, Face, ManaColor, ManaSet, ObjectAbility, Replacement, Types,
+};
 use crate::facade::ids::Slot;
 use crate::facade::replacement::event::Sink;
 use crate::facade::state::Zone;
 use crate::facade::zone::Place;
 use crate::facade::{CardTable, Choice, DecisionKind, Opt, Profile};
+use vellum_kernel::Observation;
 
 /// "Activated abilities of artifacts can't be activated.", as an enchantment.
 static SILENCE: CardDef = vellum_card::definition::card(
@@ -274,6 +278,28 @@ static ARTIFICER: CardDef = vellum_card::definition::card(
     }],
 );
 
+/// "As this artifact enters, choose a card name. Activated abilities of sources with the
+/// chosen name can't be activated unless they're mana abilities."
+static NEEDLE: CardDef = vellum_card::definition::card(
+    "Test Name Lock",
+    &[Face {
+        types: Types::ARTIFACT,
+        abilities: &[
+            Ability::replacing(&Replacement::choose_as_enters(ChosenKind::CardName)),
+            Ability::rule_change(&RuleChange {
+                players: Players::EachPlayer,
+                what: Governed::ActivateAbilities {
+                    sources: AbilitySources::Named(Named::Chosen),
+                    mana_abilities: false,
+                },
+                when: When::Never,
+            }),
+        ],
+        has_mana_cost: true,
+        ..Face::EMPTY
+    }],
+);
+
 /// A sorcery for {2}.
 static TWO: CardDef = vellum_card::definition::card(
     "Test Two",
@@ -288,7 +314,7 @@ static TWO: CardDef = vellum_card::definition::card(
 fn game() -> Game {
     static CARDS: CardTable = CardTable::new(&[
         &LAND, &SILENCE, &KARN, &DAMPER, &MOX, &PETAL, &VAULT, &LAMP, &TWO, &HUSH, &WALKER, &RELIC,
-        &MUTE, &SAGE, &CYCLER, &SUSPENDED, &TAP_BAN, &ARTIFICER,
+        &MUTE, &SAGE, &CYCLER, &SUSPENDED, &TAP_BAN, &ARTIFICER, &NEEDLE,
     ]);
     let deck = &[
         (20, LAND.name),
@@ -309,6 +335,7 @@ fn game() -> Game {
         (2, SUSPENDED.name),
         (2, TAP_BAN.name),
         (2, ARTIFICER.name),
+        (2, NEEDLE.name),
     ];
     Game::with(&CARDS, deck, Profile::EXACT)
 }
@@ -502,6 +529,29 @@ fn a_lock_on_all_but_mana_and_loyalty_abilities_leaves_special_actions() {
     g.give(g.me, MUTE.name, Zone::Battlefield);
     refresh(&mut g);
     assert_eq!(abilities_offered(&mut g, card), 1);
+}
+
+/// Naming the card stops neither the special action nor offers it while also refusing it.
+#[test]
+fn a_lock_on_a_chosen_name_leaves_special_actions() {
+    let mut g = game();
+    let card = g.give(g.me, SUSPENDED.name, Zone::Hand);
+    let needle = g.give(g.me, NEEDLE.name, Zone::Hand);
+    g.pick(cast(needle));
+    g.pass_both();
+    let d = g.decide();
+    let name = (0..d.len())
+        .find(|&i| {
+            matches!(d.candidates.option(Choice::at(i)), Some(Opt::Number(n))
+                if ChosenValue::<crate::facade::layout::Small>::of_number(ChosenKind::CardName, n)
+                    .unwrap()
+                    .name(&g.t) == SUSPENDED.name)
+        })
+        .unwrap();
+    g.choose(Choice::at(name));
+    assert_eq!(abilities_offered(&mut g, card), 1);
+    let refusal = crate::facade::engine::refusal(Observation::new(&g.s, g.me), &g.t, card);
+    assert_eq!(refusal, None);
 }
 
 #[test]
