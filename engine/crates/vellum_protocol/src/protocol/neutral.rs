@@ -154,6 +154,7 @@ impl ObjectView {
             condition_progress: Vec::new(),
             cost: None,
             mana_ability: false,
+            makes_mana: None,
             attached_to: None,
             exiled_by: None,
             exiled_with: None,

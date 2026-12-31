@@ -577,14 +577,18 @@ pub(crate) fn effective_type_line(
     }
 }
 
-/// The intrinsic mana ability text for a basic-land-type bitmask in W, U, B, R, G order
+/// The symbols of a bitmask of types of mana, in W, U, B, R, G, C order.
+pub(super) fn mana_symbols(mana: u8) -> impl Iterator<Item = &'static str> {
+    const SYMBOLS: [&str; 6] = ["{W}", "{U}", "{B}", "{R}", "{G}", "{C}"];
+    let symbols = SYMBOLS.iter().enumerate();
+    symbols.filter_map(move |(i, &symbol)| (mana & (1 << i) != 0).then_some(symbol))
+}
+
+/// The text of a land's "{T}: Add" ability that makes one of a bitmask of types of mana, as the
+/// intrinsic ability of its basic land types does
 /// ([CR 305.6](https://yawgatog.com/resources/magic-rules/#R3056)).
-fn intrinsic_mana_text(mana: u8) -> String {
-    const SYMBOLS: [&str; 5] = ["{W}", "{U}", "{B}", "{R}", "{G}"];
-    let symbols: Vec<&str> = (0..5)
-        .filter(|&i| mana & (1 << i) != 0)
-        .map(|i| SYMBOLS[i])
-        .collect();
+pub(super) fn intrinsic_mana_text(mana: u8) -> String {
+    let symbols: Vec<&str> = mana_symbols(mana).collect();
     match symbols.as_slice() {
         [one] => format!("{{T}}: Add {one}."),
         [a, b] => format!("{{T}}: Add {a} or {b}."),

@@ -348,7 +348,7 @@ pub use engine::{
 pub use game::Game;
 pub use interpret::choices;
 pub use keywords::flashback::{granted_cost as granted_flashback, paid as flashback_paid};
-pub use mana::{mana_contribution, offers_life_for_mana, takes_last_life};
+pub use mana::{changed_land_mana, mana_contribution, offers_life_for_mana, takes_last_life};
 pub use reference::{check_references, position_key};
 pub use resolution::Resolution;
 pub use sba::check as check_state_based_actions;
