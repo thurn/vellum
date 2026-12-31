@@ -443,11 +443,19 @@ impl Ctx {
                 &format!(" on top of {library} in any order"),
             )],
             // Another player orders them, so the cards are one player's.
-            LibraryPosition::TopAnyOrderByController => vec![self.acts(
-                ("put", "puts"),
-                objects,
-                " on top of that player's library in any order",
-            )],
+            LibraryPosition::TopAnyOrderByController => {
+                // "Cards from an opponent's graveyard on top of their library".
+                let theirs = matches!(objects, Objects::Target(n)
+                    if self.targets.get(n.index()).is_some_and(|spec| {
+                        spec.filter == crate::Filter::Owned(&crate::Players::EachOpponent)
+                    }));
+                let whose = if theirs { "their" } else { "that player's" };
+                vec![self.acts(
+                    ("put", "puts"),
+                    objects,
+                    &format!(" on top of {whose} library in any order"),
+                )]
+            }
             // "Put all creatures on the bottom of their owners' libraries": the owners
             // arranging them is the rule (CR 401.4), which the card does not say.
             LibraryPosition::Bottom | LibraryPosition::BottomAnyOrder => vec![self.acts(

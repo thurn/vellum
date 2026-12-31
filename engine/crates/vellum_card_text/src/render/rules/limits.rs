@@ -25,6 +25,16 @@ impl Ctx {
         )
     }
 
+    /// Whether the face is an Aura with "enchant creature you control".
+    fn enchants_your_creature(&self) -> bool {
+        let yours = crate::target::TargetSpec::permanent(crate::phrases::creature_you_control());
+        self.face.is_some_and(|face| {
+            face.abilities.iter().any(|ability| {
+                ability.kind() == crate::AbilityKind::Spell && ability.targets() == [yours]
+            })
+        })
+    }
+
     /// "[Objects] don't untap during their controllers' untap steps".
     pub(super) fn stays_tapped(&mut self, what: Governed, objects: Objects) -> String {
         // "Islands don't untap during their controllers' untap steps."
@@ -41,8 +51,9 @@ impl Ctx {
             let permanents = self.banned_creatures(objects);
             return format!("{permanents} don't untap during their controllers' untap steps");
         }
-        // An Aura may be on another player's permanent, "this creature" is always yours.
-        let whose = if objects == Objects::AttachedTo {
+        // An Aura may be on another player's permanent, "this creature" is always yours. One
+        // that can only enchant your creature leaves it when control changes (CR 704.5m).
+        let whose = if objects == Objects::AttachedTo && !self.enchants_your_creature() {
             "its controller's"
         } else {
             "your"
