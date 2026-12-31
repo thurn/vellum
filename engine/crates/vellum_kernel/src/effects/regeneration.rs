@@ -12,19 +12,43 @@
 //! [CR 701.19b]: https://yawgatog.com/resources/magic-rules/#R70119b
 //!
 //! A shield may name an ability that says what follows when that shield is used: "When it
-//! regenerates this way, put a +1/+1 counter on it." The rules carry it out, and it is lost with a
-//! shield that expires unused.
+//! regenerates this way, put a +1/+1 counter on it." It may also keep a player for that ability to
+//! name: "When it regenerates this way, that player may draw a card" ([`RegenerationRider`]). The rules
+//! carry it out, and it is lost with a shield that expires unused.
 //!
 //! Implements: none. Stores regeneration shields and consumes them when called by the rules.
 
 use std::cell::Cell;
 
-use crate::layout::Layout;
+use crate::ids::Seat;
+use crate::layout::{Layout, Small};
 use crate::reference::Permanent;
+use crate::relayout::Relayout as _;
 use crate::stack::{AbilityRef, TriggeredAbility};
 use crate::state::State;
 
 use super::{Affects, ContinuousEffect, Kinds, Payload};
+
+/// What follows when a regeneration shield is used
+/// ([`vellum_card::Effect::RegenerateThen`]).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub struct RegenerationRider<L: Layout = Small> {
+    /// The ability that says what follows.
+    pub of: AbilityRef<L, TriggeredAbility>,
+    /// The player the ability names as [`vellum_card::Players::ThatPlayer`], fixed as the shield was
+    /// made. Two shields of one ability may each keep a different player.
+    pub player: Option<Seat>,
+}
+
+impl<L: Layout> RegenerationRider<L> {
+    /// The same rider in another layout.
+    pub(super) fn relayout<M: Layout>(&self) -> RegenerationRider<M> {
+        RegenerationRider {
+            of: self.of.relayout(),
+            player: self.player,
+        }
+    }
+}
 
 impl<L: Layout> State<L> {
     /// Whether a regeneration shield is on `permanent`. With no shield on any permanent, one
@@ -43,11 +67,11 @@ impl<L: Layout> State<L> {
     }
 
     /// What each regeneration shield on `permanent` does as it is used, in the order the shields
-    /// began: the ability that says so, or `None` for a shield that only regenerates.
+    /// began: its rider, or `None` for a shield that only regenerates.
     pub fn regeneration_shields(
         &self,
         permanent: Permanent<L>,
-    ) -> impl Iterator<Item = Option<AbilityRef<L, TriggeredAbility>>> + '_ {
+    ) -> impl Iterator<Item = Option<RegenerationRider<L>>> + '_ {
         let affected = Affects::object(permanent.into());
         (self.effects.of(Kinds::REGENERATION).iter()).filter_map(move |e| {
             if let Payload::Regeneration(then) = e.payload
@@ -69,7 +93,7 @@ impl<L: Layout> State<L> {
     pub fn use_regeneration_shield(
         &mut self,
         permanent: Permanent<L>,
-        then: Option<AbilityRef<L, TriggeredAbility>>,
+        then: Option<RegenerationRider<L>>,
     ) -> bool {
         let affected = Affects::object(permanent.into());
         let shield = |e: &ContinuousEffect<L>| {

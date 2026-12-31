@@ -2,7 +2,9 @@
 //! phased out, attached, prepared or regenerating.
 
 use crate::continuous::{Duration, Governed, ManaChange, Modification, RuleChange, When};
-use crate::effect::{Amount, ByChoice, ChoiceEffect, Effect, KeywordEffect, Objects, Players};
+use crate::effect::{
+    Amount, ByChoice, ChoiceEffect, Effect, KeywordEffect, Objects, Players, RegenerateThen,
+};
 use crate::filter::Filter;
 use crate::index::AbilityIx;
 
@@ -257,10 +259,25 @@ pub const fn regenerate(objects: Objects) -> Effect {
 /// activations make two shields, another shield does nothing more, and one that expires unused does
 /// nothing. Skeleton Scavengers, Debt of Loyalty.
 pub const fn regenerate_then(objects: Objects, then: u8) -> Effect {
-    Effect::RegenerateThen {
+    Effect::RegenerateThen(RegenerateThen {
         objects,
         then: AbilityIx::new(then),
-    }
+        player: None,
+    })
+}
+
+/// [`regenerate_then`] whose shield keeps `player`, settled as this instruction is reached (see
+/// [CR 608.2h]), as in "Choose target opponent. Regenerate this creature. When it regenerates this
+/// way, that player may draw a card." The ability at `then` names that player as
+/// [`Players::ThatPlayer`]. Each activation makes a shield with a player of its own. Soldevi Sentry.
+///
+/// [CR 608.2h]: https://yawgatog.com/resources/magic-rules/#R6082h
+pub const fn regenerate_then_for(objects: Objects, then: u8, player: Players) -> Effect {
+    Effect::RegenerateThen(RegenerateThen {
+        objects,
+        then: AbilityIx::new(then),
+        player: Some(player),
+    })
 }
 
 /// [`Effect::RemoveAllDamage`]: "all damage already dealt to [permanents] is healed", the removal

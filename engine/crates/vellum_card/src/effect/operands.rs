@@ -247,7 +247,6 @@ impl Effect {
             }
             | Effect::Destroy { objects, .. }
             | Effect::Regenerate(objects)
-            | Effect::RegenerateThen { objects, .. }
             | Effect::RemoveAllDamage(objects)
             | Effect::Tap(objects)
             | Effect::Untap(objects)
@@ -601,6 +600,12 @@ impl Effect {
                     Some(object) => Operands::of_objects(object),
                     None => Operands::NONE,
                 }
+            },
+            Effect::RegenerateThen(crate::RegenerateThen {
+                objects, player, ..
+            }) => Operands {
+                players: player.as_ref(),
+                ..Operands::of_objects(objects)
             },
             Effect::Delay {
                 carrying,

@@ -226,7 +226,7 @@ impl Scope<'_> {
                 ManaGain::InAnyCombination { colors, .. }
                 | ManaGain::KeptInColors(crate::KeptManaInColors { colors, .. }),
             ) if !colors.is_multicolored() => Err(Malformed::ManaCombination),
-            Effect::RegenerateThen { then, .. } => {
+            Effect::RegenerateThen(crate::RegenerateThen { then, .. }) => {
                 crate::check::regeneration::rider(self.face.abilities, *then)
             }
             Effect::ExtraTurn(_, Some(ability)) => self.in_extra_turn(*ability),

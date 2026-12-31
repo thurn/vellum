@@ -16,11 +16,12 @@ use crate::game::Game;
 use crate::layout::{Layout, Queue};
 use crate::replacement::event::{self, Sink};
 use crate::replacement::umbra_armor::{self, Cause};
-use crate::state::{AbilityRef, CounterKind, RuleKind, State, TriggeredAbility};
+use crate::state::{CounterKind, RuleKind, State};
 use crate::table::{Capability, GameTable};
 use vellum_card::prompt::Purpose;
 use vellum_card::{Prompt, Regeneration, Types};
 use vellum_kernel::Number as _;
+use vellum_kernel::effects::RegenerationRider;
 use vellum_kernel::reference::{Permanent, Permanents};
 
 /// Of `permanents`, which a destruction would put into their owners' graveyards, those still
@@ -218,7 +219,7 @@ pub(super) fn regenerate<L: Layout>(
     t: &GameTable,
     sink: &mut Sink<L>,
     permanent: Permanent<L>,
-    then: Option<AbilityRef<L, TriggeredAbility>>,
+    then: Option<RegenerationRider<L>>,
 ) -> Result<(), Full> {
     let used = s.use_regeneration_shield(permanent, then);
     debug_assert!(used, "a permanent regenerated with no shield");

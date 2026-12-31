@@ -164,8 +164,14 @@ pub(super) fn local(effect: &'static Effect) -> Vec<(Kind, String, Effect)> {
         }
         Effect::Counter(o) => objects_of(o, Effect::Counter, &mut add),
         Effect::Regenerate(o) => objects_of(o, Effect::Regenerate, &mut add),
-        Effect::RegenerateThen { objects, then } => {
-            objects_of(objects, |objects| Effect::RegenerateThen { objects, then }, &mut add);
+        Effect::RegenerateThen(vellum_card::RegenerateThen { objects, then, player }) => {
+            let following = |objects, player| {
+                Effect::RegenerateThen(vellum_card::RegenerateThen { objects, then, player })
+            };
+            objects_of(objects, |objects| following(objects, player), &mut add);
+            for (name, other) in player.map_or_default(recipients) {
+                add(Kind::EffectPlayers, name, following(objects, Some(other)));
+            }
             let plain = Effect::Regenerate(objects);
             add(Kind::Regeneration, "nothing follows".to_owned(), plain);
         }

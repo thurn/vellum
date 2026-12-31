@@ -100,6 +100,7 @@ pub use prevention::{
     ShieldFilter, ShieldFollow, ShieldLimit, ShieldRider, ShieldScope, SourcePlayerRider,
     SourceRider,
 };
+pub use regeneration::RegenerationRider;
 pub use replacing::{LastingReplacement, LastingReplacementAt};
 use sets::Sets;
 pub use sets::{LockedIn, SETS};
@@ -147,9 +148,9 @@ pub enum Continuous<L: Layout = Small> {
     Cast(ObjectRef<L>, Permission),
     /// Changes what the spell costs.
     Cost(Spell<L>, CostChange),
-    /// A regeneration shield on the permanent, and the ability that says what follows when that
-    /// shield is used ([`regeneration`]).
-    Regeneration(Permanent<L>, Option<AbilityRef<L, TriggeredAbility>>),
+    /// A regeneration shield on the permanent, and what follows when that shield is used
+    /// ([`regeneration`]).
+    Regeneration(Permanent<L>, Option<RegenerationRider<L>>),
     /// A prevention shield on a player or a permanent ([`prevention`]).
     Prevent(Subject<L>, Shield<L>),
     /// A copy effect: the object has these copiable values (see [CR 707.2]): "When copying an
@@ -364,7 +365,7 @@ pub enum Payload<L: Layout = Small> {
     /// Changes what the affected spell costs.
     Cost(CostChange),
     /// Replaces the next destruction of the affected permanent ([`regeneration`]).
-    Regeneration(Option<AbilityRef<L, TriggeredAbility>>),
+    Regeneration(Option<RegenerationRider<L>>),
     /// Prevents damage to the affected player or permanent ([`prevention`]).
     Prevent(Shield<L>),
     /// Gives the affected object these copiable values ([`copy`]).

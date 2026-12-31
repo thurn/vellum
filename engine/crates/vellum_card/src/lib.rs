@@ -123,9 +123,10 @@ pub use effect::{
     JointChoice, KeepEffect, KeptManaInColors, KeywordEffect, LibraryOrder, LibraryPosition,
     LibraryRest, LinkedChoice, ManaGain, ManaInColorsOf, Manifest, NextSpellFlash, NextTime,
     Objects, OneColorTerms, OwnRecipient, PaidAmount, Parity, PermitStatus, PickLimit, Players,
-    PreventSide, Prevention, PutOnto, Quality, Recipients, Regeneration, ReplacementRoll, Roll,
-    SizedTokens, Span, StackEffect, Stop, Taken, Tally, TargetChange, Throw, TimeOfDay,
-    TransformedAttached, TurnDeed, TurnPoint, TwoColorMana, UpkeepAction, UpkeepLimit, ZoneMoves,
+    PreventSide, Prevention, PutOnto, Quality, Recipients, RegenerateThen, Regeneration,
+    ReplacementRoll, Roll, SizedTokens, Span, StackEffect, Stop, Taken, Tally, TargetChange, Throw,
+    TimeOfDay, TransformedAttached, TurnDeed, TurnPoint, TwoColorMana, UpkeepAction, UpkeepLimit,
+    ZoneMoves,
 };
 pub use effect::{
     ByType, CastBudget, Choose, ChooseTotal, LeftRight, NumberRank, PERMANENT_TYPE_FILTERS, PutTo,

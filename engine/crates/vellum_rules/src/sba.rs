@@ -32,7 +32,7 @@ use crate::ids::Seat;
 use crate::layout::{Layout, PerPlayer, Table};
 use crate::replacement;
 use crate::replacement::event::{self, Entry, Event, LossCause, Reason, Sink};
-use crate::state::{Derived, Object, Pending, RuleKind, State, Zone};
+use crate::state::{Derived, Object, Pending, RuleKind, SavedBy, State, Zone};
 use crate::table::{Capabilities, Capability, GameTable};
 use vellum_card::Regeneration;
 
@@ -65,7 +65,7 @@ fn check_with<L: Layout>(
     s: &mut State<L>,
     t: &GameTable,
     sink: &mut Sink<L>,
-    chosen: &[(L::Slot, Option<L::Slot>)],
+    chosen: &[(L::Slot, SavedBy<L>)],
 ) -> Result<bool, Full> {
     if losses::check_losses(s, t, sink)? {
         return Ok(true);
@@ -226,7 +226,7 @@ fn perform<L: Layout>(
     tokens: Bitboard<L::Slot>,
     Extra { loose, sacrifices }: Extra<L>,
     legends: bool,
-    chosen: &[(L::Slot, Option<L::Slot>)],
+    chosen: &[(L::Slot, SavedBy<L>)],
     exile: Option<Bitboard<L::Slot>>,
 ) -> Result<bool, Full> {
     let replaces = t.can(Capability::ReplacesDestruction);

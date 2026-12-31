@@ -17566,5 +17566,29 @@
     "card": "In the Eye of Chaos",
     "scenario": "generated 4: cast a matching spell on the battlefield",
     "gap": "XMage asks no yes-or-no question before the payment of {X}, so the script's answer of no is left unused (\"found [No]\"). Forge plays the scenario, and XMage plays the card's other scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Soldevi Sentry",
+    "scenario": "each shield lets the opponent chosen for its own activation draw",
+    "gap": "XMage uses the first of two shields that one permanent's ability made without asking which, so the answer the script queues is never used. It plays the scenario with one shield at a time."
+  },
+  {
+    "oracle": "forge",
+    "card": "Soldevi Sentry",
+    "scenario": "each shield lets the opponent chosen for its own activation draw",
+    "gap": "The harness matches a choice among replacement effects by the card that hosts each, and both shields have the same one, so it cannot tell which opponent's shield the script names. It plays the scenario with one shield at a time."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Soldevi Sentry",
+    "scenario": "its controller chooses among its shields as damage destroys it",
+    "gap": "XMage uses the first of two shields that one permanent's ability made without asking which, so the answer the script queues is never used. It plays the scenario with one shield at a time."
+  },
+  {
+    "oracle": "forge",
+    "card": "Soldevi Sentry",
+    "scenario": "its controller chooses among its shields as damage destroys it",
+    "gap": "The harness matches a choice among replacement effects by the card that hosts each, and both shields have the same one, so it cannot tell which opponent's shield the script names. It plays the scenario with one shield at a time."
   }
 ]

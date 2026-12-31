@@ -47,7 +47,7 @@ pub(super) fn walked_capabilities(effect: &Effect) -> Capabilities {
                 ))
         ) {
             walked.set(walked.get() | Capability::SkipsUntap.bit());
-        } else if matches!(instruction, Effect::RegenerateThen { .. }) {
+        } else if matches!(instruction, Effect::RegenerateThen(_)) {
             // Which of several shields applies is a choice (see CR 616.1).
             walked.set(walked.get() | Capability::ReplacesDestruction.bit());
         } else if let Effect::ReplaceDamage {
