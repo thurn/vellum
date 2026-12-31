@@ -177,6 +177,25 @@ impl Ctx {
                     let thing = with_article(&self.one_of_counted(*objects));
                     return Some(format!("there's {thing}"));
                 }
+                // "Another creature is on the battlefield", asked when a creature dies: the
+                // one that died is in a graveyard.
+                if n == 1
+                    && comparison == Comparison::AtLeast
+                    && self.trigger.is_some_and(|trigger| {
+                        trigger.event == crate::TriggerEvent::Dies
+                            && matches!(
+                                (trigger.subject, objects),
+                                (
+                                    crate::Subject::A(died),
+                                    Objects::All { zone: Zone::Battlefield, filter },
+                                ) if died == *filter
+                            )
+                    })
+                {
+                    let noun = self.one_of_counted(*objects);
+                    let noun = noun.trim_end_matches(" on the battlefield");
+                    return Some(format!("another {noun} is on the battlefield"));
+                }
                 // "There is a Mountain on the battlefield": one anywhere on it.
                 if n == 1
                     && comparison == Comparison::AtLeast

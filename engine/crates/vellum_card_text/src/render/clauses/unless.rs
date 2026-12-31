@@ -34,7 +34,21 @@ pub(super) fn unless(condition: Condition, then: &Effect) -> Option<&'static Con
         return Some(inner);
     }
     match (inner, then) {
+        // "~ deals 2 damage to that player unless one of their opponents was dealt damage this
+        // turn."
         (
+            Condition::Compare(
+                Amount::Tally(
+                    Players::EachOther(Players::ThatPlayer),
+                    crate::Tally::DealtDamage,
+                    crate::Span::ThisTurn,
+                ),
+                Comparison::AtLeast,
+                Amount::Fixed(1),
+            ),
+            Effect::DealDamage { .. },
+        )
+        | (
             Condition::Compare(
                 Amount::Tally(_, crate::Tally::AttackersDeclared, crate::Span::ThisTurn),
                 Comparison::AtLeast,

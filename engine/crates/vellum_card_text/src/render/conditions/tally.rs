@@ -602,6 +602,16 @@ impl Ctx {
                 if positive { "a player" } else { "no player" }.to_owned(),
                 "was",
             ),
+            // In a free-for-all, everyone else is that player's opponent (CR 806.1).
+            Players::EachOther(Players::ThatPlayer) => (
+                if positive {
+                    "one of their opponents"
+                } else {
+                    "none of their opponents"
+                }
+                .to_owned(),
+                "was",
+            ),
             Players::You => ("you".to_owned(), if positive { "were" } else { "weren't" }),
             other @ (Players::Target(_)
             | Players::YouAndTarget(_)

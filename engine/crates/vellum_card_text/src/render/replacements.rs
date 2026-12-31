@@ -552,6 +552,10 @@ impl Ctx {
             (Replaced::DestroyedMatching(&objects), Rewrite::Instead) => {
                 vec![self.instead_of_destroying_another(objects, ability)]
             }
+            // A card moved into a library without shuffling goes on top of it.
+            (Replaced::ThisDies, Rewrite::ToZone(Zone::Library)) => vec![format!(
+                "if {this} would die, put it on top of its owner's library instead"
+            )],
             (Replaced::ThisDies, Rewrite::ToZone(instead)) => vec![would_die(&this, instead)],
             (Replaced::ThisLeaves, Rewrite::ToZone(Zone::Exile)) => vec![format!(
                 "if {this} would leave the battlefield, exile it instead of putting it anywhere \

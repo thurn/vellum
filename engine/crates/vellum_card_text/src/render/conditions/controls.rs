@@ -294,8 +294,15 @@ impl Ctx {
             let noun = self
                 .noun(filter, Kind::Permanent)
                 .indefinite(Kind::Permanent);
-            let noun = noun.strip_suffix(" an opponent controls")?;
-            Some(format!("an opponent controls {noun}"))
+            if let Some(noun) = noun.strip_suffix(" an opponent controls") {
+                return Some(format!("an opponent controls {noun}"));
+            }
+            // "An opponent controls a creature with power 4 or greater": one permanent, so one
+            // opponent.
+            [" an opponent controls", " your opponents control"]
+                .into_iter()
+                .find(|said| noun.contains(said))
+                .map(|said| format!("an opponent controls {}", noun.replacen(said, "", 1)))
         } else {
             None
         }
@@ -491,5 +498,14 @@ fn changes_own_counters(effect: &Effect) -> Option<crate::CounterKind> {
             effects.iter().find_map(changes_own_counters)
         }
         _ => None,
+    }
+}
+
+/// The negation of what [`Ctx::controls_one`] says: `said` becomes `negated`, and "an opponent
+/// controls" becomes "no opponent controls".
+pub(super) fn without_control(controls: &str, said: &str, negated: &str) -> String {
+    match controls.strip_prefix("an opponent controls") {
+        Some(rest) => format!("no opponent controls{rest}"),
+        None => controls.replacen(said, negated, 1),
     }
 }

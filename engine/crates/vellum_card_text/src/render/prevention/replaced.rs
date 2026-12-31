@@ -1,6 +1,7 @@
 //! How lasting effects and static abilities replace or prevent damage: "prevent all combat
 //! damage that would be dealt to this creature", "it deals double that damage instead".
 
+use super::super::filters::zone_of;
 use super::super::Ctx;
 use super::super::another::another;
 use super::super::filters::Kind;
@@ -412,8 +413,14 @@ impl Ctx {
             self.one_damaged(*one)
         } else {
             // "A creature you control", not "a creature source you control".
-            self.noun(matching.source, Kind::Source)
-                .indefinite(Kind::Source)
+            // "A red spell", of a source that must be on the stack.
+            let kind = if zone_of(matching.source) == Some(crate::Zone::Stack) {
+                Kind::Spell
+            } else {
+                Kind::Source
+            };
+            self.noun(matching.source, kind)
+                .indefinite(kind)
                 .replace(" creature source", " creature")
         };
         let source = another(matching.source, source);
