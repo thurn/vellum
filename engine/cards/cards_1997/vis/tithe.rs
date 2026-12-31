@@ -31,11 +31,7 @@ pub static CARD: CardDef = Printed::Tithe
                 count: Amount::Fixed(2),
                 found: Found::RevealToHand,
             },
-            &search(
-                you(),
-                Filter::Subtype(Subtype::Plains),
-                Found::RevealToHand,
-            ),
+            &search(you(), Filter::Subtype(Subtype::Plains), Found::RevealToHand),
         ))])
     .card();
 

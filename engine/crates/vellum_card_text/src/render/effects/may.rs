@@ -514,8 +514,8 @@ impl Ctx {
 /// "You may tap target creature": you tap it yourself, so nothing is had done.
 fn done_by_you(effect: &Effect) -> bool {
     matches!(
-                effect,
-                Effect::Tap(_)
+        effect,
+        Effect::Tap(_)
                     | Effect::ExchangeControl(..)
                     | Effect::ExchangeRulesText(..)
                     // "You may goad target creature": you are the one who goads it.
@@ -533,7 +533,7 @@ fn done_by_you(effect: &Effect) -> bool {
                     | Effect::Choice(crate::ChoiceEffect::Counters(
                         crate::CounterChoice::MoveAnyNumber { .. }
                     ))
-            )
+    )
 }
 
 /// The verbs of "may have it ..." in their bare form: "you may have target creature get +2/+0

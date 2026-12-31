@@ -23,7 +23,10 @@ pub static CARD: CardDef = Printed::Contempt
         )
         .effect(&delay_with(2, Objects::TriggeredOn)),
         Ability::triggered(&Trigger::step(TurnStep::EndOfCombat, Players::EachPlayer).next())
-            .effect(&return_to_hand(Objects::And(&Objects::Carried, &Objects::This))),
+            .effect(&return_to_hand(Objects::And(
+                &Objects::Carried,
+                &Objects::This,
+            ))),
     ])
     .wordings(&[Wording::of(1).refers(&[(1, Reference::It), (2, Reference::Name)])])
     .card();

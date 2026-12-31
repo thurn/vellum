@@ -14,9 +14,8 @@ use crate::prelude::*;
 pub static CARD: CardDef = Printed::WallOfNets
     .keywords(Keywords::DEFENDER)
     .abilities(&[
-        Ability::triggered(&Trigger::step(TurnStep::EndOfCombat, Players::EachPlayer)).effect(
-            &exile_linked(Objects::BlockedEarlierBy(&Objects::This)),
-        ),
+        Ability::triggered(&Trigger::step(TurnStep::EndOfCombat, Players::EachPlayer))
+            .effect(&exile_linked(Objects::BlockedEarlierBy(&Objects::This))),
         Ability::triggered(&Trigger::LEAVES).effect(&return_to_battlefield(exiled_with_this())),
     ])
     .wordings(&[Wording::of(1).refers(&[(1, Reference::It)])])
