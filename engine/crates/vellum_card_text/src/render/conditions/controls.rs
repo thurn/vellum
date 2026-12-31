@@ -246,7 +246,7 @@ impl Ctx {
         if let Objects::InZoneOf {
             zone: Zone::Battlefield,
             players: &Players::ThatPlayer,
-            filter,
+            filter: filter @ Filter::SubtypeWord(_),
         } = objects
         {
             let noun = self
