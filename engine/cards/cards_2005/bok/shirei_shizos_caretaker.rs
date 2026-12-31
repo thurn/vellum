@@ -30,3 +30,28 @@ pub static CARD: CardDef = Printed::ShireiShizosCaretaker
         ),
     ])
     .card();
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("A small creature that dies returns at the next end step")
+                .battlefield(P0, &[Card::ShireiShizosCaretaker, Card::LlanowarElves])
+                .interaction(&[Card::LightningBolt])
+                .hand(P1, &[Card::LightningBolt])
+                .battlefield(P1, &[Card::Mountain])
+                .actions(&[
+                    THEM.casts(Card::LightningBolt),
+                    THEM.chooses(DecisionKind::Target, Card::LlanowarElves),
+                    Resolve,
+                    Resolve,
+                    ME.controls(Card::LlanowarElves, 0),
+                    advance_to(1, TurnStep::End),
+                    Resolve,
+                    ME.yes(),
+                    ME.controls(Card::LlanowarElves, 1),
+                ]),
+        ];
+}

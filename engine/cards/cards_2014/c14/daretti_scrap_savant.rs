@@ -56,5 +56,32 @@ pub static CARD: CardDef = Printed::DarettiScrapSavant
 pub mod scenarios {
     use crate::prelude::*;
 
-    pub const SCENARIOS: &[Scenario] = &[];
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("The emblem returns a destroyed artifact at the next end step")
+                .permanents(
+                    P0,
+                    &[
+                        Permanent::new(Card::DarettiScrapSavant)
+                            .counters(CounterKind::Loyalty, 11),
+                        Permanent::new(Card::Ornithopter),
+                    ],
+                )
+                .interaction(&[Card::LightningBolt])
+                .hand(P1, &[Card::LightningBolt])
+                .battlefield(P1, &[Card::Mountain])
+                .actions(&[
+                    ME.activates(Card::DarettiScrapSavant, 2),
+                    Resolve,
+                    ME.passes(),
+                    THEM.casts(Card::LightningBolt),
+                    THEM.chooses(DecisionKind::Target, Card::Ornithopter),
+                    Resolve,
+                    Resolve,
+                    ME.controls(Card::Ornithopter, 0),
+                    advance_to(1, TurnStep::End),
+                    Resolve,
+                    ME.controls(Card::Ornithopter, 1),
+                ]),
+        ];
 }
