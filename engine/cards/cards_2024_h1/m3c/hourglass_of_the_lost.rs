@@ -44,7 +44,12 @@ pub mod scenarios {
     pub const SCENARIOS: &[Scenario] =
         &[
             Scenario::new("Hourglass of the Lost at no time counters returns Mox Amber")
-                .interaction(&[Card::MoxAmber, Card::Memnite, Card::SolRing, Card::SerraAscendant])
+                .interaction(&[
+                    Card::MoxAmber,
+                    Card::Memnite,
+                    Card::SolRing,
+                    Card::SerraAscendant,
+                ])
                 .seed(0)
                 .at(1, P0, TurnStep::PrecombatMain)
                 .battlefield(P0, &[Card::HourglassOfTheLost])
@@ -62,10 +67,6 @@ pub mod scenarios {
                 .library(P0, &[Card::Island; 20])
                 .library(P1, &[Card::Island; 20])
                 .actions(&[
-                    Action::AdvanceTo {
-                        turn: 1,
-                        step: TurnStep::PrecombatMain,
-                    },
                     Action::activate(P0, Card::HourglassOfTheLost, 1),
                     Action::AdvanceTo {
                         turn: 1,

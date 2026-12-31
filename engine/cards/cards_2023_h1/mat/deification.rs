@@ -159,7 +159,12 @@ pub mod scenarios {
         Scenario::new(
             "Deification keeps one loyalty on the chosen planeswalker under Lightning Bolt",
         )
-        .interaction(&[Card::ChandraDressedToKill, Card::TibaltTheFiendBlooded, Card::Memnite, Card::LightningBolt])
+        .interaction(&[
+            Card::ChandraDressedToKill,
+            Card::TibaltTheFiendBlooded,
+            Card::Memnite,
+            Card::LightningBolt,
+        ])
         .seed(0)
         .at(1, P0, TurnStep::PrecombatMain)
         .battlefield(
@@ -189,8 +194,6 @@ pub mod scenarios {
         .library(P0, &[Card::Island; 20])
         .library(P1, &[Card::Island; 20])
         .actions(&[
-            Action::pass(P0),
-            Action::pass(P0),
             Action::cast(P0, Card::Deification),
             Action::pass(P0),
             Action::answer(
@@ -234,7 +237,12 @@ pub mod scenarios {
             }),
         ]),
         Scenario::new("Deification keeps one loyalty on Tibalt under Burn Down the House")
-            .interaction(&[Card::ChandraDressedToKill, Card::TibaltTheFiendBlooded, Card::Memnite, Card::BurnDownTheHouse])
+            .interaction(&[
+                Card::ChandraDressedToKill,
+                Card::TibaltTheFiendBlooded,
+                Card::Memnite,
+                Card::BurnDownTheHouse,
+            ])
             .seed(0)
             .at(1, P0, TurnStep::PrecombatMain)
             .battlefield(

@@ -172,10 +172,6 @@ pub mod scenarios {
             .library(P0, &[Card::Island; 20])
             .library(P1, &[Card::Island; 20])
             .actions(&[
-                Action::pass(P0),
-                Action::pass(P0),
-                Action::pass(P0),
-                Action::pass(P0),
                 Action::choose(P0, DecisionKind::Attacker, Card::PheliaExuberantShepherd),
                 Action::answer(P0, DecisionKind::Attacker, Pick::Done),
                 Action::answer(P0, DecisionKind::TargetCount, Pick::Number { n: 1 }),
@@ -226,10 +222,6 @@ pub mod scenarios {
             .library(P0, &[Card::Island; 20])
             .library(P1, &[Card::Island; 20])
             .actions(&[
-                Action::pass(P0),
-                Action::pass(P0),
-                Action::pass(P0),
-                Action::pass(P0),
                 Action::choose(P0, DecisionKind::Attacker, Card::PheliaExuberantShepherd),
                 Action::answer(P0, DecisionKind::Attacker, Pick::Done),
                 Action::answer(P0, DecisionKind::TargetCount, Pick::Number { n: 1 }),

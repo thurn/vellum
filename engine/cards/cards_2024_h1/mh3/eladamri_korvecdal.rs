@@ -83,8 +83,6 @@ pub mod scenarios {
     )
     .library(P1, &[Card::Island; 20])
     .actions(&[
-        Action::pass(P0),
-        Action::pass(P0),
         Action::activate(P0, Card::EladamriKorvecdal, 2),
         Action::choose(P0, DecisionKind::ChooseObject, Card::Memnite),
         Action::AdvanceTo {
