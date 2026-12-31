@@ -14,8 +14,10 @@ const SU_CHI: &[Scenario] = &[
         .library(P0, &[names::ISLAND; 20])
         .library(P1, &[names::ISLAND; 20])
         .actions(&[
-            Action::pass(P0),
-            Action::pass(P0),
+            Action::AdvanceTo {
+                turn: 1,
+                step: TurnStep::PrecombatMain,
+            },
             Action::activate(P0, names::SAGE_OF_LAT_NAM, 0),
             Action::cast(P0, names::ANVILWROUGHT_RAPTOR),
             Action::pass(P0),
@@ -67,9 +69,10 @@ const SU_CHI: &[Scenario] = &[
         .actions(&[
             Action::cast(P0, names::EPHEMERATE),
             Action::choose(P0, DecisionKind::Target, names::SU_CHI),
-            Action::pass(P0),
-            Action::pass(P0),
-            Action::pass(P0),
+            Action::AdvanceTo {
+                turn: 1,
+                step: TurnStep::PrecombatMain,
+            },
             Action::activate(P0, names::SAGE_OF_LAT_NAM, 0),
             Action::cast(P0, names::ANVILWROUGHT_RAPTOR),
             Action::pass(P0),
@@ -202,8 +205,10 @@ const PHYREXIAN_VAULT: &[Scenario] =
         .library(P0, &[names::ISLAND; 20])
         .library(P1, &[names::ISLAND; 20])
         .actions(&[
-            Action::pass(P0),
-            Action::pass(P0),
+            Action::AdvanceTo {
+                turn: 1,
+                step: TurnStep::PrecombatMain,
+            },
             Action::activate(P0, names::PHYREXIAN_VAULT, 0),
             Action::choose(P0, DecisionKind::ChooseObject, names::GRIZZLY_BEARS),
             Action::answer(P0, DecisionKind::YesNo, Pick::Yes),
@@ -241,15 +246,19 @@ const LIGHTNING_BOLT: &[Scenario] = &[
         .battlefield(P1, &[names::ORNITHOPTER])
         .library(P1, &[names::ISLAND; 20])
         .actions(&[
-            Action::pass(P0),
-            Action::pass(P0),
+            Action::AdvanceTo {
+                turn: 1,
+                step: TurnStep::PrecombatMain,
+            },
             Action::cast(P0, names::SHOWSTOPPER),
             Action::pass(P0),
             Action::pass(P0),
             Action::pass(P0),
             Action::answer(P0, DecisionKind::Attacker, Pick::Done),
-            Action::pass(P0),
-            Action::pass(P0),
+            Action::AdvanceTo {
+                turn: 1,
+                step: TurnStep::PostcombatMain,
+            },
             Action::cast(P0, names::LIGHTNING_BOLT),
             Action::choose(P0, DecisionKind::Target, names::SILVERCOAT_LION),
             Action::AdvanceTo {
@@ -305,16 +314,20 @@ const LIGHTNING_BOLT: &[Scenario] = &[
         .library(P0, &[names::ISLAND; 20])
         .library(P1, &[names::ISLAND; 20])
         .actions(&[
-            Action::pass(P0),
-            Action::pass(P0),
+            Action::AdvanceTo {
+                turn: 1,
+                step: TurnStep::PrecombatMain,
+            },
             Action::activate(P0, names::SWIFTFOOT_BOOTS, 1),
             Action::choose(P0, DecisionKind::Target, names::SILVERCOAT_LION),
             Action::pass(P0),
             Action::pass(P0),
             Action::pass(P0),
             Action::answer(P0, DecisionKind::Attacker, Pick::Done),
-            Action::pass(P0),
-            Action::pass(P0),
+            Action::AdvanceTo {
+                turn: 1,
+                step: TurnStep::PostcombatMain,
+            },
             Action::cast(P0, names::LIGHTNING_BOLT),
             Action::choose(P0, DecisionKind::Target, names::SILVERCOAT_LION),
             Action::pass(P0),
@@ -409,14 +422,18 @@ const SHOCK: &[Scenario] =
             .library(P0, &[names::ISLAND; 20])
             .library(P1, &[names::ISLAND; 20])
             .actions(&[
-                Action::pass(P0),
-                Action::pass(P0),
+                Action::AdvanceTo {
+                    turn: 1,
+                    step: TurnStep::PrecombatMain,
+                },
                 Action::cast(P0, names::CHANNELER_INITIATE),
                 Action::pass(P0),
                 Action::pass(P0),
                 Action::cast(P0, names::SUPERNATURAL_STAMINA),
-                Action::pass(P0),
-                Action::pass(P0),
+                Action::AdvanceTo {
+                    turn: 1,
+                    step: TurnStep::BeginningOfCombat,
+                },
                 Action::cast(P0, names::SHOCK),
                 Action::choose(P0, DecisionKind::Target, names::CHANNELER_INITIATE),
                 Action::AdvanceTo {
@@ -484,8 +501,10 @@ const TIDEHOLLOW_SCULLER: &[Scenario] =
                     card: Some(names::BLOODFLOW_CONNOISSEUR),
                     count: 1,
                 }),
-                Action::pass(P0),
-                Action::pass(P0),
+                Action::AdvanceTo {
+                    turn: 1,
+                    step: TurnStep::PrecombatMain,
+                },
                 Action::cast(P0, names::TIDEHOLLOW_SCULLER),
                 Action::pass(P0),
                 Action::pass(P0),
@@ -511,7 +530,10 @@ const TIDEHOLLOW_SCULLER: &[Scenario] =
                     card: names::TIDEHOLLOW_SCULLER,
                     count: 1,
                 }),
-                Action::pass(P0),
+                Action::AdvanceTo {
+                    turn: 1,
+                    step: TurnStep::PostcombatMain,
+                },
                 Action::cast(P0, names::LIGHTNING_BOLT),
                 Action::choose(P0, DecisionKind::Target, names::TIDEHOLLOW_SCULLER),
                 Action::AdvanceTo {
@@ -565,8 +587,10 @@ const VENGEFUL_TOWNSFOLK: &[Scenario] = &[Scenario::new(
 .library(P0, &[names::ISLAND; 20])
 .library(P1, &[names::ISLAND; 20])
 .actions(&[
-    Action::pass(P0),
-    Action::pass(P0),
+    Action::AdvanceTo {
+        turn: 1,
+        step: TurnStep::PrecombatMain,
+    },
     Action::activate(P0, names::BABA_LYSAGA_NIGHT_WITCH, 0),
     Action::choose(
         P0,
@@ -621,14 +645,15 @@ const SYNOD_CENTURION: &[Scenario] = &[Scenario::new(
 .library(P0, &[names::ISLAND; 20])
 .library(P1, &[names::ISLAND; 20])
 .actions(&[
-    Action::pass(P0),
-    Action::pass(P0),
+    Action::AdvanceTo {
+        turn: 1,
+        step: TurnStep::PrecombatMain,
+    },
     Action::cast(P0, names::SYNOD_CENTURION),
-    Action::pass(P0),
-    Action::pass(P0),
-    Action::pass(P0),
-    Action::pass(P0),
-    Action::pass(P0),
+    Action::AdvanceTo {
+        turn: 1,
+        step: TurnStep::PostcombatMain,
+    },
     Action::cast(P0, names::SHATTER),
     Action::choose(P0, DecisionKind::Target, names::DEMONS_HORN),
     Action::AdvanceTo {

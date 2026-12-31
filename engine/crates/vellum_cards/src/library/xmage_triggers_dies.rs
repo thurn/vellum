@@ -55,7 +55,10 @@ const DARING_DEMOLITION: &[Scenario] = &[Scenario::new(
     Action::cast(P0, names::TAMIYO_FIELD_RESEARCHER),
     Action::pass(P0),
     Action::answer(P0, DecisionKind::Attacker, Pick::Done),
-    Action::pass(P0),
+    Action::AdvanceTo {
+        turn: 2,
+        step: TurnStep::PrecombatMain,
+    },
     Action::cast(P1, names::OBLIVION_RING),
     Action::choose(P1, DecisionKind::Target, names::TAMIYO_FIELD_RESEARCHER),
     Action::cast(P1, names::DARING_DEMOLITION),
@@ -124,8 +127,10 @@ const ELENDA_THE_DUSK_ROSE: &[Scenario] =
             .battlefield(P1, &[names::SILVERCOAT_LION])
             .library(P1, &[names::ISLAND; 20])
             .actions(&[
-                Action::pass(P0),
-                Action::pass(P0),
+                Action::AdvanceTo {
+                    turn: 1,
+                    step: TurnStep::PrecombatMain,
+                },
                 Action::cast(P0, names::ELENDA_THE_DUSK_ROSE),
                 Action::pass(P0),
                 Action::pass(P0),
@@ -140,13 +145,10 @@ const ELENDA_THE_DUSK_ROSE: &[Scenario] =
                 Action::pass(P0),
                 Action::pass(P0),
                 Action::answer(P1, DecisionKind::Attacker, Pick::Done),
-                Action::pass(P0),
-                Action::pass(P0),
-                Action::pass(P1),
-                Action::pass(P0),
-                Action::pass(P0),
-                Action::pass(P0),
-                Action::pass(P0),
+                Action::AdvanceTo {
+                    turn: 3,
+                    step: TurnStep::PrecombatMain,
+                },
                 Action::cast(P0, names::LIGHTNING_BOLT),
                 Action::choose(P0, DecisionKind::Target, names::SILVERCOAT_LION),
                 Action::pass(P0),
@@ -213,15 +215,19 @@ const INFERNAL_SCARRING: &[Scenario] =
             .hand(P1, &[names::LIGHTNING_BOLT])
             .library(P1, &[names::ISLAND; 20])
             .actions(&[
-                Action::pass(P1),
-                Action::pass(P1),
+                Action::AdvanceTo {
+                    turn: 1,
+                    step: TurnStep::PrecombatMain,
+                },
                 Action::cast(P0, names::INFERNAL_SCARRING),
                 Action::pass(P1),
                 Action::pass(P1),
                 Action::pass(P1),
                 Action::answer(P0, DecisionKind::Attacker, Pick::Done),
-                Action::pass(P1),
-                Action::pass(P1),
+                Action::AdvanceTo {
+                    turn: 1,
+                    step: TurnStep::PostcombatMain,
+                },
                 Action::cast(P1, names::LIGHTNING_BOLT),
                 Action::choose(P1, DecisionKind::Target, names::SILVERCOAT_LION),
                 Action::pass(P0),
@@ -271,8 +277,10 @@ const BONDED_CONSTRUCT: &[Scenario] = &[
         .library(P0, &[names::ISLAND; 20])
         .library(P1, &[names::ISLAND; 20])
         .actions(&[
-            Action::pass(P0),
-            Action::pass(P0),
+            Action::AdvanceTo {
+                turn: 1,
+                step: TurnStep::PrecombatMain,
+            },
             Action::cast(P0, names::SHATTERSTORM),
             Action::pass(P0),
             Action::choose(P0, DecisionKind::TriggerOrder, names::JINXED_RING),
@@ -430,21 +438,17 @@ const LIGHTNING_BOLT: &[Scenario] = &[
         .library(P0, &[names::GRIZZLY_BEARS, names::GRIZZLY_BEARS, names::GRIZZLY_BEARS, names::ISLAND, names::ISLAND, names::ISLAND, names::ISLAND, names::ISLAND, names::ISLAND, names::ISLAND, names::ISLAND, names::ISLAND, names::ISLAND, names::ISLAND, names::ISLAND, names::ISLAND, names::ISLAND, names::ISLAND, names::ISLAND, names::ISLAND, names::ISLAND, names::ISLAND, names::ISLAND])
         .library(P1, &[names::ISLAND; 20])
         .actions(&[
-            Action::pass(P0),
-            Action::pass(P0),
+            Action::AdvanceTo { turn: 1, step: TurnStep::PrecombatMain },
             Action::cast(P0, names::LIGHTNING_BOLT),
             Action::choose(P0, DecisionKind::Target, names::SILVERCOAT_LION),
-            Action::pass(P0),
-            Action::pass(P0),
-            Action::pass(P0),
+            Action::AdvanceTo { turn: 1, step: TurnStep::BeginningOfCombat },
             Action::cast(P0, names::THOUGHT_SCOUR),
             Action::answer(P0, DecisionKind::Target, Pick::Player { player: P0 }),
             Action::pass(P0),
             Action::pass(P0),
             Action::pass(P0),
             Action::answer(P0, DecisionKind::Attacker, Pick::Done),
-            Action::pass(P0),
-            Action::pass(P0),
+            Action::AdvanceTo { turn: 1, step: TurnStep::PostcombatMain },
             Action::cast(P0, names::ONE_WITH_NOTHING),
             Action::AdvanceTo { turn: 1, step: TurnStep::End },
             Action::assert(Assertion::Count { player: P0, zone: Zone::Graveyard, card: Some(names::SILVERCOAT_LION), count: 1 }),
@@ -465,8 +469,10 @@ const MURDER: &[Scenario] =
             .hand(P1, &[names::MURDER])
             .library(P1, &[names::ISLAND; 20])
             .actions(&[
-                Action::pass(P1),
-                Action::pass(P1),
+                Action::AdvanceTo {
+                    turn: 1,
+                    step: TurnStep::PrecombatMain,
+                },
                 Action::cast(P1, names::MURDER),
                 Action::AdvanceTo {
                     turn: 1,
@@ -522,8 +528,10 @@ const BLASTFIRE_BOLT: &[Scenario] =
             .hand(P1, &[names::BLASTFIRE_BOLT, names::LIGHTNING_BOLT])
             .library(P1, &[names::ISLAND; 20])
             .actions(&[
-                Action::pass(P1),
-                Action::pass(P1),
+                Action::AdvanceTo {
+                    turn: 1,
+                    step: TurnStep::PrecombatMain,
+                },
                 Action::cast(P1, names::LIGHTNING_BOLT),
                 Action::choose(P1, DecisionKind::Target, names::LIGHTNING_ELEMENTAL),
                 Action::cast(P1, names::BLASTFIRE_BOLT),
@@ -579,8 +587,10 @@ const CHROMATIC_STAR: &[Scenario] =
             .library(P0, &[names::ISLAND; 20])
             .library(P1, &[names::ISLAND; 20])
             .actions(&[
-                Action::pass(P0),
-                Action::pass(P0),
+                Action::AdvanceTo {
+                    turn: 1,
+                    step: TurnStep::PrecombatMain,
+                },
                 Action::cast(P0, names::NATURES_CLAIM),
                 Action::pass(P0),
                 Action::AdvanceTo {
@@ -630,8 +640,10 @@ const FOOTLIGHT_FIEND: &[Scenario] =
             .library(P0, &[names::ISLAND; 20])
             .library(P1, &[names::ISLAND; 20])
             .actions(&[
-                Action::pass(P0),
-                Action::pass(P0),
+                Action::AdvanceTo {
+                    turn: 1,
+                    step: TurnStep::PrecombatMain,
+                },
                 Action::activate(P0, names::PHYREXIAN_VAULT, 0),
                 Action::answer(P0, DecisionKind::Target, Pick::Player { player: P1 }),
                 Action::pass(P0),

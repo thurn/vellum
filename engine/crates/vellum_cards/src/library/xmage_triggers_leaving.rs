@@ -22,11 +22,10 @@ const JOURNEY_TO_NOWHERE: &[Scenario] =
                     step: TurnStep::PrecombatMain,
                 },
                 Action::cast(P0, names::JOURNEY_TO_NOWHERE),
-                Action::pass(P1),
-                Action::pass(P1),
-                Action::pass(P1),
-                Action::pass(P1),
-                Action::pass(P1),
+                Action::AdvanceTo {
+                    turn: 1,
+                    step: TurnStep::PostcombatMain,
+                },
                 Action::cast(P1, names::DISENCHANT),
                 Action::AdvanceTo {
                     turn: 1,
@@ -84,8 +83,10 @@ const KARDUR_DOOMSCOURGE: &[Scenario] = &[
     .battlefield(P1, &[names::SERRA_ANGEL])
     .library(P1, &[names::ISLAND; 20])
     .actions(&[
-        Action::pass(P0),
-        Action::pass(P0),
+        Action::AdvanceTo {
+            turn: 1,
+            step: TurnStep::PrecombatMain,
+        },
         Action::cast(P0, names::REGENERATE),
         Action::choose(P0, DecisionKind::Target, names::ELVISH_ARCHERS),
         Action::pass(P0),
@@ -95,9 +96,10 @@ const KARDUR_DOOMSCOURGE: &[Scenario] = &[
         Action::answer(P0, DecisionKind::Attacker, Pick::Done),
         Action::pass(P0),
         Action::choose(P1, DecisionKind::Blocker, names::SERRA_ANGEL),
-        Action::pass(P0),
-        Action::pass(P0),
-        Action::pass(P0),
+        Action::AdvanceTo {
+            turn: 1,
+            step: TurnStep::EndOfCombat,
+        },
         Action::cast(P0, names::TERROR),
         Action::choose(P0, DecisionKind::Target, names::ELVISH_ARCHERS),
         Action::AdvanceTo {
@@ -246,8 +248,10 @@ const KARMIC_JUSTICE: &[Scenario] =
             .hand(P1, &[names::NATURALIZE])
             .library(P1, &[names::ISLAND; 20])
             .actions(&[
-                Action::pass(P1),
-                Action::pass(P1),
+                Action::AdvanceTo {
+                    turn: 1,
+                    step: TurnStep::PrecombatMain,
+                },
                 Action::cast(P1, names::NATURALIZE),
                 Action::answer(P0, DecisionKind::YesNo, Pick::Yes),
                 Action::AdvanceTo {
@@ -356,15 +360,10 @@ const NATURALIZE: &[Scenario] =
                     step: TurnStep::PrecombatMain,
                 },
                 Action::cast(P0, names::OBLIVION_RING),
-                Action::pass(P1),
-                Action::pass(P1),
-                Action::pass(P1),
-                Action::pass(P1),
-                Action::pass(P1),
-                Action::pass(P1),
-                Action::pass(P1),
-                Action::pass(P1),
-                Action::pass(P1),
+                Action::AdvanceTo {
+                    turn: 2,
+                    step: TurnStep::PrecombatMain,
+                },
                 Action::cast(P1, names::NATURALIZE),
                 Action::pass(P1),
                 Action::pass(P1),
@@ -470,10 +469,10 @@ const HANGARBACK_WALKER: &[Scenario] =
                 Action::cast(P0, names::HANGARBACK_WALKER),
                 Action::answer(P0, DecisionKind::X, Pick::Number { n: 2 }),
                 Action::cast(P1, names::OBLIVION_RING),
-                Action::pass(P1),
-                Action::pass(P1),
-                Action::pass(P0),
-                Action::pass(P0),
+                Action::AdvanceTo {
+                    turn: 3,
+                    step: TurnStep::PrecombatMain,
+                },
                 Action::cast(P0, names::NATURALIZE),
                 Action::pass(P0),
                 Action::AdvanceTo {
@@ -569,8 +568,10 @@ const CARRION_FEEDER: &[Scenario] = &[
         .library(P0, &[names::ISLAND; 20])
         .library(P1, &[names::ISLAND; 20])
         .actions(&[
-            Action::pass(P0),
-            Action::pass(P0),
+            Action::AdvanceTo {
+                turn: 1,
+                step: TurnStep::PrecombatMain,
+            },
             Action::activate(P0, names::RESURRECTION_ORB, 2),
             Action::choose(P0, DecisionKind::Target, names::LONE_MISSIONARY),
             Action::pass(P0),
@@ -632,8 +633,10 @@ const CARRION_FEEDER: &[Scenario] = &[
         .battlefield(P1, &[names::CRYPT_CREEPER])
         .library(P1, &[names::ISLAND; 20])
         .actions(&[
-            Action::pass(P0),
-            Action::pass(P0),
+            Action::AdvanceTo {
+                turn: 1,
+                step: TurnStep::PrecombatMain,
+            },
             Action::activate(P0, names::RESURRECTION_ORB, 2),
             Action::choose(P0, DecisionKind::Target, names::LONE_MISSIONARY),
             Action::pass(P0),
@@ -648,11 +651,10 @@ const CARRION_FEEDER: &[Scenario] = &[
             Action::pass(P0),
             Action::pass(P1),
             Action::answer(P0, DecisionKind::Attacker, Pick::Done),
-            Action::pass(P0),
-            Action::pass(P1),
-            Action::pass(P0),
-            Action::pass(P1),
-            Action::pass(P0),
+            Action::AdvanceTo {
+                turn: 1,
+                step: TurnStep::PostcombatMain,
+            },
             Action::activate(P1, names::CRYPT_CREEPER, 0),
             Action::pass(P0),
             Action::pass(P0),
