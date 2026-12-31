@@ -5,7 +5,15 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, cast
 
-from . import xmage_behold, xmage_classes, xmage_exile, xmage_forced, xmage_retarget
+from . import (
+    xmage_behold,
+    xmage_classes,
+    xmage_exile,
+    xmage_forced,
+    xmage_guards,
+    xmage_piles,
+    xmage_retarget,
+)
 from .card_facts import Json
 from .xmage_retarget import unchanged_targets
 from .xmage_stack import ward_triggers
@@ -51,6 +59,44 @@ def stop_short_of_most(
             exporter.emit(f"addTarget({who}, TestPlayer.TARGET_SKIP);")
     elif not xmage_exile.graveyard_used_up(exporter, action, p, source):
         exporter.emit(f"addTarget({who}, TestPlayer.TARGET_SKIP);")
+
+
+def answer_target_count(
+    exporter: Exporter,
+    who: str,
+    action: Json,
+    p: Position,
+    source: str | None,
+    n: int,
+) -> None:
+    """What XMage is told when Vellum is told how many targets there are, `n`."""
+    counted = cast("int | None", action.get("target_most", p.target_most))
+    most = xmage_guards.target_limit(exporter, source or "", counted)
+    if (
+        n == 0
+        and "purpose" in action
+        and source is not None
+        and xmage_guards.triggers_on_spell_or_permanent(exporter.cards, source)
+    ):
+        # Vellum answered silently because there is no target. XMage's `canChoose` then
+        # says no even for "up to one", so XMage drops the trigger without asking.
+        pass
+    elif xmage_piles.one_per_opponent(exporter, who, source, n, action):
+        pass
+    # XMage removes the target of "up to X target" or "up to that many target" when the number
+    # is 0, so it asks nothing.
+    elif n == 0 and counted != 0 and (most > 0 or exporter.announced_x != 0):
+        skip = f"addTarget({who}, TestPlayer.TARGET_SKIP);"
+        # A card per color is one target choice in XMage (Rogues' Gallery), so it takes one
+        # skip for all of Vellum's five.
+        if not (
+            source
+            and xmage_classes.uses(source, "ColorAssignment")
+            and exporter.lines[-1:] == [skip]
+        ):
+            exporter.emit(skip)
+    elif n < most:
+        exporter.targets_short = exporter.targets_announced = n
 
 
 def unasked(exporter: Exporter, p: Position) -> None:

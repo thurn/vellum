@@ -114,7 +114,7 @@ from .xmage_keep import (
     take_of_each_type,
     takes_one_of_each_milled,
 )
-from .xmage_unasked import stop_short_of_most
+from .xmage_unasked import answer_target_count, stop_short_of_most
 from .xmage_words import purpose_of, queue_word_answer
 from .xmage_trace import TAPPED_FOR_A_SPELL, Position
 
@@ -714,34 +714,7 @@ def queue_answer(
         exporter.emit(f"addTarget({who}, {exporter.player(pick['player'])});")
         stop_short_of_most(exporter, who, action, p, source)
     elif kind == "TargetCount" and what == "Number":
-        n = cast(int, pick["n"])
-        counted = cast("int | None", action.get("target_most", p.target_most))
-        most = xmage_guards.target_limit(exporter, source or "", counted)
-        if (
-            n == 0
-            and "purpose" in action
-            and source is not None
-            and xmage_guards.triggers_on_spell_or_permanent(exporter.cards, source)
-        ):
-            # Vellum answered silently because there is no target. XMage's `canChoose` then
-            # says no even for "up to one", so XMage drops the trigger without asking.
-            pass
-        elif xmage_piles.one_per_opponent(exporter, who, source, n, action):
-            pass
-        # XMage removes the target of "up to X target" or "up to that many target" when the number
-        # is 0, so it asks nothing.
-        elif n == 0 and counted != 0 and (most > 0 or exporter.announced_x != 0):
-            skip = f"addTarget({who}, TestPlayer.TARGET_SKIP);"
-            # A card per color is one target choice in XMage (Rogues' Gallery), so it takes one
-            # skip for all of Vellum's five.
-            if not (
-                source
-                and xmage_classes.uses(source, "ColorAssignment")
-                and exporter.lines[-1:] == [skip]
-            ):
-                exporter.emit(skip)
-        elif n < most:
-            exporter.targets_short = exporter.targets_announced = n
+        answer_target_count(exporter, who, action, p, source, cast(int, pick["n"]))
     elif kind in (
         "Attacker",
         "AttackTarget",

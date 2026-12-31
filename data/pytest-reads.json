@@ -93,12 +93,7 @@
       "tools/src/vellum_tools/count_relative.py"
     ],
     "tools/tests/test_bug_history_merge.py": [
-      ".gitattributes",
-      "tools/src/vellum_tools/__init__.py",
-      "tools/src/vellum_tools/bug_history_merge.py",
-      "tools/src/vellum_tools/efficiency_merge.py",
-      "tools/src/vellum_tools/merge_drivers.py",
-      "tools/src/vellum_tools/oracle_lists.py"
+      ".gitattributes"
     ],
     "tools/tests/test_bugs.py": [
       "tools/src/vellum_tools/bug_receiver.py",
@@ -483,6 +478,7 @@
       "data/oracle-divergences.json",
       "data/oracle-token-names.json",
       "data/oracle-unconfirmed.json",
+      "data/supplements.json",
       "tools/oracles/VellumForgeHarness.java",
       "tools/tests/fixtures/copy-orders.json",
       "tools/tests/fixtures/forge-replays.json",
