@@ -443,6 +443,12 @@ fn watching<L: Layout>(
     } else if let MatchedEvent::Unblocked { attacker } = *e {
         // "This turn, when target creature attacks and isn't blocked", in each combat of the turn.
         is_among(attacker)
+    } else if let MatchedEvent::Blocked { attacker, .. } = *e
+        && matches!(trigger.event, TriggerEvent::BecomesBlocked { by: None })
+    {
+        // "When that creature becomes blocked this turn", by a creature or by an effect
+        // (see CR 509.3c).
+        is_among(attacker)
     } else if let MatchedEvent::Played { .. } = *e {
         // [`of_another`] has compared the card with those the ability carries.
         true
