@@ -647,7 +647,10 @@ fn kinds(
             }
             // Its player is asked whether to pay as they roll, so the runs of a game with one must
             // be able to wait for the answer.
-            (Replaced::RollDie(players), Rewrite::AdjustDie { .. }) => {
+            (
+                Replaced::RollDie(players),
+                Rewrite::AdjustDie { .. } | Rewrite::PaidRerollOnce(_),
+            ) => {
                 reads_players(players)?;
                 mask = mask | ReplacementKind::RollDie | ReplacementKind::DieChoice;
             }

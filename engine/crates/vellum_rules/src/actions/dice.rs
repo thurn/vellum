@@ -2,10 +2,12 @@
 //!
 //! Implements: CR 706.1, CR 706.2, CR 706.3, CR 706.6
 //!
-//! [`landed`] throws the dice and asks what players may choose about them, before any is settled.
-//! [`stored`] keeps results on a permanent and rolls them again.
+//! [`landed`] throws the dice and asks what players may choose about them, before any is settled, and
+//! [`reroll`] has their player pay to roll some of them again. [`stored`] keeps results on a
+//! permanent and rolls them again.
 
 mod landed;
+mod reroll;
 pub(crate) mod stored;
 
 use landed::Kept;
@@ -47,6 +49,7 @@ fn roll_one<L: Layout>(
     if may_choose(game.table) {
         let mut landed = landed::throw(game, player, (1, sides), Kept::All)?;
         landed.ignore(game)?;
+        landed.reroll(game)?;
         landed.adjust(game, modifier)?;
         let &[die] = landed.dice.as_slice() else {
             unreachable!("one die is kept of one rolled")
@@ -243,6 +246,7 @@ fn together<L: Layout>(
 ) -> Result<Vec<i64>, Stop> {
     let mut landed = landed::throw(run.game(), player, (count, sides), Kept::All)?;
     landed.ignore(run.game())?;
+    landed.reroll(run.game())?;
     landed.adjust(run.game(), 0)?;
     // Highest first, so that the die that leads has the highest result: "if any of those
     // results was 10 or higher" reads it.
@@ -309,6 +313,9 @@ pub(crate) fn group<L: Layout>(
     // Every die has landed before anyone chooses about one.
     for (_, landed) in &mut groups {
         landed.ignore(run.game())?;
+    }
+    for (_, landed) in &mut groups {
+        landed.reroll(run.game())?;
     }
     for (_, landed) in &mut groups {
         // The bonus is added to the group, so it is part of a die's result only where that is alone.
@@ -444,6 +451,7 @@ pub(crate) fn total<L: Layout>(
     }
     let mut landed = landed::throw(game, player, (count, sides), Kept::All)?;
     landed.ignore(game)?;
+    landed.reroll(game)?;
     landed.adjust(game, 0)?;
     let mut total = 0;
     // The highest first, so that the die that leads has the highest result.

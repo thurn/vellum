@@ -236,9 +236,12 @@ macro_rules! with_later_purposes {
             /// The sticker sheets a limited player plays a game with, up to three of those they
             /// opened (see CR 123.2). One pick at a time, the end offered first.
             ChooseSheets = "choose-sheets" => Pick,
-            /// Which of the dice just rolled to pay to reroll. One pick at a time, the end
-            /// offered first.
-            RerollDice = "reroll-dice" => Pick,
+            /// Which of the dice just rolled to pay to reroll ([`crate::Rewrite::PaidRerollOnce`], see
+            /// CR 706.2b). One die at a time, by the number it shows, with the end offered first: it
+            /// pays nothing while [`Prompt::count`](super::Prompt::count), the dice taken so far, is
+            /// 0. The question is about the permanent that offers it, and
+            /// [`Prompt::cost`](super::Prompt::cost) is what all the dice taken cost together.
+            RerollDice = "reroll-dice" => Mode,
             /// The object to put a sticker on (see CR 123.3).
             StickerObject = "sticker-object" => Pick,
             /// Which sticker of the player's sheets goes on the object the question is about.

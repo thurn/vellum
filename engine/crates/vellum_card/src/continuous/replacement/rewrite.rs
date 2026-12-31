@@ -475,6 +475,9 @@ pub enum Rewrite {
         /// "Do this only once each turn."
         once_each_turn: bool,
     },
+    /// The player who rolled may pay this much generic mana, once each turn, to roll any of the
+    /// dice again ([`Replacement::rerolls_dice_once_each_turn`]).
+    PaidRerollOnce(u8),
     /// [Rules](other_docs#extraplanardie).
     ExtraPlanarDie,
     /// Face the choice one more time ([`Replacement::faces_villainous_choice_again`]).

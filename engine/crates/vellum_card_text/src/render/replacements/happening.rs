@@ -191,6 +191,9 @@ impl Ctx {
                      result by 1{once}"
                 )
             }
+            (Replaced::RollDie(_), Rewrite::PaidRerollOnce(n)) => {
+                format!("once each turn, you may pay {{{n}}} to reroll one or more dice you rolled")
+            }
             (Replaced::RollDie(players), Rewrite::ExtraPlanarDie) => {
                 let (who, _) = self.who_would(players);
                 format!(

@@ -637,7 +637,11 @@ def export(
                     add_mode_mana(converted, action, position)
                     add_shares(converted, described, trace, i)
                     add_moved(converted, described, actions, trace, i)
-                    if purpose in ("unless-pays", "may-pay") and i + 1 < len(trace):
+                    if purpose in (
+                        "unless-pays",
+                        "may-pay",
+                        "reroll-dice",
+                    ) and i + 1 < len(trace):
                         add_unless_payment(converted, trace[i + 1], described)
                     if purpose == "assist-pay":
                         add_assist_payment(converted, actions, trace, i, described)

@@ -13,6 +13,13 @@ was not found and fixed in the same session. Newest first.
   read too. Guard: `a_granted_keyword_has_the_capabilities_of_a_printed_one` in
   `vellum_kernel`, which compares the two for every keyword.
 
+- With two Monitor Monitors, one that its player declined to use was not offered
+  again after the other had rolled the dice once more, though the results were
+  new, while the card was being added. The list of declined permanents was kept
+  for the whole roll. It is now emptied after each reroll. Guard:
+  `a_declined_permanent_is_offered_for_the_new_results` in `vellum_rules_tests`.
+  No type ties a refusal to the results it was made about.
+
 - Undergrowth cast without its additional cost did not prevent the damage of red
   creatures, though only the paid version leaves them out. A prevention shield
   kept which ability made it but not which instruction, so the filter was read

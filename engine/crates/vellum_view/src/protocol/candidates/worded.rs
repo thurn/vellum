@@ -46,6 +46,9 @@ pub(super) fn worded_option<L: Layout>(d: &Decision<L>, o: Opt<L>) -> Option<Msg
     {
         return Some(Msg::prompt_decline());
     }
+    if o == Opt::Done && d.prompt.purpose == Purpose::RerollDice {
+        return Some(wording::reroll_end(d.prompt));
+    }
     let Opt::Number(option) = o else {
         return None;
     };
@@ -62,7 +65,7 @@ pub(super) fn worded_option<L: Layout>(d: &Decision<L>, o: Opt<L>) -> Option<Msg
         }
         Purpose::GuessManaValue => Some(wording::guess_mana_value_option(d.prompt.count, option)),
         Purpose::Sector => wording::sector_option(option),
-        Purpose::IgnoreDie => Some(Msg::prompt_die_result(i64::from(option))),
+        Purpose::IgnoreDie | Purpose::RerollDice => Some(Msg::prompt_die_result(i64::from(option))),
         Purpose::AdjustDie => {
             let result = i64::from(option) - i64::from(d.prompt.most);
             Some(Msg::prompt_die_result(result))

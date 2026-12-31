@@ -3898,8 +3898,14 @@ recordings do not show them.
   sticker are buttons with the whole name that each would make, two in a row on
   desktop and one on a phone, for the object's controller, and the letters are
   buttons in rows of nine, or of as many as fit a phone. Both choices are then
-  told as any chosen value is. An object with a sticker wears the label
-  "Stickered", and inspecting it lists its stickers.
+  told as any chosen value is. When Monitor Monitor lets a player reroll, the
+  chooser asks "Choose dice to reroll." over "Pay {1}." right after the dice are
+  rolled, with each number they show as an option, which can be taken once for
+  each die that shows it. The button below says "Decline" until a die is taken
+  and "Pay {1}" after that. The permanent that offers it is outlined, and with
+  several, "Change a roll?" has the player pick one first. The dice are thrown
+  on the table once, with the results that count. An object with a sticker wears
+  the label "Stickered", and inspecting it lists its stickers.
 - **Strive.** A strive spell’s payment prompt shows the total cost including
   each target beyond the first. The target prompt offers only as many targets as
   the player can pay for.

@@ -254,6 +254,16 @@ pub(crate) fn sticker_option(
     })
 }
 
+/// The button that ends a choice of [`Purpose::RerollDice`]: it pays once a die is taken, and before
+/// that it declines.
+pub(crate) fn reroll_end(prompt: vellum_engine::card::Prompt) -> Msg {
+    if prompt.count == 0 {
+        Msg::prompt_decline()
+    } else {
+        Msg::prompt_pay_cost_yes(crate::protocol::mana_text(prompt.cost))
+    }
+}
+
 /// The name of the sector at `option`'s place in [`vellum_card::Sector::ALL`].
 pub fn sector_option(option: u8) -> Option<Msg> {
     use vellum_card::Sector;

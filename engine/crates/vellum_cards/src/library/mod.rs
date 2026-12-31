@@ -464,6 +464,7 @@ mod replaced_searches_and_counters;
 pub mod replacement;
 pub mod replicate_counters;
 pub mod replicate_tapping;
+mod rerolls;
 pub mod resolution_effects;
 pub mod resolving_choices;
 pub mod restricted_damage;

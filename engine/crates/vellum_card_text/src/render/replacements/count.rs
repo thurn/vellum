@@ -57,6 +57,7 @@ impl Count {
             | Rewrite::ExtraDieIgnoreLowest
             | Rewrite::ExtraDieChooseIgnored
             | Rewrite::AdjustDie { .. }
+            | Rewrite::PaidRerollOnce(_)
             | Rewrite::ExtraPlanarDie
             | Rewrite::AttachToChosenPlayer
             | Rewrite::BecomeCopyOf { .. }

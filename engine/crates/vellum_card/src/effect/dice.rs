@@ -488,6 +488,23 @@ impl Replacement {
         }
     }
 
+    /// "Once each turn, you may pay {[generic]} to reroll one or more dice you rolled." The player who
+    /// rolled is asked right after the dice have landed and those that are ignored are gone
+    /// ([CR 706.6]), and before anything adds to a result or triggers on it. One payment is for as many
+    /// of the dice as they choose, and only what each comes up as last is its natural result
+    /// ([CR 706.2b]): "First, consider any effects that modify the result of a die roll by rerolling
+    /// that die." Rolling some dice again is no roll of its own, so nothing adds a die to it. Monitor
+    /// Monitor.
+    ///
+    /// [CR 706.2b]: https://yawgatog.com/resources/magic-rules/#R7062b
+    /// [CR 706.6]: https://yawgatog.com/resources/magic-rules/#R7066
+    pub const fn rerolls_dice_once_each_turn(generic: u8) -> Replacement {
+        Replacement {
+            replaces: Replaced::RollDie(Players::You),
+            rewrite: Rewrite::PaidRerollOnce(generic),
+        }
+    }
+
     /// "If [players] would roll one or more planar dice, instead roll that many planar dice
     /// plus one and ignore one." (Ichor Elixir). It never applies to ordinary dice.
     pub const fn extra_planar_die(players: Players) -> Replacement {

@@ -308,6 +308,12 @@ impl<L: Layout> Asking<L> {
         self.open
     }
 
+    /// How many more entries the record can hold of which a random outcome may be one: `random` marks
+    /// no later entry. A choice that leads to another random outcome is offered only where both fit.
+    pub fn room(&self) -> usize {
+        (u32::BITS as usize).saturating_sub(self.used)
+    }
+
     /// Stops the run at `question`. The caller returns [`Full`] to unwind.
     #[inline]
     #[track_caller]

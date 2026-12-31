@@ -317,6 +317,7 @@ impl Scope<'_> {
                         | DieAdjustmentPayment::RemoveCounter(_),
                     ..
                 }
+                | Rewrite::PaidRerollOnce(1..)
                 | Rewrite::ExtraPlanarDie
                 | Rewrite::AttachToChosenPlayer
                 | Rewrite::ScryFirst(_)
@@ -423,6 +424,9 @@ impl Scope<'_> {
                 Rewrite::AdjustDie { .. } => Err(Malformed::NotYet(
                     "a change to a die's result for no payment",
                 )),
+                Rewrite::PaidRerollOnce(_) => {
+                    Err(Malformed::NotYet("dice rolled again for no payment"))
+                }
                 Rewrite::EnterAsCopyOf(of) => super::next_enter::static_copies(replacement.replaces, of),
                 Rewrite::MayCreateCopiesOf(_) => Err(Malformed::Copy),
                 // The one who would create the tokens chooses, for the first of their own turn.

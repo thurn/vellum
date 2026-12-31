@@ -87,6 +87,7 @@ impl Ctx {
                 | Rewrite::ExtraDieIgnoreLowest
                 | Rewrite::ExtraDieChooseIgnored
                 | Rewrite::AdjustDie { .. }
+                | Rewrite::PaidRerollOnce(_)
                 | Rewrite::ExtraPlanarDie,
             )
             | (
@@ -391,18 +392,7 @@ impl Ctx {
                 clauses
             }
             (_, Rewrite::ChoosePermanent { among, optional }) => {
-                let kind = Kind::Permanent;
-                let what = self.noun(*among, kind).singular(kind);
-                if optional {
-                    vec![format!("as {this} enters, you may choose a {what}")]
-                } else {
-                    let article = if self.is_one_of(among) {
-                        "another"
-                    } else {
-                        "a"
-                    };
-                    vec![format!("as {this} enters, choose {article} {what}")]
-                }
+                vec![self.choose_permanent_as_enters(&this, among, optional)]
             }
             (_, Rewrite::ExchangeRulesTextWithChosen(among)) => {
                 let kind = Kind::Permanent;
@@ -772,6 +762,7 @@ impl Ctx {
                 | Rewrite::ExtraDieIgnoreLowest
                 | Rewrite::ExtraDieChooseIgnored
                 | Rewrite::AdjustDie { .. }
+                | Rewrite::PaidRerollOnce(_)
                 | Rewrite::ExtraPlanarDie
                 | Rewrite::AttachToChosenPlayer
                 | Rewrite::BecomeCopyOf { .. }

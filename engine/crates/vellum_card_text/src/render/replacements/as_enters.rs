@@ -10,6 +10,25 @@ use crate::effect::Players;
 use crate::filter::Filter;
 
 impl Ctx {
+    /// "As this creature enters, choose another creature", or "you may choose a creature".
+    pub(super) fn choose_permanent_as_enters(
+        &mut self,
+        this: &str,
+        among: &'static Filter,
+        optional: bool,
+    ) -> String {
+        let what = self.noun(*among, Kind::Permanent).singular(Kind::Permanent);
+        if optional {
+            return format!("as {this} enters, you may choose a {what}");
+        }
+        let article = if self.is_one_of(among) {
+            "another"
+        } else {
+            "a"
+        };
+        format!("as {this} enters, choose {article} {what}")
+    }
+
     /// "If this land would enter, you may sacrifice an untapped Island instead. If you do, put
     /// this land onto the battlefield. If you don't, put it into its owner's graveyard."
     pub(super) fn enters_unless(

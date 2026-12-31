@@ -76,14 +76,16 @@ pub(super) fn facts_read_by(ability: &Ability) -> Capabilities {
             ability.trigger().map(|trigger| trigger.event),
         );
     }
-    // "Do this only once each turn" said of changing a die roll's result.
+    // "Do this only once each turn" said of changing a die roll's result, or of rolling dice again.
     found |= Capabilities::when(
         matches!(
             ability.replacement().map(|r| r.rewrite),
-            Some(vellum_card::Rewrite::AdjustDie {
-                once_each_turn: true,
-                ..
-            })
+            Some(
+                vellum_card::Rewrite::AdjustDie {
+                    once_each_turn: true,
+                    ..
+                } | vellum_card::Rewrite::PaidRerollOnce(_)
+            )
         ),
         Capability::AbilityUsedThisTurn,
     );
