@@ -203,6 +203,7 @@ impl Generator<'_> {
             for opening in recipe::timed_openings(self.def)
                 .into_iter()
                 .chain(recipe::discard_opening(self.def))
+                .chain(recipe::unplayed_openings(self.def))
             {
                 self.play_recipe(&opening);
             }

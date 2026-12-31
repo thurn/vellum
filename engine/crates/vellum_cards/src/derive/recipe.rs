@@ -34,6 +34,7 @@ mod spells;
 mod stack;
 mod timed;
 mod triggers;
+mod unplayed;
 mod unreached;
 
 pub(super) use ability_costs::{
@@ -70,6 +71,7 @@ pub(super) use stack::{
 };
 pub(super) use timed::{discard_opening, timed_openings};
 use triggers::{on, trigger};
+pub(super) use unplayed::openings as unplayed_openings;
 pub(super) use unreached::{
     openings as unreached_openings, position as unreached_position, spliced as spliced_opening,
 };

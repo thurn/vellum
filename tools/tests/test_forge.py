@@ -1741,6 +1741,38 @@ def test_unless_payment_replays_the_source_used_before_the_next_spell() -> None:
     }
 
 
+def test_an_assertion_about_an_open_payment_question_pays_nothing() -> None:
+    entry = dumped()[0]
+    decision = {"assert": "Decision", "player": 0, "kind": "Mode", "candidates": 2}
+    entry["actions"] = [
+        {"action": "Assert", "assertion": decision},
+        {"action": "Answer", "player": 0, "kind": "Mode", "pick": {"pick": "Done"}},
+    ]
+    question: Json = {
+        "kind": "Mode",
+        "purpose": "reroll-dice",
+        "forced": [],
+        "flips": [],
+    }
+    after: Json = {
+        "kind": "Priority",
+        "forced": [],
+        "flips": [],
+        "taps": ["Plains"],
+        "mana": [{"source": "Plains", "color": "White", "restricted": False}],
+    }
+    entry["trace"] = [question, question, after]
+    scenarios, skipped = forge.export([entry], card_store.STORE)
+    assert skipped == []
+    answers = [s for s in steps(scenarios[0]) if s["op"] == "answer"]
+    assert [s["pick"] for s in answers] == [
+        {
+            "pick": "Done",
+            "taps": [{"card": "Plains", "color": "W", "restricted": False}],
+        }
+    ]
+
+
 def test_opening_priority_pass_requires_the_setup_trigger() -> None:
     entry = dumped()[0]
     entry["actions"] = [

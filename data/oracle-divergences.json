@@ -25432,6 +25432,23 @@
   },
   {
     "oracle": "forge",
+    "card": "Glyph of Destruction",
+    "scenario": "generated 1: cast on your blocker from hand",
+    "reason": [
+      "Forge prevents the combat damage the Wall deals, where the card ",
+      "prevents the damage that would be dealt to it, so the creature it ",
+      "blocks survives."
+    ],
+    "code": "forge-gui/res/cardsfolder/g/glyph_of_destruction.txt#RPrevent",
+    "cr": [
+      "CR 615.1a (https://yawgatog.com/resources/magic-rules/#R6151a): ",
+      "\"Effects that use the word 'prevent' are prevention effects. ",
+      "Prevention effects use 'prevent' to indicate what damage will not be ",
+      "dealt.\""
+    ]
+  },
+  {
+    "oracle": "forge",
     "card": "Martyr's Cry",
     "scenario": "Martyr's Cry draws for the controller of a stolen creature",
     "reason": [
