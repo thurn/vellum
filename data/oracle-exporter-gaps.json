@@ -18040,5 +18040,35 @@
     "card": "Unlawful Entry",
     "scenario": "an art sticker on a creature card in a graveyard does not trigger it",
     "gap": "The harness gives Forge no sticker sheets, so Forge never asks which sticker to put on the creature card, and Vellum's answer to that question has none to match."
+  },
+  {
+    "oracle": "forge",
+    "card": "Black Hole",
+    "scenario": "two visits in one roll allow two other creatures, each once",
+    "gap": "Forge's script for Black Hole takes the required creature and the others as one set of one to X+1 targets, while Vellum asks for the first target and then how many more. The harness reads a count only before a part's first target, so Forge takes one creature and the later answers have no counterpart."
+  },
+  {
+    "oracle": "forge",
+    "card": "Black Hole",
+    "scenario": "visiting one Attraction twice counts it once",
+    "gap": "Forge's script for Black Hole takes the required creature and the others as one set of one to X+1 targets, while Vellum asks for the first target and then how many more. The harness reads a count only before a part's first target, so Forge takes one creature and the later answers have no counterpart."
+  },
+  {
+    "oracle": "forge",
+    "card": "Black Hole",
+    "scenario": "an Attraction visited again after a blink counts twice",
+    "gap": "Forge's script for Black Hole takes the required creature and the others as one set of one to X+1 targets, while Vellum asks for the first target and then how many more. The harness reads a count only before a part's first target, so Forge takes one creature and the later answers have no counterpart."
+  },
+  {
+    "oracle": "forge",
+    "card": "Black Hole",
+    "scenario": "a visited Attraction that has left still counts",
+    "gap": "Forge's script for Black Hole takes the required creature and the others as one set of one to X+1 targets, while Vellum asks for the first target and then how many more. The harness reads a count only before a part's first target, so Forge takes one creature and the later answers have no counterpart."
+  },
+  {
+    "oracle": "forge",
+    "card": "Black Hole",
+    "scenario": "a later visit adds no target, and the legal target is still destroyed",
+    "gap": "Forge's script for Black Hole takes the required creature and the others as one set of one to X+1 targets, while Vellum asks for the first target and then how many more. The harness reads a count only before a part's first target, so Forge takes one creature and the later answers have no counterpart."
   }
 ]
