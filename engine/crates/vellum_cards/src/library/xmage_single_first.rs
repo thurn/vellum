@@ -45,7 +45,17 @@ const ADRESTIA: &[Scenario] = &[Scenario::new(
         state: vellum_scenario_types::PermanentState {
             colors: vellum_card::Colors(0),
             types: vellum_card::Types(5),
-            subtypes: vellum_card::Subtypes([2_199_023_255_552, 0, 1_125_899_906_842_624, 0, 0, 0, 0, 0, 0]),
+            subtypes: vellum_card::Subtypes([
+                2_199_023_255_552,
+                0,
+                1_125_899_906_842_624,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+            ]),
             all_creature_types: false,
             keywords: vellum_card::Keywords(131_072),
             damage: 0,
