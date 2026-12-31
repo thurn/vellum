@@ -271,3 +271,57 @@ fn a_spell_is_castable_from_any_zone_that_holds_it() {
     ));
     agrees(record);
 }
+
+/// Elvish Visionary's {1}{G} can be paid with two Forests or with one and Mana Crypt, and each
+/// check holds for only one of the two.
+#[test]
+fn a_test_that_only_one_payment_satisfies_agrees_and_says_so() {
+    let dependent = [true, false].map(|unused| {
+        let mut visionary = cast("Elvish Visionary", &Value::Null);
+        visionary["targets"] = json!([]);
+        let checks =
+            [json!({"check": "tapped", "player": "A", "card": "Mana Crypt", "not": unused})];
+        let mut record = record(&["Elvish Visionary"], &[visionary], &checks);
+        record["setup"][0]["count"] = 2.into();
+        // Mana Crypt in the Mountain's place.
+        record["setup"][1]["card"] = "Mana Crypt".into();
+        let report = played(record);
+        assert_eq!(report.outcome, Outcome::Agrees, "{report:#?}");
+        report.payment_dependent
+    });
+    assert_eq!(dependent.iter().filter(|&&d| d).count(), 1, "{dependent:?}");
+}
+
+/// Lightning Bolt takes B to 17, and Giant Growth stays in hand.
+#[test]
+fn only_a_card_that_changes_the_result_is_load_bearing() {
+    let actions = [cast("Lightning Bolt", &json!({"player": "B"}))];
+    let checks = [json!({"check": "life", "player": "B", "value": 17})];
+    let report = played(record(
+        &["Lightning Bolt", "Giant Growth"],
+        &actions,
+        &checks,
+    ));
+    assert_eq!(report.outcome, Outcome::Agrees, "{report:#?}");
+    assert_eq!(report.load_bearing, ["Lightning Bolt"], "{report:#?}");
+    assert!(!report.new_pair);
+}
+
+/// A library scenario has Giant Growth and Lightning Bolt together, and none has Lightning Bolt
+/// with Might of Old Krosa.
+#[test]
+fn a_pair_of_load_bearing_cards_is_new_when_no_scenario_names_both() {
+    for (second, new) in [("Giant Growth", false), ("Might of Old Krosa", true)] {
+        let actions = [
+            cast(second, &json!("Grizzly Bears")),
+            cast("Lightning Bolt", &json!({"player": "B"})),
+        ];
+        let checks = [timed("stack_size", 2, json!({"value": 2}))];
+        let report = played(record(&[second, "Lightning Bolt"], &actions, &checks));
+        assert_eq!(report.outcome, Outcome::Agrees, "{report:#?}");
+        let mut expected = [second, "Lightning Bolt"];
+        expected.sort_unstable();
+        assert_eq!(report.load_bearing, expected, "{report:#?}");
+        assert_eq!(report.new_pair, new, "{report:#?}");
+    }
+}

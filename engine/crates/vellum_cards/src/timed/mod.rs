@@ -7,9 +7,13 @@
 //! [`priority`] chooses what to do when a player has priority, [`answers`] answers every other
 //! decision, and [`checks`] turns each check into assertions. A decision with several different
 //! candidates and no answer in the test ends the run: the player never invents one.
+//! [`payments`] tries other ways to pay when a run disagrees, and [`needed`] finds the cards a
+//! test that agrees depends on.
 
 mod answers;
 mod checks;
+mod needed;
+mod payments;
 mod priority;
 mod setup;
 
@@ -258,6 +262,15 @@ pub struct Report {
     /// The run as a scenario, for every test that started.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub source: Option<String>,
+    /// The test agrees only with another way to pay than the first.
+    pub payment_dependent: bool,
+    /// For a test that agrees, the cards with rules text it fails without.
+    pub load_bearing: Vec<&'static str>,
+    /// Some two of `load_bearing` are in no hand-written scenario together.
+    pub new_pair: bool,
+    /// How many candidates the first payment with several had, or 0.
+    #[serde(skip)]
+    plans: usize,
 }
 
 impl Report {
@@ -271,6 +284,10 @@ impl Report {
             skipped_checks: Vec::new(),
             unused: Vec::new(),
             source: None,
+            payment_dependent: false,
+            load_bearing: Vec::new(),
+            new_pair: false,
+            plans: 0,
         }
     }
 }
@@ -294,12 +311,24 @@ impl Stop {
 
 /// Plays `record` with the cards of `cards`. A panic in the engine is reported, not raised.
 pub fn play(cards: &'static CardTable, record: &Record) -> Report {
+    let mut report = payments::play(cards, record);
+    if report.outcome == Outcome::Agrees {
+        needed::report(cards, record, &mut report);
+    }
+    report
+}
+
+/// One run of `record`, taking the candidate `plan` of the first payment with several.
+fn run(cards: &'static CardTable, record: &Record, plan: usize) -> Report {
     let unplayable = |why: String| Report::new(record.id.clone(), Outcome::Unplayable, Some(why));
     if !record.unsupported.is_empty() {
         return unplayable(format!("unsupported: {}", record.unsupported.join(", ")));
     }
     let played = catch_unwind(AssertUnwindSafe(|| {
-        priority::Game::deal(cards, record).map(priority::Game::finish)
+        priority::Game::deal(cards, record).map(|mut game| {
+            game.answers.plan = plan;
+            game.finish()
+        })
     }));
     match played {
         Ok(Ok(report)) => report,

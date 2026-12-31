@@ -115,6 +115,7 @@ impl<'r> Game<'r> {
         report.skipped.sort_unstable();
         report.skipped_checks.sort_unstable();
         report.unused = self.answers.unused(self.record);
+        report.plans = self.answers.plans;
         report.failed = std::mem::take(&mut self.failed);
         let unmatched = self
             .queues

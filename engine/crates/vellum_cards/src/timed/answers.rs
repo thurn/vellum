@@ -28,6 +28,10 @@ pub(super) struct Answers {
     forced: usize,
     /// Targets of earlier actions the game never asked for.
     unaimed: Vec<String>,
+    /// Which candidate the first payment with several takes.
+    pub(super) plan: usize,
+    /// How many candidates that payment had, or 0 before it.
+    pub(super) plans: usize,
 }
 
 fn queue(entries: &[Answer]) -> Queue {
@@ -130,6 +134,8 @@ impl Answers {
             block: None,
             forced: 0,
             unaimed: Vec::new(),
+            plan: 0,
+            plans: 0,
         }
     }
 
@@ -283,7 +289,11 @@ impl Answers {
                 let attacker = &record.blocks[self.block?].attacker;
                 picks.iter().copied().find(|&p| called(p, attacker))
             }
-            // The first plan.
+            // The first plan, except in a retry.
+            DecisionKind::PaymentPlan if self.plans == 0 && picks.len() > 1 => {
+                self.plans = picks.len();
+                picks.get(self.plan).copied()
+            }
             DecisionKind::PaymentPlan => picks.first().copied(),
             DecisionKind::TargetCount => self.target_count(seat, offers),
             DecisionKind::X => {

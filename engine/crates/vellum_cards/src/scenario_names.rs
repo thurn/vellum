@@ -140,7 +140,7 @@ fn picks_a_room_or_type(fields: &serde_json::Map<String, Value>) -> bool {
 
 /// The strings in a scenario's setup and actions, without the names of the rooms and
 /// subtypes chosen.
-fn scenario_strings(scenario: &Scenario) -> BTreeSet<String> {
+pub(crate) fn scenario_strings(scenario: &Scenario) -> BTreeSet<String> {
     fn walk(value: &Value, into: &mut BTreeSet<String>) {
         match value {
             Value::String(s) => {
