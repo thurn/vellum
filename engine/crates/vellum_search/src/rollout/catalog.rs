@@ -40,11 +40,11 @@ pub(super) enum Catalog {
     },
     /// The creature type a text change replaces or the one it puts there
     /// ([`replaced_creature_type`], [`new_creature_type`]), by its number.
-    CreatureType(u8),
+    CreatureType(u16),
     /// The card name ([`card_name`]), by its number.
-    CardName(u8),
+    CardName(u16),
     /// The planeswalker type ([`planeswalker_type`]), by its number.
-    PlaneswalkerType(u8),
+    PlaneswalkerType(u16),
     /// A card type, each with its score: how many more of its permanents the opponents control than
     /// the chooser where a resolving spell destroys them ([`destroyed_types`]), and how many of the
     /// chooser's own permanents of it are tapped where they untap those ([`untapping_types`]).
@@ -66,12 +66,12 @@ impl Catalog {
                 present: presence(p),
             },
             Purpose::ReplaceCreatureType => {
-                Catalog::CreatureType(on_page(d, replaced_creature_type(p, d)))
+                Catalog::CreatureType(on_page(d, replaced_creature_type(p, d).into()))
             }
-            Purpose::NewCreatureType => Catalog::CreatureType(new_creature_type(p, d)),
+            Purpose::NewCreatureType => Catalog::CreatureType(new_creature_type(p, d).into()),
             Purpose::CardName => Catalog::CardName(on_page(d, card_name(p))),
             Purpose::CardNameOfKind => Catalog::CardName(hand_name(p, d)),
-            Purpose::PlaneswalkerType => Catalog::PlaneswalkerType(planeswalker_type(p)),
+            Purpose::PlaneswalkerType => Catalog::PlaneswalkerType(planeswalker_type(p).into()),
             Purpose::CardType => {
                 Catalog::ByType(destroyed_types(p).or_else(|| untapping_types(p))?)
             }
@@ -101,9 +101,9 @@ impl Catalog {
         let Some(Opt::Number(n)) = c.option() else {
             return None;
         };
-        let n = vellum_engine::UnsignedNumber::to_u8_saturating(n);
+        let n = vellum_engine::UnsignedNumber::to_u16_saturating(n);
         Some(match *self {
-            Catalog::ReplaceWord(named) => match TextWord::of_number(n)? {
+            Catalog::ReplaceWord(named) => match TextWord::of_number(u8::try_from(n).ok()?)? {
                 TextWord::LandType(subtype) => i32::from(named.contains(subtype)),
                 TextWord::Color(_) => 0,
             },
@@ -333,7 +333,7 @@ fn untapping_types<L: Layout>(p: &Policy<'_, L>) -> Option<[i32; CARD_TYPES.len(
 /// it, the library of the opponent who threatens most first ([`Policy::leader`]), else the
 /// card the library's deck list has most copies of that the player has not seen leave it. A name no card of the game has ([`ANOTHER`]) is never
 /// the answer while one does.
-fn card_name<L: Layout>(p: &Policy<'_, L>) -> u8 {
+fn card_name<L: Layout>(p: &Policy<'_, L>) -> u16 {
     let obs = p.obs;
     let owners = obs.zone_owners(Zone::Library);
     let opponent = p.leader();
@@ -365,7 +365,7 @@ fn card_name<L: Layout>(p: &Policy<'_, L>) -> u8 {
             .count()
     };
     let deck = || p.t.deck::<L::Card>(owner);
-    let mut best = (0, ANOTHER);
+    let mut best = (0, ANOTHER.into());
     for (i, card) in deck().enumerate() {
         // Each distinct card once, at its first copy.
         if deck().take(i).any(|c| c == card) {
@@ -387,14 +387,14 @@ fn card_name<L: Layout>(p: &Policy<'_, L>) -> u8 {
 /// page, then a known card on a later page, then the first option.
 #[cold]
 #[inline(never)]
-fn hand_name<L: Layout>(p: &Policy<'_, L>, d: &Decision<L>) -> u8 {
+fn hand_name<L: Layout>(p: &Policy<'_, L>, d: &Decision<L>) -> u16 {
     let offered = || {
         d.candidates.options().filter_map(|opt| match opt {
-            Opt::Number(n) => Some(vellum_engine::UnsignedNumber::to_u8_saturating(n)),
+            Opt::Number(n) => Some(vellum_engine::UnsignedNumber::to_u16_saturating(n)),
             _ => None,
         })
     };
-    let first = offered().next().unwrap_or(ANOTHER);
+    let first = offered().next().unwrap_or(ANOTHER.into());
     let opponent = p.leader();
     let hand = p.obs.zone(ZoneKey::Of(opponent, Zone::Hand));
     // The deck list and library size are public. A single name can take
@@ -433,19 +433,23 @@ fn hand_name<L: Layout>(p: &Policy<'_, L>, d: &Decision<L>) -> u8 {
         .map(|card| ChosenValue::<L>::Name(Some(p.t.name_index(card))).number());
     let mut later = false;
     for name in known {
-        if name != ANOTHER && offered().any(|n| n == name) {
+        if name != u16::from(ANOTHER) && offered().any(|n| n == name) {
             return name;
         }
         later |= offers_later(d, name);
     }
-    if later { ANOTHER } else { first }
+    if later { ANOTHER.into() } else { first }
 }
 
 /// The preferred name or the option that opens the next page toward it.
-fn on_page<L: Layout>(d: &Decision<L>, name: u8) -> u8 {
-    if offers_later(d, name) { ANOTHER } else { name }
+fn on_page<L: Layout>(d: &Decision<L>, name: u16) -> u16 {
+    if offers_later(d, name) {
+        ANOTHER.into()
+    } else {
+        name
+    }
 }
 
-fn offers_later<L: Layout>(d: &Decision<L>, name: u8) -> bool {
+fn offers_later<L: Layout>(d: &Decision<L>, name: u16) -> bool {
     matches!(&d.candidates, Candidates::Catalog(page) if page.offers_later(name))
 }

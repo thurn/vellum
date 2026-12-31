@@ -172,7 +172,7 @@ fn cast_and_pass(t: &GameTable, s: &mut State, x: &mut Scratch, slot: Slot) -> D
 
 /// The choice of `d` that names `value`.
 fn choice_of(d: &Decision, value: ChosenValue) -> Choice {
-    index_of(d, Opt::Number(value.number())).expect("a candidate for the value")
+    index_of(d, Opt::numbered(value.number())).expect("a candidate for the value")
 }
 
 /// A permanent spell asks its controller for a color as it resolves, among the five, and the
@@ -217,11 +217,12 @@ fn a_played_land_chooses_a_creature_type() {
     let goblin = ChosenValue::CreatureType(Some(goblin.unwrap().0));
     let names: Vec<String> = (0..d.len() as u16)
         .map(|i| match d.candidates.option(Choice(i)) {
-            Some(Opt::Number(n)) => {
-                ChosenValue::<crate::facade::layout::Small>::of_number(ChosenKind::CreatureType, n)
-                    .unwrap()
-                    .name(&t)
-            }
+            Some(Opt::Number(n)) => ChosenValue::<crate::facade::layout::Small>::of_number(
+                ChosenKind::CreatureType,
+                n.into(),
+            )
+            .unwrap()
+            .name(&t),
             other => panic!("{other:?}"),
         })
         .collect();
@@ -242,11 +243,12 @@ fn a_card_name_is_one_of_the_games_cards_or_another() {
     assert_eq!(d.prompt.purpose, Purpose::CardName);
     let names: Vec<String> = (0..d.len() as u16)
         .map(|i| match d.candidates.option(Choice(i)) {
-            Some(Opt::Number(n)) => {
-                ChosenValue::<crate::facade::layout::Small>::of_number(ChosenKind::CardName, n)
-                    .unwrap()
-                    .name(&t)
-            }
+            Some(Opt::Number(n)) => ChosenValue::<crate::facade::layout::Small>::of_number(
+                ChosenKind::CardName,
+                n.into(),
+            )
+            .unwrap()
+            .name(&t),
             other => panic!("{other:?}"),
         })
         .collect();
@@ -262,7 +264,7 @@ fn a_card_name_is_one_of_the_games_cards_or_another() {
         ]
     );
     let another = ChosenValue::Name(None);
-    assert_eq!(another.number(), ANOTHER);
+    assert_eq!(another.number(), u16::from(ANOTHER));
     apply(&mut s, &t, &mut x, &mut Replay, choice_of(&d, another));
     assert_eq!(s.chosen(needle), Some(another));
 }

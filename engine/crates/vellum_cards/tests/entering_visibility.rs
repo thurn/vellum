@@ -112,7 +112,7 @@ fn show_and_tell_reveals_griselbrand_before_pithing_needle_names_a_card() {
         matches!(
             opt,
             Opt::Number(n)
-                if ChosenValue::<Small>::of_number(ChosenKind::CardName, n)
+                if ChosenValue::<Small>::of_number(ChosenKind::CardName, n.into())
                     .is_some_and(|v| v.name(&t) == names::GRISELBRAND)
         )
     });

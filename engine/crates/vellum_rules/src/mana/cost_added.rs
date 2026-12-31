@@ -59,7 +59,7 @@ pub(crate) fn add_mana_cost_of<L: Layout>(
     let mut half = |kind: ChosenKind, purpose: Purpose, halves: u8| -> Result<usize, Stop> {
         let (game, resolution) = run.resolving();
         let prompt = Prompt::new(purpose).count(1).most(1);
-        let keep = |number: u8| halves & (1 << number) != 0;
+        let keep = |number: u16| u16::from(halves) & (1 << number) != 0;
         let chosen = choices::catalog_among(game, resolution, player, kind, prompt, about, keep)?;
         let ChosenValue::Color(color) = chosen else {
             unreachable!("an answer among the halves offered");

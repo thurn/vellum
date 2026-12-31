@@ -200,7 +200,7 @@ pub(in crate::casting) fn decision<L: Layout>(
         ChosenKind::CardType,
         Prompt::new(Purpose::CardType),
         spell,
-        |n| is_one_of(n, open),
+        catalog::of_bytes(|n| is_one_of(n, open)),
     )
 }
 

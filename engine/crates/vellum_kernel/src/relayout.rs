@@ -188,7 +188,7 @@ impl<L: Layout> Relayout for LastKnown<L> {
             combat_history: self.combat_history,
             modes_chosen: self.modes_chosen,
             changed_names: relayout_changed(self.changed_names),
-            chosen: self.chosen,
+            chosen: self.chosen.relayout(),
             other_names: crate::last_known::relayout_names(&self.other_names),
             paid: self.paid,
             inherited: self.inherited.relayout(),
@@ -520,7 +520,7 @@ impl<L: Layout> Relayout for Candidates<L> {
         match self {
             &Candidates::Objects(b) => Candidates::Objects(bits(b)),
             Candidates::Options(o) => Candidates::Options(queue(o.as_slice(), Opt::relayout)),
-            &Candidates::Catalog(page) => Candidates::Catalog(page),
+            Candidates::Catalog(page) => Candidates::Catalog(page.relayout()),
             &Candidates::NumberRange(max) => Candidates::NumberRange(number(max)),
         }
     }

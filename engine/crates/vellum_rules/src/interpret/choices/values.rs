@@ -194,7 +194,7 @@ pub fn catalog_among<L: Layout>(
     kind: ChosenKind,
     prompt: Prompt,
     about: Bitboard<L::Slot>,
-    keep: impl Fn(u8) -> bool,
+    keep: impl Fn(u16) -> bool,
 ) -> Result<ChosenValue<L>, Stop> {
     use crate::interpret::catalog::{PAGE, page, value};
     debug_assert!(prompt.shape() == Shape::Catalog, "{prompt:?} is no catalog");
@@ -223,7 +223,7 @@ pub(crate) fn optional_mana_color<L: Layout>(
     let kind = ChosenKind::Color;
     let options = ChosenValue::<L>::candidates(game.table, kind)
         .filter(|number| colors.0 & (1 << number) != 0)
-        .map(|number| Opt::Number(L::Count::from(number)))
+        .map(Opt::numbered)
         .chain([Opt::Done]);
     let answer = option(
         game,

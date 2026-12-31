@@ -2,21 +2,27 @@
 //! spells with that name that can't be cast, as Meddling Mage's "As this creature enters,
 //! choose a nonland card name. Spells with the chosen name can't be cast." A catalog of names
 //! longer than one decision holds is asked a page at a time, by a permanent spell as it
-//! resolves and by a land as it is played, and the game stays in the small layout.
+//! resolves and by a land as it is played, and the game stays in the small layout. A game of
+//! several decks has more names than a byte numbers, and each is still offered.
 
-use vellum_card::{Governed, Named, Players, Replacement, RuleChange, When};
+use vellum_card::definition::Shape;
+use vellum_card::{Castings, FaceIx, Governed, Named, Players, Replacement, RuleChange, When};
 use vellum_kernel::chosen::{ANOTHER, ChosenValue};
 use vellum_kernel::format::Format;
 
 use super::LAND;
 use super::cast::{Game, cast};
 use super::named::{EIGHTY, NONLAND, naming, offered};
+use super::target_chosen_by_another::Pod;
 use crate::Other as _;
 use crate::facade::card::{Ability, CardDef, ChosenKind, Face, Purpose, Types};
-use crate::facade::decision::{OPTIONS, Opt};
+use crate::facade::decision::{Choice, OPTIONS, Opt};
+use crate::facade::ids::Seat;
 use crate::facade::layout::Small;
 use crate::facade::state::Zone;
-use crate::facade::{CardTable, GameTable, Profile, Scratch, State};
+use crate::facade::{
+    CardTable, Decision, DecisionKind, GameTable, Large, Profile, Scratch, State, TurnStep,
+};
 
 /// "Spells with the chosen name can't be cast."
 static CANT_CAST_NAMED: RuleChange = RuleChange {
@@ -31,6 +37,7 @@ static MAGE: CardDef = vellum_card::definition::card(
     &[Face::EMPTY
         .cost(vellum_card::ManaCost::NONE)
         .types(Types::CREATURE)
+        .power_toughness(1, 1)
         .abilities(&[
             Ability::replacing(&Replacement::choose_name_as_enters_among(&NONLAND)),
             Ability::rule_change(&CANT_CAST_NAMED),
@@ -83,7 +90,7 @@ const LAST_FORTY: [(u8, &str); 43] = forty_names(40);
 fn game() -> (Game, Vec<String>) {
     let t = GameTable::new(Format::CONSTRUCTED, &TABLE, [&FIRST_FORTY, &LAST_FORTY]).unwrap();
     let catalog: Vec<String> = ChosenValue::<Small>::candidates(&t, ChosenKind::CardName)
-        .filter(|&n| n != ANOTHER)
+        .filter(|&n| n != u16::from(ANOTHER))
         .map(|n| {
             ChosenValue::<Small>::of_number(ChosenKind::CardName, n)
                 .unwrap()
@@ -165,4 +172,193 @@ fn a_played_land_names_a_nonland_card_from_a_long_catalog_in_pages() {
     name_on_the_second_page(&mut game, &catalog, late);
     assert_eq!(game.s.object(ward).zone(), Zone::Battlefield);
     only_the_chosen_name_is_stopped(&mut game, late, EIGHTY[40].name);
+}
+
+/// How many one-faced cards of their own names the decks of a multiplayer game hold.
+const MANY: usize = 300;
+
+static MANY_NAMES: [[u8; 13]; MANY] = {
+    let mut names = [*b"Test Late 000"; MANY];
+    let mut i = 0;
+    while i < MANY {
+        names[i][10] = b'0' + (i / 100) as u8;
+        names[i][11] = b'0' + (i / 10 % 10) as u8;
+        names[i][12] = b'0' + (i % 10) as u8;
+        i += 1;
+    }
+    names
+};
+
+const fn many_name(i: usize) -> &'static str {
+    match str::from_utf8(&MANY_NAMES[i]) {
+        Ok(name) => name,
+        Err(_) => panic!("ASCII"),
+    }
+}
+
+const SORCERY: Face = Face::EMPTY
+    .cost(vellum_card::ManaCost::NONE)
+    .types(Types::SORCERY);
+
+static MANY_CARDS: [CardDef; MANY] = {
+    let mut cards = [const { vellum_card::definition::card("", &[SORCERY]) }; MANY];
+    let mut i = 0;
+    while i < MANY {
+        cards[i].name = many_name(i);
+        i += 1;
+    }
+    cards
+};
+
+/// Its halves are two names, and the second is numbered after every card of the game.
+static SPLIT: CardDef = CardDef {
+    name: "Test Left // Test Right",
+    shape: Shape::Split { fuse: false },
+    faces: &[
+        Face {
+            name: "Test Left",
+            ..SORCERY
+        },
+        Face {
+            name: "Test Right",
+            ..SORCERY
+        },
+    ],
+    tokens: &[],
+};
+
+static POD_CARDS: [&CardDef; MANY + 3] = {
+    let mut all: [&CardDef; MANY + 3] = [&LAND; MANY + 3];
+    all[1] = &MAGE;
+    all[2] = &SPLIT;
+    let mut i = 0;
+    while i < MANY {
+        all[3 + i] = &MANY_CARDS[i];
+        i += 1;
+    }
+    all
+};
+
+static POD_TABLE: CardTable = CardTable::new(&POD_CARDS);
+
+/// A game of three players, whose decks have [`MANY`] one-faced nonland cards between them.
+fn pod() -> Pod {
+    let deck = |from: usize, to: usize| -> Vec<(u8, &'static str)> {
+        [(20, LAND.name), (1, MAGE.name), (1, SPLIT.name)]
+            .into_iter()
+            .chain((from..to).map(|i| (1, many_name(i))))
+            .collect()
+    };
+    let (first, second) = (deck(0, MANY / 2), deck(MANY / 2, MANY));
+    Pod::of_decks(&POD_TABLE, &[&first, &second, &second])
+}
+
+/// The name that option `i` of `d` offers, or `None` for "another card".
+fn offered_name(g: &Pod, d: &Decision<Large>, i: u16) -> Option<&'static str> {
+    let Some(Opt::Number(n)) = d.candidates.option(Choice(i)) else {
+        panic!("a catalog offers numbers: {d:?}");
+    };
+    ChosenValue::<Large>::of_number(ChosenKind::CardName, u16::try_from(n).unwrap())
+        .unwrap()
+        .card_name(&g.t)
+}
+
+/// P0 casts a Mage and pages through the catalog to the page that offers `name`, or to the last
+/// page for `None`, and answers it. Returns every name the pages offered up to there.
+fn mage_naming(g: &mut Pod, name: Option<&str>) -> Vec<&'static str> {
+    g.cast(Seat::P0, MAGE.name);
+    let mut seen = Vec::new();
+    loop {
+        let d = g.settle();
+        assert_eq!(d.prompt.purpose, Purpose::CardNameOfKind);
+        let page: Vec<_> = (0..d.len() as u16)
+            .map(|i| offered_name(g, &d, i))
+            .collect();
+        assert_eq!(page.last(), Some(&None), "\"another card\" is last");
+        let names = &page[..page.len() - 1];
+        assert!(names.iter().all(Option::is_some), "it is offered once");
+        seen.extend(names.iter().copied().flatten());
+        let last = page.len() < OPTIONS;
+        let at = page.iter().position(|&offered| offered == name);
+        let at = if last || name.is_some() { at } else { None };
+        g.answer(Choice(at.unwrap_or(page.len() - 1) as u16));
+        if at.is_some() {
+            assert_eq!(g.settle().kind, DecisionKind::Priority);
+            return seen;
+        }
+        assert!(!last, "{name:?} is not offered");
+    }
+}
+
+/// The faces of a card of theirs named `name` that P1, in their own main phase, may cast. Each name
+/// is asked about once: a second copy in hand is offered as the first.
+fn p1_may_cast(g: &mut Pod, name: &str) -> Vec<FaceIx> {
+    while g.s.turn().active() != Seat::P1 || g.s.turn().step() != TurnStep::PrecombatMain {
+        let d = g.decide();
+        if d.kind == DecisionKind::Priority {
+            g.pick(&d, Opt::Pass);
+        } else {
+            g.answer(Choice(0));
+        }
+    }
+    let slot = g.give(Seat::P1, name, Zone::Hand);
+    g.s.board().set_priority(Seat::P1);
+    let d = g.decide();
+    assert_eq!((d.kind, d.player), (DecisionKind::Priority, Seat::P1));
+    [FaceIx::FRONT, FaceIx::BACK]
+        .into_iter()
+        .filter(|&face| {
+            let cast = Opt::cast(slot, face, Castings::NONE);
+            d.candidates.options().any(|opt| opt == cast)
+        })
+        .collect()
+}
+
+#[test]
+fn a_multiplayer_catalog_offers_every_name_past_the_ones_a_byte_numbers() {
+    let mut g = pod();
+    let mut seen = mage_naming(&mut g, None);
+    assert_eq!(
+        seen.len(),
+        MANY + 3,
+        "the Mage, the two halves and the rest"
+    );
+    seen.sort_unstable();
+    seen.dedup();
+    assert_eq!(seen.len(), MANY + 3, "each once");
+    // "Another card" is no name of the game, so it stops none.
+    assert_eq!(p1_may_cast(&mut g, many_name(MANY - 1)), [FaceIx::FRONT]);
+}
+
+#[test]
+fn a_name_past_the_ones_a_byte_numbers_stops_only_its_own_card() {
+    // The names on both sides of the number that stands for "another card", and the last card's.
+    let t = &pod().t;
+    let names: Vec<_> = (ANOTHER - 1..=u8::MAX)
+        .map(u16::from)
+        .chain([256, 257, 258])
+        .filter_map(|n| ChosenValue::<Large>::of_number(ChosenKind::CardName, n)?.card_name(t))
+        .chain([many_name(MANY - 1)])
+        .collect();
+    assert_eq!(names.len(), 5);
+    for &chosen in &names {
+        let mut g = pod();
+        mage_naming(&mut g, Some(chosen));
+        for &name in &names {
+            let castable = !p1_may_cast(&mut g, name).is_empty();
+            assert_eq!(castable, name != chosen, "{name} with {chosen} named");
+        }
+    }
+}
+
+#[test]
+fn a_second_half_numbered_after_every_card_can_be_named() {
+    let mut g = pod();
+    mage_naming(&mut g, Some("Test Right"));
+    assert_eq!(p1_may_cast(&mut g, SPLIT.name), [FaceIx::FRONT]);
+    assert_eq!(p1_may_cast(&mut g, many_name(MANY - 1)), [FaceIx::FRONT]);
+    let mut g = pod();
+    mage_naming(&mut g, Some(many_name(0)));
+    let both = [FaceIx::FRONT, FaceIx::BACK];
+    assert_eq!(p1_may_cast(&mut g, SPLIT.name), both);
 }

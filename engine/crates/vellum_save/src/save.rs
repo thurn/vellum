@@ -695,7 +695,7 @@ impl Act {
         let chosen = (!matches!(purpose, Purpose::PayAnyCounters | Purpose::PutCounters))
             .then(|| ChosenKind::of_purpose(purpose))
             .flatten()
-            .zip(u8::try_from(n).ok())
+            .zip(u16::try_from(n).ok())
             .and_then(|(kind, n)| ChosenValue::<L>::of_number(kind, n));
         match chosen {
             Some(value) => Act::Chosen {

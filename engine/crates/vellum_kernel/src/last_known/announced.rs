@@ -30,7 +30,7 @@ impl Announced {
         match chosen {
             Some(value @ ChosenValue::CreatureType(_)) => {
                 debug_assert!(modes.is_empty(), "a modal spell chooses no creature type");
-                Announced(TYPE | u16::from(value.number()))
+                Announced(TYPE | value.number())
             }
             Some(ChosenValue::Player(chooser)) if modes.len() == 1 => {
                 debug_assert!(modes.bits() <= 0xFF, "one mode is a bit of the low byte");
@@ -63,7 +63,7 @@ impl Announced {
     pub fn chosen_type<L: Layout>(self) -> Option<ChosenValue<L>> {
         let [number, high] = self.0.to_le_bytes();
         (high == u8::MAX)
-            .then(|| ChosenValue::of_number(ChosenKind::CreatureType, number))
+            .then(|| ChosenValue::of_number(ChosenKind::CreatureType, number.into()))
             .flatten()
     }
 }
@@ -117,7 +117,7 @@ mod tests {
             }
         }
         for number in (0..NONE_CHOSEN).chain([ANOTHER]) {
-            let chosen = ChosenValue::<Small>::of_number(ChosenKind::CreatureType, number);
+            let chosen = ChosenValue::<Small>::of_number(ChosenKind::CreatureType, number.into());
             let kept = Announced::of(ModePicks::default(), chosen);
             assert_eq!(kept.chosen_type(), chosen);
             assert!(kept.modes().is_empty());

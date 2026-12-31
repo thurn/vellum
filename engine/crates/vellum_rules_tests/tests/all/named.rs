@@ -56,7 +56,7 @@ const DECK: &Decklist = &[
 pub(super) fn offered(t: &GameTable, d: &Decision) -> Vec<String> {
     (0..d.len() as u16)
         .map(|i| match d.candidates.option(Choice(i)) {
-            Some(Opt::Number(n)) => ChosenValue::<Small>::of_number(ChosenKind::CardName, n)
+            Some(Opt::Number(n)) => ChosenValue::<Small>::of_number(ChosenKind::CardName, n.into())
                 .unwrap()
                 .name(t),
             other => panic!("a catalog offers numbers, not {other:?}"),
@@ -262,7 +262,7 @@ fn a_long_list_of_names_is_asked_in_pages_in_the_small_layout() {
     let t = GameTable::new(Format::CONSTRUCTED, &MANY, [&FIRST_FORTY, &LAST_FORTY]).unwrap();
     // The nonland names in the catalog's order, and those after the first page's.
     let catalog: Vec<String> = ChosenValue::<Small>::candidates(&t, ChosenKind::CardName)
-        .filter(|&n| n != ANOTHER)
+        .filter(|&n| n != u16::from(ANOTHER))
         .map(|n| {
             ChosenValue::<Small>::of_number(ChosenKind::CardName, n)
                 .unwrap()

@@ -160,12 +160,12 @@ pub(crate) fn link_chosen<L: Layout>(run: &mut Run<'_, '_, L>) -> Result<Outcome
 /// only as "another creature type", which stands for none in particular.
 ///
 /// [CR 205.3m]: https://yawgatog.com/resources/magic-rules/#R2053m
-fn is_excluded_type(t: &GameTable, filter: Filter, n: u8) -> bool {
+fn is_excluded_type(t: &GameTable, filter: Filter, n: u16) -> bool {
     let Filter::Not(&Filter::SubtypeWord(word)) = filter else {
         return false;
     };
     let excluded = t.subtypes().of(Subtypes::NONE.with(word.printed()));
-    n != ANOTHER && excluded.has_creature_type(n)
+    u8::try_from(n).is_ok_and(|n| n != ANOTHER && excluded.has_creature_type(n))
 }
 
 /// "Each player chooses a card name": each in turn order from the active player, knowing the names
@@ -199,11 +199,13 @@ fn each_names_a_card<L: Layout>(
 /// of the game has, among which are names of every kind, so it always passes.
 ///
 /// [CR 201.4]: https://yawgatog.com/resources/magic-rules/#R2014
-pub(crate) fn card_kind_passes(t: &GameTable, filter: Filter, n: u8, player: Seat) -> bool {
-    n == ANOTHER
-        || (t.chosen_face(usize::from(n))).is_some_and(|face| {
-            crate::filter::matches_cast_face(&filter, face, player, &Words::NONE, 0)
-        })
+pub(crate) fn card_kind_passes(t: &GameTable, filter: Filter, n: u16, player: Seat) -> bool {
+    let Some(place) = vellum_kernel::chosen::name_place(n) else {
+        return true;
+    };
+    t.chosen_face(place).is_some_and(|face| {
+        crate::filter::matches_cast_face(&filter, face, player, &Words::NONE, 0)
+    })
 }
 
 impl<L: Layout> Scene<'_, L> {

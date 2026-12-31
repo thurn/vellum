@@ -8,11 +8,10 @@ use vellum_messages::Msg;
 
 use super::PromptView;
 
-/// "Is Counterspell in their hand?", naming the card the number in the prompt stands for. A number
-/// past the game's cards is "another card".
+/// "Is Counterspell in their hand?", naming the card the number in the prompt stands for
+/// ([`ChosenValue::number`]), or "another card".
 pub(super) fn word<L: Layout>(view: &mut PromptView, t: &GameTable, d: &Decision<L>) {
-    let number = u32::from(d.prompt.most);
-    let name = ChosenValue::<L>::of_x(ChosenKind::CardName, number)
+    let name = ChosenValue::<L>::of_number(ChosenKind::CardName, d.prompt.most)
         .map_or_else(|| "Another card".to_owned(), |value| value.name(t));
     view.title = Msg::prompt_guess_card_in_hand_title(name);
 }

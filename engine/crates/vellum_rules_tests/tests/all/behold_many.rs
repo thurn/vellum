@@ -141,7 +141,7 @@ fn types(g: &mut Game) -> Vec<String> {
             let Some(Opt::Number(n)) = decision.candidates.option(Choice(i as u16)) else {
                 panic!("a creature type");
             };
-            ChosenValue::<Small>::of_number(ChosenKind::CreatureType, n)
+            ChosenValue::<Small>::of_number(ChosenKind::CreatureType, n.into())
                 .unwrap()
                 .name(&g.t)
         })

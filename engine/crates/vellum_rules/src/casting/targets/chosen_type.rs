@@ -206,7 +206,7 @@ pub(in crate::casting) fn decision<L: Layout>(
         step: CastStep::Target { left },
         ..*c
     };
-    let affordable = |n: u8| {
+    let affordable = |n: u16| {
         let value = ChosenValue::of_number(KIND, n).expect("a type offered");
         let mut probe = s.clone();
         // A table too small to try a type offers it as it is.
@@ -236,6 +236,6 @@ pub(in crate::casting) fn decision<L: Layout>(
 #[inline(never)]
 pub(in crate::casting) fn choose<L: Layout>(s: &mut State<L>, number: u8) -> Result<(), Full> {
     let spell = top(s).spell().expect("a spell chooses the type");
-    let value = ChosenValue::of_number(KIND, number).expect("a type offered");
+    let value = ChosenValue::of_number(KIND, number.into()).expect("a type offered");
     s.remember(spell.slot, Memo::Chosen(value))
 }

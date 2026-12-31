@@ -249,7 +249,7 @@ fn mana_kind<L: Layout>(opt: Opt<L>) -> Option<Mana> {
         Opt::Number(n) => {
             let ChosenValue::Color(colors) = ChosenValue::<L>::of_number(
                 ChosenKind::Color,
-                vellum_engine::UnsignedNumber::to_u8_saturating(n),
+                vellum_engine::UnsignedNumber::to_u16_saturating(n),
             )?
             else {
                 return None;

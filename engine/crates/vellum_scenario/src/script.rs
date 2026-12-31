@@ -175,7 +175,7 @@ fn pick_named<L: Layout>(t: &GameTable, s: &State<L>, d: &Decision<L>, c: Choice
                 Purpose::CardName | Purpose::CardNameOfKind
             ) =>
         {
-            let n = vellum_engine::UnsignedNumber::to_u8_saturating(n);
+            let n = vellum_engine::UnsignedNumber::to_u16_saturating(n);
             match ChosenValue::<L>::of_number(ChosenKind::CardName, n)
                 .and_then(|value| value.card_name(t))
             {
@@ -225,7 +225,7 @@ pub(crate) fn value_name<L: Layout>(
             .map(|room| room.name);
     }
     let kind = ChosenKind::of_purpose(d.prompt.purpose)?;
-    Some(match ChosenValue::<L>::of_number(kind, n)? {
+    Some(match ChosenValue::<L>::of_number(kind, n.into())? {
         ChosenValue::Color(_)
         | ChosenValue::ColorAndCreatureType { .. }
         | ChosenValue::Name(_)

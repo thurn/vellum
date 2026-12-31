@@ -55,7 +55,7 @@ pub(super) fn has_chosen<L: Layout>(
             // Asked of the source as the payment started.
             return true;
         };
-        ChosenValue::<Small>::of_number(*kind, chosen).is_some_and(|v| {
+        ChosenValue::<Small>::of_number(*kind, chosen.into()).is_some_and(|v| {
             v.is_of(
                 t,
                 s.types(t, source),

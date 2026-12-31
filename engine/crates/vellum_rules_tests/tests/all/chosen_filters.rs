@@ -251,7 +251,7 @@ fn resolve(
         }
         let choice = match (d.kind, value) {
             (DecisionKind::Priority, _) => index_of(&d, Opt::Pass).unwrap(),
-            (_, Some(value)) => index_of(&d, Opt::Number(value.number())).unwrap(),
+            (_, Some(value)) => index_of(&d, Opt::numbered(value.number())).unwrap(),
             (kind, None) => panic!("an unexpected {kind:?} decision"),
         };
         apply(s, t, x, &mut Replay, choice);

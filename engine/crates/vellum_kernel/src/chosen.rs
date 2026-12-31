@@ -28,8 +28,8 @@ use crate::subtypes::CREATURE_TYPES;
 use crate::table::GameTable;
 
 /// The number of the candidate that stands for every creature type, planeswalker type or card name
-/// the game has no card of. No subtype number is this high, and no game index a name is offered by
-/// ([`ChosenValue::candidates`]).
+/// the game has no card of. No subtype number is this high, and the names from this place in the
+/// catalog on are numbered one higher ([`ChosenValue::number`]), so no name has it.
 pub const ANOTHER: u8 = u8::MAX;
 
 /// The number that stands for no creature type chosen, as for a permanent that became a copy of
@@ -240,7 +240,7 @@ impl<L: Layout> Default for ChosenValue<L> {
 /// every card of the game. A player is no
 /// catalog, and offers none here ([`ChosenValue::players`]). It reads nothing of a state, so it is
 /// no function of the layout, and is compiled once for both.
-pub fn numbers(t: &GameTable, kind: ChosenKind) -> impl Iterator<Item = u8> + '_ {
+pub fn numbers(t: &GameTable, kind: ChosenKind) -> impl Iterator<Item = u16> + '_ {
     // One chain of the four catalogs, all but one empty: a boxed iterator would allocate
     // at every question, on the hot path.
     let colors = match kind {
@@ -306,20 +306,35 @@ pub fn numbers(t: &GameTable, kind: ChosenKind) -> impl Iterator<Item = u8> + '_
         None
     };
     let subtypes = types.map(|types| t.subtypes().numbered(types).map(|(n, _)| n));
-    // The prompt uses byte values and reserves ANOTHER for the generic choice.
-    let names = (kind == ChosenKind::CardName)
-        .then(|| (t.names().iter()).filter_map(|&i| u8::try_from(i).ok().filter(|&n| n < ANOTHER)));
+    let names =
+        (kind == ChosenKind::CardName).then(|| t.names().iter().map(|&place| name_number(place)));
     let another = matches!(
         kind,
         ChosenKind::CreatureType | ChosenKind::PlaneswalkerType | ChosenKind::CardName
     )
-    .then_some(ANOTHER);
+    .then_some(u16::from(ANOTHER));
     (colors.into_iter().flatten())
         .chain(words.into_iter().flatten())
         .chain(range.into_iter().flatten())
         .chain(subtypes.into_iter().flatten())
+        .map(u16::from)
         .chain(names.into_iter().flatten())
         .chain(another)
+}
+
+/// The candidate number of the card name at `place` in the game's catalog
+/// ([`GameTable::names`]): the place itself below [`ANOTHER`], and one more from there on, so that
+/// [`ANOTHER`] is the number of no name.
+fn name_number(place: usize) -> u16 {
+    let number = place + usize::from(place >= usize::from(ANOTHER));
+    u16::try_from(number).expect("a game has no more names than the widest layout numbers")
+}
+
+/// The place in the game's catalog of the card name with candidate number `n` ([`name_number`]),
+/// or `None` for [`ANOTHER`].
+pub fn name_place(n: u16) -> Option<usize> {
+    let another = u16::from(ANOTHER);
+    (n != another).then(|| usize::from(n) - usize::from(n > another))
 }
 
 /// Whether the layers can compare a permanent with the value of `kind` that the permanent with a
@@ -377,7 +392,7 @@ impl<L: Layout> ChosenValue<L> {
     }
 
     /// The numbers of the values of `kind` a player may choose in the game of `t` ([`numbers`]).
-    pub fn candidates(t: &GameTable, kind: ChosenKind) -> impl Iterator<Item = u8> + '_ {
+    pub fn candidates(t: &GameTable, kind: ChosenKind) -> impl Iterator<Item = u16> + '_ {
         numbers(t, kind)
     }
 
@@ -421,7 +436,15 @@ impl<L: Layout> ChosenValue<L> {
 
     /// The value of `kind` that candidate number `n` stands for, if any
     /// ([`ChosenValue::candidates`]), or for a player the player in seat `n`.
-    pub fn of_number(kind: ChosenKind, n: u8) -> Option<ChosenValue<L>> {
+    pub fn of_number(kind: ChosenKind, n: u16) -> Option<ChosenValue<L>> {
+        // Only card names have more numbers than a byte holds.
+        if kind == ChosenKind::CardName {
+            return Some(ChosenValue::Name(match name_place(n) {
+                Some(place) => Some(L::Card::try_from_index(place)?),
+                None => None,
+            }));
+        }
+        let n = u8::try_from(n).ok()?;
         let named = (n != ANOTHER).then_some(n);
         Some(match kind {
             ChosenKind::ColorOrColorless if n == COLORLESS => ChosenValue::Color(Colors::NONE),
@@ -488,15 +511,21 @@ impl<L: Layout> ChosenValue<L> {
             ChosenKind::Number { min, max } => {
                 (min..=max).contains(&n).then_some(ChosenValue::Number(n))?
             }
-            ChosenKind::CardName => match named {
-                Some(n) => ChosenValue::Name(Some(L::Card::try_from_index(usize::from(n))?)),
-                None => ChosenValue::Name(None),
-            },
+            ChosenKind::CardName => return None,
         })
     }
 
     /// The number of the candidate it is ([`ChosenValue::candidates`]), or a player's seat.
-    pub fn number(self) -> u8 {
+    pub fn number(self) -> u16 {
+        if let ChosenValue::Name(Some(card)) = self {
+            name_number(card.index())
+        } else {
+            u16::from(self.byte())
+        }
+    }
+
+    /// [`ChosenValue::number`] of a value that is no card name of the game, which a byte holds.
+    pub fn byte(self) -> u8 {
         let byte = |i: usize| u8::try_from(i).expect("a chosen value's number fits a byte");
         match self {
             ChosenValue::Color(Colors::NONE) => COLORLESS,
@@ -508,7 +537,7 @@ impl<L: Layout> ChosenValue<L> {
             ChosenValue::ColorAndCreatureType { creature_type, .. } => creature_type,
             ChosenValue::WordOf { word, .. } => word,
             ChosenValue::Keywords { first, .. } => first,
-            ChosenValue::Name(card) => card.map_or(ANOTHER, |c| byte(c.index())),
+            ChosenValue::Name(_) => ANOTHER,
             ChosenValue::Word(n)
             | ChosenValue::BasicLandType(n)
             | ChosenValue::NonbasicLandType(n)
@@ -628,7 +657,7 @@ impl<L: Layout> ChosenValue<L> {
     /// The value of `kind` that X stands for ([`ChosenValue::x`]), if any.
     #[inline]
     pub fn of_x(kind: ChosenKind, x: u32) -> Option<ChosenValue<L>> {
-        let n = u8::try_from(x.checked_sub(1)?).ok()?;
+        let n = u16::try_from(x.checked_sub(1)?).ok()?;
         ChosenValue::of_number(kind, n)
     }
 

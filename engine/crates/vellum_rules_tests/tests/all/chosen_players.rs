@@ -1037,7 +1037,7 @@ mod combat_and_type_choices {
                 matches!(
                     d.candidates.option(c),
                     Some(Opt::Number(n))
-                        if ChosenValue::<Large>::of_number(ChosenKind::CreatureType, n as u8)
+                        if ChosenValue::<Large>::of_number(ChosenKind::CreatureType, n as u16)
                             == Some(ChosenValue::CreatureType(Some(elf_num)))
                 )
             })

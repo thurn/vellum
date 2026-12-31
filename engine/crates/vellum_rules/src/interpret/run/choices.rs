@@ -70,7 +70,7 @@ use crate::bitboard::Bitboard;
 use crate::card::Stop;
 use crate::continuous;
 use crate::ids::Seat;
-use crate::interpret::catalog::{player_decision_among, player_value};
+use crate::interpret::catalog::{of_bytes, player_decision_among, player_value};
 use crate::interpret::{Outcome, Run, choices};
 use crate::layout::Layout;
 use crate::profile::Stops;
@@ -569,7 +569,8 @@ fn secretly<L: Layout>(
     };
     let (game, resolution) = run.resolving();
     let t = game.table;
-    let offered = |n| (t.subtypes().subtype(n)).is_some_and(|subtype| among.contains(&subtype));
+    let listed = |n| (t.subtypes().subtype(n)).is_some_and(|subtype| among.contains(&subtype));
+    let offered = of_bytes(listed);
     let prompt = Prompt::new(kind.purpose());
     let about = Bitboard::single(source.slot);
     let value = choices::catalog_among(game, resolution, you, kind, prompt, about, offered)?;
@@ -632,6 +633,7 @@ fn note_type_of_triggering<L: Layout>(run: &mut Run<'_, '_, L>) -> Result<Outcom
         ),
     };
     let any = ChosenValue::<L>::candidates(table, ChosenKind::CreatureType)
+        .filter_map(|n| u8::try_from(n).ok())
         .any(|n| types.has_creature_type(n) && !s.has_noted_type(source, info, n));
     if !any {
         return Ok(Outcome::default());
@@ -650,6 +652,7 @@ fn note_type_among<L: Layout>(
     let kind = ChosenKind::CreatureType;
     let numbers = ChosenValue::<L>::candidates(run.game().table, kind);
     let unnoted: Vec<u8> = numbers
+        .filter_map(|n| u8::try_from(n).ok())
         .filter(|&n| {
             among(n) && !source.is_some_and(|source| run.state().has_noted_type(source, info, n))
         })
@@ -659,11 +662,11 @@ fn note_type_among<L: Layout>(
         .map_or(Bitboard::EMPTY, |source| Bitboard::single(source.slot));
     let (game, resolution) = run.resolving();
     let prompt = Prompt::new(kind.purpose());
-    let offered = |n| unnoted.contains(&n);
+    let offered = of_bytes(|n| unnoted.contains(&n));
     let value = choices::catalog_among(game, resolution, you, kind, prompt, about, offered)?;
     game.sink.note(Event::ValueChosen { player: you, value });
     if let Some(source) = source {
-        (game.state).note_creature_type(game.table, source, value.number())?;
+        (game.state).note_creature_type(game.table, source, value.byte())?;
     }
     run.remember_chosen(value);
     Ok(Outcome::of(Bitboard::EMPTY, 1)?)

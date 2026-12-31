@@ -158,7 +158,7 @@ fn named(t: &GameTable, d: &Decision, kind: ChosenKind, name: &str) -> Choice {
     (0..d.len() as u16)
         .map(Choice)
         .find(|&c| match d.candidates.option(c) {
-            Some(Opt::Number(n)) => ChosenValue::<vellum_engine::Small>::of_number(kind, n)
+            Some(Opt::Number(n)) => ChosenValue::<vellum_engine::Small>::of_number(kind, n.into())
                 .is_some_and(|value| value.name(t) == name),
             _ => false,
         })

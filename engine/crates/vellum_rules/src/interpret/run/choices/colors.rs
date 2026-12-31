@@ -27,13 +27,13 @@ pub(super) fn instruction<L: Layout>(run: &mut Run<'_, '_, L>) -> Result<Outcome
         unreachable!("a color catalog answers with a color")
     };
     loop {
-        let others: Vec<u8> = ChosenValue::<L>::candidates(game.table, kind)
-            .filter(|&n| added(catalog::value::<L>(kind, Some(number::<L>(n))), colors).is_some())
+        let others: Vec<u16> = ChosenValue::<L>::candidates(game.table, kind)
+            .filter(|&n| added(catalog::value::<L>(kind, Some(Opt::numbered(n))), colors).is_some())
             .collect();
         if others.is_empty() {
             break;
         }
-        let options = (others.into_iter().map(number::<L>)).chain([Opt::Done]);
+        let options = (others.into_iter().map(Opt::numbered)).chain([Opt::Done]);
         let prompt = Prompt::new(kind.purpose());
         let answer = choices::option(
             game,
@@ -52,10 +52,6 @@ pub(super) fn instruction<L: Layout>(run: &mut Run<'_, '_, L>) -> Result<Outcome
     }
     run.remember_chosen(ChosenValue::Color(colors));
     Ok(Outcome::NOTHING)
-}
-
-fn number<L: Layout>(n: u8) -> Opt<L> {
-    Opt::Number(L::Count::from(n))
 }
 
 /// `colors` with the color of `value`, or `None` where it adds nothing.

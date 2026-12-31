@@ -35,7 +35,7 @@ pub(super) fn name_and_guess<L: Layout>(
     };
     crate::interpret::note_guess_or_pile(run)?;
     let (game, resolution) = run.resolving();
-    let prompt = Prompt::new(Purpose::GuessCardInHand).most(u16::from(value.number()));
+    let prompt = Prompt::new(Purpose::GuessCardInHand).most(value.number());
     let yes = choices::yes_no(game, resolution, guesser, prompt, Bitboard::EMPTY)?;
     let hand = run
         .state()

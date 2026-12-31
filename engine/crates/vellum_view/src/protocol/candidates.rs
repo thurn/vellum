@@ -217,7 +217,7 @@ pub fn catalog_label<L: Layout>(
     let (Some(kind), Opt::Number(n)) = (ChosenKind::of_purpose(d.prompt.purpose), o) else {
         return None;
     };
-    ChosenValue::<L>::of_number(kind, vellum_engine::UnsignedNumber::to_u8_saturating(n))
+    ChosenValue::<L>::of_number(kind, vellum_engine::UnsignedNumber::to_u16_saturating(n))
         .map(|value| value.name(t))
 }
 

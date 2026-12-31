@@ -100,7 +100,7 @@ fn name(g: &mut Pod, player: Seat, name: &str) {
             let Some(Opt::Number(n)) = d.candidates.option(Choice(i)) else {
                 return false;
             };
-            ChosenValue::<Large>::of_number(ChosenKind::CardName, u8::try_from(n).unwrap())
+            ChosenValue::<Large>::of_number(ChosenKind::CardName, u16::try_from(n).unwrap())
                 .and_then(|value| value.card_name(&g.t))
                 == Some(name)
         })
