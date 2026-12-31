@@ -602,3 +602,48 @@ fn a_case_wears_a_lamp_that_lights_once_it_is_solved() {
         }
     }
 }
+
+/// A prepared creature says so at its foot and turns two outlines round it, for either player and
+/// in both layouts, until it is unprepared. The generic checks see the card as one element.
+#[test]
+fn a_prepared_creature_is_marked_until_it_is_unprepared() {
+    use kit_base::tokens::color;
+    use vellum_protocol::protocol::{CardType, DesignationView, PowerToughness, Side, ZoneName};
+    use vellum_protocol::testing::ViewBuilder;
+
+    for side in [Side::YOU, Side::OPPONENT] {
+        for prepared in [true, false] {
+            let mut view = ViewBuilder::new();
+            let creature = view.card(ZoneName::Battlefield, side, "Adventurous Eater");
+            creature.types = vec![CardType::Creature];
+            creature.pt = Some(PowerToughness {
+                power: 3,
+                toughness: 2,
+            });
+            creature.designations = prepared
+                .then_some(DesignationView::Prepared)
+                .into_iter()
+                .collect();
+            for (width, height) in [(1728.0, 1117.0), (393.0, 852.0)] {
+                let mut show = badged(
+                    Show::new(Table::new(crate::test_data::data(), window(width, height))),
+                    &view.update(),
+                );
+                let mut scratch = empty_frame();
+                let frame = frame(&mut show, &mut scratch, 1_000 * MS);
+                let labels: &[_] = if prepared {
+                    // The label is in the copy label's style, whose glyphs this atlas lacks.
+                    &[(0, "3/2"), (0, "")]
+                } else {
+                    &[(0, "3/2")]
+                };
+                assert_badges(&frame, &show, labels);
+                let rims = (frame.draws.iter())
+                    .filter(|draw| draw.tint[..3] == color::PREPARED[..3])
+                    .count();
+                // The outer rim has the tint itself; the inner one is paler.
+                assert_eq!(rims, usize::from(prepared), "{side:?} {width}x{height}");
+            }
+        }
+    }
+}

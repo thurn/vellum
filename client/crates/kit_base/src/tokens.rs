@@ -106,6 +106,9 @@ pub mod color {
     /// The rim round a phased-out permanent: a pale silver, apart from the cyan of a card that
     /// may be chosen.
     pub const PHASED_OUT: [u8; 4] = [216, 220, 240, 255];
+    /// The rims round a prepared permanent: the blue of the lines Arena draws over it, deeper
+    /// than the cyan of a card that may be chosen.
+    pub const PREPARED: [u8; 4] = [112, 136, 255, 255];
     /// The field round a permanent whose station ability is on the stack.
     pub const STATION: [u8; 4] = [84, 158, 255, 255];
     /// A token's coin: the `--mark` of `.mark-token` in the same file.
