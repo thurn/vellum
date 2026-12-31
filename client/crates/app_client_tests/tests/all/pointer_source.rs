@@ -268,6 +268,32 @@ fn hover_follows_a_shown_focus_and_the_mouse_once_it_moves() {
 }
 
 #[test]
+fn a_shown_focus_closes_the_tooltip_the_mouse_opened() {
+    let mut client = paying();
+    let frame = tick(&mut client, 3 * MS);
+    let (plains, plains_place, _) = element(&frame, Role::Card, |name| name == "Plains");
+    let (_, _, stop) = element(&frame, Role::Toggle, |name| name == "Your damage");
+    let has_tip = |frame: &Frame| {
+        (frame.resolved.iter()).any(|element| frame.name(element.name) == "tooltip Your damage")
+    };
+    client.handle(pointer(PointerPhase::Move, stop));
+    assert!(has_tip(&tick(&mut client, 4 * MS)));
+
+    client.set_focus(plains, plains_place);
+    client.show_focus();
+    assert!(
+        !has_tip(&tick(&mut client, 5 * MS)),
+        "the tooltip closes although the mouse still rests on the stop"
+    );
+
+    client.handle(pointer(PointerPhase::Move, stop + Vec2::X));
+    assert!(
+        has_tip(&tick(&mut client, 6 * MS)),
+        "moving the mouse opens the tooltip again"
+    );
+}
+
+#[test]
 fn inspect_shows_the_focused_card_at_once_and_again_hides_it() {
     let mut client = paying();
     let frame = tick(&mut client, 3 * MS);
