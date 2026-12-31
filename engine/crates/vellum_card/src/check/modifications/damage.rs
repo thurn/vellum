@@ -51,6 +51,10 @@ impl Scope<'_> {
         ) {
             return Err(Malformed::WhileSource);
         }
+        // Nor does its reader pass the source that a "spell that targets" filter compares with.
+        if matching.source.reads_spell_targets() {
+            return Err(Malformed::SpellTargets);
+        }
         // A resolved effect has no permanent whose band it could ask about.
         if super::super::banded::matching(matching) {
             return Err(super::super::scope::BANDED_ELSEWHERE);

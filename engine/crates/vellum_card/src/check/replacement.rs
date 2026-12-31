@@ -18,13 +18,27 @@ impl Scope<'_> {
     pub(super) const fn rewrite(self) -> Checked {
         if let Some(replacement) = self.ability.replacement()
             && let Err(malformed) = super::both(
-                damaged_by_this(replacement.replaces),
-                super::banded::replacement(replacement),
+                super::both(
+                    damaged_by_this(replacement.replaces),
+                    super::banded::replacement(replacement),
+                ),
+                self.targeting_source(replacement.replaces),
             )
         {
             return Err(malformed);
         }
         self.rewritten(self.ability.replacement())
+    }
+
+    /// Checks a damage source that is a "spell that targets" something, which the rules read
+    /// with the ability's permanent in place of any chosen value.
+    const fn targeting_source(self, replaces: Replaced) -> Checked {
+        match replaces {
+            Replaced::Damage(matching) if matching.source.reads_spell_targets() => {
+                self.spell_filter(&matching.source)
+            }
+            _ => Ok(()),
+        }
     }
 
     /// [`Scope::rewrite`] of `replacement`, the ability's or the counters alone of one that enters
