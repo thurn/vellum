@@ -62,10 +62,10 @@ pub mod scenarios {
                 ME.activates(HELM, 0),
                 ME.x(3),
                 Resolve,
-                ME.has(Zone::Battlefield, Card::GrizzlyBears, 1),
-                ME.has(Zone::Graveyard, HELM, 1),
-                THEM.has_cards(Zone::Graveyard, 1),
                 THEM.has_cards(Zone::Library, 2),
+                ME.has(Zone::Graveyard, HELM, 1),
+                ME.has(Zone::Battlefield, Card::GrizzlyBears, 1),
+                THEM.has_cards(Zone::Graveyard, 1),
             ]),
         BASE.titled("Helm of Obedience: stops at X cards and stays with no creature card")
             .library(P1, &[Card::Island; 4])
