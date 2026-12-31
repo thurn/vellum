@@ -398,7 +398,9 @@ def test_interface_shared_inputs_exclude_faults_and_cover_other_client_json() ->
     inputs = cast(list[str], families["client-interface"]["inputs"])
     for file in (paths.REPO / "data/client").glob("*.json"):
         path = file.relative_to(paths.REPO).as_posix()
-        assert any(fnmatch.fnmatchcase(path, pattern) for pattern in inputs), path
+        # The prompt word counts are a `client-test` expectation; no replay reads them.
+        if file.name != "prompt-words.json":
+            assert any(fnmatch.fnmatchcase(path, pattern) for pattern in inputs), path
 
 
 def test_frame_limits_have_a_separate_native_family_with_all_card_inputs(
