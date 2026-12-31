@@ -104,7 +104,7 @@ fn in_force<L: Layout>(
         if !chosen_again {
             // A source that has left the battlefield still limits, but there is none to name.
             let source = source.and_then(|source| s.permanent(source));
-            limit(left, source.map(|permanent| permanent.slot()));
+            limit(left, source.map(vellum_kernel::reference::Permanent::slot));
         }
     }
     for (source, id, you) in rule_change::makers(s, t, RuleKind::CantAttackYou) {
