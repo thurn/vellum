@@ -7,8 +7,8 @@ mod visits;
 use self::visits::{D_SIX, LISTENER, ROLLER, SAGA, TAPPER, TARGET};
 use crate::LAND;
 use crate::facade::card::{
-    Ability, CardDef, Effect, Face, FaceIx, ManaCost, Players, Purpose, Replacement, Subject, Subtype,
-    SubtypeWords, Subtypes, Trigger, TriggerEvent, Types,
+    Ability, CardDef, Effect, Face, FaceIx, ManaCost, Players, Purpose, Replacement, Subject,
+    Subtype, SubtypeWords, Subtypes, Trigger, TriggerEvent, Types,
 };
 use crate::facade::filter::Filter;
 use crate::facade::ids::{LargeCardIx, Seat};
@@ -79,6 +79,22 @@ static OPEN_AND_ASK: CardDef = vellum_card::card(
 );
 static OPEN_THEN_DRAW: Effect = sequence(&[
     open_attractions(Players::You, 1),
+    may(you(), &draw(you(), 1)),
+]);
+
+/// "Each opponent opens an Attraction. You may draw a card."
+static OPPONENTS_OPEN: CardDef = vellum_card::card(
+    "Test Opponents Open",
+    &[Face {
+        types: Types::SORCERY,
+        cost: ManaCost::new(0, [0; 6]),
+        abilities: &[Ability::spell().effect(&OPPONENTS_OPEN_THEN_DRAW)],
+        has_mana_cost: true,
+        ..Face::EMPTY
+    }],
+);
+static OPPONENTS_OPEN_THEN_DRAW: Effect = sequence(&[
+    open_attractions(Players::EachOpponent, 1),
     may(you(), &draw(you(), 1)),
 ]);
 
@@ -178,6 +194,7 @@ static CARDS: CardTable = CardTable::new(&[
     &TAPPER,
     &TARGET,
     &OPEN_AND_ASK,
+    &OPPONENTS_OPEN,
 ])
 .with_attractions(CATALOG);
 
@@ -195,6 +212,7 @@ const LIBRARY: &Decklist = &[
     (1, "Test Tapper"),
     (4, "Test Target"),
     (1, "Test Open and Ask"),
+    (1, "Test Opponents Open"),
 ];
 
 /// A table whose first player brings `prints` and nobody else brings any.
@@ -555,4 +573,37 @@ fn a_question_after_an_opening_keeps_the_opened_attraction_known() {
             assert_eq!((again.kind, again.len()), (asked.kind, asked.len()));
         }
     }
+}
+
+#[test]
+fn a_resolution_its_owner_abandons_forgets_the_attraction_it_opened() {
+    let supplement = |attractions| Supplement {
+        attractions,
+        sheets: &[],
+    };
+    let t = GameTable::with_supplements(
+        vellum_kernel::format::Format::CONSTRUCTED,
+        &CARDS,
+        &[LIBRARY; 3],
+        &[],
+        &[],
+        &[],
+        &[supplement(&[]), supplement(&[SIX, TWO])],
+    )
+    .unwrap();
+    let mut s = State::<Large>::deal(&t, 7, Profile::EXACT).unwrap();
+    while decide(&t, &mut s).kind != DecisionKind::Priority {
+        apply(&mut s, &t, &mut Scratch::new(), &mut Replay, Choice(0));
+    }
+    to_main(&mut s);
+    let spell = give(&t, &mut s, OPPONENTS_OPEN.name, Zone::Hand);
+    cast_card(&t, &mut s, spell);
+    while decide(&t, &mut s).kind == DecisionKind::Priority {
+        assert!(!s.stack().is_empty(), "the spell asked its question");
+        apply(&mut s, &t, &mut Scratch::new(), &mut Replay, Choice(0));
+    }
+    crate::facade::concede(&mut s, &t, &mut Scratch::new(), Seat::P0);
+    s.check_invariants(&t).unwrap();
+    assert_eq!(s.attraction_deck(Seat::P1).len(), 2);
+    assert_eq!(decide(&t, &mut s).kind, DecisionKind::Priority);
 }

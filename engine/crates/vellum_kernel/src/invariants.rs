@@ -273,9 +273,13 @@ impl<L: Layout> State<L> {
                 at,
             )?;
         } else if self.in_attraction_deck(slot) {
-            // See CR 103.3a: the deck was shuffled, and nobody has looked at it.
+            // See CR 103.3a: the deck was shuffled, and nobody has looked at it. A resolution
+            // paused for a question holds an Attraction it has already opened in the deck here,
+            // and every player has seen that card (see CR 400.2; [`State::keep_seen`]).
+            let knowing = self.who_knows(slot);
             check(
-                self.who_knows(slot).is_empty(),
+                knowing.is_empty()
+                    || (self.pending().paused().is_some() && knowing == self.players()),
                 "a known card in an Attraction deck",
                 at,
             )?;

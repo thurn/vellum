@@ -6,6 +6,15 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
+- A spell that opened an Attraction and then asked a question, as
+  `Command Performance` does when it places a sticker, broke the invariant "a
+  known card in an Attraction deck". The paused resolution keeps what it showed
+  known in the committed state, where the opened card is still in the deck. That
+  card now stays known while the resolution is paused, and determinization keeps
+  it in place, so every dealt state reaches the same question. Guard: the test
+  `a_question_after_an_opening_keeps_the_opened_attraction_known`. No type stops
+  the class: a paused state holds what was seen apart from where the card is.
+
 - A game with an Attraction deck whose save no longer replayed was rebuilt from
   the board as a turn began, although that board holds neither the printing of
   an opened Attraction, nor the junkyard, nor the order of the deck. The rebuilt

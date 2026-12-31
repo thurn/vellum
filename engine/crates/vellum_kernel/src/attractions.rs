@@ -169,10 +169,16 @@ impl<L: Layout> State<L> {
     }
 
     /// Deals the cards of each Attraction deck anew among its slots with `rng`, so that nobody
-    /// knows its order.
-    pub(crate) fn redeal_attraction_decks(&mut self, rng: &mut SplitMix64) {
+    /// knows its order. The cards in `seen` stay where they are: those a viewer knows because a
+    /// paused resolution has opened them ([`State::keep_seen`]).
+    pub(crate) fn redeal_attraction_decks(
+        &mut self,
+        seen: Bitboard<L::Slot>,
+        rng: &mut SplitMix64,
+    ) {
         for player in self.seated().in_seat_order() {
-            let deck = self.attraction_deck(player);
+            let mut deck = self.attraction_deck(player);
+            deck.retain(|&slot| !seen.contains(slot));
             let mut cards: Vec<L::Card> = deck.iter().map(|&slot| self.object(slot).card).collect();
             if cards.len() < 2 {
                 continue;
@@ -180,6 +186,21 @@ impl<L: Layout> State<L> {
             rng.shuffle(&mut cards);
             for (slot, card) in deck.into_iter().zip(cards) {
                 self.object_mut(slot).card = card;
+            }
+        }
+    }
+
+    /// Every player forgets the cards of each Attraction deck, as when a paused resolution that
+    /// opened one is abandoned and the card never left the deck.
+    pub fn forget_attraction_decks(&mut self) {
+        if !self.has_attraction_cards() {
+            return;
+        }
+        for player in self.seated().in_seat_order() {
+            for slot in self.attraction_deck(player) {
+                for seat in self.seated().in_seat_order() {
+                    self.forget(seat, slot);
+                }
             }
         }
     }
@@ -195,7 +216,7 @@ impl<L: Layout> State<L> {
     pub fn shuffle_attraction_decks(&mut self) {
         if self.has_attraction_cards() {
             let mut rng = self.rng.shuffle;
-            self.redeal_attraction_decks(&mut rng);
+            self.redeal_attraction_decks(Bitboard::EMPTY, &mut rng);
             self.rng.shuffle = rng;
         }
     }
