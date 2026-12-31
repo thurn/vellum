@@ -26,10 +26,7 @@ pub mod scenarios {
             .interaction(&[CLONE])
             .battlefield(P0, &[Card::Forest, Card::Mountain, Card::Plains])
             .hand(P0, &[MYR])
-            .battlefield(
-                P1,
-                &[Card::Island, Card::Island, Card::Island, Card::Swamp],
-            )
+            .battlefield(P1, &[Card::Island, Card::Island, Card::Island, Card::Swamp])
             .hand(P1, &[CLONE])
             .library(P1, &[Card::Island])
             .actions(&[
