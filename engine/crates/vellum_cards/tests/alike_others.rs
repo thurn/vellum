@@ -79,8 +79,10 @@ fn a_token_that_taps_itself_sacrifices_a_twin() {
 #[test]
 fn a_token_told_to_sacrifice_another_creature_takes_a_twin() {
     let (t, mut s, _) = three_of(names::DEMONIC_TASKMASTER);
+    // Past the upkeep of its controller's next turn.
+    let next_turn = s.turn().number() + 2;
     play(&t, &mut s, |_| false, |s, _| {
-        s.turn().number() >= 3 && s.turn().step() >= TurnStep::Draw && s.stack().is_empty()
+        s.turn().number() >= next_turn && s.turn().step() >= TurnStep::Draw && s.stack().is_empty()
     });
     assert_eq!(total_by_name(&t, &s, names::DEMONIC_TASKMASTER), 1);
 }
