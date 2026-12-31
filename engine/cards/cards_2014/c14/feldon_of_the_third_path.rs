@@ -6,7 +6,7 @@
 //! an artifact in addition to its other types. It gains haste. Sacrifice it at the beginning of the
 //! next end step.
 // End of the generated card header.
-// Provisional (unread f82b9d3bb707, proof, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
