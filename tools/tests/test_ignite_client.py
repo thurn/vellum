@@ -18,7 +18,7 @@ from typing import cast
 
 import pytest
 
-from vellum_tools import cache_prune, calibration, card_files, card_store, paths
+from vellum_tools import calibration, card_files, card_store, paths
 from vellum_tools.system import WINDOWS
 from vellum_tools.client import frame_profiles, gate, pack
 from vellum_tools.ignite import Listed, RESULTS_ENV, Result
