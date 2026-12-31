@@ -15,7 +15,7 @@ const DARING_DEMOLITION: &[Scenario] = &[Scenario::new(
     names::TAMIYO_FIELD_RESEARCHER,
 ])
 .seed(0)
-.at(1, P0, TurnStep::PrecombatMain)
+.at(1, P0, TurnStep::Upkeep)
 .battlefield(
     P0,
     &[
@@ -48,6 +48,10 @@ const DARING_DEMOLITION: &[Scenario] = &[Scenario::new(
 .hand(P1, &[names::DARING_DEMOLITION, names::OBLIVION_RING])
 .library(P1, &[names::ISLAND; 20])
 .actions(&[
+    Action::AdvanceTo {
+        turn: 1,
+        step: TurnStep::PrecombatMain,
+    },
     Action::cast(P0, names::TAMIYO_FIELD_RESEARCHER),
     Action::pass(P0),
     Action::answer(P0, DecisionKind::Attacker, Pick::Done),
@@ -103,7 +107,7 @@ const ELENDA_THE_DUSK_ROSE: &[Scenario] =
         Scenario::new("Elenda gets a counter when Lightning Bolt kills another creature")
             .interaction(&[names::LIGHTNING_BOLT, names::SILVERCOAT_LION])
             .seed(0)
-            .at(1, P0, TurnStep::PrecombatMain)
+            .at(1, P0, TurnStep::Upkeep)
             .battlefield(
                 P0,
                 &[
@@ -192,7 +196,7 @@ const INFERNAL_SCARRING: &[Scenario] =
         Scenario::new("Infernal Scarring draws a card when the enchanted creature dies")
             .interaction(&[names::LIGHTNING_BOLT, names::SILVERCOAT_LION])
             .seed(0)
-            .at(1, P0, TurnStep::PrecombatMain)
+            .at(1, P0, TurnStep::Upkeep)
             .battlefield(
                 P0,
                 &[
@@ -250,7 +254,7 @@ const BONDED_CONSTRUCT: &[Scenario] = &[
     Scenario::new("Jinxed Ring hurts its controller for each artifact Shatterstorm destroys")
         .interaction(&[names::JINXED_RING, names::SHATTERSTORM])
         .seed(0)
-        .at(1, P0, TurnStep::PrecombatMain)
+        .at(1, P0, TurnStep::Upkeep)
         .battlefield(
             P0,
             &[
@@ -306,7 +310,7 @@ const BONDED_CONSTRUCT: &[Scenario] = &[
     Scenario::new("Jinxed Ring taken with Legerdemain hurts its owner's opponent for Shatterstorm")
         .interaction(&[names::JINXED_RING, names::LEGERDEMAIN, names::SHATTERSTORM])
         .seed(0)
-        .at(1, P0, TurnStep::PrecombatMain)
+        .at(1, P0, TurnStep::Upkeep)
         .battlefield(
             P0,
             &[
@@ -326,6 +330,10 @@ const BONDED_CONSTRUCT: &[Scenario] = &[
         .battlefield(P1, &[names::BONDED_CONSTRUCT, names::BONDED_CONSTRUCT])
         .library(P1, &[names::ISLAND; 20])
         .actions(&[
+            Action::AdvanceTo {
+                turn: 1,
+                step: TurnStep::PrecombatMain,
+            },
             Action::cast(P0, names::LEGERDEMAIN),
             Action::choose(P0, DecisionKind::Target, names::JINXED_RING),
             Action::cast(P0, names::SHATTERSTORM),
@@ -375,7 +383,7 @@ const FELL: &[Scenario] =
         Scenario::new("Kraven takes counters when Fell destroys an opposing creature")
             .interaction(&[names::BALDUVIAN_BEARS, names::KRAVEN_THE_HUNTER])
             .seed(0)
-            .at(1, P0, TurnStep::PrecombatMain)
+            .at(1, P0, TurnStep::Upkeep)
             .battlefield(P0, &[names::KRAVEN_THE_HUNTER, names::SWAMP, names::SWAMP])
             .hand(P0, &[names::FELL])
             .library(P0, &[names::ISLAND; 20])
@@ -416,7 +424,7 @@ const LIGHTNING_BOLT: &[Scenario] = &[
     Scenario::new("Moonshadow gets counters for permanent cards put into its controller's graveyard from anywhere")
             .interaction(&[names::MOONSHADOW, names::ONE_WITH_NOTHING, names::SILVERCOAT_LION, names::THOUGHT_SCOUR])
         .seed(0)
-        .at(1, P0, TurnStep::PrecombatMain)
+        .at(1, P0, TurnStep::Upkeep)
         .permanents(P0, &[Permanent::new(names::MOONSHADOW).counters(CounterKind::MinusOne, 6), Permanent::new(names::SILVERCOAT_LION), Permanent::new(names::MOUNTAIN), Permanent::new(names::ISLAND), Permanent::new(names::SWAMP)])
         .hand(P0, &[names::LIGHTNING_BOLT, names::THOUGHT_SCOUR, names::ONE_WITH_NOTHING])
         .library(P0, &[names::GRIZZLY_BEARS, names::GRIZZLY_BEARS, names::GRIZZLY_BEARS, names::ISLAND, names::ISLAND, names::ISLAND, names::ISLAND, names::ISLAND, names::ISLAND, names::ISLAND, names::ISLAND, names::ISLAND, names::ISLAND, names::ISLAND, names::ISLAND, names::ISLAND, names::ISLAND, names::ISLAND, names::ISLAND, names::ISLAND, names::ISLAND, names::ISLAND, names::ISLAND])
@@ -450,7 +458,7 @@ const MURDER: &[Scenario] =
         Scenario::new("Murderous Rider goes to the bottom of the library when it dies")
             .interaction(&[names::MURDEROUS_RIDER])
             .seed(0)
-            .at(1, P0, TurnStep::PrecombatMain)
+            .at(1, P0, TurnStep::Upkeep)
             .battlefield(P0, &[names::MURDEROUS_RIDER])
             .library(P0, &[names::ISLAND; 20])
             .battlefield(P1, &[names::SWAMP, names::SWAMP, names::SWAMP])
@@ -493,7 +501,7 @@ const BLASTFIRE_BOLT: &[Scenario] =
                 names::OMNATH_LOCUS_OF_RAGE,
             ])
             .seed(0)
-            .at(1, P0, TurnStep::PrecombatMain)
+            .at(1, P0, TurnStep::Upkeep)
             .battlefield(
                 P0,
                 &[names::OMNATH_LOCUS_OF_RAGE, names::LIGHTNING_ELEMENTAL],
@@ -565,7 +573,7 @@ const CHROMATIC_STAR: &[Scenario] =
         Scenario::new("Chromatic Star draws when Nature's Claim destroys it")
             .interaction(&[names::NATURES_CLAIM])
             .seed(0)
-            .at(1, P0, TurnStep::PrecombatMain)
+            .at(1, P0, TurnStep::Upkeep)
             .battlefield(P0, &[names::FOREST, names::CHROMATIC_STAR])
             .hand(P0, &[names::NATURES_CLAIM])
             .library(P0, &[names::ISLAND; 20])
@@ -609,7 +617,7 @@ const FOOTLIGHT_FIEND: &[Scenario] =
         Scenario::new("Footlight Fiend deals damage when sacrificed to Phyrexian Vault")
             .interaction(&[names::PHYREXIAN_VAULT])
             .seed(0)
-            .at(1, P0, TurnStep::PrecombatMain)
+            .at(1, P0, TurnStep::Upkeep)
             .battlefield(
                 P0,
                 &[

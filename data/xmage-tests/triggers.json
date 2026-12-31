@@ -729,9 +729,7 @@
   },
   "cards/triggers/SacredGroundTest.java::testSpellSacrificeLandReturnsToBattlefield": {
     "hash": "4b333f117e16",
-    "scenario": [
-      "Sacred Ground returns a land sacrificed to Smallpox"
-    ]
+    "harness": "agrees, but neither oracle can follow the scripted sacrifice picks of Smallpox, so no scenario is kept"
   },
   "cards/triggers/SacredGroundTest.java::testTriggeredAbilityReturnedToBattlefield": {
     "hash": "973edeb62115",

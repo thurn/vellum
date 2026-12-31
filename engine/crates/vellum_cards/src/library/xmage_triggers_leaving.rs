@@ -9,7 +9,7 @@ const JOURNEY_TO_NOWHERE: &[Scenario] =
         Scenario::new("Disenchant on Journey to Nowhere returns the exiled creature")
             .interaction(&[names::DISENCHANT, names::SILVERCOAT_LION])
             .seed(0)
-            .at(1, P0, TurnStep::PrecombatMain)
+            .at(1, P0, TurnStep::Upkeep)
             .battlefield(P0, &[names::PLAINS, names::PLAINS])
             .hand(P0, &[names::JOURNEY_TO_NOWHERE])
             .library(P0, &[names::ISLAND; 20])
@@ -17,6 +17,10 @@ const JOURNEY_TO_NOWHERE: &[Scenario] =
             .hand(P1, &[names::DISENCHANT])
             .library(P1, &[names::ISLAND; 20])
             .actions(&[
+                Action::AdvanceTo {
+                    turn: 1,
+                    step: TurnStep::PrecombatMain,
+                },
                 Action::cast(P0, names::JOURNEY_TO_NOWHERE),
                 Action::pass(P1),
                 Action::pass(P1),
@@ -59,7 +63,7 @@ const KARDUR_DOOMSCOURGE: &[Scenario] = &[
         names::TERROR,
     ])
     .seed(0)
-    .at(1, P0, TurnStep::PrecombatMain)
+    .at(1, P0, TurnStep::Upkeep)
     .battlefield(
         P0,
         &[
@@ -118,7 +122,7 @@ const KARDUR_DOOMSCOURGE: &[Scenario] = &[
     Scenario::new("Kardur drains when an attacking Elvish Archers dies")
         .interaction(&[names::ELVISH_ARCHERS, names::SERRA_ANGEL])
         .seed(0)
-        .at(1, P0, TurnStep::PrecombatMain)
+        .at(1, P0, TurnStep::Upkeep)
         .battlefield(P0, &[names::KARDUR_DOOMSCOURGE, names::ELVISH_ARCHERS])
         .library(P0, &[names::ISLAND; 20])
         .battlefield(P1, &[names::SERRA_ANGEL])
@@ -158,7 +162,7 @@ const KITHKIN_MOURNCALLER: &[Scenario] =
                 names::SERRA_ANGEL,
             ])
             .seed(0)
-            .at(1, P0, TurnStep::PrecombatMain)
+            .at(1, P0, TurnStep::Upkeep)
             .battlefield(
                 P0,
                 &[
@@ -235,7 +239,7 @@ const KARMIC_JUSTICE: &[Scenario] =
         Scenario::new("Karmic Justice destroys a permanent after Naturalize destroys it")
             .interaction(&[names::NATURALIZE])
             .seed(0)
-            .at(1, P0, TurnStep::PrecombatMain)
+            .at(1, P0, TurnStep::Upkeep)
             .battlefield(P0, &[names::KARMIC_JUSTICE])
             .library(P0, &[names::ISLAND; 20])
             .battlefield(P1, &[names::FOREST, names::FOREST])
@@ -275,7 +279,7 @@ const ALESHA_WHO_SMILES_AT_DEATH: &[Scenario] = &[Scenario::new(
 )
 .interaction(&[names::MASTER_OF_CRUELTIES, names::SILVERCOAT_LION])
 .seed(0)
-.at(1, P0, TurnStep::PrecombatMain)
+.at(1, P0, TurnStep::Upkeep)
 .battlefield(P0, &[names::SILVERCOAT_LION])
 .library(P0, &[names::ISLAND; 20])
 .battlefield(
@@ -339,7 +343,7 @@ const NATURALIZE: &[Scenario] =
         Scenario::new("Naturalize on Oblivion Ring returns the exiled Craw Wurm")
             .interaction(&[names::CRAW_WURM, names::OBLIVION_RING])
             .seed(0)
-            .at(1, P0, TurnStep::PrecombatMain)
+            .at(1, P0, TurnStep::Upkeep)
             .battlefield(P0, &[names::PLAINS, names::PLAINS, names::PLAINS])
             .hand(P0, &[names::OBLIVION_RING])
             .library(P0, &[names::ISLAND; 20])
@@ -347,6 +351,10 @@ const NATURALIZE: &[Scenario] =
             .hand(P1, &[names::NATURALIZE])
             .library(P1, &[names::ISLAND; 20])
             .actions(&[
+                Action::AdvanceTo {
+                    turn: 1,
+                    step: TurnStep::PrecombatMain,
+                },
                 Action::cast(P0, names::OBLIVION_RING),
                 Action::pass(P1),
                 Action::pass(P1),
@@ -390,7 +398,7 @@ const OBLIVION_RING: &[Scenario] =
         Scenario::new("Revoke Existence exiling Oblivion Ring returns the exiled Craw Wurm")
             .interaction(&[names::CRAW_WURM, names::REVOKE_EXISTENCE])
             .seed(0)
-            .at(1, P0, TurnStep::PrecombatMain)
+            .at(1, P0, TurnStep::Upkeep)
             .battlefield(P0, &[names::PLAINS, names::PLAINS, names::PLAINS])
             .hand(P0, &[names::OBLIVION_RING])
             .library(P0, &[names::ISLAND; 20])
@@ -406,6 +414,10 @@ const OBLIVION_RING: &[Scenario] =
             .hand(P1, &[names::REVOKE_EXISTENCE])
             .library(P1, &[names::ISLAND; 20])
             .actions(&[
+                Action::AdvanceTo {
+                    turn: 1,
+                    step: TurnStep::PrecombatMain,
+                },
                 Action::cast(P0, names::OBLIVION_RING),
                 Action::cast(P1, names::REVOKE_EXISTENCE),
                 Action::pass(P1),
@@ -440,7 +452,7 @@ const HANGARBACK_WALKER: &[Scenario] =
         Scenario::new("Oblivion Ring destroyed returns Hangarback Walker without its counters")
             .interaction(&[names::NATURALIZE, names::OBLIVION_RING])
             .seed(0)
-            .at(1, P0, TurnStep::PrecombatMain)
+            .at(1, P0, TurnStep::Upkeep)
             .battlefield(
                 P0,
                 &[names::FOREST, names::FOREST, names::FOREST, names::FOREST],
@@ -451,6 +463,10 @@ const HANGARBACK_WALKER: &[Scenario] =
             .hand(P1, &[names::OBLIVION_RING])
             .library(P1, &[names::ISLAND; 20])
             .actions(&[
+                Action::AdvanceTo {
+                    turn: 1,
+                    step: TurnStep::PrecombatMain,
+                },
                 Action::cast(P0, names::HANGARBACK_WALKER),
                 Action::answer(P0, DecisionKind::X, Pick::Number { n: 2 }),
                 Action::cast(P1, names::OBLIVION_RING),
@@ -494,13 +510,17 @@ const OBSTINATE_BALOTH: &[Scenario] =
         Scenario::new("Obstinate Baloth enters and gains life when Raven's Crime discards it")
             .interaction(&[names::RAVENS_CRIME])
             .seed(0)
-            .at(1, P0, TurnStep::PrecombatMain)
+            .at(1, P0, TurnStep::Upkeep)
             .battlefield(P0, &[names::SWAMP])
             .hand(P0, &[names::RAVENS_CRIME])
             .library(P0, &[names::ISLAND; 20])
             .hand(P1, &[names::OBSTINATE_BALOTH])
             .library(P1, &[names::ISLAND; 20])
             .actions(&[
+                Action::AdvanceTo {
+                    turn: 1,
+                    step: TurnStep::PrecombatMain,
+                },
                 Action::cast(P0, names::RAVENS_CRIME),
                 Action::answer(P0, DecisionKind::Target, Pick::Player { player: P1 }),
                 Action::AdvanceTo {
@@ -533,7 +553,7 @@ const CARRION_FEEDER: &[Scenario] = &[
     Scenario::new("Resurrection Orb returns the creature it equipped when Carrion Feeder eats it")
         .interaction(&[names::LONE_MISSIONARY, names::RESURRECTION_ORB])
         .seed(0)
-        .at(1, P0, TurnStep::PrecombatMain)
+        .at(1, P0, TurnStep::Upkeep)
         .battlefield(
             P0,
             &[
@@ -595,7 +615,7 @@ const CARRION_FEEDER: &[Scenario] = &[
             names::RESURRECTION_ORB,
         ])
         .seed(0)
-        .at(1, P0, TurnStep::PrecombatMain)
+        .at(1, P0, TurnStep::Upkeep)
         .battlefield(
             P0,
             &[
