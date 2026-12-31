@@ -25375,5 +25375,19 @@
     "extra": [
       "player"
     ]
+  },
+  "Monstrous Hound": {
+    "reason": "wording",
+    "note": "The definition forbids attacking or blocking unless your lands outnumber the other player's, and the attacking player is the active player.",
+    "missing": [
+      "attacking",
+      "more",
+      "not"
+    ],
+    "extra": [
+      "active",
+      "greater",
+      "unless"
+    ]
   }
 }

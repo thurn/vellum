@@ -29,5 +29,5 @@ pub mod scenarios {
     )
     .battlefield(P0, &[Card::DauthiWarlord])
     .battlefield(P1, &[Card::DauthiWarlord, Prop::Vanilla])
-    .then(&[ME.pt(Card::DauthiWarlord, 2, 1)])];
+    .actions(&[ME.pt(Card::DauthiWarlord, 2, 1)])];
 }

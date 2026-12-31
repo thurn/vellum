@@ -48,14 +48,15 @@ pub mod scenarios {
         Scenario::new(name)
             .at(2, P1, TurnStep::End)
             .library(P0, &[Card::Island; 3])
-            .permanents(P0, &[Permanent::new(DREAM).tapped()])
     }
 
     pub const SCENARIOS: &[Scenario] = &[
         setup("An opponent's two creatures keep a tapped Walking Dream tapped")
-            .battlefield(P1, &[Prop::Vanilla; 2])
+            .permanents(P0, &[Permanent::new(DREAM).tapped()])
+            .battlefield(P1, &[Prop::Vanilla, Prop::Vanilla])
             .actions(&[advance_to(3, TurnStep::Upkeep), ME.tapped(DREAM, 1)]),
         setup("Walking Dream untaps while the opponent has one creature")
+            .permanents(P0, &[Permanent::new(DREAM).tapped()])
             .battlefield(P1, &[Prop::Vanilla])
             .actions(&[advance_to(3, TurnStep::Upkeep), ME.tapped(DREAM, 0)]),
     ];
