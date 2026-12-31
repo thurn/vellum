@@ -72,8 +72,7 @@ pub(super) fn file(conn: &mut Connection, now: Timestamp) -> Result<Vec<Filed>> 
     for age in late(&ages) {
         let signature = Signature::of_subject(&age.family, CATEGORY);
         let key = signature.key();
-        if let Some(evidence) =
-            filing::lasting_evidence(conn, &key, EVIDENCE, GRACE_SECONDS, now)?
+        if let Some(evidence) = filing::lasting_evidence(conn, &key, EVIDENCE, GRACE_SECONDS, now)?
         {
             let filing = alert(&ages, age, signature, evidence);
             filed.push(filing::file(conn, UPKEEP, &filing, now)?);
