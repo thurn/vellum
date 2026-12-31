@@ -4,6 +4,7 @@
 //!
 //! [CR 502.3]: https://yawgatog.com/resources/magic-rules/#R5023
 
+mod copied;
 mod damage_limits;
 
 use vellum_card::effect::build::permanents;
@@ -691,7 +692,13 @@ fn two_shields_deal_to_their_own_targets() {
     g.pass_both();
     avenge(&mut g, avenger, 1, me);
     g.pass_both();
-    hit(&mut g, JOLT.name, me);
+    let jolt = g.give(g.me, JOLT.name, Zone::Hand);
+    g.pick(cast(jolt));
+    g.pick(me);
+    g.pass_both();
+    // One creature made both shields, so the player each deals damage to tells them apart.
+    g.pick(them);
+    settle(&mut g);
     // Each prevented 1: one dealt to them, and one back to me.
     assert_eq!(lives(&mut g), (19, 19));
 }
