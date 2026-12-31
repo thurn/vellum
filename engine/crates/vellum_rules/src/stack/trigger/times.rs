@@ -117,7 +117,7 @@ pub(super) fn times<L: Layout>(
 }
 
 /// How many tokens the stack `object` is holds, or 1 for one object or one that has gone.
-fn members<L: Layout>(s: &State<L>, object: ObjectRef<L>) -> u64 {
+pub(super) fn members<L: Layout>(s: &State<L>, object: ObjectRef<L>) -> u64 {
     if s.is_current(object) {
         s.multiplicity(object.slot)
     } else {

@@ -6,7 +6,7 @@ use vellum_engine::{
 
 use vellum_scenario::prelude::{ME, advance_to};
 use vellum_scenario::{Action, P0, P1, Scenario, plays_alike_in_both_layouts};
-use vellum_scenario::{LayoutComparison, plays_alike_with_batches};
+use vellum_scenario::{Batching, LayoutComparison, plays_alike_with_batches};
 
 static TOKEN: CardDef = vellum_card::card("Test Token", &[Face::EMPTY.types(Types::ARTIFACT)]);
 static SPELL: CardDef = vellum_card::card(
@@ -46,8 +46,12 @@ fn a_game_whose_large_state_stacks_tokens_plays_alike_in_both_layouts() {
 
 #[test]
 fn token_stacks_end_where_single_tokens_do() {
-    let stacked = plays_alike_with_batches(&TOKEN_CARDS, &TOKENS_ACROSS_TURNS).unwrap();
-    assert!(stacked, "the Large game keeps its tokens as stacks");
+    let batching = plays_alike_with_batches(&TOKEN_CARDS, &TOKENS_ACROSS_TURNS).unwrap();
+    assert_eq!(
+        batching,
+        Batching::Alike,
+        "the Large game keeps its tokens as stacks"
+    );
 }
 
 #[test]

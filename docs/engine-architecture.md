@@ -2374,9 +2374,12 @@ unexpected decision fails the test. That is the opposite of XMage's lenient
 default, and it keeps the decision surface itself under test. Every card's
 scenarios, written, rules-library and generated, play in both state layouts in
 lockstep (`plays_alike_in_both_layouts`): at every decision the widened `Small`
-state must equal the `Large` one and the decisions must match. A scenario of a
-card that can start a subgame or record mana spent on X, or that has assist,
-starts in `Large`.
+state must equal the `Large` one and the decisions must match. The `Large` game
+there gives each token a slot of its own, so each scenario also plays in `Large`
+as real games do, with identical tokens sharing a slot
+(`plays_alike_with_batches`), and must end with the same permanents. A scenario
+of a card that can start a subgame or record mana spent on X, or that has
+assist, starts in `Large`.
 
 A rules test that only drives decisions and reads the result is a scenario in
 disguise, and belongs in the rules library on a real card, where the oracles

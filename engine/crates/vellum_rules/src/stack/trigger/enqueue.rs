@@ -101,6 +101,22 @@ pub(super) fn within_limit<L: Layout>(
     Ok(if refused { 0 } else { times })
 }
 
+/// Notes on a trigger of an ability that asks how many times it has resolved this turn the number
+/// of times so far. Every trigger that a permanent's ability queues passes here first.
+#[inline]
+pub(super) fn note_resolutions<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    pending: &mut PendingTrigger<L>,
+) {
+    if t.can(Capability::CountsResolutions)
+        && let Some(source) = pending.of.source
+        && ability(t, &pending.of).counts_resolutions()
+    {
+        pending.info.amount = s.resolutions(source.slot, pending.of.ability.number());
+    }
+}
+
 /// Queues a triggered ability waiting for the stack (see CR 603.3). In a game whose table has no
 /// batches ([`GameTable::without_batches`]), each trigger waits apart even where the layout could
 /// merge identical ones, so that the game asks the same questions in both layouts.
@@ -110,12 +126,7 @@ pub(crate) fn queue<L: Layout>(
     t: &GameTable,
     mut pending: PendingTrigger<L>,
 ) -> Result<(), Full> {
-    if t.can(Capability::CountsResolutions)
-        && let Some(source) = pending.of.source
-        && ability(t, &pending.of).counts_resolutions()
-    {
-        pending.info.amount = s.resolutions(source.slot, pending.of.ability.number());
-    }
+    note_resolutions(s, t, &mut pending);
     if L::Batch::SUPPORTED && !t.batches() {
         return s.queue_trigger_apart(pending);
     }

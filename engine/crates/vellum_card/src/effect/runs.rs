@@ -410,6 +410,18 @@ impl Ability {
         })
     }
 
+    /// Whether this ability exiles objects that stay linked to the permanent it is an ability of:
+    /// "exile it until this leaves the battlefield" or "exile a card" that another ability finds
+    /// as one exiled with this permanent.
+    pub fn exiles_linked(&self) -> bool {
+        self.runs_effect(&|effect| {
+            matches!(
+                effect,
+                Effect::ExileUntilThisLeaves(_) | Effect::ExileLinked(_)
+            )
+        })
+    }
+
     /// Whether this ability records or reads a linked player on its source.
     pub fn links_player(&self) -> bool {
         self.runs_effect(&|effect| {
