@@ -56,5 +56,21 @@ pub mod scenarios {
                 advance_to(2, TurnStep::End),
                 ME.has(Zone::Battlefield, "Grizzly Bears", 0),
             ]),
+        // The Serpent is cast with X as 0 and dies before the ability resolves. It is still a
+        // creature its controller cast from their hand, with total power and toughness 0.
+        Scenario::new("Wild Pair searches for a creature that has already died")
+            .interaction(&[Card::StonecoilSerpent, Card::AdaptiveShimmerer])
+            .battlefield(P0, &[Card::WildPair])
+            .hand(P0, &[Card::StonecoilSerpent])
+            .library(P0, &[Card::AdaptiveShimmerer, Card::Island])
+            .actions(&[
+                ME.casts(Card::StonecoilSerpent),
+                Resolve,
+                ME.has(Zone::Graveyard, Card::StonecoilSerpent, 1),
+                Resolve,
+                Action::answer(P0, DecisionKind::YesNo, Pick::Yes),
+                Action::choose(P0, DecisionKind::ChooseUpTo, Card::AdaptiveShimmerer),
+                ME.controls(Card::AdaptiveShimmerer, 1),
+            ]),
     ];
 }

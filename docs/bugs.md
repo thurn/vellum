@@ -133,6 +133,13 @@ was not found and fixed in the same session. Newest first.
   which does not show a chosen copy until it arrives. Guard: the scenario "A
   Clone of Kilnmouth Dragon is amplified by a Dragon card revealed".
 
+- **Wild Pair did not search for a creature that had already died.** A Stonecoil
+  Serpent cast with X as 0 dies before the ability resolves, and both halves of
+  "if you cast it from your hand", the zone it was cast from and who owns it,
+  read only a creature still on the battlefield. Guard: the card's scenario
+  "Wild Pair searches for a creature that has already died". No general guard:
+  each condition about the triggering object needs its own last-known reading.
+
 - **Mind Extraction discarded nothing.** Its discard names the cards that share
   a color with the sacrificed creature, and `Filter::compares_with_paid` did not
   list `SharesColorWithObjects`, so the engine never recorded what the cost took
