@@ -21,6 +21,14 @@ impl Ability {
         counts
     }
 
+    /// Whether the ability says "each other" or "no other" of its source ([`Objects::Other`]), or
+    /// "another target" of it.
+    pub fn names_others_than_source(&self) -> bool {
+        let mut names = self.targets().iter().any(|spec| spec.other);
+        self.walk(&mut |node| names |= matches!(node, Node::Objects(Objects::Other(_))));
+        names
+    }
+
     /// Whether the ability says "another" or "each other" of what it triggered on, as "return
     /// another permanent you control" does.
     pub fn names_others_than_triggered_on(&self) -> bool {

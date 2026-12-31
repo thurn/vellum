@@ -122,7 +122,9 @@ pub(super) fn try_resolve<L: Layout>(
         return Ok(BatchOutcome::PeelOne);
     };
     // Each token of a stack has others of its own, so its copy resolves by itself.
-    if each_token_triggers(ability) && ability.names_others_than_triggered_on() {
+    if each_token_triggers(ability) && ability.names_others_than_triggered_on()
+        || ability.names_others_than_source()
+    {
         return Ok(BatchOutcome::PeelOne);
     }
 
@@ -736,6 +738,7 @@ pub(super) fn pop_or_peel<L: Layout>(
     }
     if let Some(ability) = ability {
         members::part_from_others(s, sink, &mut entry, ability)?;
+        members::part_source_from_others(s, sink, &mut entry, ability)?;
     }
     Ok((entry, shares, popped))
 }

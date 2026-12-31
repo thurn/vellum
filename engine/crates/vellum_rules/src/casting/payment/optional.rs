@@ -202,11 +202,16 @@ pub(super) fn may_tap<L: Layout>(
             let s = &*game.state;
             s.controller(slot) == player
                 && !s.object(slot).is_tapped()
-                && !(chosen.other && source == Some(slot))
+                && !(chosen.other && source == Some(slot) && s.multiplicity(slot) <= 1)
                 && chosen.filter.matches(s, game.table, slot, player, &words)
         })
         .collect();
-    if game.state.count_objects(able) < u64::from(n) {
+    let others = source.filter(|_| chosen.other);
+    let tokens = others.map_or_else(
+        || game.state.count_objects(able),
+        |source| game.state.each_other_token(able, source).count(),
+    );
+    if tokens < u64::from(n) {
         return Ok(Outcome::NOTHING);
     }
     let mut picked = Bitboard::EMPTY;

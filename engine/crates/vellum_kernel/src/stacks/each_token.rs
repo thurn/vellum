@@ -15,6 +15,8 @@ use crate::state::State;
 pub struct EachToken<'a, L: Layout> {
     state: &'a State<L>,
     slots: Bitboard<L::Slot>,
+    /// A stacked slot of `slots`, one token of which is left out ([`State::each_other_token`]).
+    but: Option<L::Slot>,
 }
 
 impl<L: Layout> State<L> {
@@ -29,7 +31,35 @@ impl<L: Layout> State<L> {
     /// for cards in a hand, a library or a graveyard.
     #[inline]
     pub const fn each_token(&self, slots: Bitboard<L::Slot>) -> EachToken<'_, L> {
-        EachToken { state: self, slots }
+        EachToken {
+            state: self,
+            slots,
+            but: None,
+        }
+    }
+
+    /// `slots` without the slot of `this`, unless it holds a twin of `this`: a token is another
+    /// object than one that shares its slot, so the slot then stands for those twins. Read what
+    /// is in it with [`State::each_other_token`].
+    #[inline]
+    #[must_use]
+    pub fn others(&self, mut slots: Bitboard<L::Slot>, this: L::Slot) -> Bitboard<L::Slot> {
+        if !L::Multiplicity::SUPPORTED || self.multiplicity(this) <= 1 {
+            slots.remove(this);
+        }
+        slots
+    }
+
+    /// Every token of `slots` but one of the slot `this`: what "another", "each other" and "no
+    /// other" name, said of an object in `this`.
+    #[inline]
+    pub fn each_other_token(&self, slots: Bitboard<L::Slot>, this: L::Slot) -> EachToken<'_, L> {
+        let slots = self.others(slots, this);
+        EachToken {
+            state: self,
+            but: slots.contains(this).then_some(this),
+            slots,
+        }
     }
 
     /// The cards in `slots`, none of which is a stack of tokens.
@@ -66,7 +96,7 @@ impl<L: Layout> EachToken<'_, L> {
             return u64::from(self.slots.count());
         }
         self.slots.iter().fold(0u64, |acc, slot| {
-            acc.saturating_add(self.state.multiplicity(slot))
+            acc.saturating_add(self.tokens(true, slot))
                 .min(MAX_MULTIPLICITY)
         })
     }
@@ -74,6 +104,9 @@ impl<L: Layout> EachToken<'_, L> {
     /// Whether there are two objects or more.
     #[inline]
     pub fn several(self) -> bool {
+        if self.but.is_some() {
+            return self.count() > 1;
+        }
         self.any_stacked() || self.slots.several()
     }
 
@@ -87,7 +120,7 @@ impl<L: Layout> EachToken<'_, L> {
         left == 0
             || self.slots.iter().any(|slot| {
                 if f(slot) {
-                    left = left.saturating_sub(self.state.multiplicity(slot));
+                    left = left.saturating_sub(self.tokens(true, slot));
                 }
                 left == 0
             })
@@ -110,7 +143,7 @@ impl<L: Layout> EachToken<'_, L> {
             return (self.slots.iter()).fold(0u64, |acc, slot| acc.saturating_add(f(slot)));
         }
         self.slots.iter().fold(0u64, |acc, slot| {
-            acc.saturating_add(f(slot).saturating_mul(self.state.multiplicity(slot)))
+            acc.saturating_add(f(slot).saturating_mul(self.tokens(true, slot)))
         })
     }
 
@@ -137,7 +170,7 @@ impl<L: Layout> EachToken<'_, L> {
     #[inline]
     fn tokens(self, stacked: bool, slot: L::Slot) -> u64 {
         if stacked {
-            self.state.multiplicity(slot)
+            self.state.multiplicity(slot) - u64::from(self.but == Some(slot))
         } else {
             1
         }

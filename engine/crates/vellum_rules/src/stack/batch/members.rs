@@ -118,6 +118,28 @@ pub(crate) fn each_token_triggers(ability: &Ability) -> bool {
     })
 }
 
+/// Takes the source of `entry` off its stack where `ability` says "other" of it, so that the rest
+/// of the stack is those others, as [`part_from_others`] does for what an ability triggered on.
+pub(super) fn part_source_from_others<L: Layout>(
+    s: &mut State<L>,
+    sink: &mut Sink<L>,
+    entry: &mut StackEntry<L>,
+    ability: &Ability,
+) -> Result<(), Full> {
+    if L::Multiplicity::SUPPORTED
+        && s.has_stacks()
+        && let Some(source) = entry.source()
+        && s.permanent(source).is_some()
+        && s.multiplicity(source.slot) > 1
+        && ability.names_others_than_source()
+        && let StackItem::Triggered { of, .. } | StackItem::Activated { of, .. } = &mut entry.item
+    {
+        let split = s.split_token_stack(sink, source.slot, 1)?;
+        of.source = Some(s.object_ref(split));
+    }
+    Ok(())
+}
+
 /// Takes the token that `entry` triggered on off its stack where `ability` says "another" or "each
 /// other" of it, so that the rest of the stack is those others: they can be chosen, counted and
 /// acted on while the token itself is left out.

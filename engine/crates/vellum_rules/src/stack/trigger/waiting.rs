@@ -297,6 +297,9 @@ pub fn put_on_stack<L: Layout>(
     if !s.triggers().is_empty() {
         crate::stack::delayed_triggers::returned::discard_others(s, t, &tr);
     }
+    if L::Multiplicity::SUPPORTED && s.has_stacks() {
+        part_targeting_source(s, t, sink, &mut tr)?;
+    }
     s.put_on_stack_with_words(
         sink,
         StackEntry {
@@ -313,4 +316,27 @@ pub fn put_on_stack<L: Layout>(
         super::caused::ability_triggered(s, t, &tr, entering)?;
     }
     crate::casting::target_trigger(s, t, sink)
+}
+
+/// Takes the source of `tr` off its stack before its targets are chosen, where it targets
+/// "another" of it: the twins left in the stack are then targets, for each token's ability.
+fn part_targeting_source<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    sink: &mut Sink<L>,
+    tr: &mut PendingTrigger<L>,
+) -> Result<(), Full> {
+    if let Some(source) = tr.of.source
+        && s.permanent(source).is_some()
+        && s.multiplicity(source.slot) > 1
+        && ability(t, &tr.of).targets().iter().any(|spec| spec.other)
+    {
+        let split = s.split_token_stack(sink, source.slot, 1)?;
+        let split = s.object_ref(split);
+        if tr.info.object == Some(source) {
+            tr.info.object = Some(split);
+        }
+        tr.of.source = Some(split);
+    }
+    Ok(())
 }

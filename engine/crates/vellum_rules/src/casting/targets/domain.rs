@@ -120,7 +120,7 @@ fn domain_of_kind<L: Layout>(
                 within.remove(itself);
             }
             if let Some(source) = source.filter(|_| spec.other) {
-                within.remove(source.slot);
+                within = s.others(within, source.slot);
             }
             let below = s.stack().len() - usize::from(itself.on_stack);
             let mut abilities = abilities(s, spec.kind.abilities().expect("an ability"), below);
@@ -138,7 +138,7 @@ fn domain_of_kind<L: Layout>(
         within.remove(itself);
     }
     if let Some(source) = source.filter(|_| spec.other) {
-        within.remove(source.slot);
+        within = s.others(within, source.slot);
     }
     // "Other than enchanted creature", for every kind of spec that can name a permanent.
     // See CR 608.2h: "If the effect requires information from a specific object, including the

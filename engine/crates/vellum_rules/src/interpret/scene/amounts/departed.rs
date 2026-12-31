@@ -154,6 +154,10 @@ impl<L: Layout> Scene<'_, L> {
         // A proposed target of a spell or ability stands for one token (see CR 115.1).
         let current = if matches!(objects, Objects::Target(_)) {
             i64::from(slots.one_per_stack().count())
+        } else if let Objects::Other(_) = objects
+            && let Some(source) = self.source()
+        {
+            self.s.each_other_token(slots, source.slot).count().to_i64()
         } else {
             self.s.count_objects(slots).to_i64()
         };

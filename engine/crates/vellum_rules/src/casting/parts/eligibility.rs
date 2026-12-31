@@ -217,7 +217,10 @@ fn eligible<L: Layout, const CAST_OR_ACTIVATE: bool>(
             .iter()
             .copied()
             .filter(|&slot| {
-                (slot != itself || !chosen.other && !leaves_out(&chosen.filter, s, t, itself, player))
+                (slot != itself
+                    || !chosen.other && !leaves_out(&chosen.filter, s, t, itself, player)
+                    // A twin of the object the cost is on is another one.
+                    || s.multiplicity(slot) > 1)
                     && (s.controller(slot) == player
                         || action == CostAction::Untap && chosen.is_of_opponents())
                     && if host_only {
@@ -458,6 +461,21 @@ pub(crate) fn payable<L: Layout>(
     )
 }
 
+/// How many of `able` can pay the part `chosen` of a cost of `itself`: every token, but for one
+/// of `itself` where the part says "another".
+pub(in crate::casting) fn able_tokens<L: Layout>(
+    s: &State<L>,
+    able: Bitboard<L::Slot>,
+    itself: L::Slot,
+    chosen: &Chosen,
+) -> u64 {
+    if chosen.other {
+        s.each_other_token(able, itself).count()
+    } else {
+        s.count_objects(able)
+    }
+}
+
 /// Whether a cost read through its ability's word map can be paid.
 pub(in crate::casting) fn payable_through<L: Layout>(
     s: &State<L>,
@@ -493,14 +511,12 @@ pub(in crate::casting) fn payable_through<L: Layout>(
             super::one_graveyard::payable(s, able, n)
         }
         Measure::Count(n) | Measure::AtLeast(n) => {
-            s.count_objects(candidates_through(
-                s, t, player, itself, action, chosen, words,
-            )) >= u64::from(n)
+            let able = candidates_through(s, t, player, itself, action, chosen, words);
+            able_tokens(s, able, itself, chosen) >= u64::from(n)
         }
         Measure::CountOf(amount) => {
-            s.count_objects(candidates_through(
-                s, t, player, itself, action, chosen, words,
-            )) >= u64::from(counted(s, t, player, itself, amount))
+            let able = candidates_through(s, t, player, itself, action, chosen, words);
+            able_tokens(s, able, itself, chosen) >= u64::from(counted(s, t, player, itself, amount))
         }
         Measure::DifferentNames(n) => {
             let able = candidates_through(s, t, player, itself, action, chosen, words);
