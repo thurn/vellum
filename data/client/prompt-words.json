@@ -1,0 +1,13 @@
+{
+  "catalog": 2,
+  "declare": 4,
+  "divide": 3,
+  "mode": 6,
+  "number": 8,
+  "order": 11,
+  "pay": 3,
+  "pick": 3,
+  "split": 17,
+  "throw": 0,
+  "yesNo": 5
+}

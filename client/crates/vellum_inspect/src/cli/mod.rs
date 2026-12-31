@@ -27,6 +27,7 @@ mod timeline;
 #[doc(hidden)]
 pub use timeline::internal_tests as timeline_tests;
 mod view;
+pub mod words;
 
 use std::fmt::Write;
 
@@ -535,6 +536,25 @@ const COMMANDS: &[Command] = &[
         },
         own: &[(relabel::DRY_RUN, "write nothing, only report")],
         run: relabel::run,
+    },
+    Command {
+        name: "words",
+        summary: "the English words each shape of prompt puts on screen",
+        argument: "",
+        examples: [
+            ("just client words", "print the count of each prompt"),
+            (
+                "just client words --update",
+                "rewrite data/client/prompt-words.json",
+            ),
+        ],
+        spec: Spec {
+            recording: false,
+            values: &[],
+            switches: &[words::UPDATE],
+        },
+        own: &[(words::UPDATE, "write data/client/prompt-words.json")],
+        run: words::run,
     },
 ];
 

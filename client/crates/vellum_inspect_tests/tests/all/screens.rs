@@ -1,9 +1,14 @@
 use std::collections::BTreeSet;
 
 use kit_base::data::profiles::SizeClass;
+use vellum_inspect::cli::words::{self as word_counts, prompt_count};
 use vellum_inspect::{pages, recordings};
-use vellum_protocol::prompt::{Purpose, shape_name};
+use vellum_messages::Msg;
+use vellum_protocol::prompt::{
+    ButtonId, PartName, PromptButton, PromptView, Purpose, ShapeBody, shape_name,
+};
 use vellum_protocol::protocol::{Side, Status};
+use vellum_words::Words;
 
 fn screens_file() -> serde_json::Value {
     let text = vellum_test_files::read_to_string("data/client/screens.json")
@@ -75,6 +80,58 @@ fn the_screens_file_names_a_fixture_for_every_prompt_shape() {
             )),
             "{recording:?} contains no {shape:?} prompt for the first seat"
         );
+    }
+}
+
+/// A change that adds text to a prompt changes the counts file, so it shows in the diff.
+#[test]
+fn the_prompt_word_counts_file_is_up_to_date() {
+    let counts = word_counts::counts().unwrap_or_else(|why| panic!("{why}"));
+    let saved = vellum_test_files::read_to_string("data/client/prompt-words.json")
+        .expect("the word counts file is readable");
+    assert_eq!(
+        saved,
+        word_counts::file_text(&counts),
+        "data/client/prompt-words.json is out of date: run `just client words --update`. \
+         More words are allowed; name in the commit what was tried before the word \
+         (position, motion, light, sound, icon, number)."
+    );
+}
+
+#[test]
+fn names_and_costs_add_no_words_and_a_longer_label_adds_its_words() {
+    let count = |title: Msg, label: Msg| {
+        let button = PromptButton {
+            id: ButtonId::Confirm,
+            label,
+            caption: Msg::default(),
+            enabled: true,
+            primary: true,
+            kind: Default::default(),
+        };
+        let prompt = PromptView::new(
+            Purpose::ALL[0],
+            PartName::Pick,
+            title,
+            vec![button],
+            ShapeBody::Candidates,
+        );
+        prompt_count(&Words::english(), &prompt)
+    };
+    let short = count(Msg::default(), Msg::prompt_candidate_mulligan());
+    assert_eq!(short, 1);
+    assert_eq!(
+        count(Msg::default(), Msg::prompt_candidate_free_mulligan()),
+        2
+    );
+    // "Cast { $card }" and "Pay { $cost }?" each say one word of their own.
+    for card in ["Shock", "Asmoranomardicadaistinaculdacar the Great"] {
+        let title = Msg::prompt_candidate_cast(card);
+        assert_eq!(count(title, Msg::prompt_candidate_mulligan()), short + 1);
+    }
+    for cost in ["{R}", "{2}{W}{W}"] {
+        let title = Msg::prompt_pay_cost_yes(cost);
+        assert_eq!(count(title, Msg::prompt_candidate_mulligan()), short + 1);
     }
 }
 
