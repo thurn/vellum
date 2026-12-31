@@ -70,6 +70,7 @@ impl Ctx {
     /// The clauses of `effects` when they are one of the passages of this module.
     pub(super) fn whole_passage(&mut self, effects: &[Effect]) -> Option<Vec<String>> {
         self.library_passage(effects)
+            .or_else(|| Self::excess_phased_out(effects))
             .or_else(|| self.owned_chosen_then_played(effects))
             .or_else(|| self.all_counters_from_one_noted(effects))
             .or_else(|| self.counters_on_a_blocked_creature(effects))

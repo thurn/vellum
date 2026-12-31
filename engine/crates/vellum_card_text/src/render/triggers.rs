@@ -96,6 +96,11 @@ impl Ctx {
                     .unwrap_or_else(|| format!("{lead} during your turn"));
                 return format!("{lead}, if {rest}");
             }
+            if ability.condition_at_trigger_only()
+                && let Some(said) = self.all_of_yours_attack(trigger, condition)
+            {
+                return said;
+            }
             if let Some(said) = self.during_event(ability, condition, &lead) {
                 return said;
             }

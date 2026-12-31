@@ -10,6 +10,7 @@ use crate::effect::{Amount, Players};
 use crate::filter::Filter;
 use crate::phrases::ATTACKING_PLAYER;
 use crate::trigger::{Declared, Subject, Trigger};
+use crate::{Comparison, Condition, Objects, TriggerEvent};
 
 impl Ctx {
     /// "Whenever enchanted player is attacked", or "whenever a player attacks enchanted player with one
@@ -221,6 +222,44 @@ impl Ctx {
             });
         }
         counted
+    }
+
+    /// "Whenever all non-Wall creatures you control attack": a trigger on your attack with such
+    /// creatures, while none of yours stays back.
+    pub(in crate::render) fn all_of_yours_attack(
+        &mut self,
+        trigger: &Trigger,
+        condition: Condition,
+    ) -> Option<String> {
+        let Subject::A(filter) = trigger.subject else {
+            return None;
+        };
+        let Condition::Compare(
+            Amount::Count(&Objects::All {
+                filter:
+                    Filter::All(
+                        &[
+                            those,
+                            Filter::Whose(&Players::You),
+                            Filter::Not(&Filter::Attacking),
+                        ],
+                    ),
+                ..
+            }),
+            Comparison::AtMost,
+            Amount::Fixed(0),
+        ) = condition
+        else {
+            return None;
+        };
+        if trigger.event != TriggerEvent::PlayerAttacks(Declared::at_least(1))
+            || trigger.whose != Players::You
+            || those != filter
+        {
+            return None;
+        }
+        let attackers = self.noun(filter, Kind::Permanent).plural(Kind::Permanent);
+        Some(format!("whenever all {attackers} you control attack"))
     }
 
     /// "Whenever you attack with a creature an opponent owns" (see CR 508.3c), of one trigger for each

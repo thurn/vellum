@@ -651,6 +651,9 @@ impl Ctx {
     /// is the sacrificed creature's mana value". An ability that says so itself
     /// ([`crate::Ability::where_x`]) calls every amount it measures X.
     pub(super) fn says_x(&mut self, amount: Amount) -> bool {
+        if self.said_x == Some(amount) {
+            return true;
+        }
         if self.carried_x && amount == Amount::Carried {
             return true;
         }

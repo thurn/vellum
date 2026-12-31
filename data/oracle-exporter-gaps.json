@@ -17230,5 +17230,17 @@
     "card": "Serpent's Soul-Jar",
     "scenario": "Each activation of the Jar lets one more creature spell be cast",
     "gap": "After a second activation XMage holds two identical permissions and asks which one the Elf is cast under (PlayerImpl.chooseApprovingObject). The answer changes nothing and the harness queues none. Forge plays the scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Equipoise",
+    "scenario": "generated 5: wait for a step on the battlefield",
+    "gap": "XMage asks Equipoise's controller to choose the permanents even when every one of the other player's artifacts and creatures must be chosen. Vellum asks nothing there, so the script has no answer (\"Missing TARGET def\"). XMage plays the other scenarios of the card."
+  },
+  {
+    "oracle": "forge",
+    "card": "Teferi's Realm",
+    "scenario": "generated 15: wait for a step on the battlefield",
+    "gap": "Forge's script lists creature before artifact, the other way round from the card's text, and the harness answers the choice by its position, so Forge phases out another type. XMage plays the scenario."
   }
 ]

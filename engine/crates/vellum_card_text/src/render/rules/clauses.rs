@@ -2,8 +2,10 @@
 //! creatures can attack or block, which can't attack, and a list of zones.
 
 use crate::ability::Behavior;
+use crate::characteristics::Types;
 use crate::continuous::{Duration, Governed, Named, RuleChange, When};
 use crate::effect::{Effect, Objects, Players};
+use crate::filter::Filter;
 use crate::render::Ctx;
 use crate::render::filters::Kind;
 use crate::render::words::number;
@@ -348,6 +350,28 @@ impl Ctx {
         attackers: Objects,
         when: When,
     ) -> String {
+        // "Except for creatures named Akron Legionnaire and artifact creatures, creatures you
+        // control can't attack."
+        if let Objects::All {
+            filter:
+                Filter::All(
+                    &[
+                        Filter::Types(Types::CREATURE),
+                        Filter::Whose(&Players::You),
+                        Filter::Not(&Filter::Named(name)),
+                        Filter::Not(&Filter::Types(Types::ARTIFACT)),
+                    ],
+                ),
+            ..
+        } = attackers
+            && players == Players::You
+            && when == When::Never
+        {
+            return format!(
+                "except for creatures named {name} and artifact creatures, creatures you \
+                 control can't attack"
+            );
+        }
         let creatures = self.banned_creatures(attackers);
         if players != Players::You && when == When::Never {
             let who = self.player(players);

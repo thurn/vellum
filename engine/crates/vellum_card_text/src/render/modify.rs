@@ -340,6 +340,11 @@ impl Ctx {
                 }
             }
         }
+        // "X target creatures gain protection from the chosen color": protection is gained as a
+        // keyword is.
+        let protects_only = |modifications: &[Modification]| {
+            (modifications.iter()).all(|m| matches!(m, Modification::AddProtection(_)))
+        };
         if !predicates.is_empty() {
             // "Up to two target creatures each get +1/+0": what several targets get, each
             // gets. "Any number of target creatures each gain double strike", though a
@@ -349,7 +354,7 @@ impl Ctx {
                 && let Objects::Target(n) = objects
                 && self.target_is_plural(n)
                 && !gained::by_the_targets_x(self.targets.get(n.index()), modifications)
-                && (!grants_only(modifications)
+                && (!grants_only(modifications) && !protects_only(modifications)
                     || modifications
                         .iter()
                         .any(|m| matches!(m, Modification::Grant(_)))
