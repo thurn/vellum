@@ -51,6 +51,12 @@ enum LinearStep<L: Layout> {
     },
 }
 
+/// Whether several copies of a sequence of `steps` may be resolved at once in this game. A state
+/// trigger may trigger between two steps (see CR 603.8), so a game with one resolves each copy.
+fn may_batch(t: &GameTable, steps: &[Effect]) -> bool {
+    (1..=MAX_SEQUENCE_STEPS).contains(&steps.len()) && !t.listens_anywhere().hears(EventKind::State)
+}
+
 /// Attempts O(1) closed-form resolution of `count > 1` copies of an `Effect::Sequence` whose
 /// steps are all linear (`GainLife`, `LoseLife`, `Mill`, `CreateTokens`) with non-overlapping
 /// life-gain and life-loss recipients.
@@ -69,11 +75,7 @@ pub(super) fn resolve_sequence<L: Layout>(
     steps: &'static [Effect],
     count: u64,
 ) -> Result<BatchOutcome, Full> {
-    // A state trigger may trigger between two steps (see CR 603.8), so they are carried out apart.
-    if steps.is_empty()
-        || steps.len() > MAX_SEQUENCE_STEPS
-        || t.listens_anywhere().hears(EventKind::State)
-    {
+    if !may_batch(t, steps) {
         return Ok(BatchOutcome::PeelOne);
     }
     let replaces = s.replacing().unwrap_or_else(|| t.replaces_any());

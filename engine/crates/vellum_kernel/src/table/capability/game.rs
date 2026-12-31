@@ -27,10 +27,16 @@ pub(super) fn sacrifice_alternatives(
     )
 }
 
-pub(in crate::table) fn before_state_actions(
+/// What is looked for between the actions of a game: before the usual state-based actions, and as
+/// each instruction of a resolution ends.
+pub(in crate::table) fn between_actions(
     capabilities: Capabilities,
     listens: Listens,
 ) -> Capabilities {
+    before_state_actions(capabilities, listens) | after_instruction(capabilities, listens)
+}
+
+fn before_state_actions(capabilities: Capabilities, listens: Listens) -> Capabilities {
     let special = Capability::Ascend.bit()
         | Capability::Storied.bit()
         | Capability::Sectors.bit()
@@ -51,10 +57,7 @@ pub(in crate::table) fn before_state_actions(
 
 /// Whether an instruction of a resolution has something to do as it ends
 /// ([`Capability::AfterInstruction`]).
-pub(in crate::table) fn after_instruction(
-    capabilities: Capabilities,
-    listens: Listens,
-) -> Capabilities {
+fn after_instruction(capabilities: Capabilities, listens: Listens) -> Capabilities {
     let special = Capability::ReadsSourceStats.bit() | Capability::OwesSacrifices.bit();
     Capabilities::when(
         listens.hears(EventKind::State) || capabilities.intersects(special),
