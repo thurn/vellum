@@ -135,6 +135,8 @@ fn skip<L: Layout>(
     let named = run.scene().players(players);
     let (game, resolution) = run.resolving();
     let mut count = 0;
+    // A team that takes its turns together skips one step or turn (see CR 805.8).
+    let named = game.state.turn_takers(named);
     for player in game.state.players_in_turn_order(named) {
         let skip = Continuous::SkipNext(player, next);
         start(game, resolution, skip, duration)?;

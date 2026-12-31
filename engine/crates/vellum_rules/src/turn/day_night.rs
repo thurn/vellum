@@ -31,16 +31,21 @@ use crate::table::{Capability, GameTable};
 /// becomes day." Read before the next turn begins, while the count of the turn that is ending
 /// is kept. `None` when nothing changes, and always while it is neither.
 ///
+/// Where teams share their turns, the player of the active team who cast the most spells decides
+/// ([CR 502.2a]): "If it’s day and no player on the previous turn’s active team cast a spell during
+/// that turn, it becomes night. If it’s night and any player on the previous turn’s active team cast
+/// two or more spells during the previous turn, it becomes day."
+///
 /// [CR 502.2]: https://yawgatog.com/resources/magic-rules/#R5022
+/// [CR 502.2a]: https://yawgatog.com/resources/magic-rules/#R5022a
 pub(crate) fn due<L: Layout>(s: &State<L>, t: &GameTable) -> Option<DayNight> {
-    let cast = s
-        .counted(
-            t,
-            Count::SpellsCast,
-            vellum_card::Span::ThisTurn,
-            s.turn().active(),
-        )
-        .to_i64();
+    let cast = (s.turn_team(s.turn().active()).in_seat_order())
+        .map(|player| {
+            s.counted(t, Count::SpellsCast, vellum_card::Span::ThisTurn, player)
+                .to_i64()
+        })
+        .max()
+        .unwrap_or(0);
     match s.day_night() {
         DayNight::Day if cast == 0 => Some(DayNight::Night),
         DayNight::Night if cast >= 2 => Some(DayNight::Day),

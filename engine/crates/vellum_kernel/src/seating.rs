@@ -5,6 +5,8 @@
 
 use std::hash::{Hash, Hasher};
 
+use vellum_card::OneAtATime;
+
 use crate::fixed::Full;
 use crate::format::{TeamHands, TeamRules, Teams};
 use crate::ids::{Seat, SlotId};
@@ -88,11 +90,16 @@ pub trait Seating: Item + Copy + Default {
     fn reverse(&mut self);
 
     /// The player after `player` in turn order among those still in the game
-    /// ([`crate::State::next_player`]), or `None` if nobody is.
+    /// ([`crate::State::next_player`]), or `None` if nobody is. Where teams share their turns, the
+    /// next member of the same team comes first, and the next team's first member after the last.
     #[inline]
     fn next(self, player: Seat) -> Option<Seat> {
         let players = self.players();
         if self.reversed() {
+            let teams = self.teams();
+            if teams.shares_turns() {
+                return teams.next_reversed(players, player);
+            }
             players.before(player)
         } else {
             players.after(player)
@@ -100,10 +107,20 @@ pub trait Seating: Item + Copy + Default {
     }
 
     /// The members of `players` in turn order from `first`
-    /// ([`crate::State::players_in_turn_order_from`]).
+    /// ([`crate::State::players_in_turn_order_from`]). Where teams share their turns, they go team
+    /// by team from the team of `first`, each team in seat order.
     #[inline]
     fn in_turn_order(self, players: PlayerSet, first: Seat) -> impl Iterator<Item = Seat> + Clone {
-        players.in_order(first, self.reversed())
+        let (teams, reversed) = (self.teams(), self.reversed());
+        let mirrored = reversed && teams.shares_turns();
+        let (players, first) = if teams.shares_turns() {
+            teams.walked_from_team(players, first, reversed)
+        } else {
+            (players, first)
+        };
+        OneAtATime(players.in_order(first, reversed).map(move |seat| {
+            if mirrored { teams.mirrored(seat) } else { seat }
+        }))
     }
 }
 
@@ -206,6 +223,49 @@ impl TeamTable {
     #[inline]
     pub(crate) fn opens_hands_to_neighbors(self) -> bool {
         self.flags & Self::NEIGHBORS_SEE_HANDS != 0
+    }
+
+    /// The seat as far from the last of its team's seats as `player`'s is from the first. The members
+    /// of a team that shares its turns sit together, so this turns each team around in its own seats.
+    /// Reversing the whole table after it gives the teams in reversed order, each in seat order.
+    #[cold]
+    #[inline(never)]
+    fn mirrored(self, player: Seat) -> Seat {
+        let team = || self.of[player.index()].in_seat_order();
+        let place = team().take_while(|&seat| seat != player).count();
+        let last = team().count() - 1;
+        team().nth(last - place).unwrap_or(player)
+    }
+
+    /// Each of `players` [`TeamTable::mirrored`].
+    fn all_mirrored(self, players: PlayerSet) -> PlayerSet {
+        PlayerSet::of(players.in_seat_order().map(|seat| self.mirrored(seat)))
+    }
+
+    /// [`Seating::next`] in reversed turn order, where teams share their turns: the later members of
+    /// a team follow in seat order, and then the team that sat before it.
+    #[cold]
+    #[inline(never)]
+    fn next_reversed(self, players: PlayerSet, player: Seat) -> Option<Seat> {
+        (self.all_mirrored(players).before(self.mirrored(player))).map(|seat| self.mirrored(seat))
+    }
+
+    /// What [`Seating::in_turn_order`] walks where teams share their turns, so that the walk begins
+    /// at the first seat of the team of `first`. In reversed order both are mirrored.
+    #[cold]
+    #[inline(never)]
+    fn walked_from_team(
+        self,
+        players: PlayerSet,
+        first: Seat,
+        reversed: bool,
+    ) -> (PlayerSet, Seat) {
+        let first = (self.of[first.index()].in_seat_order().next()).unwrap_or(first);
+        if reversed {
+            (self.all_mirrored(players), self.mirrored(first))
+        } else {
+            (players, first)
+        }
     }
 }
 

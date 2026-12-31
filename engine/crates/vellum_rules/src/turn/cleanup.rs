@@ -96,13 +96,25 @@ pub(super) fn cleanup<L: Layout>(
     Ok(())
 }
 
-/// How many cards the active player still has to discard in the cleanup step (CR 514.1): the
-/// cards in their hand over their maximum hand size.
+/// How many cards the player who discards now still has to discard in the cleanup step
+/// ([`cleanup_discarder`]).
 pub fn cleanup_discards<L: Layout>(s: &State<L>, t: &GameTable) -> u32 {
-    let active = s.turn().active();
-    // Excess cards to discard in cleanup; a hand at or below the maximum discards 0.
-    s.hand_size(active)
-        .saturating_sub(rule_change::maximum_hand(s, t, active))
+    cleanup_discarder(s, t).map_or(0, |(_, count)| count)
+}
+
+/// The active player who discards now in the cleanup step (CR 514.1) and how many cards they still
+/// have to, or `None` once nobody has. Where teams share their turns, each active player discards
+/// down to their own maximum hand size, in seat order.
+pub(crate) fn cleanup_discarder<L: Layout>(s: &State<L>, t: &GameTable) -> Option<(Seat, u32)> {
+    (s.active_players().in_seat_order())
+        .map(|player| (player, over_maximum(s, t, player)))
+        .find(|&(_, count)| count > 0)
+}
+
+/// The cards in the hand of `player` over their maximum hand size, none for a hand within it.
+pub(crate) fn over_maximum<L: Layout>(s: &State<L>, t: &GameTable, player: Seat) -> u32 {
+    s.hand_size(player)
+        .saturating_sub(rule_change::maximum_hand(s, t, player))
 }
 
 /// Discards one card in the cleanup step, finishing the step once the hand is small enough.
@@ -137,7 +149,7 @@ pub(crate) fn cleanup_discard<L: Layout>(
     if t.listens_anywhere().hears(event::EventKind::DiscardBatch) {
         s.mark(slot, ObjectMarks::DISCARDED_IN_CLEANUP)?;
     }
-    if cleanup_discards(s, t) == 0 {
+    if over_maximum(s, t, discarder) == 0 {
         finish_discards(s, t, sink, discarder, count)
     } else {
         s.ask(Pending::Discard(count));
@@ -146,7 +158,7 @@ pub(crate) fn cleanup_discard<L: Layout>(
 }
 
 /// Goes on with the cleanup step once `discarder`, who discarded `count` cards in it, has no
-/// more to discard.
+/// more to discard. An active player after them who has cards to discard is asked first.
 pub(crate) fn finish_discards<L: Layout>(
     s: &mut State<L>,
     t: &GameTable,
@@ -158,6 +170,10 @@ pub(crate) fn finish_discards<L: Layout>(
     if count > 0 && t.listens_anywhere().hears(event::EventKind::DiscardBatch) {
         let cards = s.take_discarded_in_cleanup();
         crate::stack::trigger::discard_batch(s, t, discarder, None, cards)?;
+    }
+    if s.shares_turns() && cleanup_discarder(s, t).is_some() {
+        s.ask(Pending::Discard(0));
+        return Ok(());
     }
     finish_cleanup(s, t, sink)
 }

@@ -157,7 +157,7 @@ fn draw_cards<L: Layout>(
     let watched = game.table.can(Capability::WatchesDraws);
     let watches_top = game.table.looks_at_library_top();
     let turn = game.state.turn();
-    let in_draw_step = turn.step() == TurnStep::Draw && turn.active() == player;
+    let in_draw_step = turn.step() == TurnStep::Draw && game.state.is_active(player);
     // Whether a rule change limits the player's draws: it is in force for the whole
     // instruction, while the cards it counts change with each draw.
     rule_change::settle_for_draws(game.state, game.table, game.sink)?;

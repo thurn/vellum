@@ -500,7 +500,7 @@ fn dealt_to_a_stack(token: &CardDef, amount: u8, combat: bool) -> Vec<(u64, u64)
     );
     let mut game = crate::facade::game::Game::new(&mut s, &t, &mut x.events);
     let dealt = crate::facade::combat::damage::deal(&mut game, source, to, amount.into(), combat);
-    assert_eq!(dealt.unwrap(), 0_u8.into());
+    assert_eq!(dealt.unwrap(), 0);
     let tokens = (s.in_zone(Zone::Battlefield)).filter(|slot| s.name(&t, slot) == token.name);
     tokens.sorted(|slot| {
         let counters = s.counters_of(slot, CounterKind::PlusOne).to_u64();

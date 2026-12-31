@@ -5,8 +5,8 @@
 mod cleanup;
 pub use cleanup::cleanup_discards;
 pub(crate) use cleanup::{
-    cleanup_discard, finish_cleanup_before_turn, finish_discards, finish_planned_cleanup,
-    finish_unplanned_cleanup,
+    cleanup_discard, cleanup_discarder, finish_cleanup_before_turn, finish_discards,
+    finish_planned_cleanup, finish_unplanned_cleanup, over_maximum,
 };
 pub(crate) mod day_night;
 mod draw_step;
@@ -145,29 +145,39 @@ fn take_turn<L: Layout>(
     let active = s.begin_turn(t)?;
     // See CR 611.2a: an effect lasts "as long as stated by the spell or ability creating it";
     // one that lasts until a player's next turn ends as that turn begins.
-    s.expire(Duration::until_your_next_turn(active));
-    if !s.delayed().is_empty() {
-        crate::stack::delayed_triggers::expire(s, t, Duration::until_your_next_turn(active));
-        crate::stack::delayed_triggers::begin_last_turn(s, t, active);
+    // Where teams share their turns, it is the turn of each of them, those who have left included.
+    let team = s.turn_team(active);
+    for player in team.in_seat_order() {
+        s.expire(Duration::until_your_next_turn(player));
+        if !s.delayed().is_empty() {
+            crate::stack::delayed_triggers::expire(s, t, Duration::until_your_next_turn(player));
+            crate::stack::delayed_triggers::begin_last_turn(s, t, player);
+        }
     }
     // See CR 514.2: "all 'until end of turn' and 'this turn' effects end" in the cleanup step.
     // An effect lasting until the end of this player's next turn now lasts until the end of
     // this one, and ends there.
     if !s.effects().is_empty() {
-        s.shorten(Duration::end_of_your_next_turn(active), Duration::EndOfTurn);
+        for player in team.in_seat_order() {
+            s.shorten(Duration::end_of_your_next_turn(player), Duration::EndOfTurn);
+        }
         // "This turn and next turn" has one turn left, whoever takes it.
         if t.can(Capability::EndsWithNextTurn) {
             s.shorten(Duration::EndOfNextTurn, Duration::EndOfTurn);
         }
         // "Until end of combat on your next turn" lasts through this turn's combat phase.
         if t.can(Capability::EndsWithNextTurnsCombat) {
-            s.shorten(
-                Duration::through_next_turns_combat(active),
-                Duration::EndOfThisTurnsCombat,
-            );
+            for player in team.in_seat_order() {
+                s.shorten(
+                    Duration::through_next_turns_combat(player),
+                    Duration::EndOfThisTurnsCombat,
+                );
+            }
         }
         // See CR 611.2a: a rule change for "that player's next turn" applies from here.
-        s.begin_awaited_turn(active);
+        for player in team.in_seat_order() {
+            s.begin_awaited_turn(player);
+        }
     }
     layers::refresh(s, t, sink)?;
     // Read once the effects that end as the turn begins have ended, and before the untap step.
@@ -240,10 +250,12 @@ fn enter_step<L: Layout>(
         // See CR 611.2a: an effect lasting "until your next end step" ends as that player's
         // next end step begins. One created during that end step or the cleanup step lasts
         // until the following one.
-        let ended = Duration::until_your_next_end_step(s.turn().active());
-        s.expire(ended);
-        if !s.delayed().is_empty() {
-            crate::stack::delayed_triggers::expire(s, t, ended);
+        for player in s.turn_team(s.turn().active()).in_seat_order() {
+            let ended = Duration::until_your_next_end_step(player);
+            s.expire(ended);
+            if !s.delayed().is_empty() {
+                crate::stack::delayed_triggers::expire(s, t, ended);
+            }
         }
         // One "until the next end step" ends as any player's does.
         if t.can(Capability::UntilNextEndStep) {
@@ -254,23 +266,26 @@ fn enter_step<L: Layout>(
     // See CR 611.2a: an effect lasting "until its controller's next untap step" ends as that
     // player's next untap step begins, before anything untaps. A skipped step never begins.
     if step == TurnStep::Untap && t.can(Capability::UntilNextUntapStep) {
-        s.expire(Duration::until_next_untap_step(s.turn().active()));
+        for player in s.turn_team(s.turn().active()).in_seat_order() {
+            s.expire(Duration::until_next_untap_step(player));
+        }
         layers::refresh(s, t, sink)?;
     }
     // See CR 611.2a: an effect lasting "until your next upkeep" ends as that player's next
     // upkeep begins, before what triggers then.
     if step == TurnStep::Upkeep && t.can(Capability::UntilYourNextUpkeep) {
-        let active = s.turn().active();
-        let ended = Duration::until_your_next_upkeep(active);
-        s.expire(ended);
-        // One "until the end of your next upkeep" has this step left. What the step's own abilities
-        // start waits for the next one.
-        s.shorten(
-            Duration::end_of_your_next_upkeep(active),
-            Duration::EndOfThisUpkeep,
-        );
-        if !s.delayed().is_empty() {
-            crate::stack::delayed_triggers::expire(s, t, ended);
+        for player in s.turn_team(s.turn().active()).in_seat_order() {
+            let ended = Duration::until_your_next_upkeep(player);
+            s.expire(ended);
+            // One "until the end of your next upkeep" has this step left. What the step's own
+            // abilities start waits for the next one.
+            s.shorten(
+                Duration::end_of_your_next_upkeep(player),
+                Duration::EndOfThisUpkeep,
+            );
+            if !s.delayed().is_empty() {
+                crate::stack::delayed_triggers::expire(s, t, ended);
+            }
         }
         layers::refresh(s, t, sink)?;
     }
@@ -282,7 +297,7 @@ fn enter_step<L: Layout>(
     Ok(())
 }
 
-/// Whether the starting player skips their first draw step ([CR 103.8a](https://yawgatog.com/resources/magic-rules/#R1038a), [CR 103.8c](https://yawgatog.com/resources/magic-rules/#R1038c); see [CR 100.1a](https://yawgatog.com/resources/magic-rules/#R1001a)).
+/// Whether the starting player, or the starting team where teams share their turns ([CR 103.8b](https://yawgatog.com/resources/magic-rules/#R1038b)), skips their first draw step ([CR 103.8a](https://yawgatog.com/resources/magic-rules/#R1038a), [CR 103.8c](https://yawgatog.com/resources/magic-rules/#R1038c); see [CR 100.1a](https://yawgatog.com/resources/magic-rules/#R1001a)).
 #[inline]
 fn skips_first_draw<L: Layout>(s: &State<L>, t: &GameTable) -> bool {
     s.turn().is_starting_players_first_turn()
@@ -304,7 +319,6 @@ pub(crate) fn step_actions<L: Layout>(
     sink: &mut Sink<L>,
 ) -> Result<(), Full> {
     let step = s.turn().step();
-    let active = s.turn().active();
     match step {
         TurnStep::Untap => {
             // The step waits while the active player chooses what stays tapped.
@@ -316,12 +330,19 @@ pub(crate) fn step_actions<L: Layout>(
         }
         TurnStep::Draw => {
             if !skips_first_draw(s, t) || s.has_turn_plan() {
-                // CR 504.1: "First, the active player draws a card."
-                drawing::draw(
-                    &mut Game::new(s, t, sink),
-                    active,
-                    <L::Count as vellum_kernel::Number>::ONE,
-                )?;
+                // CR 504.1: "First, the active player draws a card." See CR 805.4b: "Each player
+                // on a team draws a card during that team's draw step."
+                for player in s.active_players().in_seat_order() {
+                    // A replacement effect of a teammate's draw may have ended the game.
+                    if s.shares_turns() && s.outcome().is_some() {
+                        return Ok(());
+                    }
+                    drawing::draw(
+                        &mut Game::new(s, t, sink),
+                        player,
+                        <L::Count as vellum_kernel::Number>::ONE,
+                    )?;
+                }
                 if !t.rules_of(RuleKind::DrawsInOthersStep).is_empty() {
                     draw_step::others_draw(s, t, sink)?;
                 }
@@ -332,13 +353,17 @@ pub(crate) fn step_actions<L: Layout>(
         // abilities."
         TurnStep::PrecombatMain => {
             if t.can(Capability::Saga) {
-                crate::saga::advance(s, t, sink, active)?;
+                for player in s.active_players().in_seat_order() {
+                    crate::saga::advance(s, t, sink, player)?;
+                }
             }
             // See CR 703.4g: "Immediately after the action of placing lore counters has been
             // completed, if the active player controls any Attractions, that player rolls to visit
             // their Attractions."
             if t.has_attractions() {
-                crate::zones::attractions::visit_as_main_phase_begins(s, t, sink, active)?;
+                for player in s.active_players().in_seat_order() {
+                    crate::zones::attractions::visit_as_main_phase_begins(s, t, sink, player)?;
+                }
             }
         }
         // "That creature attacks during its controller's next combat phase if able."
@@ -443,8 +468,9 @@ fn upkeep_ends<L: Layout>(s: &mut State<L>, t: &GameTable, sink: &mut Sink<L>) -
         crate::keywords::echo::upkeep_ends(s);
     }
     if t.can(Capability::AttackedOrBlockedSinceUpkeep) {
-        let active = s.turn().active();
-        s.clear_attacked_or_blocked_since_upkeep(active);
+        for player in s.active_players().in_seat_order() {
+            s.clear_attacked_or_blocked_since_upkeep(player);
+        }
     }
     // An effect that lasts until the end of a player's next upkeep ends with this step (see
     // CR 611.2a).
@@ -474,8 +500,9 @@ fn next_step<L: Layout>(
         upkeep_ends(s, t, sink)?;
     }
     if t.can(Capability::InBlockSinceUpkeep) && s.turn().step() == TurnStep::Upkeep {
-        let active = s.turn().active();
-        s.forget_blocks_before_upkeep(active);
+        for player in s.active_players().in_seat_order() {
+            s.forget_blocks_before_upkeep(player);
+        }
     }
     if t.can(Capability::TurnStructure) {
         let next = planned_next(s, t, sink)?;
@@ -691,7 +718,7 @@ pub(crate) fn additional_step_phases<L: Layout>(
 ) -> Result<Instructed<L>, Full> {
     use vellum_kernel::UnsignedNumber as _;
     let steps = u16::try_from(count.to_u64()).map_err(|_| Full::here())?;
-    if steps == 0 || game.state.turn().active() != player {
+    if steps == 0 || !game.state.is_active(player) {
         return Ok(Instructed::NOTHING);
     }
     if !game.state.has_turn_plan() {
@@ -721,10 +748,14 @@ pub(crate) fn may_play_land<L: Layout>(s: &State<L>, t: &GameTable, player: Seat
         && u32::from(s.player(player).lands_played()) < land_plays::land_plays(s, t, player)
 }
 
-/// The main-phase and empty-stack requirements of [`may_play_land`].
+/// The main-phase and empty-stack requirements of [`may_play_land`]. Where teams share their turns
+/// each active player may (see [CR 805.4c]): "Each player on a team may play a land during each of
+/// that team’s turns."
+///
+/// [CR 805.4c]: https://yawgatog.com/resources/magic-rules/#R8054c
 #[inline]
 pub(crate) fn land_play_timing<L: Layout>(s: &State<L>, player: Seat) -> bool {
-    player == s.turn().active()
+    s.is_active(player)
         && matches!(
             s.turn().step(),
             TurnStep::PrecombatMain | TurnStep::PostcombatMain

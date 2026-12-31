@@ -389,7 +389,9 @@ impl<L: Layout> State<L> {
             use crate::layout::Number as _;
             let count = crate::trackers::Count::DrewInDrawStep;
             if let Some(place) = t.tally_place(count, vellum_card::Span::ThisTurn) {
-                (self.trackers).set_place(usize::from(place), self.turn.active, L::Count::ZERO);
+                for player in self.active_players().in_seat_order() {
+                    (self.trackers).set_place(usize::from(place), player, L::Count::ZERO);
+                }
             }
         }
         Some(step)

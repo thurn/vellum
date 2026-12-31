@@ -148,6 +148,7 @@ impl<L: Layout> Board<'_, L> {
             matches!(self.0.pending, Pending::PlayOrDraw { .. }),
             "begin_at on a game already begun"
         );
+        let active = self.0.turn_taker(active);
         self.0.turn.number = turn;
         self.0.turn.active = active;
         self.0.turn.after_extra = None;
@@ -178,6 +179,7 @@ impl<L: Layout> Board<'_, L> {
             matches!(self.0.pending, Pending::PlayOrDraw { .. }),
             "begin_before_turn on a game already begun"
         );
+        let active = self.0.turn_taker(active);
         self.0.turn.starting_player = self.turns_before(active, turn - 1);
         self.0.turn.number = turn - 1;
         // The previous turn's active player, or before the first turn the starting player:
@@ -207,7 +209,8 @@ impl<L: Layout> Board<'_, L> {
     ///
     /// [CR 103.1]: https://yawgatog.com/resources/magic-rules/#R1031
     fn turns_before(&self, active: Seat, back: u16) -> Seat {
-        let seated = self.0.seated();
+        // One seat for each team where teams share their turns.
+        let seated = self.0.turn_takers(self.0.seated());
         let count = u16::try_from(seated.count()).expect("a seat count fits in u16");
         let back = usize::from(back % count);
         let order = || seated.in_seat_order();
@@ -511,7 +514,7 @@ impl<L: Layout> Board<'_, L> {
 
     /// Makes the turn the game is in `active`'s, its number and step as they are.
     pub fn set_active(&mut self, active: Seat) {
-        self.0.turn.active = active;
+        self.0.turn.active = self.0.turn_taker(active);
     }
 
     /// Puts the game in `step` of the turn it is in, performing none of the step's

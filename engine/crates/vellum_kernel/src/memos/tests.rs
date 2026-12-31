@@ -9,6 +9,7 @@ use crate::event::Sink;
 use crate::format::Format;
 use crate::layout::{Large, Table};
 use crate::object::Derived;
+use crate::player_set::PlayerSet;
 use crate::profile::Profile;
 use crate::rule_changes::Rules;
 use crate::table::CardTable;
@@ -686,14 +687,14 @@ fn a_permanent_is_new_to_each_player_until_their_own_turn_ends() {
     assert_eq!(since(&s, slots[0]), [false; 2]);
     s.note_entered(slots[0]).unwrap();
     assert_eq!(since(&s, slots[0]), [true; 2]);
-    s.note_turn_ended(Seat::P0);
+    s.note_turn_ended(PlayerSet::only(Seat::P0));
     s.note_entered(slots[1]).unwrap();
     assert_eq!(since(&s, slots[0]), [false, true]);
     assert_eq!(since(&s, slots[1]), [true; 2]);
     // An extra turn of the same player ends nothing for the other.
-    s.note_turn_ended(Seat::P0);
+    s.note_turn_ended(PlayerSet::only(Seat::P0));
     assert_eq!(since(&s, slots[0]), [false, true]);
-    s.note_turn_ended(Seat::P1);
+    s.note_turn_ended(PlayerSet::only(Seat::P1));
     assert_eq!(since(&s, slots[0]), [false; 2]);
     assert_eq!(since(&s, slots[1]), [false; 2]);
     s.note_entered(slots[1]).unwrap();

@@ -101,7 +101,7 @@ impl<L: Layout> State<L> {
     pub fn reset_permanents_for_turn(&mut self, active: Seat) {
         for i in 0..self.battlefield.len() {
             let slot = self.battlefield.as_slice()[i];
-            if self.controller(slot) == active {
+            if self.takes_turn_with(self.controller(slot), active) {
                 self.object_mut(slot).flags.set(Flag::SummoningSick, false);
             }
         }

@@ -188,15 +188,14 @@ impl<L: Layout> State<L> {
         named
     }
 
-    /// Ends every effect that keeps permanents tapped in the active player's untap step: they
-    /// were all about that player's next one.
-    pub fn use_up_kept_tapped(&mut self) {
-        let active = self.turn.active;
-        if self.kept_tapped(active).is_empty() && self.named_kept_tapped(active).is_empty() {
+    /// Ends every effect that keeps permanents tapped in the untap step of `player`, which this is:
+    /// they were all about that player's next one.
+    pub fn use_up_kept_tapped(&mut self, player: Seat) {
+        if self.kept_tapped(player).is_empty() && self.named_kept_tapped(player).is_empty() {
             return;
         }
-        let affected = Affects::<L>::Player(active);
-        let named = Payload::OneTime(OneTime::SkipUntapOf(active));
+        let affected = Affects::<L>::Player(player);
+        let named = Payload::OneTime(OneTime::SkipUntapOf(player));
         let done = self.effects.end(|e| {
             e.payload != named
                 && (e.affected != affected

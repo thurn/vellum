@@ -65,6 +65,8 @@ fn control_by<L: Layout>(
     }
     let (game, resolution) = run.resolving();
     let mut count = 0;
+    // A team that takes its turns together is controlled as one (see CR 805.8).
+    let named = game.state.turn_takers(named);
     for controlled in game.state.players_in_turn_order(named) {
         let control = Continuous::Control {
             controlled,
@@ -143,7 +145,7 @@ pub(crate) fn extra_turn_for<L: Layout>(
     player: crate::ids::Seat,
 ) -> Result<(), Full> {
     let (game, resolution) = run.resolving();
-    let turn = Continuous::ExtraTurn(player, None, None);
+    let turn = Continuous::ExtraTurn(game.state.turn_taker(player), None, None);
     // It lasts until its turn begins or is skipped.
     start(game, resolution, turn, Duration::Indefinite)
 }
@@ -171,6 +173,8 @@ fn add_extra_turns<L: Layout>(
     let trigger =
         ability.map(|ability| crate::stack::delayed_triggers::source(resolution, ability));
     let mut count = 0;
+    // One turn for a team that takes its turns together, whichever teammates are named.
+    let named = game.state.turn_takers(named);
     for player in game.state.players_in_turn_order(named) {
         // It lasts until its turn begins or is skipped.
         start(

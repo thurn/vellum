@@ -204,25 +204,35 @@ pub(super) fn perform_machine<L: Layout>(
             asked,
             times,
             types,
+            kept,
+            teammate,
         } => {
             let picked = match d.candidates.option(c) {
                 Some(Opt::Number(n)) => Some(n),
                 _ => None,
             };
-            turn::untap_type::answer(s, t, x, a, (asked, times, types), picked)
+            turn::untap_type::answer(s, t, x, a, (asked, times, types), (kept, teammate), picked)
         }
-        Pending::KeepTapped { kept, types } => {
+        Pending::KeepTapped {
+            kept,
+            types,
+            teammate,
+        } => {
             let picked = match d.candidates.option(c) {
                 Some(Opt::Object(slot)) => Some(slot),
                 _ => None,
             };
-            turn::untap_choice::answer(s, t, x, a, (kept, types), picked)
+            turn::untap_choice::answer(s, t, x, a, (kept, types, teammate), picked)
         }
-        Pending::LimitUntap { kept, picked } => {
+        Pending::LimitUntap {
+            kept,
+            picked,
+            teammate,
+        } => {
             let Some(Opt::Object(slot)) = d.candidates.option(c) else {
                 unreachable!("a permanent to untap");
             };
-            turn::untap_limit::answer(s, t, x, a, kept, picked, slot)
+            turn::untap_limit::answer(s, t, x, a, (kept, picked, teammate), slot)
         }
         Pending::ReplaceDestruction { ref chosen } => {
             let chosen = chosen.clone();

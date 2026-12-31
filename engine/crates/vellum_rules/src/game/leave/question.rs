@@ -12,6 +12,8 @@
 //!
 //! Implements: none. The parent module declares the rules of leaving the game.
 
+use vellum_card::Types;
+
 use crate::casting::color_for_life::special;
 use crate::casting::land::Asked;
 use crate::decision::Decision;
@@ -27,7 +29,8 @@ use crate::{casting, combat, continuous, engine, game, mana, sba, turn, zones};
 pub(super) struct Before<L: Layout> {
     /// The spell or ability being cast or resolved, on top of the stack, leaves too.
     top_leaves: bool,
-    /// The player being asked to declare blockers, pay a cost, or choose their own action.
+    /// The player being asked to declare blockers, pay a cost, choose what untaps, discard in the
+    /// cleanup step, or choose their own action.
     asked: Option<Seat>,
     /// Whether every permanent `asked` controls stays.
     kept: bool,
@@ -67,6 +70,10 @@ impl<L: Layout> Before<L> {
             | Pending::UnlockingDoor { player, .. }
             | Pending::PlottingTop { player, .. } => Some(player),
             Pending::ManaType(choice) => Some(choice.player),
+            Pending::Discard(_) => turn::cleanup_discarder(s, t).map(|(player, _)| player),
+            Pending::KeepTapped { teammate, .. }
+            | Pending::LimitUntap { teammate, .. }
+            | Pending::UntapOfType { teammate, .. } => Some(teammate.unwrap_or(s.turn().active())),
             // A cost to attack is settled as [`Pending::PayingToAttack`] is, which names no player.
             Pending::ColorForLife(ref paying) => {
                 (paying.attacking().is_none()).then(|| special::payer(s, t, paying))
@@ -84,7 +91,6 @@ impl<L: Layout> Before<L> {
             Pending::None
             | Pending::PlayOrDraw { .. }
             | Pending::Mulligans
-            | Pending::Discard(_)
             | Pending::LegendRule { .. }
             | Pending::EnterPayingLife { .. }
             | Pending::DeclareAttackers { .. }
@@ -109,9 +115,6 @@ impl<L: Layout> Before<L> {
             | Pending::ManaAction(_)
             | Pending::CommandZone { .. }
             | Pending::Exert { .. }
-            | Pending::KeepTapped { .. }
-            | Pending::LimitUntap { .. }
-            | Pending::UntapOfType { .. }
             | Pending::ReplaceDestruction { .. }
             | Pending::ChooseSector { .. }
             | Pending::ChooseProtector { .. }
@@ -206,6 +209,22 @@ pub(super) fn settle<L: Layout>(
             s.ask(Pending::PlayOrDraw { chooser: next });
             Ok(())
         }
+        // The questions go on with the teammate after the one who left. With every permanent asked
+        // about, the question left open has one answer, which nobody is shown.
+        Pending::KeepTapped { kept, .. }
+        | Pending::LimitUntap { kept, .. }
+        | Pending::UntapOfType { kept, .. }
+            if asked_left && s.shares_turns() =>
+        {
+            s.ask(Pending::UntapOfType {
+                asked: s.in_zone(Zone::Battlefield),
+                times: 0,
+                types: Types::NONE,
+                kept,
+                teammate: before.asked,
+            });
+            Ok(())
+        }
         // Who is asked follows from who is still in the game, or no option can have left.
         Pending::None
         | Pending::PlayOrDraw { .. }
@@ -228,8 +247,9 @@ pub(super) fn settle<L: Layout>(
             Ok(())
         }
         Pending::Discard(count) => {
-            if turn::cleanup_discards(s, t) == 0 {
-                return turn::finish_discards(s, t, sink, active, count);
+            let discarder = before.asked.unwrap_or(active);
+            if turn::over_maximum(s, t, discarder) == 0 {
+                return turn::finish_discards(s, t, sink, discarder, count);
             }
             Ok(())
         }

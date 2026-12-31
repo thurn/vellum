@@ -67,7 +67,7 @@ fn holds_only_turn_of<L: Layout>(e: &ContinuousEffect<L>, player: Seat) -> bool 
 
 impl<L: Layout> Effects<L> {
     /// Ends every player-controlling effect waiting for `player`'s turn, which begins now,
-    /// and returns the controller of the one created last, unless that is `player`
+    /// and returns the controller of the one created last, who may be `player`
     /// ([CR 724.1a]): "Multiple player-controlling effects that affect the same player
     /// overwrite each other. The last one to be created is the one that works." A player who
     /// controls themselves still makes their own decisions ([CR 724.9]): "That player will make
@@ -122,7 +122,7 @@ impl<L: Layout> Effects<L> {
             }
             !ends
         });
-        controller.filter(|&controller| controller != player)
+        controller
     }
 
     /// Turns each entry that holds an extra turn after `player`'s next turn, which begins now,
@@ -175,6 +175,20 @@ impl<L: Layout> Effects<L> {
             if matches!(e.payload, Payload::Control(p, when) if p == controller && when == promised)
             {
                 e.payload = Payload::Control(player, Controlling::ExtraTurnOnly);
+            }
+        }
+    }
+
+    /// Has the turns added, skipped and controlled that wait under `from` wait under `to`, who takes
+    /// their turns with them ([`State::pass_on_turns_of_departed`]).
+    pub(crate) fn pass_on_turns(&mut self, from: Seat, to: Seat) {
+        for entry in self.entries.as_mut_slice() {
+            let of_turns = matches!(
+                entry.payload,
+                Payload::ExtraTurn(..) | Payload::Control(..) | Payload::OneTime(OneTime::Skip(_))
+            );
+            if of_turns && matches!(entry.affected, Affects::Player(player) if player == from) {
+                entry.affected = Affects::Player(to);
             }
         }
     }
@@ -235,7 +249,8 @@ impl<L: Layout> State<L> {
         let active = self.turn.active;
         let resumes = self.turn.controller.unwrap_or(active);
         if let Some(controller) = self.effects.take_combat_control(active, resumes) {
-            self.set_turn_controller((controller != active).then_some(controller));
+            let controls = controller != active || self.shares_turns();
+            self.set_turn_controller(controls.then_some(controller));
         }
     }
 
@@ -254,16 +269,18 @@ impl<L: Layout> State<L> {
         }
     }
 
-    /// Makes `controller` the player who decides for the active player, and shows them what
-    /// that player sees (see [CR 724.4]). What the active player learns from then on, the
+    /// Makes `controller` the player who decides for the active player, and for their teammates where
+    /// teams share their turns (see CR 805.8), and shows them what those players see (see [CR 724.4]). What the active player learns from then on, the
     /// controller learns too (`State::sharer`).
     ///
     /// [CR 724.4]: https://yawgatog.com/resources/magic-rules/#R7244
     pub(crate) fn set_turn_controller(&mut self, controller: Option<Seat>) {
         self.turn.controller = controller;
         if let Some(controller) = controller {
-            let seen = self.knowledge[self.turn.active.index()];
-            self.knowledge[controller.index()] |= seen;
+            for player in self.active_players().in_seat_order() {
+                let seen = self.knowledge[player.index()];
+                self.knowledge[controller.index()] |= seen;
+            }
         }
     }
 
@@ -286,6 +303,10 @@ impl<L: Layout> State<L> {
     pub fn begin_scoped_control(&mut self, player: Seat, controller: Seat) -> Option<(Seat, Seat)> {
         let prev = self.turn.scoped_control;
         let decides = self.decider(controller);
+        if self.shares_turns() {
+            self.begin_scoped_control_of_team(player, controller, decides);
+            return prev;
+        }
         if controller == player {
             self.turn.scoped_control = None;
             return prev;
@@ -337,6 +358,22 @@ impl<L: Layout> State<L> {
             .last();
         if let Some((player, by)) = last {
             self.begin_scoped_control(player, by);
+        }
+    }
+
+    /// [`State::begin_scoped_control`] where teams share their turns (see [CR 805.8]): "If an effect
+    /// causes a player to control another player, the first player controls the affected player's
+    /// team." A controller on that team still decides for their teammates.
+    ///
+    /// [CR 805.8]: https://yawgatog.com/resources/magic-rules/#R8058
+    #[cold]
+    #[inline(never)]
+    fn begin_scoped_control_of_team(&mut self, player: Seat, controller: Seat, decides: Seat) {
+        self.turn.scoped_control = Some((player, decides));
+        for player in self.team(player).in_seat_order() {
+            let seen = self.knowledge[player.index()];
+            self.knowledge[controller.index()] |= seen;
+            self.knowledge[decides.index()] |= seen;
         }
     }
 

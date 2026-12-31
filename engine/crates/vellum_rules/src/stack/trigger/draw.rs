@@ -52,7 +52,7 @@ pub(super) fn extra_draws<L: Layout>(s: &State<L>, t: &GameTable, player: Seat, 
     let turn = s.turn();
     let includes_first = cards > 0
         && turn.step() == TurnStep::Draw
-        && turn.active() == player
+        && s.is_active(player)
         && s.counted(
             t,
             Count::DrewInDrawStep,

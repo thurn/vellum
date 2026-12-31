@@ -496,7 +496,6 @@ fn next_enlist<L: Layout>(
 #[inline(never)]
 pub(crate) fn skip_exerted_untaps<L: Layout>(s: &mut State<L>) -> Bitboard<L::Slot> {
     let exerted = s.marked(ObjectMarks::EXERTED);
-    let active = s.turn().active();
     let mut skipped = Bitboard::EMPTY;
     if exerted.is_empty() {
         return skipped;
@@ -505,11 +504,12 @@ pub(crate) fn skip_exerted_untaps<L: Layout>(s: &mut State<L>) -> Bitboard<L::Sl
     while i < s.battlefield().len() {
         let slot = s.battlefield()[i];
         i += 1;
-        if !exerted.contains(slot) || s.marks(slot).exerter() != Some(active) {
+        let theirs = s.marks(slot).exerter().is_some_and(|by| s.is_active(by));
+        if !exerted.contains(slot) || !theirs {
             continue;
         }
         s.unmark(slot, ObjectMarks::EXERT);
-        if s.controller(slot) == active && s.object(slot).is_tapped() {
+        if s.is_active(s.controller(slot)) && s.object(slot).is_tapped() {
             skipped.insert(slot);
         }
     }

@@ -146,18 +146,42 @@ impl<L: Layout> std::hash::Hash for Pending<L> {
             } => (36_isize, slot, face, pay_life).hash(state),
             Self::CommandZone { chosen } => (28_isize, chosen).hash(state),
             Self::Exert { attacker } => (29_isize, attacker).hash(state),
-            Self::KeepTapped { kept, types } => {
+            Self::KeepTapped {
+                kept,
+                types,
+                teammate,
+            } => {
                 (30_isize, kept).hash(state);
                 if !types.is_empty() {
                     types.hash(state);
+                }
+                // Tagged, so that it hashes apart from `types`. A game without shared turns has none.
+                if let Some(teammate) = teammate {
+                    ("teammate", teammate).hash(state);
                 }
             }
             Self::UntapOfType {
                 asked,
                 times,
                 types,
-            } => (42_isize, asked, times, types).hash(state),
-            Self::LimitUntap { kept, picked } => (33_isize, kept, picked).hash(state),
+                kept,
+                teammate,
+            } => {
+                (42_isize, asked, times, types).hash(state);
+                if let Some(teammate) = teammate {
+                    (kept, teammate).hash(state);
+                }
+            }
+            Self::LimitUntap {
+                kept,
+                picked,
+                teammate,
+            } => {
+                (33_isize, kept, picked).hash(state);
+                if let Some(teammate) = teammate {
+                    teammate.hash(state);
+                }
+            }
             Self::ReplaceDestruction { chosen } => (34_isize, chosen).hash(state),
             Self::Enlist { attacker, seen } => (31_isize, attacker, seen).hash(state),
             Self::ChooseProtector { battle } => (32_isize, battle).hash(state),

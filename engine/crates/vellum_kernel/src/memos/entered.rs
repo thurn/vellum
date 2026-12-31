@@ -40,12 +40,12 @@ impl<L: Layout> State<L> {
             .is_some_and(|players| players.contains(player))
     }
 
-    /// Takes `player`, whose turn ended, from the players of each [`Memo::EnteredSinceTurnOf`], and
-    /// ends the memos that name nobody still in the game.
+    /// Takes the players of `team`, whose turn ended, from the players of each
+    /// [`Memo::EnteredSinceTurnOf`], and ends the memos that name nobody still in the game.
     #[cold]
     #[inline(never)]
-    pub(crate) fn note_turn_ended(&mut self, player: Seat) {
-        let waiting = self.players().without(player);
+    pub(crate) fn note_turn_ended(&mut self, team: PlayerSet) {
+        let waiting = self.players().without_all(team);
         for e in self.memos.entries.as_mut_slice() {
             if let Memo::EnteredSinceTurnOf(players) = &mut e.memo {
                 *players = players.filter(|p| waiting.contains(p));

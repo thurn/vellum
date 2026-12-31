@@ -216,7 +216,7 @@ pub(crate) fn enter_chosen<L: Layout>(
     asked: Asked<L>,
 ) -> Result<(), Full> {
     let entry = played(s, slot, asked.face);
-    let player = s.turn().active();
+    let player = land_player(s, slot);
     if !asked.pay_life
         && asked.copied.is_none()
         && chooses_only(s, t, slot, entry)?
@@ -362,7 +362,7 @@ fn asks_cost<L: Layout>(
     let Some((cost, may)) = replacement::cost_to_enter(s, t, slot, entry, copied)? else {
         return Ok(false);
     };
-    if replacement::payable_with(s, t, s.turn().active(), (slot, &[]), cost, 0).is_none() {
+    if replacement::payable_with(s, t, land_player(s, slot), (slot, &[]), cost, 0).is_none() {
         decline(s, t, sink, slot, asked.face)?;
         return Ok(true);
     }
@@ -386,7 +386,7 @@ fn use_permanents_permission<L: Layout>(
     slot: L::Slot,
     face: FaceIx,
 ) -> Result<Option<EntryChange<L>>, Full> {
-    let player = s.turn().active();
+    let player = land_player(s, slot);
     if t.can(Capability::CastsFromGraveyard)
         && s.object(slot).zone() == Zone::Graveyard
         && !rule_lands(s, t, player, Some(face)).contains(slot)
@@ -427,8 +427,8 @@ fn decline<L: Layout>(
 fn played<L: Layout>(s: &State<L>, slot: L::Slot, face: FaceIx) -> Entry<L> {
     Entry {
         face,
-        controller: Some(s.turn().active()),
-        played_by: Some(s.turn().active()),
+        controller: Some(land_player(s, slot)),
+        played_by: Some(land_player(s, slot)),
         tapped: enters_tapped_as_played(s, slot),
         ..Entry::default()
     }
@@ -437,7 +437,7 @@ fn played<L: Layout>(s: &State<L>, slot: L::Slot, face: FaceIx) -> Entry<L> {
 /// Whether the permission the active player plays the card in `slot` under says "each land
 /// played this way enters tapped" (see CR 614.1c).
 fn enters_tapped_as_played<L: Layout>(s: &State<L>, slot: L::Slot) -> bool {
-    let player = s.turn().active();
+    let player = land_player(s, slot);
     s.cast_permissions().any(|p| {
         p.terms.lands_tapped()
             && p.terms.player == player
@@ -457,7 +457,7 @@ pub(crate) fn paying_decision<L: Layout>(
     asked: Asked<L>,
     picked: Option<Bitboard<L::Slot>>,
 ) -> Result<Decision<L>, Full> {
-    let player = s.turn().active();
+    let player = land_player(s, slot);
     let copied = asked.values(s, t, slot)?;
     let entry = played(s, slot, asked.face);
     let (cost, _) = replacement::cost_to_enter(s, t, slot, entry, copied)?
@@ -482,7 +482,7 @@ pub(crate) fn answer_paying<L: Layout>(
     picked: Option<Bitboard<L::Slot>>,
     answer: (Option<Opt<L>>, Option<L::Slot>),
 ) -> Result<(), Full> {
-    let player = s.turn().active();
+    let player = land_player(s, slot);
     let copied = asked.values(s, t, slot)?;
     let entry = played(s, slot, asked.face);
     let (cost, _) = replacement::cost_to_enter(s, t, slot, entry, copied)?
@@ -525,7 +525,7 @@ fn choose_or_enter<L: Layout>(
     let entry = played(s, slot, asked.face);
     let chooses = replacement::chosen_to_enter(s, t, slot, entry, copied)?.is_some()
         || (t.can(Capability::ReadAhead)
-            && saga::played_land_chapter(s, t, (slot, s.turn().active()), entry, copied)?
+            && saga::played_land_chapter(s, t, (slot, land_player(s, slot)), entry, copied)?
                 .is_some())
         || (t.can(Capability::ChoosesAsEnters)
             && t.can(Capability::PlayerCounters)
@@ -561,7 +561,7 @@ pub(crate) fn choosing_page<L: Layout>(
     asked: Asked<L>,
 ) -> Result<(Decision<L>, bool), Full> {
     let copied = asked.values(s, t, slot)?;
-    let (player, entry) = (s.turn().active(), played(s, slot, asked.face));
+    let (player, entry) = (land_player(s, slot), played(s, slot, asked.face));
     let Some(chosen) = replacement::chosen_to_enter(s, t, slot, entry, copied)? else {
         if let Some(d) = replacement::tapped_for_counters_question(s, t, slot, entry, copied)? {
             return Ok((d, false));
@@ -571,6 +571,14 @@ pub(crate) fn choosing_page<L: Layout>(
     };
     let start = usize::from(page) * catalog::PAGE;
     catalog::entering_page(t, player, chosen, slot, start)
+}
+
+/// The player who plays the land in `slot`, who is the active player (see CR 305.3). Where teams
+/// share their turns it is the active player who owns the card, and the primary player for a card that
+/// none of them owns.
+pub(crate) fn land_player<L: Layout>(s: &State<L>, slot: L::Slot) -> Seat {
+    let owner = s.object(slot).owner().filter(|_| s.shares_turns());
+    (owner.filter(|&owner| s.is_active(owner))).unwrap_or(s.turn().active())
 }
 
 /// Moves the land being played from the zone it is in onto the battlefield, under the control
@@ -586,7 +594,7 @@ pub(crate) fn enter_played<L: Layout>(
     slot: L::Slot,
     asked: Asked<L>,
 ) -> Result<(), Full> {
-    let player = s.turn().active();
+    let player = land_player(s, slot);
     let objects = Bitboard::single(slot);
     let changed = use_permanents_permission(s, t, slot, asked.face)?;
     let mut entry = Entry {
@@ -760,9 +768,7 @@ pub(crate) fn playable_during_resolution<L: Layout>(
     cards: Bitboard<L::Slot>,
     player: Seat,
 ) -> Bitboard<L::Slot> {
-    if player != s.turn().active()
-        || crate::continuous::land_plays::land_plays_left(s, t, player) == 0
-    {
+    if !s.is_active(player) || crate::continuous::land_plays::land_plays_left(s, t, player) == 0 {
         return Bitboard::EMPTY;
     }
     cards.filter(|slot| {

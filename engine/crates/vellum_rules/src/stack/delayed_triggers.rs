@@ -75,10 +75,11 @@ pub(crate) fn source_of<L: Layout>(
 ///
 /// [CR 603.7b]: https://yawgatog.com/resources/magic-rules/#R6037b
 pub(crate) fn end_turn<L: Layout>(s: &mut State<L>, t: &GameTable) {
-    let (ending, active) = (s.turn().number(), s.turn().active());
+    let ending = s.turn().number();
+    let active = s.turn_team(s.turn().active());
     s.retain_delayed(|d| {
         d.turn.is_none_or(|turn| turn.get() > ending)
-            || (d.of.controller.seat() != active
+            || (!active.contains(d.of.controller.seat())
                 && trigger::ability(t, &d.of)
                     .trigger()
                     .is_some_and(waits_for_your_turn))

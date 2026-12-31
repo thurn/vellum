@@ -1886,10 +1886,20 @@ Rules with these options. The rules read who is on whose team, and a team wins,
 loses and leaves together as its options say (`sba::losses`): a player who loses
 takes with them everyone `State::lose_together` names, the game ends when the
 players left are all on one team (`State::outcome_after_loss`), and
-`Outcome::Win` names one player who stands for the team (`State::winners`).
-Shared turns, sharing the totals themselves, who starts and handing creatures to
-a teammate are stored but not yet played. These choices settle what the rules
-leave open:
+`Outcome::Win` names one player who stands for the team (`State::winners`). The
+rules also play the turn structure and priority of shared turns. Casting, step
+triggers and combat in a shared turn, sharing the totals themselves, who starts
+and handing creatures to a teammate are stored but not yet played.
+
+With shared turns `Turn::active` is still one seat, the primary player of the
+active team. Rules code asks `State::is_active` whether it is a player's turn,
+and loops over `State::active_players` for what each of them does
+(`vellum_kernel/src/turn/shared.rs`). `State::next_player` and
+`players_in_turn_order` go team by team, also when an effect has reversed the
+turn order. What waits for a turn of a player (an extra turn, a skipped step or
+turn, control of the turn) is stored for the primary player, and passes to the
+next one when that player leaves. These choices settle what the rules leave
+open:
 
 - A team's primary player is its first member in seat order who is still in the
   game (`State::primary`), so `Format::new` refuses a team that takes its turn
@@ -1905,6 +1915,10 @@ leave open:
   effect that would replace it, the first of them in turn order does so.
 - The player `Outcome::Win` names is the first in seat order of those still in
   the game, and takes the ante.
+- Where teammates may act in any order, they act in seat order from the primary
+  player: they draw, choose what untaps and discard so, and a team that has
+  priority is asked so, also after a teammate has acted
+  (`State::give_priority`).
 
 The shared-deck format follows the rules Wizards of the Coast published with the
 Secret Lair Dandân deck (magic.wizards.com, 2026-03-15): 20 life, seven-card
@@ -2048,9 +2062,9 @@ hooks and side piles take the place of new kernel code where they can
 | Mode             | Values of `Format`             | Still to build                                                                                                             |
 | ---------------- | ------------------------------ | -------------------------------------------------------------------------------------------------------------------------- |
 | Commander        | `modules/commander`            | Nothing: built, as described above                                                                                         |
-| Two-Headed Giant | Teams of two (`TeamRules`)     | Life shared by a team (life is per player); a shared turn; team blocks                                                     |
+| Two-Headed Giant | Teams of two (`TeamRules`)     | Life shared by a team (life is per player); casting, triggers, attacks and blocks in a shared turn                         |
 | Planechase       | None                           | A planar `DeckRole` variant; the planar die as a special action; plane and phenomenon cards as objects in the command zone |
-| Archenemy        | One against many (`TeamRules`) | A shared turn; a `DeckRole` variant for a scheme deck; scheme cards                                                        |
+| Archenemy        | One against many (`TeamRules`) | Casting, triggers and attacks in a shared turn; a `DeckRole` variant for a scheme deck; scheme cards                       |
 | DanDân           | `modules/dandan`               | Nothing: built, as described above                                                                                         |
 
 A subgame and a restart each take one starting player and carry no seat count,

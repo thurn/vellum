@@ -54,10 +54,10 @@ impl<L: Layout> State<L> {
     #[cold]
     #[inline(never)]
     pub fn begin_remembered_combat(&mut self) {
-        let active = self.turn.active();
+        let active = self.turn_team(self.turn.active());
         for e in self.memos.entries.as_mut_slice() {
             if let Memo::RecentAttacks(by, attacked) = &mut e.memo
-                && *by == active
+                && active.contains(*by)
             {
                 *attacked = attacked.a_combat_later();
             }
@@ -136,10 +136,10 @@ impl<L: Layout> State<L> {
     #[cold]
     #[inline(never)]
     pub(crate) fn begin_remembered_turn(&mut self) {
-        let active = self.turn.active();
+        let active = self.turn_team(self.turn.active());
         for e in self.memos.entries.as_mut_slice() {
             if let Memo::TurnsAttacked(by, turns) = &mut e.memo
-                && *by == active
+                && active.contains(*by)
             {
                 *turns = turns.a_turn_later();
             }
@@ -176,7 +176,7 @@ impl<L: Layout> State<L> {
     /// one that has ended, and it is still the same object (see CR 400.7,
     /// [`vellum_card::Filter::AttackedDuringYourLastTurn`]).
     pub fn attacked_last_turn_of(&self, slot: L::Slot, you: Seat) -> bool {
-        let last = if self.turn.active() == you {
+        let last = if self.is_active(you) {
             TurnsAttacked::BEFORE
         } else {
             TurnsAttacked::LATEST

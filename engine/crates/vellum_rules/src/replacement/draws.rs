@@ -545,7 +545,7 @@ fn replaces_this_draw<L: Layout>(
 fn is_first_of_draw_step<L: Layout>(s: &State<L>, t: &GameTable, player: Seat) -> bool {
     let turn = s.turn();
     turn.step() == TurnStep::Draw
-        && turn.active() == player
+        && s.is_active(player)
         && vellum_kernel::Number::is_zero(s.counted(
             t,
             Count::DrewInDrawStep,

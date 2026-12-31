@@ -217,12 +217,11 @@ pub(crate) fn upkeep_ends<L: Layout>(s: &mut State<L>) {
     if marked.is_empty() {
         return;
     }
-    let active = s.turn().active();
     let mut i = 0;
     while i < s.battlefield().len() {
         let slot = s.battlefield()[i];
         if marked.contains(slot)
-            && s.controller(slot) == active
+            && s.is_active(s.controller(slot))
             && !s.object(slot).is_summoning_sick()
         {
             s.unmark(slot, ObjectMarks::ECHO_DUE);

@@ -6,7 +6,7 @@ use vellum_card::{Governed, Objects, Types, Words};
 use vellum_kernel::Number as _;
 use vellum_kernel::rule_changes::RuleKind;
 
-use super::{untap_choice, untap_limit, untap_type};
+use super::untap_choice;
 use crate::bitboard::Bitboard;
 use crate::card::{Ability, Replaced, Replacement, Rewrite};
 use crate::combat;
@@ -14,6 +14,7 @@ use crate::continuous::{layers, rule_change};
 use crate::filter::Evaluate as _;
 use crate::fixed::Full;
 use crate::game::Game;
+use crate::ids::Seat;
 use crate::layout::Layout;
 use crate::objects::phasing;
 use crate::replacement;
@@ -31,6 +32,9 @@ use crate::zones::counters;
 /// player choose the one card type they untap, that is asked first ([`untap_type`]). Where they
 /// have a permanent they may choose not to untap, that choice is next ([`untap_choice`]), and then, where a rule lets them untap only some of their permanents,
 /// which those are ([`untap_limit`]). The untaps wait for the answers: returns whether they do.
+///
+/// Where teams share their turns, each active player is asked in seat order, and the permanents of
+/// them all untap at once.
 pub(super) fn untap<L: Layout>(
     s: &mut State<L>,
     t: &GameTable,
@@ -38,16 +42,14 @@ pub(super) fn untap<L: Layout>(
 ) -> Result<bool, Full> {
     phasing::untap_step(s, t, sink)?;
     // Which permanents an effect keeps tapped is asked of their types as they are now.
-    if t.can(Capability::SkipsUntap) && !s.kept_tapped(s.turn().active()).is_empty() {
+    if t.can(Capability::SkipsUntap)
+        && (s.active_players()).any(|player| !s.kept_tapped(player).is_empty())
+    {
         layers::refresh(s, t, sink)?;
     }
-    if !t.rules_of(RuleKind::UntapsOneType).is_empty() && untap_type::ask(s, t, sink)? {
-        return Ok(true);
-    }
-    if !t.rules_of(RuleKind::MayStayTapped).is_empty() && untap_choice::ask(s, t, Types::NONE) {
-        return Ok(true);
-    }
-    let Some(kept) = untap_limit::settle(s, t, sink, Bitboard::EMPTY)? else {
+    let first = s.active_players().in_seat_order().next();
+    let first = first.unwrap_or(s.turn().active());
+    let Some(kept) = untap_choice::ask_from(s, t, sink, first, Bitboard::EMPTY)? else {
         return Ok(true);
     };
     untap_permanents(s, t, sink, kept)?;
@@ -73,7 +75,11 @@ pub(super) fn untap_permanents<L: Layout>(
         }
     };
     // What "whenever you untap one or more permanents during your untap step" is asked about.
-    let tapped = (t.listens_anywhere().hears(EventKind::UntappedInStep)).then(|| tapped(s));
+    let tapped = (t.listens_anywhere().hears(EventKind::UntappedInStep)).then(|| {
+        (s.active_players().in_seat_order())
+            .map(|player| (player, tapped(s, player)))
+            .collect::<Vec<_>>()
+    });
     sink.together();
     // Rebuilding a checkpoint can mark a permanent even if no card in the game
     // makes one skip an untap (see CR 502.3).
@@ -99,7 +105,9 @@ pub(super) fn untap_permanents<L: Layout>(
     untapped?;
     if let Some(tapped) = tapped {
         layers::refresh(s, t, sink)?;
-        trigger::untapped_together(s, t, tapped)?;
+        for (player, tapped) in tapped {
+            trigger::untapped_together(s, t, player, tapped)?;
+        }
     }
     if <L::Multiplicity as vellum_kernel::stacks::TokenMultiplicity>::SUPPORTED
         && t.batches()
@@ -124,7 +132,10 @@ fn return_as_untapped<L: Layout>(
     t: &GameTable,
     sink: &mut Sink<L>,
 ) -> Result<(), Full> {
-    let returning = s.take_returning_as_untaps(s.turn().active());
+    let mut returning = Bitboard::EMPTY;
+    for player in s.active_players().in_seat_order() {
+        returning |= s.take_returning_as_untaps(player);
+    }
     // One that is phased out is treated as though it doesn't exist (see CR 702.26b).
     let returning = returning.filter(|slot| s.permanent_at(slot).is_some());
     if returning.is_empty() {
@@ -142,14 +153,13 @@ fn return_as_untapped<L: Layout>(
     )
 }
 
-/// The active player's tapped permanents, before anything untaps.
+/// The tapped permanents of `player`, an active player, before anything untaps.
 #[cold]
 #[inline(never)]
-fn tapped<L: Layout>(s: &State<L>) -> Bitboard<L::Slot> {
-    let active = s.turn().active();
+fn tapped<L: Layout>(s: &State<L>, player: Seat) -> Bitboard<L::Slot> {
     let mut tapped = Bitboard::EMPTY;
     for &slot in s.battlefield() {
-        if s.controller(slot) == active && s.object(slot).is_tapped() {
+        if s.controller(slot) == player && s.object(slot).is_tapped() {
             tapped.insert(slot);
         }
     }
@@ -166,13 +176,13 @@ fn tapped<L: Layout>(s: &State<L>) -> Bitboard<L::Slot> {
 #[cold]
 #[inline(never)]
 fn untapping_with_the_active_player<L: Layout>(s: &State<L>, t: &GameTable) -> Bitboard<L::Slot> {
-    let active = s.turn().active();
+    let active = s.active_players();
     let mut others = Bitboard::EMPTY;
     let mut said = |maker: Option<L::Slot>, id, you| {
         let Governed::UntapDuringUntapStepOf { objects, players } = t.rule(id).what else {
             unreachable!("a rule change of the kind that untaps in another player's untap step");
         };
-        if !crate::filter::is_for(&players, active, you) {
+        if !active.any(|player| s.is_for(&players, player, you)) {
             return;
         }
         if let Objects::All { filter, .. } = objects {
@@ -274,7 +284,7 @@ fn would_untap<L: Layout>(
     skipped: Bitboard<L::Slot>,
     stays_tapped: bool,
 ) -> bool {
-    s.controller(slot) == s.turn().active()
+    s.is_active(s.controller(slot))
         && s.object(slot).is_tapped()
         && !skipped.contains(slot)
         && s.counters_of(slot, CounterKind::Stun).is_zero()
@@ -405,10 +415,9 @@ fn untap_by_removing<L: Layout>(
 ///
 /// [CR 502.3]: https://yawgatog.com/resources/magic-rules/#R5023
 fn locked_apart<L: Layout>(s: &State<L>, t: &GameTable) -> Bitboard<L::Slot> {
-    let active = s.turn().active();
     let mut locked = Bitboard::EMPTY;
     for &slot in s.battlefield() {
-        if s.controller(slot) == active
+        if s.is_active(s.controller(slot))
             && s.object(slot).is_tapped()
             && rule_change::untap_lock_apart(s, t, slot)
         {
@@ -433,12 +442,14 @@ fn skip_marked_untaps<L: Layout>(s: &mut State<L>) -> Bitboard<L::Slot> {
     if marked.is_empty() {
         return Bitboard::EMPTY;
     }
-    let active = s.turn().active();
     let mut skipped = Bitboard::EMPTY;
     let mut i = 0;
     while i < s.battlefield().len() {
         let slot = s.battlefield()[i];
-        if marked.contains(slot) && s.controller(slot) == active && s.permanent_at(slot).is_some() {
+        if marked.contains(slot)
+            && s.is_active(s.controller(slot))
+            && s.permanent_at(slot).is_some()
+        {
             s.use_up_untap_skip(slot);
             if s.object(slot).is_tapped() {
                 skipped.insert(slot);
@@ -456,23 +467,25 @@ fn skip_marked_untaps<L: Layout>(s: &mut State<L>) -> Bitboard<L::Slot> {
 /// whatever they control now, of the types they have now. This step uses up every such effect.
 /// Called only in a game with [`Capability::SkipsUntap`].
 fn skip_kept_untaps<L: Layout>(s: &mut State<L>) -> Bitboard<L::Slot> {
-    let kept = kept_untaps(s);
-    s.use_up_kept_tapped();
+    let mut kept = Bitboard::EMPTY;
+    for player in s.active_players().in_seat_order() {
+        kept |= kept_untaps(s, player);
+        s.use_up_kept_tapped(player);
+    }
     kept
 }
 
-/// The active player's permanents that effects keep tapped through this untap step, by their
+/// The permanents of `player`, an active player, that effects keep tapped through this untap step, by their
 /// types ([`State::kept_tapped`]) or by name ([`State::named_kept_tapped`]).
-pub(super) fn kept_untaps<L: Layout>(s: &State<L>) -> Bitboard<L::Slot> {
-    let active = s.turn().active();
-    let types = s.kept_tapped(active);
-    let named = s.named_kept_tapped(active);
+pub(super) fn kept_untaps<L: Layout>(s: &State<L>, player: Seat) -> Bitboard<L::Slot> {
+    let types = s.kept_tapped(player);
+    let named = s.named_kept_tapped(player);
     let mut kept = Bitboard::EMPTY;
     if types.is_empty() && named.is_empty() {
         return kept;
     }
     for &slot in s.battlefield() {
-        if s.controller(slot) == active
+        if s.controller(slot) == player
             && (named.contains(slot) || s.derived(slot).types.intersects(types))
         {
             kept.insert(slot);
@@ -486,7 +499,9 @@ pub(super) fn kept_untaps<L: Layout>(s: &State<L>) -> Bitboard<L::Slot> {
 #[cold]
 #[inline(never)]
 fn kept_of_any_player<L: Layout>(s: &State<L>) -> Bitboard<L::Slot> {
-    let types = s.all_kept_tapped(s.turn().active());
+    let types = (s.active_players().in_seat_order()).fold(Types::NONE, |all, player| {
+        all.union(s.all_kept_tapped(player))
+    });
     let mut kept = Bitboard::EMPTY;
     if !types.is_empty() {
         for &slot in s.battlefield() {
@@ -508,11 +523,10 @@ fn untap_all<L: Layout, const RESTRICTED: bool>(
     skipped: Bitboard<L::Slot>,
     stays_tapped: bool,
 ) -> Result<(), Full> {
-    let active = s.turn().active();
     let mut i = 0;
     while i < s.battlefield().len() {
         let slot = s.battlefield()[i];
-        if s.controller(slot) == active
+        if s.is_active(s.controller(slot))
             && let Some(permanent) = s.permanent_at(slot)
             && (!RESTRICTED
                 || !(skipped.contains(slot)
