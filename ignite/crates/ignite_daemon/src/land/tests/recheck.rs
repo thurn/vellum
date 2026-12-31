@@ -140,7 +140,9 @@ fn a_cheap_check_that_staging_fails_too_is_left_to_the_gate() {
     for mode in [LandMode::Strict, LandMode::Verdict] {
         let (mut world, _db) = world_with_db(mode);
         world.ctx.config.land.recheck_on_overlap = vec!["unit:a".parse().unwrap()];
+        // The change is made on a base where the check fails already.
         world.git.land_other(&[("a.txt", "broken")]);
+        world.hold("tree-01", "t.1", "local_a", &[("a.txt", "still broken")]);
 
         world.land_as("tree-01", "local_a");
 

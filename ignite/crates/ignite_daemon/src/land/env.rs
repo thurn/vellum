@@ -348,6 +348,18 @@ pub trait LandGate: Send + Sync {
     ) -> CheckRun {
         super::recheck_first::run_of(&self.run_checks(ctx, tree, checks, options))
     }
+    /// Runs `checks`, which need no build, in `tree` before the gate starts, as
+    /// [`LandGate::run_checks`] does. A landing asks this of checks it may refuse on at once.
+    fn run_before_building(
+        &self,
+        ctx: &Context,
+        tree: &GateTree,
+        checks: &[CheckName],
+        options: &RunOptions,
+    ) -> Vec<CheckVerdict> {
+        self.run_checks(ctx, tree, checks, options)
+    }
+
     /// Runs any `early = true` always-set families (such as source rules or Clippy) whose checks
     /// are not in `already` or `excused`, before a landing retry starts heavier recheck builds.
     fn recheck_early_prepass(
