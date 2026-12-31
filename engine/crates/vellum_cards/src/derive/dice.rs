@@ -110,6 +110,11 @@ fn results(def: &CardDef) -> Vec<u8> {
                     add(end.min(sides));
                 }
             }
+            // Alike dice and a result to reroll them to: the lowest and the highest face.
+            if let Effect::Choice(ChoiceEffect::StoreRollResults { sides, .. }) = *instruction {
+                add(1);
+                add(sides);
+            }
             if let Effect::If {
                 condition: Condition::RolledAtLeast(n),
                 ..

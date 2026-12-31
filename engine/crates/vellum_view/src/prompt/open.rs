@@ -251,6 +251,7 @@ fn show_answers<L: Layout>(
             show_choices(view, t, obs, d);
             super::rolled_dice::word(view, obs, d);
         }
+        Purpose::RerollStoredDice => super::rolled_dice::show_stored(view, t, obs, d),
         Purpose::ChoosePile | Purpose::ChooseRevealedPile | Purpose::ExiledPiles => {
             show_piles(view, t, obs, d);
         }

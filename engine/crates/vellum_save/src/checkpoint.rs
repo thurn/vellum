@@ -229,6 +229,9 @@ pub struct Permanent {
     /// The card whose name was noted as this permanent was put onto the battlefield face down.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub noted_card: Option<String>,
+    /// The faces and value of each die whose result is stored on it, by place.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub stored_dice: Vec<(u8, i64)>,
     /// Was a spell its controller cast, which "if you cast it" asks.
     #[serde(default, skip_serializing_if = "is_default")]
     pub cast: bool,
@@ -444,6 +447,9 @@ impl Checkpoint {
             if let Some(card) = &b.noted_card {
                 let noted = Memo::NotedCardName(game_index_for(t, card)?);
                 s.board().remember(slot, noted).map_err(full)?;
+            }
+            for &(sides, value) in &b.stored_dice {
+                s.store_die(slot, sides, value).map_err(full)?;
             }
             if b.cast {
                 s.board().remember(slot, Memo::Cast).map_err(full)?;
@@ -808,6 +814,7 @@ fn permanent<L: Layout>(
         morphed: s.morphed(slot),
         manifested: s.memos(slot).iter().any(|m| matches!(m, Memo::Manifested)),
         turned_face_down: s.turned_face_down(slot),
+        stored_dice: s.stored_dice(slot),
         noted_card: (s.noted_card(slot)).map(|card| nameless::saved_name(t, card).to_owned()),
         cast: s.was_cast(slot),
         cast_from: s.cast_from(slot).map(|zone| format!("{zone:?}")),

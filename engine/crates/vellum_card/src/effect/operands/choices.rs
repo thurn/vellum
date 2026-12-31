@@ -53,6 +53,8 @@ pub(super) const fn held(choice: &ChoiceEffect) -> Operands<'_> {
             objects: Some(objects),
             ..Operands::of_players(player)
         },
+        ChoiceEffect::StoreRollResults { object, .. }
+        | ChoiceEffect::RerollStoredResults(object) => Operands::of_objects(object),
         ChoiceEffect::DistinctByOpponents(filter) => Operands::NONE.filter(Some(filter)),
         ChoiceEffect::EachChoosesUnchosenOfOthers(filter)
         | ChoiceEffect::EachMayChoosePermanent(filter) => Operands::NONE.filter(Some(filter)),

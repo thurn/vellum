@@ -270,6 +270,11 @@ impl Holes<'_> {
                 subtitle: Msg::prompt_die_direction_subtitle(),
                 ..Said::default()
             },
+            // Composed: the stored dice are the chooser's options.
+            Purpose::RerollStoredDice => Said {
+                title: Msg::prompt_reroll_stored(),
+                ..Said::default()
+            },
             Purpose::Sector => Said::chooses(
                 1,
                 self.what

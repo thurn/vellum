@@ -37,7 +37,8 @@ hud-inspector-no-colors-spent = No colored mana spent
 hud-inspector-chosen = Chosen: { $value }
 # Composed: a player chosen as the permanent entered.
 hud-inspector-chosen-player = Chosen player: { $value }
-# Composed: as `hud-inspector-level`. `$value` is what a player noted as they drafted.
+# Composed: as `hud-inspector-level`. `$value` is what a player noted as they drafted,
+# or the results of dice stored on a permanent.
 hud-inspector-noted = Noted: { $value }
 # Composed: as `hud-inspector-level`. `$card` is the card the permanent really is.
 hud-inspector-copy = Copy. Card: { $card }

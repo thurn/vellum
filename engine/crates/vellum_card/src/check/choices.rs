@@ -96,6 +96,7 @@ pub(super) const fn choice(choice: &ChoiceEffect) -> Checked {
         ChoiceEffect::KeepInGraveyardExileRest { .. }
         | ChoiceEffect::NoteUnnotedCreatureType
         | ChoiceEffect::NoteUnnotedTypeOf(_)
+        | ChoiceEffect::RerollStoredResults(Objects::This)
         | ChoiceEffect::Counters(
             CounterChoice::TimeTravel(_)
             | CounterChoice::RepeatPlacedCounters(_)
@@ -379,6 +380,23 @@ pub(super) const fn choice(choice: &ChoiceEffect) -> Checked {
             then,
         }) => super::dice::group(players, (count, *sides, *highest_only), bonus, then),
         ChoiceEffect::ResultTable(results) => super::dice::rows(results),
+        // The two abilities are linked (see CR 706.8c), so the results are the permanent's own.
+        ChoiceEffect::StoreRollResults {
+            object: Objects::This,
+            sides,
+            count,
+        } => {
+            if *sides > 1 && *count > 0 {
+                Ok(())
+            } else {
+                Err(Malformed::Chosen)
+            }
+        }
+        ChoiceEffect::StoreRollResults { .. } | ChoiceEffect::RerollStoredResults(_) => {
+            Err(Malformed::NotYet(
+                "stored results of anything but the ability's own permanent",
+            ))
+        }
         // With no coin to flip, or more flips to win than coins, a clause could never happen.
         ChoiceEffect::FlipCoinsRange(flips) => match flips.if_all_won {
             _ if flips.min == 0 || flips.min > flips.max => Err(Malformed::Chosen),

@@ -49,6 +49,22 @@
 //! in the order in which the dice are shown, and two equal results ask nothing. The pair is then
 //! used up.
 //!
+//! # `StoreRollResults`
+//!
+//! "Roll five six-sided dice and store those results on it": the ability's controller rolls `count`
+//! dice with `sides` faces at one time, and `object`, the ability's own permanent, notes the kind of
+//! each die and its final result ([CR 706.8a]), after those stored before. The dice are rolled even
+//! once that permanent has left, and then nothing is stored. The results are public, stay through
+//! a change of control or a loss of abilities, and are gone once the permanent leaves.
+//!
+//! # `RerollStoredResults`
+//!
+//! "You may reroll any number of this creature's stored results": the ability's controller chooses
+//! which, none included, as the instruction is reached. Those of one kind of die are rolled at one
+//! time, and each new result takes the place of an old one ([CR 706.8b]): "If one kind of die is
+//! noted for more than one of those results, roll that many of that kind of die." An old roll is
+//! no roll of this turn, and each new one is.
+//!
 //! [CR 101.4]: https://yawgatog.com/resources/magic-rules/#R1014
 //! [CR 701.52a]: https://yawgatog.com/resources/magic-rules/#R70152a
 //! [CR 702.159b]: https://yawgatog.com/resources/magic-rules/#R702159b
@@ -56,6 +72,8 @@
 //! [CR 706.3a]: https://yawgatog.com/resources/magic-rules/#R7063a
 //! [CR 706.3b]: https://yawgatog.com/resources/magic-rules/#R7063b
 //! [CR 706.6]: https://yawgatog.com/resources/magic-rules/#R7066
+//! [CR 706.8a]: https://yawgatog.com/resources/magic-rules/#R7068a
+//! [CR 706.8b]: https://yawgatog.com/resources/magic-rules/#R7068b
 
 use super::{Amount, ChoiceEffect, Effect, Players};
 use crate::{Replaced, Replacement, Rewrite};
@@ -377,6 +395,22 @@ impl Effect {
     /// the [`GroupRoll::then`] of one player's roll of two dice, as Reckless Endeavor says.
     pub const fn assign_pair(first: &'static Effect, other: &'static Effect) -> Effect {
         Effect::Choice(ChoiceEffect::AssignPair { first, other })
+    }
+
+    /// "Roll [count] d[sides] and store those results on [object]"
+    /// ([`ChoiceEffect::StoreRollResults`]). Centaur of Attention.
+    pub const fn store_roll_results(object: super::Objects, count: u8, sides: u8) -> Effect {
+        Effect::Choice(ChoiceEffect::StoreRollResults {
+            object,
+            sides,
+            count,
+        })
+    }
+
+    /// "You may reroll any number of [object]'s stored results"
+    /// ([`ChoiceEffect::RerollStoredResults`]). Centaur of Attention.
+    pub const fn reroll_stored_results(object: super::Objects) -> Effect {
+        Effect::Choice(ChoiceEffect::RerollStoredResults(object))
     }
 
     /// The row of `results` a roll of `result` falls in, if any.

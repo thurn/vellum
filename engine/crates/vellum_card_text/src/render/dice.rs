@@ -336,6 +336,21 @@ impl Ctx {
         Some(super::abilities::sentences(&[said?]) + &rows)
     }
 
+    /// "Roll five six-sided dice and store those results on it."
+    pub(super) fn store_rolls(&mut self, object: Objects, count: u8, sides: u8) -> String {
+        let dice = format!("{} {}-sided dice", number(count), number(sides));
+        format!(
+            "roll {dice} and store those results on {}",
+            self.objects(object)
+        )
+    }
+
+    /// "You may reroll any number of this creature's stored results."
+    pub(super) fn reroll_stored(&mut self, object: Objects) -> String {
+        let whose = self.objects_possessive(object);
+        format!("you may reroll any number of {whose} stored results")
+    }
+
     /// "Roll X six-sided dice. For each odd result, ... For each even result, ..." A row does
     /// for all its results at once what it says of one, as coins flipped together do.
     fn roll_several(

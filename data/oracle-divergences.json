@@ -24862,5 +24862,95 @@
       "creates a replacement effect that protects the permanent the next time ",
       "it would be destroyed this turn.\""
     ]
+  },
+  {
+    "oracle": "forge",
+    "card": "Centaur of Attention",
+    "scenario": [
+      "both of two results that show the same are rerolled at one time"
+    ],
+    "reason": [
+      "Forge keeps the new results in a map from the old result to the new ",
+      "one, so where two of the results to reroll are equal, only one of them ",
+      "is replaced and the other keeps its old value."
+    ],
+    "code": [
+      "forge-game/src/main/java/forge/game/ability/effects/RollDiceEffect.java",
+      "#rerollDice"
+    ],
+    "cr": [
+      "CR 706.8b (https://yawgatog.com/resources/magic-rules/#R7068b): \"To ",
+      "reroll one or more stored results of a permanent, roll one of the kind ",
+      "of die noted for each of them. If one kind of die is noted for more ",
+      "than one of those results, roll that many of that kind of die. The ",
+      "results you rerolled stop being stored results, and you store the ",
+      "results of each of the new die rolls on that permanent.\""
+    ]
+  },
+  {
+    "oracle": "forge",
+    "card": "Centaur of Attention",
+    "scenario": "all five results are rerolled and none of the old ones counts",
+    "reason": [
+      "Forge keeps the new results in a map from the old result to the new ",
+      "one, so where two of the results to reroll are equal, only one of them ",
+      "is replaced and the other keeps its old value."
+    ],
+    "code": [
+      "forge-game/src/main/java/forge/game/ability/effects/RollDiceEffect.java",
+      "#rerollDice"
+    ],
+    "cr": [
+      "CR 706.8b (https://yawgatog.com/resources/magic-rules/#R7068b): \"To ",
+      "reroll one or more stored results of a permanent, roll one of the kind ",
+      "of die noted for each of them. If one kind of die is noted for more ",
+      "than one of those results, roll that many of that kind of die. The ",
+      "results you rerolled stop being stored results, and you store the ",
+      "results of each of the new die rolls on that permanent.\""
+    ]
+  },
+  {
+    "oracle": "forge",
+    "card": "Centaur of Attention",
+    "scenario": "the result stored is the one its player paid to change",
+    "reason": [
+      "Forge takes a result that its player pays to change out of the list of ",
+      "natural results, which is the list it then stores, so the changed ",
+      "result is not stored at all."
+    ],
+    "code": [
+      "forge-game/src/main/java/forge/game/ability/effects/RollDiceEffect.java",
+      "#rollDiceForPlayer"
+    ],
+    "cr": [
+      "CR 706.8a (https://yawgatog.com/resources/magic-rules/#R7068a): \"To ",
+      "store the result of a die roll on a permanent means to note both the ",
+      "kind of die rolled and the result of that roll. That noted information ",
+      "is considered a 'stored result' of that permanent, and the result is ",
+      "the 'value' of that stored result.\""
+    ]
+  },
+  {
+    "oracle": "forge",
+    "card": "Centaur of Attention",
+    "scenario": "a creature that becomes a copy has no stored results",
+    "reason": [
+      "A permanent that never stored a result has no list of them in Forge, ",
+      "and the reroll ability it has as a copy walks that list as combat ",
+      "begins without testing for it, so the game ends in a ",
+      "NullPointerException where there is simply nothing to reroll."
+    ],
+    "code": [
+      "forge-game/src/main/java/forge/game/ability/effects/RollDiceEffect.java",
+      "#rerollDice"
+    ],
+    "cr": [
+      "CR 706.8b (https://yawgatog.com/resources/magic-rules/#R7068b): \"To ",
+      "reroll one or more stored results of a permanent, roll one of the kind ",
+      "of die noted for each of them. If one kind of die is noted for more ",
+      "than one of those results, roll that many of that kind of die. The ",
+      "results you rerolled stop being stored results, and you store the ",
+      "results of each of the new die rolls on that permanent.\""
+    ]
   }
 ]

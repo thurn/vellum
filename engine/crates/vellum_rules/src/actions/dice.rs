@@ -3,8 +3,10 @@
 //! Implements: CR 706.1, CR 706.2, CR 706.3, CR 706.6
 //!
 //! [`landed`] throws the dice and asks what players may choose about them, before any is settled.
+//! [`stored`] keeps results on a permanent and rolls them again.
 
 mod landed;
+pub(crate) mod stored;
 
 use landed::Kept;
 use vellum_card::{Amount, ChoiceEffect, DieResult, Effect, Players, Prompt, Purpose, Roll};
@@ -217,27 +219,7 @@ fn several<L: Layout>(
     if count == 0 {
         return Ok(Outcome::NOTHING);
     }
-    let mut landed = landed::throw(run.game(), player, (count, roll.sides), Kept::All)?;
-    landed.ignore(run.game())?;
-    landed.adjust(run.game(), 0)?;
-    // Highest first, so that the die that leads has the highest result: "if any of those
-    // results was 10 or higher" reads it.
-    let mut results = Vec::new();
-    for (place, die) in landed.dice.iter().enumerate() {
-        let result = die.result();
-        let rolled = Event::DieRolled {
-            player,
-            sides: roll.sides,
-            result,
-            natural: die.natural,
-            result_row: None,
-            source,
-            leads: place == 0,
-        };
-        settle_die(run.game(), player, result, rolled)?;
-        results.push(result);
-    }
-    rolled_dice(run, player, results.iter().sum())?;
+    let results = together(run, player, source, (count, roll.sides))?;
     let group = DieGroup::of(results.clone());
     let mut outcome = Outcome::NOTHING;
     for row in roll.results {
@@ -249,6 +231,38 @@ fn several<L: Layout>(
         }
     }
     Ok(outcome)
+}
+
+/// `player` rolls `count` dice with `sides` faces at one time, one or more, and each one kept is
+/// settled. Returns their final results, highest first.
+fn together<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    player: Seat,
+    source: Option<ObjectRef<L>>,
+    (count, sides): (i64, u8),
+) -> Result<Vec<i64>, Stop> {
+    let mut landed = landed::throw(run.game(), player, (count, sides), Kept::All)?;
+    landed.ignore(run.game())?;
+    landed.adjust(run.game(), 0)?;
+    // Highest first, so that the die that leads has the highest result: "if any of those
+    // results was 10 or higher" reads it.
+    let mut results = Vec::new();
+    for (place, die) in landed.dice.iter().enumerate() {
+        let result = die.result();
+        let rolled = Event::DieRolled {
+            player,
+            sides,
+            result,
+            natural: die.natural,
+            result_row: None,
+            source,
+            leads: place == 0,
+        };
+        settle_die(run.game(), player, result, rolled)?;
+        results.push(result);
+    }
+    rolled_dice(run, player, results.iter().sum())?;
+    Ok(results)
 }
 
 /// [`ChoiceEffect::RollGroup`](vellum_card::ChoiceEffect::RollGroup): "Each player rolls a d20.

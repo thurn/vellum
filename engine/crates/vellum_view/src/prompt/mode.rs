@@ -201,6 +201,7 @@ fn default_option(purpose: Purpose, decision: &DecisionView) -> Option<usize> {
             | Purpose::IgnoreDie
             | Purpose::AdjustDie
             | Purpose::DieDirection
+            | Purpose::RerollStoredDice
     ) || (purpose == Purpose::Modes && !decision.prompt.marks.is_empty())
     {
         return None;
@@ -278,12 +279,13 @@ impl Mode {
         } else {
             Vec::new()
         };
-        let spree = purpose == Purpose::Modes
+        let spree = matches!(purpose, Purpose::Modes | Purpose::RerollStoredDice)
             && selection.as_ref().is_some_and(|selection| {
                 selection.spree.is_some() || selection.range || selection.budget.is_some()
             });
         let confirm = if spree {
             actions::push_spree(
+                purpose,
                 &mut buttons,
                 selection.as_ref(),
                 decision.cancellable,
@@ -556,7 +558,7 @@ impl Mode {
             && let Some(selection) = &mut self.selection
             && let Click::Button { button } = click
         {
-            return spree_clicked(selection, &mut self.buttons, button);
+            return spree_clicked(self.answers, selection, &mut self.buttons, button);
         }
         match self.click(click) {
             Chosen::Answers(run) => Clicked::Answers(run),
@@ -571,7 +573,11 @@ impl Mode {
         let marked = self.answers.answers_are_modes()
             || matches!(
                 self.answers,
-                Purpose::Sector | Purpose::OneOf | Purpose::AdjustDie | Purpose::DieDirection
+                Purpose::Sector
+                    | Purpose::OneOf
+                    | Purpose::AdjustDie
+                    | Purpose::DieDirection
+                    | Purpose::RerollStoredDice
             );
         view.marks = (self.about.iter().filter(|_| marked))
             .map(|&slot| Marked {
@@ -641,8 +647,9 @@ impl Mode {
 /// ([CR 702.172a](https://yawgatog.com/resources/magic-rules/#R702172a): "Spree means 'Choose
 /// one or more modes. As an additional cost to cast this spell, pay the costs associated with
 /// those modes.'"). A spell choosing "one or both" or "one or more" answers the same way with
-/// its Done button.
+/// its Done button, and so does a choice of stored dice, whose options are their places.
 fn spree_clicked(
+    purpose: Purpose,
     selection: &mut ModeSelection,
     buttons: &mut [PromptButton],
     button: ButtonId,
@@ -670,7 +677,7 @@ fn spree_clicked(
                 return Clicked::Same;
             }
             if let Some(pay) = buttons.iter_mut().find(|b| b.id == ButtonId::Confirm) {
-                *pay = actions::toggled_confirm(Some(selection));
+                *pay = actions::toggled_confirm(purpose, Some(selection));
             }
             Clicked::Changed
         }
@@ -681,11 +688,16 @@ fn spree_clicked(
             } else {
                 Part::CostedMode
             };
+            let end = if purpose == Purpose::Modes {
+                Want::Pass
+            } else {
+                Want::Done
+            };
             let modes = (0u64..).zip(&selection.picked).filter(|&(_, &n)| n > 0);
             let steps = modes
                 .map(|(mode, _)| Step::One(part, Want::Number(mode)))
-                .chain([Step::One(part, Want::Pass)]);
-            Clicked::Answers(Run::new(Purpose::Modes, steps))
+                .chain([Step::One(part, end)]);
+            Clicked::Answers(Run::new(purpose, steps))
         }
         _ => Clicked::Same,
     }

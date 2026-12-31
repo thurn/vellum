@@ -6018,6 +6018,41 @@ public final class VellumForgeHarness {
         /** Whether Forge is changing a die that the script chose. */
         private boolean changingRoll;
 
+        /** Where in Forge's list the results to reroll are, once the script's answers are taken. */
+        private final Set<Integer> storedToReroll = new HashSet<>();
+        private int storedAsked;
+        private final Set<Card> rerolledStored = new HashSet<>();
+
+        /**
+         * Whether the next result stored on `host` is rerolled (Vellum's purpose
+         * "reroll-stored-dice"). Forge asks yes or no of each, from the lowest result up. Vellum has
+         * the player name the results by place, which run from the highest down until some are
+         * rerolled in place or more are stored after them.
+         */
+        private boolean rerollsStored(Card host) {
+            int stored = host.getStoredRolls().size();
+            if (storedAsked == 0) {
+                storedToReroll.clear();
+                JsonObject pick = run.takeFor(player, "reroll-stored-dice");
+                while (pick != null && pick.has("n")) {
+                    if (rerolledStored.contains(host) || stored > ONE_ROLL_STORED) {
+                        throw new Unsupported("the places of stored results that came from several rolls");
+                    }
+                    storedToReroll.add(stored - 1 - pick.get("n").getAsInt());
+                    pick = run.takeFor(player, "reroll-stored-dice");
+                }
+                if (!storedToReroll.isEmpty()) {
+                    rerolledStored.add(host);
+                }
+            }
+            boolean rerolls = storedToReroll.contains(storedAsked);
+            storedAsked = (storedAsked + 1) % stored;
+            return rerolls;
+        }
+
+        /** The most results that one instruction stores. */
+        private static final int ONE_ROLL_STORED = 5;
+
         /** Which roll is ignored (Vellum's purpose "ignore-die"), chosen from all that landed. */
         @Override
         public Integer chooseRollToIgnore(List<Integer> rolls) {
@@ -6696,6 +6731,10 @@ public final class VellumForgeHarness {
             // as Master of the Wild Hunt's, so it is always dealt.
             if (sa != null && sa.hasParam("DividerOnResolution")) {
                 return true;
+            }
+            // "Reroll 5?", of each result stored on a permanent in turn.
+            if (sa != null && sa.getApi() == ApiType.RollDice && sa.hasParam("RerollResults")) {
+                return rerollsStored(sa.getHostCard());
             }
             // "Cancel this search?", after the script's player found nothing: asked again for
             // ever if refused.

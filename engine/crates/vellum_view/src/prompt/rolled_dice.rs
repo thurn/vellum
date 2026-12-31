@@ -1,11 +1,61 @@
 //! Whose dice a player chooses a roll to ignore of
-//! ([`Purpose::IgnoreDie`](vellum_engine::card::Purpose::IgnoreDie)).
+//! ([`Purpose::IgnoreDie`](vellum_engine::card::Purpose::IgnoreDie)), and which stored results they
+//! reroll ([`Purpose::RerollStoredDice`](vellum_engine::card::Purpose::RerollStoredDice)).
 
-use vellum_engine::{Decision, Layout, Observation};
+use vellum_engine::{Choice, Decision, GameTable, Layout, Observation, Opt};
 use vellum_messages::Msg;
+use vellum_protocol::prompt::{ModeOption, ModeSelection, ShapeBody};
 
 use super::PromptView;
 use crate::protocol::{Side, side};
+
+/// The chooser of the results to reroll: each stored die is an option in its place, each press
+/// toggles one, and one button answers with all of them. A die that can be chosen no more, after a
+/// choice was made in part, stays in its place without an answer.
+pub(super) fn show_stored<L: Layout>(
+    view: &mut PromptView,
+    t: &GameTable,
+    obs: Observation<'_, L>,
+    d: &Decision<L>,
+) {
+    let Some(permanent) = d.about.min(|slot| slot) else {
+        return;
+    };
+    let options: Vec<ModeOption> = (0..obs.shown().stored_dice(permanent).len())
+        .filter_map(|place| {
+            let option = Opt::Number(vellum_engine::Number::try_from_u64(place as u64)?);
+            let candidate =
+                (0..d.len()).find(|&i| d.candidates.option(Choice::at(i)) == Some(option));
+            Some(ModeOption {
+                label: crate::protocol::choice_label(t, obs, d, option)?,
+                candidate: candidate.and_then(|i| u16::try_from(i).ok()),
+                additional_cost: None,
+                name: None,
+                pawprints: None,
+                token_printing: None,
+                player: None,
+                face_down: false,
+            })
+        })
+        .collect();
+    let open = options.iter().filter(|option| option.candidate.is_some());
+    view.body = ShapeBody::Mode {
+        about: view.about.clone(),
+        piles: Vec::new(),
+        selection: Some(ModeSelection {
+            remaining: u8::try_from(open.count()).unwrap_or(u8::MAX),
+            repeat: false,
+            picked: vec![0; options.len()],
+            options,
+            spree: None,
+            shared: None,
+            range: true,
+            optional: true,
+            budget: None,
+        }),
+        displays: Vec::new(),
+    };
+}
 
 /// "Choose one of your opponent's rolls to ignore." The player who chooses need not be the one who
 /// rolled.

@@ -358,6 +358,7 @@ fn numbers() {
             Memo::ExiledBeforeShuffle(crate::ids::CardIx::default()),
             160,
         ),
+        (Memo::StoredDie(6, 3), 161),
     ];
     for (memo, number) in memos {
         assert_eq!(variant(&memo), number, "{memo:?}");

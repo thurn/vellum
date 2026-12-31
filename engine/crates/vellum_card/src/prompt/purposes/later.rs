@@ -284,6 +284,12 @@ macro_rules! with_later_purposes {
             /// one spell ([`crate::Governed::SpendAnyTypeForOneSpell`]), for the spell being cast,
             /// which the question is about.
             SpendAnyType = "spend-any-type" => YesNo,
+            /// Which results stored on a permanent to reroll, or the end, after any number
+            /// ([`crate::ChoiceEffect::RerollStoredResults`], see CR 706.8b). One pick at a time, in the
+            /// order of their places. The question is about the permanent, and an option is the place
+            /// of a result among those stored on it, from 0, so two dice that show the same number
+            /// are two options.
+            RerollStoredDice = "reroll-stored-dice" => Mode,
         }
     };
 }

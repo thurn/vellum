@@ -150,6 +150,9 @@ impl Ctx {
             Amount::GreatestExiledThisTurn(_) => {
                 "the greatest number noted for it this turn".to_owned()
             }
+            Amount::LargestStoredResultGroup(_) => {
+                "the greatest number of stored results on it of the same value".to_owned()
+            }
             Amount::AttacksThisTurn(objects) => {
                 format!(
                     "the number of times {} attacked this turn",

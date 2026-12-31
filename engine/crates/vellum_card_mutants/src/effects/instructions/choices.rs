@@ -100,6 +100,16 @@ pub(super) fn neighbours(choice: ChoiceEffect, add: &mut impl FnMut(Kind, String
         ChoiceEffect::ClaimPrize(prize) => {
             add(Kind::EffectCondition, "claiming no prize".to_owned(), *prize);
         }
+        ChoiceEffect::StoreRollResults {
+            object,
+            sides,
+            count,
+        } => {
+            // Another kind of die shows the same where a scenario fixes the rolls, so only the
+            // rendered text tells the kind.
+            let changed = Effect::store_roll_results(object, count + 1, sides);
+            add(Kind::Amount, "one die more".to_owned(), changed);
+        }
         // For the votes for another option. The first two are there in every vote.
         ChoiceEffect::ForEachVote { option, then } => add(
             Kind::Amount,
@@ -113,6 +123,7 @@ pub(super) fn neighbours(choice: ChoiceEffect, add: &mut impl FnMut(Kind, String
         ),
         // It has no field to change.
         ChoiceEffect::NoteUnnotedCreatureType
+        | ChoiceEffect::RerollStoredResults(_)
         | ChoiceEffect::ChooseLandOrNonlandOpponentGuesses
         | ChoiceEffect::ChooseLandOrNonlandRevealUntil
         | ChoiceEffect::ChooseLandOrNonlandRevealUntilAnyOrder

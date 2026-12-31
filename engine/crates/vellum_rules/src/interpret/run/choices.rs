@@ -321,6 +321,14 @@ pub(super) fn instruction<L: Layout>(
             crate::zones::attractions::visit_instruction(run, players)
         }
         ChoiceEffect::ClaimPrize(prize) => crate::zones::attractions::claim_prize(run, prize),
+        ChoiceEffect::StoreRollResults {
+            object,
+            sides,
+            count,
+        } => crate::actions::dice::stored::store(run, object, (count, sides)),
+        ChoiceEffect::RerollStoredResults(object) => {
+            crate::actions::dice::stored::reroll(run, object)
+        }
         ChoiceEffect::AssignPair { first, other } => {
             crate::actions::dice::assign_pair(run, first, other)
         }

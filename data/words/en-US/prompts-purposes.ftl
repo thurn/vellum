@@ -197,6 +197,10 @@ prompt-die-direction =
     .subtitle = Increase or decrease the roll.
     .increase = Increase to { $result }
     .decrease = Decrease to { $result }
+# Composed: as above. The stored dice are the options, each toggled by a press, with the ordinary
+# Decline below them that becomes Done once one is chosen.
+prompt-reroll-stored = Reroll which results?
+prompt-stored-die = d{ $sides }: { $result }
 
 prompt-guess-top-card =
     .land-title = Is the top card of their library a land?
