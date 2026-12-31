@@ -162,7 +162,13 @@ impl Offers {
             after: ManaCost::NONE,
             added: ManaColor::ALL.map(more),
         };
-        self.any(left, &|left, color, n| left.paying(color, n), pays)
+        // A payment past the symbols in the total cost takes nothing. Taking it from `base` would
+        // let a reduction that `less` still holds spill onto the generic mana instead.
+        let take = |left: Left, color, n: u8| {
+            let symbols = u8::try_from(total.symbols_of(color)).unwrap_or(u8::MAX);
+            left.paying(color, n.min(symbols))
+        };
+        self.any(left, &take, pays)
     }
 }
 
