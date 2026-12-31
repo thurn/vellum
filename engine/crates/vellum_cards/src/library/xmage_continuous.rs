@@ -216,7 +216,6 @@ const AERIAL_MODIFICATION: &[Scenario] =
 const LIZARD_CONNORSS_CURSE: &[Scenario] = &[Scenario::new(
     "Connors's Curse turns a flying artifact creature into a Lizard without flying",
 )
-.interaction(&[names::ORNITHOPTER])
 .seed(0)
 .at(1, P0, TurnStep::PrecombatMain)
 .battlefield(
@@ -462,7 +461,6 @@ const LIFECRAFT_AWAKENING: &[Scenario] = &[
             }),
         ]),
     Scenario::new("Lifecraft Awakening on Ornithopter only adds counters to it")
-        .interaction(&[names::ORNITHOPTER])
         .seed(0)
         .at(1, P0, TurnStep::PrecombatMain)
         .battlefield(
@@ -1213,7 +1211,7 @@ const VERDELOTH_THE_ANCIENT: &[Scenario] =
 
 const TRIBAL_UNITY: &[Scenario] = &[
     Scenario::new("Tribal Unity boosts Akki Blizzard-Herder by X")
-        .interaction(&[names::AKKI_BLIZZARD_HERDER])
+        .interaction(&[names::AKKI_BLIZZARD_HERDER, names::BLOOM_TENDER])
         .seed(0)
         .at(1, P0, TurnStep::PrecombatMain)
         .battlefield(
@@ -1278,6 +1276,7 @@ const COAT_OF_ARMS: &[Scenario] =
                 names::MUTAVAULT,
                 names::SMUGGLERS_COPTER,
                 names::WOODLAND_CHANGELING,
+                names::MISTFORM_ULTIMUS,
             ])
             .seed(0)
             .at(1, P0, TurnStep::PrecombatMain)
@@ -1352,6 +1351,14 @@ const QUESTING_BEAST: &[Scenario] = &[
         .at(1, P0, TurnStep::PrecombatMain)
         .battlefield(P0, &[names::BUBBLE_MATRIX, names::BALDUVIAN_BEARS])
         .battlefield(P1, &[names::QUESTING_BEAST, names::BALDUVIAN_BEARS])
+        .library(
+            P0,
+            &[names::ISLAND, names::ISLAND, names::ISLAND, names::ISLAND],
+        )
+        .library(
+            P1,
+            &[names::ISLAND, names::ISLAND, names::ISLAND, names::ISLAND],
+        )
         .actions(&[
             Action::choose(P0, DecisionKind::Attacker, names::BALDUVIAN_BEARS),
             Action::answer(P1, DecisionKind::Blocker, Pick::Done),
@@ -1819,6 +1826,8 @@ const IMPRISONED_IN_THE_MOON: &[Scenario] =
                 names::URZAS_POWER_PLANT,
                 names::URZAS_TOWER,
                 names::WURMCOIL_ENGINE,
+                names::BONESPLITTER,
+                names::URZAS_MINE,
             ])
             .seed(0)
             .at(1, P0, TurnStep::PrecombatMain)
@@ -1879,7 +1888,11 @@ const IMPRISONED_IN_THE_MOON: &[Scenario] =
 const YAWGMOTHS_WILL: &[Scenario] =
     &[
         Scenario::new("Yawgmoth's Will casts Lightning Bolt and Reviving Dose from the graveyard")
-            .interaction(&[names::LIGHTNING_BOLT, names::REVIVING_DOSE])
+            .interaction(&[
+                names::LIGHTNING_BOLT,
+                names::REVIVING_DOSE,
+                names::CORPSE_TRADERS,
+            ])
             .seed(0)
             .at(1, P0, TurnStep::PrecombatMain)
             .battlefield(
