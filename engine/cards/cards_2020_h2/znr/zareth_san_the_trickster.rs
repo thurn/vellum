@@ -65,3 +65,52 @@ pub static CARD: CardDef = Printed::ZarethSanTheTrickster
             )),
     ])
     .card();
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("Zareth San swaps in attacking for an unblocked Merfolk Windrobber")
+                .interaction(&[Card::MerfolkWindrobber, Card::UndergroundSea])
+                .seed(0)
+                .at(1, P0, TurnStep::Upkeep)
+                .battlefield(
+                    P0,
+                    &[
+                        Card::UndergroundSea,
+                        Card::UndergroundSea,
+                        Card::UndergroundSea,
+                        Card::UndergroundSea,
+                        Card::MerfolkWindrobber,
+                    ],
+                )
+                .hand(P0, &[Card::ZarethSanTheTrickster])
+                .library(P0, &[Card::Island; 20])
+                .library(P1, &[Card::Island; 20])
+                .actions(&[
+                    Action::choose(P0, DecisionKind::Attacker, Card::MerfolkWindrobber),
+                    Action::activate(P0, Card::ZarethSanTheTrickster, 0),
+                    Action::AdvanceTo {
+                        turn: 1,
+                        step: TurnStep::End,
+                    },
+                    Action::assert(Assertion::Count {
+                        player: P0,
+                        zone: Zone::Hand,
+                        card: Some(Card::MerfolkWindrobber),
+                        count: 1,
+                    }),
+                    Action::assert(Assertion::Tapped {
+                        player: P0,
+                        card: Card::ZarethSanTheTrickster,
+                        count: 1,
+                    }),
+                    Action::assert(Assertion::Life {
+                        player: P1,
+                        life: 16,
+                    }),
+                ]),
+        ];
+}

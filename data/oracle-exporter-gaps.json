@@ -163,6 +163,12 @@
     "failure": "Life amounts are not equal for player PlayerB expected:<15> but was:<19>"
   },
   {
+    "oracle": "forge",
+    "card": "Blazing Torch",
+    "scenario": "A Masterwork copy of Blazing Torch is thrown, not the original",
+    "gap": "The Forge harness finds no ability that Blazing Torch grants to the creature wearing a Masterwork of Ingenuity copy of it, so Forge does not play the scenario. XMage plays it."
+  },
+  {
     "oracle": "xmage",
     "card": "Borderland Explorer",
     "scenario": "generated 10: cast from hand",

@@ -169,5 +169,119 @@ pub mod scenarios {
                 ME.creature(Card::GloriousAnthem, false),
                 advance_to(2, TurnStep::Upkeep),
             ]),
+        Scenario::new("Opalescence animates Alms and Amok at their mana values")
+            .interaction(&[Card::Alms, Card::Amok, Card::DocksideChef])
+            .seed(0)
+            .at(1, P0, TurnStep::Upkeep)
+            .battlefield(P0, &[Card::DocksideChef, Card::Alms, Card::Opalescence])
+            .library(P0, &[Card::Island; 20])
+            .battlefield(P1, &[Card::Amok])
+            .library(P1, &[Card::Island; 20])
+            .actions(&[
+                Action::AdvanceTo {
+                    turn: 1,
+                    step: TurnStep::PrecombatMain,
+                },
+                Action::assert(Assertion::Pt {
+                    player: P0,
+                    card: Card::DocksideChef,
+                    token: false,
+                    power: 1,
+                    toughness: 1,
+                }),
+                Action::assert(Assertion::Creature {
+                    player: P0,
+                    card: Card::Alms,
+                    creature: true,
+                }),
+                Action::assert(Assertion::Pt {
+                    player: P0,
+                    card: Card::Alms,
+                    token: false,
+                    power: 1,
+                    toughness: 1,
+                }),
+                Action::assert(Assertion::Creature {
+                    player: P1,
+                    card: Card::Amok,
+                    creature: true,
+                }),
+                Action::assert(Assertion::Pt {
+                    player: P1,
+                    card: Card::Amok,
+                    token: false,
+                    power: 2,
+                    toughness: 2,
+                }),
+            ]),
+        Scenario::new("Vindicating Opalescence ends Alms's and Amok's creature forms")
+            .interaction(&[
+                Card::Alms,
+                Card::Amok,
+                Card::DocksideChef,
+                Card::Vindicate,
+                Card::Scrubland,
+            ])
+            .seed(0)
+            .at(1, P0, TurnStep::Upkeep)
+            .battlefield(
+                P0,
+                &[
+                    Card::DocksideChef,
+                    Card::Alms,
+                    Card::Scrubland,
+                    Card::Scrubland,
+                    Card::Scrubland,
+                    Card::Scrubland,
+                    Card::Scrubland,
+                    Card::Scrubland,
+                    Card::Scrubland,
+                ],
+            )
+            .hand(P0, &[Card::Opalescence, Card::Vindicate])
+            .library(P0, &[Card::Island; 20])
+            .battlefield(P1, &[Card::Amok])
+            .library(P1, &[Card::Island; 20])
+            .actions(&[
+                Action::AdvanceTo {
+                    turn: 1,
+                    step: TurnStep::PrecombatMain,
+                },
+                Action::cast(P0, Card::Opalescence),
+                Action::pass(P0),
+                Action::pass(P0),
+                Action::pass(P0),
+                Action::answer(P0, DecisionKind::Attacker, Pick::Done),
+                Action::pass(P0),
+                Action::pass(P0),
+                Action::cast(P0, Card::Vindicate),
+                Action::choose(P0, DecisionKind::Target, Card::Opalescence),
+                Action::AdvanceTo {
+                    turn: 1,
+                    step: TurnStep::End,
+                },
+                Action::assert(Assertion::Creature {
+                    player: P0,
+                    card: Card::DocksideChef,
+                    creature: true,
+                }),
+                Action::assert(Assertion::Pt {
+                    player: P0,
+                    card: Card::DocksideChef,
+                    token: false,
+                    power: 1,
+                    toughness: 2,
+                }),
+                Action::assert(Assertion::Creature {
+                    player: P0,
+                    card: Card::Alms,
+                    creature: false,
+                }),
+                Action::assert(Assertion::Creature {
+                    player: P1,
+                    card: Card::Amok,
+                    creature: false,
+                }),
+            ]),
     ];
 }

@@ -20,3 +20,63 @@ pub static CARD: CardDef = Printed::ImodaneThePyrohammer
         amount: Amount::Carried,
     })])
     .card();
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("Imodane repeats only the damage Flames deals to its target")
+                .interaction(&[Card::FlamesOfTheRazeBoar])
+                .seed(0)
+                .at(1, P0, TurnStep::Upkeep)
+                .battlefield(
+                    P0,
+                    &[
+                        Card::ImodaneThePyrohammer,
+                        Card::Mountain,
+                        Card::Mountain,
+                        Card::Mountain,
+                        Card::Mountain,
+                        Card::Mountain,
+                        Card::Mountain,
+                    ],
+                )
+                .hand(P0, &[Card::FlamesOfTheRazeBoar])
+                .library(P0, &[Card::Island; 20])
+                .battlefield(
+                    P1,
+                    &[
+                        "Grizzly Bears",
+                        "Silvercoat Lion",
+                        "Silvercoat Lion",
+                        "Silvercoat Lion",
+                        "Silvercoat Lion",
+                    ],
+                )
+                .library(P1, &[Card::Island; 20])
+                .actions(&[
+                    Action::cast(P0, Card::FlamesOfTheRazeBoar),
+                    Action::choose(P0, DecisionKind::Target, "Grizzly Bears"),
+                    Action::AdvanceTo {
+                        turn: 1,
+                        step: TurnStep::PrecombatMain,
+                    },
+                    Action::assert(Assertion::Life {
+                        player: P1,
+                        life: 16,
+                    }),
+                    Action::assert(Assertion::Controls {
+                        player: P1,
+                        card: "Grizzly Bears",
+                        count: 0,
+                    }),
+                    Action::assert(Assertion::Controls {
+                        player: P1,
+                        card: "Silvercoat Lion",
+                        count: 0,
+                    }),
+                ]),
+        ];
+}

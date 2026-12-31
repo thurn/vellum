@@ -28,3 +28,59 @@ pub static CARD: CardDef = Printed::CourtOfGarenbrig
     .wordings(&[Wording::of(1).joined(&[Join::StopThen])])
     .card()
     .creating(&[&crate::designations::THE_MONARCH]);
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("Court of Garenbrig splits its counters before doubling them")
+                .interaction(&[Card::BondBeetle])
+                .seed(0)
+                .at(1, P0, TurnStep::Upkeep)
+                .battlefield(
+                    P0,
+                    &[
+                        "Grizzly Bears",
+                        Card::Forest,
+                        Card::Forest,
+                        Card::Forest,
+                        Card::Forest,
+                    ],
+                )
+                .hand(P0, &[Card::CourtOfGarenbrig, Card::BondBeetle])
+                .library(P0, &[Card::Island; 20])
+                .library(P1, &[Card::Island; 20])
+                .actions(&[
+                    Action::AdvanceTo {
+                        turn: 1,
+                        step: TurnStep::PrecombatMain,
+                    },
+                    Action::cast(P0, Card::BondBeetle),
+                    Action::choose(P0, DecisionKind::Target, Card::BondBeetle),
+                    Action::cast(P0, Card::CourtOfGarenbrig),
+                    Action::answer(P0, DecisionKind::Attacker, Pick::Done),
+                    Action::pass(P1),
+                    Action::pass(P1),
+                    Action::answer(P0, DecisionKind::TargetCount, Pick::Number { n: 2 }),
+                    Action::choose(P0, DecisionKind::Target, "Grizzly Bears"),
+                    Action::AdvanceTo {
+                        turn: 3,
+                        step: TurnStep::Draw,
+                    },
+                    Action::assert(Assertion::Counters {
+                        player: P0,
+                        card: "Grizzly Bears",
+                        kind: CounterKind::PlusOne,
+                        count: 2,
+                    }),
+                    Action::assert(Assertion::Counters {
+                        player: P0,
+                        card: Card::BondBeetle,
+                        kind: CounterKind::PlusOne,
+                        count: 4,
+                    }),
+                ]),
+        ];
+}

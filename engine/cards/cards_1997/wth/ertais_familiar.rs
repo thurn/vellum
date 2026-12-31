@@ -126,5 +126,106 @@ pub mod scenarios {
                 Resolve,
                 ME.has_cards(Zone::Graveyard, 3),
             ]),
+        Scenario::new("Ertai's Familiar ignores Slip Out the Back's phasing")
+            .interaction(&[Card::SlipOutTheBack])
+            .seed(0)
+            .at(1, P0, TurnStep::Upkeep)
+            .battlefield(
+                P0,
+                &[Card::Island, Card::Island, Card::Island, Card::Island],
+            )
+            .hand(P0, &[Card::ErtaisFamiliar, Card::SlipOutTheBack])
+            .library(P0, &[Card::Island; 20])
+            .library(P1, &[Card::Island; 20])
+            .actions(&[
+                Action::AdvanceTo {
+                    turn: 1,
+                    step: TurnStep::PrecombatMain,
+                },
+                Action::cast(P0, Card::ErtaisFamiliar),
+                Action::pass(P0),
+                Action::activate(P0, Card::ErtaisFamiliar, 1),
+                Action::pass(P0),
+                Action::pass(P0),
+                Action::pass(P0),
+                Action::pass(P0),
+                Action::cast(P0, Card::SlipOutTheBack),
+                Action::pass(P1),
+                Action::pass(P1),
+                Action::pass(P0),
+                Action::pass(P0),
+                Action::AdvanceTo {
+                    turn: 3,
+                    step: TurnStep::PrecombatMain,
+                },
+                Action::assert(Assertion::Count {
+                    player: P0,
+                    zone: Zone::Graveyard,
+                    card: None,
+                    count: 1,
+                }),
+                Action::assert(Assertion::Controls {
+                    player: P0,
+                    card: Card::ErtaisFamiliar,
+                    count: 1,
+                }),
+                Action::assert(Assertion::Pt {
+                    player: P0,
+                    card: Card::ErtaisFamiliar,
+                    token: false,
+                    power: 3,
+                    toughness: 3,
+                }),
+            ]),
+        Scenario::new("A blinked Ertai's Familiar loses its ban on phasing out")
+            .interaction(&[Card::Blur])
+            .seed(0)
+            .at(1, P0, TurnStep::Upkeep)
+            .battlefield(
+                P0,
+                &[
+                    Card::Island,
+                    Card::Island,
+                    Card::Island,
+                    Card::Island,
+                    Card::Island,
+                    Card::Island,
+                ],
+            )
+            .hand(P0, &[Card::ErtaisFamiliar, Card::Blur])
+            .library(P0, &[Card::Island; 20])
+            .library(P1, &[Card::Island; 20])
+            .actions(&[
+                Action::AdvanceTo {
+                    turn: 1,
+                    step: TurnStep::PrecombatMain,
+                },
+                Action::cast(P0, Card::ErtaisFamiliar),
+                Action::pass(P0),
+                Action::activate(P0, Card::ErtaisFamiliar, 1),
+                Action::pass(P0),
+                Action::pass(P0),
+                Action::pass(P0),
+                Action::pass(P0),
+                Action::cast(P0, Card::Blur),
+                Action::pass(P0),
+                Action::pass(P1),
+                Action::pass(P1),
+                Action::AdvanceTo {
+                    turn: 3,
+                    step: TurnStep::PrecombatMain,
+                },
+                Action::assert(Assertion::Count {
+                    player: P0,
+                    zone: Zone::Graveyard,
+                    card: None,
+                    count: 7,
+                }),
+                Action::assert(Assertion::Controls {
+                    player: P0,
+                    card: Card::ErtaisFamiliar,
+                    count: 0,
+                }),
+            ]),
     ];
 }

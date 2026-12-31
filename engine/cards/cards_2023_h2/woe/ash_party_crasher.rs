@@ -25,3 +25,34 @@ pub static CARD: CardDef = Printed::AshPartyCrasher
         .effect(&add_counters(this(), CounterKind::PlusOne, 1))])
     .flavor_words(&[FlavorWord::new(0, "Celebration")])
     .card();
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("Raise the Alarm turns on Ash, Party Crasher's celebration")
+                .interaction(&[Card::RaiseTheAlarm])
+                .seed(0)
+                .at(1, P0, TurnStep::Upkeep)
+                .battlefield(P0, &[Card::AshPartyCrasher, Card::Plains, Card::Plains])
+                .hand(P0, &[Card::RaiseTheAlarm])
+                .library(P0, &[Card::Island; 20])
+                .library(P1, &[Card::Island; 20])
+                .actions(&[
+                    Action::pass(P0),
+                    Action::pass(P0),
+                    Action::cast(P0, Card::RaiseTheAlarm),
+                    Action::choose(P0, DecisionKind::Attacker, Card::AshPartyCrasher),
+                    Action::AdvanceTo {
+                        turn: 1,
+                        step: TurnStep::EndOfCombat,
+                    },
+                    Action::assert(Assertion::Life {
+                        player: P1,
+                        life: 17,
+                    }),
+                ]),
+        ];
+}

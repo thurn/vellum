@@ -109,5 +109,102 @@ pub mod scenarios {
                 THEM.has(Zone::Exile, Card::Island, 2),
                 THEM.has_cards(Zone::Library, 4),
             ]),
+        Scenario::new("Ashiok exiles cards instead of the life Bolas's Citadel asks")
+            .interaction(&[Card::BolassCitadel])
+            .seed(0)
+            .at(1, P0, TurnStep::Upkeep)
+            .battlefield(P0, &[Card::AshiokWickedManipulator, Card::BolassCitadel])
+            .library(
+                P0,
+                &[
+                    "Silvercoat Lion",
+                    "Silvercoat Lion",
+                    "Silvercoat Lion",
+                    "Silvercoat Lion",
+                    "Silvercoat Lion",
+                    "Silvercoat Lion",
+                    "Silvercoat Lion",
+                    "Silvercoat Lion",
+                    "Silvercoat Lion",
+                    "Silvercoat Lion",
+                ],
+            )
+            .actions(&[
+                Action::AdvanceTo {
+                    turn: 1,
+                    step: TurnStep::PrecombatMain,
+                },
+                Action::Cast {
+                    player: P0,
+                    card: "Silvercoat Lion",
+                    face: FaceIx::FRONT,
+                    costs: Castings::FREE,
+                },
+                Action::pass(P0),
+                Action::AdvanceTo {
+                    turn: 1,
+                    step: TurnStep::BeginningOfCombat,
+                },
+                Action::assert(Assertion::Life {
+                    player: P0,
+                    life: 20,
+                }),
+                Action::assert(Assertion::Controls {
+                    player: P0,
+                    card: "Silvercoat Lion",
+                    count: 1,
+                }),
+                Action::assert(Assertion::Count {
+                    player: P0,
+                    zone: Zone::Exile,
+                    card: None,
+                    count: 2,
+                }),
+                Action::assert(Assertion::Count {
+                    player: P0,
+                    zone: Zone::Library,
+                    card: None,
+                    count: 7,
+                }),
+            ]),
+        Scenario::new("Ashiok exiles cards instead of the life Arrogant Poet pays")
+            .interaction(&[Card::ArrogantPoet])
+            .seed(0)
+            .at(1, P0, TurnStep::Upkeep)
+            .battlefield(P0, &[Card::AshiokWickedManipulator, Card::ArrogantPoet])
+            .library(
+                P0,
+                &[
+                    "Silvercoat Lion",
+                    "Silvercoat Lion",
+                    "Silvercoat Lion",
+                    "Silvercoat Lion",
+                    "Silvercoat Lion",
+                    "Silvercoat Lion",
+                    "Silvercoat Lion",
+                    "Silvercoat Lion",
+                    "Silvercoat Lion",
+                    "Silvercoat Lion",
+                ],
+            )
+            .actions(&[
+                Action::pass(P0),
+                Action::choose(P0, DecisionKind::Attacker, Card::ArrogantPoet),
+                Action::answer(P0, DecisionKind::YesNo, Pick::Yes),
+                Action::AdvanceTo {
+                    turn: 1,
+                    step: TurnStep::PostcombatMain,
+                },
+                Action::assert(Assertion::Life {
+                    player: P0,
+                    life: 20,
+                }),
+                Action::assert(Assertion::Count {
+                    player: P0,
+                    zone: Zone::Exile,
+                    card: None,
+                    count: 2,
+                }),
+            ]),
     ];
 }

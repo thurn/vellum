@@ -69,12 +69,6 @@
     "hash": "e4ead679e6f0",
     "unsupported": "unanswered: which way to cast Redemptor Dreadnought"
   },
-  "cards/single/_40k/TheHorusHeresyTest.java::test_SimplePlay": {
-    "hash": "ed635b6376cc",
-    "scenario": [
-      "The Horus Heresy resolves its first chapter"
-    ]
-  },
   "cards/single/_40k/TheRedTerrorTest.java::testDoubleTriggerCombatRed": {
     "hash": "3929d9d3e17f",
     "harness": "Vellum orders identical triggers itself, so the scripted order goes unused"
@@ -2206,10 +2200,6 @@
       "Magewright's Stone untaps Rosheen Meanderer, whose ability costs {T}"
     ]
   },
-  "cards/single/dis/OccularHaloTest.java::test_Vigilance": {
-    "hash": "31fd66753580",
-    "passes": true
-  },
   "cards/single/dka/AlphaBrawlTest.java::testCard": {
     "hash": "3c0ba6b78369",
     "scenario": [
@@ -2663,12 +2653,6 @@
   "cards/single/dmc/ZaxaraTheExemplaryTest.java::triggersOfXSpells": {
     "hash": "1227f11d74e7",
     "unsupported": "unknown card Hydra Token"
-  },
-  "cards/single/dmu/BriarHydraTest.java::test_Domain_2": {
-    "hash": "eabcf7116eb3",
-    "scenario": [
-      "Briar Hydra's domain counts Bayou's two land types"
-    ]
   },
   "cards/single/dmu/BriarHydraTest.java::test_NoDomain": {
     "hash": "99e523cfda6c",
@@ -3301,12 +3285,6 @@
   "cards/single/eoe/KavLandseekerTest.java::test_TimeStop": {
     "hash": "9dfa1638653c",
     "unsupported": "unknown card Lander Token"
-  },
-  "cards/single/eoe/LightstallInquisitorTest.java::test_Land": {
-    "hash": "6093d5126c8f",
-    "scenario": [
-      "Lightstall Inquisitor makes an opponent's Savannah enter tapped"
-    ]
   },
   "cards/single/eoe/LightstallInquisitorTest.java::test_NonLand": {
     "hash": "7b1b6967ffc9",
@@ -6448,12 +6426,6 @@
     "hash": "fdb42ba1fcd9",
     "passes": true
   },
-  "cards/single/mh1/SaddledRimestagTest.java::test_DetectDead": {
-    "hash": "7f87cc2118cf",
-    "scenario": [
-      "Saddled Rimestag counts a creature that entered and then died"
-    ]
-  },
   "cards/single/mh1/SaddledRimestagTest.java::test_DetectSelf": {
     "hash": "f414e94d00b2",
     "scenario": [
@@ -7015,12 +6987,6 @@
     "hash": "2b5dee99b52c",
     "harness": "Vellum does not ask: the cost cannot be paid"
   },
-  "cards/single/mh3/RipplesOfUndeathTest.java::test_Pay": {
-    "hash": "f6ff8bf2158b",
-    "scenario": [
-      "Paying for Ripples of Undeath puts a milled card into hand"
-    ]
-  },
   "cards/single/mh3/ShiftingWoodlandTest.java::test_Copy_MDFC": {
     "hash": "2d325a049e9f",
     "unsupported": "unmatched_ability: {T}: Add {G}. {this} deals 1 damage to you."
@@ -7190,10 +7156,6 @@
     "scenario": [
       "A second card exiled by Unstable Amulet ends the first one's permission"
     ]
-  },
-  "cards/single/mh3/UnstableAmuletTest.java::test_Simple": {
-    "hash": "663509ee0f75",
-    "passes": true
   },
   "cards/single/mh3/UnstableAmuletTest.java::test_Split": {
     "hash": "0ce0b0bbcb6e",
@@ -7554,12 +7516,6 @@
   "cards/single/mkm/TenthDistrictHeroTest.java::testSecondAblityOnly": {
     "hash": "17f231546a5d",
     "unsupported": "unknown card Mileva, the Stalwart"
-  },
-  "cards/single/mkm/VojaJawsOfTheConclaveTest.java::test_2_Elves": {
-    "hash": "965e9200bff6",
-    "scenario": [
-      "Voja counts each Elf as it attacks"
-    ]
   },
   "cards/single/mkm/VojaJawsOfTheConclaveTest.java::test_NoElves": {
     "hash": "d98a30a398e9",
@@ -8613,22 +8569,12 @@
     "hash": "085fc04fdeb2",
     "unsupported": "unsupported: alias"
   },
-  "cards/single/neo/MindlinkMechTest.java::test_BecomeCopyOfCrewer_EndsWithTurn": {
-    "hash": "91bfb8b74637",
-    "scenario": [
-      "Mindlink Mech is itself again the turn after copying Llanowar Elves"
-    ]
-  },
   "cards/single/neo/MindlinkMechTest.java::test_FirstCrewOfNextTurnTriggers": {
     "hash": "21e839962603",
     "unsupported": "unsupported: alias"
   },
   "cards/single/neo/MindlinkMechTest.java::test_LegendaryCrewerCantBeCopied": {
     "hash": "b60c6a073030",
-    "passes": true
-  },
-  "cards/single/neo/MindlinkMechTest.java::test_OnlyFirstCrewInTurnTriggers": {
-    "hash": "7e75f4ceb685",
     "passes": true
   },
   "cards/single/neo/StoryweaveTest.java::test__MultipleOnlyOnce": {
@@ -8931,12 +8877,6 @@
     "hash": "46d09f303dfa",
     "unsupported": "unanswered: Target"
   },
-  "cards/single/otj/ErthaJoFrontierMentorTest.java::Test_TargetLand_NoCopy": {
-    "hash": "ddc0ab40b90e",
-    "scenario": [
-      "Ertha Jo does not copy Dwarven Miner's ability aimed at a land"
-    ]
-  },
   "cards/single/otj/ErthaJoFrontierMentorTest.java::Test_TargetPlayer": {
     "hash": "003655dfcbd7",
     "scenario": [
@@ -9085,12 +9025,6 @@
     "hash": "2556c479a5a2",
     "passes": true
   },
-  "cards/single/otj/SatoruTheInfiltratorTest.java::test_RegularCast_Satoru": {
-    "hash": "7114902d0461",
-    "scenario": [
-      "Satoru does not draw when mana was spent to cast it"
-    ]
-  },
   "cards/single/otj/SatoruTheInfiltratorTest.java::test_Saturo_AndAnother_Enter": {
     "hash": "d27c878f94e5",
     "scenario": [
@@ -9101,23 +9035,11 @@
     "hash": "802bb7736de8",
     "unsupported": "unknown card Goblin Token"
   },
-  "cards/single/otj/SlickSequenceTest.java::testOne": {
-    "hash": "d08540fbc72a",
-    "passes": true
-  },
   "cards/single/otj/SlickSequenceTest.java::testOneRemandedThenRecast": {
     "hash": "c99f73533c6c",
     "scenario": [
       "Slick Sequence recast after Remand draws a card"
     ]
-  },
-  "cards/single/otj/SlickSequenceTest.java::testOneResolveThenAnother": {
-    "hash": "5370aeff8efa",
-    "passes": true
-  },
-  "cards/single/otj/SlickSequenceTest.java::testOneThenAnotherInResponse": {
-    "hash": "677383a74927",
-    "passes": true
   },
   "cards/single/otj/SlickSequenceTest.java::testOtherPlayerSpellsNotCounting": {
     "hash": "7f244fb9513a",
@@ -9161,12 +9083,6 @@
   "cards/single/pcy/MunghaWurmTest.java::wurmEffect": {
     "hash": "ea4ea53ab4ba",
     "harness": "the test's gain lands enter the battlefield tapped as XMage sets them up, while the player's permanents start untapped"
-  },
-  "cards/single/pip/BloatflySwarmTest.java::test_Bolt": {
-    "hash": "1afeeb177ba9",
-    "scenario": [
-      "Lightning Bolt on Bloatfly Swarm gives each player rad counters"
-    ]
   },
   "cards/single/pip/BloatflySwarmTest.java::test_Combat": {
     "hash": "a36d01990116",
@@ -9355,12 +9271,6 @@
   "cards/single/pip/Vault13DwellersJourneyTest.java::test_SimplePlay_ReturnOne": {
     "hash": "8798c5a12dee",
     "unsupported": "unanswered: ChooseUpTo"
-  },
-  "cards/single/pip/Vault87ForcedEvolutionTest.java::test_SimplePlay": {
-    "hash": "596fa79fb1d7",
-    "scenario": [
-      "Vault 87 gives back the Memnite it took as a Mutant"
-    ]
   },
   "cards/single/pip/WhiteGloveGourmandTest.java::test_NoTrigger_NonHuman": {
     "hash": "00513d9a6e72",
@@ -10459,6 +10369,10 @@
     "hash": "bd5be1d300d2",
     "passes": true
   },
+  "cards/single/tmp/AlurenTest.java::testAluren": {
+    "hash": "befedf60d579",
+    "harness": "Vellum settles this itself (one way to pay, identical triggers or mana abilities), so the test's answer goes unused"
+  },
   "cards/single/tmp/CircleOfProtectionShadowTest.java::test_NotShadow_NoPrevent": {
     "hash": "33e47cde48f0",
     "passes": true
@@ -10467,13 +10381,39 @@
     "hash": "fd94ec452061",
     "passes": true
   },
+  "cards/single/tmp/DracoplasmTest.java::testSac": {
+    "hash": "33ee97a259c2",
+    "passes": true
+  },
   "cards/single/tmp/ExcavatorTest.java::testExcavator": {
     "hash": "dd4de244bddb",
     "unsupported": "unsupported: ignored by XMage, call assertAbilityCount"
   },
+  "cards/single/tmp/FlailingDrakeTest.java::testIncreaseBlocked": {
+    "hash": "dbb0c1abbc3f",
+    "passes": true
+  },
+  "cards/single/tmp/FlailingDrakeTest.java::testIncreaseBlocker": {
+    "hash": "59965c6b09a3",
+    "scenario": [
+      "Flailing Drake gives the Snapping Drake that blocks it +1/+1"
+    ]
+  },
   "cards/single/tmp/InvulnerabilityTest.java::test_EmblemDamage_Prevent": {
     "hash": "c6786933c6c2",
     "unsupported": "unsupported: call checkEmblemCount"
+  },
+  "cards/single/tmp/KnightOfDuskTest.java::testLeavesBattlefield": {
+    "hash": "b93ca1ce6bf2",
+    "scenario": [
+      "Murder in response does not save Knight of Dusk's blocker"
+    ]
+  },
+  "cards/single/tmp/KnightOfDuskTest.java::testLeavesBattlefieldReturns": {
+    "hash": "82fd41e7e24d",
+    "scenario": [
+      "Knight of Dusk blinked in response still destroys its blocker"
+    ]
   },
   "cards/single/tmp/KnightOfDuskTest.java::testRegular": {
     "hash": "d1db2c05879e",
@@ -10507,6 +10447,12 @@
     "hash": "28a5f4930ad4",
     "unsupported": "unsupported: local variable, call Assert.assertTrue"
   },
+  "cards/single/tmp/SpiritMirrorTest.java::destroyChangelingTest": {
+    "hash": "d38a40f71648",
+    "scenario": [
+      "Spirit Mirror destroys Chameleon Colossus as a Reflection"
+    ]
+  },
   "cards/single/tmp/SpiritMirrorTest.java::destroyCreatedTokenTest": {
     "hash": "c4f46ae03d93",
     "unsupported": "unknown card Reflection Token"
@@ -10523,13 +10469,37 @@
     "hash": "7d64639d42ec",
     "unsupported": "unmatched_ability: Sacrifice"
   },
+  "cards/single/tmt/DonatelloMutantMechanicTest.java::test_ArtifactCreature_KeepsPowerToughness": {
+    "hash": "4f6ddf5e635b",
+    "scenario": [
+      "Donatello's counters leave Ornithopter's own power and toughness"
+    ]
+  },
+  "cards/single/tmt/DonatelloMutantMechanicTest.java::test_NonCreatureArtifact_BecomesRobotCreature": {
+    "hash": "5d09042c857c",
+    "scenario": [
+      "Donatello turns Sol Ring into a 3/3 Robot creature"
+    ]
+  },
   "cards/single/tmt/MadameNullPowerBrokerTest.java::testBasic": {
     "hash": "8d42d8df1e67",
     "passes": true
   },
+  "cards/single/tmt/QuintessentialKatanaTest.java::test_CombatDamageToCreature_UntapAndGainLife": {
+    "hash": "f028f6cce3e7",
+    "scenario": [
+      "Quintessential Katana untaps its bearer after damage to Wall of Wood"
+    ]
+  },
   "cards/single/tmt/QuintessentialKatanaTest.java::test_CombatDamageToPlayer_UntapAndGainLife": {
     "hash": "3107e181d157",
     "passes": true
+  },
+  "cards/single/tor/HypnoxTest.java::testExileAndReturn": {
+    "hash": "7fd33ac0540b",
+    "scenario": [
+      "Hypnox sacrificed to Bloodthrone Vampire returns the exiled hand"
+    ]
   },
   "cards/single/tor/LaquatussChampionTest.java::testDoubleZoneChange": {
     "hash": "a8a7abac419f",
@@ -10538,6 +10508,12 @@
   "cards/single/tor/LaquatussChampionTest.java::testEntersBattlefieldTriggeredAbility": {
     "hash": "a6e00805a9a3",
     "passes": true
+  },
+  "cards/single/tor/LaquatussChampionTest.java::testLeavesBattlefieldTriggeredAbility": {
+    "hash": "37c6904294d2",
+    "scenario": [
+      "Terminating Laquatus's Champion gives back the life it took"
+    ]
   },
   "cards/single/tor/LaquatussChampionTest.java::testLeavesBattlefieldWhenFirstAbilityInStack": {
     "hash": "d6a7e93cb6d8",
@@ -10555,9 +10531,25 @@
     "hash": "28bb4ecef9b5",
     "passes": true
   },
+  "cards/single/trk/KiraNerysFirebrandTest.java::test_EnterAttacking_AmbushViper": {
+    "hash": "8394f0bed2f5",
+    "passes": true
+  },
+  "cards/single/trk/KiraNerysFirebrandTest.java::test_EnterAttacking_CacklingCounterpart": {
+    "hash": "b20e9b2cd068",
+    "scenario": [
+      "Kira Nerys has a Cackling Counterpart token enter attacking"
+    ]
+  },
   "cards/single/trk/KiraNerysFirebrandTest.java::test_EnterAttacking_CollectedCompany": {
     "hash": "39b61620b9bf",
     "unsupported": "no permanents to read: the game is over (Win(P0))"
+  },
+  "cards/single/trk/KiraNerysFirebrandTest.java::test_EnterAttacking_DoubleMajor": {
+    "hash": "c0f315ad48eb",
+    "scenario": [
+      "An Ambush Viper and its Double Major copy both enter attacking"
+    ]
   },
   "cards/single/trk/KiraNerysFirebrandTest.java::test_EnterAttacking_HanweirGarrison": {
     "hash": "d60a57446393",
@@ -10603,9 +10595,35 @@
     "hash": "0988d8685a5f",
     "unsupported": "unanswered: ChooseObject"
   },
+  "cards/single/tsp/HivestoneTest.java::abilityCheckTest": {
+    "hash": "a23f019a019e",
+    "scenario": [
+      "Hivestone's new Sliver gets Muscle Sliver's bonus"
+    ]
+  },
   "cards/single/tsp/HivestoneTest.java::rootSliverTest": {
     "hash": "01bdf705bb92",
     "passes": true
+  },
+  "cards/single/tsp/NetherTraitorTest.java::testNetherTraitorBattlefieldAndDies": {
+    "hash": "7371863e1dd2",
+    "passes": true
+  },
+  "cards/single/tsp/NetherTraitorTest.java::testNetherTraitorBattlefieldGhoulDies": {
+    "hash": "e0f52bd4c8b1",
+    "passes": true
+  },
+  "cards/single/tsp/NetherTraitorTest.java::testNetherTraitorGhoulBothDie": {
+    "hash": "2a3fd8832c8e",
+    "scenario": [
+      "Tooth and Claw's two sacrifices leave Nether Traitor in the graveyard"
+    ]
+  },
+  "cards/single/tsp/NetherTraitorTest.java::testNetherTraitorGraveyardGhoulDies": {
+    "hash": "9b06f914ebe8",
+    "scenario": [
+      "Nether Traitor returns when Goblin Bombardment eats a creature"
+    ]
   },
   "cards/single/tsp/PhantomWurmTest.java::test_BlockedByAnotherPhantom": {
     "hash": "fc74efa5c748",
@@ -10647,6 +10665,16 @@
     "hash": "e8a8a7994b6d",
     "unsupported": "unsupported: call assertDamageReceived"
   },
+  "cards/single/tsp/WeatherseedTotemTest.java::testCreature": {
+    "hash": "4b2ad3f5e1af",
+    "scenario": [
+      "Naturalizing an animated Weatherseed Totem returns it to hand"
+    ]
+  },
+  "cards/single/tsp/WeatherseedTotemTest.java::testNonCreature": {
+    "hash": "e43eeaa0ea50",
+    "passes": true
+  },
   "cards/single/tsr/ShivanSandMageTest.java::test_ModeOne_AI": {
     "hash": "2280570e974f",
     "unsupported": "unsupported: base class CardTestPlayerBaseWithAIHelps, AI play"
@@ -10662,6 +10690,18 @@
   "cards/single/tsr/ShivanSandMageTest.java::test_ModeTwo_Manual": {
     "hash": "937144963c47",
     "unsupported": "unsupported: base class CardTestPlayerBaseWithAIHelps, call checkCardCounters"
+  },
+  "cards/single/uds/OpalescenceTest.java::testOpalescenceApplies": {
+    "hash": "73b427c19f5d",
+    "scenario": [
+      "Opalescence animates Alms and Amok at their mana values"
+    ]
+  },
+  "cards/single/uds/OpalescenceTest.java::testOpalescenceEffectEnds": {
+    "hash": "69fcc90bfcba",
+    "scenario": [
+      "Vindicating Opalescence ends Alms's and Amok's creature forms"
+    ]
   },
   "cards/single/uds/PhyrexianNegatorTest.java::test_Trigger_Combat": {
     "hash": "8511aaf9007b",
@@ -10686,6 +10726,18 @@
   "cards/single/ulg/GoblinWelderTest.java::testSacrificeDiesTrigger": {
     "hash": "a2487335d356",
     "unsupported": "unanswered: TriggerOrder"
+  },
+  "cards/single/ulg/MultaniTest.java::pathbreakerTrampleShouldOnlyLastUntilEOT": {
+    "hash": "0ef5352d1d34",
+    "scenario": [
+      "Hall of the Bandit Lord lets Multani and the Ibex attack at once"
+    ]
+  },
+  "cards/single/ulg/NoMercyTest.java::testDamageTrigger": {
+    "hash": "c8777bbbb772",
+    "scenario": [
+      "No Mercy destroys the Grappler Spider that damaged its controller"
+    ]
   },
   "cards/single/unf/CometStellarPupTest.java::testRoll1": {
     "hash": "3af159cb6cd6",
@@ -10719,6 +10771,16 @@
     "hash": "7e0dd216422d",
     "unsupported": "unsupported: call setDieRollResult"
   },
+  "cards/single/unf/EmbiggenTest.java::testEmbiggenFirst": {
+    "hash": "8eecc36a9bb5",
+    "scenario": [
+      "Embiggen ignores the types Relic's Roar adds after it resolves"
+    ]
+  },
+  "cards/single/unf/EmbiggenTest.java::testRoarFirst": {
+    "hash": "1e08b7d9b2c1",
+    "passes": true
+  },
   "cards/single/unf/NameStickerGoblinTest.java::testBasicETB": {
     "hash": "91582944691d",
     "unsupported": "unsupported: call setDieRollResult, call checkManaPool"
@@ -10743,6 +10805,28 @@
     "hash": "1d6031c2613c",
     "unsupported": "unknown card Nearby Planet"
   },
+  "cards/single/usg/NoRestForTheWickedTest.java::testTakeControlThenSacrifice": {
+    "hash": "e64b9d5f2327",
+    "scenario": [
+      "No Rest for the Wicked leaves a borrowed Memnite with its owner"
+    ]
+  },
+  "cards/single/usg/PlanarVoidTest.java::doesntTriggerForItself": {
+    "hash": "fbc281888255",
+    "scenario": [
+      "Planar Void destroyed by Allay goes to the graveyard"
+    ]
+  },
+  "cards/single/usg/PlanarVoidTest.java::triggersForOthers": {
+    "hash": "678a009fbd96",
+    "scenario": [
+      "Planar Void exiles a dead creature and the spell that killed it"
+    ]
+  },
+  "cards/single/usg/SporogenesisTest.java::sporogenesisTest": {
+    "hash": "9f91b05317a9",
+    "harness": "Vellum starts the game inside the first upkeep, so an upkeep trigger does not fire on turn 1 as XMage's test expects"
+  },
   "cards/single/vis/BroodOfCockroachesTest.java::should_not_reduce_life_of_playerA_by_1_at_post_combat_main_step": {
     "hash": "5d7f8e386e1e",
     "unsupported": "unsupported: unresolved value"
@@ -10763,6 +10847,16 @@
     "hash": "9ff992aff3f8",
     "unsupported": "unsupported: call checkStackObject"
   },
+  "cards/single/vis/MatopiGolemTest.java::test_ReflexiveOnRegenerate": {
+    "hash": "afe0c64a479d",
+    "scenario": [
+      "Matopi Golem that regenerates from Doom Blade gets a -1/-1 counter"
+    ]
+  },
+  "cards/single/vis/PygmyHippoTest.java::testPygmyHippo": {
+    "hash": "90c03bd22593",
+    "harness": "Vellum settles this itself (one way to pay, identical triggers or mana abilities), so the test's answer goes unused"
+  },
   "cards/single/vow/BrineComberTest.java::testDisturbSideTrigger": {
     "hash": "e701b611969a",
     "unsupported": "unknown card Spirit Token"
@@ -10779,6 +10873,10 @@
     "hash": "4991b13cc037",
     "unsupported": "unknown card Spirit Token"
   },
+  "cards/single/vow/CemeteryIlluminatorTest.java::testCreature": {
+    "hash": "6049b29944f0",
+    "harness": "the can-cast check looks in the hand, but the card is cast from exile or the top of the library"
+  },
   "cards/single/vow/CemeteryIlluminatorTest.java::testMorph": {
     "hash": "6c357289e312",
     "unsupported": "unsupported: unresolved value"
@@ -10791,9 +10889,27 @@
     "hash": "c0cdf95023ea",
     "passes": true
   },
+  "cards/single/vow/SaviorOfOllenbockTest.java::test_ExileCardAndReturn": {
+    "hash": "202dea06442a",
+    "scenario": [
+      "Murdering Savior of Ollenbock returns the card it exiled to its owner"
+    ]
+  },
   "cards/single/vow/SaviorOfOllenbockTest.java::test_ExilePermanent": {
     "hash": "266c734635a2",
     "passes": true
+  },
+  "cards/single/vow/SaviorOfOllenbockTest.java::test_ExilePermanentAndReturn": {
+    "hash": "b812b8d51219",
+    "passes": true
+  },
+  "cards/single/war/GodEternalKefnetTest.java::test_Reduce_NormalSpell": {
+    "hash": "ec23e12eb043",
+    "harness": "removing player A's library also empties B's in the player, and XMage's yes to casting the copy does not name a card"
+  },
+  "cards/single/war/GodEternalKefnetTest.java::test_Reduce_Split": {
+    "hash": "1162d1da31a6",
+    "harness": "removing player A's library also empties B's in the player, and XMage's yes to casting the copy does not name a card"
   },
   "cards/single/war/KioraTest.java::kioraUntapLand": {
     "hash": "59afe5916d1f",
@@ -10802,6 +10918,12 @@
   "cards/single/war/MobilizedDistrictTest.java::testActivate": {
     "hash": "2094384c3baa",
     "passes": true
+  },
+  "cards/single/war/MobilizedDistrictTest.java::testActivate2": {
+    "hash": "d20df0a4824e",
+    "scenario": [
+      "Mobilized District costs less for each legendary creature"
+    ]
   },
   "cards/single/war/ObNixilisTheHateTwistedTest.java::testNixilis": {
     "hash": "975664d878ea",
@@ -10859,6 +10981,12 @@
     "hash": "ee3ed97eb9c8",
     "unsupported": "unsupported: assert before execute"
   },
+  "cards/single/who/TheDayOfTheDoctorTest.java::test_SimplePlay": {
+    "hash": "62032545ca7a",
+    "scenario": [
+      "The Day of the Doctor's exiled cards are lost with the Saga"
+    ]
+  },
   "cards/single/who/TheWarGamesTest.java::test_SimplePlay_Exile": {
     "hash": "977b93515175",
     "unsupported": "Done is not offered: player 0 Attacker (attack) in turn 3 DeclareAttackers, among [Attack { slot: Slot(18), band: None } (Memnite), Attack { slot: Slot(200), band: None } (Warrior Token)]"
@@ -10899,6 +11027,12 @@
     "hash": "aff6986b0209",
     "unsupported": "unknown card Arwen Undomiel"
   },
+  "cards/single/who/TraverseEternityTest.java::test_greatest_3": {
+    "hash": "2ac0d420c732",
+    "scenario": [
+      "Traverse Eternity counts Sword of Fire and Ice as historic"
+    ]
+  },
   "cards/single/who/TrialOfATimeLordTest.java::test_SimplePlay": {
     "hash": "3212930037b2",
     "unsupported": "unanswered: Mode"
@@ -10911,13 +11045,51 @@
     "hash": "36f1a3091f40",
     "passes": true
   },
+  "cards/single/who/WeepingAngelTests.java::testDamageEffect": {
+    "hash": "bcde7b8749d0",
+    "scenario": [
+      "Weeping Angel shuffles away an indestructible Impervious Greatwurm"
+    ]
+  },
+  "cards/single/woc/ArchmageOfEchoesTest.java::testCopy": {
+    "hash": "9f56412b1e91",
+    "scenario": [
+      "Archmage of Echoes copies a Faerie Miscreant spell"
+    ]
+  },
+  "cards/single/woc/BlightwingBanditTest.java::test_Simple": {
+    "hash": "20f9d12b4024",
+    "harness": "the can-cast check looks in the hand, but the card is cast from exile or the top of the library"
+  },
+  "cards/single/woc/CourtOfGarenbrigTest.java::testNoTargetMonarch": {
+    "hash": "13b16ba40788",
+    "passes": true
+  },
   "cards/single/woc/CourtOfGarenbrigTest.java::testNoTargetNotMonarch": {
     "hash": "cf5bcb5538b6",
     "passes": true
   },
+  "cards/single/woc/CourtOfGarenbrigTest.java::testOneTargetMonarch": {
+    "hash": "eea6f5cff1ec",
+    "passes": true
+  },
   "cards/single/woc/CourtOfGarenbrigTest.java::testOneTargetNotMonarch": {
     "hash": "b32f22f8bb95",
-    "unsupported": "unanswered: Target"
+    "passes": true
+  },
+  "cards/single/woc/CourtOfGarenbrigTest.java::testTwoTargetMonarch": {
+    "hash": "d5ba249eff40",
+    "scenario": [
+      "Court of Garenbrig splits its counters before doubling them"
+    ]
+  },
+  "cards/single/woc/CourtOfGarenbrigTest.java::testTwoTargetNotMonarch": {
+    "hash": "883d4906b55a",
+    "passes": true
+  },
+  "cards/single/woc/CourtOfLocthwainTest.java::testMonarchArmageddon": {
+    "hash": "8fa73e917576",
+    "harness": "Vellum settles this itself (one way to pay, identical triggers or mana abilities), so the test's answer goes unused"
   },
   "cards/single/woc/CourtOfLocthwainTest.java::testMonarchChoiceCastForFree": {
     "hash": "c013699f2dea",
@@ -10939,6 +11111,12 @@
     "hash": "cd4386056af4",
     "unsupported": "unsupported: call after execute, second execute"
   },
+  "cards/single/woc/KorvoldGleefulGluttonTest.java::testEffects": {
+    "hash": "dec13e4a6e6f",
+    "scenario": [
+      "Korvold counts permanent types in its graveyard on a hit"
+    ]
+  },
   "cards/single/woc/LiberatedLivestockTest.java::interactionWithMysticReflection": {
     "hash": "bf6682fe0767",
     "unsupported": "unanswered: ChooseUpTo"
@@ -10959,6 +11137,12 @@
     "hash": "5bb4a093f62d",
     "unsupported": "unanswered: ChooseUpTo"
   },
+  "cards/single/woc/ShadowPuppeteersTest.java::testSublayer": {
+    "hash": "1a544fb994ad",
+    "scenario": [
+      "Shadow Puppeteers' 4/4 Dragon still gets Glen Elendra Liege's bonus"
+    ]
+  },
   "cards/single/woc/UnfinishedBusinessTest.java::testExileCreatureBeforeResolution": {
     "hash": "368a5ac2aa1a",
     "unsupported": "the game never stops at turn 2 Untap"
@@ -10970,6 +11154,28 @@
   "cards/single/woc/UnfinishedBusinessTest.java::testShroud": {
     "hash": "dfc3a5ece863",
     "unsupported": "unanswered: ChooseObject"
+  },
+  "cards/single/woc/UnfinishedBusinessTest.java::test_ReturnAndAttach_ModalDoubleFacedAura": {
+    "hash": "832182fa43b4",
+    "scenario": [
+      "Unfinished Business returns Glasswing Grace as an Aura"
+    ]
+  },
+  "cards/single/woc/UnfinishedBusinessTest.java::test_ReturnAndAttach_ModalDoubleFacedCreature": {
+    "hash": "52dbb5697aad",
+    "scenario": [
+      "Unfinished Business puts Holy Strength on a returned Tergrid"
+    ]
+  },
+  "cards/single/woe/AgathasSoulCauldronTest.java::testExileTriggerAddAbility": {
+    "hash": "368ad6651491",
+    "scenario": [
+      "Agatha's Soul Cauldron lends Stone Haven Medic's ability"
+    ]
+  },
+  "cards/single/woe/AgathasSoulCauldronTest.java::testManaColor": {
+    "hash": "7542bb50e226",
+    "passes": true
   },
   "cards/single/woe/AlelaCunningConquerorTest.java::attackSinglePlayer": {
     "hash": "8cde474ce9db",
@@ -10983,17 +11189,51 @@
     "hash": "aae30be79ef0",
     "unsupported": "unsupported: base class MultiplayerTriggerTest, local variable, call Assert.assertTrue"
   },
+  "cards/single/woe/AshPartyCrasherTest.java::celebrationBearThenItself": {
+    "hash": "0ab8eb7b1b41",
+    "passes": true
+  },
   "cards/single/woe/AshPartyCrasherTest.java::celebrationDoubleBear": {
     "hash": "54e79bc4e579",
     "passes": true
+  },
+  "cards/single/woe/AshPartyCrasherTest.java::celebrationItselfAndBear": {
+    "hash": "4b97182d492d",
+    "passes": true
+  },
+  "cards/single/woe/AshPartyCrasherTest.java::celebrationRaiseTheAlarm": {
+    "hash": "fc53e734d3ea",
+    "scenario": [
+      "Raise the Alarm turns on Ash, Party Crasher's celebration"
+    ]
   },
   "cards/single/woe/AshPartyCrasherTest.java::noCelebration": {
     "hash": "d2f6babfc9dc",
     "passes": true
   },
+  "cards/single/woe/AshPartyCrasherTest.java::noCelebrationOnLand": {
+    "hash": "083a7b3373af",
+    "passes": true
+  },
+  "cards/single/woe/AshPartyCrasherTest.java::noCelebrationOpponentRaiseTheAlarm": {
+    "hash": "8d71b6c64bdf",
+    "passes": true
+  },
+  "cards/single/woe/AshiokWickedManipulatorTest.java::ReplacementCitadel": {
+    "hash": "dddf0c2892f6",
+    "scenario": [
+      "Ashiok exiles cards instead of the life Bolas's Citadel asks"
+    ]
+  },
   "cards/single/woe/AshiokWickedManipulatorTest.java::ReplacementLurkingEvil": {
     "hash": "d5a072325932",
     "unsupported": "unsupported: statement, call after execute, second execute"
+  },
+  "cards/single/woe/AshiokWickedManipulatorTest.java::ReplacementPoet": {
+    "hash": "c4d87ba335a4",
+    "scenario": [
+      "Ashiok exiles cards instead of the life Arrogant Poet pays"
+    ]
   },
   "cards/single/woe/AshiokWickedManipulatorTest.java::TokensTrigger": {
     "hash": "6809d439a5a8",
@@ -11035,6 +11275,12 @@
     "hash": "188d3bc080ec",
     "unsupported": "no card with the ability Play Blackbloom Bog"
   },
+  "cards/single/woe/FaerieFencingTest.java::testEffect": {
+    "hash": "c9d25b85af30",
+    "scenario": [
+      "Faerie Fencing stays stronger when its Faerie dies in response"
+    ]
+  },
   "cards/single/woe/GracefulTakedownTest.java::cantDamageWithTwoNonEnchanted": {
     "hash": "b5c81ad3f1d5",
     "unsupported": "unsupported: branch"
@@ -11059,9 +11305,33 @@
     "hash": "d6aeaea4038d",
     "passes": true
   },
+  "cards/single/woe/IcewroughtSentryTest.java::doesNotTriggerOnAlreadyTapped": {
+    "hash": "3e08117456dd",
+    "passes": true
+  },
+  "cards/single/woe/IcewroughtSentryTest.java::doesNotTriggerOnYourCreature": {
+    "hash": "4a8ffbe06f63",
+    "passes": true
+  },
+  "cards/single/woe/IcewroughtSentryTest.java::doesTriggerOncePerTappedOpponentCreature": {
+    "hash": "643cfd76cc5f",
+    "harness": "Vellum settles this itself (one way to pay, identical triggers or mana abilities), so the test's answer goes unused"
+  },
+  "cards/single/woe/IcewroughtSentryTest.java::triggerOnTapping": {
+    "hash": "91815ece09f4",
+    "scenario": [
+      "Icewrought Sentry grows when Ice taps an opposing creature"
+    ]
+  },
   "cards/single/woe/ImodaneThePyrohammerTest.java::boltTheBear": {
     "hash": "a4ecd7a3fc00",
     "passes": true
+  },
+  "cards/single/woe/ImodaneThePyrohammerTest.java::flamesOfTheRazeBoarTheBear": {
+    "hash": "b137dbf786ce",
+    "scenario": [
+      "Imodane repeats only the damage Flames deals to its target"
+    ]
   },
   "cards/single/woe/ImodaneThePyrohammerTest.java::nonSpellsDoesNotTriggerImodane": {
     "hash": "c44108acce2a",
@@ -11091,9 +11361,19 @@
     "hash": "da20491984cb",
     "passes": true
   },
+  "cards/single/woe/ThePrincessTakesFlightTest.java::testFlicker": {
+    "hash": "006a050d5f60",
+    "scenario": [
+      "A flickered The Princess Takes Flight returns only its new exile"
+    ]
+  },
   "cards/single/woe/ThePrincessTakesFlightTest.java::test_SimplePlay": {
     "hash": "93e0215d9e65",
     "passes": true
+  },
+  "cards/single/woe/ThePrincessTakesFlightTest.java::test_SpellCopy": {
+    "hash": "0e1bd5da3e37",
+    "harness": "Vellum settles this itself (one way to pay, identical triggers or mana abilities), so the test's answer goes unused"
   },
   "cards/single/woe/ThePrincessTakesFlightTest.java::test_TokenCopy": {
     "hash": "9671ae95a328",
@@ -11102,6 +11382,18 @@
   "cards/single/wth/ErtaisFamiliarTest.java::test_activate_cant_phaseout": {
     "hash": "ac5ef4eb35d6",
     "passes": true
+  },
+  "cards/single/wth/ErtaisFamiliarTest.java::test_activate_cant_phaseout_other_effect": {
+    "hash": "d00682338134",
+    "scenario": [
+      "Ertai's Familiar ignores Slip Out the Back's phasing"
+    ]
+  },
+  "cards/single/wth/ErtaisFamiliarTest.java::test_activate_cant_phaseout_then_blink": {
+    "hash": "3d44d3da8094",
+    "scenario": [
+      "A blinked Ertai's Familiar loses its ban on phasing out"
+    ]
   },
   "cards/single/wth/ErtaisFamiliarTest.java::test_phaseout": {
     "hash": "b78b42b5c7eb",
@@ -11139,6 +11431,20 @@
     "hash": "212bad7ef443",
     "unsupported": "unanswered: YesNo"
   },
+  "cards/single/xln/DeadeyeTormentorTest.java::testConditionFalse": {
+    "hash": "b7023ca48f97",
+    "passes": true
+  },
+  "cards/single/xln/DeadeyeTormentorTest.java::testConditionTrue": {
+    "hash": "495167b00067",
+    "scenario": [
+      "Deadeye Tormentor's raid discards after an attack"
+    ]
+  },
+  "cards/single/xln/JaceCunningCastawayTest.java::test_PlusOne_Trigger": {
+    "hash": "1faadb52bd84",
+    "passes": true
+  },
   "cards/single/xln/TreasureCoveTest.java::test_CanDrawAfterSacrifice": {
     "hash": "a9b2e477bee4",
     "unsupported": "unknown card Treasure Cove"
@@ -11150,6 +11456,12 @@
   "cards/single/zen/BlazingTorchTest.java::testCard": {
     "hash": "385119964905",
     "passes": true
+  },
+  "cards/single/zen/BlazingTorchTest.java::testCardCopied": {
+    "hash": "8f4ca7a02f08",
+    "scenario": [
+      "A Masterwork copy of Blazing Torch is thrown, not the original"
+    ]
   },
   "cards/single/zen/BlazingTorchTest.java::testRunedHalo": {
     "hash": "fb877a78abf4",
@@ -11187,13 +11499,39 @@
     "hash": "7b65a5749f69",
     "unsupported": "unknown card Cobra"
   },
+  "cards/single/zen/GomazoaTest.java::testRemoveAttackerFromCombat": {
+    "hash": "1fd7be3a027b",
+    "passes": true
+  },
+  "cards/single/zen/GomazoaTest.java::testRemoveGomazoaFromCombat": {
+    "hash": "b7205727f7ad",
+    "scenario": [
+      "Gomazoa removed from combat no longer takes the attacker with it"
+    ]
+  },
+  "cards/single/zen/GomazoaTest.java::testRemoveGomazoaInResponse": {
+    "hash": "d60620e93299",
+    "scenario": [
+      "Gomazoa sacrificed in response still shuffles the attacker away"
+    ]
+  },
   "cards/single/zen/GomazoaTest.java::testSimple": {
     "hash": "436166e3f4d2",
     "passes": true
   },
+  "cards/single/zen/GomazoaTest.java::testWithAetherplasm": {
+    "hash": "00b958aa250e",
+    "scenario": [
+      "Gomazoa put in by Aetherplasm shuffles away the attacker"
+    ]
+  },
   "cards/single/zen/GomazoaTest.java::testWithBalduvianWarlord": {
     "hash": "b42ec2120d8f",
     "unsupported": "unanswered: ChooseObject"
+  },
+  "cards/single/zen/InfernoTrapTest.java::testPlayByAlternateCost": {
+    "hash": "0988683ee41b",
+    "harness": "Vellum settles this itself (one way to pay, identical triggers or mana abilities), so the test's answer goes unused"
   },
   "cards/single/zen/InfernoTrapTest.java::testTwoDamageStepsCountOnlyAsOneCreature": {
     "hash": "14e1b9dab138",
@@ -11278,5 +11616,11 @@
   "cards/single/znr/YasharnImplacableEarthTest.java::cantSacrificeNonlandtoActive": {
     "hash": "87729587918c",
     "unsupported": "unsupported: branch, assert before execute"
+  },
+  "cards/single/znr/ZarethSanTheTricksterTest.java::test_PutTappedAndAttacking": {
+    "hash": "10e2460bae8a",
+    "scenario": [
+      "Zareth San swaps in attacking for an unblocked Merfolk Windrobber"
+    ]
   }
 }

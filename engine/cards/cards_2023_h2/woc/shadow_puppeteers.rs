@@ -48,5 +48,49 @@ pub static CARD: CardDef = Printed::ShadowPuppeteers
 pub mod scenarios {
     use crate::prelude::*;
 
-    pub const SCENARIOS: &[Scenario] = &[];
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("Shadow Puppeteers' 4/4 Dragon still gets Glen Elendra Liege's bonus")
+                .interaction(&[Card::GlenElendraLiege])
+                .seed(0)
+                .at(1, P0, TurnStep::Upkeep)
+                .battlefield(
+                    P0,
+                    &[
+                        Card::GlenElendraLiege,
+                        Card::Island,
+                        Card::Island,
+                        Card::Island,
+                        Card::Island,
+                        Card::Island,
+                        Card::Island,
+                        Card::Island,
+                    ],
+                )
+                .hand(P0, &[Card::ShadowPuppeteers])
+                .library(P0, &[Card::Island; 20])
+                .library(P1, &[Card::Island; 20])
+                .actions(&[
+                    Action::AdvanceTo {
+                        turn: 1,
+                        step: TurnStep::PrecombatMain,
+                    },
+                    Action::cast(P0, Card::ShadowPuppeteers),
+                    Action::answer(P0, DecisionKind::Attacker, Pick::Done),
+                    Action::pass(P1),
+                    Action::pass(P1),
+                    Action::pass(P0),
+                    Action::choose(P0, DecisionKind::Attacker, "Faerie Rogue Token"),
+                    Action::answer(P0, DecisionKind::Attacker, Pick::Done),
+                    Action::answer(P0, DecisionKind::YesNo, Pick::Yes),
+                    Action::AdvanceTo {
+                        turn: 3,
+                        step: TurnStep::PostcombatMain,
+                    },
+                    Action::assert(Assertion::Life {
+                        player: P1,
+                        life: 15,
+                    }),
+                ]),
+        ];
 }

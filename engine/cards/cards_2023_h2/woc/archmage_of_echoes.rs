@@ -27,3 +27,39 @@ pub static CARD: CardDef = Printed::ArchmageOfEchoes
     ])
     .wordings(&[Wording::of(1).refers(&[(0, Reference::It)])])
     .card();
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("Archmage of Echoes copies a Faerie Miscreant spell")
+                .interaction(&[Card::FaerieMiscreant])
+                .seed(0)
+                .at(1, P0, TurnStep::Upkeep)
+                .battlefield(P0, &[Card::ArchmageOfEchoes, Card::Island])
+                .hand(P0, &[Card::FaerieMiscreant])
+                .library(P0, &[Card::Island; 20])
+                .library(P1, &[Card::Island; 20])
+                .actions(&[
+                    Action::AdvanceTo {
+                        turn: 1,
+                        step: TurnStep::PrecombatMain,
+                    },
+                    Action::cast(P0, Card::FaerieMiscreant),
+                    Action::pass(P0),
+                    Action::answer(P0, DecisionKind::Attacker, Pick::Done),
+                    Action::pass(P0),
+                    Action::AdvanceTo {
+                        turn: 1,
+                        step: TurnStep::End,
+                    },
+                    Action::assert(Assertion::Controls {
+                        player: P0,
+                        card: Card::FaerieMiscreant,
+                        count: 2,
+                    }),
+                ]),
+        ];
+}

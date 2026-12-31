@@ -37,3 +37,44 @@ pub static CARD: CardDef = Printed::IcewroughtSentry
             )),
     ])
     .card();
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("Icewrought Sentry grows when Ice taps an opposing creature")
+                .interaction(&[Card::FireIce])
+                .seed(0)
+                .at(1, P0, TurnStep::Upkeep)
+                .battlefield(P0, &[Card::IcewroughtSentry, Card::Island, Card::Island])
+                .hand(P0, &[Card::FireIce])
+                .library(P0, &[Card::Island; 20])
+                .battlefield(P1, &["Alpha Myr"])
+                .library(P1, &[Card::Island; 20])
+                .actions(&[
+                    Action::pass(P0),
+                    Action::pass(P0),
+                    Action::Cast {
+                        player: P0,
+                        card: Card::FireIce,
+                        face: FaceIx::BACK,
+                        costs: Castings::NONE,
+                    },
+                    Action::choose(P0, DecisionKind::Target, "Alpha Myr"),
+                    Action::pass(P0),
+                    Action::AdvanceTo {
+                        turn: 1,
+                        step: TurnStep::BeginningOfCombat,
+                    },
+                    Action::assert(Assertion::Pt {
+                        player: P0,
+                        card: Card::IcewroughtSentry,
+                        token: false,
+                        power: 4,
+                        toughness: 4,
+                    }),
+                ]),
+        ];
+}

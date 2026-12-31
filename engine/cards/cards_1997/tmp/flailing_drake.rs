@@ -21,3 +21,64 @@ pub static CARD: CardDef = Printed::FlailingDrake
         Duration::EndOfTurn,
     ))])
     .card();
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("Flailing Drake gives the Snapping Drake that blocks it +1/+1")
+                .interaction(&[Card::SnappingDrake])
+                .seed(0)
+                .at(1, P0, TurnStep::Upkeep)
+                .battlefield(
+                    P0,
+                    &[
+                        Card::Forest,
+                        Card::Forest,
+                        Card::Forest,
+                        Card::Forest,
+                        Card::FlailingDrake,
+                    ],
+                )
+                .library(P0, &[Card::Island; 20])
+                .battlefield(
+                    P1,
+                    &[
+                        Card::Island,
+                        Card::Island,
+                        Card::Island,
+                        Card::Island,
+                        "Snapping Drake",
+                    ],
+                )
+                .library(P1, &[Card::Island; 20])
+                .actions(&[
+                    Action::answer(P0, DecisionKind::Attacker, Pick::Done),
+                    Action::pass(P1),
+                    Action::answer(P1, DecisionKind::Attacker, Pick::Done),
+                    Action::pass(P1),
+                    Action::pass(P0),
+                    Action::choose(P0, DecisionKind::Attacker, Card::FlailingDrake),
+                    Action::choose(P1, DecisionKind::Blocker, "Snapping Drake"),
+                    Action::AdvanceTo {
+                        turn: 3,
+                        step: TurnStep::PostcombatMain,
+                    },
+                    Action::assert(Assertion::Count {
+                        player: P0,
+                        zone: Zone::Graveyard,
+                        card: Some(Card::FlailingDrake),
+                        count: 1,
+                    }),
+                    Action::assert(Assertion::Pt {
+                        player: P1,
+                        card: "Snapping Drake",
+                        token: false,
+                        power: 4,
+                        toughness: 3,
+                    }),
+                ]),
+        ];
+}

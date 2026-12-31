@@ -25,3 +25,46 @@ pub static CARD: CardDef = Printed::Embiggen
             Duration::EndOfTurn,
         ))])
     .card();
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("Embiggen ignores the types Relic's Roar adds after it resolves")
+                .interaction(&[Card::BlightedAgent, Card::RelicsRoar, Card::TropicalIsland])
+                .seed(0)
+                .at(1, P0, TurnStep::Upkeep)
+                .battlefield(
+                    P0,
+                    &[
+                        Card::TropicalIsland,
+                        Card::TropicalIsland,
+                        Card::BlightedAgent,
+                    ],
+                )
+                .hand(P0, &[Card::RelicsRoar, Card::Embiggen])
+                .library(P0, &[Card::Island; 20])
+                .library(P1, &[Card::Island; 20])
+                .actions(&[
+                    Action::pass(P0),
+                    Action::pass(P0),
+                    Action::cast(P0, Card::Embiggen),
+                    Action::pass(P0),
+                    Action::cast(P0, Card::RelicsRoar),
+                    Action::answer(P0, DecisionKind::Attacker, Pick::Done),
+                    Action::AdvanceTo {
+                        turn: 1,
+                        step: TurnStep::End,
+                    },
+                    Action::assert(Assertion::Pt {
+                        player: P0,
+                        card: Card::BlightedAgent,
+                        token: false,
+                        power: 8,
+                        toughness: 7,
+                    }),
+                ]),
+        ];
+}
