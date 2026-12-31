@@ -26064,5 +26064,12 @@
       "many"
     ],
     "order": "sticker, sticker -> sticker"
+  },
+  "Wee Champion": {
+    "reason": "wording",
+    "note": "The renderer puts the art sticker branch first and the +1/+1 until end of turn after \"otherwise\". Each sticker gets exactly one of the two, as the card's \"instead\" says.",
+    "diff": [
+      "Wee Champion: whenever you place a sticker , [-~ gets +1/+1 until end of turn .-] if it's an art sticker , put a +1/+1 counter on ~ [-instead-] . {+otherwise , ~ gets +1/+1 until end of turn .+}"
+    ]
   }
 }
