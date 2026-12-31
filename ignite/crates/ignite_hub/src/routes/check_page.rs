@@ -5,7 +5,7 @@ use std::collections::BTreeMap;
 use ignite_core::ids::CheckName;
 use ignite_core::protocol::hub::{
     CHECK_COST_PAGE_SIZE, CHECK_PAGE_BYTES, CHECK_STATS_PAGE_SIZE, CheckStates, CheckStats,
-    OpenRegression, OpenRegressions,
+    CheckStatsPage, CheckStatsReply, OpenRegression, OpenRegressions,
 };
 use ignite_store::hub::{check_state, checks, retirements, tips};
 use rusqlite::Connection;
@@ -37,6 +37,9 @@ pub(super) fn stats(
             retirements::page(conn, family, param("after").unwrap_or(""), limit)
                 .map_err(|e| store_failure(&e))
         });
+    }
+    if param("not_on") == Some("1") {
+        return not_on(conn, family, param("after").unwrap_or(""));
     }
     if param("stage_history") == Some("1") {
         let signals = ignite_store::hub::check_run_days::stage_history(conn, family, now)
@@ -93,6 +96,41 @@ pub(super) fn stats(
             .map_err(|e| store_failure(&e))?;
         fill(&mut page.reply.checks)?;
         Ok(page)
+    })
+}
+
+/// The checks of `family` that are not switched on, in the reply a hub without this parameter
+/// gives for every check, so a reader need not know which one answered.
+fn not_on(conn: &Connection, family: &str, after: &str) -> Result<Response, Response> {
+    reply(CHECK_COST_PAGE_SIZE, |limit| {
+        let mut rows =
+            check_state::not_on(conn, family, after, limit).map_err(|e| store_failure(&e))?;
+        let more = rows.len() > limit;
+        rows.truncate(limit);
+        let next_after = rows.last().filter(|_| more).map(|(check, _)| check.clone());
+        let checks = rows
+            .into_iter()
+            .map(|(check, state)| CheckStats {
+                check,
+                family: family.into(),
+                state,
+                areas: Vec::new(),
+                median_cost: None,
+                unit: "".into(),
+                last_result: None,
+            })
+            .collect();
+        Ok(CheckStatsPage {
+            reply: CheckStatsReply {
+                family: family.to_owned(),
+                family_rate: 0.0,
+                runs: None,
+                checks,
+                startup_billions: None,
+                startup_cpu_s: None,
+            },
+            next_after,
+        })
     })
 }
 

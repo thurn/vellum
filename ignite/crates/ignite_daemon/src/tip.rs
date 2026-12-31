@@ -606,6 +606,8 @@ pub struct TipVerifier {
     /// a family such as client-interface has about 28,000 checks, so they are read again only
     /// after [`cache::CHECK_STATES_TTL_S`].
     check_states: std::sync::Mutex<cache::CheckStates>,
+    /// Whether the last run of families gave its landing tree to a landing's waiting replay.
+    gave_tree: std::sync::atomic::AtomicBool,
     /// When a failed tip gets one more round to consider a revert after a master stall.
     retry_for_stall: Option<(Commit, Timestamp)>,
     /// Policy under which the last round started. An operator may make the same tip runnable.
@@ -712,6 +714,7 @@ impl TipVerifier {
             checking: None,
             replacement_grace: std::sync::Mutex::new(None),
             check_states: std::sync::Mutex::default(),
+            gave_tree: std::sync::atomic::AtomicBool::new(false),
             retry_for_stall: None,
             fleet_version: None,
             train: None,

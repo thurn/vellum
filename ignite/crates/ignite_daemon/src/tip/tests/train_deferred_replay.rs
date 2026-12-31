@@ -53,6 +53,76 @@ fn a_sweep_defers_and_yields_when_a_replay_waits_for_a_landing_tree() {
     assert!(verifier.next_candidate(&fleet.linux).unwrap().is_none());
 }
 
+/// A sweep in which `old` failed, and which then gave its tree to a replay that stopped waiting
+/// at once, before `expensive` ran. It has filed nothing.
+fn interrupted() -> (Fleet, TipVerifier, TipCheck, TipCheck) {
+    let (fleet, expensive, old) = promoting();
+    let cut = commit(CUT);
+    let work = &fleet.world.work;
+    work.set_outcome(&cut, &old.check, Outcome::Fail);
+    let mut verifier = fleet.local();
+    ship(&fleet, &mut verifier);
+    // `old` fails first, and a replay starts to wait just before `expensive` would run.
+    work.replay_is_served.store(true, Ordering::SeqCst);
+    let hooked = Arc::clone(&fleet.world.work);
+    work.before_batches.lock().unwrap().insert(
+        "unit".to_owned(),
+        Arc::new(move || hooked.replay_waits.store(true, Ordering::SeqCst)),
+    );
+    let before = work.runs().len();
+    assert_eq!(
+        round(&fleet, &mut verifier),
+        TipOutcome::Swept {
+            ran: 1,
+            failed: vec![]
+        }
+    );
+    assert_eq!(
+        ran_at(&fleet, CUT, before),
+        std::slice::from_ref(&old.check)
+    );
+    assert!(fleet.world.hub.regressions().is_empty());
+    work.before_batches.lock().unwrap().clear();
+    (fleet, verifier, expensive, old)
+}
+
+/// On December 30, 2026 a sweep gave up its tree, which ended the replay's wait. The sweep then
+/// took that for no replay waiting, and rebuilt the client for 15 minutes to search for the
+/// culprit of a failure while 667,000 checks waited.
+#[test]
+fn a_sweep_that_gave_up_its_tree_leaves_the_culprit_search_to_the_next_sweep() {
+    let (fleet, mut verifier, expensive, old) = interrupted();
+    // The next sweep runs what is left, and files the failure from the result cache.
+    let before = fleet.world.work.runs().len();
+    assert_eq!(
+        round(&fleet, &mut verifier),
+        TipOutcome::Swept {
+            ran: 1,
+            failed: vec![old.check.clone()]
+        }
+    );
+    assert_eq!(ran_at(&fleet, CUT, before), [expensive.check]);
+    let filed = fleet.world.hub.regressions();
+    assert_eq!(filed.len(), 1, "{filed:?}");
+    assert_eq!(filed[0].check, old.check);
+}
+
+#[test]
+fn a_sweep_with_nothing_left_to_run_files_what_an_interrupted_one_found() {
+    let (fleet, mut verifier, expensive, old) = interrupted();
+    // Another machine ran the last check meanwhile.
+    super::rounds::store_pass(&fleet.linux, &expensive.key);
+    assert_eq!(
+        round(&fleet, &mut verifier),
+        TipOutcome::Swept {
+            ran: 0,
+            failed: vec![old.check.clone()]
+        }
+    );
+    assert_eq!(fleet.world.hub.regressions().len(), 1);
+    assert!(verifier.next_candidate(&fleet.linux).unwrap().is_none());
+}
+
 /// `promoting_with` asserts that the train's own round ran every check it requires and passed.
 #[test]
 fn a_trains_round_keeps_its_landing_tree_while_a_replay_waits() {

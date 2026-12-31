@@ -112,6 +112,9 @@ pub(super) struct FakeWork {
     pub(super) before_batches: Mutex<HashMap<String, BeforeBatches>>,
     /// What [`TipWork::replay_waits`] answers.
     pub(super) replay_waits: std::sync::atomic::AtomicBool,
+    /// Whether the waiting replay stops waiting once a round has seen it, as when it takes the
+    /// tree that round gives up.
+    pub(super) replay_is_served: std::sync::atomic::AtomicBool,
     /// Called once, when a run at the commit starts, as when a landing moves the tip while the
     /// check runs.
     pub(super) on_run: Mutex<HashMap<Commit, BeforeBatches>>,
@@ -332,7 +335,11 @@ impl FakeWork {
 
 impl TipWork for FakeWork {
     fn replay_waits(&self) -> bool {
-        self.replay_waits.load(std::sync::atomic::Ordering::SeqCst)
+        use std::sync::atomic::Ordering::SeqCst;
+        if self.replay_is_served.load(SeqCst) {
+            return self.replay_waits.swap(false, SeqCst);
+        }
+        self.replay_waits.load(SeqCst)
     }
 
     fn candidate_history(&self, ctx: &Context, from: &Commit, to: &Commit) -> Result<Vec<Commit>> {

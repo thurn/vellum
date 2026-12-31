@@ -157,6 +157,40 @@ fn named_checks_answer_with_only_their_states() {
     assert_eq!(hub.send("GET", unnamed, None, false).0, 400);
 }
 
+/// A sweep of deferred checks asks this about a family with hundreds of thousands of checks.
+#[test]
+fn a_family_answers_with_only_its_checks_that_are_not_on() {
+    let hub = TestHub::start("not-on");
+    for name in ["rust:a", "rust:b", "rust:c", "rust:d"] {
+        list_check(&hub, name, "rust");
+    }
+    list_check(&hub, "script:a", "script");
+    hub.conn
+        .lock()
+        .unwrap()
+        .execute_batch(
+            "UPDATE checks SET state = 'off' WHERE name IN ('rust:b', 'script:a');
+             UPDATE checks SET state = 'uncached' WHERE name = 'rust:d';",
+        )
+        .unwrap();
+    let read = |more: &str| {
+        let path = format!("/checks/stats?family=rust&limit=10&area=&not_on=1{more}");
+        let (code, value) = hub.send("GET", &path, None, false);
+        assert_eq!(code, 200);
+        let page: CheckStatsPage = serde_json::from_value(value).unwrap();
+        assert_eq!(page.next_after, None);
+        page.reply
+            .checks
+            .into_iter()
+            .map(|row| (row.check.as_str().to_owned(), row.state))
+            .collect::<Vec<_>>()
+    };
+    let off = ("rust:b".to_owned(), CheckState::Off);
+    let uncached = ("rust:d".to_owned(), CheckState::Uncached);
+    assert_eq!(read(""), [off, uncached.clone()]);
+    assert_eq!(read("&after=rust:b"), [uncached]);
+}
+
 #[test]
 fn a_gate_without_area_counts_batches_two_cost_pages_under_the_same_byte_limit() {
     use ignite_core::protocol::hub::{CHECK_COST_PAGE_SIZE, CHECK_STATS_PAGE_SIZE};

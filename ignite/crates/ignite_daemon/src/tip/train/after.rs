@@ -57,6 +57,7 @@
 //!   rounds as trains leave it, even after `master` has moved.
 
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
+use std::sync::atomic::Ordering;
 use std::time::Duration;
 
 use ignite_core::config::Os;
@@ -289,6 +290,8 @@ impl TipVerifier {
         let earlier = self.master_at_start.replace(master.clone());
         self.listed.clear();
         self.own_outputs.clear();
+        // A sweep with nothing left to run still files the failures of one that gave up its tree.
+        self.gave_tree.store(false, Ordering::SeqCst);
         let coverage = ctx.hub.tip_coverage()?;
         let scope = Scope::new(ctx, self, master, master, &coverage)?;
         // A sweep that went back to an earlier `master` did so to list, so it postpones nothing.
@@ -322,9 +325,9 @@ impl TipVerifier {
         let missing = left_out(ctx, &host, &listing);
         if !missing.is_empty() {
             eprintln!(
-                "ignite: the sweep of {master} runs no check of {}, which this machine could \
-                 not list",
-                missing.join(", ")
+                "ignite: the sweep of {master} runs no check of these families, which this \
+                 machine could not list: {}",
+                missing.join("; ")
             );
         }
         sweep_scope(ctx, self, platform, &mut listing);
@@ -397,7 +400,9 @@ impl TipVerifier {
             if let Some(by) = self.train_waiting(ctx) {
                 return Ok(TipOutcome::Superseded { by });
             }
-            if self.work.replay_waits() {
+            // The tree this sweep gave up may already have ended the replay's wait, so asking
+            // whether one waits is not enough.
+            if self.gave_tree.load(Ordering::SeqCst) || self.work.replay_waits() {
                 return Ok(TipOutcome::Swept {
                     ran: tally.ran,
                     failed: Vec::new(),
@@ -584,17 +589,20 @@ fn sweep_scope(ctx: &Context, verifier: &TipVerifier, platform: Option<Os>, list
 }
 
 /// The portable families that `host` runs and has no check of, because neither a kept listing nor
-/// one made here answered for them.
-fn left_out<'a>(ctx: &Context, host: &str, listing: &'a TipSet) -> Vec<&'a str> {
+/// one made here answered for them, each with the first reason given.
+fn left_out(ctx: &Context, host: &str, listing: &TipSet) -> Vec<String> {
     let listed: HashSet<&str> = listing.checks.iter().map(|c| c.family.as_str()).collect();
-    let missing: BTreeSet<&str> = listing
-        .unlisted
-        .iter()
-        .filter(|gap| gap.platforms.is_empty() && runs_on(ctx, host, &gap.family))
-        .map(|gap| gap.family.as_str())
-        .filter(|family| !listed.contains(family))
-        .collect();
-    missing.into_iter().collect()
+    let mut missing: BTreeMap<&str, &str> = BTreeMap::new();
+    for gap in &listing.unlisted {
+        let ours = gap.platforms.is_empty() && runs_on(ctx, host, &gap.family);
+        if ours && !listed.contains(gap.family.as_str()) {
+            missing.entry(&gap.family).or_insert(&gap.message);
+        }
+    }
+    missing
+        .into_iter()
+        .map(|(family, why)| format!("{family} ({})", why.lines().next().unwrap_or_default()))
+        .collect()
 }
 
 /// Whether `check` is a portable check that `host` sweeps as a `[train] helpers` machine.

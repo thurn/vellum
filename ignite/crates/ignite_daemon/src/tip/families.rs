@@ -193,9 +193,6 @@ struct Round<'a> {
     own_stopped: AtomicBool,
     /// The commit that ended the round, or the error reading `staging` after promotion.
     ended: Mutex<Option<Result<Commit>>>,
-    /// Set once a [`RunPhase::Deferred`] sweep has given up its landing tree to a replay (see
-    /// [`Round::gives_tree_to_replay`]).
-    gave_tree: AtomicBool,
     /// Set once a required check fails before `master` moves, so no worker starts another
     /// family on a tip that can no longer promote.
     failed_required: AtomicBool,
@@ -439,11 +436,11 @@ impl Round<'_> {
         if !self.phase.yields() {
             return false;
         }
-        if self.gave_tree.load(Ordering::SeqCst) {
+        if self.verifier.gave_tree.load(Ordering::SeqCst) {
             return true;
         }
         let gives = self.verifier.work.replay_waits();
-        if gives && !self.gave_tree.swap(true, Ordering::SeqCst) {
+        if gives && !self.verifier.gave_tree.swap(true, Ordering::SeqCst) {
             eprintln!(
                 "ignite: the deferred checks at {} give their landing tree to a waiting replay",
                 self.tip
@@ -594,7 +591,8 @@ impl Round<'_> {
             }) {
                 Ok(tree) => tree.as_ref().map(BatchTree::id),
                 Err(error) => {
-                    if lock(&self.ended).is_some() || self.gave_tree.load(Ordering::SeqCst) {
+                    if lock(&self.ended).is_some() || self.verifier.gave_tree.load(Ordering::SeqCst)
+                    {
                         return Vec::new();
                     }
                     return super::work::not_run(
@@ -928,6 +926,7 @@ impl TipVerifier {
         if phase == RunPhase::Train {
             self.publish_portable(ctx, &queue, to_run);
         }
+        self.gave_tree.store(false, Ordering::SeqCst);
         let families = queue.iter().map(|(family, _)| family.clone()).collect();
         let round = Round {
             verifier: self,
@@ -953,7 +952,6 @@ impl TipVerifier {
             activity: crate::steps::current(),
             own_stopped: AtomicBool::new(false),
             ended: Mutex::new(None),
-            gave_tree: AtomicBool::new(false),
             failed_required: AtomicBool::new(false),
             failing: Mutex::new(Failing::default()),
             runs: Mutex::new(Vec::new()),

@@ -121,6 +121,12 @@ pub trait CheckHistory: Send + Sync {
     /// `GET /checks/fix-outcomes?outcome=product`.
     fn product_fixes(&self) -> Result<Vec<CheckFix>>;
 
+    /// The records of `family`'s checks that are switched off or not reused. An older hub also
+    /// sends those that are switched on, so read each record's state. A check left out is on.
+    fn not_on(&self, family: &str) -> Result<CheckStatsReply> {
+        self.stats_in(family, &[String::new()])
+    }
+
     /// [`CheckHistory::stats`] with each check's runs and failures in `areas` only, or in every
     /// area when `areas` is empty. The family's failure rate still counts every area. The gate
     /// scores a check by the areas its change touches, and the `rust` family's record in every
@@ -418,6 +424,10 @@ impl CheckHistory for HubHistory {
         })
     }
 
+    fn not_on(&self, family: &str) -> Result<CheckStatsReply> {
+        read_not_on(family, |path| self.get(&format!("{}{path}", self.base)))
+    }
+
     fn stats_by(
         &self,
         family: &str,
@@ -491,6 +501,17 @@ pub(crate) fn read_by(
             Err(_) if deadline.remaining().is_none() => Err(spent()),
             Err(error) => Err(error),
         }
+    })
+}
+
+/// Reads the checks of `family` that are not switched on (see [`CheckHistory::not_on`]). It asks
+/// for no area counts either, which keeps the pages small on a hub that ignores `not_on`.
+pub(crate) fn read_not_on(
+    family: &str,
+    get: impl Fn(&str) -> Result<CheckStatsPage>,
+) -> Result<CheckStatsReply> {
+    read_stats(family, &[String::new()], None, |path| {
+        get(&format!("{path}&not_on=1"))
     })
 }
 
@@ -654,6 +675,31 @@ mod tests {
             .collect::<Vec<_>>();
         let scored = stats_of(&history, ["replay"].into_iter(), &areas, None);
         assert_eq!(scored.get("replay"), Some(&reply));
+    }
+
+    /// `client-interface` has 498,000 checks, of which three were switched off on December 30,
+    /// 2026. Reading them all took 16 pages.
+    #[test]
+    fn a_familys_states_are_asked_for_without_the_checks_that_are_on() {
+        let asked = std::cell::RefCell::new(Vec::new());
+        let reply = read_not_on("client-interface", |path| {
+            asked.borrow_mut().push(path.to_owned());
+            Ok(CheckStatsPage {
+                reply: CheckStatsReply {
+                    family: "client-interface".to_owned(),
+                    family_rate: 0.0,
+                    runs: None,
+                    checks: Vec::new(),
+                    startup_billions: None,
+                    startup_cpu_s: None,
+                },
+                next_after: None,
+            })
+        });
+        assert!(reply.unwrap().checks.is_empty());
+        let asked = asked.into_inner();
+        assert_eq!(asked.len(), 1, "{asked:?}");
+        assert!(asked[0].ends_with("&not_on=1"), "{asked:?}");
     }
 
     /// Serves each request with `answer` and collects the paths asked for.

@@ -41,6 +41,28 @@ pub fn state(conn: &Connection, check: &str) -> Result<Option<CheckState>> {
     text.as_deref().map(state_from).transpose()
 }
 
+/// A page of `family`'s checks that are not switched on, by name strictly after `after`, with
+/// one row more than `limit` when there are more.
+pub fn not_on(
+    conn: &Connection,
+    family: &str,
+    after: &str,
+    limit: usize,
+) -> Result<Vec<(CheckName, CheckState)>> {
+    conn.prepare(
+        "SELECT name, state FROM checks
+         WHERE family = ?1 AND state <> 'on' AND name > ?2 ORDER BY name LIMIT ?3",
+    )?
+    .query_map(params![family, after, limit as i64 + 1], |row| {
+        Ok((row.get::<_, String>(0)?, row.get::<_, String>(1)?))
+    })?
+    .map(|row| {
+        let (name, state) = row?;
+        Ok((parse("check name", &name)?, state_from(&state)?))
+    })
+    .collect()
+}
+
 /// Sets the check's state and records who did it. Returns the state it had before, or `None`
 /// (writing nothing) if there is no such check. A check already in that state is left alone and
 /// nothing is recorded. Run it in a transaction when something else, such as a comment on the

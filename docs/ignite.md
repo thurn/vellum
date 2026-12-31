@@ -7045,6 +7045,13 @@ generation it has passed.
   finished the batches under way first, and landings on one machine waited 261
   minutes for a tree in a day. A round that verifies a train keeps its tree,
   because the train waits for it.
+- A sweep that gave up its tree also ends without searching for the culprits of
+  the failures it found. The next sweep reads them from the result cache and
+  searches then. Until December 30, 2026 the sweep asked again whether a replay
+  waited, and the tree it had just freed had ended that wait. That evening a
+  sweep on jarvis gave up its tree at 7:27 PM Pacific, then rebuilt the client
+  for over 15 minutes to search for one culprit, with about 667,000 checks owed
+  at its start.
 - A sweep first looks for a landing tree that leaves another one free. After 5
   minutes it takes the last free tree, or stops an idle audit that holds one,
   unless a replay waits for a tree. It takes no tree from a landing, and it
@@ -7062,6 +7069,16 @@ generation it has passed.
   one core for 20 minutes after it reached a large family, until the daemon
   ended the round because it made no progress. `oracle` and four other families
   were over 24 hours without a verdict at the time.
+- After it lists a family, a round asks the hub which of its checks are switched
+  off or not reused (`GET /checks/stats?not_on=1`), and a family for which that
+  read fails is left out of the round. A sweep's log names each family it left
+  out and why. Until December 30, 2026 the round read the state of every check,
+  32,768 to a page. For the 498,000 checks of `client-interface` that is 16
+  pages, and that evening a page took 15 to 26 seconds on multivac, where a
+  request may take 30, so one slower page drops the family. A sweep there had
+  left the family out at 6:33 PM Pacific and its log gave no reason, while the
+  family had gone over 24 hours without a verdict. Three of its checks were
+  switched off.
 - A tip round lists before `master` moves and runs its checks with the commands
   that listing resolved, though a run after the move is recorded in the
   `tipafter` stage. A family whose `list` or `run` names `{stage}` keys its

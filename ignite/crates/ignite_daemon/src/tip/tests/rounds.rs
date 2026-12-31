@@ -568,7 +568,7 @@ fn both_platforms_start_the_successor_while_the_failed_round_is_running() {
     );
 }
 
-fn store_pass(ctx: &Context, key: &ResultKey) {
+pub(super) fn store_pass(ctx: &Context, key: &ResultKey) {
     ctx.hub
         .store(&[NewResult {
             key: key.clone(),
