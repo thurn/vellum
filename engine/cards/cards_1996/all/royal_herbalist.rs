@@ -19,5 +19,34 @@ pub static CARD: CardDef = Printed::RoyalHerbalist
 pub mod scenarios {
     use crate::prelude::*;
 
-    pub const SCENARIOS: &[Scenario] = &[];
+    pub const SCENARIOS: &[Scenario] = &[
+        // Each activation is paid on its own, and the second takes the last card.
+        Scenario::new("Royal Herbalist pays for two activations with the last two cards")
+            .battlefield(
+                P0,
+                &[
+                    Card::RoyalHerbalist,
+                    Card::Plains,
+                    Card::Plains,
+                    Card::Plains,
+                    Card::Plains,
+                    Card::Plains,
+                    Card::Plains,
+                ],
+            )
+            .library(P0, &[Card::Island; 2])
+            // A land to play, so that the player is given priority.
+            .hand(P0, &[Card::Island])
+            .actions(&[
+                ME.activates(Card::RoyalHerbalist, 0),
+                ME.activates(Card::RoyalHerbalist, 0),
+                ME.has_cards(Zone::Library, 0),
+                ME.has_cards(Zone::Exile, 2),
+                Resolve,
+                Resolve,
+                ME.life(22),
+                // Two Plains are still untapped: only the empty library stops this.
+                ME.can_activate(Card::RoyalHerbalist, false),
+            ]),
+    ];
 }
