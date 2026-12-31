@@ -163,8 +163,11 @@ impl<L: Layout> Landed<L> {
         let prompt = Prompt::ignore_die(self.player);
         let mut d = Decision::options(chooser, DecisionKind::Mode, options, prompt);
         // The prompt points at the permanent that says to ignore a die, if it is still there.
-        let s = game.state();
-        if let Some(&slot) = s.battlefield().iter().find(|&&slot| s.card(slot) == source) {
+        let (s, t) = (game.state(), game.table);
+        let says_so = |&&slot: &&L::Slot| {
+            s.controller(slot) == chooser && s.definition(slot).record(t).0 == source
+        };
+        if let Some(&slot) = s.battlefield().iter().find(says_so) {
             d = d.about(Bitboard::single(slot));
         }
         let chosen = replacement::answer(game.state, game.sink, &d)?;
