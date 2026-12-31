@@ -66,9 +66,8 @@ pub(crate) fn may_replace_token_entry<L: Layout>(
         || (s.battlefield().iter())
             .filter(|&&p| may_replace(s, t, p, ReplacementKind::Entry))
             .flat_map(|&p| statics_unread(s, t, p))
-            .any(|(_, _, r)| match r.replaces {
-                Replaced::Enters { objects, .. } => !refuses_tokens(objects),
-                _ => true,
+            .any(|(_, _, r)| {
+                !matches!(r.replaces, Replaced::Enters { objects, .. } if refuses_tokens(objects))
             })
 }
 
