@@ -27,14 +27,13 @@ their comments, `just code outline <file>` lists a vocabulary file's entries, an
    `just card check "<name>" --no-oracles`, then `just card check "<name>"`.
    Read the `generated` and `oracles` lines.
    Follow "Checking coverage" and "Recording rulings" below.
-5. A new card or scenario adds client recordings. Skip this step for a card whose
-   `// Provisional` line says `ui`, because the corpus leaves it out. For any other, run
-   `just client corpus --update <card>/`, with several cards if you wrote
-   several, and commit the change to `data/client/corpus.txt`. `<card>` is the name
-   of the card's file with hyphens, such as `vincent-valentine/`. A card with no
-   name there fails `client-source:corpus-cards` at landing. A new signature on
-   a card that has names fails `client-corpus-coverage`, which often runs only
-   after the landing.
+5. The interface corpus guards only the cards that `data/client/corpus.txt` names.
+   Run `just client corpus --update <card>/` and commit the file in two cases: the
+   card is already named there and you changed its recordings, or it shows a new
+   kind of prompt, state or effect. `<card>` is the name of the card's file with
+   hyphens, such as `vincent-valentine/`. A new signature on a named card fails
+   `client-corpus-coverage`, which often runs only after the landing. Every other
+   card needs no name: the nightly sweep tests a sample of them.
 
 **Stop rules for the drafted tier.** Hand the card back as a `composed` ticket if
 a surviving mutant needs a scenario, a clause needs vocabulary that Vellum

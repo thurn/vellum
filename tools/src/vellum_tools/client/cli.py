@@ -375,7 +375,8 @@ def run_shared_client(command: str) -> Callable[[argparse.Namespace], int]:
         if command != "corpus":
             return launch_program("client", checked, shared=True).returncode
         with tempfile.TemporaryDirectory(prefix="client-corpus-") as scratch:
-            arguments = corpus.update_arguments(checked, Path(scratch))
+            prefixed = bool(corpus_names.card_selection(checked))
+            arguments = corpus.update_arguments(checked, Path(scratch), prefixed)
             return launch_program("client", arguments, shared=True).returncode
 
     return run

@@ -1,12 +1,11 @@
 """Record and check card spec moments one set crate at a time.
 
-A card file that `just card ingest` wrote and nobody has read (a draft, `card_ingest.marker`) has
-its recordings checked once, by ingest's `ui` step, and never named in `data/client/corpus.txt`:
-at about six recordings a card, adding every draft's would multiply what each rerun of the
-interface checks costs. So `--update` leaves drafts' recordings out, a sweep does not report them
-as missing, and each part sweeps only one draft in eight (`sampled`). Any other card whose
-`// Provisional` line says `ui` or `sampled` is treated as a draft here
-(`provisional.outside_corpus`).
+`data/client/corpus.txt` alone decides which cards the interface corpus guards. A card that the
+file names is recorded and compared. Every other card is a sampled card: a landing does not record
+it, each part of the nightly sweep takes one in eight (`sampled`), a fault in one still fails, and
+a signature that the corpus lacks is not reported. No card needs a name. A change that brings a new
+kind of prompt, state or effect adds its recording with `just client corpus --update <prefix>`, and
+an update without a prefix refreshes only the cards that the file already names.
 """
 
 from __future__ import annotations
@@ -26,14 +25,14 @@ from dataclasses import asdict, dataclass, replace
 from itertools import groupby
 from pathlib import Path
 
-from .. import card_files, paths, progress, provisional, system
+from .. import card_files, paths, progress, system
 from ..ignite.script import slug
 from . import pack
 from . import paths as client_paths
 
 CRATES: Path = paths.ENGINE / "cards"
 UPDATE = "just client corpus --update"
-UNRECORDED = "data/unrecorded-cards.json"
+CORPUS = "data/client/corpus.txt"
 # These inputs affect every part, along with every card crate under `engine/cards`: each part is
 # checked against a baseline pack recorded from the whole catalog, so a card in one crate can
 # change the verdict of another crate's part.
@@ -54,12 +53,10 @@ SHARED = (
     "tools/src/vellum_tools/client/corpus.py",
     "tools/src/vellum_tools/client/pack.py",
     "tools/src/vellum_tools/card_files.py",
-    "tools/src/vellum_tools/card_ingest/marker.py",
-    "tools/src/vellum_tools/provisional.py",
     "tools/src/vellum_tools/ignite/script.py",
 )
-# A part sweeps one draft in this many (`sampled`).
-DRAFT_SAMPLE = 8
+# A part sweeps one in this many of the cards that the corpus does not name (`sampled`).
+SAMPLE = 8
 # Amortize recorder and inspector startup across roughly a hundred recordings.
 _SWEEP_CHUNK = 16
 
@@ -103,11 +100,11 @@ class Sweep:
 
 
 def sampled(part: Part, name: str) -> bool:
-    """Whether `part` sweeps the draft `name`. A part's digest changes with any shared input, so
-    each change sweeps a different eighth of the drafts, and the choice needs no clock.
+    """Whether `part` sweeps the unnamed card `name`. A part's digest changes with any shared
+    input, so each change sweeps a different eighth of those cards, and the choice needs no clock.
     """
     key = f"{part.digest}\0{name}".encode()
-    return int(hashlib.sha256(key).hexdigest(), 16) % DRAFT_SAMPLE == 0
+    return int(hashlib.sha256(key).hexdigest(), 16) % SAMPLE == 0
 
 
 def recorded_card(recording: str) -> str:
@@ -115,11 +112,16 @@ def recorded_card(recording: str) -> str:
     return recording.split("/", 1)[0]
 
 
-def without_drafts(result: Sweep, drafted: set[str]) -> Sweep:
-    """`result` without the missing signatures of drafts' recordings, which the corpus never
-    names. Their faults stay: a fault in a sampled draft fails the part."""
+def named_cards(listed: str) -> set[str]:
+    """The slugs of the cards that `listed`, the text of `corpus.txt`, names a recording of."""
+    return {recorded_card(line) for line in listed.splitlines() if "/" in line}
+
+
+def without_unnamed(result: Sweep, unnamed: set[str]) -> Sweep:
+    """`result` without the missing signatures of the cards that the corpus does not name. Their
+    faults stay: a fault in a sampled card fails the part."""
     return Sweep(
-        missing=[m for m in result.missing if recorded_card(m) not in drafted],
+        missing=[m for m in result.missing if recorded_card(m) not in unnamed],
         faults=result.faults,
         tests=result.tests,
         recordings=result.recordings,
@@ -127,22 +129,21 @@ def without_drafts(result: Sweep, drafted: set[str]) -> Sweep:
 
 
 def left_out() -> set[str]:
-    """The slugs of the cards whose recordings the corpus never names: the drafts nobody has
-    read, and the provisional cards that keep theirs out."""
-    return {
-        slug(name)
-        for name, path in card_files.implemented().items()
-        if provisional.outside_corpus(path)
-    }
+    """The slugs that an update without a prefix leaves out: the cards that the corpus does not
+    name. A fixture with the same name as such a card stays."""
+    listed = (paths.REPO / CORPUS).read_text(encoding="utf-8")
+    fixtures = {line for line in listed.splitlines() if "/" not in line}
+    cards = {slug(name) for name in card_files.implemented()}
+    return cards - named_cards(listed) - fixtures
 
 
-def update_arguments(arguments: list[str], scratch: Path) -> list[str]:
-    """`arguments` of `just client corpus`, with `--without` naming a file in `scratch` of the
-    drafts' slugs when they ask for `--update`, so the corpus names no draft's recording.
+def update_arguments(arguments: list[str], scratch: Path, prefixed: bool) -> list[str]:
+    """`arguments` of `just client corpus`. An `--update` that is not `prefixed` gets `--without`,
+    naming a file in `scratch` of the cards that the corpus does not name, so that it adds none.
     """
-    if "--update" not in arguments:
+    if prefixed or "--update" not in arguments:
         return arguments
-    listed = scratch / "drafts.txt"
+    listed = scratch / "unnamed.txt"
     listed.write_text(
         "".join(f"{each}\n" for each in sorted(left_out())),
         encoding="utf-8",
@@ -452,12 +453,12 @@ def _baseline(
 
 @dataclass(frozen=True)
 class Cards:
-    """The implemented cards by crate: those an agent wrote or read (audited), and those whose
-    recordings the corpus leaves out (`left_out`), with the latter's slugs."""
+    """The implemented cards by crate: those `corpus.txt` names, and the others, which are only
+    sampled, with the others' slugs."""
 
-    audited: dict[str, list[str]]
-    drafts: dict[str, list[str]]
-    drafted: set[str]
+    named: dict[str, list[str]]
+    others: dict[str, list[str]]
+    unnamed: set[str]
 
 
 def cards_by_crate(crates: set[str] | None = None) -> Cards:
@@ -467,57 +468,15 @@ def cards_by_crate(crates: set[str] | None = None) -> Cards:
         if crates is None
         else card_files.implemented(crates=crates)
     )
+    named = named_cards((paths.REPO / CORPUS).read_text(encoding="utf-8"))
     for name, path in implemented.items():
         crate = path.parent.parent.name
-        if not provisional.outside_corpus(path):
-            found.audited.setdefault(crate, []).append(name)
+        if slug(name) in named:
+            found.named.setdefault(crate, []).append(name)
         else:
-            found.drafts.setdefault(crate, []).append(name)
-            found.drafted.add(slug(name))
+            found.others.setdefault(crate, []).append(name)
+            found.unnamed.add(slug(name))
     return found
-
-
-def unnamed_cards(listed: str, unrecorded: Iterable[str]) -> list[str]:
-    """The audited cards that `listed`, the text of `corpus.txt`, holds no name of, and the cards
-    it names although the corpus leaves them out (`left_out`), each with the remedy.
-
-    A new card, or a draft whose provisional line was deleted, needs names in the corpus. The check
-    that compares signatures needs a recorder, so a landing often leaves it to a release train.
-    This one reads only text, so it cannot tell that a card's scenarios record nothing:
-    `unrecorded` (`UNRECORDED`) names those cards, and one that has a name does not belong there.
-    """
-    named = {recorded_card(line) for line in listed.splitlines() if "/" in line}
-    found = cards_by_crate()
-    skipped = set(unrecorded)
-    problems = [
-        f"{UNRECORDED} lists {name}, which has a recording in data/client/corpus.txt"
-        for name in sorted(skipped)
-        if slug(name) in named
-    ]
-    problems += [
-        f"data/client/corpus.txt names recordings of {card}/, a card the corpus leaves out "
-        f"because its `// Provisional` line says `unread`, `ui` or `sampled`. Delete those lines."
-        for card in sorted(named & found.drafted)
-    ]
-    unnamed = [
-        (crate, name)
-        for crate, names in sorted(found.audited.items())
-        for name in sorted(names)
-        if slug(name) not in named and name not in skipped
-    ]
-    if not unnamed:
-        return problems
-    prefixes = " ".join(f"{slug(name)}/" for _, name in unnamed)
-    return [
-        *problems,
-        *(
-            f"{name} ({crate}) has no recording in data/client/corpus.txt"
-            for crate, name in unnamed
-        ),
-        f"Run `{UPDATE} {prefixes}`. For a card nobody has read, whose `// Provisional` line a "
-        f"mechanical edit deleted, put that line back instead. If the command prints no recording "
-        f"of a card, add the card to {UNRECORDED}.",
-    ]
 
 
 def chunks(cards: list[str]) -> list[list[str]]:
@@ -636,7 +595,7 @@ def sweep(
 ) -> Iterable[tuple[Part, Sweep]]:
     """Yield each completed part, keeping its verdict for a resumed sweep of the same sources.
 
-    A part records its selected cards, or its whole crate's audited cards and sampled drafts.
+    A part records its selected cards, or its whole crate's named cards and a sample of the rest.
     A result is saved under the sources alone, because two checkouts of the same sources build
     different bytes, so a program older than its sources stops the sweep before it saves one.
     """
@@ -649,11 +608,11 @@ def sweep(
             kept = client_paths.cache() / f"corpus-{part.digest}.json"
             if found is None:
                 found = cards_by_crate()
-            drafted = found.drafted
+            unnamed = found.unnamed
             if kept.is_file():
                 progress.say(f"{part.crate} (cached)")
                 result = Sweep(**json.loads(kept.read_text(encoding="utf-8")))
-                yield part, without_drafts(result, drafted)
+                yield part, without_unnamed(result, unnamed)
                 continue
             if signatures is None:
                 for program in (inspector, recorder):
@@ -665,16 +624,16 @@ def sweep(
                 # A whole sweep takes hours, and the cache is pruned hourly.
                 signatures = baseline(inspector, recorder, Path(temp), keep_local=True)
             if part.cards is None:
-                cards = found.audited.get(part.crate, []) + [
+                cards = found.named.get(part.crate, []) + [
                     name
-                    for name in found.drafts.get(part.crate, [])
+                    for name in found.others.get(part.crate, [])
                     if sampled(part, name)
                 ]
             else:
                 cards = list(part.cards)
             result = _inspect_part(part, cards, signatures, inspector, recorder, kept)
             progress.say(f"{part.crate}: {result.tests} tests")
-            yield part, without_drafts(result, drafted)
+            yield part, without_unnamed(result, unnamed)
 
 
 def _coverage_signatures(inspector: Path, selected: Path, signatures: Path) -> Sweep:
@@ -704,8 +663,8 @@ def coverage(
     """Yield each crate's recordings whose signatures the corpus lacks.
 
     This is the landing gate's half of the sweep: it computes signatures and never runs the
-    interface replay, so interface faults stay in the daily sweep. It records only audited
-    cards: the corpus never names a draft's recording.
+    interface replay, so interface faults stay in the daily sweep. It records only the cards that
+    the corpus names.
 
     Each crate is recorded and compared by itself, so its verdict is out before the next crate
     is recorded, and a rerun of the crates that failed selects the same packs and reuses their
@@ -721,7 +680,7 @@ def coverage(
         )
         for line in unmade:
             progress.say(f"left out of the baseline: {line}")
-        cards = cards_by_crate(set(crate_list)).audited
+        cards = cards_by_crate(set(crate_list)).named
         for crate in crate_list:
             names = sorted(cards.get(crate, ()))
             # `record --cards` with no name would record nothing this crate owns.
@@ -737,15 +696,6 @@ def coverage(
                 notes = [f"left out of the baseline: {line}" for line in unmade]
                 result = replace(result, faults=[*result.faults, *notes])
             yield crate, result
-
-
-def unrecorded_among(missing: list[str]) -> list[str]:
-    """The cards of the `missing` recordings that `data/client/corpus.txt` names no recording of.
-    The corpus does name the others, so theirs is a signature it lacks: one that changed, or a
-    scenario that is new."""
-    listed = (paths.REPO / "data/client/corpus.txt").read_text(encoding="utf-8")
-    named = {recorded_card(line) for line in listed.splitlines() if "/" in line}
-    return sorted({recorded_card(m) for m in missing if "/" in m} - named)
 
 
 def run(arguments: list[str], inspector: Path, recorder: Path) -> int:

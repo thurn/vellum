@@ -546,12 +546,12 @@ lines simply disappeared:
   for this reason only when a landing changes that card's definition, and
   otherwise reports it. Nothing is lost, because the check works the gaps out
   afresh each time it runs.
-- The interface corpus (`tools/src/vellum_tools/client/corpus.py`) expects
-  recordings of every card without the line. About six recordings for each of
-  30,000 cards would make each run far too expensive. After the change, a card
-  is in the corpus because `data/client/corpus.txt` names it, which happens when
-  it shows a new kind of prompt, state or effect. All other cards are sampled at
-  night, one in eight, as cards marked `sampled` are today.
+- The interface corpus (`tools/src/vellum_tools/client/corpus.py`) is decided by
+  `data/client/corpus.txt` alone, not by the line. Expecting recordings of every
+  finished card would make each run far too expensive: about six recordings for
+  each of 30,000 cards. A card is in the corpus because the file names it, which
+  happens when it shows a new kind of prompt, state or effect. All other cards
+  are sampled at night, one in eight.
 
 Both changes land before the first batch does. On day 31 a last ticket confirms
 that no line is left, and removes the tools that write it

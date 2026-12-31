@@ -18,9 +18,10 @@ What reads the line, besides the readers of `unread`:
 
 - `card-scenarios` (`ignite/card_scenarios.py`) passes a card with the debt `proof` whose
   scenarios show too little, and still fails one whose scenarios fail.
-- The interface corpus (`client/corpus.py`) leaves out the recordings of a card with `unread` or
-  `ui`, and those of a card with the note `sampled`: someone looked at its moments, and the
-  nightly sweep goes on testing one such card in eight.
+
+The interface corpus does not read the line: `data/client/corpus.txt` alone says which cards it
+guards (`client/corpus.py`). The note `sampled` records that someone looked at a card's moments
+and left it out of that file.
 
 This module imports nothing of the package, so that a check that reads the line has it as its
 only new input.
@@ -42,7 +43,7 @@ ORACLE_GAP = "oracle-gap"
 NO_ORACLE = "no-oracle"
 RULINGS = "rulings"
 UI = "ui"
-# Not a debt: the card's moments were looked at, and its recordings stay out of the corpus.
+# Not a debt: the card's moments were looked at, and the card was not added to the corpus.
 SAMPLED = "sampled"
 DEBTS: dict[str, str] = {
     UNREAD: "`just card ingest` wrote the file and nobody has read it",
@@ -119,8 +120,3 @@ def stamp(text: str, debts: Iterable[str], fresh: bool = False) -> str:
     )
     line = f"// Provisional ({named}): `just set debt` says what is left to settle.\n"
     return head + end + line + rest
-
-
-def outside_corpus(path: Path) -> bool:
-    """Whether the interface corpus leaves out the recordings of the card in this file."""
-    return bool({UNREAD, UI, SAMPLED} & set(read(path)))

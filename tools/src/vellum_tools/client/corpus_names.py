@@ -11,7 +11,7 @@ import json
 import sys
 from collections.abc import Iterator
 
-from .. import card_files, card_store, paths, store_cards, system
+from .. import card_files, card_store, store_cards, system
 from ..ignite.script import slug
 from . import corpus
 from . import paths as client_paths
@@ -127,28 +127,12 @@ def checked(arguments: list[str]) -> list[str]:
 
 def _refusal() -> str:
     """Why a cloud session does not record the whole catalog, with the prefixes that the text of
-    `corpus.txt` shows to be missing or stale."""
+    `corpus.txt` shows to be stale."""
     listed = _listed()
-    named = {corpus.recorded_card(line) for line in listed if "/" in line}
-    unrecorded = paths.REPO / corpus.UNRECORDED
-    skipped: list[str] = (
-        json.loads(unrecorded.read_text(encoding="utf-8"))["cards"]
-        if unrecorded.is_file()
-        else []
-    )
-    audited = {
-        slug(name): name
-        for names in corpus.cards_by_crate().audited.values()
-        for name in names
-    }
-    wanted = [
-        f"{each}/"
-        for each, name in audited.items()
-        if each not in named and name not in skipped
-    ]
+    named = corpus.named_cards("\n".join(listed))
     cards = {slug(name) for name in card_files.implemented()}
     fixtures = set(_fixtures())
-    wanted += [f"{each}/" for each in named - cards - {_STORY} if not _from_store(each)]
+    wanted = [f"{each}/" for each in named - cards - {_STORY} if not _from_store(each)]
     wanted += [line for line in listed if "/" not in line and line not in fixtures]
     wanted.sort()
     refusal = (
@@ -161,20 +145,6 @@ def _refusal() -> str:
     return f"{refusal}: `{corpus.UPDATE} {' '.join(wanted[:_LISTED])}`{more}"
 
 
-def left_out_only(arguments: list[str]) -> str | None:
-    """Why an update records nothing: every card it names is one the corpus leaves out."""
-    words = [word for _, word in _words(arguments)]
-    if arguments[:1] != ["corpus"] or "--update" not in arguments or not words:
-        return None
-    left = corpus.left_out()
-    if not all(corpus.recorded_card(w) in left and "/" in w for w in words):
-        return None
-    return (
-        f"Recorded nothing: the corpus leaves out {', '.join(words)} (a Phase draft that nobody "
-        "has read, or a provisional card that owes `ui`)."
-    )
-
-
 def prepared(arguments: list[str]) -> list[str] | int:
     """The `corpus` or `describe` command to run, or the exit code of one that stops before
     anything is built, after saying why."""
@@ -183,9 +153,6 @@ def prepared(arguments: list[str]) -> list[str] | int:
     except ValueError as error:
         print(f"just client {arguments[0]}: {error}", file=sys.stderr)
         return 1
-    if nothing := left_out_only(found):
-        print(nothing)
-        return 0
     if found[0] == "corpus" and "--update" in found and not _UNNAMED & set(found):
         if not card_selection(found):
             print("Recording the whole catalog, which takes most of an hour.")
