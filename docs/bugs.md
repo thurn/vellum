@@ -15410,7 +15410,7 @@ was not found and fixed in the same session. Newest first.
 - A Clone cast with two colors of mana that entered as a copy of a creature with
   sunburst entered with no counters, so a 0/0 one died at once. A game records
   the colors spent on a spell whose own card does not read them only when some
-  card counts them as its permanent enters, and that test matched "for each color
-  of mana spent" abilities but not sunburst. It now matches sunburst too. Guard:
-  the scenario "a Clone of the Myr counts the colors spent on the Clone" on
-  Suntouched Myr.
+  card counts them as its permanent enters, and that test matched "for each
+  color of mana spent" abilities but not sunburst. It now matches sunburst too.
+  Guard: the scenario "a Clone of the Myr counts the colors spent on the Clone"
+  on Suntouched Myr.
