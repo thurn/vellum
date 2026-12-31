@@ -1111,6 +1111,12 @@
     "gap": "XMage asks whether to pay {2} before each creature is chosen and pays one creature at a time, while the script chooses the creatures first and then pays once, so XMage leaves a creature tapped."
   },
   {
+    "oracle": "forge",
+    "card": "Mold Demon",
+    "scenario": "generated 2: cast from hand",
+    "gap": "The exporter's \"done\" answer does not decline Forge's unless cost: Forge ends with Mold Demon not sacrificed and no Swamp sacrificed. XMage plays it."
+  },
+  {
     "oracle": "xmage",
     "card": "Mutalith Vortex Beast",
     "scenario": "Each flip is paired with its opponent",
@@ -1241,6 +1247,18 @@
     "card": "Pramikon, Sky Rampart",
     "scenario": "two Pramikons that disagree stop every attack",
     "gap": "Forge asks Pramikon's left or right as a direction of its own, and the harness answers that question only for Vellum's choice of one of two effects, not for the word chosen as a permanent enters. XMage plays the scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Preacher",
+    "scenario": "generated 10: pay exactly for ability 1 on the battlefield",
+    "gap": "The exporter looks for the ability by the Oracle text, which begins \"{T}: For as long as\", and XMage words Preacher's ability as \"{T}: Gain control of target creature\", so the test player finds no such ability. Forge plays it."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Preacher",
+    "scenario": "generated 12: activate 1 then remove source after while-source modify on the battlefield",
+    "gap": "The exporter looks for the ability by the Oracle text, which begins \"{T}: For as long as\", and XMage words Preacher's ability as \"{T}: Gain control of target creature\", so the test player finds no such ability. Forge plays it."
   },
   {
     "oracle": "xmage",

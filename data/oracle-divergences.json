@@ -25296,5 +25296,24 @@
       "'target' in the text of that spell or ability, or the rule for that ",
       "keyword ability, it's not a target.\""
     ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Island of Wak-Wak",
+    "scenario": "generated 22: pay exactly for ability 0 on the battlefield",
+    "reason": [
+      "XMage passes null for the power and the creature's toughness for the ",
+      "toughness to SetBasePowerToughnessTargetEffect, so the base power is ",
+      "never set to 0."
+    ],
+    "code": [
+      "Mage.Sets/src/mage/cards/i/IslandOfWakWak.java#IslandOfWakWakEffect"
+    ],
+    "cr": [
+      "CR 613.4b (https://yawgatog.com/resources/magic-rules/#R6134b): ",
+      "\"Layer 7b: Effects that set power and/or toughness to a specific ",
+      "number or value are applied. Effects that refer to the base power ",
+      "and/or toughness of a creature apply in this layer.\""
+    ]
   }
 ]

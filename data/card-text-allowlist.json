@@ -25948,5 +25948,13 @@
       "card",
       "exiled"
     ]
+  },
+  "Angus Mackenzie": {
+    "reason": "wording",
+    "note": "The extra condition keeps the ability out of the first-strike damage step, which is a combat damage step too, so \"before the combat damage step\" already says it.",
+    "missing": [],
+    "extra": [
+      "first-strike"
+    ]
   }
 }
