@@ -6,7 +6,7 @@
 //! [`Rewrite::MayBeDealtToYou`]: vellum_card::Rewrite::MayBeDealtToYou
 
 use vellum_card::{DamageMatch, Prompt, Purpose, Rewrite};
-use vellum_kernel::{Number as _, UnsignedNumber as _};
+use vellum_kernel::UnsignedNumber as _;
 
 use super::lasting::stored;
 use super::{Candidate, Change, Damage, Key, Prevented, ability_of, redirect_next, shown_of};
