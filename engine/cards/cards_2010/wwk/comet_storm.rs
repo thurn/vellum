@@ -42,7 +42,7 @@ pub mod scenarios {
                 ]),
             Scenario::new("a twice-kicked storm deals X damage to each of three targets")
                 .battlefield(P0, &[Card::Mountain; 7])
-                .battlefield(THEM, &[Card::GrizzlyBears])
+                .battlefield(P1, &[Card::GrizzlyBears])
                 .hand(P0, &[Card::CometStorm])
                 .actions(&[
                     ME.casts(Card::CometStorm),
