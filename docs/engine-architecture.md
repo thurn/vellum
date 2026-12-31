@@ -2661,8 +2661,9 @@ borrows from it or is compared with it.
 A card that is kept out is not written, and the report in `$VELLUM_CACHE/phase/`
 names its outcome and bucket. Adding an entry to an allowlist never helps a card
 pass. A landed card's `card-scenarios` check accepts unproven parts when it owes
-`proof` and still fails on wrong ones, and the interface corpus leaves out the
-recordings of a card that owes `unread` or `ui`. A card that had passed the
+`proof` and still fails on wrong ones. The interface corpus does not read the
+line: it guards the cards that `data/client/corpus.txt` names and samples the
+rest. A card that had passed the
 whole check can't become provisional.
 
 `vellum_engine::coverage`, kept in every build with debug assertions, records

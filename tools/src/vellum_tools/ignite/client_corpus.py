@@ -38,9 +38,9 @@ def verdict(crate: str, sweep: corpus.Sweep) -> str:
 
 
 def _batches(found: corpus.Cards) -> Iterator[tuple[str, str, list[str]]]:
-    """Group the entire inventory so the check names stay put as the draft sample changes."""
-    for crate in sorted(found.audited.keys() | found.drafts.keys()):
-        cards = found.audited.get(crate, []) + found.drafts.get(crate, [])
+    """Group the entire inventory so the check names stay put as the sample changes."""
+    for crate in sorted(found.named.keys() | found.others.keys()):
+        cards = found.named.get(crate, []) + found.others.get(crate, [])
         for index, batch in enumerate(corpus.chunks(cards), 1):
             yield f"{crate}/{index:04d}", crate, batch
 
@@ -48,14 +48,14 @@ def _batches(found: corpus.Cards) -> Iterator[tuple[str, str, list[str]]]:
 def _parts(found: corpus.Cards) -> dict[str, corpus.Part]:
     crates = {
         part.crate: part
-        for part in corpus.parts(found.audited.keys() | found.drafts.keys())
+        for part in corpus.parts(found.named.keys() | found.others.keys())
     }
-    audited = {name for cards in found.audited.values() for name in cards}
+    named = {name for cards in found.named.values() for name in cards}
     parts: dict[str, corpus.Part] = {}
     for check, crate, batch in _batches(found):
         parent = crates[crate]
         cards = tuple(
-            name for name in batch if name in audited or corpus.sampled(parent, name)
+            name for name in batch if name in named or corpus.sampled(parent, name)
         )
         digest = hashlib.sha256(f"{parent.digest}\0{check}".encode()).hexdigest()
         parts[check] = corpus.Part(crate, digest, cards)
@@ -144,11 +144,6 @@ def coverage_main(arguments: list[str], debug: Path) -> int:
                     exe(debug / "record"),
                 ):
                     message = sweep.message()
-                    if new := corpus.unrecorded_among(sweep.missing):
-                        message += (
-                            f"\nThe corpus has no recording of: {', '.join(new[:20])}. "
-                            "Any other card above has one, but not with this signature."
-                        )
                     report(
                         [
                             Result(

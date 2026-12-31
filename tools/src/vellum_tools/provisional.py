@@ -20,9 +20,10 @@ What reads the line, besides the readers of `unread`:
   scenarios show too little, and still fails one whose scenarios fail. It passes a card that
   `data/unproven-cards.txt` names in the same way, so that the tolerance outlasts the line.
   `just set debt --write-unproven` adds the cards with `proof` to that list.
-- The interface corpus (`client/corpus.py`) leaves out the recordings of a card with `unread` or
-  `ui`, and those of a card with the note `sampled`: someone looked at its moments, and the
-  nightly sweep goes on testing one such card in eight.
+
+The interface corpus does not read the line: `data/client/corpus.txt` alone says which cards it
+guards (`client/corpus.py`). The note `sampled` records that someone looked at a card's moments
+and left it out of that file.
 
 This module imports nothing of the package, so that a check that reads the line has it as its
 only new input.
@@ -44,7 +45,7 @@ ORACLE_GAP = "oracle-gap"
 NO_ORACLE = "no-oracle"
 RULINGS = "rulings"
 UI = "ui"
-# Not a debt: the card's moments were looked at, and its recordings stay out of the corpus.
+# Not a debt: the card's moments were looked at, and the card was not added to the corpus.
 SAMPLED = "sampled"
 # The cards whose scenarios may show too little with or without a line: one
 # `<crate>/<set>/<card>` per line, sorted. Whoever proves a card deletes its name.
@@ -132,8 +133,3 @@ def stamp(text: str, debts: Iterable[str], fresh: bool = False) -> str:
     )
     line = f"// Provisional ({named}): `just set debt` says what is left to settle.\n"
     return head + end + line + rest
-
-
-def outside_corpus(path: Path) -> bool:
-    """Whether the interface corpus leaves out the recordings of the card in this file."""
-    return bool({UNREAD, UI, SAMPLED} & set(read(path)))

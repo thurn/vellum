@@ -556,8 +556,7 @@ pub(crate) fn merge_for(
 
 /// Adds the first recording of each card in `available` that `listed` holds no recording of. Every
 /// signature of such a card belongs to an earlier card too, so grouping by signature leaves the card
-/// out. The `corpus-cards` source check needs a name for each card, so that a card added with no
-/// names fails its landing without building a recorder.
+/// out. The corpus guards only the cards it names, so an update of a card has to leave it named.
 fn name_every_card<'a>(
     listed: &mut BTreeSet<String>,
     available: impl IntoIterator<Item = &'a str>,

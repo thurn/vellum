@@ -56,8 +56,8 @@ windows (a name prefix picks one scene, `--phone-only` the phones). After
 changing a rule in `client/crates/game_probe/src/agent/`, run
 `ignite run -- just client rule-sample`. `just client record` builds the corpus
 pack from `data/client/fixtures.json` and card spec moments, and
-`just client corpus --sweep` finds signatures it lacks. `corpus.txt` omits
-unread cards (the nightly sweep samples one in eight).
+`just client corpus --sweep` finds signatures it lacks. `corpus.txt` alone says
+which cards are guarded (the nightly sweep samples one in eight of the rest).
 `ignite test client-completion --all` plays each moment. Run `client-clippy`
 once, after your last edit.
 

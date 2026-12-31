@@ -37,6 +37,16 @@ each group and includes every fixture separately.
 Names contribute their effects on piling and wrapping. Rules text and object,
 ability, decision and session IDs are left out.
 
+## Which cards the corpus guards
+
+`data/client/corpus.txt` alone decides, whatever a card's `// Provisional` line
+says. A card that the file names is recorded and compared. Every other card is
+sampled: the nightly sweep takes one in eight, a fault still fails, and a
+signature that the corpus lacks is not reported. No new card needs an entry. A
+change that brings a new kind of prompt, state or effect adds its recording with
+`just client corpus --update <prefix>`. Without a prefix, the command refreshes
+only the cards that the file already names.
+
 ## Table and feature stories
 
 Use a card scenario to check legal game actions. Use a story beside the

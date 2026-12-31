@@ -249,7 +249,7 @@ def test_a_missing_signature_fails_the_sweep_only_where_nothing_else_reports_it(
 
 
 def a_catalog(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    """Three cards, the last a draft, two fixtures and a corpus that names one card."""
+    """Three cards, two fixtures and a corpus that names one of the cards."""
     data: Path = tmp_path / "data/client"
     data.mkdir(parents=True)
     fixtures = [{"name": "arrow-player"}, {"name": "island-hop"}]
@@ -259,9 +259,6 @@ def a_catalog(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(corpus_names.client_paths, "DATA", data)
     monkeypatch.setattr(corpus.paths, "REPO", tmp_path)
     monkeypatch.setattr(corpus.card_files, "implemented", lambda: cards)
-    monkeypatch.setattr(
-        corpus.provisional, "outside_corpus", lambda path: path.name == "Draft Bear"
-    )
     monkeypatch.setattr(corpus_names, "_from_store", lambda _slug: False)
 
 
@@ -304,18 +301,6 @@ def test_a_name_that_matches_nothing_stops_the_command_before_it_builds(
     assert "did you mean `vincent-valentine/`?" in printed
 
 
-def test_an_update_of_only_left_out_cards_records_nothing(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
-) -> None:
-    a_catalog(tmp_path, monkeypatch)
-    monkeypatch.setattr(cli, "launch_program", pytest.fail)
-    args = argparse.Namespace(arguments=["--update", "draft-bear/"])
-    assert cli.run_shared_client("corpus")(args) == 0
-    assert "Recorded nothing: the corpus leaves out draft-bear/" in (
-        capsys.readouterr().out
-    )
-
-
 def test_a_cloud_update_without_a_name_names_the_prefixes_to_give(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -323,29 +308,117 @@ def test_a_cloud_update_without_a_name_names_the_prefixes_to_give(
     monkeypatch.setattr(corpus_names.system, "in_cloud", lambda: True)
     with pytest.raises(ValueError, match="does not record the whole catalog") as raised:
         corpus_names.checked(["corpus", "--update"])
-    remedy = "`just client corpus --update gone-card/ vincent-valentine/`"
+    remedy = "`just client corpus --update gone-card/`"
     assert remedy in str(raised.value)
 
 
-def test_an_audited_card_needs_a_name_in_the_corpus(
-    monkeypatch: pytest.MonkeyPatch,
+def a_named_and_an_unnamed_card(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    found: corpus.Cards = corpus.Cards(
-        {"cards_a": ["Bear", "Bear Cub"]}, {"cards_a": ["Ant"]}, {"ant"}
+    """A crate of a named card that has a provisional line and forty unnamed cards without one."""
+    listed: Path = tmp_path / "data/client/corpus.txt"
+    listed.parent.mkdir(parents=True)
+    listed.write_text("arrow-player\nnamed-bear/cast\n", encoding="utf-8")
+    crate: Path = tmp_path / "cards_a" / "lea"
+    crate.mkdir(parents=True)
+    files: dict[str, Path] = {}
+    for name in ["Named Bear", *(f"Bear {i}" for i in range(40))]:
+        files[name] = crate / f"{corpus.slug(name)}.rs"
+        line = "// Provisional (unread 0123456789ab, ui): x\n"
+        files[name].write_text(line if name == "Named Bear" else "")
+    monkeypatch.setattr(corpus.paths, "REPO", tmp_path)
+    monkeypatch.setattr(corpus.card_files, "implemented", lambda **_: files)
+    monkeypatch.setattr(corpus.client_paths, "cache", lambda: tmp_path)
+    monkeypatch.setattr(
+        corpus, "baseline", lambda *_, **__: tmp_path / "signatures.bin"
     )
-    monkeypatch.setattr(corpus, "cards_by_crate", lambda: found)
-    problem, remedy = corpus.unnamed_cards("bear-cub/cast\nopening\n", [])
-    assert problem.startswith("Bear (cards_a) has no recording")
-    assert "`just client corpus --update bear/`" in remedy
-    assert corpus.unnamed_cards("bear-cub/cast\nbear/cast\n", []) == []
-    # A card whose scenarios record nothing is listed, until it has a recording.
-    assert corpus.unnamed_cards("bear-cub/cast\n", ["Bear"]) == []
-    [stale] = corpus.unnamed_cards("bear-cub/cast\nbear/cast\n", ["Bear"])
-    assert "lists Bear, which has a recording" in stale
-    [excluded] = corpus.unnamed_cards(
-        "bear-cub/cast\nbear/cast\nant/cast\nant/die\n", []
+
+
+@pytest.mark.parametrize("fault", [False, True])
+def test_the_sweep_compares_named_cards_and_samples_the_others(
+    fault: bool, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    a_named_and_an_unnamed_card(tmp_path, monkeypatch)
+    part = corpus.Part("cards_a", "c" * 64)
+    unnamed = sorted(
+        name
+        for name in (f"Bear {i}" for i in range(40))
+        if corpus.sampled(part, name)
     )
-    assert "names recordings of ant/" in excluded
+    assert 0 < len(unnamed) < 20
+    broke = f"client:{corpus.slug(unnamed[0])}/cast/yours/1x1: broke"
+    recorded: list[tuple[str, ...]] = []
+
+    def record(_: Path, *selection: str) -> Path:
+        recorded.append(selection)
+        return tmp_path / "pack"
+
+    body = {
+        "missing": [f"{corpus.slug(unnamed[0])}/cast", "named-bear/cast"],
+        "faults": [broke] if fault else [],
+        "tests": 2,
+    }
+    monkeypatch.setattr(corpus.pack, "record", record)
+    monkeypatch.setattr(
+        corpus,
+        "inspect",
+        lambda *_: subprocess.CompletedProcess([], 1, json.dumps(body), ""),
+    )
+    monkeypatch.setattr(corpus, "_SWEEP_CHUNK", 100)
+    [(_, result)] = list(corpus.sweep([part], tmp_path, tmp_path))
+    assert recorded == [("--cards", *sorted(["Named Bear", *unnamed]))]
+    assert result.missing == ["named-bear/cast"]
+    assert result.faults == ([broke] if fault else [])
+
+
+def test_another_digest_samples_another_eighth() -> None:
+    names = [f"Bear {i}" for i in range(4000)]
+    first = corpus.Part("cards_a", "a" * 64)
+    second = corpus.Part("cards_a", "b" * 64)
+    chosen = {n for n in names if corpus.sampled(first, n)}
+    assert 400 < len(chosen) < 600
+    assert chosen != {n for n in names if corpus.sampled(second, n)}
+
+
+def test_the_landing_gate_records_only_named_cards(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    a_named_and_an_unnamed_card(tmp_path, monkeypatch)
+    selected: Path = tmp_path / "pack"
+    selected.touch()
+    recorded: list[tuple[str, ...]] = []
+
+    def record(_: Path, *selection: str) -> Path:
+        recorded.append(selection)
+        return selected
+
+    body = {"missing": [], "faults": [], "tests": 0}
+    monkeypatch.setattr(corpus.pack, "record", record)
+    monkeypatch.setattr(
+        corpus,
+        "inspect",
+        lambda *_: subprocess.CompletedProcess([], 0, json.dumps(body), ""),
+    )
+    list(corpus.coverage(["cards_a"], tmp_path, tmp_path))
+    assert recorded == [("--cards", "Named Bear")]
+
+
+def test_an_update_adds_the_cards_of_its_prefixes_and_no_others(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    a_catalog(tmp_path, monkeypatch)
+    with_prefix = ["corpus", "--update", "draft-bear/"]
+    assert corpus.update_arguments(with_prefix, tmp_path, True) == with_prefix
+    listing = ["corpus"]
+    assert corpus.update_arguments(listing, tmp_path, False) == listing
+    # Without a prefix, only the cards that the file names are refreshed.
+    refresh = ["corpus", "--update"]
+    unnamed: Path = tmp_path / "unnamed.txt"
+    assert corpus.update_arguments(refresh, tmp_path, False) == [
+        *refresh,
+        f"--without={unnamed}",
+    ]
+    assert unnamed.read_text() == "draft-bear\nvincent-valentine\n"
 
 
 def test_a_card_change_in_one_crate_invalidates_every_crate(
@@ -610,22 +683,17 @@ def test_coverage_checks_only_the_touched_crates_and_skips_the_replay(
     monkeypatch.setattr(corpus.client_paths, "cache", lambda: tmp_path)
     listed = tmp_path / "data" / "client" / "corpus.txt"
     listed.parent.mkdir(parents=True)
-    listed.write_text("", encoding="utf-8")
+    listed.write_text("spell/old\n", encoding="utf-8")
     monkeypatch.setattr(corpus.paths, "REPO", tmp_path)
     for crate, card in (("cards_a", "spell"), ("cards_b", "other")):
         path = tmp_path / crate / "set" / f"{card}.rs"
         path.parent.mkdir(parents=True)
         path.write_text("", encoding="utf-8")
     name_reads: list[str] = []
-    header_reads: list[str] = []
 
     def name_of(path: Path, _store: object) -> str:
         name_reads.append(path.stem)
         return path.stem.title()
-
-    def outside_corpus(path: Path) -> bool:
-        header_reads.append(path.stem)
-        return False
 
     implemented = corpus.card_files.implemented
     monkeypatch.setattr(
@@ -635,7 +703,6 @@ def test_coverage_checks_only_the_touched_crates_and_skips_the_replay(
         corpus.card_files.card_store, "Store", lambda _path: nullcontext()
     )
     monkeypatch.setattr(corpus.card_files, "name_of", name_of)
-    monkeypatch.setattr(corpus.provisional, "outside_corpus", outside_corpus)
     monkeypatch.setattr(corpus, "inspect", inspect)
     monkeypatch.setattr(
         pack,
@@ -650,12 +717,11 @@ def test_coverage_checks_only_the_touched_crates_and_skips_the_replay(
     assert result["outcome"] == "fail"
     assert "spell/respond" in result["message"]
     assert "just client corpus --update" in result["message"]
-    assert "The corpus has no recording of: spell." in result["message"]
     # The check asks for signatures only, and a crate nobody touched is never recorded.
     assert calls[-1][-1] == "--signatures"
     assert len(calls) == 2
-    # The old gate looked up both cards in the store and opened both headers.
-    assert name_reads == header_reads == ["spell"]
+    # The gate looks up only the cards of the crate it checks.
+    assert name_reads == ["spell"]
 
 
 @pytest.mark.parametrize("change", ["generator", "corpus", "fixture"])
@@ -1114,8 +1180,6 @@ def test_a_recorder_that_dies_fails_every_crate_with_its_message(
     def coverage(*_args: object) -> Iterator[tuple[str, corpus.Sweep]]:
         yield "cards_a", corpus.Sweep([], [], 0)
         raise failure
-
-    monkeypatch.setattr(corpus, "unrecorded_among", lambda _: [])
 
     monkeypatch.setattr(corpus, "coverage", coverage)
     checks = ["client-corpus-coverage:cards_a", "client-corpus-coverage:cards_b"]
