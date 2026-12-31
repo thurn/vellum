@@ -547,6 +547,7 @@ was not found and fixed in the same session. Newest first.
   that cannot name it, so Malignus and Excruciator were both preventable. The
   check now compares the dealer with that permanent. Guard: the scenario
   "Malignus's damage kills a blocker with protection from red".
+
 - `Worms of the Earth` asked each player "do you want to?" and then, after a
   yes, which of the two things to do. It now asks one question, the choice with
   declining among its answers. Guard: the test
@@ -575,6 +576,7 @@ was not found and fixed in the same session. Newest first.
   reconfigure from the printed card even after an effect removed the creature's
   abilities. Guard: the scenario in `Darksteel Mutation`'s file. Found by
   XMage's attachment tests.
+
 - A token copy of a targeted creature card in a graveyard was never created, so
   Feldon of the Third Path's ability paid its cost and did nothing. The copy
   collected a targeted card only when it was in exile. It now takes one in a
@@ -774,6 +776,7 @@ was not found and fixed in the same session. Newest first.
   card's file, and `a_shield_covers_what_its_own_instruction_names` in
   `vellum_rules_tests`. No type stops an effect in the store from naming only
   the ability that made it.
+
 - `Jester's Mask` and `Head Games` left their target's library unshuffled when
   that player's hand was empty, so a known top card stayed on top. A search of a
   named player's zones stopped before the search and the shuffle when the number
@@ -782,6 +785,7 @@ was not found and fixed in the same session. Newest first.
   `Nightmare Incursion` had listed only the kinds of amount then seen to be 0.
   Guard: `Jester's Mask`'s scenario with an empty hand, in which
   `Cosi's Trickster` triggers on the shuffle. Found by reading the code.
+
 - With three or more players, a cascade into Spoils of War, whose text defines
   X, offered an X that took the spell's mana value past cascade's limit when the
   opponents' graveyards differed. The limit was applied to the smallest X as the
@@ -15684,6 +15688,7 @@ was not found and fixed in the same session. Newest first.
   token that receives is now split off, each attacker is asked for itself, and a
   chosen creature is offered apart from its twins. Guard: the `stacked_choosers`
   tests in `vellum_rules_tests`.
+
 - A creature that had mutated, exiled by Tawnos's Coffin and returned, came back
   without the counters it had, while the card was being added. The counters are
   noted on one of its cards, and the return looked for them only when it moved
@@ -15691,18 +15696,21 @@ was not found and fixed in the same session. Newest first.
   what was noted. Guard:
   `each_card_of_a_merged_permanent_returns_with_the_counters_noted` in
   `vellum_rules_tests`.
+
 - **A copied ability believed what happened before the copy was made.** With a
   Ferris Wheel ability on the stack, its controller rolled a 2 to visit, so that
   ability did nothing (see CR 610.4c). A copy of it made afterwards did nothing
   either, because it kept the original's note that the roll had happened. A copy
   now starts without the note. Guard: the scenario "a copy of a Ferris Wheel
   ability made after the roll still starts a ride" in the rules library.
+
 - In a game whose only card that adds phases was Swinging Ship, its extra
   combat, while it was being added, was put into the turn's plan but never
   played. A game follows that plan only if a card in it can change the turn's
   structure, and the list of instructions that do so did not have the new one.
   Guard: `phases_after_the_first_combat_follow_it_until_it_has_ended`, whose
   game has no other card that changes a turn.
+
 - A debug build of a four-player Commander game stopped with "the payability
   prefilter disagrees with the outlet reference": the exhaustive reference said
   Urza's controller could not pay a cost that the engine said they could.
@@ -15712,6 +15720,7 @@ was not found and fixed in the same session. Newest first.
   `an_outlet_taps_an_artifact_whose_own_mana_ability_is_stopped` in
   `vellum_rules_tests`.
   [Fix](https://github.com/thurn/vellum/commit/b0414985fdd9c62054969f33b3ce43bc32e8b7b3).
+
 - With all damage to creatures dealt to one creature instead, a stack of three
   tokens and a 6/16 creature were each dealt 1 damage by each of the four, and
   the 6/16 creature survived. Noncombat damage to a stack is replaced as what
@@ -15721,6 +15730,7 @@ was not found and fixed in the same session. Newest first.
   loop sees each change of recipient, and
   `all_the_damage_of_a_stack_is_dealt_to_the_creature_it_is_redirected_to` in
   `vellum_rules_tests`.
+
 - **Mana for spells "from your graveyard" paid for an opponent's card.** With
   Havengul Lich, the mana of Lord of the Forsaken or Rootcoil Creeper could cast
   a creature card from an opponent's graveyard, and Secrets of the Dead, Burning
@@ -15733,6 +15743,7 @@ was not found and fixed in the same session. Newest first.
   graveyard of the shared-deck format, which has no owner until it is cast. The
   payment now takes the caster as its owner. Guard: the scenario "Lord of the
   Forsaken's mana casts a card from a graveyard the players share".
+
 - A creature was protected by Acolyte's Reward, which deals the damage it
   prevents to one player, and by a copy of that spell, which deals it to
   another. The creature's controller was never asked which of the two applied
@@ -15745,6 +15756,7 @@ was not found and fixed in the same session. Newest first.
   `two_redirections_of_one_card_are_told_apart_by_the_player_dealt_the_damage`
   in `vellum_rules_tests`. No type stops two effects from being shown by one
   object.
+
 - A Clone cast with two colors of mana that entered as a copy of a creature with
   sunburst entered with no counters, so a 0/0 one died at once. A game records
   the colors spent on a spell whose own card does not read them only when some
@@ -15752,6 +15764,7 @@ was not found and fixed in the same session. Newest first.
   color of mana spent" abilities but not sunburst. It now matches sunburst too.
   Guard: the scenario "a Clone of the Myr counts the colors spent on the Clone"
   on Suntouched Myr.
+
 - The payment reference check reported that a cost such as
   `{G/W}{G/U}{B/G}{R/G}` could be paid while the payment solver offered no plan,
   where mana with a rider or restriction (Jade Orb of Dragonkind) was one of two
@@ -15760,6 +15773,7 @@ was not found and fixed in the same session. Newest first.
   other green source. Where that rest goes unpaid, each hybrid symbol is now
   tried as either color. Guard:
   `plans_pay_hybrid_symbols_with_mana_that_has_a_rider` in `vellum_rules_tests`.
+
 - Goblin Test Pilot's "any target chosen at random" was drawn only from what its
   controller could pay for at that moment. With an opponent's Kopala, Warden of
   Waves, a player who tapped their lands first kept every Merfolk out of the
@@ -15780,12 +15794,14 @@ was not found and fixed in the same session. Newest first.
   is paid for. Guard:
   `mana_for_spells_you_dont_own_does_not_offer_a_card_from_the_shared_graveyard`
   in `vellum_cards`.
+
 - A creature that entered with tribute counters was treated as if its controller
   had put them there, so Sigardian Paladin had trample and lifelink after an
   opponent paid tribute, and Iridescent Hornbeetle counted the counters. The
   counters are now raised as the chosen opponent's. Guard: the tribute scenarios
   of those two cards; no type stops another entering counter that names its
   putter from being raised without one.
+
 - "That many" counters counted a stack of tokens once. With two new Soldiers in
   one token stack, Guinan, Ancient Advisor put a +1/+1 counter on each but drew
   no card, and removing counters from a stack reported one token's counters.
@@ -15800,6 +15816,7 @@ was not found and fixed in the same session. Newest first.
   no single toughness. The single-permanent effects now ask
   `State::each_token(..).sole()`. Guard:
   `an_exchange_with_two_stacked_tokens_does_nothing` in `counter_total_stacks`.
+
 - **One spell's damage to a target and to you was two events.** Pilgrim of
   Justice, naming Char, prevented the 4 damage to the target and let the 2
   damage to Char's controller through (CR 120.2b, CR 608.2h). Char and 42 other
@@ -15808,6 +15825,7 @@ was not found and fixed in the same session. Newest first.
   the rendered text of both forms is the same "and" sentence once the definition
   asks for `Join::And`. Guard for the next-damage effects: the test in
   `next_damage_event/by_source.rs`.
+
 - **A cost paid from a token stack took the whole stack, or could not be paid.**
   In the `Large` layout, "unless you sacrifice a creature" or ward's "blight"
   with a second creature beside a stack sacrificed every token of the stack, or
@@ -15821,6 +15839,7 @@ was not found and fixed in the same session. Newest first.
   and every pick takes one token. Guard: the tests in
   `combat/stacks/given_up.rs` of `vellum_rules_tests`; Clippy refuses the bare
   methods once every directory is converted.
+
 - **Containment Priest made thousands of Scute Swarm triggers resolve one at a
   time.** Seeded four-seat Commander fuzz games ended
   `Stalled(DecisionsPerTurn)`: a land had put hundreds of landfall triggers on
