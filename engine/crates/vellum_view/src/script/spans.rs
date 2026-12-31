@@ -13,8 +13,8 @@ use super::{Act, Arrow, Fact, Open, Span, Step, Subject};
 use super::{Entry, Table};
 use crate::protocol::ObjectId;
 use crate::protocol::{
-    CardHandling, Combat, ObjectView, OutcomeView, PlayerView, Side, StackItem, Status, TargetRef,
-    ZoneName,
+    CardHandling, Combat, LossReason, ObjectView, OutcomeView, PlayerView, Side, StackItem, Status,
+    TargetRef, ZoneName,
 };
 
 /// The lift a view's `handling` calls for: the cards the opponent handles, drawn beside their
@@ -459,15 +459,25 @@ impl Builder<'_> {
         let stack: Vec<Subject> = self.table.stack.iter().map(Entry::subject).collect();
         self.broken.retain(|(from, _)| stack.contains(from));
         if let Status::Over { outcome } = &view.status {
-            // The loser is the last to lose: the one player besides the winner who never left
-            // the game, which ended as they lost.
+            // The loser is the last to lose: a player off the winning team who never left the
+            // game, which ended as they lost. Of a team that lost together, the one the view
+            // shows the loss happened to.
             let (player, loss) = match outcome {
-                OutcomeView::Win { winner, reason, .. } => (
-                    (view.players.sides())
-                        .find(|(side, p)| side != winner && p.left.is_none())
-                        .map_or(Side::OPPONENT, |(side, _)| side),
-                    Some(*reason),
-                ),
+                OutcomeView::Win { reason, .. } => {
+                    let lost = || {
+                        (view.players.sides())
+                            .filter(|(side, p)| !outcome.won(*side) && p.left.is_none())
+                    };
+                    let player = lost()
+                        .find(|(_, p)| match reason {
+                            LossReason::Life => p.life <= 0,
+                            LossReason::Library => p.library.is_empty(),
+                            _ => false,
+                        })
+                        .or_else(|| lost().next())
+                        .map_or(Side::OPPONENT, |(side, _)| side);
+                    (player, Some(*reason))
+                }
                 _ => (Side::YOU, None),
             };
             // Arena keeps the spell or ability that ended the game on the stack while the

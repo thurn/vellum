@@ -159,6 +159,7 @@ fn filtering_a_long_list_then_replaying_preserves_the_seat_and_scroll_position()
             winner: Side::YOU,
             reason: LossReason::Concede,
             by: None,
+            with: Vec::new(),
         },
     };
     page.give_input(Input::Update(Box::new(replay)));

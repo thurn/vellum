@@ -53,9 +53,13 @@ impl Game {
                 Event::Lose { player, cause } if player == loser => Some(cause),
                 _ => None,
             });
+            // Where a team shares its life, the damage may have been dealt to a teammate.
+            let team = on_board!(&mut self.board, b => b.state.team(loser));
+            let hurt = self.hurt_by[loser.index()]
+                .or_else(|| (team.in_seat_order()).find_map(|player| self.hurt_by[player.index()]));
             if let At::Over { cause, hurt_by, .. } = &mut self.at {
                 *cause = found;
-                *hurt_by = self.hurt_by[loser.index()];
+                *hurt_by = hurt;
             }
         }
         self.shortcuts.show_told();

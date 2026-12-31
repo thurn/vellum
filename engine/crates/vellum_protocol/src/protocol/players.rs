@@ -129,9 +129,34 @@ impl Players {
             .map(|(i, p)| (Side::new(u8::try_from(i).expect("a seat fits in u8")), p))
     }
 
-    /// The viewer's opponents with their sides, clockwise from the viewer.
+    /// The viewer's opponents (their [`enemies`](Players::enemies)) with their sides, clockwise
+    /// from the viewer.
     pub fn opponents(&self) -> impl Iterator<Item = (Side, &PlayerState)> {
+        self.enemies(Side::YOU)
+    }
+
+    /// Everyone else at the table, teammates included, clockwise from the viewer.
+    pub fn others(&self) -> impl Iterator<Item = (Side, &PlayerState)> {
         self.sides().skip(1)
+    }
+
+    /// Whether `a` and `b` are one player or on one team.
+    #[must_use]
+    pub fn are_allies(&self, a: Side, b: Side) -> bool {
+        a == b || (self.at(a).team.is_some() && self.at(a).team == self.at(b).team)
+    }
+
+    /// The other players on the team of `side`, those who left the game included. None in a game
+    /// without teams.
+    pub fn teammates(&self, side: Side) -> impl Iterator<Item = (Side, &PlayerState)> {
+        self.sides()
+            .filter(move |&(other, _)| other != side && self.are_allies(side, other))
+    }
+
+    /// The players who are not on the team of `side`, those who left the game included.
+    pub fn enemies(&self, side: Side) -> impl Iterator<Item = (Side, &PlayerState)> {
+        self.sides()
+            .filter(move |&(other, _)| !self.are_allies(side, other))
     }
 }
 

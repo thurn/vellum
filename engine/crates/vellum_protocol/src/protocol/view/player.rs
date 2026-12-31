@@ -15,6 +15,10 @@ use crate::protocol::{PlayerView, ZoneName};
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct PlayerState {
+    /// The player's team, counted from 0 by each team's first seat, the same to every viewer.
+    /// None in a game without teams.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub team: Option<u8>,
     pub life: i64,
     /// Unspent mana.
     pub mana: ManaPool,

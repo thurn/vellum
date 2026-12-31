@@ -114,6 +114,7 @@ fn game_over() -> Client {
             winner: Side::YOU,
             reason: LossReason::Life,
             by: None,
+            with: Vec::new(),
         },
     };
     let mut client = client_in(update, WINDOW, Insets::default());

@@ -115,6 +115,18 @@ pub struct WaitingDamage {
 }
 
 impl PlayerView {
+    /// Whether it is the turn of `side`: theirs alone, or their team's where teams share turns.
+    #[must_use]
+    pub fn is_active(&self, side: Side) -> bool {
+        self.takes_turn_with(side, self.turn.active)
+    }
+
+    /// Whether `a` and `b` take their turns together.
+    #[must_use]
+    pub fn takes_turn_with(&self, a: Side, b: Side) -> bool {
+        a == b || (self.turn.shared && self.players.are_allies(a, b))
+    }
+
     /// The stack in display order, with the entry whose resolution is waiting for a decision
     /// at the top. Callers can omit spells whose cards have already moved to another zone.
     pub fn stack_with_resolving(&self) -> impl DoubleEndedIterator<Item = &StackItem> {
@@ -274,6 +286,12 @@ pub struct TurnView {
     /// player's first turn and the other player's first turn are both 1. See [`own_number`].
     pub own_number: u16,
     pub active: Side,
+    /// Whether teams take their turns together ([CR 805.4]), so the turn is that of the whole
+    /// team of [`TurnView::active`], its primary player. Ask [`PlayerView::is_active`].
+    ///
+    /// [CR 805.4]: https://yawgatog.com/resources/magic-rules/#R8054
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub shared: bool,
     pub step: Step,
     /// The side with engine priority, if the game uses priority.
     pub priority: Option<Side>,

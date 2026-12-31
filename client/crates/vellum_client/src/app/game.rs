@@ -59,7 +59,9 @@ pub(super) fn run_of(options: &Options, window: Window, pause_at: Option<u64>) -
 /// How `Summary::result` describes a finished game's `OutcomeView`.
 pub(super) fn outcome_text(outcome: &OutcomeView) -> String {
     match outcome {
-        OutcomeView::Win { winner, reason, by } => {
+        OutcomeView::Win {
+            winner, reason, by, ..
+        } => {
             let who = match *winner {
                 Side::YOU => "You won".to_owned(),
                 Side::OPPONENT => "Opponent won".to_owned(),

@@ -38,4 +38,6 @@ pub use vellum_protocol::protocol::*;
 pub use way_keyword::WayKeyword;
 
 #[cfg(test)]
+mod team_tests;
+#[cfg(test)]
 mod tests;

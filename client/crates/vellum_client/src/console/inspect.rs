@@ -676,8 +676,8 @@ fn diff_views(client: &PlayerView, fresh: &PlayerView) -> Vec<String> {
     diff_player(client.players.you(), fresh.players.you(), "you", &mut diffs);
     for (i, ((_, c_opp), (_, f_opp))) in client
         .players
-        .opponents()
-        .zip(fresh.players.opponents())
+        .others()
+        .zip(fresh.players.others())
         .enumerate()
     {
         diff_player(c_opp, f_opp, &format!("opponent-{i}"), &mut diffs);

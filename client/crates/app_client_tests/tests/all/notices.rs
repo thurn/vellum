@@ -866,6 +866,7 @@ fn the_result_flare_waits_for_the_game_ending_dwell() {
                 winner: Side::OPPONENT,
                 reason: LossReason::Life,
                 by: None,
+                with: Vec::new(),
             },
         };
     });
@@ -923,6 +924,7 @@ fn the_result_music_waits_for_the_game_ending_dwell() {
                 winner: Side::OPPONENT,
                 reason: LossReason::Life,
                 by: None,
+                with: Vec::new(),
             },
         };
     });

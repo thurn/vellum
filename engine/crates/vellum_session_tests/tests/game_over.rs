@@ -107,6 +107,7 @@ fn jaces_replacement_names_jace_and_his_first_paragraph() {
             winner: Side::OPPONENT,
             reason: LossReason::Effect,
             by: Some(by_jace(AbilityClass::Static, 0)),
+            with: Vec::new()
         }
     );
 }
@@ -120,6 +121,7 @@ fn jaces_minus_eight_names_his_second_loyalty_ability() {
             winner: Side::YOU,
             reason: LossReason::Effect,
             by: Some(by_jace(AbilityClass::Activated, 1)),
+            with: Vec::new()
         }
     );
 }
@@ -133,6 +135,7 @@ fn drawing_from_an_empty_library_names_no_card() {
             winner: Side::OPPONENT,
             reason: LossReason::Library,
             by: None,
+            with: Vec::new()
         }
     );
 }
@@ -158,6 +161,7 @@ fn zero_life_names_the_damage_source() {
                 ability: None,
                 text: None,
             }),
+            with: Vec::new()
         }
     );
 }

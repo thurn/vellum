@@ -362,6 +362,7 @@ fn the_result_returns_to_the_start_screen_from_its_dock() {
                 winner: Side::YOU,
                 reason: LossReason::Concede,
                 by: None,
+                with: Vec::new(),
             },
         };
         let mut page = page(vec![FixtureMessage::game_update(&update)], size);

@@ -269,6 +269,7 @@ fn swaps_immediately_when_match_ends_and_returns_to_start() {
                 winner: Side::YOU,
                 reason: LossReason::Life,
                 by: None,
+                with: Vec::new(),
             },
         }),
     );

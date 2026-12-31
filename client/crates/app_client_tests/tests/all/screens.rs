@@ -397,6 +397,7 @@ fn a_fair_start_keeps_the_start_screen_until_the_new_game_sends_a_view() {
             winner: Side::OPPONENT,
             reason: LossReason::Concede,
             by: None,
+            with: Vec::new(),
         },
     };
     let fair = StartRequest {

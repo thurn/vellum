@@ -53,6 +53,7 @@ vellum_engine = { path = "../vellum_engine" }
 vellum_messages = { path = "../vellum_messages", features = ["serde"] }
 vellum_protocol = { path = "../vellum_protocol", features = ["testing"] }
 vellum_module = { path = "../vellum_module" }
+vellum_module_testing = { path = "../vellum_module_testing" }
 vellum_save = { path = "../vellum_save" }
 vellum_search = { path = "../vellum_search" }
 vellum_threads = { path = "../vellum_threads" }

@@ -73,7 +73,12 @@ fn over_update(outcome: OutcomeView) -> GameUpdate {
 }
 
 fn win(winner: Side, reason: LossReason, by: Option<Culprit>) -> OutcomeView {
-    OutcomeView::Win { winner, reason, by }
+    OutcomeView::Win {
+        winner,
+        reason,
+        by,
+        with: Vec::new(),
+    }
 }
 
 fn texts(page: &mut Page) -> String {

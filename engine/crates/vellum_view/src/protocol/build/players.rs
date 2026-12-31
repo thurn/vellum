@@ -3,7 +3,7 @@
 use vellum_engine::layout::Queue;
 
 use vellum_engine::{
-    Candidates, GameTable, Layout, Observation, Opt, Seat, SlotId, State, Zone, ZoneKey,
+    Candidates, GameTable, Layout, Observation, Opt, PlayerSet, Seat, SlotId, State, Zone, ZoneKey,
 };
 
 use super::super::{
@@ -90,6 +90,7 @@ pub(super) fn player_state<L: Layout>(
         .collect();
     named_counters.sort_unstable_by(|a, b| a.name.cmp(&b.name));
     PlayerState {
+        team: team_index(obs.shown(), p),
         life: vellum_engine::Number::to_i64(player.life()),
         mana: ManaPool {
             white,
@@ -175,6 +176,19 @@ pub(super) fn player_state<L: Layout>(
 /// each previous time the player casting it has cast it from the command zone that game."
 ///
 /// [CR 903.8]: https://yawgatog.com/resources/magic-rules/#R9038
+/// Which team `p` is on, counting the teams by their first seats; none in a game of teams of one.
+fn team_index<L: Layout>(s: &State<L>, p: Seat) -> Option<u8> {
+    let seats = || s.seated().in_seat_order();
+    if seats().all(|seat| s.team(seat) == PlayerSet::only(seat)) {
+        return None;
+    }
+    let index = seats()
+        .filter(|&first| s.team(first).in_seat_order().next() == Some(first))
+        .position(|first| s.team(first).contains(p))
+        .expect("every player is on a team");
+    Some(u8::try_from(index).expect("a team fits in u8"))
+}
+
 fn commander_tax(casts: u8) -> u8 {
     casts.saturating_mul(2)
 }

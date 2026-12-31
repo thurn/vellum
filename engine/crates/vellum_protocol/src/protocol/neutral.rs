@@ -25,6 +25,7 @@ impl PlayerView {
                 number: 0,
                 own_number: 0,
                 active: Side::YOU,
+                shared: false,
                 step: Step::Untap,
                 priority: None,
                 starting: None,
@@ -58,6 +59,7 @@ impl PlayerState {
     /// A player's life total with empty zones and no engine state.
     pub fn neutral(life: i64) -> Self {
         Self {
+            team: None,
             life,
             mana: ManaPool::default(),
             lands_played: 0,
