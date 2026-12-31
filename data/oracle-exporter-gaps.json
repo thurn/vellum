@@ -17230,5 +17230,11 @@
     "card": "Serpent's Soul-Jar",
     "scenario": "Each activation of the Jar lets one more creature spell be cast",
     "gap": "After a second activation XMage holds two identical permissions and asks which one the Elf is cast under (PlayerImpl.chooseApprovingObject). The answer changes nothing and the harness queues none. Forge plays the scenario."
+  },
+  {
+    "oracle": "forge",
+    "card": "Shirei, Shizo's Caretaker",
+    "scenario": "generated 10: cast from hand with filter partners",
+    "gap": "Forge asks the \"may\" as the creature's death ability resolves and Vellum asks it as the delayed ability resolves at the end step (CR 603.5 leaves which is meant to the reading of the card), so the script's answer comes at a point where Forge asks nothing."
   }
 ]
