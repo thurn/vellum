@@ -122,7 +122,7 @@ impl Objects {
             cancel: decision.cancellable.then(|| prompt.words.cancel.clone()),
             decline: target_words::decline(may_target, &prompt.words.decline),
             may_target,
-            marks_earlier: false,
+            about_earlier: AboutEarlier::Other,
             elsewhere: Vec::new(),
         }
     }
@@ -214,11 +214,21 @@ impl Objects {
             cancel: ((any_number || costs::may_cancel(purpose)) && decision.cancellable)
                 .then(|| prompt.words.cancel.clone()),
             may_target: false,
-            marks_earlier: purpose == Purpose::Choose
-                && (table.s.stack().last())
-                    .and_then(|entry| entry.ability_in(table.t))
-                    .is_some_and(vellum_card::Ability::shows_earlier_picks),
+            about_earlier: about_earlier(table, purpose),
             elsewhere: Vec::new(),
         }
+    }
+}
+
+/// Whether a pick for `purpose` is one that its resolving ability shows the earlier picks to.
+fn about_earlier<L: Layout>(table: &Table<'_, L>, purpose: Purpose) -> AboutEarlier {
+    let shown = purpose == Purpose::Choose
+        && (table.s.stack().last())
+            .and_then(|entry| entry.ability_in(table.t))
+            .is_some_and(vellum_card::Ability::shows_earlier_picks);
+    if shown {
+        AboutEarlier::Picks
+    } else {
+        AboutEarlier::Other
     }
 }

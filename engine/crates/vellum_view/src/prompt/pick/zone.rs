@@ -96,11 +96,7 @@ impl Objects {
             },
         };
         let searched = searches(table, purpose, lies, &offered);
-        let own_hand = lies
-            == Lies {
-                player: Side::YOU,
-                zone: ZoneName::Hand,
-            };
+        let own_hand = lies.player == Side::YOU && lies.zone == ZoneName::Hand;
         let tray = zone_tray(table, &cards, &takes, own_hand, searched);
         // A search whose cards lie in two zones shows one at a time, behind a tab for each,
         // except one that exiles what it finds: Arena's "Exile" fans the cards of all the zones
@@ -169,7 +165,7 @@ impl Objects {
             },
             cancel: cancel_cost(table, decision, purpose, own_hand, exile_cost),
             may_target: false,
-            marks_earlier: false,
+            about_earlier: AboutEarlier::Other,
             elsewhere: Vec::new(),
             evidence,
         })
