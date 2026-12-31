@@ -77,6 +77,7 @@ impl Ctx {
                 otherwise,
             } => self
                 .counter_permanent_to_cast(condition, then, otherwise)
+                .or_else(|| self.aura_moved_to_another(condition, then, otherwise))
                 .or_else(|| self.destroyed_if_it_is(condition, then, otherwise))
                 .or_else(|| self.paid_tokens_arrive(condition, then, otherwise))
                 .or_else(|| self.exactly_chosen(condition, then, otherwise))

@@ -6,7 +6,7 @@ use super::filters::Kind;
 use super::{Attached, Ctx};
 use crate::ability::{Ability, AbilityKind};
 use crate::continuous::Modification;
-use crate::effect::{Amount, Departure, Effect, Objects, PickLimit, Players, PutOnto};
+use crate::effect::{Amount, Condition, Departure, Effect, Objects, PickLimit, Players, PutOnto};
 use crate::filter::Filter;
 use crate::{CardDef, FaceIx, Subtype, Types, Zone};
 
@@ -415,6 +415,78 @@ impl Ctx {
             "return any number of {returned} that were attached to it from your graveyard to the \
              battlefield attached to {host}, then attach any number of {moved} that were attached \
              to it to that creature"
+        )])
+    }
+
+    /// "Attach target Aura attached to a creature or land to another permanent of that type",
+    /// which the card vocabulary writes as a branch on what the Aura's host is: a creature, a
+    /// land, or both. Every branch offers the other permanents of the host's types that the Aura
+    /// can enchant.
+    pub(super) fn aura_moved_to_another(
+        &mut self,
+        condition: Condition,
+        then: &Effect,
+        otherwise: Option<&'static Effect>,
+    ) -> Option<Vec<String>> {
+        let creature = Filter::Types(Types::CREATURE);
+        let land = Filter::Types(Types::LAND);
+        let Condition::Is(host @ Objects::AttachedToOf(aura), first) = condition else {
+            return None;
+        };
+        let &Effect::If {
+            condition: second,
+            then: either,
+            otherwise: Some(creatures),
+        } = then
+        else {
+            return None;
+        };
+        if first != creature || second != Condition::Is(host, land) {
+            return None;
+        }
+        // The instructions that move the Aura to a permanent `of` these types.
+        let moves = |effect: &Effect, of: Filter| {
+            let &Effect::Sequence(
+                &[
+                    Effect::Choose {
+                        player: Players::You,
+                        among:
+                            Objects::All {
+                                zone: Zone::Battlefield,
+                                filter:
+                                    Filter::All(
+                                        &[
+                                            types,
+                                            Filter::All(
+                                                &[
+                                                    Filter::Not(&Filter::OneOf(left)),
+                                                    Filter::EnchantableByAll(enchanting),
+                                                ],
+                                            ),
+                                        ],
+                                    ),
+                            },
+                        optional: false,
+                        ..
+                    },
+                    Effect::Attach {
+                        objects,
+                        to: Objects::Those,
+                    },
+                ],
+            ) = effect
+            else {
+                return false;
+            };
+            types == of && *left == host && enchanting == aura && objects == *aura
+        };
+        let both = Filter::AnyOf(&[Filter::Types(Types::CREATURE), Filter::Types(Types::LAND)]);
+        if !(moves(either, both) && moves(creatures, creature) && moves(otherwise?, land)) {
+            return None;
+        }
+        let aura = self.objects(*aura);
+        Some(vec![format!(
+            "attach {aura} to another permanent of that type"
         )])
     }
 

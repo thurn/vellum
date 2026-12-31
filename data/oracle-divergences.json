@@ -24540,5 +24540,73 @@
       "or both effects are from characteristic-defining abilities. Otherwise, ",
       "the effect is considered to be independent of the other effect.\""
     ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Enchantment Alteration",
+    "scenario": "Enchantment Alteration moves an Aura to another creature",
+    "reason": [
+      "XMage makes the new host a second target chosen as the spell is cast, ",
+      "but the card targets only the Aura, and its controller picks the host ",
+      "as the spell resolves."
+    ],
+    "code": [
+      "Mage.Sets/src/mage/cards/e/EnchantmentAlteration.java",
+      "#EnchantmentAlteration"
+    ],
+    "cr": [
+      "CR 115.10a (https://yawgatog.com/resources/magic-rules/#R11510a): ",
+      "\"Just because an object or player is being affected by a spell or ",
+      "ability doesn't make that object or player a target of that spell or ",
+      "ability. Unless that object or player is identified by the word ",
+      "'target' in the text of that spell or ability, or the rule for that ",
+      "keyword ability, it's not a target.\""
+    ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Enchantment Alteration",
+    "scenario": "Enchantment Alteration moves an Aura to another land",
+    "reason": [
+      "XMage makes the new host a second target chosen as the spell is cast, ",
+      "but the card targets only the Aura, and its controller picks the host ",
+      "as the spell resolves."
+    ],
+    "code": [
+      "Mage.Sets/src/mage/cards/e/EnchantmentAlteration.java",
+      "#EnchantmentAlteration"
+    ],
+    "cr": [
+      "CR 115.10a (https://yawgatog.com/resources/magic-rules/#R11510a): ",
+      "\"Just because an object or player is being affected by a spell or ",
+      "ability doesn't make that object or player a target of that spell or ",
+      "ability. Unless that object or player is identified by the word ",
+      "'target' in the text of that spell or ability, or the rule for that ",
+      "keyword ability, it's not a target.\""
+    ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Enchantment Alteration",
+    "scenario": [
+      "generated 1: cast from hand with an Aura controlled by each player"
+    ],
+    "reason": [
+      "XMage makes the new host a second target chosen as the spell is cast, ",
+      "but the card targets only the Aura, and its controller picks the host ",
+      "as the spell resolves."
+    ],
+    "code": [
+      "Mage.Sets/src/mage/cards/e/EnchantmentAlteration.java",
+      "#EnchantmentAlteration"
+    ],
+    "cr": [
+      "CR 115.10a (https://yawgatog.com/resources/magic-rules/#R11510a): ",
+      "\"Just because an object or player is being affected by a spell or ",
+      "ability doesn't make that object or player a target of that spell or ",
+      "ability. Unless that object or player is identified by the word ",
+      "'target' in the text of that spell or ability, or the rule for that ",
+      "keyword ability, it's not a target.\""
+    ]
   }
 ]
