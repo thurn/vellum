@@ -297,8 +297,8 @@ was not found and fixed in the same session. Newest first.
 
 - While teammate hands were being opened, a teammate would have followed the
   order in which a player put public cards back into their library (see CR
-  401.4), and would have kept knowing where a card was after an opponent split it
-  into face-down piles: both let everyone who sees a hand skip forgetting.
+  401.4), and would have kept knowing where a card was after an opponent split
+  it into face-down piles: both let everyone who sees a hand skip forgetting.
   Whoever sees a hand now keeps only the cards that no one else knows, and
   forgets split cards with their owner. Guard: the test
   `a_teammate_forgets_cards_arranged_out_of_their_sight`.
