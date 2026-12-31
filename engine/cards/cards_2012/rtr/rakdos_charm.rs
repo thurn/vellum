@@ -27,17 +27,7 @@ pub static CARD: CardDef = Printed::RakdosCharm
                 )],
             ),
             Mode::new(
-                &for_each_object(
-                    Objects::All {
-                        zone: Zone::Battlefield,
-                        filter: Filter::Types(Types::CREATURE),
-                    },
-                    &damage_from(
-                        Objects::Each,
-                        &Recipients::Players(Players::ControllerOf(Objects::Each)),
-                        Amount::Fixed(1),
-                    ),
-                ),
+                &damage_by_each(permanents(creature()), OwnRecipient::Controller, 1),
                 &[],
             ),
         ],
@@ -48,5 +38,37 @@ pub static CARD: CardDef = Printed::RakdosCharm
 pub mod scenarios {
     use crate::prelude::*;
 
-    pub const SCENARIOS: &[Scenario] = &[];
+    pub const SCENARIOS: &[Scenario] = &[Scenario::new(
+        "Rakdos Charm's creatures deal their damage at once, so life is lost once",
+    )
+    .interaction(&[names::VAMPIRE_SCRIVENER])
+    .battlefield(
+        P0,
+        &[
+            names::VAMPIRE_SCRIVENER,
+            names::KOBOLDS_OF_KHER_KEEP,
+            names::KOBOLDS_OF_KHER_KEEP,
+            names::BADLANDS,
+            names::BADLANDS,
+        ],
+    )
+    .hand(P0, &[names::RAKDOS_CHARM])
+    .actions(&[
+        Action::cast(P0, names::RAKDOS_CHARM),
+        Action::answer(P0, DecisionKind::Mode, Pick::Number { n: 2 }),
+        Action::pass(P0),
+        Action::pass(P1),
+        Action::pass(P0),
+        Action::pass(P1),
+        Action::assert(Assertion::Life {
+            player: P0,
+            life: 17,
+        }),
+        Action::assert(Assertion::Counters {
+            player: P0,
+            card: names::VAMPIRE_SCRIVENER,
+            kind: CounterKind::PlusOne,
+            count: 1,
+        }),
+    ])];
 }

@@ -1,7 +1,8 @@
 //! The starting position of a test.
 
 use vellum_card::{
-    Ability, Amount, CardDef, CounterKind, Filter, Players, Replaced, Rewrite, Seat, TurnStep,
+    Ability, Amount, CardDef, CounterKind, Filter, Players, Replaced, Rewrite, Seat, Subtype,
+    TurnStep, Words,
 };
 use vellum_engine::CardTable;
 use vellum_scenario::{Permanent, Scenario};
@@ -104,6 +105,10 @@ fn entering(
             }
             _ => None,
         });
+    // A Saga enters with one lore counter, which a scenario does not give it.
+    let subtypes = face.subtypes.read(&Words::NONE);
+    let lore = (subtypes.contains(Subtype::Saga)).then_some((CounterKind::Lore, 1));
+    let own = own.or(lore);
     let (kind, base) = own.or(face.loyalty.map(|n| (CounterKind::Loyalty, n)))?;
     let mut modifiers: Vec<(&'static str, Rewrite)> = (earlier.iter())
         .filter_map(|other| Some((other.name, modifier(other, kind)?)))

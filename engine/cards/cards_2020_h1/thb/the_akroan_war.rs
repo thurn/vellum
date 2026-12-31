@@ -35,13 +35,6 @@ pub static CARD: CardDef = Printed::TheAkroanWar
             },
             Duration::UntilYourNextTurn,
         )),
-        Ability::chapter(3).effect(&Effect::ForEachObject {
-            objects: TAPPED_CREATURES,
-            effect: &damage_from(
-                Objects::Each,
-                &Recipients::Permanents(Objects::Each),
-                Amount::Power(Objects::Each),
-            ),
-        }),
+        Ability::chapter(3).effect(&damage_to_themselves(TAPPED_CREATURES)),
     ])
     .card();
