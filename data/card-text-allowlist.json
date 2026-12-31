@@ -25938,5 +25938,15 @@
     "extra": [
       "attacking"
     ]
+  },
+  "Tetravus": {
+    "reason": "wording",
+    "note": "The counters come \"from among\" the one creature, and choosing any number of the tokens, exiling them and putting on a counter for each one exiled is the same as \"you may exile any number\" and \"that many\".",
+    "missing": [],
+    "extra": [
+      "among",
+      "card",
+      "exiled"
+    ]
   }
 }

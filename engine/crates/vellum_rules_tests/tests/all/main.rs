@@ -83,6 +83,7 @@ mod bottom_draws;
 mod canal_attack;
 mod cancel_delayed;
 mod cant_be_countered_target;
+mod cant_be_enchanted;
 mod cant_be_equipped;
 mod cant_be_sacrificed;
 mod cant_be_targeted_by_only;

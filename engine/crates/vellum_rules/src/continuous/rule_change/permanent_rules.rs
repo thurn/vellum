@@ -336,10 +336,11 @@ fn accepts_host<L: Layout>(s: &State<L>, t: &GameTable, equipment: L::Slot, host
         })
 }
 
-/// Whether no other Aura on the permanent in `host` says that it "can't be enchanted by other Auras"
-/// ([`PermanentRule::CantBeEnchantedByOthers`]), so that the Aura in `aura` may enchant it as far as
-/// that goes (see [CR 303.4]): "Other effects can limit what a permanent can be enchanted by." One
-/// test in a game with no such card.
+/// Whether the permanent in `host` doesn't say that it "can't be enchanted"
+/// ([`PermanentRule::CantBeEnchanted`]) and no other Aura on it says that it "can't be enchanted by
+/// other Auras" ([`PermanentRule::CantBeEnchantedByOthers`]), so that the Aura in `aura` may enchant
+/// it as far as that goes (see [CR 303.4]): "Other effects can limit what a permanent can be
+/// enchanted by." Two tests in a game with no such card.
 ///
 /// [CR 303.4]: https://yawgatog.com/resources/magic-rules/#R3034
 #[inline]
@@ -349,7 +350,10 @@ pub(crate) fn may_join_auras<L: Layout>(
     aura: L::Slot,
     host: L::Slot,
 ) -> bool {
-    t.rules_of(RuleKind::CantBeEnchantedByOthers).is_empty() || !said_to_be_alone(s, t, aura, host)
+    (t.rules_of(RuleKind::TakesNoAura).is_empty()
+        || !super::says_of_itself(s, t, host, t.rules_of(RuleKind::TakesNoAura)))
+        && (t.rules_of(RuleKind::CantBeEnchantedByOthers).is_empty()
+            || !said_to_be_alone(s, t, aura, host))
 }
 
 #[cold]

@@ -209,6 +209,8 @@ pub(super) fn of_permanents(
         (PermanentRule::LethalDamageFromOneSource, Objects::This) => Ok(RuleKind::LethalDamage),
         // Asked of the creature, as an Equipment is attached to it and while one is.
         (PermanentRule::CantBeEquipped, Objects::This) => Ok(RuleKind::CantBeEquipped),
+        // Asked of the permanent, as an Aura is attached to it and while one is.
+        (PermanentRule::CantBeEnchanted, Objects::This) => Ok(RuleKind::TakesNoAura),
         // Asked of the Auras on the permanent, as another is attached to it and while one is.
         (PermanentRule::CantBeEnchantedByOthers, Objects::AttachedTo) => {
             Ok(RuleKind::CantBeEnchantedByOthers)
@@ -269,6 +271,7 @@ pub(super) fn of_permanents(
             | PermanentRule::BoastTwice
             | PermanentRule::AttachedOnlyTo(_)
             | PermanentRule::CantBeEquipped
+            | PermanentRule::CantBeEnchanted
             | PermanentRule::CantBeEnchantedByOthers
             | PermanentRule::CantBeBeamedUp
             | PermanentRule::CantGetCounters(_)

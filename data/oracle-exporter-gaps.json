@@ -17566,5 +17566,17 @@
     "card": "In the Eye of Chaos",
     "scenario": "generated 4: cast a matching spell on the battlefield",
     "gap": "XMage asks no yes-or-no question before the payment of {X}, so the script's answer of no is left unused (\"found [No]\"). Forge plays the scenario, and XMage plays the card's other scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Tetravus",
+    "scenario": "Tetravite tokens return to Tetravus, and an Aura can't enchant one that stays",
+    "gap": "XMage asks for the number of counters to remove in one question. Vellum picks the creature once for each counter, and the exporter does not turn those picks into XMage's answer."
+  },
+  {
+    "oracle": "forge",
+    "card": "Tetravus",
+    "scenario": "Tetravite tokens return to Tetravus, and an Aura can't enchant one that stays",
+    "gap": "Forge never asks Vellum's pick of a permanent to take one counter from (remove-counter-each), and the harness has no translation of those picks."
   }
 ]

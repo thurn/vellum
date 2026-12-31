@@ -122,6 +122,18 @@ pub enum PermanentRule {
     /// [CR 701.3b]: https://yawgatog.com/resources/magic-rules/#R7013b
     /// [CR 704.5n]: https://yawgatog.com/resources/magic-rules/#R7045n
     CantBeEquipped,
+    /// "This token can't be enchanted.": no Aura can be attached to it ([CR 303.4]), so one put onto
+    /// the battlefield can't choose it (see CR 303.4f), and one that is attached as the permanent
+    /// gains this is put into its owner's graveyard ([CR 704.5m]). It limits no target, since only
+    /// the enchant ability restricts "what an Aura spell can target" ([CR 702.5a]): such a spell may
+    /// still target it, and the Aura doesn't stay. Only a static ability of the permanent says it,
+    /// of itself. "Noncreature artifacts you control can't be enchanted", which leaves the Auras
+    /// already attached, is [`super::Governed::BecomeEnchanted`]. Tetravus.
+    ///
+    /// [CR 303.4]: https://yawgatog.com/resources/magic-rules/#R3034
+    /// [CR 702.5a]: https://yawgatog.com/resources/magic-rules/#R7025a
+    /// [CR 704.5m]: https://yawgatog.com/resources/magic-rules/#R7045m
+    CantBeEnchanted,
     /// "[Enchanted permanent] can't be enchanted by other Auras.": no Aura but the one that says
     /// this can enchant it ([CR 303.4]): "Other effects can limit what a permanent can be enchanted
     /// by." An Aura that is attached to it is put into its owner's graveyard ([CR 704.5m]), and one
@@ -160,6 +172,7 @@ impl PermanentRule {
             | PermanentRule::BoastTwice
             | PermanentRule::AttachedOnlyTo(_)
             | PermanentRule::CantBeEquipped
+            | PermanentRule::CantBeEnchanted
             | PermanentRule::CantBeEnchantedByOthers
             | PermanentRule::CantBeBeamedUp => false,
         }
@@ -205,6 +218,7 @@ impl PermanentRule {
                 "with Equipment that can be attached only to some creatures".to_owned()
             }
             PermanentRule::CantBeEquipped => "with creatures that can't be equipped".to_owned(),
+            PermanentRule::CantBeEnchanted => "with permanents that can't be enchanted".to_owned(),
             PermanentRule::CantBeEnchantedByOthers => {
                 "with permanents that can't be enchanted by other Auras".to_owned()
             }
