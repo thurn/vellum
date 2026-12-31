@@ -15,6 +15,7 @@ pub(super) fn neighbours(effect: PlayersEffect, add: &mut impl FnMut(Kind, Strin
             PlayersEffect::ReorderGraveyardAtRandom(players)
         }
         PlayersEffect::PayLifeInTurns(_) => PlayersEffect::PayLifeInTurns(players),
+        PlayersEffect::PayManaInTurns(_) => PlayersEffect::PayManaInTurns(players),
         PlayersEffect::KeepInHandShuffleRest { most, .. } => {
             PlayersEffect::KeepInHandShuffleRest { players, most }
         }

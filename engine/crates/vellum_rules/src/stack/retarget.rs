@@ -57,6 +57,12 @@ pub(crate) fn instruction<L: Layout>(
     let mut chooser_of_new = run.you();
     let changed = match how {
         TargetChange::ChangeTheTarget => change_every_target(run, place)?,
+        // "The new target must be a player": the one player all of its targets are, to another
+        // player who is legal for the spell, as its controller judges (see CR 115.7a).
+        TargetChange::ChangeTheTargetToPlayer => change_common_target(run, place, &|_, set| {
+            set.objects = Bitboard::EMPTY;
+            set.abilities = 0;
+        })?,
         TargetChange::ChangeSingleTargetToAnotherCreature { must_target_this } => {
             change_creature_target(run, place, must_target_this)?
         }

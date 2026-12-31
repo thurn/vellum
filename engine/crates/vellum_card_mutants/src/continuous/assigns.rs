@@ -21,6 +21,7 @@ pub(super) fn assigns_neighbours(creatures: Objects, by: Assigns) -> Neighbours<
         Assigns::Nothing,
         unblocked,
         Assigns::DividedAmongDefendingAndCreatures,
+        Assigns::ToOneDefendingCreature,
     ]
     .into_iter()
     .filter(|&other| other != by)

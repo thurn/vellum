@@ -604,6 +604,9 @@ impl Holes<'_> {
                 ..Said::default()
             },
             Purpose::AssignDivided => Said::may(Msg::prompt_assign_divided_title()),
+            Purpose::AssignToDefender => {
+                Said::picks(Msg::prompt_assign_to_defender_title()).declining()
+            }
             Purpose::ReplaceCreatureType => Said::picks(Msg::prompt_replace_creature_type_title()),
             Purpose::NewCreatureType => Said::picks(Msg::prompt_new_creature_type_title()),
             Purpose::ReplaceWord => Said::picks(Msg::prompt_replace_word_title()),

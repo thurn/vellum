@@ -167,6 +167,7 @@ impl Ctx {
             | Amount::ShuffledFor(_)
             | Amount::DiscardedThisWayBy(_)
             | Amount::LifePaidThisWayBy(_)
+            | Amount::ManaPaidThisWayBy(_)
             | Amount::Times(..)
             | Amount::DividedBy { .. }
             | Amount::Half { .. }

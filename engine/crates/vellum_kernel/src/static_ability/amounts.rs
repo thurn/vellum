@@ -265,6 +265,7 @@ pub(super) fn read_as_the_layer_applies(
         | Amount::ShuffledFor(_)
         | Amount::DiscardedThisWayBy(_)
         | Amount::LifePaidThisWayBy(_)
+        | Amount::ManaPaidThisWayBy(_)
         | Amount::Count(_)
         | Amount::Power(_)
         | Amount::Toughness(_)

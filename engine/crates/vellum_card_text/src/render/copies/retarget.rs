@@ -16,6 +16,12 @@ impl Ctx {
                     format!("the target of {}", c.objects(of))
                 })
             }
+            crate::TargetChange::ChangeTheTargetToPlayer => {
+                let change = self.clause(Players::You, ("change", "changes"), |c| {
+                    format!("the target of {}", c.objects(of))
+                });
+                format!("{change}. the new target must be a player")
+            }
             crate::TargetChange::ChangeEveryTarget => {
                 self.clause(Players::You, ("change", "changes"), |c| {
                     format!("the targets of {}", c.objects(of))

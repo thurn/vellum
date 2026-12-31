@@ -49,7 +49,7 @@ pub(super) const fn change_targets_ok(
     let on_stack = spec.kind.spells() || spec.kind.abilities().is_some();
     on_stack
         && match how {
-            crate::TargetChange::ChangeTheTarget => {
+            crate::TargetChange::ChangeTheTarget | crate::TargetChange::ChangeTheTargetToPlayer => {
                 spec.single_target || matches!(spec.filter, Filter::Targets { only: true, .. })
             }
             crate::TargetChange::ChangeEveryTarget

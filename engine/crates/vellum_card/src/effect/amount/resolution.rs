@@ -55,6 +55,7 @@ impl Amount {
             | Amount::ShuffledFor(_)
             | Amount::DiscardedThisWayBy(_)
             | Amount::LifePaidThisWayBy(_)
+            | Amount::ManaPaidThisWayBy(_)
             | Amount::TimesResolvedThisTurn
             | Amount::SpellsCastBefore
             | Amount::YourInstantsAndSorceriesCastBefore

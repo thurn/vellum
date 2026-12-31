@@ -15,7 +15,9 @@ use crate::decision::{Decision, DecisionKind, Opt};
 use crate::fixed::Full;
 use crate::layout::{Layout, Queue};
 use crate::replacement::event::{Recipient, Sink};
-use crate::state::{AttackTarget, CombatRole, DamageDivision, DamageShare, Pending, State};
+use crate::state::{
+    AttackTarget, CombatRole, DamageDivision, DamageShare, LethalAssignment, Pending, State,
+};
 use crate::table::{Capability, GameTable};
 
 /// Begins with an empty assignment. No damage is dealt while any chooser is still assigning.
@@ -28,14 +30,15 @@ use crate::table::{Capability, GameTable};
 #[cold]
 #[inline(never)]
 ///
-/// An attacker in `unblocked` assigns all its damage to what it attacks, as though it weren't
-/// blocked ([`super::amount::ask`]), and the damage of one in `divided` is divided among the
+/// An attacker that a pick of `picks` names assigns all its damage without a division: to what it
+/// attacks, as though it weren't blocked ([`super::amount::ask`]), or to a creature
+/// ([`super::onto_creature::ask`]). The damage of one in `divided` is divided among the
 /// defending player and creatures they control ([`freely::ask`]).
 pub(super) fn begin<L: Layout>(
     s: &mut State<L>,
     t: &GameTable,
     sink: &mut Sink<L>,
-    unblocked: Bitboard<L::Slot>,
+    picks: &[LethalAssignment<L>],
     divided: Bitboard<L::Slot>,
 ) -> Result<(), Full> {
     let mut shares: L::Queue<DamageShare<L>, 32> = Default::default();
@@ -43,17 +46,17 @@ pub(super) fn begin<L: Layout>(
         if divided.contains(source) {
             shares.push(freely::mark(source))?;
         }
-        if !unblocked.contains(source) {
+        let Some(pick) = picks.iter().find(|pick| pick.source == source) else {
             continue;
-        }
+        };
         shares.push(DamageShare {
             source,
-            // Itself, as [`DamageShare::target`] says.
-            target: Some(source),
+            // Itself, as [`DamageShare::target`] says, or the creature chosen.
+            target: Some(pick.target),
             amount: assigned(s, t, source),
         })?;
     }
-    advance(s, t, sink, unblocked, shares)
+    advance(s, t, sink, super::amount::chosen(picks), shares)
 }
 
 /// The next creature to assign its damage. One whose damage is divided freely goes first, and so does

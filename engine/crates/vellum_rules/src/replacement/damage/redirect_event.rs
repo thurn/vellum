@@ -119,6 +119,10 @@ pub(super) fn candidate<L: Layout>(
             Some(Recipients::Both(..) | Recipients::Permanents(Objects::Target(_) | Objects::This)),
             Recipient::Permanent(r),
         ) => at.effect.protected() == Some(r) && s.is_current(r),
+        // "... to an opponent", any of them: a planeswalker or a creature is none.
+        (Some(Recipients::Players(Players::EachOpponent)), Recipient::Player(player)) => {
+            s.opponents_of(you).contains(player)
+        }
         _ => false,
     };
     let applies = to

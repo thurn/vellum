@@ -48,6 +48,10 @@ impl Ctx {
                     "repeat this process until no one pays life".to_owned(),
                 ]
             }
+            PlayersEffect::PayManaInTurns(players) => {
+                let who = self.player(players);
+                vec![format!("{who} may pay any amount of mana")]
+            }
             PlayersEffect::KeepInHandShuffleRest { players, most } => {
                 let most = words::number(most);
                 vec![if players == Players::You {

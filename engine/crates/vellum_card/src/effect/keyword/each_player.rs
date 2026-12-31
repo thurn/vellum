@@ -24,6 +24,12 @@ pub enum PlayersEffect {
     /// one pays life." What each player paid in all is [`crate::Amount::LifePaidThisWayBy`].
     /// Plague of Vermin.
     PayLifeInTurns(Players),
+    /// "Each player may pay any amount of mana", once round, in turn order from the active player
+    /// (see [CR 101.4]). Each pays before the next is asked. What each paid is
+    /// [`crate::Amount::ManaPaidThisWayBy`]. Liege of the Hollows.
+    ///
+    /// [CR 101.4]: https://yawgatog.com/resources/magic-rules/#R1014
+    PayManaInTurns(Players),
     /// "Each player chooses up to [most] cards in their hand, then shuffles the rest into their
     /// library." Every player chooses before anyone shuffles, and nobody sees what another keeps
     /// (see [CR 101.4]). Worldpurge.
@@ -65,6 +71,7 @@ impl PlayersEffect {
             PlayersEffect::ReorderGraveyard(players)
             | PlayersEffect::ReorderGraveyardAtRandom(players)
             | PlayersEffect::PayLifeInTurns(players)
+            | PlayersEffect::PayManaInTurns(players)
             | PlayersEffect::KeepInHandShuffleRest { players, .. }
             | PlayersEffect::LoseUnspentMana(players)
             | PlayersEffect::ExileOpponentTopFaceDown(players)
@@ -78,6 +85,7 @@ impl PlayersEffect {
         match self {
             PlayersEffect::ReorderGraveyard(_)
             | PlayersEffect::PayLifeInTurns(_)
+            | PlayersEffect::PayManaInTurns(_)
             | PlayersEffect::KeepInHandShuffleRest { .. }
             | PlayersEffect::ExileOpponentTopFaceDown(_)
             | PlayersEffect::ActivateManaAbilityOfEach { .. } => true,

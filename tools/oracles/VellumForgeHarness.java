@@ -6620,6 +6620,9 @@ public final class VellumForgeHarness {
             return type;
         }
 
+        /** The creature whose naming Forge asks next, after it asked whether to assign to one. */
+        private JsonObject defenderChosen;
+
         /**
          * Vellum's answer to "assign-as-unblocked": whether a blocked creature that may assign
          * its combat damage as though it weren't blocked (Rhox) does, which Forge asks as an
@@ -6641,6 +6644,14 @@ public final class VellumForgeHarness {
             if (mode == PlayerActionConfirmMode.AlternativeDamageAssignment
                     && run.isAnswerFor(run.peekPastAsserts(), player, "assign-divided")) {
                 return yes(YES_NO, "divide " + hostCard + "'s damage", false);
+            }
+            // "You may have it assign its combat damage to a creature defending player
+            // controls" (Cunning Giant): the answer names the creature, or declines.
+            if (mode == PlayerActionConfirmMode.AlternativeDamageAssignment
+                    && run.isAnswerFor(run.peekPastAsserts(), player, "assign-to-defender")) {
+                JsonObject pick = run.takeFor(player, "assign-to-defender");
+                defenderChosen = pick.has("card") ? pick : null;
+                return defenderChosen != null;
             }
             return super.confirmStaticApplication(hostCard, mode, message, logic);
         }
@@ -7226,9 +7237,20 @@ public final class VellumForgeHarness {
                     return opening.get("n").getAsInt();
                 }
             }
+            // "Each player may pay any amount of mana": Forge starts with the controller, and
+            // Vellum with the active player, as the ruling says. Forge then has each player pay
+            // the number it announced.
+            boolean eachPays = "amount of mana to pay".equals(announce);
+            if (eachPays) {
+                run.answerFirst(player, "pay-up-to");
+            }
             JsonObject payUpTo = run.takeFor(player, "pay-up-to");
             if (payUpTo != null) {
-                return counters(payUpTo, min, max);
+                int amount = counters(payUpTo, min, max);
+                if (eachPays) {
+                    repeatedPayment = amount;
+                }
+                return amount;
             }
             return super.announceRequirements(ability, min, max, announce);
         }
@@ -7976,6 +7998,12 @@ public final class VellumForgeHarness {
         @Override
         public CardCollectionView chooseCardsForEffect(CardCollectionView options, SpellAbility sa, String title, int min, int max, boolean isOptional, Map<String, Object> params) {
             stopIfAbandoned();
+            if (defenderChosen != null) {
+                String name = defenderChosen.get("card").getAsString();
+                defenderChosen = null;
+                return new CardCollection(options.stream().filter(c -> Run.named(c, name)).findFirst()
+                        .orElseThrow(() -> new StepFailed("damage to " + name + " among " + options)));
+            }
             if (!countedGraveyardPicks.isEmpty()) {
                 List<Card> picks = countedGraveyardPicks;
                 countedGraveyardPicks = List.of();

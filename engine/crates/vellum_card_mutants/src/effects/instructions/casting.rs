@@ -93,6 +93,11 @@ pub(super) fn on_stack(instruction: StackEffect, add: &mut impl FnMut(Kind, Stri
                 found.push((name, change(other, how)));
             }
         }
+        // Without "the new target must be a player", a planeswalker could be chosen.
+        if how == TargetChange::ChangeTheTargetToPlayer {
+            let any = change(of, TargetChange::ChangeTheTarget);
+            found.push(("change the target to anything".to_owned(), any));
+        }
         if let TargetChange::ChangeOneTo(to) = how {
             let redirect = |o| change(of, TargetChange::ChangeOneTo(o));
             for (name, other) in objects_in(to, &redirect) {

@@ -948,6 +948,11 @@ prompt-assign-as-unblocked =
 prompt-assign-divided =
     .title = Divide combat damage?
 
+# Composed: no recording shows a creature that may assign its combat damage to a creature
+# instead of the player it attacks.
+prompt-assign-to-defender =
+    .title = Assign damage to a creature?
+
 # Composed: modelled on proliferate's prompt above, because no recording shows a card spliced.
 # Each pick reveals a card from the hand, and Done casts the spell with those picked or none.
 prompt-splice =

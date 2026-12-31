@@ -156,8 +156,10 @@ pub(crate) fn all<L: Layout>(
 
 /// [`KeywordEffect::MoveAllCountersOfKind`](vellum_card::KeywordEffect::MoveAllCountersOfKind):
 /// "Move all [kind] counters from [from] onto [to]", every counter of `kind` at once and with no
-/// choice. If `to` can't receive `kind` counters, none is removed (see CR 122.5). The outcome is
-/// the permanent given the counters, and how many actually moved.
+/// choice. `from` may name one permanent, or several that give theirs up together, as "from all
+/// creatures" does. `to` keeps its own. If `to` has left or can't receive `kind` counters, none
+/// is removed (see CR 122.5). The outcome is the permanent given the counters, and how many
+/// actually moved.
 #[cold]
 #[inline(never)]
 pub(crate) fn all_of_kind<L: Layout>(
@@ -166,14 +168,25 @@ pub(crate) fn all_of_kind<L: Layout>(
     to: Objects,
     kind: CounterKind,
 ) -> Result<Outcome<L>, Full> {
-    let Some((source, onto)) = ends(run, from, to) else {
+    let mut onto = run.permanents(to);
+    let Some(mut onto) = run.state().next_permanent(&mut onto) else {
         return Ok(Outcome::NOTHING);
     };
-    let there = any::on(run.state(), source.slot(), Some(kind));
-    if there == 0 {
-        return Ok(Outcome::NOTHING);
+    // Of a stack of identical tokens only one receives, and its siblings give theirs up.
+    let game = run.game();
+    let one = crate::zones::tokens::stack::split_one(game.state, game.sink, onto.slot())?;
+    if one != onto.slot() {
+        onto = game.state.permanent_at(one).expect("the token split off");
     }
-    transfer(run, source, onto, &[(kind, there)])
+    let mut sources = run.permanents(from).slots();
+    sources.remove(onto.slot());
+    let s = run.state();
+    let taken: Vec<(L::Slot, u64)> = (s.battlefield().iter().copied())
+        .filter(|&slot| sources.contains(slot))
+        .map(|slot| (slot, any::on(s, slot, Some(kind))))
+        .filter(|&(_, there)| there > 0)
+        .collect();
+    transfer_among(run, &taken, onto, kind)
 }
 
 /// [`KeywordEffect::MoveCounters`](vellum_card::KeywordEffect::MoveCounters): "Move [count]
@@ -477,7 +490,9 @@ fn transfer_among<L: Layout>(
             let before = any::on(game.state, slot, Some(kind));
             super::remove(game, source, kind, count(n)?, Some(by.player))?;
             let after = any::on(game.state, slot, Some(kind));
-            total += before.saturating_sub(after);
+            // Each token of a stack gives up its own.
+            let each = before.saturating_sub(after);
+            total += each.saturating_mul(game.state.multiplicity(slot));
         }
     }
     if total == 0 {

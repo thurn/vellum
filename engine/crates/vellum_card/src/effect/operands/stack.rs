@@ -22,6 +22,7 @@ pub(super) const fn on_stack(instruction: &StackEffect) -> Operands<'_> {
             to: match how {
                 TargetChange::ChangeOneTo(to) | TargetChange::ChangeAllTo(to) => Some(to),
                 TargetChange::ChangeTheTarget
+                | TargetChange::ChangeTheTargetToPlayer
                 | TargetChange::ChangeSingleTargetToAnotherCreature { .. }
                 | TargetChange::ChangeEveryTarget
                 | TargetChange::ChooseNew

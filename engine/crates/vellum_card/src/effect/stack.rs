@@ -342,6 +342,10 @@ pub enum TargetChange {
     /// say of a spell or ability with a single target: every target must be changed to
     /// another legal target, and if any can't be, none is.
     ChangeTheTarget,
+    /// "Change the target of [spell] ... The new target must be a player" (see CR 115.7a):
+    /// as [`TargetChange::ChangeTheTarget`], of a spell that targets only a player, but the new
+    /// target is another player, never a planeswalker, a battle or anything else. Rebound.
+    ChangeTheTargetToPlayer,
     /// "Change the targets of [spell]" (see CR 115.7a), as Goblin Flectomancer says of a spell
     /// with any number of targets: every target is changed to a different legal target, or none
     /// is. A spell without targets is left as it is.

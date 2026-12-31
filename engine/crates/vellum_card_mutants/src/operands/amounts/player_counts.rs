@@ -55,6 +55,10 @@ pub(super) fn other(amount: Amount) -> Option<Neighbours<Amount>> {
             .into_iter()
             .map(|(name, who)| (name, Amount::LifePaidThisWayBy(who)))
             .collect(),
+        Amount::ManaPaidThisWayBy(who) => chooser(who)
+            .into_iter()
+            .map(|(name, who)| (name, Amount::ManaPaidThisWayBy(who)))
+            .collect(),
         Amount::Tally(who, tally, span) => {
             let mut out = Vec::new();
             let span_neighbour = match span {

@@ -536,6 +536,7 @@ pub(super) fn defined<L: Layout>(
         | Amount::ShuffledFor(_)
         | Amount::DiscardedThisWayBy(_)
         | Amount::LifePaidThisWayBy(_)
+        | Amount::ManaPaidThisWayBy(_)
         | Amount::Power(_)
         | Amount::Toughness(_)
         | Amount::Devoured(_)

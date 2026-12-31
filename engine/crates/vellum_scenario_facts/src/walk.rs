@@ -135,6 +135,10 @@ pub(crate) fn walk(effect: &Effect, shape: &Shape, out: &mut Vec<Instruction>) {
             out.push(instruction("JoinMana", shape));
             walk(then, shape, out);
         }
+        // XMage asks each player for X in the same way.
+        Effect::Keyword(vellum_card::KeywordEffect::Players(
+            vellum_card::PlayersEffect::PayManaInTurns(_),
+        )) => out.push(instruction("JoinMana", shape)),
         Effect::RollAgain => out.push(instruction("RollAgain", shape)),
         Effect::ReverseTurnOrder => out.push(instruction("ReverseTurnOrder", shape)),
         Effect::Repeat {

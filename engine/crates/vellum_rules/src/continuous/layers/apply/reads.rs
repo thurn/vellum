@@ -275,6 +275,7 @@ pub(in crate::continuous::layers) fn amount_reads<L: Layout>(
             | Amount::ShuffledFor(_)
             | Amount::DiscardedThisWayBy(_)
             | Amount::LifePaidThisWayBy(_)
+            | Amount::ManaPaidThisWayBy(_)
             | Amount::Count(_)
             | Amount::Power(_)
             | Amount::Toughness(_)

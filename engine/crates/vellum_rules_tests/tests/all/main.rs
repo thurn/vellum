@@ -631,6 +631,7 @@ mod split_second;
 mod stack_abilities;
 mod stack_creation;
 mod stack_sources;
+mod stacked_choosers;
 mod stacks;
 mod stall;
 mod started_again;

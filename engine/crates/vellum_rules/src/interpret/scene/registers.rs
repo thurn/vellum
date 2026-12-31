@@ -259,6 +259,9 @@ pub(crate) struct Registers<L: Layout> {
     /// of this resolution ([`vellum_card::Amount::LifePaidThisWayBy`]). Boxed, so that a
     /// resolution without one carries a null pointer.
     pub(crate) life_paid: Option<Box<PerPlayer<L, L::Count>>>,
+    /// The same of mana and [`vellum_card::PlayersEffect::PayManaInTurns`]
+    /// ([`vellum_card::Amount::ManaPaidThisWayBy`]).
+    pub(crate) mana_paid: Option<Box<PerPlayer<L, L::Count>>>,
     /// Whether [`vellum_card::Effect::RollAgain`] executed in the current die-roll row (see CR 706.3c).
     pub(crate) roll_again: bool,
 }
@@ -361,6 +364,7 @@ impl<L: Layout> Default for Registers<L> {
             shuffled_for: Table::filled(L::Count::from(0_u8)),
             discard_counts: Table::filled(L::Count::from(0_u8)),
             life_paid: None,
+            mana_paid: None,
             roll_again: false,
         }
     }
@@ -424,6 +428,11 @@ impl<L: Layout> Registers<L> {
     /// The life `who` paid in turns in this resolution.
     pub(crate) fn life_paid(&self, who: PlayerSet) -> i64 {
         (self.life_paid.as_ref()).map_or(0, |paid| total_of::<L>(paid, who))
+    }
+
+    /// The mana `who` paid in turns in this resolution.
+    pub(crate) fn mana_paid(&self, who: PlayerSet) -> i64 {
+        (self.mana_paid.as_ref()).map_or(0, |paid| total_of::<L>(paid, who))
     }
 
     /// Keeps cards among `destroyed` in a graveyard and pre-move refs that left (see CR 608.2h), and

@@ -59,6 +59,9 @@ impl Ctx {
                 "you may assign {creatures_text}'s combat damage divided as you choose among defending player and/or any number of creatures they control{when}"
             ),
             Assigns::Nothing => format!("{creatures_text} assigns no combat damage{when}"),
+            Assigns::ToOneDefendingCreature => format!(
+                "if {creatures_text} is unblocked, you may have it assign its combat damage to a creature defending player controls{when}"
+            ),
             Assigns::AsThoughUnblocked
             | Assigns::AlwaysAsThoughUnblocked
             | Assigns::DividedByYou => {
@@ -98,7 +101,8 @@ impl Ctx {
             | Assigns::AsThoughUnblocked
             | Assigns::AlwaysAsThoughUnblocked
             | Assigns::DividedAmongDefendingAndCreatures
-            | Assigns::DividedByYou => "[unsupported way to station]".to_owned(),
+            | Assigns::DividedByYou
+            | Assigns::ToOneDefendingCreature => "[unsupported way to station]".to_owned(),
         }
     }
 

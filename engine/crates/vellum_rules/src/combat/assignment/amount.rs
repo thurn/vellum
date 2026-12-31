@@ -7,7 +7,7 @@
 use vellum_card::{Assigns, Governed};
 use vellum_kernel::Number as _;
 
-use super::{assigner, assigns_now, freely};
+use super::{assigner, assigns_now, freely, onto_creature};
 use crate::bitboard::Bitboard;
 use crate::card::{Prompt, Purpose};
 use crate::continuous::combat_rules::any_rule_in_force;
@@ -84,9 +84,10 @@ fn power<L: Layout>(s: &State<L>, slot: L::Slot) -> L::Count {
 pub(crate) fn may_ask(t: &GameTable) -> bool {
     let of_kind = t.rules_of(RuleKind::AssignsCombatDamage);
     !of_kind.is_empty()
-        && of_kind
-            .iter()
-            .any(|id| is_as_though_unblocked(t.rule(id).what) || freely::says(t.rule(id).what))
+        && of_kind.iter().any(|id| {
+            let what = t.rule(id).what;
+            is_as_though_unblocked(what) || freely::says(what) || onto_creature::says(what)
+        })
 }
 
 fn is_as_though_unblocked(what: Governed) -> bool {
@@ -179,10 +180,8 @@ pub(super) fn unblocked_by_choice<L: Layout>(
         .any(|pick| pick.source == slot && pick.target == slot)
 }
 
-/// The attackers [`unblocked_by_choice`] names, whose damage no player divides.
+/// The attackers whose damage no player divides, from the answers asked before any division:
+/// those [`unblocked_by_choice`] names and those [`onto_creature::ask`] put onto a creature.
 pub(super) fn chosen<L: Layout>(lethal: &[LethalAssignment<L>]) -> Bitboard<L::Slot> {
-    lethal
-        .iter()
-        .filter_map(|pick| (pick.source == pick.target).then_some(pick.source))
-        .collect()
+    lethal.iter().map(|pick| pick.source).collect()
 }

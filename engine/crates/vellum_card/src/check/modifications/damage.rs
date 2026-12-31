@@ -314,7 +314,11 @@ const fn next_event(
                     )
                 )
         }
-        (None, false) => matches!(matching.source, crate::Filter::OneOf(Objects::This)),
+        // "The next time this creature would deal combat damage ...", to anything or to an
+        // opponent.
+        (None | Some(Recipients::Players(Players::EachOpponent)), false) => {
+            matches!(matching.source, crate::Filter::OneOf(Objects::This))
+        }
         // "The next time a source of your choice would deal damage this turn".
         (None, true) => matches!(matching.source, crate::Filter::Any),
         _ => false,
@@ -329,7 +333,7 @@ const fn next_event(
         Ok(())
     } else {
         Err(Malformed::NotYet(
-            "a redirection of the next damage event this turn other than from you, from you and this permanent, from a target, or by this permanent, to you, this permanent or a target",
+            "a redirection of the next damage event this turn other than from you, from you and this permanent, from a target, or by this permanent to anything or to an opponent, to you, this permanent or a target",
         ))
     }
 }

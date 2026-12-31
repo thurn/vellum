@@ -15339,3 +15339,11 @@ was not found and fixed in the same session. Newest first.
   `May` effects, and fell back to the asker's name. The view now words it from
   the action and the number of age counters. Guard:
   `an_upkeep_action_says_what_and_how_often`.
+
+- With identical tokens sharing one slot, a counter gather onto one of them gave
+  its total to every token of the stack, and a stack of attackers that each may
+  choose where their damage goes chose once for all, and could not choose the
+  twin of a creature already chosen. The slot was read as one permanent. The
+  token that receives is now split off, each attacker is asked for itself, and a
+  chosen creature is offered apart from its twins. Guard: the `stacked_choosers`
+  tests in `vellum_rules_tests`.

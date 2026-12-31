@@ -264,6 +264,7 @@ impl ChosenKind {
             | Purpose::CombatDamage
             | Purpose::AssignAsUnblocked
             | Purpose::AssignDivided
+            | Purpose::AssignToDefender
             | Purpose::TriggerOrder
             | Purpose::Scry
             | Purpose::Surveil

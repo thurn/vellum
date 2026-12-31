@@ -90,8 +90,15 @@ def retargets(
         return True
     if not exporter.changers:
         return False
-    exporter.changers.pop()
-    exporter.emit(target_command(who, cast(Json, action["pick"]), p, exporter))
+    changer, _ = exporter.changers.pop()
+    pick = cast(Json, action["pick"])
+    if to_a_player(exporter, changer):
+        # Rebound's effect asks with `choose`, which reads the choices.
+        variable = exporter.player(cast(int, pick["player"]))
+        name = java_string(variable[0].upper() + variable[1:])
+        exporter.emit(f"setChoice({who}, {name});")
+    else:
+        exporter.emit(target_command(who, pick, p, exporter))
     return True
 
 
@@ -161,12 +168,21 @@ def unchanged_targets(exporter: Exporter, p: Position) -> None:
         exporter.emit(target_command(who, old, p, exporter))
 
 
+def to_a_player(exporter: Exporter, card: str) -> bool:
+    """Whether the new target `card` gives must be a player."""
+    instruction = exporter.cards.instruction(card, "ChangeTargets")
+    return (instruction or {}).get("change") == "ChangeTheTargetToPlayer"
+
+
 def cast_changer(exporter: Exporter, card: str, who: str) -> None:
     """Notes `card`, cast by `who`, if it must change the target of the spell it targets
     (a `ChangeTargets` instruction of `ChangeTheTarget`), with that spell, for `retargets` and `unchanged_targets`.
     """
     instruction = exporter.cards.instruction(card, "ChangeTargets")
-    if instruction is None or instruction.get("change") != "ChangeTheTarget":
+    if instruction is None or instruction.get("change") not in (
+        "ChangeTheTarget",
+        "ChangeTheTargetToPlayer",
+    ):
         return
     answers = cast_targets(exporter.actions, exporter.trace, exporter.index)
     if answers:

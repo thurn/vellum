@@ -41,6 +41,7 @@ mod divide_among;
 mod exact_damage;
 mod freely;
 pub(crate) mod life_lost;
+mod onto_creature;
 mod over_planeswalkers;
 mod prevention_order;
 
@@ -276,7 +277,9 @@ pub fn begin_damage<L: Layout>(
     }
     // Attackers whose damage is assigned as though they weren't blocked are not divided.
     let lethal = if amount::may_ask(t) {
-        amount::ask(s, t, sink)?
+        let mut lethal = amount::ask(s, t, sink)?;
+        onto_creature::ask(s, t, sink, &mut lethal)?;
+        lethal
     } else {
         Default::default()
     };
@@ -290,7 +293,7 @@ pub fn begin_damage<L: Layout>(
         || t.can(Capability::Banding) && banding::affects_damage(s, t)
         || by_defender::affects_damage(s, t)
     {
-        return exact_damage::begin(s, t, sink, done, freely);
+        return exact_damage::begin(s, t, sink, lethal.as_slice(), freely);
     }
     if let Some(source) = next_division(s, t, done) {
         s.ask(Pending::CombatDamage {
@@ -836,7 +839,9 @@ fn assign<L: Layout>(
             // (if, for example, it was attacking a planeswalker that has left the
             // battlefield), it assigns no combat damage."
             CombatRole::Attacking { .. } => {
-                if let Some(to) = over_planeswalkers::past_blockers(s, t, slot) {
+                if let Some(creature) = onto_creature::chosen(slot, lethal) {
+                    push(Recipient::Permanent(s.object_ref(creature)), amount)?;
+                } else if let Some(to) = over_planeswalkers::past_blockers(s, t, slot) {
                     push(to, amount)?;
                 }
             }

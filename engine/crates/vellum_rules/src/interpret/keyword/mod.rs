@@ -54,6 +54,7 @@ mod opponent_top;
 mod pair;
 pub(crate) mod paradigm;
 mod pay_life_in_turns;
+mod pay_mana_in_turns;
 mod planechase;
 mod populate;
 mod random_number;
@@ -249,6 +250,9 @@ pub(crate) fn keyword<L: Layout>(
         }
         KeywordEffect::Players(PlayersEffect::PayLifeInTurns(players)) => {
             pay_life_in_turns::instruction(run, players)
+        }
+        KeywordEffect::Players(PlayersEffect::PayManaInTurns(players)) => {
+            pay_mana_in_turns::instruction(run, players)
         }
         KeywordEffect::Players(PlayersEffect::KeepInHandShuffleRest { players, most }) => {
             keep_in_hand::instruction(run, players, most)

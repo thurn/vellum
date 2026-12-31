@@ -270,6 +270,13 @@ impl Ctx {
                     "the next time {this} would deal {damage} this turn, it deals that damage to {instead} instead"
                 )
             }
+            // "The next time this creature would deal combat damage to an opponent this turn".
+            Some(Recipients::Players(Players::EachOpponent)) => {
+                let this = self.objects(Objects::This);
+                format!(
+                    "the next time {this} would deal {damage} to an opponent this turn, it deals that damage to {instead} instead"
+                )
+            }
             Some(Recipients::Both(players, objects)) => {
                 let permanent = self.objects(objects);
                 format!(

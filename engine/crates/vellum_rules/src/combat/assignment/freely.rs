@@ -84,7 +84,7 @@ pub(super) fn ask<L: Layout>(
 }
 
 /// The creatures that the player the attacker in `source` attacks controls.
-fn recipients<L: Layout>(s: &State<L>, source: L::Slot) -> Bitboard<L::Slot> {
+pub(super) fn recipients<L: Layout>(s: &State<L>, source: L::Slot) -> Bitboard<L::Slot> {
     let Some(defender) = s.defending_player(source) else {
         return Bitboard::EMPTY;
     };

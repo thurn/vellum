@@ -262,6 +262,7 @@ impl<L: Layout> Scene<'_, L> {
                 self.registers.discard_count(self.players(players))
             }
             Amount::LifePaidThisWayBy(players) => self.registers.life_paid(self.players(players)),
+            Amount::ManaPaidThisWayBy(players) => self.registers.mana_paid(self.players(players)),
             // An ability keeps how many permanents its cost took as its X (`casting::parts`).
             // One that counts the mana from a subtype spent on it keeps the number there too
             // (`State::count_activation_spent`).

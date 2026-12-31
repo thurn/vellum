@@ -122,6 +122,8 @@ pub enum Amount {
     DiscardedThisWayBy(Players),
     /// "For each 1 life they paid this way" ([`super::PlayersEffect::PayLifeInTurns`]).
     LifePaidThisWayBy(Players),
+    /// "The amount of mana they paid this way" ([`super::PlayersEffect::PayManaInTurns`]).
+    ManaPaidThisWayBy(Players),
     /// "The number of [objects]", "for each [object]".
     Count(&'static Objects),
     /// "[n] for each ...": `n` times an amount, as "2 life for each card in your hand".

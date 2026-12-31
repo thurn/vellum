@@ -25,6 +25,13 @@ pub const fn pay_life_in_turns(players: Players) -> KeywordEffect {
     KeywordEffect::Players(PlayersEffect::PayLifeInTurns(players))
 }
 
+/// [`PlayersEffect::PayManaInTurns`]: "Each player may pay any amount of mana", in turn order
+/// from the active player. A later instruction reads what a player paid as
+/// [`crate::Amount::ManaPaidThisWayBy`].
+pub const fn pay_mana_in_turns(players: Players) -> KeywordEffect {
+    KeywordEffect::Players(PlayersEffect::PayManaInTurns(players))
+}
+
 /// [`ChoiceEffect::ChooseWithMostLife`](crate::ChoiceEffect::ChooseWithMostLife): "choose [one of
 /// `among`] with the most life among [them]". The player chosen is [`Players::Chosen`].
 pub const fn choose_player_with_most_life(among: Players) -> Effect {

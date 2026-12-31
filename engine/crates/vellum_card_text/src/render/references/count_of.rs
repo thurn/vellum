@@ -166,6 +166,16 @@ impl Ctx {
                 let one = super::super::words::with_article(singular);
                 format!("{one} for each 1 life {who} paid this way")
             }
+            // "A number of Squirrel tokens equal to the amount of mana they paid this way" (Liege
+            // of the Hollows).
+            Amount::ManaPaidThisWayBy(players) => {
+                let who = if players == Players::ThatPlayer {
+                    "they".to_owned()
+                } else {
+                    self.player(players)
+                };
+                format!("a number of {plural} equal to the amount of mana {who} paid this way")
+            }
             // "A Spirit token for each nontoken creature you controlled that was destroyed this way".
             Amount::DestroyedMatching(&filter) => {
                 let one = super::super::words::with_article(singular);

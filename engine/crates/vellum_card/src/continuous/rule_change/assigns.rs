@@ -46,6 +46,15 @@ pub enum Assigns {
     ///
     /// [CR 510.1c]: https://yawgatog.com/resources/magic-rules/#R5101c
     DividedByYou,
+    /// "If [it] is unblocked, you may have it assign its combat damage to a creature defending
+    /// player controls": Cunning Giant. Asked of whoever assigns its damage in each combat damage
+    /// step in which it assigns damage unblocked, among the creatures the player it attacks
+    /// controls, none of which is targeted. All of its combat damage goes to the one chosen, in place
+    /// of what [CR 510.1b] gives an unblocked creature: "An unblocked creature assigns its combat
+    /// damage to the player, planeswalker, or battle it's attacking."
+    ///
+    /// [CR 510.1b]: https://yawgatog.com/resources/magic-rules/#R5101b
+    ToOneDefendingCreature,
 }
 
 impl Assigns {
@@ -69,6 +78,9 @@ impl Assigns {
                 "with creatures that assign combat damage as though unblocked"
             }
             Assigns::DividedByYou => "who assign the combat damage of some attackers",
+            Assigns::ToOneDefendingCreature => {
+                "with creatures that may assign combat damage to a defending creature"
+            }
         }
     }
 }
