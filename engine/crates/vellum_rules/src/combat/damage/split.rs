@@ -196,7 +196,7 @@ fn deal<L: Layout>(
     mut damaged: Bitboard<L::Slot>,
     preventable: Preventable,
 ) -> Result<Outcome<L>, Full> {
-    let (mut dealt, mut to_players) = (0_u32, PlayerSet::NOBODY);
+    let mut to_players = PlayerSet::NOBODY;
     let mut gain = OneGain::new(run.game());
     let mut excess = excess::Excess::new(run.game().table);
     for &(to, amount) in hits.as_slice().iter().flatten() {
@@ -210,16 +210,15 @@ fn deal<L: Layout>(
         excess.note(lethal, damage, dealt_to)?;
         note_hit::<L>(&mut damaged, damage, dealt_to);
         note_player::<L>(&mut to_players, damage, dealt_to);
-        let damage = u32::try_from(damage.to_u64()).map_err(|_| Full::here())?;
-        dealt = dealt.checked_add(damage).ok_or(Full::here())?;
     }
     gain.note_parted(&mut damaged, &mut to_players);
+    let dealt = gain.dealt();
     gain.gain(run.game(), &mut excess)?;
     excess.keep(run);
     run.dealt_to_players(to_players);
     Ok(Outcome {
         did: !to_players.is_empty(),
-        ..Outcome::of(damaged, dealt)?
+        ..Outcome::of_count(damaged, dealt)
     })
 }
 

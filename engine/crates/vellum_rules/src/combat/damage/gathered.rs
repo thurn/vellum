@@ -28,7 +28,7 @@ use super::as_counters::{is_dealt_so, players_under};
 use super::excess::Excess;
 use super::life_floor::{self, LifeLoss};
 use super::on_stack::{CombatAssignment, combat_shares};
-use super::{Recipient, apply, replaced_stacked};
+use super::{Recipient, apply, replaced_stacked, to_each_token};
 use crate::PlayerSet;
 use crate::bitboard::Bitboard;
 use crate::fixed::Full;
@@ -61,6 +61,8 @@ pub(crate) struct Gathered<L: Layout> {
     /// were before the last damage was added.
     parted: Vec<Row<L>>,
     before_last: usize,
+    /// What was dealt to tokens split from a stack that shares a shield ([`Gathered::take_apart`]).
+    apart: L::Count,
     /// Which tokens deal the damage added last to what most of it is dealt to.
     last: Dealers<L>,
     prevented: Prevented<L>,
@@ -101,6 +103,7 @@ impl<L: Layout> Gathered<L> {
                 rows: Vec::new(),
                 parted: Vec::new(),
                 before_last: 0,
+                apart: L::Count::ZERO,
                 last: Dealers::ONE,
                 prevented,
                 combat,
@@ -148,8 +151,18 @@ impl<L: Layout> Gathered<L> {
                 if let (Recipient::Permanent(of), Recipient::Permanent(one)) = (to, one) {
                     self.prevented.splits(of, one);
                 }
-                self.add(game, source, one, per_token, mult, preventable)
-                    .map(|_| ())
+                let (dealt, to) = self.add(game, source, one, per_token, mult, preventable)?;
+                if dealt.is_zero() {
+                    return Ok(());
+                }
+                self.apart = self.apart.checked_add(dealt).ok_or_else(Full::here)?;
+                self.parted.push(Row {
+                    source,
+                    to,
+                    amount: dealt,
+                    dealers: self.last,
+                });
+                Ok(())
             })?;
         }
         self.prevented.meets(source, to);
@@ -167,6 +180,12 @@ impl<L: Layout> Gathered<L> {
             together,
         )?;
         self.keep_replaced(replaced)
+    }
+
+    /// How much of the damage added since the last call is dealt to tokens that were split from the
+    /// stack it was added for, which [`Gathered::add`] doesn't return.
+    pub(crate) fn take_apart(&mut self) -> L::Count {
+        std::mem::replace(&mut self.apart, L::Count::ZERO)
     }
 
     /// Keeps the main and redirected parts of one replacement.
@@ -301,7 +320,7 @@ impl<L: Layout> Gathered<L> {
             {
                 continue;
             }
-            let amount = row.amount.to_i64();
+            let amount = to_each_token(s, row.to, row.amount, self.combat).to_i64();
             if let Some((_, total)) = gains.iter_mut().find(|(from, _)| *from == row.source) {
                 *total = total.checked_add(amount).ok_or_else(Full::here)?;
             } else {
@@ -414,10 +433,11 @@ impl<L: Layout> Gathered<L> {
                 let Some(controller) = lifelink else {
                     return Ok(());
                 };
+                let life = to_each_token(game.state, row.to, row.amount, false);
                 if let Some((.., total)) = gains.iter_mut().find(|(from, ..)| *from == row.source) {
-                    *total = total.checked_add(row.amount).ok_or_else(Full::here)?;
+                    *total = total.checked_add(life).ok_or_else(Full::here)?;
                 } else {
-                    gains.push((row.source, controller, row.amount));
+                    gains.push((row.source, controller, life));
                 }
                 Ok(())
             },

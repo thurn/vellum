@@ -154,7 +154,6 @@ pub(super) fn deal_from_to_any<L: Layout>(
                 at_once.add(game.state, game.table, source, to, dealt)?;
             }
             damage::note_player::<L>(&mut to_players, dealt, to);
-            total = total.checked_add(dealt).ok_or_else(Full::here)?;
         }
         if let Some(players) = players {
             for player in run.in_turn_order(players) {
@@ -166,7 +165,6 @@ pub(super) fn deal_from_to_any<L: Layout>(
                 }
                 // A permanent may have been dealt it instead (see CR 614.9).
                 damage::note_player::<L>(&mut to_players, dealt, to);
-                total = total.checked_add(dealt).ok_or_else(Full::here)?;
             }
         }
         let left = (among.map(|found| run.state().permanents_in(found)))
@@ -190,9 +188,9 @@ pub(super) fn deal_from_to_any<L: Layout>(
                     let game = run.game();
                     at_once.add(game.state, game.table, source, to, dealt)?;
                 }
-                total = total.checked_add(dealt).ok_or_else(Full::here)?;
             }
         }
+        total = total.checked_add(gain.dealt()).ok_or_else(Full::here)?;
         gain.note_parted(&mut damaged, &mut to_players);
         prevented = gain.take_prevented();
         gathered = gain.take_gathered(run.game().table);

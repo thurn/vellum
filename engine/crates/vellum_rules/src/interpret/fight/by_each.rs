@@ -7,7 +7,9 @@ use vellum_card::{Objects, OwnRecipient};
 use vellum_kernel::Number as _;
 use vellum_kernel::stacks::TokenMultiplicity as _;
 
-use super::{begin_at_once, deal_gathered, deal_total, dealt_by_stack, gathered, offer_at_once};
+use super::{
+    begin_at_once, deal_gathered, deal_total, dealt_by_stack, gathered, offer_at_once, with_dealt,
+};
 use crate::PlayerSet;
 use crate::bitboard::Bitboard;
 use crate::combat::damage;
@@ -110,7 +112,7 @@ fn deal_each<L: Layout>(
             (dealt, to)
         };
         damage::note_player::<L>(&mut to_players, dealt, to);
-        total = total.checked_add(dealt).ok_or_else(Full::here)?;
+        total = with_dealt(run.state(), total, (to, dealt))?;
         if let Recipient::Permanent(permanent) = to
             && !dealt.is_zero()
         {

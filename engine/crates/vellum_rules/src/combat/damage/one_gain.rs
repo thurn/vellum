@@ -2,10 +2,11 @@
 //!
 //! Implements: none. The damage module declares the lifelink rules.
 
+use vellum_kernel::stacks::TokenMultiplicity as _;
 use vellum_kernel::{Number as _, UnsignedNumber as _};
 
 use super::excess::{Excess, Lethal};
-use super::{Gathered, Recipient, dealt, dealt_gaining};
+use super::{Gathered, Recipient, dealt, dealt_gaining, shared_shield, to_each_token};
 use crate::PlayerSet;
 use crate::bitboard::Bitboard;
 use crate::fixed::Full;
@@ -42,7 +43,19 @@ pub(crate) struct OneGain<L: Layout> {
     /// What abilities count of the damage they prevented, one total for all of it (see CR 615.5),
     /// while a permanent replaces damage.
     prevented: Option<Box<Prevented<L>>>,
+    /// All the damage dealt, to every token of a stack ([`OneGain::dealt`]).
+    dealt: L::Count,
+    /// The tokens split from a stack that shares a shield which were dealt some of it.
+    apart: Bitboard<L::Slot>,
 }
+
+/// Deals the damage of one source to one token, and returns how much and to what.
+type DealOne<'a, L> = dyn FnMut(
+        &mut OneGain<L>,
+        &mut Game<'_, L>,
+        Recipient<L>,
+    ) -> Result<(<L as Layout>::Count, Recipient<L>), Full>
+    + 'a;
 
 /// Whether a card of the game tells one life gain event from two of the same total: one that
 /// triggers on gaining life, or that replaces a gain, as "you gain that much life plus 1" does.
@@ -63,6 +76,8 @@ impl<L: Layout> OneGain<L> {
             gain: None,
             gathered: None,
             prevented: None,
+            dealt: L::Count::ZERO,
+            apart: Bitboard::EMPTY,
         }
         .while_replacing(game)
     }
@@ -170,7 +185,8 @@ impl<L: Layout> OneGain<L> {
 
     /// [`deal`](super::deal)s noncombat damage, keeping its lifelink for [`OneGain::gain`] in a game that
     /// counts life gain events. Returns how much was dealt, and to what, which a replacement
-    /// effect may have changed.
+    /// effect may have changed. For a stack of tokens that is what each token was dealt, and
+    /// [`OneGain::dealt`] is the damage in all.
     #[inline]
     pub(crate) fn deal(
         &mut self,
@@ -192,6 +208,12 @@ impl<L: Layout> OneGain<L> {
         amount: L::Count,
         tokens: u64,
     ) -> Result<(L::Count, Recipient<L>), Full> {
+        self.deal_apart(
+            game,
+            (source, Preventable::Yes),
+            to,
+            &mut |gain, game, one| gain.deal_from(game, source, one, amount, tokens),
+        )?;
         let mut dealers = Dealers::ONE;
         let (dealt, to) = if let Some(gathered) = &mut self.gathered {
             gathered.add(game, source, to, amount, tokens, Preventable::Yes)?
@@ -202,7 +224,7 @@ impl<L: Layout> OneGain<L> {
             )?;
             let (dealt, to, _, lifelink) = gained;
             dealers = by;
-            self.keep_lifelink(lifelink, dealt)?;
+            self.keep_lifelink(lifelink, to_each_token(game.state(), to, dealt, false))?;
             (dealt, to)
         } else if self.keeps {
             self.deal_keeping(game, source, to, amount, Preventable::Yes)?
@@ -214,6 +236,7 @@ impl<L: Layout> OneGain<L> {
         if self.totals {
             self.add_total(source, to, dealt, dealers)?;
         }
+        self.add_dealt(game, to, dealt)?;
         Ok((dealt, to))
     }
 
@@ -232,6 +255,9 @@ impl<L: Layout> OneGain<L> {
         amount: L::Count,
         preventable: Preventable,
     ) -> Result<(L::Count, Recipient<L>), Full> {
+        self.deal_apart(game, (source, preventable), to, &mut |gain, game, one| {
+            gain.deal_unpreventable(game, source, one, amount, preventable)
+        })?;
         let (dealt, to) = if let Some(gathered) = &mut self.gathered {
             gathered.add(game, source, to, amount, 1, preventable)?
         } else {
@@ -240,7 +266,61 @@ impl<L: Layout> OneGain<L> {
         if self.totals {
             self.add_total(source, to, dealt, Dealers::ONE)?;
         }
+        self.add_dealt(game, to, dealt)?;
         Ok((dealt, to))
+    }
+
+    /// Has `deal` deal the damage to each token that a shield shared with others splits from the
+    /// stack `to` ([`shared_shield::deal_each`]), and notes the tokens dealt some. Gathered damage is
+    /// split as it is gathered instead ([`Gathered::add`]).
+    #[inline]
+    fn deal_apart(
+        &mut self,
+        game: &mut Game<'_, L>,
+        from: (ObjectRef<L>, Preventable),
+        to: Recipient<L>,
+        deal: &mut DealOne<'_, L>,
+    ) -> Result<(), Full> {
+        if !L::Multiplicity::SUPPORTED || self.gathered.is_some() {
+            return Ok(());
+        }
+        shared_shield::deal_each(game, from, to, &mut |game, one| {
+            let (dealt, to) = deal(self, game, one)?;
+            if let Recipient::Permanent(token) = to
+                && !dealt.is_zero()
+            {
+                self.apart.insert(token.slot);
+            }
+            Ok(())
+        })
+    }
+
+    /// Adds the `dealt` damage of each token of `to`, and what was gathered for tokens split from
+    /// it, to [`OneGain::dealt`].
+    #[inline]
+    fn add_dealt(
+        &mut self,
+        game: &Game<'_, L>,
+        to: Recipient<L>,
+        dealt: L::Count,
+    ) -> Result<(), Full> {
+        let all = to_each_token(game.state(), to, dealt, false);
+        self.dealt = self.dealt.checked_add(all).ok_or_else(Full::here)?;
+        if L::Multiplicity::SUPPORTED
+            && let Some(gathered) = &mut self.gathered
+        {
+            let apart = gathered.take_apart();
+            self.dealt = self.dealt.checked_add(apart).ok_or_else(Full::here)?;
+        }
+        Ok(())
+    }
+
+    /// All the damage dealt so far, "the damage dealt this way" ([`vellum_card::Amount::ThatMany`]).
+    /// Each token of a stack is a permanent of its own (see CR 111.1), so the damage to every one
+    /// of them counts.
+    #[inline]
+    pub(crate) fn dealt(&self) -> L::Count {
+        self.dealt
     }
 
     /// Adds `dealt` damage, of the tokens `dealers` of the source's stack, to what it dealt in all.
@@ -260,12 +340,14 @@ impl<L: Layout> OneGain<L> {
         }
     }
 
-    /// [`Gathered::note_parted`], where the damage was gathered.
+    /// [`Gathered::note_parted`], where the damage was gathered, and the tokens split from a stack to
+    /// be dealt theirs.
     #[inline]
     pub(crate) fn note_parted(&self, damaged: &mut Bitboard<L::Slot>, players: &mut PlayerSet) {
         if let Some(gathered) = &self.gathered {
             gathered.note_parted(damaged, players);
         }
+        *damaged |= self.apart;
     }
 
     #[cold]
@@ -289,7 +371,7 @@ impl<L: Layout> OneGain<L> {
             false,
             together,
         )?;
-        self.keep_lifelink(lifelink, dealt)?;
+        self.keep_lifelink(lifelink, to_each_token(game.state(), to, dealt, false))?;
         Ok((dealt, to))
     }
 
@@ -318,11 +400,12 @@ impl<L: Layout> OneGain<L> {
                 let excess = noted.borrow();
                 excess.lethal(game.state(), game.table(), row.source, row.to)
             },
-            |_, row, lifelink, lethal| {
+            |game, row, lifelink, lethal| {
                 noted.borrow_mut().note(lethal, row.amount, row.to)?;
                 if let Some(controller) = lifelink {
                     let (_, total) = gain.get_or_insert((controller, L::Count::ZERO));
-                    *total = total.checked_add(row.amount).ok_or_else(Full::here)?;
+                    let life = to_each_token(game.state(), row.to, row.amount, false);
+                    *total = total.checked_add(life).ok_or_else(Full::here)?;
                 }
                 Ok(())
             },

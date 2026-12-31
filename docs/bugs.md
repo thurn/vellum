@@ -27,6 +27,19 @@ was not found and fixed in the same session. Newest first.
   `search_zones.rs`, for a plain, a divided and an attached search. No type yet
   requires a move onto the battlefield to name its controller.
 
+- **Damage to a stack of tokens counted one token in the total.** In a game
+  large enough to keep identical tokens as one object, Brightflame with X equal
+  to 3 dealt 15 damage to five red tokens and gave its controller 3 life.
+  Noncombat damage to such a stack is kept as what each token is dealt, and most
+  code that adds damage up took that for all of it: "damage dealt this way",
+  lifelink, "deals that much" and "4 or more damage" triggers, noncombat damage
+  by color and excess damage. Tokens split from the stack by a shield they share
+  were left out of the total, and an ability on excess damage or on a creature
+  damaging a creature triggered once for the stack. Each total now goes through
+  `to_each_token`, and `OneGain::dealt` adds up what an instruction dealt.
+  Guard: the tests in `vellum_cards/tests/stacked_recipients.rs`. No type yet
+  tells the damage of one token from that of the whole stack.
+
 - **A suspendable card named by Pithing Needle was also reported as refused.** A
   player whose opponent named Rift Bolt was offered suspending it, and at the
   same time told why the card could not be played. The check for whether a

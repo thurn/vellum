@@ -61,6 +61,7 @@ use on_stack::{CountersOn, mark_stacked_blocker_damage, most_on_one_token};
 pub(super) use one_gain::counts_life_gains;
 pub(crate) use one_gain::{OneGain, dealt_in_all};
 use records::note_permanent;
+pub(crate) use records::to_each_token;
 use to_player::{deal_to_player, toxic, toxic_total};
 
 /// Deals `amount` damage from `source` to a player or a permanent, combat damage with
@@ -81,7 +82,8 @@ use to_player::{deal_to_player, toxic, toxic_total};
 /// ([`replacement::damage`]); damage they prevent is not dealt, and no lifelink comes of it.
 /// Returns how much was dealt, after them (see [CR 615.1]): prevention effects "apply to damage
 /// and modify how much damage, if any, is dealt", so "damage dealt this way" counts none
-/// that was prevented. Combat damage of a stack of tokens is that of all of them.
+/// that was prevented. Combat damage of a stack of tokens is that of all of them. Other damage to a
+/// stack is what each token was dealt ([`to_each_token`]).
 ///
 /// [CR 615.1]: https://yawgatog.com/resources/magic-rules/#R6151
 #[inline]
@@ -305,7 +307,8 @@ fn replaced_stacked<L: Layout>(
 
 /// Deals `amount` damage, already past its replacement and prevention effects, from `source`
 /// to `to`: what [`dealt`] and [`dealt_stacked`] both do once they know how much is dealt.
-/// Returns how much was dealt and to what, none to a permanent that has left the battlefield,
+/// Returns how much was dealt and to what (to each token of a stack, unless it is combat damage: see
+/// [`to_each_token`]), none to a permanent that has left the battlefield,
 /// and without `GAIN` the player its lifelink gives life to, which the caller gains. `dealers` says
 /// which tokens of a stack deal it.
 #[inline]
@@ -419,12 +422,7 @@ fn apply<L: Layout, const GAIN: bool>(
     };
     if let (Some(lethal), vellum_kernel::event::Event::Damage { excess, .. }) = (hit_excess, &mut e)
     {
-        let tokens = match to {
-            Recipient::Permanent(r) if combat && L::Multiplicity::SUPPORTED => {
-                game.state.multiplicity(r.slot)
-            }
-            Recipient::Permanent(_) | Recipient::Player(_) => 1,
-        };
+        let tokens = tokens_of(game.state, lethal.permanent);
         let past = amount
             .to_u64()
             .saturating_sub(lethal.amount.saturating_mul(tokens));
@@ -436,8 +434,10 @@ fn apply<L: Layout, const GAIN: bool>(
         *by = dealers;
     }
     excess_this_turn::Watched::dealt(watched, game, taker, amount)?;
+    // What the source dealt in all: noncombat `amount` is that of each token of a stack.
+    let all = to_each_token(game.state, taker, amount, combat);
     if let Some(dealer) = by_color {
-        by_color::note(game, dealer, amount)?;
+        by_color::note(game, dealer, all)?;
     }
     // Before the event settles, which recomputes the layers that read the mark: an ability that
     // triggers on this damage sees a source that has dealt damage.
@@ -450,7 +450,7 @@ fn apply<L: Layout, const GAIN: bool>(
     if let Some(player) = source_of {
         dealer::record(game, source, player)?;
     }
-    records::note_by_source(game.state, game.table, source, (to, amount, combat))?;
+    records::note_by_source(game.state, game.table, source, all)?;
     if game.table.can(Capability::GreatestDamage) {
         records::note_greatest(game, amount, dealers, on_stack)?;
     }
@@ -473,7 +473,7 @@ fn apply<L: Layout, const GAIN: bool>(
     }
     let lifelink = match lifelink {
         Some(controller) if GAIN => {
-            life::gain(game, controller, amount.to_layout().ok_or(Full::here())?)?;
+            life::gain(game, controller, all.to_layout().ok_or(Full::here())?)?;
             None
         }
         later => later,
@@ -618,7 +618,7 @@ pub(crate) fn deal_to<L: Layout>(
     let Some(source) = run.resolution().needed_source() else {
         return Ok(Outcome::NOTHING);
     };
-    let (mut damaged, mut dealt) = (Bitboard::EMPTY, 0_u32);
+    let mut damaged = Bitboard::EMPTY;
     let mut gain = OneGain::new(run.game());
     let mut to_players = PlayerSet::NOBODY;
     if let Some(players) = players {
@@ -626,9 +626,6 @@ pub(crate) fn deal_to<L: Layout>(
             let (damage, to) = gain.deal(run.game(), source, Recipient::Player(player), amount)?;
             note_player::<L>(&mut to_players, damage, to);
             note_hit::<L>(&mut damaged, damage, to);
-            dealt = dealt
-                .checked_add(u32::try_from(damage.to_u64()).map_err(|_| Full::here())?)
-                .ok_or(Full::here())?;
         }
     }
     let mut excess = excess::Excess::new(run.game().table);
@@ -643,12 +640,10 @@ pub(crate) fn deal_to<L: Layout>(
             excess.note(lethal, damage, to)?;
             note_player::<L>(&mut to_players, damage, to);
             note_hit::<L>(&mut damaged, damage, to);
-            dealt = dealt
-                .checked_add(u32::try_from(damage.to_u64()).map_err(|_| Full::here())?)
-                .ok_or(Full::here())?;
         }
     }
     gain.note_parted(&mut damaged, &mut to_players);
+    let dealt = gain.dealt();
     gain.gain(run.game(), &mut excess)?;
     excess.keep(run);
     // "If a player is dealt damage this way": what it did is damage to a player, not to a
@@ -656,7 +651,7 @@ pub(crate) fn deal_to<L: Layout>(
     run.dealt_to_players(to_players);
     Ok(Outcome {
         did: !to_players.is_empty(),
-        ..Outcome::of(damaged, dealt)?
+        ..Outcome::of_count(damaged, dealt)
     })
 }
 

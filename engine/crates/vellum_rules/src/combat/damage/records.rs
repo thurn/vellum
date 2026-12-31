@@ -258,7 +258,8 @@ fn add_damage_from<L: Layout>(
 /// All of the damage that `amount` dealt to `to` is: noncombat damage to a stack of tokens is dealt to
 /// each of them, and each token is a permanent of its own (see CR 111.1). Combat damage is of
 /// the whole stack already.
-pub(super) fn to_each_token<L: Layout>(
+#[inline]
+pub(crate) fn to_each_token<L: Layout>(
     s: &State<L>,
     to: Recipient<L>,
     amount: L::Count,
@@ -272,20 +273,18 @@ pub(super) fn to_each_token<L: Layout>(
     }
 }
 
-/// Notes the damage `source` just dealt to `to` in each of the per-source totals the game keeps
-/// (see CR 120.1).
+/// Notes the `total` damage `source` just dealt, to every token of a stack ([`to_each_token`]), in each
+/// of the per-source totals the game keeps (see CR 120.1).
 pub(super) fn note_by_source<L: Layout>(
     s: &mut State<L>,
     t: &GameTable,
     source: ObjectRef<L>,
-    (to, amount, combat): (Recipient<L>, L::Count, bool),
+    total: L::Count,
 ) -> Result<(), Full> {
     if t.can(Capability::DamageBySource) {
-        let total = to_each_token(s, to, amount, combat);
         note_dealt(s, source, total)?;
     }
     if t.can(Capability::DamageByControlledSource) {
-        let total = to_each_token(s, to, amount, combat);
         note_dealt_for_controller(s, source, total)?;
     }
     Ok(())

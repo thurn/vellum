@@ -440,7 +440,7 @@ fn deal_each_to_itself<L: Layout>(
             (dealt, to)
         };
         totals.push(of_source);
-        total = total.checked_add(dealt).ok_or_else(Full::here)?;
+        total = with_dealt(run.state(), total, (to, dealt))?;
         damage::note_player::<L>(&mut to_players, dealt, to);
         if let Recipient::Permanent(permanent) = to
             && !dealt.is_zero()
@@ -583,7 +583,7 @@ fn deal_from_each<L: Layout>(
         if let Some(gathered) = &mut gathered {
             let (dealt, to) = gathered.add(game, source.into(), to, n, tokens, Preventable::Yes)?;
             damage::note_player::<L>(&mut to_players, dealt, to);
-            total = total.checked_add(dealt).ok_or_else(Full::here)?;
+            total = with_dealt(run.state(), total, (to, dealt))?;
             let mut of_source = SourceTotal::new(source.into());
             gathered.note_total(&mut of_source, to, dealt)?;
             totals.push(of_source);
@@ -603,7 +603,7 @@ fn deal_from_each<L: Layout>(
         // What shield counters another permanent, dealt the damage instead, has lost is kept
         // with what was prevented.
         shielded |= shield && to == Recipient::Permanent(target.into());
-        total = total.checked_add(dealt).ok_or_else(Full::here)?;
+        total = with_dealt(run.state(), total, (to, dealt))?;
         let game = run.game();
         at_once.add(game.state, game.table, source.into(), to, dealt)?;
         deal_total(run, source.into(), dealers, (to, dealt))?;
@@ -637,6 +637,16 @@ fn sources_of<L: Layout>(
     }
 }
 
+/// `total` and the noncombat damage `dealt` to `to`, to each token of a stack.
+fn with_dealt<L: Layout>(
+    s: &crate::state::State<L>,
+    total: L::Count,
+    (to, dealt): (Recipient<L>, L::Count),
+) -> Result<L::Count, Full> {
+    let all = damage::to_each_token(s, to, dealt, false);
+    total.checked_add(all).ok_or_else(Full::here)
+}
+
 /// What [`damage::dealt`] returns, and which tokens of the source's stack dealt it.
 type DealtByStack<L> = ((<L as Layout>::Count, Recipient<L>, bool), Dealers<L>);
 
@@ -662,6 +672,7 @@ fn dealt_by_stack<L: Layout>(
     if let Some(controller) = lifelink
         && !dealt.is_zero()
     {
+        let dealt = damage::to_each_token(game.state(), to, dealt, false);
         let life = dealt.to_layout().ok_or_else(Full::here)?;
         let events = L::Count::try_from_u64(dealers.tokens()).ok_or_else(Full::here)?;
         life::gain_apart(game, controller, life, events)?;
@@ -693,8 +704,7 @@ fn deal_each_share<L: Layout>(
     source: ObjectRef<L>,
     shares: &[(ObjectRef<L>, L::Count)],
 ) -> Result<Outcome<L>, Full> {
-    let mut total = L::Count::default();
-    let mut damaged = Bitboard::EMPTY;
+    let (mut damaged, mut to_players) = (Bitboard::EMPTY, PlayerSet::NOBODY);
     let mut at_once = begin_at_once(run, 1);
     // Gathered damage is noted as it is dealt instead ([`Gathered::deal_of_several`]).
     let notes = !run.game().table.can(Capability::GatherDamage);
@@ -715,8 +725,9 @@ fn deal_each_share<L: Layout>(
         {
             damaged.insert(permanent.slot);
         }
-        total = total.checked_add(dealt).ok_or_else(Full::here)?;
     }
+    gain.note_parted(&mut damaged, &mut to_players);
+    let total = gain.dealt();
     let prevented = gain.take_prevented();
     let gathered = gain.take_gathered(run.game().table);
     let totals: Vec<_> = if gathered.is_some() {
