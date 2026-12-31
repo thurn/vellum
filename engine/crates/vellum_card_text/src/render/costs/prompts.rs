@@ -5,7 +5,7 @@ use super::super::filters::Kind;
 use crate::Filter;
 use crate::cost::{Chosen, CostAction, Measure};
 use crate::ids::Zone;
-use crate::{AbilityKind, Words};
+use crate::{Ability, AbilityKind, Behavior, CardDef, Effect, FaceIx, KeywordEffect, Words};
 
 impl Ctx {
     /// "Tap two untapped creatures you control that share a creature type".
@@ -21,6 +21,27 @@ impl Ctx {
         let share = if n == 1 { "shares" } else { "share" };
         format!("{things} that {share} a creature type")
     }
+}
+
+/// The action that the cumulative upkeep `ability` of the face `face` of `def` asks its controller
+/// to take, as the card words it but without the full stop: "Draw a card".
+pub fn render_upkeep_action(
+    def: &'static CardDef,
+    face: FaceIx,
+    ability: &Ability,
+    words: &Words,
+) -> Option<String> {
+    let Behavior::Data(Effect::Keyword(KeywordEffect::CumulativeUpkeepAction(upkeep))) =
+        ability.body()
+    else {
+        return None;
+    };
+    let mut ctx = Ctx {
+        words: *words,
+        ..Ctx::of_face(def.face(face), def.face_name(face))
+    };
+    let said = ctx.cumulative_upkeep_action_text(upkeep);
+    Some(said.trim_end_matches('.').to_owned())
 }
 
 /// What a cost that taps `n` creatures with a creature type in common taps, read through text

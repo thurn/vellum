@@ -15217,3 +15217,10 @@ was not found and fixed in the same session. Newest first.
   answered `Filter::AttachedTo` only for "attached to a permanent" and said no
   to every other host filter. It now tests the host against that filter. Guard:
   the Devout Harpist scenario in its card file.
+
+- The cumulative upkeep of Aboroth and Psychic Vortex, whose cost is an action,
+  asked a question titled with the card's name, so the player could not tell
+  what they would do or how many times. The optional-effect wording only read
+  `May` effects, and fell back to the asker's name. The view now words it from
+  the action and the number of age counters. Guard:
+  `an_upkeep_action_says_what_and_how_often`.

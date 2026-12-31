@@ -280,6 +280,24 @@ fn turning_a_permanent_over_names_the_affected_card() {
     assert_eq!(english(&convert.no), "Decline");
 }
 
+/// Cumulative upkeep whose cost is an action says the action and how many times it is taken.
+#[test]
+fn an_upkeep_action_says_what_and_how_often() {
+    for (count, title) in [(1, "Draw a card?"), (3, "Draw a card, 3 times?")] {
+        let said = Holes {
+            what: Some("Draw a card"),
+            source: Some("the source"),
+            does: Does::UpkeepAction,
+            count,
+            ..Holes::default()
+        }
+        .said(&Prompt::new(Purpose::May), None);
+        assert_eq!(english(&said.title), title);
+        assert_eq!(english(&said.yes), "Take Action");
+        assert_eq!(english(&said.no), "Decline");
+    }
+}
+
 /// A payment of energy is a question over "Decline" and "Take Action", with one symbol for each
 /// counter up to four, then the number and one symbol. None is a number too, so that the question
 /// never comes out as "Pay ?".

@@ -27,5 +27,25 @@ pub static CARD: CardDef = Printed::ManaChains
 pub mod scenarios {
     use crate::prelude::*;
 
-    pub const SCENARIOS: &[Scenario] = &[];
+    const CHAINS: &str = Card::ManaChains;
+    const BEARS: &str = Card::GrizzlyBears;
+
+    pub const SCENARIOS: &[Scenario] = &[
+        // The enchanted creature has the upkeep, so its controller is asked, about the creature.
+        Scenario::new("the enchanted creature's controller declines and loses the creature")
+            .battlefield(P0, &[Card::Island])
+            .hand(P0, &[CHAINS])
+            .battlefield(P1, &[BEARS, Card::Forest])
+            .library(P1, &[Card::Forest; 2])
+            .actions(&[
+                ME.casts(CHAINS),
+                ME.targets(BEARS),
+                Resolve,
+                advance_to(2, TurnStep::Upkeep),
+                Resolve,
+                THEM.no(),
+                THEM.has(Zone::Graveyard, BEARS, 1),
+                ME.has(Zone::Graveyard, CHAINS, 1),
+            ]),
+    ];
 }

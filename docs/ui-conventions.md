@@ -3137,8 +3137,11 @@ recordings do not show them.
   the whole cost: "Pay {count} life?" answered "Pay {count} Life" or "Decline"
   for a life cost, "Pay {cost}." for mana, with the permanent shown in the tray.
   The count is the cost multiplied by the age counters, so a second upkeep of
-  Glacial Chasm asks for 4 life. A decline sacrifices the permanent with the
-  sacrifice animation. Arena's recordings have no cumulative upkeep.
+  Glacial Chasm asks for 4 life. A cost that is an action is asked in the card's
+  words with the number of age counters, "Draw a card, 2 times?" or, with one
+  counter, "Draw a card?", answered "Take Action" or "Decline". A decline
+  sacrifices the permanent with the sacrifice animation. Arena's recordings have
+  no cumulative upkeep.
 - **Cycling by sacrificing a land.** Edge of Autumn cycles from the hand. When
   several lands can pay the cycling cost, the sacrifice prompt highlights the
   eligible lands. The land and the discarded card go to the graveyard as the

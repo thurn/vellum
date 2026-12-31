@@ -50,7 +50,10 @@ impl Ctx {
         )
     }
 
-    fn cumulative_upkeep_action_text(&mut self, upkeep: &crate::UpkeepAction) -> String {
+    pub(in crate::render) fn cumulative_upkeep_action_text(
+        &mut self,
+        upkeep: &crate::UpkeepAction,
+    ) -> String {
         if let crate::UpkeepLimit::CardsOfOneGraveyard(n) = upkeep.limit
             && matches!(
                 upkeep.each,

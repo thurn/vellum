@@ -72,6 +72,11 @@ impl Holes<'_> {
                 |card| Msg::prompt_may_convert_title(card),
                 Msg::prompt_may_convert_unnamed(),
             )),
+            Purpose::May if self.does == Does::UpkeepAction => Said::may(named(
+                what,
+                |action| Msg::prompt_may_upkeep_action_title(i64::from(self.count), action),
+                Msg::prompt_may_unnamed(),
+            )),
             Purpose::May => Said::may(if let Some(what) = what {
                 Msg::prompt_may_create_tokens_title(what)
             } else {
