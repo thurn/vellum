@@ -1785,6 +1785,30 @@
   },
   {
     "oracle": "xmage",
+    "card": "Tombstone Stairwell",
+    "scenario": "generated 138: wait for a step twice on the battlefield",
+    "gap": "The exporter cannot match the first trigger XMage reports to its Oracle text, so the scenario stops there."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Tombstone Stairwell",
+    "scenario": "generated 91: to Upkeep of turn 4 on the battlefield with filter partners",
+    "gap": "The exporter cannot match the first trigger XMage reports to its Oracle text, so the scenario stops there."
+  },
+  {
+    "oracle": "forge",
+    "card": "Tombstone Stairwell",
+    "scenario": "generated 138: wait for a step twice on the battlefield",
+    "gap": "The exporter cannot match the first trigger Forge reports to its Oracle text, so the scenario stops there."
+  },
+  {
+    "oracle": "forge",
+    "card": "Tombstone Stairwell",
+    "scenario": "generated 91: to Upkeep of turn 4 on the battlefield with filter partners",
+    "gap": "The exporter cannot match the first trigger Forge reports to its Oracle text, so the scenario stops there."
+  },
+  {
+    "oracle": "xmage",
     "card": "Traverse the Outlands",
     "scenario": "generated 17: search with 2 distinct matching cards in library from hand",
     "gap": "XMage's search asks for a target that the exporter does not supply (Missing TARGET def). Forge plays the scenario."

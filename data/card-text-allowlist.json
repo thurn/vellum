@@ -261,6 +261,7 @@
     ],
     "extra": []
   },
+  "Tombstone Stairwell": {"reason": "wording", "note": "\"It's on the battlefield\" names the same enchantment as \"this enchantment is on the battlefield\".", "diff": ["Tombstone Stairwell: at the beginning of each upkeep , if [-~ is-] {+it's+} on the battlefield , each player creates a 2/2 black Zombie creature token with haste named Tombspawn for each creature card in their graveyard ."]},
   "Winds of Abandon": {
     "reason": "wording",
     "note": "Oracle words the land search per exiled creature, the renderer per player and their exiled permanents: each controller searches for as many basic lands as creatures of theirs were exiled, the same instruction.",

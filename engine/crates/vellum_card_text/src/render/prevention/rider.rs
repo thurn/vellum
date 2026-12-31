@@ -190,9 +190,20 @@ impl Ctx {
                     .map(crate::Ability::body)
             {
                 let counter = words::with_article(&format!("{} counter", kind.name()));
+                // A target that can only be a creature needs no "if it's a creature".
+                let creature = matches!(
+                    self.targets,
+                    [spec] if spec.kind == crate::TargetKind::Permanent
+                        && crate::render::clauses::for_each::names_only_creatures(spec.filter)
+                );
+                let (condition, it) = if creature {
+                    ("", "that creature")
+                } else {
+                    ("if it's a creature, ", "it")
+                };
                 return vec![format!(
-                    "if it's a creature, put {counter} on it for each 1 damage prevented this way \
-                     at the beginning of the next end step"
+                    "{condition}put {counter} on {it} for each 1 damage prevented this way at the \
+                     beginning of the next end step"
                 )];
             }
             if let crate::Behavior::Data(crate::Effect::Keyword(
