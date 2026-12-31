@@ -290,12 +290,12 @@ and motion tuning. No images are committed.
 ## Oracle divergences
 
 `oracle-divergences.json` holds only real, unambiguous rules bugs in XMage or
-Forge. The user reviews this file. Before you add an entry, all of these must be
-true:
+Forge. The user reviews this file afterwards: record a valid entry without
+asking anyone. Before you add one, all of these must be true:
 
 1. The Comprehensive Rules or an official ruling clearly side with Vellum. Read
    the rule itself. The other oracle agreeing with Vellum proves nothing, since
-   both have been wrong together.
+   both have been wrong together. When both are wrong, each gets its own entry.
 2. You have opened the oracle's source under `$VELLUM_CACHE/oracles/` and found
    the line at fault. `code` names its file and member, and `reason` says how
    that line causes the wrong outcome.

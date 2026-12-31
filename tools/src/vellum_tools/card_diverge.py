@@ -21,19 +21,17 @@ files. `card diverge <card> <scenario> <xmage|forge> --cr <rule> --reason <text>
 the entry only when:
 
 - the named oracle fails that scenario;
-- the other oracle plays it and passes, so two engines of three (Vellum, the other oracle) agree
-  and the named one is the odd one out;
+- `--code` names the code at fault, or, for `--unconfirmed`, the other oracle plays the scenario
+  and passes, so that two engines of three agree;
 - the rule exists in the release pinned in data/rules-version.json, whose text the tool quotes
   itself;
 - the file that `--code` names exists in the oracle's pinned source.
 
-Otherwise it refuses and says why. When both oracles fail the scenario, or the other cannot play
-it, the definition is treated as wrong. The one exception is a rules bug (`--code`) when the other
-oracle is XMage and XMage does not implement the card at all, as with a mechanic whose cards
-all sit on its sets' `unfinished` lists: no run of it can ever back the entry, so the code at
-fault and the rule stand alone. Once XMage implements the card, its result counts again.
-`--code` for a scenario that is unconfirmed moves its
-entry to the rules bugs.
+Otherwise it refuses and says why. A rules bug rests on the rule and the code at fault, so the
+other oracle's result does not matter: both can be wrong about one scenario, and each then has its
+own entry. An unconfirmed disagreement has no such proof. When both oracles fail its scenario, or
+the other cannot play it, the definition is treated as wrong. `--code` for a scenario that is
+unconfirmed moves its entry to the rules bugs.
 
 An entry names a generated scenario by its number, but matches it by its label alone
 (`oracle_lists.unnumbered`), since a change to derivation renumbers the scenarios. Scenarios of
@@ -43,8 +41,7 @@ Two checks keep the files honest after that. `divergences` (a source check) fail
 is malformed, names no single card, scenario and oracle, names code that can't be a rules bug, is
 in both files, or whose `cr` does not quote the rule it names. The oracle run fails (`faults`)
 when an entry's scenario now passes in its own oracle, so that a fixed XMage or Forge loses its
-entries, or when the other oracle does not pass it, unless it is a rules bug of a card XMage
-does not implement.
+entries, or when the other oracle does not pass the scenario of an unconfirmed entry.
 """
 
 from __future__ import annotations
@@ -53,7 +50,7 @@ import argparse
 import json
 import re
 import sys
-from collections.abc import Callable, Mapping
+from collections.abc import Mapping
 from pathlib import Path
 from typing import cast
 
@@ -65,7 +62,6 @@ from . import (
     oracle_lists,
     oracle_summary,
     paths,
-    xmage_classes,
 )
 
 Json = card_store.Json
@@ -98,16 +94,6 @@ class Refused(Exception):
 
 def other(oracle: str) -> str:
     return ORACLES[1 - ORACLES.index(oracle)]
-
-
-def unimplemented(oracle: str, card_name: str) -> bool:
-    """Whether `oracle`'s own source shows that it does not implement the card, so that it can
-    never play it. Only XMage is asked: its set files say which cards it implements."""
-    if oracle != "xmage" or card_name == "Generated":
-        return False
-    names = xmage_classes.xmage_cards(xmage_classes.checkout())
-    # No names at all is a missing checkout, which shows nothing about this card.
-    return bool(names) and names.isdisjoint({card_name, card_name.split(" // ")[0]})
 
 
 def statuses(report: Mapping[str, object], oracle: str) -> dict[str, str]:
@@ -155,7 +141,6 @@ def judge(
     rules: Mapping[str, str],
     evidence: Mapping[str, str],
     unconfirmed: bool = False,
-    lacks: Callable[[str, str], bool] = unimplemented,
 ) -> dict[str, str]:
     """The entry for `oracle` failing `scenario` of `card_name`, or `Refused` saying why not,
     from an oracle report (`oracle.json`) of the card's scenarios. `evidence` is the entry's
@@ -184,16 +169,16 @@ def judge(
         )
     agreeing = other(oracle)
     seen = statuses(report, agreeing).get(key)
-    if seen == "fail":
-        raise Refused(
-            f"{agreeing} fails {key!r} too, so both oracles disagree with Vellum:"
-            " the definition is wrong"
-        )
-    alone = seen == "unsupported" and "code" in evidence and lacks(agreeing, card_name)
-    if seen != "pass" and not alone:
+    if "code" not in evidence and seen != "pass":
+        if seen in ("fail", "allowlisted"):
+            raise Refused(
+                f"{agreeing} fails {key!r} too, so both oracles disagree with Vellum. Fix the"
+                " definition if it is wrong. If the rules side with Vellum, find the code at"
+                " fault in each oracle and record each with --code"
+            )
         raise Refused(
             f"{agreeing} did not play {key!r} (it is {seen or 'missing'}), so nothing shows"
-            f" that {oracle} is the one that is wrong"
+            f" that {oracle} is the one that is wrong: find its code at fault and use --code"
         )
     cr = rule_quotation(number.removeprefix("CR ").strip(), rules)
     if cr is None:
@@ -287,14 +272,10 @@ def scenario_key(entry: Mapping[str, str]) -> tuple[str, str, str]:
     )
 
 
-def faults(
-    results: Mapping[str, object],
-    lacks: Callable[[str, str], bool] = unimplemented,
-) -> list[str]:
+def faults(results: Mapping[str, object]) -> list[str]:
     """The entries of an oracle run's results (name to result) that should not stand: those
-    whose scenario now passes in the oracle they blame, which has been fixed, and those whose
-    scenario the other oracle does not pass, unless it is a rules bug of a card the other
-    does not implement. Prints each."""
+    whose scenario now passes in the oracle they blame, which has been fixed, and those that
+    are unconfirmed and whose scenario the other oracle does not pass. Prints each."""
     found: list[str] = []
     for engine in ORACLES:
         if engine not in results:
@@ -305,12 +286,8 @@ def faults(
                 found.append(f"{engine} now passes {key!r}: remove its entry")
             elif s["status"] == "allowlisted" and other(engine) in results:
                 seen = statuses(results, other(engine)).get(key)
-                alone = (
-                    seen == "unsupported"
-                    and lists(DIVERGENCES, (str(s["card"]), str(s["name"]), engine))
-                    and lacks(other(engine), str(s["card"]))
-                )
-                if seen != "pass" and not alone:
+                scenario = (str(s["card"]), str(s["name"]), engine)
+                if seen != "pass" and not lists(DIVERGENCES, scenario):
                     found.append(
                         f"{other(engine)} does not pass {key!r}, so {engine}'s entry"
                         " has no backing"
@@ -506,7 +483,7 @@ def run(args: argparse.Namespace, sources: card.Sources = card.Sources()) -> int
 def register(commands: argparse._SubParsersAction[argparse.ArgumentParser]) -> None:
     p = commands.add_parser(
         "diverge",
-        help="record that XMage or Forge disagrees about a scenario, when the other agrees",
+        help="record that XMage or Forge gets a scenario wrong, or disagrees about it",
     )
     p.add_argument("name", help="the card's name or slug")
     p.add_argument("scenario", help="the scenario's name, as `card check` prints it")

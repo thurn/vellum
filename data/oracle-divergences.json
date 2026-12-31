@@ -26566,5 +26566,53 @@
       "control. Sacrificing a permanent doesn't destroy it, so regeneration ",
       "or other effects that replace destruction can't affect this action.\""
     ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Curse Artifact",
+    "scenario": [
+      "Curse Artifact moved in response still asks for the artifact it was on"
+    ],
+    "reason": [
+      "XMage sacrifices whatever the Aura is attached to as the ability ",
+      "resolves, so once Aura Graft has moved it the player loses Kitesail ",
+      "instead of the artifact that was enchanted as the ability triggered."
+    ],
+    "code": [
+      "Mage/src/main/java/mage/abilities/costs/common/SacrificeAttachedCost",
+      ".java#pay"
+    ],
+    "cr": [
+      "CR 608.2k (https://yawgatog.com/resources/magic-rules/#R6082k): \"If ",
+      "an ability's effect refers to a specific untargeted object that has ",
+      "been previously referred to by that ability's cost or trigger ",
+      "condition, it still affects that object even if the object has changed ",
+      "characteristics.\""
+    ]
+  },
+  {
+    "oracle": "forge",
+    "card": "Curse Artifact",
+    "scenario": [
+      "Curse Artifact moved in response still asks for the artifact it was on"
+    ],
+    "reason": [
+      "`SacValid$ Artifact.EnchantedBy` offers only the artifact that the ",
+      "Aura is attached to as the ability resolves. Once Aura Graft has moved ",
+      "it, the player can sacrifice only Kitesail and never the artifact that ",
+      "was enchanted as the ability triggered. (In this replay Forge's AI ",
+      "then declines to sacrifice Kitesail and takes 2 damage.)"
+    ],
+    "code": [
+      "forge-gui/res/cardsfolder/c/curse_artifact.txt",
+      "#TrigCurseArtifactSacrifice"
+    ],
+    "cr": [
+      "CR 608.2k (https://yawgatog.com/resources/magic-rules/#R6082k): \"If ",
+      "an ability's effect refers to a specific untargeted object that has ",
+      "been previously referred to by that ability's cost or trigger ",
+      "condition, it still affects that object even if the object has changed ",
+      "characteristics.\""
+    ]
   }
 ]

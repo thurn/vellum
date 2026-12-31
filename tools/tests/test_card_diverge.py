@@ -51,57 +51,54 @@ def test_writes_an_entry_when_the_other_oracle_agrees() -> None:
 @pytest.mark.parametrize(
     ("found", "why"),
     [
-        (report("fail", "fail"), "definition is wrong"),
-        (report("fail", None), "did not play"),
-        (report("fail", "unsupported"), "did not play"),
-        (report("fail", "allowlisted"), "did not play"),
         (report("pass", "pass"), "nothing to record"),
         (report("allowlisted", "pass"), "already has an entry"),
     ],
 )
-def test_refuses_without_the_other_oracle_agreeing(
+def test_refuses_an_oracle_with_no_failure_to_record(
     found: dict[str, dict[str, object]], why: str
 ) -> None:
     with pytest.raises(card_diverge.Refused, match=why):
         judge(found)
 
 
-def test_a_rules_bug_stands_alone_when_xmage_lacks_the_card(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+@pytest.mark.parametrize(
+    ("forge", "why"),
+    [
+        ("fail", "both oracles disagree"),
+        ("unsupported", "did not play"),
+        (None, "did not play"),
+    ],
+)
+def test_only_an_unconfirmed_entry_needs_the_other_oracle(
+    forge: str | None, why: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    sets = tmp_path / "Mage.Sets" / "src" / "mage" / "sets"
-    sets.mkdir(parents=True)
-    (sets / "Strixhaven.java").write_text(
-        'cards.add(new SetCardInfo("Opt", 1));\n'
-        'cards.add(new SetCardInfo("Spellseeker", 2));\n'
-        'unfinished = Arrays.asList("Spellseeker");\n'
-        "cards.removeIf(c -> unfinished.contains(c.getName()));\n"
-    )
-    monkeypatch.setattr(card_diverge.xmage_classes, "checkout", lambda: tmp_path)
-    found = report("unsupported", "fail")
-    why = (*KEY, "forge", "701.23b", "it finds one", RULES)
-    entry = card_diverge.judge(found, *why, {"code": FORGE_CODE})
-    assert entry["oracle"] == "forge"
-    with pytest.raises(card_diverge.Refused, match="did not play"):
-        card_diverge.judge(found, *why, {"kind": "unproven"})
+    found = report("fail", forge)
+    entry = judge(found)
+    assert entry["code"] == CODE
+    with pytest.raises(card_diverge.Refused, match=why):
+        card_diverge.judge(
+            found, *KEY, "xmage", "701.23b", "it finds", RULES, {"kind": "unproven"}
+        )
 
     path = tmp_path / "divergences.json"
     path.write_text("[]\n")
     monkeypatch.setattr(card_diverge, "DIVERGENCES", path)
-    run = report("unsupported", "allowlisted")
-    # An unconfirmed entry still needs the other oracle.
+    run = report("allowlisted", forge)
     assert card_diverge.faults(run)
     card_diverge.write(path, entry)
     assert card_diverge.faults(run) == []
 
-    # XMage implements the card, or has no checkout to say: the entry needs its pass again.
-    (sets / "Strixhaven.java").write_text(
-        'cards.add(new SetCardInfo("Spellseeker", 2));'
-    )
-    assert card_diverge.faults(run)
-    (sets / "Strixhaven.java").unlink()
-    with pytest.raises(card_diverge.Refused, match="did not play"):
-        card_diverge.judge(found, *why, {"code": FORGE_CODE})
+
+def test_both_oracles_can_have_a_rules_bug_in_one_scenario(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    path = tmp_path / "divergences.json"
+    path.write_text("[]\n")
+    monkeypatch.setattr(card_diverge, "DIVERGENCES", path)
+    card_diverge.write(path, judge(report("fail", "fail")))
+    card_diverge.write(path, judge(report("allowlisted", "fail"), "forge"))
+    assert card_diverge.faults(report("allowlisted", "allowlisted")) == []
 
 
 def test_refuses_a_rule_outside_the_pinned_release() -> None:
