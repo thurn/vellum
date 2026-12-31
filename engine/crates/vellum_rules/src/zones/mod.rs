@@ -487,8 +487,8 @@ pub fn put_onto_battlefield_by<L: Layout>(
 }
 
 /// `player` puts each of `cards` onto the battlefield attached to the source of the resolving
-/// ability, under `player`'s control (see CR 110.2a). A card that can't be attached to it, and every card once
-/// the source has left the battlefield, stays where it is (see CR 303.4i).
+/// ability, under `player`'s control (see CR 110.2a). A card that can't be attached to it, and
+/// every card once the source has left the battlefield, stays where it is (see CR 303.4i).
 #[cold]
 #[inline(never)]
 pub(crate) fn put_onto_battlefield_attached_to_source<L: Layout>(
@@ -646,6 +646,7 @@ pub(crate) fn put_onto_battlefield_counted<L: Layout>(
     let entry = Entry {
         tapped,
         counters: Some((kind, L::Count::from(count))),
+        controller: Some(player),
         ..Entry::default()
     };
     event::move_batch_by(s, t, sink, player, cards, to, reason, entry)
