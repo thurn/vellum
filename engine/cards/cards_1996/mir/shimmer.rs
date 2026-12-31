@@ -11,14 +11,17 @@
 use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::Shimmer
-    .abilities(&[Ability::static_ability(&LayerSpec {
-        affected: permanents(Filter::All(&[
-            Filter::Types(Types::LAND),
-            Filter::Chosen(ChosenKind::LandType),
-        ])),
-        condition: None,
-        modifications: &[Modification::AddKeywords(Keywords::PHASING)],
-    })])
+    .abilities(&[
+        Ability::replacing(&Replacement::choose_as_enters(ChosenKind::LandType)),
+        Ability::static_ability(&LayerSpec {
+            affected: permanents(Filter::All(&[
+                Filter::Types(Types::LAND),
+                Filter::Chosen(ChosenKind::LandType),
+            ])),
+            condition: None,
+            modifications: &[Modification::AddKeywords(Keywords::PHASING)],
+        }),
+    ])
     .card();
 
 #[cfg(feature = "scenarios")]
