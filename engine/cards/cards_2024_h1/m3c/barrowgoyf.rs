@@ -57,11 +57,7 @@ pub mod scenarios {
     pub const SCENARIOS: &[Scenario] = &[Scenario::new(
         "Barrowgoyf offers only a creature card its own combat damage trigger milled",
     )
-    .interaction(&[
-        Card::InvasionOfZendikar,
-        Card::Brainstorm,
-        Card::Bitterblossom,
-    ])
+    .interaction(&[Card::InvasionOfZendikar, Card::Brainstorm, Card::Bitterblossom])
     .seed(0)
     .at(1, P0, TurnStep::PrecombatMain)
     .battlefield(P0, &[Card::Barrowgoyf])
