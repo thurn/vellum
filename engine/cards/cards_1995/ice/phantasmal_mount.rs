@@ -7,6 +7,7 @@
 //! of turn. When this creature leaves the battlefield this turn, sacrifice that creature. When the
 //! creature leaves the battlefield this turn, sacrifice this creature.
 // End of the generated card header.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
