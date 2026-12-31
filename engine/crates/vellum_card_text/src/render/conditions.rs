@@ -215,6 +215,13 @@ impl Ctx {
             Condition::Is(objects, Filter::BlockedThisTurn) => {
                 format!("{} blocked this turn", self.objects(objects))
             }
+            Condition::Is(
+                Objects::This,
+                Filter::AnyOf([Filter::AttackedThisTurn, Filter::BlockedThisTurn]),
+            ) => format!(
+                "{} attacked or blocked this turn",
+                self.objects(Objects::This)
+            ),
             Condition::Is(objects, Filter::BlockedOrBecameBlockedSinceYourLastUpkeep) => {
                 format!(
                     "{} has blocked or been blocked since your last upkeep",

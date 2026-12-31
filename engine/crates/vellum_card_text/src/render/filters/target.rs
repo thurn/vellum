@@ -593,6 +593,8 @@ pub(super) fn how_many(spec: TargetSpec) -> String {
         (true, 6..) if spec.minimum == 0 && spec.kind == TargetKind::Player => {
             "any number of ".to_owned()
         }
+        // "One or more target creatures": at least one, and as many as the engine holds.
+        (true, u8::MAX) if spec.minimum == 1 => "one or more ".to_owned(),
         // "One or two target creatures": at least one must be chosen.
         (true, n) if spec.minimum > 0 => {
             let counts: Vec<String> = (spec.minimum..=n)

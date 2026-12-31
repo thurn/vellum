@@ -28,12 +28,19 @@ const SNOW_LAND: Filter = Filter::All(&[
     Filter::Supertypes(Supertypes::SNOW),
 ]);
 
+/// The lands of "legendary landwalk" (see CR 702.14c).
+const LEGENDARY_LAND: Filter = Filter::All(&[
+    Filter::Types(Types::LAND),
+    Filter::Supertypes(Supertypes::LEGENDARY),
+]);
+
 /// The quality of the landwalk that `lands` make up, for those named other than by a land type.
 fn landwalk(lands: Filter) -> Option<&'static str> {
     [
         (NONBASIC_LAND, "nonbasic"),
         (ARTIFACT_LAND, "artifact"),
         (SNOW_LAND, "snow"),
+        (LEGENDARY_LAND, "legendary"),
     ]
     .into_iter()
     .find_map(|(named, quality)| (lands == named).then_some(quality))
@@ -86,7 +93,11 @@ impl Ctx {
                 };
             }
             if let Some(quality) = landwalk(lands) {
-                return format!("{attackers} has {quality} landwalk");
+                return if this {
+                    format!("{quality} landwalk")
+                } else {
+                    format!("{attackers} has {quality} landwalk")
+                };
             }
         }
         let controlled = self

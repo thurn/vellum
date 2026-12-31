@@ -1,6 +1,6 @@
 //! Preventing all the damage of sources that a filter accepts, with none chosen.
 
-use super::{Ctx, Filter, Kind, Objects, Players, Recipients};
+use super::{Ctx, Filter, Kind, Objects, Players, Recipients, asks_for_creatures};
 use crate::ChosenKind;
 
 impl Ctx {
@@ -49,6 +49,16 @@ impl Ctx {
             } else {
                 to
             };
+            return format!(
+                "prevent all {damage} that would be dealt to {to} this turn by {sources}"
+            );
+        }
+        // "Dealt to you this turn by creatures with flying": creatures are read as the damage
+        // would be dealt, and Oracle text names them last.
+        if let Some(&from) = from
+            && asks_for_creatures(from)
+        {
+            let sources = self.damage_sources(from);
             return format!(
                 "prevent all {damage} that would be dealt to {to} this turn by {sources}"
             );

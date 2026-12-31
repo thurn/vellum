@@ -282,17 +282,28 @@ impl Ctx {
                 | Recipients::RandomOpponent
                 | Recipients::TargetAndCreatures(_) => self.recipients(to),
             };
-            let damage =
-                if let Amount::Fixed(_) | Amount::X | Amount::Difference(_, &Amount::X) = amount {
-                    self.quantity(amount, "damage")
+            // "X damage to target opponent and half X damage, rounded up, to you": half of
+            // the amount another part is dealt is half of the same X.
+            let halved = if let Amount::Half { of, round_up } = amount
+                && parts.iter().any(|&(_, other)| other == *of)
+            {
+                Some(if round_up { "up" } else { "down" })
+            } else {
+                None
+            };
+            let damage = if let Some(rounded) = halved {
+                format!("half X damage, rounded {rounded},")
+            } else if let Amount::Fixed(_) | Amount::X | Amount::Difference(_, &Amount::X) = amount
+            {
+                self.quantity(amount, "damage")
+            } else {
+                x = Some(if amount == Amount::Power(from) {
+                    "its power".to_owned()
                 } else {
-                    x = Some(if amount == Amount::Power(from) {
-                        "its power".to_owned()
-                    } else {
-                        self.amount(amount)
-                    });
-                    "X damage".to_owned()
-                };
+                    self.amount(amount)
+                });
+                "X damage".to_owned()
+            };
             dealt.push(format!("{damage} to {each}{to}"));
         }
         let x = x.map_or_else(String::new, |x| format!(", where X is {x}"));

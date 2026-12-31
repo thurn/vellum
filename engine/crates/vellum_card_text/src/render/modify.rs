@@ -359,6 +359,9 @@ impl Ctx {
                 && let Objects::Target(n) = objects
                 && self.target_is_plural(n)
                 && !gained::by_the_targets_x(self.targets.get(n.index()), modifications)
+                // "One or more target creatures become red", with no "each".
+                && !(modifications.iter().all(|m| matches!(m, Modification::SetColorWords(_)))
+                    && (self.targets.get(n.index())).is_some_and(|spec| spec.minimum == 1))
                 && (!grants_only(modifications) && !protects_only(modifications)
                     || modifications
                         .iter()

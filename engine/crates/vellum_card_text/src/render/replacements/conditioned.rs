@@ -53,6 +53,20 @@ impl Ctx {
             // "As long as this creature is untapped, all damage that would be dealt to you".
             let while_untapped =
                 condition == Condition::Is(Objects::This, Filter::Not(&Filter::Tapped));
+            // "All damage that would be dealt to you by artifacts is dealt to this creature
+            // instead as long as it's untapped": a redirection from a kind of source says its
+            // condition last.
+            if condition == Condition::Not(&Condition::Is(Objects::This, Filter::Tapped))
+                && matches!(
+                    (replaces, rewrite),
+                    (Replaced::Damage(_), Rewrite::DealtTo(_))
+                )
+            {
+                if let Some(first) = clauses.first_mut() {
+                    first.push_str(" as long as it's untapped");
+                }
+                return;
+            }
             if matches!(replaces, Replaced::AllLoyaltyFromDamage(_))
                 || matches!(
                     (replaces, rewrite),

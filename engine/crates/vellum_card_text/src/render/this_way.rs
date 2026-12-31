@@ -166,9 +166,34 @@ impl Ctx {
                 "{this} deals X damage to {to}, where X is {number}"
             )];
         }
+        if let Some(clause) = self.damage_for_the_dead(to, amount) {
+            return vec![clause];
+        }
         let clauses = self.deal_damage(to, amount);
         self.dealt_damage_this_way |= matches!(to, Recipients::Permanents(_));
         clauses
+    }
+
+    /// "Deals X plus 3 damage to you, where X is the number of creatures that died this way", of
+    /// the creatures a destruction before it put into a graveyard.
+    fn damage_for_the_dead(&mut self, to: Recipients, amount: Amount) -> Option<String> {
+        let Amount::Plus(
+            n,
+            &Amount::Count(&Objects::Matching(&Objects::Those, Filter::InZone(Zone::Graveyard))),
+        ) = amount
+        else {
+            return None;
+        };
+        if !(self.destroyed_this_way.as_deref()).is_some_and(|noun| noun.ends_with("creature")) {
+            return None;
+        }
+        // The object is the source, as it is of any damage it deals.
+        self.this_named.set(true);
+        let to = self.recipients(to);
+        Some(format!(
+            "{} deals X plus {n} damage to {to}, where X is the number of creatures that died this way",
+            self.this_word()
+        ))
     }
 
     /// "Then draws a card for each card exiled from their hand this way", after a search

@@ -70,6 +70,9 @@ PHRASES: list[tuple[str, str | Callable[[re.Match[str]], str]]] = [
         r"\bhigh bidder loses life equal to the high bid\b",
         "chosen player loses that much life",
     ),
+    # A redirection or prevention of the damage of a kind of permanent: "by artifacts" and
+    # "by Deserts" are its sources.
+    (r"\bby (artifact|desert) sources\b", r"by \1s"),
     # To blight 1 is to put a -1/-1 counter on a creature you control (CR 701.68a).
     (r"\bblight 1\b", "put a -1/-1 counter on a creature you control"),
     # The opponent a spell targets and has choose is "they" in "a creature they control".
