@@ -38,9 +38,8 @@ was not found and fixed in the same session. Newest first.
   too. The returned target was counted twice: once as a target the effect had
   moved, and again as a departed source or triggering object, which has no saved
   controller and so fell back to the caster. A target is now counted only the
-  first way. Guard:
-  `a_target_the_spell_moved_first_makes_its_controllers_token` in
-  `vellum_rules_tests`, which already existed and found it.
+  first way. Guard: `a_target_the_spell_moved_first_makes_its_controllers_token`
+  in `vellum_rules_tests`, which already existed and found it.
 
 - A creature given banding did not act as a bander in a game where no card
   printed it: the attacking player still divided the damage of an attacker it
