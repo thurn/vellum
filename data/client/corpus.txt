@@ -2475,6 +2475,7 @@ counterspell/a-counterspell-is-not-a-legal-target-for-itself
 counterspell/a-counterspell-offers-two-same-named-spells-with-different-targets
 counterspell/a-counterspell-offers-two-same-named-spells-with-different-targets-4
 counterspell/counters-a-spell-into-its-owners-graveyard
+counterspell/counters-one-half-of-a-split-card
 counterspell/generated-3-respond-to-leonin-scimitar-spell-from-hand
 countryside-crusher/a-repeated-reveal-puts-each-land-into-the-graveyard-and-stops-at-the-first-nonland
 countryside-crusher/generated-1-cast-from-hand
@@ -5951,9 +5952,10 @@ light-of-promise/s-counters-come-too-late-for-a-creature-dealt-lethal-damage
 light-of-promise/s-creature-gets-a-counter-for-each-life-you-gain
 light-of-promise/s-creature-gets-a-counter-for-each-life-you-gain-0
 lightning-bolt/a-damage-spell-does-not-resolve-after-its-target-is-returned
+lightning-bolt/a-tarmogoyf-survives-a-lightning-bolt-that-grows-it-as-it-resolves
+lightning-bolt/a-tarmogoyf-survives-a-lightning-bolt-that-grows-it-as-it-resolves-0
 lightning-bolt/any-target-includes-a-creature-the-caster-controls
 lightning-bolt/any-target-includes-both-players-and-both-creatures
-lightning-bolt/any-target-includes-both-players-and-both-creatures-0
 lightning-bolt/any-target-includes-the-caster
 lightning-bolt/generated-1-cast-from-hand
 lightning-bolt/generated-10-cast-from-hand-with-a-creature-of-toughness-10
@@ -8818,6 +8820,8 @@ supply-runners/generated-3-cast-from-hand-with-filter-partners
 supply-runners/generated-4-play-another-permanent-beside-enters-trigger-on-the-battlefield
 surgical-extraction/does-nothing-when-tormods-crypt-exiles-its-target
 surgical-extraction/does-nothing-when-tormods-crypt-exiles-its-target-ask-3
+surgical-extraction/exiles-every-copy-of-a-split-card
+surgical-extraction/exiles-every-copy-of-a-split-card-0
 surgical-extraction/exiles-the-cards-in-all-three-zones
 surgical-extraction/exiles-the-cards-in-all-three-zones-0
 surgical-extraction/exiles-the-cards-in-all-three-zones-ask-3

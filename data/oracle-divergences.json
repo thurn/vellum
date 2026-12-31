@@ -26067,5 +26067,31 @@
       "exists--or as it most recently existed--that does it, not the ",
       "ability.\""
     ]
+  },
+  {
+    "oracle": "forge",
+    "card": "Scythe of the Wretched",
+    "scenario": [
+      "Scythe of the Wretched returns a creature its wielder killed and moves ",
+      "to it"
+    ],
+    "reason": [
+      "Forge finds the creature the Scythe equips when the dies trigger is ",
+      "checked. The equipped creature died at the same time, so nothing is ",
+      "equipped, the DamagedBy Equipped filter matches nothing and the ",
+      "creature it damaged never returns."
+    ],
+    "code": [
+      "forge-game/src/main/java/forge/game/card/CardProperty.java",
+      "#cardHasProperty"
+    ],
+    "cr": [
+      "CR 603.10a (https://yawgatog.com/resources/magic-rules/#R60310a): ",
+      "\"Some zone-change triggers look back in time. These are ",
+      "leaves-the-battlefield abilities, abilities that trigger when a player ",
+      "sacrifices a permanent, abilities that trigger when a card leaves a ",
+      "graveyard, and abilities that trigger when an object that all players ",
+      "can see is put into a hand or library.\""
+    ]
   }
 ]
