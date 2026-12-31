@@ -81,7 +81,10 @@ pub(crate) fn tribute<L: Layout>(
     }
     let count = L::Count::try_from_u64(u64::from(n)).ok_or(Full::here())?;
     m.entry.enters_with(CounterKind::PlusOne, count)?;
-    m.entry.tribute = Tribute::Paid;
+    m.entry.tribute = Tribute::Paid {
+        by: opponent,
+        counters: count,
+    };
     Ok(m)
 }
 

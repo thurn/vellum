@@ -148,5 +148,102 @@ pub mod scenarios {
                 ME.life(25),
                 THEM.life(15),
             ]),
+        // The opponent who pays tribute puts its counters (CR 702.104a), also the one more that
+        // Hardened Scales adds to them.
+        Scenario::new("Sigardian Paladin has no lifelink as an opponent pays tribute")
+            .interaction(&[Card::SnakeOfTheGoldenGrove, Card::HardenedScales])
+            .hand(P0, &[Card::SnakeOfTheGoldenGrove])
+            .battlefield(
+                P0,
+                &[
+                    PALADIN,
+                    Card::HardenedScales,
+                    Card::Forest,
+                    Card::Forest,
+                    Card::Forest,
+                    Card::Forest,
+                    Card::Forest,
+                ],
+            )
+            .actions(&[
+                ME.casts(Card::SnakeOfTheGoldenGrove),
+                Resolve,
+                THEM.yes(),
+                ME.counters(Card::SnakeOfTheGoldenGrove, CounterKind::PlusOne, 4),
+                advance_to(1, TurnStep::BeginningOfCombat),
+                ME.passes(),
+                ME.attacks_with(PALADIN),
+                ME.done_attacking(),
+                advance_to(1, TurnStep::EndOfCombat),
+                ME.life(20),
+                THEM.life(16),
+            ]),
+        Scenario::new("Sigardian Paladin has lifelink after you add to tribute counters")
+            .interaction(&[Card::SnakeOfTheGoldenGrove, Card::Battlegrowth])
+            .hand(P0, &[Card::SnakeOfTheGoldenGrove, Card::Battlegrowth])
+            .battlefield(
+                P0,
+                &[
+                    PALADIN,
+                    Card::Forest,
+                    Card::Forest,
+                    Card::Forest,
+                    Card::Forest,
+                    Card::Forest,
+                    Card::Forest,
+                ],
+            )
+            .actions(&[
+                ME.casts(Card::SnakeOfTheGoldenGrove),
+                Resolve,
+                THEM.yes(),
+                ME.casts(Card::Battlegrowth),
+                ME.targets(Card::SnakeOfTheGoldenGrove),
+                Resolve,
+                advance_to(1, TurnStep::BeginningOfCombat),
+                ME.passes(),
+                ME.attacks_with(PALADIN),
+                ME.done_attacking(),
+                advance_to(1, TurnStep::EndOfCombat),
+                ME.life(24),
+                THEM.life(16),
+            ]),
+        // Master Biomancer's two counters are yours and tribute's three are not. They enter at
+        // once, so Simic Ascendancy triggers once, for all five.
+        Scenario::new("Sigardian Paladin has lifelink as your counters enter beside tribute's")
+            .interaction(&[
+                Card::SnakeOfTheGoldenGrove,
+                Card::MasterBiomancer,
+                Card::SimicAscendancy,
+            ])
+            .hand(P0, &[Card::SnakeOfTheGoldenGrove])
+            .battlefield(
+                P0,
+                &[
+                    PALADIN,
+                    Card::MasterBiomancer,
+                    Card::SimicAscendancy,
+                    Card::Forest,
+                    Card::Forest,
+                    Card::Forest,
+                    Card::Forest,
+                    Card::Forest,
+                ],
+            )
+            .actions(&[
+                ME.casts(Card::SnakeOfTheGoldenGrove),
+                Resolve,
+                THEM.yes(),
+                stack(1),
+                Resolve,
+                ME.counters(Card::SimicAscendancy, CounterKind::Growth, 5),
+                advance_to(1, TurnStep::BeginningOfCombat),
+                ME.passes(),
+                ME.attacks_with(PALADIN),
+                ME.done_attacking(),
+                advance_to(1, TurnStep::EndOfCombat),
+                ME.life(24),
+                THEM.life(16),
+            ]),
     ];
 }

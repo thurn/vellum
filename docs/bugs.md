@@ -15728,3 +15728,9 @@ was not found and fixed in the same session. Newest first.
   is paid for. Guard:
   `mana_for_spells_you_dont_own_does_not_offer_a_card_from_the_shared_graveyard`
   in `vellum_cards`.
+- A creature that entered with tribute counters was treated as if its controller
+  had put them there, so Sigardian Paladin had trample and lifelink after an
+  opponent paid tribute, and Iridescent Hornbeetle counted the counters. The
+  counters are now raised as the chosen opponent's. Guard: the tribute scenarios
+  of those two cards; no type stops another entering counter that names its
+  putter from being raised without one.

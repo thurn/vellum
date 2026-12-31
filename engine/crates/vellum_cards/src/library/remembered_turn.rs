@@ -183,6 +183,21 @@ const TRAPFINDERS: &[Scenario] = &[
 
 /// "For each +1/+1 counter you've put on creatures under your control this turn".
 const COUNTED: &[Scenario] = &[
+    // The opponent who pays tribute puts its counters (CR 702.104a).
+    Scenario::new("Iridescent Hornbeetle makes no Insect for tribute an opponent paid")
+        .interaction(&[names::SNAKE_OF_THE_GOLDEN_GROVE])
+        .at(1, P0, TurnStep::PostcombatMain)
+        .battlefield(P0, &[HORNBEETLE, FOREST, FOREST, FOREST, FOREST, FOREST])
+        .hand(P0, &[names::SNAKE_OF_THE_GOLDEN_GROVE])
+        .actions(&[
+            ME.casts(names::SNAKE_OF_THE_GOLDEN_GROVE),
+            Resolve,
+            THEM.yes(),
+            ME.counters(names::SNAKE_OF_THE_GOLDEN_GROVE, PlusOne, 3),
+            advance_to(1, TurnStep::End),
+            Resolve,
+            ME.controls(INSECT, 0),
+        ]),
     Scenario::new("Iridescent Hornbeetle counts counters and not the times they were put")
         .interaction(&[GROWTH, names::ARCBOUND_WORKER, names::HARDENED_SCALES])
         .at(1, P0, TurnStep::PostcombatMain)

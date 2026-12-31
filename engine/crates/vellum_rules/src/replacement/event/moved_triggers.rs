@@ -5,10 +5,11 @@
 use super::{CounterAction, Event, MoveReasons, PreparedMove};
 use crate::fixed::Full;
 use crate::ids::Seat;
-use crate::layout::Layout;
+use crate::layout::{Layout, Number};
+use crate::replacement::entry_choice::Tribute;
 use crate::stack::trigger;
 
-use crate::state::{ObjectRef, State, Zone};
+use crate::state::{CounterKind, ObjectRef, State, Zone};
 use crate::table::GameTable;
 use crate::zone::Place;
 use crate::zones::counters::{Putter, Together};
@@ -103,7 +104,7 @@ pub(super) fn entered_with_counters<L: Layout>(
 ) -> Result<(), Full> {
     // Each event below says who put its counters.
     let mut together = Together::new(Putter::other(Seat::P0));
-    for &(slot, _, dest, ..) in moves {
+    for &(slot, _, dest, entry, _) in moves {
         if dest != Zone::Battlefield || s.permanent_at(slot).is_none() {
             continue;
         }
@@ -112,15 +113,30 @@ pub(super) fn entered_with_counters<L: Layout>(
         // here, so nothing triggers on it.
         let counters: Vec<_> = s.counters(slot).iter().collect();
         for (kind, amount) in counters {
-            let e = Event::CountersAdded {
-                object,
-                kind,
-                amount,
-                action: CounterAction::Plain,
-                // See CR 122.6a: "the object’s controller puts those counters on it."
-                by: None,
+            // See CR 122.6a: "the effect causing the object to be given counters may specify
+            // which player puts those counters on it." Tribute does: the opponent puts its
+            // counters, as an event apart from the rest of that kind.
+            let (tributed, by) = match entry.tribute {
+                Tribute::Paid { by, counters } if kind == CounterKind::PlusOne => {
+                    (counters.to_u64().min(amount.to_u64()), Some(by))
+                }
+                _ => (0, None),
             };
-            together.matched(s, t, &e)?;
+            // See CR 122.6a: "If the effect doesn’t specify a player, the object’s controller
+            // puts those counters on it."
+            for (n, by) in [(tributed, by), (amount.to_u64() - tributed, None)] {
+                if n == 0 {
+                    continue;
+                }
+                let e = Event::CountersAdded {
+                    object,
+                    kind,
+                    amount: L::Count::try_from_u64(n).ok_or(Full::here())?,
+                    action: CounterAction::Plain,
+                    by,
+                };
+                together.matched(s, t, &e)?;
+            }
         }
     }
     together.finish(s, t)
