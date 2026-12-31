@@ -543,6 +543,7 @@ mod put_onto_battlefield_by;
 mod quality_protection;
 mod radiation;
 mod random_piles;
+mod random_target_costs;
 mod read_ahead;
 mod reconfigure;
 mod recover;

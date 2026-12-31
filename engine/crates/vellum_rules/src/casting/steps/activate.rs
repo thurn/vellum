@@ -4,6 +4,7 @@
 
 use crate::card::ObjectAbility;
 use crate::continuous::rule_change;
+use crate::decision::Opt;
 use crate::fixed::Full;
 use crate::ids::Seat;
 use crate::layout::{Layout, Number as _};
@@ -23,6 +24,7 @@ use super::super::legal;
 use super::super::own_mana_cost;
 use super::super::parts;
 use super::super::phyrexian;
+use super::super::targets::random;
 use super::super::timing::activated;
 use super::{advance, top};
 
@@ -45,6 +47,7 @@ pub(crate) fn begin_activate<L: Layout>(
     slot: L::Slot,
     ability: ObjectAbility,
 ) -> Result<(), Full> {
+    random::keep_before(s, t, Opt::Activate { slot, ability })?;
     let mut slot = crate::zones::tokens::stack::split_one(s, sink, slot)?;
     if t.can(Capability::ActivatesOnStack) {
         // Of several identical copies of a spell, the ability is of one.

@@ -8,6 +8,7 @@ use super::super::exiled;
 use super::super::graveyard;
 use super::super::parts;
 use super::super::start::{self, Offered};
+use super::super::targets::random;
 use super::{advance, announcing, begin_announcing, hit_graveyard_cast_coverage, top};
 use crate::PlayerSet;
 use crate::bitboard::Bitboard;
@@ -53,6 +54,21 @@ fn hide_face_down<L: Layout>(
     }
 }
 
+/// Keeps the state as it is before `player`, who has priority, casts the spell `option` is, where
+/// that cast may be undone.
+#[inline]
+fn keep_before<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    player: Seat,
+    option: Opt<L>,
+) -> Result<(), Full> {
+    if let Opt::Cast { slot, how } = option {
+        super::super::assist::keep_before(s, t, player, slot, how.face())?;
+    }
+    random::keep_before(s, t, option)
+}
+
 /// Begins casting a spell: moves it to the stack and starts the machine.
 ///
 /// [CR 601.2a](https://yawgatog.com/resources/magic-rules/#R6012a): "To propose the casting of
@@ -83,7 +99,7 @@ pub(crate) fn begin_cast<L: Layout>(
     let (face, costs) = how.parts();
     let from = s.object(slot).zone();
     if resolving.is_none() {
-        super::super::assist::keep_before(s, t, player, slot, face)?;
+        keep_before(s, t, player, option)?;
     }
     let given_flashback =
         t.can(Capability::GivesFlashbackForMana) && costs.pays_granted_flashback(t.keyed_grants());

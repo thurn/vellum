@@ -691,6 +691,18 @@
     "gap": "XMage asks each player for a land of each basic land type, also where one land alone qualifies, which Vellum answers without asking. The exporter has no answer for those picks of this choice. Forge plays the scenario."
   },
   {
+    "oracle": "forge",
+    "card": "Goblin Test Pilot",
+    "scenario": "Goblin Test Pilot's activation is undone if what is drawn can't be paid for",
+    "gap": "The harness is told what Vellum drew only for an activation that stays on the stack, so it has no target for one that is undone because the drawn target can't be paid for."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Goblin Test Pilot",
+    "scenario": "Goblin Test Pilot's activation is undone if what is drawn can't be paid for",
+    "gap": "The test player reports an activation that is undone because the drawn target can't be paid for as an ability it could not find, so the script stops there."
+  },
+  {
     "oracle": "xmage",
     "card": "Goblin Welder",
     "scenario": "An opponent's artifact is exchanged for a card in that graveyard",

@@ -40,6 +40,13 @@ pub(in crate::casting) fn priced(t: &GameTable) -> bool {
     t.can(Capability::PricesByTargets)
 }
 
+/// Whether [`affordable`] may leave a target out in this game: a rule or an ability's own words
+/// may change what a spell or an activated ability costs by what it targets.
+#[inline]
+pub(super) fn may_filter(t: &GameTable) -> bool {
+    priced(t) || t.can(Capability::AbilityCostReduction)
+}
+
 /// Whether some target may lower what a spell costs.
 #[inline]
 pub(in crate::casting) fn may_lower(t: &GameTable) -> bool {

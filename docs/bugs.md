@@ -15640,3 +15640,13 @@ was not found and fixed in the same session. Newest first.
   other green source. Where that rest goes unpaid, each hybrid symbol is now
   tried as either color. Guard:
   `plans_pay_hybrid_symbols_with_mana_that_has_a_rider` in `vellum_rules_tests`.
+- Goblin Test Pilot's "any target chosen at random" was drawn only from what its
+  controller could pay for at that moment. With an opponent's Kopala, Warden of
+  Waves, a player who tapped their lands first kept every Merfolk out of the
+  draw, and the lands that the payment preview marked told whether a Merfolk was
+  about to be drawn. The draw now takes every legal target, an activation whose
+  drawn target can't be paid for is undone, and no payment is previewed while a
+  target that may change the cost is still to be drawn. Guard: the Pilot's
+  scenarios with Kopala, `random_target_costs` in `vellum_rules_tests`, and
+  `the_payment_for_a_random_target_does_not_tell_what_will_be_drawn` in
+  `vellum_session_tests`.

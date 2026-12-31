@@ -157,6 +157,7 @@ pub(crate) use steps::{
     target_spec,
 };
 pub(crate) use targeted::{NewTargets, copy_chosen, targeted, targets_chosen, top_targeted};
+pub use targets::random::cost_awaits_draw;
 pub use targets::together::{Together, Total, targets_together};
 pub(crate) use targets::{
     Itself, TargetSet, changed_targets, choose_new_at, chosen_type, have_a_single_target, may_keep,

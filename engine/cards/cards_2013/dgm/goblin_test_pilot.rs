@@ -24,6 +24,9 @@ pub mod scenarios {
 
     const MASK: &str = Card::IvoryMask;
 
+    const KOPALA: &str = Card::KopalaWardenOfWaves;
+    const TRIDENT: &str = Card::MerfolkOfThePearlTrident;
+
     pub const SCENARIOS: &[Scenario] = &[
         // With both players given shroud, the Pilot is the one thing it can target.
         Scenario::new("Goblin Test Pilot with one possible target hits it")
@@ -54,5 +57,40 @@ pub mod scenarios {
                 Resolve,
                 ME.has(Zone::Graveyard, PILOT, 1),
             ]),
+        // Kopala's controller's Merfolk are in the draw, after the players and the Pilot, whether or
+        // not the {2} more that each costs to target can be paid.
+        Scenario::new("Goblin Test Pilot's controller pays {2} for a Merfolk drawn at random")
+            .interaction(&[KOPALA, TRIDENT])
+            .rolls(&[5])
+            .battlefield(P0, &[PILOT, Card::Island, Card::Island])
+            .battlefield(P1, &[KOPALA, TRIDENT])
+            .actions(&[
+                ME.activates(PILOT, 0),
+                ME.tapped(Card::Island, 2),
+                Resolve,
+                THEM.has(Zone::Graveyard, TRIDENT, 1),
+            ]),
+        // The activation is undone (CR 734.1), and may be begun again.
+        Scenario::new(
+            "Goblin Test Pilot's activation is undone if what is drawn can't be paid for",
+        )
+        .interaction(&[KOPALA, TRIDENT])
+        .rolls(&[5, 4, 2])
+        .battlefield(P0, &[PILOT, Card::Island])
+        .battlefield(P1, &[KOPALA, TRIDENT])
+        .actions(&[
+            ME.activates(PILOT, 0),
+            stack(0),
+            ME.tapped(PILOT, 0),
+            ME.activates(PILOT, 0),
+            stack(0),
+            ME.tapped(PILOT, 0),
+            ME.activates(PILOT, 0),
+            stack(1),
+            ME.tapped(PILOT, 1),
+            ME.tapped(Card::Island, 0),
+            Resolve,
+            THEM.life(18),
+        ]),
     ];
 }
