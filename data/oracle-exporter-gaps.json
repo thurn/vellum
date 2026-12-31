@@ -649,6 +649,12 @@
   },
   {
     "oracle": "xmage",
+    "card": "Icatian Skirmishers",
+    "scenario": "generated 16: attack a player with less life",
+    "gap": "The script answers XMage's question about forming a band, but the Grizzly Bears get no first strike in XMage. Whether XMage formed the band there was not established, and Forge cannot play this scenario."
+  },
+  {
+    "oracle": "xmage",
     "card": "Illicit Auction",
     "scenario": "Illicit Auction goes to its caster when nobody tops 0",
     "gap": "XMage's Illicit Auction asks each bidder its own yes-or-no before the amount, which the exporter does not answer for a life bid."
@@ -1040,6 +1046,12 @@
   },
   {
     "oracle": "xmage",
+    "card": "Magnetic Mountain",
+    "scenario": "generated 43: wait for a step twice on the battlefield",
+    "gap": "XMage asks whether to pay {4} before each creature is chosen and pays one creature at a time, while the script chooses the creatures first and then pays once, so XMage leaves a creature tapped."
+  },
+  {
+    "oracle": "xmage",
     "card": "Magus of the Balance",
     "scenario": "Magus of the Balance leaves each player as many lands, cards and creatures",
     "gap": "XMage's Balance asks each player which lands, creatures and cards to keep even where they are all alike. Vellum asks nothing there, so the script has no answer that matches the question. Forge plays the scenario."
@@ -1085,6 +1097,18 @@
     "card": "Mist Dragon",
     "scenario": "generated 2: activate ability 0 on the battlefield",
     "gap": "XMage's test player does not find the ability when the script activates \"{0}: {this} gains flying.\", so XMage does not play the scenario. Forge plays it."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Mudslide",
+    "scenario": "generated 41: wait for a step twice on the battlefield",
+    "gap": "XMage asks whether to pay {2} before each creature is chosen and pays one creature at a time, while the script chooses the creatures first and then pays once, so XMage leaves a creature tapped."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Mudslide",
+    "scenario": "generated 65:  on the battlefield tapped permanents",
+    "gap": "XMage asks whether to pay {2} before each creature is chosen and pays one creature at a time, while the script chooses the creatures first and then pays once, so XMage leaves a creature tapped."
   },
   {
     "oracle": "xmage",
@@ -1928,6 +1952,12 @@
   },
   {
     "oracle": "forge",
+    "card": "Thelon's Chant",
+    "scenario": "generated 10: play a land on the battlefield",
+    "gap": "Vellum offers the player a blight choice and Forge never asks for one, so the script cannot drive Forge through this trigger. XMage plays the scenario."
+  },
+  {
+    "oracle": "forge",
     "card": "Thought Lash",
     "scenario": "generated 14: pay exactly for ability 2 on the battlefield",
     "gap": "The harness asks for the outcome at P0's upkeep while the cumulative upkeep's trigger is still on Forge's stack, so it does not play on to the draw from an empty library."
@@ -1974,6 +2004,12 @@
     "card": "Tombstone Stairwell",
     "scenario": "generated 91: to Upkeep of turn 4 on the battlefield with filter partners",
     "gap": "The exporter cannot match the first trigger Forge reports to its Oracle text, so the scenario stops there."
+  },
+  {
+    "oracle": "forge",
+    "card": "Tourach's Chant",
+    "scenario": "generated 10: play a land on the battlefield",
+    "gap": "Vellum offers the player a blight choice and Forge never asks for one, so the script cannot drive Forge through this trigger. XMage plays the scenario."
   },
   {
     "oracle": "xmage",

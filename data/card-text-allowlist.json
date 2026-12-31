@@ -25879,5 +25879,64 @@
       "instead",
       "nonred"
     ]
+  },
+  "Chromatic Armor": {
+    "reason": "wording",
+    "note": "Each new choice replaces the Aura's chosen color, so the chosen color is always the last one chosen.",
+    "missing": [
+      "chosen",
+      "last"
+    ],
+    "extra": []
+  },
+  "Dread Wight": {
+    "reason": "wording",
+    "note": "The lock is granted to each creature with a condition on the paralyzation counter, so it holds exactly as long as the counter is there.",
+    "missing": [
+      "long"
+    ],
+    "extra": []
+  },
+  "Halls of Mist": {
+    "reason": "wording",
+    "note": "The filter reads each creature with its own controller as you, so \"your last turn\" is its controller's last turn.",
+    "missing": [
+      "controller"
+    ],
+    "extra": [
+      "your"
+    ]
+  },
+  "Thelon's Chant": {
+    "reason": "wording",
+    "note": "The player is offered the -1/-1 counter (blight 1) and is dealt the damage only if none is put, which is what \"unless\" means.",
+    "missing": [
+      "unless"
+    ],
+    "extra": [
+      "may",
+      "not",
+      "you"
+    ]
+  },
+  "Tourach's Chant": {
+    "reason": "wording",
+    "note": "The player is offered the -1/-1 counter (blight 1) and is dealt the damage only if none is put, which is what \"unless\" means.",
+    "missing": [
+      "unless"
+    ],
+    "extra": [
+      "may",
+      "not",
+      "you"
+    ]
+  },
+  "Icatian Skirmishers": {
+    "reason": "wording",
+    "note": "Creatures banded with it are attacking creatures, since a creature that leaves combat leaves its band.",
+    "missing": [],
+    "extra": [
+      "attacking"
+    ]
   }
 }
