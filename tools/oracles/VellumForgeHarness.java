@@ -5846,6 +5846,13 @@ public final class VellumForgeHarness {
 
         @Override
         public boolean chooseBinary(SpellAbility sa, String question, BinaryChoiceType kind, Boolean defaultVal) {
+            if (kind == BinaryChoiceType.IncreaseOrDecrease && changingRoll) {
+                JsonObject direction = run.takeFollowingFor(player, "die-direction");
+                if (direction == null) {
+                    throw new StepFailed("p" + run.seat(player) + " changes a roll where Vellum did not");
+                }
+                return direction.get("n").getAsInt() == 1;
+            }
             if (kind == BinaryChoiceType.TapOrUntap && sa != null && sa.getApi() == ApiType.TapOrUntapAll) {
                 JsonObject branch = run.takeFor(player, "one-of");
                 if (branch != null) {
@@ -5911,6 +5918,73 @@ public final class VellumForgeHarness {
                 return untapsOptional(sa, question, kind, defaultVal);
             }
             return super.chooseBinary(sa, question, kind, defaultVal);
+        }
+
+        /** Whether Forge is changing a die that the script chose. */
+        private boolean changingRoll;
+
+        /** Which roll is ignored (Vellum's purpose "ignore-die"), chosen from all that landed. */
+        @Override
+        public Integer chooseRollToIgnore(List<Integer> rolls) {
+            JsonObject pick = run.takeFollowingFor(player, "ignore-die");
+            if (pick == null) {
+                throw new StepFailed("p" + run.seat(player) + " ignores a roll where Vellum had no choice");
+            }
+            return rollAmong(rolls, pick);
+        }
+
+        /**
+         * The die whose result is changed (Vellum's purpose "adjust-die"), or none. Vellum first asks
+         * which permanent to use where several can be paid for ("die-modifier"). Forge asks for the die,
+         * and then has every such permanent change that one die.
+         */
+        @Override
+        public Integer chooseRollToModify(List<Integer> rolls) {
+            changingRoll = false;
+            if (declinesRollChange()) {
+                return null;
+            }
+            JsonObject pick = run.takeFollowingFor(player, "adjust-die");
+            if (pick == null || !pick.has("n")) {
+                return null;
+            }
+            changingRoll = true;
+            return rollAmong(rolls, pick);
+        }
+
+        /** Whether the answer to "die-modifier", if Vellum asked it here, takes no permanent. */
+        private boolean declinesRollChange() {
+            JsonObject modifier = run.takeFollowingFor(player, "die-modifier");
+            return modifier != null && !modifier.has("card");
+        }
+
+        private Integer rollAmong(List<Integer> rolls, JsonObject pick) {
+            Integer roll = pick.get("n").getAsInt();
+            if (!rolls.contains(roll)) {
+                throw new StepFailed("a roll of " + roll + " is not among " + rolls);
+            }
+            return roll;
+        }
+
+        /**
+         * Pays to change the die that {@link #chooseRollToModify} chose. Vellum has asked "die-direction"
+         * next where the player pays. Past the first permanent, the script names the die again.
+         */
+        @Override
+        public boolean payCostDuringRoll(Cost cost, SpellAbility sa) {
+            if (!changingRoll) {
+                return super.payCostDuringRoll(cost, sa);
+            }
+            if (!run.isAnswerFor(run.peekPastAsserts(), player, "die-direction")) {
+                if (declinesRollChange() || !run.isAnswerFor(run.peekPastAsserts(), player, "adjust-die")
+                        || !run.takeFollowingFor(player, "adjust-die").has("n")) {
+                    // Forge offers the same permanent for this die until it is paid for.
+                    throw new Unsupported("Forge has no way to leave a permanent out once a die is chosen");
+                }
+            }
+            CostPayment payment = new CostPayment(cost, sa);
+            sa.setActivatingPlayer(player);
+            return payment.payComputerCosts(new AiCostDecision(player, sa, true));
         }
 
         /**

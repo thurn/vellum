@@ -192,7 +192,6 @@ const PAID_LIFE: &[Scenario] = &[
         .rolls(&[6])
         .actions(&[
             rolls(THEM),
-            Resolve,
             THEM.controls(TREASURE, 1),
             stack(0),
             ME.life(20),
@@ -354,6 +353,7 @@ const PAID_COUNTERS: &[Scenario] = &[
                 Permanent::new(FOREST),
                 Permanent::new(FOREST),
                 Permanent::new(FOREST),
+                Permanent::new(FOREST),
             ],
         )
         .rolls(&[2, 4])
@@ -472,7 +472,6 @@ const IGNORED: &[Scenario] = &[
             number(ME, 6),
             THEM.controls(TREASURE, 1),
             rolls(THEM),
-            Resolve,
             THEM.controls(TREASURE, 3),
         ]),
     BEEBLE_AND_DICE
