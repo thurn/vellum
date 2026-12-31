@@ -18,6 +18,9 @@
 //! - **Singles** (when `VELLUM_FUZZ_SINGLES` is set, as pass 3). Each card plays 20 games
 //!   between two decks of it and basic lands: 10 with random agents and 10 with `GreedyAgent`.
 //!
+//! `VELLUM_FUZZ_SUPPLEMENTS=unf` has both seats bring an Attraction deck and sticker sheets
+//! ([`crate::supplements`]), and leaves the Attractions out of their libraries.
+//!
 //! `VELLUM_FUZZ_ROUND=<n>` plays round `n` (0 if unset): the same passes with other decks and
 //! other seeds, so a long run plays new games by counting rounds up.
 //!
@@ -42,6 +45,7 @@ use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::sync::Mutex;
 use std::time::Instant;
 
+use crate::supplements;
 use crate::common::dealt;
 use crate::common::greedy_pair;
 use crate::common::widening::{Watch, Widened, compares_layouts, play_watched};
@@ -73,7 +77,7 @@ fn named_cards_keep_the_invariants() {
     let names = std::env::var("VELLUM_FUZZ_CARDS").expect("VELLUM_FUZZ_CARDS names a file");
     let report = std::env::var("VELLUM_FUZZ_REPORT").expect("VELLUM_FUZZ_REPORT names a file");
     let text = std::fs::read_to_string(&names).expect("the card list");
-    let cards: Vec<&'static CardDef> = text
+    let mut cards: Vec<&'static CardDef> = text
         .lines()
         .map(str::trim)
         .filter(|line| !line.is_empty())
@@ -83,6 +87,9 @@ fn named_cards_keep_the_invariants() {
                 .unwrap_or_else(|| panic!("{name}: no card file of that name is built"))
         })
         .collect();
+    if supplements::opted_in() {
+        cards.retain(|card| !supplements::is_attraction(card.name));
+    }
     let round = std::env::var(ROUND_ENV).map_or(0, |n| n.parse().expect("a round"));
     let mut jobs = Vec::new();
     for pass in 0..PASSES {
@@ -443,7 +450,7 @@ fn play_with_budget(
     game_decisions: u32,
 ) -> Line {
     let played = catch_unwind(AssertUnwindSafe(|| -> Widened {
-        let t = GameTable::new(Format::CONSTRUCTED, &CARDS, decks).expect("a legal table");
+        let t = supplements::table(seed, decks, supplements::opted_in());
         let (t, mut s) = dealt(t, seed);
         let mut profile = s.profile();
         profile.limits.decisions_per_turn = decisions_per_turn;

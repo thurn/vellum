@@ -1,0 +1,137 @@
+//! The Attraction deck and sticker sheets each seat brings to a batch game when
+//! `VELLUM_FUZZ_SUPPLEMENTS=unf` asks for them (see `super::batch`), and games that show seeded
+//! players opening, visiting and spending tickets.
+
+use crate::common::{agents, dealt, play};
+use vellum_cards::{CARDS, names};
+use vellum_engine::card::{AttractionPrint, CounterKind, SheetId, Supplement};
+use vellum_engine::{Format, GameTable, Scratch, Seat, StackItem};
+
+/// Set to `unf` to have both seats bring the supplements of `data/supplement-manifest.json`.
+const SUPPLEMENTS_ENV: &str = "VELLUM_FUZZ_SUPPLEMENTS";
+
+/// The sheets a seat registers: the fewest a constructed player may bring (see CR 123.2a).
+const SHEETS: u64 = 10;
+
+/// Whether this run asked for supplements.
+pub(crate) fn opted_in() -> bool {
+    match std::env::var(SUPPLEMENTS_ENV) {
+        Err(std::env::VarError::NotPresent) => false,
+        Ok(set) if set == "unf" => true,
+        other => panic!("{SUPPLEMENTS_ENV} is unset or unf, not {other:?}"),
+    }
+}
+
+/// Whether `name` is an Attraction, which goes in no library (see CR 718.2).
+pub(crate) fn is_attraction(name: &str) -> bool {
+    CARDS.attractions().iter().any(|card| card.name == name)
+}
+
+/// The Attraction deck of `seat` in game `seed`: one printing of each Attraction that is
+/// implemented. Printings of one name differ in their lights, so successive seeds and the two
+/// seats take successive printings.
+fn attractions(seed: u64, seat: usize) -> Vec<AttractionPrint> {
+    let mut by_name: Vec<(&str, Vec<AttractionPrint>)> = Vec::new();
+    for (index, card) in CARDS.attractions().iter().enumerate() {
+        if CARDS.get(card.name).is_none() {
+            continue;
+        }
+        let print = AttractionPrint(u16::try_from(index).expect("a printing index"));
+        match by_name.iter_mut().find(|(name, _)| *name == card.name) {
+            Some((_, prints)) => prints.push(print),
+            None => by_name.push((card.name, vec![print])),
+        }
+    }
+    by_name
+        .iter()
+        .map(|(_, prints)| prints[(seed as usize % prints.len() + seat) % prints.len()])
+        .collect()
+}
+
+/// The sheets of `seat` in game `seed`: a run of different sheets, whose start moves with the
+/// seed and the seat, so that a batch brings all 48.
+fn sheets(seed: u64, seat: usize) -> Vec<SheetId> {
+    let count = u64::from(SheetId::COUNT);
+    let first = ((seed % count) * 2 + seat as u64) * SHEETS;
+    (first..first + SHEETS)
+        .map(|at| SheetId::new((at % count) as u8 + 1))
+        .collect()
+}
+
+/// The table of game `seed` between `decks`, with each seat's supplements if `supplied`.
+pub(crate) fn table(seed: u64, decks: [&[(u8, &'static str)]; 2], supplied: bool) -> GameTable {
+    if !supplied {
+        return GameTable::new(Format::CONSTRUCTED, &CARDS, decks).expect("a legal table");
+    }
+    let prints = [0, 1].map(|seat| attractions(seed, seat));
+    let brings = [0, 1].map(|seat| Supplement {
+        attractions: &prints[seat],
+        sheets: &[],
+    });
+    let mut t = GameTable::with_supplements(
+        Format::CONSTRUCTED,
+        &CARDS,
+        &decks,
+        &[],
+        &[],
+        &[],
+        &brings,
+    )
+    .expect("a legal table");
+    for (seat, player) in [Seat::P0, Seat::P1].into_iter().enumerate() {
+        t.register_sheets(player, &sheets(seed, seat));
+    }
+    t
+}
+
+#[test]
+fn seeded_supplements_cycle_and_stay_out_of_libraries() {
+    let all: std::collections::BTreeSet<u8> = (0..48)
+        .flat_map(|seed| sheets(seed, 0))
+        .map(SheetId::number)
+        .collect();
+    assert_eq!(all.len(), 48, "every sheet is brought by some seed");
+    assert_ne!(attractions(0, 0), attractions(1, 0), "the lights cycle");
+    assert_eq!(attractions(5, 1), attractions(5, 1));
+    let deck: &[(u8, &str)] = &[(40, names::SWAMP)];
+    let [plain, supplied] = [false, true].map(|on| table(3, [deck, deck], on));
+    for player in [Seat::P0, Seat::P1] {
+        assert_eq!(plain.deck_len(player), supplied.deck_len(player));
+        assert_eq!(supplied.registered_sheets(player).len(), 10);
+        assert!(plain.registered_sheets(player).is_empty());
+    }
+}
+
+/// Random players with cards that open Attractions and place stickers finish their games, and
+/// between them open an Attraction, visit one and pay tickets for a sticker.
+#[test]
+fn seeded_games_with_supplements_open_visit_and_spend_tickets() {
+    let deck: &[(u8, &str)] = &[
+        (8, names::DEADBEAT_ATTENDANT),
+        (4, names::STEP_RIGHT_UP),
+        (10, names::TICKETOMATON),
+        (18, names::SWAMP),
+    ];
+    let (mut opened, mut visited, mut spent) = (false, false, false);
+    for seed in 0..12 {
+        let t = table(seed, [deck, deck], true);
+        let (t, mut s) = dealt(t, seed);
+        let start = [Seat::P0, Seat::P1].map(|p| (p, s.attraction_deck(p).len()));
+        let mut tickets = [0; 2].map(|_: u8| Default::default());
+        play(&t, &mut s, &mut Scratch::new(), &mut agents(seed), |s, _| {
+            opened |= start.iter().any(|&(p, n)| s.attraction_deck(p).len() < n);
+            visited |= s.stack().iter().any(|entry| {
+                matches!(entry.item, StackItem::Triggered { of, .. }
+                    if of.source.is_some_and(|from| s.is_attraction_card(from.slot)))
+            });
+            for (held, player) in tickets.iter_mut().zip([Seat::P0, Seat::P1]) {
+                let now = s.player_counters_of(player, CounterKind::Ticket);
+                spent |= now < *held;
+                *held = now;
+            }
+        });
+    }
+    assert!(opened, "no game opened an Attraction");
+    assert!(visited, "no game visited one");
+    assert!(spent, "no game paid tickets for a sticker");
+}
