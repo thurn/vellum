@@ -159,7 +159,8 @@ impl<L: Layout> ForObjects<L> {
         self.spends.note_in(t, paying);
     }
 
-    /// [`Funds::pays_with_objects`] for this cost.
+    /// [`Funds::pays_with_objects`] for this cost: an object in `exclude` makes no mana, and pays if
+    /// it is one of `objects`.
     #[allow(clippy::too_many_arguments)]
     pub(super) fn pays_with_objects(
         self,
@@ -180,7 +181,7 @@ impl<L: Layout> ForObjects<L> {
         // Any mana pays what is left, so only how many objects pay matters. Those that make no
         // mana are the first to pay.
         let sources = (funds.sources_for(s, t, paying)).unwrap_or(Bitboard::EMPTY);
-        let objects = objects & !exclude;
+        let sources = sources & !exclude;
         let payers = mana::payers(self.cost, [objects & !sources, objects & sources], kinds);
         let by_mana = self.by_mana(s, t, funds.player(), || paying);
         funds.pays_with_objects(s, t, by_mana, exclude, paying, payers, &|_| 0)
@@ -224,7 +225,6 @@ impl<L: Layout> ForObjects<L> {
         kinds: &dyn Fn(L::Slot) -> u8,
     ) -> bool {
         let sources = (funds.sources_for(s, t, paying)).unwrap_or(Bitboard::EMPTY);
-        let objects = objects & !exclude;
         // The costs left once objects paid some symbols, with the objects that did.
         let mut left = vec![(self.cost, Bitboard::EMPTY)];
         let mut next = 0;

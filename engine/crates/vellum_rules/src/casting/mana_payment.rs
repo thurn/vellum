@@ -9,7 +9,7 @@ use crate::decision::{Decision, DecisionKind, OPTIONS, Opt};
 use crate::fixed::Full;
 use crate::ids::Seat;
 use crate::layout::{Layout, Queue};
-use crate::mana::{self, Funds, Paying, Plans};
+use crate::mana::{self, Paying, Plans};
 use crate::replacement::event::Sink;
 use crate::state::{
     CastStep, Casting, OutletPayment, RuleKind, StackEntry, StackItem, State, Zone,
@@ -20,15 +20,15 @@ use vellum_kernel::layout::PaymentCost;
 
 use super::activation_payment::{self, ActivationPayment};
 use super::added_part::Owed;
-use super::convoke;
 use super::costs::{From, spent_by_entry, total_cost};
-use super::delve;
 use super::for_objects::ForObjects;
 use super::outlets;
 use super::owed;
 use super::parts;
 use super::splice;
 use super::steps::{advance, after_mana, top};
+
+mod beside_objects;
 
 /// A spell whose other costs can use one of the permanents that pays its mana, or one of the
 /// cards of a graveyard or hand that a mana ability takes.
@@ -135,6 +135,11 @@ impl<L: Layout> PermanentCost<L> {
             .map(|other| other.with_x(entry))
     }
 
+    /// The player who casts the spell.
+    pub(super) fn player(&self) -> Seat {
+        self.player
+    }
+
     /// Sets the announced nonmana squad payment count to keep resources for.
     pub(super) fn with_squad(self, squad_times: u64) -> Self {
         Self {
@@ -182,65 +187,6 @@ impl<L: Layout> PermanentCost<L> {
             paying,
             outlets::most_activations::<L>(mana),
         )
-    }
-
-    /// Whether the spell can be paid for with its delve, convoke or improvise beside a part that taps
-    /// a number of permanents, which are kept for it ([`parts::kept`]): the player pays the mana
-    /// `mana` with other objects, and with mana that neither those kept nor any in `exclude` make. A
-    /// player with an outlet, which could take one of those kept, is not offered it. So is a spell
-    /// that other permanents add a sacrifice to, whatever parts of its own it has.
-    #[cold]
-    #[inline(never)]
-    fn payable_with_objects(
-        &self,
-        s: &State<L>,
-        t: &GameTable,
-        face_index: FaceIx,
-        mana: ForObjects<L>,
-        exclude: Bitboard<L::Slot>,
-        paying: Paying<L>,
-    ) -> Result<bool, Full> {
-        let (player, slot, face, costs) = (self.player, self.slot, self.face, self.costs);
-        if (self.added.is_none()
-            && parts::kept::reserved(s, t, player, slot, face, costs).is_empty())
-            || outlets::offered(s, t, player)
-            || !self.rest_is_payable(s, t)?
-        {
-            return Ok(false);
-        }
-        // The tokens kept are parted from a stack of more of them as the spell is cast.
-        let mut parted = s.clone();
-        parts::kept::set_apart(&mut parted, t, &mut Sink::off(), player, slot, face, costs)?;
-        let s = &parted;
-        let kept = parts::kept::reserved(s, t, player, slot, face, costs) | exclude;
-        let funds = Funds::of(s, t, player)?;
-        if delve::delves(s, t, player, slot, face) {
-            return Ok(delve::delve_pays(
-                s, t, &funds, player, slot, face_index, costs, mana, paying, kept,
-            ));
-        }
-        Ok(
-            convoke::part_of(s, t, player, slot, face).is_some_and(|index| {
-                let rest = convoke::Rest::NOTHING;
-                convoke::convoke_pays(s, t, &funds, player, index, mana, paying, kept, rest)
-            }),
-        )
-    }
-
-    /// Whether the counters that lower the cost of a spell with delve, convoke or improvise are left
-    /// to pay it, where the caller has found that those keywords cover its mana. What they spend
-    /// keeps its counters, so the spell is offered where the counters that no mana ability could take
-    /// are enough.
-    #[cold]
-    #[inline(never)]
-    fn keeps_counters_beside_objects(&self, s: &State<L>, t: &GameTable) -> Result<bool, Full> {
-        let (player, slot, face, costs) = (self.player, self.slot, self.face, self.costs);
-        Ok(super::payment_keywords::of(s, t, player, slot, face)
-            .intersects(super::legal::OBJECT_PAYMENT_KEYWORDS)
-            && !outlets::offered(s, t, player)
-            && parts::squad::counters_mana_leaves(s, t, player, slot, face, costs)
-                >= self.squad_times
-            && self.rest_is_payable(s, t)?)
     }
 
     /// [`Self::payable`] with at most `activations` outlet activations before the payment.

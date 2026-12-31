@@ -144,7 +144,7 @@ pub(crate) use snow::Floating;
 pub use solver::PlanRef;
 pub(crate) use solver::Plans;
 pub use sources::mana_contribution;
-pub(crate) use sources::{ByChanges, colors_available};
+pub(crate) use sources::{ByChanges, colors_available, used_up};
 pub(crate) use types::question as type_question;
 pub use units::Units;
 

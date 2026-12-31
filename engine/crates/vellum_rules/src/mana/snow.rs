@@ -313,7 +313,6 @@ pub(super) fn pays_with_objects<L: Layout>(
         });
     }
     let needs = Needs::of(cost, paying.snow_any_color());
-    let objects = objects & !exclude;
     let makers = Sources::of(s, t, player, exclude, paying)?.all_members() & objects;
     let makers = makers.one_per_stack().fold(Vec::new(), |mut all, slot| {
         if all.len() < BOTH_WAYS {

@@ -336,7 +336,14 @@ fn ability_pays<L: Layout>(
     );
     let funds = Funds::of(s, t, player)?;
     Ok(parts::payable_with_substitutes(
-        s, t, &funds, cost, most, able, used, paying,
+        s,
+        t,
+        &funds,
+        cost,
+        most,
+        able & !used,
+        used,
+        paying,
     ))
 }
 

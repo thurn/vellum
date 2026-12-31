@@ -478,6 +478,7 @@ mod next_time;
 mod ninjutsu;
 mod no_mana_cost;
 mod noncombat_damage_taken;
+mod objects_beside_costs;
 mod off_battlefield_static;
 mod omen;
 mod once_a_turn_offers;

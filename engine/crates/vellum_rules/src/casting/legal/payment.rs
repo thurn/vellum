@@ -109,13 +109,13 @@ fn pays_otherwise<L: Layout, const TARGETS: bool>(
         let keywords = payment_keywords::of(s, t, player, slot, face_ref);
         // The parts that tap permanents are tried beside these ([`super::super::mana_payment`]).
         let kept = Bitboard::EMPTY;
+        // The spell's other parts are checked once its mana is found payable.
+        let rest = convoke::Rest::NOTHING;
         if (keywords.contains(Keywords::DELVE)
             && delve::delve_pays(
-                s, t, funds, player, slot, face, costs, by_symbol, paying, kept,
+                s, t, funds, player, slot, face, costs, by_symbol, paying, kept, rest,
             ))
             || convoke::part_among(keywords).is_some_and(|index| {
-                // The spell's other parts are checked once its mana is found payable.
-                let rest = convoke::Rest::NOTHING;
                 convoke::convoke_pays(s, t, funds, player, index, by_symbol, paying, kept, rest)
             })
             || waterbend::card_pays(

@@ -21,8 +21,8 @@ pub(in crate::mana) use alternative::{
     abilities_if, alternative_ability, has_abilities_if, is_granted_alternative,
     may_be_sacrificed_for_mana, may_sacrifice_for_mana, sacrifice_alternative,
 };
-pub(crate) use changes::ByChanges;
 use changes::CHANGES;
+pub(crate) use changes::{ByChanges, used_up};
 pub use production::mana_contribution;
 use production::{Production, SourceScan};
 pub(super) use production::{

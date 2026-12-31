@@ -20,8 +20,8 @@ use super::{RichSupply, pays_from_state_with};
 /// payment in their place, which is `2^BOTH_WAYS` searches.
 const BOTH_WAYS: usize = 6;
 
-/// Whether `player` can pay `cost` for what `paying` is for, with none of `exclude`, tapping any
-/// of `objects` rather than paying one mana of the kinds `kinds` gives each, and activating
+/// Whether `player` can pay `cost` for what `paying` is for, with no mana from any of `exclude`, tapping any
+/// of `objects`, those in `exclude` too, rather than paying one mana of the kinds `kinds` gives each, and activating
 /// their other permanents' mana abilities in sequence for the rest (see [CR 702.51a]): "For
 /// each colored mana in this spell's total cost, you may tap an untapped creature of that color
 /// you control rather than pay that mana. For each generic mana in this spell's total cost,
@@ -71,7 +71,6 @@ pub(in crate::mana) fn pays_with_objects<L: Layout>(
         .map(|c| c.members)
         .chain(all.extras.iter().map(|e| e.members))
         .fold(Bitboard::EMPTY, |m, members| m | members);
-    let objects = objects & !exclude;
     let spare = (objects & !makers)
         .one_per_stack()
         .fold(RichSupply::NONE, |mut u, slot| {
