@@ -50,6 +50,7 @@ pub mod scenarios {
             .battlefield(P0, &[Card::ConsumingBlob, Card::Island, Card::Island])
             .library(P0, &[Card::Island, Card::Island])
             .actions(&[
+                ME.passes(),
                 ME.done_attacking(),
                 advance_to(1, TurnStep::End),
                 stack(1),

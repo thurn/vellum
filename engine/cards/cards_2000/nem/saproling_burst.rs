@@ -48,8 +48,21 @@ pub mod scenarios {
         // and dies with six fade counters still on Saproling Burst.
         Scenario::new("without its ability the token dies")
             .interaction(&[Card::DressDown])
-            .battlefield(P0, &[Card::DressDown, Card::SaprolingBurst])
+            .hand(P0, &[Card::SaprolingBurst])
+            .battlefield(
+                P0,
+                &[
+                    Card::DressDown,
+                    Card::Forest,
+                    Card::Forest,
+                    Card::Forest,
+                    Card::Forest,
+                    Card::Forest,
+                ],
+            )
             .actions(&[
+                ME.casts(Card::SaprolingBurst),
+                Resolve,
                 ME.activates(Card::SaprolingBurst, 2),
                 Resolve,
                 ME.controls(Token::SaprolingToken.name, 0),
