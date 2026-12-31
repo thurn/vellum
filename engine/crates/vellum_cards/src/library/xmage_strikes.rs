@@ -1,4 +1,4 @@
-//! Interactions translated from XMage's first strike and damage assignment tests.
+//! Interactions translated from `XMage`'s first strike and damage assignment tests.
 
 use crate::names;
 use vellum_card::{CounterKind, DecisionKind, TurnStep, Zone};
@@ -265,7 +265,7 @@ const MARDU_RUNEMARK: &[Scenario] =
                     state: vellum_scenario_types::PermanentState {
                         colors: vellum_card::Colors(16),
                         types: vellum_card::Types(4),
-                        subtypes: vellum_card::Subtypes([0, 0, 0, 134217728, 0, 0, 0, 0, 4096]),
+                        subtypes: vellum_card::Subtypes([0, 0, 0, 134_217_728, 0, 0, 0, 0, 4096]),
                         all_creature_types: false,
                         keywords: vellum_card::Keywords(1),
                         damage: 0,
@@ -316,7 +316,7 @@ const MARDU_RUNEMARK: &[Scenario] =
                     state: vellum_scenario_types::PermanentState {
                         colors: vellum_card::Colors(16),
                         types: vellum_card::Types(4),
-                        subtypes: vellum_card::Subtypes([0, 0, 0, 134217728, 0, 0, 0, 0, 4096]),
+                        subtypes: vellum_card::Subtypes([0, 0, 0, 134_217_728, 0, 0, 0, 0, 4096]),
                         all_creature_types: false,
                         keywords: vellum_card::Keywords(0),
                         damage: 0,
@@ -381,14 +381,14 @@ const DOUBLE_CLEAVE: &[Scenario] =
                             0,
                             0,
                             0,
-                            288230376151711744,
-                            32768,
+                            288_230_376_151_711_744,
+                            32_768,
                             0,
                             0,
                             0,
                         ]),
                         all_creature_types: false,
-                        keywords: vellum_card::Keywords(32769),
+                        keywords: vellum_card::Keywords(32_769),
                         damage: 0,
                         attached_to: None,
                         enchanted_player: None,
@@ -432,9 +432,9 @@ const SPELLEATER_WOLVERINE: &[Scenario] =
                     state: vellum_scenario_types::PermanentState {
                         colors: vellum_card::Colors(8),
                         types: vellum_card::Types(4),
-                        subtypes: vellum_card::Subtypes([0, 0, 0, 0, 0, 0, 0, 0, 524288]),
+                        subtypes: vellum_card::Subtypes([0, 0, 0, 0, 0, 0, 0, 0, 524_288]),
                         all_creature_types: false,
-                        keywords: vellum_card::Keywords(32768),
+                        keywords: vellum_card::Keywords(32_768),
                         damage: 0,
                         attached_to: None,
                         enchanted_player: None,
@@ -479,7 +479,7 @@ const SPELLEATER_WOLVERINE: &[Scenario] =
                     state: vellum_scenario_types::PermanentState {
                         colors: vellum_card::Colors(8),
                         types: vellum_card::Types(4),
-                        subtypes: vellum_card::Subtypes([0, 0, 0, 0, 0, 0, 0, 0, 524288]),
+                        subtypes: vellum_card::Subtypes([0, 0, 0, 0, 0, 0, 0, 0, 524_288]),
                         all_creature_types: false,
                         keywords: vellum_card::Keywords(0),
                         damage: 0,

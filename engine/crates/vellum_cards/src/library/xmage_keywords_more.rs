@@ -1,4 +1,4 @@
-//! Interactions translated from XMage's keyword ability tests, second part.
+//! Interactions translated from `XMage`'s keyword ability tests, second part.
 
 use crate::names;
 use vellum_card::{DecisionKind, TurnStep, Zone};
@@ -207,7 +207,7 @@ const DAXOSS_TORMENT: &[Scenario] = &[
                 state: vellum_scenario_types::PermanentState {
                     colors: vellum_card::Colors(4),
                     types: vellum_card::Types(12),
-                    subtypes: vellum_card::Subtypes([0, 0, 0, 70368744177664, 0, 0, 0, 0, 0]),
+                    subtypes: vellum_card::Subtypes([0, 0, 0, 70_368_744_177_664, 0, 0, 0, 0, 0]),
                     all_creature_types: false,
                     keywords: vellum_card::Keywords(260),
                     damage: 0,
@@ -226,7 +226,7 @@ const DAXOSS_TORMENT: &[Scenario] = &[
                 state: vellum_scenario_types::PermanentState {
                     colors: vellum_card::Colors(4),
                     types: vellum_card::Types(12),
-                    subtypes: vellum_card::Subtypes([0, 0, 0, 70368744177664, 0, 0, 0, 0, 0]),
+                    subtypes: vellum_card::Subtypes([0, 0, 0, 70_368_744_177_664, 0, 0, 0, 0, 0]),
                     all_creature_types: false,
                     keywords: vellum_card::Keywords(260),
                     damage: 0,
@@ -300,7 +300,7 @@ const DAXOSS_TORMENT: &[Scenario] = &[
                 state: vellum_scenario_types::PermanentState {
                     colors: vellum_card::Colors(4),
                     types: vellum_card::Types(12),
-                    subtypes: vellum_card::Subtypes([0, 0, 0, 70368744177664, 0, 0, 0, 0, 0]),
+                    subtypes: vellum_card::Subtypes([0, 0, 0, 70_368_744_177_664, 0, 0, 0, 0, 0]),
                     all_creature_types: false,
                     keywords: vellum_card::Keywords(260),
                     damage: 0,
@@ -332,7 +332,7 @@ const DAXOSS_TORMENT: &[Scenario] = &[
                 state: vellum_scenario_types::PermanentState {
                     colors: vellum_card::Colors(4),
                     types: vellum_card::Types(12),
-                    subtypes: vellum_card::Subtypes([0, 0, 0, 70368744177664, 0, 0, 0, 0, 0]),
+                    subtypes: vellum_card::Subtypes([0, 0, 0, 70_368_744_177_664, 0, 0, 0, 0, 0]),
                     all_creature_types: false,
                     keywords: vellum_card::Keywords(4),
                     damage: 0,
@@ -417,7 +417,7 @@ const DAXOSS_TORMENT: &[Scenario] = &[
                 state: vellum_scenario_types::PermanentState {
                     colors: vellum_card::Colors(4),
                     types: vellum_card::Types(12),
-                    subtypes: vellum_card::Subtypes([0, 0, 0, 70368744177664, 0, 0, 0, 0, 0]),
+                    subtypes: vellum_card::Subtypes([0, 0, 0, 70_368_744_177_664, 0, 0, 0, 0, 0]),
                     all_creature_types: false,
                     keywords: vellum_card::Keywords(260),
                     damage: 0,
@@ -436,7 +436,7 @@ const DAXOSS_TORMENT: &[Scenario] = &[
                 state: vellum_scenario_types::PermanentState {
                     colors: vellum_card::Colors(4),
                     types: vellum_card::Types(12),
-                    subtypes: vellum_card::Subtypes([0, 0, 0, 70368744177664, 0, 0, 0, 0, 0]),
+                    subtypes: vellum_card::Subtypes([0, 0, 0, 70_368_744_177_664, 0, 0, 0, 0, 0]),
                     all_creature_types: false,
                     keywords: vellum_card::Keywords(260),
                     damage: 0,
@@ -582,7 +582,7 @@ const DAXOSS_TORMENT: &[Scenario] = &[
             state: vellum_scenario_types::PermanentState {
                 colors: vellum_card::Colors(8),
                 types: vellum_card::Types(12),
-                subtypes: vellum_card::Subtypes([0, 0, 0, 70368744177664, 0, 0, 0, 0, 0]),
+                subtypes: vellum_card::Subtypes([0, 0, 0, 70_368_744_177_664, 0, 0, 0, 0, 0]),
                 all_creature_types: false,
                 keywords: vellum_card::Keywords(261),
                 damage: 0,

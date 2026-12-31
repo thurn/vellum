@@ -1,4 +1,4 @@
-//! Interactions translated from XMage's single card tests, sets ACR to C18, fourth part.
+//! Interactions translated from `XMage`'s single card tests, sets ACR to C18, fourth part.
 
 use crate::names;
 use vellum_card::{CounterKind, DecisionKind, TurnStep, Zone};

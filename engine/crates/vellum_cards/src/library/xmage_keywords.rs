@@ -1,4 +1,4 @@
-//! Interactions translated from XMage's keyword ability tests, first part.
+//! Interactions translated from `XMage`'s keyword ability tests, first part.
 
 use crate::names;
 use vellum_card::{Castings, DecisionKind, FaceIx, TurnStep, Zone};
@@ -599,7 +599,7 @@ const NAMELESS_INVERSION: &[Scenario] =
                         types: vellum_card::Types(4),
                         subtypes: vellum_card::Subtypes([0, 0, 0, 0, 0, 0, 0, 0, 0]),
                         all_creature_types: false,
-                        keywords: vellum_card::Keywords(18432),
+                        keywords: vellum_card::Keywords(18_432),
                         damage: 0,
                         attached_to: None,
                         enchanted_player: None,
@@ -618,7 +618,7 @@ const NAMELESS_INVERSION: &[Scenario] =
                         types: vellum_card::Types(4),
                         subtypes: vellum_card::Subtypes([0, 0, 0, 0, 0, 0, 0, 0, 0]),
                         all_creature_types: false,
-                        keywords: vellum_card::Keywords(18432),
+                        keywords: vellum_card::Keywords(18_432),
                         damage: 0,
                         attached_to: None,
                         enchanted_player: None,

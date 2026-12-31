@@ -1,4 +1,4 @@
-//! Interactions translated from XMage's keyword ability tests, fourth part.
+//! Interactions translated from `XMage`'s keyword ability tests, fourth part.
 
 use crate::names;
 use vellum_card::{DecisionKind, TurnStep, Zone};

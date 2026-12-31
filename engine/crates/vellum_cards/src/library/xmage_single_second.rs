@@ -1,4 +1,4 @@
-//! Interactions translated from XMage's single card tests, sets ACR to C18, second part.
+//! Interactions translated from `XMage`'s single card tests, sets ACR to C18, second part.
 
 use crate::names;
 use vellum_card::{DecisionKind, TurnStep, Zone};
@@ -371,7 +371,7 @@ const DEATH_BARON: &[Scenario] =
                         types: vellum_card::Types(4),
                         subtypes: vellum_card::Subtypes([0, 0, 0, 0, 0, 0, 0, 0, 0]),
                         all_creature_types: true,
-                        keywords: vellum_card::Keywords(8388608),
+                        keywords: vellum_card::Keywords(8_388_608),
                         damage: 0,
                         attached_to: None,
                         enchanted_player: None,
