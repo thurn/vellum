@@ -1,4 +1,4 @@
-"""The Proven Sprint's calendar (`data/proven-sprint.json`, `docs/proven-sprint.md`), and which
+"""The Proven Sprint's calendar (`data/proven-sprint.json`), and which
 day owns each provisional card. This is the file's only reader.
 
 A mechanic is a keyword ability, keyword action or ability word that Scryfall's catalogs list
@@ -151,7 +151,7 @@ def _matches(theme: str, mechanics: frozenset[str], record: Json) -> bool:
 def place(records: Mapping[str, Json], calendar: tuple[Day, ...]) -> Placement:
     """Put each card of `records` on exactly one day of `calendar`, the days still to come."""
     mechanics = {name: mechanics_of(record) for name, record in records.items()}
-    counts = Counter(m for found in mechanics.values() for m in found)
+    counts: Counter[str] = Counter(m for found in mechanics.values() for m in found)
     named = {m: day.number for day in calendar for m in day.mechanics}
 
     def rarity(mechanic: str) -> tuple[int, str]:

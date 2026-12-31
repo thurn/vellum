@@ -209,7 +209,7 @@ set command *args:
 cards *args:
     {{ vl }} cards "$@"
 
-# The Proven Sprint (docs/proven-sprint.md): days prints each day, its mechanics and its cards
+# The Proven Sprint: days prints each day, its mechanics and its cards
 [group('data')]
 sprint *args:
     {{ vl }} sprint "$@"
