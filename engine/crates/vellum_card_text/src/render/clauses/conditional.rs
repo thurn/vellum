@@ -92,7 +92,9 @@ impl Ctx {
             _ => return None,
         };
         let mut clauses = self.effect(then);
-        clauses.last_mut()?.push_str(&format!(" if {asked}"));
+        let last = clauses.last_mut()?;
+        last.push_str(" if ");
+        last.push_str(&asked);
         Some(clauses)
     }
 
