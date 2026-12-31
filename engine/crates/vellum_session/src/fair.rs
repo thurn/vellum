@@ -33,7 +33,9 @@ use std::thread;
 use std::time::{Duration, Instant};
 
 use vellum_engine::rng::SplitMix64;
-use vellum_engine::{CardTable, GameTable, Layout, Outcome, PlayerSet, Profile, Scratch, Seat, State};
+use vellum_engine::{
+    CardTable, GameTable, Layout, Outcome, PlayerSet, Profile, Scratch, Seat, State,
+};
 use vellum_search::{RolloutPolicy, Softmax, rollout_to, soft_rollout};
 
 use crate::game::with_stops_for;
