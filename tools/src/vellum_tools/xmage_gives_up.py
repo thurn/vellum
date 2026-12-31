@@ -7,7 +7,7 @@ import json
 from typing import TYPE_CHECKING, cast
 
 from . import xmage_classes
-from .card_facts import Json
+from .card_facts import Json, Unsupported
 from .xmage_java import java_string
 from .xmage_choice_kinds import chooses_to_exile, exiles_as_target
 
@@ -96,6 +96,30 @@ def queue_gives_up(
         if permanents and cards:
             says(sacrifices != discard_first(exporter, resolving))
         names(card)
+    return True
+
+
+def queue_first_of_two(
+    exporter: Exporter,
+    p: Position,
+    action: Json,
+    resolving: str,
+    card: str | None,
+    who: str,
+) -> bool:
+    """Queues the yes or no `BarrinsSpiteEffect` asks in place of a pick between the spell's two
+    targets, yes to sacrifice the first, and returns whether the action was such a pick."""
+    if (
+        action.get("purpose", p.purpose) != "sacrifice"
+        or card is None
+        or not xmage_classes.uses(resolving, '"Choose which permanent to sacrifice"')
+    ):
+        return False
+    targets = [name for spell, name in exporter.targeted if spell == resolving][-2:]
+    if len(set(targets)) != 2:
+        raise Unsupported("a pick between two targets of one name")
+    first = p.object_name(card) == targets[0]
+    exporter.emit(f"setChoice({who}, {'true' if first else 'false'});")
     return True
 
 

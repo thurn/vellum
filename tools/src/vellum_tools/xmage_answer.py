@@ -74,7 +74,12 @@ from .xmage_java import (
     return_cost_choice,
 )
 from .xmage_devour import queue_entry_sacrifice, queue_scry_bottom, start_scry
-from .xmage_gives_up import emit_choice, queue_exiles_own, queue_gives_up
+from .xmage_gives_up import (
+    emit_choice,
+    queue_exiles_own,
+    queue_first_of_two,
+    queue_gives_up,
+)
 from .xmage_cast_choices import offered_cast_choices, plays_offer, splice_pick
 from .xmage_take import (
     bottoms_second_pick,
@@ -694,6 +699,7 @@ def queue_answer(
             name = ability_target(exporter, p, source, target)
         xmage_commander.queue_opponent_who_targets(exporter, who, p, source)
         xmage_piles.skip_empty_own_graveyard_target(exporter, who, source, action, card)
+        exporter.targeted.append((source, name))
         exporter.emit(f"addTarget({who}, {java_string(name)});")
         stop_short_of_most(exporter, who, action, p, source)
     elif kind == "Target" and what == "Player":
@@ -737,6 +743,8 @@ def queue_answer(
     elif queue_entry_sacrifice(
         exporter, p, action, resolving, kind, card, who
     ) or queue_gives_up(exporter, p, action, resolving, card, who):
+        pass
+    elif queue_first_of_two(exporter, p, action, resolving, card, who):
         pass
     elif (
         action.get("purpose", p.purpose) == "sacrifice"
