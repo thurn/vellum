@@ -25978,5 +25978,33 @@
       "3"
     ],
     "extra": []
+  },
+  "Balloon Stand": {
+    "reason": "wording",
+    "note": "Only the punctuation between the visit word and \"choose one\" differs; the two modes are printed as written.",
+    "diff": [
+      "Balloon Stand: visit [-—-] {+,+} choose one [-.-] {+—+}"
+    ]
+  },
+  "Bounce Chamber": {
+    "reason": "wording",
+    "note": "A creature you don't control whose toughness is at most the least among them is one with the lowest toughness, chosen as the ability resolves and returned.",
+    "diff": [
+      "Bounce Chamber: visit — [-return-] {+choose+} a creature you don't control with {+toughness less than or equal to+} the [-lowest-] {+least+} toughness among creatures you don't control {+. return it+} to its owner's hand ."
+    ]
+  },
+  "Foam Weapons Kiosk": {
+    "reason": "wording",
+    "note": "\"It\" is the target creature that just got the counter, which is the Oracle text's \"that creature\".",
+    "diff": [
+      "Foam Weapons Kiosk: visit — put a +1/+1 counter on target creature you control . [-that creature-] {+it+} gains vigilance until end of turn ."
+    ]
+  },
+  "Hall of Mirrors": {
+    "reason": "wording",
+    "note": "All creatures you control other than the target are \"each other creature you control\", and they become copies of the target with the nonlegendary exception.",
+    "diff": [
+      "Hall of Mirrors: visit — [-choose-] {+all creatures you control other than+} target creature you control [-. each other creature you control becomes-] {+become+} a copy of [-that creature-] {+it+} until end of turn , except [-it isn't-] {+they aren't+} legendary ."
+    ]
   }
 }
