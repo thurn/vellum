@@ -422,8 +422,6 @@ fn a_delay_carries_one_object_into_a_delayed_ability_only() {
         )),
         RETURN_IT,
     ];
-    assert_eq!(checked(THOSE_PERMANENTS), Ok(()));
-    assert_eq!(checked(A_GRAVEYARD), Err(Malformed::Delayed));
     const NOT_DELAYED: &[Ability] =
         &[Ability::triggered(&Trigger::ENTERS).effect(&return_to_battlefield(carried_object()))];
     // "Return that card and the sacrificed card", as one ability; no other pair with a target.
@@ -447,6 +445,8 @@ fn a_delay_carries_one_object_into_a_delayed_ability_only() {
     assert_eq!(checked(WITH_THIS), Err(Malformed::Delayed));
     assert_eq!(checked(A_SET), Err(Malformed::Delayed));
     assert_eq!(checked(NOT_DELAYED), Err(Malformed::Carried));
+    assert_eq!(checked(THOSE_PERMANENTS), Ok(()));
+    assert_eq!(checked(A_GRAVEYARD), Err(Malformed::Delayed));
 }
 
 #[test]
