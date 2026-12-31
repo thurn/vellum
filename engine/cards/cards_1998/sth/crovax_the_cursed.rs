@@ -7,6 +7,7 @@
 //! Crovax. If you don't, remove a +1/+1 counter from Crovax.
 //! {B}: Crovax gains flying until end of turn.
 // End of the generated card header.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

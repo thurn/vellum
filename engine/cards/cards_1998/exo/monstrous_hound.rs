@@ -5,6 +5,7 @@
 //! This creature can't attack unless you control more lands than defending player.
 //! This creature can't block unless you control more lands than attacking player.
 // End of the generated card header.
+// Provisional (proof, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

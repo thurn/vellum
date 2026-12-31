@@ -5,6 +5,7 @@
 //! This creature blocks each combat if able.
 //! As long as this creature is untapped, all creatures attacking you get -1/-0.
 // End of the generated card header.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

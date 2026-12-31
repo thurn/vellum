@@ -7,6 +7,7 @@
 //! don't, sacrifice this creature and it deals damage equal to the number of +1/+1 counters on it
 //! to each creature without flying and each player.
 // End of the generated card header.
+// Provisional (ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

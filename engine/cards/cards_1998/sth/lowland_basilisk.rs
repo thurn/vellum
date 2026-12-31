@@ -4,6 +4,7 @@
 //!
 //! Whenever this creature deals damage to a creature, destroy that creature at end of combat.
 // End of the generated card header.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 use vellum_card::{Dealing, DealtTo, Subject};

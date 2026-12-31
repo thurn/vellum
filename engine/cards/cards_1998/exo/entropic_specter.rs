@@ -8,6 +8,7 @@
 //! player's hand.
 //! Whenever this creature deals damage to a player, that player discards a card.
 // End of the generated card header.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
