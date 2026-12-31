@@ -30,7 +30,7 @@ from .xmage_test_format import Record
 # Where the XMage checkout keeps its tests.
 TESTS = Path("Mage.Tests/src/test/java/org/mage/test")
 _BASE = "CardTestPlayerBase"
-_PLAYERS = {f"player{seat}": Player(seat) for seat in "ABCD"}
+_PLAYERS: dict[str, Player] = {f"player{seat}": Player(seat) for seat in "ABCD"}
 _MODIFIERS = ("final", "static", "private", "protected", "public")
 _CONSTANT_TYPES = ("String", "int", "Integer", "boolean")
 _LOOPS = ("for", "while", "do")
@@ -40,7 +40,7 @@ _BRANCHES = ("if", "switch", "try", "synchronized")
 class _File:
     def __init__(self, java: Java, found: Class) -> None:
         self.java = java
-        self.helpers = {
+        self.helpers: set[str] = {
             method.name
             for method in found.methods
             if not {"Test", "Before"} & method.annotations.keys()
