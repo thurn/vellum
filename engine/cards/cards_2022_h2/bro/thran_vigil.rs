@@ -45,7 +45,6 @@ pub mod scenarios {
     .library(P1, &[Card::Island])
     .actions(&[
         ME.casts(Card::Reanimate),
-        ME.targets(BEARS),
         Resolve,
         ME.targets(THOPTER),
         ME.targets(THOPTER),
