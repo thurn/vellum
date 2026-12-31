@@ -3,6 +3,7 @@
 //! card, so 7 of them made a one-line `vellum_rules` change relink 7 binaries.
 
 mod agree;
+mod alike_others;
 mod attached_sacrifice;
 mod attractions;
 mod borrowed_links;
