@@ -24,6 +24,8 @@ const REVIVAL: &str = names::SPIRIT_WATER_REVIVAL;
 const THOPTER: &str = props::COLORLESS_CREATURE.card;
 const BEARS: &str = props::GREEN_CREATURE.card;
 const WOLF: &str = props::GREEN_WHITE_CREATURE.card;
+const AANG: &str = names::AANG_SWIFT_SAVIOR;
+const OCEANS_FURY: &str = "Aang and La, Ocean's Fury";
 const FLIER: &str = props::FLIER.card;
 
 /// "Waterbend {X}: ... X can't be 0." ([CR 701.67a]): "“Waterbend [cost]” means “Pay [cost].
@@ -388,6 +390,110 @@ pub const FIXED: &[Scenario] = &[
             // The Spirit's scry leaves the only card of the library where it is.
             Resolve,
             ME.done_picking(),
+        ]),
+];
+
+/// Aang, Swift Savior's "Waterbend {8}: Transform Aang" when something else changes its cost or
+/// what may pay for it. A creature tapped for waterbend pays for one generic mana of the
+/// waterbend cost, whatever the total became
+/// ([CR 701.67b](https://yawgatog.com/resources/magic-rules/#R70167b)).
+pub const ACTIVATED: &[Scenario] = &[
+    Scenario::new("Aang and a creature that entered this turn tap for his waterbend cost")
+        .permanents(
+            P0,
+            &[
+                Permanent::new(AANG).sick(),
+                Permanent::new(BEARS).sick(),
+                Permanent::new(names::ISLAND),
+                Permanent::new(names::ISLAND),
+                Permanent::new(names::ISLAND),
+                Permanent::new(names::ISLAND),
+                Permanent::new(names::ISLAND),
+                Permanent::new(names::ISLAND),
+            ],
+        )
+        .actions(&[
+            ME.activates(AANG, 1),
+            ME.chooses(DecisionKind::ManaPayment, AANG),
+            ME.tapped(BEARS, 1),
+            ME.tapped(names::ISLAND, 6),
+            Resolve,
+            ME.controls(OCEANS_FURY, 1),
+            ME.tapped(OCEANS_FURY, 1),
+        ]),
+    // Aang, four Islands and Sol Ring's two mana pay seven. The Ring can't also be tapped for
+    // the eighth.
+    Scenario::new("Sol Ring can't make mana and be tapped for the same waterbend cost")
+        .interaction(&[names::SOL_RING])
+        .battlefield(
+            P0,
+            &[
+                AANG,
+                names::SOL_RING,
+                names::ISLAND,
+                names::ISLAND,
+                names::ISLAND,
+                names::ISLAND,
+            ],
+        )
+        .hand(P0, &[names::ISLAND])
+        .actions(&[
+            ME.can_activate(AANG, false),
+            ME.plays(names::ISLAND),
+            ME.can_activate(AANG, true),
+        ]),
+    // The cost is {10}, of which creatures pay eight.
+    Scenario::new("creatures can't pay what Suppression Field adds to a waterbend cost")
+        .interaction(&[names::SUPPRESSION_FIELD])
+        .battlefield(
+            P0,
+            &[
+                AANG,
+                THOPTER,
+                THOPTER,
+                THOPTER,
+                THOPTER,
+                THOPTER,
+                THOPTER,
+                THOPTER,
+                THOPTER,
+                THOPTER,
+                names::ISLAND,
+            ],
+        )
+        .hand(P0, &[names::ISLAND])
+        .battlefield(P1, &[names::SUPPRESSION_FIELD])
+        .actions(&[
+            ME.can_activate(AANG, false),
+            ME.plays(names::ISLAND),
+            ME.activates(AANG, 1),
+            ME.chooses(DecisionKind::ManaPayment, AANG),
+            ME.tapped(names::ISLAND, 2),
+            ME.tapped(THOPTER, 7),
+            Resolve,
+            ME.controls(OCEANS_FURY, 1),
+        ]),
+    // The cost is {6}, all of which creatures may pay.
+    Scenario::new("six creatures pay a waterbend cost that Training Grounds reduced")
+        .interaction(&[names::TRAINING_GROUNDS])
+        .battlefield(
+            P0,
+            &[
+                AANG,
+                names::TRAINING_GROUNDS,
+                THOPTER,
+                THOPTER,
+                THOPTER,
+                THOPTER,
+                THOPTER,
+            ],
+        )
+        .actions(&[
+            ME.activates(AANG, 1),
+            ME.chooses(DecisionKind::ManaPayment, AANG),
+            ME.tapped(THOPTER, 5),
+            Resolve,
+            ME.controls(OCEANS_FURY, 1),
         ]),
 ];
 

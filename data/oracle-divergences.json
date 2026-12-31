@@ -25721,5 +25721,163 @@
       "exists--or as it most recently existed--that does it, not the ",
       "ability.\""
     ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Aang, Swift Savior",
+    "scenario": "An airbent instant is cast again from exile for two mana",
+    "reason": [
+      "XMage's AirbendTargetEffect exiles the spell but looks for the spell ",
+      "object's id in exile instead of the card's. It finds no card there, so ",
+      "the owner can never cast it for {2}. Forge and Vellum let the owner ",
+      "cast it."
+    ],
+    "code": [
+      "Mage/src/main/java/mage/abilities/effects/keyword/AirbendTargetEffect",
+      ".java#AirbendTargetEffect.apply"
+    ],
+    "cr": [
+      "CR 701.65a (https://yawgatog.com/resources/magic-rules/#R70165a): ",
+      "\"Certain spells and abilities instruct a player to airbend one or ",
+      "more permanents and/or spells. To do so, that player exiles those ",
+      "objects. For each card exiled this way, for as long as it remains ",
+      "exiled, its owner may cast it by paying {2} rather than paying its ",
+      "mana cost.\""
+    ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Aang, Airbending Master",
+    "scenario": [
+      "Aang blinked by Cloudshift counts himself and what he airbends"
+    ],
+    "reason": [
+      "XMage's OneOrMoreLeaveWithoutDyingTriggeredAbility never calls ",
+      "setLeavesTheBattlefieldTrigger(true), so the ability doesn't look back ",
+      "in time and misses the event in which Aang himself leaves the ",
+      "battlefield. Forge and Vellum give the experience counter."
+    ],
+    "code": [
+      "Mage/src/main/java/mage/abilities/common/",
+      "OneOrMoreLeaveWithoutDyingTriggeredAbility.java",
+      "#OneOrMoreLeaveWithoutDyingTriggeredAbility"
+    ],
+    "cr": [
+      "CR 603.10a (https://yawgatog.com/resources/magic-rules/#R60310a): ",
+      "\"Some zone-change triggers look back in time. These are ",
+      "leaves-the-battlefield abilities, abilities that trigger when a player ",
+      "sacrifices a permanent, abilities that trigger when a card leaves a ",
+      "graveyard, and abilities that trigger when an object that all players ",
+      "can see is put into a hand or library.\""
+    ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Aang, Airbending Master",
+    "scenario": [
+      "Evacuation returning Aang and two creatures gives one experience ",
+      "counter"
+    ],
+    "reason": [
+      "XMage's OneOrMoreLeaveWithoutDyingTriggeredAbility never calls ",
+      "setLeavesTheBattlefieldTrigger(true), so the ability doesn't look back ",
+      "in time and misses the event in which Aang himself leaves the ",
+      "battlefield. Forge and Vellum give the experience counter."
+    ],
+    "code": [
+      "Mage/src/main/java/mage/abilities/common/",
+      "OneOrMoreLeaveWithoutDyingTriggeredAbility.java",
+      "#OneOrMoreLeaveWithoutDyingTriggeredAbility"
+    ],
+    "cr": [
+      "CR 603.10a (https://yawgatog.com/resources/magic-rules/#R60310a): ",
+      "\"Some zone-change triggers look back in time. These are ",
+      "leaves-the-battlefield abilities, abilities that trigger when a player ",
+      "sacrifices a permanent, abilities that trigger when a card leaves a ",
+      "graveyard, and abilities that trigger when an object that all players ",
+      "can see is put into a hand or library.\""
+    ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Aang, at the Crossroads",
+    "scenario": [
+      "a creature that leaves in response doesn't turn Aang back a turn later"
+    ],
+    "reason": [
+      "XMage's AbilityImpl.activate counts the source's transforms again when ",
+      "a delayed triggered ability is put onto the stack, which replaces the ",
+      "count GameImpl.addDelayedTriggeredAbility took when the ability was ",
+      "created. A transform between the two is missed, so Aang turns back a ",
+      "turn later. Forge and Vellum leave him transformed."
+    ],
+    "code": "Mage/src/main/java/mage/abilities/AbilityImpl.java#activate",
+    "cr": [
+      "CR 701.27g (https://yawgatog.com/resources/magic-rules/#R70127g): \"If ",
+      "an activated or triggered ability of a permanent that isn't a delayed ",
+      "triggered ability of that permanent tries to transform it, the ",
+      "permanent does so only if it hasn't transformed or converted since the ",
+      "ability was put onto the stack. If a delayed triggered ability of a ",
+      "permanent tries to transform that permanent, the permanent does so ",
+      "only if it hasn't transformed or converted since that delayed ",
+      "triggered ability was created. In both cases, if the permanent has ",
+      "already transformed or converted, an instruction to do either is ",
+      "ignored.\""
+    ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Aang, Swift Savior",
+    "scenario": [
+      "creatures can't pay what Suppression Field adds to a waterbend cost"
+    ],
+    "reason": [
+      "XMage's CardUtil.adjustCost replaces the WaterbendCost with a plain ",
+      "GenericManaCost when it adds Suppression Field's {2}. No creature can ",
+      "then be tapped for any part of the cost, so two Islands and ten ",
+      "creatures can't pay it. Forge and Vellum tap eight creatures and two ",
+      "Islands."
+    ],
+    "code": "Mage/src/main/java/mage/util/CardUtil.java#adjustCost",
+    "cr": [
+      "CR 701.67b (https://yawgatog.com/resources/magic-rules/#R70167b): \"If ",
+      "a waterbend cost is part of the total cost to cast a spell or activate ",
+      "an ability (usually because the waterbend cost itself is an additional ",
+      "cost), the alternate method to pay for mana described in rule 701.67a ",
+      "may be used only to pay for the amount of generic mana in the ",
+      "waterbend cost, even if the total cost to cast that spell or activate ",
+      "that ability includes other generic mana components.\""
+    ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Aang, Swift Savior",
+    "scenario": [
+      "six creatures pay a waterbend cost that Training Grounds reduced"
+    ],
+    "reason": [
+      "XMage's CardUtil.adjustCost reduces only costs with one way to pay ",
+      "them, and a WaterbendCost lists several. Training Grounds therefore ",
+      "leaves the cost at {8}, which six creatures can't pay. Forge and ",
+      "Vellum reduce it to {6}."
+    ],
+    "code": "Mage/src/main/java/mage/util/CardUtil.java#adjustCost",
+    "cr": [
+      "CR 601.2f (https://yawgatog.com/resources/magic-rules/#R6012f): \"The ",
+      "player determines the total cost of the spell. Usually this is just ",
+      "the mana cost. Some spells have additional or alternative costs. Some ",
+      "effects may increase or reduce the cost to pay, or may provide other ",
+      "alternative costs. Costs may include paying mana, tapping permanents, ",
+      "sacrificing permanents, discarding cards, and so on. The total cost is ",
+      "the mana cost or alternative cost (as determined in rule 601.2b), plus ",
+      "all additional costs and cost increases, and minus all cost ",
+      "reductions. If multiple cost reductions apply, the player may apply ",
+      "them in any order. If the mana component of the total cost is reduced ",
+      "to nothing by cost reduction effects, it is considered to be {0}. It ",
+      "can't be reduced to less than {0}. Once the total cost is determined, ",
+      "any effects that directly affect the total cost are applied. Then the ",
+      "resulting total cost becomes 'locked in.' If effects would change the ",
+      "total cost after this time, they have no effect.\""
+    ]
   }
 ]

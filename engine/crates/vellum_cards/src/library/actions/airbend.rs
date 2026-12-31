@@ -71,32 +71,57 @@ pub const SCENARIOS: &[Scenario] = &[
 /// "Certain spells and abilities instruct a player to airbend one or more permanents and/or
 /// spells. To do so, that player exiles those objects." Hexing Squelcher can't be countered, and
 /// is exiled all the same. Its owner's last two Islands couldn't pay its {1}{R} again.
-pub const SPELLS: &[Scenario] = &[Scenario::new(
-    "A creature spell that can't be countered is airbent and cast again for two mana",
-)
-.interaction(&[SQUELCHER])
-.at(2, P1, TurnStep::PrecombatMain)
-.battlefield(P0, &[names::PLAINS, names::PLAINS, names::ISLAND])
-.hand(P0, &[AANG])
-.battlefield(
-    P1,
-    &[names::MOUNTAIN, names::ISLAND, names::ISLAND, names::ISLAND],
-)
-.hand(P1, &[SQUELCHER])
-.actions(&[
-    THEM.casts(SQUELCHER),
-    ME.casts(AANG),
-    Resolve,
-    // The only creature or spell there is, so its caster only says that there is a target.
-    ME.target_count(1),
-    Resolve,
-    THEM.controls(SQUELCHER, 0),
-    THEM.has(Zone::Exile, SQUELCHER, 1),
-    THEM.casts(SQUELCHER),
-    THEM.tapped(names::ISLAND, 3),
-    Resolve,
-    THEM.controls(SQUELCHER, 1),
-])];
+pub const SPELLS: &[Scenario] = &[
+    Scenario::new("An airbent instant is cast again from exile for two mana")
+        .interaction(&[names::RAISE_THE_ALARM])
+        .at(2, P1, TurnStep::PrecombatMain)
+        .battlefield(P0, &[names::PLAINS, names::PLAINS, names::ISLAND])
+        .hand(P0, &[AANG])
+        .battlefield(
+            P1,
+            &[names::PLAINS, names::ISLAND, names::ISLAND, names::ISLAND],
+        )
+        .hand(P1, &[names::RAISE_THE_ALARM])
+        .actions(&[
+            THEM.casts(names::RAISE_THE_ALARM),
+            ME.casts(AANG),
+            Resolve,
+            ME.target_count(1),
+            Resolve,
+            THEM.has(Zone::Exile, names::RAISE_THE_ALARM, 1),
+            THEM.controls("Soldier Token", 0),
+            THEM.casts(names::RAISE_THE_ALARM),
+            Resolve,
+            THEM.controls("Soldier Token", 2),
+            THEM.has(Zone::Graveyard, names::RAISE_THE_ALARM, 1),
+        ]),
+    Scenario::new(
+        "A creature spell that can't be countered is airbent and cast again for two mana",
+    )
+    .interaction(&[SQUELCHER])
+    .at(2, P1, TurnStep::PrecombatMain)
+    .battlefield(P0, &[names::PLAINS, names::PLAINS, names::ISLAND])
+    .hand(P0, &[AANG])
+    .battlefield(
+        P1,
+        &[names::MOUNTAIN, names::ISLAND, names::ISLAND, names::ISLAND],
+    )
+    .hand(P1, &[SQUELCHER])
+    .actions(&[
+        THEM.casts(SQUELCHER),
+        ME.casts(AANG),
+        Resolve,
+        // The only creature or spell there is, so its caster only says that there is a target.
+        ME.target_count(1),
+        Resolve,
+        THEM.controls(SQUELCHER, 0),
+        THEM.has(Zone::Exile, SQUELCHER, 1),
+        THEM.casts(SQUELCHER),
+        THEM.tapped(names::ISLAND, 3),
+        Resolve,
+        THEM.controls(SQUELCHER, 1),
+    ]),
+];
 
 /// Several permanents are airbent by one instruction, and each may be cast for {2}
 /// ([CR 701.65a](https://yawgatog.com/resources/magic-rules/#R70165a)): "For each card exiled
@@ -279,6 +304,48 @@ pub const COSTS: &[Scenario] = &[
         // Passing, playing the Plains that was drawn, and casting Grief for {2}. The black
         // card in hand could pay for its evoke.
         ME.deciding(DecisionKind::Priority, 3),
+    ]),
+    airbent(
+        &[names::MAKESHIFT_MAULER],
+        &[
+            PLAINS,
+            PLAINS,
+            PLAINS,
+            ISLAND,
+            ISLAND,
+            Permanent::new(names::MAKESHIFT_MAULER),
+        ],
+    )
+    .titled("An airbent Makeshift Mauler still exiles a creature card from the graveyard")
+    .graveyard(P0, &[props::VANILLA.card])
+    .actions(&[
+        ME.casts(LESSON),
+        Resolve,
+        ME.casts(names::MAKESHIFT_MAULER),
+        ME.tapped(names::ISLAND, 2),
+        ME.has(Zone::Graveyard, props::VANILLA.card, 0),
+        ME.has(Zone::Exile, props::VANILLA.card, 1),
+        Resolve,
+        ME.controls(names::MAKESHIFT_MAULER, 1),
+    ]),
+    airbent(
+        &[names::MAKESHIFT_MAULER],
+        &[
+            PLAINS,
+            PLAINS,
+            PLAINS,
+            ISLAND,
+            ISLAND,
+            Permanent::new(names::MAKESHIFT_MAULER),
+        ],
+    )
+    .titled("An airbent Makeshift Mauler can't be cast without a creature card to exile")
+    .actions(&[
+        ME.casts(LESSON),
+        Resolve,
+        ME.has(Zone::Exile, names::MAKESHIFT_MAULER, 1),
+        // Passing, and playing the Plains that was drawn.
+        ME.deciding(DecisionKind::Priority, 2),
     ]),
 ];
 
