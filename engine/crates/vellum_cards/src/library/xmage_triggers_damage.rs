@@ -3,6 +3,7 @@
 use crate::names;
 use vellum_card::{CounterKind, DecisionKind, TurnStep, Zone};
 use vellum_scenario::{Action, Assertion, GameFormat, P0, P1, P2, P3, Pick, Scenario};
+use vellum_scenario_types::SnapshotRef;
 
 const ROUSE_THE_MOB: &[Scenario] =
     &[
