@@ -296,6 +296,11 @@ pub struct Family {
     /// that is such a file in the tree names this family alone, listed yet or not.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub names_files: Vec<String>,
+    /// Text that every check name of this family holds. A word of `ignite test` without it
+    /// does not list the family where no listing of it is kept for the tree, unless the word
+    /// names the family or `--all-matches` is passed.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub names_hold: Option<String>,
     /// Literal parent directories. For an edit confined to one child directory,
     /// the JSONL adapter promises it adds no matching inputs or file-named checks
     /// beyond those declared. Only the landing gate uses this on a cache miss.

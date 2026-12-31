@@ -1981,6 +1981,9 @@ inputs = [
 # Portable for the same reason as `client-autoplay`, whose runs these are. It failed none of
 # 736 runs on Linux hosts and 840 on the Macs from 2026-11-30 to 2026-12-15.
 [family.client-completion]
+# No bare word without this lists the family: its names are made of prompt shapes and purposes,
+# so listing it for a card's name built the client to match nothing.
+names_hold = "completion"
 stage = "candidate"
 cpu_minutes = 16.0
 # Keep this at tip even if `gate.family_shares` is rolled back; omitting `legacy_stage`

@@ -344,7 +344,10 @@ The verbs an agent uses while working:
   machine, are listed. A name that is a file in the tree, alone or before
   `::<test>`, and that matches a family's `names_files` globs counts as naming
   that family, like a prefix: only that family is listed for it, even on a
-  machine with no listings. A change to one card file changes the inputs of most
+  machine with no listings. A family whose check names all hold one text declares
+  it as `names_hold`. Where no listing of such a family is kept for the tree's
+  inputs, a bare word without that text does not list it, so a card's name does
+  not build the client to list `client-completion`. A change to one card file changes the inputs of most
   Rust families, and listing them all again built every product:
   `ignite test oust` after a one-line comment change in Oust took 39 minutes on
   2026-11-19. A name that no listing holds may name a check added since, so then

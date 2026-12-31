@@ -672,3 +672,56 @@ names_files = ["tools/tests/**/*.py"]
         );
     }
 }
+
+#[test]
+fn a_word_without_the_text_a_familys_names_hold_does_not_list_it() {
+    let manifest = format!(
+        r#"{PACKAGES}
+[product.app]
+build = "make app"
+inputs = ["game"]
+outputs = ["app-out"]
+
+[family.prompts]
+kind = "regression"
+adapter = "jsonl"
+platforms = "any"
+needs = ["app"]
+list = "lister prompts"
+run = "runner {{checks}}"
+inputs = ["game"]
+names_hold = "completion"
+
+[family.cards]
+kind = "regression"
+adapter = "jsonl"
+platforms = "any"
+needs = []
+list = "lister cards"
+run = "runner {{checks}}"
+inputs = ["game"]
+"#
+    );
+    for (word, listed) in [
+        ("oust", &["cards"][..]),
+        ("completion/oust", &["cards", "prompts"][..]),
+    ] {
+        let (world, checks) = workspace_world_in(&manifest, |_| {});
+        init_git(&world);
+        *world.launcher.listing.lock().unwrap() =
+            format!("{{\"check\": \"cards:{word}\"}}\n");
+        let verb = TestVerb {
+            checks,
+            express: None,
+        };
+
+        let reply = verb.run(&world.ctx, &test_request(&world, &[word]));
+
+        let mut commands: Vec<String> = list_commands(&world)
+            .into_iter()
+            .map(|command| command[1].clone())
+            .collect();
+        commands.sort();
+        assert_eq!(commands, listed, "{word}: {}", reply.text);
+    }
+}

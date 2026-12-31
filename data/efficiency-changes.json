@@ -6265,5 +6265,10 @@
     "label": "Changes that grow or shrink `State<Small>` no longer each edit its exact size, which was written in `state.rs`, `layout_contract.rs` and the crate docs: the one assertion is now a 22 KiB ceiling. Two changes that each add a token to `data/unprinted-tokens.json` are merged. On December 30, 2026, the size line was named in 7 refused landings and the token file in 5.",
     "metric": "ignite.landing-minutes",
     "expect": "down"
+  },
+  {
+    "label": "`ignite test eye_of_doom gluntch` in a cloud container built the client and listed `client-completion`, whose check names never hold a card's name. A family can now declare `names_hold`, and a bare word without that text no longer lists it where no listing is kept. Most of the `tier:light` time in this check came from test file paths, which were already fixed on December 30, 2026.",
+    "metric": "ignite.gate-wait-seconds",
+    "expect": "down"
   }
 ]
