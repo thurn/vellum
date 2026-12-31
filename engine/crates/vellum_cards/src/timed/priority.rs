@@ -109,6 +109,12 @@ impl<'r> Game<'r> {
                     report.skipped.push(a);
                 }
                 What::Action(_) => {}
+                // A player who can do nothing gets no priority from the engine, so a step
+                // that passed without any offered them nothing.
+                What::Check(c)
+                    if self.record.checks[c].check == "playable"
+                        && self.record.checks[c].not
+                        && self.now_against(item.turn, item.step).is_gt() => {}
                 What::Check(c) => report.skipped_checks.push(c),
             }
         }
