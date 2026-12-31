@@ -33,7 +33,25 @@ pub mod scenarios {
     const ISLAND: &str = Card::Island;
     const SEVEN_ISLANDS: &[&str] = &[ISLAND, ISLAND, ISLAND, ISLAND, ISLAND, ISLAND, ISLAND];
 
-    pub const SCENARIOS: &[Scenario] = &[Scenario::new(
+    pub const SCENARIOS: &[Scenario] = &[
+        Scenario::new("diluvian primordial casts an opponent's modal double faced sorcery")
+            .interaction(&["Valakut Awakening"])
+            .seed(0)
+            .at(1, P0, TurnStep::Upkeep)
+            .battlefield(P0, &["Island"; 7])
+            .hand(P0, &["Diluvian Primordial"])
+            .library(P0, &["Island"; 20])
+            .graveyard(P1, &["Valakut Awakening"])
+            .library(P1, &["Island"; 20])
+            .actions(&[
+                Action::cast(P0, "Diluvian Primordial"),
+                Action::answer(P0, DecisionKind::TargetCount, Pick::Number { n: 1 }),
+                Action::answer(P0, DecisionKind::CastOffer, Pick::Cast { card: "Valakut Awakening", face: FaceIx::FRONT, costs: Castings::NONE }),
+                Action::pass(P0),
+                Action::AdvanceTo { turn: 1, step: TurnStep::BeginningOfCombat },
+                Action::assert(Assertion::Count { player: P1, zone: Zone::Exile, card: Some("Valakut Awakening"), count: 1 }),
+            ]),
+Scenario::new(
         "Diluvian Primordial casts a card from the opponent's graveyard and exiles it",
     )
     .hand(P0, &[PRIMORDIAL])

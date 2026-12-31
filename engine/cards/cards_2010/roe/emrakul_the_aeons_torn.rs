@@ -56,6 +56,39 @@ pub mod scenarios {
     const ATTACKER: Scenario = Scenario::setup().permanents(P0, &[Permanent::new(EMRAKUL)]);
 
     pub const SCENARIOS: &[Scenario] = &[
+        Scenario::new("emrakul destroyed by wrath of god shuffles the graveyard back")
+            .interaction(&["Wrath of God"])
+            .seed(0)
+            .at(1, P0, TurnStep::Upkeep)
+            .battlefield(P0, &["Emrakul, the Aeons Torn", "Plains", "Plains", "Plains", "Plains"])
+            .hand(P0, &["Wrath of God"])
+            .library(P0, &["Island"; 20])
+            .library(P1, &["Island"; 20])
+            .actions(&[
+                Action::cast(P0, "Wrath of God"),
+                Action::AdvanceTo { turn: 1, step: TurnStep::PostcombatMain },
+                Action::assert(Assertion::Count { player: P0, zone: Zone::Graveyard, card: None, count: 0 }),
+                Action::assert(Assertion::Controls { player: P0, card: "Emrakul, the Aeons Torn", count: 0 }),
+            ]),
+
+        Scenario::new("a milled emrakul shuffles its owner's graveyard back")
+            .interaction(&["Thought Scour"])
+            .seed(0)
+            .at(1, P0, TurnStep::Upkeep)
+            .battlefield(P0, &["Island"; 1])
+            .hand(P0, &["Thought Scour"])
+            .library(P0, &["Emrakul, the Aeons Torn", "Island", "Island", "Island", "Island", "Island", "Island", "Island", "Island", "Island", "Island", "Island", "Island", "Island", "Island", "Island", "Island", "Island", "Island", "Island", "Island"])
+            .library(P1, &["Island"; 20])
+            .actions(&[
+                Action::pass(P0),
+                Action::pass(P0),
+                Action::cast(P0, "Thought Scour"),
+                Action::answer(P0, DecisionKind::Target, Pick::Player { player: P0 }),
+                Action::pass(P0),
+                Action::AdvanceTo { turn: 1, step: TurnStep::PostcombatMain },
+                Action::assert(Assertion::Count { player: P0, zone: Zone::Graveyard, card: None, count: 0 }),
+            ]),
+
         // The cast trigger resolves first and the extra turn is P0's own (P0 draws at the start
         // of turn 2). Emrakul can't be countered: P1's Counterspell resolves and does nothing.
         Scenario::new("Emrakul can't be countered and its cast gives an extra turn")

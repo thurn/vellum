@@ -45,3 +45,46 @@ pub static CARD: CardDef = Printed::ZirdaTheDawnwaker
             )),
     ])
     .card();
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    pub const SCENARIOS: &[Scenario] = &[
+        Scenario::new("zirda reduces the cost of cycling")
+            .interaction(&["Barkhide Mauler"])
+            .seed(0)
+            .at(1, P0, TurnStep::Upkeep)
+            .battlefield(P0, &["Swamp", "Zirda, the Dawnwaker"])
+            .hand(P0, &["Barkhide Mauler"])
+            .library(P0, &["Island"; 20])
+            .library(P1, &["Island"; 20])
+            .actions(&[
+                Action::pass(P0),
+                Action::pass(P0),
+                Action::activate(P0, "Barkhide Mauler", 0),
+                Action::pass(P0),
+                Action::answer(P0, DecisionKind::Attacker, Pick::Done),
+                Action::pass(P0),
+                Action::AdvanceTo { turn: 1, step: TurnStep::End },
+                Action::assert(Assertion::Tapped { player: P0, card: "Swamp", count: 1 }),
+                Action::assert(Assertion::Count { player: P0, zone: Zone::Graveyard, card: Some("Barkhide Mauler"), count: 1 }),
+            ]),
+
+        Scenario::new("zirda never reduces an activation cost below one mana")
+            .interaction(&["Igneous Golem"])
+            .seed(0)
+            .at(1, P0, TurnStep::Upkeep)
+            .battlefield(P0, &["Swamp", "Zirda, the Dawnwaker", "Igneous Golem"])
+            .library(P0, &["Island"; 20])
+            .library(P1, &["Island"; 20])
+            .actions(&[
+                Action::pass(P0),
+                Action::pass(P0),
+                Action::activate(P0, "Igneous Golem", 0),
+                Action::answer(P0, DecisionKind::Attacker, Pick::Done),
+                Action::AdvanceTo { turn: 1, step: TurnStep::End },
+                Action::assert(Assertion::Tapped { player: P0, card: "Swamp", count: 1 }),
+            ]),
+    ];
+}

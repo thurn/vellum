@@ -46,7 +46,45 @@ pub static CARD: CardDef = Printed::WizardsStaff
 pub mod scenarios {
     use crate::prelude::*;
 
-    pub const SCENARIOS: &[Scenario] = &[Scenario::new(
+    pub const SCENARIOS: &[Scenario] = &[
+        Scenario::new("wizard's staff doubles a death trigger of the equipped creature")
+            .interaction(&["Heartfire Hero", "Altar of Dementia"])
+            .seed(0)
+            .at(1, P0, TurnStep::Upkeep)
+            .battlefield(P0, &["Heartfire Hero", "Wizard's Staff", "Altar of Dementia", "Mountain", "Mountain", "Mountain"])
+            .library(P0, &["Island"; 20])
+            .library(P1, &["Island"; 20])
+            .actions(&[
+                Action::pass(P0),
+                Action::pass(P0),
+                Action::activate(P0, "Wizard's Staff", 3),
+                Action::pass(P0),
+                Action::pass(P0),
+                Action::activate(P0, "Altar of Dementia", 0),
+                Action::answer(P0, DecisionKind::Target, Pick::Player { player: P1 }),
+                Action::AdvanceTo { turn: 1, step: TurnStep::BeginningOfCombat },
+                Action::assert(Assertion::Life { player: P1, life: 16 }),
+            ]),
+
+        Scenario::new("wizard's staff gives a non wizard one prowess trigger")
+            .interaction(&["Grizzly Bears", "Obsessive Search"])
+            .seed(0)
+            .at(1, P0, TurnStep::Upkeep)
+            .battlefield(P0, &["Grizzly Bears", "Wizard's Staff", "Island", "Island", "Island", "Island"])
+            .hand(P0, &["Obsessive Search"])
+            .library(P0, &["Island"; 20])
+            .library(P1, &["Island"; 20])
+            .actions(&[
+                Action::pass(P0),
+                Action::pass(P0),
+                Action::activate(P0, "Wizard's Staff", 3),
+                Action::pass(P0),
+                Action::cast(P0, "Obsessive Search"),
+                Action::pass(P0),
+                Action::AdvanceTo { turn: 1, step: TurnStep::BeginningOfCombat },
+                Action::assert(Assertion::Pt { player: P0, card: "Grizzly Bears", token: false, power: 4, toughness: 4 }),
+            ]),
+Scenario::new(
         "prowess of the equipped creature triggers twice for one noncreature spell",
     )
     .battlefield(
