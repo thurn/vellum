@@ -6,6 +6,7 @@
 //! {T}: For as long as this creature remains tapped, gain control of target creature of an
 //! opponent's choice they control.
 // End of the generated card header.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

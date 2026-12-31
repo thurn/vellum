@@ -4,6 +4,7 @@
 //!
 //! {T}: Target creature with flying has base power 0 until end of turn.
 // End of the generated card header.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
