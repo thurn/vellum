@@ -460,6 +460,20 @@ PHRASES: list[tuple[str, str]] = [
         r"\bwith the greatest (power|toughness|mana value) among creatures on the battlefield\b",
         r"with the greatest \1",
     ),
+    # "Its controller may have it deal damage ... to another target creature": "it" is the
+    # enchanted creature, which the renderer names to say what the target can't be.
+    (
+        r"(\bhave (?:it|that creature) deal damage [^.]*? to )target creature other than "
+        r"enchanted creature\b",
+        r"\1another target creature",
+    ),
+    # A +1/+1 counter doesn't expire, so "until end of turn" after a "whenever you cast" ability
+    # that puts one can only say how long the ability lasts.
+    (
+        r"(\bwhenever you cast an? [\w ]+? spell) ?, (put an? [+-]1/[+-]1 counter on ~) "
+        r"until end of turn\b",
+        r"\1 this turn , \2",
+    ),
 ]
 
 

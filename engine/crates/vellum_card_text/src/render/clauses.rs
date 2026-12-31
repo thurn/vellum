@@ -420,6 +420,7 @@ impl Ctx {
             .or_else(|| self.delayed_for_made_tokens(made, effect))
             .or_else(|| self.arrival_then_reflexive(previous, effect))
             .or_else(|| self.counters_then_modify_same(previous, effect))
+            .or_else(|| previous.and_then(|previous| self.answered(previous, effect)))
         {
             return clauses;
         }

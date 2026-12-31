@@ -113,10 +113,17 @@ impl Ctx {
             }
             Governed::BlockDespiteLandwalk(objects) => {
                 let blockers = self.objects(objects);
-                format!(
-                    "{blockers} can block creatures with landwalk abilities as though they didn't \
-                     have those abilities"
-                )
+                // Where every creature can, the card names only what can be blocked.
+                if blockers == "all creatures" {
+                    "creatures with landwalk abilities can be blocked as though they didn't have \
+                     those abilities"
+                        .to_owned()
+                } else {
+                    format!(
+                        "{blockers} can block creatures with landwalk abilities as though they \
+                         didn't have those abilities"
+                    )
+                }
             }
             Governed::AttackDespiteDefender(objects) => self.attack_despite_defender(objects, ""),
             Governed::AttackAsThoughHasty {
@@ -309,7 +316,20 @@ impl Ctx {
             Governed::AttackCostPart { creatures, cost } => {
                 let creatures = self.objects(creatures);
                 let paid = self.cost_part(*cost).unwrap_or_default();
-                format!("{creatures} can't attack unless you {paid}")
+                // A cost on every player's creatures is each attacker's controller's to pay.
+                match (
+                    creatures.strip_prefix("all "),
+                    paid.strip_prefix("sacrifice "),
+                ) {
+                    (Some(kind), Some(what)) => {
+                        let one = kind.strip_suffix('s').unwrap_or(kind);
+                        format!(
+                            "{kind} can't attack unless their controller sacrifices {what} of \
+                             their choice for each {one} they control that's attacking"
+                        )
+                    }
+                    _ => format!("{creatures} can't attack unless you {paid}"),
+                }
             }
             // "This creature can't attack or block unless you tap an untapped creature you control
             // not declared as an attacking or blocking creature this combat."

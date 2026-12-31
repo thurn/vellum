@@ -403,6 +403,37 @@ class Phrases(unittest.TestCase):
             "if you control no nonland , nonwhite permanents , you gain 1 life .",
         )
 
+    def test_another_target_than_the_enchanted_creature_dealing_damage(self) -> None:
+        self.assert_same_words(
+            "its controller may have it deal damage equal to its power to another target creature .",
+            "its controller may have that creature deal damage equal to its power to target"
+            " creature other than enchanted creature .",
+        )
+        # Where "it" isn't what deals damage, "another" may exclude something else.
+        self.assertNotEqual(
+            card_words.spoken("attach ~ to another target creature ."),
+            card_words.spoken(
+                "attach ~ to target creature other than enchanted creature ."
+            ),
+        )
+
+    def test_a_counter_put_until_end_of_turn_dates_the_cast_trigger(self) -> None:
+        self.assert_same_words(
+            "whenever you cast a black spell , put a +1/+1 counter on ~ until end of turn .",
+            "whenever you cast a black spell this turn , put a +1/+1 counter on ~ .",
+        )
+        # A second effect in the sentence may be what lasts until end of turn.
+        self.assertNotEqual(
+            card_words.spoken(
+                "whenever you cast a noncreature spell , put a +1/+1 counter on ~ and it gains"
+                " flying until end of turn ."
+            ),
+            card_words.spoken(
+                "whenever you cast a noncreature spell this turn , put a +1/+1 counter on ~ and"
+                " it gains flying ."
+            ),
+        )
+
 
 if __name__ == "__main__":
     unittest.main()
