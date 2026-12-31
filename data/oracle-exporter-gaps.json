@@ -18010,5 +18010,51 @@
     "card": "Black Hole",
     "scenario": "a later visit adds no target, and the legal target is still destroyed",
     "gap": "Forge's script for Black Hole takes the required creature and the others as one set of one to X+1 targets, while Vellum asks for the first target and then how many more. The harness reads a count only before a part's first target, so Forge takes one creature and the later answers have no counterpart."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Eidolon of Blossoms",
+    "scenario": "Abduction gives the constellation draw to the new controller",
+    "gap": "XMage leaves a resolve command and the following checks queued after the two entry triggers. Forge verifies that the new controller draws.",
+    "failure": "Player PlayerA must have 0 actions but found 51"
+  },
+  {
+    "oracle": "xmage",
+    "card": "Chain Lightning",
+    "scenario": "A lethal Chain Lightning removes the copy its victim just made",
+    "gap": "After the copying player loses, XMage still has a wait and stack assertion queued for the following main phase.",
+    "failure": "Player PlayerC must have 0 actions but found 2"
+  },
+  {
+    "oracle": "xmage",
+    "card": "Chain Lightning",
+    "scenario": "Making the copy does not trigger Guttersnipe",
+    "gap": "XMage's ChainLightningEffect combines paying and copying into one prompt, leaving the script's second yes unused.",
+    "failure": "(Choices of PlayerB) Count are not equal (found [Yes]). Make sure you use target.chooseXXX instead player.choose. Also some inner choose dialogs can be set up only in strict mode. expected:<0> but was:<1>"
+  },
+  {
+    "oracle": "xmage",
+    "card": "Chain Lightning",
+    "scenario": "The creature's controller can pay to send Chain Lightning back",
+    "gap": "XMage's ChainLightningEffect combines paying and copying into one prompt, leaving the script's second yes unused.",
+    "failure": "(Choices of PlayerB) Count are not equal (found [Yes]). Make sure you use target.chooseXXX instead player.choose. Also some inner choose dialogs can be set up only in strict mode. expected:<0> but was:<1>"
+  },
+  {
+    "oracle": "forge",
+    "card": "Chain Lightning",
+    "scenario": "A lethal Chain Lightning removes the copy its victim just made",
+    "gap": "The Forge script stops before it answers the new target for the opponent's copy, as it does for Chain of Plasma."
+  },
+  {
+    "oracle": "forge",
+    "card": "Chain Lightning",
+    "scenario": "Making the copy does not trigger Guttersnipe",
+    "gap": "The Forge script stops before it answers the new target for the opponent's copy, as it does for Chain of Plasma."
+  },
+  {
+    "oracle": "forge",
+    "card": "Chain Lightning",
+    "scenario": "The creature's controller can pay to send Chain Lightning back",
+    "gap": "The Forge script stops before it answers the new target for the opponent's copy, as it does for Chain of Plasma."
   }
 ]

@@ -267,6 +267,33 @@
       ]
     }
   ],
+  "https://rulesguru.org/?40RGBwnIII1HMyhLGG": [
+    {
+      "hash": "2f6a63994d13",
+      "cards": [
+        "Abduction",
+        "Eidolon of Blossoms"
+      ],
+      "cr": "603.10",
+      "scenario": [
+        "Abduction gives the constellation draw to the new controller"
+      ]
+    }
+  ],
+  "https://rulesguru.org/?41RGBwnIIIikaQvCmZGG": [
+    {
+      "hash": "270e6f71f448",
+      "cards": [
+        "Feral Krushok",
+        "Hydrosurge",
+        "Living Inferno"
+      ],
+      "cr": "601.2d",
+      "scenario": [
+        "Hydrosurge leaves the announced damage division intact"
+      ]
+    }
+  ],
   "https://rulesguru.org/?440RGBwnIIIfeYuJyMcGG": [
     {
       "hash": "65d3c66741ae",
@@ -281,6 +308,20 @@
       ]
     }
   ],
+  "https://rulesguru.org/?44RGBwnIIIioQ3eKliGG": [
+    {
+      "hash": "e8d2db15edcb",
+      "cards": [
+        "Avacynian Missionaries // Lunarch Inquisitors",
+        "Moonmist",
+        "Redwood Treefolk"
+      ],
+      "cr": "201.5",
+      "scenario": [
+        "A second Moonmist turns the Inquisitors back without ending the exile"
+      ]
+    }
+  ],
   "https://rulesguru.org/?4536RGBwnIII2wMx0rGG": [
     {
       "hash": "3387976bf119",
@@ -291,6 +332,20 @@
       "cr": "614.12",
       "scenario": [
         "Murktide Regent enters with no counters under Dress Down"
+      ]
+    }
+  ],
+  "https://rulesguru.org/?45RGBwnIIIeS5BTxYvGG": [
+    {
+      "hash": "85fcf1377523",
+      "cards": [
+        "Blood Tyrant",
+        "Sudden Shock",
+        "Turn Against"
+      ],
+      "cr": "603.10f",
+      "scenario": [
+        "Blood Tyrant returns without counters when its temporary controller loses"
       ]
     }
   ],
@@ -332,6 +387,18 @@
       ]
     }
   ],
+  "https://rulesguru.org/?46RGBwnIIIa8WGG": [
+    {
+      "hash": "c9eee4bc7eb4",
+      "cards": [
+        "Chain Lightning"
+      ],
+      "cr": "800.4a",
+      "scenario": [
+        "A lethal Chain Lightning removes the copy its victim just made"
+      ]
+    }
+  ],
   "https://rulesguru.org/?470RGBwnIIIbY5GG": [
     {
       "hash": "115677c71020",
@@ -365,6 +432,33 @@
       "untestable": "Scenario pregame setup answers PlayOrDraw with Play before scenario actions run, though DecisionKind::PlayOrDraw offers Draw in vellum_rules."
     }
   ],
+  "https://rulesguru.org/?48RGBwnIII1Wvq3oGG": [
+    {
+      "hash": "99be397efe0e",
+      "cards": [
+        "Leyline of the Void",
+        "Research the Deep"
+      ],
+      "cr": "608.2n",
+      "scenario": [
+        "Winning the clash returns Research the Deep before Leyline can exile it"
+      ]
+    }
+  ],
+  "https://rulesguru.org/?49RGBwnIIIkf0CLU4KGG": [
+    {
+      "hash": "990cea9896ec",
+      "cards": [
+        "Barbarian Horde",
+        "Samurai of the Pale Curtain",
+        "Scent of Nightshade"
+      ],
+      "cr": "110.1",
+      "scenario": [
+        "The Samurai exiles a manifested instant after lethal combat damage"
+      ]
+    }
+  ],
   "https://rulesguru.org/?4RGBwnIIImosSkC24GG": [
     {
       "hash": "4ac89642bb0d",
@@ -376,6 +470,32 @@
       "cr": "107.1b",
       "scenario": [
         "Wild Beastmaster at -1 power leaves the other attacker unchanged"
+      ]
+    }
+  ],
+  "https://rulesguru.org/?51RGBwnIII1xY7WsGG": [
+    {
+      "hash": "30e17a4d28af",
+      "cards": [
+        "Alpine Grizzly",
+        "Blightsteel Colossus"
+      ],
+      "cr": "614.4",
+      "scenario": [
+        "A manifested Blightsteel Colossus dies without replacing the move to the graveyard"
+      ]
+    }
+  ],
+  "https://rulesguru.org/?52RGBwnIII21xryBGG": [
+    {
+      "hash": "0df9c88b5452",
+      "cards": [
+        "Carnage Tyrant",
+        "Nissa's Chosen"
+      ],
+      "cr": "614.4",
+      "scenario": [
+        "A manifested Nissa's Chosen dies without replacing the move to the graveyard"
       ]
     }
   ],
@@ -393,6 +513,35 @@
       ]
     }
   ],
+  "https://rulesguru.org/?56RGBwnIII2KFuq2S6l4yGG": [
+    {
+      "hash": "70a279dc32c0",
+      "cards": [
+        "Grothama, All-Devouring",
+        "Humble",
+        "Queen's Bay Soldier",
+        "Sakashima the Impostor"
+      ],
+      "cr": "201.5a",
+      "scenario": [
+        "Humbling Grothama leaves only Sakashima's copy to fight an attacker"
+      ]
+    }
+  ],
+  "https://rulesguru.org/?57RGBwnIIIidop68b7GG": [
+    {
+      "hash": "de282ab14245",
+      "cards": [
+        "Axegrinder Giant",
+        "Grothama, All-Devouring",
+        "Lazav, Dimir Mastermind"
+      ],
+      "cr": "201.5a",
+      "scenario": [
+        "An attacker may fight the hexproof Lazav that has become Grothama"
+      ]
+    }
+  ],
   "https://rulesguru.org/?5944RGBwnIIIbY5GG": [
     {
       "hash": "7d0d9c0311d8",
@@ -401,6 +550,20 @@
       ],
       "cr": "728.1",
       "covered": "Karn Liberated restart after one player loses skips the first draw step"
+    }
+  ],
+  "https://rulesguru.org/?59RGBwnIIIhV6qezsfGG": [
+    {
+      "hash": "98988ed3203f",
+      "cards": [
+        "Durkwood Boars",
+        "Journey to Nowhere",
+        "Turn // Burn"
+      ],
+      "cr": "800.4d",
+      "scenario": [
+        "Journey leaves the Boars in exile when Burn eliminates its controller"
+      ]
     }
   ],
   "https://rulesguru.org/?5RGBwnIIIg6M0WEPzGG": [
@@ -445,6 +608,20 @@
       ]
     }
   ],
+  "https://rulesguru.org/?62RGBwnIIIgrEz7oitGG": [
+    {
+      "hash": "5bc96eeb8a1d",
+      "cards": [
+        "Carbonize",
+        "Expedition Envoy",
+        "Spider Umbra"
+      ],
+      "cr": "616.1g",
+      "scenario": [
+        "Spider Umbra saves the Envoy from Carbonize"
+      ]
+    }
+  ],
   "https://rulesguru.org/?6347RGBwnIII2M7PA9GG": [
     {
       "hash": "a5884eb94d84",
@@ -481,6 +658,20 @@
       "cr": "614.1a",
       "scenario": [
         "Sylvan Library under two Chains of Mephistopheles mills and pays no life"
+      ]
+    }
+  ],
+  "https://rulesguru.org/?65RGBwnIIIhNfBVMBfGG": [
+    {
+      "hash": "0dd05849c1c0",
+      "cards": [
+        "Inventors' Fair",
+        "Krark-Clan Ironworks",
+        "Powerstone Shard"
+      ],
+      "cr": "601.2g",
+      "scenario": [
+        "Inventors' Fair checks the artifact count before Ironworks consumes a Shard"
       ]
     }
   ],
