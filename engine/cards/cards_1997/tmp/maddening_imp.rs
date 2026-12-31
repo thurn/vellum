@@ -7,6 +7,7 @@
 //! the next end step, destroy each of those creatures that didn't attack this turn. Activate only
 //! during an opponent's turn and only before combat.
 // End of the generated card header.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
