@@ -38,25 +38,37 @@ SHORT = (
 )
 ALLOWLIST: Path = paths.REPO / "data" / "function-length-allowlist.json"
 
-SCOPE = ("engine/crates", "engine/cards", "client/crates", "modules", "ignite/crates")
+SCOPE: tuple[str, ...] = (
+    "engine/crates",
+    "engine/cards",
+    "client/crates",
+    "modules",
+    "ignite/crates",
+)
 # Paths from the repository root whose whole subtree is not checked.
-EXEMPT = ("engine/crates/vellum_search_frozen/src",)
+EXEMPT: tuple[str, ...] = ("engine/crates/vellum_search_frozen/src",)
 
-OPENERS = {"(": ")", "[": "]", "{": "}"}
-MACRO = re.compile(r"\b(\w+)!\s*$")
-PATH = re.compile(r"(?:\b[A-Z]\w*|\bSelf)(?:::<[^{}();]*>)?$")
-DECLARES = re.compile(r"(?:->|\b(?:impl|for|struct|enum|union|trait|mod))\s*$")
+OPENERS: dict[str, str] = {"(": ")", "[": "]", "{": "}"}
+MACRO: re.Pattern[str] = re.compile(r"\b(\w+)!\s*$")
+PATH: re.Pattern[str] = re.compile(r"(?:\b[A-Z]\w*|\bSelf)(?:::<[^{}();]*>)?$")
+DECLARES: re.Pattern[str] = re.compile(
+    r"(?:->|\b(?:impl|for|struct|enum|union|trait|mod))\s*$"
+)
 # Comments and literals, which `_may_be_long` blanks so that a `}` inside one is not taken for
 # the end of a function. Only a filter: `lex_c_like` is exact, and too slow for every file.
-NOT_CODE = re.compile(
+NOT_CODE: re.Pattern[str] = re.compile(
     r"""//[^\n]*|/\*.*?\*/|\br(#*)".*?"\1|"(?:\\.|[^"\\])*"|'(?:\\[^'\n]+|[^\\'\n])"""
     r"'",
     re.DOTALL,
 )
-FN = re.compile(r"\bfn\b")
-FIELD = re.compile(r"\s*(?:#\[[^\]]*\]\s*)*(?:\.\.|\w+\s*(?::(?!:)|$))")
+FN: re.Pattern[str] = re.compile(r"\bfn\b")
+FIELD: re.Pattern[str] = re.compile(
+    r"\s*(?:#\[[^\]]*\]\s*)*(?:\.\.|\w+\s*(?::(?!:)|$))"
+)
 # Words after which a `[` starts an array and does not index the word.
-BEFORE_ARRAY = frozenset({"in", "return", "else", "break", "if", "while", "match"})
+BEFORE_ARRAY: frozenset[str] = frozenset(
+    {"in", "return", "else", "break", "if", "while", "match"}
+)
 
 
 @dataclass
