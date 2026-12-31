@@ -53,3 +53,53 @@ pub static CARD: CardDef = Printed::OmoQueenOfVesuva
         Wording::of(3).says_each(),
     ])
     .card();
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("Imperious Perfect pumps a creature Omo made every creature type")
+                .interaction(&[Card::CoilingWoodworm, Card::ImperiousPerfect])
+                .seed(0)
+                .at(1, P0, TurnStep::Upkeep)
+                .battlefield(
+                    P0,
+                    &[
+                        Card::Island,
+                        Card::Island,
+                        Card::Island,
+                        Card::CoilingWoodworm,
+                        Card::ImperiousPerfect,
+                    ],
+                )
+                .hand(P0, &[Card::OmoQueenOfVesuva])
+                .library(P0, &[Card::Island; 20])
+                .library(P1, &[Card::Island; 20])
+                .actions(&[
+                    Action::cast(P0, Card::OmoQueenOfVesuva),
+                    Action::answer(P0, DecisionKind::TargetCount, Pick::Number { n: 1 }),
+                    Action::answer(P0, DecisionKind::TargetCount, Pick::Number { n: 1 }),
+                    Action::choose(P0, DecisionKind::Target, Card::CoilingWoodworm),
+                    Action::answer(P0, DecisionKind::Attacker, Pick::Done),
+                    Action::AdvanceTo {
+                        turn: 1,
+                        step: TurnStep::PostcombatMain,
+                    },
+                    Action::assert(Assertion::Counters {
+                        player: P0,
+                        card: Card::CoilingWoodworm,
+                        kind: CounterKind::Everything,
+                        count: 1,
+                    }),
+                    Action::assert(Assertion::Pt {
+                        player: P0,
+                        card: Card::CoilingWoodworm,
+                        token: false,
+                        power: 2,
+                        toughness: 2,
+                    }),
+                ]),
+        ];
+}

@@ -86,3 +86,130 @@ pub static CARD: CardDef = card_with_shape(
     ],
 )
 .creating(&[&INSECT]);
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    pub const SCENARIOS: &[Scenario] = &[
+        Scenario::new("Grist transforms when Unearth returns a creature and its cost is paid")
+            .interaction(&[Card::Unearth])
+            .seed(0)
+            .at(1, P0, TurnStep::Upkeep)
+            .battlefield(P0, &[Card::Swamp, Card::Forest])
+            .hand(P0, &[Card::Unearth])
+            .graveyard(P0, &[Card::GristVoraciousLarva])
+            .library(P0, &[Card::Island; 20])
+            .library(P1, &[Card::Island; 20])
+            .actions(&[
+                Action::pass(P0),
+                Action::pass(P0),
+                Action::cast(P0, Card::Unearth),
+                Action::answer(P0, DecisionKind::YesNo, Pick::Yes),
+                Action::pass(P0),
+                Action::AdvanceTo {
+                    turn: 1,
+                    step: TurnStep::BeginningOfCombat,
+                },
+                Action::assert(Assertion::Controls {
+                    player: P0,
+                    card: "Grist, the Plague Swarm",
+                    count: 1,
+                }),
+            ]),
+        Scenario::new("Grist sees Bloodghast return from the graveyard")
+            .interaction(&[Card::Bloodghast])
+            .seed(0)
+            .at(1, P0, TurnStep::Upkeep)
+            .battlefield(P0, &[Card::GristVoraciousLarva])
+            .hand(P0, &[Card::Forest])
+            .graveyard(P0, &[Card::Bloodghast])
+            .library(P0, &[Card::Island; 20])
+            .library(P1, &[Card::Island; 20])
+            .actions(&[
+                Action::PlayLand {
+                    player: P0,
+                    card: Card::Forest,
+                },
+                Action::answer(P0, DecisionKind::YesNo, Pick::Yes),
+                Action::answer(P0, DecisionKind::YesNo, Pick::Yes),
+                Action::pass(P0),
+                Action::AdvanceTo {
+                    turn: 1,
+                    step: TurnStep::BeginningOfCombat,
+                },
+                Action::assert(Assertion::Controls {
+                    player: P0,
+                    card: "Grist, the Plague Swarm",
+                    count: 1,
+                }),
+            ]),
+        Scenario::new("Grist sees Gravecrawler cast from the graveyard")
+            .interaction(&[Card::Bayou, Card::Gravecrawler])
+            .seed(0)
+            .at(1, P0, TurnStep::Upkeep)
+            .battlefield(
+                P0,
+                &[
+                    Card::GristVoraciousLarva,
+                    Card::Bayou,
+                    Card::Bayou,
+                    Card::Gravecrawler,
+                ],
+            )
+            .graveyard(P0, &[Card::Gravecrawler])
+            .library(P0, &[Card::Island; 20])
+            .library(P1, &[Card::Island; 20])
+            .actions(&[
+                Action::cast(P0, Card::Gravecrawler),
+                Action::answer(P0, DecisionKind::YesNo, Pick::Yes),
+                Action::pass(P0),
+                Action::AdvanceTo {
+                    turn: 1,
+                    step: TurnStep::BeginningOfCombat,
+                },
+                Action::assert(Assertion::Controls {
+                    player: P0,
+                    card: "Grist, the Plague Swarm",
+                    count: 1,
+                }),
+                Action::assert(Assertion::Controls {
+                    player: P0,
+                    card: Card::Gravecrawler,
+                    count: 2,
+                }),
+            ]),
+        Scenario::new("Grist ignores a noncreature card Muldrotha casts from the graveyard")
+            .interaction(&[Card::MuldrothaTheGravetide, Card::MoxJet])
+            .seed(0)
+            .at(1, P0, TurnStep::Upkeep)
+            .battlefield(
+                P0,
+                &[
+                    Card::GristVoraciousLarva,
+                    Card::Forest,
+                    Card::MuldrothaTheGravetide,
+                ],
+            )
+            .graveyard(P0, &[Card::MoxJet])
+            .library(P0, &[Card::Island; 20])
+            .library(P1, &[Card::Island; 20])
+            .actions(&[
+                Action::cast(P0, Card::MoxJet),
+                Action::AdvanceTo {
+                    turn: 1,
+                    step: TurnStep::BeginningOfCombat,
+                },
+                Action::assert(Assertion::Controls {
+                    player: P0,
+                    card: Card::GristVoraciousLarva,
+                    count: 1,
+                }),
+                Action::assert(Assertion::Controls {
+                    player: P0,
+                    card: Card::MoxJet,
+                    count: 1,
+                }),
+            ]),
+    ];
+}

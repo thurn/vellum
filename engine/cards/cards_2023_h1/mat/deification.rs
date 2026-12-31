@@ -156,5 +156,162 @@ pub mod scenarios {
                 advance_to(2, TurnStep::PostcombatMain),
                 ME.has(Zone::Graveyard, Prop::Planeswalker, 1),
             ]),
+        Scenario::new(
+            "Deification keeps one loyalty on the chosen planeswalker under Lightning Bolt",
+        )
+        .interaction(&[
+            Card::ChandraDressedToKill,
+            Card::TibaltTheFiendBlooded,
+            Card::Memnite,
+            Card::LightningBolt,
+        ])
+        .seed(0)
+        .at(1, P0, TurnStep::Upkeep)
+        .battlefield(
+            P0,
+            &[
+                Card::Plains,
+                Card::Mountain,
+                Card::Mountain,
+                Card::Mountain,
+                Card::Mountain,
+                Card::Mountain,
+                Card::ChandraDressedToKill,
+                Card::TibaltTheFiendBlooded,
+                Card::Memnite,
+            ],
+        )
+        .hand(
+            P0,
+            &[
+                Card::Deification,
+                Card::LightningBolt,
+                Card::LightningBolt,
+                Card::LightningBolt,
+                Card::LightningBolt,
+            ],
+        )
+        .library(P0, &[Card::Island; 20])
+        .library(P1, &[Card::Island; 20])
+        .actions(&[
+            Action::pass(P0),
+            Action::pass(P0),
+            Action::cast(P0, Card::Deification),
+            Action::pass(P0),
+            Action::answer(
+                P0,
+                DecisionKind::ChooseObject,
+                Pick::Named { name: "Chandra" },
+            ),
+            Action::cast(P0, Card::LightningBolt),
+            Action::choose(P0, DecisionKind::Target, Card::TibaltTheFiendBlooded),
+            Action::pass(P0),
+            Action::cast(P0, Card::LightningBolt),
+            Action::choose(P0, DecisionKind::Target, Card::ChandraDressedToKill),
+            Action::pass(P0),
+            Action::pass(P0),
+            Action::pass(P0),
+            Action::answer(P0, DecisionKind::Attacker, Pick::Done),
+            Action::pass(P0),
+            Action::pass(P0),
+            Action::pass(P0),
+            Action::AdvanceTo {
+                turn: 1,
+                step: TurnStep::End,
+            },
+            Action::assert(Assertion::Count {
+                player: P0,
+                zone: Zone::Graveyard,
+                card: Some(Card::TibaltTheFiendBlooded),
+                count: 1,
+            }),
+            Action::assert(Assertion::Count {
+                player: P0,
+                zone: Zone::Graveyard,
+                card: Some(Card::ChandraDressedToKill),
+                count: 0,
+            }),
+            Action::assert(Assertion::Counters {
+                player: P0,
+                card: Card::ChandraDressedToKill,
+                kind: CounterKind::Loyalty,
+                count: 1,
+            }),
+        ]),
+        Scenario::new("Deification keeps one loyalty on Tibalt under Burn Down the House")
+            .interaction(&[
+                Card::ChandraDressedToKill,
+                Card::TibaltTheFiendBlooded,
+                Card::Memnite,
+                Card::BurnDownTheHouse,
+            ])
+            .seed(0)
+            .at(1, P0, TurnStep::Upkeep)
+            .battlefield(
+                P0,
+                &[
+                    Card::Plains,
+                    Card::Plains,
+                    Card::ChandraDressedToKill,
+                    Card::TibaltTheFiendBlooded,
+                    Card::Memnite,
+                ],
+            )
+            .hand(P0, &[Card::Deification])
+            .library(P0, &[Card::Island; 20])
+            .battlefield(
+                P1,
+                &[
+                    Card::Mountain,
+                    Card::Mountain,
+                    Card::Mountain,
+                    Card::Mountain,
+                    Card::Mountain,
+                ],
+            )
+            .hand(P1, &[Card::BurnDownTheHouse])
+            .library(P1, &[Card::Island; 20])
+            .actions(&[
+                Action::cast(P0, Card::Deification),
+                Action::answer(
+                    P0,
+                    DecisionKind::ChooseObject,
+                    Pick::Named { name: "Chandra" },
+                ),
+                Action::pass(P0),
+                Action::answer(P0, DecisionKind::Attacker, Pick::Done),
+                Action::pass(P0),
+                Action::cast(P1, Card::BurnDownTheHouse),
+                Action::answer(P1, DecisionKind::Mode, Pick::Number { n: 0 }),
+                Action::pass(P1),
+                Action::AdvanceTo {
+                    turn: 2,
+                    step: TurnStep::BeginningOfCombat,
+                },
+                Action::assert(Assertion::Count {
+                    player: P0,
+                    zone: Zone::Graveyard,
+                    card: Some(Card::Memnite),
+                    count: 1,
+                }),
+                Action::assert(Assertion::Count {
+                    player: P0,
+                    zone: Zone::Graveyard,
+                    card: Some(Card::TibaltTheFiendBlooded),
+                    count: 1,
+                }),
+                Action::assert(Assertion::Count {
+                    player: P0,
+                    zone: Zone::Graveyard,
+                    card: Some(Card::ChandraDressedToKill),
+                    count: 0,
+                }),
+                Action::assert(Assertion::Counters {
+                    player: P0,
+                    card: Card::ChandraDressedToKill,
+                    kind: CounterKind::Loyalty,
+                    count: 1,
+                }),
+            ]),
     ];
 }

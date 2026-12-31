@@ -36,21 +36,105 @@ pub mod scenarios {
     const VORINCLEX: &str = Card::VorinclexMonstrousRaider;
     const FOREST: &str = Card::Forest;
 
-    pub const SCENARIOS: &[Scenario] = &[Scenario::new(
-        "Fangs of Kalonia doubles nothing on a creature Vorinclex keeps from getting a counter",
-    )
-    .interaction(&[VORINCLEX])
-    .hand(P0, &[FANGS])
-    .battlefield(P0, &[FOREST, FOREST])
-    .permanents(
-        P0,
-        &[Permanent::new(BEARS).counters(CounterKind::PlusOne, 2)],
-    )
-    .battlefield(P1, &[VORINCLEX])
-    .actions(&[
-        ME.casts(FANGS),
-        ME.creature(BEARS, true),
-        Resolve,
-        ME.counters(BEARS, CounterKind::PlusOne, 2),
-    ])];
+    pub const SCENARIOS: &[Scenario] = &[
+        Scenario::new(
+            "Fangs of Kalonia doubles nothing on a creature Vorinclex keeps from getting a counter",
+        )
+        .interaction(&[VORINCLEX])
+        .hand(P0, &[FANGS])
+        .battlefield(P0, &[FOREST, FOREST])
+        .permanents(
+            P0,
+            &[Permanent::new(BEARS).counters(CounterKind::PlusOne, 2)],
+        )
+        .battlefield(P1, &[VORINCLEX])
+        .actions(&[
+            ME.casts(FANGS),
+            ME.creature(BEARS, true),
+            Resolve,
+            ME.counters(BEARS, CounterKind::PlusOne, 2),
+        ]),
+        Scenario::new("Hardened Scales adds to each counter Fangs of Kalonia puts and doubles")
+            .interaction(&[
+                Card::GrizzlyBears,
+                Card::HardenedScales,
+                Card::ArcboundLancer,
+            ])
+            .seed(0)
+            .at(1, P0, TurnStep::Upkeep)
+            .battlefield(
+                P0,
+                &[
+                    Card::GrizzlyBears,
+                    Card::Forest,
+                    Card::Forest,
+                    Card::Forest,
+                    Card::Forest,
+                    Card::Forest,
+                    Card::Forest,
+                    Card::Forest,
+                    Card::Forest,
+                    Card::Forest,
+                    Card::Forest,
+                    Card::Forest,
+                    Card::HardenedScales,
+                ],
+            )
+            .hand(
+                P0,
+                &[
+                    Card::FangsOfKalonia,
+                    Card::FangsOfKalonia,
+                    Card::ArcboundLancer,
+                ],
+            )
+            .library(P0, &[Card::Island; 20])
+            .library(P1, &[Card::Island; 20])
+            .actions(&[
+                Action::AdvanceTo {
+                    turn: 1,
+                    step: TurnStep::PrecombatMain,
+                },
+                Action::cast(P0, Card::ArcboundLancer),
+                Action::AdvanceTo {
+                    turn: 1,
+                    step: TurnStep::PrecombatMain,
+                },
+                Action::pass(P0),
+                Action::AdvanceTo {
+                    turn: 1,
+                    step: TurnStep::PrecombatMain,
+                },
+                Action::assert(Assertion::Pt {
+                    player: P0,
+                    card: Card::ArcboundLancer,
+                    token: false,
+                    power: 5,
+                    toughness: 5,
+                }),
+                Action::cast(P0, Card::FangsOfKalonia),
+                Action::choose(P0, DecisionKind::Target, Card::GrizzlyBears),
+                Action::cast(P0, Card::FangsOfKalonia),
+                Action::choose(P0, DecisionKind::Target, Card::ArcboundLancer),
+                Action::answer(P0, DecisionKind::Attacker, Pick::Done),
+                Action::AdvanceTo {
+                    turn: 1,
+                    step: TurnStep::PostcombatMain,
+                },
+                Action::assert(Assertion::Pt {
+                    player: P0,
+                    card: Card::GrizzlyBears,
+                    token: false,
+                    power: 7,
+                    toughness: 7,
+                }),
+                Action::assert(Assertion::Pt {
+                    player: P0,
+                    card: Card::ArcboundLancer,
+                    token: false,
+                    power: 15,
+                    toughness: 15,
+                }),
+            ]),
+    ];
 }

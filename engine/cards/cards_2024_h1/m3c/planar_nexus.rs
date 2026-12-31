@@ -31,5 +31,27 @@ pub static CARD: CardDef = Printed::PlanarNexus
 pub mod scenarios {
     use crate::prelude::*;
 
-    pub const SCENARIOS: &[Scenario] = &[];
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("Planar Nexus completes the Urza lands of Urza's Tower")
+                .interaction(&[Card::UrzasTower, Card::GildedSentinel])
+                .seed(0)
+                .at(1, P0, TurnStep::Upkeep)
+                .battlefield(P0, &[Card::PlanarNexus, Card::UrzasTower])
+                .hand(P0, &[Card::GildedSentinel])
+                .library(P0, &[Card::Island; 20])
+                .library(P1, &[Card::Island; 20])
+                .actions(&[
+                    Action::cast(P0, Card::GildedSentinel),
+                    Action::AdvanceTo {
+                        turn: 1,
+                        step: TurnStep::PostcombatMain,
+                    },
+                    Action::assert(Assertion::Controls {
+                        player: P0,
+                        card: Card::GildedSentinel,
+                        count: 1,
+                    }),
+                ]),
+        ];
 }

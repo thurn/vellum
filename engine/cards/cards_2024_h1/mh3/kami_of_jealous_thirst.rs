@@ -33,3 +33,55 @@ pub static CARD: CardDef = Printed::KamiOfJealousThirst
         })
         .once_each_turn()])
     .card();
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    pub const SCENARIOS: &[Scenario] = &[Scenario::new(
+        "Drawing three with Concentrate reduces the cost of Kami of Jealous Thirst",
+    )
+    .interaction(&[Card::Concentrate])
+    .seed(0)
+    .at(1, P0, TurnStep::Upkeep)
+    .battlefield(
+        P0,
+        &[
+            Card::KamiOfJealousThirst,
+            Card::Island,
+            Card::Island,
+            Card::Island,
+            Card::Island,
+        ],
+    )
+    .hand(P0, &[Card::Concentrate])
+    .library(P0, &[Card::Island; 20])
+    .library(P1, &[Card::Island; 20])
+    .actions(&[
+        Action::cast(P0, Card::Concentrate),
+        Action::activate(P0, Card::KamiOfJealousThirst, 0),
+        Action::pass(P0),
+        Action::AdvanceTo {
+            turn: 1,
+            step: TurnStep::BeginningOfCombat,
+        },
+        Action::assert(Assertion::Tapped {
+            player: P0,
+            card: Card::Island,
+            count: 4,
+        }),
+        Action::assert(Assertion::Tapped {
+            player: P1,
+            card: Card::Island,
+            count: 0,
+        }),
+        Action::assert(Assertion::Life {
+            player: P0,
+            life: 22,
+        }),
+        Action::assert(Assertion::Life {
+            player: P1,
+            life: 18,
+        }),
+    ])];
+}

@@ -144,5 +144,44 @@ pub mod scenarios {
             .battlefield(P0, &[Card::DressDown, GOYF])
             .graveyard(P0, &[Prop::Flier, Prop::Sorcery])
             .actions(&[ME.pt(GOYF, 0, 1)]),
+        Scenario::new(
+            "A destroyed Tarmogoyf comes back to the battlefield through Disa the Restless",
+        )
+        .interaction(&[Card::DisaTheRestless, Card::GoForTheThroat])
+        .seed(0)
+        .at(1, P0, TurnStep::Upkeep)
+        .battlefield(
+            P0,
+            &[
+                Card::DisaTheRestless,
+                Card::Swamp,
+                Card::Swamp,
+                Card::Tarmogoyf,
+            ],
+        )
+        .hand(P0, &[Card::GoForTheThroat])
+        .library(P0, &[Card::Island; 20])
+        .library(P1, &[Card::Island; 20])
+        .actions(&[
+            Action::pass(P0),
+            Action::pass(P0),
+            Action::cast(P0, Card::GoForTheThroat),
+            Action::choose(P0, DecisionKind::Target, Card::Tarmogoyf),
+            Action::AdvanceTo {
+                turn: 1,
+                step: TurnStep::BeginningOfCombat,
+            },
+            Action::assert(Assertion::Controls {
+                player: P0,
+                card: Card::Tarmogoyf,
+                count: 0,
+            }),
+            Action::assert(Assertion::Count {
+                player: P0,
+                zone: Zone::Graveyard,
+                card: Some(Card::Tarmogoyf),
+                count: 1,
+            }),
+        ]),
     ];
 }

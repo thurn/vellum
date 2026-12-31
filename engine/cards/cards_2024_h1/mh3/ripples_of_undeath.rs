@@ -26,3 +26,66 @@ pub static CARD: CardDef = Printed::RipplesOfUndeath
         ),
     ])
     .card();
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("Paying for Ripples of Undeath puts a milled card into hand")
+                .interaction(&[Card::Savannah, Card::Taiga])
+                .seed(0)
+                .at(1, P0, TurnStep::Upkeep)
+                .battlefield(P0, &[Card::RipplesOfUndeath, Card::Plains])
+                .library(
+                    P0,
+                    &[
+                        Card::Savannah,
+                        Card::Taiga,
+                        Card::Taiga,
+                        Card::Island,
+                        Card::Island,
+                        Card::Island,
+                        Card::Island,
+                        Card::Island,
+                    ],
+                )
+                .library(P1, &[Card::Island; 20])
+                .actions(&[
+                    Action::answer(P0, DecisionKind::YesNo, Pick::Yes),
+                    Action::choose(P0, DecisionKind::ChooseObject, Card::Savannah),
+                    Action::pass(P0),
+                    Action::AdvanceTo {
+                        turn: 1,
+                        step: TurnStep::BeginningOfCombat,
+                    },
+                    Action::assert(Assertion::Count {
+                        player: P0,
+                        zone: Zone::Graveyard,
+                        card: Some(Card::Taiga),
+                        count: 2,
+                    }),
+                    Action::assert(Assertion::Count {
+                        player: P0,
+                        zone: Zone::Hand,
+                        card: Some(Card::Savannah),
+                        count: 1,
+                    }),
+                    Action::assert(Assertion::Tapped {
+                        player: P0,
+                        card: Card::Plains,
+                        count: 1,
+                    }),
+                    Action::assert(Assertion::Tapped {
+                        player: P1,
+                        card: Card::Plains,
+                        count: 0,
+                    }),
+                    Action::assert(Assertion::Life {
+                        player: P0,
+                        life: 17,
+                    }),
+                ]),
+        ];
+}

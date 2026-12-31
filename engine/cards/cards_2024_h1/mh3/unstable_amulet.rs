@@ -32,3 +32,268 @@ pub static CARD: CardDef = Printed::UnstableAmulet
         ])),
     ])
     .card();
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    pub const SCENARIOS: &[Scenario] = &[
+        Scenario::new("A second card exiled by Unstable Amulet ends the first one's permission")
+            .interaction(&[
+                Card::Taiga,
+                Card::TuneTheNarrative,
+                Card::GrizzlyBears,
+                Card::BalduvianBears,
+            ])
+            .seed(0)
+            .at(1, P0, TurnStep::Upkeep)
+            .battlefield(P0, &[Card::Taiga, Card::Taiga, Card::Island])
+            .hand(P0, &[Card::UnstableAmulet, Card::TuneTheNarrative])
+            .library(
+                P0,
+                &[
+                    Card::GrizzlyBears,
+                    Card::Plains,
+                    Card::Plains,
+                    Card::BalduvianBears,
+                    Card::Island,
+                    Card::Island,
+                    Card::Island,
+                    Card::Island,
+                    Card::Island,
+                ],
+            )
+            .library(P1, &[Card::Island; 20])
+            .actions(&[
+                Action::pass(P0),
+                Action::pass(P0),
+                Action::cast(P0, Card::UnstableAmulet),
+                Action::pass(P0),
+                Action::pass(P0),
+                Action::activate(P0, Card::UnstableAmulet, 2),
+                Action::pass(P0),
+                Action::pass(P0),
+                Action::pass(P0),
+                Action::pass(P0),
+                Action::pass(P0),
+                Action::AdvanceTo {
+                    turn: 1,
+                    step: TurnStep::PostcombatMain,
+                },
+                Action::assert(Assertion::CastAvailable {
+                    player: P0,
+                    zone: Zone::Exile,
+                    card: Card::GrizzlyBears,
+                    available: false,
+                }),
+                Action::assert(Assertion::Count {
+                    player: P0,
+                    zone: Zone::Exile,
+                    card: Some(Card::GrizzlyBears),
+                    count: 1,
+                }),
+                Action::assert(Assertion::Count {
+                    player: P1,
+                    zone: Zone::Exile,
+                    card: Some(Card::GrizzlyBears),
+                    count: 0,
+                }),
+                Action::pass(P0),
+                Action::pass(P0),
+                Action::pass(P0),
+                Action::pass(P0),
+                Action::pass(P1),
+                Action::pass(P0),
+                Action::pass(P0),
+                Action::pass(P0),
+                Action::pass(P0),
+                Action::pass(P1),
+                Action::pass(P0),
+                Action::pass(P0),
+                Action::pass(P0),
+                Action::pass(P0),
+                Action::AdvanceTo {
+                    turn: 3,
+                    step: TurnStep::PrecombatMain,
+                },
+                Action::assert(Assertion::CastAvailable {
+                    player: P0,
+                    zone: Zone::Exile,
+                    card: Card::GrizzlyBears,
+                    available: true,
+                }),
+                Action::cast(P0, Card::TuneTheNarrative),
+                Action::activate(P0, Card::UnstableAmulet, 2),
+                Action::pass(P0),
+                Action::AdvanceTo {
+                    turn: 3,
+                    step: TurnStep::PostcombatMain,
+                },
+                Action::assert(Assertion::Count {
+                    player: P0,
+                    zone: Zone::Exile,
+                    card: Some(Card::GrizzlyBears),
+                    count: 1,
+                }),
+                Action::assert(Assertion::Count {
+                    player: P1,
+                    zone: Zone::Exile,
+                    card: Some(Card::GrizzlyBears),
+                    count: 0,
+                }),
+                Action::assert(Assertion::Count {
+                    player: P0,
+                    zone: Zone::Exile,
+                    card: Some(Card::BalduvianBears),
+                    count: 1,
+                }),
+                Action::assert(Assertion::Count {
+                    player: P1,
+                    zone: Zone::Exile,
+                    card: Some(Card::BalduvianBears),
+                    count: 0,
+                }),
+                Action::assert(Assertion::CastAvailable {
+                    player: P0,
+                    zone: Zone::Exile,
+                    card: Card::GrizzlyBears,
+                    available: false,
+                }),
+                Action::assert(Assertion::CastAvailable {
+                    player: P0,
+                    zone: Zone::Exile,
+                    card: Card::BalduvianBears,
+                    available: true,
+                }),
+                Action::cast(P0, Card::BalduvianBears),
+                Action::pass(P0),
+                Action::AdvanceTo {
+                    turn: 3,
+                    step: TurnStep::End,
+                },
+                Action::assert(Assertion::Life {
+                    player: P1,
+                    life: 19,
+                }),
+                Action::assert(Assertion::Count {
+                    player: P0,
+                    zone: Zone::Exile,
+                    card: Some(Card::GrizzlyBears),
+                    count: 1,
+                }),
+                Action::assert(Assertion::Controls {
+                    player: P0,
+                    card: Card::BalduvianBears,
+                    count: 1,
+                }),
+            ]),
+        Scenario::new("Unstable Amulet lets either half of Fire // Ice be cast from exile")
+            .interaction(&[Card::VolcanicIsland, Card::FireIce])
+            .seed(0)
+            .at(1, P0, TurnStep::Upkeep)
+            .battlefield(P0, &[Card::VolcanicIsland, Card::VolcanicIsland])
+            .hand(P0, &[Card::UnstableAmulet])
+            .library(
+                P0,
+                &[
+                    Card::FireIce,
+                    Card::Island,
+                    Card::Island,
+                    Card::Island,
+                    Card::Island,
+                    Card::Island,
+                ],
+            )
+            .library(P1, &[Card::Island; 20])
+            .actions(&[
+                Action::cast(P0, Card::UnstableAmulet),
+                Action::activate(P0, Card::UnstableAmulet, 2),
+                Action::AdvanceTo {
+                    turn: 1,
+                    step: TurnStep::PostcombatMain,
+                },
+                Action::assert(Assertion::CastAvailable {
+                    player: P0,
+                    zone: Zone::Exile,
+                    card: Card::FireIce,
+                    available: false,
+                }),
+                Action::assert(Assertion::CastAvailable {
+                    player: P0,
+                    zone: Zone::Exile,
+                    card: Card::FireIce,
+                    available: false,
+                }),
+                Action::assert(Assertion::Count {
+                    player: P0,
+                    zone: Zone::Exile,
+                    card: Some(Card::FireIce),
+                    count: 1,
+                }),
+                Action::assert(Assertion::Count {
+                    player: P1,
+                    zone: Zone::Exile,
+                    card: Some(Card::FireIce),
+                    count: 0,
+                }),
+                Action::pass(P0),
+                Action::pass(P1),
+                Action::pass(P1),
+                Action::pass(P0),
+                Action::pass(P0),
+                Action::AdvanceTo {
+                    turn: 3,
+                    step: TurnStep::PrecombatMain,
+                },
+                Action::assert(Assertion::CastAvailable {
+                    player: P0,
+                    zone: Zone::Exile,
+                    card: Card::FireIce,
+                    available: true,
+                }),
+                Action::assert(Assertion::CastAvailable {
+                    player: P0,
+                    zone: Zone::Exile,
+                    card: Card::FireIce,
+                    available: true,
+                }),
+                Action::Cast {
+                    player: P0,
+                    card: Card::FireIce,
+                    face: FaceIx::BACK,
+                    costs: Castings::NONE,
+                },
+                Action::choose(P0, DecisionKind::Target, Card::UnstableAmulet),
+                Action::pass(P0),
+                Action::AdvanceTo {
+                    turn: 3,
+                    step: TurnStep::BeginningOfCombat,
+                },
+                Action::assert(Assertion::Life {
+                    player: P1,
+                    life: 19,
+                }),
+                Action::assert(Assertion::Count {
+                    player: P0,
+                    zone: Zone::Hand,
+                    card: None,
+                    count: 2,
+                }),
+                Action::assert(Assertion::Tapped {
+                    player: P0,
+                    card: Card::UnstableAmulet,
+                    count: 1,
+                }),
+                Action::assert(Assertion::Tapped {
+                    player: P0,
+                    card: Card::VolcanicIsland,
+                    count: 2,
+                }),
+                Action::assert(Assertion::Tapped {
+                    player: P1,
+                    card: Card::VolcanicIsland,
+                    count: 0,
+                }),
+            ]),
+    ];
+}
