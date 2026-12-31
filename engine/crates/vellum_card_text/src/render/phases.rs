@@ -178,6 +178,9 @@ impl Ctx {
         object: Option<Objects>,
         player: Option<Players>,
     ) -> Vec<String> {
+        if let Some(clause) = self.discard_returns_later(ability, object) {
+            return vec![clause];
+        }
         let mut clauses = self.delay(ability, object, None);
         if let Some(player) = player {
             if object.is_none() {

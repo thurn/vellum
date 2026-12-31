@@ -174,6 +174,7 @@ mod several_targets;
 mod shared_draw;
 mod shared_phrases;
 mod shared_subject;
+mod stated_passages;
 mod statics;
 mod taken;
 mod their_next_turn;

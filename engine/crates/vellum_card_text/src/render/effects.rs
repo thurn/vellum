@@ -79,6 +79,10 @@ impl Ctx {
                 .counter_permanent_to_cast(condition, then, otherwise)
                 .or_else(|| self.aura_moved_to_another(condition, then, otherwise))
                 .or_else(|| self.destroyed_if_it_is(condition, then, otherwise))
+                .or_else(|| {
+                    Self::countered_if_named_elsewhere(condition, then)
+                        .filter(|_| otherwise.is_none())
+                })
                 .or_else(|| self.paid_tokens_arrive(condition, then, otherwise))
                 .or_else(|| self.exactly_chosen(condition, then, otherwise))
                 .or_else(|| {
@@ -332,6 +336,9 @@ impl Ctx {
                 counters,
             } => self.return_transformed(cards, tapped, under, counters),
             Effect::ReturnTransformedAttached(how) => self.return_transformed_attached(how),
+            Effect::Search { .. } if self.searches_into_a_pile(effect).is_some() => {
+                self.searches_into_a_pile(effect).unwrap_or_default()
+            }
             Effect::Search { .. }
             | Effect::SearchZones { .. }
             | Effect::Wish { .. }
@@ -576,7 +583,9 @@ impl Ctx {
             } => self.each_draw(player, instead, duration),
             Effect::ReplaceNextDraw {
                 player, instead, ..
-            } => self.next_draw(player, instead),
+            } => self
+                .top_of_the_pile_instead(player, instead)
+                .map_or_else(|| self.next_draw(player, instead), |said| vec![said]),
             Effect::ReplaceUntil {
                 replacement,
                 duration,

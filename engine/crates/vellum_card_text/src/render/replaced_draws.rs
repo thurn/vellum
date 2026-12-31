@@ -151,6 +151,7 @@ impl Ctx {
             // subject out of another draw.
             let you = if first.starts_with("you ")
                 || first.starts_with("that player ")
+                || first.starts_with("they ")
                 || (players == Players::You && first.starts_with("draw "))
             {
                 ""
