@@ -18,7 +18,7 @@ from .rust import asked
 FAMILY = "client-corpus"
 COVERAGE_FAMILY = "client-corpus-coverage"
 # The scheduled sweep alone checks the signatures of these crates.
-WITHOUT_COVERAGE: frozenset[str] = frozenset({"cards_2008"})
+WITHOUT_COVERAGE: frozenset[str] = frozenset({"cards_1997", "cards_2008"})
 
 
 def verdict(crate: str, sweep: corpus.Sweep) -> str:
