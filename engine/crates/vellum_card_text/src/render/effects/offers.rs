@@ -118,6 +118,50 @@ impl Ctx {
         clauses
     }
 
+    /// "An opponent may gain control of a creature you control of their choice for as long as
+    /// this creature remains on the battlefield": the first opponent to accept chooses the
+    /// creature.
+    fn opponent_takes_one(
+        &mut self,
+        players: Players,
+        accept: &Effect,
+        decline: &Effect,
+    ) -> Option<String> {
+        let (
+            Players::EachOpponent,
+            &Effect::Sequence(
+                &[
+                    Effect::Choose {
+                        player: Players::ThatPlayer,
+                        among:
+                            Objects::All {
+                                zone: Zone::Battlefield,
+                                filter,
+                            },
+                        optional: false,
+                        ..
+                    },
+                    Effect::Modify {
+                        objects: Objects::Those,
+                        modifications: &[Modification::ControlBy(&Players::ThatPlayer)],
+                        duration: Duration::WhileSource(bound),
+                    },
+                ],
+            ),
+            &Effect::Sequence(&[]),
+        ) = (players, accept, decline)
+        else {
+            return None;
+        };
+        let one = self
+            .noun(filter, Kind::Permanent)
+            .indefinite(Kind::Permanent);
+        let lasting = super::super::words::source_bound(bound, &self.this);
+        Some(format!(
+            "an opponent may gain control of {one} of their choice {lasting}"
+        ))
+    }
+
     /// An [`Effect::FirstWilling`]: "any opponent may [accept]. If a player does, [rest]. Otherwise, [decline]".
     pub(super) fn first_willing(
         &mut self,
@@ -147,6 +191,9 @@ impl Ctx {
                 );
             }
             return clauses;
+        }
+        if let Some(clause) = self.opponent_takes_one(players, accept, decline) {
+            return vec![clause];
         }
         let who = match players {
             Players::EachOpponent => "any opponent".to_owned(),

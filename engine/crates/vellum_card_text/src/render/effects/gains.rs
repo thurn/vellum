@@ -51,6 +51,9 @@ impl Ctx {
             // "That creature's controller sacrifices it": a delayed ability's permanent may be
             // another player's, who sacrifices it. CR 701.21a: "To sacrifice a permanent, its
             // controller moves it from the battlefield directly to its owner's graveyard."
+            Objects::Carried if self.carried_object() == Some(Objects::This) => {
+                vec!["its controller sacrifices it".to_owned()]
+            }
             Objects::Carried => {
                 vec![format!(
                     "that {}'s controller sacrifices it",

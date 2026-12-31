@@ -30,12 +30,12 @@ pub static CARD: CardDef = Printed::GoblinSkiPatrol
                     ],
                     Duration::Indefinite,
                 ),
-                delay(1),
+                delay_with(1, this()),
             ]))
             .activate_only_once()
             .only_if(&SNOW_MOUNTAIN),
         Ability::triggered(&Trigger::step(TurnStep::End, Players::EachPlayer).next())
-            .effect(&sacrifice(this())),
+            .effect(&sacrifice(carried_object())),
     ])
     .card();
 

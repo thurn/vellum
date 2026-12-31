@@ -24,7 +24,7 @@ pub static CARD: CardDef = Printed::CelestialSword
                 delay_with(1, target()),
             ])),
         Ability::triggered(&Trigger::step(TurnStep::End, Players::EachPlayer).next())
-            .effect(&sacrifice(carried_objects_you_control())),
+            .effect(&sacrifice(carried_object())),
     ])
     .wordings(&[Wording::of(0).refers(&[(0, Reference::It)])])
     .card();

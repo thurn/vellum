@@ -33,6 +33,16 @@ impl Ctx {
                 let controls = self.controls_one(*objects).unwrap_or_default();
                 super::controls::without_control(&controls, "you control", "you don't control")
             }
+            // "Cast this spell only if no permanents named Tidal Influence are on the
+            // battlefield."
+            Condition::Compare(
+                Amount::Count(&Objects::All {
+                    zone: crate::Zone::Battlefield,
+                    filter: crate::Filter::Named(name),
+                }),
+                Comparison::AtLeast,
+                Amount::Fixed(1),
+            ) => format!("no permanents named {name} are on the battlefield"),
             Condition::EchoDue => format!("it's not the case that {ECHO_DUE}"),
             Condition::HasAnotherActivatedAbility => {
                 format!("{} has no other activated abilities", self.this)
