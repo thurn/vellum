@@ -405,8 +405,9 @@ impl BuildManager {
                         late.as_ref().filter(|_| alone),
                         cancelled,
                     );
-                    if matches!(outcome.0, BuildResult::Built { .. }) {
-                        self.publish_test_programs(programs);
+                    let built = matches!(outcome.0, BuildResult::Built { .. });
+                    self.publish_test_programs(programs, built);
+                    if built {
                         package_build = self.package_build(plan);
                     }
                     outcome

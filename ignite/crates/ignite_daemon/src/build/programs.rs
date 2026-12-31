@@ -43,6 +43,8 @@ use ignite_core::protocol::Class;
 use ignite_os::Native;
 use ignite_os::clones::Clones as _;
 
+mod installed;
+
 use super::Plan;
 use super::growth::FlightKey;
 
@@ -490,8 +492,8 @@ impl super::BuildManager {
     /// earlier one, so every tree that has asked for the product may have it. An agent's own
     /// build runs Cargo, because its next edit compiles from what that leaves in the tree.
     ///
-    /// A landing shares only into a landing tree. In a ticket's tree, a worker's tools may run
-    /// the program Cargo left in the output directory, which sharing does not replace.
+    /// A landing shares only into a landing tree. In a ticket's tree, the worker's next edit
+    /// compiles from what Cargo leaves there, which sharing does not bring.
     ///
     /// `own` is the caller's flight for this build, which stands aside while it asks. Any other
     /// flight of the same request may be writing the tree's programs, and refuses the copy.
@@ -586,6 +588,7 @@ impl super::BuildManager {
             true,
             |from, to| fs::hard_link(from, to),
         )?;
+        installed::install(&snapshot.path, &plan.path, &plan.product.programs)?;
         state.failed.remove(request);
         state.hold(request.clone(), plan.hash.clone());
         self.store_change(request, &plan.hash, &super::store::Change::Held);
@@ -630,8 +633,9 @@ impl super::BuildManager {
             names.retain(|other| *other != name);
             keep_earlier(all, &names)?;
             set_aside(all)?;
-            fs::write(all.join(LATEST), name)?;
+            fs::write(all.join(LATEST), &name)?;
         }
+        installed::install(&all.join(&name), &plan.path, &plan.product.programs)?;
         state.failed.remove(request);
         state.hold(request.clone(), plan.hash.clone());
         self.store_change(request, &plan.hash, &super::store::Change::Held);
@@ -688,16 +692,17 @@ impl super::BuildManager {
     }
 
     /// Publish before waking any queued build. A missing program or failed copy leaves the
-    /// ordinary build responsible for the product, without failing the tests.
-    pub(super) fn publish_test_programs(&self, programs: Vec<TestProgram>) {
+    /// ordinary build responsible for the product, without failing the tests. A test build
+    /// that failed may still have replaced a program, which the tree then no longer holds.
+    pub(super) fn publish_test_programs(&self, programs: Vec<TestProgram>, built: bool) {
         for TestProgram { plan, path, before } in programs {
-            let Ok(Some(after)) = stamp(&path) else {
-                continue;
-            };
-            if Some(after) == before {
+            if stamp(&path).ok().flatten() == before {
                 continue;
             }
-            self.publish_program(&plan);
+            self.forget_held(&plan.request, &plan.hash);
+            if built {
+                self.publish_program(&plan);
+            }
         }
     }
 

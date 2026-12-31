@@ -111,6 +111,27 @@ fn a_return_to_the_previous_inputs_restores_their_programs() {
     assert_eq!(ask('4', "live"), (false, "edited".into()));
 }
 
+/// A tool that runs a program by its path in the output directory once ran the build of a
+/// reverted edit, after the sources had returned to inputs built before.
+#[test]
+fn a_return_to_earlier_inputs_puts_their_programs_in_the_output_directory() {
+    let f = fixture("programs-installed", false);
+    let live = || fs::read_to_string(f.dir.join(format!("{TOOL}{}", std::env::consts::EXE_SUFFIX)));
+    for (version, text) in [('2', "x"), ('3', "y")] {
+        write_tool(&f.dir, text);
+        f.git.set_object("a", oid(version));
+        f.manager.ensure(&tree(), "programs", &[]);
+    }
+    f.git.set_object("a", oid('2'));
+    let again = f.manager.ensure(&tree(), "programs", &[]);
+    assert_eq!(again, BuildResult::Current);
+    assert_eq!(live().unwrap(), "x");
+    // The next build replaces the file, which leaves the snapshot's bytes alone.
+    write_tool(&f.dir, "z");
+    let _check = programs::enter(vec![hold(&f.dir).unwrap()]);
+    assert_eq!(read_tool(&told()[0]), "x");
+}
+
 /// Cargo may compile an edit made after its build was planned, so the programs can be newer
 /// than the inputs their hash names.
 #[test]
@@ -372,6 +393,39 @@ fn only_a_successful_build_that_replaces_the_selected_program_can_supply_it() {
             "{name}"
         );
         assert_eq!(hold(&f.dir).is_some(), current, "{name}");
+    }
+}
+
+/// Tests of other inputs link the program too. The tree then no longer holds what it built
+/// before, even when those tests do not compile.
+#[test]
+fn a_test_build_that_replaces_a_program_ends_its_hold() {
+    for fail in [false, true] {
+        let f = integration_fixture(&format!("test-program-replaces-{fail}"));
+        write_tool(&f.dir, "x");
+        f.git.set_object("b", oid('2'));
+        let manager = Arc::clone(&f.manager);
+        let program = thread::spawn(move || manager.ensure(&tree(), "programs", &[]));
+        f.launcher.wait_for(|s| s.active == 1);
+        f.launcher.release_one();
+        assert!(matches!(program.join().unwrap(), BuildResult::Built { .. }));
+
+        f.git.set_object("b", oid('3'));
+        if fail {
+            f.launcher.with(|s| s.failing = Some((Some(101), false)));
+        }
+        let manager = Arc::clone(&f.manager);
+        let tests = thread::spawn(move || manager.ensure(&tree(), "tests", &names(&["b"])));
+        f.launcher.wait_for(|s| s.active == 1);
+        write_tool(&f.dir, "y");
+        f.launcher.release_one();
+        tests.join().unwrap();
+
+        f.git.set_object("b", oid('2'));
+        // Either the old inputs are not held, or their program is back in place.
+        let held = f.manager.current(&tree(), "programs", &[]);
+        let live = fs::read_to_string(f.dir.join(format!("{TOOL}{}", std::env::consts::EXE_SUFFIX)));
+        assert_eq!(held, live.unwrap() == "x", "failing tests: {fail}");
     }
 }
 
