@@ -429,6 +429,22 @@ impl Recorder for Cli {
     }
 }
 
+impl Job<'_> {
+    /// The name and seat its recording has in the pack.
+    fn key(&self) -> (String, Seat) {
+        match self {
+            Job::Fixture(def, seat) => (def.name().to_owned(), *seat),
+            Job::Moment(card, moment, view) => (
+                format!("{card}/{}", moment.name),
+                match view {
+                    View::Yours => Seat::P0,
+                    View::Theirs => Seat::P1,
+                },
+            ),
+        }
+    }
+}
+
 /// Records `jobs` on as many threads as Ignite grants, and prints how many there are and how far
 /// it is when `report` is set.
 fn record_all(
@@ -444,7 +460,7 @@ fn record_all(
     let next = AtomicUsize::new(0);
     vellum_inspect::runner::spread(jobs.len(), &next, || {
         while let Some(job) = jobs.get(next.fetch_add(1, Ordering::Relaxed)) {
-            if let Err(error) = write(record(&CATALOG, job)) {
+            if let Err(error) = write(record_caught(&CATALOG, job)) {
                 next.store(jobs.len(), Ordering::Relaxed);
                 write_error
                     .lock()
@@ -464,21 +480,38 @@ fn record_all(
         .map_or(Ok(()), Err)
 }
 
+/// [`record`], with a panic made this recording's own failure. The pack then names the one
+/// recording that cannot be made, and every other recording is still made.
+fn record_caught(catalog: &'static Catalog, job: &Job) -> Recorded {
+    std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| record(catalog, job))).unwrap_or_else(
+        |payload| {
+            let why = payload
+                .downcast_ref::<&str>()
+                .copied()
+                .or_else(|| payload.downcast_ref::<String>().map(String::as_str))
+                .unwrap_or("no message");
+            let (name, seat) = job.key();
+            Recorded {
+                messages: Err(format!("{name}: panicked: {why}")),
+                name,
+                seat,
+            }
+        },
+    )
+}
+
 fn record(catalog: &'static Catalog, job: &Job) -> Recorded {
     match job {
         Job::Fixture(def, seat) => Recorded {
-            name: def.name().to_owned(),
+            name: job.key().0,
             seat: *seat,
             messages: fixture::record_from(catalog, def, *seat)
                 .map(|messages| with_card_records(catalog, messages))
                 .map_err(|why| format!("fixture {}: {why}", def.name())),
         },
         Job::Moment(card, moment, view) => Recorded {
-            name: format!("{card}/{}", moment.name),
-            seat: match view {
-                View::Yours => Seat::P0,
-                View::Theirs => Seat::P1,
-            },
+            name: job.key().0,
+            seat: job.key().1,
             messages: specs::recording(catalog, moment, *view)
                 .map(|messages| with_card_records(catalog, messages))
                 .map_err(|why| format!("{card}/{}: {why}", moment.name)),

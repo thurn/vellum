@@ -135,9 +135,11 @@ def coverage_main(arguments: list[str], debug: Path) -> int:
             return 0
         case ["run", *checks]:
             failed = False
+            wanted = [c.removeprefix(f"{COVERAGE_FAMILY}:") for c in checks]
+            unreported = list(wanted)
             try:
                 for crate, sweep in corpus.coverage(
-                    [c.removeprefix(f"{COVERAGE_FAMILY}:") for c in checks],
+                    wanted,
                     exe(debug / "client"),
                     exe(debug / "record"),
                 ):
@@ -157,7 +159,22 @@ def coverage_main(arguments: list[str], debug: Path) -> int:
                         ]
                     )
                     failed |= bool(message)
-            except (OSError, ValueError, subprocess.CalledProcessError) as error:
+                    unreported.remove(crate)
+            except (ValueError, subprocess.CalledProcessError) as error:
+                # The same input fails the same way again, so this is a verdict: without one,
+                # Ignite would run the check three times over.
+                message = str(error)
+                if isinstance(error, subprocess.CalledProcessError) and error.stderr:
+                    message += f"\n{error.stderr.strip()}"
+                print(f"{COVERAGE_FAMILY}: {message}", file=sys.stderr)
+                report(
+                    [
+                        Result(f"{COVERAGE_FAMILY}:{crate}", "fail", message)
+                        for crate in unreported
+                    ]
+                )
+                return 1
+            except OSError as error:
                 print(f"{COVERAGE_FAMILY}: {error}", file=sys.stderr)
                 return 1
             return int(failed)

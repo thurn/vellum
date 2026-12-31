@@ -1049,6 +1049,7 @@ def test_validation_and_landing_replay_reuse_unchanged_results(
     corpus: Path = tmp_path / "corpus.txt"
     corpus.write_text("fixture\n")
     monkeypatch.setattr(client_validation.paths, "DATA", tmp_path)
+    monkeypatch.setattr(client_validation, "unmade_fixtures", lambda *_: [])
     commands: list[str] = []
 
     def run(command: list[str], **_options: object) -> subprocess.CompletedProcess[str]:
@@ -1180,6 +1181,7 @@ def test_corpus_names_use_one_verified_manifest_and_zero_full_packs(
     corpus = data / "corpus.txt"
     corpus.write_text("fixture\ncard/cast\ncard/generated-1-old\n")
     monkeypatch.setattr(client_validation.paths, "DATA", data)
+    monkeypatch.setattr(client_validation, "unmade_fixtures", lambda *_: [])
     commands: list[list[str]] = []
 
     def run(command: list[str], **_options: object) -> subprocess.CompletedProcess[str]:

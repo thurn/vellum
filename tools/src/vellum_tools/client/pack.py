@@ -19,6 +19,7 @@ import subprocess
 import sys
 import tempfile
 import zlib
+from collections import deque
 from collections.abc import Callable, Iterable, Iterator
 from contextlib import contextmanager
 from dataclasses import dataclass
@@ -36,22 +37,38 @@ MANIFEST_ENV = "VELLUM_CLIENT_MANIFEST"
 GROUPS = "--groups"
 RECORDINGS = "--recordings"
 MANIFEST = "--manifest"
+# The lines of the recorder's stderr that a failed recording keeps.
+_SAID_LINES = 40
 
 
 def record(binary: Path, *selection: str) -> Path:
     """Build the selected pack and read the path the recorder prints. Before it, evicts old
-    cache entries (`cache_prune`), at most once an hour."""
+    cache entries (`cache_prune`), at most once an hour.
+
+    The recorder's stderr is passed through as it arrives. When the recorder fails, the error
+    keeps its last lines, which say why."""
     _prune()
-    done = subprocess.run(
+    with subprocess.Popen(
         [str(binary), *selection],
         cwd=paths.WORKSPACE,
         stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
         encoding="utf-8",
-        check=False,
-    )
-    if done.returncode:
-        raise subprocess.CalledProcessError(done.returncode, done.args)
-    return Path(done.stdout.strip().splitlines()[-1])
+        errors="replace",
+    ) as child:
+        assert child.stdout is not None and child.stderr is not None
+        said: deque[str] = deque(maxlen=_SAID_LINES)
+        for line in child.stderr:
+            said.append(line)
+            sys.stderr.write(line)
+            sys.stderr.flush()
+        # The recorder prints one path, which fits in the pipe while stderr is read.
+        printed = child.stdout.read()
+    if child.returncode:
+        raise subprocess.CalledProcessError(
+            child.returncode, child.args, stderr="".join(said)
+        )
+    return Path(printed.strip().splitlines()[-1])
 
 
 def manifest(
@@ -179,6 +196,7 @@ class Entry:
     name: str
     seat: int
     deflated: bytes | None
+    why: str = ""
 
     def messages(self) -> str:
         """The recording's messages, a JSON array, or `""` when it could not be recorded."""
@@ -233,9 +251,14 @@ def read(
             reader.varint()  # views
             made = reader.varint() == 0
             wanted = select is None or select(name, seat)
-            body = reader.bytes(copy=wanted and made)
-            if wanted:
-                entries.append(Entry(name, seat, body if made else None))
+            body = reader.bytes(copy=wanted)
+            if not wanted:
+                continue
+            if made:
+                entries.append(Entry(name, seat, body))
+            else:
+                why = body.decode("utf-8", errors="replace")
+                entries.append(Entry(name, seat, None, why))
     except IndexError as error:
         raise ValueError("not a pack: it ends inside an entry") from error
     if reader.at != len(data):
