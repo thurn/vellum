@@ -105,7 +105,7 @@ pub(in crate::mana) fn most_reachable<L: Layout>(
         } else {
             made
         };
-        // Each token of a stack is a permanent that activates its own ability (CR 111.1, see).
+        // Each token of a stack is a permanent that activates its own ability (see CR 111.1).
         let made = made.saturating_mul(s.multiplicity(slot));
         most = most.saturating_add(made);
         if most >= need {
