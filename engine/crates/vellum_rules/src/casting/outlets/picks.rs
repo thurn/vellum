@@ -166,7 +166,7 @@ pub(super) fn forced_pick<L: Layout>(
     greedy: bool,
 ) -> Option<L::Slot> {
     let takes_rest = if let [o] = ways {
-        s.count_objects(o.fodder & !paid) == u64::from(o.takes - paid.one_per_stack().count())
+        s.each_token(o.fodder & !paid).count() == u64::from(o.takes - paid.one_per_stack().count())
     } else {
         false
     };

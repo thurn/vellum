@@ -185,7 +185,7 @@ fn defending_creatures<L: Layout>(s: &State<L>, attacker: L::Slot) -> u16 {
         .filter(|(_, d)| d.controller == defender && d.types.contains(Types::CREATURE))
         .map(|(slot, _)| slot)
         .collect();
-    u16::try_from(s.count_objects(theirs)).unwrap_or(u16::MAX)
+    u16::try_from(s.each_token(theirs).count()).unwrap_or(u16::MAX)
 }
 
 /// The fewest and the most creatures that may block `attacker` under its restrictions, menace

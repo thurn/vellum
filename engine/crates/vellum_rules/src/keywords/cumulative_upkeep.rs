@@ -45,6 +45,7 @@ use crate::layout::{Layout, Queue as _};
 use crate::mana;
 use crate::state::{AbilityRef, PendingTrigger, State, TriggerInfo};
 use crate::table::GameTable;
+use crate::zones::tokens::stack::split_one;
 
 /// "Put an age counter on this permanent."
 static AGE: Effect = Effect::AddCounters {
@@ -227,7 +228,7 @@ fn can_pay_action<L: Layout>(
                 pool =
                     pool.filter(|slot| !rule_change::permanent_cant_get_counters(s, t, slot, kind));
             }
-            s.count_objects(pool) >= ages
+            s.each_token(pool).count() >= ages
         }
         UpkeepLimit::CardsOfOneGraveyard(n) => {
             let n = u64::from(n);
@@ -237,7 +238,7 @@ fn can_pay_action<L: Layout>(
             let cards = run.scene().objects(ALL_GRAVEYARDS);
             graveyard_groups(s, cards)
                 .into_iter()
-                .map(|gy| u64::from(gy.count()) / n)
+                .map(|gy| u64::from(s.unstacked(gy).count()) / n)
                 .sum::<u64>()
                 >= ages
         }
@@ -323,15 +324,16 @@ fn pay_action_once<L: Layout>(
         if pool.is_empty() {
             return Ok(());
         }
-        let picked = if pool.count() == 1 {
-            pool.sorted(|slot| slot)
-                .into_iter()
-                .next()
-                .expect("one candidate")
+        // The tokens of one stack are interchangeable, so a lone slot asks nothing. The counter
+        // then goes on one token of it, not on all.
+        let picked = if let Some(only) = pool.one_per_stack().sole() {
+            only
         } else {
             let (game, resolution) = run.resolving();
             choices::pick(game, resolution, player, pool, *prompt)?
         };
+        let game = run.game();
+        let picked = split_one(game.state, game.sink, picked)?;
         let outcome = Outcome::acted_on(run.state(), Bitboard::single(picked));
         run.carry_out_after(outcome, add)?;
         return Ok(());
@@ -357,12 +359,12 @@ fn pay_cards_of_one_graveyard<L: Layout>(
     let all_gy = run.scene().objects(ALL_GRAVEYARDS);
     let groups: Vec<Bitboard<L::Slot>> = graveyard_groups(run.state(), all_gy)
         .into_iter()
-        .filter(|gy| gy.count() >= n_u32)
+        .filter(|&gy| run.state().unstacked(gy).count() >= n_u32)
         .collect();
     if groups.is_empty() {
         return Ok(());
     }
-    let chosen = if groups.len() == 1 && groups[0].count() == n_u32 {
+    let chosen = if groups.len() == 1 && run.state().unstacked(groups[0]).count() == n_u32 {
         groups[0]
     } else {
         let mut eligible = Bitboard::EMPTY;
@@ -382,7 +384,7 @@ fn pay_cards_of_one_graveyard<L: Layout>(
             .expect("picked card is in an eligible graveyard")
             & !chosen;
         let remaining = n_u32 - 1;
-        if rest_gy.count() == remaining {
+        if run.state().unstacked(rest_gy).count() == remaining {
             chosen |= rest_gy;
         } else {
             for left in (1..=remaining).rev() {
@@ -407,7 +409,7 @@ fn pay_cards_of_one_graveyard<L: Layout>(
 /// shared graveyard when cards have no owner in shared-deck play).
 fn graveyard_groups<L: Layout>(s: &State<L>, cards: Bitboard<L::Slot>) -> Vec<Bitboard<L::Slot>> {
     let mut groups: Vec<(Option<Seat>, Bitboard<L::Slot>)> = Vec::new();
-    for slot in cards.sorted(|slot| slot) {
+    for slot in s.unstacked(cards).sorted(|slot| slot) {
         let owner = s.object(slot).owner();
         if let Some((_, gy)) = groups.iter_mut().find(|(who, _)| *who == owner) {
             *gy |= Bitboard::single(slot);
@@ -464,7 +466,7 @@ fn reads_upkeep_mana_colors<L: Layout>(
     t: &GameTable,
     about: Bitboard<L::Slot>,
 ) -> bool {
-    for slot in about.sorted(|slot| slot) {
+    for slot in about.one_per_stack().sorted(|slot| slot) {
         for (_, ability) in s.abilities(t, slot) {
             if ability
                 .trigger()
@@ -501,7 +503,7 @@ fn queue_paid<L: Layout>(
     let (game, _) = run.resolving();
     let (s, t) = (&mut *game.state, game.table);
     let mut pending = Vec::new();
-    for slot in permanents.slots().sorted(|slot| slot) {
+    for slot in permanents.slots().one_per_stack().sorted(|slot| slot) {
         let source = s.object_ref(slot);
         let controller = s.derived(slot).controller;
         for (index, ability) in s.abilities(t, slot) {

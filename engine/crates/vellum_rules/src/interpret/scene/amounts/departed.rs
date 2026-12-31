@@ -138,7 +138,7 @@ impl<L: Layout> Scene<'_, L> {
         if accepted.is_empty() {
             return 0;
         }
-        self.s.count_objects(accepted).to_i64() - 1
+        self.s.each_token(accepted).count().to_i64() - 1
     }
 
     /// While the source remains, count at resolution. Once it leaves, even an Aura
@@ -159,7 +159,7 @@ impl<L: Layout> Scene<'_, L> {
         {
             self.s.each_other_token(slots, source.slot).count().to_i64()
         } else {
-            self.s.count_objects(slots).to_i64()
+            self.s.each_token(slots).count().to_i64()
         };
         let current = current.saturating_add(self.rest_of_triggering_stack(objects));
         if self.t.can(Capability::CarriesEntrants)

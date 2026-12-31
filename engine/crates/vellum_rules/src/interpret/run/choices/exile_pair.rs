@@ -39,7 +39,7 @@ pub(super) fn exile_pair<L: Layout>(
         let others = seconds & !Bitboard::single(slot);
         // A stack of like tokens can pay both halves with two of its tokens.
         let stacked =
-            seconds.contains(slot) && run.state().count_objects(Bitboard::single(slot)) > 1;
+            seconds.contains(slot) && run.state().each_token(Bitboard::single(slot)).count() > 1;
         if others.is_empty() && !stacked {
             firsts.remove(slot);
         }

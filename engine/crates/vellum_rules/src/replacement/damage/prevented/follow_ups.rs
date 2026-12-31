@@ -322,7 +322,7 @@ fn choose_sacrifices<L: Layout>(
     let theirs = (s.in_zone(Zone::Battlefield)).filter(|slot| s.controller(slot) == row.you);
     let mut able = crate::continuous::rule_change::sacrificable(s, game.table, theirs) & !*picked;
     let mut left = row.amount.to_u64();
-    if s.count_objects(able) <= left {
+    if s.each_token(able).count() <= left {
         *picked |= able;
         return Ok(());
     }

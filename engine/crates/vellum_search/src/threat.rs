@@ -24,7 +24,8 @@ pub fn threat<L: Layout>(values: &CardValues, obs: Observation<'_, L>, me: Seat,
         .filter_map(|&slot| obs.card(slot))
         .map(|card| f64::from(values.get(card).value))
         .sum();
-    let hand = f64::from(obs.zone(ZoneKey::Of(p, Zone::Hand)).count());
+    let hand = obs.zone(ZoneKey::Of(p, Zone::Hand));
+    let hand = f64::from(obs.shown().unstacked(hand).count());
     let life = obs.player(p).life().quantity_i64() as f64;
     let shown = obs.shown();
     let commander = shown.has_commanders()

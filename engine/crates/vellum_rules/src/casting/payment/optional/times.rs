@@ -41,7 +41,7 @@ pub(crate) fn may_give_up_times<L: Layout>(
                 .filter(|&slot| s.controller(slot) == player)
                 .collect()
         };
-        return if s.count_objects(held) < total {
+        return if s.each_token(held).count() < total {
             Ok(false)
         } else {
             Err(Full::here().into())

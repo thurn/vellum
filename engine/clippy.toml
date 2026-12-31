@@ -8,6 +8,13 @@
 # really means one printed face (the face being cast, the face a card enters with, a token's
 # definition) says why in an `#[allow(clippy::disallowed_methods, reason = "...")]`.
 #
+# In `Large` one slot can hold many identical tokens, so the `Bitboard` methods whose answer
+# differs between one token and many are listed: `count`, `several`, `at_least`, `sole`, `sum`,
+# `fold` and `sorted`. Code that counted a slot once, where the rule counts objects, was wrong
+# about a hundred times (docs/bugs.md). Each call says which it means with one of three words
+# (docs/engine-architecture.md, "Copy-on-write token stacks"). `filter`, `any`, `all`,
+# `contains`, `min` and `max` give the same answer for one token and many, so they stay.
+#
 # The `f64` functions that call the platform's C math library are listed too: Apple's and glibc's
 # differ in the last bit for some inputs, which made a seeded search play a different move on
 # macOS than on Linux. `vellum_search` uses `portable::exp` and `portable::ln` instead, which give
@@ -18,6 +25,13 @@
 # time. A `for` loop over one is refused everywhere by `iter_over_hash_type` (Cargo.toml). Keep a
 # `BTreeMap` or a sorted list where order can matter.
 disallowed-methods = [
+  { path = "vellum_kernel::bitboard::Bitboard::count", reason = "say which tokens this counts: `State::each_token` counts every token, `Bitboard::one_per_stack` counts a slot once on purpose, and `State::unstacked` claims that the zone holds no stack" },
+  { path = "vellum_kernel::bitboard::Bitboard::several", reason = "say which tokens this counts: `State::each_token` counts every token, `Bitboard::one_per_stack` counts a slot once on purpose, and `State::unstacked` claims that the zone holds no stack" },
+  { path = "vellum_kernel::bitboard::Bitboard::at_least", reason = "say which tokens this counts: `State::each_token` counts every token, `Bitboard::one_per_stack` counts a slot once on purpose, and `State::unstacked` claims that the zone holds no stack" },
+  { path = "vellum_kernel::bitboard::Bitboard::sole", reason = "say which tokens this counts: `State::each_token` counts every token, `Bitboard::one_per_stack` counts a slot once on purpose, and `State::unstacked` claims that the zone holds no stack" },
+  { path = "vellum_kernel::bitboard::Bitboard::sum", reason = "say which tokens this counts: `State::each_token` counts every token, `Bitboard::one_per_stack` counts a slot once on purpose, and `State::unstacked` claims that the zone holds no stack" },
+  { path = "vellum_kernel::bitboard::Bitboard::fold", reason = "say which tokens this counts: `State::each_token` counts every token, `Bitboard::one_per_stack` counts a slot once on purpose, and `State::unstacked` claims that the zone holds no stack" },
+  { path = "vellum_kernel::bitboard::Bitboard::sorted", reason = "say which tokens this counts: `State::each_token` counts every token, `Bitboard::one_per_stack` counts a slot once on purpose, and `State::unstacked` claims that the zone holds no stack" },
   { path = "vellum_card::definition::CardDef::face", reason = "ask a `State` query, which reads the characteristics the object's shape gives it, or allow this with the reason it means one printed face" },
   { path = "vellum_card::definition::CardDef::front", reason = "ask a `State` query, which reads the characteristics the object's shape gives it, or allow this with the reason it means the printed front face" },
   { path = "vellum_kernel::definition::Definition::face", reason = "ask a `State` query (`State::abilities`, `State::types`, ...), which gives a split card both halves off the stack, or allow this with the reason it means the face up alone" },

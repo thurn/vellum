@@ -15149,7 +15149,7 @@ was not found and fixed in the same session. Newest first.
   entire stack slot (`Bitboard::single(slot)`) and `after_free_substitutes`
   counted each stack as one object (`free.count()`), leaving no artifact tap
   options and no mana plan. `after_free_substitutes` and the no-mana branch now
-  use `State::count_objects`, and `object_options` simulates splitting one token
+  use `State::each_token`, and `object_options` simulates splitting one token
   off a stack with multiplicity above one so the remaining tokens stay available
   for the rest of the cost. Guard:
   `the_champion_keeps_to_its_work_in_a_four_seat_game` in `multiplayer.rs` in
@@ -15837,7 +15837,6 @@ was not found and fixed in the same session. Newest first.
   is paid for. Guard:
   `mana_for_spells_you_dont_own_does_not_offer_a_card_from_the_shared_graveyard`
   in `vellum_cards`.
-
 - A creature that entered with tribute counters was treated as if its controller
   had put them there, so Sigardian Paladin had trample and lifelink after an
   opponent paid tribute, and Iridescent Hornbeetle counted the counters. The
@@ -15894,7 +15893,6 @@ was not found and fixed in the same session. Newest first.
   `may_replace_token_entry` whether such a replacement can meet a token. Guard:
   `a_nontoken_entry_replacement_leaves_scute_swarm_triggers_batched` in
   `vellum_cards/tests/million_tokens.rs`.
-
 - **A token stack counted as one object outside combat.** In a `Large` game,
   identical tokens share one slot, and three places still read that slot as one
   token:
@@ -15909,8 +15907,7 @@ was not found and fixed in the same session. Newest first.
 
   Guard: `interpret/`, `stack/` and `continuous/` say how they count a stack,
   with `each_token`, `one_per_stack` or `unstacked`, and call none of the bare
-  `Bitboard` methods. The lint that refuses those methods is not on yet. The
-  tests are in `stacked_counts.rs` of `vellum_cards`.
+  `Bitboard` methods. The tests are in `stacked_counts.rs` of `vellum_cards`.
 
 - **A stack of tokens had no "another".** In the Large layout, which keeps
   identical tokens in one slot, three Cartel Aristocrat tokens could not
@@ -15920,3 +15917,16 @@ was not found and fixed in the same session. Newest first.
   twins. They now leave out one token (`State::others` and
   `State::each_other_token`). Guard: the `alike_others` scenarios in
   `vellum_cards`; no type stops code that removes a source's slot from a set.
+- **A counter meant for one creature went on every token of a stack.** In a
+  `Large` game, Sheltering Ancient's cumulative upkeep ("Put a +1/+1 counter on
+  a creature an opponent controls") gave the counter to all of an opponent's
+  identical tokens, because `pay_action_once` in
+  `vellum_rules/src/keywords/cumulative_upkeep.rs` picked a slot and never split
+  one token off it. The AI also read a stack of lands as one land when it asked
+  whether a land in hand was spare or scarce. And it read a stack of untapped
+  creatures as one blocker, and a stack of an opponent's creatures as one
+  attacker, when it decided whether to saddle or station. Guard:
+  `engine/clippy.toml` now refuses the `Bitboard` methods that count a stack as
+  one slot, in `vellum_rules` and `vellum_search`. The lint sees counts, not
+  picks, so `a_counter_put_on_a_creature_goes_to_one_token_of_a_stack` in
+  `stacked_counts.rs` covers the missing split.

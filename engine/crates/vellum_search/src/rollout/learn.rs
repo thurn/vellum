@@ -15,7 +15,7 @@ use super::Pick;
 use super::policy::Policy;
 
 /// The lands on the battlefield at which a land in hand is spare.
-const SPARE_AT: u32 = 4;
+const SPARE_AT: u64 = 4;
 
 impl<L: Layout> Policy<'_, L> {
     /// The answer to a [`Purpose::Learn`] choice: the Lesson, else the discard when a land in
@@ -24,8 +24,9 @@ impl<L: Layout> Policy<'_, L> {
     /// [`Purpose::Learn`]: vellum_engine::card::Purpose::Learn
     pub(super) fn learn(&self, d: &Decision<L>, pick: &mut Pick<'_, '_>) -> Choice {
         let mine = |zone| self.obs.zone(ZoneKey::Of(self.me, zone));
-        let spare = mine(Zone::Hand).filter(|s| self.is_land(s)).count() > 0
-            && mine(Zone::Battlefield).filter(|s| self.is_land(s)).count() >= SPARE_AT;
+        let lands = |zone| mine(zone).filter(|s| self.is_land(s));
+        let spare = !lands(Zone::Hand).is_empty()
+            && (self.obs.shown().each_token(lands(Zone::Battlefield))).count() >= SPARE_AT;
         pick.choose_fixed(d, |c| match c.option() {
             Some(Opt::Number(n)) => match n.to_u8_saturating() {
                 Purpose::LEARN_LESSON => Some(2),

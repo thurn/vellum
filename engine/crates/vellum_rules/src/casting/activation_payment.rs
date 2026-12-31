@@ -540,7 +540,7 @@ impl<L: Layout> ActivationPayment<L> {
                     let sacrifice = CostAction::Sacrifice;
                     let able =
                         parts::candidates_through(s, t, player, source, sacrifice, chosen, words);
-                    s.count_objects(able) >= self.x
+                    s.each_token(able).count() >= self.x
                 }
                 ChosenRemoval::Sacrifice(chosen) => {
                     let chosen = Chosen {
@@ -628,7 +628,7 @@ impl<L: Layout> ActivationPayment<L> {
             // X was announced, so a mana ability may not take one of the last X cards.
             if chosen.measure == Measure::ExactlyX {
                 let able = parts::candidates_through(s, t, player, source, action, chosen, words);
-                return s.count_objects(able) >= self.x;
+                return s.each_token(able).count() >= self.x;
             }
             parts::payable_through(s, t, player, source, action, chosen, words)
         })

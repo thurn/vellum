@@ -55,10 +55,9 @@ impl<L: Layout> Expert<'_, L> {
     )]
     fn counter_score(&self, top: &StackEntry<L>, slot: L::Slot, face: FaceIx) -> i32 {
         let threat = self.threat(top);
-        let spare = self
-            .hand(self.me())
-            .at_least(2, |slot| self.counter_cost(slot).is_some());
-        let last_card = self.hand(self.opp()).count() <= 1;
+        let held = self.obs().shown().unstacked(self.hand(self.me()));
+        let spare = held.at_least(2, |slot| self.counter_cost(slot).is_some());
+        let last_card = self.hand_size(self.opp()) <= 1;
         let min = if spare || last_card {
             COUNTER_SPARE
         } else {
@@ -142,8 +141,8 @@ impl<L: Layout> Expert<'_, L> {
             v = v.max(JACE_WINS);
         }
         if self.p.values.get(e.card()).wheel {
-            let theirs = self.hand(self.opp()).count() as i32;
-            let ours = self.hand(self.me()).count() as i32;
+            let theirs = self.hand_size(self.opp()) as i32;
+            let ours = self.hand_size(self.me()) as i32;
             // Each player draws seven: they gain 7 - theirs, we 7 - ours.
             v = 20 * (ours - theirs);
             if def.name == names::TIME_SPIRAL {

@@ -183,16 +183,14 @@ impl<L: Layout> Expert<'_, L> {
             })
             .map(|s| usize::try_from(self.obs().shown().multiplicity(s)).unwrap_or(usize::MAX))
             .fold(0usize, usize::saturating_add);
-        let costs = self
-            .hand(self.me())
-            .filter(|slot| {
-                self.name(slot)
-                    .is_some_and(|name| name != names::OUST && REMOVAL.contains(&name))
-            })
-            .sorted(|slot| {
-                let card = self.obs().card(slot).expect("the named card in our hand");
-                i32::from(self.p.t.def(card).front().cost.mana_value())
-            });
+        let removal = self.hand(self.me()).filter(|slot| {
+            self.name(slot)
+                .is_some_and(|name| name != names::OUST && REMOVAL.contains(&name))
+        });
+        let costs = self.obs().shown().unstacked(removal).sorted(|slot| {
+            let card = self.obs().card(slot).expect("the named card in our hand");
+            i32::from(self.p.t.def(card).front().cost.mana_value())
+        });
         let mut mana = self.mana(self.me());
         let spells = costs
             .iter()

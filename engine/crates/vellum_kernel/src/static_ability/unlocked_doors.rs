@@ -19,7 +19,7 @@ impl<L: Layout> State<L> {
     /// [CR 709.5c]: https://yawgatog.com/resources/magic-rules/#R7095c
     #[must_use]
     pub fn unlocked_doors(&self, t: &GameTable, slots: Bitboard<L::Slot>) -> u64 {
-        self.sum_objects(slots, |slot| {
+        self.each_token(slots).sum(|slot| {
             self.room_face(t, slot).map_or(0, |up| {
                 let unlocked = Door::BOTH.iter().filter(|door| door.is_unlocked(up));
                 unlocked.map(|_| 1).sum()

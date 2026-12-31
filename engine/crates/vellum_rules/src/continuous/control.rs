@@ -362,7 +362,7 @@ pub(crate) fn exchange_chosen<L: Layout>(
         run.scene().passing(theirs, among)
     };
     let (ours, theirs) = (pool_of(first), pool_of(second));
-    let most = (run.state().count_objects(ours)).min(run.state().count_objects(theirs));
+    let most = (run.state().each_token(ours).count()).min(run.state().each_token(theirs).count());
     let most = u32::try_from(most).unwrap_or(u32::MAX);
     if most == 0 {
         return Ok(Outcome::NOTHING);

@@ -419,7 +419,7 @@ fn shed(others: &[&'static str], counters: u8, amount: u8) -> (Game, Slot, u8, u
 fn spirits(g: &Game) -> u64 {
     let spirits = (g.s.in_zone(Zone::Battlefield))
         .filter(|slot| g.s.controller(slot) == g.me && g.s.name(&g.t, slot) == SPIRIT.name);
-    g.s.count_objects(spirits)
+    g.s.each_token(spirits).count()
 }
 
 #[test]

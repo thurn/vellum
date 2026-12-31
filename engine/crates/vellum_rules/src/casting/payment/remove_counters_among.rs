@@ -50,7 +50,8 @@ pub(super) fn may_remove<L: Layout>(
     };
     let total = |game: &Game<'_, L>, able: Bitboard<L::Slot>| -> u64 {
         game.state
-            .sum_objects(able, |slot| any::on(&*game.state, slot, Some(kind)))
+            .each_token(able)
+            .sum(|slot| any::on(&*game.state, slot, Some(kind)))
     };
     let able = among(game);
     if total(game, able) < u64::from(count) {

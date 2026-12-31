@@ -49,8 +49,8 @@ impl<L: Layout> Outcome<L> {
     /// The outcome of an instruction that acted on `objects`, counting any stacked tokens by
     /// their multiplicity in `s`.
     pub(crate) fn acted_on(s: &State<L>, objects: Bitboard<L::Slot>) -> Outcome<L> {
-        let count =
-            i64::try_from(s.count_objects(objects)).expect("count_objects caps at i64::MAX");
+        let count = i64::try_from(s.each_token(objects).count())
+            .expect("a token count is at most i64::MAX");
         Outcome {
             objects,
             number: L::Count::try_from_i64(count).expect("a layout's slot count fits in its Count"),

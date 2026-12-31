@@ -594,5 +594,5 @@ fn left_to_pick<L: Layout>(
         able
     };
     every &= !step(c).chosen;
-    u16::try_from(s.count_objects(every)).unwrap_or(u16::MAX)
+    u16::try_from(s.each_token(every).count()).unwrap_or(u16::MAX)
 }

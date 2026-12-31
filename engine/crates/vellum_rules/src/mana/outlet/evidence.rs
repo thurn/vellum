@@ -26,7 +26,7 @@ pub(in crate::mana) fn enough<L: Layout>(
 ) -> bool {
     match evidence_taken(chosen) {
         Some(n) => total_payable(s, t, able, Total::ManaValue(n)),
-        None => s.count_objects(able) >= outlet_takes(chosen).into(),
+        None => s.each_token(able).count() >= outlet_takes(chosen).into(),
     }
 }
 

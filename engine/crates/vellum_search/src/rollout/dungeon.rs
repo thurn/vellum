@@ -65,6 +65,7 @@ pub(super) fn keep_venturer<L: Layout>(
         && obs.player(decision.player).life() > L::Life::from(2u8)
         && decision
             .about
+            .one_per_stack()
             .sole()
             .is_some_and(|slot| ventures(t, obs, slot))
 }
@@ -108,7 +109,12 @@ pub(super) fn choose<L: Layout>(
         let hand = obs.zone(ZoneKey::Of(player, Zone::Hand));
         let must_discard = matches!(room.body(), Behavior::Data(Effect::Sequence(effects))
             if effects.iter().any(|effect| matches!(effect, Effect::Discard { .. })));
-        let costs_venturer = must_discard && hand.sole().is_some_and(|slot| ventures(t, obs, slot));
+        let costs_venturer = must_discard
+            && obs
+                .shown()
+                .unstacked(hand)
+                .sole()
+                .is_some_and(|slot| ventures(t, obs, slot));
         let makes_tokens = matches!(room.body(), Behavior::Data(Effect::CreateTokens { .. }));
         Some(
             i32::from(drains_opponents(room)) * 64 + i32::from(makes_tokens)

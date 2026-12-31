@@ -115,7 +115,7 @@ pub(super) fn attack_trigger<L: Layout>(
         // [CR 506.5]: https://yawgatog.com/resources/magic-rules/#R5065
         // [CR 702.83b]: https://yawgatog.com/resources/magic-rules/#R70283b
         AttackTrigger::AttacksWith(declared)
-            if whose(player) && declared.admits(s.count_objects(attackers)) =>
+            if whose(player) && declared.admits(s.each_token(attackers).count()) =>
         {
             let host = match trigger.subject {
                 Subject::AttachedTo => subject.attached_host(),
@@ -787,7 +787,8 @@ fn matching_attackers<L: Layout>(
     words: &impl Fn() -> Words,
 ) -> u64 {
     let (s, words) = (subject.state, words());
-    s.count_objects(attackers.filter(|it| filter.matches(s, subject.table, it, you, &words)))
+    s.each_token(attackers.filter(|it| filter.matches(s, subject.table, it, you, &words)))
+        .count()
 }
 
 /// Whether `host` is attacking a player and one of `others` is attacking a different one, each
@@ -829,7 +830,7 @@ fn has_other_attacker<L: Layout>(
 ) -> bool {
     let s = subject.state;
     let mut others = attackers;
-    if s.count_objects(Bitboard::single(host)) <= 1 {
+    if s.each_token(Bitboard::single(host)).count() <= 1 {
         others.remove(host);
     }
     if others.is_empty() {

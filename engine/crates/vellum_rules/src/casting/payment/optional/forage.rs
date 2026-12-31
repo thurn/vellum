@@ -95,7 +95,7 @@ pub(super) fn may_forage<L: Layout>(
     }
     let mut list: L::Queue<Opt<L>, OPTIONS> = Default::default();
     for ((index, &(.., n)), &objects) in (0u8..).zip(&ways).zip(&able) {
-        if game.state.count_objects(objects) >= u64::from(n) {
+        if game.state.each_token(objects).count() >= u64::from(n) {
             list.push(Opt::Number(L::Count::from(index)))?;
         }
     }

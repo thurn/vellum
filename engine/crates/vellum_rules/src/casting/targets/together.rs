@@ -58,7 +58,7 @@ pub(super) fn most_sharing<L: Layout>(
 ) -> u64 {
     let mut most = 0;
     each_sharing_group(s, t, quality, objects, std::iter::empty(), |group| {
-        most = most.max(s.count_objects(group));
+        most = most.max(s.each_token(group).count());
     });
     most
 }
@@ -106,7 +106,7 @@ pub(super) fn most_equal<L: Layout>(
     for slot in objects.one_per_stack().sorted(|slot| slot) {
         let value = s.filter_stat(t, slot, stat);
         let group = objects.filter(|other| s.filter_stat(t, other, stat) == value);
-        most = most.max(s.count_objects(group));
+        most = most.max(s.each_token(group).count());
     }
     most
 }
@@ -439,7 +439,7 @@ pub(super) fn announce<L: Layout>(
             set.objects,
             chosen().filter_map(Target::as_object),
             |group| {
-                if s.count_objects(group) >= left.into() {
+                if s.each_token(group).count() >= left.into() {
                     found |= group;
                 }
             },
@@ -454,7 +454,7 @@ pub(super) fn announce<L: Layout>(
         let mut found = Bitboard::EMPTY;
         let chosen = chosen().filter_map(Target::as_object);
         each_equal_group(s, t, stat, set.objects, chosen, |group| {
-            if s.count_objects(group) >= left.into() {
+            if s.each_token(group).count() >= left.into() {
                 found |= group;
             }
         });

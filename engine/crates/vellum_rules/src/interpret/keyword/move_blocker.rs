@@ -93,7 +93,7 @@ fn room_for_one_more<L: Layout>(s: &State<L>, t: &GameTable, attacker: L::Slot) 
     let blockers = (s.battlefield().iter().copied())
         .filter(|&slot| s.object(slot).blocks(attacker))
         .collect();
-    let after = s.count_objects(blockers) + 1;
+    let after = s.each_token(blockers).count() + 1;
     let (least, most) = combat_rules::blocker_bounds(s, t, attacker);
     let menace = s.derived(attacker).keywords.contains(Keywords::MENACE);
     let least = if menace { least.max(2) } else { least };

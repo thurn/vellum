@@ -173,7 +173,7 @@ pub(in crate::casting::payment) fn may_give_up<L: Layout>(
         controlled_by(run, player, chosen)
     };
     let (game, resolution) = run.resolving();
-    if game.state.count_objects(able) < u64::from(n) {
+    if game.state.each_token(able).count() < u64::from(n) {
         return Ok(Outcome::NOTHING);
     }
     let mut picked = Bitboard::EMPTY;
@@ -252,7 +252,7 @@ fn may_sacrifice_power<L: Layout>(
         }
         let prompt = Prompt::new(Purpose::SacrificeByPower)
             .count(u16::from(n))
-            .most(u16::try_from(s.count_objects(left)).unwrap_or(u16::MAX));
+            .most(u16::try_from(s.each_token(left).count()).unwrap_or(u16::MAX));
         let mut list = choices::pick_options(game, offered)?;
         if picked.is_empty() || total >= needed {
             list.push(Opt::Done)?;

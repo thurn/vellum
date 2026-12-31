@@ -622,7 +622,7 @@ fn legend_rule_on_one_million_legendary_tokens_and_reclaim_tokens() {
     // and CR 704.5d reclaimed the off-battlefield token stack and cleared `stacked`.
     let bf = s.in_zone(Zone::Battlefield);
     assert_eq!(bf, Bitboard::single(stack));
-    assert_eq!(s.count_objects(bf), 1);
+    assert_eq!(s.each_token(bf).count(), 1);
     assert_eq!(s.multiplicity(stack), 1);
     assert!(!s.has_stacks());
     assert_eq!(graveyard_moves, 1);
@@ -710,7 +710,7 @@ fn up_to_three_are_chosen_from_one_stack_of_tokens() {
     let tapped = s
         .in_zone(Zone::Battlefield)
         .filter(|slot| s.object(slot).is_tapped());
-    assert_eq!((picks, s.count_objects(tapped)), (3, 3));
+    assert_eq!((picks, s.each_token(tapped).count()), (3, 3));
 }
 
 /// "{0}: You may sacrifice a creature", as an exploit ability has it, and "Whenever another

@@ -706,7 +706,7 @@ pub(crate) fn reflexive<L: Layout>(
             let matching = run
                 .scene()
                 .objects(Objects::Matching(&Objects::Those, filter));
-            run.state().count_objects(matching)
+            run.state().each_token(matching).count()
         }
         // Once for each counter the instruction before put (see CR 603.12a).
         Some(Condition::DidEach) => {

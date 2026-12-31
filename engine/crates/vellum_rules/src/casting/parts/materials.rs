@@ -95,7 +95,7 @@ pub(crate) fn materials_payable<L: Layout>(
     let (Measure::Count(n) | Measure::AtLeast(n)) = chosen.measure else {
         unreachable!("the card table refuses materials of another measure");
     };
-    s.count_objects(able) >= u64::from(n)
+    s.each_token(able).count() >= u64::from(n)
 }
 
 /// The objects that may stand for each kind of materials that are one of each of several kinds
@@ -184,7 +184,7 @@ impl<L: Layout> Kinds<L> {
                 }
             }
             let kinds = set.count_ones();
-            s.count_objects(within) >= u64::from(kinds)
+            s.each_token(within).count() >= u64::from(kinds)
                 && u64::from((picked & !outside).one_per_stack().count()) <= u64::from(kinds)
         })
     }

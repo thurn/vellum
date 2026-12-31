@@ -328,7 +328,7 @@ fn tokens_that_are_alike_are_divided_between_the_piles() {
         };
         take(1);
         take(2);
-        let tokens = g.s.count_objects(g.s.in_zone(Zone::Battlefield));
+        let tokens = g.s.each_token(g.s.in_zone(Zone::Battlefield)).count();
         assert_eq!(tokens, left, "pile {chosen}");
         g.settled();
     }

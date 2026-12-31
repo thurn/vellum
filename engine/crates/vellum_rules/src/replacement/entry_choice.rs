@@ -306,7 +306,8 @@ pub(crate) fn for_each<L: Layout>(
             Candidates::<L>::extend_options(&mut options, collapse(s, left), |out, p| {
                 out.push(Opt::Object(p))
             })?;
-            let most = (s.count_objects(able) - u64::from(taken)).min(u64::from(limit - taken));
+            let most =
+                (s.each_token(able).count() - u64::from(taken)).min(u64::from(limit - taken));
             let most = u16::try_from(most).unwrap_or(u16::MAX);
             let d = Decision::options(player, DecisionKind::ChooseUpTo, options, prompt.most(most))
                 .about(about);

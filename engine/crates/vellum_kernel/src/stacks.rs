@@ -306,18 +306,6 @@ impl<L: Layout> State<L> {
         self.object(slot).multiplicity.get()
     }
 
-    /// Total number of objects represented by `slots` ([`EachToken::count`]).
-    #[inline]
-    pub fn count_objects(&self, slots: Bitboard<L::Slot>) -> u64 {
-        self.each_token(slots).count()
-    }
-
-    /// Saturating sum of `f` over every object represented by `slots` ([`EachToken::sum`]).
-    #[inline]
-    pub fn sum_objects(&self, slots: Bitboard<L::Slot>, f: impl Fn(L::Slot) -> u64) -> u64 {
-        self.each_token(slots).sum(f)
-    }
-
     /// Creates a token stack of `count` identical tokens in `slot` (still in [`Zone::Nowhere`],
     /// ready to be moved to the battlefield with [`State::move_object`]).
     ///

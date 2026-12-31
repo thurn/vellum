@@ -143,9 +143,8 @@ fn of_type<L: Layout>(
 ) -> u64 {
     let words = printed_on(s, itself, None);
     let objects = domain(s, t, spec, you, itself, None).objects;
-    s.count_objects(
-        objects.filter(|slot| (spec.filter).matches_wide(s, t, slot, you, &words, chosen)),
-    )
+    s.each_token(objects.filter(|slot| (spec.filter).matches_wide(s, t, slot, you, &words, chosen)))
+        .count()
 }
 
 /// Each type to try for the spell `itself`, where its caster has yet to choose one for a target of

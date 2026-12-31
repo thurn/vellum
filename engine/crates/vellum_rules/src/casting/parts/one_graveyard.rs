@@ -25,7 +25,7 @@ fn beside<L: Layout>(s: &State<L>, able: Bitboard<L::Slot>, slot: L::Slot) -> Bi
 #[cold]
 #[inline(never)]
 pub(super) fn payable<L: Layout>(s: &State<L>, able: Bitboard<L::Slot>, n: u8) -> bool {
-    able.any(|slot| s.count_objects(beside(s, able, slot)) >= u64::from(n))
+    able.any(|slot| s.each_token(beside(s, able, slot)).count() >= u64::from(n))
 }
 
 /// The cards of `able` that may be picked next, with `picked` taken already and `left` still to
@@ -41,6 +41,6 @@ pub(super) fn next<L: Layout>(
 ) -> Bitboard<L::Slot> {
     match picked.min(|slot| slot) {
         Some(first) => beside(s, able, first) & !picked,
-        None => able.filter(|slot| s.count_objects(beside(s, able, slot)) >= u64::from(left)),
+        None => able.filter(|slot| s.each_token(beside(s, able, slot)).count() >= u64::from(left)),
     }
 }

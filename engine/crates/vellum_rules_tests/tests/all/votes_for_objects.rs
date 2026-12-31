@@ -157,7 +157,7 @@ fn their_creatures(g: &Game) -> u64 {
         g.s.controller(slot) == g.them
             && ![LAND.name, JUDGE.name, MUSTER.name].contains(&g.s.definition_name(&g.t, slot))
     });
-    g.s.count_objects(theirs)
+    g.s.each_token(theirs).count()
 }
 
 #[test]

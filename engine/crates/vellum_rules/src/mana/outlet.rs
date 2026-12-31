@@ -265,7 +265,7 @@ fn pick_outlet<L: Layout>(
                     FirstColors::NONE,
                 );
             }
-            s.count_objects(left) == u64::from(takes - paid.one_per_stack().count())
+            s.each_token(left).count() == u64::from(takes - paid.one_per_stack().count())
         } else {
             false
         };

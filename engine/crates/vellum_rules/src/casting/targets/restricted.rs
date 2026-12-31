@@ -241,7 +241,9 @@ fn controls_all<L: Layout>(
     player: Seat,
     needed: u64,
 ) -> bool {
-    s.count_objects(others.filter(|other| s.controller(other) == player)) >= needed
+    s.each_token(others.filter(|other| s.controller(other) == player))
+        .count()
+        >= needed
 }
 
 /// Whether `others`, the options of `spec`, has a permanent that `spec` can choose once the
@@ -822,7 +824,7 @@ pub(in crate::casting) fn most<L: Layout>(
         || spec.follows().is_some()
     {
         // Each token of a stack is a target of its own.
-        return s.count_objects(set.objects);
+        return s.each_token(set.objects).count();
     }
     if spec.same_owner {
         let most = (set.objects.one_per_stack().sorted(|slot| slot).into_iter())
@@ -845,7 +847,8 @@ pub(in crate::casting) fn most<L: Layout>(
             .any(|slot| s.controller_or_owner(slot).is_none())
         {
             return s
-                .count_objects(set.objects)
+                .each_token(set.objects)
+                .count()
                 .min(u64::from(s.players().count()));
         }
     }

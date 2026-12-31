@@ -355,10 +355,17 @@ object in a slot:
     records how many identical tokens a slot represents, and
     `Layout::StackedMask` (`Bitboard<LargeSlot>`) tracks which slots have
     multiplicity above 1, so that counting tokens costs one test more than
-    counting slots while none is stacked. Code says how it counts a set of
-    slots: `State::each_token` counts every token, `Bitboard::one_per_stack`
-    counts a slot once on purpose, and `State::unstacked` claims that there is
-    no stack, which a debug build checks.
+    counting slots while none is stacked. Code in `vellum_rules` and
+    `vellum_search` says which tokens it means, because Clippy refuses the bare
+    `Bitboard` methods there (`engine/clippy.toml`):
+    - `State::each_token`: every token counts. Use it wherever a rule or an
+      estimate counts or adds up creatures, permanents or tokens, and when in
+      doubt.
+    - `Bitboard::one_per_stack`: a slot counts once, on purpose. Use it where
+      the code changes a whole stack alike, asks a question with the same answer
+      for one token as for many, or splits one token off before changing it.
+    - `State::unstacked`: cards in a zone that never holds a stack, such as a
+      hand, a library or a graveyard. A debug build checks this.
   - The `can_stack` predicate (`zones/tokens/stack.rs`) is always `false` in
     `Small`. In `Large`, plain, keyword, activated, triggered, and self-only
     static (`Objects::This`) tokens stack; tokens with non-self layer static

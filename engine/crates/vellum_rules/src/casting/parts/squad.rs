@@ -284,7 +284,7 @@ impl<'a, L: Layout> SquadPay<'a, L> {
             return Ok(counters >= u64::from(left));
         }
         let able = self.able(s) & !picked & !failed;
-        if s.count_objects(able) < u64::from(left) {
+        if s.each_token(able).count() < u64::from(left) {
             return Ok(false);
         }
         if !self.shares(s) {
@@ -386,8 +386,8 @@ pub(in crate::casting) fn max_repetitions<L: Layout>(
                 continue;
             }
             let able = squad.able(s);
-            let mut most =
-                (s.count_objects(able) / u64::from(each)).min(u64::from(u8::MAX) / u64::from(each));
+            let mut most = (s.each_token(able).count() / u64::from(each))
+                .min(u64::from(u8::MAX) / u64::from(each));
             if most > 0
                 && splice::cost_parts(s, t, object.slot, face, costs)
                     .next()

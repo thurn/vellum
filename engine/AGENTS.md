@@ -110,7 +110,10 @@ Each of these checks explains itself when it fails.
   through `CardDef::face`, `CardDef::front`, `Definition::face` or
   `Copiable::face`. A call that really means one printed face (the face being
   cast, the face a card enters with, a token's definition) carries
-  `#[allow(clippy::disallowed_methods, reason = "...")]` on its function.
+  `#[allow(clippy::disallowed_methods, reason = "...")]` on its function. The
+  same lint refuses the `Bitboard` methods that count a token stack as one slot
+  (`docs/engine-architecture.md`, "Copy-on-write token stacks"). An allow hides
+  both kinds of call, so check its function for a bare count.
 
 ## Keeping the engine quick to compile
 

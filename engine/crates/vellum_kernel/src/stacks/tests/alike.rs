@@ -257,7 +257,7 @@ fn tokens_merge_only_when_one_permanent_holds_their_effects() {
         merge(&mut s);
         let mine = s.zone(ZoneKey::Of(Seat::P0, Zone::Battlefield));
         assert_eq!(mine.count(), left, "two holders: {two_holders}");
-        assert_eq!(s.count_objects(mine), 2);
+        assert_eq!(s.each_token(mine).count(), 2);
     }
 }
 

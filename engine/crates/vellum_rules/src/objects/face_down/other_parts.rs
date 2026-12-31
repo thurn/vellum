@@ -35,7 +35,8 @@ pub(super) fn other_parts_payable<L: Layout>(
             let Measure::Count(n) = chosen.measure else {
                 unreachable!("the card table refuses unsupported morph costs");
             };
-            s.count_objects(parts::outside_casting(s, t, player, slot, action, &chosen))
+            s.each_token(parts::outside_casting(s, t, player, slot, action, &chosen))
+                .count()
                 >= u64::from(n)
         }
         CostPart::This(_)

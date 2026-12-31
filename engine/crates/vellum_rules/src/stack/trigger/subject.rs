@@ -670,12 +670,12 @@ impl<L: Layout> MatchSubject<'_, L> {
                     .filter(|&slot| objects.contains(slot))
                     .map_or(0, |slot| {
                         objects.remove(slot);
-                        self.state.count_objects(Bitboard::single(slot))
+                        self.state.each_token(Bitboard::single(slot)).count()
                     });
                 let others = self.state.permanents_in(objects).slots().filter(|slot| {
                     filter.matches(self.state, self.table, slot, self.controller, words)
                 });
-                return this + self.state.count_objects(others);
+                return this + self.state.each_token(others).count();
             }
             Subject::This
             | Subject::AttachedTo
@@ -688,7 +688,7 @@ impl<L: Layout> MatchSubject<'_, L> {
             self.state.permanents_in(objects).slots().filter(|slot| {
                 filter.matches(self.state, self.table, slot, self.controller, words)
             });
-        self.state.count_objects(matching)
+        self.state.each_token(matching).count()
     }
 }
 

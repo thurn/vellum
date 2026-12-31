@@ -209,7 +209,7 @@ fn possible<L: Layout>(
         for player in run.in_turn_order(players) {
             let count = run.count_for(player, count)?;
             let able = crate::actions::sacrifice::candidates(run, player, filter, other);
-            if run.state().count_objects(able) < u64::from(count) {
+            if run.state().each_token(able).count() < u64::from(count) {
                 return Ok(false);
             }
         }

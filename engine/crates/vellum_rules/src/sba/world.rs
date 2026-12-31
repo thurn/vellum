@@ -80,11 +80,11 @@ pub(super) fn superseded<L: Layout>(
 ) -> Result<(), Full> {
     let worlds = worlds(s);
     s.rank_worlds(worlds)?;
-    if s.count_objects(worlds) < 2 {
+    if s.each_token(worlds).count() < 2 {
         return Ok(());
     }
     let newest = s.newest_worlds(worlds);
-    let kept = if s.count_objects(newest) == 1 {
+    let kept = if s.each_token(newest).count() == 1 {
         newest
     } else {
         Bitboard::EMPTY

@@ -186,7 +186,7 @@ pub(crate) fn decision<L: Layout>(
     list.push(Opt::Done)?;
     let left = crate::engine::collapse(s, all & !kept);
     Candidates::<L>::extend_options(&mut list, left, |out, slot| out.push(Opt::Object(slot)))?;
-    let most = u16::try_from(s.count_objects(all)).unwrap_or(u16::MAX);
+    let most = u16::try_from(s.each_token(all).count()).unwrap_or(u16::MAX);
     let prompt = Prompt::new(Purpose::KeepTapped).most(most);
     Ok(Decision::options(
         player,

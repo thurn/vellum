@@ -61,7 +61,7 @@ const LIBRARY_SHORT: usize = 5;
 pub fn features<L: Layout>(s: &State<L>, format: Format, values: &CardValues, p: Seat) -> Features {
     let mut f = [0.0; FEATURES];
     f[0] = life(s, format, p).clamp(-10, 40) as f64;
-    let hand = s.zone(ZoneKey::Of(p, Zone::Hand));
+    let hand = s.unstacked(s.zone(ZoneKey::Of(p, Zone::Hand)));
     f[1] = f64::from(hand.count());
     f[2] = hand.sum(|slot| f64::from(values.of(s.definition(slot).key()).value));
     for &slot in s.battlefield() {

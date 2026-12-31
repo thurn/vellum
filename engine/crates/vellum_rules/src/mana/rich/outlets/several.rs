@@ -192,7 +192,7 @@ impl<L: Layout> Search<'_, L> {
             {
                 let mut next = taken;
                 next.insert(slot);
-                let held = self.s.count_objects(Bitboard::single(slot));
+                let held = self.s.each_token(Bitboard::single(slot)).count();
                 open.push((next, left.saturating_sub(held)));
             }
         }

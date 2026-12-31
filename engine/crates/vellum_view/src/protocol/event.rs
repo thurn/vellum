@@ -693,7 +693,7 @@ fn game_event<L: Layout>(t: &GameTable, obs: Observation<'_, L>, e: &Event<L>) -
         Event::TokensCreated { controller, tokens } => GameEvent::TokensCreated {
             controller: side(controller),
             tokens: slots(crate::protocol::slots_by_id(tokens)),
-            count: obs.shown().count_objects(tokens),
+            count: obs.shown().each_token(tokens).count(),
         },
         Event::Cast {
             spell, controller, ..

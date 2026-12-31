@@ -52,7 +52,8 @@ impl<L: Layout> Scene<'_, L> {
         self.players(players)
             .in_seat_order()
             .fold(0i64, |acc, player| {
-                let count = i64::try_from(self.s.count_objects(theirs(player))).unwrap_or(i64::MAX);
+                let count =
+                    i64::try_from(self.s.each_token(theirs(player)).count()).unwrap_or(i64::MAX);
                 acc.saturating_add(count)
             })
     }

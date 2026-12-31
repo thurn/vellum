@@ -61,7 +61,8 @@ pub(super) fn total<L: Layout>(
     among: Bitboard<L::Slot>,
     kind: Option<CounterKind>,
 ) -> u64 {
-    s.sum_objects(among, |slot| any::removable(s, t, slot, kind))
+    s.each_token(among)
+        .sum(|slot| any::removable(s, t, slot, kind))
 }
 
 /// The largest X that `able`, the permanents or cards that could pay it, allow for a part that
@@ -90,7 +91,7 @@ pub(in crate::casting) fn most_x<L: Layout>(
             most.max().unwrap_or(0).min(u64::from(u8::MAX))
         }
         Some(Taken { kind, .. }) => total(s, t, able, kind).min(u64::from(u8::MAX)),
-        None => s.count_objects(able),
+        None => s.each_token(able).count(),
     }
 }
 

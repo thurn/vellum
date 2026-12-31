@@ -67,7 +67,7 @@ fn balance_permanents<L: Layout>(
     };
     let min_count = players
         .iter()
-        .map(|&player| run.state().count_objects(pool_of(run, player)))
+        .map(|&player| run.state().each_token(pool_of(run, player)).count())
         .min()
         .unwrap_or(0);
     let keep = u16::try_from(min_count).unwrap_or(u16::MAX);
@@ -75,7 +75,7 @@ fn balance_permanents<L: Layout>(
     let mut to_sacrifice = Bitboard::EMPTY;
     for player in players {
         let pool = pool_of(run, player);
-        let total = run.state().count_objects(pool);
+        let total = run.state().each_token(pool).count();
         if total <= min_count {
             continue;
         }

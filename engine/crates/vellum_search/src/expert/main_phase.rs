@@ -137,7 +137,7 @@ impl<L: Layout> Expert<'_, L> {
         // Our last card waits for Jace, Vryn's Prodigy's loot after combat, which would
         // otherwise have to discard the card it draws; then below the loot, but still played if
         // he does not loot.
-        if self.hand(me).count() == 1 && self.can_loot() {
+        if self.hand_size(me) == 1 && self.can_loot() {
             return if precombat { 0 } else { 40 };
         }
         let base = 1000;
@@ -325,7 +325,7 @@ impl<L: Layout> Expert<'_, L> {
         // and can answer nothing now; instants always wait.
         // A blocker we will need, or one cast into an empty hand, is worth casting now too.
         let instant = f.types.intersects(Types::INSTANT);
-        let now = !self.opp_can_counter() || self.dying() || self.hand(self.opp()).count() <= 1;
+        let now = !self.opp_can_counter() || self.dying() || self.hand_size(self.opp()) <= 1;
         if flash && !sorcery_only && (instant || !now) {
             return 0;
         }

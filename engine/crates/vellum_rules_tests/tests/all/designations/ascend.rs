@@ -166,7 +166,7 @@ fn ascend_counts_stacked_tokens_at_entry_and_copies_only_tokens_from_this_turn()
         .s
         .in_zone(Zone::Battlefield)
         .filter(|slot| game.s.definition_name(&game.t, slot) == CAT.name);
-    assert_eq!(game.s.count_objects(cats), 5);
+    assert_eq!(game.s.each_token(cats).count(), 5);
 }
 
 #[test]
@@ -190,7 +190,10 @@ fn ascend_precedes_state_based_actions_for_zero_toughness_and_the_legend_rule() 
             "{}",
             tenth.name
         );
-        assert_eq!(game.s.count_objects(game.s.in_zone(Zone::Battlefield)), 9);
+        assert_eq!(
+            game.s.each_token(game.s.in_zone(Zone::Battlefield)).count(),
+            9
+        );
     }
 }
 

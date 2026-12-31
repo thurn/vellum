@@ -124,7 +124,7 @@ fn unpreventable_damage_to_a_stack_is_redirected_one_token_after_another() {
     assert_eq!(life(&g, defender), 17);
     let left = g.s.zone(ZoneKey::Of(a, Zone::Battlefield));
     let soldiers = left.filter(|slot| g.s.definition_name(&g.t, slot) == SOLDIER.name);
-    assert_eq!(g.s.count_objects(soldiers).to_u64(), 1);
+    assert_eq!(g.s.each_token(soldiers).count().to_u64(), 1);
 }
 
 /// "The next time a creature of the chosen type would deal damage to you" is one of the tokens, whose

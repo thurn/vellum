@@ -556,7 +556,7 @@ pub(super) fn pay<L: Layout>(
         if gives.what.less == 0 {
             // The spell is copied for each of them, as for each time a replicate cost is paid.
             // Its mana is paid by now, so the count adds none.
-            c.replicates = L::Count::try_from_u64(s.count_objects(set)).ok_or(Full::here())?;
+            c.replicates = L::Count::try_from_u64(s.each_token(set).count()).ok_or(Full::here())?;
         }
         let (action, chosen) = (gives.what.action, gives.what.taking(1));
         parts::pay_with_all(s, t, sink, action, &chosen, c.player, set)?;

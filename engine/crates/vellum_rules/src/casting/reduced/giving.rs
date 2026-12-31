@@ -132,7 +132,7 @@ pub(in crate::casting) fn reduced_by_giving<L: Layout>(
     gives: Gives,
     chosen: Bitboard<L::Slot>,
 ) -> Result<Casting<L>, Full> {
-    let by = u64::from(gives.what.less).saturating_mul(s.count_objects(chosen));
+    let by = u64::from(gives.what.less).saturating_mul(s.each_token(chosen).count());
     let mut reduced = *c;
     reduced.activation_reduction = L::Mana::try_from_u64(by).ok_or(Full::here())?;
     Ok(reduced)
@@ -238,7 +238,7 @@ pub(in crate::casting) fn giving_decision<L: Layout>(
         Prompt::new(Purpose::Sacrifice).count(kind)
     };
     let most = if done {
-        u16::try_from(s.count_objects(left)).unwrap_or(u16::MAX)
+        u16::try_from(s.each_token(left).count()).unwrap_or(u16::MAX)
     } else {
         1
     };
@@ -267,7 +267,7 @@ pub(in crate::casting) fn giving_refusal<L: Layout>(
     let all = (gives.most(s, t, player, slot)).unwrap_or(Bitboard::EMPTY);
     let with = |chosen: Bitboard<L::Slot>| {
         tries(
-            Less::generic(u64::from(gives.what.less).saturating_mul(s.count_objects(chosen))),
+            Less::generic(u64::from(gives.what.less).saturating_mul(s.each_token(chosen).count())),
             gives.held(s, t, player, chosen),
         )
     };

@@ -642,7 +642,10 @@ fn target_one_and_two_tokens_from_one_million_stack() {
     let kill_two = put_card_in_zone(&t, &mut s, p0, &KILL_TWO_SPELL, Zone::Hand);
 
     create_tokens_via_rules(&t, &mut s, p0, &SOLDIER_TOKEN, 1_000_000);
-    assert_eq!(s.count_objects(s.in_zone(Zone::Battlefield)), 1_000_001);
+    assert_eq!(
+        s.each_token(s.in_zone(Zone::Battlefield)).count(),
+        1_000_001
+    );
 
     // Target 1 token from the stack and destroy it -> 999,999 remain in 1 slot.
     cast_and_resolve(&t, &mut s, kill_one);
@@ -777,7 +780,7 @@ fn coalesce_split_stacks_on_untap() {
     let creatures = creature_slots(&s);
     assert_eq!(creatures.len(), 4);
     assert_eq!(
-        s.count_objects(creatures.iter().copied().collect()),
+        s.each_token(creatures.iter().copied().collect()).count(),
         1_000_002
     );
 

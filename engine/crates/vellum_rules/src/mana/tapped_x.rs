@@ -115,7 +115,7 @@ fn pick<L: Layout>(
             out.push(Opt::Object(one))
         })?;
         let prompt = Prompt::new(Purpose::TapCost)
-            .most(u16::try_from(s.count_objects(left)).unwrap_or(u16::MAX));
+            .most(u16::try_from(s.each_token(left).count()).unwrap_or(u16::MAX));
         let d = Decision::options(player, DecisionKind::ChooseUpTo, options, prompt)
             .about(Bitboard::single(slot));
         let Some(Opt::Object(one)) = d.candidates.option(answer(s, sink, &d)?) else {

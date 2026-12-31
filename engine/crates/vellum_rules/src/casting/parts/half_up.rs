@@ -34,7 +34,7 @@ pub(super) fn of<L: Layout>(
     words: Words,
 ) -> u64 {
     let every = candidates_through(s, t, player, itself, CostAction::Choose, chosen, words);
-    s.count_objects(every).div_ceil(2)
+    s.each_token(every).count().div_ceil(2)
 }
 
 /// The half that casting `face` of the card in `slot` with `costs` would take of the permanents

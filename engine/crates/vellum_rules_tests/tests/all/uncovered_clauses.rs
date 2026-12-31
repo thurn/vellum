@@ -450,7 +450,7 @@ fn delay_for_player_next_turn_upkeep_carries_countered_controller() {
 
     g.main(them);
     let start_turn = g.s.turn().number();
-    let hand_len = |g: &Game, p: Seat| g.s.count_objects(g.s.zone(ZoneKey::Of(p, Zone::Hand)));
+    let hand_len = |g: &Game, p: Seat| g.s.each_token(g.s.zone(ZoneKey::Of(p, Zone::Hand))).count();
     let me_before = hand_len(&g, me);
     let them_before = hand_len(&g, them);
     g.pick(cast(elf));

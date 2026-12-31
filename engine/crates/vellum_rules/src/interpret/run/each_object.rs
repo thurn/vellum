@@ -244,7 +244,7 @@ impl<L: Layout> Run<'_, '_, L> {
             .into_iter()
             .map(|player| {
                 let theirs = objects.filter(|slot| self.state().controller(slot) == player);
-                let count = self.state().count_objects(theirs);
+                let count = self.state().each_token(theirs).count();
                 (player, theirs, u32::try_from(count).unwrap_or(u32::MAX))
             })
             .filter(|&(_, _, count)| count > 0)

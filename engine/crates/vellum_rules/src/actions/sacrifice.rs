@@ -102,7 +102,9 @@ pub(crate) fn carry_out<L: Layout>(
         // left, even when several cards make up a single permanent.
         let state = run.state();
         let stayed = slots & state.in_zone(Zone::Battlefield);
-        sacrificed.count = sacrificed.count.saturating_sub(state.count_objects(stayed));
+        sacrificed.count = sacrificed
+            .count
+            .saturating_sub(state.each_token(stayed).count());
         sacrificed
             .refs
             .retain(|&(object, _)| !state.is_current(object));
@@ -431,7 +433,7 @@ pub(crate) fn by_filters<L: Layout>(
             else {
                 continue;
             };
-            let slot = if state.count_objects(offered) == 1 {
+            let slot = if state.each_token(offered).count() == 1 {
                 first
             } else {
                 let (game, resolution) = run.resolving();
@@ -479,7 +481,7 @@ fn most_met<L: Layout>(
             }
         }
         let used = u64::from(taken.is_some_and(|slot| union.contains(slot)));
-        least.min((n - inside).saturating_add(state.count_objects(union) - used))
+        least.min((n - inside).saturating_add(state.each_token(union).count() - used))
     })
 }
 
@@ -514,7 +516,7 @@ fn choose_by_type<L: Layout>(
             (matching, total)
         },
     );
-    if game.state.count_objects(candidates) == u64::from(most) {
+    if game.state.each_token(candidates).count() == u64::from(most) {
         return Ok(candidates);
     }
     let mut matching = DistinctTypes::default();
@@ -765,7 +767,7 @@ pub(crate) fn keep_exactly<L: Layout>(
     pool: Bitboard<L::Slot>,
     count: u32,
 ) -> Result<Bitboard<L::Slot>, Stop> {
-    if game.state.count_objects(pool) <= u64::from(count) {
+    if game.state.each_token(pool).count() <= u64::from(count) {
         return Ok(pool);
     }
     let mut kept = Bitboard::EMPTY;
@@ -805,7 +807,7 @@ fn keep_by_power<L: Layout>(
         if offered.is_empty() {
             break;
         }
-        let most = u16::try_from(game.state.count_objects(offered)).unwrap_or(u16::MAX);
+        let most = u16::try_from(game.state.each_token(offered).count()).unwrap_or(u16::MAX);
         let prompt = Prompt::new(Purpose::KeepByPower)
             .count(u16::from(max))
             .most(most);

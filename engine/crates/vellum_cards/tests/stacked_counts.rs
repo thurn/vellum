@@ -6,8 +6,8 @@ use vellum_cards::names;
 use vellum_engine::card::Purpose;
 use vellum_engine::ids::Seat;
 use vellum_engine::{
-    Choice, Decision, DecisionKind, GameTable, Large, Opt, Replay, Scratch, State, Step, Zone,
-    apply, next,
+    Choice, Decision, DecisionKind, GameTable, Large, Opt, Replay, Scratch, State, Step, TurnStep,
+    Zone, apply, next,
 };
 
 /// A game in which each player has `lands` basic lands, `hands` in hand and `permanents` on the
@@ -158,4 +158,43 @@ fn that_creature_is_one_token_of_the_stack_that_entered() {
     });
     let fights = asked.iter().filter(|d| d.kind == DecisionKind::YesNo);
     assert_eq!(fights.count(), 2);
+}
+
+/// Sheltering Ancient's cumulative upkeep puts a +1/+1 counter on a creature an opponent
+/// controls: one token of a stack, not every token in it.
+#[test]
+fn a_counter_put_on_a_creature_goes_to_one_token_of_a_stack() {
+    let (t, mut s) = game(
+        [&[], &[names::DRAGON_FODDER]],
+        [&[names::SHELTERING_ANCIENT], &[]],
+        names::FOREST,
+    );
+    put_token_stack(&t, &mut s, Seat::P1, "Goblin Token", 3);
+    let start = s.turn().number();
+    for _ in 0..300 {
+        let Step::Decide(d) = next(&mut s, &t, &mut Scratch::new(), &mut Replay) else {
+            panic!("the game ended: {:?}", s.outcome());
+        };
+        let active = s.turn().active();
+        if active == Seat::P0
+            && s.turn().number() > start
+            && s.turn().step() == TurnStep::PrecombatMain
+        {
+            break;
+        }
+        let yes = options(&d).position(|opt| opt == Opt::Yes || opt == Opt::Pass);
+        let choice = Choice::at(yes.unwrap_or(0));
+        apply(&mut s, &t, &mut Scratch::new(), &mut Replay, choice);
+    }
+    let goblins: Vec<(u64, i64)> = (s.battlefield().iter())
+        .filter(|&&slot| s.controller(slot) == Seat::P1 && s.derived(slot).power > 0)
+        .map(|&slot| (s.multiplicity(slot), s.derived(slot).power))
+        .collect();
+    let with_power = |power| {
+        (goblins.iter())
+            .filter(|&&(_, p)| p == power)
+            .map(|&(tokens, _)| tokens)
+            .sum::<u64>()
+    };
+    assert_eq!((with_power(1), with_power(2)), (2, 1), "{goblins:?}");
 }
