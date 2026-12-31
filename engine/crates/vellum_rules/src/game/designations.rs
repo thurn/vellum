@@ -188,20 +188,22 @@ fn eligible<L: Layout>(
     needed: u64,
     counts: &dyn Fn(&Derived<L>) -> bool,
 ) -> PlayerSet {
-    // Few permanents have the keyword, so this one pass comes before each player's permanents
-    // are counted.
-    let has = |(_, d): (_, &Derived<L>)| d.keywords.contains(keyword);
-    if s.all_hold(designation) || !s.permanents_with_derived().any(has) {
+    if s.all_hold(designation) {
         return PlayerSet::default();
     }
-    let battlefield = s.in_zone(Zone::Battlefield);
-    s.players().filter(|p| {
-        if s.holds_designation(p, designation) {
-            return false;
+    // Few permanents have the keyword, and most of those are of a player with the designation, so
+    // this one pass comes before any player's permanents are counted.
+    let mut having = PlayerSet::default();
+    for (_, d) in s.permanents_with_derived() {
+        if d.keywords.contains(keyword) {
+            having.insert(d.controller);
         }
-        let controlled = controlled(s, battlefield, p);
-        controlled.any(|slot| s.derived(slot).keywords.contains(keyword))
-            && s.count_objects(controlled.filter(|slot| counts(s.derived(slot)))) >= needed
+    }
+    let battlefield = s.in_zone(Zone::Battlefield);
+    having.filter(|p| {
+        !s.holds_designation(p, designation)
+            && s.count_objects(controlled(s, battlefield, p).filter(|slot| counts(s.derived(slot))))
+                >= needed
     })
 }
 
