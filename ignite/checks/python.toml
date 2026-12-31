@@ -143,6 +143,9 @@ inputs = [
 [family.pytest.gate_inputs]
 "pytest:tools/tests/test_client_profiles.py::test_native_profiles_relink" = ["Cargo.toml"]
 "pytest:tools/tests/test_client_source.py::test_sources_hold_every_workspace_member" = ["Cargo.toml"]
+# `always_when` of `phase-drafts-borrowed` is a second copy of `SHARED` in draft_scope.py, and
+# this test holds the two together.
+"pytest:tools/tests/test_draft_scope.py::test_a_landing_must_draft_what_borrows_for_each_path_that_selects_drafts" = ["ignite/checks/rules.toml"]
 "pytest:tools/tests/test_draft" = [
   "data/phase-data.json",
   "tools/src/vellum_tools/draft*.py",
