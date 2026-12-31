@@ -47,6 +47,7 @@ const OPENS: &[Scenario] = &[
             Player(P0).has(Zone::Command, BOOTH, 0),
         ]),
     Scenario::new("Deadbeat Attendant opens the printing lit 3 and 6 when it is on top")
+        .interaction(&[BOOTH])
         .attractions(P0, &[BOOTH_THREE, BOOTH_TWO])
         .battlefield(P0, SWAMPS)
         .hand(P0, &[ATTENDANT])
