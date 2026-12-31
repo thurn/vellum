@@ -184,6 +184,9 @@ impl<L: Layout> Scene<'_, L> {
             Amount::GreatestExiledThisTurn(_) => {
                 unreachable!("only a static ability reads what its permanent noted")
             }
+            Amount::LargestStoredResultGroup(_) => {
+                unreachable!("only a static ability reads the results stored on its permanent")
+            }
             // Remembered by the spell as it became cast (`casting::steps::counts`).
             Amount::AsCast(amount) => self.amount_as_cast(amount),
             Amount::DamageDealtByThisToPlayerThisTurn(players) => self.dealt_by_this(players),

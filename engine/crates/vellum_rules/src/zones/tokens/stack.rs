@@ -91,6 +91,7 @@ pub(crate) fn can_stack<L: Layout>(t: &GameTable, what: &Copiable<L>) -> bool {
             // Each token has its own notes.
             || (notes && (a.notes_creature_type()
                     || a.notes_type_of_another()
+                    || a.stores_rolls()
                     || a.notes_life() || a.links_player()))
     };
     if what.face(t).abilities.iter().any(blocks_stack) {

@@ -434,6 +434,17 @@ impl Ability {
         })
     }
 
+    /// Whether its effect stores the results of dice on its source
+    /// ([`super::ChoiceEffect::StoreRollResults`]), so that each token has results of its own.
+    pub fn stores_rolls(&self) -> bool {
+        self.runs_effect(&|effect| {
+            matches!(
+                effect,
+                Effect::Choice(super::ChoiceEffect::StoreRollResults { .. })
+            )
+        })
+    }
+
     /// Whether its effect notes a creature type of another object for its source
     /// ([`super::ChoiceEffect::NoteUnnotedTypeOf`]). It notes nothing once that source has left, so
     /// it carries no earlier notes, unlike [`Self::notes_creature_type`].

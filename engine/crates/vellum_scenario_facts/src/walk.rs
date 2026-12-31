@@ -47,12 +47,17 @@ pub(crate) fn walk(effect: &Effect, shape: &Shape, out: &mut Vec<Instruction>) {
             out.push(instruction("RollDie", shape));
             walk(&Effect::Sequence(then), shape, out);
         }
+        // "Roll five six-sided dice and store those results on it", and the reroll of some.
+        Effect::Choice(
+            ChoiceEffect::StoreRollResults { .. }
+            | ChoiceEffect::RerollStoredResults(_)
+            | ChoiceEffect::RollToVisit(_),
+        ) => out.push(instruction("RollDie", shape)),
         Effect::Choice(ChoiceEffect::ResultTable(results)) => {
             for row in results {
                 walk(&Effect::Sequence(row.effect), shape, out);
             }
         }
-        Effect::Choice(ChoiceEffect::RollToVisit(_)) => out.push(instruction("RollDie", shape)),
         Effect::Choice(ChoiceEffect::ClaimPrize(prize)) => walk(prize, shape, out),
         // "Flip that many coins", then what is done about them.
         Effect::Choice(ChoiceEffect::FlipCoinsRange(flips)) => {

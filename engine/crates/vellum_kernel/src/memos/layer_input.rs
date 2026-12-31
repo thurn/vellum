@@ -25,6 +25,7 @@ impl<L: Layout> Memo<L> {
             | Memo::PairedWith(_)
             | Memo::PairedUnder(_)
             | Memo::ChosenAsEntered(_)
+            | Memo::StoredDie(..)
             | Memo::DelvedKeywords(_)
             | Memo::DelvedHexproof(_)
             | Memo::CreatedBy(_)

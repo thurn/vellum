@@ -15,7 +15,9 @@ use crate::protocol::{Candidate, mana_text};
 pub(super) fn end_of(purpose: Purpose, words: &Words) -> Option<Candidate> {
     match purpose {
         Purpose::Modes => Some(Candidate::Pass),
-        Purpose::RemoveCounterKind | Purpose::AddCounterKind => Some(Candidate::Done),
+        Purpose::RemoveCounterKind | Purpose::AddCounterKind | Purpose::RerollStoredDice => {
+            Some(Candidate::Done)
+        }
         Purpose::OneOf | Purpose::Vote | Purpose::AdjustDie if !words.confirm.is_empty() => {
             Some(Candidate::Done)
         }
@@ -26,12 +28,13 @@ pub(super) fn end_of(purpose: Purpose, words: &Words) -> Option<Candidate> {
 /// Appends a spree chooser's Pay button, or the Done button of a spell choosing "one or both"
 /// or "one or more", and, where the cast can be taken back, its Cancel.
 pub(super) fn push_spree(
+    purpose: Purpose,
     buttons: &mut Vec<PromptButton>,
     selection: Option<&ModeSelection>,
     cancellable: bool,
     words: &Words,
 ) {
-    buttons.push(toggled_confirm(selection));
+    buttons.push(toggled_confirm(purpose, selection));
     if cancellable {
         buttons.push(labelled(
             ButtonId::Cancel,
@@ -45,8 +48,14 @@ pub(super) fn push_spree(
 /// The button that answers a chooser of toggled modes: Done for a spell choosing "one or both"
 /// or "one or more", else spree's Pay. Either is dimmed until a mode is picked, except where
 /// the ability chooses "up to" a number and so may choose none.
-pub(super) fn toggled_confirm(selection: Option<&ModeSelection>) -> PromptButton {
+pub(super) fn toggled_confirm(purpose: Purpose, selection: Option<&ModeSelection>) -> PromptButton {
     match selection {
+        // Decline with no die chosen, as an optional pick of objects has.
+        Some(selection)
+            if purpose == Purpose::RerollStoredDice && selection.picked.iter().all(|&n| n == 0) =>
+        {
+            labelled(ButtonId::Confirm, Msg::prompt_decline(), true, false)
+        }
         Some(selection) if selection.range || selection.budget.is_some() => labelled(
             ButtonId::Confirm,
             Msg::prompt_done(),

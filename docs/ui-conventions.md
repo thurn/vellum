@@ -2457,7 +2457,12 @@ recordings do not show them.
   "Increase to 6" and "Decrease to 4", and only that answer pays. The permanent
   that offers the change is outlined. With several such permanents, "Change a
   roll?" has the player pick one where it lies first. The dice are then thrown
-  on the table once, with the results that count.
+  on the table once, with the results that count. Results stored on Centaur of
+  Attention stand on its tag and in the inspector, "6, 6, 4, 2, 1", for every
+  player. Its reroll asks "Reroll which results?" in the same chooser, with one
+  option for each stored die, whose presses toggle it, and one button that is
+  Decline with none chosen and Done with some. The dice chosen are then thrown
+  together.
 - **A draw that does not happen.** A draw that a rule stops, such as an
   opponent's second card in a turn under Narset, Parter of Veils, shows nothing:
   only the cards really drawn fly to the hand, and the effect goes on. Arena's

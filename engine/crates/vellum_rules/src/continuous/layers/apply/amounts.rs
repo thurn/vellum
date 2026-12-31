@@ -138,6 +138,11 @@ pub(super) fn defined<L: Layout>(
             });
             usize::try_from(noted).map_err(|_| Full::here())?
         }
+        // "The greatest number of stored results on it of the same value", of the permanent with the
+        // ability. Storing or rerolling one marks the results stale.
+        Amount::LargestStoredResultGroup(Objects::This) => by
+            .at
+            .map_or(0, |at| s.largest_stored_group(s.battlefield()[at])),
         // "For each point of bushido it has", of each permanent the ability affects.
         Amount::BushidoPoints(Objects::Those) => bushido_points(s, t, by, member)?,
         // "The number of [kind] counters on it", of each permanent the ability affects.
@@ -604,6 +609,7 @@ pub(super) fn defined<L: Layout>(
         | Amount::DamageBySourceThisTurn(_)
         | Amount::AttacksThisTurn(_)
         | Amount::GreatestExiledThisTurn(_)
+        | Amount::LargestStoredResultGroup(_)
         | Amount::DamageDealtByThisToPlayerThisTurn(_)
         | Amount::AsCast(_)
         | Amount::AbsoluteDifference(..)

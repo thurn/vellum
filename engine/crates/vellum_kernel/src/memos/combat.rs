@@ -248,6 +248,7 @@ impl<L: Layout> State<L> {
                 | Memo::NotedCardName(_)
                 | Memo::EntryLifePaid(_)
                 | Memo::NotedType(_)
+                | Memo::StoredDie(..)
                 | Memo::NotedMana(_)
                 | Memo::NotedManaOf(..)
                 | Memo::LinkedPlayer(_)

@@ -109,6 +109,7 @@ impl<L: Layout> Memo<L> {
             | Memo::NotedCardName(_)
             | Memo::EntryLifePaid(_)
             | Memo::NotedType(_)
+            | Memo::StoredDie(..)
             | Memo::NotedMana(_)
             | Memo::LinkedPlayer(_)
             | Memo::CastFromGraveyard(_)
@@ -370,7 +371,9 @@ impl<L: Layout> Memo<L> {
             // A permanent has one memo for each extra loyalty activation.
             | (Memo::LoyaltyExtra(_), Memo::LoyaltyExtra(_))
             // Each granted replicate instance triggers separately (see CR 702.56b).
-            | (Memo::GrantedReplicate(..), Memo::GrantedReplicate(..)) => false,
+            | (Memo::GrantedReplicate(..), Memo::GrantedReplicate(..))
+            // Each stored result is a die of its own, though another may show the same number.
+            | (Memo::StoredDie(..), Memo::StoredDie(..)) => false,
             // The payments of one written replicate cost are counted together.
             (Memo::GrantedReplicateCost(a, _), Memo::GrantedReplicateCost(b, _)) => a == b,
             // Each division of creatures into piles labels an object by itself.
@@ -569,6 +572,7 @@ impl<L: Layout> Memo<L> {
             Memo::NotedLife(life) => Memo::NotedLife(super::PackedLife(number(life.0))),
             Memo::EntryLifePaid(life) => Memo::EntryLifePaid(super::PackedLife(number(life.0))),
             Memo::NotedType(number) => Memo::NotedType(number),
+            Memo::StoredDie(sides, value) => Memo::StoredDie(sides, number(value)),
             Memo::NotedMana(types) => Memo::NotedMana(types),
             Memo::NotedManaOf(color, count) => Memo::NotedManaOf(color, number(count)),
             Memo::LinkedPlayer(player) => Memo::LinkedPlayer(player),
@@ -595,6 +599,7 @@ impl<L: Layout> Memo<L> {
             | Memo::NotedCardName(_)
             | Memo::EntryLifePaid(_)
             | Memo::NotedType(_)
+            | Memo::StoredDie(..)
             | Memo::NotedMana(_)
             | Memo::NotedManaOf(..)
             | Memo::LinkedPlayer(_)

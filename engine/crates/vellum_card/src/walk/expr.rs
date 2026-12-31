@@ -406,6 +406,7 @@ impl Amount {
             | Amount::ChosenColorsOf(objects)
             | Amount::AttacksThisTurn(objects)
             | Amount::GreatestExiledThisTurn(objects)
+            | Amount::LargestStoredResultGroup(objects)
             | Amount::NotedTypes(objects)
             | Amount::CreatureTypesOf(objects)
             | Amount::TypeWordCount(objects)

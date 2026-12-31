@@ -178,6 +178,7 @@ impl Ctx {
             | Amount::DamageBySourceThisTurn(_)
             | Amount::AttacksThisTurn(_)
             | Amount::GreatestExiledThisTurn(_)
+            | Amount::LargestStoredResultGroup(_)
             | Amount::DamageDealtByThisToPlayerThisTurn(_)
             | Amount::AsCast(_)
             | Amount::DieResult

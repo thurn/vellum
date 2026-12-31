@@ -815,4 +815,8 @@ pub enum Memo<L: Layout = Small> {
     /// The owner of this card exiled it before the game, for a card of theirs with this card's name
     /// ([`vellum_card::Drafting::ExileBeforeShuffle`]). Nobody else can, so the owner says who did.
     ExiledBeforeShuffle(L::Card),
+    /// A result stored on this permanent: the faces of the die rolled and its final result (see
+    /// CR 706.8a), one memo for each die in the order of its place ([`State::stored_dice`]). A copy
+    /// has none, and they end as the permanent leaves.
+    StoredDie(u8, L::Pt),
 }

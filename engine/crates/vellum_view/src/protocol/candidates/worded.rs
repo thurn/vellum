@@ -39,7 +39,10 @@ pub(crate) fn vote_option(option: &str) -> String {
 pub(super) fn worded_option<L: Layout>(d: &Decision<L>, o: Opt<L>) -> Option<Msg> {
     if o == Opt::Done
         && (d.prompt.purpose == Purpose::Choose && d.prompt.most == 1
-            || matches!(d.prompt.purpose, Purpose::AdjustDie | Purpose::DieModifier))
+            || matches!(
+                d.prompt.purpose,
+                Purpose::AdjustDie | Purpose::DieModifier | Purpose::RerollStoredDice
+            ))
     {
         return Some(Msg::prompt_decline());
     }

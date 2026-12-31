@@ -442,6 +442,12 @@ impl Ctx {
             &ChoiceEffect::ResultTable(results) => self.result_rows(results),
             &ChoiceEffect::RollToVisit(players) => self.roll_to_visit(players),
             &ChoiceEffect::ClaimPrize(prize) => self.claim_prize(prize),
+            &ChoiceEffect::StoreRollResults {
+                object,
+                sides,
+                count,
+            } => self.store_rolls(object, count, sides),
+            &ChoiceEffect::RerollStoredResults(object) => self.reroll_stored(object),
             &ChoiceEffect::AssignPair { first, other } => self.assign_pair(first, other),
             ChoiceEffect::FlipForOpponents { won, lost } => self.flip_for_opponents(won, lost),
             ChoiceEffect::FlipPair {

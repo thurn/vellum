@@ -1,4 +1,4 @@
-//! The notes a card reads from its player's draft.
+//! The notes a card reads from its player's draft, and the results of dice stored on a permanent.
 
 use vellum_card::{Ability, DraftNotes, Drafting, Subtype};
 use vellum_engine::{GameTable, Layout, Observation, Zone};
@@ -21,10 +21,36 @@ pub(super) fn of<L: Layout>(
     if !shown || object.face().is_face_down() || obs.card(slot).is_none() {
         return None;
     }
+    if object.zone() == Zone::Battlefield
+        && let Some(stored) = stored(&obs.shown().stored_dice(slot))
+    {
+        return Some(stored);
+    }
     let name = super::name(t, obs, slot)?;
     let face = obs.shown().definition(slot).face(t);
     let mut read = face.abilities.iter().filter_map(Ability::drafting_line);
     read.find_map(|line| values(*line, t.draft_notes(obs.controller(slot), name)))
+}
+
+/// The results stored on a permanent, by place: "5, 3, 3, 1, 1", each with the kind of its die where
+/// there are several kinds, "d20 11, d6 3". Every player sees them, since storing a result means "to
+/// note both the kind of die rolled and the result of that roll" (see [CR 706.8a]).
+///
+/// [CR 706.8a]: https://yawgatog.com/resources/magic-rules/#R7068a
+fn stored(dice: &[(u8, i64)]) -> Option<String> {
+    let &(kind, _) = dice.first()?;
+    let one_kind = dice.iter().all(|&(sides, _)| sides == kind);
+    let values: Vec<_> = dice
+        .iter()
+        .map(|(sides, value)| {
+            if one_kind {
+                value.to_string()
+            } else {
+                format!("d{sides} {value}")
+            }
+        })
+        .collect();
+    Some(values.join(", "))
 }
 
 /// The values of `notes` that a card with the drafting line `line` reads, one to a line.

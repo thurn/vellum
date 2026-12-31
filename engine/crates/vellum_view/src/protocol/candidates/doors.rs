@@ -45,6 +45,29 @@ fn instruction_label<L: Layout>(t: &GameTable, obs: Observation<'_, L>, place: u
     instruction(t, obs, place).map(Msg::literal)
 }
 
+/// Whether an option for `purpose` is a die or what is done to one.
+fn names_a_die(purpose: Purpose) -> bool {
+    matches!(
+        purpose,
+        Purpose::IgnoreDie | Purpose::AdjustDie | Purpose::DieDirection | Purpose::RerollStoredDice
+    )
+}
+
+/// The die in `place` of those stored on the permanent `d` is about: its result, and its kind too
+/// where that permanent has several kinds. None where `d` is about something else.
+fn stored_die<L: Layout>(obs: Observation<'_, L>, d: &Decision<L>, place: L::Count) -> Option<Msg> {
+    if d.prompt.purpose != Purpose::RerollStoredDice {
+        return None;
+    }
+    let stored = obs.shown().stored_dice(d.about.min(|slot| slot)?);
+    let &(sides, value) = stored.get(place.to_usize())?;
+    Some(if stored.iter().all(|&(other, _)| other == sides) {
+        Msg::prompt_die_result(value)
+    } else {
+        Msg::prompt_stored_die(i64::from(sides), value)
+    })
+}
+
 /// What an option is called that only the whole decision `d` can name: a door of a Room, or
 /// one of the instructions of "[do this] or [do that]".
 pub(crate) fn choice_label<L: Layout>(
@@ -131,13 +154,8 @@ pub(crate) fn choice_label<L: Layout>(
             crate::prompt::wording::sticker_option(option, obs.shown().sheets(d.player))
         }
         // Declining an optional instruction or an additional vote.
-        Opt::Number(_)
-            if matches!(
-                d.prompt.purpose,
-                Purpose::IgnoreDie | Purpose::AdjustDie | Purpose::DieDirection
-            ) =>
-        {
-            super::worded_option(d, o)
+        Opt::Number(place) if names_a_die(d.prompt.purpose) => {
+            stored_die(obs, d, place).or_else(|| super::worded_option(d, o))
         }
         Opt::Done if matches!(d.prompt.purpose, Purpose::OneOf | Purpose::Vote) => {
             Some(Msg::prompt_decline())

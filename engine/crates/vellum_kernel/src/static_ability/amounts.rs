@@ -121,6 +121,7 @@ pub(super) fn read_as_the_layer_applies(
         | Amount::AttacksThisTurn(Objects::Those)
         // Each note marks the results stale (`State::note_exiled_mana_value`).
         | Amount::GreatestExiledThisTurn(Objects::This)
+        | Amount::LargestStoredResultGroup(Objects::This)
         // The counters on what created the token (see CR 201.5a), stale as a counter changes
         // ([`Inputs::ANY_COUNTERS`]) or that permanent leaves.
         | Amount::Counters(Objects::This | Objects::Those | Objects::Creator, _)
@@ -337,6 +338,7 @@ pub(super) fn read_as_the_layer_applies(
         | Amount::DamageBySourceThisTurn(_)
         | Amount::AttacksThisTurn(_)
         | Amount::GreatestExiledThisTurn(_)
+        | Amount::LargestStoredResultGroup(_)
         | Amount::DamageDealtByThisToPlayerThisTurn(_)
         | Amount::AsCast(_)
         | Amount::Difference(..)

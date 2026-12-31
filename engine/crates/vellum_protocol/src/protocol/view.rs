@@ -521,7 +521,9 @@ pub struct ObjectRecord {
     /// its player drafted: the highest number noted, or the names or creature types, one value
     /// to a line. Every player may look at them
     /// ([CR 905.2b](https://yawgatog.com/resources/magic-rules/#R9052b)). Absent where there
-    /// is no name or type to show.
+    /// is no name or type to show. On the battlefield also the results of dice stored on a
+    /// permanent, "5, 3, 3, 1, 1"
+    /// ([CR 706.8a](https://yawgatog.com/resources/magic-rules/#R7068a)).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub noted: Option<String>,
     /// Rules text and type lines that differ from the printed face. A text change can

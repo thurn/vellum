@@ -522,7 +522,8 @@ impl<L: Layout> State<L> {
             | Amount::Counters(Objects::Creator, _)
             | Amount::Devoured(Objects::This)
             | Amount::Paid(PaidAmount::EntryLifePaid(Objects::This))
-            | Amount::GreatestExiledThisTurn(Objects::This) => 0,
+            | Amount::GreatestExiledThisTurn(Objects::This)
+            | Amount::LargestStoredResultGroup(Objects::This) => 0,
             // see CR 700.5: "A player's devotion to [color] is equal to the number of mana symbols
             // of that color among the mana costs of permanents that player controls." Daxos,
             // Blessed by the Sun in a hand reads its owner's devotion to white. A card in a
@@ -654,6 +655,7 @@ impl<L: Layout> State<L> {
             | Amount::DamageBySourceThisTurn(_)
             | Amount::AttacksThisTurn(_)
             | Amount::GreatestExiledThisTurn(_)
+            | Amount::LargestStoredResultGroup(_)
             | Amount::DamageDealtByThisToPlayerThisTurn(_)
             | Amount::AsCast(_)
             | Amount::Difference(..)

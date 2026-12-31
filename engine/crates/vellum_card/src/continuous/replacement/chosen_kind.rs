@@ -300,6 +300,7 @@ impl ChosenKind {
             | Purpose::DieModifier
             | Purpose::AdjustDie
             | Purpose::DieDirection
+            | Purpose::RerollStoredDice
             | Purpose::GuessManaValue
             | Purpose::Vote
             | Purpose::Sector

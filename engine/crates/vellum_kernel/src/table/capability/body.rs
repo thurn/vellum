@@ -366,6 +366,7 @@ fn named_capabilities(instruction: &Effect) -> Capabilities {
         Effect::Choice(
             vellum_card::ChoiceEffect::NoteUnnotedCreatureType
                 | vellum_card::ChoiceEffect::NoteUnnotedTypeOf(_)
+                | vellum_card::ChoiceEffect::StoreRollResults { .. }
         ) | Effect::NoteLifeTotal(_)
             | Effect::LinkPlayer(_)
             | Effect::ForLinkedPlayer(_)

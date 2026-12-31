@@ -368,6 +368,12 @@ pub enum Amount {
     /// "Note the mana value of each card as it's put into exile", and "the greatest number noted for
     /// it this turn": 0 before a note. Of [`Objects::This`] in a static ability. Bell Borca.
     GreatestExiledThisTurn(Objects),
+    /// "The greatest number of stored results on it of the same value"
+    /// ([`crate::ChoiceEffect::StoreRollResults`]): 0 before one is stored, and the kind of die makes
+    /// no difference ([CR 706.8a]). Of [`Objects::This`] in a static ability. Centaur of Attention.
+    ///
+    /// [CR 706.8a]: https://yawgatog.com/resources/magic-rules/#R7068a
+    LargestStoredResultGroup(Objects),
     /// "The number of creatures in [player]'s party" ([CR 700.8]): "A player's party consists of
     /// up to one Cleric creature that player controls, up to one Rogue creature they control, up
     /// to one Warrior creature they control, and up to one Wizard creature they control." A

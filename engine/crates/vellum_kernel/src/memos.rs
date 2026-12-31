@@ -71,6 +71,7 @@ mod reductions;
 mod secret;
 mod sector;
 mod spell;
+mod stored_dice;
 mod stored_kinds;
 mod until;
 mod variant;
@@ -257,6 +258,9 @@ impl<L: Layout> Store<L> for Memos<L> {
         for e in self.entries.iter() {
             if let Some(life) = e.memo.life() {
                 crate::fit::fits_number::<M::Life>("the noted life total", life.to_i64())?;
+            }
+            if let Memo::StoredDie(_, value) = e.memo {
+                crate::fit::fits_number::<M::Pt>("a stored result", value.to_i64())?;
             }
             if let Memo::X(x) = e.memo {
                 crate::fit::fits_number::<M::Count>("remembered X", x.to_i64())?;

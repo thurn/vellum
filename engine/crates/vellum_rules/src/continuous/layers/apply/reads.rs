@@ -109,6 +109,7 @@ pub(in crate::continuous::layers) fn amount_reads<L: Layout>(
             | Amount::AllCounters(Objects::This | Objects::AttachedTo)
             | Amount::AttacksThisTurn(Objects::Those)
             | Amount::GreatestExiledThisTurn(Objects::This)
+            | Amount::LargestStoredResultGroup(Objects::This)
             | Amount::Devoured(Objects::This)
             | Amount::Paid(PaidAmount::EntryLifePaid(Objects::This))
             | Amount::ManaSymbols { objects: Objects::Those, .. }
@@ -344,6 +345,7 @@ pub(in crate::continuous::layers) fn amount_reads<L: Layout>(
             | Amount::DamageBySourceThisTurn(_)
             | Amount::AttacksThisTurn(_)
             | Amount::GreatestExiledThisTurn(_)
+            | Amount::LargestStoredResultGroup(_)
             | Amount::DamageDealtByThisToPlayerThisTurn(_)
             | Amount::AsCast(_)
             | Amount::AbsoluteDifference(..)

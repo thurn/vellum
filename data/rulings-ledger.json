@@ -3874,6 +3874,72 @@
       ]
     }
   ],
+  "Centaur of Attention": [
+    {
+      "published_at": "2022-10-07",
+      "hash": "3877c584e498",
+      "scenario": [
+        "two pairs of five results give +2/+2",
+        "five results that all differ give +1/+1"
+      ]
+    },
+    {
+      "published_at": "2022-10-07",
+      "hash": "c82cb8d2ab35",
+      "scenario": [
+        "one of two results that show the same is rerolled and the other stays",
+        "both of two results that show the same are rerolled at one time"
+      ]
+    },
+    {
+      "published_at": "2022-10-07",
+      "hash": "0aef3351751a",
+      "scenario": [
+        "a result kept on one turn can be rerolled on the next"
+      ]
+    },
+    {
+      "published_at": "2022-10-07",
+      "hash": "abc40a0e79be",
+      "untestable": "It is about rolls that no card asks for, and Vellum rolls a die only for a card."
+    },
+    {
+      "published_at": "2022-10-07",
+      "hash": "9eeb9124e182",
+      "untestable": "The roll that stored a result was over, with its abilities triggered, before the reroll, so it has nothing left to undo. No implemented card rerolls a die as it lands."
+    },
+    {
+      "published_at": "2022-10-07",
+      "hash": "d154c81cf81a",
+      "scenario": [
+        "an ability that triggers twice stores ten results"
+      ]
+    },
+    {
+      "published_at": "2022-10-07",
+      "hash": "d645d4948957",
+      "scenario": [
+        "the result stored is the one its player paid to change"
+      ]
+    },
+    {
+      "published_at": "2022-10-07",
+      "hash": "72070ad5c847",
+      "untestable": "It is about the planar die, and Vellum plays no format that rolls one."
+    },
+    {
+      "published_at": "2022-10-07",
+      "hash": "b91f653ebc68",
+      "scenario": [
+        "a result past the highest face of its die is stored as it is"
+      ]
+    },
+    {
+      "published_at": "2022-10-07",
+      "hash": "6109a7bb9811",
+      "untestable": "It is about which physical dice and substitutes players may use."
+    }
+  ],
   "Chains of Mephistopheles": [
     {
       "published_at": "2004-10-04",

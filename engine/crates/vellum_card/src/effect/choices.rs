@@ -341,6 +341,14 @@ pub enum ChoiceEffect {
     RollToVisit(Players),
     /// "Claim the prize!", and the prize. [Rules](super::dice#claimprize).
     ClaimPrize(&'static super::Effect),
+    /// Roll dice and store each result on a permanent. [Rules](super::dice#storerollresults).
+    StoreRollResults {
+        object: Objects,
+        sides: u8,
+        count: u8,
+    },
+    /// Reroll any number of a permanent's stored results. [Rules](super::dice#rerollstoredresults).
+    RerollStoredResults(Objects),
     /// "Choose one result", of the two a player just rolled. [Rules](super::dice#assignpair).
     AssignPair {
         first: &'static super::Effect,

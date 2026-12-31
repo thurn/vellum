@@ -10,6 +10,7 @@ mod groups;
 mod history;
 mod maxima;
 mod payment;
+mod stored;
 mod tables;
 
 use self::changed::CHANGER;
@@ -19,6 +20,7 @@ use self::groups::{
 use self::history::{BELOW_ZERO, FIFTH, REPEAT, SIXES};
 use self::maxima::MAXIMA;
 use self::payment::{GROWER, PRICED};
+use self::stored::STORER;
 use self::tables::{ADDED, EMPTY_POOL, KEEPER, ROLLS_THEN_DRAWS};
 use super::LAND;
 use super::cast::Game;
@@ -280,6 +282,7 @@ static CARDS: CardTable = CardTable::new(&[
     &FIFTH,
     &REPEAT,
     &CHANGER,
+    &STORER,
 ]);
 const DECK: &[(u8, &str)] = &[
     (30, LAND.name),
@@ -315,6 +318,7 @@ const DECK: &[(u8, &str)] = &[
     (1, FIFTH.name),
     (1, REPEAT.name),
     (1, CHANGER.name),
+    (1, STORER.name),
 ];
 
 /// A game whose events are kept, with `name` on the battlefield and the next die rolls

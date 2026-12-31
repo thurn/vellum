@@ -323,6 +323,7 @@ fn lights_legal(purpose: Purpose) -> bool {
                 | Purpose::IgnoreDie
                 | Purpose::AdjustDie
                 | Purpose::DieDirection
+                | Purpose::RerollStoredDice
         )
 }
 
