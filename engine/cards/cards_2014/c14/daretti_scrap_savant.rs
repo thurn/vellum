@@ -77,7 +77,6 @@ pub mod scenarios {
                     THEM.casts(Card::LightningBolt),
                     THEM.chooses(DecisionKind::Target, Card::Ornithopter),
                     Resolve,
-                    Resolve,
                     ME.controls(Card::Ornithopter, 0),
                     advance_to(1, TurnStep::End),
                     Resolve,
