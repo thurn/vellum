@@ -23,8 +23,10 @@ const ROUSE_THE_MOB: &[Scenario] =
             .library(P0, &[names::ISLAND; 20])
             .library(P1, &[names::ISLAND; 20])
             .actions(&[
-                Action::pass(P0),
-                Action::pass(P0),
+                Action::AdvanceTo {
+                    turn: 1,
+                    step: TurnStep::PrecombatMain,
+                },
                 Action::cast(P0, names::ROUSE_THE_MOB),
                 Action::answer(P0, DecisionKind::TargetCount, Pick::Number { n: 1 }),
                 Action::choose(P0, DecisionKind::Target, names::ZADA_HEDRON_GRINDER),
@@ -123,8 +125,10 @@ const CHANDRAS_PHOENIX: &[Scenario] =
             .library(P0, &[names::ISLAND; 20])
             .library(P1, &[names::ISLAND; 20])
             .actions(&[
-                Action::pass(P0),
-                Action::pass(P0),
+                Action::AdvanceTo {
+                    turn: 1,
+                    step: TurnStep::PrecombatMain,
+                },
                 Action::cast(P0, names::LIGHTNING_BOLT),
                 Action::answer(P0, DecisionKind::Target, Pick::Player { player: P1 }),
                 Action::AdvanceTo {
@@ -205,8 +209,10 @@ const FELIX_FIVE_BOOTS: &[Scenario] = &[
         .library(P0, &[names::ISLAND; 20])
         .library(P1, &[names::ISLAND; 20])
         .actions(&[
-            Action::pass(P0),
-            Action::pass(P0),
+            Action::AdvanceTo {
+                turn: 1,
+                step: TurnStep::PrecombatMain,
+            },
             Action::cast(P0, names::CURIOSITY),
             Action::choose(P0, DecisionKind::Target, names::NETTLE_DRONE),
             Action::pass(P0),
@@ -328,7 +334,10 @@ const HUNTERS_INSIGHT: &[Scenario] =
                 Action::pass(P0),
                 Action::pass(P0),
                 Action::choose(P0, DecisionKind::Attacker, names::STAMPEDING_RHINO),
-                Action::pass(P0),
+                Action::AdvanceTo {
+                    turn: 3,
+                    step: TurnStep::DeclareBlockers,
+                },
                 Action::cast(P0, names::HUNTERS_INSIGHT),
                 Action::AdvanceTo {
                     turn: 3,
@@ -377,9 +386,10 @@ const BOOK_OF_RASS: &[Scenario] =
             .library(P3, &[names::ISLAND; 20])
             .command_zone(P3, &[names::ISAMARU_HOUND_OF_KONDA])
             .actions(&[
-                Action::pass(P3),
-                Action::pass(P3),
-                Action::pass(P0),
+                Action::AdvanceTo {
+                    turn: 1,
+                    step: TurnStep::PrecombatMain,
+                },
                 Action::activate(P3, names::BOOK_OF_RASS, 0),
                 Action::pass(P0),
                 Action::answer(P0, DecisionKind::Attacker, Pick::Done),
@@ -430,8 +440,10 @@ const ACOLYTE_OF_XATHRID: &[Scenario] =
             .library(P3, &[names::ISLAND; 20])
             .command_zone(P3, &[names::ISAMARU_HOUND_OF_KONDA])
             .actions(&[
-                Action::pass(P0),
-                Action::pass(P0),
+                Action::AdvanceTo {
+                    turn: 1,
+                    step: TurnStep::PrecombatMain,
+                },
                 Action::activate(P0, names::ACOLYTE_OF_XATHRID, 0),
                 Action::answer(P0, DecisionKind::Target, Pick::Player { player: P2 }),
                 Action::pass(P0),
@@ -483,8 +495,10 @@ const BLOOD_PACT: &[Scenario] = &[
         .library(P3, &[names::ISLAND; 20])
         .command_zone(P3, &[names::ISAMARU_HOUND_OF_KONDA])
         .actions(&[
-            Action::pass(P0),
-            Action::pass(P0),
+            Action::AdvanceTo {
+                turn: 1,
+                step: TurnStep::PrecombatMain,
+            },
             Action::cast(P0, names::BLOOD_PACT),
             Action::answer(P0, DecisionKind::Target, Pick::Player { player: P1 }),
             Action::pass(P0),
@@ -534,8 +548,10 @@ const OB_NIXILIS_CAPTIVE_KINGPIN: &[Scenario] =
             .library(P3, &[names::ISLAND; 20])
             .command_zone(P3, &[names::ISAMARU_HOUND_OF_KONDA])
             .actions(&[
-                Action::pass(P0),
-                Action::pass(P0),
+                Action::AdvanceTo {
+                    turn: 1,
+                    step: TurnStep::PrecombatMain,
+                },
                 Action::activate(P0, names::ORZHOV_GUILDMAGE, 1),
                 Action::pass(P0),
                 Action::answer(P0, DecisionKind::Attacker, Pick::Done),
@@ -588,8 +604,10 @@ const CRUSHING_DISAPPOINTMENT: &[Scenario] =
             .library(P3, &[names::ISLAND; 20])
             .command_zone(P3, &[names::ISAMARU_HOUND_OF_KONDA])
             .actions(&[
-                Action::pass(P0),
-                Action::pass(P0),
+                Action::AdvanceTo {
+                    turn: 1,
+                    step: TurnStep::PrecombatMain,
+                },
                 Action::cast(P0, names::CRUSHING_DISAPPOINTMENT),
                 Action::pass(P0),
                 Action::answer(P0, DecisionKind::Attacker, Pick::Done),

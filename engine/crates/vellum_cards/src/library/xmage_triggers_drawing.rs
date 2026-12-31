@@ -77,15 +77,15 @@ const GLIMPSE_OF_NATURE: &[Scenario] =
             .hand(P1, &[names::BENALISH_KNIGHT])
             .library(P1, &[names::ISLAND; 20])
             .actions(&[
-                Action::pass(P1),
-                Action::pass(P1),
+                Action::AdvanceTo {
+                    turn: 1,
+                    step: TurnStep::PrecombatMain,
+                },
                 Action::cast(P0, names::GLIMPSE_OF_NATURE),
-                Action::pass(P1),
-                Action::pass(P0),
-                Action::pass(P1),
-                Action::pass(P1),
-                Action::pass(P1),
-                Action::pass(P1),
+                Action::AdvanceTo {
+                    turn: 1,
+                    step: TurnStep::PostcombatMain,
+                },
                 Action::cast(P0, names::SILVERCOAT_LION),
                 Action::cast(P1, names::BENALISH_KNIGHT),
                 Action::cast(P0, names::SILVERCOAT_LION),
@@ -188,15 +188,19 @@ const ANGELIC_DESTINY: &[Scenario] =
             .hand(P1, &[names::TERMINATE])
             .library(P1, &[names::ISLAND; 20])
             .actions(&[
-                Action::pass(P1),
-                Action::pass(P1),
+                Action::AdvanceTo {
+                    turn: 1,
+                    step: TurnStep::PrecombatMain,
+                },
                 Action::cast(P0, names::ANGELIC_DESTINY),
                 Action::pass(P1),
                 Action::pass(P1),
                 Action::pass(P1),
                 Action::answer(P0, DecisionKind::Attacker, Pick::Done),
-                Action::pass(P1),
-                Action::pass(P1),
+                Action::AdvanceTo {
+                    turn: 1,
+                    step: TurnStep::PostcombatMain,
+                },
                 Action::cast(P1, names::TERMINATE),
                 Action::AdvanceTo {
                     turn: 1,
@@ -310,8 +314,10 @@ const BLOOD_ARTIST: &[Scenario] = &[
         .battlefield(P1, &[names::PILLARFIELD_OX, names::SILVERCOAT_LION])
         .library(P1, &[names::ISLAND; 20])
         .actions(&[
-            Action::pass(P0),
-            Action::pass(P0),
+            Action::AdvanceTo {
+                turn: 1,
+                step: TurnStep::PrecombatMain,
+            },
             Action::cast(P0, names::BONE_SPLINTERS),
             Action::choose(P0, DecisionKind::Target, names::PILLARFIELD_OX),
             Action::answer(P0, DecisionKind::Target, Pick::Player { player: P1 }),
@@ -377,9 +383,7 @@ const BLOOD_CULTIST: &[Scenario] = &[
             Action::cast(P0, names::BLOOD_CULTIST),
             Action::pass(P1),
             Action::answer(P1, DecisionKind::Attacker, Pick::Done),
-            Action::pass(P1),
-            Action::pass(P0),
-            Action::pass(P0),
+            Action::AdvanceTo { turn: 3, step: TurnStep::PrecombatMain },
             Action::activate(P0, names::BLOOD_CULTIST, 0),
             Action::choose(P0, DecisionKind::Target, names::DEVILTHORN_FOX),
             Action::pass(P0),
@@ -408,8 +412,7 @@ const BLOOD_CULTIST: &[Scenario] = &[
         .battlefield(P1, &[names::SHAMBLING_GHOUL])
         .library(P1, &[names::ISLAND; 20])
         .actions(&[
-            Action::pass(P0),
-            Action::pass(P0),
+            Action::AdvanceTo { turn: 1, step: TurnStep::PrecombatMain },
             Action::cast(P0, names::BLOOD_CULTIST),
             Action::pass(P0),
             Action::pass(P0),
@@ -424,20 +427,10 @@ const BLOOD_CULTIST: &[Scenario] = &[
             Action::pass(P0),
             Action::pass(P0),
             Action::answer(P1, DecisionKind::Attacker, Pick::Done),
-            Action::pass(P0),
-            Action::pass(P0),
-            Action::pass(P1),
-            Action::pass(P0),
-            Action::pass(P0),
-            Action::pass(P0),
-            Action::pass(P0),
+            Action::AdvanceTo { turn: 3, step: TurnStep::PrecombatMain },
             Action::activate(P0, names::BLOOD_CULTIST, 0),
             Action::choose(P0, DecisionKind::Target, names::SHAMBLING_GHOUL),
-            Action::pass(P0),
-            Action::pass(P0),
-            Action::pass(P0),
-            Action::pass(P0),
-            Action::pass(P0),
+            Action::AdvanceTo { turn: 3, step: TurnStep::PostcombatMain },
             Action::cast(P0, names::LIGHTNING_BOLT),
             Action::choose(P0, DecisionKind::Target, names::SHAMBLING_GHOUL),
             Action::pass(P0),
@@ -497,8 +490,10 @@ const BLOODFLOW_CONNOISSEUR: &[Scenario] = &[
         .hand(P1, &[names::BLOODFLOW_CONNOISSEUR, names::LIGHTNING_BOLT])
         .library(P1, &[names::ISLAND; 20])
         .actions(&[
-            Action::pass(P1),
-            Action::pass(P1),
+            Action::AdvanceTo {
+                turn: 1,
+                step: TurnStep::PrecombatMain,
+            },
             Action::cast(P0, names::BRAIN_MAGGOT),
             Action::pass(P1),
             Action::pass(P1),
@@ -520,9 +515,10 @@ const BLOODFLOW_CONNOISSEUR: &[Scenario] = &[
                 card: Some(names::BLOODFLOW_CONNOISSEUR),
                 count: 1,
             }),
-            Action::pass(P0),
-            Action::pass(P1),
-            Action::pass(P1),
+            Action::AdvanceTo {
+                turn: 1,
+                step: TurnStep::EndOfCombat,
+            },
             Action::cast(P1, names::LIGHTNING_BOLT),
             Action::choose(P1, DecisionKind::Target, names::BRAIN_MAGGOT),
             Action::AdvanceTo {

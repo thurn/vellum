@@ -190,8 +190,10 @@ const SUNSCORCH_REGENT: &[Scenario] =
                 Action::pass(P1),
                 Action::pass(P1),
                 Action::answer(P0, DecisionKind::Attacker, Pick::Done),
-                Action::pass(P1),
-                Action::pass(P1),
+                Action::AdvanceTo {
+                    turn: 1,
+                    step: TurnStep::PostcombatMain,
+                },
                 Action::cast(P1, names::LIGHTNING_BOLT),
                 Action::answer(P1, DecisionKind::Target, Pick::Player { player: P0 }),
                 Action::AdvanceTo {
@@ -452,22 +454,15 @@ const CONTROL_MAGIC: &[Scenario] =
                     step: TurnStep::PrecombatMain,
                 },
                 Action::cast(P0, names::KOZILEK_BUTCHER_OF_TRUTH),
-                Action::pass(P0),
-                Action::pass(P0),
-                Action::pass(P0),
-                Action::pass(P0),
-                Action::pass(P0),
-                Action::pass(P0),
-                Action::pass(P0),
-                Action::pass(P0),
+                Action::AdvanceTo {
+                    turn: 2,
+                    step: TurnStep::PrecombatMain,
+                },
                 Action::cast(P1, names::CONTROL_MAGIC),
-                Action::pass(P0),
-                Action::pass(P1),
-                Action::pass(P0),
-                Action::pass(P0),
-                Action::pass(P0),
-                Action::pass(P0),
-                Action::pass(P1),
+                Action::AdvanceTo {
+                    turn: 2,
+                    step: TurnStep::PostcombatMain,
+                },
                 Action::cast(P0, names::UNHOLY_HUNGER),
                 Action::pass(P1),
                 Action::AdvanceTo {
@@ -626,19 +621,15 @@ const GERRARDS_BATTLE_CRY: &[Scenario] = &[Scenario::new(
 .hand(P1, &[names::TERROR])
 .library(P1, &[names::ISLAND; 20])
 .actions(&[
-    Action::pass(P1),
-    Action::pass(P1),
+    Action::AdvanceTo {
+        turn: 1,
+        step: TurnStep::PrecombatMain,
+    },
     Action::cast(P0, names::WORLDGORGER_DRAGON),
-    Action::pass(P1),
-    Action::pass(P1),
-    Action::pass(P1),
-    Action::pass(P1),
-    Action::pass(P1),
-    Action::pass(P1),
-    Action::pass(P1),
-    Action::pass(P1),
-    Action::pass(P1),
-    Action::pass(P1),
+    Action::AdvanceTo {
+        turn: 2,
+        step: TurnStep::PrecombatMain,
+    },
     Action::cast(P1, names::TERROR),
     Action::pass(P1),
     Action::AdvanceTo {
