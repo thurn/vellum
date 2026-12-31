@@ -1,11 +1,13 @@
 //! The starting position of a test.
 
-use vellum_card::{CardDef, Seat, TurnStep};
+use vellum_card::{
+    Ability, Amount, CardDef, CounterKind, Filter, Players, Replaced, Rewrite, Seat, TurnStep,
+};
 use vellum_engine::CardTable;
 use vellum_scenario::{Permanent, Scenario};
 use vellum_scenario_types::FILLER_LIBRARY;
 
-use super::{Record, SeatName, Verb};
+use super::{Answer, Record, SeatName, Single, Verb};
 
 /// A card or token the test names, as the card table knows it.
 #[derive(Clone, Copy)]
@@ -52,9 +54,85 @@ fn leak<T>(items: Vec<T>) -> &'static [T] {
     Box::leak(items.into_boxed_slice())
 }
 
+/// An answer the setup used to order two replacements of a permanent's entering counters,
+/// which the player then takes from the queues.
+pub(super) type Used = (Seat, &'static str);
+
+/// How `replacement` changes the number of `kind` counters put on a permanent its controller
+/// controls.
+fn modifier(def: &CardDef, kind: CounterKind) -> Option<Rewrite> {
+    (def.faces.first()?.abilities.iter())
+        .filter(|ability| ability.condition().is_none())
+        .filter_map(Ability::replacement)
+        .find_map(|r| match (r.replaces, r.rewrite) {
+            (
+                Replaced::Counters {
+                    objects: &Filter::Whose(&Players::You),
+                    kind: only,
+                    by: None,
+                    ..
+                },
+                rewrite @ (Rewrite::Multiply(_) | Rewrite::Plus(_)),
+            ) if only.is_none_or(|only| only == kind) => Some(rewrite),
+            _ => None,
+        })
+}
+
+/// The counters a permanent of the setup entered with. `XMage` puts each permanent a test adds
+/// onto the battlefield in turn, so a planeswalker or a permanent that "enters with" a fixed
+/// number of counters gets them, changed by the replacements of the permanents its controller
+/// had before it. When those add and multiply, the test's choice says which applies first
+/// (see CR 616.1). `None` when the number is the one a scenario gives it anyway.
+fn entering(
+    def: &'static CardDef,
+    earlier: &[&'static CardDef],
+    choices: &[Answer],
+    used: &mut Vec<Used>,
+    seat: Seat,
+) -> Option<(CounterKind, u8)> {
+    let face = def.faces.first()?;
+    let own = (face.abilities.iter())
+        .filter(|ability| ability.condition().is_none())
+        .filter_map(Ability::replacement)
+        .find_map(|r| match (r.replaces, r.rewrite) {
+            (Replaced::ThisEnters, Rewrite::EntersWithCounters(kind, &Amount::Fixed(n))) => {
+                Some((kind, n))
+            }
+            _ => None,
+        });
+    let (kind, base) = own.or(face.loyalty.map(|n| (CounterKind::Loyalty, n)))?;
+    let mut modifiers: Vec<(&'static str, Rewrite)> = (earlier.iter())
+        .filter_map(|other| Some((other.name, modifier(other, kind)?)))
+        .collect();
+    let adds = |rewrite: Rewrite| matches!(rewrite, Rewrite::Plus(_));
+    if modifiers.iter().any(|m| adds(m.1)) && modifiers.iter().any(|m| !adds(m.1)) {
+        let chosen = choices.iter().find_map(|answer| {
+            let Answer::One(Single::Text(text)) = answer else {
+                return None;
+            };
+            modifiers.iter().position(|m| m.0 == text.as_str())
+        });
+        if let Some(first) = chosen {
+            let first = modifiers.remove(first);
+            used.push((seat, first.0));
+            modifiers.insert(0, first);
+        }
+    }
+    let count = (modifiers.iter()).fold(base, |count, &(_, rewrite)| match rewrite {
+        Rewrite::Multiply(by) => count.saturating_mul(by),
+        Rewrite::Plus(more) => count.saturating_add(more),
+        _ => count,
+    });
+    (own.is_some() || count != base).then_some((kind, count))
+}
+
 /// The scenario holding the test's setup, without actions. A scenario is data for constants,
 /// so what it holds is leaked: a batch of tests leaks a few kilobytes for each.
-pub(super) fn scenario(cards: &'static CardTable, record: &Record) -> Result<Scenario, String> {
+pub(super) fn scenario(
+    cards: &'static CardTable,
+    record: &Record,
+) -> Result<(Scenario, Vec<Used>), String> {
+    let mut used = Vec::new();
     let early = |turn: u16, step: TurnStep| turn == 1 && step < TurnStep::PrecombatMain;
     let from_upkeep = record.actions.iter().any(|a| early(a.turn, a.step))
         || record
@@ -84,12 +162,15 @@ pub(super) fn scenario(cards: &'static CardTable, record: &Record) -> Result<Sce
         let seat = player.seat();
         let [
             mut hand,
-            mut battlefield,
             mut graveyard,
             mut library,
             mut exile,
-        ] = <[Vec<&'static str>; 5]>::default();
-        let mut tapped = Vec::new();
+        ] = <[Vec<&'static str>; 4]>::default();
+        // Every permanent in the test's order, and whether any needs more than its name.
+        let mut permanents = Vec::new();
+        let mut plain = true;
+        let mut earlier = Vec::new();
+        let choices = (record.answers.get(&player)).map_or(&[][..], |queues| &queues.choices);
         for entry in record.setup.iter().filter(|s| s.player == player) {
             let card = named(cards, record, &entry.card)
                 .filter(|card| !card.token)
@@ -97,11 +178,26 @@ pub(super) fn scenario(cards: &'static CardTable, record: &Record) -> Result<Sce
                 .name;
             let zone = match entry.zone.as_str() {
                 "hand" => &mut hand,
-                "battlefield" if entry.tapped => {
-                    tapped.extend((0..entry.count).map(|_| Permanent::new(card).tapped()));
+                "battlefield" => {
+                    let def = cards.get(card);
+                    for _ in 0..entry.count {
+                        let mut permanent = Permanent::new(card);
+                        if entry.tapped {
+                            permanent = permanent.tapped();
+                        }
+                        if let Some(def) = def {
+                            if let Some((kind, n)) =
+                                entering(def, &earlier, choices, &mut used, seat)
+                            {
+                                permanent = permanent.counters(kind, n);
+                            }
+                            earlier.push(def);
+                        }
+                        plain &= permanent == Permanent::new(card);
+                        permanents.push(permanent);
+                    }
                     continue;
                 }
-                "battlefield" => &mut battlefield,
                 "graveyard" => &mut graveyard,
                 "library" => &mut library,
                 "exile" => &mut exile,
@@ -117,15 +213,17 @@ pub(super) fn scenario(cards: &'static CardTable, record: &Record) -> Result<Sce
         if !record.keep_library {
             library.extend(FILLER_LIBRARY.iter().cycle().take(FILLER_DEPTH));
         }
+        if plain {
+            let names = permanents.iter().map(|p| p.card).collect();
+            scenario = scenario.battlefield(seat, leak(names));
+        } else {
+            scenario = scenario.permanents(seat, leak(permanents));
+        }
         scenario = scenario
             .hand(seat, leak(hand))
-            .battlefield(seat, leak(battlefield))
             .graveyard(seat, leak(graveyard))
             .exile(seat, leak(exile))
             .library(seat, leak(library));
-        if !tapped.is_empty() {
-            scenario = scenario.permanents(seat, leak(tapped));
-        }
     }
     for action in &record.actions {
         let cards_named = [&action.card, &action.on_stack];
@@ -136,5 +234,5 @@ pub(super) fn scenario(cards: &'static CardTable, record: &Record) -> Result<Sce
             }
         }
     }
-    Ok(scenario)
+    Ok((scenario, used))
 }

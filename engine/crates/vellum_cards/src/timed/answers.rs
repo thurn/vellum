@@ -151,6 +151,11 @@ impl Answers {
         }
     }
 
+    /// Takes `seat`'s choice of the card `name`, which the setup used.
+    pub(super) fn choose(&mut self, seat: Seat, name: &'static str) {
+        take(&mut self.player(seat).choices, &[Pick::Card { card: name }]);
+    }
+
     fn player(&mut self, seat: Seat) -> &mut Player {
         &mut self.players[usize::from(seat.get())]
     }
