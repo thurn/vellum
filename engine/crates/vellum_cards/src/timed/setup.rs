@@ -43,6 +43,11 @@ pub(super) fn named(cards: &'static CardTable, record: &Record, name: &str) -> O
         })
 }
 
+/// The filler cards under a test's own library cards. `XMage` deals each player a whole deck,
+/// so its tests draw and mill without thought of running out, which the one filler card of a
+/// Vellum scenario would.
+const FILLER_DEPTH: usize = 20;
+
 fn leak<T>(items: Vec<T>) -> &'static [T] {
     Box::leak(items.into_boxed_slice())
 }
@@ -110,7 +115,7 @@ pub(super) fn scenario(cards: &'static CardTable, record: &Record) -> Result<Sce
         // XMage puts each card it adds to a library on top of those before it.
         library.reverse();
         if !record.keep_library {
-            library.extend_from_slice(FILLER_LIBRARY);
+            library.extend(FILLER_LIBRARY.iter().cycle().take(FILLER_DEPTH));
         }
         scenario = scenario
             .hand(seat, leak(hand))
