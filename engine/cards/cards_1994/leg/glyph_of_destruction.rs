@@ -50,6 +50,8 @@ pub mod scenarios {
                 advance_to(1, TurnStep::DeclareBlockers),
                 ME.passes(),
                 THEM.casts(Card::GlyphOfDestruction),
+                THEM.targets(Card::WallOfCorpses),
+                Resolve,
                 THEM.pt(Card::WallOfCorpses, 10, 2),
                 advance_to(1, TurnStep::PostcombatMain),
                 ME.has(Zone::Graveyard, Prop::GreenWhiteCreature, 1),
