@@ -406,6 +406,9 @@ macro_rules! with_first_capabilities {
             ReadsCrewerKinds = 209,
             /// An ability triggers on a spell damaging its only target ([`crate::Memo::SoleTarget`]).
             ReadsSoleTargets = 210,
+            /// A replacement of damage asks what the spell that deals it targets
+            /// ([`crate::Memo::ResolvingTarget`]).
+            ReadsResolvingTargets = 448,
             /// A prevention shield asks what a source is ([`crate::State::record_departing_sources`]).
             ShieldsReadSource = 211,
             /// A card grants a replacement of damage ([`crate::listener::replaces_own_damage`]).

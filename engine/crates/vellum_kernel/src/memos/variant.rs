@@ -81,6 +81,7 @@ impl<L: Layout> Memo<L> {
             | Memo::DiedDamagedBy(_)
             | Memo::DamagedThisGameBy(_)
             | Memo::SoleTarget(_)
+            | Memo::ResolvingTarget(_)
             | Memo::EmblemOf(_)
             | Memo::ReturnSource(_)
             | Memo::ExileOfferedBy(_)
@@ -323,6 +324,8 @@ impl<L: Layout> Memo<L> {
             | (Memo::Crewed(a), Memo::Crewed(b))
             | (Memo::TappedToPayFor(a), Memo::TappedToPayFor(b))
             | (Memo::DamagedBy(a), Memo::DamagedBy(b))
+            // A spell may have several targets.
+            | (Memo::ResolvingTarget(a), Memo::ResolvingTarget(b))
             | (Memo::DiedDamagedBy(a), Memo::DiedDamagedBy(b))
             | (Memo::DamagedThisGameBy(a), Memo::DamagedThisGameBy(b))
             | (Memo::WasBlocking(a), Memo::WasBlocking(b))
@@ -456,6 +459,7 @@ impl<L: Layout> Memo<L> {
             Memo::ExilesAsResolves(link) => Memo::ExilesAsResolves(link.relayout()),
             Memo::ConvokerLeft(link) => Memo::ConvokerLeft(link.relayout()),
             Memo::SoleTarget(link) => Memo::SoleTarget(link.relayout()),
+            Memo::ResolvingTarget(link) => Memo::ResolvingTarget(link.relayout()),
             Memo::EmblemOf(link) => Memo::EmblemOf(link.relayout()),
             Memo::WasBlocking(link) => Memo::WasBlocking(link.relayout()),
             Memo::BlockedEarlierBy(link) => Memo::BlockedEarlierBy(link.relayout()),
@@ -731,6 +735,7 @@ impl<L: Layout> Memo<L> {
             | Memo::SpellTakenFrom(_)
             | Memo::ExileOfferedTo(_)
             | Memo::SoleTarget(_)
+            | Memo::ResolvingTarget(_)
             | Memo::ReturnSource(_)
             | Memo::ExileOfferedBy(_)
             | Memo::ExilesAsResolves(_)

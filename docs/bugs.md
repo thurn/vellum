@@ -8,11 +8,12 @@ was not found and fixed in the same session. Newest first.
 
 - A prevention of damage from "spells that target it", as Bronze Horse's is,
   never prevented any. The damage source filter was told which permanent has
-  the ability only when it asked about blocking. The first fix then passed the
-  blocking filters' form of that value, which also counts zone changes, so it
-  matched only a permanent that had never moved. Guard: the card's scenario
-  casts it before the damage. Card validation refuses a source filter that asks
-  both questions. No type tells the two forms apart, as both are `u32`.
+  the ability only when it asked about blocking, and a resolving spell has lost
+  the stack entry that held its targets by the time it deals damage. A resolving
+  spell now remembers them. Guard: the card's scenario casts it and then targets
+  it, and card validation refuses any other question about a damaging spell's
+  targets. No type says which filters a reader can answer once a spell is
+  resolving.
 
 - The game panicked when a resolving effect started a rule for the defending
   player, as Stromgald Spy's does. The kernel's check of rule changes had just

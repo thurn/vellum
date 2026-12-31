@@ -313,6 +313,7 @@ impl<L: Layout> State<L> {
                 | Memo::DiedDamagedBy(_)
                 | Memo::DamagedThisGameBy(_)
                 | Memo::SoleTarget(_)
+                | Memo::ResolvingTarget(_)
                 | Memo::EmblemOf(_)
                 | Memo::ReturnSource(_)
                 | Memo::ExileOfferedBy(_)

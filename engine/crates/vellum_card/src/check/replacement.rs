@@ -6,6 +6,7 @@ use crate::continuous::Duration;
 use crate::continuous::Replaced;
 use crate::effect::DieAdjustmentPayment;
 use crate::effect::PaidAmount;
+use crate::filter::Filter;
 use crate::{Players, Quality};
 
 mod copies;
@@ -22,29 +23,12 @@ impl Scope<'_> {
                     damaged_by_this(replacement.replaces),
                     super::banded::replacement(replacement),
                 ),
-                self.targeting_source(replacement.replaces),
+                targeting_source(replacement.replaces),
             )
         {
             return Err(malformed);
         }
         self.rewritten(self.ability.replacement())
-    }
-
-    /// Checks a damage source that is a "spell that targets" something, which the rules read
-    /// with the ability's permanent in place of any chosen value.
-    const fn targeting_source(self, replaces: Replaced) -> Checked {
-        match replaces {
-            Replaced::Damage(matching) if matching.source.reads_spell_targets() => {
-                // The two read the permanent from differently encoded values of X.
-                if matching.source.reads_block() {
-                    return Err(Malformed::NotYet(
-                        "a damage source that asks both what it targets and what is in a block",
-                    ));
-                }
-                self.spell_filter(&matching.source)
-            }
-            _ => Ok(()),
-        }
     }
 
     /// [`Scope::rewrite`] of `replacement`, the ability's or the counters alone of one that enters
@@ -681,4 +665,43 @@ impl Scope<'_> {
             None => Ok(()),
         }
     }
+}
+
+/// Refuses a damage source that asks what a spell targets in any way but "targets this
+/// permanent": the spell is resolving, and remembers no more than which objects it targets.
+const fn targeting_source(replaces: Replaced) -> Checked {
+    let Replaced::Damage(matching) = replaces else {
+        return Ok(());
+    };
+    if !matching.source.reads_spell_targets() {
+        return Ok(());
+    }
+    // The two read the permanent from differently encoded values of X.
+    if matching.source.reads_block() || matching.source.chosen_values() > 0 {
+        return Err(Malformed::NotYet(
+            "a damage source that asks what it targets and what is in a block or was chosen",
+        ));
+    }
+    let parts = match &matching.source {
+        Filter::All(parts) => *parts,
+        source => std::slice::from_ref(source),
+    };
+    let mut i = 0;
+    while i < parts.len() {
+        if parts[i].reads_spell_targets()
+            && !matches!(
+                parts[i],
+                Filter::Targets {
+                    what: crate::Recipients::Permanents(Objects::This),
+                    only: false,
+                }
+            )
+        {
+            return Err(Malformed::NotYet(
+                "a damage source by what it targets, other than \"spells that target it\"",
+            ));
+        }
+        i += 1;
+    }
+    Ok(())
 }

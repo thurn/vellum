@@ -79,6 +79,12 @@ pub(super) fn replacement_capabilities(
     {
         found |= Capability::ReadsSourceStats.bit();
     }
+    // "Damage by spells that target it": a resolving spell has no stack entry left to ask.
+    if matches!(replacement.replaces, Replaced::Damage(matching)
+        if matching.source.reads_spell_targets())
+    {
+        found |= Capability::ReadsResolvingTargets.bit();
+    }
     // The controller of a source that has left draws, as it last existed (see CR 608.2h).
     if matches!(
         replacement.rewrite,

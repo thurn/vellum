@@ -457,6 +457,11 @@ pub enum Memo<L: Layout = Small> {
     ///
     /// [CR 115.9c]: https://yawgatog.com/resources/magic-rules/#R1159c
     SoleTarget(Link<L>),
+    /// This instant or sorcery spell targets the object the link names, one memo for each.
+    /// Written as the spell starts to resolve, for its stack entry is gone by the time it deals
+    /// damage, only in a game with a card that asks
+    /// ([`crate::Capability::ReadsResolvingTargets`]), and ended as it leaves the stack.
+    ResolvingTarget(Link<L>),
     /// This card in exile was exiled to pay the cost of a craft ability (see CR 702.167c),
     /// beside the [`Memo::ExiledWith`] that names the permanent.
     CraftMaterial,

@@ -39,3 +39,25 @@ pub(super) fn remember<L: Layout>(s: &mut State<L>, entry: &StackEntry<L>) -> Re
     }
     s.remember(spell.slot, Memo::linked(LinkKind::SoleTarget, sole))
 }
+
+/// Has the resolving spell of `entry` remember each object it targets
+/// ([`Memo::ResolvingTarget`]), as [`remember`] does for a sole one, for "damage dealt by spells
+/// that target it" (see CR 115.9b).
+#[cold]
+#[inline(never)]
+pub(super) fn remember_each<L: Layout>(
+    s: &mut State<L>,
+    entry: &StackEntry<L>,
+) -> Result<(), Full> {
+    let Some(spell) = entry.spell() else {
+        return Ok(());
+    };
+    for target in entry.targets.as_slice() {
+        if let Some(object) = target.as_object()
+            && !s.resolving_spell_targets(spell, object)
+        {
+            s.remember(spell.slot, Memo::linked(LinkKind::ResolvingTarget, object))?;
+        }
+    }
+    Ok(())
+}

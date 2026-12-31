@@ -598,6 +598,9 @@ fn body<L: Layout>(
         if t.can(Capability::ReadsSoleTargets) && face.is_instant_or_sorcery() {
             sole_target::remember(s, &entry)?;
         }
+        if t.can(Capability::ReadsResolvingTargets) {
+            sole_target::remember_each(s, &entry)?;
+        }
         if let Some(ability) = ability {
             // See CR 608.2c: "The controller of the spell or ability follows its instructions
             // in the order written." Count this resolution only after the checks above.
