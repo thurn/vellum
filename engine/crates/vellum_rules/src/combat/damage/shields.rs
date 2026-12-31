@@ -456,11 +456,9 @@ fn shield_objects<L: Layout>(
             let (game, resolution) = run.resolving();
             let object = game.state().object_ref(slot);
             // An effect on an object ends when the object changes zones (see CR 400.7). An instant
-            // or sorcery can deal damage after it has left the stack ([CR 615.5]): "the rest of the
-            // effect takes place immediately afterward." So its shield is on the player who made it,
+            // or sorcery can deal damage after it has left the stack, such as the damage it deals
+            // for what it prevented (see CR 615.5). So its shield is on the player who made it,
             // and names the spell as the source.
-            //
-            // [CR 615.5]: https://yawgatog.com/resources/magic-rules/#R6155
             let plain = matches!(
                 shield.filter,
                 ShieldFilter::Any | ShieldFilter::Permanents(_)
