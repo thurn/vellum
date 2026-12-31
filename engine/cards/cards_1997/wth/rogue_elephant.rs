@@ -4,6 +4,7 @@
 //!
 //! When this creature enters, sacrifice it unless you sacrifice a Forest.
 // End of the generated card header.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
