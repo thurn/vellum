@@ -520,3 +520,15 @@ def test_a_hand_moved_to_its_library() -> None:
     ) == card_words.spoken(
         "put all cards from target opponent's hand on top of their owners' libraries . search that player's library for that many cards and put them into that player's hand . then that player shuffles ."
     )
+
+
+def test_a_creature_that_has_been_dealt_damage() -> None:
+    assert card_words.spoken(
+        "blocked by a creature that has been dealt damage this turn ."
+    ) == card_words.spoken("blocked by a creature that was dealt damage this turn .")
+
+
+def test_a_power_of_one_or_more() -> None:
+    assert card_words.spoken("if ~'s power is 1 or more , draw a card .") == card_words.spoken(
+        "if ~'s power is 1 or greater , draw a card ."
+    )
