@@ -86,7 +86,7 @@ impl<L: Layout> Tree<L> {
                 charge(&mut self.x, &x);
                 return Some(value(
                     outcome,
-                    s.players(),
+                    &s,
                     turns,
                     self.family.options.bonus,
                 ));

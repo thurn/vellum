@@ -457,7 +457,7 @@ fn play_on<L: Layout>(
         d = match step {
             Some(Step::Decide(next)) => next,
             Some(Step::Over(Outcome::Win(winner))) => {
-                trial.reached = winner == me && count.is_none();
+                trial.reached = s.team(me).contains(winner) && count.is_none();
                 return Some(trial);
             }
             Some(Step::Over(_)) | None => return Some(trial),

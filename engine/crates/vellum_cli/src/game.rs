@@ -168,6 +168,8 @@ pub struct Played {
     pub outcome: Outcome,
     /// The players still in the game at its end, whom a draw is shared among.
     pub survivors: PlayerSet,
+    /// Everyone who won, a whole team together: nobody after a draw or a stall.
+    pub winners: PlayerSet,
     /// The turn the game ended on.
     pub turns: u16,
     pub decisions: u32,
@@ -391,6 +393,7 @@ where
     Ok(Played {
         outcome,
         survivors: s.players(),
+        winners: s.winners(),
         turns: s.turn().number(),
         decisions,
     })

@@ -217,7 +217,7 @@ impl<L: Layout> Tree<L> {
         };
         self.nodes[self.root as usize].visits += 1;
         // Max-n: each node adds the reward of the player who moves there.
-        let values = outcome_values(outcome, s.players());
+        let values = outcome_values(outcome, &s);
         for &n in &path[..depth] {
             let n = &mut self.nodes[n as usize];
             n.visits += 1;

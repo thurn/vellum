@@ -44,14 +44,15 @@ fn two_player_softmax_is_the_sigmoid_of_the_difference() {
 /// each player still in the game and 0 for one who left.
 #[test]
 fn four_seat_outcomes_score_per_player() {
-    let four = PlayerSet::of(Seat::ALL[..4].iter().copied());
-    let win = outcome_values(Outcome::Win(Seat::P0), four);
+    let (_, mut s) = pod();
+    let win = outcome_values(Outcome::Win(Seat::P0), &s);
     assert_eq!(win[..4], [1.0, 0.0, 0.0, 0.0]);
-    let three = four.without(Seat::P3);
-    let draw = outcome_values(Outcome::Draw, three);
+    s.mark_left(Seat::P3);
+    let draw = outcome_values(Outcome::Draw, &s);
     let third = 1.0 / 3.0;
     assert_eq!(draw[..4], [third, third, third, 0.0]);
-    let both = outcome_values(Outcome::Draw, PlayerSet::of([Seat::P0, Seat::P1]));
+    s.mark_left(Seat::P2);
+    let both = outcome_values(Outcome::Draw, &s);
     assert_eq!(both[..2], [0.5, 0.5]);
 }
 

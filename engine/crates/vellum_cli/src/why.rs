@@ -3,7 +3,7 @@
 use std::collections::BTreeMap;
 use std::fmt::Write as _;
 
-use vellum_engine::{Choice, Outcome, Scratch, Seat, observe, view};
+use vellum_engine::{Choice, Outcome, PlayerSet, Scratch, observe, view};
 use vellum_search::{
     DEEP_SEARCHER, Family, LongSearch, PairedRollouts, PairedScores, Settings, Visits,
 };
@@ -128,6 +128,8 @@ fn compare(at: &Reached, choices: [Choice; 2], family: Family, rollouts: u32) ->
     let mut events = BTreeMap::<Event, [u64; 2]>::new();
     let mut examples = [Vec::new(), Vec::new()];
     let player = at.d.player;
+    // Who wins when `player` does.
+    let team = at.s.team(player);
     let start = at.s.turn().number();
     let last_turn = start.saturating_add(1);
     for pair in 0..rollouts {
@@ -146,10 +148,10 @@ fn compare(at: &Reached, choices: [Choice; 2], family: Family, rollouts: u32) ->
             });
             (outcome, sample.turns(&state), sample.score(&state, outcome))
         });
-        summary.add(player, results);
+        summary.add(team, results);
         for side in [0, 1] {
-            if results[side].0 == Outcome::Win(player)
-                && matches!(results[1 - side].0, Outcome::Win(other) if other != player)
+            if matches!(results[side].0, Outcome::Win(winner) if team.contains(winner))
+                && matches!(results[1 - side].0, Outcome::Win(other) if !team.contains(other))
                 && examples[side].len() < EXAMPLES
             {
                 examples[side].push(pair);
@@ -189,9 +191,11 @@ struct RolloutSummary {
 }
 
 impl RolloutSummary {
-    fn add(&mut self, player: Seat, results: [(Outcome, u16, f64); 2]) {
+    fn add(&mut self, team: PlayerSet, results: [(Outcome, u16, f64); 2]) {
         self.wins
-            .add(results.map(|(outcome, _, _)| f64::from(outcome == Outcome::Win(player))));
+            .add(results.map(|(outcome, _, _)| {
+            f64::from(matches!(outcome, Outcome::Win(winner) if team.contains(winner)))
+        }));
         self.scores.add(results.map(|(_, _, score)| score));
         for (total, (_, turns, _)) in self.turns.iter_mut().zip(results) {
             *total += f64::from(turns);

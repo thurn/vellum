@@ -2,7 +2,7 @@
 
 use vellum_engine::rng::SplitMix64;
 use vellum_engine::{
-    Choice, Decision, GameTable, Large, Layout, Observation, Outcome, PlayerSet, Scratch, Seat,
+    Choice, Decision, GameTable, Large, Layout, Observation, Outcome, Scratch, Seat,
     State,
 };
 
@@ -273,7 +273,7 @@ impl<L: Layout> RolloutPair<'_, L> {
             limit.saturating_sub(scratch.counts.decision_work()),
         );
         charge(scratch, &wide);
-        outcome.map(|outcome| self.score_at(state.elapsed_turns(), state.players(), outcome))
+        outcome.map(|outcome| self.score_at(&state, outcome))
     }
 
     /// Turns since this pair's root.
@@ -288,12 +288,13 @@ impl<L: Layout> RolloutPair<'_, L> {
 
     /// The search's reward for the player at the root, scored as its family scores a game.
     pub fn score(&self, state: &State<L>, outcome: Outcome) -> f64 {
-        self.score_at(state.elapsed_turns(), state.players(), outcome)
+        self.score_at(state, outcome)
     }
 
-    /// [`Self::score`] for a game `elapsed` turns in that ended with `players` still in it.
-    fn score_at(&self, elapsed: u16, players: PlayerSet, outcome: Outcome) -> f64 {
-        value(outcome, players, self.turns_at(elapsed), self.bonus)[self.viewer.index()]
+    /// [`Self::score`] for a game that ended at `end`, in a state of either layout.
+    fn score_at<M: Layout>(&self, end: &State<M>, outcome: Outcome) -> f64 {
+        let turns = self.turns_at(end.elapsed_turns());
+        value(outcome, end, turns, self.bonus)[self.viewer.index()]
     }
 }
 

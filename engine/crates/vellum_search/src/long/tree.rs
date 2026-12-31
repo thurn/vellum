@@ -381,7 +381,7 @@ impl<L: Layout> Tree<L> {
             match next(&mut s, t, &mut self.x, &mut Replay) {
                 Step::Over(outcome) => {
                     let bonus = self.family.options.bonus;
-                    break value(outcome, s.players(), self.turns(&s), bonus);
+                    break value(outcome, &s, self.turns(&s), bonus);
                 }
                 Step::Decide(below) => {
                     d = below;

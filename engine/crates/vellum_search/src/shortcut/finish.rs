@@ -202,7 +202,7 @@ fn attack_wins<L: Layout>(
         x.events.drain_tagged().for_each(drop);
         d = match step {
             Step::Decide(next) => next,
-            Step::Over(Outcome::Win(winner)) => return Some(winner == me),
+            Step::Over(Outcome::Win(winner)) => return Some(s.team(me).contains(winner)),
             Step::Over(_) => return Some(false),
         };
         // The combat is over, or there was none to attack in.

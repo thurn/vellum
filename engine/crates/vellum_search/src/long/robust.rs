@@ -340,7 +340,7 @@ impl<L: Layout> Check<'_, L> {
                 return Verdict::Unknown;
             }
             d = match step {
-                Step::Over(Outcome::Win(winner)) if winner == self.me => return Verdict::Held,
+                Step::Over(Outcome::Win(winner)) if s.team(self.me).contains(winner) => return Verdict::Held,
                 Step::Over(_) => return Verdict::Failed,
                 Step::Decide(next) => next,
             };
@@ -427,7 +427,7 @@ impl<L: Layout> Check<'_, L> {
             return Verdict::Unknown;
         }
         let next = match step {
-            Step::Over(Outcome::Win(winner)) if winner == self.me => return Verdict::Held,
+            Step::Over(Outcome::Win(winner)) if s.team(self.me).contains(winner) => return Verdict::Held,
             Step::Over(_) => return Verdict::Failed,
             Step::Decide(next) => next,
         };
@@ -567,7 +567,7 @@ impl<L: Layout> Check<'_, L> {
                 return None;
             }
             d = match step {
-                Step::Over(Outcome::Win(winner)) if winner == self.me => {
+                Step::Over(Outcome::Win(winner)) if probe.team(self.me).contains(winner) => {
                     let mut candidate = plan.clone();
                     candidate.replace_suffix(pass.insert_at, new_tail, &land_step, obs);
                     return Some(candidate);
@@ -661,7 +661,7 @@ impl<L: Layout> Check<'_, L> {
                 return None;
             }
             d = match step {
-                Step::Over(Outcome::Win(winner)) if winner == self.me => {
+                Step::Over(Outcome::Win(winner)) if s.team(self.me).contains(winner) => {
                     return passed_start_turn.then_some(last_pass).flatten();
                 }
                 Step::Over(_) => return None,

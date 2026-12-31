@@ -121,10 +121,13 @@ pub fn run(
         out.games += 1;
         turns += u64::from(played.turns);
         match played.outcome {
-            Outcome::Win(seat) => {
-                let winner = &mut out.entrants[entrant_in(seat.index(), g, seats)];
-                winner.wins += 1;
-                winner.score += 1.0;
+            Outcome::Win(_) => {
+                // A team wins together, so each of its seats is credited.
+                for seat in played.winners.in_seat_order() {
+                    let winner = &mut out.entrants[entrant_in(seat.index(), g, seats)];
+                    winner.wins += 1;
+                    winner.score += 1.0;
+                }
             }
             Outcome::Draw => {
                 out.draws += 1;

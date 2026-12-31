@@ -9,7 +9,7 @@ use crate::rollout::play::soft_rollout_capped;
 use crate::rollout::{RolloutPolicy, Softmax};
 use vellum_engine::rng::SplitMix64;
 use vellum_engine::{
-    GameTable, Layout, Outcome, PlayerSet, Replay, Scratch, Seat, State, Step, next,
+    GameTable, Layout, Outcome, Replay, Scratch, Seat, State, Step, next,
 };
 
 /// How a tree scores a new node, in a state of either layout: its kind of leaf, whether
@@ -54,12 +54,12 @@ impl Scoring<'_> {
             let outcome = soft_rollout_capped(s, t, x, policy, &mut soft, turn, cap);
             extra.rollout(engine_steps(x) - before);
             if let Some(outcome) = outcome {
-                return value(outcome, s.players(), turns(s), self.bonus);
+                return value(outcome, s, turns(s), self.bonus);
             }
             extra.evaluation();
             discount(
                 evaluate(s, t.format(), policy.values()),
-                s.players(),
+                s,
                 turns(s),
                 self.bonus,
             )
@@ -71,7 +71,7 @@ impl Scoring<'_> {
                 rollout(s, x, turn)
             }
             Leaf::Eval => match next(s, t, x, &mut Replay) {
-                Step::Over(outcome) => value(outcome, s.players(), turns(s), self.bonus),
+                Step::Over(outcome) => value(outcome, s, turns(s), self.bonus),
                 // A subgame's position is of another game than the leaves it is compared with:
                 // play it out instead.
                 Step::Decide(_) if s.in_subgame() => rollout(s, x, u16::MAX),
@@ -79,7 +79,7 @@ impl Scoring<'_> {
                     extra.evaluation();
                     discount(
                         evaluate(s, t.format(), policy.values()),
-                        s.players(),
+                        s,
                         turns(s),
                         self.bonus,
                     )
@@ -89,36 +89,38 @@ impl Scoring<'_> {
     }
 }
 
-/// A finished game's score for each player, `turns` turns after the tree's first root, with
-/// `players` still in the game ([`outcome_values`]: a win 1, a loss 0, a draw or a stall an
+/// A finished game's score for each player, `turns` turns after the tree's first root, `s`
+/// being its end ([`outcome_values`]: a win 1, a loss 0, a draw or a stall an
 /// even share), discounted toward an even game by [`TURN_DISCOUNT`] each turn (with `bonus`,
 /// [`Options::bonus`], only [`SPEED_WEIGHT`] of it). A tree's game that runs out of `Small`'s
 /// room is scored as it goes on in `Large` ([`crate::wide`]), so a stall here is one `Large`
 /// could not play past either.
-pub fn value(outcome: Outcome, players: PlayerSet, turns: u16, bonus: bool) -> Values {
-    discount(outcome_values(outcome, players), players, turns, bonus)
+pub fn value<L: Layout>(outcome: Outcome, s: &State<L>, turns: u16, bonus: bool) -> Values {
+    discount(outcome_values(outcome, s), s, turns, bonus)
 }
 
-/// Each player's score in `values`, discounted toward an even game among `players` for
+/// Each player's score in `values`, discounted toward an even game at `s` for
 /// `turns` turns ([`discounted`]): an evaluation as a finished game is, so the two compare on
 /// one scale.
-pub(super) fn discount(values: Values, players: PlayerSet, turns: u16, bonus: bool) -> Values {
+pub(super) fn discount<L: Layout>(values: Values, s: &State<L>, turns: u16, bonus: bool) -> Values {
+    let players = s.players();
     if first_two(players) {
         // The second seat's score is what the first's leaves, as it was before games seated
         // more players, so that a game of two scores to the last bit as it did.
         return pair(discounted(values[0], turns, bonus));
     }
-    discount_many(values, players, turns, bonus)
+    discount_many(values, s, turns, bonus)
 }
 
-/// [`discount`] for a game of other players than the first two seats: each player still in it
-/// toward an even share, `1/k` of `k` players.
+/// [`discount`] for a game of other players than the first two seats: each player toward
+/// their [`even`] share.
 #[cold]
 #[inline(never)]
-fn discount_many(values: Values, players: PlayerSet, turns: u16, bonus: bool) -> Values {
-    let even = even(players);
+fn discount_many<L: Layout>(values: Values, s: &State<L>, turns: u16, bonus: bool) -> Values {
+    let even = even(s);
     let mut out = [0.0; Seat::MAX];
-    for p in players.in_seat_order() {
+    // Those with a share: the players still in the game, and the teammates of theirs who left.
+    for p in s.seated().filter(|p| even[p.index()] > 0.0).in_seat_order() {
         let i = p.index();
         out[i] = discounted_toward(values[i], even[i], turns, bonus);
     }

@@ -590,10 +590,9 @@ impl<L: Layout> TurnSearch<'_, L> {
             return;
         }
         self.extra.evaluation();
-        let players = line.state.players();
         let values = line.state.outcome().map_or_else(
             || evaluate(&line.state, self.table.format(), self.policy.values()),
-            |outcome| value(outcome, players, 0, self.bonus),
+            |outcome| value(outcome, &line.state, 0, self.bonus),
         );
         let chance = values[self.viewer.index()];
         line.estimate = (10_000.0 * chance) as i32;
@@ -802,16 +801,15 @@ impl<L: Layout> TurnSearch<'_, L> {
             }
         };
         let turns = s.elapsed_turns().saturating_sub(self.turn);
-        let players = s.players();
         let values = if let Some(outcome) = outcome {
-            value(outcome, players, turns, self.bonus)
+            value(outcome, s, turns, self.bonus)
         } else {
             if !self.room(limit, EVAL_STEPS) {
                 return None;
             }
             self.extra.evaluation();
             let values = evaluate(s, self.table.format(), self.policy.values());
-            discount(values, players, turns, self.bonus)
+            discount(values, s, turns, self.bonus)
         };
         Some(values[self.viewer.index()])
     }
