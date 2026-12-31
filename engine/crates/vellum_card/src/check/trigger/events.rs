@@ -112,6 +112,13 @@ pub(in crate::check) const fn counts_damage(trigger: &crate::Trigger) -> bool {
     ) && matches!(trigger.subject, Subject::Carried(_))
 }
 
+/// "When this leaves the battlefield this turn".
+pub(in crate::check) const fn leaves_this_turn(trigger: &crate::Trigger) -> bool {
+    matches!(trigger.event, TriggerEvent::Leaves)
+        && matches!(trigger.subject, Subject::This)
+        && matches!(trigger.until, Some(Duration::EndOfTurn))
+}
+
 /// Whether an ability lasts "for as long as [this permanent] remains tapped", and triggers at the
 /// beginning of each step of a kind until then ([`Duration::WhileSource`]).
 pub(in crate::check) const fn while_source(trigger: &crate::Trigger) -> bool {

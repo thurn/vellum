@@ -2131,6 +2131,12 @@
     "gap": "Vellum offers the player a blight choice and Forge never asks for one, so the script cannot drive Forge through this trigger. XMage plays the scenario."
   },
   {
+    "oracle": "xmage",
+    "card": "Thelon's Curse",
+    "scenario": "generated 43: wait for a step twice on the battlefield",
+    "gap": "XMage asks whether to pay {U} before each creature is chosen and pays one creature at a time, while the script chooses the creatures first and then pays once, so XMage leaves a creature tapped."
+  },
+  {
     "oracle": "forge",
     "card": "Thought Lash",
     "scenario": "generated 14: pay exactly for ability 2 on the battlefield",

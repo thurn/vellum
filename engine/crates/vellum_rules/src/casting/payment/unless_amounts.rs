@@ -159,11 +159,9 @@ pub(super) fn unless_mana_for_each<L: Layout>(
     color: ManaColor,
     amount: Amount,
 ) -> Result<bool, Stop> {
-    let Ok(count) = u8::try_from(run.scene().amount(amount)?.to_u64()) else {
+    let Some(mana) = colored_for_each(run, color, amount)? else {
         return Ok(false);
     };
-    let mut mana = ManaCost::default();
-    mana.symbols[color.index()] = count;
     let about = unless_about(run, effect);
     let (game, resolution) = run.resolving();
     may_pay(game, resolution, player, mana, UNLESS, about)
@@ -178,6 +176,45 @@ fn with_generic(cost: &Cost, more: u64) -> Option<ManaCost> {
         x: 0,
         ..cost.mana
     })
+}
+
+/// As many mana of `color` as `amount` says now, or `None` for a cost too large to write down.
+fn colored_for_each<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    color: ManaColor,
+    amount: Amount,
+) -> Result<Option<ManaCost>, Stop> {
+    let Ok(count) = u8::try_from(run.scene().amount(amount)?.to_u64()) else {
+        return Ok(None);
+    };
+    let mut mana = ManaCost::default();
+    mana.symbols[color.index()] = count;
+    Ok(Some(mana))
+}
+
+/// "That player may ... pay {U} for each creature chosen this way", offered by an
+/// [`Effect::MayPay`] and paid all at once or not at all. Returns whether `player` paid.
+#[cold]
+#[inline(never)]
+pub(super) fn may_pay_mana_for_each<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    player: Seat,
+    color: ManaColor,
+    amount: Amount,
+) -> Result<bool, Stop> {
+    let Some(mana) = colored_for_each(run, color, amount)? else {
+        return Ok(false);
+    };
+    let (game, resolution) = run.resolving();
+    may_pay_for(
+        game,
+        resolution,
+        player,
+        mana,
+        Prompt::new(Purpose::MayPay),
+        Bitboard::EMPTY,
+        crate::mana::Paying::NOTHING,
+    )
 }
 
 /// The generic mana of an [`Effect::MayPay`] that is an amount, read as the instruction is reached:

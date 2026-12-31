@@ -15,7 +15,7 @@ mod noted;
 
 use events::{batches, exiles_looked_back_on};
 pub(in crate::check) use events::{
-    carried, carries_until, counts_damage, watches_carried, while_exiled,
+    carried, carries_until, counts_damage, leaves_this_turn, watches_carried, while_exiled,
     while_first_carried_remains, while_source,
 };
 pub(in crate::check) use noted::{notes_creature_type, notes_type_of, triggered_counter_kinds};

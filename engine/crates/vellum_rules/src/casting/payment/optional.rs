@@ -12,7 +12,7 @@ use vellum_card::{Amount, Chosen, Cost, CostAction, CostPart, CounterKind, Measu
 use vellum_kernel::{Number as _, UnsignedNumber as _};
 
 use super::super::color_for_life::payable;
-use super::unless_amounts::may_pay_generic_for;
+use super::unless_amounts::{may_pay_generic_for, may_pay_mana_for_each};
 use super::{UNLESS, UNLESS_LIFE, has_left, may_pay, may_pay_life, pay_owing};
 use crate::bitboard::Bitboard;
 use crate::card::{Players, Prompt, Purpose, Stop};
@@ -98,7 +98,9 @@ pub(crate) fn may_pay_instruction<L: Layout>(
             may_pay_life(game, resolution, player, life, UNLESS_LIFE, none)?
         }
         // "You may pay {X}", where X is the mana value of the ability's target.
-        [CostPart::GenericFor(amount)] => return may_pay_counted(run, player, *amount, cost),
+        [part @ (CostPart::GenericFor(_) | CostPart::ManaForEach(..))] => {
+            return may_pay_counted(run, player, part, cost);
+        }
         [CostPart::Life(n)] => may_pay_mana_and_life(game, resolution, player, cost.mana, n, none)?,
         [CostPart::PayCounters(kind, count)] => {
             return may_pay_counters(run, player, kind, count, none);
@@ -579,10 +581,11 @@ pub(super) fn may_pay_mana_and_life<L: Layout>(
     Ok(true)
 }
 
-/// [`CostPart::GenericFor`] of an [`vellum_card::Effect::MayPay`]. The objects chosen just
-/// before it stay what the next instruction reads, since a price is counted from them: "pay {2}
-/// for each creature chosen this way. If the player does, untap those creatures". A price for each
-/// of no chosen objects is no payment, so nobody is asked (see [CR 118.12]).
+/// [`CostPart::GenericFor`] or [`CostPart::ManaForEach`] of an [`vellum_card::Effect::MayPay`].
+/// The objects chosen just before it stay what the next instruction reads, since a price is counted
+/// from them: "pay {U} for each creature chosen this way. If the player does, untap those
+/// creatures". A price for each of no chosen objects is no payment, so nobody is asked (see
+/// [CR 118.12]).
 ///
 /// [CR 118.12]: https://yawgatog.com/resources/magic-rules/#R11812
 #[cold]
@@ -590,14 +593,24 @@ pub(super) fn may_pay_mana_and_life<L: Layout>(
 fn may_pay_counted<L: Layout>(
     run: &mut Run<'_, '_, L>,
     player: Seat,
-    amount: Amount,
+    part: CostPart,
     cost: Cost,
 ) -> Result<Outcome<L>, Stop> {
     let chosen = run.outcome();
-    let for_each = matches!(amount, Amount::Times(_, Amount::ThatMany));
+    let for_each = matches!(
+        part,
+        CostPart::GenericFor(Amount::Times(_, Amount::ThatMany))
+            | CostPart::ManaForEach(_, Amount::ThatMany)
+    );
     if for_each && chosen.objects.is_empty() {
         return Ok(Outcome::NOTHING);
     }
-    let did = may_pay_generic_for(run, player, amount, cost)?;
+    let did = if let CostPart::ManaForEach(color, amount) = part {
+        may_pay_mana_for_each(run, player, color, *amount)?
+    } else if let CostPart::GenericFor(amount) = part {
+        may_pay_generic_for(run, player, *amount, cost)?
+    } else {
+        false
+    };
     Ok(Outcome { did, ..chosen })
 }
