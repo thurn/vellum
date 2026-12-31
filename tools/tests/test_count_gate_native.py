@@ -83,7 +83,9 @@ def test_a_relative_count_can_build_a_base_with_an_engine_lock(
     )
 
 
-def test_lima_builds_with_two_jobs_whatever_ignite_granted(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_lima_builds_with_two_jobs_whatever_ignite_granted(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     monkeypatch.setattr(bench.vm_host, "NATIVE", False)
     monkeypatch.setattr(bench.system, "WINDOWS", False)
     monkeypatch.setenv("IGNITE_CORES", "6")

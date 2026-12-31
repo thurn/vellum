@@ -374,8 +374,9 @@ The VM:
   gate's benchmark binary takes about 5.3 GiB, so two builds at once do not fit
   in the VM's 8 GiB. A build in the Lima VM runs two compilers at a time,
   whatever Ignite granted: a cold gate build then takes about 6 minutes instead
-  of 13 to 15, and four compilers are no faster. Each worktree keeps its own Gungraun results, so "No change"
-  compares with that worktree's previous run, not another's.
+  of 13 to 15, and four compilers are no faster. Each worktree keeps its own
+  Gungraun results, so "No change" compares with that worktree's previous run,
+  not another's.
 - The VM keeps what `just count-gate` counted for committed inputs, in
   `$HOME/bench-counts`, for 30 days. A later commit with identical benchmark
   inputs, counting commands, tools and calibration prints the stored count
