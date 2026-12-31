@@ -56,18 +56,18 @@ pub mod scenarios {
         // The creature that was not tapped stays a legal target once it is the enchanted one.
         Scenario::new("Veteran's Voice moves onto its target in response")
             .interaction(&[ALTERATION])
-            .battlefield(
-                P0,
-                &[Card::Mountain, Card::Island, Prop::Vanilla, Prop::GreenCreature],
-            )
+            .battlefield(P0, &[Card::Mountain, Card::Island])
+            .battlefield(P0, &[Prop::Vanilla, Prop::GreenCreature, Prop::Flier])
             .hand(P0, &[VOICE, ALTERATION])
             .actions(&[
                 ME.casts(VOICE),
                 ME.targets(Prop::Vanilla),
                 Resolve,
                 ME.activates(VOICE, 1),
+                ME.targets(Prop::GreenCreature),
                 ME.casts(ALTERATION),
                 Resolve,
+                ME.picks(Prop::GreenCreature),
                 Resolve,
                 ME.pt(Prop::GreenCreature, 4, 3),
             ]),
