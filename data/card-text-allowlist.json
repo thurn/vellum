@@ -25970,5 +25970,13 @@
     "extra": [
       "amount"
     ]
+  },
+  "Done for the Day": {
+    "reason": "wording",
+    "note": "The renderer writes the three types as one list without repeating the article, and names all three again where the card says \"all three\". Both conditions count permanents you control.",
+    "missing": [
+      "3"
+    ],
+    "extra": []
   }
 }

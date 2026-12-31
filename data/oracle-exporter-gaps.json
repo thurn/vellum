@@ -17632,5 +17632,17 @@
     "card": "Reclamation",
     "scenario": "Reclamation makes an opponent's black attacker cost its controller a land",
     "gap": "XMage asks whether to sacrifice a land as the creature is declared as an attacker (PayCostToAttackBlockEffectImpl#handleOtherCosts). The exporter answers that question for costs that return or tap a permanent, not for a sacrifice, so the creature doesn't attack in XMage. Forge plays the scenario as Vellum does."
+  },
+  {
+    "oracle": "forge",
+    "card": "Done for the Day",
+    "scenario": "generated 92: to End of turn 3 on the battlefield with contrasting creatures of your own",
+    "gap": "Vellum asks one question for \"get {TK} or create a Treasure token\". Forge never asks it, and the harness has no answer for Forge's own form of the choice."
+  },
+  {
+    "oracle": "forge",
+    "card": "Done for the Day",
+    "scenario": "generated 150: cast Abu Ja'far with the mana of Treasure Token",
+    "gap": "Forge asks which nonland permanent gets a sticker, and the script answers yes without naming one (\"a Yes to choose Choose a nonland permanent you own without a pick\")."
   }
 ]
