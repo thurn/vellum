@@ -232,7 +232,17 @@ impl<L: Layout> Caused<L> {
                 under: earlier,
                 ..
             } => (cards, earlier.or(under)),
-            _ => (Bitboard::EMPTY, under),
+            Caused::Otherwise
+            | Caused::Entering(_)
+            | Caused::Leaving { .. }
+            | Caused::Died(_)
+            | Caused::Attacking(_)
+            | Caused::GainedLife(_)
+            | Caused::Drew
+            | Caused::Spell { .. }
+            | Caused::Room
+            | Caused::Damage { .. }
+            | Caused::TurnedUp => (Bitboard::EMPTY, under),
         };
         cards.insert(slot);
         Caused::Arriving { cards, face, under }
@@ -243,7 +253,6 @@ impl<L: Layout> Caused<L> {
     /// itself, so it matches nothing here.
     #[cold]
     #[inline(never)]
-    #[expect(clippy::too_many_arguments, reason = "the arrival and who asks of it")]
     fn would_enter(
         s: &State<L>,
         t: &GameTable,
