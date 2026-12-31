@@ -1,10 +1,10 @@
 //! 64-bit protocol quantities, token stack / trigger batch projection, O(1) appear acts,
 //! human Declare "Attack with all", and single-pass batched trigger resolution.
 
-use vellum_card::effect::build::you;
+use vellum_card::effect::build::{permanents, you};
 use vellum_card::{
-    Ability, Amount, CardDef, Colors, Effect, Face, Filter, Keywords, ManaCost,
-    Subject as CardSubject, Trigger, TriggerEvent, Types,
+    Ability, Amount, CardDef, Colors, Comparison, Condition, Effect, Face, Filter, Keywords,
+    ManaCost, Players, Subject as CardSubject, Trigger, TriggerEvent, Types, Zone,
 };
 use vellum_cards::CARDS;
 use vellum_cards::names::{ISLAND, PLAINS};
@@ -88,10 +88,47 @@ const MILLION_SCENARIO: Scenario = Scenario::new("million_tokens")
 
 const EXPECTED_TOKENS: u64 = 200;
 
+/// "When Muster Watcher enters, if you control 250 or more creatures, you gain 1 life."
+static MUSTER_WATCHER: CardDef = CardDef {
+    name: "Muster Watcher",
+    shape: vellum_card::definition::Shape::Single,
+    faces: &[Face {
+        cost: ManaCost::NONE,
+        types: Types::ARTIFACT,
+        colors: Colors::NONE,
+        abilities: &[Ability::triggered(&Trigger::ENTERS)
+            .only_if(&Condition::Compare(
+                Amount::Count(&permanents(Filter::All(&[
+                    Filter::Types(Types::CREATURE),
+                    Filter::Whose(&Players::You),
+                    Filter::InZone(Zone::Battlefield),
+                ]))),
+                Comparison::AtLeast,
+                Amount::Fixed(250),
+            ))
+            .effect(&Effect::GainLife {
+                player: you(),
+                amount: Amount::Fixed(1),
+            })],
+        has_mana_cost: true,
+        ..Face::EMPTY
+    }],
+    tokens: &[],
+};
+
+const MUSTER_SCENARIO: Scenario = Scenario::new("muster_of_tokens")
+    .at(1, P0, TurnStep::PrecombatMain)
+    .permanents(P0, &[Permanent::new("Muster Watcher")])
+    .hand(P0, &["Legion Maker"])
+    .library(P0, &[ISLAND; 5])
+    .permanents(P1, &[Permanent::new(PLAINS)])
+    .library(P1, &[PLAINS; 5]);
+
 fn test_cards() -> &'static CardTable {
     let cards: Vec<&'static CardDef> = vec![
         &LEGION_MAKER,
         &SOUL_WATCHER,
+        &MUSTER_WATCHER,
         CARDS.get(ISLAND).unwrap(),
         CARDS.get(PLAINS).unwrap(),
     ];
@@ -513,4 +550,34 @@ fn clicking_stacked_creature_peels_one_attacker() {
         "the split attacker is on the table before it taps: {script}"
     );
     assert_eq!(non_attackers[0].count, EXPECTED_TOKENS - 1);
+}
+
+/// The progress badge beside "if you control 250 or more creatures" counts every token of a
+/// stack, which is one object on the wire.
+#[test]
+fn condition_progress_counts_every_token_of_a_stack() {
+    let mut game = prepare_game(test_cards(), &MUSTER_SCENARIO);
+    let view = to_human(&mut game);
+    answer_candidate(&mut game, &view, |c| matches!(c, Candidate::Cast { .. }));
+    let soldiers = |view: &PlayerView| {
+        view.objects
+            .iter()
+            .find(|o| o.name.as_deref() == Some("Soldier"))
+            .map(|o| o.count)
+    };
+    let mut view = to_human(&mut game);
+    while soldiers(&view).is_none() {
+        answer_candidate(&mut game, &view, |c| *c == Candidate::Pass);
+        view = to_human(&mut game);
+    }
+    assert_eq!(soldiers(&view), Some(EXPECTED_TOKENS), "one stack of tokens");
+    let watcher = view
+        .objects
+        .iter()
+        .find(|o| o.name.as_deref() == Some("Muster Watcher"))
+        .expect("the watcher stays on the battlefield");
+    let [fact] = watcher.condition_progress.as_slice() else {
+        panic!("one progress entry: {:?}", watcher.condition_progress);
+    };
+    assert_eq!((u64::from(fact.count), fact.of), (EXPECTED_TOKENS, 250));
 }

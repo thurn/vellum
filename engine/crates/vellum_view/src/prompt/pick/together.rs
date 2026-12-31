@@ -54,7 +54,7 @@ impl Together {
             sharing: sharing.map(|groups| {
                 (groups.into_iter())
                     .map(|group| {
-                        let slots = group.sorted(|slot| slot).into_iter();
+                        let slots = group.one_per_stack().sorted(|slot| slot).into_iter();
                         slots.flat_map(&cards).collect()
                     })
                     .collect()

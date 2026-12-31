@@ -1,0 +1,14 @@
+# What a game shows the player counts a stack of identical tokens as the tokens in it, so this
+# crate refuses the `Bitboard` methods whose answer differs between one token and many, as
+# `vellum_rules` does (engine/clippy.toml says which to use instead). Clippy reads one file, the
+# nearest: the rest of `engine/clippy.toml` is about reading printed faces and about play that
+# must repeat from a seed, which the view does neither of.
+disallowed-methods = [
+  { path = "vellum_kernel::bitboard::Bitboard::count", reason = "say which tokens this counts: `State::each_token` counts every token, `Bitboard::one_per_stack` counts a slot once on purpose, and `State::unstacked` claims that the zone holds no stack" },
+  { path = "vellum_kernel::bitboard::Bitboard::several", reason = "say which tokens this counts: `State::each_token` counts every token, `Bitboard::one_per_stack` counts a slot once on purpose, and `State::unstacked` claims that the zone holds no stack" },
+  { path = "vellum_kernel::bitboard::Bitboard::at_least", reason = "say which tokens this counts: `State::each_token` counts every token, `Bitboard::one_per_stack` counts a slot once on purpose, and `State::unstacked` claims that the zone holds no stack" },
+  { path = "vellum_kernel::bitboard::Bitboard::sole", reason = "say which tokens this counts: `State::each_token` counts every token, `Bitboard::one_per_stack` counts a slot once on purpose, and `State::unstacked` claims that the zone holds no stack" },
+  { path = "vellum_kernel::bitboard::Bitboard::sum", reason = "say which tokens this counts: `State::each_token` counts every token, `Bitboard::one_per_stack` counts a slot once on purpose, and `State::unstacked` claims that the zone holds no stack" },
+  { path = "vellum_kernel::bitboard::Bitboard::fold", reason = "say which tokens this counts: `State::each_token` counts every token, `Bitboard::one_per_stack` counts a slot once on purpose, and `State::unstacked` claims that the zone holds no stack" },
+  { path = "vellum_kernel::bitboard::Bitboard::sorted", reason = "say which tokens this counts: `State::each_token` counts every token, `Bitboard::one_per_stack` counts a slot once on purpose, and `State::unstacked` claims that the zone holds no stack" },
+]

@@ -2,6 +2,9 @@
 //! module here rather than a binary of its own: each binary links the whole engine and every
 //! card, so 7 of them made a one-line `vellum_rules` change relink 7 binaries.
 
+// Counts say which tokens of a stack they count (engine/clippy.toml).
+#![deny(clippy::disallowed_methods)]
+
 mod agree;
 mod alike_others;
 mod attached_sacrifice;

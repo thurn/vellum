@@ -10,7 +10,7 @@ pub fn form_label<L: Layout>(
     d: &Decision<L>,
     index: u8,
 ) -> Option<String> {
-    let values = obs.copiable(d.about.sole()?)?;
+    let values = obs.copiable(d.about.one_per_stack().sole()?)?;
     let form = values.face(t).excepts.get(usize::from(index))?;
     vellum_card_text::render_form(form)
 }

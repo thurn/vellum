@@ -11,6 +11,6 @@ pub fn chapter_label<L: Layout>(
     d: &Decision<L>,
     number: u8,
 ) -> Option<String> {
-    let (card, face) = obs.copiable(d.about.sole()?)?.record(t);
+    let (card, face) = obs.copiable(d.about.one_per_stack().sole()?)?.record(t);
     Some(vellum_card_text::render_chapter(t.def(card), face, number))
 }

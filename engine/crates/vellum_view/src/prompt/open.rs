@@ -126,7 +126,7 @@ pub fn prompt_view<L: Layout>(
     if d.prompt.purpose == Purpose::ChooseAttachment
         && let Some(host) = d
             .about
-            .sole()
+            .one_per_stack().sole()
             .and_then(|slot| crate::protocol::name(t, obs, slot))
     {
         words.title = what.map_or_else(
@@ -275,7 +275,7 @@ fn word_two_places<L: Layout>(
     obs: Observation<'_, L>,
     d: &Decision<L>,
 ) {
-    let Some(card) = d.about.sole().and_then(|slot| obs.copiable(slot)) else {
+    let Some(card) = d.about.one_per_stack().sole().and_then(|slot| obs.copiable(slot)) else {
         return;
     };
     if d.prompt.places[1] == Place::Graveyard {
@@ -300,7 +300,7 @@ fn word_selection<L: Layout>(
         purpose if purpose.answers_are_modes() => show_counters_or_tokens(view, t, obs, d),
         Purpose::May
             if d.prompt.places == [Place::None, Place::Graveyard]
-                && let (Some(slot), Some(source)) = (d.about.sole(), holes.source)
+                && let (Some(slot), Some(source)) = (d.about.one_per_stack().sole(), holes.source)
                 && let Some(target) = obs.copiable(slot) =>
         {
             view.title = Msg::prompt_accept_damage(source, i64::from(d.prompt.count));
@@ -318,7 +318,7 @@ fn word_selection<L: Layout>(
         // yes or no whose tokens reach the battlefield either way.
         Purpose::May
             if d.prompt.places == [Place::Battlefield, Place::Battlefield]
-                && let Some(slot) = d.about.sole()
+                && let Some(slot) = d.about.one_per_stack().sole()
                 && let Some(copied) = obs.copiable(slot) =>
         {
             view.title = Msg::prompt_may_copy_tokens_title(copied.name(t));
@@ -368,25 +368,25 @@ fn word_selection<L: Layout>(
         // "Put lore counters on {name}.", of the permanent that gets them.
         Purpose::PutCounters
             if let Some(kind) = d.prompt.counter_kind()
-                && let Some(permanent) = d.about.sole().and_then(|slot| obs.copiable(slot)) =>
+                && let Some(permanent) = d.about.one_per_stack().sole().and_then(|slot| obs.copiable(slot)) =>
         {
             view.title = Msg::prompt_put_counters_title(kind.name(), permanent.name(t));
         }
         // "Attach {name} to a Samurai.", of the Equipment the pick before took.
         Purpose::AttachTo
             if let Some(what) = holes.what
-                && let Some(slot) = d.about.sole()
+                && let Some(slot) = d.about.one_per_stack().sole()
                 && let Some(equipment) = obs.copiable(slot) =>
         {
             view.title = Msg::prompt_attach_to_title(equipment.name(t), what);
         }
         Purpose::EncodeCreature
-            if let Some(card) = d.about.sole().and_then(|slot| obs.copiable(slot)) =>
+            if let Some(card) = d.about.one_per_stack().sole().and_then(|slot| obs.copiable(slot)) =>
         {
             view.title = Msg::prompt_encode_creature_title(card.name(t));
         }
         Purpose::CastEncodedCopy
-            if let Some(card) = d.about.sole().and_then(|slot| obs.copiable(slot)) =>
+            if let Some(card) = d.about.one_per_stack().sole().and_then(|slot| obs.copiable(slot)) =>
         {
             view.subtitle = Msg::prompt_cast_encoded_copy_named(card.name(t));
         }
@@ -484,7 +484,7 @@ fn other_exiled_pile<L: Layout>(obs: Observation<'_, L>, d: &Decision<L>) -> Vec
             obs.shown().linked(LinkKind::ExiledWith, source)
         });
     let other = linked.filter(|slot| !d.about.contains(slot));
-    other.fold(Vec::new(), |mut slots, slot| {
+    obs.shown().unstacked(other).fold(Vec::new(), |mut slots, slot| {
         slots.push(slot);
         slots
     })

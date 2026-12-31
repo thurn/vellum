@@ -35,7 +35,7 @@ pub(super) fn word<L: Layout>(
             Msg::prompt_may_prevent_player(count, Msg::hud_shortcut_seat(seat))
         }
     };
-    if let Some(source) = d.about.sole().and_then(|slot| obs.copiable(slot)) {
+    if let Some(source) = d.about.one_per_stack().sole().and_then(|slot| obs.copiable(slot)) {
         view.subtitle = Msg::prompt_may_prevent_source(source.name(t));
     }
 }
@@ -43,7 +43,7 @@ pub(super) fn word<L: Layout>(
 /// "Take 3 damage?", with the creature that would be dealt it below.
 fn take<L: Layout>(view: &mut PromptView, t: &GameTable, obs: Observation<'_, L>, d: &Decision<L>) {
     view.title = Msg::prompt_may_take_damage_title(i64::from(d.prompt.count));
-    if let Some(creature) = d.about.sole().and_then(|slot| obs.copiable(slot)) {
+    if let Some(creature) = d.about.one_per_stack().sole().and_then(|slot| obs.copiable(slot)) {
         view.subtitle = Msg::prompt_may_take_damage_instead(creature.name(t));
     }
 }
@@ -60,7 +60,7 @@ pub(super) fn share<L: Layout>(
         return;
     };
     let count = i64::from(d.prompt.count);
-    let name = || (d.about.sole().and_then(|slot| obs.copiable(slot))).map(|object| object.name(t));
+    let name = || (d.about.one_per_stack().sole().and_then(|slot| obs.copiable(slot))).map(|object| object.name(t));
     view.title = match (part, redirects) {
         (DamageSharePart::From, false) if let Some(source) = name() => {
             Msg::prompt_damage_share_from(count, source)

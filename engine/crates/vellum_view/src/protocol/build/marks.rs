@@ -207,7 +207,7 @@ fn mark_prepare_copies<L: Layout>(
         if player == obs.viewer() {
             *exile |= copies;
         } else {
-            let theirs = copies.sorted(|copy| copy);
+            let theirs = state.unstacked(copies).sorted(|copy| copy);
             opponent_permissions.extend(theirs.into_iter().map(|copy| (copy, side(obs, player))));
         }
     }

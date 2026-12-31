@@ -367,7 +367,8 @@ fn attack_player<L: Layout>(
 
 fn keep<L: Layout>(obs: Observation<'_, L>) -> Msg {
     let you = obs.viewer();
-    let hand = obs.zone(ZoneKey::Of(you, Zone::Hand)).count();
+    let held = obs.zone(ZoneKey::Of(you, Zone::Hand));
+    let hand = obs.shown().unstacked(held).count();
     let kept = hand.saturating_sub(obs.owed_to_bottom(you).into());
     Msg::prompt_candidate_keep(Arg::Number(kept.into()))
 }

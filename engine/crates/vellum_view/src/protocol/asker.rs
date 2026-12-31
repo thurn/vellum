@@ -29,10 +29,10 @@ pub(super) fn decision_source<L: Layout>(
             .map(|(slot, _)| slot),
         // The source is the land entering or the creature assigning damage.
         (_, Purpose::PayLife | Purpose::ManaColor) | (DecisionKind::DamageDivision, _) => {
-            d.about.sole()
+            d.about.one_per_stack().sole()
         }
         (_, Purpose::Color) if matches!(obs.shown().pending(), Pending::CommanderColor { .. }) => {
-            d.about.sole()
+            d.about.one_per_stack().sole()
         }
         (
             DecisionKind::Priority
@@ -85,7 +85,7 @@ pub(super) fn decision_does<L: Layout>(
                     }))
                 })
                 || d.about
-                    .sole()
+                    .one_per_stack().sole()
                     .is_some_and(|slot| obs.object(slot).zone() == Zone::Stack) =>
         {
             Does::ChooseColor
@@ -328,7 +328,7 @@ pub(super) fn any_number_what<L: Layout>(
     }
     // The entering permanent's own words say what loses its counters.
     if d.prompt.removes_all_counters() {
-        let slot = d.about.sole()?;
+        let slot = d.about.one_per_stack().sole()?;
         let face = t.def(obs.card(slot)?).face(obs.object(slot).face());
         return vellum_card_text::render_entry_nouns(face);
     }
@@ -352,7 +352,7 @@ fn devoured_quality<L: Layout>(
     if d.prompt.purpose != Purpose::Sacrifice || d.kind != DecisionKind::ChooseUpTo {
         return None;
     }
-    let slot = d.about.sole()?;
+    let slot = d.about.one_per_stack().sole()?;
     let face = t.def(obs.card(slot)?).face(obs.object(slot).face());
     vellum_card_text::render_entry_nouns(face)
 }
@@ -368,7 +368,7 @@ fn entering_discard<L: Layout>(
     if !d.prompt.discards_any_number() {
         return None;
     }
-    let slot = d.about.sole()?;
+    let slot = d.about.one_per_stack().sole()?;
     let face = t.def(obs.card(slot)?).face(obs.object(slot).face());
     vellum_card_text::render_discarded_as_enters(face)
 }

@@ -264,7 +264,8 @@ fn check_candidates<L: Layout>(table: &GameTable, state: &State<L>, d: &Decision
             assert_eq!(d.kind, DecisionKind::ChooseUpTo, "{at}");
             assert_controlled_battlefield_candidates(state, d.player, choices, at);
             assert!(
-                !choices.is_empty() && choices.count() <= u32::from(d.prompt.most),
+                !choices.is_empty()
+                    && state.each_token(choices).count() <= u64::from(d.prompt.most),
                 "{at}"
             );
         }
@@ -291,12 +292,12 @@ fn check_candidates<L: Layout>(table: &GameTable, state: &State<L>, d: &Decision
             if matches!(
                 d.prompt.purpose,
                 Purpose::Sacrifice | Purpose::ReturnToHandCost
-            ) && d.about.count() == 1 =>
+            ) && d.about.one_per_stack().count() == 1 =>
         {
             assert_battlefield_candidates_exclude_subject(state, d, "entering object", at);
         }
         (Shape::Pick, Part::Pick) if d.prompt.purpose == Purpose::Enlist => {
-            assert_eq!(d.about.count(), 1, "missing attacking creature: {at}");
+            assert_eq!(d.about.one_per_stack().count(), 1, "missing attacking creature: {at}");
             assert_battlefield_candidates_exclude_subject(state, d, "attacker", at);
         }
         // A card entering with a chosen permanent names itself in `about`.
@@ -311,7 +312,7 @@ fn check_candidates<L: Layout>(table: &GameTable, state: &State<L>, d: &Decision
         // entering object, and each offered card is in the chooser's graveyard.
         (Shape::Pick, Part::Pick)
             if d.prompt.purpose == Purpose::ExileCost
-                && d.about.count() == 1
+                && d.about.one_per_stack().count() == 1
                 && (offered(d) & d.about).is_empty() =>
         {
             let graveyard = state.zone(ZoneKey::Of(d.player, Zone::Graveyard));
@@ -323,7 +324,7 @@ fn check_candidates<L: Layout>(table: &GameTable, state: &State<L>, d: &Decision
         // Cipher: `about` is the spell card being encoded, and each offered permanent is a
         // creature on the battlefield under the chooser's control.
         (Shape::Pick, Part::Pick) if d.prompt.purpose == Purpose::EncodeCreature => {
-            assert_eq!(d.about.count(), 1, "missing encoded card: {at}");
+            assert_eq!(d.about.one_per_stack().count(), 1, "missing encoded card: {at}");
             assert_battlefield_candidates_exclude_subject(state, d, "encoded card", at);
         }
         // An Equipment attaching to one of several newly created creatures: `about` is the
@@ -413,7 +414,7 @@ fn enters_with<L: Layout>(
     d: &Decision<L>,
     wanted: fn(&Rewrite) -> bool,
 ) -> bool {
-    d.about.sole().is_some_and(|slot| {
+    d.about.one_per_stack().sole().is_some_and(|slot| {
         state.object(slot).zone() != Zone::Battlefield
             && state
                 .definition(slot)
@@ -458,7 +459,7 @@ fn assert_replacement_candidates<L: Layout>(d: &Decision<L>, at: &str) {
 }
 
 fn assert_sole_subject_excluded<L: Layout>(d: &Decision<L>, subject: &str, at: &str) {
-    assert_eq!(d.about.count(), 1, "missing {subject}: {at}");
+    assert_eq!(d.about.one_per_stack().count(), 1, "missing {subject}: {at}");
     assert!(
         (offered(d) & d.about).is_empty(),
         "{subject} is a candidate: {at}"

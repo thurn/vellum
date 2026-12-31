@@ -108,7 +108,8 @@ impl Position {
             stack: state.stack().iter().map(Relayout::relayout).collect(),
             subgame_depth: state.subgame_depth(),
             knowledge: [Seat::P0, Seat::P1].map(|seat| {
-                knowledge.as_slice()[seat.index()].fold(Bitboard::EMPTY, |mut known, slot| {
+                let known = knowledge.as_slice()[seat.index()];
+                known.one_per_stack().fold(Bitboard::EMPTY, |mut known, slot| {
                     known.insert(slot.to().expect("the slot fits in Large"));
                     known
                 })

@@ -208,7 +208,7 @@ pub(super) fn decision_what<L: Layout>(
         });
     }
     if d.prompt.purpose == Purpose::EnterAsCopy {
-        return entering_copy_what(t, obs, d.about.sole()?);
+        return entering_copy_what(t, obs, d.about.one_per_stack().sole()?);
     }
     // Name the permanent that would take damage or receive a sector.
     if names_its_subject(d) {
@@ -363,7 +363,7 @@ fn resolved_filter_what<L: Layout>(
 ) -> Option<String> {
     // The permanent another chooses as it enters: "creature you control".
     if d.prompt.purpose == Purpose::Choose
-        && let Some(entering) = d.about.sole()
+        && let Some(entering) = d.about.one_per_stack().sole()
         && let Some(what) = chosen_as_enters_what(t, obs, entering)
     {
         return Some(what);

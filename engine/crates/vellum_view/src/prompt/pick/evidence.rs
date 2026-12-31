@@ -35,7 +35,9 @@ impl Evidence {
             _ => (None, u8::MAX),
         };
         let chosen = payment.map_or_else(Vec::new, |chosen| {
-            chosen
+            table
+                .shown
+                .unstacked(chosen)
                 .sorted(|slot| ObjectId(slot.num()))
                 .into_iter()
                 .map(card)

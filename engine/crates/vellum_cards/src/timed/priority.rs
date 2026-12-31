@@ -584,7 +584,10 @@ impl<'r, L: Layout> Game<'r, L> {
                 zones
                     .into_iter()
                     .chain([vellum_card::Zone::Exile])
-                    .flat_map(|zone| state.zone(ZoneKey::Of(player, zone)).sorted(|slot| slot)),
+                    .flat_map(|zone| {
+                        let cards = state.zone(ZoneKey::Of(player, zone));
+                        state.unstacked(cards).sorted(|slot| slot)
+                    }),
             );
         let mut found = Vec::new();
         for slot in slots {

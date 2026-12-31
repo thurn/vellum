@@ -112,7 +112,7 @@ impl Forage {
                 table.shown.entry_words(entry)
             });
             let [_, foods] = vellum_engine::forage_objects(table.shown, table.t, d.player, &words);
-            let foods = foods.sorted(|slot| slot).into_iter();
+            let foods = foods.one_per_stack().sorted(|slot| slot).into_iter();
             let foods = foods.map(|slot| ObjectId(slot.num())).collect();
             let either = |way: u64, objects: Vec<ObjectId>| {
                 if numbers.contains(&way) {

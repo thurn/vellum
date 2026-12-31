@@ -95,7 +95,7 @@ impl Catalog {
                 // filter while the player chooses which lands will copy it.
                 Purpose::NonbasicLandType | Purpose::LandType => table
                     .d
-                    .and_then(|d| d.about.sole())
+                    .and_then(|d| d.about.one_per_stack().sole())
                     .and_then(|slot| table.object(ObjectId(slot.num())))
                     .filter(|o| o.zone == ZoneName::Battlefield && o.name.is_some())
                     .map(|o| o.slot)
@@ -202,7 +202,7 @@ fn land_that_asks<L: Layout>(table: &Table<'_, L>) -> Vec<ObjectId> {
     let asks = |o: &&ObjectView| {
         o.name.is_some() && !matches!(o.zone, ZoneName::Stack | ZoneName::Battlefield)
     };
-    (table.d.and_then(|d| d.about.sole()))
+    (table.d.and_then(|d| d.about.one_per_stack().sole()))
         .and_then(|slot| table.object(ObjectId(slot.num())).filter(asks))
         .map(|o| o.slot)
         .into_iter()
