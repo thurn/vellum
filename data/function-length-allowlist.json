@@ -74,7 +74,7 @@
   "engine/crates/vellum_rules/src/actions/reveal.rs::until_instruction": 107,
   "engine/crates/vellum_rules/src/actions/search.rs::search_one_at_a_time": 129,
   "engine/crates/vellum_rules/src/actions/search/zones_searched.rs::zones_instruction": 152,
-  "engine/crates/vellum_rules/src/casting/legal.rs::refused_on_face": 317,
+  "engine/crates/vellum_rules/src/casting/legal.rs::refused_on_face": 314,
   "engine/crates/vellum_rules/src/casting/legal/options.rs::cast_options": 103,
   "engine/crates/vellum_rules/src/casting/legal/reduced_cost.rs::refused": 177,
   "engine/crates/vellum_rules/src/casting/legal/refusal.rs::cast": 103,

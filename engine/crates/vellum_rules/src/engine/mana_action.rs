@@ -23,6 +23,34 @@ use crate::table::GameTable;
 
 use super::{perform_priority, perform_unpaused, questions, resolve};
 
+/// Performs a choice of or during an action whose mana may ask a question as it is made, or none
+/// where the choice is no such action's. Out of line: only a game with a card that makes it ask
+/// comes here.
+#[cold]
+#[inline(never)]
+pub(super) fn perform_if_asked<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    x: &mut Scratch<L>,
+    a: &mut dyn Answers<L>,
+    d: &Decision<L>,
+    c: Choice,
+) -> Option<Result<(), Full>> {
+    if let Pending::ManaAction(action) = s.pending() {
+        let mut action = action.clone();
+        let recorded =
+            crate::resolution::record_choice(d, c, false, |word| action.record.push(word));
+        return Some(recorded.and_then(|()| perform(s, t, x, a, action)));
+    }
+    if !s.has_mana_changes()
+        && !crate::mana::asks_as_it_runs(s, t, d.candidates.option(c))
+        && !payment_may_ask(s, t, d.player)
+    {
+        return None;
+    }
+    start(s, t, d, c).map(|start| perform(s, t, x, a, start))
+}
+
 /// The explicit actions that can encounter a mana replacement question, or any action that may
 /// discard a card of a player or deal damage to one for whom that asks a question
 /// ([`payment_may_ask`]).

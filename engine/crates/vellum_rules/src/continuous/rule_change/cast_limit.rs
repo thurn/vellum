@@ -67,9 +67,13 @@ pub(crate) fn accepts_free<L: Layout>(
     s: &State<L>,
     t: &GameTable,
     player: Seat,
-    (id, spells): (RuleId, Filter),
+    (id, spells): (RuleId, &Filter),
     face: &Face,
 ) -> bool {
+    // Asked of every card in hand at each priority, so without a set made for the one rule.
+    if !s.changes_text() {
+        return accepts_free_through(s, player, spells, face, &Words::NONE);
+    }
     any_accepts(s, t, player, Rules::NONE.with(id), &|_, words| {
         accepts_free_through(s, player, spells, face, words)
     })
@@ -80,11 +84,11 @@ pub(crate) fn accepts_free<L: Layout>(
 fn accepts_free_through<L: Layout>(
     s: &State<L>,
     player: Seat,
-    spells: Filter,
+    spells: &Filter,
     face: &Face,
     words: &Words,
 ) -> bool {
-    if let Filter::All(filters) = spells {
+    if let Filter::All(filters) = *spells {
         // At each priority the game can check every card in hand. Use the simple type checks
         // in `accepts` to reject a spell before reading its mana cost.
         // Test the types here, before the call for any other filter: they reject most cards.
@@ -98,7 +102,7 @@ fn accepts_free_through<L: Layout>(
     } else if let Some(types) = spells.mana_value_at_most_casters() {
         within_count(s, player, types, face)
     } else {
-        accepts_through(spells, face, None, 0, words)
+        accepts_through(*spells, face, None, 0, words)
     }
 }
 

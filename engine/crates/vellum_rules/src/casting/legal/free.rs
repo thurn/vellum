@@ -9,7 +9,7 @@ use crate::decision::{OPTIONS, Opt};
 use crate::fixed::Full;
 use crate::ids::Seat;
 use crate::layout::Layout;
-use crate::state::{Free, Permitted, State};
+use crate::state::{Free, Permitted, State, Zone};
 use crate::table::{Capability, GameTable};
 
 use super::super::costs::{From, option_sets};
@@ -44,16 +44,7 @@ pub(super) fn free_options<L: Layout, const TARGETS: bool>(
     out: &mut L::Queue<Opt<L>, OPTIONS>,
 ) -> Result<(), Full> {
     if ways.added.any() {
-        let def_face = s.copiable(slot).turned(t, face).face(t);
-        if ways::free_by_rule(s, t, now.player, slot, def_face) {
-            let from = From::Priority.without_paying();
-            let grants = t.keyed_grants();
-            for costs in (ways.added).casts_paying(def_face, grants, &Castings::with_free) {
-                if refused(s, t, now, slot, face, costs, from, 0).is_none() {
-                    given_conspire::push(s, t, now, slot, face, costs, from, 0, out)?;
-                }
-            }
-        }
+        free_with_added(s, t, now, slot, face, ways, out)?;
     }
     if !ways.may_be_free() {
         return Ok(());
@@ -65,10 +56,16 @@ pub(super) fn free_options<L: Layout, const TARGETS: bool>(
     {
         return library_top::life_options(s, t, now, slot, face, ways, out);
     }
+    // Until a permanent such as Omniscience is on the battlefield, nothing frees any card. Seeing
+    // that before the face is read saved the rollout benchmark 0.14%.
+    let permission = any_permission(s, t, slot, from);
+    if !permission && !ways::any_free_rule(s, t, now.player) {
+        return Ok(());
+    }
     let def_face = s.copiable(slot).turned(t, face).face(t);
-    if !ways::free_by_rule(s, t, now.player, slot, def_face)
-        && !free_by_permission(s, t, now.player, slot, face, def_face, from)
-    {
+    let free = ways::free_by_rule(s, t, now.player, slot, def_face)
+        || permission && free_by_permission(s, t, now.player, slot, face, def_face, from);
+    if !free {
         return Ok(());
     }
     let from = from.without_paying();
@@ -78,6 +75,37 @@ pub(super) fn free_options<L: Layout, const TARGETS: bool>(
             && refused(s, t, now, slot, face, costs, from, ways.increase).is_none()
         {
             given_conspire::push(s, t, now, slot, face, costs, from, ways.increase, out)?;
+        }
+    }
+    Ok(())
+}
+
+/// Appends the casts of `face` that a rule change frees of its mana cost and that pay what a
+/// permission asks for beside it ([`Ways::added`]). Out of line: few permissions ask for more.
+#[cold]
+#[inline(never)]
+#[allow(
+    clippy::disallowed_methods,
+    reason = "reads the face being cast (see CR 709.3b)"
+)]
+fn free_with_added<L: Layout, const TARGETS: bool>(
+    s: &State<L>,
+    t: &GameTable,
+    now: &Situation<L, TARGETS>,
+    slot: L::Slot,
+    face: FaceIx,
+    ways: Ways,
+    out: &mut L::Queue<Opt<L>, OPTIONS>,
+) -> Result<(), Full> {
+    let def_face = s.copiable(slot).turned(t, face).face(t);
+    if !ways::free_by_rule(s, t, now.player, slot, def_face) {
+        return Ok(());
+    }
+    let from = From::Priority.without_paying();
+    let grants = t.keyed_grants();
+    for costs in (ways.added).casts_paying(def_face, grants, &Castings::with_free) {
+        if refused(s, t, now, slot, face, costs, from, 0).is_none() {
+            given_conspire::push(s, t, now, slot, face, costs, from, 0, out)?;
         }
     }
     Ok(())
@@ -136,6 +164,15 @@ pub(super) fn free_by_permission<L: Layout>(
         && (free_by_effect(s, t, player, slot, ix, face)
             || start::limited_free(s, t, player, slot, ix).is_some()
             || t.can(Capability::CastsExiled) && exiled::gives_free(s, t, player, slot, face))
+}
+
+/// Whether there is any permission for [`free_by_permission`] to read for the card in `slot`,
+/// whoever has it and whatever it allows.
+#[inline]
+fn any_permission<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot, from: From) -> bool {
+    from == From::Priority
+        && (s.cast_permissions().next().is_some()
+            || t.can(Capability::CastsExiled) && s.object(slot).zone() == Zone::Exile)
 }
 
 /// [`free_by_permission`] of the permissions that effects started.

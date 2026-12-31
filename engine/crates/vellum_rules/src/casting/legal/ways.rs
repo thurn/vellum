@@ -24,7 +24,7 @@ mod by_rule;
 mod granted;
 mod printed;
 
-pub(super) use by_rule::{free_as_instant, free_at_instant_speed, free_by_rule};
+pub(super) use by_rule::{any_free_rule, free_as_instant, free_at_instant_speed, free_by_rule};
 use granted::Granted;
 pub(in crate::casting) use granted::hit_granted;
 pub use printed::only_aftermath_from_graveyard;
