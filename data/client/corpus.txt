@@ -312,6 +312,7 @@ ajani-nacatl-pariah/you-keep-one-permanent-of-each-type-when-the-opponent-uses-a
 ajani-nacatl-pariah/you-keep-one-permanent-of-each-type-when-the-opponent-uses-ajanis-4-ask-1
 ajanis-pridemate/dealt-lethal-damage-as-you-gain-life-dies-without-its-counter
 ajanis-pridemate/dwarven-priest-gives-ajanis-pridemate-one-counter-for-two-life
+ajanis-pridemate/shared-animosity-counts-attackers-that-share-a-creature-type
 ajanis-pridemate/two-lifelinkers-give-ajanis-pridemate-two-counters
 akroan-skyguard/casting-a-spell-targeting-another-creature-does-not-trigger-heroic
 akroan-skyguard/common-bond-targets-akroan-skyguard-twice-but-triggers-heroic-once
@@ -982,6 +983,7 @@ autumns-veil/a-blue-sources-ability-still-targets-your-creature-after-autumns-ve
 autumns-veil/a-blue-spell-already-aimed-at-your-creature-finds-it-illegal
 autumns-veil/a-red-spell-still-targets-your-creature-after-autumns-veil
 autumns-veil/ends-with-the-turn
+autumns-veil/keeps-a-creature-spell-from-being-countered-by-counterspell
 autumns-veil/lets-a-white-spell-counter-your-spell
 autumns-veil/lets-an-ability-from-a-blue-source-counter-your-spell
 autumns-veil/still-lets-you-counter-an-opponents-spell
@@ -1599,6 +1601,8 @@ break-down/an-artifact-creature-regenerates-from-break-down
 break-down/makes-no-junk-when-its-only-target-leaves
 break-down/s-junk-exiles-the-top-card-which-may-be-played-this-turn
 break-down/s-junk-exiles-the-top-card-which-may-be-played-this-turn-0
+brisela-voice-of-nightmares/brisela-allows-a-disturb-spell-whose-front-face-has-mana-value-4
+brisela-voice-of-nightmares/brisela-allows-an-x-spell-whose-x-takes-its-mana-value-past-3
 brisela-voice-of-nightmares/brisela-attacks-with-flying-first-strike-vigilance-and-lifelink
 brisela-voice-of-nightmares/briselas-opponents-cant-cast-spells-with-mana-value-3-or-less
 broadside-bombardiers/counts-the-front-faces-mana-value-of-a-transformed-permanent
@@ -3670,12 +3674,14 @@ emrakul-the-aeons-torn/a-colored-permanents-activated-ability-can-target-emrakul
 emrakul-the-aeons-torn/a-colored-permanents-triggered-ability-can-target-emrakul
 emrakul-the-aeons-torn/a-colored-spell-cant-target-emrakul
 emrakul-the-aeons-torn/a-colorless-spell-can-target-emrakul
+emrakul-the-aeons-torn/a-milled-emrakul-shuffles-its-owners-graveyard-back
 emrakul-the-aeons-torn/annihilator-6-against-eight-permanents-leaves-two
 emrakul-the-aeons-torn/annihilator-6-against-four-permanents-leaves-none
 emrakul-the-aeons-torn/annihilator-6-lets-the-defender-choose-six-of-seven-different-permanents
 emrakul-the-aeons-torn/annihilator-6-lets-the-defender-choose-six-of-seven-different-permanents-ask-2
 emrakul-the-aeons-torn/emrakul-cant-be-countered-and-its-cast-gives-an-extra-turn
 emrakul-the-aeons-torn/emrakul-cant-be-countered-and-its-cast-gives-an-extra-turn-0
+emrakul-the-aeons-torn/emrakul-destroyed-by-wrath-of-god-shuffles-the-graveyard-back
 emrakul-the-aeons-torn/emrakul-milled-shuffles-the-graveyard-into-the-library
 emrakul-the-aeons-torn/emrakul-milled-under-rest-in-peace-is-exiled-and-does-not-trigger
 emrakul-the-aeons-torn/emrakul-sacrificed-from-the-battlefield-shuffles-its-owners-graveyard-away
@@ -4711,6 +4717,7 @@ glimmer-lens/lands-tapped
 glimmer-lens/leaves-before-its-trigger-creates-two-rebels
 glimmer-lens/leaves-before-its-trigger-creates-two-rebels-pass
 glimmerpost/counts-each-players-loci
+glimmerpost/counts-no-locus-in-a-planar-nexus-that-spreading-seas-made-an-island
 gloom-sower/s-blocker-that-left-still-costs-its-last-controller-life
 gloom-sower/s-blockers-controller-loses-the-life-not-its-owner
 glorious-anthem/a-permanent-that-becomes-a-creature-gets-11
@@ -5874,6 +5881,7 @@ leyline-of-the-void/and-rest-in-peace-both-exile-and-nothing-is-asked
 leyline-of-the-void/exiles-a-dying-creature-and-leaves-reanimate-no-target
 leyline-of-the-void/exiles-an-opponents-card-but-not-its-controllers
 life-and-limb/a-basic-forest-is-a-creature-under-blood-moon
+life-and-limb/yavimayas-forests-are-all-creatures-under-humility
 life-from-the-loam/dredge-a-draw-after-the-same-ability-milled-it
 life-from-the-loam/dredge-each-draw-of-an-ability-on-its-own
 life-from-the-loam/dredge-in-the-draw-step
@@ -6518,6 +6526,7 @@ molten-rain/a-destroyed-basic-lands-controller-takes-no-damage
 molten-rain/a-destroyed-nonbasic-lands-controller-takes-2-damage
 molten-rain/an-indestructible-nonbasic-land-stays-and-its-controller-takes-2-damage
 molten-rain/an-indestructible-nonbasic-land-stays-and-its-controller-takes-2-damage-0
+molten-rain/sacred-ground-returns-a-land-that-molten-rain-destroyed
 molten-slagheap/a-storage-land-taps-for-the-1-of-its-own-ability-in-one-payment
 molten-slagheap/ability-1
 molten-slagheap/generated-1-play-from-hand
@@ -6715,6 +6724,9 @@ narcomoeba/exiled-from-the-graveyard-before-its-ability-resolves-stays-exiled
 narcomoeba/milled-by-a-dredge-triggers
 narcomoeba/milled-by-a-dredge-triggers-ask-1
 narcomoeba/milled-by-a-dredge-triggers-no-1
+narcomoeba/milled-by-thought-scour-returns-to-the-battlefield
+narcomoeba/milled-by-thought-scour-returns-to-the-battlefield-ask-2
+narcomoeba/milled-by-thought-scour-returns-to-the-battlefield-no-2
 narcomoeba/revealed-by-balustrade-spy-may-enter-the-battlefield
 narcomoeba/stays-in-the-graveyard-when-its-owner-declines
 narset-parter-of-veils/ability-1
@@ -7201,6 +7213,7 @@ personal-tutor/puts-the-revealed-sorcery-on-top
 personal-tutor/puts-the-revealed-sorcery-on-top-0
 pestermite/can-leave-the-permanent-alone
 pestermite/can-leave-the-permanent-alone-yes-2
+pestermite/stinkdrinker-bandit-pumps-an-unblocked-pestermite
 pestermite/taps-a-flier
 pestermite/taps-a-land
 pestermite/taps-an-untapped-permanent
@@ -7285,8 +7298,11 @@ platinum-angel/prevents-a-loss-on-the-second-draw-from-a-one-card-library
 platinum-angel/stops-an-opponent-from-winning-with-thassas-oracle
 platinum-emperion/force-of-wills-alternative-cost-is-not-offered
 platinum-emperion/griselbrands-controller-cant-pay-7-life
+platinum-emperion/its-controller-draws-but-loses-no-life
+platinum-emperion/its-controller-gains-no-life-from-a-spell
 platinum-emperion/lifelink-damage-to-its-controller-still-gains-life
 platinum-emperion/lightning-bolt-to-its-controller-changes-no-life-total
+platinum-emperion/the-creature-is-exiled-and-no-life-is-gained
 player-counters
 player-protection-expires
 player-protection-targets
@@ -7558,6 +7574,7 @@ reality-smasher/counters-an-aura-when-its-caster-has-no-cards-to-discard
 reality-smasher/declining-to-discard-to-reality-smasher-counters-the-sorcery
 reality-smasher/discarding-to-reality-smasher-lets-the-instant-resolve
 reality-smasher/discarding-to-reality-smasher-lets-the-instant-resolve-ask-2
+reality-smasher/doom-blade-resolves-when-its-caster-discards-to-reality-smasher
 reality-smasher/eye-of-ugin-makes-reality-smasher-cost-2c
 reanimate/a-reanimated-creature-is-exiled-when-its-controller-leaves
 reanimate/containment-priest-exiles-the-creature-reanimate-tries-to-return
@@ -8868,6 +8885,7 @@ target-up-to-one
 target-ward-asks
 targets-sharing-a-type
 targets-with-a-total
+tarmogoyf/a-destroyed-tarmogoyf-comes-back-to-the-battlefield-through-disa-the-restless
 tarmogoyf/counts-card-types-not-cards
 tarmogoyf/counts-the-instant-that-damaged-it
 tarmogoyf/dies-to-damage-that-adds-no-card-type
@@ -9393,13 +9411,16 @@ thought-devourer/two-thought-devourers-leave-no-cards-at-cleanup
 thought-devourer/wizard-class-leaves-no-hand-limit-for-thought-devourer-to-reduce
 thought-knot-seer/a-thought-knot-seer-destroyed-in-response-can-exile-the-card-just-drawn
 thought-knot-seer/a-thought-knot-seer-destroyed-in-response-can-exile-the-card-just-drawn-ask-2
+thought-knot-seer/destroying-thought-knot-seer-draws-its-opponent-a-card
 thought-knot-seer/dismember-in-response-to-seers-enter-trigger-gives-it-a-new-card-to-exile
 thought-knot-seer/dismember-in-response-to-seers-enter-trigger-gives-it-a-new-card-to-exile-ask-2
 thought-knot-seer/exiles-the-chosen-nonland-card
 thought-knot-seer/exiles-the-chosen-nonland-card-0
 thought-knot-seer/exiling-thought-knot-seer-gives-the-opponent-a-card
 thought-knot-seer/four-colored-mana-cannot-pay-for-the-seer
+thought-knot-seer/reflector-mage-bouncing-thought-knot-seer-draws-its-opponent-a-card
 thought-knot-seer/returning-thought-knot-seer-to-hand-gives-the-opponent-a-card
+thought-knot-seer/unsummon-on-thought-knot-seer-draws-its-opponent-a-card
 thought-monitor/costs-one-less-for-each-artifact-its-controller-controls
 thought-monitor/in-hand-costs-less-as-an-artifact-enters
 thought-monitor/keeps-its-discount-when-the-ironworks-sacrifices-itself
