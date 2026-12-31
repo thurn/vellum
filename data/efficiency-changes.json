@@ -6235,5 +6235,10 @@
     "label": "Two changes that each add a wording or a test at one place of a Python card wording list are merged, where the second landing was refused. From 4:00 to 6:35 PM Pacific on December 30, 2026, 5 landings were refused for such a conflict.",
     "metric": "ignite.landing-minutes",
     "expect": "down"
+  },
+  {
+    "label": "A named run of a unit test of `vellum_session`, `vellum_view` or `vellum_save`, or of the session tests that define their own cards, builds no card crate: they moved from `vellum_session_tests` to `vellum_session_cardless_tests`.",
+    "metric": "ignite.rust-test-builds",
+    "expect": "down"
   }
 ]
