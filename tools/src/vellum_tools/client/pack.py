@@ -56,14 +56,16 @@ def record(binary: Path, *selection: str) -> Path:
         encoding="utf-8",
         errors="replace",
     ) as child:
-        assert child.stdout is not None and child.stderr is not None
+        stdout, stderr = child.stdout, child.stderr
+        assert stdout is not None
+        assert stderr is not None
         said: deque[str] = deque(maxlen=_SAID_LINES)
-        for line in child.stderr:
+        for line in stderr:
             said.append(line)
             sys.stderr.write(line)
             sys.stderr.flush()
         # The recorder prints one path, which fits in the pipe while stderr is read.
-        printed = child.stdout.read()
+        printed = stdout.read()
     if child.returncode:
         raise subprocess.CalledProcessError(
             child.returncode, child.args, stderr="".join(said)
