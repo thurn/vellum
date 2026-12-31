@@ -171,7 +171,7 @@ static OGRE: CardDef = card(
     }],
 );
 
-/// One card of a meld pair, with "{0}: Exile this creature and a creature that is its partner,
+/// The two cards of a meld pair, each with "{0}: Exile this creature and a creature that is its partner,
 /// then meld them."
 static LEFT: CardDef = card_with_shape(
     "Test Left Half",
@@ -199,6 +199,7 @@ static RIGHT: CardDef = card_with_shape(
         types: Types::CREATURE,
         power: Some(1),
         toughness: Some(1),
+        abilities: &[Ability::activated(Cost::NONE).effect(&meld(Filter::Types(Types::CREATURE)))],
         has_mana_cost: true,
         ..Face::EMPTY
     }],
@@ -680,31 +681,47 @@ fn a_merged_permanent_that_goes_to_a_hand_keeps_no_sticker() {
 }
 
 /// CR 123.5a: the stickers of two melded cards are all on the melded permanent, and "maintain
-/// their relative timestamp order", so the newer power and toughness sticker gives its size.
+/// their relative timestamp order". The two cards are exiled first (CR 701.42a), in the same order
+/// whichever of them melds them, so the order they have there is the order on the permanent.
 #[test]
 fn melded_cards_keep_the_order_of_their_stickers() {
-    for partners_is_older in [true, false] {
-        let (mut g, device) = game(1, 5);
-        let left = g.give(g.me, LEFT.name, Zone::Battlefield);
-        let right = g.give(g.me, RIGHT.name, Zone::Battlefield);
-        let (older, newer) = if partners_is_older {
-            (right, left)
-        } else {
-            (left, right)
-        };
-        place(&mut g, device, older, first(SMALL));
-        place(&mut g, device, newer, first(LARGE));
+    let mut orders = Vec::new();
+    for left_melds in [true, false] {
+        for left_is_older in [true, false] {
+            let (mut g, device) = game(1, 5);
+            let left = g.give(g.me, LEFT.name, Zone::Battlefield);
+            let right = g.give(g.me, RIGHT.name, Zone::Battlefield);
+            let mut stickers = [(left, first(SMALL)), (right, first(LARGE))];
+            if !left_is_older {
+                stickers.reverse();
+            }
+            for (card, sticker) in stickers {
+                place(&mut g, device, card, sticker);
+            }
+            let (source, partner) = if left_melds {
+                (left, right)
+            } else {
+                (right, left)
+            };
 
-        activate(&mut g, left, 0, None);
-        while g.current().kind != DecisionKind::Priority {
-            g.pick_object(left);
+            activate(&mut g, source, 0, None);
+            while g.current().kind != DecisionKind::Priority {
+                g.pick_object(source);
+            }
+
+            assert_eq!(g.s.object(partner).zone(), Zone::Merged);
+            let order = on(&g, source);
+            let newest = if order.last() == Some(&first(SMALL)) {
+                (1, 4)
+            } else {
+                (5, 3)
+            };
+            assert_eq!((order.len(), size(&mut g, source)), (2, newest));
+            orders.push(order);
+            g.s.check_invariants(&g.t).unwrap();
         }
-
-        assert_eq!(g.s.object(right).zone(), Zone::Merged);
-        assert_eq!(on(&g, left), [first(SMALL), first(LARGE)]);
-        assert_eq!(size(&mut g, left), (5, 3));
-        g.s.check_invariants(&g.t).unwrap();
     }
+    assert!(orders.iter().all(|order| *order == orders[0]), "{orders:?}");
 }
 
 /// CR 800.4a: a player who leaves while another player is being asked which card keeps the
