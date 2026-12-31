@@ -46,7 +46,10 @@ pub const SIZZLE_SPARES_A_TEAMMATE: &[Scenario] = &[
         life(P2, 17),
         life(P3, 17),
     ]),
-    sizzle("Sizzle wins the game for the caster's whole team", PAIRS)
+    // CR 104.2c: "Each player on the winning team wins the game, even if one or more of those
+    // players had previously lost that game."
+    sizzle("Sizzle wins the game for a teammate who has already lost", PAIRS)
+        .life(P1, 0)
         .life(P2, 3)
         .life(P3, 3)
         .actions(&[Player(P0).casts(SIZZLE), Resolve, team_wins(Player(P1))]),

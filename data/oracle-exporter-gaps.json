@@ -1965,7 +1965,7 @@
   {
     "oracle": "xmage",
     "card": "Sizzle",
-    "scenario": "Sizzle wins the game for the caster's whole team",
+    "scenario": "Sizzle wins the game for a teammate who has already lost",
     "gap": "XMage has only duels and free-for-all games, so it plays no game between teams."
   },
   {
