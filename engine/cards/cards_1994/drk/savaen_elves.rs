@@ -10,12 +10,14 @@ use crate::prelude::*;
 const HOSTS: Objects = permanents(land());
 
 pub static CARD: CardDef = Printed::SavaenElves
-    .abilities(&[Ability::activated(Cost::of(mana("{G}{G}"), &[CostPart::TAP]))
-        .target(&TargetSpec::permanent(Filter::All(&[
-            Filter::Subtype(Subtype::Aura),
-            Filter::AttachedTo(&HOSTS),
-        ])))
-        .effect(&destroy(target()))])
+    .abilities(&[
+        Ability::activated(Cost::of(mana("{G}{G}"), &[CostPart::TAP]))
+            .target(&TargetSpec::permanent(Filter::All(&[
+                Filter::Subtype(Subtype::Aura),
+                Filter::AttachedTo(&HOSTS),
+            ])))
+            .effect(&destroy(target())),
+    ])
     .card();
 
 #[cfg(feature = "scenarios")]

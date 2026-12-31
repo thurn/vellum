@@ -9,25 +9,27 @@
 use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::KryShield
-    .abilities(&[Ability::activated(Cost::of(mana("{2}"), &[CostPart::TAP]))
-        .target(&TargetSpec::permanent(creature_you_control()))
-        .effect(&sequence(&[
-            prevent_damage(
-                Recipients::Permanents(target()),
-                Prevention::All,
-                None,
-                PreventSide::By,
-                false,
-            ),
-            modify(
-                target(),
-                &[Modification::plus_pt_by(
-                    &Amount::Fixed(0),
-                    &Amount::ManaValue(target()),
-                )],
-                Duration::EndOfTurn,
-            ),
-        ]))])
+    .abilities(
+        &[Ability::activated(Cost::of(mana("{2}"), &[CostPart::TAP]))
+            .target(&TargetSpec::permanent(creature_you_control()))
+            .effect(&sequence(&[
+                prevent_damage(
+                    Recipients::Permanents(target()),
+                    Prevention::All,
+                    None,
+                    PreventSide::By,
+                    false,
+                ),
+                modify(
+                    target(),
+                    &[Modification::plus_pt_by(
+                        &Amount::Fixed(0),
+                        &Amount::ManaValue(target()),
+                    )],
+                    Duration::EndOfTurn,
+                ),
+            ]))],
+    )
     .card();
 
 #[cfg(feature = "scenarios")]

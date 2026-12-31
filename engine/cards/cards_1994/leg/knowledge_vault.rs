@@ -14,14 +14,20 @@ use crate::prelude::*;
 pub static CARD: CardDef = Printed::KnowledgeVault
     .abilities(&[
         Ability::activated(Cost::of(mana("{2}"), &[CostPart::TAP])).effect(&Effect::Keyword(
-            &KeywordEffect::ExileFaceDownLinked(top_of_library(&you(), 1)),
+            &KeywordEffect::FaceDown(FaceDownEffect::ExileFaceDownLinked(top_of_library(
+                &you(),
+                1,
+            ))),
         )),
         Ability::activated(Cost::mana(mana("{0}"))).effect(&sequence(&[
             sacrifice(this()),
             if_then(
                 Condition::Did,
                 &sequence(&[
-                    discard_cards(cards_in(Zone::Hand, &you(), Filter::Any)),
+                    Effect::Discard {
+                        player: you(),
+                        count: Amount::Count(&hand_of(&Players::You)),
+                    },
                     return_to_hand(exiled_with_this()),
                 ]),
             ),

@@ -9,13 +9,15 @@
 use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::LifeMatrix
-    .abilities(&[Ability::activated(Cost::of(mana("{4}"), &[CostPart::TAP]))
-        .target(&TargetSpec::creature())
-        .effect(&sequence(&[
-            add_counters(target(), CounterKind::Matrix, 1),
-            modify(target(), &[Modification::grant(0)], Duration::Indefinite),
-        ]))
-        .during_your_upkeep()])
+    .abilities(
+        &[Ability::activated(Cost::of(mana("{4}"), &[CostPart::TAP]))
+            .target(&TargetSpec::creature())
+            .effect(&sequence(&[
+                add_counters(target(), CounterKind::Matrix, 1),
+                modify(target(), &[Modification::grant(0)], Duration::Indefinite),
+            ]))
+            .during_your_upkeep()],
+    )
     .grants(&[
         Ability::activated(Cost::of_parts(&[CostPart::remove(CounterKind::Matrix)]))
             .effect(&regenerate(this())),

@@ -15,14 +15,15 @@ const GROUNDED_ATTACKERS: Filter = Filter::All(&[
 ]);
 
 pub static CARD: CardDef = Printed::AlAbarasCarpet
-    .abilities(&[Ability::activated(Cost::of(mana("{5}"), &[CostPart::TAP]))
-        .effect(&prevent_damage(
+    .abilities(&[
+        Ability::activated(Cost::of(mana("{5}"), &[CostPart::TAP])).effect(&prevent_damage(
             Recipients::Players(Players::You),
             Prevention::AllFromSources,
             Some(&GROUNDED_ATTACKERS),
             PreventSide::To,
             false,
-        ))])
+        )),
+    ])
     .card();
 
 #[cfg(feature = "scenarios")]

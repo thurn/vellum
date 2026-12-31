@@ -10,12 +10,14 @@ use crate::prelude::*;
 const HOSTS: Objects = permanents(creature_you_control());
 
 pub static CARD: CardDef = Printed::MiracleWorker
-    .abilities(&[Ability::activated(Cost::of(ManaCost::NONE, &[CostPart::TAP]))
-        .target(&TargetSpec::permanent(Filter::All(&[
-            Filter::Subtype(Subtype::Aura),
-            Filter::AttachedTo(&HOSTS),
-        ])))
-        .effect(&destroy(target()))])
+    .abilities(&[
+        Ability::activated(Cost::of(ManaCost::NONE, &[CostPart::TAP]))
+            .target(&TargetSpec::permanent(Filter::All(&[
+                Filter::Subtype(Subtype::Aura),
+                Filter::AttachedTo(&HOSTS),
+            ])))
+            .effect(&destroy(target())),
+    ])
     .card();
 
 #[cfg(feature = "scenarios")]

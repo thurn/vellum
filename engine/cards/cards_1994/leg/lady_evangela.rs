@@ -8,9 +8,11 @@
 use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::LadyEvangela
-    .abilities(&[Ability::activated(Cost::of(mana("{W}{B}"), &[CostPart::TAP]))
-        .target(&TargetSpec::creature())
-        .effect(&prevent_all_combat_damage(target(), PreventSide::By))])
+    .abilities(&[
+        Ability::activated(Cost::of(mana("{W}{B}"), &[CostPart::TAP]))
+            .target(&TargetSpec::creature())
+            .effect(&prevent_all_combat_damage(target(), PreventSide::By)),
+    ])
     .card();
 
 #[cfg(feature = "scenarios")]
