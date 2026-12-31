@@ -4,6 +4,7 @@
 //! this way into your graveyard" and Cultivate's "put one onto the battlefield tapped and the
 //! other into your hand".
 
+use crate::Subtype;
 use super::super::Ctx;
 use super::super::filters::Kind;
 use super::super::moves::dig_rest_place;
@@ -566,6 +567,20 @@ impl Ctx {
             let granted = self.granted(*ix).replace(".\"", ",\"");
             return Some(format!(
                 "it's {kind} with {granted} and it loses all other card types"
+            ));
+        }
+        // "As a non-Aura enchantment. It loses "enchant creature" and gains "..."": an Aura loses
+        // its enchant ability, the only ability it is said to lose.
+        if let [
+            Modification::RemoveSubtype(Subtype::Aura),
+            Modification::LoseAbility(_),
+            Modification::Grant(ix),
+        ] = changed
+            && !plural
+        {
+            let granted = self.granted(*ix);
+            return Some(format!(
+                "it's a non-Aura enchantment that loses \"enchant creature\" and gains {granted}"
             ));
         }
         if !plural && let Some(said) = self.one_as_entering(changed) {
