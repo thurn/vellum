@@ -134,6 +134,10 @@ pub(super) fn count_spell<L: Layout>(
 /// The turn's counts of the spell in `slot`, becoming cast (see
 /// [CR 601.2i](https://yawgatog.com/resources/magic-rules/#R6012i)), that only some games ask for:
 /// whether it was cast from a hand, what kind of spell it is and its mana value.
+#[allow(
+    clippy::disallowed_methods,
+    reason = "reads the announced spell face from its stack entry"
+)]
 fn count_asked_tallies<L: Layout>(
     s: &mut State<L>,
     t: &GameTable,
