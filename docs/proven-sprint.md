@@ -147,51 +147,52 @@ the label by hand.
 
 ## Calendar
 
-A card belongs to the day of its **rarest** mechanic. Haste occurs on 1,288
-provisional cards and says little about any of them, so a card with morph and
-haste goes with morph. Cards whose mechanics are all common, and the 5,258 with
-no catalog mechanic, fill each day up to its size. They are chosen to fit the
-day's theme: cards that destroy things go with targeting, and cards that make
-tokens go with token stacks.
+A card belongs to the day of its **rarest** mechanic among those that a day
+names. Haste occurs on 1,288 provisional cards and says little about any of
+them, so a card with morph and haste goes with morph. The other cards fill each
+day up to its size. They are chosen to fit the day's themes: cards that destroy
+things go with targeting, and cards that make tokens go with token stacks. A
+card whose day is past or full fills a later day.
 
 A day runs from 10:00 PM to 10:00 PM Pacific. Day 1 ends on the evening of
-Monday, January 4. This draft assigns all 30,588 cards. `just sprint plan` (see
-[Setup](#setup-before-sunday)) makes the exact lists, and the daily review may
-swap days.
+Monday, January 4. `data/proven-sprint.json` holds the calendar, and `just
+sprint days` prints it with today's counts. It assigns all 30,588 cards. `just
+sprint plan` (see [Setup](#setup-before-sunday)) makes the exact lists, and
+the daily review may swap days.
 
 | Day | Ends   | Family                               | Mechanics that lead the day                                              | Cards that carry them | Cards |
 | --: | ------ | ------------------------------------ | ------------------------------------------------------------------------ | --------------------: | ----: |
-|   1 | Jan 4  | Creatures at large                   | defender, and creatures with no leading mechanic                         |                   257 |   600 |
-|   2 | Jan 5  | Everyday combat                      | first strike, double strike, vigilance, menace, deathtouch, ascend       |                    25 |   800 |
-|   3 | Jan 6  | Acting on the card                   | morph, disguise, manifest, suspend, foretell, plot, level up, the Licids |                   495 | 1,007 |
-|   4 | Jan 7  | "Why can't I?"                       | hexproof, protection, ward, shroud, split second, cards that say "can't" |                   753 | 1,007 |
-|   5 | Jan 8  | Targets and removal                  | fight, strive, heroic, valiant, radiance, then "destroy"                 |                   147 | 1,007 |
-|   6 | Jan 9  | Optional choices                     | extort, exploit, soulbond, imprint, champion, then "sacrifice"           |                   154 | 1,007 |
-|   7 | Jan 10 | Stacks of tokens                     | populate, squad, embalm, encore, myriad, fabricate, Roles                |                   226 | 1,007 |
-|   8 | Jan 11 | Dungeons, Attractions and commanders | venture, Attractions, stickers, Backgrounds, partner, lieutenant         |                   319 | 1,007 |
-|   9 | Jan 12 | Counters                             | proliferate, adapt, monstrosity, persist, undying, modular, graft        |                   455 | 1,007 |
-|  10 | Jan 13 | Attack rewards                       | exalted, battle cry, melee, annihilator, raid, boast, exert, mentor      |                   348 | 1,007 |
-|  11 | Jan 14 | Evasion                              | fear, shadow, landwalk, flanking, bushido, banding, then flying          |                   419 | 1,007 |
-|  12 | Jan 15 | Poison and shrinking                 | infect, toxic, wither, corrupted, blight, then lifelink and reach        |                   173 | 1,007 |
-|  13 | Jan 16 | Equipment and Auras                  | equip, bestow, reconfigure, living weapon, umbra armor                   |                   421 | 1,007 |
-|  14 | Jan 17 | Vehicles, Mounts and Spacecraft      | crew, saddle, station, exhaust, max speed, prototype                     |                   348 | 1,007 |
-|  15 | Jan 18 | Treasure, Food and Clues             | treasure, food, investigate, incubate, amass, bargain                    |                   667 | 1,007 |
-|  16 | Jan 19 | Casting from the graveyard           | flashback, escape, disturb, unearth, aftermath, dredge, scavenge         |                   468 | 1,007 |
-|  17 | Jan 20 | What the graveyard counts            | threshold, delirium, descend, morbid, mill, delve, revolt                |                   576 | 1,006 |
-|  18 | Jan 21 | Paying more                          | kicker, buyback, overload, spree, replicate, casualty, gift, splice      |                   504 | 1,006 |
-|  19 | Jan 22 | Paying differently                   | convoke, improvise, affinity, evoke, dash, emerge, ninjutsu, converge    |                   574 | 1,006 |
-|  20 | Jan 23 | Free and repeated spells             | cascade, discover, storm, rebound, madness, miracle, prowess, magecraft  |                   438 | 1,006 |
-|  21 | Jan 24 | Library work                         | scry, surveil, clash, explore, learn, connive                            |                   600 | 1,006 |
-|  22 | Jan 25 | Two faces and Sagas                  | transform, day and night, meld, craft, prepared, mutate                  |                   353 | 1,006 |
-|  23 | Jan 26 | Cycling and the hand                 | cycling and its variants, channel, transmute, forecast, bloodrush        |                   463 | 1,006 |
-|  24 | Jan 27 | Time on the battlefield              | cumulative upkeep, echo, fading, vanishing, phasing, regenerate          |                   409 | 1,006 |
-|  25 | Jan 28 | Lands                                | landfall, domain, awaken, earthbend                                      |                   278 | 1,006 |
-|  26 | Jan 29 | Votes and politics                   | goad, votes, tempting offer, join forces, parley, detain                 |                   142 | 1,006 |
-|  27 | Jan 30 | Bending and guest worlds             | airbend, waterbend, firebending, warp, web-slinging, power-up            |                   234 | 1,006 |
-|  28 | Jan 31 | Counting the board                   | metalcraft, constellation, coven, enrage, behold, changeling             |                   280 | 1,006 |
-|  29 | Feb 1  | Surprise                             | flash, and the timing of what you cast in another player's turn          |                   381 | 1,006 |
-|  30 | Feb 2  | Taking, copying and swapping         | control changes, exchange, fuse, soulshift, ingest                       |                   115 | 1,006 |
-|  31 | Feb 3  | What is left                         | doubling, planar cards, and whatever slipped                             |                    98 | 1,006 |
+|   1 | Jan 4  | Creatures at large                   | defender, and creatures with no leading mechanic                         |                   217 |   600 |
+|   2 | Jan 5  | Everyday combat                      | first strike, double strike, vigilance, menace, deathtouch, ascend       |                    24 |   800 |
+|   3 | Jan 6  | Acting on the card                   | morph, disguise, manifest, suspend, foretell, plot, level up, the Licids |                   478 | 1,007 |
+|   4 | Jan 7  | "Why can't I?"                       | hexproof, protection, ward, shroud, split second, cards that say "can't" |                   393 | 1,007 |
+|   5 | Jan 8  | Targets and removal                  | fight, strive, heroic, valiant, radiance, then "destroy"                 |                   229 | 1,007 |
+|   6 | Jan 9  | Optional choices                     | extort, exploit, soulbond, imprint, champion, then "sacrifice"           |                   147 | 1,007 |
+|   7 | Jan 10 | Stacks of tokens                     | populate, squad, embalm, encore, myriad, fabricate, Roles                |                   211 | 1,007 |
+|   8 | Jan 11 | Dungeons, Attractions and commanders | venture, Attractions, stickers, Backgrounds, partner, lieutenant         |                   317 | 1,007 |
+|   9 | Jan 12 | Counters                             | proliferate, adapt, monstrosity, persist, undying, modular, graft        |                   422 | 1,007 |
+|  10 | Jan 13 | Attack rewards                       | exalted, battle cry, melee, annihilator, raid, boast, exert, mentor      |                   304 | 1,007 |
+|  11 | Jan 14 | Evasion                              | fear, shadow, landwalk, flanking, bushido, banding, then flying          |                   232 | 1,007 |
+|  12 | Jan 15 | Poison and shrinking                 | infect, toxic, wither, corrupted, blight, then lifelink and reach        |                   125 | 1,007 |
+|  13 | Jan 16 | Equipment and Auras                  | equip, bestow, reconfigure, living weapon, umbra armor                   |                   569 | 1,007 |
+|  14 | Jan 17 | Vehicles, Mounts and Spacecraft      | crew, saddle, station, exhaust, max speed, prototype                     |                   332 | 1,007 |
+|  15 | Jan 18 | Treasure, Food and Clues             | treasure, food, investigate, incubate, amass, bargain                    |                   697 | 1,007 |
+|  16 | Jan 19 | Casting from the graveyard           | flashback, escape, disturb, unearth, aftermath, dredge, scavenge         |                   431 | 1,007 |
+|  17 | Jan 20 | What the graveyard counts            | threshold, delirium, descend, morbid, mill, delve, revolt                |                   745 | 1,006 |
+|  18 | Jan 21 | Paying more                          | kicker, buyback, overload, spree, replicate, casualty, gift, splice      |                   476 | 1,006 |
+|  19 | Jan 22 | Paying differently                   | convoke, improvise, affinity, evoke, dash, emerge, ninjutsu, converge    |                   535 | 1,006 |
+|  20 | Jan 23 | Free and repeated spells             | cascade, discover, storm, rebound, madness, miracle, prowess, magecraft  |                   374 | 1,006 |
+|  21 | Jan 24 | Library work                         | scry, surveil, clash, explore, learn, connive                            |                   689 | 1,006 |
+|  22 | Jan 25 | Two faces and Sagas                  | transform, day and night, meld, craft, prepared, mutate                  |                   414 | 1,006 |
+|  23 | Jan 26 | Cycling and the hand                 | cycling and its variants, channel, transmute, forecast, bloodrush        |                   447 | 1,006 |
+|  24 | Jan 27 | Time on the battlefield              | cumulative upkeep, echo, fading, vanishing, phasing, regenerate          |                   390 | 1,006 |
+|  25 | Jan 28 | Lands                                | landfall, domain, awaken, earthbend                                      |                   270 | 1,006 |
+|  26 | Jan 29 | Votes and politics                   | goad, votes, tempting offer, join forces, parley, detain                 |                   164 | 1,006 |
+|  27 | Jan 30 | Bending and guest worlds             | airbend, waterbend, firebending, warp, web-slinging, power-up            |                   202 | 1,006 |
+|  28 | Jan 31 | Counting the board                   | metalcraft, constellation, coven, enrage, behold, changeling             |                   272 | 1,006 |
+|  29 | Feb 1  | Surprise                             | flash, and the timing of what you cast in another player's turn          |                   426 | 1,006 |
+|  30 | Feb 2  | Taking, copying and swapping         | control changes, exchange, fuse, soulshift, ingest                       |                    50 | 1,006 |
+|  31 | Feb 3  | What is left                         | doubling, planar cards, and whatever slipped                             |                   109 | 1,006 |
 
 Days 1 and 2 are smaller, and their mechanics need little new design. That
 leaves room to learn how the routine works, and to design the families that

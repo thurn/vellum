@@ -209,6 +209,11 @@ set command *args:
 cards *args:
     {{ vl }} cards "$@"
 
+# The Proven Sprint (docs/proven-sprint.md): days prints each day, its mechanics and its cards
+[group('data')]
+sprint *args:
+    {{ vl }} sprint "$@"
+
 # Count the mechanics in Forge's scripts that the vocabulary lacks, by pool cards blocked (--top N)
 [group('data')]
 census *args:
