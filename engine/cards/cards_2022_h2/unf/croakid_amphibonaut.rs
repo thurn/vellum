@@ -68,6 +68,7 @@ pub mod scenarios {
                 Resolve,
                 ME.picks_up_to(Card::CroakidAmphibonaut),
                 ME.puts_sticker(0, 0),
+                ME.puts_words_after(0),
                 ME.can_activate(CATAPULT, true),
             ]),
         Scenario::new("a power and toughness sticker on another permanent gives it flying")

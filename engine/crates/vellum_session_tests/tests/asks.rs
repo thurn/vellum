@@ -467,6 +467,9 @@ fn every_prompt_the_scenarios_reach_is_sent_with_its_shape_and_a_whole_title() {
                 | Purpose::ReadAhead
                 | Purpose::GuessManaValue
                 | Purpose::Vote
+                | Purpose::ChooseSticker
+                | Purpose::NamePosition
+                | Purpose::ChooseLetter
                 | Purpose::IgnoreDie
                 | Purpose::AdjustDie
                 | Purpose::DieDirection

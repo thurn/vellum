@@ -197,6 +197,39 @@ impl Generator<'_> {
         }
     }
 
+    /// Play the openings with no permanent of the opponent's sharing a name with one of the
+    /// caster's. Where the caster chooses which object is next, as in "For each land, destroy
+    /// that land unless any player pays 1 life", a script names a card, which can't say whose
+    /// Island is meant, and every run is left out.
+    pub(super) fn own_name_positions(&mut self) {
+        let def = self.def;
+        for place in Place::of(def) {
+            let mut start = start(def, place, None);
+            let own = start.setup.players[0].permanents;
+            let theirs = start.setup.players[1].permanents;
+            start.setup.players[1].permanents = Vec::leak(
+                theirs
+                    .iter()
+                    .copied()
+                    .filter(|theirs| own.iter().all(|own| own.card != theirs.card))
+                    .collect(),
+            );
+            let failures = self.generated.failures.len();
+            let mut seen = BTreeSet::new();
+            let pre = preamble(def, place);
+            self.play_openings(
+                place,
+                &start,
+                &[],
+                &pre,
+                false,
+                |l| format!("{l} {} with no shared names", place.words()),
+                &mut seen,
+            );
+            self.generated.failures.truncate(failures);
+        }
+    }
+
     /// Play the openings again with a card in a graveyard for each triggered ability that
     /// targets one there ([`recipe::with_trigger_graveyard_targets`]), so the ability has a
     /// target, and the walk answers its choices both ways.

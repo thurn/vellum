@@ -45,7 +45,7 @@ pub mod scenarios {
         Scenario::new("Phyrexian Grimoire: the opponent is asked to choose")
             .battlefield(P0, BOARD)
             .graveyard(P0, &[Card::Swamp, Card::Forest, Card::Plains])
-            .actions(&[ME.activates(GRIMOIRE, 0), ME.passes(), THEM.passes()]),
+            .actions(&[ME.activates(GRIMOIRE, 0), Resolve]),
         Scenario::new("Phyrexian Grimoire: the opponent chooses among the top two of four cards")
             .battlefield(P0, BOARD)
             .graveyard(

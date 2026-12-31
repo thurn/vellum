@@ -51,7 +51,7 @@ pub mod scenarios {
                 P0,
                 &[Card::Swamp, Card::Forest, Card::Plains, Card::Mountain],
             )
-            .actions(&[ME.activates(TOME, 0), ME.passes(), THEM.passes()]),
+            .actions(&[ME.activates(TOME, 0), Resolve]),
         Scenario::new("Thran Tome: the opponent chooses one of the three revealed cards")
             .battlefield(
                 P0,
@@ -70,7 +70,6 @@ pub mod scenarios {
             )
             .actions(&[
                 ME.activates(TOME, 0),
-                ME.targets_player(THEM),
                 Resolve,
                 THEM.picks(Card::Forest),
                 ME.has(Zone::Graveyard, Card::Forest, 1),

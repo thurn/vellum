@@ -89,7 +89,6 @@ pub mod scenarios {
             .actions(&[
                 THEM.activates(Card::TuskAndWhiskers, 1),
                 Resolve,
-                THEM.picks_up_to(Card::TuskAndWhiskers),
                 THEM.puts_sticker(0, 3),
                 THEM.player_counters(CounterKind::Ticket, 1),
             ]),

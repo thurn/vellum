@@ -96,7 +96,6 @@ pub mod scenarios {
             .actions(&[
                 advance_to(2, TurnStep::Upkeep),
                 Resolve,
-                THEM.yes(),
                 THEM.answers(DecisionKind::Mode, Pick::Number { n: 0 }),
                 THEM.controls(FOREST, 1),
                 THEM.life(20),
@@ -108,7 +107,7 @@ pub mod scenarios {
             .actions(&[
                 advance_to(2, TurnStep::Upkeep),
                 Resolve,
-                THEM.yes(),
+                THEM.answers(DecisionKind::Mode, Pick::Number { n: 1 }),
                 THEM.controls(FOREST, 1),
                 THEM.life(15),
                 ME.has(Zone::Graveyard, WORMS, 1),
@@ -119,8 +118,8 @@ pub mod scenarios {
             .actions(&[
                 advance_to(2, TurnStep::Upkeep),
                 Resolve,
-                THEM.no(),
-                ME.yes(),
+                THEM.answers(DecisionKind::Mode, Pick::Done),
+                ME.answers(DecisionKind::Mode, Pick::Number { n: 1 }),
                 ME.life(15),
                 THEM.life(20),
                 ME.has(Zone::Graveyard, WORMS, 1),
@@ -131,8 +130,8 @@ pub mod scenarios {
             .actions(&[
                 advance_to(2, TurnStep::Upkeep),
                 Resolve,
-                THEM.no(),
-                ME.no(),
+                THEM.answers(DecisionKind::Mode, Pick::Done),
+                ME.answers(DecisionKind::Mode, Pick::Done),
                 ME.controls(WORMS, 1),
             ]),
     ];

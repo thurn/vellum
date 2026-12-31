@@ -398,6 +398,9 @@ fn play_all(
             generator.play_recipe(&opening);
         }
     }
+    if generator.may_lack_scenarios() {
+        generator.own_name_positions();
+    }
     let plan = generator.plan;
     (generated, plan)
 }

@@ -9,7 +9,7 @@ use vellum_card::{
 };
 
 use crate::bitboard::Bitboard;
-use crate::card::Flow;
+use crate::card::{Flow, Stop};
 use crate::continuous::layers;
 use crate::decision::{DecisionKind, Opt};
 use crate::filter::is_for;
@@ -124,6 +124,20 @@ pub(super) fn instruction<L: Layout>(
     {
         return run.carry_out(first);
     }
+    match choose(run, chooser, effects, offer)? {
+        Some(effect) => run.carry_out(effect),
+        None => run.carry_out_or_nothing(None),
+    }
+}
+
+/// Which of `effects` `chooser` chooses, as [`instruction`] offers them, or none where none can be
+/// done or the player declines.
+pub(super) fn choose<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    chooser: Seat,
+    effects: &'static [Effect],
+    offer: Offer,
+) -> Result<Option<&'static Effect>, Stop> {
     let mut offered: Vec<u8> = Vec::with_capacity(effects.len());
     for (place, effect) in (0..).zip(effects) {
         if offer == Offer::Every || possible(run, effect)? {
@@ -131,7 +145,7 @@ pub(super) fn instruction<L: Layout>(
         }
     }
     if offered.is_empty() {
-        return run.carry_out_or_nothing(None);
+        return Ok(None);
     }
     let optional = offer == Offer::OrNone;
     // "For each of them, that creature's controller faces a villainous choice": about that creature.
@@ -155,13 +169,13 @@ pub(super) fn instruction<L: Layout>(
         about,
     )?;
     let Opt::Number(place) = chosen else {
-        return run.carry_out_or_nothing(None);
+        return Ok(None);
     };
     if optional {
         // The player took the optional action (see CR 603.2h).
         run.took_optional_action()?;
     }
-    run.carry_out(&effects[usize::from(place.to_u8_saturating())])
+    Ok(Some(&effects[usize::from(place.to_u8_saturating())]))
 }
 
 /// Whether `effect` can be done at all: a choice of an object needs one to choose, and a door
