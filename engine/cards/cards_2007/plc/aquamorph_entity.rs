@@ -35,6 +35,15 @@ pub mod scenarios {
 
     const ENTITY: &str = Card::AquamorphEntity;
     const ISLAND: &str = Card::Island;
+    const MASK: &str = Card::IllusionaryMask;
+
+    /// Illusionary Mask and four Islands, with the Entity in hand.
+    const fn masked(name: &'static str) -> Scenario {
+        Scenario::new(name)
+            .interaction(&[MASK])
+            .battlefield(P0, &[MASK, ISLAND, ISLAND, ISLAND, ISLAND])
+            .hand(P0, &[ENTITY])
+    }
 
     pub const SCENARIOS: &[Scenario] = &[
         Scenario::new("Aquamorph Entity enters as a 5/1")
@@ -58,6 +67,38 @@ pub mod scenarios {
                     card: ENTITY,
                 },
                 ME.chooses_form(1),
+                ME.pt(ENTITY, 1, 5),
+            ]),
+        masked("Aquamorph Entity cast with Illusionary Mask chooses its form as it attacks")
+            .actions(&[
+                ME.activates(MASK, 0),
+                ME.x(4),
+                Resolve,
+                ME.chooses(DecisionKind::CastOffer, ENTITY),
+                Resolve,
+                ME.face_down(ENTITY, 1),
+                advance_to(3, TurnStep::BeginningOfCombat),
+                ME.passes(),
+                ME.attacks_with(ENTITY),
+                ME.chooses_form(1),
+                ME.face_down(ENTITY, 0),
+                ME.pt(ENTITY, 1, 5),
+            ]),
+        masked("Aquamorph Entity cast with Illusionary Mask chooses its form as it blocks")
+            .battlefield(P1, &[Prop::Vanilla])
+            .actions(&[
+                ME.activates(MASK, 0),
+                ME.x(4),
+                Resolve,
+                ME.chooses(DecisionKind::CastOffer, ENTITY),
+                Resolve,
+                ME.face_down(ENTITY, 1),
+                advance_to(2, TurnStep::BeginningOfCombat),
+                THEM.passes(),
+                THEM.attacks_with(Prop::Vanilla),
+                ME.chooses(DecisionKind::Blocker, ENTITY),
+                ME.chooses_form(1),
+                ME.face_down(ENTITY, 0),
                 ME.pt(ENTITY, 1, 5),
             ]),
     ];

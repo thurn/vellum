@@ -315,6 +315,7 @@ mod floating_triggers;
 mod forecast_stops;
 mod foretelling;
 mod foretelling_by_effects;
+mod forms_turned_face_up;
 mod free_play;
 mod freerunning_readers;
 mod from_among;

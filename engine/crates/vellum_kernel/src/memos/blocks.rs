@@ -184,14 +184,20 @@ impl<L: Layout> State<L> {
     #[inline(never)]
     pub fn is_unblocked(&self, slot: L::Slot) -> bool {
         let o = self.object(slot);
-        // A mana ability that asks something pauses the payment of a cost to block.
+        // A mana ability that asks something pauses the payment of a cost to block, and a creature
+        // turned face up as it is tapped for that cost may ask its form.
         let declaring = matches!(
             self.pending(),
             Pending::DeclareBlockers { .. }
                 | Pending::PayingToBlock { .. }
                 | Pending::PayingPartsToBlock { .. }
         ) || matches!(self.pending(), Pending::ManaAction(action)
-            if matches!(action.start, ManaActionStart::Blocking(..)));
+        if matches!(
+            action.start,
+            ManaActionStart::Blocking(..)
+                | ManaActionStart::DeclaringBlockers(..)
+                | ManaActionStart::BlockingWithParts(..)
+        ));
         o.is_attacking()
             && !o.is_blocked()
             && !declaring

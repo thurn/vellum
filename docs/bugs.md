@@ -107,6 +107,17 @@ was not found and fixed in the same session. Newest first.
   Guard: the tests in `prowl/given.rs`, which choose a type of each sort. No
   type ties what a player may choose to what the game notes.
 
+- **A creature turned face up by Illusionary Mask never asked for its form.**
+  Aquamorph Entity, cast face down with the Mask, became a 5/1 as it attacked,
+  assigned or was dealt combat damage, or was damaged by a spell, and its
+  controller was not asked to choose 5/1 or 1/5. A choice can stop the game only
+  in a run that records its answers, and declarations, damage divisions, combat
+  damage steps and resolutions did not run that way for this choice, so it took
+  the first form. They now do while a face-down permanent whose card asks
+  something is on the battlefield. Guard: the tests in
+  `forms_turned_face_up.rs`. No type stops a new way of using a permanent from
+  running where it can't ask.
+
 - **Damage from several sources was several life losses.** Rakdos Charm's third
   mode with two creatures put two +1/+1 counters on Vampire Scrivener. Each
   source's noncombat damage was matched as a life loss of its own, though the

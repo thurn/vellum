@@ -1,4 +1,5 @@
-//! Records the action being replayed while a mana replacement waits for the player's choice.
+//! Records the action being replayed while a question that came up during it, such as the order of
+//! mana replacements or the form of a creature turned face up, waits for the player's choice.
 //!
 //! Implements: none. Stores an action's original question and the answers given during it.
 
@@ -11,7 +12,9 @@ use crate::ids::Seat;
 use crate::layout::{Layout, Small};
 use crate::mana_memory::RememberedMana;
 use crate::object::ObjectRef;
-use crate::pending::{Casting, ColorForLife, FaceUpPayment, OutletPaid, Pending};
+use crate::pending::{
+    Casting, ColorForLife, DamageDivision, FaceUpPayment, LethalAssignment, OutletPaid, Pending,
+};
 
 /// The pending action before entering an explicit mana activation.
 ///
@@ -40,6 +43,30 @@ pub enum ManaActionStart<L: Layout> {
     LegendRule(Bitboard<L::Slot>),
     /// The choice of a type of mana.
     Type(ManaType<L>),
+    /// [`Pending::DeclareAttackers`].
+    DeclaringAttackers(Option<L::Slot>, u8),
+    /// [`Pending::DeclareBlockers`].
+    DeclaringBlockers(Option<L::Slot>, PlayerSet, u8),
+    /// [`Pending::AgreeToAttack`].
+    AgreeingToAttack,
+    /// [`Pending::AgreeToBlock`].
+    AgreeingToBlock(PlayerSet),
+    /// [`Pending::Exert`].
+    Exerting(L::Slot),
+    /// [`Pending::Enlist`].
+    Enlisting(L::Slot, u8),
+    /// [`Pending::PayingPartsToAttack`].
+    AttackingWithParts(Bitboard<L::Slot>),
+    /// [`Pending::PayingPartsToBlock`].
+    BlockingWithParts(Bitboard<L::Slot>, PlayerSet),
+    /// [`Pending::CombatDamage`]: its source, the sources done and the lethal assignments.
+    Dividing(
+        L::Slot,
+        Bitboard<L::Slot>,
+        L::Queue<LethalAssignment<L>, 32>,
+    ),
+    /// [`Pending::ExactCombatDamage`].
+    DividingExactly(DamageDivision<L>),
 }
 
 impl Copy for ManaActionStart<Small> {}
@@ -92,15 +119,30 @@ impl<L: Layout> ManaActionStart<L> {
             } => Self::Plotting(player, slot, remaining),
             &Pending::Discard(count) => Self::Discarding(count),
             &Pending::LegendRule { kept } => Self::LegendRule(kept),
+            &Pending::DeclareAttackers { attacker, most } => {
+                Self::DeclaringAttackers(attacker, most)
+            }
+            &Pending::DeclareBlockers {
+                blocker,
+                done,
+                most,
+            } => Self::DeclaringBlockers(blocker, done, most),
+            Pending::AgreeToAttack => Self::AgreeingToAttack,
+            &Pending::AgreeToBlock { done } => Self::AgreeingToBlock(done),
+            &Pending::Exert { attacker } => Self::Exerting(attacker),
+            &Pending::Enlist { attacker, seen } => Self::Enlisting(attacker, seen),
+            &Pending::PayingPartsToAttack { picked } => Self::AttackingWithParts(picked),
+            &Pending::PayingPartsToBlock { picked, done } => Self::BlockingWithParts(picked, done),
+            Pending::CombatDamage {
+                source,
+                done,
+                lethal,
+            } => Self::Dividing(*source, *done, lethal.clone()),
+            Pending::ExactCombatDamage(division) => Self::DividingExactly(division.clone()),
             Pending::None
             | Pending::PlayOrDraw { .. }
             | Pending::Mulligans
             | Pending::EnterPayingLife { .. }
-            | Pending::DeclareAttackers { .. }
-            | Pending::DeclareBlockers { .. }
-            | Pending::AgreeToBlock { .. }
-            | Pending::AgreeToAttack
-            | Pending::CombatDamage { .. }
             | Pending::Resolving(_)
             | Pending::StepActions(_)
             | Pending::OrderEntered { .. }
@@ -108,16 +150,11 @@ impl<L: Layout> ManaActionStart<L> {
             | Pending::TurnStart(_)
             | Pending::ReplacingLoss(_)
             | Pending::Returning(_)
-            | Pending::ExactCombatDamage(_)
             | Pending::Companion { .. }
             | Pending::CommanderColor { .. }
             | Pending::ExileBeforeShuffle { .. }
             | Pending::ArrangePiles { .. }
             | Pending::CommandZone { .. }
-            | Pending::Exert { .. }
-            | Pending::Enlist { .. }
-            | Pending::PayingPartsToAttack { .. }
-            | Pending::PayingPartsToBlock { .. }
             | Pending::KeepTapped { .. }
             | Pending::LimitUntap { .. }
             | Pending::UntapOfType { .. }
@@ -155,6 +192,26 @@ impl<L: Layout> ManaActionStart<L> {
             &Self::Discarding(count) => Pending::Discard(count),
             &Self::LegendRule(kept) => Pending::LegendRule { kept },
             Self::Type(choosing) => Pending::ManaType(*choosing),
+            &Self::DeclaringAttackers(attacker, most) => {
+                Pending::DeclareAttackers { attacker, most }
+            }
+            &Self::DeclaringBlockers(blocker, done, most) => Pending::DeclareBlockers {
+                blocker,
+                done,
+                most,
+            },
+            Self::AgreeingToAttack => Pending::AgreeToAttack,
+            &Self::AgreeingToBlock(done) => Pending::AgreeToBlock { done },
+            &Self::Exerting(attacker) => Pending::Exert { attacker },
+            &Self::Enlisting(attacker, seen) => Pending::Enlist { attacker, seen },
+            &Self::AttackingWithParts(picked) => Pending::PayingPartsToAttack { picked },
+            &Self::BlockingWithParts(picked, done) => Pending::PayingPartsToBlock { picked, done },
+            Self::Dividing(source, done, lethal) => Pending::CombatDamage {
+                source: *source,
+                done: *done,
+                lethal: lethal.clone(),
+            },
+            Self::DividingExactly(division) => Pending::ExactCombatDamage(division.clone()),
             &Self::Companion(player, remaining) => Pending::CompanionPayment { player, remaining },
             &Self::Canceling(player, delayed, remaining) => Pending::CancelDelayedPayment {
                 player,
@@ -181,6 +238,23 @@ impl<L: Layout> ManaActionStart<L> {
                 remaining,
             },
         }
+    }
+
+    /// Whether this is a question of combat: a declaration, a cost of one, or a damage division.
+    pub fn is_combat(&self) -> bool {
+        matches!(
+            self,
+            Self::DeclaringAttackers(..)
+                | Self::DeclaringBlockers(..)
+                | Self::AgreeingToAttack
+                | Self::AgreeingToBlock(_)
+                | Self::Exerting(_)
+                | Self::Enlisting(..)
+                | Self::AttackingWithParts(_)
+                | Self::BlockingWithParts(..)
+                | Self::Dividing(..)
+                | Self::DividingExactly(_)
+        )
     }
 }
 

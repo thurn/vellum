@@ -2,7 +2,8 @@
 //! that it pays or that the cleanup step makes asks which of two madness abilities applies, or
 //! damage that its mana ability deals asks which cards are exiled for its prevention, or a permanent
 //! that it puts into a graveyard asks whether it goes on top of a library instead, or a die that it
-//! rolls asks which roll is ignored or whether to change its result.
+//! rolls asks which roll is ignored or whether to change its result, or a permanent that is turned face
+//! up as it attacks, is tapped or is dealt combat damage asks for its form.
 //!
 //! Implements: none. Uses the same answer recording as paused spells and turn actions.
 
@@ -13,6 +14,7 @@ use crate::game::Game;
 use crate::ids::Seat;
 use crate::keywords::madness;
 use crate::layout::{Layout, Queue};
+use crate::objects::face_down;
 use crate::replacement::event::Tagged;
 use crate::replacement::run_asks;
 use crate::scratch::Scratch;
@@ -66,7 +68,12 @@ pub(super) fn start<L: Layout>(
         || matches!(pending, Pending::ManaColor { .. } | Pending::Outlet { .. })
         || matches!(pending, Pending::Casting(c) if matches!(c.step, crate::state::CastStep::Outlet { .. }))
     {
-        ManaActionStart::of(pending)?
+        let start = ManaActionStart::of(pending)?;
+        // Of what may ask here, only a creature turned face up can in a declaration or a division.
+        if start.is_combat() && !face_down::use_may_ask(s, t) {
+            return None;
+        }
+        start
     } else {
         return None;
     };
@@ -89,7 +96,8 @@ pub(super) fn start<L: Layout>(
 /// permanent sacrificed for the cost, or put into a graveyard for the legend rule, may go on top of
 /// a library instead ([`run_asks::death_may_ask`]). Or a die rolled for the cost may be ignored or
 /// changed ([`run_asks::roll_may_ask`]). Or which permanents are sacrificed for what another
-/// permanent adds to an ability's cost (`casting::added_part`).
+/// permanent adds to an ability's cost (`casting::added_part`). Or a permanent turned face up as it is
+/// tapped or dealt damage may ask its form ([`face_down::use_may_ask`]).
 #[inline]
 pub(super) fn payment_may_ask<L: Layout>(s: &State<L>, t: &GameTable, player: Seat) -> bool {
     ability_cost_part::possible(t)
@@ -98,6 +106,7 @@ pub(super) fn payment_may_ask<L: Layout>(s: &State<L>, t: &GameTable, player: Se
         || run_asks::prevention_may_ask(s, t)
         || run_asks::death_may_ask(s, t)
         || run_asks::roll_may_ask(s, t)
+        || face_down::use_may_ask(s, t)
 }
 
 pub(super) fn perform<L: Layout>(

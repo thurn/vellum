@@ -127,7 +127,8 @@ pub(crate) fn turn_start_may_ask(t: &GameTable) -> bool {
 /// same run when no player receives priority there (see CR 502.4). A card with dredge asks
 /// only as a player draws too ([`dredge_may_ask_in_step`]). A combat damage step may ask
 /// whether a blocked creature assigns its damage as though it weren't blocked, in a game with
-/// a card that says so ([`crate::combat::damage_may_ask`]). A declare blockers step may ask for the
+/// a card that says so ([`crate::combat::damage_may_ask`]), or what a creature turned face up as it
+/// assigns or is dealt that damage chooses ([`crate::objects::face_down::use_may_ask`]). A declare blockers step may ask for the
 /// piles that replace the declaration ([`crate::combat::blocks::random_piles`]). Every other step of a game whose
 /// only such cards have miracle or dredge runs on the state itself, as in a game with none.
 #[inline]
@@ -136,7 +137,7 @@ pub(crate) fn step_may_ask<L: Layout>(s: &State<L>, t: &GameTable, sink: &Sink<L
         || commanders_may_ask::<L>(t)
         || (t.can(Capability::Miracle) && miracle_may_ask_in_step(s, t, sink))
         || (t.can(Capability::Dredge) && dredge_may_ask_in_step(s, t, sink))
-        || (crate::combat::damage_may_ask(t)
+        || ((crate::combat::damage_may_ask(t) || crate::objects::face_down::use_may_ask(s, t))
             && matches!(
                 s.turn().step(),
                 crate::state::TurnStep::FirstStrikeDamage | crate::state::TurnStep::CombatDamage
@@ -178,8 +179,9 @@ pub(crate) fn step_may_ask<L: Layout>(s: &State<L>, t: &GameTable, sink: &Sink<L
 /// chooses as it transforms (see CR 701.27i, [`Capability::ActsAsTransforms`]), and one to attach a
 /// permanent or put one onto the battlefield what it chooses as it becomes attached ([`Capability::ActsAsAttached`]). A spell to be
 /// plotted as it resolves may ask whether that or its buyback, its rebound or its Adventure
-/// says where it goes ([`State::plots_as_resolves`]). A game with none of them pays the ANDs
-/// [`may_ask`] does and ten more.
+/// says where it goes ([`State::plots_as_resolves`]). A permanent turned face up may ask what it
+/// chooses as it turns ([`crate::objects::face_down::turning_up_may_ask`]). A game with none of
+/// them pays the ANDs [`may_ask`] does and eleven more.
 #[inline]
 pub(crate) fn resolution_may_ask<L: Layout>(
     s: &State<L>,
@@ -212,6 +214,7 @@ pub(crate) fn resolution_may_ask<L: Layout>(
         || t.can(Capability::ReplacesDestruction)
         || t.can(Capability::GrantsEntryChoice)
         || turn_start_may_ask(t)
+        || crate::objects::face_down::turning_up_may_ask(s, t)
         || (t.can(Capability::ActsAsAttached)
             && ability.is_some_and(|a| a.attaches() || a.may_enter_permanent()))
         || (t.can(Capability::ActsAsTransforms)
