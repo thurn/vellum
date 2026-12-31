@@ -6,9 +6,10 @@
 
 use vellum_card::prelude::*;
 use vellum_card::{ObjectAbility, StickerFace, StickerId, Subject};
-use vellum_card::definition::{Shape, card_with_shape};
+use vellum_card::definition::{FaceUse, Shape, card_with_shape};
 use vellum_card::effect::build::meld;
 use vellum_card::FaceIx;
+use vellum_kernel::CardId as _;
 use vellum_kernel::format::Format;
 
 use super::LAND;
@@ -210,6 +211,7 @@ static WHOLE: CardDef = card_with_shape(
         types: Types::CREATURE,
         power: Some(6),
         toughness: Some(6),
+        use_of_face: FaceUse::Melded,
         ..Face::EMPTY
     }],
 );

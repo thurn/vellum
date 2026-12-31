@@ -6,7 +6,7 @@ use crate::facade::card::{
     ObjectAbility, Objects, Players, Purpose, Replacement, Supertypes, Types,
 };
 use crate::facade::filter::{Evaluate as _, Filter};
-use crate::facade::ids::{LargeCardIx, Seat, SlotId as _};
+use crate::facade::ids::{LargeCardIx, Seat};
 use crate::facade::replacement::event::{self, Reason, Sink};
 use crate::facade::state::{Zone, ZoneKey};
 use crate::facade::zone::Place;
@@ -16,6 +16,7 @@ use crate::facade::{
 };
 use crate::{COMMANDER_FORMAT, LAND, SPELL_A};
 use vellum_card::{SheetId, StickerId, Words};
+use vellum_kernel::CardId as _;
 use vellum_card::phrases::{PUT_YOUR_COMMANDER_INTO_YOUR_HAND, tap_and_sacrifice};
 
 /// A legendary creature costing {1}{W}, which the test lands pay for.
