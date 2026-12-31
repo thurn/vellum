@@ -15,7 +15,7 @@ pub(super) fn format(scenario: &Scenario, format: Format) -> Result<Format, Fail
 
 /// Refuses a layout that can't record teams: only [`vellum_engine::Small`] keeps nothing
 /// about who is seated.
-pub(super) fn fits_layout<L: Layout>(scenario: &Scenario) -> Result<(), Failure> {
+fn fits_layout<L: Layout>(scenario: &Scenario) -> Result<(), Failure> {
     if scenario.setup.teams.is_some() && size_of::<L::Seating>() == 0 {
         return Err(setup_failure(
             scenario,
@@ -27,8 +27,9 @@ pub(super) fn fits_layout<L: Layout>(scenario: &Scenario) -> Result<(), Failure>
 
 /// The life total each seat starts with. Teammates who share one start at the total of the
 /// first of them: a teammate left at the format's starting life takes it, and one given
-/// another total is refused.
-pub(super) fn lives(scenario: &Scenario) -> Result<[i16; Seat::MAX], Failure> {
+/// another total is refused. So is a layout that can't record the teams.
+pub(super) fn lives<L: Layout>(scenario: &Scenario) -> Result<[i16; Seat::MAX], Failure> {
+    fits_layout::<L>(scenario)?;
     let players = &scenario.setup.players;
     let mut lives = players.each_ref().map(|player| player.life);
     let Some(teams) = scenario.setup.teams.filter(|teams| teams.shared_totals) else {

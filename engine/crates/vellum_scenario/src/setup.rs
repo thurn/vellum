@@ -400,8 +400,7 @@ fn arrange<L: Layout>(
     slots: Slots,
 ) -> Result<State<L>, Failure> {
     let setup = &scenario.setup;
-    teams::fits_layout::<L>(scenario)?;
-    let lives = teams::lives(scenario)?;
+    let lives = teams::lives::<L>(scenario)?;
     let shared = setup.shared.is_some();
     slots.apply(&mut s);
     s.stack_attraction_decks(t);
