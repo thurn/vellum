@@ -4374,5 +4374,162 @@
       "trigger event, that ability automatically triggers. The ability ",
       "doesn't do anything at this point.\""
     ]
+  },
+  {
+    "oracle": "forge",
+    "card": "Builder's Bane",
+    "scenario": "generated 14: cast from hand with filter partners",
+    "kind": "unproven",
+    "reason": [
+      "Forge's game ends before the harness can choose the targets, so the ",
+      "cause is not known."
+    ],
+    "cr": [
+      "CR 601.2c (https://yawgatog.com/resources/magic-rules/#R6012c): \"The ",
+      "player announces their choice of an appropriate object or player for ",
+      "each target the spell requires. A spell may require some targets only ",
+      "if an alternative or additional cost (such as a kicker cost) or a ",
+      "particular mode was chosen for it; otherwise, the spell is cast as ",
+      "though it did not require those targets. Similarly, a spell may ",
+      "require alternative targets only if an alternative or additional cost ",
+      "was chosen for it. If the spell has a variable number of targets, the ",
+      "player announces how many targets they will choose before they ",
+      "announce those targets. In some cases, the number of targets will be ",
+      "defined by the spell's text. Once the number of targets the spell has ",
+      "is determined, that number doesn't change, even if the information ",
+      "used to determine the number of targets does. The same target can't be ",
+      "chosen multiple times for any one instance of the word 'target' on the ",
+      "spell. However, if the spell uses the word 'target' in multiple ",
+      "places, the same object or player can be chosen once for each instance ",
+      "of the word 'target' (as long as it fits the targeting criteria). If ",
+      "any effects say that an object or player must be chosen as a target, ",
+      "the player chooses targets so that they obey the maximum possible ",
+      "number of such effects without violating any rules or effects that say ",
+      "that an object or player can't be chosen as a target. The chosen ",
+      "objects and/or players each become a target of that spell. (Any ",
+      "abilities that trigger when those objects and/or players become the ",
+      "target of a spell trigger at this point; they'll wait to be put on the ",
+      "stack until the spell has finished being cast.)\""
+    ]
+  },
+  {
+    "oracle": "forge",
+    "card": "Builder's Bane",
+    "scenario": "generated 7: cast from hand with regeneration shields",
+    "kind": "unproven",
+    "reason": [
+      "Forge's game ends before the harness can choose the targets, so the ",
+      "cause is not known."
+    ],
+    "cr": [
+      "CR 601.2c (https://yawgatog.com/resources/magic-rules/#R6012c): \"The ",
+      "player announces their choice of an appropriate object or player for ",
+      "each target the spell requires. A spell may require some targets only ",
+      "if an alternative or additional cost (such as a kicker cost) or a ",
+      "particular mode was chosen for it; otherwise, the spell is cast as ",
+      "though it did not require those targets. Similarly, a spell may ",
+      "require alternative targets only if an alternative or additional cost ",
+      "was chosen for it. If the spell has a variable number of targets, the ",
+      "player announces how many targets they will choose before they ",
+      "announce those targets. In some cases, the number of targets will be ",
+      "defined by the spell's text. Once the number of targets the spell has ",
+      "is determined, that number doesn't change, even if the information ",
+      "used to determine the number of targets does. The same target can't be ",
+      "chosen multiple times for any one instance of the word 'target' on the ",
+      "spell. However, if the spell uses the word 'target' in multiple ",
+      "places, the same object or player can be chosen once for each instance ",
+      "of the word 'target' (as long as it fits the targeting criteria). If ",
+      "any effects say that an object or player must be chosen as a target, ",
+      "the player chooses targets so that they obey the maximum possible ",
+      "number of such effects without violating any rules or effects that say ",
+      "that an object or player can't be chosen as a target. The chosen ",
+      "objects and/or players each become a target of that spell. (Any ",
+      "abilities that trigger when those objects and/or players become the ",
+      "target of a spell trigger at this point; they'll wait to be put on the ",
+      "stack until the spell has finished being cast.)\""
+    ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Eye of Singularity",
+    "scenario": "generated 10: cast from hand with filter partners",
+    "kind": "unproven",
+    "reason": [
+      "XMage stops before the scenario's actions run, so the cause is not ",
+      "known."
+    ],
+    "cr": [
+      "CR 608.2c (https://yawgatog.com/resources/magic-rules/#R6082c): \"The ",
+      "controller of the spell or ability follows its instructions in the ",
+      "order written. However, replacement effects may modify these actions. ",
+      "In some cases, later text on the card may modify the meaning of ",
+      "earlier text (for example, 'Destroy target creature. It can't be ",
+      "regenerated' or 'Counter target spell. If that spell is countered this ",
+      "way, put it on top of its owner's library instead of into its owner's ",
+      "graveyard.') Don't just apply effects step by step without thinking in ",
+      "these cases--read the whole text and apply the rules of English to the ",
+      "text.\""
+    ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Reign of Terror",
+    "scenario": "generated 4: cast from hand with regeneration shields",
+    "kind": "unproven",
+    "reason": [
+      "XMage asks for green or white as a yes or no question, which the ",
+      "harness does not answer from Vellum's choice of effect. Forge agrees ",
+      "with Vellum."
+    ],
+    "cr": [
+      "CR 608.2d (https://yawgatog.com/resources/magic-rules/#R6082d): \"If ",
+      "an effect of a spell or ability offers any choices other than choices ",
+      "already made as part of casting the spell, activating the ability, or ",
+      "otherwise putting the spell or ability on the stack, the player ",
+      "announces these while applying the effect. The player can't choose an ",
+      "option that's illegal or impossible, with the exception that having a ",
+      "library with no cards in it doesn't make drawing a card an impossible ",
+      "action (see rule 121.3). If an effect divides or distributes ",
+      "something, such as damage or counters, as a player chooses among any ",
+      "number of untargeted players and/or objects, the player chooses the ",
+      "amount and division such that each chosen player or object receives at ",
+      "least one of whatever is being divided. (Note that if an effect ",
+      "divides or distributes something, such as damage or counters, as a ",
+      "player chooses among some number of target objects and/or players, the ",
+      "amount and division were determined as the spell or ability was put ",
+      "onto the stack rather than at this time; see rule 601.2d.)\""
+    ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Reign of Terror",
+    "scenario": [
+      "generated 9: cast from hand with a regeneration shield on a filter ",
+      "partner"
+    ],
+    "kind": "unproven",
+    "reason": [
+      "XMage asks for green or white as a yes or no question, which the ",
+      "harness does not answer from Vellum's choice of effect. Forge agrees ",
+      "with Vellum."
+    ],
+    "cr": [
+      "CR 608.2d (https://yawgatog.com/resources/magic-rules/#R6082d): \"If ",
+      "an effect of a spell or ability offers any choices other than choices ",
+      "already made as part of casting the spell, activating the ability, or ",
+      "otherwise putting the spell or ability on the stack, the player ",
+      "announces these while applying the effect. The player can't choose an ",
+      "option that's illegal or impossible, with the exception that having a ",
+      "library with no cards in it doesn't make drawing a card an impossible ",
+      "action (see rule 121.3). If an effect divides or distributes ",
+      "something, such as damage or counters, as a player chooses among any ",
+      "number of untargeted players and/or objects, the player chooses the ",
+      "amount and division such that each chosen player or object receives at ",
+      "least one of whatever is being divided. (Note that if an effect ",
+      "divides or distributes something, such as damage or counters, as a ",
+      "player chooses among some number of target objects and/or players, the ",
+      "amount and division were determined as the spell or ability was put ",
+      "onto the stack rather than at this time; see rule 601.2d.)\""
+    ]
   }
 ]

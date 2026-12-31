@@ -5,11 +5,11 @@
 //! Create a 5/5 blue Wall creature token with defender. Sacrifice it at the beginning of the next
 //! end step.
 // End of the generated card header.
-// Provisional (unread cdc087f57143, proof, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (unread 0b037406ddcb, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 // Token printings as made by: Tidal Wave
-static WALL: CardDef = Token::WallToken.keywords(Keywords::DEFENDER).card();
+static WALL: CardDef = Token::WallTokenU.keywords(Keywords::DEFENDER).card();
 
 pub static CARD: CardDef = Printed::TidalWave
     .abilities(&[
@@ -20,5 +20,6 @@ pub static CARD: CardDef = Printed::TidalWave
         Ability::triggered(&Trigger::step(TurnStep::End, Players::EachPlayer).next())
             .effect(&sacrifice(carried_objects_you_control())),
     ])
+    .wordings(&[Wording::of(0).refers(&[(0, Reference::It)])])
     .card()
     .creating(&[&WALL]);

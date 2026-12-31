@@ -548,6 +548,35 @@
           }
         ]
       }
+    },
+    {
+      "makers": [
+        "Basalt Golem"
+      ],
+      "record": {
+        "name": "Wall Token",
+        "oracle_id": "18462088-5aa6-57b1-add4-ba1a78c04e03",
+        "scryfall_id": "e0a3a185-2377-5cac-b8b1-a10d87cccffb",
+        "set": "mir",
+        "collector_number": "",
+        "layout": "token",
+        "artist": "",
+        "keywords": [
+          "Defender"
+        ],
+        "faces": [
+          {
+            "name": "Wall Token",
+            "mana_cost": "",
+            "type_line": "Token Artifact Creature — Wall",
+            "oracle_text": "Defender",
+            "power": "0",
+            "toughness": "2",
+            "colors": [],
+            "side": "front"
+          }
+        ]
+      }
     }
   ],
   "type_lines": {

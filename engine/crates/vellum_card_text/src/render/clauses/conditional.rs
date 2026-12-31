@@ -110,6 +110,12 @@ impl Ctx {
         if let Some(clauses) = self.no_way_back_if_paid(condition, then, otherwise) {
             return clauses;
         }
+        if let Some(clauses) = self.destroy_if_colored(condition, then, otherwise) {
+            return clauses;
+        }
+        if let Some(clauses) = self.sacrificer_creates(condition, then, otherwise, previous) {
+            return clauses;
+        }
         if let Some(clauses) = self.said_after_the_instruction(condition, then, otherwise) {
             return clauses;
         }
@@ -268,6 +274,8 @@ impl Ctx {
         let destroyed = self.was_destroyed(condition, previous);
         let condition = match &named_target {
             _ if greatest => "no other creature has greater power".to_owned(),
+            // A destroyed creature that reached a graveyard died (CR 700.4).
+            Some((_, name)) if name == "that creature" => format!("{name} dies this way"),
             Some((_, name)) => format!("{name} is put into a graveyard this way"),
             None => of_changed
                 .or(within_colors)

@@ -68,6 +68,9 @@ impl Ctx {
         if let Some(clause) = Self::attaches_equipment_put(objects, effect) {
             return vec![clause];
         }
+        if let Some(clause) = self.controllers_gain_mana_value(objects, effect) {
+            return vec![clause];
+        }
         // One card exiled by the instruction before is named as such, with no "for each".
         if objects == Objects::Those && self.exiled_one {
             let saved = self.each.replace(EachObject {

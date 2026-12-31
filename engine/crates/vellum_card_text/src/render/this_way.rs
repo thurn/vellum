@@ -216,7 +216,11 @@ impl Ctx {
         } else {
             "life equal to the life lost this way"
         });
-        self.destroyed_this_way = None;
+        // "You lose 2 life for each creature that died this way" names what was destroyed.
+        let buried = Objects::Matching(&Objects::Those, Filter::InZone(Zone::Graveyard));
+        if !matches!(amount, Amount::Times(_, &Amount::Count(&counted)) if counted == buried) {
+            self.destroyed_this_way = None;
+        }
         // The other chosen player loses life as well as the one who was dealt the damage.
         let verb = if player == Players::OtherChosen {
             ("also lose", "also loses")

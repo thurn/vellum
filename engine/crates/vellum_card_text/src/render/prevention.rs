@@ -252,6 +252,9 @@ impl Ctx {
             let to = list(&to, "and");
             return vec![format!("{source} deals damage equal to its power to {to}")];
         }
+        if let Some(clause) = self.additional_damage(&source, parts) {
+            return vec![clause];
+        }
         let mut x = None;
         let mut dealt = Vec::new();
         for &(to, amount) in parts {
