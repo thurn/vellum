@@ -26491,5 +26491,32 @@
       "actions happen simultaneously. This rule is often referred to as the ",
       "'Active Player, Nonactive Player (APNAP) order' rule.\""
     ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Murk Strider",
+    "scenario": [
+      "Vigor doesn't trigger though Yixlid Jailer leaves in the same ",
+      "resolution"
+    ],
+    "reason": [
+      "XMage queues the event of a card moving to a graveyard ",
+      "(addSimultaneousEvent) and checks its triggers only after the whole ",
+      "ability has resolved. Yixlid Jailer has returned to its owner's hand ",
+      "by then, so Vigor has its ability again and is shuffled into its ",
+      "owner's library."
+    ],
+    "code": "Mage/src/main/java/mage/game/ZonesHandler.java#moveCards",
+    "cr": [
+      "CR 603.10 (https://yawgatog.com/resources/magic-rules/#R60310): ",
+      "\"Normally, objects that exist immediately after an event are checked ",
+      "to see if the event matched any trigger conditions, and continuous ",
+      "effects that exist at that time are used to determine what the trigger ",
+      "conditions are and what the objects involved in the event look like. ",
+      "However, some triggered abilities are exceptions to this rule; the ",
+      "game 'looks back in time' to determine if those abilities trigger, ",
+      "using the existence of those abilities and the appearance of objects ",
+      "immediately prior to the event. The list of exceptions is as follows:\""
+    ]
   }
 ]

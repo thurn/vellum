@@ -18200,5 +18200,19 @@
     "card": "Done for the Day",
     "scenario": "one changeling counts as all three types",
     "gap": "Forge asks which nonland permanent gets a sticker, and the script answers yes without naming one (\"a Yes to choose Choose a nonland permanent you own without a pick\")."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Invigorate",
+    "scenario": "Invigorate is cast though Sulfuric Vortex replaces the life its cost gives",
+    "gap": "XMage has the player choose which opponent gains the life as a target (`GainLifeOpponentCost`), even with one opponent. Vellum asks nothing there, so the exported script has no answer. Forge plays the scenario.",
+    "failure": "Missing TARGET def for turn 1, step PRECOMBAT_MAIN, PlayerA"
+  },
+  {
+    "oracle": "xmage",
+    "card": "Invigorate",
+    "scenario": "generated 7: cast with options 1 and on to the next upkeep from hand",
+    "gap": "XMage has the player choose which opponent gains the life as a target (`GainLifeOpponentCost`), even with one opponent. Vellum asks nothing there, so the exported script has no answer. Forge plays the scenario.",
+    "failure": "Missing TARGET def for turn 1, step PRECOMBAT_MAIN, PlayerA"
   }
 ]

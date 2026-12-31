@@ -701,6 +701,36 @@
       ]
     }
   ],
+  "https://rulesguru.org/?66RGBwnIII2THge80mT6QGG": [
+    {
+      "hash": "7e4c7d0cbc39",
+      "cards": [
+        "Abduction",
+        "Jade Mage",
+        "Krark-Clan Ironworks",
+        "Mycosynth Lattice"
+      ],
+      "cr": "602.2a",
+      "scenario": [
+        "Sacrificing Abduction for mana leaves its Jade Mage's ability with you"
+      ]
+    }
+  ],
+  "https://rulesguru.org/?67RGBwnIII2THge8ekOi8GG": [
+    {
+      "hash": "66e859febf1c",
+      "cards": [
+        "Enslave",
+        "Krark-Clan Ironworks",
+        "Mycosynth Lattice",
+        "Riptide Director"
+      ],
+      "cr": "601.2e",
+      "scenario": [
+        "Sacrificing Enslave for mana still taps the Director it had taken"
+      ]
+    }
+  ],
   "https://rulesguru.org/?685RGBwnIII2csopSGG": [
     {
       "hash": "fbb0d038f9dd",
@@ -711,6 +741,20 @@
       "cr": "702.15c",
       "scenario": [
         "Slimefoot's death trigger deals damage with lifelink from Deafening Clarion"
+      ]
+    }
+  ],
+  "https://rulesguru.org/?69RGBwnIIIkAzcVuaoGG": [
+    {
+      "hash": "4cf28c0ba562",
+      "cards": [
+        "Lay Claim",
+        "Regal Force",
+        "Show and Tell"
+      ],
+      "cr": "303.4f",
+      "scenario": [
+        "Lay Claim can't enchant the Regal Force entering with it"
       ]
     }
   ],
@@ -751,6 +795,20 @@
       "cr": "614.4",
       "scenario": [
         "Mindslaver waits for a turn after Time Vault skips the extra turn"
+      ]
+    }
+  ],
+  "https://rulesguru.org/?72RGBwnIIIgV3pdnLoGG": [
+    {
+      "hash": "8be3f438dd3a",
+      "cards": [
+        "Gather Specimens",
+        "Phantasmal Image",
+        "Raging Ravine"
+      ],
+      "cr": "616.1b",
+      "scenario": [
+        "Gather Specimens lets its caster choose what a taken Image copies"
       ]
     }
   ],
@@ -809,6 +867,19 @@
       ]
     }
   ],
+  "https://rulesguru.org/?73RGBwnIII2bZdTCGG": [
+    {
+      "hash": "82f8bc096cfb",
+      "cards": [
+        "Heirloom Blade",
+        "Skilled Animator"
+      ],
+      "cr": "301.5c",
+      "scenario": [
+        "An animated Heirloom Blade can't equip itself"
+      ]
+    }
+  ],
   "https://rulesguru.org/?74RGBwnIII1SluYDGG": [
     {
       "hash": "d46102304c28",
@@ -819,6 +890,33 @@
       "cr": "614.12",
       "scenario": [
         "Humility prevents Clever Impersonator from copying a creature as it enters"
+      ]
+    }
+  ],
+  "https://rulesguru.org/?75RGBwnIII1y9QU0GG": [
+    {
+      "hash": "56cd12ae7139",
+      "cards": [
+        "Blood Sun",
+        "Temple of Epiphany"
+      ],
+      "cr": "614.12",
+      "scenario": [
+        "a land that enters tapped enters untapped under Blood Sun and doesn't trigger"
+      ]
+    }
+  ],
+  "https://rulesguru.org/?76RGBwnIIIfJOm5py5GG": [
+    {
+      "hash": "af7ac53ef7e6",
+      "cards": [
+        "Alpine Moon",
+        "Darksteel Citadel",
+        "Skilled Animator"
+      ],
+      "cr": "205.1b",
+      "scenario": [
+        "Alpine Moon leaves an animated Darksteel Citadel a 5/5 that can be destroyed"
       ]
     }
   ],
@@ -912,6 +1010,23 @@
       ]
     }
   ],
+  "https://rulesguru.org/?79RGBwnIII3YovdaM4NloxL6ezGG": [
+    {
+      "hash": "38ab62536949",
+      "cards": [
+        "Felhide Minotaur",
+        "Flash Foliage",
+        "Heat Shimmer",
+        "Hinterland Logger // Timber Shredder",
+        "Ratchet Bomb",
+        "Twinflame"
+      ],
+      "cr": "712.6d",
+      "scenario": [
+        "An empty Ratchet Bomb destroys a Saproling and a copy of a back face"
+      ]
+    }
+  ],
   "https://rulesguru.org/?7RGBwnIIIgQjMAut3GG": [
     {
       "hash": "46d0bf29d5e1",
@@ -923,6 +1038,102 @@
       "cr": "613.8a",
       "scenario": [
         "Confiscating Enslave gives its new controller the enslaved creature too"
+      ]
+    }
+  ],
+  "https://rulesguru.org/?80RGBwnIIIjNzVkMBsGG": [
+    {
+      "hash": "736624094684",
+      "cards": [
+        "Eager Cadet",
+        "Invigorate",
+        "Rampaging Ferocidon"
+      ],
+      "cr": "119.7",
+      "scenario": [
+        "Invigorate isn't offered for life that Rampaging Ferocidon forbids"
+      ]
+    }
+  ],
+  "https://rulesguru.org/?81RGBwnIIIlfDP1PTgGG": [
+    {
+      "hash": "8d2b3994501e",
+      "cards": [
+        "Invigorate",
+        "Metallic Sliver",
+        "Sulfuric Vortex"
+      ],
+      "cr": "118.11",
+      "scenario": [
+        "Invigorate is cast though Sulfuric Vortex replaces the life its cost gives"
+      ]
+    }
+  ],
+  "https://rulesguru.org/?82RGBwnIII1vgTmjGG": [
+    {
+      "hash": "e00e77c1cd81",
+      "cards": [
+        "Apocalypse Hydra",
+        "Felidar Umbra"
+      ],
+      "cr": "702.15c",
+      "scenario": [
+        "A Hydra that died paying its last counter still deals lifelink damage"
+      ]
+    }
+  ],
+  "https://rulesguru.org/?85RGBwnIII2Z7BQjc5oddGG": [
+    {
+      "hash": "04692ef77c45",
+      "cards": [
+        "Aura Graft",
+        "Curse Artifact",
+        "Kitesail",
+        "Mind's Eye"
+      ],
+      "cr": "608.2k",
+      "failing": "Vellum sacrifices the artifact that Curse Artifact is attached to as its trigger resolves, when the trigger refers to the artifact it was on as it triggered."
+    }
+  ],
+  "https://rulesguru.org/?87RGBwnIII1w7Hm4GG": [
+    {
+      "hash": "cca10284790c",
+      "cards": [
+        "Athreos, God of Passage",
+        "Starfield of Nyx"
+      ],
+      "cr": "613.7",
+      "scenario": [
+        "Starfield of Nyx makes an earlier Athreos a 3/3 creature",
+        "An Athreos later than Starfield of Nyx is no creature"
+      ]
+    }
+  ],
+  "https://rulesguru.org/?90RGBwnIII24mzaqGG": [
+    {
+      "hash": "1026e147398c",
+      "cards": [
+        "Markov Patrician",
+        "Platinum Emperion"
+      ],
+      "cr": "120.3f",
+      "scenario": [
+        "Lifelink damage to Platinum Emperion's controller gains the attacker life"
+      ]
+    }
+  ],
+  "https://rulesguru.org/?95RGBwnIIIm7uASL5xGG": [
+    {
+      "hash": "0de119a4904e",
+      "cards": [
+        "Murk Strider",
+        "Vigor",
+        "Yixlid Jailer"
+      ],
+      "cr": "603.10",
+      "scenario": [
+        "Vigor put into a graveyard under Yixlid Jailer doesn't trigger",
+        "Vigor doesn't trigger though Yixlid Jailer leaves in the same resolution"
       ]
     }
   ],
