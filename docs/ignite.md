@@ -4064,8 +4064,8 @@ The steps, in order:
    started is. Until December 30, 2026 only a replay ready to push kept these
    passes, so a pass ended a few seconds after a check had passed built and ran
    it again. These checks run as a part of the recheck of their own, after the
-   checks of `recheck_on_overlap` and before everything else the replay owes, and
-   a `staging` that moves does not end that part (see
+   checks of `recheck_on_overlap` and before everything else the replay owes,
+   and a `staging` that moves does not end that part (see
    [A landing's turn](#a-landings-turn)). If it has moved by the time they pass,
    the pass ends there, and the next one runs the rest on the new tip. The list
    of `recheck_on_overlap` defaults to empty. In this repository it contains
@@ -4357,9 +4357,9 @@ it waited.
   a waiter that has not asked for 60 seconds.
 - When it gets the lease during the run, its turn begins at that moment. A run
   on the present tip goes on as part of the turn and counts towards its 4
-  minutes. A run on an older tip is stopped, unless it is of checks that the gate
-  left to the replay, whose pass counts on any tip. The turn continues in the
-  same tree, where the crates that Cargo had compiled are kept.
+  minutes. A run on an older tip is stopped, unless it is of checks that the
+  gate left to the replay, whose pass counts on any tip. The turn continues in
+  the same tree, where the crates that Cargo had compiled are kept.
 - When a check does not pass in the run, the landing leaves the queue, or gives
   the lease back. Its next pass runs that check again without the lease and
   compares it with `staging`. A check known to fail on `staging` too is left to
@@ -4423,9 +4423,9 @@ them for being on an older tip.
 
 Until December 30, 2026 this held only for a recheck of nothing but such checks.
 Almost every landing also owes the `module` boundary or a Clippy check, so it
-rarely applied. From 7 AM to 4:33 PM Pacific that day, 119 builds of the scenario
-program ran in the replays of 39 landings. Of these, 32 builds (116 of 423
-minutes) were for checks left to the replay that never finished, because
+rarely applied. From 7 AM to 4:33 PM Pacific that day, 119 builds of the
+scenario program ran in the replays of 39 landings. Of these, 32 builds (116 of
+423 minutes) were for checks left to the replay that never finished, because
 `staging` moved and ended the pass, and the next pass built the program again.
 These rechecks used to be ended like the others. On December 27, 2026, while a
 card reached `staging` every few minutes, one landing lost seven passes. Five of
