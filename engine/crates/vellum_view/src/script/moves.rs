@@ -366,6 +366,8 @@ impl Builder<'_> {
     /// other. An opposing hand the seat is asked to pick a card from is shown
     /// by that chooser instead ([`choosing`]), and a whole opposing hand revealed with no
     /// chooser stays face up in its row ([`Self::whole_hand`]).
+    /// A seat does not know which card of its own hand chance picked, so a card revealed at
+    /// random arrives as a public look and is held up to its owner too.
     pub(super) fn reveal(
         &mut self,
         i: usize,

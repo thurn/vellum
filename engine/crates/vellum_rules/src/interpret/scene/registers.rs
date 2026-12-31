@@ -126,6 +126,9 @@ pub(crate) struct Registers<L: Layout> {
     /// ([`vellum_card::Taken::ChooseLooked`]), as the objects they were: a shuffle makes them new
     /// ones (see CR 701.20d).
     pub(crate) looked: Vec<ObjectRef<L>>,
+    /// The objects the last random choice picked, as slots. The player who holds one did not
+    /// choose it, so revealing it shows it to them too (see CR 701.20a).
+    pub(crate) at_random: Bitboard<L::Slot>,
     /// What the last instruction to sacrifice anything sacrificed, until the resolution ends:
     /// kept in a game with a card that reads it.
     pub(crate) sacrificed: Option<Box<Sacrificed<L>>>,
@@ -311,6 +314,7 @@ impl<L: Layout> Default for Registers<L> {
             counters_put: Vec::new(),
             that_player: None,
             looked: Vec::new(),
+            at_random: Bitboard::EMPTY,
             each: None,
             each_is_one: false,
             each_attacks: false,
