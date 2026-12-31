@@ -2065,6 +2065,7 @@ chaos-orb/removing-the-artifact-leaves-nothing-to-flip
 chaos-orb/removing-the-artifact-leaves-nothing-to-flip-pass
 chaos-orb/stops-main
 chaos-orb/stops-their-end
+chaos-orb/the-controller-throws-onto-the-second-opponents-mat
 chaos-orb/the-flip-touches-two-permanents
 chaos-orb/the-flip-touches-two-permanents-ask-2
 chaos-orb/the-flip-touches-two-permanents-ask-3
@@ -2388,6 +2389,9 @@ containment-priest/entering-with-another-creature-exiles-neither
 containment-priest/returning-is-not-exiled-by-itself
 contract-from-below/discards-the-hand-antes-a-card-then-draws-seven
 contract-from-below/with-an-empty-library-the-hand-is-still-discarded
+control-magic/a-player-who-leaves-the-game-takes-their-control-effects-with-them
+control-magic/a-player-who-leaves-the-game-takes-their-control-effects-with-them-0
+control-magic/a-stolen-blocker-returns-to-its-owner-when-its-controller-concedes-mid-declaration
 control-magic/doesnt-take-the-auras-on-the-creature
 control-magic/s-creature-cant-attack-until-its-new-controllers-turn
 control-magic/s-creature-cant-attack-until-its-new-controllers-turn-0
@@ -2992,6 +2996,7 @@ delver-of-secrets/keeping-an-instant-hidden-leaves-delver-untransformed
 delver-of-secrets/transforming-keeps-the-counter-and-aura
 demonic-attorney/a-player-with-an-empty-library-antes-nothing
 demonic-attorney/cards-join-those-already-in-the-ante-zone
+demonic-attorney/each-of-three-players-antes-a-card
 demonic-attorney/each-player-antes-the-top-card-of-their-library
 demonic-attorney/generated-1-cast-from-hand
 demonic-tutor/finds-nothing-from-an-empty-library
@@ -4626,6 +4631,7 @@ gisas-bidding/discarded-is-cast-for-its-madness-cost-ask-2
 gisas-bidding/discarded-is-cast-for-its-madness-cost-no-2
 gisas-bidding/discarded-with-no-black-mana-goes-to-the-graveyard
 gisas-bidding/madness-casts-gisas-bidding-during-the-opponents-upkeep
+gisela-the-broken-blade/a-melded-commander-leaves-as-two-cards-and-only-the-commander-may-be-saved
 gisela-the-broken-blade/brisela-exiled-by-flickerwisp-returns-as-gisela-and-bruna
 gisela-the-broken-blade/brisela-returned-to-its-owners-hand-is-two-cards
 gisela-the-broken-blade/gisela-and-bruna-meld-into-brisela-at-your-end-step
@@ -6140,6 +6146,8 @@ loxodon-mender/generated-8-cannot-activate-ability-0-while-tapped-on-the-battlef
 loxodon-mender/generated-9-activate-ability-0-on-the-battlefield-then-destroy-all-creatures
 loxodon-mender/generated-9-activate-ability-0-on-the-battlefield-then-destroy-all-creatures-next-turn
 loxodon-mender/generated-9-activate-ability-0-on-the-battlefield-then-destroy-all-creatures-pass
+loyal-subordinate/commanders-in-the-command-zone-are-not-controlled
+loyal-subordinate/controlling-one-of-two-commanders-is-controlling-your-commander
 lunarch-veteran/disturb-casts-luminous-phantom-from-the-graveyard-with-flying
 lunarch-veteran/gains-1-life-when-another-creature-enters
 lunarch-veteran/is-cast-from-graveyard-as-luminous-phantom-and-exiled-when-it-dies
@@ -7136,10 +7144,13 @@ palace-guard/blocks-two-attackers-and-its-controller-chooses-which-one-dies-ask-
 palace-guard/can-block-a-single-attacker
 palace-jailer/an-opponents-creature-that-damages-the-jailers-controller-returns-the-exiled-creature
 palace-jailer/an-opponents-creature-that-damages-the-jailers-controller-returns-the-exiled-creature-5
+palace-jailer/any-opponent-becoming-the-monarch-returns-the-card-palace-jailer-exiled
 palace-jailer/blinked-by-flickerwisp-leaves-its-first-creature-exiled-and-exiles-another
 palace-jailer/exiles-a-creature-and-its-controller-draws-at-each-of-their-end-steps
 palace-jailer/exiles-a-creature-and-its-controller-draws-at-each-of-their-end-steps-0
 palace-jailer/exiling-a-token-leaves-nothing-to-return
+palace-jailer/the-monarch-leaving-on-another-players-turn-passes-the-crown-to-that-player
+palace-jailer/the-monarch-leaving-on-their-own-turn-passes-the-crown-to-the-next-player
 palace-jailer/the-monarchs-draw-is-replaced-by-an-opponents-notion-thief
 panglacial-wurm/a-cost-increase-counts-toward-casting-the-wurm-during-a-search
 panglacial-wurm/cast-the-wurm-during-a-search-for-an-alternative-cost
@@ -7412,7 +7423,9 @@ process-owners
 process-payment
 process-pile
 process-two
+propaganda/a-creature-attacks-the-opponent-whose-propaganda-it-can-pay-for
 propaganda/a-required-attacker-can-pay-to-attack-under-propaganda
+propaganda/a-required-attacker-may-stay-home-rather-than-pay-propaganda
 propaganda/a-vigilant-gold-myr-pays-for-its-attack-under-propaganda
 propaganda/humility-does-not-remove-propagandas-attack-cost
 propaganda/under-mana-reflection-one-island-pays-for-an-attacker
@@ -7423,6 +7436,7 @@ propaganda/under-propaganda-each-combats-attack-is-paid-for
 propaganda/under-propaganda-three-lands-pay-for-one-attacker-and-a-second-is-not-offered
 propaganda/under-propaganda-two-attackers-cost-4-and-four-lands-are-tapped
 propaganda/under-two-propagandas-one-attacker-costs-4
+propaganda/with-one-attacker-paid-for-another-attacks-an-untaxed-player-free
 prowl-chooser
 prowl-unmet
 psionic-gift/s-creature-deals-1-damage-to-a-creature
@@ -7563,6 +7577,7 @@ reality-smasher/declining-to-discard-to-reality-smasher-counters-the-sorcery
 reality-smasher/discarding-to-reality-smasher-lets-the-instant-resolve
 reality-smasher/discarding-to-reality-smasher-lets-the-instant-resolve-ask-2
 reality-smasher/eye-of-ugin-makes-reality-smasher-cost-2c
+reanimate/a-reanimated-creature-is-exiled-when-its-controller-leaves
 reanimate/containment-priest-exiles-the-creature-reanimate-tries-to-return
 reanimate/rest-in-peace-leaves-reanimate-without-a-target
 reanimate/targets-a-creature-in-the-opponents-graveyard
@@ -7923,6 +7938,7 @@ shahrazad/a-nested-subgame-concession-affects-only-its-own-parent-game
 shahrazad/a-nested-subgame-concession-affects-only-its-own-parent-game-0
 shahrazad/a-player-with-fewer-than-seven-library-cards-loses-the-subgame
 shahrazad/a-player-with-fewer-than-seven-library-cards-loses-the-subgame-0
+shahrazad/after-one-player-loses-excludes-the-eliminated-player-from-the-subgame
 shahrazad/both-players-lose-half-their-life-when-the-subgame-is-a-draw
 shahrazad/only-libraries-enter-the-subgame-and-even-exiled-cards-return-to-them
 shape-activation
@@ -9067,6 +9083,7 @@ the-death-of-gwen-stacy/each-player-who-declines-to-discard-loses-3-life-yes-1
 the-death-of-gwen-stacy/only-the-chosen-players-graveyard-is-exiled
 the-eldest-reborn/an-animated-saga-with-no-abilities-enters-without-lore
 the-eldest-reborn/an-animated-saga-with-no-abilities-keeps-its-lore-and-stays
+the-eldest-reborn/s-creature-is-exiled-when-its-controller-leaves
 the-eldest-reborn/the-saga-is-sacrificed-when-the-third-chapter-has-no-legal-target
 the-eldest-reborn/the-third-chapter-resolves-after-the-saga-leaves
 the-eldest-reborn/three-chapters-resolve-before-the-saga-is-sacrificed
