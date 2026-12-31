@@ -36,16 +36,7 @@ impl Ctx {
             return format!("whenever a spell {have} cast is countered");
         }
         if acts.is_only(Act::ShuffleLibraryByOwnEffect) {
-            if trigger.whose == Players::EachPlayer {
-                return "whenever a spell or ability causes its controller to shuffle their library"
-                    .to_owned();
-            }
-            let control = if third { "controls" } else { "control" };
-            let whose = if third { "their" } else { "your" };
-            return format!(
-                "whenever a spell or ability {who} {control} causes {who} to shuffle {whose} \
-                 library"
-            );
+            return own_shuffle_trigger_text(trigger, who, third);
         }
         if acts.is_only(Act::Milled) {
             return self.mills_trigger_text(trigger, who, third);
@@ -311,6 +302,18 @@ pub(super) fn act_possessive(trigger: Option<&Trigger>) -> Option<String> {
         "it" => "its".to_owned(),
         object => format!("{object}'s"),
     })
+}
+
+/// "Whenever a spell or ability causes its controller to shuffle their library", or of some
+/// players only "causes you to shuffle your library".
+fn own_shuffle_trigger_text(trigger: &Trigger, who: &str, third: bool) -> String {
+    if trigger.whose == Players::EachPlayer {
+        return "whenever a spell or ability causes its controller to shuffle their library"
+            .to_owned();
+    }
+    let control = if third { "controls" } else { "control" };
+    let whose = if third { "their" } else { "your" };
+    format!("whenever a spell or ability {who} {control} causes {who} to shuffle {whose} library")
 }
 
 /// "scry", "surveils", "scries or surveils", "search their library": the verbs of a player's
