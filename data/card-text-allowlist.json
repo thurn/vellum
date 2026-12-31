@@ -25543,5 +25543,25 @@
     "extra": [
       "many"
     ]
+  },
+  "Tornado": {
+    "reason": "wording",
+    "note": "Paying life equal to three times the number of velocity counters is paying 3 life for each velocity counter.",
+    "missing": [],
+    "extra": [
+      "time"
+    ]
+  },
+  "Unlikely Alliance": {
+    "reason": "wording",
+    "note": "A nonattacking creature that isn't a blocking permanent is a nonattacking, nonblocking creature.",
+    "missing": [
+      "nonblocking"
+    ],
+    "extra": [
+      "blocking",
+      "not",
+      "permanent"
+    ]
   }
 }
