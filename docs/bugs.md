@@ -6,6 +6,13 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
+- **A disturb spell was judged as mana value 0.** With Brisela out, no opponent
+  could cast Galedrifter (mana value 4) for its disturb cost, because "mana
+  value 3 or less" was read from the back face, which has no mana cost. Only
+  some comparisons read the front face's mana value. Every mana value in a cast
+  limit's filter now does. Guard: the scenario "Brisela allows a disturb spell
+  whose front face has mana value 4" in her card file.
+
 - **Erg Raiders dealt damage after leaving the turn it arrived.** Returned to
   its owner's hand in response to its end step ability, it still dealt 2 damage
   to its controller, though it had come under their control that turn (see CR
