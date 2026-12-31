@@ -702,8 +702,9 @@ run = "runner {{checks}}"
 inputs = ["game"]
 "#
     );
+    // Neither word matches a listed check, so every family that could hold it is listed.
     for (word, listed) in [
-        ("oust", &[["lister", "cards"]][..]),
+        ("eye_of_doom", &[["lister", "cards"]][..]),
         (
             "completion/oust",
             &[["lister", "cards"], ["lister", "prompts"]][..],
@@ -720,8 +721,8 @@ inputs = ["game"]
         let reply = verb.run(&world.ctx, &test_request(&world, &[word]));
 
         let mut commands = list_commands(&world);
-        // The bare `lister` lists the family that `PACKAGES` declares.
-        commands.retain(|command| command.len() > 1);
+        // `PACKAGES` declares families of its own, which other commands list.
+        commands.retain(|command| command[0] == "lister" && command.len() > 1);
         commands.sort();
         assert_eq!(commands, listed, "{word}: {}", reply.text);
     }
