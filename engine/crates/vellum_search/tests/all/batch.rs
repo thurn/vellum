@@ -45,15 +45,15 @@ use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::sync::Mutex;
 use std::time::Instant;
 
-use crate::supplements;
 use crate::common::dealt;
 use crate::common::greedy_pair;
 use crate::common::widening::{Watch, Widened, compares_layouts, play_watched};
 use crate::common::winding::Winding;
+use crate::supplements;
 use vellum_cards::CARDS;
 use vellum_cards::decks::{FUZZ_NONBASICS, fuzz_deck_from, rank};
 use vellum_engine::card::{CardDef, Supertypes};
-use vellum_engine::{Format, GameTable, Limits, Outcome, StallReason};
+use vellum_engine::{Limits, Outcome, StallReason};
 
 /// The pool passes: two with random agents, then one with greedy ones.
 const PASSES: u64 = 3;

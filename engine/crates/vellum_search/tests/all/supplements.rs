@@ -3,9 +3,10 @@
 //! players opening, visiting and spending tickets.
 
 use crate::common::{agents, dealt, play};
+use vellum_card::{AttractionPrint, CounterKind, SheetId, Supplement};
 use vellum_cards::{CARDS, names};
-use vellum_engine::card::{AttractionPrint, CounterKind, SheetId, Supplement};
-use vellum_engine::{Format, GameTable, Scratch, Seat, StackItem};
+use vellum_engine::state::StackItem;
+use vellum_engine::{Format, GameTable, Scratch, Seat};
 
 /// Set to `unf` to have both seats bring the supplements of `data/supplement-manifest.json`.
 const SUPPLEMENTS_ENV: &str = "VELLUM_FUZZ_SUPPLEMENTS";
@@ -68,16 +69,9 @@ pub(crate) fn table(seed: u64, decks: [&[(u8, &'static str)]; 2], supplied: bool
         attractions: &prints[seat],
         sheets: &[],
     });
-    let mut t = GameTable::with_supplements(
-        Format::CONSTRUCTED,
-        &CARDS,
-        &decks,
-        &[],
-        &[],
-        &[],
-        &brings,
-    )
-    .expect("a legal table");
+    let mut t =
+        GameTable::with_supplements(Format::CONSTRUCTED, &CARDS, &decks, &[], &[], &[], &brings)
+            .expect("a legal table");
     for (seat, player) in [Seat::P0, Seat::P1].into_iter().enumerate() {
         t.register_sheets(player, &sheets(seed, seat));
     }
@@ -118,18 +112,24 @@ fn seeded_games_with_supplements_open_visit_and_spend_tickets() {
         let (t, mut s) = dealt(t, seed);
         let start = [Seat::P0, Seat::P1].map(|p| (p, s.attraction_deck(p).len()));
         let mut tickets = [0; 2].map(|_: u8| Default::default());
-        play(&t, &mut s, &mut Scratch::new(), &mut agents(seed), |s, _| {
-            opened |= start.iter().any(|&(p, n)| s.attraction_deck(p).len() < n);
-            visited |= s.stack().iter().any(|entry| {
-                matches!(entry.item, StackItem::Triggered { of, .. }
+        play(
+            &t,
+            &mut s,
+            &mut Scratch::new(),
+            &mut agents(seed),
+            |s, _| {
+                opened |= start.iter().any(|&(p, n)| s.attraction_deck(p).len() < n);
+                visited |= s.stack().iter().any(|entry| {
+                    matches!(entry.item, StackItem::Triggered { of, .. }
                     if of.source.is_some_and(|from| s.is_attraction_card(from.slot)))
-            });
-            for (held, player) in tickets.iter_mut().zip([Seat::P0, Seat::P1]) {
-                let now = s.player_counters_of(player, CounterKind::Ticket);
-                spent |= now < *held;
-                *held = now;
-            }
-        });
+                });
+                for (held, player) in tickets.iter_mut().zip([Seat::P0, Seat::P1]) {
+                    let now = s.player_counters_of(player, CounterKind::Ticket);
+                    spent |= now < *held;
+                    *held = now;
+                }
+            },
+        );
     }
     assert!(opened, "no game opened an Attraction");
     assert!(visited, "no game visited one");

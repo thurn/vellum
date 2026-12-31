@@ -8891,6 +8891,7 @@ version = "0.1.0"
 dependencies = [
  "proptest",
  "serde",
+ "vellum_card",
  "vellum_card_names",
  "vellum_cards",
  "vellum_engine",
