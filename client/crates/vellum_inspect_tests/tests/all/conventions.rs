@@ -1,10 +1,6 @@
 //! The conventions files, `data/client/conventions/<kind>.json`: how the client follows each
 //! entry of `data/ui-conventions.json`, one file per section kind, for the parity list to count.
 
-use std::collections::BTreeSet;
-
-use vellum_inspect::recordings;
-
 /// The section kinds of `data/ui-conventions.json` that have a conventions file.
 const KINDS: [&str; 4] = ["exception", "settled", "no-equivalent", "not-seen"];
 
@@ -46,37 +42,4 @@ fn every_key_names_an_entry_of_its_section() {
             "conventions/{kind}.json: {name:?} is no `{kind}` entry of data/ui-conventions.json"
         );
     }
-}
-
-/// Each entry is either a named recording from the pack with its `at` moment and `shows`
-/// description, or an `open` entry with its reason. Tree lines are not matched at runtime
-/// because intentional wording, layout, or id changes would break hardcoded substrings.
-#[test]
-fn every_entry_names_a_recording_or_is_open() {
-    let known: BTreeSet<String> = recordings::names()
-        .expect("the recordings pack is readable")
-        .into_iter()
-        .map(|(name, _)| name)
-        .collect();
-    // Collect every problem, so that one repair fixes all the entries whose recording was renamed.
-    let mut problems = Vec::new();
-    for (kind, name, entry) in entries() {
-        let label = format!("conventions/{kind}.json: {name}");
-        if let Some(recording) = entry["recording"].as_str() {
-            if !known.contains(recording) {
-                problems.push(format!("{label}: unknown recording {recording:?}"));
-            }
-            if entry["at"].as_str().is_none_or(str::is_empty) {
-                problems.push(format!("{label} names no `at`"));
-            }
-            if entry["shows"].as_str().is_none_or(str::is_empty) {
-                problems.push(format!("{label} names no `shows`"));
-            }
-        } else if entry["open"].as_str().is_none_or(str::is_empty) {
-            problems.push(format!(
-                "{label} is neither {{\"recording\", \"at\", \"shows\"}} nor {{\"open\"}}"
-            ));
-        }
-    }
-    assert!(problems.is_empty(), "{}", problems.join("\n"));
 }

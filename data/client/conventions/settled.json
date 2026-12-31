@@ -674,9 +674,9 @@
       "shows": "\"Select Card to Cast\" appears above \"Cast that card without paying its mana cost?\" The discovered card is shown with Hand and Cast."
     },
     "Words: playing a hidden card": {
-      "recording": "shelldock-isle/the-hidden-land-is-played-during-its-controllers-turn-3",
-      "at": "prompt:1",
-      "shows": "\"Select Card to Cast\" appears above \"Play the exiled card without paying its mana cost?\" The exiled Island is shown with Decline and Play Island."
+      "recording": "shelldock-isle/plays-its-card-when-an-opponents-library-is-small-1",
+      "at": "end",
+      "shows": "\"Select Card to Cast\" appears above \"Play the exiled card without paying its mana cost?\" The exiled Ulamog's Crusher is shown with Decline and Cast."
     },
     "Words: landcycling's search": {
       "recording": "generous-ent/forestcycling-finds-a-forest-0",
