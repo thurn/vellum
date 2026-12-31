@@ -245,16 +245,8 @@ impl Ctx {
                     clause.replacen(" is dealt to ", " this turn is dealt to ", 1)
                 };
             }
-            // "... to you this turn by target unblocked creature is dealt to its controller".
-            Rewrite::RedirectAllToController => {
-                let clause = self.redirected_damage_to(*matching, "its controller");
-                return clause.replacen(" by ", " this turn by ", 1);
-            }
-            // "... to target creature this turn is dealt to you instead".
-            Rewrite::DealtToPlayer(whom) => {
-                let whom = self.player(whom);
-                let clause = self.redirected_damage_to(*matching, &whom);
-                return clause.replacen(" is dealt to ", " this turn is dealt to ", 1);
+            Rewrite::RedirectAllToController | Rewrite::DealtToPlayer(_) => {
+                return self.redirected_from_you_or_to_you(*matching, rewrite);
             }
             // "If damage would be dealt to any creature, you may have that damage dealt to you
             // instead."

@@ -45,6 +45,23 @@ impl Ctx {
         None
     }
 
+    /// "... to you this turn by target unblocked creature is dealt to its controller instead"
+    /// ([`Rewrite::RedirectAllToController`]), or "... to target creature this turn is dealt to
+    /// you instead" ([`Rewrite::DealtToPlayer`]).
+    pub(super) fn redirected_from_you_or_to_you(
+        &mut self,
+        matching: DamageMatch,
+        rewrite: Rewrite,
+    ) -> String {
+        if let Rewrite::DealtToPlayer(whom) = rewrite {
+            let whom = self.player(whom);
+            let clause = self.redirected_damage_to(matching, &whom);
+            return clause.replacen(" is dealt to ", " this turn is dealt to ", 1);
+        }
+        let clause = self.redirected_damage_to(matching, "its controller");
+        clause.replacen(" by ", " this turn by ", 1)
+    }
+
     /// "All damage that would be dealt to you and other permanents you control is dealt to this
     /// creature instead" ([`crate::Rewrite::DealtTo`]).
     pub(in crate::render) fn redirected_damage(
