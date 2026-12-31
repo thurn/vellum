@@ -14,8 +14,7 @@ use vellum_card::{
     GroupRoll, Modification, Node, Objects, Players, Recipients, phrases::PLAYERS_BEING_ATTACKED,
 };
 use vellum_cards::{CARDS, derive, names};
-use vellum_engine::object::ObjectRef;
-use vellum_engine::state::StackEntry;
+use vellum_engine::state::{ObjectRef, StackEntry};
 use vellum_engine::{DecisionKind, Layout, Number as _, Observation, Small, Step, TurnStep, Zone};
 use vellum_scenario::{Action, Live, P0, P1, Permanent, Scenario, setup_source, source};
 
@@ -319,7 +318,7 @@ fn only_reads_event(ability: &Ability) -> bool {
             | Amount::Toughness(Objects::TriggeredOn)
             | Amount::ManaValue(Objects::TriggeredOn)
             | Amount::Counters(Objects::TriggeredOn, _)
-            | Amount::AllCounters(&Objects::TriggeredOn),
+            | Amount::AllCounters(Objects::TriggeredOn),
         )
         | Node::Players(
             Players::ControllerOf(Objects::TriggeredOn) | Players::OwnerOf(Objects::TriggeredOn),
