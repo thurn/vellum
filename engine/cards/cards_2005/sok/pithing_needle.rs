@@ -299,7 +299,7 @@ pub mod scenarios {
                 ME.tapped(Card::Island, 1),
                 Resolve,
                 ME.names(Card::RiftBolt),
-                ME.activates(Card::RiftBolt, 0),
+                ME.activates(Card::RiftBolt, 1),
                 ME.has(Zone::Exile, Card::RiftBolt, 1),
                 ME.tapped(Card::Mountain, 1),
             ]),
