@@ -450,8 +450,10 @@ fn leaves_attack_payable<L: Layout>(
     let mut enlisted = Bitboard::EMPTY;
     enlisted.insert(slot);
     attack_parts::leaves_mana(s, t, attackers, &|tapped| {
-        Ok(!tapped.contains(slot)
-            && attack_cost::pays_without(s, t, attackers, tapped | enlisted)?)
+        Ok(
+            !tapped.contains(slot)
+                && attack_cost::pays_without(s, t, attackers, tapped | enlisted)?,
+        )
     })
     // A total too large for this layout is reported where it is paid.
     .unwrap_or(true)
@@ -464,11 +466,9 @@ fn has_enlist_candidate<L: Layout>(
     player: Seat,
     attackers: Bitboard<L::Slot>,
 ) -> bool {
-    s.battlefield()
-        .iter()
-        .any(|&slot| {
-            can_enlist(s, player, attackers, slot) && leaves_attack_payable(s, t, attackers, slot)
-        })
+    s.battlefield().iter().any(|&slot| {
+        can_enlist(s, player, attackers, slot) && leaves_attack_payable(s, t, attackers, slot)
+    })
 }
 
 /// The `nth` enlist ability of `slot`, if it has one ([`vellum_card::Ability::enlist`]).
