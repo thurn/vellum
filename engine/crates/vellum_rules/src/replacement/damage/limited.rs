@@ -10,7 +10,9 @@
 //!
 //! The damage of one time is replaced one source and recipient at a time. So before any of it is,
 //! [`Prevented::share_limited`] has the player say how much of each part the effect applies to,
-//! where it can't apply to all of them. Each part then leaves the others what they were given.
+//! where it can't apply to all of them. Each part then leaves the others what they were given. A
+//! shield for the next time that any of several sources would deal damage is given one of them
+//! ([`next_time`]).
 //!
 //! Implements: none. The kernel's prevention module declares CR 615.7.
 //!
@@ -30,6 +32,9 @@ use crate::layout::{Layout, Queue as _};
 use crate::replacement::event::{Dealers, Recipient};
 use crate::state::{ObjectRef, State};
 
+mod next_time;
+pub(super) use next_time::Awaited;
+
 /// What a source is about to deal to a recipient: the damage of each of its tokens, and how many
 /// tokens it stands for.
 pub(crate) type Dealing<L> = (ObjectRef<L>, Recipient<L>, <L as Layout>::Count, u64);
@@ -48,6 +53,8 @@ struct Part<L: Layout> {
     /// How much of it no effect was given yet.
     amount: u64,
     found: Vec<Candidate<L::Slot>>,
+    /// The shields for the next time that apply to it, unless something prevents all of it anyway.
+    next_times: Vec<Candidate<L::Slot>>,
 }
 
 impl<L: Layout> Prevented<L> {
@@ -109,6 +116,7 @@ impl<L: Layout> Prevented<L> {
                 damage,
                 amount,
                 found: Vec::new(),
+                next_times: Vec::new(),
             });
         }
         if parts.len() < 2 {
@@ -116,11 +124,13 @@ impl<L: Layout> Prevented<L> {
         }
         let mut limited: Vec<(Candidate<L::Slot>, u64)> = Vec::new();
         for part in &mut parts {
-            for &found in candidates(s, t, &part.damage, self, &[])?
-                .as_slice()
-                .iter()
-                .flatten()
-            {
+            let all = candidates(s, t, &part.damage, self, &[])?;
+            let all = || all.as_slice().iter().flatten();
+            if all().all(|c| c.change != Change::PreventAll) {
+                part.next_times
+                    .extend(all().filter(|c| next_time::is_one(s, c)));
+            }
+            for &found in all() {
                 let Some(left) = left_of(s, &found) else {
                     continue;
                 };
@@ -139,6 +149,7 @@ impl<L: Layout> Prevented<L> {
             let is_player = matches!(part.damage.to, Recipient::Player(_));
             (place.unwrap_or(order.len()), is_player)
         });
+        self.choose_next_times(game, &mut parts)?;
         for (by, left) in limited {
             let mut hit: Vec<&mut Part<L>> = (parts.iter_mut())
                 .filter(|part| part.amount > 0 && part.found.iter().any(|c| c.key == by.key))
@@ -176,6 +187,9 @@ impl<L: Layout> Prevented<L> {
         if !self.kept.is_empty() {
             self.kept
                 .retain(|kept| kept.source != source || kept.to != to);
+        }
+        if !self.awaited.is_empty() {
+            self.meets_its_shields(source, to);
         }
     }
 

@@ -176,6 +176,14 @@ was not found and fixed in the same session. Newest first.
   `forms_turned_face_up.rs`. No type stops a new way of using a permanent from
   running where it can't ask.
 
+- **Circle of Solace chose for its player.** It named Goblin, and a 1/1 and a
+  5/5 Goblin attacked. Its shield for the next time a creature of that type
+  would deal damage prevented the damage of whichever was dealt first (see CR
+  615.7). Only a shield of an amount asked its player to share it out. One for
+  the next time now asks which source it prevents, and waits for that source's
+  damage. Guard: the tests in `shared_prevention.rs` and `chosen_damage.rs`. No
+  type tells the effects that must ask from the others.
+
 - **A shield of an amount chose for its player.** Divine Deflection with X = 3
   was in force when three creatures dealt 2 damage each to its player and a
   fourth dealt 2 to their blocker. The shield was used up in the order in which
