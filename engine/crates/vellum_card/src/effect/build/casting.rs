@@ -215,7 +215,9 @@ pub const fn discover_then(value: Amount, then: &'static Effect) -> Effect {
 /// ([CR 608.2g](https://yawgatog.com/resources/magic-rules/#R6082g)): "If an effect
 /// specifically instructs or allows a player to cast a spell during resolution, they do
 /// so by following the steps in rules 601.2a-i, except no player receives priority after
-/// it's cast." The player may choose one cast from the cards the expression names.
+/// it's cast." The player may choose one cast from the cards the expression names,
+/// except that "the exiled card" ([`Objects::ExiledWithThis`]) offers each card exiled
+/// ([`CastTerms::each_card`]); "a spell from among cards exiled with this" is [`may_cast_on`].
 /// Without its mana cost the card is cast for an alternative cost
 /// ([CR 118.9](https://yawgatog.com/resources/magic-rules/#R1189)). The free cast can
 /// require the resulting spell's mana value to be less than `free_below`.
@@ -236,7 +238,7 @@ pub const fn may_cast_free(player: Players, card: Objects) -> Effect {
     Effect::MayCast {
         player,
         card,
-        terms: &CastTerms::FREE,
+        terms: free_terms(card),
         free_below: None,
         copy: false,
         face: CastFace::Up,
@@ -314,11 +316,28 @@ pub const fn may_cast_on(player: Players, card: Objects, terms: &'static CastTer
 }
 
 /// [`Effect::MayCast`] that plays: "[player] may play [card] without paying its mana cost",
-/// a land as a land play and anything else as a spell ([`CastFace::Played`]).
+/// a land as a land play and anything else as a spell ([`CastFace::Played`]). "The exiled card"
+/// ([`Objects::ExiledWithThis`]) offers each card exiled ([`CastTerms::each_card`]).
 pub const fn may_play_free(player: Players, card: Objects) -> Effect {
     Effect::MayCast {
         player,
         card,
+        terms: free_terms(card),
+        free_below: None,
+        copy: false,
+        face: CastFace::Played,
+        within_x: false,
+        any_number: false,
+        instead: None,
+    }
+}
+
+/// [`may_play_free`] of one card however many the expression names: "you may play one of them
+/// without paying its mana cost". Evercoat Ursine.
+pub const fn may_play_one_free(player: Players, cards: Objects) -> Effect {
+    Effect::MayCast {
+        player,
+        card: cards,
         terms: &CastTerms::FREE,
         free_below: None,
         copy: false,
@@ -326,6 +345,15 @@ pub const fn may_play_free(player: Players, card: Objects) -> Effect {
         within_x: false,
         any_number: false,
         instead: None,
+    }
+}
+
+/// The terms of a free offer of `card`: see [`CastTerms::each_card`].
+const fn free_terms(card: Objects) -> &'static CastTerms {
+    if matches!(card, Objects::ExiledWithThis) {
+        &CastTerms::FREE_EACH_CARD
+    } else {
+        &CastTerms::FREE
     }
 }
 

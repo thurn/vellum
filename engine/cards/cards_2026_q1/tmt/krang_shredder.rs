@@ -35,7 +35,7 @@ pub static CARD: CardDef = Printed::KrangShredder
                 Comparison::AtLeast,
                 Amount::Fixed(1),
             ))
-            .effect(&may_cast_free(you(), exiled_with_this())),
+            .effect(&may_cast_on(you(), exiled_with_this(), &CastTerms::FREE)),
     ])
     .flavor_words(&[FlavorWord::new(2, "Disappear")])
     .card();

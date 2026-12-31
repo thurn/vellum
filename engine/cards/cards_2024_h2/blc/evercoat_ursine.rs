@@ -19,6 +19,6 @@ pub static CARD: CardDef = Printed::EvercoatUrsine
         Ability::hideaway(3),
         Ability::triggered(&Trigger::DEALS_COMBAT_DAMAGE_TO_A_PLAYER)
             .only_if(&exists(&Objects::ExiledWithThis))
-            .effect(&may_play_free(you(), Objects::ExiledWithThis)),
+            .effect(&may_play_one_free(you(), Objects::ExiledWithThis)),
     ])
     .card();
