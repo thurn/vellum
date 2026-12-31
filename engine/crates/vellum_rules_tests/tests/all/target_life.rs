@@ -278,12 +278,13 @@ const PURGE_DECK: &Decklist = &[
     (1, "Test Evoker"),
 ];
 
-/// My `life` life, a Terror of mine and one of the opponent's, a land, and a Purge in hand.
+/// My `life` life, two Terrors of mine (whose own life is asked of opponents alone), a land, and
+/// a Purge in hand.
 fn purging(life: i16, profile: Profile) -> (Game, Slot) {
     let mut g = Game::with(&PURGE_CARDS, PURGE_DECK, profile);
     g.s.board().set_life(g.me, life);
     g.give(g.me, "Test Terror", Zone::Battlefield);
-    g.give(g.them, "Test Terror", Zone::Battlefield);
+    g.give(g.me, "Test Terror", Zone::Battlefield);
     g.give(g.me, "Test Land", Zone::Battlefield);
     let purge = g.give(g.me, "Test Purge", Zone::Hand);
     (g, purge)
@@ -317,7 +318,7 @@ fn a_spell_is_cast_at_no_more_targets_than_its_life_pays_for() {
         let (mut g, purge) = purging(5, Profile::EXACT);
         g.pick(cast(purge));
         g.pick(Opt::Number(chosen));
-        // One of the two creatures, whoever controls it.
+        // One of the two creatures.
         if chosen > 0 {
             let d = g.current();
             g.choose(Choice(0));
