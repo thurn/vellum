@@ -45,6 +45,7 @@ mod render;
 mod returned_elsewhere;
 mod shuffle_together;
 mod slot_order;
+mod sticker_sheets;
 
 mod store;
 mod text;

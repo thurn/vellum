@@ -220,6 +220,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     turn_up_events::BY_CARD,
     designations::BY_CARD,
     stickers::BY_CARD,
+    sticker_sheets::BY_CARD,
     devotion::BY_CARD,
     do_once::BY_CARD,
     doubled_x_and_exploits::BY_CARD,
