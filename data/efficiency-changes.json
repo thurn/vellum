@@ -6200,5 +6200,10 @@
     "label": "The engine copies the state for a resolution or step only while a replacement that a player may have to order is in play or may enter, reads the battlefield once for attachments, Sagas and deathtouch, and shares the bound on a player's mana among one decision's payment checks. It also has room for eight effects on sets of permanents before a game widens. On staging of December 30, 2026 the rollout benchmark counts 851,753,600 instructions before and 817,635,814 after.",
     "metric": "ignite.gate-instructions",
     "expect": "down"
+  },
+  {
+    "label": "A sweep of deferred checks compares the checks it names with a family's newest listing as sets, where it searched the listing once for each name. On December 30, 2026 a sweep on cygnus used one core for 20 minutes after it reached a large family, until the daemon ended the round. With 200,000 checks the comparison now takes seconds in a debug build, where it ran past the test runner's limit of 120 seconds.",
+    "metric": "ignite.cycle-minutes",
+    "expect": "down"
   }
 ]

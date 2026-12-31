@@ -7042,6 +7042,14 @@ generation it has passed.
   turn. Between 2:31 and 4:12 PM Pacific six sweeps each waited 15 minutes for a
   tree and ran nothing, and `client-test` and four other families went over 24
   hours without a verdict.
+- Before it builds a product to list a family again, a sweep looks at the
+  family's newest listing, which may already hold every check it names. It
+  compares the two as sets. Until December 30, 2026 it searched the listing once
+  for each name, which for the 450,000 checks of `client-interface` that a sweep
+  can owe is over 100 billion comparisons. That evening a sweep on cygnus used
+  one core for 20 minutes after it reached a large family, until the daemon
+  ended the round because it made no progress. `oracle` and four other families
+  were over 24 hours without a verdict at the time.
 - A tip round lists before `master` moves and runs its checks with the commands
   that listing resolved, though a run after the move is recorded in the
   `tipafter` stage. A family whose `list` or `run` names `{stage}` keys its

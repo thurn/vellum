@@ -579,7 +579,7 @@ fn name(text: &str) -> CheckName {
     CheckName::new(text).unwrap()
 }
 
-fn options(rerun: bool) -> RunOptions {
+pub(crate) fn options(rerun: bool) -> RunOptions {
     RunOptions {
         verb: "test".to_owned(),
         class: Class::Agent,

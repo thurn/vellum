@@ -172,14 +172,14 @@ impl Checks {
             return None;
         }
         let newest = self.latest_listing(name)?;
-        let named: Option<Vec<&CheckName>> =
+        let named: Option<HashSet<&CheckName>> =
             only.map(|only| only.iter().filter(|c| c.family() == name).collect());
         let prepared = self.validate_listing(
             ctx,
             tree,
             (name, family),
             options,
-            named.as_deref(),
+            named.as_ref(),
             &newest,
         )?;
         self.all_needed_checks_cached(
@@ -188,7 +188,7 @@ impl Checks {
             (name, family),
             &prepared,
             options,
-            named.as_deref(),
+            named.as_ref(),
         )
         .then_some((prepared, newest))
     }
@@ -276,15 +276,15 @@ impl Checks {
         tree: &OpenTree,
         (name, family): (&str, &Family),
         options: &RunOptions,
-        named: Option<&[&CheckName]>,
+        named: Option<&HashSet<&CheckName>>,
         kept: &Kept,
     ) -> Option<Prepared> {
-        if named.is_some_and(|named| {
-            named.is_empty()
-                || !named
-                    .iter()
-                    .all(|c| kept.checks.iter().any(|l| l.check == **c))
-        }) {
+        // A sweep names each check it still owes, so both sides can hold hundreds of thousands of
+        // names, and searching the listing for each name takes tens of billions of comparisons.
+        // Until December 30, 2026 this did that. A sweep that day used one core for 20 minutes
+        // after it reached a large family, started no check of it, and was ended by the daemon.
+        let listed: HashSet<&CheckName> = kept.checks.iter().map(|l| &l.check).collect();
+        if named.is_some_and(|named| named.is_empty() || !named.is_subset(&listed)) {
             return None;
         }
         if options.class == Class::Tip
@@ -294,7 +294,7 @@ impl Checks {
                 .required
                 .iter()
                 .filter(|c| c.family() == name)
-                .any(|c| !kept.checks.iter().any(|l| l.check == *c))
+                .any(|c| !listed.contains(c))
         {
             return None;
         }
@@ -334,7 +334,7 @@ impl Checks {
         (name, family): (&str, &Family),
         prepared: &Prepared,
         options: &RunOptions,
-        named: Option<&[&CheckName]>,
+        named: Option<&HashSet<&CheckName>>,
     ) -> bool {
         let hits = self.lookup(std::slice::from_ref(prepared), options);
         let train = options.class == Class::Tip && ctx.config.effective_train().is_some();
@@ -359,7 +359,7 @@ impl Checks {
             .iter()
             .zip(&hits)
             .filter(|(keyed, _)| {
-                named.is_none_or(|named| named.contains(&&keyed.listed.check))
+                named.is_none_or(|named| named.contains(&keyed.listed.check))
                     && (!train
                         || named.is_some()
                         || family.train_required()
@@ -393,5 +393,81 @@ impl Checks {
         let mut ids = Self::listing_ids(ctx, tree, family, ids);
         ids.sort();
         Some(Self::sources_hash(&ids))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use std::fmt::Write as _;
+    use std::sync::Arc;
+
+    use ignite_core::ids::TreeId;
+
+    use super::*;
+    use crate::checks::adapters;
+    use crate::checks::tests::tip_test_world;
+
+    const CARDS: &str = r#"
+[product.player]
+build = "build-player"
+inputs = ["src"]
+outputs = ["out"]
+
+[family.card]
+stage = "gate"
+cpu_minutes = 1.0
+kind = "regression"
+adapter = "jsonl"
+platforms = "any"
+needs = ["player"]
+list = "lister"
+run = "runner {checks}"
+inputs = ["src"]
+"#;
+
+    /// A sweep of deferred checks names every check it still owes. Comparing each name with each
+    /// listed check takes 20 billion comparisons here, which outlasts the test runner's limit
+    /// on a hung test.
+    #[test]
+    fn a_sweep_that_names_a_whole_large_family_does_not_search_the_listing_for_each_name() {
+        const CHECKS: usize = 200_000;
+        let (ctx, checks, ..) = tip_test_world(CARDS, &[], "");
+        let (checks, tree) = checks.open(&ctx, &TreeId::new("tree-01").unwrap()).unwrap();
+        let mut lines = String::new();
+        for i in 0..CHECKS {
+            writeln!(lines, r#"{{"check": "card:{i}"}}"#).unwrap();
+        }
+        let listed: Vec<_> = adapters::jsonl_list(&lines, "card")
+            .into_iter()
+            .map(Arc::new)
+            .collect();
+        let family = &checks.settings.manifest.families["card"].family;
+        let options = RunOptions {
+            class: Class::Tip,
+            ..crate::checks::tests::options(false)
+        };
+        let listing = Listing {
+            partial: false,
+            checks: listed.clone(),
+            origin: Origin::Made { key: None },
+            reads: None,
+        };
+        let (.., sources) = checks.key_listing(&ctx, &tree, ("card", family), &listing, None);
+        let kept = Kept {
+            sources: sources.unwrap(),
+            checks: listed,
+            reads: None,
+            packages: None,
+            digest_inputs: None,
+        };
+        let validate = |named: &HashSet<&CheckName>| {
+            checks.validate_listing(&ctx, &tree, ("card", family), &options, Some(named), &kept)
+        };
+
+        let mut named: HashSet<&CheckName> = kept.checks.iter().map(|l| &l.check).collect();
+        assert_eq!(validate(&named).unwrap().keyed.len(), CHECKS);
+        let new = CheckName::new("card:new").unwrap();
+        named.insert(&new);
+        assert!(validate(&named).is_none(), "the listing lacks a named check");
     }
 }
