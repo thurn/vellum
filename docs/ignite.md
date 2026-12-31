@@ -344,29 +344,29 @@ The verbs an agent uses while working:
   machine, are listed. A name that is a file in the tree, alone or before
   `::<test>`, and that matches a family's `names_files` globs counts as naming
   that family, like a prefix: only that family is listed for it, even on a
-  machine with no listings. A family whose check names all hold one text declares
-  it as `names_hold`. Where no listing of such a family is kept for the tree's
-  inputs, a bare word without that text does not list it, so a card's name does
-  not build the client to list `client-completion`. A change to one card file
-  changes the inputs of most Rust families, and listing them all again built
-  every product:
-  `ignite test oust` after a one-line comment change in Oust took 39 minutes on
-  2026-11-19. A name that no listing holds may name a check added since, so then
-  every family without a kept listing for the tree's inputs is listed too, in
-  two rounds: first the families that are cheap to list, then, only when some
-  name still matches no check, those whose listing needs a product build. The
-  families left out are named on the `skipped` line described below. On
-  2026-11-24 `ignite test a_turn_past_small_does_not_narrow`, a test the branch
-  had just added to an engine crate, listed all 23 families in 1241 s, most of
-  it waiting for the 3D client and the scenario dump to build, to run two tests
-  that the Rust family's listing found. A name that no family could hold is
-  refused at once with a hint on how checks are named, so a Rust test function
-  name never builds every family. An unknown family prefix
-  (`rust-test:vellum_card`) is refused before reading any listings, even if
-  other names in the request are valid. Use `--all-matches` to search for that
-  text as a substring. When every family has a listing on the machine, a name
-  that no listing holds is also refused at once if it is a test name or a `::`
-  path to one whose last part no tracked or untracked file holds. On 2026-11-25
+  machine with no listings. A family whose check names all hold one text
+  declares it as `names_hold`. Where no listing of such a family is kept for the
+  tree's inputs, a bare word without that text does not list it, so a card's
+  name does not build the client to list `client-completion`. A change to one
+  card file changes the inputs of most Rust families, and listing them all again
+  built every product: `ignite test oust` after a one-line comment change in
+  Oust took 39 minutes on 2026-11-19. A name that no listing holds may name a
+  check added since, so then every family without a kept listing for the tree's
+  inputs is listed too, in two rounds: first the families that are cheap to
+  list, then, only when some name still matches no check, those whose listing
+  needs a product build. The families left out are named on the `skipped` line
+  described below. On 2026-11-24
+  `ignite test a_turn_past_small_does_not_narrow`, a test the branch had just
+  added to an engine crate, listed all 23 families in 1241 s, most of it waiting
+  for the 3D client and the scenario dump to build, to run two tests that the
+  Rust family's listing found. A name that no family could hold is refused at
+  once with a hint on how checks are named, so a Rust test function name never
+  builds every family. An unknown family prefix (`rust-test:vellum_card`) is
+  refused before reading any listings, even if other names in the request are
+  valid. Use `--all-matches` to search for that text as a substring. When every
+  family has a listing on the machine, a name that no listing holds is also
+  refused at once if it is a test name or a `::` path to one whose last part no
+  tracked or untracked file holds. On 2026-11-25
   `ignite test rust-test:vellum_card` listed every family for 449 s, and
   `the_plain_card_back_is_brown`, which no file held, for 1040 s, before each
   said that no check matches. A name with a declared family's prefix lists just
