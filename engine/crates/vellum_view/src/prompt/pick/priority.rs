@@ -30,9 +30,6 @@ pub struct Priority {
     pass: Option<u16>,
     /// The candidate that puts the revealed companion into hand.
     companion: Option<u16>,
-    /// Buttons to stop a delayed trigger, end an effect or pay life for mana. A player can
-    /// also end an effect by clicking the affected permanent.
-    payments: Vec<PromptButton>,
     /// Whether the turn is the viewer's.
     yours: bool,
     /// Whether the turn after this one is the viewer's.
@@ -56,13 +53,13 @@ struct Acting {
     trade: Option<(ObjectId, ObjectId)>,
 }
 
-/// A card a click on uses.
+/// A card a click on uses, or the viewer's own life total.
 #[derive(Clone, Debug)]
 struct Used {
-    slot: ObjectId,
-    /// The slot the engine offered for this card's ways (equal to `slot` unless this card
-    /// stands for an interchangeable twin).
-    offered: ObjectId,
+    on: Subject,
+    /// What the engine offered for these ways (equal to `on` unless this card stands for an
+    /// interchangeable twin).
+    offered: Subject,
     /// The ways to use it, in the order the choice among them shows them.
     ways: Vec<Way>,
     /// Whether a way does more than tap it for mana
@@ -79,42 +76,60 @@ struct Used {
     name: Msg,
 }
 
-/// The card a candidate of a priority uses, and whether it does more than make mana.
-fn used<L: Layout>(table: &Table<'_, L>, option: &Candidate) -> Option<(ObjectId, bool)> {
+/// What a click makes `option` happen on: a card, or for a payment that no card stands for,
+/// the viewer's own life total. And whether it does more than make mana.
+fn used<L: Layout>(table: &Table<'_, L>, option: &Candidate) -> Option<(Subject, bool)> {
+    let card = |slot| Subject::Object { slot };
+    let own_life = Subject::Player { player: Side::YOU };
     match *option {
         Candidate::PlayLand { slot, .. }
         | Candidate::Cast { slot, .. }
         | Candidate::Activate { slot, .. }
         | Candidate::TurnFaceUp { slot }
         | Candidate::PlotTop { slot }
-        | Candidate::Unlock { slot, .. } => Some((slot, true)),
+        | Candidate::Unlock { slot, .. } => Some((card(slot), true)),
         // The player who started the effect can still end it after control of the
         // permanent changes. Use the offered effect's object, even across the table.
-        Candidate::EndEffect { index } => table.shown.effects()[usize::from(index)]
-            .affected
-            .as_object()
-            .map(|on| (ObjectId::of(on.slot), true)),
-        Candidate::CancelDelayed { index } => offering_card(table, index).map(|slot| (slot, true)),
-        Candidate::Mana { slot, .. } => Some((slot, false)),
+        Candidate::EndEffect { index } => {
+            let on = table.shown.effects()[usize::from(index)]
+                .affected
+                .as_object();
+            Some((on.map_or(own_life, |on| card(ObjectId::of(on.slot))), true))
+        }
+        Candidate::CancelDelayed { index } => {
+            Some((delayed_card(table, index).map_or(own_life, card), true))
+        }
+        // Life is what the player pays.
+        Candidate::PayLifeForMana { .. } => Some((own_life, true)),
+        Candidate::Mana { slot, .. } => Some((card(slot), false)),
         _ => None,
     }
 }
 
-/// The card in a graveyard that a paid action is offered on, as an ability of a card there is: the
-/// spell that made it. A copy of the spell, or a card that went somewhere else, has none, and a
-/// button offers the action.
-fn offering_card<L: Layout>(table: &Table<'_, L>, index: u16) -> Option<ObjectId> {
-    let of = table.shown.delayed().get(usize::from(index))?.of;
-    let face = table.t.def(of.card).face(of.face);
-    if !(of.ability.of_face(face).trigger())
-        .is_some_and(vellum_engine::card::Trigger::is_paid_action)
-    {
-        return None;
-    }
-    let slot = of.source?.slot;
-    let there = table.shown.object(slot).zone() == Zone::Graveyard
-        && table.shown.copiable(slot).record(table.t).0 == of.card;
-    there.then(|| ObjectId::of(slot))
+/// The card that stopping the delayed trigger at `index` is offered on: its source, wherever
+/// that lies in sight, or else the object the trigger will act on. None where neither is
+/// still there to click, as with a trigger about a player whose spell was shuffled away.
+fn delayed_card<L: Layout>(table: &Table<'_, L>, index: u16) -> Option<ObjectId> {
+    let delayed = table.shown.delayed().get(usize::from(index))?;
+    let in_sight = |slot: L::Slot| {
+        let public = matches!(
+            table.shown.object(slot).zone(),
+            Zone::Battlefield | Zone::Graveyard | Zone::Exile | Zone::Stack | Zone::Command
+        );
+        let id = ObjectId::of(slot);
+        (public && table.view.objects.iter().any(|object| object.slot == id)).then_some(id)
+    };
+    // A spell that has resolved is a new object in the graveyard, so the source is known by
+    // its card, which a copy of the spell or a reused slot doesn't share.
+    let source = (delayed.of.source)
+        .map(|source| source.slot)
+        .filter(|&slot| table.shown.copiable(slot).record(table.t).0 == delayed.of.card)
+        .and_then(in_sight);
+    source.or_else(|| {
+        (delayed.info.object)
+            .filter(|&object| table.shown.is_current(object))
+            .and_then(|object| in_sight(object.slot))
+    })
 }
 
 /// The ways without a cast that pays the mana cost where a free cast of the same face,
@@ -159,26 +174,14 @@ impl Priority {
         let mut cards: Vec<Used> = Vec::new();
         let mut pass = None;
         let mut companion = None;
-        let mut payments = Vec::new();
         for (i, candidate) in decision.candidates.iter().enumerate() {
             let i = u16::try_from(i).expect("at most 64 candidates");
             match candidate.option {
                 Candidate::Pass => pass = Some(i),
                 Candidate::Companion => companion = Some(i),
-                Candidate::CancelDelayed { index } if offering_card(table, index).is_some() => {}
-                Candidate::CancelDelayed { .. }
-                | Candidate::EndEffect { .. }
-                | Candidate::PayLifeForMana { .. } => {
-                    payments.push(labelled(
-                        ButtonId::Option { index: i },
-                        candidate.label.clone(),
-                        true,
-                        false,
-                    ));
-                }
                 _ => {}
             }
-            let Some((slot, plays)) = used(table, &candidate.option) else {
+            let Some((on, plays)) = used(table, &candidate.option) else {
                 continue;
             };
             let way = Way::Offered {
@@ -186,14 +189,14 @@ impl Priority {
                 level: None,
                 keyword: WayKeyword::granted_in_hand(table.shown, table.t, &candidate.option),
             };
-            match cards.iter_mut().find(|card| card.slot == slot) {
+            match cards.iter_mut().find(|card| card.on == on) {
                 Some(card) => {
                     card.ways.push(way);
                     card.plays |= plays;
                 }
                 None => cards.push(Used {
-                    slot,
-                    offered: slot,
+                    on,
+                    offered: on,
                     ways: vec![way],
                     plays,
                     taps: Vec::new(),
@@ -204,26 +207,31 @@ impl Priority {
         }
         for card in &mut cards {
             card.ways = without_redundant_payment(decision, &card.ways);
-            card.ways = in_face_order(table, decision, card.slot, std::mem::take(&mut card.ways));
+            // A life total has no faces and pays with no permanent's mana.
+            let Subject::Object { slot } = card.on else {
+                continue;
+            };
+            card.ways = in_face_order(table, decision, slot, std::mem::take(&mut card.ways));
             card.ways = with_declined_gift(&decision.candidates, std::mem::take(&mut card.ways));
-            card.ways = with_other_side(table, decision, card.slot, std::mem::take(&mut card.ways));
-            card.omen = inset_first(table, decision, card.slot, &mut card.ways);
+            card.ways = with_other_side(table, decision, slot, std::mem::take(&mut card.ways));
+            card.omen = inset_first(table, decision, slot, &mut card.ways);
             card.taps = default_taps(decision, &card.ways);
             if card.ways.iter().any(Way::is_special_action) {
                 card.name = (table.view.objects.iter())
-                    .find(|object| object.slot == card.slot)
+                    .find(|object| object.slot == slot)
                     .and_then(|object| object.name.as_deref())
                     .map_or_default(Msg::literal);
             }
         }
         // Either of two interchangeable cards uses the one the engine offers for both.
-        let offered: Vec<ObjectId> = cards.iter().map(|card| card.slot).collect();
+        let offered: Vec<ObjectId> = cards.iter().filter_map(|card| slot_of(card.on)).collect();
         for (stand_in, offered) in table.stand_ins(&offered) {
+            let offered = Subject::Object { slot: offered };
             let of = (cards.iter())
-                .find(|card| card.slot == offered)
+                .find(|card| card.on == offered)
                 .expect("a card offered");
             cards.push(Used {
-                slot: stand_in,
+                on: Subject::Object { slot: stand_in },
                 offered,
                 ..of.clone()
             });
@@ -232,7 +240,6 @@ impl Priority {
             cards,
             pass,
             companion,
-            payments,
             yours: table.view.turn.active == Side::YOU,
             // A view that does not say has turns that alternate.
             next_yours: table
@@ -276,10 +283,7 @@ impl Priority {
         };
         let on = (decision.pass_on.as_ref())
             .map(|to| labelled(ButtonId::PassOn, words(leads(to)).1, true, false));
-        self.buttons = (self.payments.iter().cloned())
-            .chain(std::iter::once(pass))
-            .chain(on)
-            .collect();
+        self.buttons = std::iter::once(pass).chain(on).collect();
     }
 
     pub(super) fn click(&mut self, click: Click) -> Clicked {
@@ -300,11 +304,9 @@ impl Priority {
             };
         }
         match click {
-            Click::On {
-                on: Subject::Object { slot },
-            } => match self.cards.iter().find(|card| card.slot == slot) {
+            Click::On { on } => match self.cards.iter().find(|card| card.on == on) {
                 Some(Used {
-                    slot,
+                    on,
                     offered,
                     ways,
                     ..
@@ -313,13 +315,16 @@ impl Priority {
                     && !self.offered[usize::from(way)].unlocks
                     && !self.offered[usize::from(way)].turns_face_up =>
                 {
-                    Clicked::Answers(
-                        Run::new(Purpose::Priority, [Step::Index(way)]).trading(*slot, *offered),
-                    )
+                    let run = Run::new(Purpose::Priority, [Step::Index(way)]);
+                    Clicked::Answers(match trade(*on, *offered) {
+                        Some((first, second)) => run.trading(first, second),
+                        None => run,
+                    })
                 }
                 // Several ways to use it, a door to unlock or a card to plot from the top of the
                 // library: the choice opens over the priority.
                 Some(card) => {
+                    let slot = slot_of(on);
                     let mut prompt = act_prompt(slot);
                     if card.omen {
                         (prompt.title, prompt.subtitle) = omen_words();
@@ -329,9 +334,9 @@ impl Priority {
                         // The buttons beside the Room say it all (Arena, `0f6xcsv1cA8 43:00`).
                         (prompt.title, prompt.subtitle) = (Msg::default(), Msg::default());
                     }
-                    let mode = if let Some((asks, mode)) =
+                    let mode = if let Some((asks, mode)) = slot.and_then(|slot| {
                         Mode::whether_to_behold_or_reveal(&self.offered, slot, &card.ways)
-                    {
+                    }) {
                         (prompt.title, prompt.subtitle) = (asks, Msg::default());
                         mode
                     } else {
@@ -342,7 +347,12 @@ impl Priority {
                             &prompt.words.cancel,
                         )
                     };
-                    let trade = (card.slot != card.offered).then_some((card.slot, card.offered));
+                    // A life total is no card the choice is about, so it is marked itself.
+                    let mode = match on {
+                        Subject::Player { player } => mode.counting(Some(player)),
+                        _ => mode,
+                    };
+                    let trade = trade(card.on, card.offered);
                     self.acting = Some(Acting {
                         prompt,
                         mode,
@@ -354,11 +364,7 @@ impl Priority {
             },
             Click::Button {
                 button: ButtonId::Option { index },
-            } if self.companion == Some(index)
-                || (self.payments.iter()).any(|b| b.id == ButtonId::Option { index }) =>
-            {
-                answers(index)
-            }
+            } if self.companion == Some(index) => answers(index),
             Click::Button {
                 button: ButtonId::Decline,
             } => self.pass.map_or(Clicked::Same, answers),
@@ -372,10 +378,11 @@ impl Priority {
     /// What paying for each card `of` takes taps, for those whose payment taps anything.
     fn previews(&self, of: impl Fn(ObjectId) -> bool) -> Vec<TapPreview> {
         (self.cards.iter())
-            .filter(|card| of(card.slot) && !card.taps.is_empty())
-            .map(|card| TapPreview {
-                card: card.slot,
-                taps: card.taps.clone(),
+            .filter_map(|card| Some((slot_of(card.on)?, &card.taps)))
+            .filter(|&(slot, taps)| of(slot) && !taps.is_empty())
+            .map(|(card, taps)| TapPreview {
+                card,
+                taps: taps.clone(),
             })
             .collect()
     }
@@ -419,7 +426,7 @@ impl Priority {
         view.marks = (self.cards.iter())
             .filter(|card| card.plays)
             .map(|card| Marked {
-                on: Subject::Object { slot: card.slot },
+                on: card.on,
                 mark: Mark::Eligible,
             })
             .collect();
@@ -427,7 +434,7 @@ impl Priority {
             .cards
             .iter()
             .filter(|card| !card.plays)
-            .map(|card| card.slot)
+            .filter_map(|card| slot_of(card.on))
             .collect();
         view.previews = self.previews(|_| true);
         view.buttons.clone_from(&self.buttons);
@@ -441,6 +448,18 @@ impl Priority {
             aim: None,
         };
     }
+}
+
+fn slot_of(on: Subject) -> Option<ObjectId> {
+    match on {
+        Subject::Object { slot } => Some(slot),
+        _ => None,
+    }
+}
+
+/// The cards that trade places in the answer where `on` stands for `offered`.
+fn trade(on: Subject, offered: Subject) -> Option<(ObjectId, ObjectId)> {
+    slot_of(on).zip(slot_of(offered)).filter(|(a, b)| a != b)
 }
 
 /// What the priority offers, each with the evidence it collects as its cost.

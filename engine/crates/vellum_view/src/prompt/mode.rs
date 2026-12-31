@@ -325,7 +325,7 @@ impl Mode {
     /// cast it or play it as a land, a face stands alone or under the caption of its cost.
     pub(super) fn act(
         offered: &[Offered],
-        (slot, name): (ObjectId, &Msg),
+        (slot, name): (Option<ObjectId>, &Msg),
         ways: &[Way],
         cancel: &Msg,
     ) -> Mode {
@@ -419,7 +419,7 @@ impl Mode {
             .collect();
         Mode {
             answers: Purpose::Priority,
-            about: vec![slot],
+            about: slot.into_iter().collect(),
             counted: None,
             piles: Vec::new(),
             confirm: None,
