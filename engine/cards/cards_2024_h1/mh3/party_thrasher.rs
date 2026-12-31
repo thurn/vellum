@@ -55,7 +55,7 @@ pub mod scenarios {
             Scenario::new("Party Thrasher gives convoke to Memnarch cast from exile")
                 .interaction(&[Card::Memnarch, Card::AccordersShield, Card::Memnite])
                 .seed(0)
-                .at(1, P0, TurnStep::Upkeep)
+                .at(1, P0, TurnStep::PrecombatMain)
                 .battlefield(P0, &[Card::PartyThrasher])
                 .hand(P0, &[Card::Memnarch])
                 .library(

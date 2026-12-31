@@ -38,7 +38,7 @@ pub mod scenarios {
         )
         .interaction(&[Card::PlanarNexus, Card::SpreadingSeas])
         .seed(0)
-        .at(1, P0, TurnStep::Upkeep)
+        .at(1, P0, TurnStep::PrecombatMain)
         .battlefield(P0, &[Card::Island, Card::PlanarNexus])
         .hand(P0, &[Card::SpreadingSeas, Card::Glimmerpost])
         .library(P0, &[Card::Island; 20])

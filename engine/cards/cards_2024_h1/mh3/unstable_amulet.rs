@@ -39,14 +39,9 @@ pub mod scenarios {
 
     pub const SCENARIOS: &[Scenario] = &[
         Scenario::new("A second card exiled by Unstable Amulet ends the first one's permission")
-            .interaction(&[
-                Card::Taiga,
-                Card::TuneTheNarrative,
-                Card::GrizzlyBears,
-                Card::BalduvianBears,
-            ])
+            .interaction(&[Card::Taiga, Card::TuneTheNarrative, Card::BalduvianBears])
             .seed(0)
-            .at(1, P0, TurnStep::Upkeep)
+            .at(1, P0, TurnStep::PrecombatMain)
             .battlefield(P0, &[Card::Taiga, Card::Taiga, Card::Island])
             .hand(P0, &[Card::UnstableAmulet, Card::TuneTheNarrative])
             .library(
@@ -190,7 +185,7 @@ pub mod scenarios {
         Scenario::new("Unstable Amulet lets either half of Fire // Ice be cast from exile")
             .interaction(&[Card::VolcanicIsland, Card::FireIce])
             .seed(0)
-            .at(1, P0, TurnStep::Upkeep)
+            .at(1, P0, TurnStep::PrecombatMain)
             .battlefield(P0, &[Card::VolcanicIsland, Card::VolcanicIsland])
             .hand(P0, &[Card::UnstableAmulet])
             .library(

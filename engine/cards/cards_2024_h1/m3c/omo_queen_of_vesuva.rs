@@ -63,7 +63,7 @@ pub mod scenarios {
             Scenario::new("Imperious Perfect pumps a creature Omo made every creature type")
                 .interaction(&[Card::CoilingWoodworm, Card::ImperiousPerfect])
                 .seed(0)
-                .at(1, P0, TurnStep::Upkeep)
+                .at(1, P0, TurnStep::PrecombatMain)
                 .battlefield(
                     P0,
                     &[

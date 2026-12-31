@@ -58,9 +58,9 @@ pub mod scenarios {
     pub const SCENARIOS: &[Scenario] = &[Scenario::new(
         "Eladamri puts no noncreature card from the top of the library onto the battlefield",
     )
-    .interaction(&[Card::Memnite, Card::Ornithopter, Card::Taiga])
+    .interaction(&[Card::Memnite, Card::Taiga])
     .seed(0)
-    .at(1, P0, TurnStep::Upkeep)
+    .at(1, P0, TurnStep::PrecombatMain)
     .battlefield(
         P0,
         &[

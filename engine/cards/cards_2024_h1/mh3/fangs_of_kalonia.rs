@@ -55,13 +55,9 @@ pub mod scenarios {
             ME.counters(BEARS, CounterKind::PlusOne, 2),
         ]),
         Scenario::new("Hardened Scales adds to each counter Fangs of Kalonia puts and doubles")
-            .interaction(&[
-                Card::GrizzlyBears,
-                Card::HardenedScales,
-                Card::ArcboundLancer,
-            ])
+            .interaction(&[Card::HardenedScales, Card::ArcboundLancer])
             .seed(0)
-            .at(1, P0, TurnStep::Upkeep)
+            .at(1, P0, TurnStep::PrecombatMain)
             .battlefield(
                 P0,
                 &[

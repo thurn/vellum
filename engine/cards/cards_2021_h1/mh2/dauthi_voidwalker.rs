@@ -349,7 +349,7 @@ pub mod scenarios {
         Scenario::new("Dauthi Voidwalker exiles a countered Lightning Bolt from the stack")
             .interaction(&[Card::Cancel, Card::LightningBolt])
             .seed(0)
-            .at(1, P0, TurnStep::Upkeep)
+            .at(1, P0, TurnStep::PrecombatMain)
             .battlefield(
                 P0,
                 &[
