@@ -279,7 +279,7 @@ pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
         "Lightning Bolt",
         &[
             Scenario::new("A Tarmogoyf survives a Lightning Bolt that grows it as it resolves")
-                .interaction(&["Clear a Path"])
+                .interaction(&["Clear a Path", "Tarmogoyf"])
                 .at(1, P0, TurnStep::Upkeep)
                 .battlefield(P0, &["Mountain"])
                 .hand(P0, &["Lightning Bolt"])

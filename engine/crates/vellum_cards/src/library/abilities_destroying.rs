@@ -315,7 +315,7 @@ pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
         "Leave No Trace",
         &[
             Scenario::new("Leave No Trace spares an enchantment of another color")
-                .interaction(&["Back from the Brink"])
+                .interaction(&["Back from the Brink", "Asceticism", "Awakening Zone"])
                 .at(1, P0, TurnStep::Upkeep)
                 .battlefield(P0, &["Plains", "Plains"])
                 .hand(P0, &["Leave No Trace"])
@@ -479,7 +479,7 @@ pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
         "Wrath of God",
         &[
             Scenario::new("Wrath of God spares only the indestructible creatures")
-                .interaction(&["Darksteel Gargoyle"])
+                .interaction(&["Darksteel Gargoyle", "Mossbridge Troll"])
                 .at(1, P0, TurnStep::Upkeep)
                 .battlefield(
                     P0,

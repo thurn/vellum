@@ -13,7 +13,7 @@ pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
         "Loxodon Smiter",
         &[
             Scenario::new("Counterspell resolves without countering Loxodon Smiter")
-                .interaction(&["Counterspell"])
+                .interaction(&[])
                 .at(1, P0, TurnStep::Upkeep)
                 .battlefield(P0, &["Forest", "Forest", "Plains", "Plains"])
                 .hand(P0, &["Loxodon Smiter"])

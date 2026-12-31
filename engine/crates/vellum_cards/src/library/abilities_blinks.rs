@@ -188,7 +188,13 @@ pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
                 }),
             ]),
             Scenario::new("A blinked Elvish Mystic is an Elf again after Lignify falls off")
-                .interaction(&["Elvish Mystic", "Elvish Vanguard", "Lignify", "Savannah"])
+                .interaction(&[
+                    "Elvish Mystic",
+                    "Elvish Vanguard",
+                    "Lignify",
+                    "Savannah",
+                    "Orchard Warden",
+                ])
                 .at(1, P0, TurnStep::Upkeep)
                 .battlefield(
                     P0,
