@@ -344,6 +344,13 @@ pub const EQUIVALENT: &[(&str, &str, &str, &str)] = &[
          counter is put by an effect, so limiting the replacement to effects changes nothing",
     ),
     (
+        "Mowu, Loyal Companion",
+        "ability 0, replacement event",
+        "Counters { objects: OneOf(This), kind: Some(PlusOne), only_effects: true, by: None, players: None }",
+        "no cost or rule of a card in the pool puts +1/+1 counters on a creature: every +1/+1 \
+         counter is put by an effect, so limiting the replacement to effects changes nothing",
+    ),
+    (
         "Gideon, Ally of Zendikar",
         "ability 0, step 0",
         "3 SetSubtypeWord(SubtypeWord(Human))",

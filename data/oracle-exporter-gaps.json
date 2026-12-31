@@ -18098,5 +18098,11 @@
     "card": "Misdirection",
     "scenario": "Misdirection moves Public Execution to another creature",
     "gap": "XMage asks Misdirection's controller for the new target through a dialog that the harness's answer does not reach, so the target stays unchanged and the answer is left over."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Mowu, Loyal Companion",
+    "scenario": "Clone enters as Mowu with one more counter than Master Biomancer gives",
+    "gap": "XMage asks Clone's controller whether Clone's own effect or Master Biomancer's applies first. Vellum has the copy chosen first without asking, so the exporter sends its \"Yes\" for the copy to that question and XMage fails with \"Missing CHOICE def\". Forge plays the scenario."
   }
 ]

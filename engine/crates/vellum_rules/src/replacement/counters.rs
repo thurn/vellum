@@ -6,6 +6,7 @@
 //! [CR 616.1]: https://yawgatog.com/resources/magic-rules/#R6161
 
 use vellum_kernel::query::Copiable;
+use vellum_kernel::table::Capability;
 use vellum_kernel::{Number as _, UnsignedNumber as _};
 
 use super::tokens::{
@@ -66,11 +67,19 @@ pub(crate) fn may_replace_counters<L: Layout>(s: &State<L>) -> bool {
         || s.has_lasting_replacements()
 }
 
+/// Whether an effect may replace counters that a permanent enters with: one that
+/// [`may_replace_counters`] finds, or an ability of the entering permanent itself, which only a
+/// game with such a card ([`Capability::ReplacesOwnCounters`]) looks for.
+#[inline]
+fn may_replace_entering_counters<L: Layout>(s: &State<L>, t: &GameTable) -> bool {
+    may_replace_counters(s) || t.can(Capability::ReplacesOwnCounters)
+}
+
 /// Whether entering counters may be modified or prevented by a replacement effect or a
 /// `PermanentRule::CantGetCounters` static ability.
 #[inline]
 pub(crate) fn may_modify_entering_counters<L: Layout>(s: &State<L>, t: &GameTable) -> bool {
-    may_replace_counters(s)
+    may_replace_entering_counters(s, t)
         || !t
             .rules_of(crate::state::RuleKind::PermanentCantGetCounters)
             .is_empty()
@@ -115,7 +124,7 @@ pub(crate) fn entering_counters<L: Layout>(
     proposal: Counters<L>,
     entering: Entering<L>,
 ) -> Result<L::Count, Full> {
-    if !may_replace_counters(s) || proposal.amount.is_zero() {
+    if !may_replace_entering_counters(s, t) || proposal.amount.is_zero() {
         return Ok(proposal.amount);
     }
     replaced(s, t, sink, proposal, Some(entering))
@@ -216,8 +225,8 @@ fn counted<L: Layout>(
 }
 
 /// The effects that apply to `p` now and are not among `applied`: the static abilities, in the
-/// order of the battlefield, and then the effects that resolved spells and abilities started, in
-/// the order they began.
+/// order of the battlefield, then the effects that resolved spells and abilities started, in
+/// the order they began, and last those of the entering permanent itself.
 fn candidates<L: Layout>(
     s: &State<L>,
     t: &GameTable,
@@ -226,12 +235,14 @@ fn candidates<L: Layout>(
     applied: &[Option<OriginIn<L>>],
 ) -> Result<Candidates<L>, Full> {
     let mut found = Candidates::<L>::default();
-    let pick = move |_, a: &Ability, r: &Replacement| {
-        (a.kind() == AbilityKind::Replacement)
-            .then(|| counted(r, &p))
+    let pick = move |slot, a: &Ability, r: &Replacement| {
+        // A filter has no permanent to compare "this" with, so the slots are compared here.
+        let of_another = r.is_of_its_own_counters() && slot != p.on;
+        (a.kind() == AbilityKind::Replacement && !of_another)
+            .then(|| Some((counted(r, &p)?, r.is_of_its_own_counters())))
             .flatten()
     };
-    for (slot, ability, a, (objects, by, change)) in
+    for (slot, ability, a, ((objects, by, change), own)) in
         super::replacements(s, t, ReplacementKind::Counters, pick)
     {
         let from = Origin::Ability(slot, ability);
@@ -242,7 +253,7 @@ fn candidates<L: Layout>(
         if !puts(by, p.by, you) {
             continue;
         }
-        if !accepts(s, t, p.on, (you, &s.words_of(slot)), objects, entering)? {
+        if !own && !accepts(s, t, p.on, (you, &s.words_of(slot)), objects, entering)? {
             continue;
         }
         crate::coverage::hit(a);
@@ -268,6 +279,11 @@ fn candidates<L: Layout>(
             found.push(Some(Candidate { from, change }))?;
         }
     }
+    if let Some(e) = entering
+        && t.can(Capability::ReplacesOwnCounters)
+    {
+        of_the_entering(s, t, p, e, applied, &mut found)?;
+    }
     if p.kind == CounterKind::Loyalty
         && let Some((ability, fewer)) = entering.and_then(|e| e.compleated)
     {
@@ -280,6 +296,47 @@ fn candidates<L: Layout>(
         }
     }
     Ok(found)
+}
+
+/// Adds to `found` the effects of the entering permanent's own abilities that change only the
+/// counters put on it ([CR 614.12]): "Such effects may come from the permanent itself if they
+/// affect only that permanent (as opposed to a general subset of permanents that includes it)."
+/// The abilities are those it would have on the battlefield, so an effect that removes them there
+/// leaves none, and a permanent that enters as a copy has the copied ones.
+///
+/// [CR 614.12]: https://yawgatog.com/resources/magic-rules/#R61412
+#[cold]
+#[inline(never)]
+fn of_the_entering<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    p: Counters<L>,
+    e: Entering<L>,
+    applied: &[Option<OriginIn<L>>],
+    found: &mut Candidates<L>,
+) -> Result<(), Full> {
+    let values = super::entering::entering_values(s, t, p.on, e.entry, e.copied);
+    if !values.may_replace(t).replaces(ReplacementKind::Counters) {
+        return Ok(());
+    }
+    let entry = Entry {
+        controller: Some(e.controller),
+        ..e.entry
+    };
+    layers::entered(s, t, p.on, entry, e.copied, |as_it_would_exist| {
+        let own = super::statics(as_it_would_exist, t, p.on, |_, r| {
+            r.is_of_its_own_counters().then(|| counted(r, &p)).flatten()
+        });
+        for (ability, a, (_, by, change)) in own {
+            let from = Origin::Ability(p.on, ability);
+            if applied.contains(&Some(from)) || !puts(by, p.by, e.controller) {
+                continue;
+            }
+            crate::coverage::hit(a);
+            found.push(Some(Candidate { from, change }))?;
+        }
+        Ok(())
+    })?
 }
 
 /// Whether `player` is one of those a replacement of counters names as putting them, read for
