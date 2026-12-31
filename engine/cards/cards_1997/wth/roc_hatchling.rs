@@ -9,9 +9,11 @@
 
 use crate::prelude::*;
 
-static SHELLED: Condition =
-    Condition::Is(Objects::This, Filter::WithCounter(Some(CounterKind::Shell)));
-const HATCHED: Condition = Condition::Not(&SHELLED);
+const HATCHED: Condition = Condition::Compare(
+    Amount::Counters(Objects::This, CounterKind::Shell),
+    Comparison::Equal,
+    Amount::Fixed(0),
+);
 
 pub static CARD: CardDef = Printed::RocHatchling.abilities(&[
         Ability::replacing(&Replacement::enters_with_counters(

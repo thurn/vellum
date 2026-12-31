@@ -25397,5 +25397,22 @@
       "control",
       "owner"
     ]
+  },
+  "Harvest Wurm": {
+    "reason": "wording",
+    "note": "The card returned is in your own graveyard, so returning it from your graveyard to your hand is the same instruction as returning it to its owner's hand.",
+    "missing": [],
+    "extra": [
+      "owner"
+    ]
+  },
+  "Urborg Stalker": {
+    "reason": "wording",
+    "note": "\"That player controls a nonblack, nonland permanent\" is true exactly when that player controls one or more such permanents.",
+    "missing": [],
+    "extra": [
+      "1",
+      "least"
+    ]
   }
 }
