@@ -9,9 +9,11 @@ pub static SHEET: SheetEntry = SheetEntry::new(
     &[Ability::activated(Cost::of(mana("{1}"), &[CostPart::TAP]))
         .effect(&add_counters(this(), CounterKind::PlusOne, 1))
         .as_a_sorcery()],
-    &[Ability::triggered(&Trigger::DIES).effect(&add_player_counters(
-        you(),
-        CounterKind::Ticket,
-        7,
-    ))],
+    &[
+        Ability::triggered(&Trigger::DIES).effect(&add_player_counters(
+            you(),
+            CounterKind::Ticket,
+            7,
+        )),
+    ],
 );

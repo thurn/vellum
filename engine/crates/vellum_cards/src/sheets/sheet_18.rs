@@ -6,10 +6,12 @@
 use super::prelude::*;
 
 pub static SHEET: SheetEntry = SheetEntry::new(
-    &[Ability::triggered(&Trigger::ATTACKS).effect(&add_player_counters(
-        you(),
-        CounterKind::Ticket,
-        1,
-    ))],
+    &[
+        Ability::triggered(&Trigger::ATTACKS).effect(&add_player_counters(
+            you(),
+            CounterKind::Ticket,
+            1,
+        )),
+    ],
     &[Ability::undying()],
 );
