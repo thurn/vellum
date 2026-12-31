@@ -53,6 +53,7 @@ mod promised;
 mod protected_kind;
 mod reassigned;
 mod reselected;
+mod revealed_defender;
 mod sectors;
 mod taunted;
 mod taxed_blocks;
