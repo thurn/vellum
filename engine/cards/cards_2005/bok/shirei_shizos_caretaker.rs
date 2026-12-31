@@ -47,6 +47,7 @@ pub mod scenarios {
                     THEM.chooses(DecisionKind::Target, Card::LlanowarElves),
                     Resolve,
                     ME.controls(Card::LlanowarElves, 0),
+                    ME.done_attacking(),
                     advance_to(1, TurnStep::End),
                     Resolve,
                     ME.yes(),
