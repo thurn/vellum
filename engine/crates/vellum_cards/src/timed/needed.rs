@@ -54,7 +54,7 @@ fn has_rules_text(cards: &CardTable, name: &str) -> bool {
         !def.front().supertypes.contains(Supertypes::BASIC)
             && vellum_card_text::render(def).lines().any(|line| {
                 let land = def.front().types.contains(Types::LAND);
-                !line.trim().is_empty() && !(land && only_mana(line.trim()))
+                !(line.trim().is_empty() || land && only_mana(line.trim()))
             })
     })
 }
