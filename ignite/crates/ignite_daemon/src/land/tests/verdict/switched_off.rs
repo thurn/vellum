@@ -347,8 +347,9 @@ fn a_held_check_that_passed_in_a_turn_that_was_cut_off_does_not_run_again() {
     let (hub, git, clock) = (world.hub.clone(), world.git.clone(), world.clock.clone());
     let (began, count) = (Mutex::new(None), AtomicU32::new(0));
     // Each recheck runs the held check, then the checks of the build family.
-    world.gate.during_recheck(move || {
-        match count.fetch_add(1, Ordering::SeqCst) + 1 {
+    world
+        .gate
+        .during_recheck(move || match count.fetch_add(1, Ordering::SeqCst) + 1 {
             2 => {
                 assert!(hub.other_takes("staging", || land(&git, "two")));
                 clock.advance(60.0);
@@ -365,8 +366,7 @@ fn a_held_check_that_passed_in_a_turn_that_was_cut_off_does_not_run_again() {
                 assert!(clock.now().seconds_since(began) <= SHORT_S);
             }
             _ => {}
-        }
-    });
+        });
 
     let (_, reply) = in_activity(|| world.land_as("tree-01", "local_a"));
 

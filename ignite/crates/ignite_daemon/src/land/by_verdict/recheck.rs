@@ -80,8 +80,7 @@ impl Landing {
             let kept_for_turn = turns.has_turn() || turns.keeps_tree() || turns.is_ahead();
             // The next pass, if this one loses the tip, may owe such a check again, and in another
             // tree it would build the check's program from the start.
-            let keep =
-                more || kept_for_turn || recheck.finishes() || self.trees.lends_only_tree();
+            let keep = more || kept_for_turn || recheck.finishes() || self.trees.lends_only_tree();
             let passed = held::unproven(recheck.held, &ran.held).is_empty()
                 && all_cleared(&full.judged(&ran.verdicts), full.left, &ran.verdicts);
             if passed {
