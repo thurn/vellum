@@ -7,6 +7,7 @@ use vellum_card::effect::build::{
 };
 use vellum_card::{Cost, Duration, TargetSpec, Trigger, card};
 
+use super::LAND;
 use super::cast::{BEAR, Game};
 use crate::facade::card::{Ability, CardDef, Face, ObjectAbility, Types};
 use crate::facade::ids::Slot;
@@ -42,29 +43,27 @@ static AXE: CardDef = card(
             .effect(&destroy(target()))])],
 );
 
-static CARDS: CardTable = CardTable::new(&[&BEAR, &MOUNT, &AXE]);
+static CARDS: CardTable = CardTable::new(&[&LAND, &BEAR, &MOUNT, &AXE]);
 
 /// A game in which the Mount's ability has resolved, carrying the Bear.
 fn marked() -> (Game, Slot, Slot, Slot) {
     let mut g = Game::with(
         &CARDS,
-        &[(30, "Test Bear"), (4, "Test Mount"), (4, "Test Axe")],
+        &[
+            (30, "Test Land"),
+            (4, "Test Bear"),
+            (4, "Test Mount"),
+            (4, "Test Axe"),
+        ],
         Profile::EXACT,
     );
-    eprintln!("DBGA {:?} {}", g.s.pending(), g.s.turn().number());
-    let first = g.current();
-    eprintln!("DBGC {first:?}");
     let mount = g.give(g.me, "Test Mount", Zone::Battlefield);
     let bear = g.give(g.me, "Test Bear", Zone::Battlefield);
     let axe = g.give(g.me, "Test Axe", Zone::Battlefield);
-    eprintln!("DBGB {:?}", g.s.pending());
-    let d = g.current();
-    eprintln!("DBG1 {d:?} {:?}", g.s.turn().step());
     g.pick(Opt::Activate {
         slot: mount,
         ability: ObjectAbility::own(0),
     });
-    eprintln!("DBG2 {:?}", g.s.turn().step());
     g.pick(Opt::Object(bear));
     g.pass_both();
     assert_eq!(g.s.delayed().len(), 1);
