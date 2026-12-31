@@ -160,6 +160,8 @@ pub(in crate::check) const fn enters_changed(changed: &[crate::Modification]) ->
                     | crate::Modification::AddColorWords(_)
                     | crate::Modification::SetColorWords(_)
                     | crate::Modification::LoseAllAbilities
+                    | crate::Modification::LoseAbility(_)
+                    | crate::Modification::RemoveSubtype(_)
                     | crate::Modification::SetTypes(_)
                     | crate::Modification::SetSubtypeWord(_)
                     | crate::Modification::Grant(_)
