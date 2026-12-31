@@ -88,7 +88,7 @@ _STEPS = {
 }
 
 # The keyword abilities that XMage's class names spell, with no argument that matters.
-_KEYWORDS = frozenset(
+_KEYWORDS: frozenset[str] = frozenset(
     (
         "Banding Battlecry Cascade Changeling Convoke Deathtouch Decayed Defender Delve "
         "Devoid DoubleStrike Evolve Exalted Exploit Fear FirstStrike Flanking Flash "
