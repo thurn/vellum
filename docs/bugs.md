@@ -47,7 +47,6 @@ was not found and fixed in the same session. Newest first.
   only. Banding, delve, convoke and improvise are now declared where grants are
   read too. Guard: `a_granted_keyword_has_the_capabilities_of_a_printed_one` in
   `vellum_kernel`, which compares the two for every keyword.
-
 - A creature that may enter as a copy, returned from `Tawnos's Coffin` with
   three or more kinds of counter, got only two of them, whether or not it copied
   anything. The kinds past what an entry holds wait in the sink with those of a
@@ -72,6 +71,37 @@ was not found and fixed in the same session. Newest first.
   `a_declined_permanent_is_offered_for_the_new_results` in `vellum_rules_tests`.
   No type ties a refusal to the results it was made about.
 
+- In every game of three or more players, an ability that counts how many times
+  it has resolved this turn, such as the landfall ability of
+  `Omnath, Locus of Creation`, acted as if each resolution were the first.
+  Triggers of a permanent are queued by a function of their own in the `Large`
+  layout, and only the one that `Small` uses noted the count. Several such
+  triggers waiting together also resolved as one. `South Pole Voyager`,
+  `Zimone, Mystery Unraveler`, `Sizzling Soloist`, `Sahir, Visitor in Darkness`,
+  `Rose Room Treasurer` and `Victor, Valgavoth's Seneschal` had the same bug.
+  Both functions now call `note_resolutions`. Guard: every card's check now also
+  plays its scenarios as a large game does, with identical tokens sharing a slot
+  (`plays_alike_with_batches`), and found this and the next three bugs.
+
+- Copies of `Portable Hole` made together by one effect stopped a large game
+  with a panic in a debug build, once one of them exiled a card "until this
+  leaves the battlefield". The copies shared one slot, and the exiled card named
+  that slot, so it would have come back with whichever copy left. Tokens with
+  such an ability now have a slot each. Guard: the same comparison, on the
+  generated scenarios of `Doppelgang`, `Astral Dragon` and
+  `Daretti, Ingenious Iconoclast`.
+
+- In a large game, `Lucy MacLean, Positively Armed` gave away two copies of
+  "that token" when two tokens had entered together. The copy was made once for
+  each token of the slot, though each token has a trigger of its own. Guard: the
+  same comparison, on the card's scenarios.
+
+- In a large game, "whenever a creature enters this turn" (`Beck // Call`)
+  triggered once when four identical tokens entered together. The matcher of
+  delayed abilities counted the tokens of a stack only for damage and for
+  permanents that leave. It now counts them for each event that an ability of a
+  permanent does. Guard: the same comparison, on the card's generated scenarios.
+
 - Undergrowth cast without its additional cost did not prevent the damage of red
   creatures, though only the paid version leaves them out. A prevention shield
   kept which ability made it but not which instruction, so the filter was read
@@ -80,7 +110,6 @@ was not found and fixed in the same session. Newest first.
   card's file, and `a_shield_covers_what_its_own_instruction_names` in
   `vellum_rules_tests`. No type stops an effect in the store from naming only
   the ability that made it.
-
 - `Jester's Mask` and `Head Games` left their target's library unshuffled when
   that player's hand was empty, so a known top card stayed on top. A search of a
   named player's zones stopped before the search and the shuffle when the number
@@ -89,7 +118,6 @@ was not found and fixed in the same session. Newest first.
   `Nightmare Incursion` had listed only the kinds of amount then seen to be 0.
   Guard: `Jester's Mask`'s scenario with an empty hand, in which
   `Cosi's Trickster` triggers on the shuffle. Found by reading the code.
-
 - With three or more players, a cascade into Spoils of War, whose text defines
   X, offered an X that took the spell's mana value past cascade's limit when the
   opponents' graveyards differed. The limit was applied to the smallest X as the
@@ -681,8 +709,9 @@ was not found and fixed in the same session. Newest first.
 
 - A counter moved onto one of a stack of like tokens (the layout that keeps
   identical tokens together) went onto every token of the stack. The new moves
-  named the stack and did not take one token off it. They now do. No guard yet:
-  the scenario layouts do not keep these tokens stacked.
+  named the stack and did not take one token off it. They now do. Guard: every
+  card's check compares its scenarios with and without stacks, counter by
+  counter (`plays_alike_with_batches`).
 
 - The War Doctor's first ability did not trigger when it phased out together
   with other permanents. The trigger matcher skipped a source that was among the
@@ -14982,7 +15011,6 @@ was not found and fixed in the same session. Newest first.
   token that receives is now split off, each attacker is asked for itself, and a
   chosen creature is offered apart from its twins. Guard: the `stacked_choosers`
   tests in `vellum_rules_tests`.
-
 - A creature that had mutated, exiled by Tawnos's Coffin and returned, came back
   without the counters it had, while the card was being added. The counters are
   noted on one of its cards, and the return looked for them only when it moved

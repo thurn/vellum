@@ -77,6 +77,11 @@ pub(super) fn try_resolve<L: Layout>(
     if ability.modes().is_some() {
         return Ok(BatchOutcome::PeelOne);
     }
+    // An ability that asks how many times it has resolved this turn does something else each time,
+    // so its batch is never one result many times over.
+    if t.can(Capability::CountsResolutions) && ability.counts_resolutions() {
+        return Ok(BatchOutcome::PeelOne);
+    }
     if is_spell {
         let face = t.def(entry.card()).face(entry.face());
         if ability.kind() != AbilityKind::Spell

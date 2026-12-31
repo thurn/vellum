@@ -41,7 +41,7 @@ pub fn outcome_with(
     )
 }
 
-pub(super) fn snapshot_from<L: Layout>(
+fn snapshot_from<L: Layout>(
     mut runner: Runner<L>,
     scenario: &Scenario,
     mut observe: impl FnMut(&State<L>, &Step<L>),

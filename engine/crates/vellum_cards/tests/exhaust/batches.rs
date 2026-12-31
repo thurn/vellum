@@ -18,7 +18,7 @@ use vellum_scenario::prelude::{
     Action, CounterKind, DecisionKind, ME, P0, P1, Pick, Resolve, Scenario, THEM, TurnStep, Zone,
     advance_to,
 };
-use vellum_scenario::{Live, plays_alike_with_batches};
+use vellum_scenario::{Batching, Live, plays_alike_with_batches};
 
 const CREATURE: Face = Face::EMPTY.types(Types::CREATURE);
 const SPELL: Face = Face::EMPTY.types(Types::SORCERY).cost(ManaCost::NONE);
@@ -260,14 +260,14 @@ fn attack_together(scenario: &Scenario, size: u8, recipe: Combat) {
 }
 
 fn compare(cards: &'static CardTable, scenario: &Scenario, size: u8) {
-    let stacked = plays_alike_with_batches(cards, scenario).unwrap_or_else(|e| {
+    let batching = plays_alike_with_batches(cards, scenario).unwrap_or_else(|e| {
         if let Some(i) = e.action {
             panic!("size {size}: {e} during {:?}", scenario.actions[i]);
         }
         panic!("{} size {size}: {}", scenario.name, e.message);
     });
     assert_eq!(
-        stacked,
+        batching == Batching::Alike,
         size > 1,
         "{} size {size}: creating a stack",
         scenario.name

@@ -3,6 +3,7 @@
 use vellum_engine::card::{AbilityKind, ManaColor, Purpose};
 use vellum_engine::chance::Chance;
 use vellum_engine::event::{Cause, Event, Reason, Sink, StackIx, Tag};
+use vellum_engine::stacks::TriggerBatch as _;
 use vellum_engine::state::{ObjectRef, Pending};
 use vellum_engine::{
     Bitboard, Breakpoint, CardTable, Choice, Decision, DecisionKind, GameTable, Layout, Opt,
@@ -24,7 +25,9 @@ pub use answer::{answer, describe};
 use answer::{option_index, pick_in, taking};
 pub(crate) use checkpoints::with_snapshot;
 pub use deterministic::outcome_if_deterministic;
-pub use layouts::{LayoutComparison, plays_alike_in_both_layouts, plays_alike_with_batches};
+pub use layouts::{
+    Batching, LayoutComparison, plays_alike_in_both_layouts, plays_alike_with_batches,
+};
 pub use live::Live;
 pub use snapshot::{mana_activation, outcome, outcome_with};
 
@@ -290,6 +293,16 @@ fn upcoming(actions: &[Action]) -> Option<Action> {
         .find(|a| !matches!(a, Action::Assert { .. }))
 }
 
+/// Whether a game has held one record that stands for several identical objects, as only a
+/// `Large` game does ([`plays_alike_with_batches`]).
+#[derive(Clone, Copy, Default)]
+struct Held {
+    /// A token stack.
+    stack: bool,
+    /// A stack entry that stands for several identical triggers or spell copies.
+    batch: bool,
+}
+
 struct Runner<L: Layout = vellum_engine::Small> {
     t: std::sync::Arc<GameTable>,
     s: State<L>,
@@ -301,6 +314,8 @@ struct Runner<L: Layout = vellum_engine::Small> {
     upcoming: Option<Action>,
     /// The player who keeps priority after a standalone mana activation or its mana choice.
     mana_priority: Option<Seat>,
+    /// What the game has held so far that stands for several objects.
+    held: Held,
     /// What `next` returned for the current state, or `None` after an `apply`.
     position: Option<Step<L>>,
     /// Whether the open decision is an entry copy choice, for [`trace`].
@@ -344,6 +359,7 @@ impl<L: Layout> Clone for Runner<L> {
             comparison: None,
             upcoming: self.upcoming,
             mana_priority: self.mana_priority,
+            held: self.held,
             position: self.position.clone(),
             enter_as_copy: self.enter_as_copy,
             forced: self.forced.clone(),
@@ -454,6 +470,7 @@ impl<L: Layout> Runner<L> {
             events: Sink::recording(),
             upcoming: None,
             mana_priority: None,
+            held: Held::default(),
             position: None,
             enter_as_copy: false,
             forced: Vec::new(),
@@ -509,6 +526,8 @@ impl<L: Layout> Runner<L> {
             let step = with_scratch(&mut self.events, |x| {
                 next(&mut self.s, &self.t, x, &mut Replay)
             });
+            self.held.stack |= self.s.has_stacks();
+            self.held.batch |= self.s.stack().iter().any(|entry| entry.batch.count() > 1);
             if let Some(comparison) = &mut self.comparison {
                 comparison.check_next(&self.s, &step)?;
             }

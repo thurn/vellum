@@ -238,6 +238,7 @@ pub(super) fn match_delayed<L: Layout>(
                 1
             } else {
                 super::damage::occurrences(s, trigger, e)
+                    .max(tokens_in_event(s, trigger, of.source, e))
             };
             // Each token has its own share of the damage, and a token stack's lifelink gains life in
             // an event for each token (see CR 702.15e).
@@ -673,6 +674,53 @@ fn of_type<L: Layout>(
         }
         filter.matches_x(s, t, object.slot, you, &Words::NONE, value.x())
     })
+}
+
+/// How often the event `e`, which a stack of identical tokens had together, has the delayed
+/// ability with `trigger` trigger: once for each token of the stack, as [`super::times::batch`]
+/// counts them for an ability of a permanent (see CR 603.2c), unless the trigger says "one or more".
+/// "Another" leaves out the one token that is the source of the ability.
+#[allow(
+    clippy::wildcard_enum_match_arm,
+    reason = "every other event happens to one object, to a player or to a group at once"
+)]
+fn tokens_in_event<L: Layout>(
+    s: &State<L>,
+    trigger: &Trigger,
+    source: Option<ObjectRef<L>>,
+    e: &MatchedEvent<L>,
+) -> u64 {
+    if trigger.batched || !matches!(trigger.subject, Subject::A(_) | Subject::Another(_)) {
+        return 1;
+    }
+    let of = |object| (object, times::members(s, object));
+    let (object, tokens) = match *e {
+        MatchedEvent::Enters {
+            object,
+            multiplicity,
+            ..
+        } => (object, multiplicity.get()),
+        MatchedEvent::Attack { attackers, .. } if attack::each_attacker(trigger) => {
+            let Some(attacker) = attackers.sole() else {
+                return 1;
+            };
+            of(s.object_ref(attacker))
+        }
+        MatchedEvent::Block {
+            blocker: object, ..
+        }
+        | MatchedEvent::ControlChanged { object, .. }
+        | MatchedEvent::PhasesIn { object }
+        | MatchedEvent::BecomesRenowned { object }
+        | MatchedEvent::Fights { object }
+        | MatchedEvent::Transformed { object }
+        | MatchedEvent::CountersPut { object, .. }
+        | MatchedEvent::Tapped { object, .. }
+        | MatchedEvent::Untapped { object } => of(object),
+        _ => return 1,
+    };
+    let itself = matches!(trigger.subject, Subject::Another(_)) && source == Some(object);
+    tokens.saturating_sub(itself.into()).max(1)
 }
 
 /// Queues `pending` `times` times if its intervening "if" clause holds (see CR 603.4), and says

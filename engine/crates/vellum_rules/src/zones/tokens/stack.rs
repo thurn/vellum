@@ -88,6 +88,8 @@ pub(crate) fn can_stack<L: Layout>(t: &GameTable, what: &Copiable<L>) -> bool {
             || a.kind() == AbilityKind::ManaChange
             // Each token exiles a card of its own, or is sacrificed alone.
             || a.is_champion()
+            // Each token has the cards that it exiled, and they return as that one leaves.
+            || a.exiles_linked()
             // Each token has its own notes.
             || (notes && (a.notes_creature_type()
                     || a.notes_type_of_another()

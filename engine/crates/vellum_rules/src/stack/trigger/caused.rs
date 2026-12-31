@@ -71,9 +71,10 @@ pub(super) fn queue_batch<L: Layout>(
     s: &mut State<L>,
     t: &GameTable,
     trigger: &Trigger,
-    pending: PendingTrigger<L>,
+    mut pending: PendingTrigger<L>,
     merge_alike: bool,
 ) -> Result<(), Full> {
+    super::note_resolutions(s, t, &mut pending);
     if t.can(Capability::AbilityTriggers)
         && let Some((own, others)) = split_own_entries(s, trigger, pending)
     {

@@ -18,9 +18,13 @@ fn lithoforming_picks_individual_tokens_from_a_stack() {
             scenario.name == "Lithoforming can sacrifice two of three identical land tokens"
         })
         .expect("Lithoforming has a scenario with identical land tokens");
-    let stacked = vellum_scenario::plays_alike_with_batches(&CARDS, scenario)
+    let batching = vellum_scenario::plays_alike_with_batches(&CARDS, scenario)
         .expect("both individual token picks must be available");
-    assert!(stacked, "the scenario must exercise a token stack");
+    assert_eq!(
+        batching,
+        vellum_scenario::Batching::Alike,
+        "the scenario must exercise a token stack"
+    );
 }
 
 #[test]

@@ -93,7 +93,7 @@ pub(crate) use counters::{Placement, match_apart, match_batched_counters};
 pub(crate) use craft::craft_materials;
 pub(crate) use delayed::{dealt_damage_by, name_one_token};
 pub(crate) use enqueue::{enqueue, enqueue_drawn, enqueue_reflexive, queue};
-use enqueue::{enqueue_caused, within_limit};
+use enqueue::{enqueue_caused, note_resolutions, within_limit};
 pub(crate) use exiled::{cards_of, match_exiled_from_hand_or_by, match_exiled_from_library};
 pub(crate) use exiled_plays::{
     forget_departed_permitters, hears_plays, played_exiled_with, played_this_way, triggers_this_way,

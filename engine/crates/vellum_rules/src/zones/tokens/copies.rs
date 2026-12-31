@@ -9,6 +9,7 @@ use vellum_card::{
 };
 use vellum_kernel::Number as _;
 use vellum_kernel::memos::Inherited;
+use vellum_kernel::stacks::TokenMultiplicity as _;
 
 use super::together::{Kinds, add_kind, create_for, host_left};
 use crate::additions::{Addition, DefinedStat};
@@ -158,7 +159,12 @@ pub(crate) fn create_copies_instruction<L: Layout>(
     let one_of_group = addition.is_some_and(|addition| {
         (addition.changes(table)).contains(&CopyChange::GroupPowerToughness)
     });
-    let scale_by_stack = !one_of_group && !matches!(of, Objects::This | Objects::AttachedTo);
+    // "A copy of that token" is of one token, where each token of the stack triggered for itself.
+    let one_of_stack = L::Multiplicity::SUPPORTED
+        && of == Objects::TriggeredOn
+        && crate::stack::batch::each_token_triggers(run.resolution().ability);
+    let scale_by_stack =
+        !one_of_group && !one_of_stack && !matches!(of, Objects::This | Objects::AttachedTo);
     while let Some(object) = run.state().next_permanent(&mut originals) {
         let what = run.state().copiable_to_copy(object.slot());
         let copies = if scale_by_stack {

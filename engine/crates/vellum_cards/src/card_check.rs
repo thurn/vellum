@@ -9,11 +9,12 @@
 //! - its hand-written scenarios and the rules library's for it, and the rules library's listed
 //!   under the name of something it creates that has no card file, such as a Treasure, pass in
 //!   the strict runner under each numbering of the decks' slots, and play out the same under
-//!   each and in both layouts;
+//!   each, in both layouts, and whether or not identical tokens share a slot
+//!   ([`plays_alike_with_batches`]);
 //! - each of those scenarios, and each generated one, names only the cards it may
 //!   ([`scenario_names`]);
 //! - its generated scenarios ([`crate::derive`]) could all be played, and play out the same in
-//!   both layouts;
+//!   both layouts and whether or not identical tokens share a slot;
 //! - its generated scenarios start with no card that its plan lacks ([`derive::unplanned`]), since
 //!   the listing of these checks reads the plan to say which edits rerun which check;
 //! - it has some scenario, and a card with no hand-written or rules-library scenario has
@@ -38,7 +39,7 @@ use std::panic::{AssertUnwindSafe, catch_unwind};
 
 use vellum_engine::card::CardDef;
 use vellum_engine::{Format, GameTable, TableError, coverage};
-use vellum_scenario::{CheckedPositions, Scenario, Slots};
+use vellum_scenario::{CheckedPositions, Failure, Scenario, Slots, plays_alike_with_batches};
 
 use crate::crew::Crew;
 use crate::{CARDS, derive, library, mutation, scenario_names};
@@ -339,15 +340,59 @@ fn generated_findings(
     Findings { failures, unproven }
 }
 
-/// Why `scenario` of `card` plays otherwise in the two layouts, if it does, even if an engine
-/// invariant panics.
+/// Scenarios whose script names one of several identical tokens after something has happened to
+/// one of them, each with that token. A script finds a permanent by its name, and which of the
+/// tokens it finds first depends on whether they shared a slot, so the script goes wrong where
+/// they did though the game is right. Each entry must still fail.
+const ONE_OF_ALIKE: &[(&str, &str)] = &[
+    (
+        "Cass returns the Aura of a token that ceased to exist",
+        "the Soldier that has the Aura",
+    ),
+    (
+        "Ten Rebels are offered one Equipment once",
+        "the Rebel that has the Equipment",
+    ),
+    (
+        "a token creature can host an encoded card and unlinks when it leaves",
+        "the Soldier that has the encoded card",
+    ),
+];
+
+/// Why `scenario` of `card` plays otherwise in the two layouts, or otherwise where identical
+/// tokens share one slot, as they do in every game of three or more players
+/// ([`plays_alike_with_batches`]), if it does, even if an engine invariant panics.
 pub fn layout_failure(card: &str, scenario: &Scenario) -> Option<String> {
-    match catch_unwind(AssertUnwindSafe(|| {
+    played_alike(card, "both layouts", scenario, || {
         vellum_scenario::plays_alike_in_both_layouts(&CARDS, scenario)
-    })) {
+    })
+    .or_else(|| {
+        let failure = played_alike(card, "token stacks", scenario, || {
+            plays_alike_with_batches(&CARDS, scenario).map(|_| ())
+        });
+        let listed = ONE_OF_ALIKE.iter().any(|&(name, _)| name == scenario.name);
+        match (failure, listed) {
+            (Some(_), true) => None,
+            (None, true) => Some(format!(
+                "{card}: {} now plays alike with token stacks, so drop it from `ONE_OF_ALIKE`",
+                scenario.name
+            )),
+            (failure, false) => failure,
+        }
+    })
+}
+
+/// Why `play` of `scenario` failed, if it did, or that it panicked. `how` says what it compares.
+fn played_alike(
+    card: &str,
+    how: &str,
+    scenario: &Scenario,
+    play: impl FnOnce() -> Result<(), Failure>,
+) -> Option<String> {
+    match catch_unwind(AssertUnwindSafe(play)) {
         Ok(Ok(())) => None,
-        Ok(Err(error)) => Some(format!("{card} (both layouts): {error}")),
-        Err(_) => Some(format!("{card} (both layouts): {} panicked", scenario.name)),
+        Ok(Err(error)) => Some(format!("{card} ({how}): {error}")),
+        Err(_) => Some(format!("{card} ({how}): {} panicked", scenario.name)),
     }
 }
 
