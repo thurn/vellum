@@ -17986,5 +17986,59 @@
     "card": "Goblin Airbrusher",
     "scenario": "taking Goblin Airbrusher with its trigger on the stack takes no Treasures",
     "gap": "XMage has no Goblin Airbrusher and no Proficient Pyrodancer, so it does not play the scenario."
+  },
+  {
+    "oracle": "forge",
+    "card": "Unlawful Entry",
+    "scenario": "a power and toughness sticker does not trigger it",
+    "gap": "The harness gives Forge no sticker sheets, so Forge never asks which sticker to put on the permanent, and Vellum's answer to that question has none to match."
+  },
+  {
+    "oracle": "forge",
+    "card": "Unlawful Entry",
+    "scenario": "an art sticker on a noncreature does not trigger it",
+    "gap": "The harness gives Forge no sticker sheets, so Forge never asks which sticker to put on the permanent, and Vellum's answer to that question has none to match."
+  },
+  {
+    "oracle": "forge",
+    "card": "Unlawful Entry",
+    "scenario": "an art sticker on your creature offers to return it, and you accept",
+    "gap": "The harness gives Forge no sticker sheets, so Forge never asks which sticker to put on the permanent, and Vellum's answer to that question has none to match."
+  },
+  {
+    "oracle": "forge",
+    "card": "Unlawful Entry",
+    "scenario": "another player's art sticker does not trigger it",
+    "gap": "The harness gives Forge no sticker sheets, so Forge never asks which sticker to put on the permanent, and Vellum's answer to that question has none to match."
+  },
+  {
+    "oracle": "forge",
+    "card": "Unlawful Entry",
+    "scenario": "exiled and put back in the graveyard, the new card is not returned",
+    "gap": "The harness gives Forge no sticker sheets, so Forge never asks which sticker to put on the permanent, and Vellum's answer to that question has none to match."
+  },
+  {
+    "oracle": "forge",
+    "card": "Unlawful Entry",
+    "scenario": "exiled in response, it is not returned",
+    "gap": "The harness gives Forge no sticker sheets, so Forge never asks which sticker to put on the permanent, and Vellum's answer to that question has none to match."
+  },
+  {
+    "oracle": "forge",
+    "card": "Unlawful Entry",
+    "scenario": "the return can be declined",
+    "gap": "The harness gives Forge no sticker sheets, so Forge never asks which sticker to put on the permanent, and Vellum's answer to that question has none to match."
+  },
+  {
+    "oracle": "forge",
+    "card": "Unlawful Entry",
+    "scenario": "your sticker on a creature an opponent controls triggers it",
+    "gap": "The harness gives Forge no sticker sheets, so Forge never asks which sticker to put on the permanent, and Vellum's answer to that question has none to match."
+  },
+  {
+    "oracle": "forge",
+    "card": "Unlawful Entry",
+    "scenario": "an art sticker on a creature card in a graveyard does not trigger it",
+    "gap": "The harness gives Forge no sticker sheets, so Forge never asks which sticker to put on the creature card, and Vellum's answer to that question has none to match."
   }
 ]
