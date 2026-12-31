@@ -520,11 +520,11 @@ def read_by(path: str, inputs: list[str], *, skips_test_modules: bool = False) -
 def test_narrow_changes_leave_client_validation_out_of_the_gate() -> None:
     """A landing that edits only files neither check reads keeps the corpus and tuning
     results, so a recent catch does not run them again. Candidate and tip verification list
-    both checks whatever changed."""
+    every check whatever changed."""
     checks = tomllib.loads((REPO / "ignite/checks/client.toml").read_text())
     family = checks["family"]["client-validation"]
     triggers = family["zero_extra_builds_always_when"]
-    tuning, corpus = client_validation.checks()
+    tuning, corpus, _mechanics = client_validation.checks()
     for path in (
         "engine/crates/vellum_bench/count-gate.toml",
         "engine/crates/vellum_exhaust/src/main.rs",

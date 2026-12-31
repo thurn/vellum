@@ -10,8 +10,7 @@ from collections.abc import Sequence
 from pathlib import Path
 
 from .. import paths as repo_paths
-from ..client import mechanics, pack, paths
-from ..sprint import calendar
+from ..client import pack, paths
 from ..system import exe
 from .client_build import recording_manifest, recordings
 from . import Listed, Result, listed, report
@@ -62,6 +61,11 @@ TUNING_CODE_INPUTS: tuple[str, ...] = (
     "tools/src/vellum_tools/ignite/client_validation.py",
     "tools/src/vellum_tools/ignite/client.py",
 )
+# The records themselves, which neither the corpus nor the tuning check reads.
+MECHANICS_RECORDS: list[str] = [
+    "data/client/mechanics/**",
+    "data/client/mechanics-missing.txt",
+]
 # What the mechanic records are read against: the cards say which mechanics exist, and the
 # rest name what a record may refer to.
 MECHANICS_INPUTS: list[str] = [
@@ -71,8 +75,7 @@ MECHANICS_INPUTS: list[str] = [
     "data/client/corpus.txt",
     "data/client/effects/**",
     "data/client/fixtures.json",
-    "data/client/mechanics-missing.txt",
-    "data/client/mechanics/**",
+    *MECHANICS_RECORDS,
     "data/client/screens.json",
     "engine/cards/*/*/*.rs",
     "tools/src/vellum_tools/client/mechanics.py",
@@ -180,7 +183,7 @@ def checks(
         p != CARD_STORE_PATH
         and not _matches(p, TUNING_INPUTS)
         and not _is_non_corpus_card_file(root, p, slugs)
-        and not _matches(p, [f"{mechanics.RECORDS}/**", mechanics.MISSING])
+        and not _matches(p, MECHANICS_RECORDS)
         for p in paths_edited
     )
     selected: list[Listed] = []
@@ -230,6 +233,15 @@ def unmade_fixtures(debug: Path, text: str, listing: set[str]) -> list[str]:
     ]
 
 
+def mechanic_problems() -> list[str]:
+    # Imported here because `client-recording-pack` runs through this adapter too, and reads
+    # neither the records nor the cards' mechanics.
+    from ..client import mechanics
+    from ..sprint import calendar
+
+    return mechanics.problems(repo_paths.REPO, calendar.all_mechanics())
+
+
 def run(debug: Path, requested: list[str]) -> list[Result]:
     results: list[Result] = []
     for name in asked(FAMILY, requested):
@@ -245,7 +257,7 @@ def run(debug: Path, requested: list[str]) -> list[Result]:
                 found = pack.corpus_errors(text, listed_names)
                 found += unmade_fixtures(debug, text, listed_names)
             elif name == "mechanics":
-                found = mechanics.problems(repo_paths.REPO, calendar.all_mechanics())
+                found = mechanic_problems()
             else:
                 continue
         except (OSError, ValueError, subprocess.CalledProcessError) as error:
