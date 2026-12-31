@@ -36,3 +36,40 @@ pub static CARD: CardDef = Printed::ResurrectionOrb
         (2, Reference::It),
     ])])
     .card();
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("The equipped creature that dies returns at the next end step")
+                .battlefield(
+                    P0,
+                    &[
+                        Card::ResurrectionOrb,
+                        Card::Plains,
+                        Card::Plains,
+                        Card::Plains,
+                        Card::Plains,
+                        Prop::GreenCreature,
+                    ],
+                )
+                .interaction(&[Card::LightningBolt])
+                .hand(P1, &[Card::LightningBolt])
+                .battlefield(P1, &[Card::Mountain])
+                .actions(&[
+                    ME.activates(Card::ResurrectionOrb, 0),
+                    ME.chooses(DecisionKind::Target, Prop::GreenCreature),
+                    Resolve,
+                    ME.passes(),
+                    THEM.casts(Card::LightningBolt),
+                    THEM.chooses(DecisionKind::Target, Prop::GreenCreature),
+                    Resolve,
+                    ME.controls(Prop::GreenCreature, 0),
+                    advance_to(1, TurnStep::End),
+                    Resolve,
+                    ME.controls(Prop::GreenCreature, 1),
+                ]),
+        ];
+}
