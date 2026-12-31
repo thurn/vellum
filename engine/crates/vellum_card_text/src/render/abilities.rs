@@ -89,7 +89,10 @@ impl Ctx {
         }
         let text = self.apply_designation(ability, text);
         let mut text = self.as_the_sentence_names(self.reworded(text));
-        if self.wording.is_some_and(|w| w.names_this_aura()) {
+        if self
+            .wording
+            .is_some_and(vellum_card::Wording::names_this_aura)
+        {
             text = super::auras::naming_the_aura(&text, &self.this);
         }
         self.named_objects.replace(named);
