@@ -27,6 +27,7 @@ mod illegal_player;
 mod inspection;
 mod keyword_costs;
 mod land_types;
+mod leveled_tokens;
 mod loss_replacement;
 mod milled_cards;
 mod million_tokens;

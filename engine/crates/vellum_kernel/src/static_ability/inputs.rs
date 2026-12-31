@@ -721,6 +721,11 @@ impl<L: Layout> State<L> {
     /// A state trigger's condition that compares the kind counts as such an "as long as"
     /// ([`super::watched`]).
     ///
+    /// This holds for one token of a stack too. [`State::split_token_stack`] gives the new
+    /// token the stack's layer results, and a counter then put on either part asks this,
+    /// whatever ability reads the counter: a level symbol, another "as long as", or an
+    /// amount that counts counters.
+    ///
     /// [CR 613.4c]: https://yawgatog.com/resources/magic-rules/#R6134c
     #[inline]
     pub fn layers_read_counters(&self, t: &GameTable, slot: L::Slot, kind: CounterKind) -> bool {
