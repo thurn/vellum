@@ -4,7 +4,7 @@
 //! any other activation would let a rollout sacrifice every land it has for a little life, and a
 //! cycling cost that sacrifices a permanent or pays life.
 
-use crate::bounded::Quantity as _;
+use crate::bounded::{Quantity as _, WORTH};
 use vellum_engine::Layout;
 use vellum_engine::card::Types;
 use vellum_engine::card::{
@@ -16,6 +16,24 @@ use vellum_engine::filter::Filter;
 use super::Policy;
 
 impl<L: Layout> Policy<'_, L> {
+    /// The score of keeping `slot` when each player keeps one permanent of each of some types
+    /// and loses the rest. A seat keeps its own most valuable and, choosing for another player,
+    /// as Mythos of Snapdax's caster does, leaves them their least valuable. A land that stays
+    /// whether or not it is chosen saves nothing, so a seat picks its own last and another
+    /// player's first.
+    pub(crate) fn keep_pick(&self, slot: L::Slot) -> i32 {
+        let own = self.obs.shown().controller(slot) == self.me;
+        let saves_nothing = self.obs.derived(slot).types.contains(Types::LAND)
+            && (self.obs.resolving_ability(self.t)).is_some_and(Ability::spares_unchosen_lands);
+        match (own, saves_nothing) {
+            (true, false) => self.value(slot),
+            (false, false) => -self.value(slot),
+            // Past every permanent's worth, which is at most `WORTH` either way.
+            (true, true) => -2 * WORTH,
+            (false, true) => 2 * WORTH,
+        }
+    }
+
     /// The score of activating `a` when its cost sacrifices a land, or `None` where it is
     /// scored as any other activation. Such an activation scores 0, so a rollout never chooses
     /// it, unless the activating player controls a permanent with an ability that triggers when

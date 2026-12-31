@@ -340,11 +340,7 @@ impl RolloutPolicy {
                         Purpose::Process if obs.knows(slot) => -p.in_hand(slot),
                         Purpose::Process => 0,
                         _ if o.zone() == Zone::Hand && o.owner() == Some(p.me) => -p.in_hand(slot),
-                        // Chosen for another player, as Mythos of Snapdax's caster chooses:
-                        // what they keep is the least valuable.
-                        Purpose::KeepByType if obs.shown().controller(slot) != p.me => {
-                            -p.value(slot)
-                        }
+                        Purpose::KeepByType => p.keep_pick(slot),
                         // The next permanent gains the same ability from the Aura that granted this
                         // one, and is sacrificed in its turn, so the least valuable is chosen.
                         Purpose::AttachTo
@@ -369,7 +365,6 @@ impl RolloutPolicy {
                         // The top of an opponent's library after a fateseal: their worst card
                         // is drawn first.
                         Purpose::Scry if !obs.holds(p.me, slot) => -p.in_hand(slot),
-                        // KeepByType offers permanents to keep, so use their full board value.
                         _ => p.value(slot),
                     }
                 }),
