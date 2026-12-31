@@ -203,13 +203,13 @@ impl<L: Layout> Expert<'_, L> {
     pub(super) fn threat_past_fewer(&self, except: Option<L::Slot>, fewer: usize) -> i64 {
         let attackers: Vec<(i64, bool, u64)> = self
             .creatures(self.opp())
-            .filter(|&s| Some(s) != except)
             .map(|s| {
                 let power = self.obs().derived(s).power.quantity_i64().max(0);
                 (
                     power,
                     self.obs().derived(s).keywords.intersects(Keywords::FLYING),
-                    self.obs().shown().multiplicity(s),
+                    // `except` is one permanent: the rest of its stack still attacks.
+                    self.obs().shown().multiplicity(s) - u64::from(Some(s) == except),
                 )
             })
             .filter(|&(p, _, _)| p > 0)

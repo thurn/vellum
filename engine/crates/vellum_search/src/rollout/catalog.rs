@@ -164,6 +164,17 @@ fn life_total<L: Layout>(p: &Policy<'_, L>, d: &Decision<L>) -> Option<Seat> {
     }
 }
 
+/// How many permanents the player controls have the subtype numbered `n`, each token of a stack
+/// counted.
+fn controlled_of_subtype<L: Layout>(p: &Policy<'_, L>, n: u8) -> u64 {
+    (p.obs.battlefield().iter())
+        .filter(|&&slot| {
+            p.obs.controller(slot) == p.me && p.obs.derived(slot).subtypes.has_numbered(n)
+        })
+        .map(|&slot| p.obs.shown().multiplicity(slot))
+        .fold(0, u64::saturating_add)
+}
+
 /// The number of the planeswalker type to choose: the one that most planeswalkers the player
 /// controls have, and among equals the one that most cards of the player's deck list have. With
 /// neither, no type the game names is worth choosing ([`ANOTHER`]).
@@ -172,11 +183,7 @@ fn life_total<L: Layout>(p: &Policy<'_, L>, d: &Decision<L>) -> Option<Seat> {
 fn planeswalker_type<L: Layout>(p: &Policy<'_, L>) -> u8 {
     let mut best = ((0, 0), ANOTHER);
     for (n, _) in p.t.subtypes().planeswalker_types() {
-        let controlled = (p.obs.battlefield().iter())
-            .filter(|&&slot| {
-                p.obs.controller(slot) == p.me && p.obs.derived(slot).subtypes.has_numbered(n)
-            })
-            .count();
+        let controlled = controlled_of_subtype(p, n);
         let in_deck = (p.t.deck::<L::Card>(p.me))
             .filter(|&card| p.t.face_subtypes(card, FaceIx::FRONT).has_numbered(n))
             .count();
@@ -215,11 +222,7 @@ fn new_creature_type<L: Layout>(p: &Policy<'_, L>, d: &Decision<L>) -> u8 {
     };
     let mut best = (0, ANOTHER);
     for (n, _) in p.t.subtypes().creature_types().filter(|&(n, _)| offered(n)) {
-        let controlled = (p.obs.battlefield().iter())
-            .filter(|&&slot| {
-                p.obs.controller(slot) == p.me && p.obs.derived(slot).subtypes.has_numbered(n)
-            })
-            .count();
+        let controlled = controlled_of_subtype(p, n);
         if controlled > best.0 {
             best = (controlled, n);
         }
@@ -358,7 +361,9 @@ fn card_name<L: Layout>(p: &Policy<'_, L>) -> u16 {
         L::Slot::all()
             .filter(|&slot| {
                 let o = obs.object(slot);
-                o.zone() != Zone::Library
+                // A token is no card of a deck, however many share its slot.
+                !o.is_token()
+                    && o.zone() != Zone::Library
                     && (obs.shares_zones() || o.owner() == Some(owner))
                     && obs.card(slot) == Some(card)
             })
@@ -419,6 +424,7 @@ fn hand_name<L: Layout>(p: &Policy<'_, L>, d: &Decision<L>) -> u16 {
                 .filter(|&slot| {
                     !hand.contains(slot)
                         && p.obs.card(slot) == Some(card)
+                        && !p.obs.object(slot).is_token()
                         && p.obs.object(slot).owner() == Some(opponent)
                 })
                 .count();

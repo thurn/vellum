@@ -47,6 +47,16 @@ was not found and fixed in the same session. Newest first.
   made by walking the battlefield's slots, as both of these were, so
   `condition_progress_counts_every_token_of_a_stack` covers the badge.
 
+- **A token stack paid wholly one way beside a sacrifice outlet.** With Ashnod's
+  Altar and three Avacyn's Pilgrim tokens in one slot, March of the Multitudes
+  offered at most X = 10 where 14 is payable: two tokens tap for {W} and are
+  sacrificed, and the third is tapped for convoke as green. The check that asks
+  what can be paid tried the whole stack as mana sources or the whole stack as
+  convoke creatures. It now takes tokens off the stack on a copy of the game and
+  tries each number of them tapped. Guard: the test
+  `a_stack_pays_both_ways_beside_an_outlet`. `Bitboard::one_per_stack` satisfies
+  the lint that refuses bare counts, so no type catches a wrong choice of it.
+
 - With a "{U} less" reduction that may also take generic mana beside a
   Defiler-style "pay 2 life, costs {U} less", a `{1}{U}` spell was offered to a
   player with no mana, who then could not pay for it. The check that decides the
@@ -15896,6 +15906,7 @@ was not found and fixed in the same session. Newest first.
   counters are now raised as the chosen opponent's. Guard: the tribute scenarios
   of those two cards; no type stops another entering counter that names its
   putter from being raised without one.
+
 - "That many" counters counted a stack of tokens once. With two new Soldiers in
   one token stack, Guinan, Ancient Advisor put a +1/+1 counter on each but drew
   no card, and removing counters from a stack reported one token's counters.
@@ -15910,6 +15921,7 @@ was not found and fixed in the same session. Newest first.
   no single toughness. The single-permanent effects now ask
   `State::each_token(..).sole()`. Guard:
   `an_exchange_with_two_stacked_tokens_does_nothing` in `counter_total_stacks`.
+
 - **One spell's damage to a target and to you was two events.** Pilgrim of
   Justice, naming Char, prevented the 4 damage to the target and let the 2
   damage to Char's controller through (CR 120.2b, CR 608.2h). Char and 42 other
@@ -15918,6 +15930,7 @@ was not found and fixed in the same session. Newest first.
   the rendered text of both forms is the same "and" sentence once the definition
   asks for `Join::And`. Guard for the next-damage effects: the test in
   `next_damage_event/by_source.rs`.
+
 - **A cost paid from a token stack took the whole stack, or could not be paid.**
   In the `Large` layout, "unless you sacrifice a creature" or ward's "blight"
   with a second creature beside a stack sacrificed every token of the stack, or
@@ -15931,6 +15944,7 @@ was not found and fixed in the same session. Newest first.
   and every pick takes one token. Guard: the tests in
   `combat/stacks/given_up.rs` of `vellum_rules_tests`; Clippy refuses the bare
   methods once every directory is converted.
+
 - **Containment Priest made thousands of Scute Swarm triggers resolve one at a
   time.** Seeded four-seat Commander fuzz games ended
   `Stalled(DecisionsPerTurn)`: a land had put hundreds of landfall triggers on
@@ -15942,7 +15956,6 @@ was not found and fixed in the same session. Newest first.
   `may_replace_token_entry` whether such a replacement can meet a token. Guard:
   `a_nontoken_entry_replacement_leaves_scute_swarm_triggers_batched` in
   `vellum_cards/tests/million_tokens.rs`.
-
 - **A token stack counted as one object outside combat.** In a `Large` game,
   identical tokens share one slot, and three places still read that slot as one
   token:
@@ -15967,7 +15980,6 @@ was not found and fixed in the same session. Newest first.
   twins. They now leave out one token (`State::others` and
   `State::each_other_token`). Guard: the `alike_others` scenarios in
   `vellum_cards`; no type stops code that removes a source's slot from a set.
-
 - **A second Saga's lore counter was worked out from stale layers.** A game of
   the Goblin Welder deck stopped a debug build with "derived read while dirty"
   as a main phase began. The step that puts a lore counter on each Saga placed
@@ -15978,7 +15990,6 @@ was not found and fixed in the same session. Newest first.
   assertion that found it, run by the scenario with two Sagas in
   `engine/cards/cards_2021_h1/mh2/urzas_saga.rs`; no type says whether the
   layers are fresh.
-
 - **A counter meant for one creature went on every token of a stack.** In a
   `Large` game, Sheltering Ancient's cumulative upkeep ("Put a +1/+1 counter on
   a creature an opponent controls") gave the counter to all of an opponent's

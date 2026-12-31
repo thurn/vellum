@@ -38,7 +38,7 @@ impl<L: Layout> Policy<'_, L> {
                 && self.attack_reads_saddled(slot)
         } else {
             step == TurnStep::PostcombatMain
-                || (step == TurnStep::PrecombatMain && self.sick_creatures(slot) > 0)
+                || (step == TurnStep::PrecombatMain && self.has_sick_creature(slot))
         };
         Some(if timely && !self.leaves_no_blocker(slot) {
             ACTIVATE
@@ -127,12 +127,11 @@ impl<L: Layout> Policy<'_, L> {
         })
     }
 
-    /// The untapped creatures the seat controls, other than the one in `slot`, that it could
-    /// not attack with this turn.
-    fn sick_creatures(&self, slot: L::Slot) -> usize {
+    /// Whether the seat controls an untapped creature, other than the one in `slot`, that it
+    /// could not attack with this turn.
+    fn has_sick_creature(&self, slot: L::Slot) -> bool {
         self.untapped_creatures(slot)
-            .filter(|&other| self.obs.object(other).is_summoning_sick())
-            .count()
+            .any(|other| self.obs.object(other).is_summoning_sick())
     }
 
     /// The untapped creatures the seat controls, other than the one in `slot`.

@@ -67,8 +67,15 @@ impl<L: Layout> Expert<'_, L> {
     }
 
     pub(super) fn lands(&self, controller: Seat) -> usize {
-        self.permanents(controller)
-            .filter(|&s| self.has_type(s, Types::LAND))
+        self.tokens(
+            self.permanents(controller)
+                .filter(|&s| self.has_type(s, Types::LAND)),
+        )
+    }
+
+    /// How many permanents `slots` hold, each token of a stack counted.
+    pub(super) fn tokens(&self, slots: impl Iterator<Item = L::Slot>) -> usize {
+        slots
             .map(|s| usize::try_from(self.obs().shown().multiplicity(s)).unwrap_or(usize::MAX))
             .fold(0usize, usize::saturating_add)
     }
@@ -314,11 +321,12 @@ impl<L: Layout> Expert<'_, L> {
     /// How many of our lands, tapped or not, make white, and how many blue (a dual land
     /// counts for both).
     pub(super) fn sources(&self) -> (i32, i32) {
-        let (mut white, mut blue) = (0, 0);
+        let (mut white, mut blue) = (0i32, 0i32);
         for s in self.permanents(self.me()) {
             let (w, u) = self.makes(s);
-            white += i32::from(w);
-            blue += i32::from(u);
+            let tokens = i32::try_from(self.obs().shown().multiplicity(s)).unwrap_or(i32::MAX);
+            white = white.saturating_add(tokens.saturating_mul(i32::from(w)));
+            blue = blue.saturating_add(tokens.saturating_mul(i32::from(u)));
         }
         (white, blue)
     }

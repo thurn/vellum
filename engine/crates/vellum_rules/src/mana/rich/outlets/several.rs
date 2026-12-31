@@ -29,7 +29,7 @@ use super::{Position, RichSupply, Search, Substitutes, outlets_for, pays_unstack
 
 /// The most tokens [`pays_through_outlets`] takes off one stack, so that a cost of hundreds
 /// does not fill the board of the copy it searches.
-const MOST_PEELED: u64 = 16;
+pub(super) const MOST_PEELED: u64 = 16;
 
 /// Whether `player` can pay `cost` with none of `exclude` for what `paying` is for, activating
 /// outlets in some order as well as their other mana abilities. `false` at once where they

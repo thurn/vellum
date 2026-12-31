@@ -133,9 +133,10 @@ impl<L: Layout> Policy<'_, L> {
                         && (!chosen.other || slot != source)
                         && self.obs.matches(self.t, &chosen.filter, slot, words)
                 });
+                // A stack of two or more tokens is not the only permanent that could return.
                 let first = eligible.next();
                 if eligible.next().is_none() {
-                    first
+                    first.filter(|&slot| self.obs.shown().multiplicity(slot) == 1)
                 } else {
                     None
                 }
@@ -520,7 +521,8 @@ impl<L: Layout> Policy<'_, L> {
         let hand = self.obs.shown().unstacked(hand).count();
         let mine = (self.obs.battlefield().iter())
             .filter(|&&p| self.obs.controller(p) == self.me)
-            .count();
+            .map(|&p| usize::try_from(s.multiplicity(p)).unwrap_or(usize::MAX))
+            .fold(0, usize::saturating_add);
         let payable = |cost: vellum_engine::card::Cost| {
             usize::from(cost.mana.mana_value()) <= sources
                 && match cost.parts() {
@@ -637,12 +639,14 @@ impl<L: Layout> Policy<'_, L> {
             })
             .map_or(i32::from(u8::MAX), |(spec, spell)| {
                 let printed = &vellum_engine::card::Words::NONE;
+                // Each token of a stack is a target of its own.
                 let theirs = (self.obs.battlefield().iter())
                     .filter(|&&slot| {
                         self.obs.controller(slot) != self.me
                             && self.obs.matches(self.t, &spec.filter, slot, printed)
                     })
-                    .count();
+                    .map(|&slot| self.obs.shown().multiplicity(slot))
+                    .fold(0, u64::saturating_add);
                 let theirs = i32::try_from(theirs).unwrap_or(i32::from(u8::MAX));
                 let paid = (self.obs.memos(spell).iter()).fold(0, |total: i32, memo| {
                     let vellum_engine::memos::Memo::TimesPaid(_, times) = memo else {
@@ -731,12 +735,16 @@ impl<L: Layout> Policy<'_, L> {
                 | TargetKind::PermanentOrPlayer
                 | TargetKind::DamagedPermanentOrPlayer
         ) {
-            legal += self
+            // Each token of a stack is a target of its own.
+            legal = self
                 .obs
                 .battlefield()
                 .iter()
                 .filter(|&&slot| self.obs.matches(self.t, &spec.filter, slot, printed))
-                .count();
+                .map(|&slot| {
+                    usize::try_from(self.obs.shown().multiplicity(slot)).unwrap_or(usize::MAX)
+                })
+                .fold(legal, usize::saturating_add);
         }
         if matches!(
             spec.kind,
