@@ -41,8 +41,8 @@ pub mod scenarios {
                 THEM.picks_up_to(Card::Plains),
                 THEM.picks_up_to(Card::Plains),
                 THEM.picks_up_to(Card::Plains),
-                ME.has_life(18),
-                THEM.has_life(20),
+                ME.life(18),
+                THEM.life(20),
                 THEM.has_cards(Zone::Hand, 1),
             ]),
         Scenario::new("A player who discards nothing takes 3 damage")
@@ -54,8 +54,8 @@ pub mod scenarios {
                 Resolve,
                 ME.done_picking(),
                 THEM.done_picking(),
-                ME.has_life(17),
-                THEM.has_life(17),
+                ME.life(17),
+                THEM.life(17),
                 THEM.has_cards(Zone::Hand, 1),
             ]),
     ];
