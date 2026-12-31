@@ -16,15 +16,15 @@ impl Scope<'_> {
             | ManaChange::ChosenColorInstead { tapped }
             | ManaChange::AddsChosenColor { source: tapped }
             | ManaChange::AddsWhenTappedForChosenColor { tapped } => self.filter(tapped),
-            // Only an instruction has permanents to name.
-            ManaChange::ColorlessOf { .. } => Err(Malformed::ManaChange),
             ManaChange::MayAddRestricted {
                 tapped, instead, ..
             } => match (self.filter(tapped), instead) {
                 (Ok(()), Some((filter, _))) => self.filter(filter),
                 (checked, _) => checked,
             },
-            ManaChange::Adds {
+            // Only an instruction has permanents to name.
+            ManaChange::ColorlessOf { .. }
+            | ManaChange::Adds {
                 added: crate::Added::AnyColor(0),
                 ..
             } => Err(Malformed::ManaChange),
