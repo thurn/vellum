@@ -406,3 +406,51 @@ def test_a_land_ban_for_this_turn_lasts_until_end_of_turn() -> None:
     assert card_words.spoken("Target player can't play lands this turn.") == (
         card_words.spoken("Target player can't play lands until end of turn.")
     )
+
+
+def test_life_for_each_counter() -> None:
+    assert card_words.spoken(
+        'you gain 1 life for each credit counter on ~ .'
+    ) == card_words.spoken(
+        'you gain life equal to the number of credit counters on ~ .'
+    )
+
+
+def test_lands_no_longer_snow() -> None:
+    assert card_words.spoken(
+        'all lands are no longer snow .'
+    ) == card_words.spoken(
+        "all lands aren't snow ."
+    )
+
+
+def test_damage_for_the_islands_tapped() -> None:
+    assert card_words.spoken(
+        "at the beginning of each player's end step , tap all untapped Islands that player controls and ~ deals X damage to the player , where X is the number of Islands tapped this way ."
+    ) == card_words.spoken(
+        "at the beginning of each player's end step , tap all untapped Islands that player controls . ~ deals damage equal to the number of the permanents tapped this way to that player ."
+    )
+
+
+def test_mana_and_life_for_each_card() -> None:
+    assert card_words.spoken(
+        "for each artifact or creature card in target opponent's graveyard , add {C} and you gain 1 life ."
+    ) == card_words.spoken(
+        "add an amount of {C} equal to the number of artifact and creature cards in target opponent's graveyard . you gain 1 life for each artifact and creature card in that player's graveyard ."
+    )
+
+
+def test_damage_for_each_land_destroyed() -> None:
+    assert card_words.spoken(
+        "destroy all Plains . for each land destroyed this way , ~ deals 1 damage to that land's controller unless they pay {2} ."
+    ) == card_words.spoken(
+        "destroy all Plains . for each of those cards , ~ deals 1 damage to the card's controller unless the card's controller pays {2} ."
+    )
+
+
+def test_a_hand_moved_to_its_library() -> None:
+    assert card_words.spoken(
+        "target opponent puts the cards from their hand on top of their library . search that player's library for that many cards . that player puts those cards into their hand , then shuffles ."
+    ) == card_words.spoken(
+        "put all cards from target opponent's hand on top of their owners' libraries . search that player's library for that many cards and put them into that player's hand . then that player shuffles ."
+    )

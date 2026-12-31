@@ -685,6 +685,45 @@ PHRASES: list[tuple[str, str | Callable[[re.Match[str]], str]]] = [
         r"\bchoose one of your opponents ?\. that player gains control\b",
         "an opponent gains control",
     ),
+    # "1 life for each counter" is life equal to the number of those counters.
+    (
+        r"\bgain 1 life for each ([\w+/-]+) counter on ~",
+        r"gain life equal to the number of \1 counters on ~",
+    ),
+    # A type a permanent is "no longer" is one it isn't.
+    (r"\bare no longer (?=snow\b|legendary\b|basic\b)", "aren't "),
+    # The permanents an instruction just tapped are the ones it named.
+    (
+        r"\b(tap all untapped (\w+) that player controls) and ~ deals +damage to the player ?,"
+        r" where +is the number of \2 tapped this way\b",
+        r"\1 . ~ deals damage equal to the number of the permanents tapped this way to that player",
+    ),
+    # Two things gained once for each card are each as many as there are cards.
+    (
+        r"\badd an amount of \{c\} equal to the number of (\w+) and (\w+) cards? in"
+        r" (target opponent's) graveyard ?\. you gain 1 life for each \1 and \2 card in that"
+        r" player's graveyard\b",
+        r"for each \1 or \2 card in \3 graveyard , add {c} and you gain 1 life",
+    ),
+    # After "destroy all" of a land type, "those cards" are the lands destroyed this way, and
+    # each one's controller is who pays and is dealt the damage.
+    (
+        r"(\bdestroy all (?:plains|islands|swamps|mountains|forests|lands) ?\. )for each of it"
+        r" ?, (~ deals \d+ damage to )the card's controller unless the card's controller"
+        r" pays\b",
+        r"\1for each land destroyed this way , \2that land's controller unless they pay",
+    ),
+    # A player's hand holds only cards that player owns (CR 400.3), so their owners' libraries
+    # are that player's library.
+    (
+        r"\bput all cards from target opponent's hand on top of their owners' libraries\b",
+        "target opponent puts the cards from their hand on top of their library",
+    ),
+    (
+        r"\b(search that player's library for that many cards) and put them into that player's"
+        r" hand ?\. then that player shuffles\b",
+        r"\1 . that player puts it into their hand , then shuffles",
+    ),
 ]
 PHRASES[:0] = card_phrases.SENTENCES
 PHRASES += card_phrases.GENERAL_PHRASES + card_offers.PHRASES + card_phrases.PHRASES
