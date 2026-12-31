@@ -2221,7 +2221,7 @@
   },
   "cards/single/frc/TheUrSphinxTest.java::test_ChooseNotToCast": {
     "hash": "7875182d5ee4",
-    "unsupported": "unanswered: CastOffer"
+    "passes": true
   },
   "cards/single/frc/TheUrSphinxTest.java::test_Eminence_CommandZone": {
     "hash": "bab8749a9d68",
@@ -2233,7 +2233,7 @@
   },
   "cards/single/frc/TheUrSphinxTest.java::test_OneSphinxAttacks_EachPlayerMillsOne_CastOnePerPlayer": {
     "hash": "d4d6d7ca542b",
-    "unsupported": "unanswered: CastOffer"
+    "passes": true
   },
   "cards/single/frc/TheUrSphinxTest.java::test_OnlyLandsMilled_NothingToCast": {
     "hash": "c290456de5bc",
@@ -2362,14 +2362,6 @@
   "cards/single/grn/ThousandYearStormTest.java::test_WaitStackResolvedWithBolts": {
     "hash": "a208917bf257",
     "passes": true
-  },
-  "cards/single/gtc/DiluvianPrimordialTest.java::test_Adventure": {
-    "hash": "3b2a303e458e",
-    "unsupported": "unanswered: CastOffer"
-  },
-  "cards/single/gtc/DiluvianPrimordialTest.java::test_MDFC": {
-    "hash": "a2793cf07120",
-    "unsupported": "unanswered: CastOffer"
   },
   "cards/single/gtc/DiluvianPrimordialTest.java::test_Split": {
     "hash": "c6d2c19adcec",
@@ -2541,10 +2533,18 @@
   },
   "cards/single/iko/UnpredictableCycloneTest.java::testCyclone": {
     "hash": "d2d51bebd38d",
-    "unsupported": "unanswered: CastOffer"
+    "passes": true
   },
   "cards/single/iko/UnpredictableCycloneTest.java::testLandCycle": {
     "hash": "196111ec3113",
+    "passes": true
+  },
+  "cards/single/iko/UnpredictableCycloneTest.java::testModifiedDraw": {
+    "hash": "1d32ec776960",
+    "passes": true
+  },
+  "cards/single/iko/UnpredictableCycloneTest.java::testModifiedDraw2": {
+    "hash": "d18f6ed22fc9",
     "passes": true
   },
   "cards/single/iko/ZilorthaStrengthIncarnateTest.java::testNotPresent_combatDamageResolvesLethalityAsNormal": {
@@ -2602,18 +2602,6 @@
   "cards/single/j22/AgrusKosEternalSoldierTest.java::testTriggerDoesntCopySpell": {
     "hash": "8e011c391a6d",
     "unsupported": "unsupported: call assertDamageReceived"
-  },
-  "cards/single/jmp/ScholarOfTheLostTroveTest.java::test_Target_Artifact": {
-    "hash": "51ec1ec22ebb",
-    "unsupported": "unanswered: CastOffer"
-  },
-  "cards/single/jmp/ScholarOfTheLostTroveTest.java::test_Target_Artifact_ChooseNotToCast": {
-    "hash": "5f300670b528",
-    "unsupported": "unanswered: CastOffer"
-  },
-  "cards/single/jmp/ScholarOfTheLostTroveTest.java::test_Target_Sorcery": {
-    "hash": "077c2944ec09",
-    "unsupported": "unanswered: CastOffer"
   },
   "cards/single/jmp/ScholarOfTheLostTroveTest.java::test_Target_Split": {
     "hash": "8ee3f6e364f0",
