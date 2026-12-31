@@ -15495,7 +15495,7 @@
     "reason": "wording",
     "note": "The renderer counts the exiled cards with the same number of differently named lands without naming X, offers the one instant or sorcery cast among the exiled cards, and puts the other exiled cards on the bottom of their owner's library, who is the targeted opponent.",
     "diff": [
-      "Lieutenant Nyota Uhura: strange new worlds — {4} , {T} : target opponent exiles the top [-X cards of their library , where X is-] the number of differently named lands you control {+cards of their library+} . you may cast an instant or sorcery [-spell from among them-] {+card exiled this way+} without paying its mana cost . [-then that player puts the rest-] {+put cards exiled this way+} on the bottom of their [-library-] {+owners' libraries+} in a random order ."
+      "Lieutenant Nyota Uhura: strange new worlds — {4} , {T} : target opponent exiles the top [-X cards of their library , where X is-] the number of differently named lands you control {+cards of their library+} . you may cast an instant or sorcery [-them-] {+cards exiled this way+} without paying its mana cost . [-then that player puts the rest-] {+put cards exiled this way+} on the bottom of their [-library-] {+owners' libraries+} in a random order ."
     ]
   },
   "S.S. Botany Bay": {

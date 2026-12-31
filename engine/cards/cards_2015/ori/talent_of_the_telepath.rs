@@ -37,5 +37,32 @@ pub static CARD: CardDef = Printed::TalentOfTheTelepath
 pub mod scenarios {
     use crate::prelude::*;
 
-    pub const SCENARIOS: &[Scenario] = &[];
+    const TALENT: &str = Card::TalentOfTheTelepath;
+    const GIANT: &str = Card::BonecrusherGiant;
+
+    pub const SCENARIOS: &[Scenario] = &[
+        // Stomp is an instant although the card that has it is a creature card.
+        Scenario::new("Talent of the Telepath casts Stomp from the opponent's library")
+            .hand(P0, &[TALENT])
+            .battlefield(P0, &[Card::Island; 4])
+            .library(P1, &[GIANT, Card::Forest, Card::Forest])
+            .interaction(&[GIANT])
+            .actions(&[
+                ME.casts(TALENT),
+                Resolve,
+                ME.answers(
+                    DecisionKind::CastOffer,
+                    Pick::Cast {
+                        card: GIANT,
+                        face: FaceIx::BACK,
+                        costs: Castings::NONE,
+                    },
+                ),
+                ME.targets_player(THEM),
+                Resolve,
+                THEM.life(18),
+                THEM.has(Zone::Exile, GIANT, 1),
+                THEM.has(Zone::Graveyard, Card::Forest, 2),
+            ]),
+    ];
 }

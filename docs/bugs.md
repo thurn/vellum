@@ -25,11 +25,12 @@ was not found and fixed in the same session. Newest first.
   `is_for_owner`, which checks the ability's kind. Guard: none beyond review,
   since no outcome changes. A flag that shares a bit must be read through the
   accessor that checks the kind.
+
 - Mindclaw Shaman did not offer Stomp, the instant half of Bonecrusher Giant,
   and other cast offers likewise read a spell's card type off the card, not off
-  the face that would be cast. No type tells a "spell" offer from a "card" offer,
-  so the load check can't refuse it. Guard: the scenario of Mindclaw Shaman that
-  casts Stomp.
+  the face that would be cast. No type tells a "spell" offer from a "card"
+  offer, so the load check can't refuse it. Guard: the scenario of Mindclaw
+  Shaman that casts Stomp.
 
 - Red Elemental Blast could not counter a green spell that Thoughtlace had
   turned blue, and Blue Elemental Blast could not counter Fork's red copy of a

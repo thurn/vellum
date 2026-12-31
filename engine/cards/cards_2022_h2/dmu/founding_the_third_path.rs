@@ -13,17 +13,17 @@
 
 use crate::prelude::*;
 
+static INSTANT_OR_SORCERY: Filter =
+    Filter::AnyOf(&[Filter::Types(Types::INSTANT), Filter::Types(Types::SORCERY)]);
+
 pub static CARD: CardDef = Printed::FoundingTheThirdPath
     .keywords(Keywords::READ_AHEAD)
     .abilities(&[
-        // "Mana value 1 or 2": at least 1 and below 3, both read of the spell (see CR 601.3e).
+        // "Mana value 1 or 2": at least 1 among the cards offered, and below 3 as cast.
         Ability::chapter(1).effect(&Effect::MayCast {
             player: you(),
-            card: cards_in(Zone::Hand, &you(), Filter::Any),
-            terms: &const {
-                CastTerms::FREE
-                    .spells(const { &Filter::All(&[instant_or_sorcery(), mana_value_at_least(1)]) })
-            },
+            card: cards_in(Zone::Hand, &you(), mana_value_at_least(1)),
+            terms: &CastTerms::FREE.spells(&INSTANT_OR_SORCERY),
             free_below: Some(Amount::Fixed(3)),
             copy: false,
             face: CastFace::Up,

@@ -35,10 +35,10 @@ pub mod scenarios {
             .hand(P0, &[SHAMAN])
             .hand(P1, &[GIANT])
             .battlefield(P0, &[Card::Mountain; 5])
+            .interaction(&[GIANT])
             .actions(&[
                 ME.casts(SHAMAN),
                 Resolve,
-                ME.targets_player(THEM),
                 Resolve,
                 ME.answers(
                     DecisionKind::CastOffer,
