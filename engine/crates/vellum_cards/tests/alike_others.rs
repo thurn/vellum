@@ -44,8 +44,9 @@ fn play(
     panic!("the game did not get there");
 }
 
-fn ended_step(step: TurnStep) -> impl Fn(&State<Large>, DecisionKind) -> bool {
-    move |s, _| s.turn().step() == step
+/// Whether the turn has passed to the opponent, whose land drop is a decision.
+fn opponents_turn(s: &State<Large>, _: DecisionKind) -> bool {
+    s.turn().active() == Seat::P1
 }
 
 #[test]
@@ -64,29 +65,26 @@ fn a_token_may_sacrifice_its_twin_and_stays() {
 #[test]
 fn a_token_with_twins_controls_other_creatures() {
     let (t, mut s, _) = three_of(names::EMPEROR_CROCODILE);
-    play(&t, &mut s, |_| false, ended_step(TurnStep::End));
+    play(&t, &mut s, |_| false, opponents_turn);
     assert_eq!(total_by_name(&t, &s, names::EMPEROR_CROCODILE), 3);
 }
 
 #[test]
 fn a_colorless_token_with_twins_stays_on_the_battlefield() {
     let (t, mut s, _) = three_of(names::DUST_STALKER);
-    play(&t, &mut s, |_| false, ended_step(TurnStep::Upkeep));
+    play(&t, &mut s, |_| false, opponents_turn);
     assert_eq!(total_by_name(&t, &s, names::DUST_STALKER), 3);
 }
 
 #[test]
 fn each_token_may_target_another_of_its_stack() {
     let (t, mut s, _) = three_of(names::HARADRIM_SPEARMASTER);
-    play(
-        &t,
-        &mut s,
-        |_| false,
-        ended_step(TurnStep::DeclareAttackers),
-    );
+    play(&t, &mut s, |_| false, |s, _| {
+        s.turn().step() >= TurnStep::DeclareAttackers && s.stack().is_empty()
+    });
     let pumped: u64 = (s.battlefield().iter().copied())
         .filter(|&slot| s.definition_name(&t, slot) == names::HARADRIM_SPEARMASTER)
-        .map(|slot| (s.power(&t, slot) as u64 - 1) * s.multiplicity(slot))
+        .map(|slot| (s.power(&t, slot) as u64 - 2) * s.multiplicity(slot))
         .sum();
     assert_eq!(pumped, 3, "each of the three triggers gives +1/+0");
 }
