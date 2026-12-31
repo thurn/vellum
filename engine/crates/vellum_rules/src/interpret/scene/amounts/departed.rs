@@ -8,7 +8,7 @@ use vellum_kernel::chosen::ChosenValue;
 use vellum_kernel::last_known::asks_of_attackers;
 use vellum_kernel::state::{LastKnown, Zone};
 
-use super::{Layout, Scene, color_count, known_mana_value};
+use super::{Layout, Scene, color_count};
 use crate::departed::departed_matches_x;
 use crate::layout::Queue as _;
 use crate::query::Copiable;
@@ -71,7 +71,7 @@ impl<L: Layout> Scene<'_, L> {
             Amount::Power(_) => row.derived.power.to_i64(),
             Amount::Toughness(_) => row.derived.toughness.to_i64(),
             Amount::BasePower(_) => row.base_power.to_i64(),
-            Amount::ManaValue(_) => known_mana_value(self.t, row),
+            Amount::ManaValue(_) => row.mana_value.to_i64(),
             Amount::ColorsOf(_) => color_count(row.derived.colors),
             Amount::Counters(_, kind) => row.counters.get(kind).to_i64(),
             Amount::AllCounters(_) => row.counters.total().to_i64(),
@@ -165,7 +165,7 @@ impl<L: Layout> Scene<'_, L> {
                 Stat::BasePower => row.base_power.to_i64(),
                 // The definition check refuses an amount of base toughness.
                 Stat::Toughness | Stat::BaseToughness => toughness,
-                Stat::ManaValue => known_mana_value(self.t, row),
+                Stat::ManaValue => row.mana_value.to_i64(),
                 Stat::PowerPlusToughness => power.saturating_add(toughness),
                 Stat::PowerParity => power.rem_euclid(2),
             }
@@ -222,7 +222,7 @@ impl<L: Layout> Scene<'_, L> {
         let value = self.total(
             objects,
             |scene, slot| match scene.moved_permanent(objects, slot) {
-                Some(row) => known_mana_value(scene.t, row),
+                Some(row) => row.mana_value.to_i64(),
                 None => i64::try_from(scene.s.mana_value(scene.t, slot)).unwrap_or(i64::MAX),
             },
             |known| i64::from(known.mana_value),
@@ -274,7 +274,7 @@ impl<L: Layout> Scene<'_, L> {
             return i64::try_from(vellum_kernel::query::spell_mana_value(self.t, &spell.entry))
                 .unwrap_or(i64::MAX);
         }
-        self.departed_this(|row| known_mana_value(self.t, row))
+        self.departed_this(|row| row.mana_value.to_i64())
     }
 
     /// The mana value of the object the ability's cost took, as it last was. A spell exiled from the
@@ -290,7 +290,7 @@ impl<L: Layout> Scene<'_, L> {
             return i64::try_from(vellum_kernel::query::spell_mana_value(self.t, &spell.entry))
                 .unwrap_or(i64::MAX);
         }
-        self.departed_paid(|row| known_mana_value(self.t, row))
+        self.departed_paid(|row| row.mana_value.to_i64())
     }
 
     /// The counters of `kind` that the source last had: as an instruction of this effect took it
@@ -457,7 +457,7 @@ impl<L: Layout> Scene<'_, L> {
                 .unwrap_or(i64::MAX);
         }
         self.departed_triggered_on_row()
-            .map_or(0, |row| known_mana_value(self.t, row))
+            .map_or(0, |row| row.mana_value.to_i64())
     }
 
     /// The X of the spell the ability triggered on, as it is on the stack or as it was when it left

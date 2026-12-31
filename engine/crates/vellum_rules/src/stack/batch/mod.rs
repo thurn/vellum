@@ -727,6 +727,7 @@ pub(super) fn pop_or_peel<L: Layout>(
     {
         if let Some(spell) = s.stack().last().and_then(StackEntry::spell) {
             let _ = crate::objects::copy::peel_spell_copy(s, t, sink, spell.slot)?;
+            s.record_resolving_x(t)?;
             let (e, sh) = s.pop_resolving_entry(t);
             (e, sh, true)
         } else {
@@ -734,6 +735,7 @@ pub(super) fn pop_or_peel<L: Layout>(
             (e, sh, false)
         }
     } else {
+        s.record_resolving_x(t)?;
         let (e, sh) = s.pop_resolving_entry(t);
         (e, sh, true)
     };

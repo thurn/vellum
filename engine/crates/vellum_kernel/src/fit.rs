@@ -12,7 +12,7 @@ use vellum_card::mana::{HybridCounts as _, SymbolCount};
 use crate::decision::{Candidates, OPTIONS, Opt};
 use crate::format::Teams;
 use crate::ids::{CardId, Seat, SlotId, SlotPlace};
-use crate::last_known::{ChangedNames as _, DepartedSpell, OtherNames as _};
+use crate::last_known::{ChangedNames as _, DepartedSpell, LastKnown, OtherNames as _};
 use crate::layout::{Item, Layout, Number, Queue, Table, UnsignedNumber as _};
 use crate::object::{Derived, Object};
 use crate::pending::{CastStep, Casting, Pending, Resolving, hidden_pick_of};
@@ -216,6 +216,25 @@ fn named<L: Layout, M: Layout>(index: L::Index) -> Result<(), Misfit> {
         Ok(_) => Ok(()),
         Err(_) => Err(Misfit::IndexTooWide { index }),
     }
+}
+
+/// Whether each last-known row fits layout `M`.
+fn last_known_fit<L: Layout, M: Layout>(rows: &[LastKnown<L>]) -> Result<(), Misfit> {
+    for row in rows {
+        row.copiable.fits::<M>()?;
+        fits_derived::<L, M>(&row.derived)?;
+        row.counters.fits::<M>()?;
+        fits_number::<M::Count>("a departed mana value", row.mana_value.to_i64())?;
+        fits_number::<M::Count>("the kinds of crewer", row.crewer_kinds.to_i64())?;
+        fits_number::<M::Count>("damage taken that turn", row.damage_taken.to_i64())?;
+        row.helped.fits::<M>()?;
+        M::ChangedNames::keep(row.changed_names.names()).map_err(|_| Misfit::DepartedNames)?;
+        let mut names = M::OtherNames::default();
+        for &name in row.other_names.numbers() {
+            names.push(name).map_err(|_| Misfit::DepartedNames)?;
+        }
+    }
+    Ok(())
 }
 
 /// Whether each spell that has left the stack fits `M`, with what is kept of it.
@@ -484,19 +503,7 @@ impl<L: Layout> State<L> {
         for amount in amounts {
             fits_number::<M::Count>("trigger amount", amount.to_i64())?;
         }
-        for row in last_known.iter() {
-            row.copiable.fits::<M>()?;
-            fits_derived::<L, M>(&row.derived)?;
-            row.counters.fits::<M>()?;
-            fits_number::<M::Count>("the kinds of crewer", row.crewer_kinds.to_i64())?;
-            fits_number::<M::Count>("damage taken that turn", row.damage_taken.to_i64())?;
-            row.helped.fits::<M>()?;
-            M::ChangedNames::keep(row.changed_names.names()).map_err(|_| Misfit::DepartedNames)?;
-            let mut names = M::OtherNames::default();
-            for &name in row.other_names.numbers() {
-                names.push(name).map_err(|_| Misfit::DepartedNames)?;
-            }
-        }
+        last_known_fit::<L, M>(last_known.as_slice())?;
         for row in stack_damage.iter() {
             for &share in row.shares.as_slice() {
                 fits_number::<M::Count>("announced share", share.to_i64())?;

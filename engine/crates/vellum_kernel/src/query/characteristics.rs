@@ -5,7 +5,7 @@
 
 use vellum_card::{Colors, FaceIx, Keywords, Subtype, Supertypes, Types, Zone};
 
-use crate::layout::Layout;
+use crate::layout::{Layout, UnsignedNumber as _};
 use crate::object::Flag;
 use crate::query::spell_mana_value;
 use crate::state::State;
@@ -35,9 +35,15 @@ impl<L: Layout> State<L> {
         let o = self.object(slot);
         if o.zone == Zone::Stack
             && let Some(spell) = self.spell(self.object_ref(slot))
-            && let Some(entry) = self.spell_entry(spell)
         {
-            return spell_mana_value(t, entry);
+            if let Some(entry) = self.spell_entry(spell) {
+                return spell_mana_value(t, entry);
+            }
+            // A resolving spell has lost its entry, and its row has the X that was announced
+            // ([`State::record_resolving_x`]).
+            if let Some(row) = self.last_known(spell.into()) {
+                return row.mana_value.to_u64();
+            }
         }
         if o.flags.has(Flag::Copy) && self.copiable(slot).lacks_mana_cost(t) {
             return 0;

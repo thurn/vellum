@@ -177,6 +177,7 @@ impl<L: Layout> Relayout for LastKnown<L> {
             ),
             derived: self.derived.relayout(),
             base_power: number(self.base_power),
+            mana_value: number(self.mana_value),
             counters: self.counters.relayout(),
             flags: self.flags,
             helped: self.helped.relayout(),

@@ -49,7 +49,7 @@ pub use names::OtherNames;
 pub(crate) use names::relayout as relayout_names;
 pub use standing::Standing;
 
-use vellum_card::Keywords;
+use vellum_card::{FaceIx, Keywords};
 
 use crate::bitboard::Bitboard;
 use crate::counters::KnownCounts;
@@ -81,6 +81,10 @@ pub struct LastKnown<L: Layout = Small> {
     pub derived: Derived<L>,
     /// Base power as it last existed on the battlefield (see CR 208.4b, see CR 608.2h).
     pub base_power: L::Pt,
+    /// Its mana value ([`State::mana_value`]) in the zone it left (see CR 608.2h). A spell counts
+    /// the X announced for it, and of a split card only the half that was cast (see CR 202.3e, see
+    /// CR 709.4b), which its card no longer says once it has left the stack.
+    pub mana_value: L::Count,
     pub counters: KnownCounts<L>,
     /// Whether it was a token, was saddled, was cast, and the rest of [`KnownFlags`].
     pub flags: KnownFlags,
@@ -217,6 +221,12 @@ impl<L: Layout> std::hash::Hash for LastKnown<L> {
         let power = self.derived.power;
         if self.base_power != power {
             self.base_power.hash(h);
+        }
+        // The copiable values below say the mana value of a permanent with its front face up, so
+        // only another row hashes it. A back face may be a copy's, whose mana value is 0 (see CR
+        // 712.6d), and a spell's depends on its X.
+        if !self.was_permanent() || self.copiable.face_up() != FaceIx::FRONT {
+            self.mana_value.hash(h);
         }
         self.counters.hash(h);
         let [flags, more_flags] = self.flags.bytes();
@@ -358,6 +368,7 @@ impl<L: Layout> LastKnown<L> {
     pub fn alike(&self, other: &LastKnown<L>) -> bool {
         self.derived == other.derived
             && self.base_power == other.base_power
+            && self.mana_value == other.mana_value
             && self.counters == other.counters
             && self.flags == other.flags
             && self.helped == other.helped
@@ -507,10 +518,12 @@ impl<L: Layout> State<L> {
             None => None,
         };
         let base_power = self.last_known_base_power(slot, derived.power);
+        let mana_value = L::Count::try_from_u64(self.mana_value(t, slot)).ok_or(Full::here())?;
         let row = LastKnown {
             references: KnownReferences::new(object, host, player),
             derived,
             base_power,
+            mana_value,
             counters: KnownCounts::capture(self.counters(slot))?,
             flags: KnownFlags::when(o.is_token_permanent(), KnownFlags::TOKEN)
                 .union(self.known_marks(slot)),

@@ -59,6 +59,22 @@ was not found and fixed in the same session. Newest first.
   `a_departed_source_keeps_the_name_an_effect_set` in `vellum_rules_tests`.
   [Fix](https://github.com/thurn/vellum/commit/d6d2efa1a63e0bb3150936d505ed882cb744dd1b).
 
+- **Protection from a mana value forgot the X of a countered spell.** A spell
+  with {X} in its cost whose "when you cast this spell" ability dealt damage was
+  countered under that ability, and the damage was judged with an X of 0 (see CR
+  608.2h). The last-known row had no mana value, so readers worked it out from
+  the card, and no row was kept for such a spell. The row now records the mana
+  value as it is captured, before the spell's stack entry goes. Guard: the test
+  `a_departed_spell_keeps_the_mana_value_of_its_x`, and no reader works a last
+  known mana value out from a card any more.
+
+- **Protection from a mana value forgot the X of a resolving spell.** A spell
+  with {X} in its cost that dealt damage to each creature was judged with an X
+  of 0, because a spell loses its stack entry, which holds the X, as it starts
+  to resolve (see CR 202.3e). In a game with such a protection its last-known
+  row is now kept just before, and `State::mana_value` reads it. Guard: the test
+  `a_resolving_spell_keeps_the_mana_value_of_its_x`.
+
 - **Erg Raiders dealt damage after leaving the turn it arrived.** Returned to
   its owner's hand in response to its end step ability, it still dealt 2 damage
   to its controller, though it had come under their control that turn (see CR

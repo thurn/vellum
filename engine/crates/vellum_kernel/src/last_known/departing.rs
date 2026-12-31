@@ -6,7 +6,9 @@
 use vellum_card::{Keywords, Zone};
 
 use crate::fixed::Full;
-use crate::layout::{Layout, Queue};
+use crate::layout::{Layout, Number as _, Queue};
+use crate::object::ObjectRef;
+use crate::reference::Spell;
 use crate::rule_changes::RuleKind;
 use crate::state::State;
 use crate::table::{Capabilities, Capability, GameTable};
@@ -231,6 +233,40 @@ impl<L: Layout> State<L> {
     fn record_waiting_source(&mut self, t: &GameTable, slot: L::Slot) -> Result<(), Full> {
         if self.permanent_at(slot).is_some() && self.ability_waits_from(slot) {
             self.record_source(t, slot, self.keywords(t, slot))?;
+        }
+        Ok(())
+    }
+
+    /// Keeps what a spell was before its entry leaves the stack without its resolving, for an ability
+    /// of it that waits or a shield that names it as a source of damage (see CR 608.2h). Its mana
+    /// value counts its X only while the entry is there (see CR 202.3e).
+    #[cold]
+    #[inline(never)]
+    pub(crate) fn record_departing_spell(
+        &mut self,
+        t: &GameTable,
+        spell: Spell<L>,
+    ) -> Result<(), Full> {
+        let object: ObjectRef<L> = spell.into();
+        if self.ability_waits_from(object.slot) || self.shield_names_source(object) {
+            self.record_source(t, object.slot, self.keywords(t, object.slot))?;
+        }
+        Ok(())
+    }
+
+    /// Keeps what the spell on top of the stack is before it starts to resolve, which takes its
+    /// entry, in a game where a protection asks the mana value of a source of damage. "X is treated
+    /// as the number chosen for it while the object is on the stack" (see CR 202.3e), which it is
+    /// until it has resolved. A spell with no X, or an X of 0, has its card's mana value.
+    #[inline]
+    pub fn record_resolving_x(&mut self, t: &GameTable) -> Result<(), Full> {
+        if t.can(Capability::ClassProtection)
+            && t.can(Capability::ReadsSourceStats)
+            && let Some(entry) = self.stack().last()
+            && !entry.x.is_zero()
+            && let Some(spell) = entry.spell()
+        {
+            self.record_source(t, spell.slot, self.keywords(t, spell.slot))?;
         }
         Ok(())
     }

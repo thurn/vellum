@@ -149,7 +149,7 @@ pub(in crate::stack) fn enter_battlefield<L: Layout>(
         cast_for::counters(entry, face, t.keyed_grants(), copied, &mut how)?;
     }
     if entry.paid().is_some() {
-        how.returned = crate::interpret::returned_mana_value(s, t, entry)?;
+        how.returned = crate::interpret::returned_mana_value(s, entry);
     }
     if t.can(Capability::ManaSpent) {
         crate::casting::carry_mana_spent(s, t, spell.slot, entry.card(), entry.face(), &mut how);
