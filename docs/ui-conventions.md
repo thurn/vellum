@@ -3652,6 +3652,14 @@ recordings do not show them.
   their hosts. Clicking the permanent or pressing the button pays the cost. Both
   players see the Aura return to its creature row immediately. Nothing goes on
   the stack. The option alone never interrupts automatic passing.
+- **Paying to end an effect, to stop a trigger or for mana with life.** No
+  button stands above Pass for these. The card or life total that the action is
+  on has the outline of a playable card, and one click takes the action where it
+  is the only thing to do there; otherwise the click opens the choice among a
+  card's ways. Ending an effect is on the permanent that the effect is on.
+  Stopping a delayed trigger is on its source, wherever that lies in sight, else
+  on what the trigger will act on, else on your life total. Paying life for mana
+  is on your life total.
 - **Paying to stop a delayed ability.** While a player may pay to stop a delayed
   triggered ability from triggering (Quenchable Fire), a button over the pass
   button at each of their priorities says the cost and the card, as "Pay {U}:

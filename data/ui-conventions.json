@@ -6213,6 +6213,11 @@
     },
     {
       "kind": "not-seen",
+      "name": "Paying to end an effect, to stop a trigger or for mana with life",
+      "rule": "No button stands above Pass for these. The card or life total that the action is on has the outline of a playable card, and one click takes the action where it is the only thing to do there; otherwise the click opens the choice among a card's ways. Ending an effect is on the permanent that the effect is on. Stopping a delayed trigger is on its source, wherever that lies in sight, else on what the trigger will act on, else on your life total. Paying life for mana is on your life total."
+    },
+    {
+      "kind": "not-seen",
       "name": "Paying to stop a delayed ability",
       "rule": "While a player may pay to stop a delayed triggered ability from triggering (Quenchable Fire), a button over the pass button at each of their priorities says the cost and the card, as \"Pay {U}: stop Quenchable Fire\". Pressing it taps the mana sources and puts nothing on the stack, and the button goes away. Two such abilities have a button each."
     },
