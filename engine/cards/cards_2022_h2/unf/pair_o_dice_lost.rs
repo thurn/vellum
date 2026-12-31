@@ -45,7 +45,6 @@ pub mod scenarios {
     const COUNTERSPELL: &str = Card::Counterspell;
 
     const SETUP: Scenario = Scenario::setup()
-        .interaction(&[ANGEL, ELVES, COUNTERSPELL])
         .hand(P0, &[DICE])
         .battlefield(P0, &[Card::Forest; 5]);
 
@@ -54,6 +53,7 @@ pub mod scenarios {
         // beside it.
         SETUP
             .titled("Pair o' Dice Lost returns cards up to the sum of both dice")
+            .interaction(&[ANGEL, ELVES])
             .graveyard(P0, &[ANGEL, ELVES, Card::Forest])
             .rolls(&[2, 3])
             .actions(&[
