@@ -85,6 +85,9 @@ pub(super) fn view(card: Card, state: &State, input: &Inputs) -> (Element, Optio
             .on_press(press(SupplementMessage::Tab(kind)));
         // On a narrow card the count and its noun take two lines.
         tab.style.height = None;
+        // Enlarged text can make one word wider than half the card, so a tab is never narrower
+        // than its longest word and the other tab gives up the room.
+        tab.style.min_width = None;
         tab
     };
     let mut body = card.body().child(
@@ -220,15 +223,20 @@ fn sticker_sheet(input: &Inputs, draft: &Draft, sheet: SheetId) -> Element {
         name.join(" "),
     ));
     let open = draft.inspected.as_ref() == Some(&title);
-    let heading = preferences::group(&title, open)
+    let mut heading = preferences::group(&title, open)
         .grow(1.0)
         .basis(0.0)
-        .min_width(0.0)
         .on_press(press(SupplementMessage::Inspect(title.clone())));
+    heading.style.min_width = None;
+    heading.children[0].style.min_width = None;
+    // A heading is never narrower than its longest word. Where enlarged text leaves no room for
+    // that beside the copy buttons, they take the next line.
     let mut group = column().shrink(0.0).child(
         row()
             .shrink(0.0)
+            .wrap(true)
             .align_items(Align::Center)
+            .justify_content(Justify::End)
             .child(heading)
             .child(stepper(input, draft, list, &sheet_printing(sheet), &title)),
     );
