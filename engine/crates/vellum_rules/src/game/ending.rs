@@ -3,7 +3,7 @@
 //!
 //! Implements: CR 104.2b, CR 104.3e, CR 104.4c
 
-use crate::continuous::{layers, rule_change::player_rule_any};
+use crate::continuous::layers;
 use crate::fixed::Full;
 use vellum_card::{PlayerRules, Players};
 
@@ -52,8 +52,9 @@ fn by<L: Layout>(resolution: &Resolution<'_, L>) -> LossCause<L> {
 }
 
 /// Each of `winners` wins the game for `cause` (CR 104.2b): each opponent of one of them
-/// loses it for that cause, which leaves the winners alone in the game. Nothing in a game
-/// that has ended.
+/// loses it for that cause, which leaves the winners' teams alone in the game. The first player
+/// still in the game of the team that wins is the one [`crate::decision::Outcome::Win`] names.
+/// Nothing in a game that has ended.
 pub(crate) fn win_for<L: Layout>(
     game: &mut Game<'_, L>,
     winners: PlayerSet,
@@ -69,7 +70,7 @@ pub(crate) fn win_for<L: Layout>(
     for winner in winners.in_seat_order() {
         // See [CR 101.2](https://yawgatog.com/resources/magic-rules/#R1012):
         // "the 'can't' effect takes precedence." A forbidden win eliminates nobody.
-        if player_rule_any(s, game.table, winner, PlayerRules::CANT_WIN_GAME) {
+        if sba::losses::has_rule(s, game.table, winner, PlayerRules::CANT_WIN_GAME) {
             continue;
         }
         for loser in s.opponents_of(winner).in_seat_order() {
@@ -83,7 +84,7 @@ pub(crate) fn win_for<L: Layout>(
     Ok(())
 }
 
-/// Each of `losers` loses the game for `cause` (CR 104.3e). Nothing in a game that has
+/// Each of `losers` loses the game for `cause` (CR 104.3e), and those who lose with them. Nothing in a game that has
 /// ended.
 pub(crate) fn lose_for<L: Layout>(
     game: &mut Game<'_, L>,
@@ -93,8 +94,8 @@ pub(crate) fn lose_for<L: Layout>(
     if game.state.outcome().is_none() {
         layers::refresh(game.state, game.table, game.sink)?;
         // See CR 101.2. A concession bypasses effects and goes directly to sba::end_game.
-        let losers = losers
-            .filter(|p| !player_rule_any(game.state, game.table, p, PlayerRules::CANT_LOSE_GAME));
+        let cant = PlayerRules::CANT_LOSE_GAME;
+        let losers = losers.filter(|p| !sba::losses::has_rule(game.state, game.table, p, cant));
         let losers = sba::losses::explicit(game, losers)?;
         sba::lose_game(game.state, game.table, game.sink, losers, cause)?;
     }

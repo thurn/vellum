@@ -118,12 +118,12 @@ fn apply_losses<L: Layout>(
         layers::refresh(s, t, sink)?;
         for player in s.players().in_seat_order() {
             if causes[player.index()] == Some(LossCause::Life)
-                && player_rule_any(s, t, player, PlayerRules::DONT_LOSE_AT_ZERO_LIFE)
+                && has_rule(s, t, player, PlayerRules::DONT_LOSE_AT_ZERO_LIFE)
             {
                 causes[player.index()] = other_than_life(s, t, player);
             }
             if causes[player.index()].is_some()
-                && player_rule_any(s, t, player, PlayerRules::CANT_LOSE_GAME)
+                && has_rule(s, t, player, PlayerRules::CANT_LOSE_GAME)
             {
                 causes[player.index()] = None;
                 s.clear_empty_draw(player);
@@ -133,14 +133,13 @@ fn apply_losses<L: Layout>(
             return Ok(acted);
         }
     }
+    let losers = s.players().filter(|p| causes[p.index()].is_some());
+    let mut lost = with_teammates(s, t, losers);
     if replaces {
         layers::refresh(s, t, sink)?;
-        let losers = s.players().filter(|p| causes[p.index()].is_some());
-        let saved = replace(&mut Game::new(s, t, sink), losers, true)?;
-        for player in saved.in_seat_order() {
-            causes[player.index()] = None;
-        }
-        if causes.iter().all(Option::is_none) {
+        let saved;
+        Losses { lost, saved } = replace(&mut Game::new(s, t, sink), losers, true)?;
+        if lost.is_empty() {
             if s.outcome().is_none() && instead_of_losing::repeats(s, t, sink, saved)? {
                 super::reveal_face_down(s, sink);
                 s.end_game(crate::decision::Outcome::Draw);
@@ -148,8 +147,79 @@ fn apply_losses<L: Layout>(
             return Ok(true);
         }
     }
-    end(s, t, sink, &causes)?;
+    end(s, t, sink, &causes_of(s, &causes, lost))?;
     Ok(true)
+}
+
+/// Why each of `lost` loses: for their own cause in `own`, or for that of the teammate whose loss is
+/// theirs too.
+fn causes_of<L: Layout>(s: &State<L>, own: &Causes<L>, lost: PlayerSet) -> Causes<L> {
+    let mut causes: Causes<L> = Table::filled(None);
+    for player in lost.in_seat_order() {
+        causes[player.index()] = own[player.index()].or_else(|| {
+            (s.team(player).in_seat_order())
+                .filter(|&mate| s.lose_together(mate).contains(player))
+                .find_map(|mate| own[mate.index()])
+        });
+    }
+    causes
+}
+
+/// The players whom an effect that says `player` can't lose or can't win the game covers: their
+/// whole team where teammates share their totals (see [CR 810.8a]: "Players win and lose the game
+/// only as a team, not as individuals."), and otherwise `player` alone.
+///
+/// [CR 810.8a]: https://yawgatog.com/resources/magic-rules/#R8108a
+fn one_side<L: Layout>(s: &State<L>, player: Seat) -> PlayerSet {
+    if s.shares_totals() {
+        s.lose_together(player)
+    } else {
+        PlayerSet::only(player)
+    }
+}
+
+/// Whether any of `rules`, each about losing or winning the game, is in force for `player` or for a
+/// teammate they win and lose with ([`one_side`]). The layers must be up to date.
+pub(crate) fn has_rule<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    player: Seat,
+    rules: PlayerRules,
+) -> bool {
+    one_side(s, player).any(|player| player_rule_any(s, t, player, rules))
+}
+
+/// `losers` and the teammates who lose in the same event ([`State::lose_together`]). A player who
+/// can't lose the game stays in it when the leader of their team loses (see [CR 101.2]: "the 'can't'
+/// effect takes precedence"). Where totals are shared, the caller has asked already whether an
+/// effect covers the team ([`has_rule`]), and a concession asks nothing.
+///
+/// [CR 101.2]: https://yawgatog.com/resources/magic-rules/#R1012
+fn with_teammates<L: Layout>(s: &State<L>, t: &GameTable, losers: PlayerSet) -> PlayerSet {
+    let mut all = losers;
+    // A union: the order the losers are met in is nothing.
+    for loser in losers.in_seat_order() {
+        all = all.union(s.lose_together(loser).filter(|player| {
+            s.shares_totals() || !player_rule_any(s, t, player, PlayerRules::CANT_LOSE_GAME)
+        }));
+    }
+    all
+}
+
+/// Who leaves the game as `player` concedes: they, and those who lose with them.
+pub(super) fn conceding<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    sink: &mut Sink<L>,
+    player: Seat,
+) -> Result<PlayerSet, Full> {
+    let alone = PlayerSet::only(player);
+    if s.lose_together(player) == alone {
+        return Ok(alone);
+    }
+    // A player may concede while the layer results are stale.
+    layers::refresh(s, t, sink)?;
+    Ok(with_teammates(s, t, alone))
 }
 
 /// Whether `player` has at least `most` poison counters (see CR 704.5c). Out of line, so a
@@ -256,7 +326,8 @@ pub(super) fn choose<L: Layout>(
 }
 
 /// A loss during resolution (see CR 104.3e) uses the resolution's answer record.
-/// A win and a concession do not pass through this function.
+/// A win and a concession do not pass through this function. Returns who loses after all, with the
+/// teammates who lose with them.
 pub(crate) fn explicit<L: Layout>(
     game: &mut Game<'_, L>,
     losers: PlayerSet,
@@ -266,12 +337,21 @@ pub(crate) fn explicit<L: Layout>(
         .replaces_any()
         .replaces(ReplacementKind::LosingGame)
     {
-        return Ok(losers);
+        return Ok(with_teammates(game.state, game.table, losers));
     }
-    let saved = replace(game, losers, false)?;
-    Ok(losers.filter(|player| !saved.contains(player)))
+    Ok(replace(game, losers, false)?.lost)
 }
 
+/// What came of the losses of one event.
+struct Losses {
+    /// Who loses, with the teammates who lose with them.
+    lost: PlayerSet,
+    /// Who doesn't lose after all, because their loss was replaced.
+    saved: PlayerSet,
+}
+
+/// Replaces what it can of the losses of `losers`, and of the teammates who would lose with them.
+///
 /// Each affected player has one loss, even for several simultaneous reasons. Replacing
 /// it leaves no loss for a second source (see [CR 614.5]: "it gets only one opportunity
 /// to affect an event"). The table admits only the controller's starting life total, which the
@@ -279,6 +359,10 @@ pub(crate) fn explicit<L: Layout>(
 /// instructions of the ability ([`instead_of_losing`]), whose source stays unless they move it. An
 /// effect of a resolved spell or ability ([`vellum_card::NextTime::LoseGame`]) also gives
 /// instructions, and is used up.
+///
+/// A team that shares its totals has one loss, whoever it is for, so the first member whose effect
+/// replaces it saves the team, and only that member does as the effect says. A leader's teammates
+/// lose only if the leader's own loss is not replaced, and then an effect may replace theirs.
 ///
 /// A failed draw expires at the check that finds it (see CR 704.5b), before those instructions draw
 /// any card. Poison and commander damage are still there when state-based actions are checked again.
@@ -288,20 +372,41 @@ fn replace<L: Layout>(
     game: &mut Game<'_, L>,
     losers: PlayerSet,
     state_based: bool,
-) -> Result<PlayerSet, Full> {
+) -> Result<Losses, Full> {
     let mut saved = PlayerSet::NOBODY;
     let mut exile = Bitboard::EMPTY;
     let mut restored: Vec<(Seat, i64)> = Vec::new();
     let mut instructed = Vec::new();
     // Those whose permanent gives the instructions, which may move their other permanents.
     let mut by_permanent = PlayerSet::NOBODY;
-    for player in game.state.players_in_turn_order(losers) {
+    // Those asked so far. Their teammates follow once their own losses are settled.
+    let mut asked = losers;
+    let mut waiting: Vec<Seat> = game.state.players_in_turn_order(losers).collect();
+    waiting.reverse();
+    loop {
+        let Some(player) = waiting.pop() else {
+            let lost = with_teammates(game.state, game.table, asked.without_all(saved));
+            let next = lost.without_all(asked);
+            if next.is_empty() {
+                break;
+            }
+            asked = asked.union(next);
+            waiting.extend(game.state.players_in_turn_order(next));
+            waiting.reverse();
+            continue;
+        };
+        if saved.contains(player) {
+            continue;
+        }
         let Some(by) = instead_of_losing::which(game, player)? else {
             continue;
         };
-        saved.insert(player);
+        let side = one_side(game.state, player);
+        saved = saved.union(side);
         if state_based {
-            game.state.clear_empty_draw(player);
+            for player in side.in_seat_order() {
+                game.state.clear_empty_draw(player);
+            }
         }
         let slot = match by {
             instead_of_losing::By::Permanent(slot) => slot,
@@ -326,8 +431,12 @@ fn replace<L: Layout>(
         }
         exile.insert(slot);
     }
+    let losses = Losses {
+        lost: asked.without_all(saved),
+        saved,
+    };
     if saved.is_empty() {
-        return Ok(saved);
+        return Ok(losses);
     }
     // Each slot can represent several identical tokens. Only one replaces this loss.
     let mut selected = game.state.permanents_in(exile);
@@ -371,5 +480,5 @@ fn replace<L: Layout>(
             instead_of_losing::carry_out(game, player, instead, left_behind)?;
         }
     }
-    Ok(saved)
+    Ok(losses)
 }

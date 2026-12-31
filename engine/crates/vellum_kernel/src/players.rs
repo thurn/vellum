@@ -194,6 +194,27 @@ impl<L: Layout> State<L> {
         self.seating.teams().opens_hands()
     }
 
+    /// The result after a loss, `remaining` being the players still in the game who do not lose now
+    /// ([`State::players`] leaves out those who left earlier). There is none while two of them are on
+    /// different teams, and the game goes on without the losers (see [CR 104.2a]: "A player still in
+    /// the game wins the game if that player's opponents have all left the game."). Otherwise the
+    /// first of them in seat order wins for their team ([`State::winners`]). Without teams that is
+    /// the one player left. If nobody remains it is a draw (see [CR 104.4a]: "If all the players
+    /// remaining in a game lose simultaneously, the game is a draw.").
+    ///
+    /// [CR 104.2a]: https://yawgatog.com/resources/magic-rules/#R1042a
+    /// [CR 104.4a]: https://yawgatog.com/resources/magic-rules/#R1044a
+    #[inline]
+    pub fn outcome_after_loss(&self, remaining: PlayerSet) -> Option<Outcome> {
+        let Some(first) = remaining.in_seat_order().next() else {
+            return Some(Outcome::Draw);
+        };
+        remaining
+            .without_all(self.team(first))
+            .is_empty()
+            .then_some(Outcome::Win(first))
+    }
+
     /// The players who won the game: the whole team of the player that [`State::outcome`] names,
     /// with those who had lost (see [CR 104.2c]): "Each player on the winning team wins the game,
     /// even if one or more of those players had previously lost that game." Nobody while the game

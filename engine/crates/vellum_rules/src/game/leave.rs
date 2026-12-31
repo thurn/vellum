@@ -27,6 +27,7 @@
 
 use vellum_kernel::reference::Exile;
 
+use crate::PlayerSet;
 use crate::bitboard::Bitboard;
 use crate::casting;
 use crate::continuous::layers;
@@ -61,10 +62,9 @@ const OWNED: [Zone; 5] = [
 /// whether to pay a cost is not made at all (CR 800.4f, `casting::payment`).
 ///
 /// The engine has no question that asks a player to choose a player, so the controller's
-/// choice is fixed: the next player in turn order after `departed` who may make it. Without
-/// teams, every player but the controller is their opponent (see CR 102.3), so a `departed` other
-/// than `controller` was an opponent, and the next opponent of the controller chooses, or the
-/// controller if no opponent is left. A `departed` controller's objects left with them (CR
+/// choice is fixed. For a `departed` opponent it is the next opponent of the controller in turn
+/// order after them, or the controller if no opponent is left. For a teammate it is the controller,
+/// who would hand no choice of their own team to an opponent. A `departed` controller's objects left with them (CR
 /// 800.4a), so that case falls back to the next player in turn order (CR 800.4h,
 /// `State::decider`).
 ///
@@ -74,6 +74,9 @@ const OWNED: [Zone; 5] = [
 pub(crate) fn chooser<L: Layout>(s: &State<L>, controller: Seat, departed: Seat) -> Seat {
     if departed == controller || !s.players().contains(controller) {
         return s.decider(departed);
+    }
+    if !s.are_opponents(controller, departed) {
+        return controller;
     }
     let opponents = s.opponents_of(controller);
     let mut player = departed;
@@ -86,7 +89,8 @@ pub(crate) fn chooser<L: Layout>(s: &State<L>, controller: Seat, departed: Seat)
     controller
 }
 
-/// `player` leaves the game for `cause`, which goes on without them.
+/// `player` leaves the game for `cause`, which goes on without them. They are one of `leaving`, who
+/// all leave at once, one call for each.
 ///
 /// As [CR 800.4a](https://yawgatog.com/resources/magic-rules/#R8004a) says: "When a player
 /// leaves the game, all objects (see rule 109) owned by that player leave the game and any
@@ -110,13 +114,14 @@ pub(crate) fn leave<L: Layout>(
     t: &GameTable,
     sink: &mut Sink<L>,
     player: Seat,
+    leaving: PlayerSet,
     cause: LossCause<L>,
 ) -> Result<(), Full> {
     let before = question::Before::read(s, t, sink, player)?;
     // They leave the game as it was before the spell being cast too, in case it is undone.
     let mut undone = s.take_before_cast();
     if let Some(game) = &mut undone {
-        leave(game, t, &mut Sink::default(), player, cause)?;
+        leave(game, t, &mut Sink::default(), player, leaving, cause)?;
     }
     // "When the chosen player loses the game": matched while that player is still in the game,
     // so a permanent that remembers choosing them still names them. A player who concedes loses
@@ -129,7 +134,7 @@ pub(crate) fn leave<L: Layout>(
     }
     s.forget_pass_of(player);
     sink.push(Event::LeftGame { player, cause });
-    crate::game::designations::pass_on(s, t, sink, player)?;
+    crate::game::designations::pass_on(s, t, sink, leaving)?;
     s.record_player_lost(t, player);
     s.mark_left(player);
     // CR 800.4d: "If a triggered ability that would be controlled by a player who has left the

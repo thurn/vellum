@@ -282,16 +282,16 @@ pub(crate) fn leave<L: Layout>(s: &mut State<L>, sink: &mut Sink<L>, leaving: Pl
     }
 }
 
-/// `player` leaves a game that goes on without them (`game::leave`): each designation they
-/// hold passes on, as [`leave`] passes it, and what waits for a player to take it triggers
-/// for the player who does.
+/// The players in `leaving` leave a game that goes on without them (`game::leave`): each
+/// designation one of them holds passes on, as [`leave`] passes it, and what waits for a player to
+/// take it triggers for the player who does.
 #[cold]
 #[inline(never)]
 pub(crate) fn pass_on<L: Layout>(
     s: &mut State<L>,
     t: &GameTable,
     sink: &mut Sink<L>,
-    player: Seat,
+    leaving: PlayerSet,
 ) -> Result<(), Full> {
     let mut uncrownable = PlayerSet::NOBODY;
     for other in s.players().in_seat_order() {
@@ -299,11 +299,11 @@ pub(crate) fn pass_on<L: Layout>(
             uncrownable.insert(other);
         }
     }
-    let taken = s.designations_leave(PlayerSet::only(player), uncrownable);
+    let taken = s.designations_leave(leaving, uncrownable);
     if taken.iter().any(Option::is_some) {
         s.crown_moved(t);
     }
-    // What lasted for as long as that player was the monarch has ended.
+    // What lasted for as long as a player who leaves was the monarch has ended.
     layers::refresh(s, t, sink)?;
     for e in taken.into_iter().flatten() {
         trigger::match_event(s, t, &e)?;

@@ -1882,16 +1882,29 @@ losses and seats. Nothing reads the turn's steps (the plan fills from
 `Teams::Of` names the team of each seat and turns on each option of the team
 rules by itself, so teams may differ in size and need not sit together.
 `vellum_module_testing::teams` states each team format of the Comprehensive
-Rules with these options. The rules read who is on whose team; shared turns,
-shared totals, the leaders of teams, who starts and handing creatures to a
-teammate are stored but not yet played. Two choices settle what the rules leave
-open:
+Rules with these options. The rules read who is on whose team, and a team wins,
+loses and leaves together as its options say (`sba::losses`): a player who loses
+takes with them everyone `State::lose_together` names, the game ends when the
+players left are all on one team (`State::outcome_after_loss`), and
+`Outcome::Win` names one player who stands for the team (`State::winners`).
+Shared turns, sharing the totals themselves, who starts and handing creatures to
+a teammate are stored but not yet played. These choices settle what the rules
+leave open:
 
 - A team's primary player is its first member in seat order who is still in the
   game (`State::primary`), so `Format::new` refuses a team that takes its turn
   together across the last seat and the first.
 - Two teammates sit next to each other when nobody still in the game sits
   between them (`State::sees_hand_of`).
+- A player who can't lose the game stays in it when the leader of their team
+  loses or concedes, because an effect that says "can't" takes precedence (CR
+  101.2). An effect that replaces a loss, such as Exquisite Archangel's, also
+  keeps them in it when the leader loses, but not when the leader concedes,
+  since a concession is made outside of any resolution or check.
+- Where totals are shared, a team has one loss. If several members have an effect
+  that would replace it, the first of them in turn order does so.
+- The player `Outcome::Win` names is the first in seat order of those still in
+  the game, and takes the ante.
 
 The shared-deck format follows the rules Wizards of the Coast published with the
 Secret Lair Dandân deck (magic.wizards.com, 2026-03-15): 20 life, seven-card
