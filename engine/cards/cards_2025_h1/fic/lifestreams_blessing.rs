@@ -43,6 +43,28 @@ pub mod scenarios {
     const BLESSING: &str = Card::LifestreamsBlessing;
 
     pub const SCENARIOS: &[Scenario] = &[
+        // Cast from hand with a 2/2: draws 2 cards and does not gain life.
+        Scenario::new("cast from hand draws greatest power without life gain")
+            .hand(P0, &[BLESSING])
+            .battlefield(
+                P0,
+                &[
+                    Card::GrizzlyBears,
+                    Card::Forest,
+                    Card::Forest,
+                    Card::Forest,
+                    Card::Forest,
+                    Card::Forest,
+                    Card::Forest,
+                ],
+            )
+            .library(P0, &[Card::Plains, Card::Plains, Card::Plains])
+            .actions(&[
+                ME.casts(BLESSING),
+                Resolve,
+                ME.has_cards(Zone::Hand, 2),
+                ME.life(20),
+            ]),
         Scenario::new(
             "Twincast's copy of Lifestream's Blessing draws nothing, since it was never cast",
         )
@@ -136,27 +158,5 @@ pub mod scenarios {
                 life: 20,
             }),
         ]),
-        // Cast from hand with a 2/2: draws 2 cards and does not gain life.
-        Scenario::new("cast from hand draws greatest power without life gain")
-            .hand(P0, &[BLESSING])
-            .battlefield(
-                P0,
-                &[
-                    Card::GrizzlyBears,
-                    Card::Forest,
-                    Card::Forest,
-                    Card::Forest,
-                    Card::Forest,
-                    Card::Forest,
-                    Card::Forest,
-                ],
-            )
-            .library(P0, &[Card::Plains, Card::Plains, Card::Plains])
-            .actions(&[
-                ME.casts(BLESSING),
-                Resolve,
-                ME.has_cards(Zone::Hand, 2),
-                ME.life(20),
-            ]),
     ];
 }

@@ -59,7 +59,17 @@ pub mod scenarios {
                         state: vellum_scenario_types::PermanentState {
                             colors: vellum_card::Colors(8),
                             types: vellum_card::Types(4),
-                            subtypes: vellum_card::Subtypes([0, 0, 0, 0, 134_217_728, 0, 0, 0, 4096]),
+                            subtypes: vellum_card::Subtypes([
+                                0,
+                                0,
+                                0,
+                                0,
+                                134_217_728,
+                                0,
+                                0,
+                                0,
+                                4096,
+                            ]),
                             all_creature_types: false,
                             keywords: vellum_card::Keywords(32_768),
                             damage: 0,

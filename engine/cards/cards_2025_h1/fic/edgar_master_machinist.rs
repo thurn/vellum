@@ -51,6 +51,36 @@ pub mod scenarios {
         .library(P1, &[Card::Island; 4]);
 
     pub const SCENARIOS: &[Scenario] = &[
+        BASE.titled("an artifact cast from the graveyard enters tapped, once a turn")
+            .battlefield(P0, &[EDGAR])
+            .hand(P0, &[OTHER])
+            .graveyard(P0, &[ROBOT, ROBOT])
+            .actions(&[
+                ME.casts(ROBOT),
+                Resolve,
+                ME.controls(ROBOT, 1),
+                ME.tapped(ROBOT, 1),
+                Action::assert(Assertion::CastAvailable {
+                    player: P0,
+                    zone: Zone::Graveyard,
+                    card: ROBOT,
+                    available: false,
+                }),
+            ]),
+        BASE.titled("an artifact cast from the hand enters untapped")
+            .battlefield(P0, &[EDGAR])
+            .hand(P0, &[ROBOT, OTHER])
+            .actions(&[ME.casts(ROBOT), Resolve, ME.tapped(ROBOT, 0)]),
+        BASE.titled("a creature that is no artifact stays in the graveyard")
+            .battlefield(P0, &[EDGAR, Card::Island, Card::Island, Card::Swamp])
+            .hand(P0, &[OTHER])
+            .graveyard(P0, &[PLAIN])
+            .actions(&[Action::assert(Assertion::CastAvailable {
+                player: P0,
+                zone: Zone::Graveyard,
+                card: PLAIN,
+                available: false,
+            })]),
         Scenario::new("Edgar's Golgari Signet cast from the graveyard enters tapped")
             .interaction(&[Card::LightningBolt, Card::GolgariSignet])
             .seed(0)
@@ -311,35 +341,5 @@ pub mod scenarios {
                     count: 0,
                 }),
             ]),
-        BASE.titled("an artifact cast from the graveyard enters tapped, once a turn")
-            .battlefield(P0, &[EDGAR])
-            .hand(P0, &[OTHER])
-            .graveyard(P0, &[ROBOT, ROBOT])
-            .actions(&[
-                ME.casts(ROBOT),
-                Resolve,
-                ME.controls(ROBOT, 1),
-                ME.tapped(ROBOT, 1),
-                Action::assert(Assertion::CastAvailable {
-                    player: P0,
-                    zone: Zone::Graveyard,
-                    card: ROBOT,
-                    available: false,
-                }),
-            ]),
-        BASE.titled("an artifact cast from the hand enters untapped")
-            .battlefield(P0, &[EDGAR])
-            .hand(P0, &[ROBOT, OTHER])
-            .actions(&[ME.casts(ROBOT), Resolve, ME.tapped(ROBOT, 0)]),
-        BASE.titled("a creature that is no artifact stays in the graveyard")
-            .battlefield(P0, &[EDGAR, Card::Island, Card::Island, Card::Swamp])
-            .hand(P0, &[OTHER])
-            .graveyard(P0, &[PLAIN])
-            .actions(&[Action::assert(Assertion::CastAvailable {
-                player: P0,
-                zone: Zone::Graveyard,
-                card: PLAIN,
-                available: false,
-            })]),
     ];
 }

@@ -47,6 +47,15 @@ pub mod scenarios {
     const SHANID: &str = Card::ShanidSleepersScourge;
 
     pub const SCENARIOS: &[Scenario] = &[
+        Scenario::new("playing a legendary land draws a card and loses 1 life")
+            .interaction(&[Card::Karakas])
+            .battlefield(P0, &[SHANID])
+            .hand(P0, &[Card::Karakas])
+            .actions(&[ME.plays(Card::Karakas), stack(1), Resolve, ME.life(19)]),
+        Scenario::new("playing a nonlegendary land does not trigger")
+            .battlefield(P0, &[SHANID])
+            .hand(P0, &[Card::Forest])
+            .actions(&[ME.plays(Card::Forest), stack(0), ME.life(20)]),
         Scenario::new(
             "Shanid draws for both the legendary Academy Ruins and the legendary Mox Amber",
         )
@@ -115,7 +124,17 @@ pub mod scenarios {
                     state: vellum_scenario_types::PermanentState {
                         colors: vellum_card::Colors(17),
                         types: vellum_card::Types(4),
-                        subtypes: vellum_card::Subtypes([0, 0, 34_359_738_368, 0, 0, 8192, 0, 0, 0]),
+                        subtypes: vellum_card::Subtypes([
+                            0,
+                            0,
+                            34_359_738_368,
+                            0,
+                            0,
+                            8192,
+                            0,
+                            0,
+                            0,
+                        ]),
                         all_creature_types: false,
                         keywords: vellum_card::Keywords(4_194_304),
                         damage: 0,
@@ -153,7 +172,17 @@ pub mod scenarios {
                     state: vellum_scenario_types::PermanentState {
                         colors: vellum_card::Colors(17),
                         types: vellum_card::Types(4),
-                        subtypes: vellum_card::Subtypes([0, 0, 34_359_738_368, 0, 0, 8192, 0, 0, 0]),
+                        subtypes: vellum_card::Subtypes([
+                            0,
+                            0,
+                            34_359_738_368,
+                            0,
+                            0,
+                            8192,
+                            0,
+                            0,
+                            0,
+                        ]),
                         all_creature_types: false,
                         keywords: vellum_card::Keywords(0),
                         damage: 0,
@@ -163,14 +192,5 @@ pub mod scenarios {
                     },
                 }),
             ]),
-        Scenario::new("playing a legendary land draws a card and loses 1 life")
-            .interaction(&[Card::Karakas])
-            .battlefield(P0, &[SHANID])
-            .hand(P0, &[Card::Karakas])
-            .actions(&[ME.plays(Card::Karakas), stack(1), Resolve, ME.life(19)]),
-        Scenario::new("playing a nonlegendary land does not trigger")
-            .battlefield(P0, &[SHANID])
-            .hand(P0, &[Card::Forest])
-            .actions(&[ME.plays(Card::Forest), stack(0), ME.life(20)]),
     ];
 }

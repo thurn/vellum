@@ -76,5 +76,5 @@ Scenario::new("Tetsuo attacking equipped deals damage by the Equipment's mana va
         Action::AdvanceTo { turn: 1, step: TurnStep::PostcombatMain },
         Action::assert(Assertion::Life { player: P1, life: 9 }),
     ]),
-];
+    ];
 }

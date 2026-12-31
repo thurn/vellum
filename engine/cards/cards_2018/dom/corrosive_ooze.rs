@@ -35,49 +35,6 @@ pub mod scenarios {
     const SWORD: &str = Card::ShortSword;
 
     pub const SCENARIOS: &[Scenario] = &[
-        Scenario::new("Corrosive Ooze destroys the Short Sword on the creature that blocks it")
-            .interaction(&[Card::AcolyteOfXathrid, Card::ShortSword])
-            .seed(0)
-            .at(1, P0, TurnStep::PrecombatMain)
-            .battlefield(P0, &[Card::CorrosiveOoze])
-            .library(P0, &[Card::Island; 20])
-            .battlefield(
-                P1,
-                &[Card::AcolyteOfXathrid, Card::ShortSword, Card::Wastes],
-            )
-            .library(P1, &[Card::Island; 20])
-            .actions(&[
-                Action::answer(P0, DecisionKind::Attacker, Pick::Done),
-                Action::activate(P1, Card::ShortSword, 1),
-                Action::pass(P1),
-                Action::answer(P1, DecisionKind::Attacker, Pick::Done),
-                Action::pass(P1),
-                Action::pass(P0),
-                Action::choose(P0, DecisionKind::Attacker, Card::CorrosiveOoze),
-                Action::choose(P1, DecisionKind::Blocker, Card::AcolyteOfXathrid),
-                Action::pass(P0),
-                Action::AdvanceTo {
-                    turn: 3,
-                    step: TurnStep::End,
-                },
-                Action::assert(Assertion::Controls {
-                    player: P0,
-                    card: Card::CorrosiveOoze,
-                    count: 1,
-                }),
-                Action::assert(Assertion::Count {
-                    player: P1,
-                    zone: Zone::Graveyard,
-                    card: Some(Card::AcolyteOfXathrid),
-                    count: 1,
-                }),
-                Action::assert(Assertion::Count {
-                    player: P1,
-                    zone: Zone::Graveyard,
-                    card: Some(Card::ShortSword),
-                    count: 1,
-                }),
-            ]),
         Scenario::new("Corrosive Ooze destroys the Equipment after both creatures die")
             .interaction(&[LIONS, SWORD])
             .battlefield(P0, &[LIONS, SWORD, Prop::Equipment, Card::Plains])
@@ -181,5 +138,48 @@ pub mod scenarios {
             ME.tapped(SWORD, 1),
             ME.has(Zone::Graveyard, Prop::Equipment, 1),
         ]),
+        Scenario::new("Corrosive Ooze destroys the Short Sword on the creature that blocks it")
+            .interaction(&[Card::AcolyteOfXathrid, Card::ShortSword])
+            .seed(0)
+            .at(1, P0, TurnStep::PrecombatMain)
+            .battlefield(P0, &[Card::CorrosiveOoze])
+            .library(P0, &[Card::Island; 20])
+            .battlefield(
+                P1,
+                &[Card::AcolyteOfXathrid, Card::ShortSword, Card::Wastes],
+            )
+            .library(P1, &[Card::Island; 20])
+            .actions(&[
+                Action::answer(P0, DecisionKind::Attacker, Pick::Done),
+                Action::activate(P1, Card::ShortSword, 1),
+                Action::pass(P1),
+                Action::answer(P1, DecisionKind::Attacker, Pick::Done),
+                Action::pass(P1),
+                Action::pass(P0),
+                Action::choose(P0, DecisionKind::Attacker, Card::CorrosiveOoze),
+                Action::choose(P1, DecisionKind::Blocker, Card::AcolyteOfXathrid),
+                Action::pass(P0),
+                Action::AdvanceTo {
+                    turn: 3,
+                    step: TurnStep::End,
+                },
+                Action::assert(Assertion::Controls {
+                    player: P0,
+                    card: Card::CorrosiveOoze,
+                    count: 1,
+                }),
+                Action::assert(Assertion::Count {
+                    player: P1,
+                    zone: Zone::Graveyard,
+                    card: Some(Card::AcolyteOfXathrid),
+                    count: 1,
+                }),
+                Action::assert(Assertion::Count {
+                    player: P1,
+                    zone: Zone::Graveyard,
+                    card: Some(Card::ShortSword),
+                    count: 1,
+                }),
+            ]),
     ];
 }
