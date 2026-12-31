@@ -196,7 +196,7 @@
   "cards/continuous/BecomesCreatureTargetEffectTest.java::test_BecomeArtifactCreature_MindTransferProtocol": {
     "hash": "fdb4f15a55fc",
     "scenario": [
-      "Mind Transfer Protocol on Boon Satyr"
+      "Mind Transfer Protocol makes Boon Satyr a 4/5 that is still a Satyr"
     ]
   },
   "cards/continuous/BecomesCreatureTargetEffectTest.java::test_BecomeArtifactCreature_TheMechanistAerialArtisan_1": {
@@ -224,13 +224,13 @@
   "cards/continuous/BecomesCreatureTargetEffectTest.java::test_BecomeInAddition_PizzaFace": {
     "hash": "d7d0c8630df5",
     "scenario": [
-      "Pizza Face makes an artifact a creature that Shock can then target"
+      "after Shock kills a creature, Pizza Face makes Mind Stone a 3/3 Mutant"
     ]
   },
   "cards/continuous/BecomesCreatureTargetEffectTest.java::test_BecomeInAddition_SageOfTheMaze": {
     "hash": "cf13348c4fdf",
     "scenario": [
-      "Sage of the Maze animates a Gate that stays a land"
+      "Sage of the Maze animates a Forest at twice its controller's Gates"
     ]
   },
   "cards/continuous/BecomesCreatureTargetEffectTest.java::test_Become_CustomAllCreatureTypes": {
@@ -298,13 +298,13 @@
   "cards/continuous/BoostAllTest.java::testBoostWithOther": {
     "hash": "dc688669d638",
     "scenario": [
-      "Verdeloth boosts a Treefolk and itself only once over"
+      "Verdeloth boosts other Treefolk but not itself"
     ]
   },
   "cards/continuous/BoostAllTest.java::testTribalUnity": {
     "hash": "22c608396a21",
     "scenario": [
-      "Tribal Unity boosts Akki Blizzard-Herder by X"
+      "Tribal Unity naming Elf boosts Bloom Tender and not a Goblin"
     ]
   },
   "cards/continuous/BoostEnchantedTest.java::testFirebreathingNormal": {
@@ -480,7 +480,7 @@
   "cards/continuous/ConditionalPreventionTest.java::test_UnpreventableCombatDamage": {
     "hash": "ba639f5c7ec2",
     "scenario": [
-      "Questing Beast's combat damage gets through Bubble Matrix"
+      "Questing Beast lets Balduvian Bears' combat damage get through Bubble Matrix"
     ]
   },
   "cards/continuous/ConditionalPreventionTest.java::test_UnpreventableCombatDamageToPlayer": {
@@ -642,7 +642,7 @@
   "cards/continuous/ImprisonedInTheMoonTest.java::testEnchantUrzaLand": {
     "hash": "a6ecdb64fb48",
     "scenario": [
-      "an imprisoned Wurmcoil Engine is a land that is not an Urza's piece"
+      "an imprisoned Urza's Mine keeps its land types, so the Urza lands still pay for Wurmcoil"
     ]
   },
   "cards/continuous/InfestTest.java::testMassBoostEffectLocked": {
@@ -672,7 +672,7 @@
   "cards/continuous/playereffects/PlayCardsFromGraveyardTest.java::testYawgmothsWill": {
     "hash": "d8236adc4059",
     "scenario": [
-      "Yawgmoth's Will casts Lightning Bolt and Reviving Dose from the graveyard"
+      "Yawgmoth's Will casts Reviving Dose and a creature from the graveyard"
     ]
   },
   "cards/continuous/playereffects/PlayCardsFromGraveyardTest.java::testYawgmothsWillNoCastingCost": {

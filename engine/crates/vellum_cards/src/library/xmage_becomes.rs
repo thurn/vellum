@@ -147,7 +147,7 @@ const LIFECRAFT_AWAKENING: &[Scenario] = &[
 
 const YAWGMOTHS_WILL: &[Scenario] =
     &[
-        Scenario::new("Yawgmoth's Will casts Lightning Bolt and Reviving Dose from the graveyard")
+        Scenario::new("Yawgmoth's Will casts Reviving Dose and a creature from the graveyard")
             .interaction(&[
                 names::LIGHTNING_BOLT,
                 names::REVIVING_DOSE,
@@ -511,7 +511,7 @@ const DOES_MACHINES: &[Scenario] =
 
 const PIZZA_FACE_GASTROMANCER: &[Scenario] =
     &[
-        Scenario::new("Pizza Face makes an artifact a creature that Shock can then target")
+        Scenario::new("after Shock kills a creature, Pizza Face makes Mind Stone a 3/3 Mutant")
             .interaction(&[names::MIND_STONE, names::SHOCK])
             .seed(0)
             .at(1, P0, TurnStep::PrecombatMain)
@@ -580,63 +580,64 @@ const PIZZA_FACE_GASTROMANCER: &[Scenario] =
             ]),
     ];
 
-const TRIBAL_UNITY: &[Scenario] = &[
-    Scenario::new("Tribal Unity boosts Akki Blizzard-Herder by X")
-        .interaction(&[names::AKKI_BLIZZARD_HERDER, names::BLOOM_TENDER])
-        .seed(0)
-        .at(1, P0, TurnStep::PrecombatMain)
-        .battlefield(
-            P0,
-            &[
-                names::FOREST,
-                names::FOREST,
-                names::FOREST,
-                names::FOREST,
-                names::FOREST,
-                names::AKKI_BLIZZARD_HERDER,
-                names::BLOOM_TENDER,
-            ],
-        )
-        .hand(P0, &[names::TRIBAL_UNITY])
-        .battlefield(P1, &[names::AKKI_BLIZZARD_HERDER, names::BLOOM_TENDER])
-        .actions(&[
-            Action::cast(P0, names::TRIBAL_UNITY),
-            Action::answer(P0, DecisionKind::X, Pick::Number { n: 2 }),
-            Action::answer(P0, DecisionKind::ChooseObject, Pick::Named { name: "Elf" }),
-            Action::AdvanceTo {
-                turn: 1,
-                step: TurnStep::BeginningOfCombat,
-            },
-            Action::assert(Assertion::Pt {
-                player: P0,
-                card: names::AKKI_BLIZZARD_HERDER,
-                token: false,
-                power: 1,
-                toughness: 1,
-            }),
-            Action::assert(Assertion::Pt {
-                player: P0,
-                card: names::BLOOM_TENDER,
-                token: false,
-                power: 3,
-                toughness: 3,
-            }),
-            Action::assert(Assertion::Pt {
-                player: P1,
-                card: names::AKKI_BLIZZARD_HERDER,
-                token: false,
-                power: 1,
-                toughness: 1,
-            }),
-            Action::assert(Assertion::Pt {
-                player: P1,
-                card: names::BLOOM_TENDER,
-                token: false,
-                power: 3,
-                toughness: 3,
-            }),
-        ]),
-];
+const TRIBAL_UNITY: &[Scenario] =
+    &[
+        Scenario::new("Tribal Unity naming Elf boosts Bloom Tender and not a Goblin")
+            .interaction(&[names::AKKI_BLIZZARD_HERDER, names::BLOOM_TENDER])
+            .seed(0)
+            .at(1, P0, TurnStep::PrecombatMain)
+            .battlefield(
+                P0,
+                &[
+                    names::FOREST,
+                    names::FOREST,
+                    names::FOREST,
+                    names::FOREST,
+                    names::FOREST,
+                    names::AKKI_BLIZZARD_HERDER,
+                    names::BLOOM_TENDER,
+                ],
+            )
+            .hand(P0, &[names::TRIBAL_UNITY])
+            .battlefield(P1, &[names::AKKI_BLIZZARD_HERDER, names::BLOOM_TENDER])
+            .actions(&[
+                Action::cast(P0, names::TRIBAL_UNITY),
+                Action::answer(P0, DecisionKind::X, Pick::Number { n: 2 }),
+                Action::answer(P0, DecisionKind::ChooseObject, Pick::Named { name: "Elf" }),
+                Action::AdvanceTo {
+                    turn: 1,
+                    step: TurnStep::BeginningOfCombat,
+                },
+                Action::assert(Assertion::Pt {
+                    player: P0,
+                    card: names::AKKI_BLIZZARD_HERDER,
+                    token: false,
+                    power: 1,
+                    toughness: 1,
+                }),
+                Action::assert(Assertion::Pt {
+                    player: P0,
+                    card: names::BLOOM_TENDER,
+                    token: false,
+                    power: 3,
+                    toughness: 3,
+                }),
+                Action::assert(Assertion::Pt {
+                    player: P1,
+                    card: names::AKKI_BLIZZARD_HERDER,
+                    token: false,
+                    power: 1,
+                    toughness: 1,
+                }),
+                Action::assert(Assertion::Pt {
+                    player: P1,
+                    card: names::BLOOM_TENDER,
+                    token: false,
+                    power: 3,
+                    toughness: 3,
+                }),
+            ]),
+    ];
 
 const AERIAL_MODIFICATION: &[Scenario] =
     &[

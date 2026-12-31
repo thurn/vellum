@@ -334,7 +334,7 @@ const SCALE_UP: &[Scenario] =
 
 const SAGE_OF_THE_MAZE: &[Scenario] =
     &[
-        Scenario::new("Sage of the Maze animates a Gate that stays a land")
+        Scenario::new("Sage of the Maze animates a Forest at twice its controller's Gates")
             .interaction(&[names::AZORIUS_GUILDGATE])
             .seed(0)
             .at(1, P0, TurnStep::PrecombatMain)
@@ -425,157 +425,178 @@ const SAGE_OF_THE_MAZE: &[Scenario] =
     ];
 
 const MIND_TRANSFER_PROTOCOL: &[Scenario] =
-    &[Scenario::new("Mind Transfer Protocol on Boon Satyr")
-        .interaction(&[names::BOON_SATYR])
-        .seed(0)
-        .at(1, P0, TurnStep::PrecombatMain)
-        .battlefield(
-            P0,
-            &[
-                names::ISLAND,
-                names::ISLAND,
-                names::ISLAND,
-                names::BOON_SATYR,
-            ],
-        )
-        .hand(P0, &[names::MIND_TRANSFER_PROTOCOL])
-        .actions(&[
-            Action::cast(P0, names::MIND_TRANSFER_PROTOCOL),
-            Action::pass(P0),
-            Action::answer(P0, DecisionKind::Attacker, Pick::Done),
-            Action::AdvanceTo {
-                turn: 1,
-                step: TurnStep::PostcombatMain,
-            },
-            Action::assert(Assertion::PermanentState {
-                object: SnapshotRef {
-                    zone: Zone::Battlefield,
-                    player: P0,
-                    name: Some(names::BOON_SATYR),
-                    index: 0,
-                },
-                state: vellum_scenario_types::PermanentState {
-                    colors: vellum_card::Colors(16),
-                    types: vellum_card::Types(13),
-                    subtypes: vellum_card::Subtypes([0, 0, 0, 0, 0, 0, 72057594037927936, 0, 0]),
-                    all_creature_types: false,
-                    keywords: vellum_card::Keywords(2),
-                    damage: 0,
-                    attached_to: None,
-                    enchanted_player: None,
-                    pt: Some((4, 5)),
-                },
-            }),
-            Action::assert(Assertion::Creature {
-                player: P0,
-                card: names::BOON_SATYR,
-                creature: true,
-            }),
-            Action::assert(Assertion::Subtype {
-                player: P0,
-                card: names::BOON_SATYR,
-                subtype: vellum_card::Subtype::Satyr,
-                has: true,
-            }),
-            Action::assert(Assertion::Colors {
-                player: P0,
-                zone: Zone::Battlefield,
-                card: names::BOON_SATYR,
-                colors: vellum_card::Colors(16),
-            }),
-            Action::assert(Assertion::PermanentState {
-                object: SnapshotRef {
-                    zone: Zone::Battlefield,
-                    player: P0,
-                    name: Some(names::BOON_SATYR),
-                    index: 0,
-                },
-                state: vellum_scenario_types::PermanentState {
-                    colors: vellum_card::Colors(16),
-                    types: vellum_card::Types(13),
-                    subtypes: vellum_card::Subtypes([0, 0, 0, 0, 0, 0, 72057594037927936, 0, 0]),
-                    all_creature_types: false,
-                    keywords: vellum_card::Keywords(2),
-                    damage: 0,
-                    attached_to: None,
-                    enchanted_player: None,
-                    pt: Some((4, 5)),
-                },
-            }),
-            Action::assert(Assertion::Pt {
-                player: P0,
-                card: names::BOON_SATYR,
-                token: false,
-                power: 4,
-                toughness: 5,
-            }),
-        ])];
-
-const IMPRISONED_IN_THE_MOON: &[Scenario] =
     &[
-        Scenario::new("an imprisoned Wurmcoil Engine is a land that is not an Urza's piece")
-            .interaction(&[
-                names::URZAS_POWER_PLANT,
-                names::URZAS_TOWER,
-                names::WURMCOIL_ENGINE,
-                names::BONESPLITTER,
-                names::URZAS_MINE,
-            ])
+        Scenario::new("Mind Transfer Protocol makes Boon Satyr a 4/5 that is still a Satyr")
+            .interaction(&[names::BOON_SATYR])
             .seed(0)
             .at(1, P0, TurnStep::PrecombatMain)
-            .battlefield(P0, &[names::ISLAND, names::ISLAND, names::ISLAND])
-            .hand(P0, &[names::IMPRISONED_IN_THE_MOON])
             .battlefield(
-                P1,
+                P0,
                 &[
-                    names::URZAS_MINE,
-                    names::URZAS_TOWER,
-                    names::URZAS_POWER_PLANT,
+                    names::ISLAND,
+                    names::ISLAND,
+                    names::ISLAND,
+                    names::BOON_SATYR,
                 ],
             )
-            .hand(P1, &[names::WURMCOIL_ENGINE, names::BONESPLITTER])
+            .hand(P0, &[names::MIND_TRANSFER_PROTOCOL])
             .actions(&[
-                Action::cast(P0, names::IMPRISONED_IN_THE_MOON),
-                Action::choose(P0, DecisionKind::Target, names::URZAS_MINE),
+                Action::cast(P0, names::MIND_TRANSFER_PROTOCOL),
+                Action::pass(P0),
+                Action::answer(P0, DecisionKind::Attacker, Pick::Done),
                 Action::AdvanceTo {
-                    turn: 2,
-                    step: TurnStep::PrecombatMain,
+                    turn: 1,
+                    step: TurnStep::PostcombatMain,
                 },
-                Action::cast(P1, names::WURMCOIL_ENGINE),
-                Action::AdvanceTo {
-                    turn: 2,
-                    step: TurnStep::PrecombatMain,
-                },
-                Action::assert(Assertion::CastAvailable {
-                    player: P1,
-                    zone: Zone::Hand,
-                    card: names::BONESPLITTER,
-                    available: false,
+                Action::assert(Assertion::PermanentState {
+                    object: SnapshotRef {
+                        zone: Zone::Battlefield,
+                        player: P0,
+                        name: Some(names::BOON_SATYR),
+                        index: 0,
+                    },
+                    state: vellum_scenario_types::PermanentState {
+                        colors: vellum_card::Colors(16),
+                        types: vellum_card::Types(13),
+                        subtypes: vellum_card::Subtypes([
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            72057594037927936,
+                            0,
+                            0,
+                        ]),
+                        all_creature_types: false,
+                        keywords: vellum_card::Keywords(2),
+                        damage: 0,
+                        attached_to: None,
+                        enchanted_player: None,
+                        pt: Some((4, 5)),
+                    },
                 }),
-                Action::pass(P1),
-                Action::pass(P1),
-                Action::AdvanceTo {
-                    turn: 2,
-                    step: TurnStep::BeginningOfCombat,
-                },
-                Action::assert(Assertion::Controls {
+                Action::assert(Assertion::Creature {
                     player: P0,
-                    card: names::IMPRISONED_IN_THE_MOON,
-                    count: 1,
+                    card: names::BOON_SATYR,
+                    creature: true,
                 }),
-                Action::assert(Assertion::Controls {
-                    player: P1,
-                    card: names::WURMCOIL_ENGINE,
-                    count: 1,
+                Action::assert(Assertion::Subtype {
+                    player: P0,
+                    card: names::BOON_SATYR,
+                    subtype: vellum_card::Subtype::Satyr,
+                    has: true,
                 }),
-                Action::assert(Assertion::Count {
-                    player: P1,
-                    zone: Zone::Hand,
-                    card: Some(names::WURMCOIL_ENGINE),
-                    count: 0,
+                Action::assert(Assertion::Colors {
+                    player: P0,
+                    zone: Zone::Battlefield,
+                    card: names::BOON_SATYR,
+                    colors: vellum_card::Colors(16),
+                }),
+                Action::assert(Assertion::PermanentState {
+                    object: SnapshotRef {
+                        zone: Zone::Battlefield,
+                        player: P0,
+                        name: Some(names::BOON_SATYR),
+                        index: 0,
+                    },
+                    state: vellum_scenario_types::PermanentState {
+                        colors: vellum_card::Colors(16),
+                        types: vellum_card::Types(13),
+                        subtypes: vellum_card::Subtypes([
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            72057594037927936,
+                            0,
+                            0,
+                        ]),
+                        all_creature_types: false,
+                        keywords: vellum_card::Keywords(2),
+                        damage: 0,
+                        attached_to: None,
+                        enchanted_player: None,
+                        pt: Some((4, 5)),
+                    },
+                }),
+                Action::assert(Assertion::Pt {
+                    player: P0,
+                    card: names::BOON_SATYR,
+                    token: false,
+                    power: 4,
+                    toughness: 5,
                 }),
             ]),
     ];
+
+const IMPRISONED_IN_THE_MOON: &[Scenario] = &[Scenario::new(
+    "an imprisoned Urza's Mine keeps its land types, so the Urza lands still pay for Wurmcoil",
+)
+.interaction(&[
+    names::URZAS_POWER_PLANT,
+    names::URZAS_TOWER,
+    names::WURMCOIL_ENGINE,
+    names::BONESPLITTER,
+    names::URZAS_MINE,
+])
+.seed(0)
+.at(1, P0, TurnStep::PrecombatMain)
+.battlefield(P0, &[names::ISLAND, names::ISLAND, names::ISLAND])
+.hand(P0, &[names::IMPRISONED_IN_THE_MOON])
+.battlefield(
+    P1,
+    &[
+        names::URZAS_MINE,
+        names::URZAS_TOWER,
+        names::URZAS_POWER_PLANT,
+    ],
+)
+.hand(P1, &[names::WURMCOIL_ENGINE, names::BONESPLITTER])
+.actions(&[
+    Action::cast(P0, names::IMPRISONED_IN_THE_MOON),
+    Action::choose(P0, DecisionKind::Target, names::URZAS_MINE),
+    Action::AdvanceTo {
+        turn: 2,
+        step: TurnStep::PrecombatMain,
+    },
+    Action::cast(P1, names::WURMCOIL_ENGINE),
+    Action::AdvanceTo {
+        turn: 2,
+        step: TurnStep::PrecombatMain,
+    },
+    Action::assert(Assertion::CastAvailable {
+        player: P1,
+        zone: Zone::Hand,
+        card: names::BONESPLITTER,
+        available: false,
+    }),
+    Action::pass(P1),
+    Action::pass(P1),
+    Action::AdvanceTo {
+        turn: 2,
+        step: TurnStep::BeginningOfCombat,
+    },
+    Action::assert(Assertion::Controls {
+        player: P0,
+        card: names::IMPRISONED_IN_THE_MOON,
+        count: 1,
+    }),
+    Action::assert(Assertion::Controls {
+        player: P1,
+        card: names::WURMCOIL_ENGINE,
+        count: 1,
+    }),
+    Action::assert(Assertion::Count {
+        player: P1,
+        zone: Zone::Hand,
+        card: Some(names::WURMCOIL_ENGINE),
+        count: 0,
+    }),
+])];
 
 const ALMS_BEAST: &[Scenario] =
     &[
@@ -640,7 +661,7 @@ const ALMS_BEAST: &[Scenario] =
 
 const VERDELOTH_THE_ANCIENT: &[Scenario] =
     &[
-        Scenario::new("Verdeloth boosts a Treefolk and itself only once over")
+        Scenario::new("Verdeloth boosts other Treefolk but not itself")
             .interaction(&[names::HEARTWOOD_TREEFOLK])
             .seed(0)
             .at(1, P0, TurnStep::PrecombatMain)

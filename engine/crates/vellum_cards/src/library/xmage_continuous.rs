@@ -188,6 +188,11 @@ const ANGEL_OF_JUBILATION: &[Scenario] = &[
             turn: 1,
             step: TurnStep::PrecombatMain,
         },
+        Action::assert(Assertion::ActivationAvailable {
+            player: P1,
+            card: names::NANTUKO_HUSK,
+            available: false,
+        }),
         Action::pass(P0),
         Action::answer(P0, DecisionKind::Attacker, Pick::Done),
         Action::AdvanceTo {
@@ -218,6 +223,11 @@ const ANGEL_OF_JUBILATION: &[Scenario] = &[
                 turn: 1,
                 step: TurnStep::PrecombatMain,
             },
+            Action::assert(Assertion::ActivationAvailable {
+                player: P1,
+                card: names::CHILDREN_OF_KORLIS,
+                available: false,
+            }),
             Action::pass(P0),
             Action::answer(P0, DecisionKind::Attacker, Pick::Done),
             Action::AdvanceTo {
@@ -233,7 +243,7 @@ const ANGEL_OF_JUBILATION: &[Scenario] = &[
 ];
 
 const QUESTING_BEAST: &[Scenario] = &[
-    Scenario::new("Questing Beast's combat damage gets through Bubble Matrix")
+    Scenario::new("Questing Beast lets Balduvian Bears' combat damage get through Bubble Matrix")
         .interaction(&[names::BUBBLE_MATRIX])
         .seed(0)
         .at(1, P0, TurnStep::PrecombatMain)
