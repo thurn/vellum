@@ -194,7 +194,9 @@ def check(
             f"{TRAILER} must name exactly the edited modules: {', '.join(sorted(ids))}"
         )
     old = made or require_base_tree(base_tree, base)
-    if generated:
+    # The base's registry is its own generator's output, which this one can't reproduce
+    # once the change edits the generator.
+    if generated and REGISTRY_GENERATOR not in changed:
         registry_outputs(old)
     before = {item.id: item for item in manifest.discover(old / "modules")}
     after = {item.id: item for item in manifest.discover(root / "modules")}
