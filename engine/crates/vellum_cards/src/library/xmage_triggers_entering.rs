@@ -9,7 +9,7 @@ const SOUL_WARDEN: &[Scenario] =
         Scenario::new("Clever Impersonator copying Soul Warden sees the next creature enter")
             .interaction(&[names::CLEVER_IMPERSONATOR, names::SILVERCOAT_LION])
             .seed(0)
-            .at(1, P0, TurnStep::Upkeep)
+            .at(1, P0, TurnStep::PrecombatMain)
             .battlefield(P0, &[names::PLAINS, names::SILVERCOAT_LION])
             .hand(P0, &[names::SOUL_WARDEN])
             .library(P0, &[names::ISLAND; 20])
@@ -61,7 +61,7 @@ const BLACK_KNIGHT: &[Scenario] = &[
     )
     .interaction(&[names::DREAD_CACODEMON, names::TYPHOID_RATS])
     .seed(0)
-    .at(1, P0, TurnStep::Upkeep)
+    .at(1, P0, TurnStep::PrecombatMain)
     .battlefield(
         P0,
         &[
@@ -135,7 +135,7 @@ const BLACK_KNIGHT: &[Scenario] = &[
             names::TYPHOID_RATS,
         ])
         .seed(0)
-        .at(1, P0, TurnStep::Upkeep)
+        .at(1, P0, TurnStep::PrecombatMain)
         .battlefield(
             P0,
             &[
@@ -229,7 +229,7 @@ const NOXIOUS_GHOUL: &[Scenario] =
                 names::ZEPHYR_FALCON,
             ])
             .seed(0)
-            .at(1, P0, TurnStep::Upkeep)
+            .at(1, P0, TurnStep::PrecombatMain)
             .battlefield(
                 P0,
                 &[
@@ -290,7 +290,7 @@ const HARMONIC_SLIVER: &[Scenario] =
         Scenario::new("Reanimate returns Harmonic Sliver and it destroys Juggernaut")
             .interaction(&[names::JUGGERNAUT, names::REANIMATE])
             .seed(0)
-            .at(1, P0, TurnStep::Upkeep)
+            .at(1, P0, TurnStep::PrecombatMain)
             .battlefield(P0, &[names::SWAMP])
             .hand(P0, &[names::REANIMATE])
             .graveyard(P0, &[names::HARMONIC_SLIVER])
@@ -332,7 +332,7 @@ const BATTLE_SLIVER: &[Scenario] =
         Scenario::new("Battle Sliver pumps the Harmonic Sliver that destroys Juggernaut")
             .interaction(&[names::HARMONIC_SLIVER, names::JUGGERNAUT, names::REANIMATE])
             .seed(0)
-            .at(1, P0, TurnStep::Upkeep)
+            .at(1, P0, TurnStep::PrecombatMain)
             .battlefield(P0, &[names::HARMONIC_SLIVER, names::SWAMP])
             .hand(P0, &[names::REANIMATE])
             .graveyard(P0, &[names::BATTLE_SLIVER])
@@ -383,7 +383,7 @@ const WANDERTALE_MENTOR: &[Scenario] =
         Scenario::new("Wandertale Mentor gets nothing when Cloaked Siren costs less than 4")
             .interaction(&[names::CLOAKED_SIREN])
             .seed(0)
-            .at(1, P0, TurnStep::Upkeep)
+            .at(1, P0, TurnStep::PrecombatMain)
             .battlefield(P0, &[names::WANDERTALE_MENTOR])
             .library(P0, &[names::ISLAND; 20])
             .battlefield(
@@ -414,7 +414,7 @@ const TAIGA: &[Scenario] =
         Scenario::new("Wandertale Mentor counts mana spent before it was cast toward expending 4")
             .interaction(&[names::WANDERTALE_MENTOR])
             .seed(0)
-            .at(1, P0, TurnStep::Upkeep)
+            .at(1, P0, TurnStep::PrecombatMain)
             .battlefield(
                 P0,
                 &[names::TAIGA, names::TAIGA, names::TAIGA, names::TAIGA],
@@ -443,7 +443,7 @@ const DEVKARIN_DISSIDENT: &[Scenario] = &[Scenario::new(
 )
 .interaction(&[names::WANDERTALE_MENTOR])
 .seed(0)
-.at(1, P0, TurnStep::Upkeep)
+.at(1, P0, TurnStep::PrecombatMain)
 .battlefield(
     P0,
     &[
@@ -479,7 +479,7 @@ const GNARLID_COLONY: &[Scenario] =
         Scenario::new("a kicked Gnarlid Colony spends enough for Wandertale Mentor")
             .interaction(&[names::WANDERTALE_MENTOR])
             .seed(0)
-            .at(1, P0, TurnStep::Upkeep)
+            .at(1, P0, TurnStep::PrecombatMain)
             .battlefield(
                 P0,
                 &[
@@ -525,7 +525,7 @@ const ENDLESS_ONE: &[Scenario] =
         Scenario::new("Endless One with X 4 makes Wandertale Mentor expend 4")
             .interaction(&[names::WANDERTALE_MENTOR])
             .seed(0)
-            .at(1, P0, TurnStep::Upkeep)
+            .at(1, P0, TurnStep::PrecombatMain)
             .battlefield(
                 P0,
                 &[
@@ -568,7 +568,7 @@ const ABSORB_IDENTITY: &[Scenario] =
         )
         .interaction(&[names::GOD_ETERNAL_BONTU])
         .seed(0)
-        .at(1, P0, TurnStep::Upkeep)
+        .at(1, P0, TurnStep::PrecombatMain)
         .battlefield(
             P0,
             &[names::ISLAND, names::ISLAND, names::GOD_ETERNAL_BONTU],

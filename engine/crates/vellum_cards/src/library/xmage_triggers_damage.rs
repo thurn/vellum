@@ -10,7 +10,7 @@ const ROUSE_THE_MOB: &[Scenario] =
         Scenario::new("Rouse the Mob with strive is copied by Zada for each other creature")
             .interaction(&[names::SILVERCOAT_LION, names::ZADA_HEDRON_GRINDER])
             .seed(0)
-            .at(1, P0, TurnStep::Upkeep)
+            .at(1, P0, TurnStep::PrecombatMain)
             .battlefield(
                 P0,
                 &[
@@ -116,7 +116,7 @@ const CHANDRAS_PHOENIX: &[Scenario] =
         Scenario::new("Lightning Bolt to the face returns Chandra's Phoenix")
             .interaction(&[names::LIGHTNING_BOLT])
             .seed(0)
-            .at(1, P0, TurnStep::Upkeep)
+            .at(1, P0, TurnStep::PrecombatMain)
             .battlefield(P0, &[names::MOUNTAIN])
             .hand(P0, &[names::LIGHTNING_BOLT])
             .graveyard(P0, &[names::CHANDRAS_PHOENIX])
@@ -159,7 +159,7 @@ const CHANDRA_NALAAR: &[Scenario] =
         Scenario::new("Chandra Nalaar's damage returns Chandra's Phoenix")
             .interaction(&[names::CHANDRAS_PHOENIX])
             .seed(0)
-            .at(1, P0, TurnStep::Upkeep)
+            .at(1, P0, TurnStep::PrecombatMain)
             .battlefield(P0, &[names::CHANDRA_NALAAR])
             .graveyard(P0, &[names::CHANDRAS_PHOENIX])
             .library(P0, &[names::ISLAND; 20])
@@ -192,7 +192,7 @@ const FELIX_FIVE_BOOTS: &[Scenario] = &[
     Scenario::new("Nettle Drone's noncombat damage does not trigger Felix a second time")
         .interaction(&[names::CURIOSITY, names::NETTLE_DRONE])
         .seed(0)
-        .at(1, P0, TurnStep::Upkeep)
+        .at(1, P0, TurnStep::PrecombatMain)
         .battlefield(
             P0,
             &[names::FELIX_FIVE_BOOTS, names::NETTLE_DRONE, names::ISLAND],
@@ -233,7 +233,7 @@ const FELIX_FIVE_BOOTS: &[Scenario] = &[
             names::WALL_OF_BLOSSOMS,
         ])
         .seed(0)
-        .at(1, P0, TurnStep::Upkeep)
+        .at(1, P0, TurnStep::PrecombatMain)
         .battlefield(
             P0,
             &[
@@ -282,7 +282,7 @@ const HUNTERS_INSIGHT: &[Scenario] =
         Scenario::new("Hunter's Insight draws for the combat damage Stampeding Rhino deals")
             .interaction(&[names::STAMPEDING_RHINO])
             .seed(0)
-            .at(1, P0, TurnStep::Upkeep)
+            .at(1, P0, TurnStep::PrecombatMain)
             .battlefield(
                 P0,
                 &[
@@ -351,7 +351,7 @@ const BOOK_OF_RASS: &[Scenario] =
                 names::OB_NIXILIS_CAPTIVE_KINGPIN,
             ])
             .seed(0)
-            .at(1, P0, TurnStep::Upkeep)
+            .at(1, P0, TurnStep::PrecombatMain)
             .seats(4)
             .format(GameFormat::Commander)
             .life(P0, 20)
@@ -397,7 +397,7 @@ const ACOLYTE_OF_XATHRID: &[Scenario] =
                 names::OB_NIXILIS_CAPTIVE_KINGPIN,
             ])
             .seed(0)
-            .at(1, P0, TurnStep::Upkeep)
+            .at(1, P0, TurnStep::PrecombatMain)
             .seats(4)
             .format(GameFormat::Commander)
             .life(P0, 20)
@@ -449,7 +449,7 @@ const BLOOD_PACT: &[Scenario] = &[
             names::OB_NIXILIS_CAPTIVE_KINGPIN,
         ])
         .seed(0)
-        .at(1, P0, TurnStep::Upkeep)
+        .at(1, P0, TurnStep::PrecombatMain)
         .seats(4)
         .format(GameFormat::Commander)
         .life(P0, 20)
@@ -500,7 +500,7 @@ const OB_NIXILIS_CAPTIVE_KINGPIN: &[Scenario] =
         Scenario::new("Ob Nixilis triggers when Orzhov Guildmage makes each opponent lose 1 life")
             .interaction(&[names::ISAMARU_HOUND_OF_KONDA, names::ORZHOV_GUILDMAGE])
             .seed(0)
-            .at(1, P0, TurnStep::Upkeep)
+            .at(1, P0, TurnStep::PrecombatMain)
             .seats(4)
             .format(GameFormat::Commander)
             .life(P0, 20)
@@ -553,7 +553,7 @@ const CRUSHING_DISAPPOINTMENT: &[Scenario] =
                 names::OB_NIXILIS_CAPTIVE_KINGPIN,
             ])
             .seed(0)
-            .at(1, P0, TurnStep::Upkeep)
+            .at(1, P0, TurnStep::PrecombatMain)
             .seats(4)
             .format(GameFormat::Commander)
             .life(P0, 20)

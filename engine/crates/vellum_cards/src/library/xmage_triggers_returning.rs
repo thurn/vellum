@@ -9,7 +9,7 @@ const MOLTEN_RAIN: &[Scenario] =
         Scenario::new("Sacred Ground returns a land that Molten Rain destroyed")
             .interaction(&[names::KABIRA_CROSSROADS, names::SACRED_GROUND])
             .seed(0)
-            .at(1, P0, TurnStep::Upkeep)
+            .at(1, P0, TurnStep::PrecombatMain)
             .battlefield(P0, &[names::MOUNTAIN, names::MOUNTAIN, names::MOUNTAIN])
             .hand(P0, &[names::MOLTEN_RAIN])
             .library(P0, &[names::ISLAND; 20])
@@ -58,7 +58,7 @@ const KABIRA_CROSSROADS: &[Scenario] =
         Scenario::new("Sacred Ground returns a land sacrificed to Smallpox")
             .interaction(&[names::SACRED_GROUND, names::SMALLPOX])
             .seed(0)
-            .at(1, P0, TurnStep::Upkeep)
+            .at(1, P0, TurnStep::PrecombatMain)
             .battlefield(P0, &[names::SWAMP, names::SWAMP, names::SWAMP])
             .hand(P0, &[names::SMALLPOX])
             .library(P0, &[names::ISLAND; 20])
@@ -106,7 +106,7 @@ const KNOWLEDGE_EXPLOITATION: &[Scenario] = &[Scenario::new(
 )
 .interaction(&[names::SILVERCOAT_LION, names::WIDESPREAD_PANIC])
 .seed(0)
-.at(1, P0, TurnStep::Upkeep)
+.at(1, P0, TurnStep::PrecombatMain)
 .battlefield(
     P0,
     &[
@@ -160,7 +160,7 @@ const HANGARBACK_WALKER: &[Scenario] =
         Scenario::new("Silkwrap exiles Hangarback Walker without it dying")
             .interaction(&[names::SILKWRAP])
             .seed(0)
-            .at(1, P0, TurnStep::Upkeep)
+            .at(1, P0, TurnStep::PrecombatMain)
             .battlefield(
                 P0,
                 &[
@@ -218,7 +218,7 @@ const SUNSCORCH_REGENT: &[Scenario] =
         Scenario::new("Sunscorch Regent grows when the opponent casts Lightning Bolt")
             .interaction(&[names::LIGHTNING_BOLT])
             .seed(0)
-            .at(1, P0, TurnStep::Upkeep)
+            .at(1, P0, TurnStep::PrecombatMain)
             .battlefield(P0, &[names::SUNSCORCH_REGENT])
             .library(P0, &[names::ISLAND; 20])
             .battlefield(P1, &[names::MOUNTAIN])
@@ -267,7 +267,7 @@ const WILD_DEFIANCE: &[Scenario] =
         Scenario::new("Wild Defiance pumps Spellskite when it takes Flame Slash's target")
             .interaction(&[names::FLAME_SLASH, names::SPELLSKITE])
             .seed(0)
-            .at(1, P0, TurnStep::Upkeep)
+            .at(1, P0, TurnStep::PrecombatMain)
             .battlefield(P0, &[names::MOUNTAIN])
             .hand(P0, &[names::FLAME_SLASH])
             .library(P0, &[names::ISLAND; 20])
@@ -302,7 +302,7 @@ const NAVIGATORS_COMPASS: &[Scenario] = &[Scenario::new(
 )
 .interaction(&[names::CLARA_OSWALD, names::THE_SIXTH_DOCTOR])
 .seed(0)
-.at(1, P0, TurnStep::Upkeep)
+.at(1, P0, TurnStep::PrecombatMain)
 .battlefield(
     P0,
     &[names::THE_SIXTH_DOCTOR, names::CLARA_OSWALD, names::WASTES],
@@ -341,7 +341,7 @@ const AJANIS_WELCOME: &[Scenario] =
         Scenario::new("Tuvasa draws once though Ajani's Welcome and Burgeoning are enchantments")
             .interaction(&[names::BURGEONING, names::TUVASA_THE_SUNLIT])
             .seed(0)
-            .at(1, P0, TurnStep::Upkeep)
+            .at(1, P0, TurnStep::PrecombatMain)
             .battlefield(
                 P0,
                 &[
@@ -376,7 +376,7 @@ const COUNTERSPELL: &[Scenario] = &[Scenario::new(
 )
 .interaction(&[names::ULAMOG_THE_INFINITE_GYRE])
 .seed(0)
-.at(1, P0, TurnStep::Upkeep)
+.at(1, P0, TurnStep::PrecombatMain)
 .battlefield(
     P0,
     &[
@@ -439,7 +439,7 @@ const CONTROL_MAGIC: &[Scenario] =
                 names::UNHOLY_HUNGER,
             ])
             .seed(0)
-            .at(1, P0, TurnStep::Upkeep)
+            .at(1, P0, TurnStep::PrecombatMain)
             .battlefield(
                 P0,
                 &[
@@ -564,7 +564,7 @@ const IXIDRON: &[Scenario] =
         Scenario::new("a face down Kozilek under Ixidron has no shuffle ability when it dies")
             .interaction(&[names::KOZILEK_BUTCHER_OF_TRUTH, names::WRATH_OF_GOD])
             .seed(0)
-            .at(1, P0, TurnStep::Upkeep)
+            .at(1, P0, TurnStep::PrecombatMain)
             .battlefield(
                 P0,
                 &[
@@ -622,7 +622,7 @@ const GERRARDS_BATTLE_CRY: &[Scenario] = &[Scenario::new(
     names::WORLDGORGER_DRAGON,
 ])
 .seed(0)
-.at(1, P0, TurnStep::Upkeep)
+.at(1, P0, TurnStep::PrecombatMain)
 .battlefield(
     P0,
     &[
