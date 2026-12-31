@@ -720,6 +720,8 @@ inputs = ["game"]
         let reply = verb.run(&world.ctx, &test_request(&world, &[word]));
 
         let mut commands = list_commands(&world);
+        // The bare `lister` lists the family that `PACKAGES` declares.
+        commands.retain(|command| command.len() > 1);
         commands.sort();
         assert_eq!(commands, listed, "{word}: {}", reply.text);
     }
