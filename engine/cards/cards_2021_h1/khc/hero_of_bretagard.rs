@@ -58,7 +58,7 @@ pub mod scenarios {
         Scenario::new("hero of bretagard counts both permanents its controller's spell exiles")
             .interaction(&["Merciless Eviction"])
             .seed(0)
-            .at(1, P0, TurnStep::Upkeep)
+            .at(1, P0, TurnStep::PrecombatMain)
             .battlefield(
                 P0,
                 &[
@@ -99,7 +99,7 @@ pub mod scenarios {
         Scenario::new("hero of bretagard counts a card exiled from its controller's hand")
             .interaction(&["Psychic Theft", "Lightning Bolt"])
             .seed(0)
-            .at(1, P0, TurnStep::Upkeep)
+            .at(1, P0, TurnStep::PrecombatMain)
             .battlefield(P0, &["Hero of Bretagard", "Island", "Island"])
             .hand(P0, &["Psychic Theft", "Lightning Bolt"])
             .library(P0, &["Island"; 20])

@@ -24,7 +24,7 @@ pub mod scenarios {
         Scenario::new("midnight reaper still triggers when it dies with yixlid jailer")
             .interaction(&["Midnight Reaper", "Wrath of God"])
             .seed(0)
-            .at(1, P0, TurnStep::Upkeep)
+            .at(1, P0, TurnStep::PrecombatMain)
             .battlefield(
                 P0,
                 &["Midnight Reaper", "Plains", "Plains", "Plains", "Plains"],

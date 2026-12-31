@@ -62,7 +62,7 @@ pub mod scenarios {
                     "Vizzerdrix",
                 ])
                 .seed(0)
-                .at(1, P0, TurnStep::Upkeep)
+                .at(1, P0, TurnStep::PrecombatMain)
                 .battlefield(
                     P0,
                     &[

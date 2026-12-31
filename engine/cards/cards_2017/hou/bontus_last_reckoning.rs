@@ -26,7 +26,7 @@ pub mod scenarios {
         Scenario::new("bontu's last reckoning keeps its controller's lands tapped")
             .interaction(&["Adorned Pouncer", "Angel of Condemnation"])
             .seed(0)
-            .at(1, P0, TurnStep::Upkeep)
+            .at(1, P0, TurnStep::PrecombatMain)
             .battlefield(P0, &["Swamp", "Swamp", "Swamp", "Swamp", "Adorned Pouncer"])
             .hand(P0, &["Bontu's Last Reckoning"])
             .library(P0, &["Island"; 20])

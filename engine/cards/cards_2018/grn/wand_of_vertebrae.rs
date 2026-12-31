@@ -55,15 +55,7 @@ pub mod scenarios {
                     Action::activate(P0, "Wand of Vertebrae", 1),
                     Action::answer(P0, DecisionKind::TargetCount, Pick::Number { n: 1 }),
                     Action::choose(P0, DecisionKind::Target, "Lava Coil"),
-                    Action::AdvanceTo {
-                        turn: 1,
-                        step: TurnStep::PrecombatMain,
-                    },
                     Action::pass(P0),
-                    Action::AdvanceTo {
-                        turn: 1,
-                        step: TurnStep::PrecombatMain,
-                    },
                     Action::assert(Assertion::Count {
                         player: P0,
                         zone: Zone::Exile,

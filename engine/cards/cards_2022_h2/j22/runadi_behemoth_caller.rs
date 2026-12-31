@@ -49,7 +49,7 @@ pub mod scenarios {
             Scenario::new("kurgadon sees the mana value of an endless one cast for x")
                 .interaction(&["Kurgadon", "Endless One"])
                 .seed(0)
-                .at(1, P0, TurnStep::Upkeep)
+                .at(1, P0, TurnStep::PrecombatMain)
                 .battlefield(
                     P0,
                     &[

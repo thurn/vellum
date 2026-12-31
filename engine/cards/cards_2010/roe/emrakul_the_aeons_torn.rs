@@ -59,7 +59,7 @@ pub mod scenarios {
         Scenario::new("emrakul destroyed by wrath of god shuffles the graveyard back")
             .interaction(&["Wrath of God"])
             .seed(0)
-            .at(1, P0, TurnStep::Upkeep)
+            .at(1, P0, TurnStep::PrecombatMain)
             .battlefield(
                 P0,
                 &[

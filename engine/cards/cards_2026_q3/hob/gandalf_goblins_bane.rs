@@ -91,15 +91,7 @@ pub mod scenarios {
                     face: FaceIx::BACK,
                     costs: Castings::NONE,
                 },
-                Action::AdvanceTo {
-                    turn: 1,
-                    step: TurnStep::PrecombatMain,
-                },
                 Action::pass(P0),
-                Action::AdvanceTo {
-                    turn: 1,
-                    step: TurnStep::PrecombatMain,
-                },
                 Action::assert(Assertion::Count {
                     player: P0,
                     zone: Zone::Exile,
@@ -132,15 +124,7 @@ pub mod scenarios {
                 }),
                 Action::cast(P0, "Shock"),
                 Action::answer(P0, DecisionKind::Target, Pick::Player { player: P1 }),
-                Action::AdvanceTo {
-                    turn: 1,
-                    step: TurnStep::PrecombatMain,
-                },
                 Action::pass(P0),
-                Action::AdvanceTo {
-                    turn: 1,
-                    step: TurnStep::PrecombatMain,
-                },
                 Action::assert(Assertion::Count {
                     player: P0,
                     zone: Zone::Exile,
@@ -161,15 +145,7 @@ pub mod scenarios {
                 }),
                 Action::cast(P0, "Shred Memory"),
                 Action::answer(P0, DecisionKind::TargetCount, Pick::Number { n: 1 }),
-                Action::AdvanceTo {
-                    turn: 1,
-                    step: TurnStep::PrecombatMain,
-                },
                 Action::pass(P0),
-                Action::AdvanceTo {
-                    turn: 1,
-                    step: TurnStep::PrecombatMain,
-                },
                 Action::assert(Assertion::Count {
                     player: P0,
                     zone: Zone::Graveyard,
@@ -242,15 +218,7 @@ pub mod scenarios {
                     face: FaceIx::BACK,
                     costs: Castings::NONE,
                 },
-                Action::AdvanceTo {
-                    turn: 1,
-                    step: TurnStep::PrecombatMain,
-                },
                 Action::pass(P0),
-                Action::AdvanceTo {
-                    turn: 1,
-                    step: TurnStep::PrecombatMain,
-                },
                 Action::assert(Assertion::Count {
                     player: P0,
                     zone: Zone::Exile,
@@ -283,15 +251,7 @@ pub mod scenarios {
                 }),
                 Action::cast(P0, "Shock"),
                 Action::answer(P0, DecisionKind::Target, Pick::Player { player: P1 }),
-                Action::AdvanceTo {
-                    turn: 1,
-                    step: TurnStep::PrecombatMain,
-                },
                 Action::pass(P0),
-                Action::AdvanceTo {
-                    turn: 1,
-                    step: TurnStep::PrecombatMain,
-                },
                 Action::assert(Assertion::Count {
                     player: P0,
                     zone: Zone::Exile,
@@ -311,15 +271,7 @@ pub mod scenarios {
                     count: 1,
                 }),
                 Action::cast(P0, "Murder"),
-                Action::AdvanceTo {
-                    turn: 1,
-                    step: TurnStep::PrecombatMain,
-                },
                 Action::pass(P0),
-                Action::AdvanceTo {
-                    turn: 1,
-                    step: TurnStep::PrecombatMain,
-                },
                 Action::assert(Assertion::Controls {
                     player: P0,
                     card: "Goblin Electromancer",
@@ -332,15 +284,7 @@ pub mod scenarios {
                     available: false,
                 }),
                 Action::cast(P0, "Goblin Electromancer"),
-                Action::AdvanceTo {
-                    turn: 1,
-                    step: TurnStep::PrecombatMain,
-                },
                 Action::pass(P0),
-                Action::AdvanceTo {
-                    turn: 1,
-                    step: TurnStep::PrecombatMain,
-                },
                 Action::assert(Assertion::Controls {
                     player: P0,
                     card: "Goblin Electromancer",
@@ -354,15 +298,7 @@ pub mod scenarios {
                 }),
                 Action::cast(P0, "Lightning Bolt"),
                 Action::answer(P0, DecisionKind::Target, Pick::Player { player: P1 }),
-                Action::AdvanceTo {
-                    turn: 1,
-                    step: TurnStep::PrecombatMain,
-                },
                 Action::pass(P0),
-                Action::AdvanceTo {
-                    turn: 1,
-                    step: TurnStep::PrecombatMain,
-                },
                 Action::assert(Assertion::Count {
                     player: P0,
                     zone: Zone::Exile,

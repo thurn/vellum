@@ -37,7 +37,7 @@ pub mod scenarios {
         Scenario::new("diluvian primordial casts an opponent's modal double faced sorcery")
             .interaction(&["Valakut Awakening"])
             .seed(0)
-            .at(1, P0, TurnStep::Upkeep)
+            .at(1, P0, TurnStep::PrecombatMain)
             .battlefield(P0, &["Island"; 7])
             .hand(P0, &["Diluvian Primordial"])
             .library(P0, &["Island"; 20])

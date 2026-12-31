@@ -24,7 +24,7 @@ pub mod scenarios {
         Scenario::new("petroglyphs skips a creature that an aura gave an ability")
             .interaction(&["Runeclaw Bear", "Rancor", "Dehydration"])
             .seed(0)
-            .at(1, P0, TurnStep::Upkeep)
+            .at(1, P0, TurnStep::PrecombatMain)
             .battlefield(
                 P0,
                 &[

@@ -39,7 +39,7 @@ pub mod scenarios {
         Scenario::new("codespell cleric cast as the second spell gets its counter")
             .interaction(&["Darksteel Relic"])
             .seed(0)
-            .at(1, P0, TurnStep::Upkeep)
+            .at(1, P0, TurnStep::PrecombatMain)
             .battlefield(P0, &["Plains"])
             .hand(P0, &["Darksteel Relic", "Codespell Cleric"])
             .library(P0, &["Island"; 20])

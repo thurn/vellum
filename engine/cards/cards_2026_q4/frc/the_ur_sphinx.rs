@@ -95,7 +95,6 @@ pub mod scenarios {
                     available: false,
                 }),
                 Action::cast(P0, "Curator of Mysteries"),
-                Action::pass(P0),
                 Action::AdvanceTo {
                     turn: 1,
                     step: TurnStep::BeginningOfCombat,

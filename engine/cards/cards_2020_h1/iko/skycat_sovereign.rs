@@ -49,16 +49,12 @@ pub mod scenarios {
         Scenario::new("skycat sovereign loses its boost when archetype takes flying away")
             .interaction(&["Abbey Griffin", "Archetype of Imagination"])
             .seed(0)
-            .at(1, P0, TurnStep::Upkeep)
+            .at(1, P0, TurnStep::PrecombatMain)
             .battlefield(P0, &["Skycat Sovereign", "Abbey Griffin", "Abbey Griffin"])
             .library(P0, &["Island"; 20])
             .battlefield(P1, &["Archetype of Imagination"])
             .library(P1, &["Island"; 20])
             .actions(&[
-                Action::AdvanceTo {
-                    turn: 1,
-                    step: TurnStep::PrecombatMain,
-                },
                 Action::assert(Assertion::Pt {
                     player: P0,
                     card: "Skycat Sovereign",
@@ -70,15 +66,11 @@ pub mod scenarios {
         Scenario::new("skycat sovereign counts another flier")
             .interaction(&["Abbey Griffin"])
             .seed(0)
-            .at(1, P0, TurnStep::Upkeep)
+            .at(1, P0, TurnStep::PrecombatMain)
             .battlefield(P0, &["Skycat Sovereign", "Abbey Griffin", "Abbey Griffin"])
             .library(P0, &["Island"; 20])
             .library(P1, &["Island"; 20])
             .actions(&[
-                Action::AdvanceTo {
-                    turn: 1,
-                    step: TurnStep::PrecombatMain,
-                },
                 Action::assert(Assertion::Pt {
                     player: P0,
                     card: "Skycat Sovereign",

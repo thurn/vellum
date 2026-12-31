@@ -40,7 +40,7 @@ pub mod scenarios {
             Scenario::new("daybreak coronet fizzles when the other aura is destroyed in response")
                 .interaction(&["Silvercoat Lion", "Holy Strength", "Demystify"])
                 .seed(0)
-                .at(1, P0, TurnStep::Upkeep)
+                .at(1, P0, TurnStep::PrecombatMain)
                 .battlefield(P0, &["Plains", "Plains", "Plains", "Silvercoat Lion"])
                 .hand(P0, &["Holy Strength", "Daybreak Coronet"])
                 .library(P0, &["Island"; 20])
