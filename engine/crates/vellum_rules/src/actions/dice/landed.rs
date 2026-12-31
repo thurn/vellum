@@ -2,8 +2,7 @@
 //! the rolls that an effect has its controller ignore, and what the player who rolled pays to raise
 //! or lower a result.
 //!
-//! Implements: none. The parent module declares CR 706.2, whose optional and ordered modifiers these
-//! are.
+//! Implements: none. The parent module declares the rule these optional and ordered modifiers follow.
 //!
 //! Every question here comes before a die is settled, so nothing has triggered on a roll that is
 //! ignored or on a result that is about to change. The questions go through the run's record of

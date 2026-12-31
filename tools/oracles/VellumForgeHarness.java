@@ -5847,7 +5847,7 @@ public final class VellumForgeHarness {
         @Override
         public boolean chooseBinary(SpellAbility sa, String question, BinaryChoiceType kind, Boolean defaultVal) {
             if (kind == BinaryChoiceType.IncreaseOrDecrease && changingRoll) {
-                JsonObject direction = run.takeFollowingFor(player, "die-direction");
+                JsonObject direction = run.takeFor(player, "die-direction");
                 if (direction == null) {
                     throw new StepFailed("p" + run.seat(player) + " changes a roll where Vellum did not");
                 }
@@ -5926,7 +5926,7 @@ public final class VellumForgeHarness {
         /** Which roll is ignored (Vellum's purpose "ignore-die"), chosen from all that landed. */
         @Override
         public Integer chooseRollToIgnore(List<Integer> rolls) {
-            JsonObject pick = run.takeFollowingFor(player, "ignore-die");
+            JsonObject pick = run.takeFor(player, "ignore-die");
             if (pick == null) {
                 throw new StepFailed("p" + run.seat(player) + " ignores a roll where Vellum had no choice");
             }
@@ -5944,7 +5944,7 @@ public final class VellumForgeHarness {
             if (declinesRollChange()) {
                 return null;
             }
-            JsonObject pick = run.takeFollowingFor(player, "adjust-die");
+            JsonObject pick = run.takeFor(player, "adjust-die");
             if (pick == null || !pick.has("n")) {
                 return null;
             }
@@ -5954,7 +5954,7 @@ public final class VellumForgeHarness {
 
         /** Whether the answer to "die-modifier", if Vellum asked it here, takes no permanent. */
         private boolean declinesRollChange() {
-            JsonObject modifier = run.takeFollowingFor(player, "die-modifier");
+            JsonObject modifier = run.takeFor(player, "die-modifier");
             return modifier != null && !modifier.has("card");
         }
 
@@ -5977,7 +5977,7 @@ public final class VellumForgeHarness {
             }
             if (!run.isAnswerFor(run.peekPastAsserts(), player, "die-direction")) {
                 if (declinesRollChange() || !run.isAnswerFor(run.peekPastAsserts(), player, "adjust-die")
-                        || !run.takeFollowingFor(player, "adjust-die").has("n")) {
+                        || !run.takeFor(player, "adjust-die").has("n")) {
                     // Forge offers the same permanent for this die until it is paid for.
                     throw new Unsupported("Forge has no way to leave a permanent out once a die is chosen");
                 }
