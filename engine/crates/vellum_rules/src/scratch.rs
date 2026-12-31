@@ -197,7 +197,7 @@ impl Counts {
 /// build: at every step they would make the debug tests six times slower. The fuzz tests
 /// and the scenario runner check the references at every decision themselves.
 #[cfg(debug_assertions)]
-const REFERENCES_EVERY: u32 = 32;
+const REFERENCES_EVERY: u32 = 1;
 
 /// Panics unless `s` keeps the state's invariants (§17.4): debug builds check every state
 /// `next` returns and every state `apply` is handed, unless the scratch is
