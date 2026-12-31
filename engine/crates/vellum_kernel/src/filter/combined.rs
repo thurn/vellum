@@ -449,7 +449,7 @@ pub(super) fn combined<L: Layout>(
         | Filter::Colorless
         | Filter::Colored
         | Filter::ColorNotedInDraft(_)
-        | Filter::CreatureTypeNotedInDraft(_)
+        | Filter::CreatureTypeNotedInDraft(_) | Filter::CreatureTypeCountAtLeast(_)
         | Filter::Multicolored
         | Filter::ColorCount(_)
         | Filter::Whose(_)

@@ -130,6 +130,7 @@ fn mutated_search_leaf(filter: Filter) -> Option<Filter> {
         | Filter::Colored
         | Filter::ColorNotedInDraft(_)
         | Filter::CreatureTypeNotedInDraft(_)
+        | Filter::CreatureTypeCountAtLeast(_)
         | Filter::Multicolored
         | Filter::ColorCount(_) => Some(Filter::Any),
         _ => None,

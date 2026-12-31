@@ -566,6 +566,13 @@ impl Ctx {
         } else {
             kind
         };
+        // "Whenever this creature attacks, if it's not a Brushwagg, it gets": the creature's own type.
+        if objects == Objects::This
+            && let Filter::Not(Filter::SubtypeWord(word)) = filter
+        {
+            let subtype = with_article(word.read(&self.words).name());
+            return format!("{} not {subtype}", be(&what, false, true));
+        }
         let noun = self.noun(filter, kind);
         // "If that creature has toughness 6 or greater": a permanent's size is what it has.
         if matches!(filter, Filter::Stat { .. })

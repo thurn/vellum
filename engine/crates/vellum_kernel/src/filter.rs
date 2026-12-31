@@ -217,6 +217,9 @@ impl Evaluate for Filter {
             Filter::CreatureTypeNotedInDraft(card) => {
                 t.noted_draft_type(you, card, s.subtypes_now(t, slot))
             }
+            Filter::CreatureTypeCountAtLeast(n) => {
+                s.subtypes_now(t, slot).has_creature_types(t.subtypes(), n)
+            }
             // See CR 105.2b: "A multicolored object is two or more of the five colors."
             Filter::Multicolored => s.colors(t, slot).is_multicolored(),
             // See CR 105.2a, see CR 105.2b: exact count of colors.

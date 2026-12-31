@@ -189,6 +189,7 @@ fn accepts_row<L: Layout>(filter: Filter, row: &LastKnown<L>, you: Seat) -> bool
         | Filter::Colored
         | Filter::ColorNotedInDraft(_)
         | Filter::CreatureTypeNotedInDraft(_)
+        | Filter::CreatureTypeCountAtLeast(_)
         | Filter::Whose(_)
         | Filter::Owned(_)
         | Filter::OwnedByController

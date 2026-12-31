@@ -32,6 +32,7 @@ pub(super) fn of_spell_characteristics(filter: Filter, values: ManaValues) -> bo
         | Filter::Colored
         | Filter::ColorNotedInDraft(_)
         | Filter::CreatureTypeNotedInDraft(_)
+        | Filter::CreatureTypeCountAtLeast(_)
         | Filter::Multicolored
         | Filter::ColorCount(_)
         | Filter::NameFirstPrintedIn(_)

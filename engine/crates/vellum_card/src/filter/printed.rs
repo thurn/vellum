@@ -57,3 +57,19 @@ mod tests {
         assert!(!tapped.reads_printed_types() && !tapped.accepts_printed(&creature));
     }
 }
+
+impl Filter {
+    /// Whether a printed face with these `subtypes` and `keywords` has at least `n` creature types
+    /// ([`Filter::CreatureTypeCountAtLeast`]). Changeling is every creature type (see CR 702.73a).
+    pub fn prints_creature_types(
+        n: u8,
+        subtypes: crate::Subtypes,
+        keywords: crate::Keywords,
+    ) -> bool {
+        keywords.contains(crate::Keywords::CHANGELING)
+            || (subtypes.iter())
+                .filter(|subtype| subtype.card_type() == crate::Types::CREATURE)
+                .count()
+                >= usize::from(n)
+    }
+}

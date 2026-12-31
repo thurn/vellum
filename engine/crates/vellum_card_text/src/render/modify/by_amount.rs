@@ -384,7 +384,9 @@ impl Ctx {
             let whose = self.objects_possessive(objects);
             return format!("+1/+1 for each of {whose} creature types");
         }
-        if let Amount::TypeWordCount(_) = power {
+        if let Amount::TypeWordCount(_) = power
+            && power == toughness
+        {
             return "+1/+1 for each supertype, card type, and subtype it has".to_owned();
         }
         if let Amount::AtMost(most, of) = power {

@@ -67,6 +67,16 @@ pub(super) fn leaf_parts(filter: Filter, scope: Scope) -> Neighbours<Filter> {
         Filter::Modified | Filter::Equipped | Filter::Multicolored | Filter::ColorCount(_) => {
             modified::swaps(filter)
         }
+        Filter::CreatureTypeCountAtLeast(n) => vec![
+            (
+                format!("creature types {}", n + 1),
+                Filter::CreatureTypeCountAtLeast(n + 1),
+            ),
+            (
+                format!("creature types {}", n.saturating_sub(1)),
+                Filter::CreatureTypeCountAtLeast(n.saturating_sub(1)),
+            ),
+        ],
         Filter::AttackedYouThisTurn => modified::any_attack(),
         // Damage dealt to it by anything, and not by this creature alone.
         Filter::DealtDamageByThisThisTurn | Filter::DealtNoncombatDamageThisTurn => {

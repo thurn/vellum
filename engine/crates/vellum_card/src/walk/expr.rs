@@ -410,6 +410,7 @@ impl Amount {
             | Amount::NotedTypes(objects)
             | Amount::CreatureTypesOf(objects)
             | Amount::TypeWordCount(objects)
+            | Amount::GenericInCost(objects)
             | Amount::ExcessDamage(objects)
             | Amount::Counters(objects, _) => objects.walk(visit),
         }

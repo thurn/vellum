@@ -684,6 +684,7 @@ pub fn reads_characteristics(filter: &vellum_card::Filter) -> bool {
             | Filter::Colored
             | Filter::ColorNotedInDraft(_)
             | Filter::CreatureTypeNotedInDraft(_)
+            | Filter::CreatureTypeCountAtLeast(_)
             | Filter::Colorless
             | Filter::Multicolored
             | Filter::ColorCount(_)

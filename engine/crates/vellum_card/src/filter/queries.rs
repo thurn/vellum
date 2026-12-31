@@ -109,6 +109,7 @@ impl Filter {
             | Filter::Colored
             | Filter::ColorNotedInDraft(_)
             | Filter::CreatureTypeNotedInDraft(_)
+            | Filter::CreatureTypeCountAtLeast(_)
             | Filter::Whose(_)
             | Filter::Owned(_)
             | Filter::OwnedByController
@@ -312,6 +313,7 @@ impl Filter {
             | Filter::Colored
             | Filter::ColorNotedInDraft(_)
             | Filter::CreatureTypeNotedInDraft(_)
+            | Filter::CreatureTypeCountAtLeast(_)
             | Filter::Whose(_)
             | Filter::Owned(_)
             | Filter::OwnedByController
@@ -495,6 +497,7 @@ impl Filter {
             | Filter::Colored
             | Filter::ColorNotedInDraft(_)
             | Filter::CreatureTypeNotedInDraft(_)
+            | Filter::CreatureTypeCountAtLeast(_)
             | Filter::Whose(_)
             | Filter::Owned(_)
             | Filter::OwnedByController

@@ -184,6 +184,7 @@ fn matches_spell<L: Layout>(
         | Filter::Colored
         | Filter::ColorNotedInDraft(_)
         | Filter::CreatureTypeNotedInDraft(_)
+        | Filter::CreatureTypeCountAtLeast(_)
         | Filter::ColorCount(_)
         | Filter::NameFirstPrintedIn(_)
         | Filter::Named(_) | Filter::NameNotedInDraft(_)

@@ -516,10 +516,21 @@ pub enum Amount {
     /// check takes only a target.
     NotedTypes(Objects),
     /// "For each supertype, card type, and subtype it has" ([CR 205.1]), after the layers, so
-    /// every creature type of an object that has them all. Read only of a target. Embiggen.
+    /// every creature type of an object that has them all. Read only of a target or of the
+    /// ability's source, as it last was once it has left (see CR 608.2h). Embiggen.
     ///
     /// [CR 205.1]: https://yawgatog.com/resources/magic-rules/#R2051
     TypeWordCount(Objects),
+    /// "The amount of generic mana in that spell's mana cost" ([CR 107.4b]): "Numerical symbols
+    /// (such as {1}) and variable symbols (such as {X}) represent generic mana in costs." Each {X}
+    /// counts as the number announced for it (see CR 202.3e). It is the printed cost, so what
+    /// raised or reduced the price, and what was paid, don't matter, and a spell cast for another
+    /// cost has the same number. Colored, colorless and hybrid symbols count nothing: {2/W} is one
+    /// symbol that is white (see CR 107.4e). Read only of the spell that the ability triggered on, as
+    /// it last was once it has left the stack.
+    ///
+    /// [CR 107.4b]: https://yawgatog.com/resources/magic-rules/#R1074b
+    GenericInCost(Objects),
     /// "[amount], to a maximum of [n]": the amount, or `n` when the amount is larger. Diligent
     /// Zookeeper's "for each of its creature types, to a maximum of 10" reads it.
     AtMost(u8, &'static Amount),

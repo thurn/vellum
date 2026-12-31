@@ -314,6 +314,16 @@ impl Ctx {
             }
             Filter::Whose(Players::EachOpponent) => "each of your opponents".to_owned(),
             Filter::Whose(Players::Chosen) => super::chosen::PLAYER.to_owned(),
+            Filter::Stat {
+                stat: Stat::ManaValue,
+                value: StatValue::Odd,
+                ..
+            } => "odd mana values".to_owned(),
+            Filter::Stat {
+                stat: Stat::ManaValue,
+                value: StatValue::Even,
+                ..
+            } => "even mana values".to_owned(),
             Filter::Chosen(ChosenKind::CardType) => "the chosen card type".to_owned(),
             Filter::Chosen(ChosenKind::CreatureType) => "the chosen type".to_owned(),
             Filter::Chosen(ChosenKind::Parity) => {

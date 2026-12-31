@@ -390,6 +390,12 @@ impl GameSubtypes {
         (of.0[0].count_ones() + of.0[1].count_ones()) as usize
     }
 
+    /// Whether the set has at least `n` creature types
+    /// ([`vellum_card::Filter::CreatureTypeCountAtLeast`]).
+    pub fn has_creature_types(self, numbers: &SubtypeNumbers, n: u8) -> bool {
+        self.every_creature_type() || self.creature_type_count(numbers) >= usize::from(n)
+    }
+
     /// The number of subtypes in the set, of every card type
     /// (see [CR 205.3a](https://yawgatog.com/resources/magic-rules/#R2053a)): "A card can have one
     /// or more subtypes printed on its type line." One that is every creature type or every

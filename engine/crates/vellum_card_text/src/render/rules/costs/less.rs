@@ -200,6 +200,7 @@ impl Ctx {
             | Amount::CreatureTypesOf(_)
             | Amount::NotedTypes(_)
             | Amount::TypeWordCount(_)
+            | Amount::GenericInCost(_)
             | Amount::AtMost(..)
             | Amount::Life(_)
             | Amount::Most(..)

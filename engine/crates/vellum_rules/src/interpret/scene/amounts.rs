@@ -566,8 +566,15 @@ impl<L: Layout> Scene<'_, L> {
                 |scene, slot| i64::try_from(scene.s.noted_type_count(slot)).unwrap_or(i64::MAX),
                 |_| 0,
             ),
+            // See CR 608.2h: the source as it last was, once it has left the battlefield.
+            Amount::TypeWordCount(Objects::This) if self.objects(Objects::This).is_empty() => self
+                .departed_this(|row| {
+                    let words = row.type_word_count(self.t);
+                    i64::try_from(words).unwrap_or(i64::MAX)
+                }),
+            Amount::GenericInCost(_) => self.generic_in_triggering_cost(),
             // See CR 205.1: every supertype, card type and subtype. The card table admits it
-            // only of targets, which are rechecked before the effect applies.
+            // only of the source and of targets, which are rechecked before the effect applies.
             Amount::TypeWordCount(objects) => self.total(
                 objects,
                 |scene, slot| {

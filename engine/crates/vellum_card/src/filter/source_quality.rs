@@ -5,7 +5,7 @@ use crate::{ChosenKind, Colors, Players, Subtype, Types, Words, Zone};
 
 impl Filter {
     /// Whether this can be the quality of a protection ability ([`crate::Protection::From`]):
-    /// what an object is, who controls it, that it is a spell, or that it is a permanent with a
+    /// what an object is, who controls it, that it is a spell or a permanent, or that it is a permanent with a
     /// kind of counter on it or a Ring-bearer, which no spell or card elsewhere is. The rules read the quality of a
     /// spell that is being cast, of a permanent, and of a source that has left the battlefield
     /// alike, and any other filter would mean nothing of one of them.
@@ -35,8 +35,9 @@ impl Filter {
                 | Filter::Colored
                 | Filter::ColorNotedInDraft(_)
                 | Filter::CreatureTypeNotedInDraft(_)
+                | Filter::CreatureTypeCountAtLeast(_)
                 | Filter::Multicolored
-                | Filter::InZone(Zone::Stack)
+                | Filter::InZone(Zone::Stack | Zone::Battlefield)
                 | Filter::RingBearer(_)
                 | Filter::Whose(Players::EachOpponent | Players::Chosen)
                 | Filter::Chosen(
@@ -97,6 +98,23 @@ impl Filter {
             filters.iter().any(Self::compares_own_name)
         } else {
             matches!(self, Filter::SameNameAs(crate::Objects::This))
+        }
+    }
+
+    /// Whether this quality of a source that has left the battlefield is known only from what that last
+    /// was (see CR 608.2h), itself or through a filter it is made of: a counter on it, that it was a
+    /// permanent, or how many creature types it had. The card it became doesn't say.
+    pub fn is_lost_by_leaving(&self) -> bool {
+        if let Filter::Not(filter) = self {
+            filter.is_lost_by_leaving()
+        } else if let Filter::All(filters) | Filter::AnyOf(filters) = self {
+            filters.iter().any(Self::is_lost_by_leaving)
+        } else {
+            self.asks_for_counters()
+                || matches!(
+                    self,
+                    Filter::InZone(Zone::Battlefield) | Filter::CreatureTypeCountAtLeast(_)
+                )
         }
     }
 

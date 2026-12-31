@@ -82,6 +82,7 @@ mod self_reference;
 mod shared_phrases;
 mod shared_words;
 mod statics;
+mod sticker_slots;
 mod summons;
 mod targeted;
 mod team_effects;

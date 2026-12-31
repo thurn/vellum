@@ -433,6 +433,7 @@ fn of_targets_and_characteristics(filter: Filter) -> bool {
         | Filter::Colored
         | Filter::ColorNotedInDraft(_)
         | Filter::CreatureTypeNotedInDraft(_)
+        | Filter::CreatureTypeCountAtLeast(_)
         | Filter::NameNotedInDraft(_)
         | Filter::Whose(_)
         | Filter::Owned(_)

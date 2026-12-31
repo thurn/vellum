@@ -342,6 +342,7 @@ fn facts_read_by_node(node: Node<'_>, works_on_stack: bool) -> Capabilities {
             Amount::ColorsOf(Objects::TriggeredOn)
             | Amount::Paid(PaidAmount::TimesKickedOf(_))
             | Amount::TriggeringX
+            | Amount::GenericInCost(Objects::TriggeredOn)
             | Amount::TriggeringTargets,
         )
         | Node::Condition(Condition::Is(
@@ -531,6 +532,7 @@ fn facts_read_by_node(node: Node<'_>, works_on_stack: bool) -> Capabilities {
             Amount::Power(Objects::This)
             | Amount::Toughness(Objects::This)
             | Amount::ManaValue(Objects::This)
+            | Amount::TypeWordCount(Objects::This)
             | Amount::Counters(Objects::This, _)
             | Amount::AllCounters(Objects::This)
             | Amount::Distinct(vellum_card::Quality::CounterKind, Objects::This)
@@ -572,6 +574,7 @@ fn facts_read_by_node(node: Node<'_>, works_on_stack: bool) -> Capabilities {
         Node::Filter(
             Filter::SharesCreatureTypeWithObjects(Objects::This)
             | Filter::SharesColorWithObjects(Objects::This)
+            | Filter::SharesOneOf(_, Objects::This)
             | Filter::CouldEnchant(Objects::This),
         ) => Capability::SameName.bit() | Capability::ReadsSourceStats.bit(),
         Node::Filter(Filter::SharesCreatureTypeWithObjects(Objects::Convoked)) => {

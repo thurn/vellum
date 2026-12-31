@@ -33,6 +33,11 @@ pub enum SharedQuality {
     ///
     /// [CR 106.7]: https://yawgatog.com/resources/magic-rules/#R1067
     ManaCouldProduce,
+    /// The power: "with the same power as this creature". A resolution reads its source as it last
+    /// was, once that has left (see CR 608.2h).
+    Power,
+    /// The toughness, read as [`SharedQuality::Power`] is.
+    Toughness,
 }
 
 impl Filter {

@@ -60,7 +60,8 @@ pub enum Protection {
     ///
     /// [`Filter::InZone`] of the stack is "spells" (Emrakul, the World Anew): any spell on the
     /// stack, its controller's own among them, and neither the permanent a spell became nor an
-    /// ability on the stack.
+    /// ability on the stack. Of the battlefield it is "permanents", as in "from noncreature
+    /// permanents": neither a spell nor a card in another zone whose ability it is.
     ///
     /// [`Filter::Whose`] is protection from players, "from each of your opponents" (Cliffside
     /// Rescuer) or "from the chosen player" (True-Name Nemesis), and accepts what those players
