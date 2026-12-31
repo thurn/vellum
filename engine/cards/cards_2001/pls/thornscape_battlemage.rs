@@ -48,6 +48,59 @@ pub mod scenarios {
     const THOPTER: &str = Card::Ornithopter;
 
     pub const SCENARIOS: &[Scenario] = &[
+        Scenario::new("A cast trigger sees that a two-kicker creature was kicked")
+            .interaction(&["Hallar, the Firefletcher"])
+            .seed(0)
+            .battlefield(
+                P0,
+                &[
+                    "Forest",
+                    "Forest",
+                    "Forest",
+                    "Mountain",
+                    "Hallar, the Firefletcher",
+                ],
+            )
+            .hand(P0, &["Thornscape Battlemage"])
+            .library(
+                P0,
+                &[
+                    "Island", "Island", "Island", "Island", "Island", "Island", "Island", "Island",
+                    "Island", "Island", "Island", "Island", "Island", "Island", "Island", "Island",
+                    "Island", "Island", "Island", "Island",
+                ],
+            )
+            .library(
+                P1,
+                &[
+                    "Island", "Island", "Island", "Island", "Island", "Island", "Island", "Island",
+                    "Island", "Island", "Island", "Island", "Island", "Island", "Island", "Island",
+                    "Island", "Island", "Island", "Island",
+                ],
+            )
+            .actions(&[
+                Action::Cast {
+                    player: P0,
+                    card: "Thornscape Battlemage",
+                    face: FaceIx::FRONT,
+                    costs: Castings::only(0),
+                },
+                Action::answer(P0, DecisionKind::Target, Pick::Player { player: P1 }),
+                Action::AdvanceTo {
+                    turn: 1,
+                    step: TurnStep::BeginningOfCombat,
+                },
+                Action::assert(Assertion::Counters {
+                    player: P0,
+                    card: "Hallar, the Firefletcher",
+                    kind: CounterKind::PlusOne,
+                    count: 1,
+                }),
+                Action::assert(Assertion::Life {
+                    player: P1,
+                    life: 17,
+                }),
+            ]),
         Scenario::new("Thornscape Battlemage allows its artifact target to regenerate")
             .hand(P0, &[BATTLEMAGE])
             .battlefield(

@@ -41,6 +41,77 @@ pub mod scenarios {
     const ISLE: &str = Card::ShelldockIsle;
 
     pub const SCENARIOS: &[Scenario] = &[
+        Scenario::new("Shelldock Isle plays its card when an opponent's library is small")
+            .interaction(&["Ulamog's Crusher"])
+            .seed(0)
+            .battlefield(P0, &["Island"])
+            .hand(P0, &["Shelldock Isle"])
+            .library(
+                P0,
+                &[
+                    "Ulamog's Crusher",
+                    "Ulamog's Crusher",
+                    "Ulamog's Crusher",
+                    "Ulamog's Crusher",
+                ],
+            )
+            .library(
+                P1,
+                &[
+                    "Bronze Sable",
+                    "Bronze Sable",
+                    "Bronze Sable",
+                    "Bronze Sable",
+                ],
+            )
+            .actions(&[
+                Action::PlayLand {
+                    player: P0,
+                    card: "Shelldock Isle",
+                },
+                Action::pass(P0),
+                Action::pass(P0),
+                Action::activate(P0, "Shelldock Isle", 3),
+                Action::answer(
+                    P0,
+                    DecisionKind::CastOffer,
+                    Pick::Cast {
+                        card: "Ulamog's Crusher",
+                        face: FaceIx::FRONT,
+                        costs: Castings::NONE,
+                    },
+                ),
+                Action::AdvanceTo {
+                    turn: 3,
+                    step: TurnStep::BeginningOfCombat,
+                },
+                Action::assert(Assertion::Controls {
+                    player: P0,
+                    card: "Shelldock Isle",
+                    count: 1,
+                }),
+                Action::assert(Assertion::Count {
+                    player: P1,
+                    zone: Zone::Library,
+                    card: None,
+                    count: 3,
+                }),
+                Action::assert(Assertion::Tapped {
+                    player: P0,
+                    card: "Island",
+                    count: 1,
+                }),
+                Action::assert(Assertion::Tapped {
+                    player: P1,
+                    card: "Island",
+                    count: 0,
+                }),
+                Action::assert(Assertion::Controls {
+                    player: P0,
+                    card: "Ulamog's Crusher",
+                    count: 1,
+                }),
+            ]),
         // Hideaway 4 looks at four cards: the fifth is the library's top afterwards.
         Scenario::new("Hideaway looks at the top four cards and leaves the fifth on top")
             .hand(P0, &[ISLE])

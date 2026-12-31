@@ -17,3 +17,77 @@ pub static CARD: CardDef = Printed::EagleVision
         mana("{1}{U}"),
     )])
     .card();
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("Eagle Vision is cast for its mana cost without freerunning")
+                .interaction(&[
+                    "Raging Goblin",
+                    "Volcanic Island",
+                    "Ob Nixilis of the Black Oath",
+                ])
+                .seed(0)
+                .format(GameFormat::Commander)
+                .battlefield(
+                    P0,
+                    &[
+                        "Volcanic Island",
+                        "Volcanic Island",
+                        "Volcanic Island",
+                        "Volcanic Island",
+                        "Volcanic Island",
+                        "Volcanic Island",
+                    ],
+                )
+                .hand(P0, &["Raging Goblin", "Eagle Vision"])
+                .library(
+                    P0,
+                    &[
+                        "Island", "Island", "Island", "Island", "Island", "Island", "Island",
+                        "Island", "Island", "Island", "Island", "Island", "Island", "Island",
+                        "Island", "Island", "Island", "Island", "Island", "Island",
+                    ],
+                )
+                .command_zone(P0, &["Ob Nixilis of the Black Oath"])
+                .library(
+                    P1,
+                    &[
+                        "Island", "Island", "Island", "Island", "Island", "Island", "Island",
+                        "Island", "Island", "Island", "Island", "Island", "Island", "Island",
+                        "Island", "Island", "Island", "Island", "Island", "Island",
+                    ],
+                )
+                .command_zone(P1, &["Ob Nixilis of the Black Oath"])
+                .actions(&[
+                    Action::cast(P0, "Raging Goblin"),
+                    Action::pass(P0),
+                    Action::choose(P0, DecisionKind::Attacker, "Raging Goblin"),
+                    Action::cast(P0, "Eagle Vision"),
+                    Action::pass(P0),
+                    Action::AdvanceTo {
+                        turn: 1,
+                        step: TurnStep::End,
+                    },
+                    Action::assert(Assertion::Count {
+                        player: P0,
+                        zone: Zone::Hand,
+                        card: None,
+                        count: 3,
+                    }),
+                    Action::assert(Assertion::Tapped {
+                        player: P0,
+                        card: "Volcanic Island",
+                        count: 6,
+                    }),
+                    Action::assert(Assertion::Tapped {
+                        player: P1,
+                        card: "Volcanic Island",
+                        count: 0,
+                    }),
+                ]),
+        ];
+}

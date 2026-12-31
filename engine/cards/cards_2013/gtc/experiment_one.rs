@@ -23,5 +23,67 @@ pub static CARD: CardDef = Printed::ExperimentOne
 pub mod scenarios {
     use crate::prelude::*;
 
-    pub const SCENARIOS: &[Scenario] = &[];
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("A smaller creature entering does not evolve Experiment One")
+                .interaction(&["Kird Ape"])
+                .seed(0)
+                .battlefield(P0, &["Mountain", "Experiment One"])
+                .hand(P0, &["Kird Ape"])
+                .library(
+                    P0,
+                    &[
+                        "Island", "Island", "Island", "Island", "Island", "Island", "Island",
+                        "Island", "Island", "Island", "Island", "Island", "Island", "Island",
+                        "Island", "Island", "Island", "Island", "Island", "Island",
+                    ],
+                )
+                .library(
+                    P1,
+                    &[
+                        "Island", "Island", "Island", "Island", "Island", "Island", "Island",
+                        "Island", "Island", "Island", "Island", "Island", "Island", "Island",
+                        "Island", "Island", "Island", "Island", "Island", "Island",
+                    ],
+                )
+                .actions(&[
+                    Action::cast(P0, "Kird Ape"),
+                    Action::AdvanceTo {
+                        turn: 1,
+                        step: TurnStep::BeginningOfCombat,
+                    },
+                    Action::assert(Assertion::Life {
+                        player: P0,
+                        life: 20,
+                    }),
+                    Action::assert(Assertion::Life {
+                        player: P1,
+                        life: 20,
+                    }),
+                    Action::assert(Assertion::Controls {
+                        player: P0,
+                        card: "Experiment One",
+                        count: 1,
+                    }),
+                    Action::assert(Assertion::Controls {
+                        player: P0,
+                        card: "Kird Ape",
+                        count: 1,
+                    }),
+                    Action::assert(Assertion::Pt {
+                        player: P0,
+                        card: "Experiment One",
+                        token: false,
+                        power: 1,
+                        toughness: 1,
+                    }),
+                    Action::assert(Assertion::Pt {
+                        player: P0,
+                        card: "Kird Ape",
+                        token: false,
+                        power: 1,
+                        toughness: 1,
+                    }),
+                ]),
+        ];
 }

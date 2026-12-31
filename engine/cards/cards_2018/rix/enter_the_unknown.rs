@@ -7,7 +7,7 @@
 //! or put it into your graveyard.)
 //! You may play an additional land this turn.
 // End of the generated card header.
-// Provisional (unread b2f205791582, proof, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
@@ -29,3 +29,59 @@ pub static CARD: CardDef = Printed::EnterTheUnknown
             ),
         ]))])
     .card();
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("A creature told to explore by a sorcery triggers Wildgrowth Walker")
+                .interaction(&["Wildgrowth Walker"])
+                .seed(0)
+                .battlefield(P0, &["Wildgrowth Walker", "Forest"])
+                .library(P0, &[])
+                .hand(P0, &["Enter the Unknown"])
+                .actions(&[
+                    Action::cast(P0, "Enter the Unknown"),
+                    Action::AdvanceTo {
+                        turn: 1,
+                        step: TurnStep::BeginningOfCombat,
+                    },
+                    Action::assert(Assertion::Counters {
+                        player: P0,
+                        card: "Wildgrowth Walker",
+                        kind: CounterKind::PlusOne,
+                        count: 2,
+                    }),
+                    Action::assert(Assertion::Life {
+                        player: P0,
+                        life: 23,
+                    }),
+                    Action::assert(Assertion::Count {
+                        player: P0,
+                        zone: Zone::Hand,
+                        card: None,
+                        count: 0,
+                    }),
+                    Action::assert(Assertion::Count {
+                        player: P0,
+                        zone: Zone::Graveyard,
+                        card: None,
+                        count: 1,
+                    }),
+                    Action::assert(Assertion::Count {
+                        player: P0,
+                        zone: Zone::Graveyard,
+                        card: Some("Enter the Unknown"),
+                        count: 1,
+                    }),
+                    Action::assert(Assertion::Count {
+                        player: P0,
+                        zone: Zone::Library,
+                        card: None,
+                        count: 0,
+                    }),
+                ]),
+        ];
+}

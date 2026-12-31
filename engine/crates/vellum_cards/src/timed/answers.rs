@@ -7,7 +7,7 @@ use vellum_scenario::{Action, Live, Pick};
 
 use super::{Answer, Queues, Record, Single, Stop, Target};
 
-type Queue = Vec<Vec<Single>>;
+pub(super) type Queue = Vec<Vec<Single>>;
 
 #[derive(Default)]
 struct Player {
@@ -159,6 +159,16 @@ impl Answers {
 
     fn player(&mut self, seat: Seat) -> &mut Player {
         &mut self.players[usize::from(seat.get())]
+    }
+
+    /// The queued yes-or-no answers of `seat`, to put back if the cast they pick is not
+    /// offered yet.
+    pub(super) fn choices(&mut self, seat: Seat) -> Queue {
+        self.player(seat).choices.clone()
+    }
+
+    pub(super) fn restore_choices(&mut self, seat: Seat, choices: Queue) {
+        self.player(seat).choices = choices;
     }
 
     /// Whether `seat` pays the optional cost of the spell being cast, if the test says.

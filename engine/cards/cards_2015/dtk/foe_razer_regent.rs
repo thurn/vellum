@@ -34,3 +34,67 @@ pub static CARD: CardDef = Printed::FoeRazerRegent
         Wording::of(1).refers(&[(0, Reference::It)]),
     ])
     .card();
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("A fight triggers Foe-Razer Regent for the creature that fought")
+                .interaction(&["Mammoth Spider"])
+                .seed(0)
+                .battlefield(
+                    P0,
+                    &[
+                        "Forest", "Forest", "Forest", "Forest", "Forest", "Forest", "Forest",
+                    ],
+                )
+                .hand(P0, &["Foe-Razer Regent"])
+                .library(
+                    P0,
+                    &[
+                        "Island", "Island", "Island", "Island", "Island", "Island", "Island",
+                        "Island", "Island", "Island", "Island", "Island", "Island", "Island",
+                        "Island", "Island", "Island", "Island", "Island", "Island",
+                    ],
+                )
+                .battlefield(P1, &["Mammoth Spider"])
+                .library(
+                    P1,
+                    &[
+                        "Island", "Island", "Island", "Island", "Island", "Island", "Island",
+                        "Island", "Island", "Island", "Island", "Island", "Island", "Island",
+                        "Island", "Island", "Island", "Island", "Island", "Island",
+                    ],
+                )
+                .actions(&[
+                    Action::cast(P0, "Foe-Razer Regent"),
+                    Action::answer(P0, DecisionKind::YesNo, Pick::Yes),
+                    Action::AdvanceTo {
+                        turn: 2,
+                        step: TurnStep::Upkeep,
+                    },
+                    Action::assert(Assertion::Life {
+                        player: P0,
+                        life: 20,
+                    }),
+                    Action::assert(Assertion::Life {
+                        player: P1,
+                        life: 20,
+                    }),
+                    Action::assert(Assertion::Counters {
+                        player: P0,
+                        card: "Foe-Razer Regent",
+                        kind: CounterKind::PlusOne,
+                        count: 2,
+                    }),
+                    Action::assert(Assertion::Counters {
+                        player: P1,
+                        card: "Mammoth Spider",
+                        kind: CounterKind::PlusOne,
+                        count: 0,
+                    }),
+                ]),
+        ];
+}
