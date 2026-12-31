@@ -2054,6 +2054,12 @@
     "gap": "Forge's AI never pays a cost that exiles the top cards of a graveyard (AiCostDecision.visit(CostExile) returns null for FromTopGrave), and the harness does not replay that cost, so the spell is not cast."
   },
   {
+    "oracle": "xmage",
+    "card": "Spirit of Resilience",
+    "scenario": "Spirit of Resilience gets one counter when Morbid Plunder returns two cards",
+    "gap": "XMage asks a yes or no question before it offers the cards to copy, and the exporter answers Vellum's declined choice with a skipped choice instead of a no, so XMage leaves the answer unused."
+  },
+  {
     "oracle": "forge",
     "card": "Spoils of War",
     "scenario": "cascade casts Spoils of War while its X keeps the mana value below",
