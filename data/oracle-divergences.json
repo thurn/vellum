@@ -26491,5 +26491,29 @@
       "actions happen simultaneously. This rule is often referred to as the ",
       "'Active Player, Nonactive Player (APNAP) order' rule.\""
     ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Zada, Hedron Grinder",
+    "scenario": [
+      "Zada copies a spell whose only target is that of a card spliced onto it"
+    ],
+    "reason": [
+      "XMage never puts Zada's ability on the stack when the spell that ",
+      "Glacial Ray is spliced onto has no target of its own, as Spiritual ",
+      "Visit has none. The walk over the spell's targets recurses past the ",
+      "spell ability that has none into the spliced one, then runs on with ",
+      "the iterator that recursion left and ends before yielding the spliced ",
+      "target, so the spell seems to have no target at all. The spliced text ",
+      "is the spell's own, so its target is a target of the spell and it ",
+      "targets only Zada."
+    ],
+    "code": "Mage/src/main/java/mage/util/TargetAddress.java#calcNext",
+    "cr": [
+      "CR 702.47d (https://yawgatog.com/resources/magic-rules/#R70247d): ",
+      "\"Choose targets for the added text normally (see rule 601.2c). Note ",
+      "that a spell with one or more targets won't resolve if all of its ",
+      "targets are illegal on resolution.\""
+    ]
   }
 ]
