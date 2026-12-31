@@ -14,10 +14,11 @@ use vellum_kernel::{Number as _, UnsignedNumber as _};
 use super::{Putter, Together, any, listened};
 use crate::bitboard::Bitboard;
 use crate::card::{Prompt, Purpose, Stop};
+use crate::casting::affordable_x_options;
 use crate::decision::{Decision, DecisionKind, OPTIONS, Opt};
 use crate::fixed::Full;
 use crate::interpret::{Outcome, Run, choices};
-use crate::layout::{Layout, Queue};
+use crate::layout::Layout;
 use crate::replacement::event::CounterAction;
 use crate::state::CounterKind;
 
@@ -213,6 +214,13 @@ pub(crate) fn up_to<L: Layout>(
     transfer(run, source, onto, &[(kind, moving)])
 }
 
+/// The numbers of counters from none through `most` to choose between. A list too long for one
+/// choice is offered as a large X is: a game in Small stalls into Large, which lists some of the
+/// numbers, `most` among them.
+fn numbers_to<L: Layout>(most: u64) -> Result<L::Queue<Opt<L>, OPTIONS>, Full> {
+    affordable_x_options::<L>(0, |n| Ok(n <= most))
+}
+
 /// [`CounterChoice::MoveAnyNumber`](vellum_card::CounterChoice::MoveAnyNumber): "Move any number
 /// of [kind] counters from [from] onto [to]". The controller chooses a quantity from zero through
 /// the number of `kind` counters on `from` as this resolves (see CR 608.2d), using
@@ -246,11 +254,7 @@ pub(crate) fn any_number<L: Layout>(
     let Some(player) = run.one(Players::You) else {
         return Ok(Outcome::NOTHING);
     };
-    let mut numbers: L::Queue<Opt<L>, OPTIONS> = Default::default();
-    for n in 0..=have {
-        let count = L::Count::try_from_u64(n).ok_or_else(Full::here)?;
-        numbers.push(Opt::Number(count))?;
-    }
+    let numbers = numbers_to::<L>(have)?;
     let most = u8::try_from(have).unwrap_or(u8::MAX);
     let question = Decision::options(
         player,
@@ -294,7 +298,6 @@ pub(crate) fn distribute<L: Layout>(
     let mut left = any::on(run.state(), source.slot(), Some(kind));
     let mut named = run.permanents(to).slots();
     named.remove(source.slot());
-    let count = |n: u64| L::Count::try_from_u64(n).ok_or_else(Full::here);
     let mut recipients = Bitboard::EMPTY;
     for slot in named.sorted(|slot| slot) {
         // Tokens of one stack are recipients apart, and no more than there are counters.
@@ -317,10 +320,7 @@ pub(crate) fn distribute<L: Layout>(
         ) {
             continue;
         }
-        let mut numbers: L::Queue<Opt<L>, OPTIONS> = Default::default();
-        for n in 0..=left {
-            numbers.push(Opt::Number(count(n)?))?;
-        }
+        let numbers = numbers_to::<L>(left)?;
         let most = u8::try_from(left).unwrap_or(u8::MAX);
         let question = Decision::options(
             player,

@@ -29,6 +29,7 @@ mod land_types;
 mod loss_replacement;
 mod milled_cards;
 mod million_tokens;
+mod moved_counters;
 mod one_combat;
 mod one_of_several_events;
 mod outlet_while_resolving;

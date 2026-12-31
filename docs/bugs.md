@@ -65,6 +65,14 @@ was not found and fixed in the same session. Newest first.
   `a_player_who_can_forecast_is_asked_in_their_upkeep_until_they_have` in
   `vellum_rules_tests`.
 
+- **Moving any number of counters listed every number.** "Move any number of
+  counters", as on Bioshift, offered one option for each number up to the
+  counters on the source. From 63 counters the list no longer fit the `Small`
+  layout, and `Large` listed every number however many there were, so billions
+  of counters meant billions of options. It now offers the numbers as a large X
+  is offered. Guard: the test `moved_counters.rs`; no type stops another choice
+  from listing every number up to a game quantity.
+
 - **Damage from several sources was several life losses.** Rakdos Charm's third
   mode with two creatures put two +1/+1 counters on Vampire Scrivener. Each
   source's noncombat damage was matched as a life loss of its own, though the
