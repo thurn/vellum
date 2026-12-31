@@ -43,7 +43,7 @@ pub mod scenarios {
         &[
             Scenario::new("Staff of the Ages lets a player with a Desert block desertwalk")
                 .interaction(&[Card::Desert, Card::StaffOfTheAges])
-    .battlefield(P0, &[NOMADS])
+                .battlefield(P0, &[NOMADS])
                 .battlefield(P1, &[Card::Desert, Card::StaffOfTheAges, Prop::Vanilla])
                 .actions(&[
                     ME.attacks_with(NOMADS),
