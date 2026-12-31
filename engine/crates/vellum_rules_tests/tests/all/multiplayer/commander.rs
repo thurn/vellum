@@ -15,9 +15,9 @@ use crate::facade::{
     Profile, Replay, Scratch, State, Step, TurnStep, apply, continuous::layers, next,
 };
 use crate::{COMMANDER_FORMAT, LAND, SPELL_A};
+use vellum_card::phrases::{PUT_YOUR_COMMANDER_INTO_YOUR_HAND, tap_and_sacrifice};
 use vellum_card::{SheetId, StickerId, Words};
 use vellum_kernel::CardId as _;
-use vellum_card::phrases::{PUT_YOUR_COMMANDER_INTO_YOUR_HAND, tap_and_sacrifice};
 
 /// A legendary creature costing {1}{W}, which the test lands pay for.
 static COMMANDER: CardDef = vellum_card::card(
@@ -632,8 +632,13 @@ fn a_merged_commander_parts_from_its_other_cards() {
                 .unwrap();
             let sticker = StickerId { sheet: 0, slot: 3 };
             let stickered = s.object_ref(onto);
-            s.put_sticker(<Large as crate::facade::Layout>::Card::FIRST, stickered, sticker, 0)
-                .unwrap();
+            s.put_sticker(
+                <Large as crate::facade::Layout>::Card::FIRST,
+                stickered,
+                sticker,
+                0,
+            )
+            .unwrap();
             // Only the watcher of the commander's owner sees it, once, though the permanent's own
             // card may have gone elsewhere.
             from_library(&t, &mut s, me, WATCHER.name, Zone::Battlefield);
@@ -649,7 +654,11 @@ fn a_merged_commander_parts_from_its_other_cards() {
             assert_eq!(s.object(commander_card).zone(), Zone::Command);
             assert_eq!(s.object(non_commander).zone(), to, "{to:?}");
             let on = |slot| s.stickers(slot).iter().map(|p| p.id).collect::<Vec<_>>();
-            assert_eq!(on(commander_card), [sticker], "{to:?}, on top: {commander_on_top}");
+            assert_eq!(
+                on(commander_card),
+                [sticker],
+                "{to:?}, on top: {commander_on_top}"
+            );
             assert_eq!(on(non_commander), []);
             assert_eq!(s.sticker_split(), None);
             s.check_invariants(&t).unwrap();
