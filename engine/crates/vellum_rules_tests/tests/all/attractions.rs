@@ -7,7 +7,7 @@ mod visits;
 use self::visits::{D_SIX, LISTENER, ROLLER, SAGA, TAPPER, TARGET};
 use crate::LAND;
 use crate::facade::card::{
-    Ability, CardDef, Face, FaceIx, ManaCost, Players, Purpose, Replacement, Subject, Subtype,
+    Ability, CardDef, Effect, Face, FaceIx, ManaCost, Players, Purpose, Replacement, Subject, Subtype,
     SubtypeWords, Subtypes, Trigger, TriggerEvent, Types,
 };
 use crate::facade::filter::Filter;
@@ -21,7 +21,9 @@ use crate::facade::{
     Observation, Opt, Profile, Replay, Scratch, Small, State, Step, apply, bitboard::Bitboard,
     next,
 };
-use vellum_card::effect::build::{destroy, draw, gain_life, open_attractions, permanents, you};
+use vellum_card::effect::build::{
+    destroy, draw, gain_life, may, open_attractions, permanents, sequence, you,
+};
 use vellum_card::{
     AttractionCard, AttractionPrint, Lights, Supplement, phrases::visit as visit_ability,
 };
@@ -63,6 +65,22 @@ static OPENER: CardDef = vellum_card::card(
         ..Face::EMPTY
     }],
 );
+
+/// "Open an Attraction. You may draw a card."
+static OPEN_AND_ASK: CardDef = vellum_card::card(
+    "Test Open and Ask",
+    &[Face {
+        types: Types::SORCERY,
+        cost: ManaCost::new(0, [0; 6]),
+        abilities: &[Ability::spell().effect(&OPEN_THEN_DRAW)],
+        has_mana_cost: true,
+        ..Face::EMPTY
+    }],
+);
+static OPEN_THEN_DRAW: Effect = sequence(&[
+    open_attractions(Players::You, 1),
+    may(you(), &draw(you(), 1)),
+]);
 
 /// "Whenever you open an Attraction, you gain 10 life. Whenever an artifact dies, you gain 100
 /// life."
@@ -145,8 +163,21 @@ const fn printing(name: &'static str, number: &'static str, lights: u8) -> Attra
 }
 
 static CARDS: CardTable = CardTable::new(&[
-    &LAND, &BOOTH, &WHEEL, &OPENER, &WATCHER, &REST, &GATE, &WRECK, &LISTENER, &ROLLER, &D_SIX,
-    &SAGA, &TAPPER, &TARGET,
+    &LAND,
+    &BOOTH,
+    &WHEEL,
+    &OPENER,
+    &WATCHER,
+    &REST,
+    &GATE,
+    &WRECK,
+    &LISTENER,
+    &ROLLER,
+    &D_SIX,
+    &SAGA,
+    &TAPPER,
+    &TARGET,
+    &OPEN_AND_ASK,
 ])
 .with_attractions(CATALOG);
 
@@ -163,6 +194,7 @@ const LIBRARY: &Decklist = &[
     (1, "Test Saga"),
     (1, "Test Tapper"),
     (4, "Test Target"),
+    (1, "Test Open and Ask"),
 ];
 
 /// A table whose first player brings `prints` and nobody else brings any.
@@ -494,4 +526,33 @@ fn a_restarted_game_and_a_subgame_shuffle_the_deck_again() {
     assert_eq!(s.attraction_deck(Seat::P0).len(), 3);
     assert!(s.junkyard(Seat::P0).is_empty());
     s.check_invariants(&t).unwrap();
+}
+
+#[test]
+fn a_question_after_an_opening_keeps_the_opened_attraction_known() {
+    let (t, mut s) = game(&[SIX, TWO, BOTH, SIX, TWO, BOTH, SIX, TWO]);
+    let top = s.attraction_deck(Seat::P0)[0];
+    let spell = give(&t, &mut s, OPEN_AND_ASK.name, Zone::Hand);
+    cast_card(&t, &mut s, spell);
+    let asked = loop {
+        let d = decide(&t, &mut s);
+        assert!(!s.stack().is_empty(), "the spell asked its question");
+        if d.kind != DecisionKind::Priority {
+            break d;
+        }
+        apply(&mut s, &t, &mut Scratch::new(), &mut Replay, Choice(0));
+    };
+    s.check_invariants(&t).unwrap();
+    let opened = s.definition_name(&t, top);
+    let print = |s: &State<Large>| t.attraction_print::<LargeCardIx>(s.copiable(top).record(&t).0);
+    let mut rng = SplitMix64::new(3);
+    for viewer in [Seat::P0, Seat::P1] {
+        for _ in 0..8 {
+            let mut dealt = Observation::new(&s, viewer).determinize(&t, &mut rng);
+            assert_eq!(dealt.definition_name(&t, top), opened);
+            assert_eq!(print(&dealt), print(&s));
+            let again = decide(&t, &mut dealt);
+            assert_eq!((again.kind, again.len()), (asked.kind, asked.len()));
+        }
+    }
 }
