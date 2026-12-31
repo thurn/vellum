@@ -49,6 +49,7 @@ pub mod scenarios {
         // Autumn gives the legendary creature exploit, and it sacrifices itself: one exploit,
         // so one counter.
         Scenario::new("Colonel Autumn triggers once when a creature exploits itself")
+            .interaction(&[HUNDING])
             .battlefield(
                 P0,
                 &[
