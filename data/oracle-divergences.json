@@ -26080,7 +26080,7 @@
       "applies in layer 4, before an ability-removing effect applies in layer ",
       "6, so the creature keeps the types."
     ],
-    "code": "forge-gui/res/cardsfolder/m/merfolk_trickster.txt",
+    "code": "forge-gui/res/cardsfolder/m/merfolk_trickster.txt#SVar:DBAnimate",
     "cr": [
       "CR 702.73a (https://yawgatog.com/resources/magic-rules/#R70273a): ",
       "\"Changeling is a characteristic-defining ability. “Changeling” means ",
