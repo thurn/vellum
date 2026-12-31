@@ -5188,6 +5188,11 @@
     },
     {
       "kind": "not-seen",
+      "name": "A permanent cast as though it had flash",
+      "rule": "A permanent that is sacrificed at the next cleanup step because its spell was cast at a time a sorcery couldn't have been cast carries no mark of it. While it waits, its inspector says \"Sacrificed at the next cleanup step\"; cast when a sorcery could have been, it says nothing. The sacrifice is a triggered ability on the stack like any other, and the next turn's banner comes after it."
+    },
+    {
+      "kind": "not-seen",
       "name": "A permanent changing sides",
       "rule": "It flies across the battlefield to its new controller's row.",
       "arena": {

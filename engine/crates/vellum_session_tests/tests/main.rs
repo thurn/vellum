@@ -3,6 +3,7 @@
 //! card (about 55 MB), so 39 of them made each rules change relink 39 binaries, and on macOS
 //! each newly linked binary waits for the system's malware scan on its first launch.
 
+mod cleanup_sacrifice;
 mod common;
 
 /// The folder of the frozen saves, opened through the helper so that the saves are inputs of

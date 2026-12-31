@@ -56,6 +56,12 @@ fn add_designations(input: &CardInputs<'_>, lines: &mut Vec<String>) {
     );
     lines.extend(sector_line(object, words));
     lines.extend(pile_lines(object, words));
+    lines.extend(
+        (object
+            .designations
+            .contains(&DesignationView::SacrificedAtCleanup))
+        .then(|| words.format(&Msg::hud_inspector_sacrificed_at_cleanup())),
+    );
     lines.extend(input.common.iter().map(|msg| words.format(msg)));
     if let Some(mask) = object.changed_colors() {
         lines.push(words.format(&colors::current(mask)));
