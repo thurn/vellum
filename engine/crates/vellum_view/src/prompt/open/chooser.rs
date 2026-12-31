@@ -156,6 +156,27 @@ pub(super) fn show_modes<L: Layout>(
     };
 }
 
+/// The chooser's entry for an option the decision has words for.
+fn labelled_option<L: Layout>(
+    t: &GameTable,
+    obs: Observation<'_, L>,
+    d: &Decision<L>,
+    (index, option): (u16, Opt<L>),
+    label: Msg,
+) -> ModeOption {
+    let (token_printing, face_down) = crate::protocol::returned_face(t, obs, d, option);
+    ModeOption {
+        label,
+        candidate: Some(index),
+        additional_cost: None,
+        name: None,
+        pawprints: None,
+        token_printing,
+        face_down,
+        player: crate::protocol::direction_player(t, obs, option),
+    }
+}
+
 /// A choice of instructions, rooms, costs or other alternatives uses the modal chooser.
 pub(super) fn show_choices<L: Layout>(
     view: &mut PromptView,
@@ -182,17 +203,7 @@ pub(super) fn show_choices<L: Layout>(
             let index = u16::try_from(i).ok()?;
             let option = d.candidates.option(Choice(index))?;
             if let Some(label) = crate::protocol::choice_label(t, obs, d, option) {
-                let (token_printing, face_down) = crate::protocol::returned_face(t, obs, d, option);
-                return Some(ModeOption {
-                    label,
-                    candidate: Some(index),
-                    additional_cost: None,
-                    name: None,
-                    pawprints: None,
-                    token_printing,
-                    face_down,
-                    player: crate::protocol::direction_player(t, obs, option),
-                });
+                return Some(labelled_option(t, obs, d, (index, option), label));
             }
             let Opt::Number(room) = option else {
                 return None;

@@ -251,11 +251,19 @@ pub struct Objects {
     /// Triggered "you may ... target ..." ability: Decline picks a legal target to put the
     /// ability on the stack and records `No` for its resolution `May`.
     may_target: bool,
-    /// The objects the question is about are the picks made before this one, which are marked
-    /// as picked.
-    marks_earlier: bool,
+    /// Whether the objects the question is about are picks made before this one.
+    about_earlier: AboutEarlier,
     /// The buttons of the candidates with no card to click (`departed.rs`).
     elsewhere: Vec<PromptButton>,
+}
+
+/// What the objects a pick's question is about are, where the pick marks them.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum AboutEarlier {
+    /// Earlier picks, which are marked as picked.
+    Picks,
+    /// Anything else.
+    Other,
 }
 
 /// What a pick's run opens with, before the picks of its objects.
@@ -599,7 +607,7 @@ impl Objects {
                 mark: Mark::Selected,
             }));
         }
-        if self.marks_earlier {
+        if self.about_earlier == AboutEarlier::Picks {
             // One that can be picked again is marked as picked too: nothing else tells it from
             // its twin.
             let earlier: Vec<Subject> = view.about.iter().map(|&slot| card(slot)).collect();

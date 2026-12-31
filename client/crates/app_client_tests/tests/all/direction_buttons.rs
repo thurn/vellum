@@ -98,7 +98,7 @@ fn a_focused_direction_highlights_the_orb_it_names() {
 }
 
 #[test]
-fn a_focused_direction_rings_the_badge_it_names_on_a_phone() {
+fn a_focused_direction_rings_the_badge_it_names_in_a_narrow_window() {
     let mut client = asked((393.0, 759.0));
     // A panel keeps its border's color where other records keep their part of a texture.
     let borders = |draw: &Draw| draw.uv == color::CYAN.map(u16::from);
