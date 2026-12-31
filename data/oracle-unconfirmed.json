@@ -4621,5 +4621,52 @@
       "effects, and effects that say an object can't have an ability are ",
       "applied.\""
     ]
+  },
+  {
+    "oracle": "forge",
+    "card": "Eldrazi Mimic",
+    "scenario": [
+      "Eldrazi Mimic takes the power and toughness of a colorless creature"
+    ],
+    "kind": "unproven",
+    "reason": [
+      "Forge has the Mimic at 2/1 in the next turn after the may trigger is ",
+      "accepted, where XMage agrees with Vellum at 4/4. Whether Forge's ",
+      "harness passes the turn or misses the answer is not known."
+    ],
+    "cr": [
+      "CR 603.5 (https://yawgatog.com/resources/magic-rules/#R6035): \"Some ",
+      "triggered abilities' effects are optional (they contain 'may,' as in ",
+      "'At the beginning of your upkeep, you may draw a card'). These ",
+      "abilities go on the stack when they trigger, regardless of whether ",
+      "their controller intends to exercise the ability's option or not. The ",
+      "choice is made when the ability resolves. Likewise, triggered ",
+      "abilities that have an effect 'unless' something is true or a player ",
+      "chooses to do something will go on the stack normally; the 'unless' ",
+      "part of the ability is dealt with when the ability resolves.\""
+    ]
+  },
+  {
+    "oracle": "forge",
+    "card": "Mimic Vat",
+    "scenario": [
+      "A Clone that dies as a copy is exiled with Mimic Vat as a Clone"
+    ],
+    "kind": "unproven",
+    "reason": [
+      "Forge never asks whether to exile the card (Vellum's move choice), so ",
+      "the harness cannot give the answer. XMage agrees with Vellum."
+    ],
+    "cr": [
+      "CR 603.5 (https://yawgatog.com/resources/magic-rules/#R6035): \"Some ",
+      "triggered abilities' effects are optional (they contain 'may,' as in ",
+      "'At the beginning of your upkeep, you may draw a card'). These ",
+      "abilities go on the stack when they trigger, regardless of whether ",
+      "their controller intends to exercise the ability's option or not. The ",
+      "choice is made when the ability resolves. Likewise, triggered ",
+      "abilities that have an effect 'unless' something is true or a player ",
+      "chooses to do something will go on the stack normally; the 'unless' ",
+      "part of the ability is dealt with when the ability resolves.\""
+    ]
   }
 ]

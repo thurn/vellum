@@ -32,3 +32,29 @@ pub static CARD: CardDef = Printed::FeldonOfTheThirdPath
     .wordings(&[Wording::of(0).refers(&[(0, Reference::It)])])
     .excepts(&[CopyException(&[CopyChange::AddCardTypes(Types::ARTIFACT)])])
     .card();
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    const FELDON: &str = Card::FeldonOfTheThirdPath;
+    const LION: &str = Prop::Vanilla;
+    const MOUNTAIN: &str = Card::Mountain;
+
+    pub const SCENARIOS: &[Scenario] = &[Scenario::new(
+        "Feldon's token copy of a creature card in a graveyard can attack at once",
+    )
+    .battlefield(P0, &[FELDON, MOUNTAIN, MOUNTAIN, MOUNTAIN])
+    .graveyard(P0, &[LION])
+    .actions(&[
+        ME.activates(FELDON, 0),
+        Resolve,
+        ME.controls(LION, 1),
+        ME.has(Zone::Graveyard, LION, 1),
+        advance_to(1, TurnStep::BeginningOfCombat),
+        ME.passes(),
+        ME.attacks_with(LION),
+        advance_to(1, TurnStep::PostcombatMain),
+        THEM.life(18),
+    ])];
+}

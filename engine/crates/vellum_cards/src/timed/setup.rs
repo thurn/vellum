@@ -133,22 +133,11 @@ pub(super) fn scenario(
     record: &Record,
 ) -> Result<(Scenario, Vec<Used>), String> {
     let mut used = Vec::new();
-    let early = |turn: u16, step: TurnStep| turn == 1 && step < TurnStep::PrecombatMain;
-    let from_upkeep = record.actions.iter().any(|a| early(a.turn, a.step))
-        || record
-            .checks
-            .iter()
-            .any(|c| c.at.is_some_and(|at| early(at.turn, at.step)));
     let name: &'static str = Box::leak(record.id.clone().into_boxed_str());
-    let mut scenario = Scenario::new(name).at(
-        1,
-        Seat::P0,
-        if from_upkeep {
-            TurnStep::Upkeep
-        } else {
-            TurnStep::PrecombatMain
-        },
-    );
+    // `XMage` starts a test as the first turn begins, so an ability that triggers at the first
+    // main phase triggers in the test. A scenario starts in a step that has already begun, so
+    // nothing triggers in that turn's upkeep.
+    let mut scenario = Scenario::new(name).at(1, Seat::P0, TurnStep::Upkeep);
     if !(2..=4).contains(&record.seats) {
         return Err(format!("{} seats", record.seats));
     }

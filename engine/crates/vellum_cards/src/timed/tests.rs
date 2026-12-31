@@ -358,3 +358,21 @@ fn a_pair_of_load_bearing_cards_is_new_when_no_scenario_names_both() {
         assert_eq!(report.new_pair, new, "{report:#?}");
     }
 }
+
+#[test]
+fn saying_that_a_copy_gets_new_targets_leaves_nothing_unused() {
+    let actions = [cast("Lightning Bolt", &json!({"player": "B"}))];
+    let checks = [
+        json!({"check": "life", "player": "A", "value": 17}),
+        json!({"check": "life", "player": "B", "value": 17}),
+    ];
+    let mut record = record(&["Lightning Bolt"], &actions, &checks);
+    record["setup"]
+        .as_array_mut()
+        .expect("the setup")
+        .push(json!(
+            {"player": "A", "zone": "battlefield", "card": "Hive Mind", "count": 1, "tapped": false}
+        ));
+    record["answers"] = json!({"B": {"choices": [true], "targets": [{"player": "A"}]}});
+    agrees(record);
+}

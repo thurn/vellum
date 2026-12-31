@@ -1,6 +1,7 @@
 //! The test's queues of answers, targets, attacks and blocks, and how each decision takes one.
 //! Nothing here invents an answer: a decision takes what the test says, or its only candidate.
 
+use vellum_card::Purpose;
 use vellum_engine::{Decision, DecisionKind, Seat, Small};
 use vellum_scenario::{Action, Live, Pick};
 
@@ -314,10 +315,18 @@ impl Answers {
                 })
             }
             DecisionKind::Mode => self.mode(seat, picks, offers),
-            DecisionKind::Target => self
-                .take_aim(seat, picks)
-                .or_else(|| take(&mut self.player(seat).targets, picks))
-                .or_else(|| take(&mut self.player(seat).choices, picks)),
+            DecisionKind::Target => {
+                // `XMage` asks whether to choose new targets before it asks for them.
+                if d.prompt.purpose == Purpose::Retarget {
+                    let choices = &mut self.player(seat).choices;
+                    if head_flag(choices) == Some(true) {
+                        choices.remove(0);
+                    }
+                }
+                self.take_aim(seat, picks)
+                    .or_else(|| take(&mut self.player(seat).targets, picks))
+                    .or_else(|| take(&mut self.player(seat).choices, picks))
+            }
             _ => self.choice(seat, picks),
         }
     }

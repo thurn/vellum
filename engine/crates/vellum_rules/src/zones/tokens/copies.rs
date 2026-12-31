@@ -255,8 +255,9 @@ fn collect_non_battlefield_and_moved<L: Layout>(
         copy(row.copiable, count, row.inherited, None)?;
     }
     // The cards an instruction before moved (see CR 400.7j), cards exiled with this object
-    // (see CR 607.2a), cards exiled by the ability's cost (see CR 608.2k), and matching cards in
-    // exile.
+    // (see CR 607.2a), cards exiled by the ability's cost (see CR 608.2k), matching cards in
+    // exile, and targeted cards in a graveyard or in exile (see CR 707.2): "When copying an
+    // object, the copy acquires the copiable values of the original object’s characteristics".
     if matches!(
         of,
         Objects::Those
@@ -273,7 +274,7 @@ fn collect_non_battlefield_and_moved<L: Layout>(
         let cards = (run.scene().objects(of)).filter(|slot| {
             let zone = run.state().object(slot).zone();
             if matches!(of, Objects::Target(_)) {
-                zone == Zone::Exile
+                matches!(zone, Zone::Exile | Zone::Graveyard)
             } else {
                 zone != Zone::Battlefield
             }

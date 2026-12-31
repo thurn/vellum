@@ -1,0 +1,807 @@
+{
+  "cards/copy/AbsorbingManTest.java::testAbsorbingManCopiesEnchantment": {
+    "hash": "1b11a1c8d370",
+    "scenario": [
+      "A creature that copies an enchantment has its ability as a creature"
+    ]
+  },
+  "cards/copy/AlteredEgoTest.java::copyXCreature": {
+    "hash": "e2f44b82fbd6",
+    "harness": "XMage asks to order two effects that each add +1/+1 counters; the order changes nothing and Vellum does not ask."
+  },
+  "cards/copy/AlteredEgoTest.java::testAddingTheCounters": {
+    "hash": "d19326abc7c1",
+    "passes": true
+  },
+  "cards/copy/AlteredEgoTest.java::testNoCreatureToCopyAvailable": {
+    "hash": "0d6b4230be07",
+    "harness": "XMage asks whether to copy with no creature to copy; Vellum asks nothing (CR 608.2d)."
+  },
+  "cards/copy/ArtisanOfFormsTest.java::testCopyTriggeredByCracklingCounterpart": {
+    "hash": "971521de93de",
+    "unsupported": "unsupported: loop"
+  },
+  "cards/copy/ArtisanOfFormsTest.java::testCopyTriggeredByPopulate": {
+    "hash": "4cb427419b0e",
+    "unsupported": "unsupported: loop"
+  },
+  "cards/copy/CantBeCopiedTest.java::test_NormalSpell_CanBeCopied": {
+    "hash": "8531bdfc3a4b",
+    "passes": true
+  },
+  "cards/copy/CantBeCopiedTest.java::test_SeeDouble_CantBeCopied": {
+    "hash": "30624ec1ca2c",
+    "harness": "Only one mode of See Double has a legal target, so Vellum does not ask for the mode (CR 601.2b)."
+  },
+  "cards/copy/CleverImpersonatorTest.java::dawnsReflectionCopiedByImpersonator": {
+    "hash": "4bad014d4d56",
+    "unsupported": "unanswered: ChooseObject"
+  },
+  "cards/copy/CleverImpersonatorTest.java::testCopyCreatureOfFlipPlaneswalker": {
+    "hash": "3571a262b1bb",
+    "unsupported": "unsupported: copy mark"
+  },
+  "cards/copy/CleverImpersonatorTest.java::testCopyGildedDrake": {
+    "hash": "389bbb75ebe0",
+    "passes": true
+  },
+  "cards/copy/CleverImpersonatorTest.java::testCopyPlaneswalker": {
+    "hash": "d2b7b32ce26e",
+    "unsupported": "unknown card Liliana, Defiant Necromancer"
+  },
+  "cards/copy/CleverImpersonatorTest.java::testCopyPlaneswalkerFromGraveyard": {
+    "hash": "2825e8c69a5f",
+    "unsupported": "unknown card Liliana, Defiant Necromancer"
+  },
+  "cards/copy/CleverImpersonatorTest.java::testKindredDiscovery": {
+    "hash": "b95a94817113",
+    "scenario": [
+      "A copy of an enchantment makes its own choice as it enters"
+    ]
+  },
+  "cards/copy/CloneTest.java::testAdaptiveAutomaton": {
+    "hash": "b4b61a8b7e6a",
+    "unsupported": "unsupported: local variable, call Assert.assertTrue, call Assert.assertFalse"
+  },
+  "cards/copy/CloneTest.java::testCard3": {
+    "hash": "a1cab3768543",
+    "unsupported": "unanswered: ChooseUpTo"
+  },
+  "cards/copy/CloneTest.java::testCloneAndVesuvanDoppelganger": {
+    "hash": "1b82d6fa523f",
+    "unsupported": "unsupported: loop, call Assert.assertTrue"
+  },
+  "cards/copy/CloneTest.java::testCloneSacrifice": {
+    "hash": "d646e1efc127",
+    "unsupported": "unanswered: ChooseUpTo"
+  },
+  "cards/copy/CloneTest.java::testCloneTriggered": {
+    "hash": "84915836e30c",
+    "unsupported": "unanswered: ChooseUpTo"
+  },
+  "cards/copy/CloneTest.java::testCloningFaceDownCreature": {
+    "hash": "1567dc810288",
+    "unsupported": "unsupported: unresolved value"
+  },
+  "cards/copy/CloneTest.java::testCopyNightmare": {
+    "hash": "fbf10e50fd3f",
+    "unsupported": "unsupported: local variable, call filter.add, branch, call Logger.getLogger, loop"
+  },
+  "cards/copy/CopyCreatureCardToTokenImplTest.java::testFaerieArtisans": {
+    "hash": "8a330e32bee4",
+    "scenario": [
+      "A creature keeps its sacrifice ability beside its token copy"
+    ]
+  },
+  "cards/copy/CopyCreatureCardToTokenImplTest.java::testTokenCopyTransformedHasSecondFaceWithModifications": {
+    "hash": "a17dd778e876",
+    "unsupported": "unsupported: local variable, unresolved value"
+  },
+  "cards/copy/CopyCreatureCardToTokenImplTest.java::testTokenTriggeresETBEffect": {
+    "hash": "28d3b288917b",
+    "unsupported": "unsupported: ignored by XMage"
+  },
+  "cards/copy/CopyEnchantmentTest.java::copyAuraEnchantment": {
+    "hash": "d5a4e4510dae",
+    "scenario": [
+      "A copy of an Aura attaches to a creature its controller chooses"
+    ]
+  },
+  "cards/copy/CopyEnchantmentTest.java::copyNonAuraEnchantment": {
+    "hash": "aaa8caa36bce",
+    "scenario": [
+      "A copy of an opponent's Crucible of Fire raises its controller's Dragon"
+    ]
+  },
+  "cards/copy/CopyEnchantmentTest.java::copySagaLandTest": {
+    "hash": "a1f848fb92ab",
+    "scenario": [
+      "A land that copies a Saga card in a graveyard starts its chapters"
+    ]
+  },
+  "cards/copy/CopyPermanentSpellTest.java::testAuraToken": {
+    "hash": "d3a14df01925",
+    "unsupported": "unsupported: helper method"
+  },
+  "cards/copy/CopyPermanentSpellTest.java::testAuraTokenRedirect": {
+    "hash": "18009d4b8d68",
+    "unsupported": "unsupported: helper method"
+  },
+  "cards/copy/CopyPermanentSpellTest.java::testBestow": {
+    "hash": "5d4fd1609362",
+    "unsupported": "unsupported: helper method"
+  },
+  "cards/copy/CopyPermanentSpellTest.java::testBestowFallOff": {
+    "hash": "db2b6f8359fe",
+    "unsupported": "unsupported: ignored by XMage, helper method"
+  },
+  "cards/copy/CopyPermanentSpellTest.java::testBestowIllegalTarget": {
+    "hash": "08660f9aa9d7",
+    "unsupported": "unsupported: ignored by XMage, helper method"
+  },
+  "cards/copy/CopyPermanentSpellTest.java::testBestowRedirect": {
+    "hash": "ba7599c6c276",
+    "unsupported": "unsupported: helper method"
+  },
+  "cards/copy/CopyPermanentSpellTest.java::testBestowRedirectFallOff": {
+    "hash": "9dc4fb2c907c",
+    "unsupported": "unsupported: ignored by XMage, helper method"
+  },
+  "cards/copy/CopyPermanentSpellTest.java::testKickerReplacement": {
+    "hash": "14c8a111a4c7",
+    "unsupported": "unsupported: helper method, comparison scope"
+  },
+  "cards/copy/CopyPermanentSpellTest.java::testKickerTrigger": {
+    "hash": "93fd233cb4b6",
+    "unsupported": "unsupported: helper method"
+  },
+  "cards/copy/CopyPermanentSpellTest.java::testSimpleToken": {
+    "hash": "e1e9225a013e",
+    "unsupported": "unsupported: helper method"
+  },
+  "cards/copy/CopyPermanentSpellTest.java::testSurgeTrigger": {
+    "hash": "7233e702461d",
+    "unsupported": "unsupported: helper method, comparison scope"
+  },
+  "cards/copy/CopySpellTest.java::BonecrusherGiantChangeTargets_BoneTargetBoth": {
+    "hash": "0227d27077e2",
+    "unsupported": "unanswered: TriggerOrder"
+  },
+  "cards/copy/CopySpellTest.java::BonecrusherGiantChangeTargets_BoneTargetFirst": {
+    "hash": "d1c11b25ce3c",
+    "unsupported": "unanswered: TriggerOrder"
+  },
+  "cards/copy/CopySpellTest.java::BonecrusherGiantChangeTargets_BoneTargetSecond": {
+    "hash": "2bef108e7d8b",
+    "passes": true
+  },
+  "cards/copy/CopySpellTest.java::ZadaHedronGrinderAndSplicedSpell": {
+    "hash": "d8c71e4b6019",
+    "scenario": [
+      "Each copy that Zada makes has the text spliced onto the spell"
+    ]
+  },
+  "cards/copy/CopySpellTest.java::ZadaHedronGrinderBoost": {
+    "hash": "5940b69c3d71",
+    "passes": true
+  },
+  "cards/copy/CopySpellTest.java::ZadaHedronGrinderBoostWithCharm": {
+    "hash": "be74d416805d",
+    "unsupported": "unsupported: mode target"
+  },
+  "cards/copy/CopySpellTest.java::copyChainOfVapor": {
+    "hash": "160cd7a5860d",
+    "unsupported": "unanswered: ChooseUpTo"
+  },
+  "cards/copy/CopySpellTest.java::copySpellWithKicker": {
+    "hash": "cd4aa56d6341",
+    "scenario": [
+      "A copy of a kicked creature spell is kicked for the same X"
+    ]
+  },
+  "cards/copy/CopySpellTest.java::testAbilityCantBeCopied": {
+    "hash": "040ab5e1342a",
+    "unsupported": "unsupported: custom card"
+  },
+  "cards/copy/CopySpellTest.java::testCopyOnStack": {
+    "hash": "601b87525c2e",
+    "unsupported": "unknown card Wizard Token"
+  },
+  "cards/copy/CopySpellTest.java::testCurseOfEchoes": {
+    "hash": "93689b2b0a17",
+    "scenario": [
+      "The player who is not cursed copies the spell and aims it back"
+    ]
+  },
+  "cards/copy/CopySpellTest.java::testOnlyCopyFizzles": {
+    "hash": "04b3ac9d1571",
+    "unsupported": "unsupported: stack clause"
+  },
+  "cards/copy/CopySpellTest.java::testSevinnesReclamation": {
+    "hash": "3884ededae39",
+    "unsupported": "unmatched_ability: Flashback"
+  },
+  "cards/copy/CopySpellTest.java::test_AllowsMultipleInstancesOfGainedTriggers": {
+    "hash": "ee5a1f58e10f",
+    "unsupported": "unanswered: CastOffer"
+  },
+  "cards/copy/CopySpellTest.java::test_CopiedSpellsAndX_1": {
+    "hash": "41460f8a337a",
+    "unsupported": "unanswered: Target"
+  },
+  "cards/copy/CopySpellTest.java::test_CopiedSpellsETBCounters": {
+    "hash": "06e11d17f1bc",
+    "unsupported": "unsupported: lambda, call Assert.assertEquals"
+  },
+  "cards/copy/CopySpellTest.java::test_CopiedSpellsMustUseIndependentCards": {
+    "hash": "18c52bb32dd2",
+    "unsupported": "unsupported: call checkStackObject"
+  },
+  "cards/copy/CopySpellTest.java::test_CopyApocalypseHydra": {
+    "hash": "e04bb9510e2c",
+    "unsupported": "unmatched_ability: <i>Psychic"
+  },
+  "cards/copy/CopySpellTest.java::test_CopyHydradoodle": {
+    "hash": "4468b19372f0",
+    "unsupported": "unsupported: call setDieRollResult"
+  },
+  "cards/copy/CopySpellTest.java::test_CopyNeverwinterHydra": {
+    "hash": "31c44ae2e3c0",
+    "unsupported": "unsupported: call setDieRollResult"
+  },
+  "cards/copy/CopySpellTest.java::test_LKI": {
+    "hash": "ee6486602599",
+    "unsupported": "unsupported: check of another player's permanents, call checkStackObject, copy mark"
+  },
+  "cards/copy/CopySpellTest.java::test_SimpleCopy_AdventureCard": {
+    "hash": "03caacad2a87",
+    "unsupported": "unsupported: local variable, helper method, call Assert.assertNotEquals, call Assert.assertEquals"
+  },
+  "cards/copy/CopySpellTest.java::test_SimpleCopy_Card": {
+    "hash": "af4a22b90a0c",
+    "unsupported": "unsupported: local variable, helper method, call Assert.assertNotEquals, call Assert.assertEquals"
+  },
+  "cards/copy/CopySpellTest.java::test_SimpleCopy_MDFC": {
+    "hash": "46c844032dff",
+    "unsupported": "unsupported: local variable, helper method, call Assert.assertNotEquals, call Assert.assertEquals"
+  },
+  "cards/copy/CopySpellTest.java::test_SimpleCopy_SplitCard": {
+    "hash": "04b013ec2220",
+    "unsupported": "unsupported: local variable, helper method, call Assert.assertNotEquals, call Assert.assertEquals"
+  },
+  "cards/copy/CostTagCopyCloneTests.java::ETBXClone": {
+    "hash": "171a6e6d3d89",
+    "unsupported": "unknown card Astartes Warrior Token"
+  },
+  "cards/copy/CostTagCopyCloneTests.java::ETBXCopy": {
+    "hash": "4ec9d8f59009",
+    "unsupported": "unsupported: assert before execute"
+  },
+  "cards/copy/CostTagCopyCloneTests.java::KickerETBCountersClone": {
+    "hash": "2b9da47a9dac",
+    "scenario": [
+      "A copy of a kicked creature was not kicked"
+    ]
+  },
+  "cards/copy/CostTagCopyCloneTests.java::XCountersCopyClone": {
+    "hash": "5ffa837c22a8",
+    "scenario": [
+      "A copy of a permanent spell keeps its X, and a copy of the permanent has none"
+    ]
+  },
+  "cards/copy/CryptoplasmTest.java::testDamageLifelink": {
+    "hash": "ee0eb4c007c7",
+    "unsupported": "unsupported: alias"
+  },
+  "cards/copy/CryptoplasmTest.java::testFollowedFootsteps": {
+    "hash": "a72ab9f3a080",
+    "unsupported": "unsupported: copy mark"
+  },
+  "cards/copy/CryptoplasmTest.java::testTransform": {
+    "hash": "be8adc5a27f5",
+    "harness": "A scenario starts in a step that has begun, so the first turn upkeep triggers nothing (CR 503.1a)."
+  },
+  "cards/copy/CryptoplasmTest.java::testTransformMultipleTime": {
+    "hash": "9b3bd34cd229",
+    "harness": "A scenario starts in a step that has begun, so the first turn upkeep triggers nothing (CR 503.1a)."
+  },
+  "cards/copy/DeceiverOfFormTest.java::testCopyEndsEndOfTurn": {
+    "hash": "a18eb8d0d7a0",
+    "unsupported": "unsupported: comparison scope"
+  },
+  "cards/copy/DinosaurHeaddressTest.java::appliesCopyEffectWhenTransformed": {
+    "hash": "d2043b41e480",
+    "unsupported": "unsupported: call after execute, second execute"
+  },
+  "cards/copy/DinosaurHeaddressTest.java::doesNotApplyCopyEffectWhenNotTransformed": {
+    "hash": "dd53b55cfcb2",
+    "scenario": [
+      "Equipping the front face of the Pick-Axe copies nothing"
+    ]
+  },
+  "cards/copy/EldraziMimicTest.java::testCopyIfPermanentIsGone": {
+    "hash": "13baa2008fc1",
+    "unsupported": "unanswered: YesNo"
+  },
+  "cards/copy/EldraziMimicTest.java::testNormalCopy": {
+    "hash": "3b9a496a6485",
+    "scenario": [
+      "Eldrazi Mimic takes the power and toughness of a colorless creature"
+    ]
+  },
+  "cards/copy/EssenceOfTheWildCopyTest.java::testCopyFromTheCopy": {
+    "hash": "fbc1c6a74e88",
+    "unsupported": "unsupported: copy mark, comparison scope"
+  },
+  "cards/copy/EssenceOfTheWildCopyTest.java::test_CopyCreature": {
+    "hash": "f23587e8621c",
+    "unsupported": "unsupported: helper method, call Assert.assertEquals"
+  },
+  "cards/copy/EssenceOfTheWildCopyTest.java::test_CopyCreatureByCopied": {
+    "hash": "674f0703a2f1",
+    "unsupported": "unsupported: ignored by XMage, helper method, call Assert.assertFalse, call Assert.assertEquals"
+  },
+  "cards/copy/EssenceOfTheWildCopyTest.java::test_CopyCreatureWithContinuousEffect": {
+    "hash": "400ba0b01ee4",
+    "unsupported": "unsupported: helper method, call Assert.assertEquals"
+  },
+  "cards/copy/EssenceOfTheWildCopyTest.java::test_CopyManyTokens": {
+    "hash": "cdd9eea8b76a",
+    "unsupported": "unsupported: ignored by XMage, local variable, helper method, lambda, call Assert.assertEquals"
+  },
+  "cards/copy/EssenceOfTheWildTest.java::test_CopyCreature": {
+    "hash": "f23587e8621c",
+    "unsupported": "unsupported: helper method, call Assert.assertEquals"
+  },
+  "cards/copy/EssenceOfTheWildTest.java::test_CopyCreatureByCopied": {
+    "hash": "674f0703a2f1",
+    "unsupported": "unsupported: ignored by XMage, helper method, call Assert.assertFalse, call Assert.assertEquals"
+  },
+  "cards/copy/EssenceOfTheWildTest.java::test_CopyCreatureWithContinuusEffect": {
+    "hash": "c2ef822fc4e5",
+    "unsupported": "unsupported: helper method, call Assert.assertEquals"
+  },
+  "cards/copy/EstridsInvocationTest.java::testCopyAura": {
+    "hash": "585874dad94d",
+    "passes": true
+  },
+  "cards/copy/FeldonOfTheThirdPathTest.java::testETB2Effect": {
+    "hash": "b2450e52c030",
+    "scenario": [
+      "Feldon's token copy of a creature card in a graveyard can attack at once"
+    ],
+    "bug": true
+  },
+  "cards/copy/FeldonOfTheThirdPathTest.java::testETBEffect": {
+    "hash": "51666ef43771",
+    "unsupported": "unsupported: call Assert.assertEquals"
+  },
+  "cards/copy/FelhideSpiritbinderTest.java::testCopyATokenCreature": {
+    "hash": "45d0ea62e6e3",
+    "unsupported": "unsupported: local variable, call Assert.assertEquals"
+  },
+  "cards/copy/FelhideSpiritbinderTest.java::testTokenCopy": {
+    "hash": "ba2839f58cb3",
+    "unsupported": "unsupported: local variable, call Assert.assertEquals"
+  },
+  "cards/copy/FelhideSpiritbinderTest.java::testTokenCopyExiled": {
+    "hash": "2804c62a82b6",
+    "unsupported": "unanswered: YesNo"
+  },
+  "cards/copy/FlamerushRiderTest.java::CopyMorphCreature": {
+    "hash": "dc7a7c8faded",
+    "unsupported": "unsupported: unresolved string, unresolved value"
+  },
+  "cards/copy/FlameshadowConjuringTest.java::testCopyAndItsEffectsRemoved": {
+    "hash": "9b6733b00325",
+    "unsupported": "unanswered: TriggerOrder"
+  },
+  "cards/copy/FlameshadowConjuringTest.java::testWurmcoilEngine": {
+    "hash": "330efaf639fb",
+    "unsupported": "unknown card Phyrexian Wurm Token"
+  },
+  "cards/copy/HelmOfTheHostTest.java::testCopyPlaneswalker": {
+    "hash": "e1e267974397",
+    "unsupported": "unmatched_ability: 0: Until end of turn"
+  },
+  "cards/copy/HiveMindTest.java::testChaliceOfTtheVoid": {
+    "hash": "ef69e470cf94",
+    "unsupported": "unsupported: call assertWonTheGame, call assertLostTheGame"
+  },
+  "cards/copy/HiveMindTest.java::testTransform": {
+    "hash": "de203e3fcf08",
+    "scenario": [
+      "Hive Mind gives the other player a copy to aim"
+    ]
+  },
+  "cards/copy/IdentityThiefTest.java::testCopyCreature": {
+    "hash": "fbb7f532f9b2",
+    "unsupported": "unsupported: call setFlipCoinResult"
+  },
+  "cards/copy/IdentityThiefTest.java::testCopyPrimalClay": {
+    "hash": "1a97482b79dc",
+    "unsupported": "unanswered: Mode"
+  },
+  "cards/copy/IdentityThiefTest.java::testShouldNotCopyP1P1Counters": {
+    "hash": "1717c34a7190",
+    "unsupported": "unanswered: YesNo"
+  },
+  "cards/copy/InfiniteReflectionTest.java::testCopyAsEnters": {
+    "hash": "282a86e501d5",
+    "scenario": [
+      "A reanimated creature enters as a copy of the enchanted creature"
+    ]
+  },
+  "cards/copy/IsochronScepterTest.java::testAngelsGrace": {
+    "hash": "364b904b6aa7",
+    "unsupported": "unanswered: CastOffer"
+  },
+  "cards/copy/IsochronScepterTest.java::testCopiedCardWithTwoGrantedReplicateAbilities": {
+    "hash": "b13b2374528d",
+    "unsupported": "unsupported: call checkStackObject, lambda"
+  },
+  "cards/copy/IsochronScepterTest.java::testCopyCard": {
+    "hash": "0307ba2c0705",
+    "unsupported": "unanswered: CastOffer"
+  },
+  "cards/copy/IsochronScepterTest.java::testCopyCardButDontCast": {
+    "hash": "59b0ba66a9d9",
+    "unsupported": "unanswered: CastOffer"
+  },
+  "cards/copy/IsochronScepterTest.java::testCopyCardWithReplicate": {
+    "hash": "44b259086389",
+    "unsupported": "unsupported: call assertTappedCount"
+  },
+  "cards/copy/IsochronScepterTest.java::testCopyCardWithReplicateAgainstChalice": {
+    "hash": "23eb49864131",
+    "unsupported": "unanswered: CastOffer"
+  },
+  "cards/copy/IsochronScepterTest.java::testImprint": {
+    "hash": "32af146bc915",
+    "scenario": [
+      "Isochron Scepter exiles an instant as it enters"
+    ]
+  },
+  "cards/copy/IsochronScepterTest.java::testSilence": {
+    "hash": "bc875345f2b4",
+    "unsupported": "unanswered: CastOffer"
+  },
+  "cards/copy/IsochronScepterTest.java::testSimultaneousCardCopiesKeepReplicatePaymentsIndependent": {
+    "hash": "0270b2315312",
+    "unsupported": "unsupported: call checkStackObject"
+  },
+  "cards/copy/KikiJikiMirrorBreakerTest.java::testCopyAndCopiedTokenDies": {
+    "hash": "60aa9da49a9f",
+    "unsupported": "unanswered: TriggerOrder"
+  },
+  "cards/copy/KikiJikiMirrorBreakerTest.java::testCopyBodyDouble": {
+    "hash": "f64dde0a23e9",
+    "unsupported": "unsupported: local variable, loop, branch"
+  },
+  "cards/copy/KikiJikiMirrorBreakerTest.java::testSimpleCopy": {
+    "hash": "73b75650696b",
+    "scenario": [
+      "A token copy of Voice of Resurgence is another Voice"
+    ]
+  },
+  "cards/copy/KikiJikiMirrorBreakerTest.java::testSimpleCopySacrificeAtEnd": {
+    "hash": "4f36790c02ab",
+    "unsupported": "unknown card Elemental Token"
+  },
+  "cards/copy/KikiJikiMirrorBreakerTest.java::testTokenNotSacrificedIfNotControlled": {
+    "hash": "96510c3d6474",
+    "scenario": [
+      "A token another player controls by the end step is not sacrificed"
+    ]
+  },
+  "cards/copy/LazavDimirMastermindTest.java::testCopyAfterReanimation": {
+    "hash": "732afbb4e5e1",
+    "unsupported": "unsupported: local variable, call Assert.assertFalse"
+  },
+  "cards/copy/LazavDimirMastermindTest.java::testCopyCreatureExiled": {
+    "hash": "9813e09613a4",
+    "unsupported": "unsupported: local variable, call Assert.assertTrue"
+  },
+  "cards/copy/LazavDimirMastermindTest.java::testCopyMultipleTimes": {
+    "hash": "65c410e025f7",
+    "unsupported": "unsupported: local variable, call Assert.assertTrue"
+  },
+  "cards/copy/LazavDimirMastermindTest.java::testCopyNightveilSpecter": {
+    "hash": "7bf09e1f22d5",
+    "unsupported": "unsupported: local variable, call Assert.assertTrue"
+  },
+  "cards/copy/LazavDimirMastermindTest.java::testCopySimpleCreature": {
+    "hash": "e08d4af3150b",
+    "unsupported": "unsupported: local variable, call Assert.assertTrue"
+  },
+  "cards/copy/LazavDimirMastermindTest.java::testRatsHaveDeathtouch": {
+    "hash": "358a01cb56bc",
+    "unsupported": "unsupported: local variable, call Assert.assertTrue"
+  },
+  "cards/copy/LazotepConvertTest.java::testInvastionAmonkhetTransformed": {
+    "hash": "291df04ec8aa",
+    "unsupported": "unanswered: CastOffer"
+  },
+  "cards/copy/MimicVatTest.java::TestClone": {
+    "hash": "ee3415c513fe",
+    "scenario": [
+      "A Clone that dies as a copy is exiled with Mimic Vat as a Clone"
+    ]
+  },
+  "cards/copy/MimicVatTest.java::TestExileFails": {
+    "hash": "fde915115366",
+    "unsupported": "unknown card Whenever a nontoken creature dies"
+  },
+  "cards/copy/MimicVatTest.java::TestPhyrexianMetamorph": {
+    "hash": "710e263d005d",
+    "unsupported": "unanswered: Mode"
+  },
+  "cards/copy/MirrorworksTest.java::TestCopyWithoutLand": {
+    "hash": "5075dc7090b3",
+    "unsupported": "unsupported: call assertTappedCount"
+  },
+  "cards/copy/MirrorworksTest.java::TestCorrectCopy": {
+    "hash": "2959a7891cd4",
+    "unsupported": "unanswered: YesNo"
+  },
+  "cards/copy/PhantasmalImageTest.java::testAnimatedArtifact": {
+    "hash": "4ef4837434ed",
+    "unsupported": "unsupported: local variable, unresolved value"
+  },
+  "cards/copy/PhantasmalImageTest.java::testAnimatedKindred": {
+    "hash": "62153ef635d4",
+    "unsupported": "unsupported: local variable, unresolved value"
+  },
+  "cards/copy/PhantasmalImageTest.java::testCopiedFlyingWorks": {
+    "hash": "df031388fa99",
+    "harness": "The test declares blocks by creatures without flying or reach, which are illegal (CR 702.9b)."
+  },
+  "cards/copy/PhantasmalImageTest.java::testCopiedFrostTitan": {
+    "hash": "ac4acf7b2b50",
+    "unsupported": "unsupported: check of another player's permanents, copy mark, call assertTappedCount"
+  },
+  "cards/copy/PhantasmalImageTest.java::testCopiedSteelHellkite": {
+    "hash": "a2147d29dd49",
+    "harness": "With no lands X can only be 0, so Vellum does not ask (CR 601.2b)."
+  },
+  "cards/copy/PhantasmalImageTest.java::testCopyAlreadyTransformed": {
+    "hash": "69593fd8bc76",
+    "scenario": [
+      "A copy of a transformed creature is its back face and dies to a spell"
+    ]
+  },
+  "cards/copy/PhantasmalImageTest.java::testCopyAsEntersBattlefieldAbility": {
+    "hash": "07b021e65a62",
+    "unsupported": "unanswered: ChooseObject"
+  },
+  "cards/copy/PhantasmalImageTest.java::testCopyAsEntersBattlefieldAbility2": {
+    "hash": "c9baf213e837",
+    "unsupported": "unanswered: ChooseObject"
+  },
+  "cards/copy/PhantasmalImageTest.java::testCopyBecomesTargetTriggeredAbility": {
+    "hash": "0a2880cc92dd",
+    "harness": "The test picks between two same-named creatures by printing; Vellum offers one of the alike permanents."
+  },
+  "cards/copy/PhantasmalImageTest.java::testCopyCreature": {
+    "hash": "fe1fd304187b",
+    "passes": true
+  },
+  "cards/copy/PhantasmalImageTest.java::testCopyCreatureWithLevelUpAbility": {
+    "hash": "3e1376ebb6c8",
+    "unsupported": "unsupported: loop, local variable, unresolved value"
+  },
+  "cards/copy/PhantasmalImageTest.java::testCopyEntersBattlefieldTriggeredAbility": {
+    "hash": "e859fa63dbf5",
+    "scenario": [
+      "A copy of Howling Banshee makes each player lose life again"
+    ]
+  },
+  "cards/copy/PhantasmalImageTest.java::testCopyEntersTappedAndEtb": {
+    "hash": "a7d259d0e4f1",
+    "unsupported": "unsupported: local variable, call Assert.assertNotNull, call Assert.assertTrue"
+  },
+  "cards/copy/PhantasmalImageTest.java::testDiesTriggered2": {
+    "hash": "0c6157c55679",
+    "unsupported": "unknown card Phyrexian Wurm Token"
+  },
+  "cards/copy/PhantasmalImageTest.java::testDiesTriggeredAbilities": {
+    "hash": "8ab4e8fc8b04",
+    "unsupported": "unsupported: copy mark"
+  },
+  "cards/copy/PhantasmalImageTest.java::testLeavesTheBattlefieldTriggeredAbilities": {
+    "hash": "bdcc5aceb2ec",
+    "unsupported": "unsupported: copy mark"
+  },
+  "cards/copy/PhantasmalImageTest.java::testPersist": {
+    "hash": "c959b133ffeb",
+    "unsupported": "unsupported: copy mark"
+  },
+  "cards/copy/PhantasmalImageTest.java::testUndying": {
+    "hash": "f4eda9e79608",
+    "unsupported": "unsupported: copy mark"
+  },
+  "cards/copy/PhantasmalImageTest.java::testVoiceOfResurgence": {
+    "hash": "67bfc24a82d0",
+    "unsupported": "unknown card Elemental Token"
+  },
+  "cards/copy/PhantasmalImageTest.java::test_SelfExploit_SidisiUndeadVizier_Exile": {
+    "hash": "7d8a98e352c3",
+    "unsupported": "unsupported: copy mark"
+  },
+  "cards/copy/PhantasmalImageTest.java::test_SelfExploit_SidisiUndeadVizier_Normal": {
+    "hash": "dd12772b7e4a",
+    "unsupported": "unsupported: copy mark"
+  },
+  "cards/copy/PhyrexianMetamorphTest.java::testCopyCreature": {
+    "hash": "3a3e8d53e291",
+    "unsupported": "unanswered: Mode"
+  },
+  "cards/copy/PhyrexianMetamorphTest.java::testFlickerWithBrago": {
+    "hash": "ad65ee4f58ce",
+    "unsupported": "unanswered: Mode"
+  },
+  "cards/copy/PhyrexianMetamorphTest.java::testHarmonicSliver": {
+    "hash": "bfd7c2d5c00b",
+    "unsupported": "unanswered: Mode"
+  },
+  "cards/copy/PhyrexianMetamorphTest.java::testHarmonicSliverNative1": {
+    "hash": "ccd87289eee0",
+    "passes": true
+  },
+  "cards/copy/PhyrexianMetamorphTest.java::testHarmonicSliverNative2": {
+    "hash": "105dbe8466b8",
+    "scenario": [
+      "Each Sliver gives a new Sliver another instance of its ability"
+    ]
+  },
+  "cards/copy/PhyrexianMetamorphTest.java::testShowAndTell": {
+    "hash": "f93a89ebf8a1",
+    "unsupported": "unanswered: ChooseUpTo"
+  },
+  "cards/copy/ProgenitorMimicTest.java::testChangeControl": {
+    "hash": "43cbbe66ebd1",
+    "unsupported": "unsupported: copy mark, comparison scope"
+  },
+  "cards/copy/ProgenitorMimicTest.java::testCloneTriggered": {
+    "hash": "37d75ebcc6b0",
+    "unsupported": "unsupported: loop, call Assert.assertEquals"
+  },
+  "cards/copy/ProgenitorMimicTest.java::testDeadbridgeChant": {
+    "hash": "3e9f8829e39d",
+    "scenario": [
+      "Deadbridge Chant returns Progenitor Mimic, which copies as it enters"
+    ]
+  },
+  "cards/copy/ProgenitorMimicTest.java::testTwoMimic": {
+    "hash": "aecc0649922f",
+    "unsupported": "unsupported: loop, call Assert.assertEquals"
+  },
+  "cards/copy/ReflectionOfKikiJikiTest.java::testTokenNotSacrificedIfNotControlled": {
+    "hash": "d58f8cacf0df",
+    "unsupported": "unanswered: ChooseUpTo"
+  },
+  "cards/copy/ReversalOfFortuneTest.java::testCopyCard": {
+    "hash": "986fe4813f55",
+    "unsupported": "unanswered: CastOffer"
+  },
+  "cards/copy/ReversalOfFortuneTest.java::testCopyCardButDontCast": {
+    "hash": "8752ae786a63",
+    "unsupported": "unanswered: CastOffer"
+  },
+  "cards/copy/SharuumTheHegemonTest.java::testCloneTriggered": {
+    "hash": "b6a47876b44a",
+    "unsupported": "unsupported: copy mark"
+  },
+  "cards/copy/SparkDoubleTest.java::test_CopyCreatureAndGetDoubleCounter": {
+    "hash": "972076c24aaa",
+    "unsupported": "unsupported: helper method, call Assert.assertEquals"
+  },
+  "cards/copy/SparkDoubleTest.java::test_CopyCreatureAndGetOneCounter": {
+    "hash": "898852c9909d",
+    "unsupported": "unsupported: helper method, call Assert.assertEquals, call Assert.assertTrue"
+  },
+  "cards/copy/SparkDoubleTest.java::test_CopyOfSparksCopy_ByAbility": {
+    "hash": "53bbd6c5fb5b",
+    "unsupported": "unsupported: local variable, call ability.addTarget, custom card, copy mark"
+  },
+  "cards/copy/SparkDoubleTest.java::test_CopyOfSparksCopy_BySpell": {
+    "hash": "f0629cc72cdf",
+    "unsupported": "unsupported: copy mark"
+  },
+  "cards/copy/SparkDoubleTest.java::test_CopyPlaneswalkerWithCreatureActivated": {
+    "hash": "c07584ac0734",
+    "unsupported": "unsupported: helper method, call Assert.assertEquals"
+  },
+  "cards/copy/SparkDoubleTest.java::test_CopyPlaneswalkerWithCreatureTypeChangedEffect": {
+    "hash": "7a479fbac0dc",
+    "unsupported": "unsupported: ignored by XMage, helper method, call Assert.assertEquals"
+  },
+  "cards/copy/SparkDoubleTest.java::test_CopyPlaneswalkerWithoutLegendaryWithOneCounter": {
+    "hash": "337b366f29fe",
+    "unsupported": "unsupported: helper method, call Assert.assertEquals"
+  },
+  "cards/copy/SparkDoubleTest.java::test_SparkCopyEachOther": {
+    "hash": "7f639929c705",
+    "unsupported": "unsupported: copy mark"
+  },
+  "cards/copy/SpelltwineTest.java::testCopyCards": {
+    "hash": "e4e13a9f4ec2",
+    "unsupported": "unanswered: CastOffer"
+  },
+  "cards/copy/SpelltwineTest.java::testCopyCardsMirari": {
+    "hash": "19537371d047",
+    "unsupported": "unanswered: CastOffer"
+  },
+  "cards/copy/SplinterTwinTest.java::testCopyCreature": {
+    "hash": "41359445d1d2",
+    "unsupported": "unknown card {T}: Create a token"
+  },
+  "cards/copy/TheMimeoplasmTest.java::testCloneMimeoplasm": {
+    "hash": "d08e26640489",
+    "unsupported": "unanswered: YesNo"
+  },
+  "cards/copy/TokenCopyTest.java::testBackFromTheBrink": {
+    "hash": "7459a5cca84d",
+    "unsupported": "unsupported: helper method"
+  },
+  "cards/copy/TokenCopyTest.java::testBackFromTheBrinkTransform": {
+    "hash": "12e0acb44804",
+    "unsupported": "unsupported: helper method"
+  },
+  "cards/copy/TokenCopyTest.java::testCopyDFC": {
+    "hash": "313d1ef769f8",
+    "unsupported": "unsupported: helper method"
+  },
+  "cards/copy/TokenCopyTest.java::testCopyDFCAndTransform": {
+    "hash": "b617ab07ecef",
+    "unsupported": "unsupported: helper method"
+  },
+  "cards/copy/TokenCopyTest.java::testCopyTransformedDFC": {
+    "hash": "4c23b4face98",
+    "unsupported": "unsupported: helper method"
+  },
+  "cards/copy/UltronArtificialMalevolenceTest.java::testCopyArtifactCreature": {
+    "hash": "76140712247d",
+    "scenario": [
+      "Ultron makes a token copy of an artifact creature that enters"
+    ]
+  },
+  "cards/copy/UltronArtificialMalevolenceTest.java::testCopyFromLastKnownInformation": {
+    "hash": "87e2359f0ff2",
+    "unsupported": "unsupported: call assertTappedCount"
+  },
+  "cards/copy/UltronArtificialMalevolenceTest.java::testCopyNontokenArtifact": {
+    "hash": "45ce4df36bce",
+    "unsupported": "unsupported: loop, call Assert.assertEquals"
+  },
+  "cards/copy/UltronArtificialMalevolenceTest.java::testDontPayNoToken": {
+    "hash": "b05a0b4a6513",
+    "passes": true
+  },
+  "cards/copy/UltronArtificialMalevolenceTest.java::testOpponentArtifactDoesNotTrigger": {
+    "hash": "d5feab275fb9",
+    "passes": true
+  },
+  "cards/copy/VesuvaTest.java::testDarkDepth": {
+    "hash": "1f507fdeb581",
+    "unsupported": "unsupported: local variable, branch, call assertTappedCount"
+  },
+  "cards/copy/VesuvaTest.java::testGlimmerpost": {
+    "hash": "f947f24ef346",
+    "scenario": [
+      "A copy of an opponent's Glimmerpost counts itself among the Loci"
+    ]
+  },
+  "cards/copy/VolrathsShapshifterTest.java::testControlChange": {
+    "hash": "37ac523e7c91",
+    "unsupported": "unsupported: local variable, call Assert.assertTrue, helper method"
+  },
+  "cards/copy/VolrathsShapshifterTest.java::testCopySimpleCreature": {
+    "hash": "4aa7f93d6edb",
+    "unsupported": "unsupported: local variable, call Assert.assertTrue, helper method"
+  },
+  "cards/copy/VolrathsShapshifterTest.java::testLosingCopy": {
+    "hash": "895e1a609362",
+    "unsupported": "unsupported: local variable, call Assert.assertTrue, helper method"
+  }
+}

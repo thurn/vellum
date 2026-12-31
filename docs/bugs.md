@@ -61,6 +61,13 @@ was not found and fixed in the same session. Newest first.
   reconfigure from the printed card even after an effect removed the creature's
   abilities. Guard: the scenario in `Darksteel Mutation`'s file. Found by
   XMage's attachment tests.
+- A token copy of a targeted creature card in a graveyard was never created, so
+  Feldon of the Third Path's ability paid its cost and did nothing. The copy
+  collected a targeted card only when it was in exile. It now takes one in a
+  graveyard too. Guard: Feldon's scenario "Feldon's token copy of a creature
+  card in a graveyard can attack at once". No type stops this: a target's zone
+  is known only as the game runs. Found by replaying XMage's copy tests.
+
 - A creature card cast face down while an ability resolved (Illusionary Mask)
   was never offered with an additional cost that a permanent gives creature
   spells, such as the offspring of Zinnia, Valley's Voice, because that offer
