@@ -47,7 +47,7 @@ pub(in crate::derive) fn library_matches(
             .iter()
             .chain(CARDS.from_store())
             .copied()
-            .filter(|c| c.faces.len() == 1)
+            .filter(|c| c.faces.len() == 1 && !crate::generate::never_dealt(c.front()))
             .collect();
         list.sort_by_key(|c| {
             let f = c.front();

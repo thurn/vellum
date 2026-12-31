@@ -98,10 +98,16 @@ def searches_a_target_library(exporter: Exporter, source: str) -> bool:
 
 def chooses_for_each_player(source: str) -> bool:
     """Whether resolving `source` chooses up to one permanent for each player with `chooseTarget`,
-    as Krenko's Buzzcrusher's effect does though nothing is targeted."""
+    as Krenko's Buzzcrusher's effect does though nothing is targeted. Eye of Doom's has each
+    player choose in turn with `chooseTarget`."""
+    if not source:
+        return False
+    if xmage_classes.uses(source, "player.chooseTarget(") and xmage_classes.uses(
+        source, "game.getPlayerList()"
+    ):
+        return xmage_classes.uses(source, "target.withNotTarget(true)")
     return (
-        bool(source)
-        and xmage_classes.uses(source, "getPlayersInRange(")
+        xmage_classes.uses(source, "getPlayersInRange(")
         and xmage_classes.uses(source, "controller.chooseTarget(")
         and xmage_classes.uses(source, "new TargetPermanent(0, 1,")
     )

@@ -2381,6 +2381,8 @@ def test_a_blocked_trampler_queues_lethal_damage_for_its_lone_blocker(
         "kind": "Blocker",
         "pick": {"pick": "Card", "card": blocker},
     }
+    writer.trace = [replace(position, step="CombatDamage")]
+    writer.index = -1
     if required:
         writer.combat.required[1] = {attacker: blocker}
         writer.forced(
@@ -2391,6 +2393,8 @@ def test_a_blocked_trampler_queues_lethal_damage_for_its_lone_blocker(
         writer.answer(block, position)
         expected.append(f'block(1, playerB, "{blocker}", "{attacker}");')
     assert export.body == [*expected, "setChoiceAmount(playerA, 1);"]
+    # A game that stops with blockers declared deals no damage, and XMage asks nothing.
+    assert not xmage_trample.reaches_damage(position, [position])
 
 
 @pytest.mark.parametrize("accept", ["Yes", "No"])
@@ -4167,6 +4171,27 @@ def test_a_trampler_with_no_power_queues_no_damage_division() -> None:
         )
         is None
     )
+
+
+def test_setup_places_a_counter_doubler_after_a_permanent_with_counters(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    # XMage would double the loyalty the planeswalker is set up with.
+    monkeypatch.setattr(
+        "vellum_tools.xmage_classes.uses",
+        lambda name, code: name == "Doubling Season",
+    )
+    doubler: card_facts.Json = {"card": "Doubling Season"}
+    walker: card_facts.Json = {
+        "card": "Chandra, Fire Artisan",
+        "counters": {"kind": "Loyalty", "count": 10},
+    }
+    assert xmage_entry_order.setup_order([doubler, walker]) == [
+        (1, walker),
+        (0, doubler),
+    ]
+    plain: card_facts.Json = {"card": "Chandra, Fire Artisan"}
+    assert xmage_entry_order.setup_order([doubler, plain]) == [(0, doubler), (1, plain)]
 
 
 def test_empty_hidden_pick_after_resolution_declines_if_asked() -> None:

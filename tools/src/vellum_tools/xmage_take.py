@@ -114,7 +114,14 @@ def hidden_picks_as_one_choice(exporter: Exporter, card: str | None) -> bool:
     """Whether resolving `card` has a player pick cards of their hand one after another
     ("put up to two creature cards from your hand onto the battlefield" is one hidden pick
     of up to two cards, or a pick, its put, and the same again), which XMage asks as one
-    choice of up to that many cards with no yes or no first."""
+    choice of up to that many cards with no yes or no first. Two picks that XMage's class
+    chooses between by a condition, as Composer of Spring's two puts, are one pick."""
+    if (
+        card is not None
+        and xmage_classes.uses(card, "ConditionalOneShotEffect")
+        and xmage_classes.uses(card, "PutCardFromHandOntoBattlefieldEffect")
+    ):
+        return False
     picks = [
         i
         for i in (exporter.cards.instructions(card) if card else [])
@@ -595,7 +602,10 @@ def choice_command(
             purpose == "choose"
             and xmage_classes.returns_several_as_targets(source or "")
         )
-        or (purpose == "choose" and chooses_for_each_player(source or ""))
+        or (
+            purpose in ("choose", "put-counter-on")
+            and chooses_for_each_player(source or "")
+        )
         or (purpose == "choose" and chooses_to_counter(exporter.cards, source or ""))
         or (purpose == "arrange" and picks_by_look_effect(exporter.cards, source or ""))
         # Landslide's "sacrifice any number" is a choice of targets to XMage.

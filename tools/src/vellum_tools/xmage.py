@@ -482,7 +482,7 @@ class Exporter:
             for key in ("hand", "battlefield", "graveyard", "exile", "library"):
                 if key == "battlefield":
                     battlefield = cast(list[Json], setup[key])
-                    for index, permanent in enumerate(battlefield):
+                    for index, permanent in xmage_entry_order.setup_order(battlefield):
                         xmage_entry_order.order_setup_untapped(
                             self, seat, battlefield[: index + 1]
                         )

@@ -15,7 +15,13 @@ from .xmage_combat_costs import (
 )
 from .xmage_commander import PLAYERS
 from .xmage_java import Faces, java_string
-from .xmage_trample import attacker_now, blocking_name, division_amounts, queued_amount
+from .xmage_trample import (
+    attacker_now,
+    blocking_name,
+    division_amounts,
+    queued_amount,
+    reaches_damage,
+)
 
 if TYPE_CHECKING:
     from .xmage import Exporter
@@ -271,6 +277,8 @@ class Combat:
             if p.turn in self.trampled:
                 raise Unsupported("a trampler blocked by more than one creature")
             self.trampled.add(p.turn)
+            if not reaches_damage(p, later):
+                return
             seat = cast(int, action["player"])
             export.emit(f"setChoiceAmount({export.opponent(seat)}, {amount});")
 

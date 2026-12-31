@@ -8,6 +8,7 @@ from collections.abc import Sequence
 from typing import TYPE_CHECKING, cast
 
 from .card_facts import Cards, Json, Unsupported
+from .xmage_java import ORDER
 
 if TYPE_CHECKING:
     from .xmage_java import Faces
@@ -77,6 +78,13 @@ def queued_amount(
         if any(choice and choice["source"] == attacker for choice in choices):
             return None
     return trample_amount(faces, attacker, blocker, position.combatants)
+
+
+def reaches_damage(position: Position, later: Sequence[Position]) -> bool:
+    """Whether the trace goes past the declaration of blockers at `position`. A scenario that
+    stops there stops XMage there too, before it asks how any damage is divided."""
+    declared = (position.turn, ORDER.index("DeclareBlockers"))
+    return any((q.turn, ORDER.index(q.step)) > declared for q in later)
 
 
 def division_amounts(

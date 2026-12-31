@@ -1,5 +1,6 @@
-"""XMage's question about which effect applies first to a land that enters tapped beside a
-permanent that has it enter untapped (CR 616.1). Vellum asks nothing about it."""
+"""XMage's questions about which effect applies first (CR 616.1) as it puts a scenario's starting
+permanents onto the battlefield, which Vellum never asks: a permanent a scenario starts with
+did not enter."""
 
 from __future__ import annotations
 
@@ -7,6 +8,7 @@ import re
 from collections.abc import Sequence
 from typing import TYPE_CHECKING, cast
 
+from . import xmage_classes
 from .card_facts import Json
 from .xmage_java import java_string
 
@@ -15,6 +17,30 @@ if TYPE_CHECKING:
 
 
 _ENTER_UNTAPPED: re.Pattern[str] = re.compile(r"(\w+)s you control enter untapped\.")
+
+
+_REPLACES_COUNTERS = (
+    "GameEvent.EventType.ADD_COUNTERS",
+    "ModifyCountersAddedEffect",
+)
+
+
+def setup_order(battlefield: Sequence[Json]) -> list[tuple[int, Json]]:
+    """`battlefield` with its positions, in the order XMage is to place it. A permanent that
+    replaces the placing of counters, as Doubling Season does, comes last when another starts
+    with counters: XMage would apply it to the loyalty that one enters with, and ask which of
+    two such effects applies first."""
+    order = list(enumerate(battlefield))
+    if not any(p.get("counters") for p in battlefield):
+        return order
+    return sorted(
+        order,
+        key=lambda at: not at[1].get("counters")
+        and any(
+            xmage_classes.uses(cast(str, at[1]["card"]), code)
+            for code in _REPLACES_COUNTERS
+        ),
+    )
 
 
 def order_entering_untapped(exporter: Exporter, seat: object, card: str) -> None:

@@ -894,8 +894,9 @@ was not found and fixed in the same session. Newest first.
   numbers of the token printing they start from (3/3, 1/1 and 0/1) under the
   ability that sets their power and toughness, so a token that lost all
   abilities lived instead of dying as a 0/0. `Face::without_power_toughness` now
-  drops them. Guard: a scenario in each card file that removes the ability with
-  Dress Down.
+  drops them. Guard: a scenario in the Elephant Resurgence and Saproling Burst
+  files that removes the ability with Dress Down. Consuming Blob has none,
+  because XMage and Forge both give its token the 0/1 of the token printing.
 
 - A cost that is the mana cost of an object read the object's printed card, so
   the enchanted token that embalm made, which has no mana cost, could be paid

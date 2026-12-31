@@ -314,12 +314,6 @@
   },
   {
     "oracle": "xmage",
-    "card": "Composer of Spring",
-    "scenario": "generated 7: cast a matching spell on the battlefield",
-    "gap": "XMage asks whether to put a card from hand and then which one through its conditional effect, and the exported test leaves the card in hand. Vellum and Forge play the scenario."
-  },
-  {
-    "oracle": "xmage",
     "card": "Conclave Sledge-Captain",
     "scenario": "Three backups on one creature give it three damage triggers",
     "gap": "The exporter answers XMage's trigger-order choice by card, and XMage lists the three identical backup triggers under one text, so the scripted choice count does not match and the game stops."
@@ -14824,7 +14818,7 @@
   {
     "oracle": "xmage",
     "card": "Contamination",
-    "scenario": "generated 34: reach P0's upkeep before drawing on the battlefield",
+    "scenario": "generated 35: reach P0's upkeep before drawing on the battlefield",
     "gap": "XMage asks yes or no whether to sacrifice a creature, and the exporter queues an empty pick of a creature for the refusal, which is left unused. Forge plays the scenario successfully."
   },
   {
@@ -17382,12 +17376,6 @@
   },
   {
     "oracle": "xmage",
-    "card": "Eye of Doom",
-    "scenario": "generated 21: cast from hand with a shield counter",
-    "gap": "XMage asks each player for a target as the enters ability resolves, and the exporter queues no answer for it in this scenario (\"Missing TARGET def\"). Forge plays the scenario."
-  },
-  {
-    "oracle": "xmage",
     "card": "Prismatic Geoscope",
     "scenario": "generated 3: cast Wetland Sambar paying beside Island",
     "gap": "XMage asks once how much mana of each color to add. The exporter doesn't line its answers up with that question for X mana in any combination of colors, so XMage's test player leaves them unused. Forge plays the scenario."
@@ -18194,5 +18182,23 @@
     "card": "Sigardian Paladin",
     "scenario": "Sigardian Paladin has lifelink as your counters enter beside tribute's",
     "gap": "XMage asks the Snake's controller in which order tribute and Master Biomancer apply, a choice Vellum does not ask since either order gives the same counters, so the exporter has no answer for it. Forge plays it."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Descent into Madness",
+    "scenario": "generated 10: to Upkeep of turn 4 on the battlefield",
+    "gap": "XMage asks for a permanent first and then for a card from hand. Our script does not answer the first question with no permanent, so it cannot choose the hand card."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Devout Chaplain",
+    "scenario": "Sigarda stops an opponent's effects from making its controller sacrifice",
+    "gap": "XMage still asks which creature to sacrifice under Sigarda, Host of Herons, and then sacrifices none. Vellum asks nothing, so the script has no answer (\"Missing CHOICE def\"). Given any answers XMage plays the scenario as Vellum does."
+  },
+  {
+    "oracle": "forge",
+    "card": "Done for the Day",
+    "scenario": "one changeling counts as all three types",
+    "gap": "Forge asks which nonland permanent gets a sticker, and the script answers yes without naming one (\"a Yes to choose Choose a nonland permanent you own without a pick\")."
   }
 ]

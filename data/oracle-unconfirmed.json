@@ -5178,5 +5178,27 @@
       "Oracle (tm) card reference to no longer explicitly refer to the mana ",
       "pool.\""
     ]
+  },
+  {
+    "oracle": "forge",
+    "card": "Doubling Season",
+    "scenario": [
+      "Doubling Season doubles the counters Test of Faith puts for damage it ",
+      "prevents"
+    ],
+    "kind": "unproven",
+    "reason": [
+      "Forge puts three counters for the three damage Test of Faith prevents ",
+      "and Doubling Season does not double them, though an effect puts them."
+    ],
+    "cr": [
+      "CR 614.1 (https://yawgatog.com/resources/magic-rules/#R6141): \"Some ",
+      "continuous effects are replacement effects. Like prevention effects ",
+      "(see rule 615), replacement effects apply continuously as events ",
+      "happen--they aren't locked in ahead of time. Such effects watch for a ",
+      "particular event that would happen and completely or partially replace ",
+      "that event with a different event. They act like 'shields' around ",
+      "whatever they're affecting.\""
+    ]
   }
 ]

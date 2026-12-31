@@ -26437,5 +26437,59 @@
       "However, it can trigger repeatedly if one event contains multiple ",
       "occurrences.\""
     ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Elite Arcanist",
+    "scenario": [
+      "two cards exiled with Elite Arcanist cost their total and are both ",
+      "copied"
+    ],
+    "reason": [
+      "XMage copies only the first card imprinted on Elite Arcanist, so when ",
+      "Panharmonicon has made it exile two cards the second is never copied."
+    ],
+    "code": [
+      "Mage.Sets/src/mage/cards/e/EliteArcanist.java#EliteArcanistCopyEffect"
+    ],
+    "cr": [
+      "CR 607.3 (https://yawgatog.com/resources/magic-rules/#R6073): \"If, ",
+      "within a pair of linked abilities, one ability refers to a single ",
+      "object as 'the exiled card,' 'a card exiled with [this object],' or a ",
+      "similar phrase, and the other ability has exiled multiple cards ",
+      "(usually because it was copied), the ability refers to each of the ",
+      "exiled cards. If that ability asks for any information about the ",
+      "exiled card, such as a characteristic or mana value, it gets multiple ",
+      "answers. If these answers are used to determine the value of a ",
+      "variable, the sum of the answers is used. If that ability performs any ",
+      "actions on 'the' card, it performs that action on each exiled card. If ",
+      "that ability creates a token that is a copy of 'the' card, then for ",
+      "each exiled card, it creates a token that is a copy of that card. If ",
+      "that ability performs any actions on 'a' card, the controller of the ",
+      "ability chooses which card is affected.\""
+    ]
+  },
+  {
+    "oracle": "forge",
+    "card": "Eye of Doom",
+    "scenario": [
+      "The doom counters are put at once, two on a permanent two players chose"
+    ],
+    "reason": [
+      "Forge repeats the choice and the counter for one player after another, ",
+      "so the first player's counter is on the permanent before the next ",
+      "player chooses."
+    ],
+    "code": "forge-gui/res/cardsfolder/e/eye_of_doom.txt#SVar:TrigChoose",
+    "cr": [
+      "CR 101.4 (https://yawgatog.com/resources/magic-rules/#R1014): \"If ",
+      "multiple players would make choices and/or take actions at the same ",
+      "time, the active player (the player whose turn it is) makes any ",
+      "choices required, then the next player in turn order (usually the ",
+      "player seated to the active player's left) makes any choices required, ",
+      "followed by the remaining nonactive players in turn order. Then the ",
+      "actions happen simultaneously. This rule is often referred to as the ",
+      "'Active Player, Nonactive Player (APNAP) order' rule.\""
+    ]
   }
 ]

@@ -36,30 +36,3 @@ pub static CARD: CardDef = Printed::ConsumingBlob
     .wordings(&[Wording::of(0).refers(&[(1, Reference::It)])])
     .card()
     .creating(&[&OOZE]);
-
-#[cfg(feature = "scenarios")]
-pub mod scenarios {
-    use crate::prelude::*;
-
-    pub const SCENARIOS: &[Scenario] = &[
-        // Dress Down leaves the token no ability and it has no size of its own, so it is 0/0
-        // and dies, though the Ooze printing shows */*+1.
-        Scenario::new("without its ability the token dies")
-            .interaction(&[Card::DressDown])
-            .hand(P0, &[Card::DressDown])
-            .battlefield(P0, &[Card::ConsumingBlob, Card::Island, Card::Island])
-            .library(P0, &[Card::Island, Card::Island])
-            .actions(&[
-                ME.passes(),
-                ME.passes(),
-                ME.done_attacking(),
-                advance_to(1, TurnStep::End),
-                stack(1),
-                Resolve,
-                ME.controls(Token::OozeToken.name, 1),
-                ME.casts(Card::DressDown),
-                Resolve,
-                ME.controls(Token::OozeToken.name, 0),
-            ]),
-    ];
-}
