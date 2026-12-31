@@ -460,6 +460,16 @@ impl<L: Layout> Runner<L> {
             | Assertion::ActivationAvailable { .. } => {
                 return self.check_decision(position, assertion);
             }
+            Assertion::TeamWon { player } => {
+                if let Step::Decide(_) = position {
+                    (
+                        "the game in progress".to_owned(),
+                        format!("{player:?}'s team to win"),
+                    )
+                } else {
+                    shown(&s.winners().contains(player), &true)
+                }
+            }
             Assertion::Outcome { outcome } => {
                 let actual = match position {
                     Step::Decide(_) => Ending::InProgress,

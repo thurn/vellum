@@ -235,6 +235,12 @@ def method_name(index: int, scenario: str) -> str:
     return f"s{index:02d}_{body}"
 
 
+def refuse_teams(setup: Json) -> None:
+    """XMage has only duels and free-for-all games, so it plays no game between teams."""
+    if setup.get("teams") is not None:
+        raise Unsupported("XMage has no teams, only duels and free-for-all games")
+
+
 def outcome_lines(a: Json, player: Callable[[object], str]) -> list[str]:
     """A Vellum outcome assertion as the statements that check it once the game has run. XMage
     ends a loop of mandatory actions as a draw when every player agrees, which

@@ -21,11 +21,14 @@ mod action;
 mod permanent;
 mod player;
 mod player_setup;
+mod teams;
 
 pub use action::{Action, Pick};
 pub use permanent::Permanent;
 pub use player::{ME, Player, Resolve, THEM, advance_to, ends_in_draw, it_is, stack, wins};
 pub use player_setup::PlayerSetup;
+pub use teams::team_wins;
+pub use vellum_card::{TeamHands, TeamRules};
 
 /// Everything a card file's scenarios module uses: `use vellum_scenario_types::prelude::*;`.
 pub mod prelude {
@@ -77,6 +80,8 @@ pub struct Setup {
     pub players: [PlayerSetup; Seat::MAX],
     /// Constructed or Commander. A shared-deck game is a constructed setup with `shared` set.
     pub format: GameFormat,
+    /// The teams of a game between teams ([`Scenario::teams`]).
+    pub teams: Option<TeamRules>,
     /// The shared library and graveyard of a `Format::shared_deck()` game, when set.
     pub shared: Option<SharedSetup>,
     /// Whether the game starts as day or night, or neither (CR 732.1).
@@ -283,6 +288,10 @@ pub enum Assertion {
         card: &'static str,
         available: bool,
     },
+    /// The game is over and `player`'s team has won it (CR 104.2c).
+    TeamWon {
+        player: Seat,
+    },
     /// Whether and how the game has ended.
     Outcome {
         outcome: Ending,
@@ -441,6 +450,7 @@ impl Scenario {
                 seats: 2,
                 players: [PlayerSetup::NEW; Seat::MAX],
                 format: GameFormat::Constructed,
+                teams: None,
                 shared: None,
                 day_night: TimeOfDay::Neither,
                 rolls: &[],

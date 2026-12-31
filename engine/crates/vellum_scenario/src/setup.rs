@@ -6,6 +6,7 @@ mod attractions;
 mod large;
 mod layout;
 mod placed;
+mod teams;
 
 pub use layout::with_layout;
 pub(crate) use layout::with_shared_layout;
@@ -129,6 +130,7 @@ fn table_shared(
     let noted = |p: &PlayerSetup| !p.draft_notes.is_empty() || !p.supplement.sheets.is_empty();
     if scenario.setup.shared.is_some()
         || scenario.setup.format == GameFormat::Commander
+        || scenario.setup.teams.is_some()
         || scenario.setup.players().iter().any(noted)
     {
         return table(cards, scenario).map(std::sync::Arc::new);
@@ -253,8 +255,8 @@ fn table_of_cards(cards: &'static CardTable, scenario: &Scenario) -> Result<Game
         let mut decks = vec![shared_deck];
         decks.resize_with(players.len(), Vec::new);
         let decks: Vec<&[(u8, &str)]> = decks.iter().map(Vec::as_slice).collect();
-        GameTable::for_seats(Format::shared_deck(), cards, &decks, &sideboards)
-            .map_err(table_failure)?
+        let format = teams::format(scenario, Format::shared_deck())?;
+        GameTable::for_seats(format, cards, &decks, &sideboards).map_err(table_failure)?
     } else if commander {
         commander_table(cards, scenario)?
     } else {
@@ -262,7 +264,7 @@ fn table_of_cards(cards: &'static CardTable, scenario: &Scenario) -> Result<Game
         let decks: Vec<&[(u8, &str)]> = decks.iter().map(Vec::as_slice).collect();
         let given = attractions::decks(cards, players);
         let supplements = attractions::supplements(&given, players);
-        let format = Format::constructed();
+        let format = teams::format(scenario, Format::constructed())?;
         GameTable::with_supplements(format, cards, &decks, &[], &sideboards, &[], &supplements)
             .map_err(table_failure)?
     };
@@ -328,7 +330,7 @@ fn commander_table(cards: &'static CardTable, scenario: &Scenario) -> Result<Gam
             })
         })
         .collect();
-    let format = Format::commander();
+    let format = teams::format(scenario, Format::commander())?;
     let given = attractions::decks(cards, scenario.setup.players());
     GameTable::with_supplements(
         format,
@@ -398,6 +400,8 @@ fn arrange<L: Layout>(
     slots: Slots,
 ) -> Result<State<L>, Failure> {
     let setup = &scenario.setup;
+    teams::fits_layout::<L>(scenario)?;
+    let lives = teams::lives(scenario)?;
     let shared = setup.shared.is_some();
     slots.apply(&mut s);
     s.stack_attraction_decks(t);
@@ -412,7 +416,7 @@ fn arrange<L: Layout>(
     let full = |_| setup_failure(scenario, "a zone is full".to_string());
     for (p, player) in setup.seated() {
         leave_command_zone(&mut s, t, scenario, p, player)?;
-        s.board().set_life(p, L::Life::from(player.life));
+        s.board().set_life(p, L::Life::from(lives[p.index()]));
         set_speed(&mut s, t, scenario, p, player.speed)?;
         give_counters(&mut s, t, scenario, p, player)?;
         for &name in player.hand {

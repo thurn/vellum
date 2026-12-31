@@ -1277,6 +1277,14 @@ public final class VellumForgeHarness {
             for (int seat = 0; seat < seats; seat++) {
                 players.add(new RegisteredPlayer(new Deck()).setPlayer(new ScriptedLobbyPlayer("p" + seat, this)));
             }
+            // In a game between teams, the team of each seat (CR 808). Without one, Forge treats
+            // every player as their own team.
+            if (scenario.has("teams")) {
+                JsonArray teams = scenario.getAsJsonArray("teams");
+                for (int seat = 0; seat < seats; seat++) {
+                    players.get(seat).setTeamNumber(teams.get(seat).getAsInt());
+                }
+            }
             boolean commander = scenario.has("commander");
             GameRules rules = new GameRules(commander ? GameType.Commander : GameType.Constructed);
             rules.setPlayForAnte(scenario.has("ante"));
@@ -4769,6 +4777,15 @@ public final class VellumForgeHarness {
                         expected = a.get("amount").getAsInt();
                         byte color = (byte) forge.card.mana.ManaAtom.class.getField(a.get("color").getAsString()).getInt(null);
                         actual = player(a).getManaPool().getAmountOfColor(color);
+                    }
+                    case "TeamWon" -> {
+                        // CR 104.2c: each player on the winning team wins the game.
+                        expected = "true";
+                        Player player = game.getRegisteredPlayers().get(a.get("player").getAsInt());
+                        actual = String.valueOf(game.isGameOver() && !game.getOutcome().isDraw()
+                                && (game.getOutcome().isWinner(player.getLobbyPlayer())
+                                        || (player.getTeam() >= 0
+                                                && player.getTeam() == game.getOutcome().getWinningTeam())));
                     }
                     case "Outcome" -> {
                         JsonObject outcome = a.getAsJsonObject("outcome");

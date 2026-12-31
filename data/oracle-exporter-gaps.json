@@ -1946,6 +1946,30 @@
   },
   {
     "oracle": "xmage",
+    "card": "Sizzle",
+    "scenario": "Sizzle damages each opponent and not the teammate",
+    "gap": "XMage has only duels and free-for-all games, so it plays no game between teams."
+  },
+  {
+    "oracle": "forge",
+    "card": "Sizzle",
+    "scenario": "Sizzle spares the teammate where teams share turns",
+    "gap": "Forge knows who is on whose team, but its teams don't share turns, so it does not play the scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Sizzle",
+    "scenario": "Sizzle spares the teammate where teams share turns",
+    "gap": "XMage has only duels and free-for-all games, so it plays no game between teams."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Sizzle",
+    "scenario": "Sizzle wins the game for the caster's whole team",
+    "gap": "XMage has only duels and free-for-all games, so it plays no game between teams."
+  },
+  {
+    "oracle": "xmage",
     "card": "Skyway Robber",
     "scenario": "Skyway Robber casts an artifact that its escape cost exiled",
     "gap": "XMage's SkywayRobberCastForFreeEffect asks whether to cast a spell, then which exiled card as a TargetCardInExile, then whether to cast that card. The exporter answers Vellum's one offer with the last question alone, so the artifact is never cast. Forge plays the scenario."

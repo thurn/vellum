@@ -24,6 +24,7 @@ from .xmage_java import (
     Export,
     Faces,
     method_name,
+    refuse_teams,
     setup_cards,
     xmage_spelling,
 )
@@ -54,6 +55,7 @@ def _export_one(
         export.unsupported = "no oracle plays a shared library"
         return export
     try:
+        refuse_teams(cast(Json, entry["setup"]))
         writer = Exporter(entry, faces, export)
         named = writer.cards.faces
         missing = sorted(
