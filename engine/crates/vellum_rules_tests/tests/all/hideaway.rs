@@ -83,7 +83,7 @@ const DECK: &Decklist = &[(24, "Test Land"), (3, "Test Hideout"), (3, "Test Gian
 const DOUBLE_DECK: &Decklist = &[
     (24, "Test Land"),
     (3, "Test Double Hideout"),
-    (3, "Test Giant"),
+    (9, "Test Giant"),
 ];
 
 /// Puts cards from the bottom of `player`'s library into their graveyard until it holds
@@ -263,9 +263,15 @@ fn hideaway_with_fewer_cards_in_the_library_looks_at_all_of_them() {
 fn twice_hidden(hidden: &str) -> (Game, Slot, [Slot; 2]) {
     let mut g = Game::with(&CARDS, DOUBLE_DECK, Profile::EXACT);
     let hideout = g.give(g.me, DOUBLE_HIDEOUT.name, Zone::Hand);
+    // Unlike the hidden card, so that the choice among the four names it.
+    let filler = if hidden == LAND.name {
+        GIANT.name
+    } else {
+        LAND.name
+    };
     let cards = [(); 2].map(|()| {
         for _ in 0..3 {
-            g.on_top(g.me, LAND.name);
+            g.on_top(g.me, filler);
         }
         g.on_top(g.me, hidden)
     });
