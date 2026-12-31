@@ -43,16 +43,78 @@ pub mod scenarios {
     const TRADER: &str = Card::SavvyTrader;
     const BEARS: &str = Card::GrizzlyBears;
 
-    pub const SCENARIOS: &[Scenario] = &[Scenario::new("The exiled card is cast for 1 less")
-        .battlefield(P0, &[Card::Forest; 5])
-        .graveyard(P0, &[BEARS])
-        .hand(P0, &[TRADER])
-        .actions(&[
-            ME.casts(TRADER),
-            Resolve,
-            Resolve,
-            ME.casts(BEARS),
-            Resolve,
-            ME.controls(BEARS, 1),
-        ])];
+    pub const SCENARIOS: &[Scenario] = &[
+        Scenario::new("The exiled card is cast for 1 less")
+            .battlefield(P0, &[Card::Forest; 5])
+            .graveyard(P0, &[BEARS])
+            .hand(P0, &[TRADER])
+            .actions(&[
+                ME.casts(TRADER),
+                Resolve,
+                Resolve,
+                ME.casts(BEARS),
+                Resolve,
+                ME.controls(BEARS, 1),
+            ]),
+        Scenario::new("Savvy Trader makes a spell cast from exile cost {1} less")
+            .interaction(&[Card::BaneslayerAngel, Card::Savannah])
+            .seed(0)
+            .at(1, P0, TurnStep::PrecombatMain)
+            .battlefield(
+                P0,
+                &[
+                    Card::Savannah,
+                    Card::Savannah,
+                    Card::Savannah,
+                    Card::Savannah,
+                ],
+            )
+            .hand(P0, &[Card::SavvyTrader])
+            .graveyard(P0, &[Card::BaneslayerAngel])
+            .library(P0, &[Card::Island; 20])
+            .library(P1, &[Card::Island; 20])
+            .actions(&[
+                Action::cast(P0, Card::SavvyTrader),
+                Action::AdvanceTo {
+                    turn: 1,
+                    step: TurnStep::PostcombatMain,
+                },
+                Action::assert(Assertion::Count {
+                    player: P0,
+                    zone: Zone::Exile,
+                    card: Some(Card::BaneslayerAngel),
+                    count: 1,
+                }),
+                Action::assert(Assertion::Count {
+                    player: P1,
+                    zone: Zone::Exile,
+                    card: Some(Card::BaneslayerAngel),
+                    count: 0,
+                }),
+                Action::pass(P0),
+                Action::pass(P1),
+                Action::pass(P1),
+                Action::cast(P0, Card::BaneslayerAngel),
+                Action::pass(P0),
+                Action::AdvanceTo {
+                    turn: 3,
+                    step: TurnStep::BeginningOfCombat,
+                },
+                Action::assert(Assertion::Tapped {
+                    player: P0,
+                    card: Card::Savannah,
+                    count: 4,
+                }),
+                Action::assert(Assertion::Tapped {
+                    player: P1,
+                    card: Card::Savannah,
+                    count: 0,
+                }),
+                Action::assert(Assertion::Controls {
+                    player: P0,
+                    card: Card::BaneslayerAngel,
+                    count: 1,
+                }),
+            ]),
+    ];
 }

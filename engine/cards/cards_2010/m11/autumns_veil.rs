@@ -180,5 +180,36 @@ pub mod scenarios {
                 THEM.casts(Prop::Removal),
                 ME.has(Zone::Hand, BEAR, 1),
             ]),
+        Scenario::new("Autumn's Veil keeps a creature spell from being countered by Counterspell")
+            .interaction(&[Card::ElvishMystic])
+            .seed(0)
+            .at(1, P0, TurnStep::PrecombatMain)
+            .battlefield(P0, &[Card::Forest, Card::Forest])
+            .hand(P0, &[Card::AutumnsVeil, Card::ElvishMystic])
+            .library(P0, &[Card::Island; 20])
+            .battlefield(P1, &[Card::Island, Card::Island])
+            .hand(P1, &[Card::Counterspell])
+            .library(P1, &[Card::Island; 20])
+            .actions(&[
+                Action::cast(P0, Card::AutumnsVeil),
+                Action::pass(P1),
+                Action::cast(P0, Card::ElvishMystic),
+                Action::cast(P1, Card::Counterspell),
+                Action::AdvanceTo {
+                    turn: 1,
+                    step: TurnStep::PostcombatMain,
+                },
+                Action::assert(Assertion::Controls {
+                    player: P0,
+                    card: Card::ElvishMystic,
+                    count: 1,
+                }),
+                Action::assert(Assertion::Count {
+                    player: P1,
+                    zone: Zone::Graveyard,
+                    card: Some(Card::Counterspell),
+                    count: 1,
+                }),
+            ]),
     ];
 }

@@ -18,3 +18,62 @@ pub static CARD: CardDef = Printed::AetherGust
         .effect(&put_into_library(target(), LibraryPosition::TopOrBottom))])
     .wordings(&[Wording::of(0).refers(&[(0, Reference::It)])])
     .card();
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("Aether Gust puts a green creature into its owner's library")
+                .interaction(&[Card::BarkhideTroll])
+                .seed(0)
+                .at(1, P0, TurnStep::PrecombatMain)
+                .battlefield(
+                    P0,
+                    &[
+                        Card::Island,
+                        Card::Island,
+                        Card::Island,
+                        Card::Forest,
+                        Card::Forest,
+                        Card::Forest,
+                    ],
+                )
+                .hand(P0, &[Card::BarkhideTroll, Card::AetherGust])
+                .library(P0, &[])
+                .library(P1, &[])
+                .actions(&[
+                    Action::cast(P0, Card::BarkhideTroll),
+                    Action::pass(P0),
+                    Action::pass(P0),
+                    Action::pass(P0),
+                    Action::pass(P0),
+                    Action::pass(P0),
+                    Action::cast(P0, Card::AetherGust),
+                    Action::pass(P0),
+                    Action::answer(P0, DecisionKind::YesNo, Pick::Yes),
+                    Action::AdvanceTo {
+                        turn: 1,
+                        step: TurnStep::End,
+                    },
+                    Action::assert(Assertion::Count {
+                        player: P0,
+                        zone: Zone::Graveyard,
+                        card: Some(Card::AetherGust),
+                        count: 1,
+                    }),
+                    Action::assert(Assertion::Controls {
+                        player: P0,
+                        card: Card::BarkhideTroll,
+                        count: 0,
+                    }),
+                    Action::assert(Assertion::Count {
+                        player: P0,
+                        zone: Zone::Library,
+                        card: None,
+                        count: 1,
+                    }),
+                ]),
+        ];
+}

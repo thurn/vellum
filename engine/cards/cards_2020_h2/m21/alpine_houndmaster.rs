@@ -41,3 +41,42 @@ pub static CARD: CardDef = Printed::AlpineHoundmaster
     ])
     .wordings(&[Wording::of(1).refers(&[(1, Reference::It)])])
     .card();
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("Alpine Houndmaster gets +1/+0 for each other attacking creature")
+                .interaction(&["Alpine Watchdog", "Igneous Cur"])
+                .seed(0)
+                .at(1, P0, TurnStep::PrecombatMain)
+                .battlefield(
+                    P0,
+                    &[Card::AlpineHoundmaster, "Alpine Watchdog", Card::IgneousCur],
+                )
+                .library(P0, &[Card::Island; 20])
+                .library(P1, &[Card::Island; 20])
+                .actions(&[
+                    Action::answer(P0, DecisionKind::Attacker, Pick::Done),
+                    Action::pass(P1),
+                    Action::pass(P1),
+                    Action::pass(P0),
+                    Action::choose(P0, DecisionKind::Attacker, Card::AlpineHoundmaster),
+                    Action::choose(P0, DecisionKind::Attacker, "Alpine Watchdog"),
+                    Action::answer(P0, DecisionKind::Attacker, Pick::Done),
+                    Action::AdvanceTo {
+                        turn: 3,
+                        step: TurnStep::PostcombatMain,
+                    },
+                    Action::assert(Assertion::Pt {
+                        player: P0,
+                        card: Card::AlpineHoundmaster,
+                        token: false,
+                        power: 3,
+                        toughness: 2,
+                    }),
+                ]),
+        ];
+}

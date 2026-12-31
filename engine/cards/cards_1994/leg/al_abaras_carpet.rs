@@ -31,5 +31,52 @@ pub static CARD: CardDef = Printed::AlAbarasCarpet
 pub mod scenarios {
     use crate::prelude::*;
 
-    pub const SCENARIOS: &[Scenario] = &[];
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("Al-abara's Carpet prevents damage from attackers without flying only")
+                .interaction(&[Card::StormCrow])
+                .seed(0)
+                .at(1, P0, TurnStep::Upkeep)
+                .battlefield(
+                    P0,
+                    &[
+                        Card::AlAbarasCarpet,
+                        Card::Island,
+                        Card::Island,
+                        Card::Island,
+                        Card::Island,
+                        Card::Island,
+                    ],
+                )
+                .library(P0, &[Card::Island; 20])
+                .battlefield(P1, &[Card::BalduvianBears, Card::StormCrow])
+                .library(P1, &[Card::Island; 20])
+                .actions(&[
+                    Action::pass(P0),
+                    Action::pass(P0),
+                    Action::pass(P0),
+                    Action::pass(P0),
+                    Action::pass(P0),
+                    Action::pass(P0),
+                    Action::pass(P0),
+                    Action::pass(P0),
+                    Action::pass(P0),
+                    Action::pass(P0),
+                    Action::pass(P1),
+                    Action::pass(P0),
+                    Action::pass(P0),
+                    Action::choose(P1, DecisionKind::Attacker, Card::BalduvianBears),
+                    Action::choose(P1, DecisionKind::Attacker, Card::StormCrow),
+                    Action::activate(P0, Card::AlAbarasCarpet, 0),
+                    Action::pass(P1),
+                    Action::AdvanceTo {
+                        turn: 2,
+                        step: TurnStep::End,
+                    },
+                    Action::assert(Assertion::Life {
+                        player: P0,
+                        life: 19,
+                    }),
+                ]),
+        ];
 }

@@ -248,6 +248,18 @@
   },
   {
     "oracle": "xmage",
+    "card": "Chandra, Pyromaster",
+    "scenario": "generated 10: activate ability 2 on the battlefield",
+    "gap": "Vellum casts one of the three copies and declines the other two. XMage's test player is left with a target question that the exported script has no answer for (\"Missing TARGET def\")."
+  },
+  {
+    "oracle": "forge",
+    "card": "Chandra, Pyromaster",
+    "scenario": "generated 10: activate ability 2 on the battlefield",
+    "gap": "Vellum declines the second and third copies one at a time, and Forge's replay ends before the first of those answers is asked for."
+  },
+  {
+    "oracle": "xmage",
     "card": "Chimeric Sphere",
     "scenario": "generated 16: activate ability 1 on the battlefield with every permanent an enchantment",
     "gap": "The exporter cannot tell the card's two abilities apart, which have the same cost and nearly the same effect, so XMage activates the first one and the Sphere gains flying."
@@ -740,6 +752,12 @@
   },
   {
     "oracle": "xmage",
+    "card": "Idol of Endurance",
+    "scenario": "Idol of Endurance untapped by Voltaic Key casts two exiled creatures in a turn",
+    "gap": "XMage's test player asks for a choice while casting the exiled creature that the exported script has no answer for, because Vellum asks nothing there."
+  },
+  {
+    "oracle": "xmage",
     "card": "Illicit Auction",
     "scenario": "Illicit Auction goes to its caster when nobody tops 0",
     "gap": "XMage's Illicit Auction asks each bidder its own yes-or-no before the amount, which the exporter does not answer for a life bid."
@@ -1128,6 +1146,12 @@
     "card": "Lucius the Eternal",
     "scenario": "Lucius the Eternal is exiled from the graveyard when it dies",
     "gap": "The script records a pass in the first main phase where Forge's replay gives the player no priority. XMage plays the scenario."
+  },
+  {
+    "oracle": "forge",
+    "card": "Long List of the Ents",
+    "scenario": "Long List of the Ents gives a counter to each noted creature type once",
+    "gap": "Forge notes the creature type without the choice that Vellum records for it, so the recorded answer has no counterpart."
   },
   {
     "oracle": "xmage",
@@ -1938,6 +1962,12 @@
     "card": "Scared Stiff",
     "scenario": "another player's stickered permanent does not count at a table of three",
     "gap": "The harness gives Forge no sticker sheets, so Forge never asks which sticker to put on the permanent, and Vellum's answer to that question has none to match."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Scroll of Isildur",
+    "scenario": "generated 10: reach chapter 2 on the battlefield",
+    "gap": "XMage's test player asks for a target in the first main phase that the exported script, which answers the chapter ability's targets in the draw step, has no answer for (\"Missing TARGET def\")."
   },
   {
     "oracle": "forge",

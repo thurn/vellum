@@ -56,3 +56,135 @@ pub static CARD: CardDef = Printed::AshlingTheLimitless
         (2, Reference::It),
     ])])
     .card();
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    pub const SCENARIOS: &[Scenario] = &[
+        Scenario::new(
+            "A countered Elemental with Ashling's evoke isn't sacrificed when Reanimate returns it",
+        )
+        .interaction(&[Card::Reanimate, Card::ThornElemental])
+        .seed(0)
+        .at(1, P0, TurnStep::PrecombatMain)
+        .battlefield(
+            P0,
+            &[
+                Card::AshlingTheLimitless,
+                Card::Swamp,
+                Card::Swamp,
+                Card::Swamp,
+                Card::Swamp,
+                Card::Swamp,
+            ],
+        )
+        .hand(P0, &[Card::ThornElemental, Card::Reanimate])
+        .library(P0, &[Card::Island; 20])
+        .battlefield(P1, &[Card::Island, Card::Island])
+        .hand(P1, &[Card::Counterspell])
+        .library(P1, &[Card::Island; 20])
+        .actions(&[
+            Action::Cast {
+                player: P0,
+                card: Card::ThornElemental,
+                face: FaceIx::FRONT,
+                costs: Castings::NONE.with_keyed(3),
+            },
+            Action::cast(P1, Card::Counterspell),
+            Action::pass(P0),
+            Action::answer(P0, DecisionKind::Attacker, Pick::Done),
+            Action::pass(P0),
+            Action::pass(P1),
+            Action::pass(P1),
+            Action::cast(P0, Card::Reanimate),
+            Action::pass(P0),
+            Action::answer(P0, DecisionKind::Attacker, Pick::Done),
+            Action::AdvanceTo {
+                turn: 3,
+                step: TurnStep::PostcombatMain,
+            },
+            Action::assert(Assertion::Count {
+                player: P0,
+                zone: Zone::Graveyard,
+                card: Some(Card::ThornElemental),
+                count: 0,
+            }),
+            Action::assert(Assertion::Controls {
+                player: P0,
+                card: Card::ThornElemental,
+                count: 1,
+            }),
+        ]),
+        Scenario::new("Ashling's payment trigger still sacrifices the copy after Ashling dies")
+            .interaction(&[Card::Murder, Card::ThornElemental])
+            .seed(0)
+            .at(1, P0, TurnStep::PrecombatMain)
+            .battlefield(
+                P0,
+                &[
+                    Card::AshlingTheLimitless,
+                    Card::Plains,
+                    Card::Island,
+                    Card::Swamp,
+                    Card::Swamp,
+                    Card::Swamp,
+                    Card::Swamp,
+                    Card::Swamp,
+                    Card::Swamp,
+                    Card::Swamp,
+                    Card::Swamp,
+                    Card::Mountain,
+                    Card::Forest,
+                ],
+            )
+            .hand(P0, &[Card::ThornElemental, Card::Murder])
+            .library(P0, &[Card::Island; 20])
+            .library(P1, &[Card::Island; 20])
+            .actions(&[
+                Action::activate(P0, Card::Swamp, 0),
+                Action::activate(P0, Card::Swamp, 0),
+                Action::activate(P0, Card::Swamp, 0),
+                Action::activate(P0, Card::Swamp, 0),
+                Action::Cast {
+                    player: P0,
+                    card: Card::ThornElemental,
+                    face: FaceIx::FRONT,
+                    costs: Castings::NONE.with_keyed(3),
+                },
+                Action::answer(P0, DecisionKind::PaymentPlan, Pick::Plan { i: 0 }),
+                Action::pass(P0),
+                Action::pass(P0),
+                Action::pass(P0),
+                Action::activate(P0, Card::Swamp, 0),
+                Action::activate(P0, Card::Swamp, 0),
+                Action::activate(P0, Card::Swamp, 0),
+                Action::cast(P0, Card::Murder),
+                Action::choose(P0, DecisionKind::Target, Card::AshlingTheLimitless),
+                Action::answer(P0, DecisionKind::PaymentPlan, Pick::Plan { i: 0 }),
+                Action::answer(P0, DecisionKind::Attacker, Pick::Done),
+                Action::answer(P0, DecisionKind::YesNo, Pick::Yes),
+                Action::AdvanceTo {
+                    turn: 2,
+                    step: TurnStep::Upkeep,
+                },
+                Action::assert(Assertion::Count {
+                    player: P0,
+                    zone: Zone::Graveyard,
+                    card: Some(Card::AshlingTheLimitless),
+                    count: 1,
+                }),
+                Action::assert(Assertion::Count {
+                    player: P0,
+                    zone: Zone::Graveyard,
+                    card: Some(Card::ThornElemental),
+                    count: 1,
+                }),
+                Action::assert(Assertion::Controls {
+                    player: P0,
+                    card: Card::ThornElemental,
+                    count: 1,
+                }),
+            ]),
+    ];
+}

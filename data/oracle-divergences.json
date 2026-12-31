@@ -26240,5 +26240,45 @@
       "no memory of, or relation to, its previous existence. This rule has ",
       "the following exceptions.\""
     ]
+  },
+  {
+    "oracle": "forge",
+    "card": "Hooded Blightfang",
+    "scenario": [
+      "Hooded Blightfang destroys a planeswalker a deathtouch attacker damages"
+    ],
+    "reason": [
+      "Forge runs the triggers for attacking before it applies static ",
+      "abilities to the new attackers, so a creature that Bow of Nylea gives ",
+      "deathtouch while attacking does not trigger Hooded Blightfang."
+    ],
+    "code": [
+      "forge-game/src/main/java/forge/game/phase/PhaseHandler.java",
+      "#declareAttackersTurnBasedAction"
+    ],
+    "cr": [
+      "CR 508.1m (https://yawgatog.com/resources/magic-rules/#R5081m): \"Any ",
+      "abilities that trigger on attackers being declared trigger.\""
+    ]
+  },
+  {
+    "oracle": "forge",
+    "card": "Deflecting Palm",
+    "scenario": [
+      "Dromoka's Command prevents the damage a resolved Deflecting Palm deals ",
+      "later"
+    ],
+    "reason": [
+      "Forge grants the prevention to the targeted spell only while it is on ",
+      "the stack (AffectedZone$ Stack), so damage that Deflecting Palm deals ",
+      "after it has resolved is not prevented."
+    ],
+    "code": "forge-gui/res/cardsfolder/d/dromokas_command.txt#PreventDmg",
+    "cr": [
+      "CR 615.3 (https://yawgatog.com/resources/magic-rules/#R6153): \"There ",
+      "are no special restrictions on casting a spell or activating an ",
+      "ability that generates a prevention effect. Such effects last until ",
+      "they're used up or their duration has expired.\""
+    ]
   }
 ]

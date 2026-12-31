@@ -25,5 +25,40 @@ pub static CARD: CardDef = Printed::BoltHound
 pub mod scenarios {
     use crate::prelude::*;
 
-    pub const SCENARIOS: &[Scenario] = &[];
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("Bolt Hound's attack boosts your other creatures")
+                .interaction(&[Card::RagingGoblin])
+                .seed(0)
+                .at(1, P0, TurnStep::PrecombatMain)
+                .battlefield(P0, &[Card::BoltHound, Card::RagingGoblin])
+                .library(P0, &[Card::Island; 20])
+                .library(P1, &[Card::Island; 20])
+                .actions(&[
+                    Action::choose(P0, DecisionKind::Attacker, Card::BoltHound),
+                    Action::choose(P0, DecisionKind::Attacker, Card::RagingGoblin),
+                    Action::AdvanceTo {
+                        turn: 1,
+                        step: TurnStep::PostcombatMain,
+                    },
+                    Action::assert(Assertion::Life {
+                        player: P1,
+                        life: 16,
+                    }),
+                    Action::assert(Assertion::Pt {
+                        player: P0,
+                        card: Card::BoltHound,
+                        token: false,
+                        power: 2,
+                        toughness: 2,
+                    }),
+                    Action::assert(Assertion::Pt {
+                        player: P0,
+                        card: Card::RagingGoblin,
+                        token: false,
+                        power: 2,
+                        toughness: 1,
+                    }),
+                ]),
+        ];
 }

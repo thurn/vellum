@@ -297,6 +297,22 @@ fn a_spell_is_not_cast_as_its_adventure() {
 }
 
 #[test]
+fn naming_the_only_payable_way_to_cast_leaves_nothing_unused() {
+    let actions = [cast("Thorn Elemental", &Value::Null)];
+    let mut record = record(&["Thorn Elemental"], &actions, &[]);
+    record["actions"][0]["targets"] = json!([]);
+    record["setup"]
+        .as_array_mut()
+        .expect("the setup")
+        .push(json!(
+            {"player": "A", "zone": "battlefield", "card": "Ashling, the Limitless", "count": 1,
+             "tapped": false}
+        ));
+    record["answers"] = json!({"A": {"choices": ["Cast with Evoke alternative cost: {4}"]}});
+    agrees(record);
+}
+
+#[test]
 fn an_optional_cost_with_no_answer_is_never_chosen() {
     let actions = [cast("Burst Lightning", &json!({"player": "B"}))];
     let report = played(record(&["Burst Lightning"], &actions, &[]));

@@ -435,6 +435,11 @@ impl Answers {
                     (queue.iter().flatten())
                         // A skip says to choose no more, which may go without asking.
                         .filter(|single| !matches!(single, Single::Skip { .. }))
+                        // XMage asks how to cast even when only one way can be paid,
+                        // which the game then takes without asking.
+                        .filter(|single| {
+                            !matches!(single, Single::Text(text) if text.starts_with("Cast with "))
+                        })
                         .map(|single| format!("{name} {single:?}")),
                 );
             }

@@ -40,3 +40,34 @@ pub static CARD: CardDef = Printed::TheMillenniumCalendar
         ])),
     ])
     .card();
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("The Millennium Calendar ignores a permanent untapped by an ability")
+                .interaction(&[Card::AphettoAlchemist])
+                .seed(0)
+                .at(1, P0, TurnStep::PrecombatMain)
+                .battlefield(P0, &[Card::TheMillenniumCalendar, Card::AphettoAlchemist])
+                .library(P0, &[Card::Island; 20])
+                .library(P1, &[Card::Island; 20])
+                .actions(&[
+                    Action::activate(P0, Card::AphettoAlchemist, 0),
+                    Action::choose(P0, DecisionKind::Target, Card::AphettoAlchemist),
+                    Action::pass(P0),
+                    Action::AdvanceTo {
+                        turn: 1,
+                        step: TurnStep::BeginningOfCombat,
+                    },
+                    Action::assert(Assertion::Counters {
+                        player: P0,
+                        card: Card::TheMillenniumCalendar,
+                        kind: CounterKind::Time,
+                        count: 0,
+                    }),
+                ]),
+        ];
+}

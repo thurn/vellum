@@ -151,5 +151,25 @@ pub mod scenarios {
                 ME.picks(EMANCIPATION),
                 ME.life(15),
             ]),
+        Scenario::new("Fiery Emancipation triples Shock's damage")
+            .interaction(&[Card::Shock])
+            .seed(0)
+            .at(1, P0, TurnStep::PrecombatMain)
+            .battlefield(P0, &[Card::FieryEmancipation, Card::Mountain])
+            .hand(P0, &[Card::Shock])
+            .library(P0, &[Card::Island; 20])
+            .library(P1, &[Card::Island; 20])
+            .actions(&[
+                Action::cast(P0, Card::Shock),
+                Action::answer(P0, DecisionKind::Target, Pick::Player { player: P1 }),
+                Action::AdvanceTo {
+                    turn: 1,
+                    step: TurnStep::PostcombatMain,
+                },
+                Action::assert(Assertion::Life {
+                    player: P1,
+                    life: 14,
+                }),
+            ]),
     ];
 }

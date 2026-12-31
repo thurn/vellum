@@ -21,3 +21,54 @@ pub static CARD: CardDef = Printed::FaithsReward
         ]),
     )))])
     .card();
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("Faith's Reward returns a creature destroyed this turn")
+                .interaction(&[Card::LightningBolt, Card::WhiteKnight])
+                .seed(0)
+                .at(1, P0, TurnStep::PrecombatMain)
+                .battlefield(
+                    P0,
+                    &[
+                        Card::Plains,
+                        Card::Plains,
+                        Card::Plains,
+                        Card::Plains,
+                        Card::Plains,
+                        Card::Mountain,
+                        Card::Mountain,
+                        Card::Mountain,
+                        Card::Mountain,
+                        Card::Mountain,
+                        Card::WhiteKnight,
+                    ],
+                )
+                .hand(P0, &[Card::LightningBolt, Card::FaithsReward])
+                .library(P0, &[Card::Island; 20])
+                .library(P1, &[Card::Island; 20])
+                .actions(&[
+                    Action::cast(P0, Card::LightningBolt),
+                    Action::choose(P0, DecisionKind::Target, Card::WhiteKnight),
+                    Action::pass(P0),
+                    Action::pass(P0),
+                    Action::pass(P0),
+                    Action::pass(P0),
+                    Action::pass(P0),
+                    Action::cast(P0, Card::FaithsReward),
+                    Action::AdvanceTo {
+                        turn: 1,
+                        step: TurnStep::End,
+                    },
+                    Action::assert(Assertion::Controls {
+                        player: P0,
+                        card: Card::WhiteKnight,
+                        count: 1,
+                    }),
+                ]),
+        ];
+}

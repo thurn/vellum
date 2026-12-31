@@ -627,6 +627,7 @@ mod xmage_keywords_fourth;
 mod xmage_keywords_more;
 mod xmage_keywords_third;
 mod xmage_life;
+mod xmage_single;
 mod xmage_single_first;
 mod xmage_single_fourth;
 mod xmage_single_second;

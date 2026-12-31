@@ -84,5 +84,33 @@ pub mod scenarios {
                 ME.has(Zone::Battlefield, MINE, 1),
                 ME.counters(MINE, CounterKind::PlusOne, 1),
             ]),
-    ];
+Scenario::new("Ripples of Potential proliferates a Skitterfang and phases out the permanents it chose")
+    .interaction(&[Card::AtraxasSkitterfang, Card::ArcboundJavelineer, Card::BlastZone, Card::ChandraPyromaster])
+    .seed(0)
+    .at(1, P0, TurnStep::PrecombatMain)
+    .permanents(P0, &[Permanent::new(Card::Island), Permanent::new(Card::Island), Permanent::new(Card::BlastZone).counters(CounterKind::Charge, 1), Permanent::new(Card::ArcboundJavelineer).counters(CounterKind::PlusOne, 1), Permanent::new(Card::ChandraPyromaster), Permanent::new(Card::AtraxasSkitterfang).counters(CounterKind::Oil, 3)])
+    .hand(P0, &[Card::RipplesOfPotential])
+    .library(P0, &[Card::Island; 20])
+    .library(P1, &[Card::Island; 20])
+    .actions(&[
+        Action::cast(P0, Card::RipplesOfPotential),
+        Action::pass(P0),
+        Action::choose(P0, DecisionKind::ChooseUpTo, Card::BlastZone),
+        Action::choose(P0, DecisionKind::ChooseUpTo, Card::ArcboundJavelineer),
+        Action::choose(P0, DecisionKind::ChooseUpTo, Card::ChandraPyromaster),
+        Action::choose(P0, DecisionKind::ChooseUpTo, Card::AtraxasSkitterfang),
+        Action::choose(P0, DecisionKind::ChooseUpTo, Card::BlastZone),
+        Action::choose(P0, DecisionKind::ChooseUpTo, Card::ArcboundJavelineer),
+        Action::choose(P0, DecisionKind::ChooseUpTo, Card::ChandraPyromaster),
+        Action::answer(P0, DecisionKind::ChooseUpTo, Pick::Done),
+        Action::answer(P0, DecisionKind::YesNo, Pick::No),
+        Action::answer(P0, DecisionKind::Attacker, Pick::Done),
+        Action::AdvanceTo { turn: 1, step: TurnStep::End },
+        Action::assert(Assertion::Controls { player: P0, card: Card::BlastZone, count: 0 }),
+        Action::assert(Assertion::Controls { player: P0, card: Card::ArcboundJavelineer, count: 0 }),
+        Action::assert(Assertion::Controls { player: P0, card: Card::ChandraPyromaster, count: 0 }),
+        Action::assert(Assertion::Controls { player: P0, card: Card::AtraxasSkitterfang, count: 1 }),
+        Action::assert(Assertion::Counters { player: P0, card: Card::AtraxasSkitterfang, kind: CounterKind::Oil, count: 4 }),
+    ]),
+];
 }

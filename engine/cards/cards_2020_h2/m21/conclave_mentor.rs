@@ -6,7 +6,7 @@
 //! counters are put on that creature instead.
 //! When this creature dies, you gain life equal to its power.
 // End of the generated card header.
-// Provisional (unread 574cf7bd0323, proof, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
@@ -28,3 +28,58 @@ pub static CARD: CardDef = Printed::ConclaveMentor
         Wording::of(1).refers(&[(1, Reference::It)]),
     ])
     .card();
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    pub const SCENARIOS: &[Scenario] = &[
+        Scenario::new("Conclave Mentor's death gains life equal to its grown power")
+            .interaction(&[Card::GiantGrowth, Card::Terror])
+            .seed(0)
+            .at(1, P0, TurnStep::PrecombatMain)
+            .battlefield(
+                P0,
+                &[Card::ConclaveMentor, Card::Forest, Card::Swamp, Card::Swamp],
+            )
+            .hand(P0, &[Card::Terror, Card::GiantGrowth])
+            .library(P0, &[Card::Island; 20])
+            .library(P1, &[Card::Island; 20])
+            .actions(&[
+                Action::cast(P0, Card::GiantGrowth),
+                Action::pass(P0),
+                Action::cast(P0, Card::Terror),
+                Action::AdvanceTo {
+                    turn: 1,
+                    step: TurnStep::PostcombatMain,
+                },
+                Action::assert(Assertion::Life {
+                    player: P0,
+                    life: 25,
+                }),
+            ]),
+        Scenario::new("Conclave Mentor adds a counter to Bond Beetle's counter")
+            .interaction(&[Card::BondBeetle])
+            .seed(0)
+            .at(1, P0, TurnStep::PrecombatMain)
+            .battlefield(P0, &[Card::ConclaveMentor, Card::Forest])
+            .hand(P0, &[Card::BondBeetle])
+            .library(P0, &[Card::Island; 20])
+            .library(P1, &[Card::Island; 20])
+            .actions(&[
+                Action::cast(P0, Card::BondBeetle),
+                Action::choose(P0, DecisionKind::Target, Card::ConclaveMentor),
+                Action::answer(P0, DecisionKind::Attacker, Pick::Done),
+                Action::AdvanceTo {
+                    turn: 1,
+                    step: TurnStep::PostcombatMain,
+                },
+                Action::assert(Assertion::Counters {
+                    player: P0,
+                    card: Card::ConclaveMentor,
+                    kind: CounterKind::PlusOne,
+                    count: 2,
+                }),
+            ]),
+    ];
+}

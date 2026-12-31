@@ -26,3 +26,122 @@ pub static CARD: CardDef = Printed::IdolOfEndurance
         )),
     ])
     .card();
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    pub const SCENARIOS: &[Scenario] = &[
+        Scenario::new("Idol of Endurance returns the cards from both of Panharmonicon's triggers")
+            .interaction(&[Card::BoneyardWurm, Card::Disenchant, Card::Panharmonicon])
+            .seed(0)
+            .at(1, P0, TurnStep::PrecombatMain)
+            .battlefield(
+                P0,
+                &[
+                    Card::Plains,
+                    Card::Plains,
+                    Card::Plains,
+                    Card::Plains,
+                    Card::Plains,
+                    Card::Plains,
+                    Card::Plains,
+                    Card::Panharmonicon,
+                    Card::BoneyardWurm,
+                    Card::BoneyardWurm,
+                ],
+            )
+            .hand(P0, &[Card::IdolOfEndurance, Card::Disenchant])
+            .graveyard(P0, &["Squire"])
+            .library(P0, &[Card::Island; 20])
+            .library(P1, &[Card::Island; 20])
+            .actions(&[
+                Action::cast(P0, Card::IdolOfEndurance),
+                Action::pass(P0),
+                Action::pass(P0),
+                Action::pass(P0),
+                Action::activate(P0, Card::IdolOfEndurance, 1),
+                Action::pass(P0),
+                Action::cast(P0, Card::BoneyardWurm),
+                Action::cast(P0, Card::Disenchant),
+                Action::choose(P0, DecisionKind::Target, Card::IdolOfEndurance),
+                Action::AdvanceTo {
+                    turn: 1,
+                    step: TurnStep::End,
+                },
+                Action::assert(Assertion::Controls {
+                    player: P0,
+                    card: Card::BoneyardWurm,
+                    count: 1,
+                }),
+                Action::assert(Assertion::Controls {
+                    player: P0,
+                    card: Card::IdolOfEndurance,
+                    count: 0,
+                }),
+                Action::assert(Assertion::Count {
+                    player: P0,
+                    zone: Zone::Graveyard,
+                    card: Some("Squire"),
+                    count: 1,
+                }),
+                Action::assert(Assertion::Count {
+                    player: P0,
+                    zone: Zone::Graveyard,
+                    card: Some(Card::BoneyardWurm),
+                    count: 1,
+                }),
+            ]),
+        Scenario::new(
+            "Idol of Endurance untapped by Voltaic Key casts two exiled creatures in a turn",
+        )
+        .interaction(&[Card::VoltaicKey])
+        .seed(0)
+        .at(1, P0, TurnStep::PrecombatMain)
+        .battlefield(
+            P0,
+            &[
+                Card::Plains,
+                Card::Plains,
+                Card::Plains,
+                Card::Plains,
+                Card::Plains,
+                Card::Plains,
+                Card::Plains,
+                Card::Plains,
+                Card::VoltaicKey,
+            ],
+        )
+        .hand(P0, &[Card::IdolOfEndurance])
+        .graveyard(P0, &["Squire", "Glory Seeker"])
+        .library(P0, &[Card::Island; 20])
+        .library(P1, &[Card::Island; 20])
+        .actions(&[
+            Action::cast(P0, Card::IdolOfEndurance),
+            Action::pass(P0),
+            Action::pass(P0),
+            Action::activate(P0, Card::IdolOfEndurance, 1),
+            Action::pass(P0),
+            Action::cast(P0, "Squire"),
+            Action::pass(P0),
+            Action::activate(P0, Card::VoltaicKey, 0),
+            Action::choose(P0, DecisionKind::Target, Card::IdolOfEndurance),
+            Action::activate(P0, Card::IdolOfEndurance, 1),
+            Action::cast(P0, "Glory Seeker"),
+            Action::AdvanceTo {
+                turn: 1,
+                step: TurnStep::End,
+            },
+            Action::assert(Assertion::Controls {
+                player: P0,
+                card: "Squire",
+                count: 1,
+            }),
+            Action::assert(Assertion::Controls {
+                player: P0,
+                card: "Glory Seeker",
+                count: 1,
+            }),
+        ]),
+    ];
+}

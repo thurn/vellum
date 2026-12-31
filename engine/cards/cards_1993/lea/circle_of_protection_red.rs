@@ -123,5 +123,47 @@ pub mod scenarios {
                 advance_to(2, TurnStep::EndOfCombat),
                 ME.life(20),
             ]),
+        Scenario::new("Circle of Protection: Red prevents only one of a double striker's two hits")
+            .interaction(&[Card::BladeHistorian])
+            .seed(0)
+            .at(1, P0, TurnStep::Upkeep)
+            .battlefield(P0, &[Card::CircleOfProtectionRed, Card::Plains])
+            .library(P0, &[Card::Island; 20])
+            .battlefield(P1, &[Card::BladeHistorian])
+            .library(P1, &[Card::Island; 20])
+            .actions(&[
+                Action::pass(P0),
+                Action::pass(P0),
+                Action::pass(P0),
+                Action::pass(P0),
+                Action::pass(P0),
+                Action::pass(P0),
+                Action::pass(P0),
+                Action::pass(P0),
+                Action::pass(P0),
+                Action::pass(P0),
+                Action::pass(P1),
+                Action::activate(P0, Card::CircleOfProtectionRed, 0),
+                Action::pass(P1),
+                Action::choose(P1, DecisionKind::Attacker, Card::BladeHistorian),
+                Action::AdvanceTo {
+                    turn: 2,
+                    step: TurnStep::PostcombatMain,
+                },
+                Action::assert(Assertion::Life {
+                    player: P0,
+                    life: 18,
+                }),
+                Action::assert(Assertion::Tapped {
+                    player: P0,
+                    card: Card::Plains,
+                    count: 1,
+                }),
+                Action::assert(Assertion::Tapped {
+                    player: P1,
+                    card: Card::Plains,
+                    count: 0,
+                }),
+            ]),
     ];
 }

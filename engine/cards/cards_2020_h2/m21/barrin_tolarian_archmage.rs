@@ -36,3 +36,67 @@ pub static CARD: CardDef = Printed::BarrinTolarianArchmage
             .effect(&draw(you(), 1)),
     ])
     .card();
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("Barrin returns your own planeswalker and you draw at your end step")
+                .interaction(&[Card::BasriKet])
+                .seed(0)
+                .at(1, P0, TurnStep::PrecombatMain)
+                .battlefield(
+                    P0,
+                    &[Card::Island, Card::Island, Card::Island, Card::BasriKet],
+                )
+                .hand(P0, &[Card::BarrinTolarianArchmage])
+                .library(
+                    P0,
+                    &[
+                        Card::Forest,
+                        Card::Island,
+                        Card::Island,
+                        Card::Island,
+                        Card::Island,
+                        Card::Island,
+                        Card::Island,
+                        Card::Island,
+                        Card::Island,
+                        Card::Island,
+                        Card::Island,
+                        Card::Island,
+                        Card::Island,
+                        Card::Island,
+                        Card::Island,
+                        Card::Island,
+                        Card::Island,
+                        Card::Island,
+                        Card::Island,
+                        Card::Island,
+                        Card::Island,
+                    ],
+                )
+                .library(P1, &[Card::Island; 20])
+                .actions(&[
+                    Action::cast(P0, Card::BarrinTolarianArchmage),
+                    Action::answer(P0, DecisionKind::TargetCount, Pick::Number { n: 1 }),
+                    Action::AdvanceTo {
+                        turn: 1,
+                        step: TurnStep::End,
+                    },
+                    Action::pass(P0),
+                    Action::AdvanceTo {
+                        turn: 1,
+                        step: TurnStep::End,
+                    },
+                    Action::assert(Assertion::Count {
+                        player: P0,
+                        zone: Zone::Hand,
+                        card: None,
+                        count: 2,
+                    }),
+                ]),
+        ];
+}

@@ -5,7 +5,7 @@
 //! At the beginning of combat on your turn, if you control a Basri planeswalker, put a +1/+1
 //! counter on this creature.
 // End of the generated card header.
-// Provisional (unread 839d512c4de4, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
@@ -28,3 +28,33 @@ pub static CARD: CardDef = Printed::AdherentOfHope
             .effect(&add_counters(this(), CounterKind::PlusOne, 1)),
     ])
     .card();
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("Adherent of Hope gets a counter at combat while you control Basri Ket")
+                .interaction(&[Card::BasriKet])
+                .seed(0)
+                .at(1, P0, TurnStep::Upkeep)
+                .battlefield(P0, &[Card::AdherentOfHope, Card::BasriKet])
+                .library(P0, &[Card::Island; 20])
+                .library(P1, &[Card::Island; 20])
+                .actions(&[
+                    Action::pass(P0),
+                    Action::answer(P0, DecisionKind::Attacker, Pick::Done),
+                    Action::AdvanceTo {
+                        turn: 1,
+                        step: TurnStep::PostcombatMain,
+                    },
+                    Action::assert(Assertion::Counters {
+                        player: P0,
+                        card: Card::AdherentOfHope,
+                        kind: CounterKind::PlusOne,
+                        count: 1,
+                    }),
+                ]),
+        ];
+}

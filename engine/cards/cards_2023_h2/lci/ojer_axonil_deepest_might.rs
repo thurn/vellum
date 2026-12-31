@@ -57,3 +57,135 @@ pub static CARD: CardDef = card_with_shape(
         ]),
     ],
 );
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    pub const SCENARIOS: &[Scenario] = &[
+        Scenario::new("Ojer Axonil raises Lava Axe's damage after Giant Growth makes it larger")
+            .interaction(&[Card::GiantGrowth, Card::LavaAxe, Card::Taiga])
+            .seed(0)
+            .at(1, P0, TurnStep::PrecombatMain)
+            .battlefield(
+                P0,
+                &[
+                    Card::OjerAxonilDeepestMight,
+                    Card::Taiga,
+                    Card::Taiga,
+                    Card::Taiga,
+                    Card::Taiga,
+                    Card::Taiga,
+                    Card::Taiga,
+                ],
+            )
+            .hand(P0, &[Card::LavaAxe, Card::GiantGrowth])
+            .library(P0, &[Card::Island; 20])
+            .library(P1, &[Card::Island; 20])
+            .actions(&[
+                Action::cast(P0, Card::LavaAxe),
+                Action::answer(P0, DecisionKind::Target, Pick::Player { player: P1 }),
+                Action::cast(P0, Card::GiantGrowth),
+                Action::AdvanceTo {
+                    turn: 1,
+                    step: TurnStep::BeginningOfCombat,
+                },
+                Action::assert(Assertion::Life {
+                    player: P1,
+                    life: 13,
+                }),
+            ]),
+        Scenario::new("Ojer Axonil raises Hellrider's 1 damage to its power")
+            .interaction(&[Card::Hellrider, Card::RagingGoblin])
+            .seed(0)
+            .at(1, P0, TurnStep::PrecombatMain)
+            .battlefield(
+                P0,
+                &[
+                    Card::OjerAxonilDeepestMight,
+                    Card::Hellrider,
+                    Card::RagingGoblin,
+                ],
+            )
+            .library(P0, &[Card::Island; 20])
+            .library(P1, &[Card::Island; 20])
+            .actions(&[
+                Action::choose(P0, DecisionKind::Attacker, Card::RagingGoblin),
+                Action::answer(P0, DecisionKind::Attacker, Pick::Done),
+                Action::AdvanceTo {
+                    turn: 1,
+                    step: TurnStep::EndOfCombat,
+                },
+                Action::assert(Assertion::Life {
+                    player: P1,
+                    life: 15,
+                }),
+            ]),
+        Scenario::new("Sakashima copying Ojer Axonil stays in the graveyard when destroyed")
+            .interaction(&[
+                Card::DoomBlade,
+                Card::SakashimaTheImpostor,
+                Card::UndergroundSea,
+            ])
+            .seed(0)
+            .at(1, P0, TurnStep::PrecombatMain)
+            .battlefield(
+                P0,
+                &[
+                    Card::OjerAxonilDeepestMight,
+                    Card::UndergroundSea,
+                    Card::UndergroundSea,
+                    Card::UndergroundSea,
+                    Card::UndergroundSea,
+                    Card::UndergroundSea,
+                    Card::UndergroundSea,
+                ],
+            )
+            .hand(P0, &[Card::SakashimaTheImpostor, Card::DoomBlade])
+            .library(P0, &[Card::Island; 20])
+            .library(P1, &[Card::Island; 20])
+            .actions(&[
+                Action::cast(P0, Card::SakashimaTheImpostor),
+                Action::pass(P0),
+                Action::choose(P0, DecisionKind::ChooseUpTo, Card::OjerAxonilDeepestMight),
+                Action::pass(P0),
+                Action::AdvanceTo {
+                    turn: 1,
+                    step: TurnStep::BeginningOfCombat,
+                },
+                Action::assert(Assertion::Controls {
+                    player: P0,
+                    card: Card::SakashimaTheImpostor,
+                    count: 1,
+                }),
+                Action::assert(Assertion::Pt {
+                    player: P0,
+                    card: Card::SakashimaTheImpostor,
+                    token: false,
+                    power: 4,
+                    toughness: 4,
+                }),
+                Action::pass(P0),
+                Action::answer(P0, DecisionKind::Attacker, Pick::Done),
+                Action::pass(P0),
+                Action::pass(P0),
+                Action::cast(P0, Card::DoomBlade),
+                Action::choose(P0, DecisionKind::Target, Card::SakashimaTheImpostor),
+                Action::AdvanceTo {
+                    turn: 1,
+                    step: TurnStep::End,
+                },
+                Action::assert(Assertion::Controls {
+                    player: P0,
+                    card: Card::OjerAxonilDeepestMight,
+                    count: 1,
+                }),
+                Action::assert(Assertion::Count {
+                    player: P0,
+                    zone: Zone::Graveyard,
+                    card: Some(Card::SakashimaTheImpostor),
+                    count: 1,
+                }),
+            ]),
+    ];
+}

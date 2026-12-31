@@ -48,3 +48,49 @@ pub static CARD: CardDef = Printed::ChandrasIncinerator
         }),
     ])
     .card();
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    pub const SCENARIOS: &[Scenario] = &[Scenario::new(
+        "Chandra's Incinerator costs less by the noncombat damage dealt to opponents",
+    )
+    .interaction(&[Card::LightningBolt])
+    .seed(0)
+    .at(1, P0, TurnStep::PrecombatMain)
+    .battlefield(
+        P0,
+        &[
+            Card::Mountain,
+            Card::Mountain,
+            Card::Mountain,
+            Card::Mountain,
+            Card::Mountain,
+            Card::Mountain,
+        ],
+    )
+    .hand(P0, &[Card::ChandrasIncinerator, Card::LightningBolt])
+    .library(P0, &[Card::Island; 20])
+    .library(P1, &[Card::Island; 20])
+    .actions(&[
+        Action::cast(P0, Card::LightningBolt),
+        Action::answer(P0, DecisionKind::Target, Pick::Player { player: P1 }),
+        Action::pass(P0),
+        Action::cast(P0, Card::ChandrasIncinerator),
+        Action::AdvanceTo {
+            turn: 1,
+            step: TurnStep::End,
+        },
+        Action::assert(Assertion::Tapped {
+            player: P0,
+            card: Card::Mountain,
+            count: 4,
+        }),
+        Action::assert(Assertion::Tapped {
+            player: P1,
+            card: Card::Mountain,
+            count: 0,
+        }),
+    ])];
+}

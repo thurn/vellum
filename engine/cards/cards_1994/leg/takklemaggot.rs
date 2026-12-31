@@ -85,47 +85,50 @@ pub static CARD: CardDef = Printed::Takklemaggot
 pub mod scenarios {
     use crate::prelude::*;
 
-    const MAGGOT: &str = Card::Takklemaggot;
-    const BASE: Scenario = Scenario::setup()
-        .battlefield(P0, &[Card::Swamp; 4])
-        .hand(P0, &[MAGGOT])
-        .library(P0, &[Card::Swamp; 4])
-        .library(P1, &[Card::Swamp; 4]);
-
-    pub const SCENARIOS: &[Scenario] = &[
-        BASE.titled("Takklemaggot: the dead creature's controller moves it")
-            .interaction(&[Card::SavannahLions, Card::WallOfWood, Card::WallOfStone])
-            .battlefield(
-                P1,
-                &[Card::SavannahLions, Card::WallOfWood, Card::WallOfStone],
-            )
-            .actions(&[
-                ME.casts(MAGGOT),
-                ME.targets(Card::SavannahLions),
-                Resolve,
-                advance_to(2, TurnStep::Upkeep),
-                Resolve,
-                Resolve,
-                THEM.picks(Card::WallOfWood),
-                ME.has(Zone::Battlefield, MAGGOT, 1),
-                advance_to(4, TurnStep::Upkeep),
-                Resolve,
-                THEM.pt(Card::WallOfWood, 0, 2),
-            ]),
-        BASE.titled("Takklemaggot: with no creature left it hurts that player")
-            .interaction(&[Card::SavannahLions])
-            .battlefield(P1, &[Card::SavannahLions])
-            .actions(&[
-                ME.casts(MAGGOT),
-                Resolve,
-                advance_to(2, TurnStep::Upkeep),
-                Resolve,
-                Resolve,
-                ME.has(Zone::Battlefield, MAGGOT, 1),
-                advance_to(4, TurnStep::Upkeep),
-                Resolve,
-                THEM.life(19),
-                ME.life(20),
-            ]),
-    ];
+    pub const SCENARIOS: &[Scenario] = &[Scenario::new(
+        "A grafted Takklemaggot returns under its new controller's control, not its owner's",
+    )
+    .interaction(&[Card::AuraGraft, Card::DoomBlade])
+    .seed(0)
+    .at(1, P0, TurnStep::PrecombatMain)
+    .battlefield(
+        P0,
+        &[
+            "Grizzly Bears",
+            "Silvercoat Lion",
+            Card::Swamp,
+            Card::Swamp,
+            Card::Swamp,
+            Card::Swamp,
+            Card::Swamp,
+            Card::Swamp,
+            Card::Swamp,
+            Card::Swamp,
+        ],
+    )
+    .hand(P0, &[Card::Takklemaggot, Card::DoomBlade, Card::DoomBlade])
+    .battlefield(P1, &[Card::Island, Card::Island])
+    .hand(P1, &[Card::AuraGraft])
+    .actions(&[
+        Action::cast(P0, Card::Takklemaggot),
+        Action::choose(P0, DecisionKind::Target, "Grizzly Bears"),
+        Action::pass(P0),
+        Action::pass(P0),
+        Action::cast(P1, Card::AuraGraft),
+        Action::pass(P0),
+        Action::cast(P0, Card::DoomBlade),
+        Action::choose(P0, DecisionKind::Target, "Silvercoat Lion"),
+        Action::pass(P0),
+        Action::pass(P0),
+        Action::cast(P0, Card::DoomBlade),
+        Action::AdvanceTo {
+            turn: 1,
+            step: TurnStep::BeginningOfCombat,
+        },
+        Action::assert(Assertion::Controls {
+            player: P1,
+            card: Card::Takklemaggot,
+            count: 1,
+        }),
+    ])];
 }

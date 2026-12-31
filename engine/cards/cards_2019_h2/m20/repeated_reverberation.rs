@@ -97,5 +97,107 @@ pub mod scenarios {
                 Resolve,
                 THEM.life(14),
             ]),
+        Scenario::new("Repeated Reverberation copies an instant twice")
+            .interaction(&[Card::SoothingBalm])
+            .seed(0)
+            .at(1, P0, TurnStep::PrecombatMain)
+            .battlefield(
+                P0,
+                &[
+                    Card::Plains,
+                    Card::Plains,
+                    Card::Plains,
+                    Card::Plains,
+                    Card::Mountain,
+                    Card::Mountain,
+                    Card::Mountain,
+                    Card::Mountain,
+                ],
+            )
+            .hand(P0, &[Card::SoothingBalm, Card::RepeatedReverberation])
+            .library(P0, &[Card::Island; 20])
+            .library(P1, &[Card::Island; 20])
+            .actions(&[
+                Action::cast(P0, Card::RepeatedReverberation),
+                Action::pass(P0),
+                Action::cast(P0, Card::SoothingBalm),
+                Action::answer(P0, DecisionKind::Target, Pick::Player { player: P0 }),
+                Action::answer(P0, DecisionKind::Target, Pick::Player { player: P1 }),
+                Action::answer(P0, DecisionKind::Target, Pick::Player { player: P0 }),
+                Action::AdvanceTo {
+                    turn: 1,
+                    step: TurnStep::BeginningOfCombat,
+                },
+                Action::assert(Assertion::Count {
+                    player: P0,
+                    zone: Zone::Graveyard,
+                    card: Some(Card::SoothingBalm),
+                    count: 1,
+                }),
+                Action::assert(Assertion::Count {
+                    player: P0,
+                    zone: Zone::Graveyard,
+                    card: Some(Card::RepeatedReverberation),
+                    count: 1,
+                }),
+                Action::assert(Assertion::Life {
+                    player: P0,
+                    life: 30,
+                }),
+                Action::assert(Assertion::Life {
+                    player: P1,
+                    life: 25,
+                }),
+            ]),
+        Scenario::new("Repeated Reverberation copies a loyalty ability twice")
+            .interaction(&[Card::AjaniGoldmane])
+            .seed(0)
+            .at(1, P0, TurnStep::PrecombatMain)
+            .battlefield(
+                P0,
+                &[
+                    Card::Plains,
+                    Card::Plains,
+                    Card::Plains,
+                    Card::Plains,
+                    Card::Mountain,
+                    Card::Mountain,
+                    Card::Mountain,
+                    Card::Mountain,
+                ],
+            )
+            .hand(P0, &[Card::AjaniGoldmane, Card::RepeatedReverberation])
+            .library(P0, &[Card::Island; 20])
+            .library(P1, &[Card::Island; 20])
+            .actions(&[
+                Action::cast(P0, Card::AjaniGoldmane),
+                Action::cast(P0, Card::RepeatedReverberation),
+                Action::activate(P0, Card::AjaniGoldmane, 0),
+                Action::AdvanceTo {
+                    turn: 1,
+                    step: TurnStep::BeginningOfCombat,
+                },
+                Action::assert(Assertion::Controls {
+                    player: P0,
+                    card: Card::AjaniGoldmane,
+                    count: 1,
+                }),
+                Action::assert(Assertion::Count {
+                    player: P0,
+                    zone: Zone::Graveyard,
+                    card: Some(Card::RepeatedReverberation),
+                    count: 1,
+                }),
+                Action::assert(Assertion::Counters {
+                    player: P0,
+                    card: Card::AjaniGoldmane,
+                    kind: CounterKind::Loyalty,
+                    count: 5,
+                }),
+                Action::assert(Assertion::Life {
+                    player: P0,
+                    life: 26,
+                }),
+            ]),
     ];
 }

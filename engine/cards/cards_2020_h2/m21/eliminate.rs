@@ -4,7 +4,7 @@
 //!
 //! Destroy target creature or planeswalker with mana value 3 or less.
 // End of the generated card header.
-// Provisional (unread 614b796f5723, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
@@ -19,3 +19,31 @@ pub static CARD: CardDef = Printed::Eliminate
         ))
         .effect(&destroy(target()))])
     .card();
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    pub const SCENARIOS: &[Scenario] = &[Scenario::new("Eliminate destroys a planeswalker")
+        .interaction(&[Card::BasriKet])
+        .seed(0)
+        .at(1, P0, TurnStep::PrecombatMain)
+        .battlefield(P0, &[Card::Swamp, Card::Swamp])
+        .hand(P0, &[Card::Eliminate])
+        .library(P0, &[Card::Island; 20])
+        .battlefield(P1, &[Card::BasriKet])
+        .library(P1, &[Card::Island; 20])
+        .actions(&[
+            Action::cast(P0, Card::Eliminate),
+            Action::AdvanceTo {
+                turn: 1,
+                step: TurnStep::PostcombatMain,
+            },
+            Action::assert(Assertion::Count {
+                player: P1,
+                zone: Zone::Graveyard,
+                card: Some(Card::BasriKet),
+                count: 1,
+            }),
+        ])];
+}

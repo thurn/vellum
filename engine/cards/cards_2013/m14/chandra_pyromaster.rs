@@ -73,3 +73,153 @@ pub static CARD: CardDef = Printed::ChandraPyromaster
         Wording::of(1).refers(&[(0, Reference::It)]),
     ])
     .card();
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    pub const SCENARIOS: &[Scenario] = &[
+        Scenario::new("Chandra's exiled Ancestral Vision can't be cast without a mana cost")
+            .interaction(&[Card::AncestralVision])
+            .seed(0)
+            .at(1, P0, TurnStep::PrecombatMain)
+            .battlefield(
+                P0,
+                &[Card::ChandraPyromaster, Card::Mountain, Card::Mountain],
+            )
+            .library(
+                P0,
+                &[
+                    Card::AncestralVision,
+                    Card::Island,
+                    Card::Island,
+                    Card::Island,
+                    Card::Island,
+                    Card::Island,
+                    Card::Island,
+                    Card::Island,
+                    Card::Island,
+                    Card::Island,
+                    Card::Island,
+                    Card::Island,
+                    Card::Island,
+                    Card::Island,
+                    Card::Island,
+                    Card::Island,
+                    Card::Island,
+                    Card::Island,
+                    Card::Island,
+                    Card::Island,
+                    Card::Island,
+                ],
+            )
+            .battlefield(P1, &[Card::SilvercoatLion])
+            .library(P1, &[Card::Island; 20])
+            .actions(&[
+                Action::activate(P0, Card::ChandraPyromaster, 1),
+                Action::AdvanceTo {
+                    turn: 1,
+                    step: TurnStep::BeginningOfCombat,
+                },
+                Action::assert(Assertion::Life {
+                    player: P0,
+                    life: 20,
+                }),
+                Action::assert(Assertion::Life {
+                    player: P1,
+                    life: 20,
+                }),
+                Action::assert(Assertion::Controls {
+                    player: P0,
+                    card: Card::ChandraPyromaster,
+                    count: 1,
+                }),
+                Action::assert(Assertion::Count {
+                    player: P0,
+                    zone: Zone::Graveyard,
+                    card: Some(Card::AncestralVision),
+                    count: 0,
+                }),
+                Action::assert(Assertion::Count {
+                    player: P0,
+                    zone: Zone::Exile,
+                    card: Some(Card::AncestralVision),
+                    count: 1,
+                }),
+            ]),
+        Scenario::new("Chandra's exiled card can be cast that turn")
+            .interaction(&[Card::MizziumMortars])
+            .seed(0)
+            .at(1, P0, TurnStep::PrecombatMain)
+            .battlefield(
+                P0,
+                &[Card::ChandraPyromaster, Card::Mountain, Card::Mountain],
+            )
+            .library(
+                P0,
+                &[
+                    Card::MizziumMortars,
+                    Card::Island,
+                    Card::Island,
+                    Card::Island,
+                    Card::Island,
+                    Card::Island,
+                    Card::Island,
+                    Card::Island,
+                    Card::Island,
+                    Card::Island,
+                    Card::Island,
+                    Card::Island,
+                    Card::Island,
+                    Card::Island,
+                    Card::Island,
+                    Card::Island,
+                    Card::Island,
+                    Card::Island,
+                    Card::Island,
+                    Card::Island,
+                    Card::Island,
+                ],
+            )
+            .battlefield(P1, &[Card::SilvercoatLion])
+            .library(P1, &[Card::Island; 20])
+            .actions(&[
+                Action::activate(P0, Card::ChandraPyromaster, 1),
+                Action::cast(P0, Card::MizziumMortars),
+                Action::AdvanceTo {
+                    turn: 1,
+                    step: TurnStep::BeginningOfCombat,
+                },
+                Action::assert(Assertion::Life {
+                    player: P0,
+                    life: 20,
+                }),
+                Action::assert(Assertion::Life {
+                    player: P1,
+                    life: 20,
+                }),
+                Action::assert(Assertion::Controls {
+                    player: P0,
+                    card: Card::ChandraPyromaster,
+                    count: 1,
+                }),
+                Action::assert(Assertion::Count {
+                    player: P0,
+                    zone: Zone::Graveyard,
+                    card: Some(Card::MizziumMortars),
+                    count: 1,
+                }),
+                Action::assert(Assertion::Controls {
+                    player: P1,
+                    card: Card::SilvercoatLion,
+                    count: 0,
+                }),
+                Action::assert(Assertion::Count {
+                    player: P1,
+                    zone: Zone::Graveyard,
+                    card: Some(Card::SilvercoatLion),
+                    count: 1,
+                }),
+            ]),
+    ];
+}

@@ -42,24 +42,85 @@ pub mod scenarios {
         })
     }
 
-    pub const SCENARIOS: &[Scenario] =
-        &[
-            Scenario::new("Chromatic Orrery lets only its controller spend red mana as green")
-                .interaction(&[GROWTH, SHOCK])
-                .at(2, P1, TurnStep::PrecombatMain)
-                .battlefield(
-                    P0,
-                    &[Card::ChromaticOrrery, Card::Mountain, Card::GrizzlyBears],
-                )
-                .battlefield(P1, &[Card::Mountain])
-                .hand(P0, &[GROWTH])
-                // The Shock gives the opponent something to do, so that they get priority.
-                .hand(P1, &[GROWTH, SHOCK])
-                .actions(&[
-                    can_cast(THEM, SHOCK, true),
-                    can_cast(THEM, GROWTH, false),
-                    THEM.passes(),
-                    can_cast(ME, GROWTH, true),
-                ]),
-        ];
+    pub const SCENARIOS: &[Scenario] = &[
+        Scenario::new("Chromatic Orrery lets only its controller spend red mana as green")
+            .interaction(&[GROWTH, SHOCK])
+            .at(2, P1, TurnStep::PrecombatMain)
+            .battlefield(
+                P0,
+                &[Card::ChromaticOrrery, Card::Mountain, Card::GrizzlyBears],
+            )
+            .battlefield(P1, &[Card::Mountain])
+            .hand(P0, &[GROWTH])
+            // The Shock gives the opponent something to do, so that they get priority.
+            .hand(P1, &[GROWTH, SHOCK])
+            .actions(&[
+                can_cast(THEM, SHOCK, true),
+                can_cast(THEM, GROWTH, false),
+                THEM.passes(),
+                can_cast(ME, GROWTH, true),
+            ]),
+        Scenario::new("Chromatic Orrery draws a card for each color among your permanents")
+            .interaction(&[Card::SliverOverlord])
+            .seed(0)
+            .at(1, P0, TurnStep::PrecombatMain)
+            .battlefield(
+                P0,
+                &[
+                    Card::ChromaticOrrery,
+                    Card::SliverOverlord,
+                    Card::Forest,
+                    Card::Forest,
+                    Card::Forest,
+                    Card::Forest,
+                    Card::Forest,
+                ],
+            )
+            .library(
+                P0,
+                &[
+                    Card::Swamp,
+                    Card::Swamp,
+                    Card::Swamp,
+                    Card::Swamp,
+                    Card::Swamp,
+                    Card::Island,
+                    Card::Island,
+                    Card::Island,
+                    Card::Island,
+                    Card::Island,
+                    Card::Island,
+                    Card::Island,
+                    Card::Island,
+                    Card::Island,
+                    Card::Island,
+                    Card::Island,
+                    Card::Island,
+                    Card::Island,
+                    Card::Island,
+                    Card::Island,
+                    Card::Island,
+                    Card::Island,
+                    Card::Island,
+                    Card::Island,
+                    Card::Island,
+                ],
+            )
+            .library(P1, &[Card::Island; 20])
+            .actions(&[
+                Action::activate(P0, Card::ChromaticOrrery, 2),
+                Action::pass(P0),
+                Action::answer(P0, DecisionKind::Attacker, Pick::Done),
+                Action::AdvanceTo {
+                    turn: 1,
+                    step: TurnStep::PostcombatMain,
+                },
+                Action::assert(Assertion::Count {
+                    player: P0,
+                    zone: Zone::Hand,
+                    card: None,
+                    count: 5,
+                }),
+            ]),
+    ];
 }

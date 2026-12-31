@@ -30,3 +30,144 @@ pub static CARD: CardDef = Printed::IntrepidPaleontologist
         Ability::rule_change(&CAST_DINOSAURS),
     ])
     .card();
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    pub const SCENARIOS: &[Scenario] = &[
+        Scenario::new(
+            "Intrepid Paleontologist casts an exiled Dinosaur you own, with a finality counter",
+        )
+        .interaction(&[Card::ScytheclawRaptor])
+        .seed(0)
+        .at(1, P0, TurnStep::PrecombatMain)
+        .battlefield(
+            P0,
+            &[
+                Card::IntrepidPaleontologist,
+                Card::Mountain,
+                Card::Mountain,
+                Card::Mountain,
+                Card::Mountain,
+                Card::Mountain,
+                Card::Mountain,
+                Card::Mountain,
+            ],
+        )
+        .graveyard(P0, &["Frenzied Raptor"])
+        .library(P0, &[Card::Island; 20])
+        .graveyard(P1, &[Card::ScytheclawRaptor])
+        .library(P1, &[Card::Island; 20])
+        .actions(&[
+            Action::activate(P0, Card::IntrepidPaleontologist, 1),
+            Action::choose(P0, DecisionKind::Target, "Frenzied Raptor"),
+            Action::AdvanceTo {
+                turn: 1,
+                step: TurnStep::PrecombatMain,
+            },
+            Action::activate(P0, Card::IntrepidPaleontologist, 1),
+            Action::choose(P0, DecisionKind::Target, Card::ScytheclawRaptor),
+            Action::AdvanceTo {
+                turn: 1,
+                step: TurnStep::PrecombatMain,
+            },
+            Action::pass(P0),
+            Action::AdvanceTo {
+                turn: 1,
+                step: TurnStep::PrecombatMain,
+            },
+            Action::pass(P0),
+            Action::AdvanceTo {
+                turn: 1,
+                step: TurnStep::PrecombatMain,
+            },
+            Action::assert(Assertion::CastAvailable {
+                player: P0,
+                zone: Zone::Exile,
+                card: "Frenzied Raptor",
+                available: true,
+            }),
+            Action::cast(P0, "Frenzied Raptor"),
+            Action::AdvanceTo {
+                turn: 1,
+                step: TurnStep::BeginningOfCombat,
+            },
+            Action::assert(Assertion::Controls {
+                player: P0,
+                card: "Frenzied Raptor",
+                count: 1,
+            }),
+            Action::assert(Assertion::Counters {
+                player: P0,
+                card: "Frenzied Raptor",
+                kind: CounterKind::Finality,
+                count: 1,
+            }),
+            Action::assert(Assertion::Count {
+                player: P0,
+                zone: Zone::Exile,
+                card: Some(Card::ScytheclawRaptor),
+                count: 0,
+            }),
+            Action::assert(Assertion::Count {
+                player: P1,
+                zone: Zone::Exile,
+                card: Some(Card::ScytheclawRaptor),
+                count: 1,
+            }),
+        ]),
+        Scenario::new("A Dinosaur recast from hand after Unsummon has no finality counter")
+            .interaction(&[Card::Unsummon, Card::VolcanicIsland])
+            .seed(0)
+            .at(1, P0, TurnStep::PrecombatMain)
+            .battlefield(
+                P0,
+                &[
+                    Card::IntrepidPaleontologist,
+                    Card::VolcanicIsland,
+                    Card::VolcanicIsland,
+                    Card::VolcanicIsland,
+                    Card::VolcanicIsland,
+                    Card::VolcanicIsland,
+                    Card::VolcanicIsland,
+                    Card::VolcanicIsland,
+                    Card::VolcanicIsland,
+                    Card::VolcanicIsland,
+                ],
+            )
+            .hand(P0, &[Card::Unsummon])
+            .graveyard(P0, &["Frenzied Raptor"])
+            .library(P0, &[Card::Island; 20])
+            .library(P1, &[Card::Island; 20])
+            .actions(&[
+                Action::activate(P0, Card::IntrepidPaleontologist, 1),
+                Action::pass(P0),
+                Action::cast(P0, "Frenzied Raptor"),
+                Action::pass(P0),
+                Action::pass(P0),
+                Action::cast(P0, Card::Unsummon),
+                Action::choose(P0, DecisionKind::Target, "Frenzied Raptor"),
+                Action::pass(P0),
+                Action::answer(P0, DecisionKind::Attacker, Pick::Done),
+                Action::pass(P0),
+                Action::pass(P0),
+                Action::cast(P0, "Frenzied Raptor"),
+                Action::AdvanceTo {
+                    turn: 1,
+                    step: TurnStep::End,
+                },
+                Action::assert(Assertion::Controls {
+                    player: P0,
+                    card: "Frenzied Raptor",
+                    count: 1,
+                }),
+                Action::assert(Assertion::Counters {
+                    player: P0,
+                    card: "Frenzied Raptor",
+                    kind: CounterKind::Finality,
+                    count: 0,
+                }),
+            ]),
+    ];
+}

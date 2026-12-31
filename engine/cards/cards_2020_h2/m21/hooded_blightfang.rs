@@ -38,3 +38,47 @@ pub static CARD: CardDef = Printed::HoodedBlightfang
         Wording::of(1).refers(&[(0, Reference::That(ReferenceNoun::Planeswalker))]),
     ])
     .card();
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new(
+                "Hooded Blightfang destroys a planeswalker a deathtouch attacker damages",
+            )
+            .interaction(&[Card::BowOfNylea, Card::JaceBeleren, Card::RagingGoblin])
+            .seed(0)
+            .at(1, P0, TurnStep::PrecombatMain)
+            .battlefield(
+                P0,
+                &[Card::HoodedBlightfang, Card::RagingGoblin, Card::BowOfNylea],
+            )
+            .library(P0, &[Card::Island; 20])
+            .battlefield(P1, &[Card::JaceBeleren])
+            .library(P1, &[Card::Island; 20])
+            .actions(&[
+                Action::choose(P0, DecisionKind::Attacker, Card::RagingGoblin),
+                Action::choose(P0, DecisionKind::AttackTarget, Card::JaceBeleren),
+                Action::answer(P0, DecisionKind::Attacker, Pick::Done),
+                Action::pass(P1),
+                Action::pass(P1),
+                Action::AdvanceTo {
+                    turn: 2,
+                    step: TurnStep::End,
+                },
+                Action::assert(Assertion::Controls {
+                    player: P1,
+                    card: Card::JaceBeleren,
+                    count: 0,
+                }),
+                Action::assert(Assertion::Count {
+                    player: P1,
+                    zone: Zone::Graveyard,
+                    card: Some(Card::JaceBeleren),
+                    count: 1,
+                }),
+            ]),
+        ];
+}

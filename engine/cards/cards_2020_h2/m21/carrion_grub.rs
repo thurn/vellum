@@ -31,3 +31,33 @@ pub static CARD: CardDef = Printed::CarrionGrub
         when_enters(&mill(you(), 4)),
     ])
     .card();
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    pub const SCENARIOS: &[Scenario] = &[Scenario::new(
+        "Carrion Grub takes the greatest power among creature cards in your graveyard",
+    )
+    .interaction(&[Card::SerraAngel])
+    .seed(0)
+    .at(1, P0, TurnStep::PrecombatMain)
+    .battlefield(P0, &[Card::CarrionGrub])
+    .graveyard(P0, &[Card::SerraAngel])
+    .library(P0, &[Card::Island; 20])
+    .library(P1, &[Card::Island; 20])
+    .actions(&[
+        Action::answer(P0, DecisionKind::Attacker, Pick::Done),
+        Action::AdvanceTo {
+            turn: 1,
+            step: TurnStep::PostcombatMain,
+        },
+        Action::assert(Assertion::Pt {
+            player: P0,
+            card: Card::CarrionGrub,
+            token: false,
+            power: 4,
+            toughness: 5,
+        }),
+    ])];
+}

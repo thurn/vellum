@@ -56,3 +56,41 @@ pub static CARD: CardDef = Printed::ShelobChildOfUngoliant
         CopyChange::Has(GrantIx::new(1)),
     ])])
     .card();
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("Shelob makes no Food for Grist, which dies as a planeswalker")
+                .interaction(&[Card::BiteDown, Card::GristTheHungerTide])
+                .seed(0)
+                .at(1, P0, TurnStep::PrecombatMain)
+                .battlefield(
+                    P0,
+                    &[Card::ShelobChildOfUngoliant, Card::Forest, Card::Forest],
+                )
+                .hand(P0, &[Card::BiteDown])
+                .library(P0, &[Card::Island; 20])
+                .battlefield(P1, &[Card::GristTheHungerTide])
+                .library(P1, &[Card::Island; 20])
+                .actions(&[
+                    Action::cast(P0, Card::BiteDown),
+                    Action::AdvanceTo {
+                        turn: 1,
+                        step: TurnStep::BeginningOfCombat,
+                    },
+                    Action::assert(Assertion::Controls {
+                        player: P0,
+                        card: Card::GristTheHungerTide,
+                        count: 0,
+                    }),
+                    Action::assert(Assertion::Controls {
+                        player: P1,
+                        card: Card::GristTheHungerTide,
+                        count: 0,
+                    }),
+                ]),
+        ];
+}

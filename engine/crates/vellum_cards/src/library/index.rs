@@ -613,6 +613,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     xmage_keywords_more::BY_CARD,
     xmage_keywords_third::BY_CARD,
     xmage_keywords_fourth::BY_CARD,
+    xmage_single::BY_CARD,
     zones::BY_CARD,
     duskmourn_clauses::BY_CARD,
     common_colors::BY_CARD,

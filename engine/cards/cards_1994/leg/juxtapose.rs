@@ -58,3 +58,153 @@ pub static CARD: CardDef = Printed::Juxtapose
             ),
         ]))])
     .card();
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    pub const SCENARIOS: &[Scenario] = &[
+        Scenario::new("Juxtapose exchanges a creature with shroud, which it doesn't target")
+            .interaction(&[Card::ArgothianEnchantress])
+            .seed(0)
+            .at(1, P0, TurnStep::PrecombatMain)
+            .battlefield(
+                P0,
+                &[
+                    Card::Island,
+                    Card::Island,
+                    Card::Island,
+                    Card::Island,
+                    Card::CentaurCourser,
+                ],
+            )
+            .hand(P0, &[Card::Juxtapose])
+            .library(P0, &[Card::Island; 20])
+            .battlefield(P1, &[Card::GrizzlyBears, Card::ArgothianEnchantress])
+            .library(P1, &[Card::Island; 20])
+            .actions(&[
+                Action::cast(P0, Card::Juxtapose),
+                Action::answer(P0, DecisionKind::Target, Pick::Player { player: P1 }),
+                Action::choose(P1, DecisionKind::ChooseObject, Card::ArgothianEnchantress),
+                Action::AdvanceTo {
+                    turn: 1,
+                    step: TurnStep::End,
+                },
+                Action::assert(Assertion::Controls {
+                    player: P0,
+                    card: Card::ArgothianEnchantress,
+                    count: 1,
+                }),
+                Action::assert(Assertion::Controls {
+                    player: P1,
+                    card: Card::CentaurCourser,
+                    count: 1,
+                }),
+                Action::assert(Assertion::Controls {
+                    player: P1,
+                    card: Card::GrizzlyBears,
+                    count: 1,
+                }),
+            ]),
+        Scenario::new("Juxtapose exchanges the greatest creature and then the greatest artifact")
+            .interaction(&[
+                Card::AnkhOfMishra,
+                Card::IcyManipulator,
+                Card::JayemdaeTome,
+                Card::LlanowarElves,
+                Card::Millstone,
+            ])
+            .seed(0)
+            .at(1, P0, TurnStep::PrecombatMain)
+            .battlefield(
+                P0,
+                &[
+                    Card::Island,
+                    Card::Island,
+                    Card::Island,
+                    Card::Island,
+                    Card::GrizzlyBears,
+                    Card::Watchwolf,
+                    Card::Millstone,
+                    Card::AnkhOfMishra,
+                ],
+            )
+            .hand(P0, &[Card::Juxtapose])
+            .library(P0, &[Card::Island; 20])
+            .battlefield(
+                P1,
+                &[
+                    Card::GrayOgre,
+                    Card::CentaurCourser,
+                    Card::LlanowarElves,
+                    Card::IcyManipulator,
+                    Card::JayemdaeTome,
+                ],
+            )
+            .library(P1, &[Card::Island; 20])
+            .actions(&[
+                Action::cast(P0, Card::Juxtapose),
+                Action::answer(P0, DecisionKind::Target, Pick::Player { player: P1 }),
+                Action::pass(P1),
+                Action::choose(P0, DecisionKind::ChooseObject, Card::Watchwolf),
+                Action::choose(P1, DecisionKind::ChooseObject, Card::GrayOgre),
+                Action::choose(P0, DecisionKind::ChooseObject, Card::Millstone),
+                Action::choose(P1, DecisionKind::ChooseObject, Card::JayemdaeTome),
+                Action::pass(P1),
+                Action::pass(P1),
+                Action::answer(P0, DecisionKind::Attacker, Pick::Done),
+                Action::pass(P1),
+                Action::pass(P1),
+                Action::pass(P1),
+                Action::AdvanceTo {
+                    turn: 1,
+                    step: TurnStep::End,
+                },
+                Action::assert(Assertion::Controls {
+                    player: P0,
+                    card: Card::GrayOgre,
+                    count: 1,
+                }),
+                Action::assert(Assertion::Controls {
+                    player: P1,
+                    card: Card::Watchwolf,
+                    count: 1,
+                }),
+                Action::assert(Assertion::Controls {
+                    player: P0,
+                    card: Card::JayemdaeTome,
+                    count: 1,
+                }),
+                Action::assert(Assertion::Controls {
+                    player: P1,
+                    card: Card::Millstone,
+                    count: 1,
+                }),
+                Action::assert(Assertion::Controls {
+                    player: P0,
+                    card: Card::GrizzlyBears,
+                    count: 1,
+                }),
+                Action::assert(Assertion::Controls {
+                    player: P0,
+                    card: Card::AnkhOfMishra,
+                    count: 1,
+                }),
+                Action::assert(Assertion::Controls {
+                    player: P1,
+                    card: Card::CentaurCourser,
+                    count: 1,
+                }),
+                Action::assert(Assertion::Controls {
+                    player: P1,
+                    card: Card::LlanowarElves,
+                    count: 1,
+                }),
+                Action::assert(Assertion::Controls {
+                    player: P1,
+                    card: Card::IcyManipulator,
+                    count: 1,
+                }),
+            ]),
+    ];
+}

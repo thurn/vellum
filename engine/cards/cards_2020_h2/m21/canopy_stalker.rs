@@ -22,3 +22,35 @@ pub static CARD: CardDef = Printed::CanopyStalker
         }),
     ])
     .card();
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    pub const SCENARIOS: &[Scenario] = &[Scenario::new("Scryb Sprites must block Canopy Stalker")
+        .interaction(&[Card::ScrybSprites])
+        .seed(0)
+        .at(1, P0, TurnStep::PrecombatMain)
+        .battlefield(P0, &[Card::CanopyStalker])
+        .library(P0, &[Card::Island; 20])
+        .battlefield(P1, &[Card::ScrybSprites])
+        .library(P1, &[Card::Island; 20])
+        .actions(&[
+            Action::answer(P0, DecisionKind::Attacker, Pick::Done),
+            Action::pass(P1),
+            Action::answer(P1, DecisionKind::Attacker, Pick::Done),
+            Action::pass(P1),
+            Action::pass(P0),
+            Action::choose(P0, DecisionKind::Attacker, Card::CanopyStalker),
+            Action::AdvanceTo {
+                turn: 3,
+                step: TurnStep::PostcombatMain,
+            },
+            Action::assert(Assertion::Count {
+                player: P1,
+                zone: Zone::Graveyard,
+                card: Some(Card::ScrybSprites),
+                count: 1,
+            }),
+        ])];
+}
