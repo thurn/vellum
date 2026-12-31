@@ -368,6 +368,15 @@ fn check_candidates<L: Layout>(table: &GameTable, state: &State<L>, d: &Decision
                 "permanent already in a pile is a candidate: {at}"
             );
         }
+        // "As this enters, [do this] for each [one you choose]": `about` is the entering card,
+        // which the question names and which can't be among its own picks.
+        (Shape::Pick, Part::Pick)
+            if enters_with(table, state, d, |rewrite| {
+                matches!(rewrite, Rewrite::ForEach { .. })
+            }) =>
+        {
+            assert_sole_subject_excluded(d, "entering card", at);
+        }
         // The pick after a `Whether` keeps the set its candidates stand for.
         _ => assert!(
             (offered(d) & !d.about).is_empty() || d.about.is_empty(),
