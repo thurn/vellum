@@ -5,7 +5,7 @@
 use super::{CounterAction, Event, MoveReasons, PreparedMove};
 use crate::fixed::Full;
 use crate::ids::Seat;
-use crate::layout::{Layout, UnsignedNumber as _};
+use crate::layout::{Layout, Number, UnsignedNumber as _};
 use crate::replacement::entry_choice::Tribute;
 use crate::stack::trigger;
 
