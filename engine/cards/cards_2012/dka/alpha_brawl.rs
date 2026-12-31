@@ -37,3 +37,72 @@ pub static CARD: CardDef = Printed::AlphaBrawl
             ),
         ]))])
     .card();
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("Alpha Brawl has each other creature deal damage back to the first")
+                .interaction(&[Card::AirElemental])
+                .seed(0)
+                .at(1, P0, TurnStep::Upkeep)
+                .battlefield(
+                    P0,
+                    &[
+                        Card::Mountain,
+                        Card::Mountain,
+                        Card::Mountain,
+                        Card::Mountain,
+                        Card::Mountain,
+                        Card::Mountain,
+                        Card::Mountain,
+                        Card::Mountain,
+                    ],
+                )
+                .hand(P0, &[Card::AlphaBrawl])
+                .library(P0, &[Card::Island; 20])
+                .battlefield(
+                    P1,
+                    &[
+                        Card::AirElemental,
+                        Card::HornedTurtle,
+                        Card::HornedTurtle,
+                        Card::HornedTurtle,
+                        Card::HornedTurtle,
+                    ],
+                )
+                .library(P1, &[Card::Island; 20])
+                .actions(&[
+                    Action::AdvanceTo {
+                        turn: 1,
+                        step: TurnStep::PrecombatMain,
+                    },
+                    Action::cast(P0, Card::AlphaBrawl),
+                    Action::choose(P0, DecisionKind::Target, Card::AirElemental),
+                    Action::AdvanceTo {
+                        turn: 1,
+                        step: TurnStep::BeginningOfCombat,
+                    },
+                    Action::assert(Assertion::Life {
+                        player: P0,
+                        life: 20,
+                    }),
+                    Action::assert(Assertion::Life {
+                        player: P1,
+                        life: 20,
+                    }),
+                    Action::assert(Assertion::Controls {
+                        player: P1,
+                        card: Card::AirElemental,
+                        count: 0,
+                    }),
+                    Action::assert(Assertion::Controls {
+                        player: P1,
+                        card: Card::HornedTurtle,
+                        count: 0,
+                    }),
+                ]),
+        ];
+}

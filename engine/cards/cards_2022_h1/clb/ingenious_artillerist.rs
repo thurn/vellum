@@ -31,5 +31,37 @@ pub static CARD: CardDef = Printed::IngeniousArtillerist
 pub mod scenarios {
     use crate::prelude::*;
 
-    pub const SCENARIOS: &[Scenario] = &[];
+    pub const SCENARIOS: &[Scenario] = &[Scenario::new(
+        "Ingenious Artillerist counts only the artifacts entering under its controller's control",
+    )
+    .interaction(&[Card::KiboUktabiPrince])
+    .seed(0)
+    .at(1, P0, TurnStep::Upkeep)
+    .battlefield(P0, &[Card::IngeniousArtillerist, Card::KiboUktabiPrince])
+    .library(P0, &[Card::Island; 20])
+    .library(P1, &[Card::Island; 20])
+    .actions(&[
+        Action::pass(P0),
+        Action::pass(P0),
+        Action::activate(P0, Card::KiboUktabiPrince, 0),
+        Action::answer(P0, DecisionKind::Attacker, Pick::Done),
+        Action::AdvanceTo {
+            turn: 1,
+            step: TurnStep::End,
+        },
+        Action::assert(Assertion::Controls {
+            player: P0,
+            card: "Banana",
+            count: 1,
+        }),
+        Action::assert(Assertion::Controls {
+            player: P1,
+            card: "Banana",
+            count: 1,
+        }),
+        Action::assert(Assertion::Life {
+            player: P1,
+            life: 19,
+        }),
+    ])];
 }

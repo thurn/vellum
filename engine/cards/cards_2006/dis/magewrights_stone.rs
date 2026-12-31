@@ -45,5 +45,40 @@ pub mod scenarios {
                 ME.tapped(ELVES, 0),
                 ME.tapped(Prop::Vanilla, 1),
             ]),
+        Scenario::new("Magewright's Stone untaps Rosheen Meanderer, whose ability costs {T}")
+            .interaction(&[Card::RosheenMeanderer])
+            .seed(0)
+            .at(1, P0, TurnStep::Upkeep)
+            .permanents(
+                P0,
+                &[
+                    Permanent::new(Card::Island),
+                    Permanent::new(Card::Island),
+                    Permanent::new(Card::RosheenMeanderer).tapped(),
+                    Permanent::new(Card::MagewrightsStone),
+                ],
+            )
+            .library(P0, &[Card::Island; 20])
+            .library(P1, &[Card::Island; 20])
+            .actions(&[
+                Action::pass(P0),
+                Action::pass(P0),
+                Action::activate(P0, Card::MagewrightsStone, 0),
+                Action::answer(P0, DecisionKind::Attacker, Pick::Done),
+                Action::AdvanceTo {
+                    turn: 1,
+                    step: TurnStep::PostcombatMain,
+                },
+                Action::assert(Assertion::Tapped {
+                    player: P0,
+                    card: Card::MagewrightsStone,
+                    count: 1,
+                }),
+                Action::assert(Assertion::Tapped {
+                    player: P0,
+                    card: Card::RosheenMeanderer,
+                    count: 0,
+                }),
+            ]),
     ];
 }

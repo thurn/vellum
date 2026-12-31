@@ -36,5 +36,61 @@ pub static CARD: CardDef = Printed::BlazingSunsteel
 pub mod scenarios {
     use crate::prelude::*;
 
-    pub const SCENARIOS: &[Scenario] = &[];
+    pub const SCENARIOS: &[Scenario] = &[Scenario::new(
+        "Blazing Sunsteel deals damage when the equipped creature is dealt damage",
+    )
+    .interaction(&[Card::LightningBolt])
+    .seed(0)
+    .at(1, P0, TurnStep::Upkeep)
+    .battlefield(
+        P0,
+        &[
+            Card::BlazingSunsteel,
+            Card::Memnite,
+            Card::Mountain,
+            Card::Mountain,
+            Card::Mountain,
+            Card::Mountain,
+            Card::Mountain,
+        ],
+    )
+    .hand(P0, &[Card::LightningBolt])
+    .library(P0, &[Card::Island; 20])
+    .library(P1, &[Card::Island; 20])
+    .actions(&[
+        Action::AdvanceTo {
+            turn: 1,
+            step: TurnStep::PrecombatMain,
+        },
+        Action::activate(P0, Card::BlazingSunsteel, 2),
+        Action::pass(P0),
+        Action::pass(P0),
+        Action::cast(P0, Card::LightningBolt),
+        Action::choose(P0, DecisionKind::Target, Card::Memnite),
+        Action::answer(P0, DecisionKind::Target, Pick::Player { player: P1 }),
+        Action::pass(P1),
+        Action::pass(P1),
+        Action::pass(P0),
+        Action::pass(P0),
+        Action::AdvanceTo {
+            turn: 3,
+            step: TurnStep::End,
+        },
+        Action::assert(Assertion::Count {
+            player: P0,
+            zone: Zone::Graveyard,
+            card: Some(Card::Memnite),
+            count: 1,
+        }),
+        Action::assert(Assertion::Count {
+            player: P0,
+            zone: Zone::Graveyard,
+            card: Some(Card::LightningBolt),
+            count: 1,
+        }),
+        Action::assert(Assertion::Life {
+            player: P1,
+            life: 17,
+        }),
+    ])];
 }

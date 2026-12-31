@@ -34,3 +34,31 @@ pub static CARD: CardDef = Printed::FlayerOfTheHatebound
             )),
     ])
     .card();
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    pub const SCENARIOS: &[Scenario] = &[
+Scenario::new("Flayer of the Hatebound does not trigger for an opponent's creature returning from the graveyard")
+    .interaction(&[Card::ReassemblingSkeleton])
+    .seed(0)
+    .at(1, P0, TurnStep::Upkeep)
+    .battlefield(P0, &[Card::FlayerOfTheHatebound])
+    .library(P0, &[Card::Island; 20])
+    .battlefield(P1, &[Card::Swamp, Card::Swamp])
+    .graveyard(P1, &[Card::ReassemblingSkeleton])
+    .library(P1, &[Card::Island; 20])
+    .actions(&[
+        Action::pass(P1),
+        Action::pass(P1),
+        Action::activate(P1, Card::ReassemblingSkeleton, 0),
+        Action::AdvanceTo { turn: 1, step: TurnStep::BeginningOfCombat },
+        Action::assert(Assertion::Life { player: P0, life: 20 }),
+        Action::assert(Assertion::Life { player: P1, life: 20 }),
+        Action::assert(Assertion::Controls { player: P0, card: Card::FlayerOfTheHatebound, count: 1 }),
+        Action::assert(Assertion::Controls { player: P1, card: Card::ReassemblingSkeleton, count: 1 }),
+        Action::assert(Assertion::Pt { player: P0, card: Card::FlayerOfTheHatebound, token: false, power: 4, toughness: 2 }),
+    ]),
+    ];
+}

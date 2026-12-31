@@ -29,3 +29,60 @@ pub static CARD: CardDef = Printed::DynaheirInvokerAdept
             .effect(&copy_spell(Objects::TriggeredOn)),
     ])
     .card();
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("Dynaheir copies an ability activated by spending four or more mana")
+                .interaction(&[Card::AcolyteOfXathrid, Card::BattlefieldButcher])
+                .seed(0)
+                .at(1, P0, TurnStep::Upkeep)
+                .battlefield(
+                    P0,
+                    &[
+                        Card::DynaheirInvokerAdept,
+                        Card::Swamp,
+                        Card::Swamp,
+                        Card::Swamp,
+                        Card::Swamp,
+                        Card::Swamp,
+                        Card::Swamp,
+                        Card::Swamp,
+                        Card::Swamp,
+                        Card::Swamp,
+                        Card::Swamp,
+                        Card::Swamp,
+                        Card::Swamp,
+                        Card::Swamp,
+                        Card::Swamp,
+                        Card::Swamp,
+                    ],
+                )
+                .hand(P0, &[Card::AcolyteOfXathrid, Card::BattlefieldButcher])
+                .library(P0, &[Card::Island; 20])
+                .library(P1, &[Card::Island; 20])
+                .actions(&[
+                    Action::AdvanceTo {
+                        turn: 1,
+                        step: TurnStep::PrecombatMain,
+                    },
+                    Action::activate(P0, Card::DynaheirInvokerAdept, 1),
+                    Action::cast(P0, Card::AcolyteOfXathrid),
+                    Action::activate(P0, Card::AcolyteOfXathrid, 0),
+                    Action::answer(P0, DecisionKind::Target, Pick::Player { player: P1 }),
+                    Action::cast(P0, Card::BattlefieldButcher),
+                    Action::activate(P0, Card::BattlefieldButcher, 0),
+                    Action::AdvanceTo {
+                        turn: 1,
+                        step: TurnStep::PostcombatMain,
+                    },
+                    Action::assert(Assertion::Life {
+                        player: P1,
+                        life: 15,
+                    }),
+                ]),
+        ];
+}

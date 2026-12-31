@@ -68,5 +68,49 @@ pub mod scenarios {
                 advance_to(3, TurnStep::Upkeep),
                 ME.tapped(Prop::Vanilla, 1),
             ]),
+        Scenario::new(
+            "Clinging Mists taps attacking creatures and keeps them tapped at fateful hour",
+        )
+        .interaction(&[Card::AbbeyGriffin])
+        .seed(0)
+        .at(1, P0, TurnStep::Upkeep)
+        .life(P0, 5)
+        .battlefield(
+            P0,
+            &[Card::AbbeyGriffin, Card::Forest, Card::Forest, Card::Forest],
+        )
+        .hand(P0, &[Card::ClingingMists])
+        .library(P0, &[Card::Island; 20])
+        .library(P1, &[Card::Island; 20])
+        .actions(&[
+            Action::pass(P0),
+            Action::pass(P0),
+            Action::pass(P0),
+            Action::pass(P0),
+            Action::choose(P0, DecisionKind::Attacker, Card::AbbeyGriffin),
+            Action::pass(P0),
+            Action::cast(P0, Card::ClingingMists),
+            Action::pass(P1),
+            Action::pass(P1),
+            Action::pass(P0),
+            Action::pass(P0),
+            Action::AdvanceTo {
+                turn: 3,
+                step: TurnStep::End,
+            },
+            Action::assert(Assertion::Life {
+                player: P0,
+                life: 5,
+            }),
+            Action::assert(Assertion::Life {
+                player: P1,
+                life: 20,
+            }),
+            Action::assert(Assertion::Tapped {
+                player: P0,
+                card: Card::AbbeyGriffin,
+                count: 1,
+            }),
+        ]),
     ];
 }

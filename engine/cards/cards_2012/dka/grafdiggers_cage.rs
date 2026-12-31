@@ -127,5 +127,52 @@ pub mod scenarios {
                     available: true,
                 }),
             ]),
+        Scenario::new("Grafdigger's Cage stops a creature returning from a graveyard")
+            .interaction(&[Card::RiseFromTheGrave])
+            .seed(0)
+            .at(1, P0, TurnStep::Upkeep)
+            .battlefield(
+                P0,
+                &[
+                    Card::GrafdiggersCage,
+                    Card::Swamp,
+                    Card::Swamp,
+                    Card::Swamp,
+                    Card::Swamp,
+                    Card::Swamp,
+                ],
+            )
+            .hand(P0, &[Card::RiseFromTheGrave])
+            .graveyard(P0, &[Card::CrawWurm])
+            .library(P0, &[Card::Island; 20])
+            .library(P1, &[Card::Island; 20])
+            .actions(&[
+                Action::AdvanceTo {
+                    turn: 1,
+                    step: TurnStep::PrecombatMain,
+                },
+                Action::cast(P0, Card::RiseFromTheGrave),
+                Action::AdvanceTo {
+                    turn: 1,
+                    step: TurnStep::BeginningOfCombat,
+                },
+                Action::assert(Assertion::Controls {
+                    player: P0,
+                    card: Card::CrawWurm,
+                    count: 0,
+                }),
+                Action::assert(Assertion::Count {
+                    player: P0,
+                    zone: Zone::Graveyard,
+                    card: Some(Card::CrawWurm),
+                    count: 1,
+                }),
+                Action::assert(Assertion::Count {
+                    player: P0,
+                    zone: Zone::Graveyard,
+                    card: Some(Card::RiseFromTheGrave),
+                    count: 1,
+                }),
+            ]),
     ];
 }

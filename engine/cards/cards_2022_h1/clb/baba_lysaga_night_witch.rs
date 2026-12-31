@@ -129,5 +129,54 @@ pub mod scenarios {
                 THEM.life(17),
                 ME.has(Zone::Hand, Card::Swamp, 3),
             ]),
+        Scenario::new("Baba Lysaga may sacrifice an animated Mishra's Factory as three card types")
+            .interaction(&[Card::MishrasFactory])
+            .seed(0)
+            .at(1, P0, TurnStep::Upkeep)
+            .battlefield(P0, &[Card::BabaLysagaNightWitch, Card::MishrasFactory])
+            .library(P0, &[Card::Island; 20])
+            .library(P1, &[Card::Island; 20])
+            .actions(&[
+                Action::activate(P0, Card::MishrasFactory, 1),
+                Action::pass(P0),
+                Action::pass(P0),
+                Action::pass(P0),
+                Action::AdvanceTo {
+                    turn: 1,
+                    step: TurnStep::PrecombatMain,
+                },
+                Action::activate(P0, Card::BabaLysagaNightWitch, 0),
+                Action::choose(P0, DecisionKind::ChooseUpTo, Card::MishrasFactory),
+                Action::answer(P0, DecisionKind::ChooseUpTo, Pick::Done),
+                Action::AdvanceTo {
+                    turn: 1,
+                    step: TurnStep::PrecombatMain,
+                },
+                Action::pass(P0),
+                Action::AdvanceTo {
+                    turn: 1,
+                    step: TurnStep::PrecombatMain,
+                },
+                Action::assert(Assertion::Life {
+                    player: P0,
+                    life: 23,
+                }),
+                Action::assert(Assertion::Life {
+                    player: P1,
+                    life: 17,
+                }),
+                Action::assert(Assertion::Count {
+                    player: P0,
+                    zone: Zone::Hand,
+                    card: None,
+                    count: 3,
+                }),
+                Action::assert(Assertion::Count {
+                    player: P0,
+                    zone: Zone::Graveyard,
+                    card: Some(Card::MishrasFactory),
+                    count: 1,
+                }),
+            ]),
     ];
 }

@@ -5031,5 +5031,26 @@
       "603.7a) that triggers when that mana is spent. This doesn't affect the ",
       "mana's type.\""
     ]
+  },
+  {
+    "oracle": "forge",
+    "card": "Pako, Arcane Retriever",
+    "scenario": [
+      "Pako exiles a card from each library and Haldan's controller may cast ",
+      "both"
+    ],
+    "kind": "unproven",
+    "reason": [
+      "Forge reports that the caster has no Call of the Conclave, a card ",
+      "another player owns in exile, when the sorcery is cast straight after ",
+      "Lightning Bolt; XMage casts it. Whether Forge or the harness's timing ",
+      "is at fault is not established."
+    ],
+    "cr": [
+      "CR 601.3 (https://yawgatog.com/resources/magic-rules/#R6013): \"A ",
+      "player can begin to cast a spell only if a rule or effect allows that ",
+      "player to cast it and no rule or effect prohibits that player from ",
+      "casting it.\""
+    ]
   }
 ]

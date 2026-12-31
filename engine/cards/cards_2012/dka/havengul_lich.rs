@@ -91,5 +91,81 @@ pub mod scenarios {
                 Resolve,
                 THEM.life(19),
             ]),
+        Scenario::new("Havengul Lich gains the activated abilities of the creature card it casts")
+            .interaction(&[Card::ProdigalPyromancer])
+            .seed(0)
+            .at(1, P0, TurnStep::Upkeep)
+            .battlefield(
+                P0,
+                &[
+                    Card::Mountain,
+                    Card::Mountain,
+                    Card::Mountain,
+                    Card::Mountain,
+                    Card::HavengulLich,
+                ],
+            )
+            .graveyard(P0, &[Card::ProdigalPyromancer])
+            .library(P0, &[Card::Island; 20])
+            .library(P1, &[Card::Island; 20])
+            .actions(&[
+                Action::AdvanceTo {
+                    turn: 1,
+                    step: TurnStep::PrecombatMain,
+                },
+                Action::activate(P0, Card::HavengulLich, 0),
+                Action::pass(P0),
+                Action::cast(P0, Card::ProdigalPyromancer),
+                Action::pass(P0),
+                Action::pass(P0),
+                Action::pass(P0),
+                Action::answer(P0, DecisionKind::Attacker, Pick::Done),
+                Action::pass(P0),
+                Action::pass(P0),
+                Action::Activate {
+                    player: P0,
+                    card: Card::HavengulLich,
+                    ability: vellum_card::ObjectAbility::Lent(0, 0),
+                },
+                Action::answer(P0, DecisionKind::Target, Pick::Player { player: P1 }),
+                Action::AdvanceTo {
+                    turn: 1,
+                    step: TurnStep::End,
+                },
+                Action::assert(Assertion::Life {
+                    player: P0,
+                    life: 20,
+                }),
+                Action::assert(Assertion::Life {
+                    player: P1,
+                    life: 19,
+                }),
+                Action::assert(Assertion::Controls {
+                    player: P0,
+                    card: Card::HavengulLich,
+                    count: 1,
+                }),
+                Action::assert(Assertion::Controls {
+                    player: P0,
+                    card: Card::ProdigalPyromancer,
+                    count: 1,
+                }),
+                Action::assert(Assertion::Tapped {
+                    player: P0,
+                    card: Card::HavengulLich,
+                    count: 1,
+                }),
+                Action::assert(Assertion::Tapped {
+                    player: P0,
+                    card: Card::ProdigalPyromancer,
+                    count: 0,
+                }),
+                Action::assert(Assertion::Count {
+                    player: P0,
+                    zone: Zone::Graveyard,
+                    card: None,
+                    count: 0,
+                }),
+            ]),
     ];
 }

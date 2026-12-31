@@ -36,3 +36,61 @@ pub static CARD: CardDef = Printed::FiendOfTheShadows
         .effect(&regenerate(this())),
     ])
     .card();
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    pub const SCENARIOS: &[Scenario] = &[Scenario::new(
+        "Fiend of the Shadows lets its controller cast the Lightning Bolt it exiled from a hand",
+    )
+    .interaction(&[Card::LightningBolt])
+    .seed(0)
+    .at(1, P0, TurnStep::Upkeep)
+    .battlefield(P0, &[Card::Mountain, Card::FiendOfTheShadows])
+    .library(P0, &[Card::Island; 20])
+    .hand(P1, &[Card::LightningBolt])
+    .library(P1, &[Card::Island; 20])
+    .actions(&[
+        Action::choose(P0, DecisionKind::Attacker, Card::FiendOfTheShadows),
+        Action::pass(P0),
+        Action::pass(P0),
+        Action::cast(P0, Card::LightningBolt),
+        Action::answer(P0, DecisionKind::Target, Pick::Player { player: P1 }),
+        Action::AdvanceTo {
+            turn: 1,
+            step: TurnStep::End,
+        },
+        Action::assert(Assertion::Life {
+            player: P0,
+            life: 20,
+        }),
+        Action::assert(Assertion::Life {
+            player: P1,
+            life: 14,
+        }),
+        Action::assert(Assertion::Controls {
+            player: P0,
+            card: Card::FiendOfTheShadows,
+            count: 1,
+        }),
+        Action::assert(Assertion::Count {
+            player: P0,
+            zone: Zone::Graveyard,
+            card: Some(Card::LightningBolt),
+            count: 0,
+        }),
+        Action::assert(Assertion::Count {
+            player: P1,
+            zone: Zone::Hand,
+            card: None,
+            count: 0,
+        }),
+        Action::assert(Assertion::Count {
+            player: P1,
+            zone: Zone::Graveyard,
+            card: Some(Card::LightningBolt),
+            count: 1,
+        }),
+    ])];
+}

@@ -63,5 +63,93 @@ pub static CARD: CardDef = Printed::AkromaVisionOfIxidor
 pub mod scenarios {
     use crate::prelude::*;
 
-    pub const SCENARIOS: &[Scenario] = &[];
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("Akroma gives Shalai a bonus for flying and gives nothing to itself")
+                .interaction(&[Card::ShalaiVoiceOfPlenty])
+                .seed(0)
+                .at(1, P0, TurnStep::Upkeep)
+                .battlefield(P0, &[Card::AkromaVisionOfIxidor, Card::ShalaiVoiceOfPlenty])
+                .library(P0, &[Card::Island; 20])
+                .battlefield(P1, &[Card::BalduvianBears])
+                .library(P1, &[Card::Island; 20])
+                .actions(&[
+                    Action::AdvanceTo {
+                        turn: 1,
+                        step: TurnStep::PrecombatMain,
+                    },
+                    Action::assert(Assertion::Pt {
+                        player: P0,
+                        card: Card::AkromaVisionOfIxidor,
+                        token: false,
+                        power: 6,
+                        toughness: 6,
+                    }),
+                    Action::assert(Assertion::Pt {
+                        player: P0,
+                        card: Card::ShalaiVoiceOfPlenty,
+                        token: false,
+                        power: 3,
+                        toughness: 4,
+                    }),
+                    Action::assert(Assertion::Pt {
+                        player: P0,
+                        card: Card::AkromaVisionOfIxidor,
+                        token: false,
+                        power: 6,
+                        toughness: 6,
+                    }),
+                    Action::assert(Assertion::Pt {
+                        player: P1,
+                        card: Card::BalduvianBears,
+                        token: false,
+                        power: 2,
+                        toughness: 2,
+                    }),
+                    Action::assert(Assertion::Pt {
+                        player: P1,
+                        card: Card::BalduvianBears,
+                        token: false,
+                        power: 2,
+                        toughness: 2,
+                    }),
+                    Action::pass(P0),
+                    Action::AdvanceTo {
+                        turn: 1,
+                        step: TurnStep::BeginningOfCombat,
+                    },
+                    Action::pass(P0),
+                    Action::AdvanceTo {
+                        turn: 1,
+                        step: TurnStep::BeginningOfCombat,
+                    },
+                    Action::assert(Assertion::Pt {
+                        player: P0,
+                        card: Card::ShalaiVoiceOfPlenty,
+                        token: false,
+                        power: 4,
+                        toughness: 5,
+                    }),
+                    Action::pass(P0),
+                    Action::answer(P0, DecisionKind::Attacker, Pick::Done),
+                    Action::AdvanceTo {
+                        turn: 2,
+                        step: TurnStep::PrecombatMain,
+                    },
+                    Action::assert(Assertion::Pt {
+                        player: P0,
+                        card: Card::ShalaiVoiceOfPlenty,
+                        token: false,
+                        power: 3,
+                        toughness: 4,
+                    }),
+                    Action::pass(P1),
+                    Action::answer(P1, DecisionKind::Attacker, Pick::Done),
+                    Action::pass(P1),
+                    Action::AdvanceTo {
+                        turn: 2,
+                        step: TurnStep::End,
+                    },
+                ]),
+        ];
 }

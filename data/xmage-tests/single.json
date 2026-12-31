@@ -1463,6 +1463,20 @@
     "hash": "06aa5741fc4d",
     "passes": true
   },
+  "cards/single/c19/ChainerNightmareAdeptTest.java::testChainerOpponent": {
+    "hash": "aa954b726495",
+    "scenario": [
+      "A Feral Maaka reanimated from an opponent's graveyard attacks with haste under Chainer"
+    ]
+  },
+  "cards/single/c19/ChainerNightmareAdeptTest.java::testChainerTwice": {
+    "hash": "810244380b08",
+    "harness": "XMage asks which of two identical permissions to cast with, and Vellum does not ask"
+  },
+  "cards/single/c19/ElshaOfTheInfiniteTest.java::test_MustApplyToTopCardOnly": {
+    "hash": "141ba89b79c5",
+    "harness": "The playable check looks in the hand for Harnfel, which is the back face of the card on top of the library"
+  },
   "cards/single/c19/GiftOfDoomTest.java::test_TurnFaceUpAndAttach": {
     "hash": "c401f3d5e4eb",
     "unsupported": "unsupported: unresolved value"
@@ -1491,9 +1505,21 @@
     "hash": "beb637a3e821",
     "passes": true
   },
+  "cards/single/c20/PakoArcaneRetrieverTest.java::test_CastExiled": {
+    "hash": "e78150af9d9e",
+    "scenario": [
+      "Pako exiles a card from each library and Haldan's controller may cast both"
+    ]
+  },
   "cards/single/c20/PakoArcaneRetrieverTest.java::test_CheckExiled": {
     "hash": "fc23d11e17a7",
     "unsupported": "unsupported: loop"
+  },
+  "cards/single/c20/TwinningStaffTest.java::testFork": {
+    "hash": "8312128fab05",
+    "scenario": [
+      "Twinning Staff adds a second copy to a Fork"
+    ]
   },
   "cards/single/c20/TwinningStaffTest.java::testThousandYearStormZeroCopies": {
     "hash": "3d0fc3ef6891",
@@ -1523,9 +1549,31 @@
     "hash": "106b50aa115f",
     "passes": true
   },
+  "cards/single/c21/IncarnationTechniqueTest.java::testEmrakul": {
+    "hash": "6c6c09bbe306",
+    "scenario": [
+      "Incarnation Technique returns Emrakul when demonstrate is declined, and Cosi's Trickster sees the shuffle"
+    ]
+  },
   "cards/single/c21/IncarnationTechniqueTest.java::testNoCreatureToReturn": {
     "hash": "a55e81052406",
     "unsupported": "unsupported: unresolved value"
+  },
+  "cards/single/c21/LaeliaTheBladeReforgedTest.java::controllerExilesOpponentsCards": {
+    "hash": "99c046fc179c",
+    "harness": "XMage asks which cards to exile in each searched zone; the graveyard is public, so Vellum asks one question fewer"
+  },
+  "cards/single/c21/LaeliaTheBladeReforgedTest.java::controllerExilesOwnCards": {
+    "hash": "682cb2d4fc65",
+    "harness": "XMage asks which cards to exile in each searched zone; the graveyard is public, so Vellum asks one question fewer"
+  },
+  "cards/single/c21/LaeliaTheBladeReforgedTest.java::opponentExilesControllersCards": {
+    "hash": "c181528b5b0d",
+    "harness": "XMage asks which cards to exile in each searched zone; the graveyard is public, so Vellum asks one question fewer"
+  },
+  "cards/single/c21/LaeliaTheBladeReforgedTest.java::opponentExilesOwnCards": {
+    "hash": "c54d34f2e22f",
+    "harness": "XMage asks which cards to exile in each searched zone; the graveyard is public, so Vellum asks one question fewer"
   },
   "cards/single/c21/LivingLoreTest.java::testLivingLoreNotSharingExile": {
     "hash": "f7b9d6a4513f",
@@ -1539,9 +1587,47 @@
     "hash": "8255c1b4a6b9",
     "unsupported": "unanswered: ChooseObject"
   },
+  "cards/single/chk/HorobiDeathsWailTest.java::animateDeadOnHorobi": {
+    "hash": "3fcd7d686d36",
+    "scenario": [
+      "Animate Dead returns Horobi, and Horobi's ability does not destroy it"
+    ]
+  },
+  "cards/single/chk/OathkeeperTakenosDaishoTest.java::testDontReanimateEquipped": {
+    "hash": "2aa2998505af",
+    "passes": true
+  },
+  "cards/single/chk/OathkeeperTakenosDaishoTest.java::testExileEquipped": {
+    "hash": "7ecbf4c6ac94",
+    "scenario": [
+      "Oathkeeper exiles the equipped creature when Lucky Offering destroys the Daisho"
+    ]
+  },
+  "cards/single/chk/OathkeeperTakenosDaishoTest.java::testReanimateEquipped": {
+    "hash": "a71edfbba738",
+    "scenario": [
+      "Oathkeeper returns the equipped Samurai that Path of Peace destroys"
+    ]
+  },
+  "cards/single/chk/TatsumasaTheDragonsFangTest.java::testTatsumasa": {
+    "hash": "285acdac0b4f",
+    "scenario": [
+      "Tatsumasa returns when the Dragon Spirit token it created is destroyed"
+    ]
+  },
+  "cards/single/chk/UbaMaskTest.java::test_MDF": {
+    "hash": "81730dff9005",
+    "scenario": [
+      "Uba Mask exiles a modal double-faced card, which may be played from exile"
+    ]
+  },
   "cards/single/chk/UbaMaskTest.java::test_NormalCard": {
     "hash": "e244f1bc7e31",
     "passes": true
+  },
+  "cards/single/clb/AbolethSpawnTest.java::testTriggerController": {
+    "hash": "3873d1c3c694",
+    "harness": "XMage asks its controller to order the two triggers; CR 603.3b puts the one that triggers on another ability triggering last, so Vellum does not ask"
   },
   "cards/single/clb/AbolethSpawnTest.java::testTriggerCopies": {
     "hash": "7a4c610d5f06",
@@ -1550,6 +1636,26 @@
   "cards/single/clb/AstarionsThirstTest.java::canAddCounters": {
     "hash": "87a5a5c7d982",
     "unsupported": "the game never stops at turn 2 Untap"
+  },
+  "cards/single/clb/BabaLysagaNightWitchTest.java::SacrificeAnimatedMishra": {
+    "hash": "a8bc23a2355f",
+    "scenario": [
+      "Baba Lysaga may sacrifice an animated Mishra's Factory as three card types"
+    ]
+  },
+  "cards/single/clb/BabaLysagaNightWitchTest.java::SacrificeNonAnimatedMishra": {
+    "hash": "5e54ca77cd22",
+    "passes": true
+  },
+  "cards/single/clb/BanishmentInfluenceTest.java::testBanishment": {
+    "hash": "49334d4c8341",
+    "harness": "XMage plays this with a range of influence of one, which Vellum does not have"
+  },
+  "cards/single/clb/BanishmentInfluenceTest.java::testDestroyBanishment": {
+    "hash": "03403b0641f9",
+    "scenario": [
+      "Disenchant returns what Banishment exiled"
+    ]
   },
   "cards/single/clb/BattleAngelsOfTyrTest.java::test_MoreCardsAndLife_DrawsAndGainsLife": {
     "hash": "3e083e93d73a",
@@ -1595,6 +1701,12 @@
     "hash": "b703e43623ce",
     "unsupported": "unknown card Clue Token"
   },
+  "cards/single/clb/DynaheirInvokerAdeptTest.java::testEffect": {
+    "hash": "d7d64ee0acde",
+    "scenario": [
+      "Dynaheir copies an ability activated by spending four or more mana"
+    ]
+  },
   "cards/single/clb/GaleWaterdeepProdigyTest.java::test_GaleWaterDeepProdigy": {
     "hash": "f53578f40d9c",
     "unsupported": "unsupported: call playerA.getLibrary"
@@ -1614,6 +1726,12 @@
   "cards/single/clb/IngeniousArtilleristTest.java::test_CurseOfOpulence_YouAttack": {
     "hash": "22d8d64ca05e",
     "unsupported": "unknown card Gold Token"
+  },
+  "cards/single/clb/IngeniousArtilleristTest.java::test_EachPlayerArtifactsEnter_OnlyYoursCount": {
+    "hash": "dfd338388100",
+    "scenario": [
+      "Ingenious Artillerist counts only the artifacts entering under its controller's control"
+    ]
   },
   "cards/single/clb/IngeniousArtilleristTest.java::test_NonArtifactEnter_NoTrigger": {
     "hash": "ebf5c09fe6df",
@@ -1653,6 +1771,24 @@
   "cards/single/clb/JadeOrbOfDragonkindTest.java::twoOrbs": {
     "hash": "6f09afdd071d",
     "unsupported": "permanent_count with no card"
+  },
+  "cards/single/clb/LaezelVlaakithsChampionTest.java::testExtraCounterOnMyPlaneswalker": {
+    "hash": "60190eccdd40",
+    "scenario": [
+      "Lae'zel adds a loyalty counter to a planeswalker as it enters"
+    ]
+  },
+  "cards/single/clb/LaezelVlaakithsChampionTest.java::testExtraCounterOnMyStuff": {
+    "hash": "dbfb6be43c39",
+    "scenario": [
+      "Lae'zel adds a counter to the ones Dragonscale Boon puts on its controller's creature"
+    ]
+  },
+  "cards/single/clb/LaezelVlaakithsChampionTest.java::testExtraCounterOnMyselfNotThem": {
+    "hash": "34ec7851cb8e",
+    "scenario": [
+      "Lae'zel adds no counter to a poison counter an opponent gets"
+    ]
   },
   "cards/single/clb/LaezelVlaakithsChampionTest.java::testNoExtraCounterOnTheirStuff": {
     "hash": "a78f99cbbeac",
@@ -1713,6 +1849,10 @@
   "cards/single/clb/ScionOfHalasterTest.java::TestScionOfHalaster_withPartnerCommanders": {
     "hash": "dc993e90cd75",
     "unsupported": "unsupported: call playerA.getLibrary"
+  },
+  "cards/single/clb/WindshaperPlanetarTest.java::testNoTarget": {
+    "hash": "829703eb5258",
+    "harness": "The player answers Vellum's attack target question from the attacks only, so the reselection XMage makes with a choice and targets is not given"
   },
   "cards/single/clb/ZellixSanityFlayerTest.java::test_NoTrigger_0CreatureMilled": {
     "hash": "093a6f09565e",
@@ -1778,9 +1918,21 @@
     "hash": "79455ef77466",
     "unsupported": "unanswered: Target"
   },
+  "cards/single/cmm/BattleAtTheHelvaultTest.java::test_SimplePlay": {
+    "hash": "db44606f7bf3",
+    "harness": "XMage takes one target per player; Vellum asks how many targets first, and the player answers one"
+  },
+  "cards/single/cmm/DemonOfFatesDesignTest.java::BlinkTest": {
+    "hash": "46940ba03921",
+    "harness": "XMage asks how to pay when only the life payment is possible, and Vellum does not ask"
+  },
   "cards/single/cmm/DemonOfFatesDesignTest.java::CanCastBothInDifferentTurn": {
     "hash": "97b4f79dc655",
     "unsupported": "unsupported: call after execute, second execute"
+  },
+  "cards/single/cmm/DemonOfFatesDesignTest.java::CantCastBothInSameTurn": {
+    "hash": "f273dc70b248",
+    "harness": "XMage asks how to pay when only the life payment is possible, and Vellum does not ask"
   },
   "cards/single/cmm/DemonOfFatesDesignTest.java::CantCastDuringOpponentTurn": {
     "hash": "4acde534e519",
@@ -1790,17 +1942,61 @@
     "hash": "caa67d8a29ff",
     "passes": true
   },
+  "cards/single/cmm/DemonOfFatesDesignTest.java::CastForLife": {
+    "hash": "0590d7088f72",
+    "harness": "XMage asks how to pay when only the life payment is possible, and Vellum does not ask"
+  },
+  "cards/single/cmm/DemonOfFatesDesignTest.java::DoubleDemonDoubleCast": {
+    "hash": "cce48aa02ad7",
+    "harness": "XMage asks how to pay when only the life payment is possible, and Vellum does not ask"
+  },
+  "cards/single/cmm/DemonOfFatesDesignTest.java::DoubleDemonDoubleCast2": {
+    "hash": "7ea05198cdb9",
+    "harness": "XMage asks how to pay when only the life payment is possible, and Vellum does not ask"
+  },
   "cards/single/cmm/DemonOfFatesDesignTest.java::SayNoToTheDemon": {
     "hash": "04e8fa956fb5",
     "unsupported": "unsupported: unresolved string, branch"
+  },
+  "cards/single/cmm/DemonOfFatesDesignTest.java::UnsubstantiateTest": {
+    "hash": "a360dd144f52",
+    "harness": "XMage asks how to pay when only the life payment is possible, and Vellum does not ask"
+  },
+  "cards/single/cmm/DemonOfFatesDesignTest.java::testCanCastTransforming": {
+    "hash": "24ed7427d6b0",
+    "harness": "XMage asks how to pay when only the life payment is possible, and Vellum does not ask"
   },
   "cards/single/cmm/DemonOfFatesDesignTest.java::testNoCastFromGraveyard": {
     "hash": "c6777098e40d",
     "passes": true
   },
+  "cards/single/cmm/DemonOfFatesDesignTest.java::testYesCastFromGraveyard": {
+    "hash": "1061767c3cc1",
+    "harness": "XMage asks how to pay when only the life payment is possible, and Vellum does not ask"
+  },
   "cards/single/cmm/NarciFableSingerTest.java::test_Simple": {
     "hash": "fc3bed38dd14",
     "unsupported": "unanswered: TriggerOrder"
+  },
+  "cards/single/cmr/AkromaVisionOfIxidorTest.java::test_MustBoostCreatures": {
+    "hash": "5080728309b7",
+    "scenario": [
+      "Akroma gives Shalai a bonus for flying and gives nothing to itself"
+    ]
+  },
+  "cards/single/cmr/AkromasWillTest.java::test_MultiModesOnCommander": {
+    "hash": "7bad3893d3f8",
+    "passes": true
+  },
+  "cards/single/cmr/AkromasWillTest.java::test_OneMode": {
+    "hash": "a2d23eed3c7e",
+    "passes": true
+  },
+  "cards/single/cmr/AlenaKessigTrapperTest.java::test_alena": {
+    "hash": "c3d52356bdd5",
+    "scenario": [
+      "Alena adds red mana equal to the greatest power among creatures that entered this turn"
+    ]
   },
   "cards/single/cmr/ArchelosLagoonMysticTest.java::test_Playable": {
     "hash": "fbddd0abbfab",
@@ -1809,6 +2005,12 @@
   "cards/single/cmr/ArmixFiligreeThrasherTest.java::test_Playable": {
     "hash": "3e56bab68b4a",
     "passes": true
+  },
+  "cards/single/cmr/BlazingSunsteelTest.java::test_Trigger": {
+    "hash": "063f7fc3d5f9",
+    "scenario": [
+      "Blazing Sunsteel deals damage when the equipped creature is dealt damage"
+    ]
   },
   "cards/single/cmr/EligethCrossroadsAugurTest.java::test_Playable": {
     "hash": "bbdf21249cbe",
@@ -1822,6 +2024,12 @@
     "hash": "c6441bcae33c",
     "unsupported": "unsupported: call checkManaPool"
   },
+  "cards/single/cmr/GilanraCallerOfWirewoodTest.java::test_EffectMustBeDiscardedOnNextTurn_SinglePlay_FromAutoPay": {
+    "hash": "1cc86f578b0a",
+    "scenario": [
+      "Gilanra's mana spent on a spell of mana value six or greater draws a card"
+    ]
+  },
   "cards/single/cmr/GilanraCallerOfWirewoodTest.java::test_EffectMustBeDiscardedOnNextTurn_SinglePlay_FromPool": {
     "hash": "3d2893ee28cc",
     "unsupported": "unmatched_ability: {T}: Add {G}. When"
@@ -1829,6 +2037,10 @@
   "cards/single/cmr/HansErikssonTest.java::test_RevealCreature_NoPlaneswalkerChoose": {
     "hash": "4dc30a21584a",
     "passes": true
+  },
+  "cards/single/cmr/HansErikssonTest.java::test_RevealCreature_PlaneswalkerChoose": {
+    "hash": "da7918ae7dcb",
+    "harness": "The player answers Vellum's attack target question from the attacks only, so the planeswalker XMage names as a choice is not given"
   },
   "cards/single/cmr/HansErikssonTest.java::test_RevealLand": {
     "hash": "d50fbcc548b6",
@@ -1862,6 +2074,10 @@
     "hash": "2166fe048775",
     "unsupported": "the game never stops at turn 1 Cleanup"
   },
+  "cards/single/cmr/OppositionAgentTest.java::test_ReplacementEffect": {
+    "hash": "00d4153255df",
+    "harness": "XMage takes the card found by the search as a target; Vellum asks for an object choice"
+  },
   "cards/single/cmr/ProfaneTransfusionTest.java::testCantChange": {
     "hash": "93c61c96f4ff",
     "unsupported": "unknown card Phyrexian Horror Token"
@@ -1878,6 +2094,16 @@
     "hash": "dc3c680ecb5b",
     "unsupported": "unknown card Phyrexian Horror Token"
   },
+  "cards/single/cmr/PromiseOfTomorrowTest.java::test_Commander_LeaveInZone": {
+    "hash": "bc6267052df4",
+    "scenario": [
+      "Promise of Tomorrow exiles a dead commander and returns it when it sacrifices itself"
+    ]
+  },
+  "cards/single/cmr/PromiseOfTomorrowTest.java::test_Commander_MoveToCommandZoneFirst": {
+    "hash": "88ce3cfc37f9",
+    "passes": true
+  },
   "cards/single/cmr/PromiseOfTomorrowTest.java::test_NormalCard": {
     "hash": "707039d7dd63",
     "unsupported": "unsupported: alias"
@@ -1889,6 +2115,14 @@
   "cards/single/cmr/SianiEyeOfTheStormTest.java::test_scry2": {
     "hash": "ac7c32a6363c",
     "unsupported": "unanswered: ChooseUpTo"
+  },
+  "cards/single/cmr/SphinxOfTheSecondSunTest.java::test_Playable_OneCard": {
+    "hash": "b0d1904695a3",
+    "harness": "The test starts in the first upkeep, so the upkeep trigger XMage gets on turn one does not happen"
+  },
+  "cards/single/cmr/SphinxOfTheSecondSunTest.java::test_Playable_TwoCards": {
+    "hash": "acb37beeca04",
+    "harness": "The test starts in the first upkeep, so the upkeep trigger XMage gets on turn one does not happen"
   },
   "cards/single/cns/MuzzioVisionaryArchitectTest.java::test_mv2": {
     "hash": "18a630917bc4",
@@ -1906,6 +2140,20 @@
     "hash": "f2517dea29a1",
     "unsupported": "unsupported: call Assert.assertTrue"
   },
+  "cards/single/csp/RimescaleDragonTest.java::testActivatedAbility": {
+    "hash": "9a8eddb77ab8",
+    "passes": true
+  },
+  "cards/single/csp/RimescaleDragonTest.java::testStaticAbility": {
+    "hash": "fa9cede0d7ad",
+    "passes": true
+  },
+  "cards/single/csp/RimescaleDragonTest.java::testStaticAbilityEnded": {
+    "hash": "0b8f1dc67e09",
+    "scenario": [
+      "A creature with an ice counter untaps once Rimescale Dragon leaves the battlefield"
+    ]
+  },
   "cards/single/dft/AatchikEmeraldRadianTest.java::testOpponentCreatingTokens": {
     "hash": "d7b89175c85c",
     "unsupported": "unsupported: call assertTokenCount"
@@ -1913,6 +2161,10 @@
   "cards/single/dft/ElvishRefuelerTest.java::testExhaustPrevention": {
     "hash": "d1d86aab073a",
     "passes": true
+  },
+  "cards/single/dft/KetramoseTheNewDawnTest.java::testExile": {
+    "hash": "0c90df3ce4f8",
+    "harness": "XMage takes a choice among identical Forests, and Vellum takes the first"
   },
   "cards/single/dft/LifecraftEngineTest.java::testChosenTypeAfterVehicleBecomesCreature": {
     "hash": "93f30d6405ef",
@@ -1925,6 +2177,12 @@
   "cards/single/dft/MuYanlingWindRiderTest.java::testToken": {
     "hash": "fb1f754538ed",
     "unsupported": "unknown card Vehicle Token"
+  },
+  "cards/single/dgm/MorgueBurstTest.java::testNightmare": {
+    "hash": "a326c18e3da7",
+    "scenario": [
+      "Morgue Burst returns Nightmare and deals damage equal to its power in the graveyard"
+    ]
   },
   "cards/single/dis/AzoriusAethermageTest.java::testBouncedLand": {
     "hash": "0e8f248ef752",
@@ -1941,6 +2199,22 @@
   "cards/single/dis/ExperimentKrajTest.java::testExperimentKraj": {
     "hash": "7717484735de",
     "unsupported": "unsupported: local variable, custom card, lambda"
+  },
+  "cards/single/dis/MagewrightStoneTest.java::untapRosheenMeanderer": {
+    "hash": "f84d52f24467",
+    "scenario": [
+      "Magewright's Stone untaps Rosheen Meanderer, whose ability costs {T}"
+    ]
+  },
+  "cards/single/dis/OccularHaloTest.java::test_Vigilance": {
+    "hash": "31fd66753580",
+    "passes": true
+  },
+  "cards/single/dka/AlphaBrawlTest.java::testCard": {
+    "hash": "3c0ba6b78369",
+    "scenario": [
+      "Alpha Brawl has each other creature deal damage back to the first"
+    ]
   },
   "cards/single/dka/AlphaBrawlTest.java::testCardWithInfect": {
     "hash": "6526b11c4ec5",
@@ -1962,6 +2236,16 @@
     "hash": "6de98873cf0f",
     "passes": true
   },
+  "cards/single/dka/ClingingMistsTest.java::testCardExile1": {
+    "hash": "2a3263dde855",
+    "scenario": [
+      "Clinging Mists taps attacking creatures and keeps them tapped at fateful hour"
+    ]
+  },
+  "cards/single/dka/ClingingMistsTest.java::testCardExile2": {
+    "hash": "c1b2b80f8fcf",
+    "passes": true
+  },
   "cards/single/dka/CounterlashTest.java::testCard": {
     "hash": "66005378ea49",
     "unsupported": "unanswered: Target"
@@ -1969,6 +2253,30 @@
   "cards/single/dka/DungeonGeistsTest.java::testCard": {
     "hash": "747303f8e10b",
     "passes": true
+  },
+  "cards/single/dka/DungeonGeistsTest.java::testCard1": {
+    "hash": "d731f504ab89",
+    "scenario": [
+      "Dungeon Geists' creature may untap once Act of Treason takes the Geists"
+    ]
+  },
+  "cards/single/dka/DungeonGeistsTest.java::testCard2": {
+    "hash": "16b9d821d93e",
+    "scenario": [
+      "Dungeon Geists' creature stays locked after Mind Control gives it to another player"
+    ]
+  },
+  "cards/single/dka/DungeonGeistsTest.java::testWithBlink": {
+    "hash": "b9e904f09e86",
+    "scenario": [
+      "Dungeon Geists that are blinked stop holding the first creature tapped"
+    ]
+  },
+  "cards/single/dka/ElbrusTheBindingBladeTest.java::testCard": {
+    "hash": "80683fdd77fe",
+    "scenario": [
+      "Elbrus transforms into Withengar when its creature deals combat damage to a player"
+    ]
   },
   "cards/single/dka/FaithsShieldTest.java::testCard": {
     "hash": "b655c5983a1e",
@@ -1990,6 +2298,12 @@
     "hash": "7ea0530b4ce5",
     "passes": true
   },
+  "cards/single/dka/FiendOfTheShadowsTest.java::testCardExile2": {
+    "hash": "fb1a7e83c08b",
+    "scenario": [
+      "Fiend of the Shadows lets its controller cast the Lightning Bolt it exiled from a hand"
+    ]
+  },
   "cards/single/dka/FlayerOfTheHateboundTest.java::testCard": {
     "hash": "0ea728f9f109",
     "unsupported": "unanswered: Target"
@@ -1997,6 +2311,18 @@
   "cards/single/dka/FlayerOfTheHateboundTest.java::testCard1": {
     "hash": "8b9efba357ab",
     "unsupported": "unanswered: Target"
+  },
+  "cards/single/dka/FlayerOfTheHateboundTest.java::testCard2": {
+    "hash": "b0f25e818780",
+    "scenario": [
+      "Flayer of the Hatebound does not trigger for an opponent's creature returning from the graveyard"
+    ]
+  },
+  "cards/single/dka/GrafdiggersCageTest.java::testBeingPutOnBattlefieldFromGraveyard": {
+    "hash": "2cc62d4e31b7",
+    "scenario": [
+      "Grafdigger's Cage stops a creature returning from a graveyard"
+    ]
   },
   "cards/single/dka/GrafdiggersCageTest.java::testFlashback": {
     "hash": "8cd8777139a0",
@@ -2006,12 +2332,26 @@
     "hash": "cb7f163511bf",
     "unsupported": "no card with the ability Flashback"
   },
+  "cards/single/dka/GravecrawlerTest.java::testCantBlockAbilityAfterChangeZone": {
+    "hash": "1cd186c99988",
+    "harness": "The scripted block is illegal, so Vellum does not offer it and it goes unused"
+  },
   "cards/single/dka/GravecrawlerTest.java::testCopiedCantBlockAbilityWorks": {
     "hash": "872e74f989eb",
     "unsupported": "unanswered: YesNo"
   },
+  "cards/single/dka/GravecrawlerTest.java::testShouldBeCastable": {
+    "hash": "4fa9cdf66b09",
+    "scenario": [
+      "Gravecrawler may be cast from the graveyard while you control a Zombie"
+    ]
+  },
   "cards/single/dka/GravecrawlerTest.java::testShouldNotBeCastable": {
     "hash": "187b69db5b10",
+    "passes": true
+  },
+  "cards/single/dka/HavengulLichTest.java::testCard2": {
+    "hash": "f3bfcc3efac1",
     "passes": true
   },
   "cards/single/dka/HavengulLichTest.java::testCardHeartlessSummoning": {
@@ -2022,8 +2362,18 @@
     "hash": "0b786446ad58",
     "unsupported": "unknown card Black"
   },
+  "cards/single/dka/HavengulLichTest.java::testWorksOnTurn": {
+    "hash": "7f150e831e0d",
+    "scenario": [
+      "Havengul Lich gains the activated abilities of the creature card it casts"
+    ]
+  },
   "cards/single/dka/HinterlandScourgeTest.java::testCard": {
     "hash": "a120c612ba26",
+    "passes": true
+  },
+  "cards/single/dka/HinterlandScourgeTest.java::testCard1": {
+    "hash": "59f0144066c9",
     "passes": true
   },
   "cards/single/dka/HinterlandScourgeTest.java::testCard2": {
@@ -2122,9 +2472,25 @@
     "hash": "a83717543e89",
     "passes": true
   },
+  "cards/single/dka/SoulSeizerTest.java::testCard1": {
+    "hash": "b0aca55796a1",
+    "scenario": [
+      "A creature taken by Ghastly Haunting returns to its owner when Clear destroys the Haunting"
+    ]
+  },
   "cards/single/dka/SoulSeizerTest.java::testCard2": {
     "hash": "98719abccd1f",
     "unsupported": "unsupported: comparison scope"
+  },
+  "cards/single/dka/SuddenDisappearanceTest.java::testCard": {
+    "hash": "0de86de42ab4",
+    "scenario": [
+      "Sudden Disappearance exiles all of the targeted player's nonland permanents"
+    ]
+  },
+  "cards/single/dka/SuddenDisappearanceTest.java::testCard1": {
+    "hash": "031fcb27b1d2",
+    "passes": true
   },
   "cards/single/dka/UnhallowedCatharTest.java::testCard": {
     "hash": "478c1dfc2661",
@@ -2149,6 +2515,12 @@
   "cards/single/dka/WerewolfRansackerTest.java::testCard2": {
     "hash": "b0e6a091e1e5",
     "unsupported": "unanswered: YesNo"
+  },
+  "cards/single/dka/ZombieApocalypseTest.java::testCard": {
+    "hash": "b4f0a8f1a121",
+    "scenario": [
+      "Zombie Apocalypse destroys Humans and returns Zombie creature cards"
+    ]
   },
   "cards/single/dmc/BaruWurmspeakerTest.java::test_no_wurm": {
     "hash": "8fddac0661d6",

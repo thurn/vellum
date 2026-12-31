@@ -34,5 +34,25 @@ pub static CARD: CardDef = Printed::IncarnationTechnique
 pub mod scenarios {
     use crate::prelude::*;
 
-    pub const SCENARIOS: &[Scenario] = &[];
+    pub const SCENARIOS: &[Scenario] = &[
+Scenario::new("Incarnation Technique returns Emrakul when demonstrate is declined, and Cosi's Trickster sees the shuffle")
+    .interaction(&[Card::CosisTrickster, Card::EmrakulTheAeonsTorn])
+    .seed(0)
+    .at(1, P0, TurnStep::Upkeep)
+    .battlefield(P0, &[Card::Swamp, Card::Swamp, Card::Swamp, Card::Swamp, Card::Swamp])
+    .hand(P0, &[Card::IncarnationTechnique])
+    .library(P0, &[Card::EmrakulTheAeonsTorn, Card::Island, Card::Island, Card::Island, Card::Island, Card::Island, Card::Island, Card::Island, Card::Island, Card::Island, Card::Island, Card::Island, Card::Island, Card::Island, Card::Island, Card::Island, Card::Island, Card::Island, Card::Island, Card::Island, Card::Island])
+    .battlefield(P1, &[Card::CosisTrickster])
+    .library(P1, &[Card::Island; 20])
+    .actions(&[
+        Action::AdvanceTo { turn: 1, step: TurnStep::PrecombatMain },
+        Action::cast(P0, Card::IncarnationTechnique),
+        Action::answer(P0, DecisionKind::YesNo, Pick::No),
+        Action::answer(P1, DecisionKind::YesNo, Pick::Yes),
+        Action::AdvanceTo { turn: 1, step: TurnStep::EndOfCombat },
+        Action::assert(Assertion::Controls { player: P0, card: Card::EmrakulTheAeonsTorn, count: 1 }),
+        Action::assert(Assertion::Count { player: P0, zone: Zone::Graveyard, card: None, count: 0 }),
+        Action::assert(Assertion::Counters { player: P1, card: Card::CosisTrickster, kind: CounterKind::PlusOne, count: 1 }),
+    ]),
+];
 }
