@@ -15,7 +15,7 @@ use vellum_kernel::UnsignedNumber;
 use super::{numbers, pay_life, pays_none, phyrexian_of, prompt, unanswerable};
 use crate::bitboard::Bitboard;
 use crate::card::{ManaColor, ManaCost};
-use crate::combat::attack_cost;
+use crate::combat::{attack_cost, shared_attack};
 use crate::continuous::combat_rules::phyrexian::phyrexian_attack_possible;
 use crate::continuous::rule_change::as_paid;
 use crate::decision::{Decision, DecisionKind, OPTIONS, Opt};
@@ -92,7 +92,7 @@ pub(crate) fn payer<L: Layout>(s: &State<L>, t: &GameTable, paying: &ColorForLif
         ColorForLife::Unlocking { player, .. }
         | ColorForLife::Plotting { player, .. }
         | ColorForLife::Blocking { player, .. } => player,
-        ColorForLife::Attacking { .. } => s.turn().active(),
+        ColorForLife::Attacking { done, .. } => shared_attack::after(s, done.0),
     }
 }
 
@@ -109,10 +109,10 @@ fn color<L: Layout>(
     let rule = super::color(s, t, player).filter(|_| {
         !matches!(paying, ColorForLife::Price { .. }) || life::pays_for_mana(s, t, player)
     });
-    if let ColorForLife::Attacking { cost } = paying
+    if let ColorForLife::Attacking { cost, .. } = paying
         && phyrexian_attack_possible(t)
         && rule.is_none_or(|color| cost.symbols_of(color) == 0)
-        && let Some((color, _)) = phyrexian_of(&attack_cost::phyrexian_owed(s, t)?)
+        && let Some((color, _)) = phyrexian_of(&attack_cost::phyrexian_owed(s, t, player)?)
     {
         return Ok(Some(color));
     }
@@ -130,7 +130,7 @@ fn most_attacking<L: Layout>(
     if super::color(s, t, player) == Some(color) {
         return Ok(u64::MAX);
     }
-    let phyrexian = attack_cost::phyrexian_owed(s, t)?;
+    let phyrexian = attack_cost::phyrexian_owed(s, t, player)?;
     Ok(phyrexian_of(&phyrexian).map_or(0, |(_, n)| n))
 }
 
@@ -181,7 +181,7 @@ fn choices<L: Layout>(
             })?;
             (found, cost)
         }
-        ColorForLife::Attacking { cost } | ColorForLife::Blocking { cost, .. } => {
+        ColorForLife::Attacking { cost, .. } | ColorForLife::Blocking { cost, .. } => {
             let most = if matches!(paying, ColorForLife::Attacking { .. }) {
                 most_attacking(s, t, player, color)?
             } else {
@@ -325,7 +325,9 @@ pub(crate) fn perform<L: Layout>(
         ColorForLife::Blocking { player, cost, done } => {
             crate::combat::block_cost::pay_rest(s, t, sink, player, done, paid.left_of(cost))
         }
-        ColorForLife::Attacking { cost } => attack_cost::pay_rest(s, t, sink, paid.left_of(cost)),
+        ColorForLife::Attacking { cost, done } => {
+            attack_cost::pay_rest(s, t, sink, paid.left_of(cost), done.0)
+        }
         ColorForLife::Price {
             slot,
             ability,

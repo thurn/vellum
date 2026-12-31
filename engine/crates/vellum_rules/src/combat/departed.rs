@@ -11,7 +11,7 @@
 
 use super::attack_cost::attacking;
 use super::{attack_choices, attack_decision, block_cost, block_decision, blocks_declared};
-use super::{blocking_player, can_declare_attackers, defenders};
+use super::{blocking_player, can_declare_attackers, defenders, shared_attack};
 use crate::PlayerSet;
 use crate::bitboard::Bitboard;
 use crate::continuous::layers;
@@ -25,15 +25,21 @@ use crate::table::GameTable;
 
 /// Goes on with the attack declaration, `attacker` being the creature whose defender is still
 /// to choose. An active player who left declares no more attackers. A creature that left, or that
-/// can't be part of a legal attack any more, is no longer asked about.
+/// can't be part of a legal attack any more, is no longer asked about. If the player declaring left
+/// (`asked_left`) and their team goes on, the next teammate declares.
 pub(crate) fn settle_attack<L: Layout>(
     s: &mut State<L>,
     t: &GameTable,
+    sink: &mut Sink<L>,
     attacker: Option<L::Slot>,
+    asked_left: bool,
 ) -> Result<(), Full> {
     if !s.players().contains(s.turn().active()) {
         s.settle_question();
         return Ok(());
+    }
+    if s.shares_turns() && asked_left {
+        return shared_attack::resume(s, t, sink, shared_attack::done(s));
     }
     let mut attacker = attacker.filter(|&slot| s.object(slot).is_attacking());
     if let Some(slot) = attacker
@@ -50,13 +56,17 @@ pub(crate) fn settle_attack<L: Layout>(
     {
         s.choose_attacked(permanent, AttackTarget::Player(player));
     }
-    defenders::ask_attackers(s, attacker);
+    shared_attack::ask_attackers(s, attacker);
     if attack_decision(s, t, attacker)?.is_empty() {
         // The attackers declared so far can't be part of a legal declaration any more, so it
         // starts over (see CR 508.1).
         withdraw(s, attacking(s));
-        if can_declare_attackers(s, t) {
-            defenders::ask_attackers(s, None);
+        if s.shares_turns() {
+            layers::refresh(s, t, sink)?;
+            s.settle_question();
+            shared_attack::begin(s, t);
+        } else if can_declare_attackers(s, t) {
+            shared_attack::ask_attackers(s, None);
         } else {
             s.settle_question();
         }
@@ -71,7 +81,7 @@ pub(crate) fn settle_attack<L: Layout>(
 fn may_still_attack<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> Result<bool, Full> {
     let mut before = s.clone();
     withdraw(&mut before, Bitboard::single(slot));
-    defenders::ask_attackers(&mut before, None);
+    shared_attack::ask_attackers(&mut before, None);
     let offered = attack_decision(&before, t, None)?;
     // One creature stands for those like it.
     let stands = |other| other == slot || interchangeable(&before, other, slot);
@@ -203,14 +213,19 @@ pub(crate) fn settle_choice<L: Layout>(
 }
 
 /// Goes on with paying the cost to attack. An active player who left pays nothing. If the one
-/// attacking can no longer pay, the attack is not made (see CR 508.1).
+/// attacking can no longer pay, the attack is not made (see CR 508.1). Where teams share their turns,
+/// that is so of the creatures of the player who left (`asked_left`) or can't pay, and the next
+/// teammate pays.
 pub(crate) fn settle_payment<L: Layout>(
     s: &mut State<L>,
     t: &GameTable,
     sink: &mut Sink<L>,
+    asked_left: bool,
 ) -> Result<(), Full> {
     if attacking(s).is_empty() {
         s.settle_question();
+    } else if s.shares_turns() {
+        return settle_shared_payment(s, t, sink, asked_left);
     } else if matches!(s.pending(), Pending::PayingPartsToAttack { .. }) {
         super::attack_parts::settle(s, t, sink)?;
     } else if crate::engine::decision(s, t, sink)?.is_empty() {
@@ -218,6 +233,31 @@ pub(crate) fn settle_payment<L: Layout>(
         s.settle_question();
     }
     Ok(())
+}
+
+/// [`settle_payment`] where teams share their turns and somebody still attacks.
+#[cold]
+#[inline(never)]
+fn settle_shared_payment<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    sink: &mut Sink<L>,
+    asked_left: bool,
+) -> Result<(), Full> {
+    let done = shared_attack::done(s);
+    let theirs = shared_attack::attackers_of(s, shared_attack::after(s, done));
+    if !asked_left && !theirs.is_empty() {
+        if matches!(s.pending(), Pending::PayingPartsToAttack { .. }) {
+            return super::attack_parts::settle(s, t, sink);
+        }
+        if !crate::engine::decision(s, t, sink)?.is_empty() {
+            return Ok(());
+        }
+        withdraw(s, theirs);
+        layers::refresh(s, t, sink)?;
+    }
+    s.settle_question();
+    super::attack_cost::pay_after(s, t, sink, done)
 }
 
 /// Goes on with the question whether the active player pays for the attack another player chose for
@@ -228,24 +268,33 @@ pub(crate) fn settle_attack_agreement<L: Layout>(
     s: &mut State<L>,
     t: &GameTable,
     sink: &mut Sink<L>,
+    asked_left: bool,
 ) -> Result<(), Full> {
-    let active = s.turn().active();
+    let done = shared_attack::done(s);
     s.settle_question();
-    if !s.players().contains(active) {
+    if !s.players().contains(s.turn().active()) {
         return Ok(());
+    }
+    if s.shares_turns() && asked_left {
+        return shared_attack::resume(s, t, sink, done);
     }
     s.ask(Pending::DeclareAttackers {
         attacker: None,
+        done,
         most: u8::MAX,
     });
-    let stands = !attacking(s).is_empty()
-        && defenders::attack_chooser(s, t) != active
+    let player = shared_attack::attacking_player(s);
+    let stands = !shared_attack::attackers_of(s, player).is_empty()
+        && defenders::attack_chooser(s, t) != player
         && (attack_decision(s, t, None)?.candidates.options()).any(|option| option == Opt::Done);
     if stands {
         return super::finish::finish_attack(s, t, sink);
     }
-    withdraw(s, attacking(s));
+    withdraw(s, shared_attack::attackers_of(s, player));
     layers::refresh(s, t, sink)?;
+    if s.shares_turns() {
+        return shared_attack::resume(s, t, sink, done);
+    }
     if !can_declare_attackers(s, t) {
         s.settle_question();
     }

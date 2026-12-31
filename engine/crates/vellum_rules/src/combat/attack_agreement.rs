@@ -18,12 +18,15 @@
 use vellum_card::{ManaCost, Prompt, Purpose};
 use vellum_kernel::UnsignedNumber;
 
-use super::attack_cost::{self, attacking};
+use super::attack_cost;
+use super::shared_attack::{self, after, attackers_of, attacking_player};
 use super::{attack_parts, defenders, departed, finish};
+use crate::PlayerSet;
 use crate::bitboard::Bitboard;
 use crate::continuous::layers;
 use crate::decision::{Decision, DecisionKind, OPTIONS, Opt};
 use crate::fixed::Full;
+use crate::ids::Seat;
 use crate::layout::{Layout, Queue as _};
 use crate::replacement::event::Sink;
 use crate::state::{Pending, RuleKind, State};
@@ -36,20 +39,27 @@ pub(super) fn possible(t: &GameTable) -> bool {
 }
 
 /// Asks the active player whether they pay for the attack just chosen, if another player chose it
-/// and it costs something. Returns whether it asked.
+/// and it costs something. Returns whether it asked. Where teams share their turns, each active player
+/// is asked about their own part once it is declared, those of `done` having declared theirs, so that
+/// a refusal takes back nothing of a teammate's.
 #[cold]
 #[inline(never)]
-pub(super) fn ask<L: Layout>(s: &mut State<L>, t: &GameTable) -> Result<bool, Full> {
-    if defenders::attack_chooser(s, t) == s.turn().active() || !costs(s, t)? {
+pub(super) fn ask<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    done: PlayerSet,
+) -> Result<bool, Full> {
+    let player = after(s, done);
+    if defenders::attack_chooser_of(s, t, player) == player || !costs(s, t, player)? {
         return Ok(false);
     }
-    s.ask(Pending::AgreeToAttack);
+    s.ask(Pending::AgreeToAttack { done });
     Ok(true)
 }
 
-/// Whether the attackers declared cost the active player anything, mana or not.
-fn costs<L: Layout>(s: &State<L>, t: &GameTable) -> Result<bool, Full> {
-    let attackers = attacking(s);
+/// Whether the attackers that `player` declared cost them anything, mana or not.
+fn costs<L: Layout>(s: &State<L>, t: &GameTable, player: Seat) -> Result<bool, Full> {
+    let attackers = attackers_of(s, player);
     Ok(!attack_cost::total(s, t, attackers)?.is_zero()
         || attack_cost::life_owed(s, t, attackers)? > 0
         || attackers.any(|slot| attack_parts::owes(s, t, slot)))
@@ -81,7 +91,8 @@ pub(super) fn note_all<L: Layout>(
 #[cold]
 #[inline(never)]
 pub(crate) fn decision<L: Layout>(s: &State<L>, t: &GameTable) -> Result<Decision<L>, Full> {
-    let attackers = attacking(s);
+    let player = attacking_player(s);
+    let attackers = attackers_of(s, player);
     let cost = attack_cost::total(s, t, attackers)?;
     let life = attack_cost::life_owed(s, t, attackers)?;
     let prompt = if cost.is_zero() && life > 0 {
@@ -94,7 +105,6 @@ pub(crate) fn decision<L: Layout>(s: &State<L>, t: &GameTable) -> Result<Decisio
     let mut options = <L::Queue<Opt<L>, OPTIONS>>::default();
     options.push(Opt::Yes)?;
     options.push(Opt::No)?;
-    let player = s.turn().active();
     Ok(Decision::options(player, DecisionKind::YesNo, options, prompt).about(attackers))
 }
 
@@ -115,19 +125,24 @@ pub(crate) fn answer<L: Layout>(
     sink: &mut Sink<L>,
     yes: bool,
 ) -> Result<(), Full> {
+    let mut done = shared_attack::done(s);
+    let player = after(s, done);
     s.settle_question();
     if yes {
-        return finish::declare(s, t, sink);
+        done.insert(player);
+        return shared_attack::declare_next(s, t, sink, done);
     }
-    let attackers = attacking(s);
+    let attackers = attackers_of(s, player);
     let mana = mana_owed(attack_cost::total(s, t, attackers)?);
-    let permanents = u8::try_from(attack_parts::count_owed(s, t, attackers)).unwrap_or(u8::MAX);
+    let permanents =
+        u8::try_from(attack_parts::count_owed(s, t, player, attackers)).unwrap_or(u8::MAX);
     let life = attack_cost::life_owed(s, t, attackers)?;
     let life = u8::try_from(life).unwrap_or(u8::MAX);
     departed::withdraw(s, attackers);
     layers::refresh(s, t, sink)?;
     s.ask(Pending::DeclareAttackers {
         attacker: None,
+        done,
         most: mana.max(permanents).max(life).saturating_sub(1),
     });
     Ok(())

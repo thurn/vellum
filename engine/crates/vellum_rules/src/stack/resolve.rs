@@ -157,7 +157,7 @@ fn resolve_top<L: Layout>(
         | Pending::ColorForLife(_)
         | Pending::PayingToBlock { .. }
         | Pending::AgreeToBlock { .. }
-        | Pending::AgreeToAttack
+        | Pending::AgreeToAttack { .. }
         | Pending::ArrangePiles { .. }
         | Pending::CommandZone { .. }
         | Pending::Exert { .. }

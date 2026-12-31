@@ -13,6 +13,7 @@ use vellum_card::{Governed, ManaCost};
 
 use super::{attack_prices, combat_rules_for, cost_of_makers};
 use crate::fixed::Full;
+use crate::ids::Seat;
 use crate::layout::{Layout, Number as _};
 use crate::state::{AttackTarget, RuleKind, State};
 use crate::table::GameTable;
@@ -31,19 +32,18 @@ pub(crate) fn tax_per_counter_possible(t: &GameTable) -> bool {
         })
 }
 
-/// The generic mana that each creature the active player attacks with owes, whatever it attacks: the
+/// The generic mana that each creature `player` attacks with owes, whatever it attacks: the
 /// amounts that the effects in force for that player began with, added up (see [CR 508.1h]). Nothing,
 /// after one test, while no such effect is in force.
 ///
 /// [CR 508.1h]: https://yawgatog.com/resources/magic-rules/#R5081h
-pub(crate) fn anywhere<L: Layout>(s: &State<L>, t: &GameTable) -> u64 {
-    let active = s.turn().active();
-    let in_force = s.started_rules_for(active);
+pub(crate) fn anywhere<L: Layout>(s: &State<L>, t: &GameTable, player: Seat) -> u64 {
+    let in_force = s.started_rules_for(player);
     let in_force = in_force.common(t.rules_of(RuleKind::AttackCost));
     if in_force.is_empty() {
         return 0;
     }
-    (s.started_rules_each(active, in_force))
+    (s.started_rules_each(player, in_force))
         .filter(|&(id, _)| matches!(t.rule(id).what, Governed::AttackCostAnywhereBy(_)))
         .fold(0, |sum, (_, by)| sum + u64::from(by))
 }
@@ -53,12 +53,15 @@ pub(crate) fn anywhere<L: Layout>(s: &State<L>, t: &GameTable) -> u64 {
 /// ([`anywhere`]).
 pub(crate) fn owes_apart<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> bool {
     tax_per_counter_possible(t)
-        && (anywhere(s, t) > 0 || (counters_cost_now(s, t) && s.all_counters_on_each(slot) > 0))
+        && (anywhere(s, t, s.controller(slot)) > 0
+            || (counters_cost_now(s, t) && s.all_counters_on_each(slot) > 0))
 }
 
 /// Whether some attacker may owe mana apart now ([`tax_per_counter`]).
 pub(crate) fn tax_per_counter_in_force<L: Layout>(s: &State<L>, t: &GameTable) -> bool {
-    tax_per_counter_possible(t) && (anywhere(s, t) > 0 || counters_cost_now(s, t))
+    tax_per_counter_possible(t)
+        && ((s.active_players()).any(|player| anywhere(s, t, player) > 0)
+            || counters_cost_now(s, t))
 }
 
 /// Whether attacking some defending player costs mana for each counter on the attacker now.
@@ -103,7 +106,7 @@ fn tax_in_a_game_with_one<L: Layout>(
     slot: L::Slot,
     target: AttackTarget<L>,
 ) -> Result<u64, Full> {
-    let anywhere = anywhere(s, t);
+    let anywhere = anywhere(s, t, s.controller(slot));
     let defending = match target {
         AttackTarget::Player(player) => player,
         AttackTarget::Planeswalker(walker) => s.controller(walker),

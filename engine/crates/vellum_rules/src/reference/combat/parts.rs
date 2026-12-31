@@ -16,9 +16,18 @@ use crate::state::State;
 use crate::table::GameTable;
 use vellum_card::{CostAction, Measure};
 
+/// Who pays for the creature in `slot` to attack: the active player who controls it.
+pub(super) fn payer<L: Layout>(s: &State<L>, slot: L::Slot) -> Seat {
+    if s.shares_turns() {
+        s.controller(slot)
+    } else {
+        s.turn().active()
+    }
+}
+
 /// Whether the creature in `slot` owes a cost to attack that is not mana.
 pub(super) fn owes<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> bool {
-    !costs(s, t, s.turn().active(), slot, false).is_empty()
+    !costs(s, t, payer(s, slot), slot, false).is_empty()
 }
 
 fn in_combat<L: Layout>(s: &State<L>, slot: L::Slot) -> bool {
@@ -51,21 +60,27 @@ fn costs<L: Layout>(
     owed
 }
 
-/// How many permanents the creatures of `chosen` owe together.
-pub(super) fn owed<L: Layout>(s: &State<L>, t: &GameTable, chosen: &[L::Slot]) -> u32 {
-    let player = s.turn().active();
+/// How many permanents `player` owes for `chosen`, their creatures.
+pub(super) fn owed<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    player: Seat,
+    chosen: &[L::Slot],
+) -> u32 {
     let owed = (chosen.iter())
         .flat_map(|&slot| costs(s, t, player, slot, false))
         .count();
     u32::try_from(owed).unwrap_or(u32::MAX)
 }
 
-/// Whether what the creatures of `chosen` owe can be paid, each permanent once.
-pub(super) fn payable<L: Layout>(s: &State<L>, t: &GameTable, chosen: &[L::Slot]) -> bool {
-    payable_with(s, t, (s.turn().active(), false), chosen, &mut |_| {
-        Some(true)
-    })
-    .unwrap_or(true)
+/// Whether `player` can pay what `chosen`, their creatures, owe, each permanent once.
+pub(super) fn payable<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    player: Seat,
+    chosen: &[L::Slot],
+) -> bool {
+    payable_with(s, t, (player, false), chosen, &mut |_| Some(true)).unwrap_or(true)
 }
 
 /// Whether what the creatures of `chosen` of `player` owe to attack, or with `blocking` to block, can

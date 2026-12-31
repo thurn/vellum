@@ -31,7 +31,10 @@ pub enum ColorForLife<L: Layout = Small> {
         cost: ManaCost,
     },
     /// Attacking with the creatures declared ([`super::Pending::PayingToAttack`]).
-    Attacking { cost: ManaCost<L::Mana> },
+    Attacking {
+        cost: ManaCost<L::Mana>,
+        done: DoneAttacking,
+    },
     /// Blocking after the defenders in `done` ([`super::Pending::PayingToBlock`]).
     Blocking {
         player: Seat,
@@ -48,11 +51,25 @@ pub enum ColorForLife<L: Layout = Small> {
     },
 }
 
+/// The active players who finished their part of paying for an attack, where teams share their turns
+/// ([`super::Pending::PayingToAttack`]). It adds nothing to a hash while it is empty, as it is in every
+/// other game, so the hashes of those games don't depend on it.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct DoneAttacking(pub PlayerSet);
+
+impl core::hash::Hash for DoneAttacking {
+    fn hash<H: core::hash::Hasher>(&self, state: &mut H) {
+        if !self.0.is_empty() {
+            self.0.hash(state);
+        }
+    }
+}
+
 impl<L: Layout> ColorForLife<L> {
     /// The total cost to attack, if that is what is paid.
     pub fn attacking(&self) -> Option<ManaCost<L::Mana>> {
         match *self {
-            Self::Attacking { cost } => Some(cost),
+            Self::Attacking { cost, .. } => Some(cost),
             Self::FacingUp { .. }
             | Self::Unlocking { .. }
             | Self::Plotting { .. }
@@ -88,7 +105,8 @@ impl<L: Layout> ColorForLife<L> {
                 slot: to_slot(slot),
                 cost,
             },
-            Self::Attacking { cost } => ColorForLife::Attacking {
+            Self::Attacking { cost, done } => ColorForLife::Attacking {
+                done,
                 cost: cost.map_generic(to_mana),
             },
             Self::Blocking { player, cost, done } => ColorForLife::Blocking {

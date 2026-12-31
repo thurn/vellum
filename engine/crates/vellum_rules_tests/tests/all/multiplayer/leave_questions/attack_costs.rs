@@ -137,8 +137,12 @@ fn a_permanent_chosen_to_pay_for_an_attack_that_leaves_is_chosen_again() {
         .find(|&i| d.candidates.object(Choice(i as u16)) == Some(borrowed))
         .expect("the borrowed enchantment may pay");
     g.answer(place as u16);
-    assert!(matches!(g.s.pending(), Pending::PayingPartsToAttack { picked } if !picked.is_empty()));
+    assert!(
+        matches!(g.s.pending(), Pending::PayingPartsToAttack { picked, .. } if !picked.is_empty())
+    );
     g.concede(Seat::P1);
-    assert!(matches!(g.s.pending(), Pending::PayingPartsToAttack { picked } if picked.is_empty()));
+    assert!(
+        matches!(g.s.pending(), Pending::PayingPartsToAttack { picked, .. } if picked.is_empty())
+    );
     g.plays_on_without(Seat::P1);
 }

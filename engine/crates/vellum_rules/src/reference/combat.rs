@@ -12,6 +12,11 @@
 //! ability produces, [`reference_payment`] checks every sequence of mana abilities.
 //! `tests/rules.rs` tests the underlying combat rules directly.
 //!
+//! Where teams share their turns (see CR 805.10b), the declarations are those of the whole team. The
+//! player whose part is under way is offered the creatures of theirs that some legal one has, and may
+//! finish if some legal one has no more of theirs. None of them may have a creature that a teammate
+//! who finished left home.
+//!
 //! [CR 508.1c]: https://yawgatog.com/resources/magic-rules/#R5081c
 //! [CR 508.1d]: https://yawgatog.com/resources/magic-rules/#R5081d
 //! [CR 509.1b]: https://yawgatog.com/resources/magic-rules/#R5091b
@@ -29,7 +34,7 @@ use crate::casting::color_for_life;
 use crate::combat;
 use crate::continuous::combat_rules::{
     attacks_for_free, combat_rules_for, combat_rules_on, defender_stops, partners_needed,
-    sickness_stops, tax_per_counter_possible,
+    sickness_stops,
 };
 use crate::continuous::rule_change::{self, SpendsToActivate};
 use crate::decision::{Candidates, Opt};
@@ -48,10 +53,12 @@ mod brought;
 mod crowded;
 mod hosts;
 mod parts;
+mod paths;
 mod prices;
 mod requirements;
 use blocking::BlockEnv;
 use brought::{Declarations, Declared};
+pub use paths::verify_all_paths;
 use prices::{Place, Price, Prices};
 use requirements::{aimed_requirements, creature_requirements, requirements_among};
 
@@ -74,12 +81,12 @@ pub(crate) fn check_combat<L: Layout>(s: &State<L>, t: &GameTable) -> Result<(),
 
 /// Checks `combat::attack_decision(s, t, None)` against exhaustive enumeration.
 fn check_attack_decision<L: Layout>(s: &State<L>, t: &GameTable) -> Result<(), Violation> {
-    let active = s.turn().active();
+    let active = combat::attacking_player(s);
     let mut already = Vec::new();
     let mut eligible = Vec::new();
     let restricted = rule_change::attacks_restricted(t);
     for (slot, d) in s.permanents_with_derived() {
-        if d.controller != active || !d.types.contains(Types::CREATURE) {
+        if !s.is_active(d.controller) || !d.types.contains(Types::CREATURE) {
             continue;
         }
         let o = s.object(slot);
@@ -97,9 +104,17 @@ fn check_attack_decision<L: Layout>(s: &State<L>, t: &GameTable) -> Result<(), V
         return Ok(());
     }
 
-    let Some(maximal) = enumerate_attacks(s, t, &already, &eligible) else {
+    let Some(mut maximal) = enumerate_attacks(s, t, &already, &eligible) else {
         return Ok(());
     };
+    let of = |is_one: &dyn Fn(Seat) -> bool| {
+        (eligible.iter().enumerate())
+            .filter(|&(_, &slot)| is_one(s.controller(slot)))
+            .fold(0u8, |mask, (at, _)| mask | 1 << at)
+    };
+    let finished = combat::shared_attack::done(s);
+    let (theirs, gone) = (of(&|by| by == active), of(&|by| finished.contains(by)));
+    maximal.retain(|mask| mask & gone == 0);
     let Ok(decision) = combat::attack_decision(s, t, None) else {
         return Ok(());
     };
@@ -108,7 +123,7 @@ fn check_attack_decision<L: Layout>(s: &State<L>, t: &GameTable) -> Result<(), V
     };
 
     let done_offered = opts.as_slice().contains(&Opt::Done);
-    let done_legal = maximal.iter().any(|mask| *mask == 0);
+    let done_legal = maximal.iter().any(|mask| mask & theirs == 0);
     check(
         done_offered == done_legal,
         "attack Opt::Done disagrees with enumerating reference",
@@ -122,7 +137,7 @@ fn check_attack_decision<L: Layout>(s: &State<L>, t: &GameTable) -> Result<(), V
         }
     }
     for (i, &slot) in eligible.iter().enumerate() {
-        let should_offer = maximal.iter().any(|mask| (mask & (1 << i)) != 0);
+        let should_offer = maximal.iter().any(|mask| (mask & theirs & (1 << i)) != 0);
         let is_offered = offered_slots
             .iter()
             .any(|&cand| cand == slot || interchangeable(s, cand, slot));
@@ -217,8 +232,7 @@ fn enumerate_attacks<L: Layout>(
     let brought: Vec<usize> = eligible.iter().map(brings).collect();
     // Creatures that must all attack once one of them does. Which of these requirements there are
     // depends on the declaration, so each choice of them is measured by itself.
-    let mut together = requirements::together(s, t);
-    together.retain(|group| !group.is_empty());
+    let together = requirements::together(s, t);
     let start = if !already.is_empty() && !together.is_empty() {
         Some(crowded::BeforeAttackers::of(s, already, eligible)?)
     } else {
@@ -250,6 +264,60 @@ fn enumerate_attacks<L: Layout>(
     Some(maximal)
 }
 
+/// The most creatures that can attack: a limit on any player of a team that attacks together is one on
+/// its attack.
+fn attack_limit<L: Layout>(s: &State<L>, t: &GameTable) -> usize {
+    let of_kind = t.rules_of(RuleKind::CombatLimit);
+    (s.active_players().in_seat_order())
+        .flat_map(|player| combat_rules_for(s, t, player).common(of_kind).iter())
+        .filter_map(|id| {
+            if let Governed::CombatLimit { attackers, .. } = t.rule(id).what {
+                attackers.map(usize::from)
+            } else {
+                None
+            }
+        })
+        .min()
+        .unwrap_or(u8::MAX.into())
+}
+
+/// The creatures of `chosen` that `player` pays for.
+fn of_player<L: Layout>(s: &State<L>, chosen: &[L::Slot], player: Seat) -> Vec<L::Slot> {
+    (chosen.iter().copied())
+        .filter(|&slot| parts::payer(s, slot) == player)
+        .collect()
+}
+
+/// Whether some of `totals`, the ways for `chosen` to attack, can be paid by each player for their own
+/// creatures, and whether one can where each creature that is required to attack does so for free.
+/// `affordable` says whether a player has not refused to pay an amount.
+fn can_pay_some<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    totals: &[(prices::Owed, bool)],
+    chosen: &[L::Slot],
+    affordable: &dyn Fn(Seat, u32) -> bool,
+) -> Option<(bool, bool)> {
+    let (mut paid, mut required_free) = (false, false);
+    for (owed, free) in totals {
+        if paid && (!free || required_free) {
+            continue;
+        }
+        let mut each = true;
+        for &(player, total) in owed {
+            each = each
+                && (prices::is_free(&total)
+                    || affordable(player, total.0.mana_value().max(total.1.generic).into())
+                        && pays_to_attack(s, t, player, &of_player(s, chosen, player), total)?);
+        }
+        if each {
+            paid = true;
+            required_free |= *free;
+        }
+    }
+    Some((paid, required_free))
+}
+
 /// The subsets of `eligible` (as bitmasks) that can be declared beside `already`, each with the
 /// requirements it obeys, where the creatures that bring every other one along make `raised`
 /// requirements of each creature, and those of `together` that `asked` picks make one of each of
@@ -264,30 +332,21 @@ fn declarations<L: Layout>(
     already: &[L::Slot],
     eligible: &[L::Slot],
     raised: usize,
-    (together, asked): (&[Vec<L::Slot>], &[bool]),
+    (together, asked): (&[requirements::Together<L>], &[bool]),
     start: Option<&crowded::BeforeAttackers<L>>,
 ) -> Option<Declarations> {
-    let active = s.turn().active();
-    let limit = combat_rules_for(s, t, active)
-        .common(t.rules_of(RuleKind::CombatLimit))
-        .iter()
-        .filter_map(|id| {
-            if let Governed::CombatLimit { attackers, .. } = t.rule(id).what {
-                attackers
-            } else {
-                None
-            }
-        })
-        .min()
-        .unwrap_or(u8::MAX) as usize;
-
-    // The active player refused to pay for more.
+    let limit = attack_limit(s, t);
+    // The player who declares now refused to pay for more.
     let most_paid = if let Pending::DeclareAttackers { most, .. } = *s.pending() {
         most
     } else {
         u8::MAX
     };
-    let affordable = |n: u32| most_paid == u8::MAX || n <= u32::from(most_paid);
+    let declaring = combat::attacking_player(s);
+    let affordable = |player: Seat, n: u32| {
+        player != declaring || most_paid == u8::MAX || n <= u32::from(most_paid)
+    };
+    let of_player = |chosen: &[L::Slot], player| of_player(s, chosen, player);
 
     let prices = Prices::of(s, t, already)?;
     let choices: Vec<Vec<Place<L>>> = (eligible.iter())
@@ -319,13 +378,13 @@ fn declarations<L: Layout>(
     });
     let more = |slot: L::Slot| {
         (together.iter().zip(asked))
-            .filter(|&(creatures, &asked)| asked && creatures.contains(&slot))
+            .filter(|&(group, &asked)| asked && group.creatures.contains(&slot))
             .count()
     };
     // Whether the finished declaration sets off just the requirements that `asked` picks.
     let sets_off_asked = |chosen: &[L::Slot]| {
         (together.iter().zip(asked))
-            .all(|(creatures, &asked)| asked == chosen.iter().any(|slot| creatures.contains(slot)))
+            .all(|(group, &asked)| asked == chosen.iter().any(|slot| group.causes.contains(slot)))
     };
     // A creature that owes a cost wherever it may attack is not required to (see CR 508.1d).
     let reqs = |slot: L::Slot| -> usize {
@@ -344,24 +403,18 @@ fn declarations<L: Layout>(
     let paid_for = |mask: usize, chosen: &[L::Slot]| -> Option<(bool, bool)> {
         let added = (choices.iter().enumerate())
             .filter(|&(i, _)| (mask & (1 << i)) != 0)
-            .map(|(i, places)| (places, reqs(eligible[i]) > 0));
-        let (mut paid, mut required_free) = (false, false);
-        for (total, free) in prices.totals::<L>(added)? {
-            if (!paid || (free && !required_free))
-                && (prices::is_free(&total)
-                    || affordable(total.0.mana_value().max(total.1.generic).into())
-                        && pays_to_attack(s, t, chosen, total)?)
-            {
-                paid = true;
-                required_free |= free;
-            }
-        }
-        Some((paid, required_free))
+            .map(|(i, places)| {
+                let slot = eligible[i];
+                (places, reqs(slot) > 0, parts::payer(s, slot))
+            });
+        can_pay_some(s, t, &prices.totals::<L>(added)?, chosen, &affordable)
     };
 
     // The most requirements a declaration can obey with no creature required to pay (see
     // CR 508.1d), and each declaration that can be paid for with how many it obeys.
-    let one_attacker = requirements::one_attacker_demanded(s, t);
+    let one_attacker: Vec<Seat> = (s.active_players().in_seat_order())
+        .filter(|&player| requirements::one_attacker_demanded(s, t, player))
+        .collect();
     let mut best_without_toll = 0;
     let mut payable = Vec::new();
     for mask in 0..1usize << eligible.len() {
@@ -395,7 +448,12 @@ fn declarations<L: Layout>(
             continue;
         }
         let (paid, required_free) = paid_for(mask, &chosen)?;
-        if !paid || !affordable(parts::owed(s, t, &chosen)) || !parts::payable(s, t, &chosen) {
+        let parts_paid = |player| {
+            let theirs = of_player(&chosen, player);
+            affordable(player, parts::owed(s, t, player, &theirs))
+                && parts::payable(s, t, player, &theirs)
+        };
+        if !paid || !s.active_players().in_seat_order().all(parts_paid) {
             continue;
         }
         // No creature that owes a cost has to attack for another's requirement either.
@@ -408,7 +466,9 @@ fn declarations<L: Layout>(
         });
         let Some(obeyed) = counted else { continue };
         // Any attacker obeys the requirement to attack with one, but nobody has to pay for that.
-        let some_attacker = usize::from(one_attacker && !chosen.is_empty());
+        let some_attacker = (one_attacker.iter())
+            .filter(|&&player| !of_player(&chosen, player).is_empty())
+            .count();
         let unpaid = some_attacker == 0
             || !(added.iter()).any(|&slot| parts::owes(s, t, slot))
                 && crowded::fits_unpaid(s, t, added);
@@ -429,7 +489,7 @@ fn declarations<L: Layout>(
             best_without_toll = best_without_toll.max(asks - tolls);
         }
     }
-    let initial = if let Some(start) = start.filter(|_| crowded) {
+    let initial = if let Some(start) = start {
         Some(
             declarations(
                 &start.state,
@@ -452,22 +512,22 @@ fn declarations<L: Layout>(
     })
 }
 
-/// Whether the active player can pay `total` to attack with `chosen`, those of which without
+/// Whether `player` can pay `total` to attack with `chosen`, their creatures, those of which without
 /// vigilance tap before it is paid and so can't tap for mana, nor can a creature tapped for a cost.
 fn pays_to_attack<L: Layout>(
     s: &State<L>,
     t: &GameTable,
+    player: Seat,
     chosen: &[L::Slot],
     (total, life): Price,
 ) -> Option<bool> {
-    let active = s.turn().active();
     let tapping: Bitboard<L::Slot> = chosen
         .iter()
         .copied()
         .filter(|&slot| !s.derived(slot).keywords.contains(Keywords::VIGILANCE))
         .collect();
-    parts::payable_with(s, t, (active, false), chosen, &mut |tapped| {
-        combat_payment(s, t, active, total, life, tapping | tapped)
+    parts::payable_with(s, t, (player, false), chosen, &mut |tapped| {
+        combat_payment(s, t, player, total, life, tapping | tapped)
     })
 }
 
@@ -603,238 +663,4 @@ fn check_block_decision<L: Layout>(
         }
     }
     Ok(())
-}
-
-/// `items` in order.
-fn sorted<T: Ord>(mut items: Vec<T>) -> Vec<T> {
-    vellum_kernel::sorting::sort(&mut items);
-    items
-}
-
-/// Test helper: starting from the beginning of a `DeclareAttackers` or `DeclareBlockers` step,
-/// verifies that every sequence of offered picks ends in a declaration the enumerating
-/// reference calls legal and maximal, and that every such declaration (modulo `collapse`
-/// equivalence) is reachable.
-pub fn verify_all_paths<L: Layout>(s: &State<L>, t: &GameTable) {
-    use std::collections::BTreeSet;
-
-    let class_of = |slots: &[L::Slot]| -> Vec<usize> {
-        let mut classes = Vec::with_capacity(slots.len());
-        let mut reps: Vec<L::Slot> = Vec::new();
-        for &slot in slots {
-            if let Some(pos) = reps
-                .iter()
-                .position(|&r| r == slot || interchangeable(s, r, slot))
-            {
-                classes.push(pos);
-            } else {
-                classes.push(reps.len());
-                reps.push(slot);
-            }
-        }
-        classes
-    };
-
-    if let Pending::DeclareAttackers { attacker: None, .. } = *s.pending() {
-        let active = s.turn().active();
-        let restricted = rule_change::attacks_restricted(t);
-        let eligible: Vec<L::Slot> = s
-            .permanents_with_derived()
-            .filter_map(|(slot, d)| {
-                let o = s.object(slot);
-                (d.controller == active
-                    && d.types.contains(Types::CREATURE)
-                    && !o.is_tapped()
-                    && !sickness_stops(s, t, slot, d.keywords)
-                    && !defender_stops(s, t, slot)
-                    && !o.is_attacking()
-                    && !(restricted && rule_change::cant_attack(s, t, slot)))
-                .then_some(slot)
-            })
-            .collect();
-        let classes = class_of(&eligible);
-        let maximal =
-            enumerate_attacks(s, t, &[], &eligible).expect("a cost and mana the reference says");
-        let mut expected: BTreeSet<Vec<usize>> = BTreeSet::new();
-        for mask in maximal {
-            let mut decl: Vec<usize> = eligible
-                .iter()
-                .enumerate()
-                .filter(|&(i, _)| (mask & (1 << i)) != 0)
-                .map(|(i, _)| classes[i])
-                .collect();
-            vellum_kernel::sorting::sort(&mut decl);
-            expected.insert(decl);
-        }
-
-        let mut reached: BTreeSet<Vec<usize>> = BTreeSet::new();
-        let mut stack: Vec<State<L>> = vec![s.clone()];
-        while let Some(cur) = stack.pop() {
-            check_combat(&cur, t).expect("check_combat failed mid-attack");
-            let dec = combat::attack_decision(&cur, t, None).expect("attack_decision");
-            let Candidates::Options(opts) = dec.candidates else {
-                panic!("expected Options");
-            };
-            assert!(
-                !opts.as_slice().is_empty(),
-                "attack decision offered no options (dead end)"
-            );
-            for &opt in opts.as_slice() {
-                if opt == Opt::Done {
-                    let mut decl: Vec<usize> = eligible
-                        .iter()
-                        .enumerate()
-                        .filter(|&(_, &slot)| cur.object(slot).is_attacking())
-                        .map(|(i, _)| classes[i])
-                        .collect();
-                    vellum_kernel::sorting::sort(&mut decl);
-                    assert!(
-                        expected.contains(&decl),
-                        "reached illegal or non-maximal attack declaration: {decl:?}, expected one of {expected:?}"
-                    );
-                    reached.insert(decl);
-                } else if let Opt::Attack { slot, band: None } = opt {
-                    let mut next = cur.clone();
-                    let mut sink = crate::replacement::event::Sink::default();
-                    combat::attack(&mut next, t, &mut sink, opt).expect("apply attack");
-                    // Aims the attacker at the last target offered: a planeswalker if the
-                    // defending player controls one, which costs more to attack only where a cost
-                    // names planeswalkers alone. There, and where some creature must attack a player, or owes for its counters, what the others may
-                    // do depends on what this one attacks, so every target is tried.
-                    if let Pending::DeclareAttackers {
-                        attacker: Some(aiming),
-                        ..
-                    } = *next.pending()
-                    {
-                        let aim = combat::attack_decision(&next, t, Some(aiming)).expect("aim");
-                        // A band attacks one of the same targets, so only those are tried.
-                        let targets: Vec<Opt<L>> = (aim.candidates.options())
-                            .filter(|target| !matches!(target, Opt::Attack { .. }))
-                            .collect();
-                        let last = targets.len().checked_sub(1).expect("a target");
-                        let each = tax_per_counter_possible(t)
-                            || t.rules_of(RuleKind::AttackCost).iter().any(|id| {
-                                matches!(t.rule(id).what, vellum_card::Governed::WalkerAttackTax(_))
-                            })
-                            || !(t.rules_of(RuleKind::MustAttackYouOrPlaneswalkers)).is_empty()
-                            || combat::crowded::possible(t);
-                        for &target in &targets[if each { 0 } else { last }..] {
-                            let mut aimed = next.clone();
-                            combat::attack(&mut aimed, t, &mut sink, target)
-                                .expect("apply defender");
-                            stack.push(aimed);
-                        }
-                    } else {
-                        stack.push(next);
-                    }
-                    let _ = slot;
-                }
-            }
-        }
-        assert_eq!(
-            reached, expected,
-            "reachable attack declarations differ from enumerating reference"
-        );
-    } else if let Pending::DeclareBlockers { blocker: None, .. } = *s.pending() {
-        let defender = combat::blocking_player(s).expect("defender");
-        let env = BlockEnv::build(s, t, defender, None).expect("board within reference limit");
-        let maximal = (env.maximal(s, t, defender, None)).expect("within enumeration cap");
-        let b_slots: Vec<L::Slot> = env.blockers.iter().map(|b| b.slot).collect();
-        let a_slots: Vec<L::Slot> = env.attackers.iter().map(|a| a.slot).collect();
-        let b_classes = class_of(&b_slots);
-        let a_classes = class_of(&a_slots);
-
-        let mut expected: BTreeSet<Vec<(usize, usize)>> = BTreeSet::new();
-        for ext in maximal {
-            let mut pairs = Vec::new();
-            for (b_i, &mask) in ext.iter().enumerate() {
-                for (a_i, &a_class) in a_classes.iter().enumerate() {
-                    // A forced block may be declared already, and the reference adds to it.
-                    if (mask & (1 << a_i)) != 0 || s.object(b_slots[b_i]).blocks(a_slots[a_i]) {
-                        pairs.push((b_classes[b_i], a_class));
-                    }
-                }
-            }
-            vellum_kernel::sorting::sort(&mut pairs);
-            expected.insert(pairs);
-        }
-
-        let mut reached: BTreeSet<Vec<(usize, usize)>> = BTreeSet::new();
-        let mut stack: Vec<State<L>> = vec![s.clone()];
-        let mut visited = BTreeSet::new();
-        while let Some(cur) = stack.pop() {
-            check_combat(&cur, t).expect("check_combat failed mid-block");
-            let dec = combat::block_decision(&cur, t, None).expect("block_decision");
-            let Candidates::Options(opts) = dec.candidates else {
-                panic!("expected Options");
-            };
-            assert!(
-                !opts.as_slice().is_empty(),
-                "block decision offered no options (dead end)"
-            );
-            for &opt in opts.as_slice() {
-                if opt == Opt::Done {
-                    let mut pairs = Vec::new();
-                    for (b_i, &b_slot) in b_slots.iter().enumerate() {
-                        for (a_i, &a_slot) in a_slots.iter().enumerate() {
-                            if cur.object(b_slot).blocks(a_slot) {
-                                pairs.push((b_classes[b_i], a_classes[a_i]));
-                            }
-                        }
-                    }
-                    vellum_kernel::sorting::sort(&mut pairs);
-                    assert!(
-                        expected.contains(&pairs),
-                        "reached illegal or non-maximal block declaration: {pairs:?}, expected one of {expected:?}"
-                    );
-                    reached.insert(pairs);
-                } else if let Opt::Block(b_slot) = opt {
-                    let mut picked = cur.clone();
-                    let mut sink = crate::replacement::event::Sink::default();
-                    combat::choose_blocker(&mut picked, t, &mut sink, opt).expect("choose blocker");
-                    check_combat(&picked, t).expect("check_combat failed at block target");
-                    let target_dec = combat::block_decision(&picked, t, Some(b_slot))
-                        .expect("block target decision");
-                    let Candidates::Objects(targets) = target_dec.candidates else {
-                        panic!("expected Objects");
-                    };
-                    assert!(
-                        !targets.is_empty(),
-                        "chosen blocker offered no targets (dead end)"
-                    );
-                    for &a_slot in picked.battlefield() {
-                        if !targets.contains(a_slot) {
-                            continue;
-                        }
-                        let mut next = picked.clone();
-                        combat::block_attacker(&mut next, t, &mut sink, a_slot)
-                            .expect("block attacker");
-                        // One creature that blocks two attackers is not two that block one
-                        // each: what each blocker blocks, and what blocks each attacker.
-                        let (mut blocks, mut blocked) = (Vec::new(), Vec::new());
-                        for (&bs, &class) in b_slots.iter().zip(&b_classes) {
-                            let of_attackers = a_slots.iter().zip(&a_classes);
-                            let row = of_attackers.filter(|&(&a, _)| next.object(bs).blocks(a));
-                            blocks.push((class, sorted(row.map(|(_, &class)| class).collect())));
-                        }
-                        for (&a, &class) in a_slots.iter().zip(&a_classes) {
-                            let of_blockers = b_slots.iter().zip(&b_classes);
-                            let row = of_blockers.filter(|&(&bs, _)| next.object(bs).blocks(a));
-                            blocked.push((class, sorted(row.map(|(_, &class)| class).collect())));
-                        }
-                        let key = (sorted(blocks), sorted(blocked));
-                        if visited.insert(key) {
-                            stack.push(next);
-                        }
-                    }
-                }
-            }
-        }
-        assert_eq!(
-            reached, expected,
-            "reachable block declarations differ from enumerating reference"
-        );
-    } else {
-        panic!("verify_all_paths expects DeclareAttackers or DeclareBlockers");
-    }
 }

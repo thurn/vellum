@@ -204,8 +204,8 @@ fn decision_of<L: Layout>(
             Ok(choosing_page(s, t, slot, (page, counters), asked)?.0)
         }
         Pending::DeclareAttackers { attacker, .. } => combat::attack_decision(s, t, attacker),
-        Pending::AgreeToAttack => combat::attack_agreement::decision(s, t),
-        Pending::PayingToAttack { remaining } => {
+        Pending::AgreeToAttack { .. } => combat::attack_agreement::decision(s, t),
+        Pending::PayingToAttack { remaining, .. } => {
             combat::attack_cost::decision(s, t, sink, remaining)
         }
         Pending::PayingPartsToAttack { .. } | Pending::PayingPartsToBlock { .. } => {

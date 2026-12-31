@@ -87,7 +87,7 @@ pub(super) fn with_effects<L: Layout>(
 }
 
 /// Whether a creature attacking `target` costs its controller nothing, in mana or in life, for what
-/// it attacks, nor does attacking anything ([`counter_tax::anywhere`]).
+/// it attacks, nor does attacking anything ([`counter_tax::anywhere`]) cost some active player.
 pub(crate) fn is_free<L: Layout>(
     s: &State<L>,
     t: &GameTable,
@@ -95,5 +95,5 @@ pub(crate) fn is_free<L: Layout>(
 ) -> Result<bool, Full> {
     Ok(attack_cost_of(s, t, target)?.is_zero()
         && attack_life_of(s, t, target)?.is_zero()
-        && counter_tax::anywhere(s, t) == 0)
+        && (s.active_players()).any(|player| counter_tax::anywhere(s, t, player) == 0))
 }

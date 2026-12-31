@@ -29,26 +29,29 @@ use crate::combat::{attack_parts, attackable, crowded, eligible_attackers};
 use crate::continuous::combat_rules::attacks_for_free;
 use crate::continuous::rule_change::makers;
 use crate::fixed::Full;
+use crate::ids::Seat;
 use crate::layout::{Layout, Queue as _};
 use crate::state::{RuleKind, State};
 use crate::table::GameTable;
 
-/// Whether the active player, who has declared `count` attackers, still has to declare one.
+/// Whether the active player, who has declared `count` attackers, still has to declare one. Where teams
+/// share their turns each of them is asked for one, and they are counted as [hosts](super::hosts) are.
 #[inline]
 pub(super) fn demanded<L: Layout>(s: &State<L>, t: &GameTable, count: usize) -> bool {
     count == 0
+        && !s.shares_turns()
         && !(t.rules_of(RuleKind::MustAttackYouOrPlaneswalkers)).is_empty()
-        && demanded_in_force(s, t)
+        && demanded_of(s, t, s.turn().active())
 }
 
-/// [`demanded`] in a game with a card that says it, or that names whom to attack.
+/// Whether some permanent has `player` attack with a creature, in a game with a card that says it, or
+/// that names whom to attack.
 #[cold]
 #[inline(never)]
-fn demanded_in_force<L: Layout>(s: &State<L>, t: &GameTable) -> bool {
-    let active = s.turn().active();
+pub(super) fn demanded_of<L: Layout>(s: &State<L>, t: &GameTable, player: Seat) -> bool {
     makers(s, t, RuleKind::MustAttackYouOrPlaneswalkers).any(|(_, id, you)| {
         let rule = t.rule(id);
-        matches!(rule.what, Governed::AtLeastOneAttacker) && s.is_for(&rule.players, active, you)
+        matches!(rule.what, Governed::AtLeastOneAttacker) && s.is_for(&rule.players, player, you)
     })
 }
 

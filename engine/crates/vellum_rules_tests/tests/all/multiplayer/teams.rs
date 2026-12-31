@@ -9,6 +9,7 @@ use crate::facade::{
 };
 use vellum_kernel::format::Format;
 
+mod attack;
 mod hands;
 mod totals;
 mod turns;

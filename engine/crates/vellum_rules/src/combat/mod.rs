@@ -47,6 +47,7 @@ mod evasion;
 mod finish;
 mod prune;
 pub(crate) mod requirements;
+pub(crate) mod shared_attack;
 pub(super) mod stacks;
 mod unattackable;
 pub(crate) mod undeclared;
@@ -70,6 +71,7 @@ pub(crate) use departed::{
 use finish::finish_attack;
 pub(crate) use prune::prune;
 pub use requirements::only_attacks_alone;
+pub use shared_attack::attacking_player;
 pub use unattackable::cant_be_attacked;
 pub(crate) use unattackable::room;
 pub(crate) use undeclared::block_undeclared;
@@ -92,7 +94,9 @@ fn blockers_of<L: Layout>(s: &State<L>, attacker: L::Slot) -> Bitboard<L::Slot> 
         .collect()
 }
 
-/// The active player's creatures that can still be declared as attackers.
+/// The active player's creatures that can still be declared as attackers, or those of the active team
+/// where teams share their turns ([`shared_attack`]): also those of a teammate who has declared, which
+/// count for what the whole attack could obey.
 ///
 /// [CR 508.1a](https://yawgatog.com/resources/magic-rules/#R5081a): "The active player chooses
 /// which creatures that they control, if any, will attack. The chosen creatures must be untapped,
@@ -114,7 +118,7 @@ fn eligible_attackers<'a, L: Layout, const NEW_COMBAT: bool>(
     s: &'a State<L>,
     t: &'a GameTable,
 ) -> impl Iterator<Item = L::Slot> + 'a {
-    let active = s.turn().active();
+    let (active, shared) = (s.turn().active(), s.shares_turns());
     let restricted = rule_change::attacks_restricted(t);
     // A game with no attack restriction, no card with defender and no battle asks each
     // creature one test here, and the rest is out of line, so the loop stays small enough to
@@ -123,7 +127,7 @@ fn eligible_attackers<'a, L: Layout, const NEW_COMBAT: bool>(
     s.permanents_with_derived()
         .filter_map(move |(slot, derived)| {
             let o = s.object(slot);
-            (derived.controller == active
+            ((derived.controller == active || (shared && s.is_active(derived.controller)))
                 && derived.types.contains(Types::CREATURE)
                 && !o.is_tapped()
                 && !combat_rules::sickness_stops(s, t, slot, derived.keywords)
@@ -158,9 +162,9 @@ fn kept_from_attacking<L: Layout, const NEW_COMBAT: bool>(
 }
 
 /// Whether the active player has a creature that can attack now, so that declaring attackers
-/// is a decision.
+/// is a decision. Where teams share their turns, whether one who is still to declare has.
 pub fn can_declare_attackers<L: Layout>(s: &State<L>, t: &GameTable) -> bool {
-    eligible_attackers::<L, false>(s, t).next().is_some()
+    eligible_attackers::<L, false>(s, t).any(|slot| shared_attack::may_declare(s, slot))
 }
 
 /// The permanents that limit whom the creature in `slot` may attack to the nearest opponent in a
@@ -292,9 +296,12 @@ pub(crate) fn can_attack_in_later_combat<L: Layout>(s: &State<L>, t: &GameTable)
 ///
 /// [CR 508.1]: https://yawgatog.com/resources/magic-rules/#R5081
 pub(crate) fn begin_attackers<L: Layout>(s: &mut State<L>, t: &GameTable) {
-    if can_declare_attackers(s, t) {
+    if s.shares_turns() {
+        shared_attack::begin(s, t);
+    } else if can_declare_attackers(s, t) {
         s.ask(Pending::DeclareAttackers {
             attacker: None,
+            done: PlayerSet::NOBODY,
             most: u8::MAX,
         });
     }
@@ -309,21 +316,25 @@ pub(crate) fn begin_attackers<L: Layout>(s: &mut State<L>, t: &GameTable) {
 /// silently (§7.2). The attack is the active player's, also where another player chooses the creatures
 /// ([`defenders::attack_chooser`]). The active player then says, with what a creature attacks, whether
 /// it is in a band ([`banding::append_bands_of_chosen`]).
+///
+/// Where teams share their turns, the player asked is the one whose part of the attack is under way
+/// ([`attacking_player`]), and only the creatures they control are offered.
 pub fn attack_decision<L: Layout>(
     s: &State<L>,
     t: &GameTable,
     attacker: Option<L::Slot>,
 ) -> Result<Decision<L>, Full> {
     let mut list: L::Queue<Opt<L>, OPTIONS> = Default::default();
-    let player = s.turn().active();
+    let player = attacking_player(s);
     let (decider, kind, part) = if attacker.is_none() {
         if t.can(Capability::CombatRequirements) {
             requirements::attack_options(s, t, &mut list)?;
         } else {
             list.push(Opt::Done)?;
-            let eligible: Bitboard<L::Slot> = eligible_attackers::<L, false>(s, t).collect();
+            let eligible = eligible_attackers::<L, false>(s, t).collect();
+            let eligible = shared_attack::of_player(s, eligible, player);
             let attackers = collapse(s, eligible);
-            let groups = s.profile().group_picks.contains(s.turn().active())
+            let groups = s.profile().group_picks.contains(player)
                 // Whether some slots are alike. A stack is offered as a group without this.
                 && eligible.one_per_stack().count() > attackers.one_per_stack().count()
                 && unattackable::declared_targets(s, t)?.len() == 1;
@@ -463,7 +474,7 @@ pub(crate) fn attack<L: Layout>(
                 sink,
                 s.permanent_at(slot).expect("a declared attacker"),
             )?;
-            defenders::ask_attackers(s, Some(slot));
+            shared_attack::ask_attackers(s, Some(slot));
             Ok(())
         }
         Opt::AttackAll(slot) => stacks::attack_all(s, t, sink, slot),
@@ -483,7 +494,7 @@ pub(crate) fn attack<L: Layout>(
                 let attacker = s.permanent_at(attacker).expect("a declared attacker");
                 s.choose_attacked(attacker, battles::attacked(s, target));
             }
-            defenders::ask_attackers(s, None);
+            shared_attack::ask_attackers(s, None);
             Ok(())
         }
         Opt::AttackPlayer(player) => {
@@ -496,7 +507,7 @@ pub(crate) fn attack<L: Layout>(
             };
             let attacker = s.permanent_at(attacker).expect("a declared attacker");
             s.choose_attacked(attacker, AttackTarget::Player(player));
-            defenders::ask_attackers(s, None);
+            shared_attack::ask_attackers(s, None);
             Ok(())
         }
         Opt::Pass

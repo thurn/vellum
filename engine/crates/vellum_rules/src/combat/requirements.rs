@@ -16,11 +16,12 @@
 
 use super::attack_cost::{self, AttackCosts};
 use super::crowded as limits;
+use super::shared_attack::declarable;
 use super::unattackable::limits_possible;
 use super::{
     attack_parts, attackable, attacks_others, attacks_permanent, attacks_player, block_cost,
 };
-use super::{banding, can_block, eligible_attackers, eligible_blockers_with};
+use super::{banding, can_block, eligible_blockers_with};
 use crate::actions::goad;
 use crate::bitboard::Bitboard;
 use crate::continuous::combat_rules::{
@@ -85,11 +86,11 @@ pub(super) fn attack_options<L: Layout>(
     if crowded::applies(s, t) {
         return crowded::attack_options(s, t, list);
     }
-    let attackers = collapse(s, eligible_attackers::<L, false>(s, t).collect());
+    let attackers = collapse(s, declarable(s, t));
     let declared = attack_cost::attacking(s);
     let has_alone = !t.rules_of(RuleKind::Alone).is_empty();
     let count = usize::try_from(s.each_token(declared).count()).unwrap_or(usize::MAX);
-    let mut limit = attack_limit(s, t, s.turn().active());
+    let mut limit = attack_limit(s, t);
     if limits::possible(t)
         && let Some(places) = limits::places_left(s, t)?
     {
@@ -120,7 +121,7 @@ pub(super) fn attack_options<L: Layout>(
     let conditional = toll::conditional_possible(s, t);
     let has_requirement = !waived
         && (conditional
-            || together::possible(t)
+            || together::possible(s, t)
             || !unmet.is_empty()
             || !(t.rules_of(RuleKind::MustAttack))
                 .union(t.rules_of(RuleKind::Goaded))
@@ -197,7 +198,7 @@ pub(super) fn attack_options<L: Layout>(
         (done, kept)
     };
     // A creature that needs one with greater power beside it may have taken its last place.
-    if done || (kept.is_empty() && limits::possible(t)) {
+    if done || (kept.is_empty() && (limits::possible(t) || s.shares_turns())) {
         list.push(Opt::Done)?;
     }
     Candidates::<L>::extend_options(list, kept, |out, slot| {
@@ -351,15 +352,16 @@ fn blockers_against<'a, L: Layout>(
     })
 }
 
-/// The maximum number of attackers `player` may declare this combat ([CR 508.1c]).
+/// The maximum number of attackers the active player, or the team whose turn it is, may declare this
+/// combat ([CR 508.1c]).
 ///
 /// [CR 508.1c]: https://yawgatog.com/resources/magic-rules/#R5081c
 #[cold]
 #[inline(never)]
-fn attack_limit<L: Layout>(s: &State<L>, t: &GameTable, player: Seat) -> usize {
-    let rules = combat_rules_for(s, t, player).common(t.rules_of(RuleKind::CombatLimit));
-    rules
-        .iter()
+fn attack_limit<L: Layout>(s: &State<L>, t: &GameTable) -> usize {
+    let of_kind = t.rules_of(RuleKind::CombatLimit);
+    (s.active_players().in_seat_order())
+        .flat_map(|player| combat_rules_for(s, t, player).common(of_kind).iter())
         .filter_map(|id| {
             if let Governed::CombatLimit { attackers, .. } = t.rule(id).what {
                 attackers.map(usize::from)

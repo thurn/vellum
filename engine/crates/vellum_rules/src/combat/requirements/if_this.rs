@@ -22,11 +22,11 @@ use crate::state::{RuleKind, Rules, State};
 use crate::table::GameTable;
 
 /// How many abilities of the creatures declared so far say it, each a requirement of its own on every
-/// creature of the active player.
+/// creature of the active player. None where teams share their turns ([`super::together`]).
 #[inline]
 pub(super) fn count<L: Layout>(s: &State<L>, t: &GameTable) -> u32 {
     let of_kind = t.rules_of(RuleKind::AllAttackIfThisDoes);
-    if of_kind.is_empty() {
+    if of_kind.is_empty() || s.shares_turns() {
         0
     } else {
         count_declared(s, t, of_kind)
@@ -39,10 +39,18 @@ pub(super) fn count<L: Layout>(s: &State<L>, t: &GameTable) -> u32 {
 fn count_declared<L: Layout>(s: &State<L>, t: &GameTable, of_kind: Rules) -> u32 {
     (s.battlefield().iter())
         .filter(|&&slot| s.object(slot).is_attacking())
-        .map(|&slot| {
-            let rules = combat_rules_on(s, t, slot).common(of_kind);
-            let count = combat_requirement_count(s, t, slot, rules);
-            u32::try_from(count).expect("fewer requirements than fit in u32")
-        })
+        .map(|&slot| said_by(s, t, slot, of_kind))
         .sum()
+}
+
+/// How many abilities of the creature in `slot` say it.
+pub(super) fn said_by<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    slot: L::Slot,
+    of_kind: Rules,
+) -> u32 {
+    let rules = combat_rules_on(s, t, slot).common(of_kind);
+    let count = combat_requirement_count(s, t, slot, rules);
+    u32::try_from(count).expect("fewer requirements than fit in u32")
 }

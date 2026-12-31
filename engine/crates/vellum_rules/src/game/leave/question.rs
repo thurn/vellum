@@ -74,10 +74,11 @@ impl<L: Layout> Before<L> {
             Pending::KeepTapped { teammate, .. }
             | Pending::LimitUntap { teammate, .. }
             | Pending::UntapOfType { teammate, .. } => Some(teammate.unwrap_or(s.turn().active())),
-            // A cost to attack is settled as [`Pending::PayingToAttack`] is, which names no player.
-            Pending::ColorForLife(ref paying) => {
-                (paying.attacking().is_none()).then(|| special::payer(s, t, paying))
-            }
+            Pending::ColorForLife(ref paying) => Some(special::payer(s, t, paying)),
+            Pending::DeclareAttackers { .. }
+            | Pending::AgreeToAttack { .. }
+            | Pending::PayingToAttack { .. }
+            | Pending::PayingPartsToAttack { .. } => Some(combat::attacking_player(s)),
             Pending::DeclareBlockers { .. }
             | Pending::PayingToBlock { .. }
             | Pending::PayingPartsToBlock { .. }
@@ -93,8 +94,6 @@ impl<L: Layout> Before<L> {
             | Pending::Mulligans
             | Pending::LegendRule { .. }
             | Pending::EnterPayingLife { .. }
-            | Pending::DeclareAttackers { .. }
-            | Pending::AgreeToAttack
             | Pending::CombatDamage { .. }
             | Pending::Resolving(_)
             | Pending::StepActions(_)
@@ -109,8 +108,6 @@ impl<L: Layout> Before<L> {
             | Pending::CommanderColor { .. }
             | Pending::ExileBeforeShuffle { .. }
             | Pending::ArrangePiles { .. }
-            | Pending::PayingToAttack { .. }
-            | Pending::PayingPartsToAttack { .. }
             | Pending::EnterPaying { .. }
             | Pending::EnterCopying { .. }
             | Pending::ManaAction(_)
@@ -269,15 +266,17 @@ pub(super) fn settle<L: Layout>(
             Ok(())
         }
         Pending::CommandZone { chosen } => zones::command::settle(s, t, sink, chosen),
-        Pending::DeclareAttackers { attacker, .. } => combat::settle_attack(s, t, attacker),
-        Pending::AgreeToAttack => combat::settle_attack_agreement(s, t, sink),
+        Pending::DeclareAttackers { attacker, .. } => {
+            combat::settle_attack(s, t, sink, attacker, asked_left)
+        }
+        Pending::AgreeToAttack { .. } => combat::settle_attack_agreement(s, t, sink, asked_left),
         Pending::Exert { attacker } | Pending::Enlist { attacker, .. } => {
             combat::settle_choice(s, t, sink, attacker)
         }
         Pending::PayingToAttack { .. }
         | Pending::PayingPartsToAttack { .. }
         | Pending::ColorForLife(ColorForLife::Attacking { .. }) => {
-            combat::settle_payment(s, t, sink)
+            combat::settle_payment(s, t, sink, asked_left)
         }
         Pending::PayingToBlock { remaining, done }
         | Pending::ColorForLife(ColorForLife::Blocking {

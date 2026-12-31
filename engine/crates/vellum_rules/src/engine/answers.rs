@@ -147,7 +147,7 @@ pub(super) fn perform_machine<L: Layout>(
             x.events.leave();
             done
         }
-        Pending::PayingToAttack { remaining } => {
+        Pending::PayingToAttack { remaining, .. } => {
             let option = d.candidates.option(c).expect("a payment");
             act(s, &mut x.events, d.player, None);
             let done = combat::attack_cost::pay(s, t, &mut x.events, remaining, option);
@@ -167,7 +167,7 @@ pub(super) fn perform_machine<L: Layout>(
             x.events.leave();
             paid
         }
-        Pending::AgreeToAttack => {
+        Pending::AgreeToAttack { .. } => {
             let yes = d.candidates.option(c) == Some(Opt::Yes);
             act(s, &mut x.events, d.player, None);
             let done = combat::attack_agreement::answer(s, t, &mut x.events, yes);

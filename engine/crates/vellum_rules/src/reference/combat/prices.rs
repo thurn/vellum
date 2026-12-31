@@ -23,6 +23,13 @@ pub(super) type Place<L> = (Price, Option<(AttackTarget<L>, u64)>);
 /// amount, the life owed outright.
 pub(super) type Price = (ManaCost, ManaCost);
 
+/// What each player who pays for attackers owes.
+pub(super) type Owed = Vec<(Seat, Price)>;
+
+/// A total with the players and planeswalkers of limited room attacked for it, and whether each creature
+/// that is required to attack does so for free.
+type Total<L> = (Owed, bool, Vec<AttackTarget<L>>);
+
 /// Whether nothing is owed.
 pub(super) fn is_free((mana, life): &Price) -> bool {
     mana.is_zero() && life.is_zero()
@@ -65,8 +72,9 @@ pub(super) struct Prices {
     /// What one creature attacking each defending player costs: each player's cost applies only
     /// to the creatures attacking that player (see CR 802.3a).
     players: Vec<(Seat, Price)>,
-    /// What the creatures attacking already owe for what each attacks.
-    pub(super) owed: Price,
+    /// What the creatures attacking already owe for what each attacks, for each player who pays: the
+    /// active player, or each of a team that attacks together.
+    owed: Owed,
 }
 
 impl Prices {
@@ -83,16 +91,20 @@ impl Prices {
                 Some((player, (attack_cost(s, t, player).ok()?, life)))
             })
             .collect::<Option<_>>()?;
-        let mut owed = (ManaCost::NONE, ManaCost::NONE);
+        let mut owed: Vec<(Seat, Price)> = (s.active_players().in_seat_order())
+            .map(|player| (player, (ManaCost::NONE, ManaCost::NONE)))
+            .collect();
         for &slot in already {
+            let payer = super::parts::payer(s, slot);
+            let (_, owed) = owed.iter_mut().find(|(player, _)| *player == payer)?;
             if let Some(target) = s.object(slot).attack_target() {
                 let life = attack_life_of(s, t, target).ok()?;
-                owed = together(owed, (attack_cost_of(s, t, target).ok()?, life))?;
+                *owed = together(*owed, (attack_cost_of(s, t, target).ok()?, life))?;
                 let tax = counter_tax(s, t, slot, target)?;
-                owed = together(owed, (tax, ManaCost::NONE))?;
+                *owed = together(*owed, (tax, ManaCost::NONE))?;
             }
             let on = combat_cost_on(s, t, slot).ok()?;
-            owed = together(owed, (on, ManaCost::NONE))?;
+            *owed = together(*owed, (on, ManaCost::NONE))?;
         }
         Some(Prices { players, owed })
     }
@@ -159,16 +171,15 @@ impl Prices {
     }
 
     /// Every total the creatures attacking already and those added can owe, `added` holding the
-    /// [`Prices::choices`] of each creature added and whether it is required to attack, with whether
-    /// each of those attacks for free. `None` where a total can't be said.
+    /// [`Prices::choices`] of each creature added, whether it is required to attack and who pays for
+    /// it, with whether each of those attacks for free. `None` where a total can't be said.
     pub(super) fn totals<'a, L: Layout>(
         &self,
-        added: impl Iterator<Item = (&'a Vec<Place<L>>, bool)>,
-    ) -> Option<Vec<(Price, bool)>> {
+        added: impl Iterator<Item = (&'a Vec<Place<L>>, bool, Seat)>,
+    ) -> Option<Vec<(Owed, bool)>> {
         // Each total with the planeswalkers of limited room attacked for it.
-        let mut totals: Vec<(Price, bool, Vec<AttackTarget<L>>)> =
-            vec![(self.owed, true, Vec::new())];
-        for (choices, required) in added {
+        let mut totals: Vec<Total<L>> = vec![(self.owed.clone(), true, Vec::new())];
+        for (choices, required, payer) in added {
             let mut next = Vec::new();
             for (sum, free, taken) in &totals {
                 for &(cost, limited) in choices {
@@ -181,7 +192,10 @@ impl Prices {
                         taken.push(walker);
                     }
                     let free = *free && (!required || is_free(&cost));
-                    let more = (together(*sum, cost)?, free, taken);
+                    let mut sum = sum.clone();
+                    let (_, theirs) = sum.iter_mut().find(|(player, _)| *player == payer)?;
+                    *theirs = together(*theirs, cost)?;
+                    let more = (sum, free, taken);
                     if !next.contains(&more) {
                         next.push(more);
                     }

@@ -56,14 +56,14 @@ pub fn cant_be_attacked<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -
         || (!t.rules_of(RuleKind::PlayerCantBeAttacked).is_empty() && kind_protected(s, t, slot))
 }
 
-/// Whether a resolved effect says that the creatures of the active player, the one who declares
-/// attackers, can't attack planeswalkers with a subtype of the one in `slot` that its controller
+/// Whether a resolved effect says that the creatures of the player who declares
+/// attackers now can't attack planeswalkers with a subtype of the one in `slot` that its controller
 /// controls ([`Governed::CantAttackMatchingPlaneswalkers`]). The effect keeps the seat of the player
 /// whose creatures it is about, one more than its number.
 #[cold]
 #[inline(never)]
 fn kind_protected<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> bool {
-    let attacker = u32::from(s.turn().active().get()) + 1;
+    let attacker = u32::from(super::attacking_player(s).get()) + 1;
     s.started_rules_each(
         s.controller(slot),
         t.rules_of(RuleKind::PlayerCantBeAttacked),

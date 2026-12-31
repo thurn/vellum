@@ -11,6 +11,7 @@
 
 use vellum_card::Governed;
 
+use super::shared_attack::attacking_player;
 use crate::PlayerSet;
 use crate::continuous::rule_change::makers;
 use crate::decision::{OPTIONS, Opt};
@@ -90,7 +91,13 @@ pub(super) fn chooser<L: Layout>(s: &State<L>, t: &GameTable, player: Seat) -> S
 /// [CR 508.1b]: https://yawgatog.com/resources/magic-rules/#R5081b
 #[inline]
 pub(super) fn attack_chooser<L: Layout>(s: &State<L>, t: &GameTable) -> Seat {
-    said_to_choose(s, t, s.turn().active(), RuleKind::ChooseAttackers)
+    attack_chooser_of(s, t, attacking_player(s))
+}
+
+/// [`attack_chooser`] of the creatures that the active player `player` controls.
+#[inline]
+pub(super) fn attack_chooser_of<L: Layout>(s: &State<L>, t: &GameTable, player: Seat) -> Seat {
+    said_to_choose(s, t, player, RuleKind::ChooseAttackers)
 }
 
 /// The player that the last effect of `kind` on `player` to begin names, or `player` with none, and
@@ -135,24 +142,18 @@ fn attacker_chooses_since<L: Layout>(s: &State<L>, t: &GameTable, kind: RuleKind
         .max()
 }
 
-/// The most that the attack being declared may cost, as the mana value of what it costs and as how many
-/// permanents pay the rest: [`u8::MAX`] for no limit, and less than what the active player refused to
-/// pay ([`Pending::DeclareAttackers`]).
+/// The most that the attack being declared may cost `player`, as the mana value of what it costs and as how many
+/// permanents pay the rest: [`u8::MAX`] for no limit, and less than what they refused to
+/// pay ([`Pending::DeclareAttackers`]). What one player refused limits none of their teammates.
 #[inline]
-pub(super) fn attack_cost_most<L: Layout>(s: &State<L>) -> u8 {
-    if let Pending::DeclareAttackers { most, .. } = *s.pending() {
+pub(super) fn attack_cost_most<L: Layout>(s: &State<L>, player: Seat) -> u8 {
+    if let Pending::DeclareAttackers { most, .. } = *s.pending()
+        && player == attacking_player(s)
+    {
         most
     } else {
         u8::MAX
     }
-}
-
-/// Goes on with the open declaration of attackers: asks what `attacker`, just chosen, attacks, or
-/// with none for the next attacker.
-#[inline]
-pub(super) fn ask_attackers<L: Layout>(s: &mut State<L>, attacker: Option<L::Slot>) {
-    let most = attack_cost_most(s);
-    s.ask(Pending::DeclareAttackers { attacker, most });
 }
 
 /// The defending player declaring blockers now: the first in turn order from the active

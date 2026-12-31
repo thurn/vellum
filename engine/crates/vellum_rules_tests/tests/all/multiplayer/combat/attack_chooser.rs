@@ -248,11 +248,11 @@ fn a_player_leaves_while_the_payment_is_agreed_to() {
     for leaver in [Seat::P0, Seat::P1, Seat::P2] {
         let (mut g, creatures) = at_a_cost(&[Seat::P1, Seat::P2]);
         asked_for_both(&mut g, creatures);
-        assert!(matches!(g.s.pending(), Pending::AgreeToAttack));
+        assert!(matches!(g.s.pending(), Pending::AgreeToAttack { .. }));
         crate::facade::concede(&mut g.s, &g.t, &mut g.x, leaver);
         if leaver == Seat::P2 {
             // Two players are left, so the game goes on with one player to attack.
-            assert!(!matches!(g.s.pending(), Pending::AgreeToAttack));
+            assert!(!matches!(g.s.pending(), Pending::AgreeToAttack { .. }));
         }
         let d = g.decide();
         assert_ne!(d.decider, leaver);

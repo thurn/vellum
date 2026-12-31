@@ -178,7 +178,7 @@ fn check_attack_refusals<L: Layout>(s: &State<L>, t: &GameTable) -> Result<(), V
         return Ok(());
     }
 
-    let active = s.turn().active();
+    let active = combat::attacking_player(s);
     let obs = Observation::new(s, active);
     for (slot, derived) in s.permanents_with_derived() {
         if derived.controller != active {

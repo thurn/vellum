@@ -2,7 +2,8 @@
 //!
 //! Implements: CR 702.22b, CR 702.22c, CR 702.22d, CR 702.22g, CR 702.22h, CR 702.22i, CR 702.22j, CR 702.22k
 
-use super::{attack_cost, declare_attacker, defenders, has};
+use super::shared_attack::{ask_attackers, attacking_player, payer_of};
+use super::{attack_cost, declare_attacker, has};
 use crate::bitboard::Bitboard;
 use crate::card::{Ability, Keywords};
 use crate::decision::{OPTIONS, Opt};
@@ -57,7 +58,8 @@ pub(super) fn append_attack_options<L: Layout>(
             .battlefield()
             .iter()
             .copied()
-            .filter(|&first| bands.contains(first))
+            // A player's band is of creatures that they declare.
+            .filter(|&first| bands.contains(first) && payer_of(s, first) == payer_of(s, slot))
         {
             let mut group = members(s, first);
             group.insert(slot);
@@ -73,7 +75,7 @@ pub(super) fn append_attack_options<L: Layout>(
 }
 
 /// Takes out of `list`, the creatures another player may choose to attack
-/// ([`defenders::attack_chooser`]), what is the active player's to say: which attackers are in a
+/// ([`super::defenders::attack_chooser`]), what is the active player's to say: which attackers are in a
 /// band (see [CR 702.22c]: "As a player declares attackers, they may declare that"). The active player says it of each creature once it is
 /// chosen ([`append_bands_of_chosen`]). So that they are asked about every creature, a group is not
 /// offered as one pick while the active player controls a creature that could form a band.
@@ -86,7 +88,7 @@ pub(super) fn leave_to_active_player<L: Layout>(
     t: &GameTable,
     list: &mut L::Queue<Opt<L>, OPTIONS>,
 ) {
-    let active = s.turn().active();
+    let active = attacking_player(s);
     let one_by_one = (s.battlefield().iter()).any(|&slot| {
         s.controller(slot) == active
             && (has(s, slot, Keywords::BANDING) || bands_with(s, t, slot).next().is_some())
@@ -132,7 +134,10 @@ pub(super) fn append_bands_of_chosen<L: Layout>(
             continue;
         };
         // A band is named by its first member.
-        if first == chosen || s.combat_band(first).is_some_and(|band| band != first) {
+        if first == chosen
+            || payer_of(s, first) != payer_of(s, chosen)
+            || s.combat_band(first).is_some_and(|band| band != first)
+        {
             continue;
         }
         let mut group = members(s, first);
@@ -258,7 +263,7 @@ pub(super) fn attack<L: Layout>(
         s.choose_attacked(attacker, target);
         None
     };
-    defenders::ask_attackers(s, aiming);
+    ask_attackers(s, aiming);
     Ok(())
 }
 
