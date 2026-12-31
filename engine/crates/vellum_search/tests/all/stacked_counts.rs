@@ -83,6 +83,7 @@ fn a_new_creature_type_counts_each_token_of_a_stack() {
             }
             None => policy.choose(&t, observe(&s, &t, &mut x, d.decider), &d),
         };
+        eprintln!("DBG {:?} {:?} {:?}", d.kind, d.prompt.purpose, d.candidates.options().nth(choice.0.into()));
         apply(&mut s, &t, &mut x, &mut Replay, choice);
     }
     let subtypes = s.derived(elf).subtypes;
