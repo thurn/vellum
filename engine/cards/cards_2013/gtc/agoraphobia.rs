@@ -6,7 +6,7 @@
 //! Enchanted creature gets -5/-0.
 //! {2}{U}: Return this Aura to its owner's hand.
 // End of the generated card header.
-// Provisional (unread a657208443b7, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

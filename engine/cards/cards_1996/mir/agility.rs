@@ -6,7 +6,7 @@
 //! Enchanted creature gets +1/+1 and has flanking. (Whenever a creature without flanking blocks
 //! this creature, the blocking creature gets -1/-1 until end of turn.)
 // End of the generated card header.
-// Provisional (unread 6ca46b2c1a0f, proof, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

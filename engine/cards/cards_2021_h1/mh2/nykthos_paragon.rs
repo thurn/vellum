@@ -5,7 +5,7 @@
 //! Whenever you gain life, you may put that many +1/+1 counters on each creature you control. Do
 //! this only once each turn.
 // End of the generated card header.
-// Provisional (unread 24e797fbdd97, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
