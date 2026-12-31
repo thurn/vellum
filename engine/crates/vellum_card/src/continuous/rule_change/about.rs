@@ -134,25 +134,26 @@ impl Governed {
     /// control can't block this turn." A resolving effect alone names either, and it keeps which
     /// object that was as it began. Mark for Death, Eunuchs' Intrigues.
     pub const fn spared_target(&self) -> Option<Objects> {
-        let (filters, blocking) = match self {
-            Governed::Block(Objects::All {
-                zone: Zone::Battlefield,
-                filter: Filter::All(filters),
-            }) => (filters, true),
-            Governed::Attack(Objects::All {
-                zone: Zone::Battlefield,
-                filter: Filter::All(filters),
-            }) => (filters, false),
-            _ => return None,
+        let (Governed::Block(Objects::All {
+            zone: Zone::Battlefield,
+            filter: Filter::All(filters),
+        })
+        | Governed::Attack(Objects::All {
+            zone: Zone::Battlefield,
+            filter: Filter::All(filters),
+        })) = self
+        else {
+            return None;
         };
         let mut i = 0;
         while i < filters.len() {
-            match &filters[i] {
-                Filter::Not(Filter::OneOf(target @ Objects::Target(_))) => return Some(**target),
-                Filter::Not(Filter::OneOf(Objects::Those)) if blocking => {
-                    return Some(Objects::Those);
-                }
-                _ => {}
+            if let Filter::Not(Filter::OneOf(target @ Objects::Target(_))) = &filters[i] {
+                return Some(**target);
+            }
+            if let Filter::Not(Filter::OneOf(Objects::Those)) = &filters[i]
+                && matches!(self, Governed::Block(_))
+            {
+                return Some(Objects::Those);
             }
             i += 1;
         }
