@@ -42,23 +42,24 @@ pub mod scenarios {
     const LION: &str = Card::SilvercoatLion;
     const ROUSE: &str = Card::RouseTheMob;
 
-    pub const SCENARIOS: &[Scenario] = &[Scenario::new(
-        "Rouse the Mob aimed only at Zada is copied for the other creature",
-    )
-    .interaction(&[ROUSE])
-    .hand(P0, &[ROUSE])
-    .battlefield(P0, &[ZADA, LION, Card::Mountain])
-    .library(P0, &[Card::Island])
-    .library(P1, &[Card::Island])
-    .actions(&[
-        ME.casts(ROUSE),
-        ME.answers(DecisionKind::TargetCount, Pick::Number { n: 1 }),
-        ME.targets(ZADA),
-        Resolve,
-        Resolve,
-        Resolve,
-        ME.pt(ZADA, 5, 3),
-        ME.pt(LION, 4, 2),
-        ME.has(Zone::Graveyard, ROUSE, 1),
-    ])];
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("Rouse the Mob aimed only at Zada is copied for the other creature")
+                .interaction(&[ROUSE])
+                .hand(P0, &[ROUSE])
+                .battlefield(P0, &[ZADA, LION, Card::Mountain])
+                .library(P0, &[Card::Island])
+                .library(P1, &[Card::Island])
+                .actions(&[
+                    ME.casts(ROUSE),
+                    ME.answers(DecisionKind::TargetCount, Pick::Number { n: 1 }),
+                    ME.targets(ZADA),
+                    Resolve,
+                    Resolve,
+                    Resolve,
+                    ME.pt(ZADA, 5, 3),
+                    ME.pt(LION, 4, 2),
+                    ME.has(Zone::Graveyard, ROUSE, 1),
+                ]),
+        ];
 }
