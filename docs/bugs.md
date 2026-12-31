@@ -6,6 +6,15 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
+- Trap Runner's ability was offered at the end of a combat with no attackers, where
+  its target was all that stopped it, and Flash Foliage could be cast in a turn's
+  second combat before its blockers were declared. "After blockers are declared"
+  was written as "the turn's first declare blockers step is not still to come",
+  which is also true of a combat that skips the step (CR 508.8) and of each later
+  combat. Guard: `TurnPoint::AfterBlockersDeclared` says the clause and the renderer
+  no longer words the old composition so, which fails the card text check. Tests in
+  `turn_points` play a combat without attackers and a turn with two combats.
+
 - A creature with phasing also had hexproof from artifacts, and a permanent with
   hexproof from artifacts phased out in its controller's untap step. Two changes
   that landed close together each took keyword bit 58, and the merge of the two

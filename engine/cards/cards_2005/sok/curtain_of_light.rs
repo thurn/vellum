@@ -12,16 +12,7 @@
 use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::CurtainOfLight
-    .cast_only_if(&Condition::All(&[
-        Condition::During {
-            turn: None,
-            point: TurnPoint::Phase(TurnPhase::Combat),
-        },
-        Condition::Not(&Condition::During {
-            turn: None,
-            point: TurnPoint::BeforeStep(TurnStep::DeclareBlockers),
-        }),
-    ]))
+    .cast_only_if(&during(None, TurnPoint::AfterBlockersDeclared))
     .abilities(&[Ability::spell()
         .target(&TargetSpec::one(
             TargetKind::Permanent,

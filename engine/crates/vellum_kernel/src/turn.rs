@@ -52,7 +52,8 @@ pub struct Turn {
     /// The cleanup step is checking for state-based actions (see CR 514.3a): if none are
     /// performed, the turn ends instead of a player receiving priority.
     pub(crate) cleanup_check: bool,
-    /// Creatures were declared as attackers this combat, so the declare blockers and combat
+    /// Creatures were declared as attackers this combat, or its declare blockers step has begun
+    /// with creatures put onto the battlefield attacking, so the declare blockers and combat
     /// damage steps happen even if none is attacking any more
     /// (see [CR 508.8](https://yawgatog.com/resources/magic-rules/#R5088)).
     pub(crate) attacked: bool,
@@ -207,11 +208,34 @@ impl Turn {
         self.cleanup_check
     }
 
-    /// Whether creatures were declared as attackers this combat
+    /// Whether creatures were declared as attackers this combat or its declare blockers step has
+    /// begun
     /// (see [CR 508.8](https://yawgatog.com/resources/magic-rules/#R5088)).
     #[inline]
     pub fn attacked(self) -> bool {
         self.attacked
+    }
+
+    /// Whether the declare blockers step of the current combat phase has begun
+    /// ([`vellum_card::TurnPoint::AfterBlockersDeclared`]). The end of combat step also comes
+    /// after a combat without attackers, which has no such step
+    /// (see [CR 508.8](https://yawgatog.com/resources/magic-rules/#R5088)).
+    pub fn after_blockers_declared(self) -> bool {
+        match self.step {
+            TurnStep::DeclareBlockers | TurnStep::FirstStrikeDamage | TurnStep::CombatDamage => {
+                true
+            }
+            TurnStep::EndOfCombat => self.attacked,
+            TurnStep::Untap
+            | TurnStep::Upkeep
+            | TurnStep::Draw
+            | TurnStep::PrecombatMain
+            | TurnStep::BeginningOfCombat
+            | TurnStep::DeclareAttackers
+            | TurnStep::PostcombatMain
+            | TurnStep::End
+            | TurnStep::Cleanup => false,
+        }
     }
 
     /// Whether the active player passed priority in their precombat main phase with the stack
@@ -639,6 +663,15 @@ impl<L: Layout> State<L> {
     pub fn reset_passes(&mut self) {
         self.turn.passes = 0;
         self.turn.quiet_main = false;
+    }
+
+    /// The declare blockers step begins. This combat has had attackers, also if they were all put
+    /// onto the battlefield attacking and have left since
+    /// (see [CR 508.8](https://yawgatog.com/resources/magic-rules/#R5088)).
+    /// [`State::end_combat`] forgets it.
+    #[inline]
+    pub fn begin_blockers_step(&mut self) {
+        self.turn.attacked = true;
     }
 
     /// The active player has declared `attackers`, each made an attacking creature already

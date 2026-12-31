@@ -11,12 +11,7 @@
 use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::Aleatory
-    .cast_only_if(&Condition::Any(&[
-        during(None, TurnPoint::Step(TurnStep::DeclareBlockers)),
-        during(None, TurnPoint::Step(TurnStep::FirstStrikeDamage)),
-        during(None, TurnPoint::Step(TurnStep::CombatDamage)),
-        during(None, TurnPoint::Step(TurnStep::EndOfCombat)),
-    ]))
+    .cast_only_if(&during(None, TurnPoint::AfterBlockersDeclared))
     .abilities(&[
         Ability::spell()
             .target(&TargetSpec::creature())

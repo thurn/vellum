@@ -325,6 +325,7 @@ pub(crate) fn step_actions<L: Layout>(
             combat::begin_attackers(s, t);
         }
         TurnStep::DeclareBlockers => {
+            s.begin_blockers_step();
             if !combat::blocks::random_piles::block(s, t, sink)? {
                 combat::begin_blockers(s, t, sink)?;
             }
