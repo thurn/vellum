@@ -86,7 +86,6 @@ pub mod scenarios {
 
     const MAGGOT: &str = Card::Takklemaggot;
     const BASE: Scenario = Scenario::setup()
-        .interaction(&[Card::SavannahLions, Card::HillGiant, Card::GrizzlyBears])
         .battlefield(P0, &[Card::Swamp; 4])
         .hand(P0, &[MAGGOT])
         .library(P0, &[Card::Swamp; 4])
@@ -94,6 +93,7 @@ pub mod scenarios {
 
     pub const SCENARIOS: &[Scenario] = &[
         BASE.titled("Takklemaggot: the dead creature's controller moves it")
+            .interaction(&[Card::SavannahLions, Card::HillGiant])
             .battlefield(
                 P1,
                 &[Card::SavannahLions, Card::HillGiant, Card::GrizzlyBears],
@@ -112,6 +112,7 @@ pub mod scenarios {
                 THEM.pt(Card::HillGiant, 3, 2),
             ]),
         BASE.titled("Takklemaggot: with no creature left it hurts that player")
+            .interaction(&[Card::SavannahLions])
             .battlefield(P1, &[Card::SavannahLions])
             .actions(&[
                 ME.casts(MAGGOT),
