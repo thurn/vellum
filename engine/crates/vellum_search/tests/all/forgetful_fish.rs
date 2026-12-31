@@ -204,7 +204,7 @@ fn predicted(live: &mut Live) -> &'static str {
     let Some(Opt::Number(n)) = d.candidates.option(c) else {
         panic!("{d:?}");
     };
-    (ChosenValue::<Small>::of_number(ChosenKind::CardName, n.into()).unwrap())
+    (ChosenValue::<Small>::of_number(ChosenKind::CardName, n).unwrap())
         .card_name(live.table())
         .unwrap()
 }

@@ -131,7 +131,7 @@ fn payable<L: Layout>(
     let able = candidates(s, t, player, itself, beheld.quality, words);
     if beheld.choose_type {
         let typed = Typed::of(s, t, able);
-        return chosen::numbers(t, TYPE).any(catalog::of_bytes(|n| typed.enough(n, beheld.count)));
+        return chosen::numbers(t, TYPE).any(|n| typed.enough(n, beheld.count));
     }
     s.count_objects(able) >= u64::from(beheld.count)
 }
@@ -199,7 +199,7 @@ fn type_decision<L: Layout>(
         TYPE,
         Prompt::new(Purpose::CreatureType),
         Bitboard::single(spell),
-        catalog::of_bytes(|n| typed.enough(n, beheld.count)),
+        |n| typed.enough(n, beheld.count),
     )
 }
 
@@ -222,7 +222,7 @@ pub(super) fn decision<L: Layout>(
     if beheld.choose_type
         && let Some(value) = s.chosen_of(spell, TYPE)
     {
-        able = able.filter(|slot| creature_types(s, t, slot).has_creature_type(value.byte()));
+        able = able.filter(|slot| creature_types(s, t, slot).has_creature_type(value.number()));
     }
     if exiles(s, t, entry, c) {
         able = leaving_the_rest(s, t, c, able)?;
@@ -366,7 +366,7 @@ pub(super) fn perform<L: Layout>(
             unreachable!("a creature type");
         };
         let value =
-            ChosenValue::of_number(TYPE, number.to_u16_saturating()).expect("a type offered");
+            ChosenValue::of_number(TYPE, number.to_u8_saturating()).expect("a type offered");
         s.remember(itself(top(s)), Memo::Chosen(value))?;
         // "Choose a creature type" beholds nothing ([`CostPart::choose_kind`]).
         if beheld.count == 0 {

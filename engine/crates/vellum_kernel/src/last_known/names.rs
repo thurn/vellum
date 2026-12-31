@@ -19,34 +19,34 @@ use crate::state::State;
 /// the game goes on in `Large`.
 pub trait OtherNames: Clone + Debug + Default + Eq + Hash + Send + Sync {
     /// The names, by number ([`ChosenValue::number`]).
-    fn numbers(&self) -> &[u16];
+    fn numbers(&self) -> &[u8];
 
     /// Adds a name.
     ///
     /// # Errors
     ///
     /// In a layout that holds none.
-    fn push(&mut self, name: u16) -> Result<(), Full>;
+    fn push(&mut self, name: u8) -> Result<(), Full>;
 }
 
 /// `Small` holds none.
 impl OtherNames for () {
-    fn numbers(&self) -> &[u16] {
+    fn numbers(&self) -> &[u8] {
         &[]
     }
 
-    fn push(&mut self, _: u16) -> Result<(), Full> {
+    fn push(&mut self, _: u8) -> Result<(), Full> {
         Err(Full::here())
     }
 }
 
 /// `Large` holds any number.
-impl OtherNames for Vec<u16> {
-    fn numbers(&self) -> &[u16] {
+impl OtherNames for Vec<u8> {
+    fn numbers(&self) -> &[u8] {
         self
     }
 
-    fn push(&mut self, name: u16) -> Result<(), Full> {
+    fn push(&mut self, name: u8) -> Result<(), Full> {
         Vec::push(self, name);
         Ok(())
     }

@@ -323,7 +323,7 @@ fn pick_among<L: Layout>(
             return option_index(d, |o| {
                 matches!(o, Opt::Number(n) if ChosenValue::<L>::of_number(
                     ChosenKind::CardName,
-                    vellum_engine::UnsignedNumber::to_u16_saturating(n),
+                    vellum_engine::UnsignedNumber::to_u8_saturating(n),
                 )
                     .is_some_and(|value| value.name(t) == card))
             });
@@ -427,7 +427,7 @@ fn named_pick<L: Layout>(
     let kind = ChosenKind::of_purpose(d.prompt.purpose)?;
     option_index(d, |o| match o {
         Opt::Number(n) => {
-            let n = vellum_engine::UnsignedNumber::to_u16_saturating(n);
+            let n = vellum_engine::UnsignedNumber::to_u8_saturating(n);
             ChosenValue::<L>::of_number(kind, n).is_some_and(|v| v.name(t) == *name)
         }
         _ => false,

@@ -90,7 +90,7 @@ pub(crate) fn choose_value<L: Layout>(
             (Some(ChosenValue::Color(color)), Some(chosen)) => {
                 Some(ChosenValue::ColorAndCreatureType {
                     color,
-                    creature_type: chosen.byte(),
+                    creature_type: chosen.number(),
                 })
             }
             _ => None,
@@ -682,11 +682,11 @@ pub(super) fn name_from_hands<L: Layout>(
         return Ok(());
     };
     let names = s.names_of(t, card);
-    // "Another card" has no name here, so it is not offered.
     let is_its_name = |n| {
-        ChosenValue::<L>::of_number(ChosenKind::CardName, n)
-            .and_then(|value| value.card_name(t))
-            .is_some_and(|name| names.include(name))
+        n != ANOTHER
+            && ChosenValue::<L>::of_number(ChosenKind::CardName, n)
+                .and_then(|value| value.card_name(t))
+                .is_some_and(|name| names.include(name))
     };
     let prompt = Prompt::new(Purpose::CardNameOfKind);
     let d = catalog::decision_among(t, player, ChosenKind::CardName, prompt, about, is_its_name)?;

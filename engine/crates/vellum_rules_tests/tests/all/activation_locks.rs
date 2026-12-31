@@ -543,7 +543,7 @@ fn a_lock_on_a_chosen_name_leaves_special_actions() {
     let name = (0..d.len())
         .find(|&i| {
             matches!(d.candidates.option(Choice::at(i)), Some(Opt::Number(n))
-                if ChosenValue::<crate::facade::layout::Small>::of_number(ChosenKind::CardName, n.into())
+                if ChosenValue::<crate::facade::layout::Small>::of_number(ChosenKind::CardName, n)
                     .unwrap()
                     .name(&g.t) == SUSPENDED.name)
         })

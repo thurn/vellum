@@ -33,7 +33,7 @@ impl<L: Layout> State<L> {
             Memo::SecretOpponent { chosen, by }
         } else {
             debug_assert_eq!(value.kind(), ChosenKind::CreatureType);
-            let number = value.byte();
+            let number = value.number();
             Memo::SecretChoice { number, by }
         };
         if self.who_chose_secretly(slot).is_some() {
@@ -98,7 +98,7 @@ impl<L: Layout> State<L> {
                     None
                 }
             })
-            .and_then(|number| ChosenValue::of_number(ChosenKind::CreatureType, number.into()))
+            .and_then(|number| ChosenValue::of_number(ChosenKind::CreatureType, number))
     }
 
     /// Replaces each opponent that a player other than `viewer` secretly chose in the paused

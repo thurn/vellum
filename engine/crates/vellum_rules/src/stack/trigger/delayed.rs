@@ -622,7 +622,7 @@ fn named<L: Layout>(
     name: L::Count,
     object: Option<ObjectRef<L>>,
 ) -> bool {
-    let name = u16::try_from(name.to_i64())
+    let name = u8::try_from(name.to_i64())
         .ok()
         .and_then(|n| ChosenValue::<L>::of_number(ChosenKind::CardName, n))
         .and_then(|value| value.card_name(t));
@@ -652,7 +652,7 @@ fn of_type<L: Layout>(
         ChosenKind::PlaneswalkerType
     };
     let value =
-        (u16::try_from(number.to_i64()).ok()).and_then(|n| ChosenValue::<L>::of_number(kind, n));
+        (u8::try_from(number.to_i64()).ok()).and_then(|n| ChosenValue::<L>::of_number(kind, n));
     value.zip(object).is_some_and(|(value, object)| {
         let you = s.controller(object.slot);
         let filter = Filter::Chosen(kind);

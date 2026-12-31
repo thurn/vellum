@@ -115,7 +115,7 @@ pub struct LastKnown<L: Layout = Small> {
     pub modes_chosen: u8,
     /// The values it had chosen as it entered ([`State::all_chosen`]), read with
     /// [`State::chosen_by`].
-    pub(crate) chosen: choice::KnownChoices<L>,
+    pub(crate) chosen: choice::KnownChoices,
     /// The other card names chosen for it, by number ([`crate::chosen::ChosenValue::number`]):
     /// each beyond the first, and each that an ability of it chose once it had left
     /// ([`State::names_chosen_by`]).

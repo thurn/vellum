@@ -235,7 +235,7 @@ pub(crate) fn instruction<L: Layout>(
         let Some(value @ ChosenValue::CreatureType(_)) = chosen else {
             return Ok(run.outcome());
         };
-        value.byte().into()
+        value.number().into()
     } else {
         amount
     };
@@ -487,14 +487,14 @@ pub(crate) fn grant<L: Layout>(
     trigger::name_one_token(game, &mut of)?;
     let trigger = trigger::ability(game.table, &of).trigger();
     let carried = if trigger.is_some_and(|trigger| trigger.chosen_name) {
-        L::Count::try_from_u64(name.into()).ok_or(Full::here())?
+        name.into()
     } else if trigger.is_some_and(|trigger| trigger.chosen_type) {
         // As above, with no type chosen there is nothing to wait for.
         let Some(value @ (ChosenValue::PlaneswalkerType(_) | ChosenValue::Color(_))) = chosen
         else {
             return Ok(Outcome::NOTHING);
         };
-        value.byte().into()
+        value.number().into()
     } else {
         L::Count::default()
     };

@@ -245,7 +245,7 @@ fn a_type_no_card_names_is_no_planeswalkers() {
     let mut g = game();
     let me = g.me;
     let halo = g.give(me, HALO.name, Zone::Battlefield);
-    let another = ChosenValue::of_number(ChosenKind::PlaneswalkerType, ANOTHER.into()).unwrap();
+    let another = ChosenValue::of_number(ChosenKind::PlaneswalkerType, ANOTHER).unwrap();
     g.s.choose_anew(halo, another).unwrap();
     let ogre = g.give(me, OGRE.name, Zone::Battlefield);
     let jace = planeswalker(&mut g, me, JACE.name);

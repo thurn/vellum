@@ -17,7 +17,6 @@ use crate::card::Stop;
 use crate::continuous::lasting;
 use crate::continuous::layers;
 use crate::fixed::Full;
-use crate::interpret::catalog::of_bytes;
 use crate::interpret::choices;
 use crate::interpret::{Outcome, Run};
 use crate::layout::{Layout, Queue};
@@ -95,7 +94,7 @@ fn word_change<L: Layout>(
 ) -> Result<TextChange, Stop> {
     let you = run.resolution().entry.controller();
     let (game, resolution) = run.resolving();
-    let named_word = of_bytes(|n| TextWord::of_number(n).is_some_and(|word| words.contains(word)));
+    let named_word = |n| TextWord::of_number(n).is_some_and(|word| words.contains(word));
     let prompt = Prompt::new(Purpose::ReplaceWord);
     let from = choices::catalog_among(
         game,
@@ -112,7 +111,7 @@ fn word_change<L: Layout>(
     });
     let from = from.word().expect("a word is chosen as a word");
     let prompt = Prompt::new(Purpose::NewWord);
-    let keep = of_bytes(|n| TextWord::of_number(n).and_then(|to| from.to(to)).is_some());
+    let keep = |n| TextWord::of_number(n).and_then(|to| from.to(to)).is_some();
     let to = choices::catalog_among(game, resolution, you, ChosenKind::Word, prompt, named, keep)?;
     game.sink.note(Event::ValueChosen {
         player: you,
@@ -140,7 +139,6 @@ fn creature_type_change<L: Layout>(
     let numbers = game.table.subtypes();
     let mut choose = |purpose, keep: &dyn Fn(u8) -> bool| -> Result<_, Stop> {
         let prompt = Prompt::new(purpose);
-        let keep = of_bytes(keep);
         let value = choices::catalog_among(game, resolution, you, kind, prompt, named, keep)?;
         game.sink.note(Event::ValueChosen { player: you, value });
         let ChosenValue::CreatureType(number) = value else {

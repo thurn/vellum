@@ -159,8 +159,7 @@ fn long_decks(nonland: usize) -> [Vec<(u8, &'static str)>; 2] {
 
 /// The name of the card in `slot`, as the catalog numbers it, read by its owner.
 fn number(s: &State, owner: Seat, slot: Slot) -> u8 {
-    let name = ChosenValue::<Small>::Name(Observation::new(s, owner).card(slot));
-    u8::try_from(name.number()).expect("a small catalog")
+    ChosenValue::<Small>::Name(Observation::new(s, owner).card(slot)).number()
 }
 
 /// The first Therapy name decision of a game of `decks` in which the starting player's

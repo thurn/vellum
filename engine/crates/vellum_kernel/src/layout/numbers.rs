@@ -138,11 +138,6 @@ pub trait UnsignedNumber: Number + From<u8> + Into<u64> {
     }
 
     #[inline]
-    fn to_u16_saturating(self) -> u16 {
-        u16::try_from(self.to_u64()).unwrap_or(u16::MAX)
-    }
-
-    #[inline]
     fn to_i32_saturating(self) -> i32 {
         i32::try_from(self.to_i64()).unwrap_or(i32::MAX)
     }

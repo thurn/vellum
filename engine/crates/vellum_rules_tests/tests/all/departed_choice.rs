@@ -170,7 +170,7 @@ fn a_departed_source_still_says_its_chosen_color() {
     for leaves in EACH {
         let color = |colors| {
             let number = ChosenValue::<crate::facade::Small>::Color(colors).number();
-            move |_: &State| Opt::numbered(number)
+            move |_: &State| Opt::Number(number)
         };
         let gained = |colors| life_changes(COLOR.name, color(colors), leaves);
         assert_eq!(gained(Colors::RED), (2, 0), "{leaves:?}");

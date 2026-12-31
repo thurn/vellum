@@ -11,12 +11,10 @@ use crate::bitboard::{Bitboard, Slots};
 use crate::chosen::ANOTHER;
 use crate::fixed::Full;
 use crate::ids::Seat;
-use crate::layout::{Layout, Number, Queue, Small, UnsignedNumber, index};
+use crate::layout::{Layout, Number, Queue, Small, UnsignedNumber};
 use crate::observation::Observation;
 use crate::reference::Permanent;
 use crate::state::{StackEntry, State};
-use std::fmt::Debug;
-use std::hash::Hash;
 use vellum_card::OneAtATime;
 use vellum_card::{
     Castings, Door, FaceCosts, FaceIx, FilterIx, ManaColor, ObjectAbility, Prompt, Subtype,
@@ -254,7 +252,7 @@ impl<L: Layout> Decision<L> {
     }
 
     /// A catalog page whose last choice opens another page.
-    pub fn catalog_page(player: Seat, prompt: Prompt, page: CatalogPage<L>) -> Decision<L> {
+    pub fn catalog_page(player: Seat, prompt: Prompt, page: CatalogPage) -> Decision<L> {
         Decision {
             player,
             decider: player,
@@ -334,7 +332,7 @@ pub enum Candidates<L: Layout = Small> {
     Objects(Bitboard<L::Slot>),
     Options(L::Queue<Opt<L>, OPTIONS>),
     /// A page of numeric choices with more values after it.
-    Catalog(CatalogPage<L>),
+    Catalog(CatalogPage),
     /// A contiguous numeric range with zero as the default indexed answer.
     NumberRange(L::Count),
 }
@@ -400,7 +398,10 @@ impl<L: Layout> Candidates<L> {
         match self {
             Candidates::Objects(_) | Candidates::NumberRange(_) => None,
             Candidates::Options(o) => o.as_slice().get(usize::from(i)).copied(),
-            Candidates::Catalog(page) => page.numbers().nth(usize::from(i)).map(Opt::numbered),
+            Candidates::Catalog(page) => page
+                .numbers()
+                .nth(usize::from(i))
+                .map(|n| Opt::Number(L::Count::from(n))),
         }
     }
 
@@ -411,7 +412,9 @@ impl<L: Layout> Candidates<L> {
             Candidates::Objects(_) | Candidates::Catalog(_) | Candidates::NumberRange(_) => &[],
         };
         let catalog = match self {
-            Candidates::Catalog(page) => Some(page.numbers().map(Opt::numbered)),
+            Candidates::Catalog(page) => {
+                Some(page.numbers().map(|n| Opt::Number(L::Count::from(n))))
+            }
             Candidates::Objects(_) | Candidates::Options(_) | Candidates::NumberRange(_) => None,
         };
         let bounds = match self {
@@ -428,86 +431,35 @@ impl<L: Layout> Candidates<L> {
     }
 }
 
-/// A full page of a catalog with more values after it. All values are numbers, so in `Small` the
+/// A full page of a catalog with more values after it. All values are numbers, so the
 /// offered values and a set of all later ones fit in the space of a list of general options.
-#[derive(Clone, Debug, PartialEq, Eq, Hash)]
-pub struct CatalogPage<L: Layout = Small> {
-    offered: [L::Index; OPTIONS - 1],
-    later: L::LaterNames,
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub struct CatalogPage {
+    offered: [u8; OPTIONS - 1],
+    later: [u64; 4],
 }
 
-impl Copy for CatalogPage<Small> {}
-
-impl<L: Layout> CatalogPage<L> {
-    /// # Panics
-    ///
-    /// If the layout can't number an offered value. A layout holds only a game whose names it
-    /// numbers ([`crate::table::GameTable::fits`]).
-    pub fn new(offered: [u16; OPTIONS - 1], later: L::LaterNames) -> Self {
+impl CatalogPage {
+    pub fn new(offered: [u8; OPTIONS - 1], later: impl Iterator<Item = u8>) -> Self {
+        let mut words = [0; 4];
+        for n in later.map(usize::from) {
+            words[n / 64] |= 1 << (n % 64);
+        }
         Self {
-            offered: offered.map(|n| index::<L>(n.into())),
-            later,
+            offered,
+            later: words,
         }
     }
 
     /// The options in choice order. The last opens the next page.
-    pub fn numbers(&self) -> impl Iterator<Item = u16> + '_ {
-        (self.offered.iter().map(|&n| n.into())).chain(std::iter::once(ANOTHER.into()))
+    pub fn numbers(&self) -> impl Iterator<Item = u8> + '_ {
+        self.offered.iter().copied().chain(std::iter::once(ANOTHER))
     }
 
     /// Whether the catalog offers this number on any later page.
-    pub fn offers_later(&self, number: u16) -> bool {
+    pub fn offers_later(&self, number: u8) -> bool {
         let n = usize::from(number);
-        (self.later.words().get(n / 64)).is_some_and(|word| word & (1 << (n % 64)) != 0)
-    }
-
-    pub(crate) fn relayout<M: Layout>(&self) -> CatalogPage<M> {
-        let mut later = M::LaterNames::default();
-        for number in (0..=u16::MAX).take(self.later.words().len() * 64) {
-            if self.offers_later(number) {
-                later.insert(number);
-            }
-        }
-        CatalogPage {
-            offered: self.offered.map(|n| index::<M>(n.into())),
-            later,
-        }
-    }
-}
-
-/// The set of candidate numbers that a [`CatalogPage`] offers on later pages
-/// ([`Layout::LaterNames`]), a bit for each number.
-pub trait LaterNames: Clone + Debug + Default + Eq + Hash + Send + Sync {
-    fn words(&self) -> &[u64];
-
-    /// Adds `number`, which the layout must have room for.
-    fn insert(&mut self, number: u16);
-}
-
-/// `Small` numbers at most 256 values.
-impl LaterNames for [u64; 4] {
-    fn words(&self) -> &[u64] {
-        self
-    }
-
-    fn insert(&mut self, number: u16) {
-        let n = usize::from(number);
-        self[n / 64] |= 1 << (n % 64);
-    }
-}
-
-/// `Large` grows to hold the highest number.
-impl LaterNames for Vec<u64> {
-    fn words(&self) -> &[u64] {
-        self
-    }
-
-    fn insert(&mut self, number: u16) {
-        let n = usize::from(number);
-        if self.len() <= n / 64 {
-            self.resize(n / 64 + 1, 0);
-        }
-        self[n / 64] |= 1 << (n % 64);
+        self.later[n / 64] & (1 << (n % 64)) != 0
     }
 }
 
@@ -647,19 +599,6 @@ pub enum Opt<L: Layout = Small> {
 }
 
 const _: () = assert!(size_of::<Opt<Small>>() == 4);
-
-impl<L: Layout> Opt<L> {
-    /// The option for the value of a catalog with candidate number `n`
-    /// ([`crate::chosen::ChosenValue::number`]).
-    ///
-    /// # Panics
-    ///
-    /// If the layout can't count to `n`. A layout holds only a game whose names it numbers
-    /// ([`crate::table::GameTable::fits`]).
-    pub fn numbered(n: u16) -> Opt<L> {
-        Opt::Number(L::Count::try_from_u64(n.into()).expect("the layout numbers every name"))
-    }
-}
 
 /// Copies the option's few bytes. The derived clone matches on the variant for a type with a layout
 /// parameter, on each option of a [`Decision`] that is cloned.

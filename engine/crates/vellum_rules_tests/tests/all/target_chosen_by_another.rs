@@ -175,13 +175,9 @@ pub(super) struct Pod {
 impl Pod {
     /// A game of `seats` mirrors of `deck` in P0's precombat main phase.
     pub(super) fn of(cards: &'static CardTable, deck: &'static Decklist, seats: usize) -> Pod {
-        Pod::of_decks(cards, &vec![deck; seats])
-    }
-
-    /// A game of `decks`, one for each seat, in P0's precombat main phase.
-    pub(super) fn of_decks(cards: &'static CardTable, decks: &[&Decklist]) -> Pod {
-        let sideboards: Vec<&Decklist> = vec![&[]; decks.len()];
-        let t = GameTable::for_seats(Format::CONSTRUCTED, cards, decks, &sideboards).unwrap();
+        let decks = vec![deck; seats];
+        let sideboards: Vec<&Decklist> = vec![&[]; seats];
+        let t = GameTable::for_seats(Format::CONSTRUCTED, cards, &decks, &sideboards).unwrap();
         let mut s = State::<Large>::deal(&t, 3, Profile::EXACT).unwrap();
         s.board().begin_at(1, Seat::P0, TurnStep::PrecombatMain);
         Pod {

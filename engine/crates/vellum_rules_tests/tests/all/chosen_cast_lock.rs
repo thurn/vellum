@@ -242,7 +242,7 @@ fn chosen_color_cast_lock_blocks_opponents_only() {
     };
     let red = index_of(
         &d,
-        Opt::numbered(ChosenValue::<vellum_kernel::Small>::Color(Colors::RED).number()),
+        Opt::Number(ChosenValue::<vellum_kernel::Small>::Color(Colors::RED).number()),
     )
     .expect("choose red");
     apply(&mut s, &t, &mut x, &mut Replay, red);

@@ -543,11 +543,11 @@ pub(crate) struct Restricted<L: Layout = Small> {
 }
 
 /// The value the permanent in `slot` chose as it entered, by its number
-/// ([`ChosenValue::byte`]), as a restriction to "the chosen type" reads it: a creature type
+/// ([`ChosenValue::number`]), as a restriction to "the chosen type" reads it: a creature type
 /// no card of the game names, or none chosen, is [`RememberedMana::NO_TYPE`].
 pub(crate) fn chosen_type<L: Layout>(s: &State<L>, slot: L::Slot) -> u8 {
     s.chosen_of(slot, vellum_card::ChosenKind::CreatureType)
-        .map_or(RememberedMana::<L>::NO_TYPE, ChosenValue::byte)
+        .map_or(RememberedMana::<L>::NO_TYPE, ChosenValue::number)
 }
 
 /// Whether the permanent in `slot` may have a mana ability whose mana is restricted: one its face

@@ -281,15 +281,11 @@ impl GameTable {
         if M::Slot::PLAYERS == 2 && self.format().teams() != Teams::None {
             return Err(Misfit::Teams);
         }
-        // A second face's name is numbered after the cards, and a permanent keeps the name chosen
-        // for it as one of those numbers.
-        let numbered = self.names().last().map_or(0, |&last| last + 1);
-        let cards = self.len().max(numbered);
-        if cards <= M::Card::COUNT {
+        if self.len() <= M::Card::COUNT {
             Ok(())
         } else {
             Err(Misfit::TooManyCards {
-                cards,
+                cards: self.len(),
                 indices: M::Card::COUNT,
             })
         }

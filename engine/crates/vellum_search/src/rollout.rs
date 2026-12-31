@@ -542,6 +542,6 @@ fn for_each<L: Layout>(d: &Decision<L>, f: &mut dyn FnMut(usize, Candidate<L>)) 
         Candidates::Catalog(p) => p
             .numbers()
             .enumerate()
-            .for_each(|(i, n)| f(i, Candidate::Option(Opt::numbered(n)))),
+            .for_each(|(i, n)| f(i, Candidate::Option(Opt::Number(n.into())))),
     }
 }

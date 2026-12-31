@@ -242,7 +242,7 @@ impl<'c, 'a, L: Layout> Run<'c, 'a, L> {
     /// The number of the card name this resolution chose ([`ChosenValue::number`]), or of "a
     /// name no card of the game has" when it chose none, for a delayed ability it makes to keep
     /// ([`vellum_card::Trigger::with_the_chosen_name`]).
-    pub(crate) fn chosen_name_number(&self) -> u16 {
+    pub(crate) fn chosen_name_number(&self) -> u8 {
         self.registers
             .chosen
             .filter(|value| value.kind() == ChosenKind::CardName)

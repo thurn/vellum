@@ -23,7 +23,7 @@ use vellum_kernel::chosen::{ANOTHER, BASIC_LAND_TYPES, CARD_TYPES, ChosenValue};
 
 use crate::bitboard::Bitboard;
 use crate::card::Prompt;
-use crate::decision::{CatalogPage, Decision, DecisionKind, LaterNames as _, OPTIONS, Opt};
+use crate::decision::{CatalogPage, Decision, DecisionKind, OPTIONS, Opt};
 use crate::fixed::Full;
 use crate::ids::Seat;
 use crate::layout::{Layout, Queue};
@@ -68,12 +68,12 @@ pub(crate) fn entering_page<L: Layout>(
         }
         Some(filter) if kind == ChosenKind::CreatureType => {
             let prompt = Prompt::new(kind.purpose());
-            let keep = of_bytes(|n| is_listed_type(t, filter, n));
+            let keep = |n| is_listed_type(t, filter, n);
             page(t, player, kind, (prompt, about), &keep, start)
         }
         Some(filter) if kind == ChosenKind::BasicLandType => {
             let prompt = Prompt::new(kind.purpose());
-            let keep = of_bytes(|n| is_listed_land_type(filter, n));
+            let keep = |n| is_listed_land_type(filter, n);
             page(t, player, kind, (prompt, about), &keep, start)
         }
         Some(&filter) => {
@@ -135,27 +135,35 @@ pub(crate) fn card_type_passes(filter: Filter, card_type: Types) -> bool {
     }
 }
 
-/// `keep`, a test of the values of a catalog that has no card names, for a question to ask of any
-/// candidate number: a byte holds every number but a card name's
-/// ([`vellum_kernel::chosen::ChosenValue::number`]).
-pub(crate) fn of_bytes(keep: impl Fn(u8) -> bool) -> impl Fn(u16) -> bool {
-    move |n| u8::try_from(n).is_ok_and(&keep)
+/// The numbers of the values a question offers, in the order it lists them. No catalog has more
+/// than one value for each number, and [`ANOTHER`] is the last of a catalog that has it. The
+/// iterator that lists a catalog is compiled here alone, once for both layouts.
+struct Values {
+    numbers: [u8; 1 << u8::BITS],
+    len: usize,
 }
 
-/// Hands `take` the number of each value of `kind` in the game of `t` that `keep` accepts
-/// ([`vellum_kernel::chosen::numbers`]), in the order a question lists them. [`ANOTHER`] is the
-/// last of a catalog that has it. The iterator that lists a catalog is compiled here alone, once
-/// for both layouts.
-#[inline(never)]
-fn each_kept(
-    t: &GameTable,
-    kind: ChosenKind,
-    keep: &dyn Fn(u16) -> bool,
-    take: &mut dyn FnMut(u16) -> Result<(), Full>,
-) -> Result<(), Full> {
-    vellum_kernel::chosen::numbers(t, kind)
-        .filter(|&n| keep(n))
-        .try_for_each(take)
+impl Values {
+    /// The values of `kind` in the game of `t` that `keep` takes
+    /// ([`vellum_kernel::chosen::numbers`]).
+    #[inline(never)]
+    fn kept(t: &GameTable, kind: ChosenKind, keep: &dyn Fn(u8) -> bool) -> Self {
+        let mut values = Values {
+            numbers: [0; 1 << u8::BITS],
+            len: 0,
+        };
+        for n in vellum_kernel::chosen::numbers(t, kind) {
+            if keep(n) {
+                values.numbers[values.len] = n;
+                values.len += 1;
+            }
+        }
+        values
+    }
+
+    fn all(&self) -> &[u8] {
+        &self.numbers[..self.len]
+    }
 }
 
 /// The question that asks `player` for one of the values of `kind` that `keep` takes, by
@@ -168,10 +176,12 @@ pub(crate) fn decision_among<L: Layout>(
     kind: ChosenKind,
     prompt: Prompt,
     about: Bitboard<L::Slot>,
-    keep: impl Fn(u16) -> bool,
+    keep: impl Fn(u8) -> bool,
 ) -> Result<Decision<L>, Full> {
     let mut options: L::Queue<Opt<L>, OPTIONS> = Default::default();
-    each_kept(t, kind, &keep, &mut |n| options.push(Opt::numbered(n)))?;
+    for &n in Values::kept(t, kind, &keep).all() {
+        options.push(Opt::Number(L::Count::from(n)))?;
+    }
     let decision_kind = if matches!(kind, ChosenKind::Number { .. }) {
         DecisionKind::Mode
     } else {
@@ -197,47 +207,27 @@ pub(crate) fn page<L: Layout>(
     player: Seat,
     kind: ChosenKind,
     (prompt, about): (Prompt, Bitboard<L::Slot>),
-    keep: &dyn Fn(u16) -> bool,
+    keep: &dyn Fn(u8) -> bool,
     start: usize,
 ) -> Result<(Decision<L>, bool), Full> {
-    // The page's own values, and one more where there is one.
-    let mut left = [0; OPTIONS];
-    let mut later = L::LaterNames::default();
-    let (mut count, mut another) = (0, false);
-    each_kept(t, kind, keep, &mut |n| {
-        if n == u16::from(ANOTHER) {
-            another = true;
-            return Ok(());
-        }
-        let place = count;
-        count += 1;
-        if place < start {
-            return Ok(());
-        }
-        if let Some(room) = left.get_mut(place - start) {
-            *room = n;
-        }
-        if kind == ChosenKind::CardName && place - start >= PAGE {
-            later.insert(n);
-        }
-        Ok(())
-    })?;
-    let remaining = count.saturating_sub(start);
-    let more = another && remaining + 1 > OPTIONS;
+    let values = Values::kept(t, kind, keep);
+    let (values, another) = match values.all().split_last() {
+        Some((&ANOTHER, before)) => (before, true),
+        _ => (values.all(), false),
+    };
+    let left = values.get(start..).unwrap_or_default();
+    let more = another && left.len() + 1 > OPTIONS;
     if more && kind == ChosenKind::CardName {
-        let offered = left.first_chunk().expect("a full catalog page");
-        let page = CatalogPage::new(*offered, later);
+        let (offered, names) = left.split_first_chunk().expect("a full catalog page");
+        let page = CatalogPage::new(*offered, names.iter().copied());
         return Ok((
             Decision::catalog_page(player, prompt, page).about(about),
             true,
         ));
     }
-    if !another && remaining > OPTIONS {
-        return Err(Full::here());
-    }
     let mut options: L::Queue<Opt<L>, OPTIONS> = Default::default();
-    for &n in &left[..if more { PAGE } else { remaining }] {
-        options.push(Opt::numbered(n))?;
+    for &n in &left[..if more { PAGE } else { left.len() }] {
+        options.push(Opt::Number(L::Count::from(n)))?;
     }
     if another {
         options.push(Opt::Number(L::Count::from(ANOTHER)))?;
@@ -296,7 +286,7 @@ pub(crate) fn player_value<L: Layout>(opt: Option<Opt<L>>) -> ChosenValue<L> {
 pub(crate) fn value<L: Layout>(kind: ChosenKind, opt: Option<Opt<L>>) -> ChosenValue<L> {
     match opt {
         Some(Opt::Number(n)) => {
-            ChosenValue::of_number(kind, vellum_kernel::UnsignedNumber::to_u16_saturating(n))
+            ChosenValue::of_number(kind, vellum_kernel::UnsignedNumber::to_u8_saturating(n))
         }
         _ => None,
     }

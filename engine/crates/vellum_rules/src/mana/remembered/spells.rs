@@ -243,16 +243,14 @@ pub(super) fn spell_has_chosen(
 ) -> bool {
     let passes = |f: Filter| spell_has_chosen(t, f, card, face, spell, spelled, (chosen, words));
     match filter {
-        Filter::Chosen(kind) => {
-            ChosenValue::<Small>::of_number(kind, chosen.into()).is_some_and(|v| {
-                v.is_of(
-                    t,
-                    spelled.map_or(spell.types, |c| c.types),
-                    spelled.map_or_else(|| spell.defined_colors(), |c| c.colors),
-                    spelled.map_or_else(|| t.face_subtypes(card, face), |c| c.subtypes),
-                )
-            })
-        }
+        Filter::Chosen(kind) => ChosenValue::<Small>::of_number(kind, chosen).is_some_and(|v| {
+            v.is_of(
+                t,
+                spelled.map_or(spell.types, |c| c.types),
+                spelled.map_or_else(|| spell.defined_colors(), |c| c.colors),
+                spelled.map_or_else(|| t.face_subtypes(card, face), |c| c.subtypes),
+            )
+        }),
         Filter::Not(f) => !passes(*f),
         Filter::All(fs) => fs.iter().all(|&f| passes(f)),
         Filter::AnyOf(fs) => fs.iter().any(|&f| passes(f)),

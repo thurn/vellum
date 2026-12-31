@@ -120,7 +120,7 @@ fn mana_that_remembers_pays_only_what_its_restriction_accepts() {
     let (number, _) = (t.subtypes().creature_types())
         .find(|&(_, subtype)| subtype == Subtype::Goblin)
         .unwrap();
-    let chosen = Opt::numbered(
+    let chosen = Opt::Number(
         ChosenValue::<crate::facade::layout::Small>::CreatureType(Some(number)).number(),
     );
     crate::facade::apply(
