@@ -317,7 +317,7 @@ fn count_created<L: Layout>(
     // A copy of an Aura with nothing to enchant was never created (see CR 303.4i).
     let made = tokens.filter(|slot| state.object(slot).zone() != Zone::Nowhere);
     let counted = |state: &State<L>, among: Bitboard<L::Slot>| {
-        let created = state.each_token(among).sum(|slot| state.multiplicity(slot));
+        let created = state.each_token(among).count();
         let created = usize::try_from(created).map_err(|_| Full::here())?;
         L::Count::try_from_usize(created).ok_or(Full::here())
     };
