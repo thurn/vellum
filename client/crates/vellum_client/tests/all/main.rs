@@ -31,6 +31,7 @@ mod host_opening;
 mod host_parity;
 mod host_recover;
 mod host_relay;
+mod installed_modes;
 mod journal;
 mod key_parity;
 mod lifecycle_game;

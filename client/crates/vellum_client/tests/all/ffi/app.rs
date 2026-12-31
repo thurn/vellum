@@ -1,4 +1,5 @@
-//! An app started through `vellum_client_new` and driven by presses, for the multiplayer tests.
+//! An app started as `vellum_client_new` starts one, with the installed modes' rules, and
+//! driven by presses, for the multiplayer tests.
 
 use std::path::Path;
 use std::sync::mpsc::{Receiver, Sender, channel};
@@ -9,9 +10,11 @@ use kit_frame::frame::{Role, StateBits};
 use kit_probe::agent::{press_point, pressable};
 use vellum_client::ffi::{
     VELLUM_BUTTON_PRIMARY, VELLUM_PHASE_DOWN, VELLUM_PHASE_UP, VELLUM_REQUEST_COPY, last_frame,
-    vellum_client_pointer,
+    start_from_config, vellum_client_pointer,
 };
 use vellum_client::multiplayer::connect::{Connector, connect_this_thread_with};
+
+use crate::installed_modes::modes;
 
 /// How long one wait for something on screen may take before the test fails, which only a
 /// hang reaches.
@@ -64,8 +67,17 @@ impl TestApp {
         vellum_client::ffi::disable_updater_for_test();
         // SAFETY: `config` and its strings live for the call, and `sender` stays boxed on the
         // heap until after `vellum_client_close` in `Drop`.
-        let app = unsafe { vellum_client_new(&raw const config) };
-        assert!(!app.is_null(), "vellum_client_new failed to start");
+        let app = unsafe {
+            start_from_config(
+                modes(),
+                &raw const config,
+                std::ptr::null(),
+                false,
+                false,
+                None,
+            )
+        };
+        assert!(!app.is_null(), "the test app failed to start");
         let mut this = Self {
             app,
             now: 1_000_000_000,

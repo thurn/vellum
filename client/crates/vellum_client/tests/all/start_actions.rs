@@ -3,8 +3,9 @@
 //! passed, because the multiplayer tests built their own `Live` and the tests that did start the
 //! library's client never pressed those buttons.
 //!
-//! This test starts the client through `vellum_client_new` in `VELLUM_MODE_COMPUTER`, as the
-//! desktop host does, so its session is built by `app/feeds.rs`. Only the network differs:
+//! This test starts the client as `vellum_client_new` does, but with the installed modes, in
+//! `VELLUM_MODE_COMPUTER`, as the desktop host does, so its session is built by `app/feeds.rs`.
+//! Only the network differs:
 //! `connect_this_thread_with` gives it endpoints in memory in place of iroh. It then walks the
 //! Start screen and every page and sheet a press opens from it, pressing each element the frame
 //! says a player can press (`kit_probe::agent::pressable`). The list comes from the frame, so a
@@ -33,8 +34,8 @@ use kit_ui::input::KeyCode;
 use vellum_client::ffi::{
     VELLUM_BUTTON_PRIMARY, VELLUM_MODE_COMPUTER, VELLUM_PHASE_DOWN, VELLUM_PHASE_UP,
     VELLUM_PHASE_WHEEL, VELLUM_POINTER_MOUSE, VellumClient, VellumConfig, VellumPointer,
-    VellumRequest, awaiting_reply, last_frame, screen, shows, vellum_client_close,
-    vellum_client_frame, vellum_client_new, vellum_client_next_request, vellum_client_offscreen,
+    VellumRequest, awaiting_reply, last_frame, screen, shows, start_from_config,
+    vellum_client_close, vellum_client_frame, vellum_client_next_request, vellum_client_offscreen,
     vellum_client_pointer,
 };
 use vellum_client::multiplayer::connect::connect_this_thread_with;
@@ -179,7 +180,16 @@ impl App {
         vellum_client::ffi::disable_updater_for_test();
         // SAFETY: the config's strings live for the call, and the wake context is boxed and
         // outlives the app, which `Drop` closes.
-        let app = unsafe { vellum_client_new(&raw const config) };
+        let app = unsafe {
+            start_from_config(
+                crate::installed_modes::modes(),
+                &raw const config,
+                std::ptr::null(),
+                false,
+                false,
+                None,
+            )
+        };
         assert!(!app.is_null(), "the installed app starts");
         let mut started = Self {
             handle: app,
@@ -188,7 +198,7 @@ impl App {
             _sender: sender,
             _data: data,
         };
-        // SAFETY: `app` came from `vellum_client_new` and is used on this thread only.
+        // SAFETY: `app` came from `start_from_config` and is used on this thread only.
         unsafe { vellum_client_offscreen(app, WIDTH, HEIGHT) };
         // The Start screen opens when the session thread's list of agents arrives, which wakes
         // the host.
@@ -409,7 +419,7 @@ impl App {
     #[allow(unsafe_code)]
     fn close(&mut self) {
         if !self.handle.is_null() {
-            // SAFETY: the app came from `vellum_client_new`, and is closed once.
+            // SAFETY: the app came from `start_from_config`, and is closed once.
             unsafe { vellum_client_close(self.handle) };
             self.handle = std::ptr::null_mut();
         }
