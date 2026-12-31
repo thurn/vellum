@@ -1,4 +1,5 @@
-//! Scenarios for prowl that another card gives a spell.
+//! Scenarios for prowl that another card gives a spell, or turns on by giving the spell a creature
+//! type.
 //!
 //! [CR 702.76a](https://yawgatog.com/resources/magic-rules/#R70276a): "“Prowl [cost]” means “You
 //! may pay [cost] rather than pay this spell’s mana cost if a player was dealt combat damage this
@@ -18,6 +19,10 @@ const VELOCIRAPTOR: &str = names::HUNTING_VELOCIRAPTOR;
 const HUNTERS: &str = names::SUN_CROWNED_HUNTERS;
 /// A 2/2 that is every creature type and costs {1}{G}.
 const CHANGELING: &str = names::WOODLAND_CHANGELING;
+/// A Faerie Rogue with prowl {2}{U}, that draws a card if its prowl cost was paid.
+const FAERIE: &str = names::LATCHKEY_FAERIE;
+/// It makes its controller's creatures, creature spells and creature cards a chosen type too.
+const ADAPTATION: &str = names::ARCANE_ADAPTATION;
 const BEARS: &str = names::GRIZZLY_BEARS;
 const BOLT: &str = names::LIGHTNING_BOLT;
 
@@ -122,5 +127,49 @@ pub const GIVEN: &[Scenario] = &[
         ]),
 ];
 
+/// Arcane Adaptation gives a creature type to the attacker, and to the card with prowl in the hand.
+pub const TYPE_GIVEN: &[Scenario] =
+    &[
+        Scenario::new("a creature type that another card gives a spell turns its prowl on")
+            .interaction(&[FAERIE])
+            .battlefield(
+                P0,
+                &[
+                    BEARS,
+                    names::ISLAND,
+                    names::ISLAND,
+                    names::ISLAND,
+                    names::ISLAND,
+                    names::ISLAND,
+                    names::ISLAND,
+                ],
+            )
+            .hand(P0, &[ADAPTATION, FAERIE])
+            .library(P0, &[names::ISLAND])
+            .actions(&[
+                advance_to(1, TurnStep::PrecombatMain),
+                ME.casts(ADAPTATION),
+                Resolve,
+                ME.chooses_named("Bear"),
+                advance_to(1, TurnStep::BeginningOfCombat),
+                ME.passes(),
+                ME.attacks_with(BEARS),
+                advance_to(1, TurnStep::PostcombatMain),
+                THEM.life(18),
+                Action::Cast {
+                    player: P0,
+                    card: FAERIE,
+                    face: FaceIx::FRONT,
+                    costs: Castings::only(0),
+                },
+                Resolve,
+                ME.controls(FAERIE, 1),
+                ME.tapped(names::ISLAND, 6),
+                Resolve,
+                ME.has_cards(Zone::Hand, 1),
+            ]),
+    ];
+
 /// This module's scenarios by the card that has the ability.
-pub(super) static BY_CARD: &[(&str, &[Scenario])] = &[(VELOCIRAPTOR, GIVEN)];
+pub(super) static BY_CARD: &[(&str, &[Scenario])] =
+    &[(VELOCIRAPTOR, GIVEN), (ADAPTATION, TYPE_GIVEN)];

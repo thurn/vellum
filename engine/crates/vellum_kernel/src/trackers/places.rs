@@ -178,6 +178,9 @@ pub struct Tallies {
     /// The filters of the sources the cards of the game ask whether one dealt a player combat
     /// damage this turn ([`Tallies::damager_filters`]).
     damager_filters: Vec<&'static Filter>,
+    /// Whether the kind after those of `damager_filters` is a source with a creature type that no
+    /// card of the game names ([`Tallies::notes_unnamed_damager`]).
+    unnamed_damager: bool,
     /// The filters of the permanents the cards of the game ask whether one entered this turn
     /// ([`Tallies::entry_filters`]).
     entry_filters: Vec<&'static Filter>,
@@ -256,6 +259,7 @@ impl Tallies {
         cast_filters: Vec::new(),
         attack_filters: Vec::new(),
         damager_filters: Vec::new(),
+        unnamed_damager: false,
         entry_filters: Vec::new(),
         sacrifice_filters: Vec::new(),
         crewer_filters: Vec::new(),
@@ -293,6 +297,7 @@ impl Tallies {
         tallies.cast_filters = history.cast;
         tallies.attack_filters = history.attack;
         tallies.damager_filters = history.damager;
+        tallies.unnamed_damager = history.unnamed_damager;
         tallies.entry_filters = history.entry;
         tallies.sacrifice_filters = history.sacrifice;
         tallies.crewer_filters = history.crewer;
@@ -669,6 +674,14 @@ impl Tallies {
     #[inline]
     pub fn damager_filters(&self) -> &[&'static Filter] {
         &self.damager_filters
+    }
+
+    /// Whether the game also notes a source with a creature type that no card of the game names,
+    /// which a player may choose for a spell with prowl and no filter finds. Its bit is the one
+    /// after those of [`Tallies::damager_filters`].
+    #[inline]
+    pub fn notes_unnamed_damager(&self) -> bool {
+        self.unnamed_damager
     }
 
     /// The filters of the permanents the cards of the game ask whether one entered under a

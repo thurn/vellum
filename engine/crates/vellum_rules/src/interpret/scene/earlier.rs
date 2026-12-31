@@ -25,7 +25,10 @@ impl<L: Layout> Scene<'_, L> {
         let dealt = |kind| (self.s).dealt_combat_damage_with_kind(self.t, kind, you);
         self.objects(Objects::This).any(|slot| {
             let types = creature_types(self.s, self.t, slot);
-            types.every_creature_type() && dealt(Subtype::any_creature_type())
+            let every = types.every_creature_type();
+            every && dealt(Subtype::any_creature_type())
+                || (every || types.unnamed_creature_type())
+                    && self.s.dealt_combat_damage_with_unnamed_type(self.t, you)
                 || (types.iter(numbers))
                     .filter(|subtype| subtype.card_type().intersects(Types::CREATURE))
                     .any(|subtype| dealt(subtype.filter()))

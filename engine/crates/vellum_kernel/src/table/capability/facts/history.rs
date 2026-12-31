@@ -8,6 +8,7 @@ use super::tallies::{read_this_turn, tally_reader};
 use super::{own_types, tallies, triggers};
 use crate::memos::Met;
 use crate::rule_changes::Unchecked;
+use crate::subtypes::SubtypeNumbers;
 use crate::trackers::{AsCast, Count, HistoryFilters};
 use vellum_card::{
     Ability, Amount, Behavior, CardDef, ChoiceEffect, Condition, CostKeyword, CostedAbilities,
@@ -171,7 +172,12 @@ fn spells_of_halved_damage(def: &CardDef) -> Vec<&'static Filter> {
 /// for ([`crate::trackers::MOVE_PLACES`], [`crate::trackers::REMOVED_KIND_PLACES`],
 /// [`crate::trackers::MET_PLACES`], [`crate::trackers::SACRIFICED_FILTER_PLACES`]). What each
 /// face asks as its spell becomes cast ([`crate::trackers::AskedAsCast`]) is found with them.
-pub(in crate::table) fn history_filters(defs: &[&CardDef]) -> Result<HistoryFilters, TableError> {
+///
+/// `numbers` are the game's subtypes, any of whose creature types a player may choose for a spell.
+pub(in crate::table) fn history_filters(
+    defs: &[&CardDef],
+    numbers: &SubtypeNumbers,
+) -> Result<HistoryFilters, TableError> {
     fn add(filters: &mut Vec<&'static Filter>, filter: &'static Filter) {
         if !filters.contains(&filter) {
             filters.push(filter);
@@ -348,11 +354,13 @@ pub(in crate::table) fn history_filters(defs: &[&CardDef]) -> Result<HistoryFilt
     }
     // A source of a kind past the last bit would stop the game, where one that is not noted only
     // leaves a spell without its prowl. The kinds most asked for come first.
-    for filter in own_types::asked_by(defs) {
+    let asked = own_types::asked_by(defs, numbers);
+    for filter in asked.filters {
         if found.damager.len() < crate::trackers::MOST_KINDS {
             add(&mut found.damager, filter);
         }
     }
+    found.unnamed_damager = asked.unnamed && found.damager.len() < crate::trackers::MOST_KINDS;
     Ok(found)
 }
 

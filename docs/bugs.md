@@ -98,6 +98,15 @@ was not found and fixed in the same session. Newest first.
   `preserved_references.rs` now expects an empty stack; no type makes a new
   optional instruction check that it has an object before asking.
 
+- **A chosen creature type did not turn prowl on.** With Arcane Adaptation, a
+  prowl spell and the creature that dealt combat damage could share only the
+  chosen type, and the spell was still not offered its prowl cost if no card in
+  the game printed that type. The game notes damage by a list of creature types
+  found before it begins, and the list had only printed ones. It now has every
+  type a card of the game names, and one place for all the types that none does.
+  Guard: the tests in `prowl/given.rs`, which choose a type of each sort. No
+  type ties what a player may choose to what the game notes.
+
 - **Damage from several sources was several life losses.** Rakdos Charm's third
   mode with two creatures put two +1/+1 counters on Vampire Scrivener. Each
   source's noncombat damage was matched as a life loss of its own, though the

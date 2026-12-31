@@ -26,6 +26,8 @@ pub(crate) struct HistoryFilters {
     pub(crate) attack: Vec<&'static Filter>,
     /// The kinds of source that dealt a player combat damage.
     pub(crate) damager: Vec<&'static Filter>,
+    /// Whether a spell may ask for a source with a creature type that no card of the game names.
+    pub(crate) unnamed_damager: bool,
     /// The kinds of permanent that entered.
     pub(crate) entry: Vec<&'static Filter>,
     /// The kinds of permanent sacrificed.
