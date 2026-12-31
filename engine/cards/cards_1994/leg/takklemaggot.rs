@@ -21,12 +21,12 @@ const CHOOSER: Players = controller_of(Objects::TriggeredOn);
 const HOSTS: Objects = permanents(Filter::All(&[
     Filter::Types(Types::CREATURE),
     Filter::InZone(Zone::Battlefield),
-    Filter::CouldEnchant(&this_card_in_graveyard()),
+    Filter::EnchantableByAll(&this_card_in_graveyard()),
 ]));
 
 const RETURNED: PutOnto = onto_battlefield_under(this_card_in_graveyard(), you());
 
-static RETURN: Effect = sequence(&[
+static CHOOSE_AND_RETURN: Effect = sequence(&[
     choose(CHOOSER, HOSTS, Prompt::new(Purpose::Choose).most(1)),
     if_else(
         if_you_do(),
@@ -48,6 +48,12 @@ static RETURN: Effect = sequence(&[
         ]),
     ),
 ]);
+
+/// A card that has left the graveyard isn't returned, so nobody is asked to choose for it.
+static RETURN: Effect = if_then(
+    Condition::Is(this_card_in_graveyard(), Filter::Any),
+    &CHOOSE_AND_RETURN,
+);
 
 pub static CARD: CardDef = Printed::Takklemaggot
     .abilities(&[
