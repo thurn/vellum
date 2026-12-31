@@ -143,7 +143,10 @@ pub mod scenarios {
             .hand(P0, &[DANCER])
             .hand(P1, &[Card::RayOfCommand])
             .battlefield(P0, LANDS)
-            .battlefield(P1, &[Card::Island, Card::Island, Card::Island, Card::Island])
+            .battlefield(
+                P1,
+                &[Card::Island, Card::Island, Card::Island, Card::Island],
+            )
             .sticker_sheets(P0, SHEETS)
             .interaction(&[Card::RayOfCommand, DANCER])
             .actions(&[
