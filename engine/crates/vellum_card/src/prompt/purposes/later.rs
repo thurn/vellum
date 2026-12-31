@@ -140,11 +140,6 @@ macro_rules! with_later_purposes {
             /// Asked in each combat damage step in which the creature assigns damage. The prompt is
             /// about the creature.
             AssignDivided = "assign-divided" => YesNo,
-            /// The creature an unblocked attacker assigns all of its combat damage to
-            /// ([`crate::Assigns::ToOneDefendingCreature`]), or none, which assigns it as usual.
-            /// Asked in each combat damage step in which the creature assigns damage. The prompt is
-            /// about the attacker.
-            AssignToDefender = "assign-to-defender" => Pick,
             /// The creature type a text-changing effect replaces, as [`Purpose::ReplaceWord`] asks
             /// of a color word or a basic land type (see CR 612.1).
             ReplaceCreatureType = "replace-creature-type" => Catalog,
@@ -302,6 +297,11 @@ macro_rules! with_later_purposes {
             /// Untapped permanents to tap, any number of them, as "each player may tap any number
             /// of untapped white creatures they control".
             TapAnyNumber = "tap-any-number" => Pick,
+            /// The creature an unblocked attacker assigns all of its combat damage to
+            /// ([`crate::Assigns::ToOneDefendingCreature`]), or none, which assigns it as usual.
+            /// Asked in each combat damage step in which the creature assigns damage. The prompt is
+            /// about the attacker.
+            AssignToDefender = "assign-to-defender" => Pick,
         }
     };
 }

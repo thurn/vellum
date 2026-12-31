@@ -256,6 +256,7 @@ const NUMBERED: &[&str] = &[
     "reroll-stored-dice",
     "unless-mills",
     "tap-any-number",
+    "assign-to-defender",
 ];
 
 /// A purpose keeps its number. One added in the middle renumbers every later one, which changes
