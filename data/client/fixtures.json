@@ -377,6 +377,11 @@
       "until": "first priority decision for seat 0"
     },
     {
+      "name": "ante-six-players",
+      "board": "ante-six-players",
+      "until": "first priority decision for seat 0"
+    },
+    {
       "name": "speed-three-players",
       "board": "speed-three-players",
       "until": "first priority decision for seat 0"
