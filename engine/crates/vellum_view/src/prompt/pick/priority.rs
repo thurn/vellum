@@ -306,10 +306,7 @@ impl Priority {
         match click {
             Click::On { on } => match self.cards.iter().find(|card| card.on == on) {
                 Some(Used {
-                    on,
-                    offered,
-                    ways,
-                    ..
+                    on, offered, ways, ..
                 }) if let [ref only @ Way::Offered { index: way, .. }] = ways[..]
                     && !only.is_special_action()
                     && !self.offered[usize::from(way)].unlocks

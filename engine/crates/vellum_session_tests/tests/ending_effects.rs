@@ -56,12 +56,12 @@ fn has_option_buttons(play: &Play) -> bool {
 /// The Calming Licids that glow, so that a click on one pays to end its effect.
 fn glowing(play: &Play) -> Vec<ObjectId> {
     let marks = &play.decision().prompt.marks;
-    (play.named(CALMING_LICID, ZoneName::Battlefield, Side::YOU).into_iter())
-        .filter(|&slot| play.object(slot).attached_to.is_some())
-        .filter(|&slot| {
-            (marks.iter()).any(|m| m.on == card(slot) && m.mark == Mark::Eligible)
-        })
-        .collect()
+    (play
+        .named(CALMING_LICID, ZoneName::Battlefield, Side::YOU)
+        .into_iter())
+    .filter(|&slot| play.object(slot).attached_to.is_some())
+    .filter(|&slot| (marks.iter()).any(|m| m.on == card(slot) && m.mark == Mark::Eligible))
+    .collect()
 }
 
 // The recording scripts the payment, so it never pauses on the button above Resolve.

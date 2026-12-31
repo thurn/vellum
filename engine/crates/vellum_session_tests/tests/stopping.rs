@@ -60,14 +60,13 @@ fn burn(play: &mut Play, aim: impl Fn(&Candidate) -> bool) {
 fn glowing(play: &Play) -> Vec<ObjectId> {
     let marks = &play.decision().prompt.marks;
     assert!(
-        !(play.decision().prompt.buttons.iter())
-            .any(|b| matches!(b.id, ButtonId::Option { .. }))
+        !(play.decision().prompt.buttons.iter()).any(|b| matches!(b.id, ButtonId::Option { .. }))
     );
-    (play.named(QUENCHABLE_FIRE, ZoneName::Graveyard, Side::YOU).into_iter())
-        .filter(|&slot| {
-            (marks.iter()).any(|m| m.on == card(slot) && m.mark == Mark::Eligible)
-        })
-        .collect()
+    (play
+        .named(QUENCHABLE_FIRE, ZoneName::Graveyard, Side::YOU)
+        .into_iter())
+    .filter(|&slot| (marks.iter()).any(|m| m.on == card(slot) && m.mark == Mark::Eligible))
+    .collect()
 }
 
 #[test]

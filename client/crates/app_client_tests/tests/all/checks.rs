@@ -128,8 +128,8 @@ fn an_option_button_beside_pass_at_a_priority_is_a_fault() {
     let mut messages = vec![FixtureMessage::game_update(&update)];
     messages.insert(0, fixture_message(&messages, TokenMakers::NONE));
     let data = crate::test_data::data();
-    let mut page = Page::new(data, Recording(messages).into(), Side::YOU, SIZE)
-        .expect("the view can be read");
+    let mut page =
+        Page::new(data, Recording(messages).into(), Side::YOU, SIZE).expect("the view can be read");
 
     let checked = page.check_all(Mode::AtCheckTimes);
 

@@ -3639,32 +3639,23 @@ recordings do not show them.
   payment stepper also offers five-counter steps. The single steps can reach
   every amount up to the balance.
 - **Paying life for mana.** While an effect lets a player pay life for mana
-  (Channel, of Yavimaya Bloomsage), a "Pay 1 life" button stands over the pass
-  button at each of their priorities, and beside Auto Pay while they pay a cost.
-  Each press takes the life and adds the mana at once, with nothing on the
-  stack. In a payment the lands stay the default, Cancel gives the life back,
-  and the button goes away once the mana in the pool pays the cost. No other
-  player sees the button.
-- **Paying to end an effect.** When a player has priority and can pay to end an
-  effect, the affected permanent lights up even on an opposing creature. Only
-  that player sees the highlight and a button above Pass for each effect, such
-  as "{W} End this effect (Calming Licid)". Copies on different creatures name
-  their hosts. Clicking the permanent or pressing the button pays the cost. Both
-  players see the Aura return to its creature row immediately. Nothing goes on
-  the stack. The option alone never interrupts automatic passing.
+  (Channel, of Yavimaya Bloomsage), their life total takes the payment at each
+  of their priorities, and a "Pay 1 life" button stands beside Auto Pay while
+  they pay a cost. Each press takes the life and adds the mana at once, with
+  nothing on the stack. In a payment the lands stay the default, Cancel gives
+  the life back, and the button goes away once the mana in the pool pays the
+  cost. No other player sees the outline or the button.
 - **Paying to end an effect, to stop a trigger or for mana with life.** No
   button stands above Pass for these. The card or life total that the action is
   on has the outline of a playable card, and one click takes the action where it
   is the only thing to do there; otherwise the click opens the choice among a
-  card's ways. Ending an effect is on the permanent that the effect is on.
-  Stopping a delayed trigger is on its source, wherever that lies in sight, else
-  on what the trigger will act on, else on your life total. Paying life for mana
-  is on your life total.
-- **Paying to stop a delayed ability.** While a player may pay to stop a delayed
-  triggered ability from triggering (Quenchable Fire), a button over the pass
-  button at each of their priorities says the cost and the card, as "Pay {U}:
-  stop Quenchable Fire". Pressing it taps the mana sources and puts nothing on
-  the stack, and the button goes away. Two such abilities have a button each.
+  card's ways, where each says its cost and what it does, as "{W} End this
+  effect (Calming Licid)" or "Pay {U}: stop Quenchable Fire". Ending an effect
+  is on the permanent that the effect is on, even across the table. Stopping a
+  delayed trigger is on its source, wherever that lies in sight, else on what
+  the trigger will act on, else on your life total. Paying life for mana is on
+  your life total. Only the player who may pay sees the outline, nothing goes on
+  the stack, and the option alone never interrupts automatic passing.
 - **Paying untap and mill costs.** Paying {Q} untaps the permanent with the
   existing untap motion as the cost is paid. A mill cost moves the card with the
   existing mill motion after the other costs are paid.
