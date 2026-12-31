@@ -28,9 +28,10 @@ pub static CARD: CardDef = Printed::SkywayRobber
     ])
     // The cards exiled with it are those that its escape cost exiled (see CR 607.2q).
     .grants(&[
-        Ability::triggered(&Trigger::DEALS_COMBAT_DAMAGE_TO_A_PLAYER).effect(&may_cast_free(
+        Ability::triggered(&Trigger::DEALS_COMBAT_DAMAGE_TO_A_PLAYER).effect(&may_cast_on(
             you(),
-            Objects::Matching(&exiled_with_this(), ARTIFACT_INSTANT_OR_SORCERY),
+            exiled_with_this(),
+            &const { CastTerms::FREE.spells(&ARTIFACT_INSTANT_OR_SORCERY) },
         )),
     ])
     .casting(&[CastingOption::Escape {

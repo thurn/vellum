@@ -14,9 +14,10 @@ pub static CARD: CardDef = Printed::Counterlash
         .target(&TargetSpec::spell())
         .effect(&sequence(&[
             counter(target()),
-            may_cast_free(
+            may_cast_on(
                 you(),
-                cards_in(Zone::Hand, &you(), Filter::SharesCardTypeWith(&target())),
+                cards_in(Zone::Hand, &you(), Filter::Any),
+                &CastTerms::FREE.spells(&Filter::SharesCardTypeWith(&target())),
             ),
         ]))])
     .wordings(&[Wording::of(0).refers(&[(1, Reference::It)])])

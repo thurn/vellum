@@ -15,7 +15,7 @@ use vellum_card::SpecIx;
 const THEIR_SPELLS: Objects = cards_in(
     Zone::Graveyard,
     &Players::Target(SpecIx::new(0)),
-    Filter::AnyOf(&[Filter::Types(Types::INSTANT), Filter::Types(Types::SORCERY)]),
+    Filter::Any,
 );
 
 pub static CARD: CardDef = Printed::SorcerousSquall
@@ -27,7 +27,11 @@ pub static CARD: CardDef = Printed::SorcerousSquall
             may_cast_on(
                 you(),
                 THEIR_SPELLS,
-                &const { CastTerms::FREE.exiled_instead() },
+                &const {
+                    CastTerms::FREE
+                        .exiled_instead()
+                        .spells(const { &instant_or_sorcery() })
+                },
             ),
         ]))])
     .card();

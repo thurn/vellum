@@ -32,8 +32,8 @@ static MODAL: Modal = Modal::choose_one(&[
     Mode::new(
         &Effect::MayCast {
             player: you(),
-            card: cards_in(Zone::Hand, &Players::You, instant_or_sorcery()),
-            terms: &CastTerms::FREE,
+            card: cards_in(Zone::Hand, &Players::You, Filter::Any),
+            terms: &const { CastTerms::FREE.spells(const { &instant_or_sorcery() }) },
             // "Mana value X or less" is less than X plus one.
             free_below: Some(Amount::Plus(1, &GREATEST)),
             copy: false,
