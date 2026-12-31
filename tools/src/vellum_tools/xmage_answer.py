@@ -91,6 +91,7 @@ from .xmage_take import (
     conditionally_takes,
     decline,
     discards_together,
+    end_discards,
     exiles_one_looked_at,
     hidden_picks_as_one_choice,
     look_take,
@@ -803,6 +804,13 @@ def queue_answer(
         pass  # XMage's delve ends once it has as many cards as generic mana left to pay
     elif bending and what == "Done":
         xmage_waterbend.stop(exporter, who, p)
+    elif (
+        kind == "ChooseUpTo"
+        and what == "Done"
+        and purpose == "discard"
+        and discards_together(exporter, resolving)
+    ):
+        end_discards(exporter, who)
     elif kind == "ChooseUpTo" and what == "Done":
         if decline(exporter, who, source, kind, purpose) == "setChoice":
             exporter.lines.extend(skipped_zones(exporter, who, resolving, p))

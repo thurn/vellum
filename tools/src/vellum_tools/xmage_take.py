@@ -470,6 +470,14 @@ def queue_discard(exporter: Exporter, who: str, card: str) -> None:
     exporter.discard_queued = (who, cards, line)
 
 
+def end_discards(exporter: Exporter, who: str) -> None:
+    """Ends an "up to" discard that `queue_discard` queues. The command naming a player's
+    cards ends their choice, so only a player who discards none needs a skip."""
+    last = exporter.discard_queued
+    if last is None or last[0] != who or exporter.lines[-1:] != [last[2]]:
+        exporter.emit(f"addTarget({who}, TestPlayer.TARGET_SKIP);")
+
+
 def zone_pick(
     exporter: Exporter, source: str, p: Position, player: object
 ) -> str | None:
