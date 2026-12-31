@@ -13,18 +13,24 @@ use vellum_kernel::UnsignedNumber;
 
 use super::super::super::remembered::Paying;
 use super::super::super::sources::Sources;
+use super::several::MOST_PEELED;
 use super::{RichSupply, Search, outlets_for, pays_with_outlets};
 use crate::bitboard::Bitboard;
 use crate::card::ManaCost;
 use crate::fixed::Full;
 use crate::ids::Seat;
 use crate::layout::Layout;
+use crate::replacement::event::Sink;
 use crate::state::State;
 use crate::table::GameTable;
 
 /// The most creatures that make mana [`pays_with_outlets_and_objects`] tries both as mana sources
-/// and as payment in their place, which is `2^BOTH_WAYS` searches.
-const BOTH_WAYS: u32 = 4;
+/// and as payment in their place, which is `2^BOTH_WAYS` searches, or more with stacks of tokens.
+const BOTH_WAYS: usize = 4;
+
+/// The most searches [`pays_with_outlets_and_objects`] makes, however many tokens its stacks of
+/// mana makers hold.
+const MOST_TRIES: usize = 256;
 
 /// Permanents that may pay part of the cost rather than mana, none of which makes mana in the same
 /// payment.
@@ -95,10 +101,14 @@ impl<L: Layout> Search<'_, L> {
 /// convoke does (see CR 702.51a). None of `exclude` pays or is taken. The outlets are activated
 /// before any object is tapped to pay (see CR 601.2g), so no object both pays and is taken.
 ///
-/// An object that makes mana is tried both ways, as in [`super::super::objects`]. Past
-/// [`BOTH_WAYS`] of those, the rest are mana sources only, so that the answer may say no to a cost
-/// a payment could make, never yes to one it cannot. It says no to a cost that asks for the mana
-/// of snow permanents too.
+/// An object that makes mana is tried both ways, as in [`super::super::objects`], and a stack of
+/// such tokens with each number of its tokens tapped, on a copy of the game with them taken off it
+/// (see [CR 111.1]: each token is a permanent of its own). Past [`BOTH_WAYS`] of those, the rest
+/// are mana sources only, and past [`MOST_TRIES`] searches it gives up, so that the answer may say
+/// no to a cost a payment could make, never yes to one it cannot. It says no to a cost that asks
+/// for the mana of snow permanents too.
+///
+/// [CR 111.1]: https://yawgatog.com/resources/magic-rules/#R1111
 #[cold]
 #[inline(never)]
 #[allow(clippy::too_many_arguments)]
@@ -116,19 +126,43 @@ pub(in crate::mana) fn pays_with_outlets_and_objects<L: Layout>(
         return Ok(false);
     }
     let sources = Sources::of(s, t, player, exclude, paying)?;
-    let makers = (sources.classes().iter().map(|c| c.members))
+    let mut makers = (sources.classes().iter().map(|c| c.members))
         .chain(sources.extras.iter().map(|e| e.members))
         .fold(Bitboard::EMPTY, |all, members| all | members);
-    let objects = objects & !exclude;
-    // A stack is tried whole, tapped or not, so a cost that needs some of its tokens to tap and
-    // others to make mana gets a no, never a wrong yes.
-    let both = (objects & makers).one_per_stack().sorted(|slot| slot);
-    let both = &both[..both.len().min(BOTH_WAYS as usize)];
-    for chosen in 0u32..1 << both.len() {
-        let tapped: Bitboard<L::Slot> = (both.iter().enumerate())
-            .filter(|(i, _)| chosen & (1 << i) != 0)
-            .map(|(_, &slot)| slot)
-            .collect();
+    let mut objects = objects & !exclude;
+    let most = cost.total(0).to_u64().min(MOST_PEELED);
+    let mut peeled = None;
+    // For each maker tried both ways, the permanents that may be tapped, the first ones first.
+    let mut groups = Vec::new();
+    let slots = (objects & makers).one_per_stack().sorted(|slot| slot);
+    for &slot in slots.iter().take(BOTH_WAYS) {
+        let mut members = Vec::new();
+        let held = s.multiplicity(slot);
+        if held > 1 {
+            let after = peeled.get_or_insert_with(|| s.clone());
+            for _ in 0..(held - 1).min(most) {
+                let split = after.split_token_stack(&mut Sink::off(), slot, 1)?;
+                objects.insert(split);
+                makers.insert(split);
+                members.push(split);
+            }
+        }
+        members.push(slot);
+        groups.push(members);
+    }
+    let s = peeled.as_ref().unwrap_or(s);
+    let tries = (groups.iter()).fold(1usize, |tries, members| {
+        tries.saturating_mul(members.len() + 1)
+    });
+    for mut chosen in 0..tries.min(MOST_TRIES) {
+        let mut tapped = Bitboard::EMPTY;
+        for members in &groups {
+            let ways = members.len() + 1;
+            for &slot in &members[..chosen % ways] {
+                tapped.insert(slot);
+            }
+            chosen /= ways;
+        }
         let substitutes = Substitutes {
             objects: (objects & !makers) | tapped,
             pays: Pays::Kinds(kinds),
