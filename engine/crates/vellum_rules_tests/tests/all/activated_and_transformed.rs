@@ -3,18 +3,20 @@
 //! ([`Filter::Transformed`]).
 
 use vellum_card::definition::{Shape, card, card_with_shape};
-use vellum_card::effect::build::{create_copy, destroy, gain_life, target, you};
+use vellum_card::effect::build::{
+    create_copy, create_copy_except, destroy, gain_life, target, transform, you,
+};
 use vellum_card::prelude::mana;
-use vellum_card::{ObjectAbility, Words};
+use vellum_card::{CopyChange, CopyException, ExceptIx, ObjectAbility, Words};
 
 use super::LAND;
-use super::cast::{Game, cast};
+use super::cast::{Game, cast, object_index};
 use crate::facade::card::{
     Ability, AbilityIx, CardDef, Cost, Face, FaceIx, ManaColor, ManaSet, TargetSpec, Types,
 };
 use crate::facade::filter::{Evaluate, Filter};
 use crate::facade::ids::Slot;
-use crate::facade::state::Zone;
+use crate::facade::state::{Duration, Zone};
 use crate::facade::{CardTable, Decklist, Opt, Profile};
 
 const fn bear(name: &'static str) -> Face {
@@ -86,16 +88,45 @@ static COPIER: CardDef = card(
             .effect(&create_copy(you(), target()))])],
 );
 
-static CARDS: CardTable =
-    CardTable::new(&[&LAND, &WEREWOLF, &MODAL, &WALKER, &SHORT, &BLOOM, &COPIER]);
+/// {0}: "Create a token that's a copy of target creature, except it's 4/4."
+static RESIZER: CardDef = card(
+    "Test Resizer",
+    &[Face::EMPTY
+        .cost(mana("{0}"))
+        .types(Types::SORCERY)
+        .excepts(&[CopyException(&[CopyChange::PowerToughness(4, 4)])])
+        .abilities(&[Ability::spell()
+            .targeting(&[TargetSpec::creature()])
+            .effect(&create_copy_except(you(), target(), ExceptIx::new(0)))])],
+);
+
+/// {0}: "Transform target creature."
+static TURNER: CardDef = card(
+    "Test Turner",
+    &[Face::EMPTY
+        .cost(mana("{0}"))
+        .types(Types::SORCERY)
+        .abilities(&[Ability::spell()
+            .targeting(&[TargetSpec::creature()])
+            .effect(&transform(target()))])],
+);
+
+static BEAR: CardDef = card("Test Bear", &[bear("Test Bear")]);
+
+static CARDS: CardTable = CardTable::new(&[
+    &LAND, &WEREWOLF, &MODAL, &WALKER, &SHORT, &BLOOM, &COPIER, &RESIZER, &TURNER, &BEAR,
+]);
 const DECK: &Decklist = &[
-    (26, "Test Land"),
+    (20, "Test Land"),
     (3, "Test Werewolf"),
     (3, "Test Modal"),
     (2, "Test Walker"),
     (2, "Test Short"),
     (2, "Test Bloom"),
     (2, "Test Copier"),
+    (2, "Test Resizer"),
+    (2, "Test Turner"),
+    (2, "Test Bear"),
 ];
 
 fn game() -> Game {
@@ -145,14 +176,153 @@ fn a_token_copy_of_a_transformed_permanent_is_transformed() {
     let mut g = game();
     let wolf = g.give(g.me, WEREWOLF.name, Zone::Battlefield);
     turn_over(&mut g, wolf);
-    let copier = g.give(g.me, COPIER.name, Zone::Hand);
-    g.pick(cast(copier));
-    g.pass_both();
-    let token = (g.s.battlefield().iter().copied())
-        .find(|&slot| g.s.object(slot).is_token())
-        .expect("a token");
+    let token = token_copy(&mut g, COPIER.name);
     assert!(is(&g, Filter::DoubleFaced, token));
     assert!(is(&g, Filter::Transformed, token));
+}
+
+/// The token that the sorcery `spell` creates, a copy of the only creature on the battlefield.
+fn token_copy(g: &mut Game, spell: &str) -> Slot {
+    resolve(g, spell);
+    (g.s.battlefield().iter().copied())
+        .find(|&slot| g.s.object(slot).is_token())
+        .expect("a token")
+}
+
+/// Casts and resolves the sorcery `spell`, which has one legal target.
+fn resolve(g: &mut Game, spell: &str) {
+    let card = g.give(g.me, spell, Zone::Hand);
+    g.pick(cast(card));
+    g.pass_both();
+}
+
+fn becomes_copy(g: &mut Game, slot: Slot, of: Slot, duration: Duration) {
+    let permanent = g.s.permanent_at(slot).expect("a permanent");
+    let (source, values) = (g.s.card_really_is(slot), g.s.copiable(of));
+    (g.s.become_copy(&g.t, source, permanent, values, duration)).expect("room for the copy");
+    g.current();
+    g.s.check_invariants(&g.t).expect("the invariants hold");
+}
+
+fn end_turn_effects(g: &mut Game) {
+    g.s.expire(Duration::EndOfTurn);
+    g.current();
+    g.s.check_invariants(&g.t).expect("the invariants hold");
+}
+
+/// The name of the face that the permanent in `slot` shows, and whether it is a transformed permanent.
+fn shows(g: &Game, slot: Slot) -> (&'static str, bool) {
+    let (card, face) = g.s.definition(slot).record(&g.t);
+    let name = g.t.def(card).face_name(face);
+    (name, is(g, Filter::Transformed, slot))
+}
+
+/// See CR 707.2, and see CR 701.27h: which face is up is no characteristic, so a copy effect leaves
+/// it alone.
+#[test]
+fn a_transformed_permanent_that_becomes_a_copy_keeps_its_back_face_up() {
+    let mut g = game();
+    let wolf = g.give(g.me, WEREWOLF.name, Zone::Battlefield);
+    let bear = g.give(g.me, BEAR.name, Zone::Battlefield);
+    turn_over(&mut g, wolf);
+    becomes_copy(&mut g, wolf, bear, Duration::EndOfTurn);
+    assert_eq!(shows(&g, wolf), ("Test Bear", true));
+    end_turn_effects(&mut g);
+    assert_eq!(shows(&g, wolf), ("Test Howler", true));
+    assert_eq!(g.s.object(wolf).face(), FaceIx::BACK);
+}
+
+#[test]
+fn a_permanent_that_becomes_a_copy_of_a_transformed_one_is_not_transformed() {
+    let mut g = game();
+    let howler = g.give(g.me, WEREWOLF.name, Zone::Battlefield);
+    let wolf = g.give(g.me, WEREWOLF.name, Zone::Battlefield);
+    let bear = g.give(g.me, BEAR.name, Zone::Battlefield);
+    turn_over(&mut g, howler);
+    for (slot, own) in [(wolf, WEREWOLF.name), (bear, BEAR.name)] {
+        becomes_copy(&mut g, slot, howler, Duration::EndOfTurn);
+        assert_eq!(shows(&g, slot), ("Test Howler", false));
+        end_turn_effects(&mut g);
+        assert_eq!(shows(&g, slot), (own, false));
+    }
+}
+
+/// The example of CR 701.27d: a double-faced card that is a copy of a single-faced one transforms,
+/// and is still the copy until the effect ends.
+#[test]
+fn a_double_faced_permanent_turns_over_under_a_single_faced_copy() {
+    let mut g = game();
+    let wolf = g.give(g.me, WEREWOLF.name, Zone::Battlefield);
+    let bear = g.give(g.me, BEAR.name, Zone::Hand);
+    becomes_copy(&mut g, wolf, bear, Duration::EndOfTurn);
+    assert_eq!(shows(&g, wolf), ("Test Bear", false));
+    resolve(&mut g, TURNER.name);
+    assert_eq!(shows(&g, wolf), ("Test Bear", true));
+    end_turn_effects(&mut g);
+    assert_eq!(shows(&g, wolf), ("Test Howler", true));
+}
+
+/// Both a plain token copy and one with an exception, which is a copy effect of its own, are
+/// double-faced tokens (see CR 707.8a), whatever they become a copy of later.
+#[test]
+fn a_double_faced_token_that_becomes_a_copy_remembers_its_own_faces() {
+    for spell in [COPIER.name, RESIZER.name] {
+        for duration in [Duration::EndOfTurn, Duration::Indefinite] {
+            let mut g = game();
+            g.give(g.me, WEREWOLF.name, Zone::Battlefield);
+            let token = token_copy(&mut g, spell);
+            let bear = g.give(g.me, BEAR.name, Zone::Battlefield);
+            turn_over(&mut g, token);
+            assert_eq!(shows(&g, token), ("Test Howler", true), "{spell}");
+            becomes_copy(&mut g, token, bear, duration);
+            assert_eq!(
+                shows(&g, token),
+                ("Test Bear", true),
+                "{spell} {duration:?}"
+            );
+            assert!(is(&g, Filter::DoubleFaced, token), "{spell} {duration:?}");
+            end_turn_effects(&mut g);
+            let name = if duration == Duration::EndOfTurn {
+                "Test Howler"
+            } else {
+                "Test Bear"
+            };
+            assert_eq!(shows(&g, token), (name, true), "{spell} {duration:?}");
+        }
+    }
+}
+
+/// A token made as a copy with an exception turns over under a later copy effect too.
+#[test]
+fn a_token_with_an_exception_turns_over_under_a_copy() {
+    let mut g = game();
+    let wolf = g.give(g.me, WEREWOLF.name, Zone::Battlefield);
+    let token = token_copy(&mut g, RESIZER.name);
+    let bear = g.give(g.me, BEAR.name, Zone::Battlefield);
+    becomes_copy(&mut g, token, bear, Duration::EndOfTurn);
+    turn_over(&mut g, token);
+    assert_eq!(shows(&g, token), ("Test Bear", true));
+    end_turn_effects(&mut g);
+    assert_eq!(shows(&g, token), ("Test Howler", true));
+    assert_eq!(g.s.power(&g.t, token), 4);
+    assert_eq!(shows(&g, wolf), (WEREWOLF.name, false));
+}
+
+/// See CR 701.27d: a single-faced token that is a copy of a double-faced permanent can't transform.
+#[test]
+fn a_single_faced_token_that_becomes_a_double_faced_copy_does_not_turn_over() {
+    let mut g = game();
+    g.give(g.me, BEAR.name, Zone::Battlefield);
+    let token = token_copy(&mut g, COPIER.name);
+    let wolf = g.give(g.me, WEREWOLF.name, Zone::Hand);
+    becomes_copy(&mut g, token, wolf, Duration::Indefinite);
+    assert!(!is(&g, Filter::DoubleFaced, token));
+    let card = g.give(g.me, TURNER.name, Zone::Hand);
+    g.pick(cast(card));
+    let d = g.current();
+    g.choose(object_index(&d, token).expect("the token is a legal target"));
+    g.pass_both();
+    assert_eq!(shows(&g, token), (WEREWOLF.name, false));
 }
 
 /// The loyalty ability of a Test Walker.
@@ -220,14 +390,8 @@ fn copy_replacement(double_faced: bool) -> (Game, Slot) {
     let values = g.s.copiable(source);
     let permanent = g.s.permanent_at(copy).unwrap();
     let card = g.s.card_really_is(copy);
-    g.s.become_copy(
-        &g.t,
-        card,
-        permanent,
-        values,
-        crate::facade::state::Duration::EndOfTurn,
-    )
-    .unwrap();
+    g.s.become_copy(&g.t, card, permanent, values, Duration::EndOfTurn)
+        .unwrap();
     g.current();
     (g, copy)
 }

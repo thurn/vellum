@@ -236,15 +236,121 @@ impl<L: Layout> State<L> {
         Ok(())
     }
 
-    /// A double-faced permanent can still turn over while a copy effect supplies its
-    /// characteristics (see [CR 701.27c](https://yawgatog.com/resources/magic-rules/#R70127c)): "Any effects that applied to that permanent
-    /// will continue to apply to it." Save the side before overwriting the visible face.
-    pub(super) fn keep_side(&mut self, t: &GameTable, slot: L::Slot) -> Result<(), Full> {
-        let object = self.object(slot);
-        if !object.flags.has(Flag::Copy) && t.def(object.card).shape.is_double_faced() {
-            self.remember(slot, Memo::FaceUnderCopy(object.face))?;
+    /// The copy effect that the token in `slot` was made with, if it is a token copy with exceptions
+    /// that has stayed what it was made as (see CR 111.3). It is part of what the token is, so
+    /// another copy effect applies over it. A token has no other copy effect without a
+    /// duration unless it remembers its own card ([`Memo::Really`]).
+    fn made_as_copy(&self, slot: L::Slot) -> Option<&ContinuousEffect<L>> {
+        let o = self.object(slot);
+        if !o.is_token() || !o.flags.has(Flag::Copy) || self.really(slot).is_some() {
+            return None;
+        }
+        (self.effects).latest_copy_of(slot, &|duration| duration == Duration::Indefinite)
+    }
+
+    /// Whether another copy effect applies over `made`, the one the token in `slot` was made with.
+    fn covers(&self, slot: L::Slot, made: &ContinuousEffect<L>) -> bool {
+        (self.effects.latest_copy(slot)).is_some_and(|e| e.duration != made.duration)
+    }
+
+    /// The card or token that represents the object in `slot`, whatever it is a copy of: a copy
+    /// effect changes an object's characteristics, not the card it is (see CR 707.2). For a
+    /// card it is [`State::card_really_is`].
+    #[cold]
+    #[inline(never)]
+    pub fn own_card(&self, slot: L::Slot) -> L::Card {
+        if let Some(Payload::Copy(values)) = self.made_as_copy(slot).map(|e| e.payload) {
+            return values.card();
+        }
+        self.really(slot).unwrap_or(self.object(slot).card)
+    }
+
+    /// The face that the card or token in `slot` has up itself: under a copy effect, not the
+    /// face it shows (see CR 701.27d).
+    #[cold]
+    #[inline(never)]
+    pub fn own_face(&self, slot: L::Slot) -> FaceIx {
+        let shown = self.object(slot).face;
+        match self.made_as_copy(slot) {
+            Some(made) if !self.covers(slot, made) => return shown,
+            _ => {}
+        }
+        self.side_under_copy(slot).unwrap_or(shown)
+    }
+
+    /// The face that a double-faced permanent has up under a copy effect that shows another, if
+    /// one does.
+    #[cold]
+    #[inline(never)]
+    pub fn side_under_copy(&self, slot: L::Slot) -> Option<FaceIx> {
+        if let Some(face) = self.face_under_copy(slot) {
+            return Some(face);
+        }
+        let made = (self.made_as_copy(slot)).filter(|made| self.covers(slot, made))?;
+        if let Payload::Copy(values) = made.payload {
+            Some(values.face_up())
+        } else {
+            None
+        }
+    }
+
+    /// Turns the card or token in `slot`, which is a copy, to its face `to`. Whether what it copies
+    /// still shows, so that the face it shows stays (see CR 701.27d).
+    #[cold]
+    #[inline(never)]
+    pub(crate) fn turn_under_copy(&mut self, t: &GameTable, slot: L::Slot, to: FaceIx) -> bool {
+        let remembered = self.memos.turn_under_copy(slot, to);
+        let Some(made) = self.made_as_copy(slot) else {
+            return remembered;
+        };
+        let covered = self.covers(slot, made);
+        for e in self.effects.entries.as_mut_slice() {
+            if e.duration == Duration::Indefinite
+                && matches!(e.affected, Affects::Object { slot: s, .. } if s == slot)
+                && let Payload::Copy(values) = &mut e.payload
+            {
+                *values = (*values).turned(t, to);
+            }
+        }
+        covered
+    }
+
+    /// Has the token in `slot` remember the card it is ([`Memo::Really`]) before a copy effect
+    /// lasting for `duration` starts on it. One made as a copy with exceptions keeps the effect it
+    /// was made with under a shorter one, which says what it is, and loses it to one with no
+    /// duration. A card remembers its own as the effect starts ([`State::take_copied_values`]).
+    pub(crate) fn keep_token(&mut self, slot: L::Slot, duration: Duration) -> Result<(), Full> {
+        let o = self.object(slot);
+        let forgets = !o.flags.has(Flag::Copy)
+            || (duration == Duration::Indefinite && self.made_as_copy(slot).is_some());
+        if o.is_token() && forgets {
+            self.remember(slot, Memo::Really(self.own_card(slot)))?;
         }
         Ok(())
+    }
+
+    /// Has the permanent in `slot` remember what it is itself before a copy effect lasting for
+    /// `duration` starts on it: a token its card ([`State::keep_token`]), and a double-faced
+    /// permanent the face it has up ([`Memo::FaceUnderCopy`]). It can still turn over while a copy
+    /// effect supplies its characteristics (see [CR 701.27c]): "Any effects that applied to that
+    /// permanent will continue to apply to it." One that is face down has its front face up once
+    /// it is turned face up (see CR 712.12a).
+    ///
+    /// [CR 701.27c]: https://yawgatog.com/resources/magic-rules/#R70127c
+    pub(super) fn keep_side(
+        &mut self,
+        t: &GameTable,
+        slot: L::Slot,
+        duration: Duration,
+    ) -> Result<(), Full> {
+        let forgets = !self.object(slot).flags.has(Flag::Copy)
+            || (duration == Duration::Indefinite && self.made_as_copy(slot).is_some());
+        if forgets && self.is_double_faced(t, slot) && self.face_under_copy(slot).is_none() {
+            let up = self.own_face(slot);
+            let up = if up.is_face_down() { FaceIx::FRONT } else { up };
+            self.remember(slot, Memo::FaceUnderCopy(up))?;
+        }
+        self.keep_token(slot, duration)
     }
 
     /// Makes `permanent` become a copy with the copiable values `values`, by an
@@ -276,7 +382,7 @@ impl<L: Layout> State<L> {
         let slot = permanent.slot();
         self.end_full_text(slot);
         let flipped = self.object(slot).flags.has(Flag::Flipped);
-        self.keep_side(t, slot)?;
+        self.keep_side(t, slot, duration)?;
         let values = self.with_own_doors(t, slot, values.with_flipped_status(t, flipped))?;
         self.set_copy(source, permanent, values, duration)
     }
@@ -297,12 +403,8 @@ impl<L: Layout> State<L> {
         debug_assert!(duration.bound_to_source());
         let slot = permanent.slot();
         self.end_full_text(slot);
-        let o = self.object(slot);
-        let flipped = o.flags.has(Flag::Flipped);
-        if o.is_token() && !o.flags.has(Flag::Copy) {
-            self.remember(slot, Memo::Really(o.card))?;
-        }
-        self.keep_side(t, slot)?;
+        let flipped = self.object(slot).flags.has(Flag::Flipped);
+        self.keep_side(t, slot, duration)?;
         let values = self.with_own_doors(t, slot, values.with_flipped_status(t, flipped))?;
         self.show_copied_face(slot, values.face_up());
         self.flags.derived_dirty = true;
@@ -310,7 +412,8 @@ impl<L: Layout> State<L> {
         self.start_bound(holder, source, copy, duration)
     }
 
-    /// Records the copy after the caller determines which face its values come from.
+    /// Records the copy after the caller determines which face its values come from, and has the
+    /// permanent remember what it is itself ([`State::keep_side`]).
     pub(crate) fn set_copy(
         &mut self,
         source: L::Card,
@@ -325,11 +428,6 @@ impl<L: Layout> State<L> {
                     && matches!(e.affected, Affects::Object { slot: s, .. } if s == slot))
             });
             debug_assert_eq!(ended.any, self.object(slot).flags.has(Flag::Copy));
-        } else {
-            let o = self.object(slot);
-            if o.is_token() && !o.flags.has(Flag::Copy) {
-                self.remember(slot, Memo::Really(o.card))?;
-            }
         }
         self.show_copied_face(slot, values.face_up());
         self.flags.derived_dirty = true;

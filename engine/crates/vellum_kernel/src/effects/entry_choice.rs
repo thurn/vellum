@@ -23,7 +23,6 @@
 use super::{Affects, Continuous, ContinuousEffect, Kinds, Payload};
 use crate::fixed::Full;
 use crate::layout::Layout;
-use crate::memos::Memo;
 use crate::object::Flag;
 use crate::query::Copiable;
 use crate::reference::Permanent;
@@ -154,14 +153,8 @@ impl<L: Layout> State<L> {
     /// unless another began after the attachment got its timestamp.
     fn start_entry_copy(&mut self, t: &GameTable, copy: &EntryCopy<L>) -> Result<(), Full> {
         let slot = copy.host.slot();
-        let o = self.object(slot);
-        let flipped = o.flags.has(Flag::Flipped);
-        // A card remembers what it is as the effect starts. A token must too, since it outlasts
-        // this effect, as it does no other copy effect of its own.
-        if o.is_token() && !o.flags.has(Flag::Copy) {
-            self.remember(slot, Memo::Really(o.card))?;
-        }
-        self.keep_side(t, slot)?;
+        let flipped = self.object(slot).flags.has(Flag::Flipped);
+        self.keep_side(t, slot, Duration::WhileStaticApplies)?;
         let values = copy.values.with_flipped_status(t, flipped);
         let values = self.with_own_doors(t, slot, values)?;
         let effect = Continuous::Copy(copy.host.into(), values);

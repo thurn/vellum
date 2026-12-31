@@ -83,6 +83,7 @@ impl<L: Layout> State<L> {
             self.remember(onto.slot(), Memo::FaceDownUnder(knew))?;
         }
         let up = values.face_up();
+        self.keep_token(onto.slot(), crate::store::Duration::Indefinite)?;
         self.set_copy(definition, onto, values, crate::store::Duration::Indefinite)?;
         if top {
             let original = self.object_mut(onto.slot());

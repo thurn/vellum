@@ -21,7 +21,6 @@ use crate::event::{Event, Recipient};
 use crate::fixed::Full;
 use crate::ids::{Seat, SlotId};
 use crate::layout::{Layout, Number, Queue};
-use crate::memos::Memo;
 use crate::object::{Attachment, AttackTarget, CombatRole, Flag, ObjectFlags, ObjectRef, SlotSet};
 use crate::players::seated_entries;
 use crate::query::Copiable;
@@ -359,7 +358,7 @@ impl<L: Layout> State<L> {
     pub fn transform_permanent(&mut self, t: &GameTable, permanent: Permanent<L>, face: FaceIx) {
         let timestamp = self.take_timestamp();
         let slot = permanent.slot();
-        if !self.object(slot).flags.has(Flag::Copy) || !self.memos.turn_under_copy(slot, face) {
+        if !self.object(slot).flags.has(Flag::Copy) || !self.turn_under_copy(t, slot, face) {
             self.object_mut(slot).face = face;
         }
         self.object_mut(slot).timestamp = timestamp;
@@ -590,9 +589,7 @@ impl<L: Layout> State<L> {
     /// card is then the card it really is again ([`crate::Memo::Really`]). Its source is the
     /// card it really is, whose ability made it a copy. [`Full`] if the stores had no room.
     ///
-    /// With a duration that ends while it stays ("until end of turn"), a token first remembers
-    /// what it is, as [`State::become_copy`] has it do, since only a card that is a copy always
-    /// does.
+    /// A token first remembers what it is, as [`State::become_copy`] has it do.
     ///
     /// [CR 707.5]: https://yawgatog.com/resources/magic-rules/#R7075
     #[cold]
@@ -604,11 +601,8 @@ impl<L: Layout> State<L> {
         duration: Duration,
     ) -> Result<(), Full> {
         let slot = permanent.slot();
-        let o = self.object(slot);
-        let card = o.card;
-        if duration != Duration::Indefinite && o.is_token() && !o.flags.has(Flag::Copy) {
-            self.remember(slot, Memo::Really(card))?;
-        }
+        let card = self.object(slot).card;
+        self.keep_token(slot, duration)?;
         let source = self.card_behind(slot).unwrap_or(card);
         let copy = Continuous::Copy(permanent.into(), values);
         self.start_effect(source, copy, duration)

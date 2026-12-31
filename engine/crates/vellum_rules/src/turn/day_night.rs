@@ -188,9 +188,7 @@ fn bound<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> (bool, bool) 
 /// nightbound in the day. The face is the card's own, which under a copy effect is not the face it
 /// shows: a back face that copies a daybound creature does not transform as it becomes night.
 fn mismatches<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot, now: DayNight) -> bool {
-    let face = s
-        .face_under_copy(slot)
-        .unwrap_or_else(|| s.object(slot).face());
+    let face = s.own_face(slot);
     let (day, night) = bound(s, t, slot);
     (now == DayNight::Night && day && face == FaceIx::FRONT)
         || (now == DayNight::Day && night && face == FaceIx::BACK)

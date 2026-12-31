@@ -7,22 +7,15 @@
 use vellum_card::FaceIx;
 use vellum_card::definition::Shape;
 
-use crate::effects::Payload;
 use crate::layout::Layout;
 use crate::state::State;
 use crate::table::GameTable;
 
 impl<L: Layout> State<L> {
     /// The shape of the card or token that represents the object in `slot`, whatever it is a copy
-    /// of: a copy effect changes an object's characteristics, not the card it is.
+    /// of ([`State::own_card`]).
     fn shape_of_its_own(&self, t: &GameTable, slot: L::Slot) -> Shape {
-        let object = self.object(slot);
-        let card = if object.is_token() {
-            self.really(slot).unwrap_or(object.card)
-        } else {
-            self.card_really_is(slot)
-        };
-        t.def(card).shape
+        t.def(self.own_card(slot)).shape
     }
 
     /// Whether the object in `slot` is represented by a double-faced card or token ([CR 712.1]): "A
@@ -43,8 +36,8 @@ impl<L: Layout> State<L> {
     /// merged permanent, is never considered a transformed permanent". A modal double-faced
     /// permanent is none either, by the rulings of the cards that ask.
     ///
-    /// A permanent that became a copy records the copied face as the one that is up, so it has
-    /// transformed only if another face is up since.
+    /// A permanent that is a copy shows the face it copied, and it is transformed if its own back
+    /// face is up ([`State::own_face`]).
     ///
     /// [CR 701.27h]: https://yawgatog.com/resources/magic-rules/#R70127h
     #[cold]
@@ -54,13 +47,8 @@ impl<L: Layout> State<L> {
         if !object.on_battlefield() || self.shape_of_its_own(t, slot) != Shape::Transforming {
             return false;
         }
-        let front = match self.effects.latest_copy(slot).map(|e| e.payload) {
-            Some(Payload::Copy(values)) if self.really(slot).is_some() => values.face_up(),
-            _ => FaceIx::FRONT,
-        };
-        let face = object.face();
-        !face.is_face_down()
-            && face != front
-            && self.copiable(slot).merged_faces(t).next().is_none()
+        !object.face().is_face_down()
+            && self.own_face(slot) == FaceIx::BACK
+            && self.pile(slot).next().is_none()
     }
 }

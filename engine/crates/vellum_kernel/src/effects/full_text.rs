@@ -27,7 +27,6 @@ use super::{Affects, Continuous, ContinuousEffect, Kinds, Payload};
 use crate::copiable::additions::Addition;
 use crate::fixed::Full;
 use crate::layout::Layout;
-use crate::memos::Memo;
 use crate::object::Flag;
 use crate::query::Copiable;
 use crate::reference::Permanent;
@@ -193,12 +192,7 @@ impl<L: Layout> State<L> {
         let source = self.card_really_is(slot);
         let o = self.object(slot);
         let (flipped, timestamp) = (o.flags.has(Flag::Flipped), o.timestamp);
-        // A card remembers what it is as the effect starts. A token must too, since it outlasts
-        // this effect.
-        if o.is_token() && !o.flags.has(Flag::Copy) {
-            self.remember(slot, Memo::Really(o.card))?;
-        }
-        self.keep_side(t, slot)?;
+        self.keep_side(t, slot, Duration::WhileFullText)?;
         let values = text.text.with_flipped_status(t, flipped);
         let effect = Continuous::Copy(text.on.into(), values);
         self.push_effect(source, effect, Duration::WhileFullText, timestamp)?;
