@@ -116,7 +116,12 @@ fn a_return_to_the_previous_inputs_restores_their_programs() {
 #[test]
 fn a_return_to_earlier_inputs_puts_their_programs_in_the_output_directory() {
     let f = fixture("programs-installed", false);
-    let live = || fs::read_to_string(f.dir.join(format!("{TOOL}{}", std::env::consts::EXE_SUFFIX)));
+    let live = || {
+        fs::read_to_string(
+            f.dir
+                .join(format!("{TOOL}{}", std::env::consts::EXE_SUFFIX)),
+        )
+    };
     for (version, text) in [('2', "x"), ('3', "y")] {
         write_tool(&f.dir, text);
         f.git.set_object("a", oid(version));
@@ -424,7 +429,10 @@ fn a_test_build_that_replaces_a_program_ends_its_hold() {
         f.git.set_object("b", oid('2'));
         // Either the old inputs are not held, or their program is back in place.
         let held = f.manager.current(&tree(), "programs", &[]);
-        let live = fs::read_to_string(f.dir.join(format!("{TOOL}{}", std::env::consts::EXE_SUFFIX)));
+        let live = fs::read_to_string(
+            f.dir
+                .join(format!("{TOOL}{}", std::env::consts::EXE_SUFFIX)),
+        );
         assert_eq!(held, live.unwrap() == "x", "failing tests: {fail}");
     }
 }
