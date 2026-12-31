@@ -4747,5 +4747,29 @@
       "player chooses which half of a split card they are casting before ",
       "putting it onto the stack.\""
     ]
+  },
+  {
+    "oracle": "forge",
+    "card": "Barrowgoyf",
+    "scenario": [
+      "Barrowgoyf offers nothing when its damage trigger mills no creature ",
+      "card"
+    ],
+    "kind": "unproven",
+    "reason": [
+      "Forge leaves the graveyard empty where the scenario takes Barrowgoyf's ",
+      "optional mill; the cause in Forge is not traced."
+    ],
+    "cr": [
+      "CR 603.5 (https://yawgatog.com/resources/magic-rules/#R6035): \"Some ",
+      "triggered abilities' effects are optional (they contain 'may,' as in ",
+      "'At the beginning of your upkeep, you may draw a card'). These ",
+      "abilities go on the stack when they trigger, regardless of whether ",
+      "their controller intends to exercise the ability's option or not. The ",
+      "choice is made when the ability resolves. Likewise, triggered ",
+      "abilities that have an effect 'unless' something is true or a player ",
+      "chooses to do something will go on the stack normally; the 'unless' ",
+      "part of the ability is dealt with when the ability resolves.\""
+    ]
   }
 ]
