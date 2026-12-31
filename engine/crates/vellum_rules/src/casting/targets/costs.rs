@@ -506,6 +506,10 @@ impl<'a, L: Layout> RaiseCheck<'a, L> {
     /// a choice of costs still to be made.
     fn covers(&self, raise: Raise) -> Result<bool, Full> {
         let (s, t, entry) = (self.s, self.t, self.entry);
+        // More life than a casting can count ([`Raise::life`]): refused, never underpaid.
+        if raise.life == u8::MAX {
+            return Ok(false);
+        }
         let mut c = Casting {
             target_life: raise.life,
             ..self.c

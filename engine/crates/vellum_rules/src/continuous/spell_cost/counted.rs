@@ -112,6 +112,7 @@ pub(super) fn count_of<L: Layout>(
         | SpellCost::PerExtraTarget(_)
         | SpellCost::PartPerSymbol(..)
         | SpellCost::Life(_)
+        | SpellCost::LifePerTarget(_)
         | SpellCost::LessPerTarget(_)
         | SpellCost::LessPerCreatureTarget(_)
         | SpellCost::MorePerTarget(_)

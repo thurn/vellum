@@ -81,6 +81,12 @@ was not found and fixed in the same session. Newest first.
   with four Plains alike. No type stops an instruction that collects a set over
   several choices from offering its members again.
 
+- A spell that costs life for each target was priced for one target however many
+  were chosen: the price of a number of targets multiplied only its mana. Caught
+  before the first such card landed. `Raise::times` now multiplies both. Guard:
+  `a_spell_is_cast_at_no_more_targets_than_its_life_pays_for` in
+  `vellum_rules_tests`.
+
 - In a game where a replacement effect may ask a player something as a card is
   drawn or moves (one with a commander or a dredge card), an effect "until your
   next upkeep", "until your next end step" or "until its controller's next untap

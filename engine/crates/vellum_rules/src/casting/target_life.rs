@@ -1,4 +1,5 @@
-//! The life a spell's targets add to its cost ([`vellum_card::SpellCost::Life`]), as "Spells your
+//! The life a spell's targets add to its cost ([`vellum_card::SpellCost::Life`],
+//! [`vellum_card::SpellCost::LifePerTarget`]), as "Spells your
 //! opponents cast that target this creature cost an additional 3 life to cast." says, beside all
 //! the other life casting it takes (see [CR 119.4]): "If a cost or effect allows a player to pay
 //! an amount of life greater than 0, the player may do so only if their life total is greater
@@ -18,6 +19,7 @@ use crate::card::{Castings, Face};
 use crate::game::life;
 use crate::ids::Seat;
 use crate::layout::{Layout, Number as _};
+use crate::profile::Payment;
 use crate::state::{Casting, StackEntry, State};
 use crate::table::GameTable;
 
@@ -57,7 +59,13 @@ fn covers_all<L: Layout>(
         .life_for()
         .map_or(0, |(_, symbols)| 2 * u64::from(symbols));
     let owed = owed::beside(s, t, entry, c) + of_a_color + u64::from(more);
-    pays(s, t, c.player, owed)
+    pays(s, t, c.player, owed + spare(s))
+}
+
+/// The life that targets may not take: under [`Payment::Greedy`] no targets are chosen that only
+/// the last life pays for.
+fn spare<L: Layout>(s: &State<L>) -> u64 {
+    u64::from(s.profile().payment == Payment::Greedy)
 }
 
 /// Whether `player` has the life to cast `face` of the card in `slot`, still where it is cast
@@ -76,6 +84,7 @@ pub(super) fn castable<L: Layout>(
     life: u8,
     paid: u16,
 ) -> bool {
-    let owed = owed::beside_cast(s, t, player, slot, face, costs, life) + u64::from(paid);
+    let kept = if life > 0 { spare(s) } else { 0 };
+    let owed = owed::beside_cast(s, t, player, slot, face, costs, life) + u64::from(paid) + kept;
     pays(s, t, player, owed)
 }

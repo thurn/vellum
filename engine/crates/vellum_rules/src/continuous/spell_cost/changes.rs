@@ -182,7 +182,10 @@ impl CostChanges {
             // changes (`casting::strive`), so it counts 0 here.
             // Life is no part of the mana ([`super::Raise::life`]).
             // Nor are the permanents of a part added for each symbol (`casting::added_part`).
-            SpellCost::PerExtraTarget(_) | SpellCost::Life(_) | SpellCost::PartPerSymbol(..) => {}
+            SpellCost::PerExtraTarget(_)
+            | SpellCost::Life(_)
+            | SpellCost::LifePerTarget(_)
+            | SpellCost::PartPerSymbol(..) => {}
             // `by` is the number of targets (or creature targets).
             SpellCost::LessPerTarget(n) | SpellCost::LessPerCreatureTarget(n) => {
                 self.less += u64::from(n) * u64::from(by);

@@ -246,6 +246,18 @@ pub enum SpellCost {
     ///
     /// [CR 118.8]: https://yawgatog.com/resources/magic-rules/#R1188
     PartPerSymbol(&'static CostPart, ManaColor),
+    /// "This spell costs that much life more to cast for each target": N life, as part of the
+    /// total cost, for each different target of the spell that says it ([CR 601.2f]): "The total
+    /// cost is the mana cost or alternative cost (as determined in rule 601.2b), plus all
+    /// additional costs and cost increases, and minus all cost reductions." It is said only by a
+    /// spell's own static ability, which works on the stack: Phyrexian Purge's. Only targets whose
+    /// life the caster has can be chosen ([CR 119.4]): "If a cost or effect allows a player to
+    /// pay an amount of life greater than 0, the player may do so only if their life total is
+    /// greater than or equal to the amount of the payment."
+    ///
+    /// [CR 119.4]: https://yawgatog.com/resources/magic-rules/#R1194
+    /// [CR 601.2f]: https://yawgatog.com/resources/magic-rules/#R6012f
+    LifePerTarget(u8),
 }
 
 impl SpellCost {
@@ -265,6 +277,7 @@ impl SpellCost {
             SpellCost::LessPerTarget(_)
                 | SpellCost::LessPerCreatureTarget(_)
                 | SpellCost::MorePerTarget(_)
+                | SpellCost::LifePerTarget(_)
         )
     }
 
@@ -320,6 +333,7 @@ impl SpellCost {
             | SpellCost::AtLeast(_)
             | SpellCost::PerExtraTarget(_)
             | SpellCost::Life(_)
+            | SpellCost::LifePerTarget(_)
             | SpellCost::LessPerTarget(_)
             | SpellCost::LessPerCreatureTarget(_)
             | SpellCost::MorePerTarget(_)
@@ -379,6 +393,9 @@ pub(super) fn cost_words(spells: &str, change: SpellCost) -> String {
         SpellCost::AtLeast(n) => format!("paying at least {n} for {spells}"),
         SpellCost::PerExtraTarget(_) => format!("paying more for {spells} for each extra target"),
         SpellCost::Life(n) => format!("paying {n} more life for {spells}"),
+        SpellCost::LifePerTarget(n) => {
+            format!("paying {n} more life for {spells} for each target")
+        }
         SpellCost::LessPerTarget(n) => format!("paying {n} less for {spells} for each target"),
         SpellCost::LessPerCreatureTarget(n) => {
             format!("paying {n} less for {spells} for each creature it targets")
