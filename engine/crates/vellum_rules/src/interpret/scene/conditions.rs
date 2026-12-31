@@ -158,6 +158,18 @@ impl<L: Layout> Scene<'_, L> {
                     .and_then(|object| self.s.last_known(object))
                     .is_some_and(vellum_kernel::state::LastKnown::was_cast)
             }
+            // "If you cast it from your hand", of a creature of yours that has left before the
+            // ability resolves (see CR 603.4).
+            Condition::CastFrom(Objects::TriggeredOn, zone)
+                if self.objects(Objects::TriggeredOn).is_empty() =>
+            {
+                self.departed_triggered_on_cast_from(zone)
+            }
+            Condition::Is(Objects::TriggeredOn, Filter::Owned(players))
+                if self.objects(Objects::TriggeredOn).is_empty() =>
+            {
+                self.departed_triggered_on_owned_by(players)
+            }
             Condition::Cast(names) => {
                 let objects = self.objects(names);
                 !objects.is_empty() && objects.all(|slot| self.was_cast(slot))

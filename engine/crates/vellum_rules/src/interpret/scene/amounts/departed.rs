@@ -2,11 +2,11 @@
 //! triggered abilities (see the rules on the individual queries).
 //! Implements: none. Reads the snapshots kept for resolving abilities.
 
-use vellum_card::{Amount, Colors, Filter, Objects, Stat};
+use vellum_card::{Amount, Colors, Filter, Objects, Players, Stat};
 use vellum_kernel::Number as _;
 use vellum_kernel::chosen::ChosenValue;
 use vellum_kernel::last_known::asks_of_attackers;
-use vellum_kernel::state::Zone;
+use vellum_kernel::state::{LastKnown, Zone};
 
 use super::{Layout, Scene, color_count, known_mana_value};
 use crate::departed::departed_matches_x;
@@ -308,6 +308,32 @@ impl<L: Layout> Scene<'_, L> {
             Some(counters) => counters.get(kind).to_i64(),
             None => self.departed_this(|row| row.counters.get(kind).to_i64()),
         }
+    }
+
+    /// Whether the permanent the ability triggered on, which has left since, was cast from
+    /// `zone`. See CR 608.2h: "if it's no longer in that zone ... the effect uses the object's
+    /// last known information."
+    #[cold]
+    #[inline(never)]
+    pub(crate) fn departed_triggered_on_cast_from(&self, zone: Zone) -> bool {
+        self.departed_triggered_on_row()
+            .is_some_and(|row| row.was_cast_from(zone))
+    }
+
+    /// Whether `players` own the card of the permanent the ability triggered on, which has left
+    /// since. See CR 108.3: "The owner of a card in the game is the player who started the game
+    /// with it in their deck." Moving it does not change that.
+    #[cold]
+    #[inline(never)]
+    pub(crate) fn departed_triggered_on_owned_by(&self, players: &Players) -> bool {
+        (self.subject.info.object)
+            .and_then(|object| {
+                // A token that ceased to exist has left its slot (see CR 704.5d).
+                (self.s.last_known(object))
+                    .and_then(LastKnown::token_owner)
+                    .or_else(|| self.s.object(object.slot).owner())
+            })
+            .is_some_and(|owner| crate::filter::is_for(players, owner, self.you()))
     }
 
     /// The last known information of the object the ability triggered on, once it has left its
