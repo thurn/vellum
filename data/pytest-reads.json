@@ -93,7 +93,12 @@
       "tools/src/vellum_tools/count_relative.py"
     ],
     "tools/tests/test_bug_history_merge.py": [
-      ".gitattributes"
+      ".gitattributes",
+      "tools/src/vellum_tools/__init__.py",
+      "tools/src/vellum_tools/bug_history_merge.py",
+      "tools/src/vellum_tools/efficiency_merge.py",
+      "tools/src/vellum_tools/merge_drivers.py",
+      "tools/src/vellum_tools/oracle_lists.py"
     ],
     "tools/tests/test_bugs.py": [
       "tools/src/vellum_tools/bug_receiver.py",
