@@ -613,3 +613,38 @@ fn a_piles_viewer_closes_as_the_choice_of_a_cards_ways_opens() {
     assert!(page.try_find("list \"cards\"").is_err());
     page.find("text \"Choose One\"");
 }
+
+#[test]
+fn a_tapped_source_and_what_it_holds_are_outlined_together() {
+    let mut view = sample();
+    let held = view.card(ZoneName::Battlefield, Side::YOU, "Wetland Sambar");
+    held.types = vec![CardType::Creature];
+    let held = held.slot;
+    let source = view.card(ZoneName::Battlefield, Side::YOU, "Rubinia Soulsinger");
+    source.types = vec![CardType::Creature];
+    source.tapped = true;
+    source.holds = vec![held];
+    let mut page = page(&[view]);
+    let tied = |frame: &Frame| {
+        frame
+            .rings
+            .iter()
+            .filter(|ring| ring.name == "tied")
+            .count()
+    };
+    assert_eq!(
+        tied(page.frame()),
+        0,
+        "nothing marks a held permanent at rest"
+    );
+
+    for card in ["card \"Rubinia Soulsinger\"", "card \"Wetland Sambar\""] {
+        page.hover(card);
+        page.step(ms(500));
+        let frame = page.frame();
+        let mut lit = hovered(frame);
+        lit.sort();
+        assert_eq!(lit, ["Rubinia Soulsinger", "Wetland Sambar"], "{card}");
+        assert_eq!(tied(frame), 1, "pointing at {card} outlines the other");
+    }
+}

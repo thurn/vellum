@@ -180,6 +180,7 @@ impl ObjectView {
             skips_next_untap: false,
             renowned: false,
             paired_with: None,
+            holds: Vec::new(),
             hidden_pick: false,
             private: false,
             revealed_top: false,

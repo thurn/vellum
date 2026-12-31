@@ -6436,7 +6436,7 @@
     {
       "kind": "not-seen",
       "name": "Source-bound untap and control effects",
-      "rule": "A permanent kept tapped or controlled by another permanent’s effect for as long as that source stays in place has no extra mark. The source explains the effect. When it ends, a creature that changes controllers moves back to its controller’s side."
+      "rule": "A permanent kept tapped or controlled by another permanent’s effect for as long as that source stays in place has no extra mark. The source explains the effect. Pointing at a tapped source outlines each permanent it holds while it stays tapped, and pointing at a held permanent outlines its source; a controller’s or keyboard’s focus and a press on a phone do the same. When it ends, a creature that changes controllers moves back to its controller’s side."
     },
     {
       "kind": "not-seen",
