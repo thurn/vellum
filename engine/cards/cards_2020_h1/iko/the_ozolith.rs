@@ -50,10 +50,6 @@ pub mod scenarios {
             )
             .at(1, P0, TurnStep::PrecombatMain)
             .actions(&[
-                Action::pass(P0),
-                Action::pass(P1),
-                Action::pass(P0),
-                Action::pass(P1),
                 Action::answer(P0, DecisionKind::YesNo, Pick::Yes),
                 Action::assert(Assertion::Counters {
                     player: P0,
