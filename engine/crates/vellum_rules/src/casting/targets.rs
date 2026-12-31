@@ -19,6 +19,7 @@ use crate::state::{
 };
 use crate::table::{Capability, GameTable};
 use vellum_card::OpponentsChoice;
+use vellum_kernel::Number as _;
 
 pub(super) mod aimed;
 mod amounts;
@@ -126,6 +127,10 @@ pub(crate) struct Itself<L: Layout = Small> {
     /// chooses it, as a filter reads it ([`chosen_type`]). 0 for none: a spell on the stack
     /// remembers its own.
     chosen: u16,
+    /// The X tried for a spell that has not announced it yet, which its mana value counts (see CR
+    /// 202.3e), or the X of one that is resolving, whose entry the stack no longer holds. None for
+    /// one whose entry is read: its X is 0 until it is announced.
+    x: Option<L::Count>,
 }
 
 /// What chooses or checks targets, as a rule about spells and activated abilities tells them apart
@@ -170,6 +175,7 @@ impl<L: Layout> Default for Itself<L> {
             increased: false,
             flash_target: false,
             chosen: 0,
+            x: None,
         }
     }
 }
@@ -198,6 +204,16 @@ impl<L: Layout> Itself<L> {
     pub(super) fn for_flash(self, needed: bool) -> Self {
         Self {
             flash_target: needed,
+            ..self
+        }
+    }
+
+    /// The same with `x` tried as the X of a spell that has not announced it. One larger than a
+    /// `Small` state holds reads as the largest it does, and can't be announced there.
+    pub(super) fn announcing(self, x: u64) -> Self {
+        let largest = || L::Count::try_from_u64(u8::MAX.into());
+        Self {
+            x: L::Count::try_from_u64(x).or_else(largest),
             ..self
         }
     }
@@ -249,6 +265,7 @@ impl<L: Layout> Itself<L> {
             increased: false,
             flash_target: false,
             chosen: 0,
+            x: (spell.is_some() && !on_stack).then_some(entry.x),
         }
     }
 

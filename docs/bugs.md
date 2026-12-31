@@ -230,6 +230,17 @@ was not found and fixed in the same session. Newest first.
   `every_face_and_every_set_of_costs_comes_back_unchanged` packs every such
   pair, and the scenarios "Falco Spara's counter ..." play them.
 
+- **Blaze could not be cast at a lone Haktos the Unscarred.** Haktos had chosen
+  3 and its caster could pay for X = 2, which gives Blaze mana value 3, but the
+  check for a legal target read the spell's mana value with X = 0 (see CR
+  202.3e). A modal spell with X had no mode to choose, and a spell whose targets
+  X limits offered values of X that left it no target. As such a spell resolved,
+  its stack entry was gone, so its target became illegal and its damage was
+  prevented, again for X = 0. Protection now reads the X being tried or the X of
+  the resolving spell (`Itself::announcing`, `spell_x`). Guard: the tests
+  `an_x_spell_is_offered_for_an_x_that_the_protection_allows` and
+  `an_x_spell_is_not_offered_where_no_payable_x_gives_it_a_target`.
+
 - **Erg Raiders dealt damage after leaving the turn it arrived.** Returned to
   its owner's hand in response to its end step ability, it still dealt 2 damage
   to its controller, though it had come under their control that turn (see CR

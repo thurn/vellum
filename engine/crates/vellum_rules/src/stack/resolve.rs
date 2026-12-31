@@ -45,6 +45,7 @@ pub(crate) mod immediate;
 mod legality;
 pub(crate) mod restarted;
 mod sole_target;
+mod spell_x;
 
 pub(super) use finish::{enter_battlefield, finish_spell, mutating};
 pub(super) use legality::condition_fails;
@@ -178,6 +179,7 @@ fn resolve_top<L: Layout>(
         && !ability.is_some_and(Ability::asks)
         // Each of the batch has targets of its own, which such a shield reads one at a time.
         && !t.can(Capability::ShieldsReadTargets)
+        && !spell_x::matters(t, entry)
         && record.is_empty()
     {
         let (spell, controller) = (entry.spell(), entry.controller());
@@ -599,6 +601,9 @@ fn body<L: Layout>(
         }
         if t.can(Capability::ReadsSoleTargets) && face.is_instant_or_sorcery() {
             sole_target::remember(s, &entry)?;
+        }
+        if spell_x::matters(t, &entry) && face.is_instant_or_sorcery() {
+            spell_x::remember(s, &entry)?;
         }
         if t.can(Capability::ReadsResolvingTargets) {
             sole_target::remember_each(s, &entry)?;

@@ -2,9 +2,9 @@
 //!
 //! Implements: none. Protection is in `crate::replacement::protection`.
 
-use vellum_card::AbilityKind;
+use vellum_card::{AbilityKind, ModePicks};
 
-use super::{Itself, targetable, top};
+use super::{Itself, specs_fillable, targetable, top};
 use crate::decision::{OPTIONS, Opt};
 use crate::fixed::Full;
 use crate::ids::Seat;
@@ -14,7 +14,7 @@ use crate::table::GameTable;
 use vellum_kernel::{Number as _, UnsignedNumber as _};
 
 /// `found`, the values of X that `player` can pay for the spell `entry`, without those that leave
-/// it no legal target ([`targets_beside_protection`]). The legal values may have gaps: a creature
+/// it, or the modes `picks` of a modal one, no legal target ([`targets_beside_protection`]). The legal values may have gaps: a creature
 /// with protection from odd mana values can be the target of every second one. Where `found`
 /// leaves out some values and its greatest is taken out, the greatest legal one below is offered
 /// in its place.
@@ -25,9 +25,10 @@ pub(super) fn without_protected<L: Layout>(
     t: &GameTable,
     player: Seat,
     entry: &StackEntry<L>,
+    picks: ModePicks,
     found: L::Queue<Opt<L>, OPTIONS>,
 ) -> Result<L::Queue<Opt<L>, OPTIONS>, Full> {
-    let legal = |x| targets_beside_protection(s, t, player, entry, x);
+    let legal = |x| targets_beside_protection(s, t, player, entry, picks, x);
     let values: Vec<u64> = (found.iter())
         .filter_map(|option| {
             if let Opt::Number(x) = option {
@@ -74,6 +75,7 @@ fn targets_beside_protection<L: Layout>(
     t: &GameTable,
     player: Seat,
     entry: &StackEntry<L>,
+    picks: ModePicks,
     x: u64,
 ) -> bool {
     let (StackItem::Spell { card, face, .. }, Some(count)) =
@@ -86,5 +88,9 @@ fn targets_beside_protection<L: Layout>(
     let itself = Itself::top(top(&probe));
     (t.def(card).face(face).abilities.iter())
         .filter(|ability| ability.kind() == AbilityKind::Spell)
-        .all(|ability| targetable(&probe, t, Some(ability), player, itself, x, None))
+        .all(|ability| match ability.modes() {
+            Some(modal) => (modal.chosen(picks))
+                .all(|mode| specs_fillable(&probe, t, mode.targets, player, itself, x, None)),
+            None => targetable(&probe, t, Some(ability), player, itself, x, None),
+        })
 }

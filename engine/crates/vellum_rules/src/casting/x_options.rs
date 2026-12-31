@@ -32,7 +32,9 @@ use super::costs::{
 use super::graveyard;
 use super::parts;
 use super::steps::top;
-use super::targets::{Itself, aimed, costs as target_costs, targetable, x::XTargets};
+use super::targets::{
+    Itself, aimed, costs as target_costs, specs_fillable, targetable, x::XTargets,
+};
 
 /// Upper bound for X search in `Large`, matching `Large::ManaSupply`'s `i64::MAX` cap.
 const MAX_X_CAP: u64 = i64::MAX as u64;
@@ -126,7 +128,8 @@ pub(super) fn x_options_with<L: Layout>(
         (Some((face, _, _)), Some(object))
             if t.can(Capability::FlashConditions) && !c.resolving() =>
         {
-            super::timing::flash_x_max(s, t, c.player, object.slot, face)
+            // The spell itself is on the stack by now (see CR 601.2a).
+            super::timing::flash_x_max(s, t, c.player, object.slot, face, 1)
         }
         _ => None,
     };
@@ -272,7 +275,7 @@ pub(super) fn x_options_with<L: Layout>(
     };
     let beside_protection = |found| {
         if s.may_protect() && t.can(Capability::ClassProtection) {
-            protected::without_protected(s, t, c.player, entry, found)
+            protected::without_protected(s, t, c.player, entry, picks, found)
         } else {
             Ok(found)
         }

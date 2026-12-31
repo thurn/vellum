@@ -346,7 +346,8 @@ fn flash_if_holds<L: Layout>(
 /// `face`, where only "you may cast this spell as though it had flash if X is 3 or less" lets
 /// it be cast now ([CR 601.3b](https://yawgatog.com/resources/magic-rules/#R6013b)): "that
 /// player may consider any choices to be made during that spell’s proposal that may cause that
-/// spell’s qualities to change." `None` where any X will do, as during the caster's own main
+/// spell’s qualities to change." `itself` is how many objects of the stack are that spell's own: 1,
+/// or 0 before it is cast. `None` where any X will do, as during the caster's own main
 /// phase with nothing else on the stack.
 #[cold]
 #[inline(never)]
@@ -356,14 +357,14 @@ pub(super) fn flash_x_max<L: Layout>(
     player: Seat,
     slot: L::Slot,
     face: &Face,
+    itself: usize,
 ) -> Option<u8> {
     let Some(&Condition::Compare(Amount::X, Comparison::AtMost, Amount::Fixed(max))) =
         face.flash_if
     else {
         return None;
     };
-    // The spell itself is on the stack by now (see CR 601.2a).
-    (!in_time_without_its_condition(s, t, player, slot, face, 1)).then_some(max)
+    (!in_time_without_its_condition(s, t, player, slot, face, itself)).then_some(max)
 }
 
 /// Whether only "you may cast this spell as though it had flash if it targets a permanent you

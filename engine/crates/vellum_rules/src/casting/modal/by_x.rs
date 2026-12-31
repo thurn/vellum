@@ -1,6 +1,6 @@
 //! The modes of a spell whose X decides whether their targets can be chosen, as "Destroy X target
 //! artifacts" and "exile target creature with mana value X or less" do. They are chosen before X
-//! ([CR 601.2b]), so a mode is offered where some X leaves it targets and a cost that can be paid:
+//! ([CR 601.2b]), as are those of a spell that a permanent has protection from with some X only, so a mode is offered where some X leaves it targets and a cost that can be paid:
 //! "If the spell is modal, the player announces the mode choice (see rule 700.2)."
 //!
 //! Implements: none. Finds the modes its parent offers.
@@ -10,7 +10,10 @@
 use vellum_card::{Castings, Face, Modal, ModePicks};
 
 use crate::casting::costs::announces_x;
-use crate::casting::targets::{Itself, x::least_is_cheapest};
+use crate::casting::targets::{
+    Itself,
+    x::{least_is_cheapest, reads_x},
+};
 use crate::casting::x_options::x_options_with;
 use crate::fixed::Full;
 use crate::ids::Seat;
@@ -34,10 +37,12 @@ pub(super) fn offered<L: Layout>(
     picks: ModePicks,
     bounds: (u8, u8),
 ) -> Result<Option<u8>, Full> {
-    if !t.can(Capability::XTargets) || !modal.filled_by_x() || !announces_x(t, entry, c.free()) {
+    let filled = t.can(Capability::XTargets) && modal.filled_by_x();
+    let protected = reads_x(s, t, &Itself::top(entry));
+    if !(filled || protected) || !announces_x(t, entry, c.free()) {
         return Ok(None);
     }
-    offered_before_x(s, t, c, modal, picks, bounds).map(Some)
+    offered_before_x(s, t, c, modal, picks, bounds, protected).map(Some)
 }
 
 #[cold]
@@ -49,13 +54,15 @@ fn offered_before_x<L: Layout>(
     modal: &Modal,
     picks: ModePicks,
     bounds: (u8, u8),
+    protected: bool,
 ) -> Result<u8, Full> {
     let itself = Itself::top(super::top(s));
     let legal = modes_with(s, t, modal, c.player, itself, 0, None, true);
     let least_is_cheapest = least_is_cheapest(t);
     payable_modes(modal, picks, legal, bounds, |picks| {
         // The spell began to be cast because its least X can be paid for.
-        Ok(least_is_cheapest && !modal.picks_filled_by_x(picks) || some_x(s, t, c, picks)?)
+        let least_will_do = least_is_cheapest && !protected && !modal.picks_filled_by_x(picks);
+        Ok(least_will_do || some_x(s, t, c, picks)?)
     })
 }
 

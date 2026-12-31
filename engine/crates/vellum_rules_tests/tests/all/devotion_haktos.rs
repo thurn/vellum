@@ -2,23 +2,24 @@
 //! + `Filter::ChosenNumberIs` protection (Haktos the Unscarred).
 
 use vellum_card::effect::build::{modify, target};
+use vellum_card::filter::stat::{mana_value_at_most_x, mana_value_odd};
 use vellum_card::mana::mana;
 use vellum_card::prelude::not_creature_below_devotion;
 use vellum_card::{
     Ability, Amount, CardDef, Colors, Duration, Effect, Face, Filter, Governed, Keywords,
-    LayerSpec, Modification, Objects, Players, Protection, Recipients, Replacement, RuleChange,
-    Stat, TargetKind, TargetSpec, Types, When,
+    LayerSpec, Modal, Mode, Modification, Objects, Players, Protection, Recipients, Replacement,
+    RuleChange, Stat, TargetKind, TargetSpec, Types, When,
 };
 use vellum_kernel::chosen::ChosenValue;
 
 use super::LAND;
-use super::cast::Game;
+use super::cast::{Game, cast};
 use crate::facade::card::{FaceAbility, FaceIx};
 use crate::facade::ids::Slot;
 use crate::facade::replacement::event::{Reason, move_one};
 use crate::facade::resolution::Resolution;
 use crate::facade::state::{AbilityRef, StackEntry, StackItem, Target, Zone};
-use crate::facade::{CardTable, Decklist, Profile};
+use crate::facade::{CardTable, Choice, DecisionKind, Decklist, Profile};
 
 const ANY_CREATURE: &[TargetSpec] = &[TargetSpec::one(
     TargetKind::Permanent,
@@ -121,6 +122,71 @@ static MV3: CardDef = ping_spell!("Three Spell", "{3}");
 static MV4: CardDef = ping_spell!("Four Spell", "{4}");
 static MV5: CardDef = ping_spell!("Five Spell", "{5}");
 
+/// A 4-mana creature that has chosen `$n`, with protection from each other mana value, or from
+/// what `$from` says.
+macro_rules! protector {
+    ($name:expr, $n:expr, $from:expr) => {
+        vellum_card::definition::card(
+            $name,
+            &[Face {
+                types: Types::CREATURE,
+                power: Some(6),
+                toughness: Some(1),
+                abilities: &[
+                    Ability::replacing(&Replacement::choose_random_number_as_enters($n, $n)),
+                    Ability::static_ability(&LayerSpec {
+                        affected: Objects::This,
+                        condition: None,
+                        modifications: &[Modification::AddProtection(Protection::From($from))],
+                    }),
+                ],
+                ..Face::EMPTY.cost(mana("{R}{R}{W}{W}"))
+            }],
+        )
+    };
+}
+
+static CHOSE_THREE: CardDef = protector!("Chose Three", 3, &OTHER_THAN_CHOSEN_MV);
+static CHOSE_FIVE: CardDef = protector!("Chose Five", 5, &OTHER_THAN_CHOSEN_MV);
+static SAFE_FROM_ODD: CardDef = protector!("Safe From Odd", 3, &mana_value_odd());
+
+static X_PING: CardDef = ping_spell!("X Spell", "{X}{1}");
+static XX_PING: CardDef = ping_spell!("Double X Spell", "{X}{X}{1}");
+
+const X_OR_LESS: &[TargetSpec] = &[TargetSpec::one(
+    TargetKind::Permanent,
+    Filter::All(&[Filter::Types(Types::CREATURE), mana_value_at_most_x()]),
+)];
+
+/// "Deals 1 damage to target creature with mana value X or less."
+static X_LIMITED: CardDef = vellum_card::definition::card(
+    "Limited X Spell",
+    &[Face {
+        types: Types::SORCERY,
+        abilities: &[Ability::spell().effect(&PING).targeting(X_OR_LESS)],
+        ..Face::EMPTY.cost(mana("{X}{1}"))
+    }],
+);
+
+/// "Choose one — deals 1 damage to target creature; or 1 damage to target artifact."
+static X_MODAL: CardDef = vellum_card::definition::card(
+    "Modal X Spell",
+    &[Face {
+        types: Types::SORCERY,
+        abilities: &[Ability::modal(&Modal::choose_one(&[
+            Mode::new(&PING, ANY_CREATURE),
+            Mode::new(
+                &PING,
+                &[TargetSpec::one(
+                    TargetKind::Permanent,
+                    Filter::Types(Types::ARTIFACT),
+                )],
+            ),
+        ]))],
+        ..Face::EMPTY.cost(mana("{X}{1}"))
+    }],
+);
+
 static CARDS: CardTable = CardTable::new(&[
     &LAND,
     &GOD,
@@ -134,6 +200,13 @@ static CARDS: CardTable = CardTable::new(&[
     &MV3,
     &MV4,
     &MV5,
+    &CHOSE_THREE,
+    &CHOSE_FIVE,
+    &SAFE_FROM_ODD,
+    &X_PING,
+    &XX_PING,
+    &X_LIMITED,
+    &X_MODAL,
 ]);
 
 const DECK: &Decklist = &[
@@ -149,6 +222,13 @@ const DECK: &Decklist = &[
     (1, MV3.name),
     (1, MV4.name),
     (1, MV5.name),
+    (1, CHOSE_THREE.name),
+    (1, CHOSE_FIVE.name),
+    (1, SAFE_FROM_ODD.name),
+    (1, X_PING.name),
+    (1, XX_PING.name),
+    (1, X_LIMITED.name),
+    (1, X_MODAL.name),
 ];
 
 fn game() -> Game {
@@ -312,5 +392,75 @@ fn haktos_without_chosen_number_has_no_protection() {
             can_cast_spell(&mut g, spell),
             "{name} should be castable targeting protector when no number was chosen"
         );
+    }
+}
+
+/// Puts `protector` onto their battlefield, `spell` into my hand and `lands` lands onto mine.
+fn facing(protector: &CardDef, spell: &CardDef, lands: usize) -> (Game, Slot, Slot) {
+    let mut g = game();
+    let creature = g.give(g.them, protector.name, Zone::Hand);
+    move_one(
+        &mut g.s,
+        &g.t,
+        &mut g.x.events,
+        creature,
+        Zone::Battlefield,
+        Reason::Effect,
+    )
+    .unwrap();
+    for _ in 0..lands {
+        g.give(g.me, LAND.name, Zone::Battlefield);
+    }
+    let spell = g.give(g.me, spell.name, Zone::Hand);
+    (g, creature, spell)
+}
+
+/// Casts the spell with the only creature it could target, always with the first option, checks
+/// that X became `x`, and lets it resolve.
+fn cast_with_x(protector: &CardDef, spell: &CardDef, lands: usize, x: u8) {
+    let name = spell.name;
+    let (mut g, creature, spell) = facing(protector, spell, lands);
+    assert!(can_cast_spell(&mut g, spell), "{name} with {lands} lands");
+    g.pick(cast(spell));
+    while g.current().kind != DecisionKind::Priority {
+        g.choose(Choice(0));
+    }
+    assert_eq!(g.s.stack().last().unwrap().x, x, "{name}");
+    g.pass_both();
+    g.decide();
+    assert_eq!(g.s.object(creature).zone(), Zone::Graveyard, "{name}");
+}
+
+/// A spell's X counts toward its mana value (see CR 202.3e), so it can be cast where an X that its
+/// caster can pay for gives it the one mana value that the only creature isn't protected from.
+#[test]
+fn an_x_spell_is_offered_for_an_x_that_the_protection_allows() {
+    cast_with_x(&CHOSE_THREE, &X_PING, 3, 2);
+    cast_with_x(&CHOSE_THREE, &X_PING, 5, 2);
+    // {X}{X}{1} with X = 1.
+    cast_with_x(&CHOSE_THREE, &XX_PING, 5, 1);
+    // An even mana value.
+    cast_with_x(&SAFE_FROM_ODD, &X_PING, 2, 1);
+    // X limits the targets too: 4 or more for a creature with mana value 4.
+    cast_with_x(&CHOSE_FIVE, &X_LIMITED, 7, 4);
+    // Its modes are chosen before X.
+    cast_with_x(&CHOSE_THREE, &X_MODAL, 4, 2);
+}
+
+#[test]
+fn an_x_spell_is_not_offered_where_no_payable_x_gives_it_a_target() {
+    for (protector, spell, lands) in [
+        (&CHOSE_THREE, &X_PING, 2),
+        (&SAFE_FROM_ODD, &X_PING, 1),
+        // No X makes 1 + 2X even.
+        (&SAFE_FROM_ODD, &XX_PING, 7),
+        // X must be 4 or more for the target, and 2 for the protection.
+        (&CHOSE_THREE, &X_LIMITED, 7),
+        (&CHOSE_FIVE, &X_LIMITED, 4),
+        (&CHOSE_THREE, &X_MODAL, 2),
+    ] {
+        let name = spell.name;
+        let (mut g, _, spell) = facing(protector, spell, lands);
+        assert!(!can_cast_spell(&mut g, spell), "{name} with {lands} lands");
     }
 }

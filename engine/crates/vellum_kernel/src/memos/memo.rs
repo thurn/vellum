@@ -27,7 +27,10 @@ pub enum Memo<L: Layout = Small> {
     /// The value of X the permanent's spell was cast with, for its enters abilities
     /// (see [CR 107.3m](https://yawgatog.com/resources/magic-rules/#R1073m)): "the value of X
     /// for that ability is the same as the value of X for that spell". Never 0, which is
-    /// what a permanent with no such memo answers.
+    /// what a permanent with no such memo answers. An instant or sorcery spell remembers its X from
+    /// when it starts to resolve, for its stack entry is gone by the time it deals damage, only in a
+    /// game with a card that may have protection from a mana value
+    /// ([`crate::Capability::ClassProtection`]).
     X(L::Count),
     /// The card in exile was exiled by an ability of the object in this slot, whose linked
     /// ability refers to the cards "exiled with" it

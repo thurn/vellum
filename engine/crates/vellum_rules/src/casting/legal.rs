@@ -40,6 +40,7 @@ pub(super) mod free;
 pub(super) mod given_conspire;
 mod given_offspring;
 pub(super) mod granted;
+mod higher_x;
 mod kicked;
 mod library_top;
 mod miracle;
@@ -66,6 +67,7 @@ pub use why::{Action, Failure, why};
 pub(crate) use activation::can_forecast;
 pub use activation::pointless;
 use costed::costed_refusal;
+use higher_x::counters_cover;
 pub use library_top::life_cost_for_mana;
 pub(super) use library_top::{
     begin_under, costs_life, counter_of_cast, face_costs_life, library_as_instant, library_least_x,
@@ -312,20 +314,7 @@ fn refused_on_face<L: Layout, const TARGETS: bool>(
     if least.is_some_and(|least| least > 0 && !within_max(least.into())) {
         return Some(Refusal::Timing { by: None });
     }
-    if let Some(least) = least
-        && least > 0
-        && !costs.is_empty()
-        && !super::parts::among_counters_x_covers(
-            s,
-            t,
-            player,
-            slot,
-            face,
-            costs,
-            s.words_as_spell(slot),
-            u64::from(least),
-        )
-    {
+    if least.is_some_and(|least| !counters_cover(s, t, player, slot, face, costs, least)) {
         return Some(Refusal::Timing { by: None });
     }
     // Whether `cost` can be paid beside `life` life already paid for symbols of the cost.
@@ -491,7 +480,7 @@ fn refused_on_face<L: Layout, const TARGETS: bool>(
             return Some(Refusal::Cost);
         }
         let at = (slot, face_index, face, costs, itself());
-        return reduced_cost::refused(s, t, now, at, &base, increase, free, least, reduces);
+        return reduced_cost::refused(s, t, now, at, &base, increase, from, least, reduces);
     }
     let after = now.for_targets(s, t, slot, face, costs);
     let view = after.as_deref().unwrap_or(s);
@@ -567,13 +556,19 @@ fn refused_on_face<L: Layout, const TARGETS: bool>(
         return None;
     }
     let ability = face.spell_ability_with(costs);
-    let itself = itself();
+    let itself = itself().announcing(least.unwrap_or(0).into());
+    let way = (slot, face, costs, from);
+    let higher = || {
+        higher_x::refusal(view, t, player, way, itself, least, &now.probe, &mut {
+            raised_refusal
+        })
+    };
     if !targetable(view, t, ability, player, itself, 0, None)
         || (!costs.is_empty()
             && t.can(Capability::ModalSpells)
             && super::modal::entwine_refused(view, t, face, costs, player, itself))
     {
-        return Some(Refusal::Target);
+        return higher();
     }
     if !target_costs::priced(t) {
         return None;
@@ -593,6 +588,7 @@ fn refused_on_face<L: Layout, const TARGETS: bool>(
     {
         return None;
     }
+    higher()?;
     // Where no target lowers the cost enough, the reason is what the spell costs without them.
     let unpriced = if may_fall { unpriced_refusal() } else { None };
     Some(unpriced.unwrap_or(Refusal::Target))

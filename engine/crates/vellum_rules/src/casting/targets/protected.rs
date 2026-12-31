@@ -11,9 +11,10 @@ use crate::continuous::rule_change::{self, Qualities, Targeting};
 use crate::filter::Evaluate;
 use crate::ids::Seat;
 use crate::layout::Layout;
-use crate::replacement::protection::{self, Threat};
+use crate::replacement::protection::{self, Choosing, Threat};
 use crate::state::{Casting, ObjectRef, RuleKind, StackEntry, StackItem, State, Zone};
 use crate::table::{Capability, GameTable};
+use vellum_kernel::UnsignedNumber;
 
 use super::super::timing::needs_flash_target;
 use super::{Chooser, Itself, SpellPreview, player_matches};
@@ -48,7 +49,6 @@ pub(super) fn targetable_objects<L: Layout>(
     itself: Itself<L>,
     you: Seat,
 ) -> Bitboard<L::Slot> {
-    let cast_face = cast_face(&itself);
     let objects = if t.can(Capability::LimitsCastTargets) {
         let objects = as_cast(s, t, objects, itself, you);
         if !t.rules_of(RuleKind::CantBeEnchanted).is_empty() && is_aura_spell(s, t, &itself) {
@@ -59,7 +59,7 @@ pub(super) fn targetable_objects<L: Layout>(
     } else {
         objects
     };
-    let objects = protection::targetable_by(s, t, objects, source, itself.spell, cast_face, you);
+    let objects = protection::targetable_by(s, t, objects, choosing(source, &itself, you));
     let shroud = t.can(Capability::Shroud);
     let hexproof = t.can(Capability::Hexproof);
     if !shroud && !hexproof {
@@ -197,14 +197,21 @@ fn cast_face<L: Layout>(itself: &Itself<L>) -> Option<FaceIx> {
     }
 }
 
-/// The spell or ability that is choosing targets, for a player's protection.
-fn threat<L: Layout>(source: Option<ObjectRef<L>>, itself: &Itself<L>, you: Seat) -> Threat<L> {
-    Threat::Choosing {
+/// The spell or ability that is choosing targets, for a permanent's protection.
+#[inline]
+fn choosing<L: Layout>(source: Option<ObjectRef<L>>, itself: &Itself<L>, you: Seat) -> Choosing<L> {
+    Choosing {
         source,
         spell: itself.spell,
         cast_face: cast_face(itself),
+        x: itself.x.map(UnsignedNumber::to_u64),
         you,
     }
+}
+
+/// The spell or ability that is choosing targets, for a player's protection.
+fn threat<L: Layout>(source: Option<ObjectRef<L>>, itself: &Itself<L>, you: Seat) -> Threat<L> {
+    Threat::Choosing(choosing(source, itself, you))
 }
 
 /// The players the target spec and their rules let the spell or ability target.
