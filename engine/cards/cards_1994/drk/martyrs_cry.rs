@@ -4,7 +4,7 @@
 //!
 //! Exile all white creatures. For each creature exiled this way, its controller draws a card.
 // End of the generated card header.
-// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
