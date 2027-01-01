@@ -51,7 +51,9 @@ const MULDROTHA: &str = names::MULDROTHA_THE_GRAVETIDE;
 const LIER: &str = names::LIER_DISCIPLE_OF_THE_DROWNED;
 /// A creature for {0}, which gives its owner something to do, so that they get priority.
 const FREE: &str = props::COLORLESS_CREATURE.card;
-const SORCERY: &str = props::SORCERY.card;
+const ANTHEM: &str = names::GLORIOUS_ANTHEM;
+/// "Noncreature spells cost {1} more to cast."
+const THALIA: &str = names::THALIA_GUARDIAN_OF_THRABEN;
 const ARTIFACT: &str = props::ARTIFACT.card;
 const BEARS: &str = props::GREEN_CREATURE.card;
 const ISLAND: &str = names::ISLAND;
@@ -349,19 +351,34 @@ pub const DELIRIUM_FROM_GRAVEYARD: &[Scenario] = &[
     .interaction(&[LIER])
     .battlefield(P0, &[LIER, SWAMP, FOREST])
     .battlefield(P1, &[BEARS])
-    .graveyard(P0, &[DRAG, MOUNTAIN, BEARS, SORCERY])
+    .graveyard(P0, &[DRAG, MOUNTAIN, BEARS, ARTIFACT])
     .hand(P0, &[FREE])
     .actions(&[castable_from_graveyard(DRAG, false)]),
     Scenario::new("Four other card types make delirium for Drag to the Roots in the graveyard")
-        .interaction(&[LIER])
+        .interaction(&[LIER, ANTHEM])
         .battlefield(P0, &[LIER, SWAMP, FOREST])
         .battlefield(P1, &[BEARS])
-        .graveyard(P0, &[DRAG, MOUNTAIN, BEARS, SORCERY, ARTIFACT])
+        .graveyard(P0, &[DRAG, MOUNTAIN, BEARS, ARTIFACT, ANTHEM])
         .actions(&[
             ME.casts(DRAG),
             ME.targets(BEARS),
             ME.tapped(SWAMP, 1),
             ME.tapped(FOREST, 1),
+            Resolve,
+            THEM.controls(BEARS, 0),
+        ]),
+    // A tax leaves more generic mana than delirium takes off, so it takes {2} and no more.
+    Scenario::new("Delirium takes only {2} off a taxed Drag to the Roots")
+        .interaction(&[ANTHEM, THALIA])
+        .battlefield(P0, &[SWAMP, FOREST, FOREST])
+        .battlefield(P1, &[BEARS, THALIA])
+        .graveyard(P0, &[MOUNTAIN, BEARS, ARTIFACT, ANTHEM])
+        .hand(P0, &[DRAG])
+        .actions(&[
+            ME.casts(DRAG),
+            ME.targets(BEARS),
+            ME.tapped(SWAMP, 1),
+            ME.tapped(FOREST, 2),
             Resolve,
             THEM.controls(BEARS, 0),
         ]),
