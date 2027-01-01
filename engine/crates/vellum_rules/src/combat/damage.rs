@@ -359,8 +359,7 @@ fn apply<L: Layout, const GAIN: bool>(
         .flatten();
     let watched = excess_this_turn::Watched::before(game, source, to, combat);
     // Whose source of damage this is, read before the damage as well.
-    let source_of = (game.table.can(Capability::RecordsDamageSources))
-        .then(|| as_counters::source_controller(game.state, source));
+    let source_of = dealer::controller_to_note(game.state, game.table, source);
     let mut counters_on = None;
     // The player who lost life to noncombat damage, and how much, in a game with a trigger on it.
     let mut lost_life = None;
@@ -470,7 +469,7 @@ fn apply<L: Layout, const GAIN: bool>(
     if let Some(player) = source_of {
         dealer::record(game, source, player)?;
     }
-    records::note_by_source(game.state, game.table, source, all)?;
+    records::note_by_source(game.state, game.table, source, source_of, all)?;
     if game.table.can(Capability::GreatestDamage) {
         records::note_greatest(game, amount, dealers, on_stack)?;
     }

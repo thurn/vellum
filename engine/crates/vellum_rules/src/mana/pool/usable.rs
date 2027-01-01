@@ -33,7 +33,7 @@ pub(super) fn usable<'a, L: Layout>(
     let is_changed = move |r: &Restricted<L>| has_changes && changes::matches_any(s, t, r.slot);
     let accepted = move |r: &Restricted<L>| {
         // Several mana of any one color can't be counted as units of any color each, which
-        // would pay {G}{U}: [`pays_in_one_color`] answers for it.
+        // would pay {G}{U}: [`pays_by_own_scan`] answers for it.
         !is_several_of_one_color(r)
             && !exclude.contains(r.slot)
             && paying.accepts_made_by(s, t, r)
@@ -53,10 +53,14 @@ const fn is_several_of_one_color<L: Layout>(r: &Restricted<L>) -> bool {
     r.amount > 1 && !r.kinds.is_power_of_two()
 }
 
-/// Whether `player` can pay `cost` once the sources [`usable`] leaves out are counted too: those
-/// whose several mana are all of one color. Only the payment's own scan of the sources keeps that
-/// color, so it runs only when `paying` accepts the mana of such a source.
-pub(super) fn pays_in_one_color<L: Layout>(
+/// Whether `player` can pay `cost` as the payment's own scan of the sources finds, once the
+/// units of [`super::Funds::pays_restricted`] say no. Two things are more than those units can
+/// say, so the scan runs only for them: several mana that must all be of one color, from a
+/// source [`usable`] leaves out, and, where `amounts`, an unrestricted source whose two mana
+/// abilities make different amounts of different kinds, as an Ancient Tomb that is also a
+/// Forest does (see CR 605.3a on activating one of them).
+#[allow(clippy::too_many_arguments)]
+pub(super) fn pays_by_own_scan<L: Layout>(
     s: &State<L>,
     t: &GameTable,
     player: Seat,
@@ -64,10 +68,16 @@ pub(super) fn pays_in_one_color<L: Layout>(
     exclude: Bitboard<L::Slot>,
     paying: Paying<L>,
     restricted: &[Restricted<L>],
+    amounts: bool,
 ) -> bool {
-    restricted.iter().any(|r| {
-        is_several_of_one_color(r) && !exclude.contains(r.slot) && paying.accepts_made_by(s, t, r)
-    }) && payable_without_outlets(s, t, player, cost, exclude, paying)
-        // More sources than the layout holds: the payment's own scan widens it.
-        .unwrap_or_else(|_| crate::mana::approximate::assumed_payable())
+    let asked = amounts
+        || restricted.iter().any(|r| {
+            is_several_of_one_color(r)
+                && !exclude.contains(r.slot)
+                && paying.accepts_made_by(s, t, r)
+        });
+    asked
+        && payable_without_outlets(s, t, player, cost, exclude, paying)
+            // More sources than the layout holds: the payment's own scan widens it.
+            .unwrap_or_else(|_| crate::mana::approximate::assumed_payable())
 }

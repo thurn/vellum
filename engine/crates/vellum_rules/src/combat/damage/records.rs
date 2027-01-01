@@ -174,7 +174,7 @@ pub(super) fn note_dealt<L: Layout>(
     s.note_damage_by(source, each)
 }
 
-/// Adds `amount` to the damage `source` has dealt this turn while the player who controls it now did,
+/// Adds `amount` to the damage `source` has dealt this turn while `controller` controlled it,
 /// to a player or a permanent ([`vellum_card::Condition::OneSourceDealtAtLeast`]). Each token of a
 /// stack is a source of its own. A source that has left was controlled by whoever last controlled it
 /// (see CR 608.2h). Only damage left after prevention reaches this point (see CR 615.6).
@@ -183,13 +183,13 @@ pub(super) fn note_dealt<L: Layout>(
 pub(super) fn note_dealt_for_controller<L: Layout>(
     s: &mut State<L>,
     source: ObjectRef<L>,
+    controller: Seat,
     amount: L::Count,
 ) -> Result<(), Full> {
     let each = each_source_dealt(s, source, amount)?;
     if each.is_zero() {
         return Ok(());
     }
-    let controller = super::as_counters::source_controller(s, source);
     s.note_controlled_damage(controller, source, each)
 }
 
@@ -301,13 +301,15 @@ pub(super) fn note_by_source<L: Layout>(
     s: &mut State<L>,
     t: &GameTable,
     source: ObjectRef<L>,
+    controller: Option<Seat>,
     total: L::Count,
 ) -> Result<(), Full> {
     if t.can(Capability::DamageBySource) {
         note_dealt(s, source, total)?;
     }
-    if t.can(Capability::DamageByControlledSource) {
-        note_dealt_for_controller(s, source, total)?;
+    // `controller` was read before the damage: by now the layer results may be stale.
+    if let Some(controller) = controller.filter(|_| t.can(Capability::DamageByControlledSource)) {
+        note_dealt_for_controller(s, source, controller, total)?;
     }
     Ok(())
 }
