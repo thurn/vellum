@@ -1880,6 +1880,9 @@
       "tools/src/vellum_tools/sprint/templates/steward.md",
       "tools/src/vellum_tools/sprint/templates/vocabulary.md"
     ],
+    "tools/tests/test_sprint_report.py": [
+      "data/catalogs.json"
+    ],
     "tools/tests/test_sprint_spellings.py": [
       "data/catalogs.json"
     ],

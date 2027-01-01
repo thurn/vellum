@@ -229,7 +229,7 @@ class Store(sources.Store):
         for n, mechanic in enumerate(FAMILY + QUIET):
             cost = 17.2 if mechanic in FAMILY else 4.1
             out.append((f"TBLD{n}", "claude-b", cost))
-        rest = 1020 - 61 - sum(cost for _, _, cost in out)
+        rest = 1020.0 - 61.0 - sum((cost for _, _, cost in out), 0.0)
         out += [("TSTEW", "claude-b", rest), ("TOTHER", "claude-b", 61)]
         return [
             (f"by-{ticket[1:].lower()}", account, cost)
