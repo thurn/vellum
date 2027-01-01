@@ -238,6 +238,10 @@ impl Idle {
                 return unanswered(checkout, error, &tally);
             }
             let Some(outcome) = ran.outcome else {
+                // The few CPU seconds left would only cut the next batch's `next` again.
+                if ran.why.as_deref() == Some(meter::ALLOWANCE_SPENT) {
+                    return Ok((true, format!("Finished: allowance spent. {}.", tally.summary())));
+                }
                 if job.matrix.is_none() && !ran.stopped {
                     consecutive_no_result += 1;
                     if consecutive_no_result < MAX_CONSECUTIVE_NO_RESULT {

@@ -7,8 +7,16 @@ use ignite_core::ids::TreeId;
 use ignite_core::traits::{
     BuildFor, BuildResult, Builds, CommandSpec, Launcher, Reserve, RunResult,
 };
-use std::sync::atomic::{AtomicU32, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 use std::sync::{Arc, Mutex, PoisonError};
+
+/// Why a batch has no result when the allowance left no time for its first `next`. It ends a
+/// nightly run successfully.
+pub(super) const ALLOWANCE_SPENT: &str = "allowance spent";
+
+/// A command killed at a time limit shorter than this was cut by the allowance. One killed
+/// after a longer limit hung.
+const CUT_BELOW_S: u64 = 60;
 
 #[derive(Default)]
 struct Spent {
@@ -24,6 +32,8 @@ pub(super) struct Meter {
     expires: Option<ignite_core::time::Timestamp>,
     clock: Arc<dyn ignite_core::traits::Clock>,
     parallel: AtomicU32,
+    /// Whether the allowance or the night's expiry refused or cut the last command.
+    cut: AtomicBool,
     /// The machine is a cloud container on a nightly exploration, which runs nothing else, so
     /// one build or command may hold every core.
     pub(super) whole: bool,
@@ -38,6 +48,7 @@ pub(super) fn measure(ctx: &Context, job: &Assignment, parallel: u32) -> (Contex
         clock: ctx.clock.clone(),
         expires: job.expires,
         parallel: AtomicU32::new(parallel.max(1)),
+        cut: AtomicBool::new(false),
         whole: job.max_cpu_s.is_some()
             && job.matrix.is_none()
             && ctx
@@ -114,6 +125,12 @@ impl Meter {
         })
     }
 
+    /// Whether the allowance or the night's expiry refused the last command, or gave it so
+    /// little time that it was killed.
+    pub(super) fn cut_short(&self) -> bool {
+        self.cut.load(Ordering::Relaxed)
+    }
+
     pub(super) fn expired(&self) -> bool {
         self.expires
             .is_some_and(|at| at.seconds_since(self.clock.now()) < 1.)
@@ -123,6 +140,7 @@ impl Meter {
 impl Launcher for Meter {
     fn run(&self, spec: &CommandSpec) -> RunResult {
         let mut spec = spec.clone();
+        let mut short = false;
         if let Some(limit) = self.limit {
             // A cold product build happens once for the night and can exceed one batch's
             // 1800 CPU-second cap; bound commands against the command share so the batch
@@ -132,6 +150,7 @@ impl Launcher for Meter {
                 .expires
                 .map_or(0., |at| at.seconds_since(self.clock.now()));
             if left < 1. || until < 1. {
+                self.cut.store(true, Ordering::Relaxed);
                 return RunResult {
                     exit: None,
                     output: std::path::PathBuf::new(),
@@ -144,6 +163,7 @@ impl Launcher for Meter {
             let seconds = ((left / denom).floor() as u64)
                 .max(1)
                 .min(until.floor() as u64);
+            short = seconds < CUT_BELOW_S && spec.hang_limit_s.is_none_or(|own| own >= seconds);
             spec.hang_limit_s = Some(spec.hang_limit_s.unwrap_or(seconds).min(seconds));
             spec.class = ignite_core::protocol::Class::Batch;
             if self.whole {
@@ -155,6 +175,7 @@ impl Launcher for Meter {
         }
         let run = self.launcher.run(&spec);
         self.charge_run(run.usage.cpu_s);
+        self.cut.store(short && run.hung, Ordering::Relaxed);
         run
     }
 }

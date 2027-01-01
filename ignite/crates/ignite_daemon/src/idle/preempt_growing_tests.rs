@@ -322,3 +322,93 @@ fn a_shared_resource_nightly_family_runs_one_command_with_its_declared_cores() {
         vec![(1, false, 1)]
     );
 }
+
+/// A launcher whose `next` is killed at its time limit, recording that limit.
+#[derive(Default)]
+struct KilledNext {
+    limit_s: Mutex<Option<u64>>,
+}
+
+impl Launcher for KilledNext {
+    fn run(&self, spec: &CommandSpec) -> RunResult {
+        *self.limit_s.lock().unwrap() = spec.hang_limit_s;
+        RunResult {
+            exit: Some(143),
+            output: PathBuf::from("next.log"),
+            usage: Usage {
+                cpu_s: 1.0,
+                ..Usage::default()
+            },
+            hung: true,
+        }
+    }
+}
+
+fn nightly_with_killed_next(max_cpu_s: u32) -> (ignite_core::protocol::client::Reply, Option<u64>) {
+    let f = Fixture::new();
+    let trees = TreeFixture::with_landing(1, 0, 1);
+    let lease = trees.lease("T.1", false);
+    let tip = trees.tip();
+    let land = Arc::new(crate::cloud_trees::CloudLandTrees::new(
+        crate::land::env::MachineTrees {
+            trees: trees.trees.clone(),
+        },
+    ));
+    let launcher = Arc::new(KilledNext::default());
+    let mut ctx = f.ctx.clone();
+    ctx.launcher = launcher.clone();
+    ctx.tree = Some(lease.tree.clone());
+
+    let manifest = Manifest::from_files(&[(
+        PathBuf::from("checks/seeds.toml"),
+        GROWING_EXPLORE.to_owned(),
+    )])
+    .unwrap();
+    let mut idle = f.idle();
+    idle.settings.manifest = manifest.into();
+    idle.nightly_checkout(land);
+    idle.rerun = Arc::new(NothingToBuild);
+
+    f.hub.script_audit_work(AuditReply {
+        assigned: Some(Assignment {
+            id: 1,
+            commit: tip,
+            lane: Lane::Differential,
+            family: "seeds".to_owned(),
+            omitted: None,
+            ticket: Some(TicketId::new("T.1").unwrap()),
+            max_cpu_s: Some(max_cpu_s),
+            expires: Some(f.clock.now().plus_seconds(3600.0)),
+            matrix: None,
+        }),
+        ..AuditReply::default()
+    });
+    f.hub.script_audit_work(AuditReply::default());
+
+    let reply = AuditVerb {
+        idle: Arc::new(idle),
+    }
+    .run(&ctx, &request("audit", &["--nightly", "T.1"]));
+    let limit_s = *launcher.limit_s.lock().unwrap();
+    (reply, limit_s)
+}
+
+#[test]
+fn a_nightly_audit_whose_allowance_cuts_next_finishes_with_its_totals() {
+    let (reply, limit_s) = nightly_with_killed_next(30);
+    assert!(limit_s.is_some_and(|s| s <= 30), "{limit_s:?}");
+    assert_eq!(reply.exit, Exit::Success, "{}", reply.text);
+    assert!(
+        reply.text.contains("Finished: allowance spent. 0 batches")
+            && reply.text.contains("1 CPU seconds charged total"),
+        "{}",
+        reply.text
+    );
+}
+
+#[test]
+fn a_next_that_hangs_with_allowance_left_fails_the_nightly_audit() {
+    let (reply, limit_s) = nightly_with_killed_next(100_000);
+    assert_ne!(reply.exit, Exit::Success, "{limit_s:?} {}", reply.text);
+    assert!(reply.text.contains("`next` exited with Some(143)"), "{}", reply.text);
+}

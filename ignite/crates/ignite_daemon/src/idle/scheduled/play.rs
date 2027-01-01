@@ -21,7 +21,7 @@ use ignite_core::protocol::{Outcome, Usage};
 use ignite_core::traits::{Result, RunResult};
 
 use super::costs::Costs;
-use super::meter::Meter;
+use super::meter::{ALLOWANCE_SPENT, Meter};
 use crate::checks::adapters;
 use crate::idle::Idle;
 use crate::idle::state::NewCheck;
@@ -155,6 +155,9 @@ impl Idle {
         let cores = family.cores.unwrap_or(1).min(parallel as u32);
         let size = (sized, cores);
         self.fill_batch(ctx, name, family, tree, path, meter, size, &key, &mut batch)?;
+        if batch.is_empty() && meter.cut_short() {
+            return Ok((Some(ALLOWANCE_SPENT.into()), false));
+        }
         if batch.is_empty() {
             return Ok((Some(format!("{name} printed no new checks to play")), false));
         }
@@ -254,6 +257,7 @@ impl Idle {
             let wanted = sized.map(|_| (missing, cores));
             let more = match self.ask_next(ctx, name, family, tree, path, wanted) {
                 Ok(more) => unseen(more, batch),
+                Err(_) if batch.is_empty() && meter.cut_short() => break,
                 Err(error) if batch.is_empty() => return Err(error),
                 Err(error) => {
                     eprintln!("ignite: {name} runs a smaller batch: {error}");
