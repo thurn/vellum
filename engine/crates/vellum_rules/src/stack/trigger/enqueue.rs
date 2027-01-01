@@ -126,6 +126,9 @@ pub(crate) fn queue<L: Layout>(
     t: &GameTable,
     mut pending: PendingTrigger<L>,
 ) -> Result<(), Full> {
+    if t.can(Capability::AbilityTriggers) {
+        return super::caused::queue_heard(s, t, pending, false);
+    }
     note_resolutions(s, t, &mut pending);
     if L::Batch::SUPPORTED && !t.batches() {
         return s.queue_trigger_apart(pending);

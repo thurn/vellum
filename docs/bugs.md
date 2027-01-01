@@ -6,6 +6,18 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
+- **Strict Proctor did not tax an ability if it died before that ability reached
+  the stack** (CR 603.2). When Elesh Norn, Grand Cenobite entered, Strict
+  Proctor died to her -2/-2 as a state-based action, and the Soul Warden trigger
+  that her entry had caused then resolved for free. Firebender Ascension missed
+  an attack trigger in the same way. The abilities that trigger on another
+  ability triggering were looked for only as that other ability was put on the
+  stack. They are now found as it triggers, and wait directly behind it
+  (`PendingTrigger::hearing`) until its place on the stack is known. Guard:
+  scenarios on both cards and
+  `a_listener_that_died_hears_each_token_of_the_stack`; no type ties the moment
+  a trigger is matched to the moment of its event.
+
 - **Forge Anew never let a player pay the printed equip cost** (CR 118.9). The
   first equip of a turn always cost {0}, though a player may prefer to discard
   or sacrifice for it, or to spend mana that Dynaheir, Invoker Adept is waiting
@@ -16425,6 +16437,7 @@ was not found and fixed in the same session. Newest first.
   `Objects::TriggeredOn`. Guard: `host_step_triggers.rs` of `vellum_cards`
   refuses a card that says "that creature", "that artifact" or "that land" there
   and reads `AttachedTo`.
+
 - **Players who investigated together created their Clues one at a time.** With
   two opponents accepting Will the Wise's offer, or two players tied under No
   Witnesses, an ability that triggers on "one or more" tokens or artifacts
@@ -16436,6 +16449,7 @@ was not found and fixed in the same session. Newest first.
   type or check refuses a `for_each_player` step around an instruction that
   players follow together, since other instructions in such a step are read one
   player at a time on purpose.
+
 - **A tempting offer counted an opponent whose action did nothing** (CR 608.2d).
   An opponent could say yes to Tempt with Immortality, return nothing because
   their creature card could not enter the battlefield, and still give the caster

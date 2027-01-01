@@ -594,8 +594,7 @@ impl<L: Layout> State<L> {
     #[cold]
     #[inline(never)]
     pub fn discard_triggers_like(&mut self, trigger: &PendingTrigger<L>) {
-        self.triggers
-            .retain(|tr| tr.of != trigger.of || tr.info.amount != trigger.info.amount);
+        self.retain_triggers(|tr| tr.of != trigger.of || tr.info.amount != trigger.info.amount);
     }
 
     /// Discards the waiting triggers that `ends` accepts, but for the first `kept`, which waited
@@ -608,7 +607,7 @@ impl<L: Layout> State<L> {
         ends: &dyn Fn(&PendingTrigger<L>) -> bool,
     ) {
         let mut place = 0;
-        self.triggers.retain(|trigger| {
+        self.retain_triggers(|trigger| {
             place += 1;
             place <= kept || !ends(trigger)
         });
@@ -630,7 +629,7 @@ impl<L: Layout> State<L> {
     #[cold]
     #[inline(never)]
     pub fn discard_triggers_of(&mut self, player: Seat) {
-        self.triggers.retain(|tr| tr.of.controller.seat() != player);
+        self.retain_triggers(|tr| tr.of.controller.seat() != player);
         self.delayed.retain(|d| d.of.controller.seat() != player);
     }
 

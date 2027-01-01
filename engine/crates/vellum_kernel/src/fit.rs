@@ -502,6 +502,7 @@ impl<L: Layout> State<L> {
         }
         let amounts = triggers
             .iter()
+            .filter(|tr| !tr.info.awaits_stack_entry())
             .map(|tr| tr.info.amount)
             .chain(delayed.iter().map(|tr| tr.info.amount));
         for amount in amounts {

@@ -18,15 +18,106 @@ use crate::replacement::event::EventKind;
 use crate::state::{ObjectRef, PendingTrigger, State, TriggerInfo, Zone};
 use crate::table::{Capability, GameTable};
 
-/// Matches the ability `tr`, just put on the stack, against the abilities that trigger as it does
-/// (see CR 603.3b): "Second, each player, in APNAP order, puts all remaining triggered
-/// abilities they control on the stack in any order they choose." The first ability
-/// now has a stack position. Record it before choosing its targets so a trigger
-/// removed for lack of targets still caused the second ability to trigger. `entering` says that a
-/// permanent entering caused it, and whether that was the ability's own source.
+/// [`super::queue`] in a game where abilities trigger on abilities triggering: queues `pending`,
+/// and behind it each ability that triggers as it does ([`PendingTrigger::hearing`]). Those are
+/// found now and not as `pending` is put on the stack, because their own permanents may leave
+/// before then (see CR 603.2): "Whenever a game event or game state matches a triggered ability's
+/// trigger event, that ability automatically triggers." `merge_alike` is as for
+/// [`State::queue_trigger_coalescing`].
 #[cold]
 #[inline(never)]
-pub(super) fn ability_triggered<L: Layout>(
+pub(super) fn queue_heard<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    mut pending: PendingTrigger<L>,
+    merge_alike: bool,
+) -> Result<(), Full> {
+    if pending.info.awaits_stack_entry() {
+        return s.queue_trigger_apart(pending);
+    }
+    super::note_resolutions(s, t, &mut pending);
+    let entering = pending.of.controller.take_entering();
+    let place = s.triggers().len();
+    s.queue_trigger_apart(pending)?;
+    if s.triggers().len() == place {
+        // Its controller has left the game.
+        return Ok(());
+    }
+    ability_triggered(s, t, &pending, entering)?;
+    if L::Batch::SUPPORTED && t.batches() && s.triggers().len() == place + 1 {
+        let unheard = s.take_trigger(place);
+        return s.queue_trigger_coalescing(unheard, merge_alike);
+    }
+    Ok(())
+}
+
+/// Has the abilities that triggered as `tr` did name it, which is about to be put on the stack:
+/// they wait behind `index`, the place among the waiting abilities that `tr` was just taken from,
+/// or behind the rest of its batch if `peeled`. They are put on the stack after every other waiting
+/// ability (see CR 603.3b): "Second, each player, in APNAP order, puts all remaining triggered
+/// abilities they control on the stack in any order they choose." That `tr` may be removed for
+/// lack of targets does not matter, since it has still triggered.
+#[cold]
+#[inline(never)]
+pub(super) fn name_entry<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    tr: &PendingTrigger<L>,
+    index: usize,
+    peeled: bool,
+) -> Result<(), Full> {
+    let place = s.stack().len();
+    let mut at = if peeled { index + 1 } else { index };
+    while let Some(&heard) = s.triggers().get(at)
+        && heard.info.awaits_stack_entry()
+    {
+        if peeled {
+            at += 1;
+        } else {
+            s.take_trigger(at);
+        }
+        // Each token of a stack has the ability, and hears each ability of a batch.
+        let batch = if L::Batch::SUPPORTED {
+            let count = tr.batch.count().saturating_mul(heard.batch.count());
+            L::Batch::of(count, false).unwrap_or(tr.batch)
+        } else {
+            tr.batch
+        };
+        // The event names the ability's own source or nothing. With its source, the ability is kept
+        // if it leaves the stack before this one resolves, which then still copies it. The source
+        // may have been set apart from its stack of tokens since.
+        let object = heard.info.object.and(tr.of.source);
+        let info =
+            TriggerInfo::new(object, heard.info.player(), L::Count::ZERO).with_stack_entry(place);
+        let named = PendingTrigger {
+            info,
+            batch,
+            ..heard
+        };
+        if L::Batch::SUPPORTED && t.batches() {
+            s.queue_trigger(named)?;
+        } else {
+            s.queue_trigger_apart(named)?;
+        }
+    }
+    Ok(())
+}
+
+/// Whether the same abilities triggered as the waiting abilities at `a` and `b` did, so that those
+/// may be put on the stack in either order.
+#[cold]
+#[inline(never)]
+pub(super) fn heard_alike<L: Layout>(s: &State<L>, a: usize, b: usize) -> bool {
+    let hearing = |index| {
+        (PendingTrigger::hearing(s.triggers(), index).iter())
+            .map(|heard| (heard.of, heard.info.player(), heard.words, heard.batch))
+    };
+    hearing(a).eq(hearing(b))
+}
+
+/// Matches the ability `tr`, just queued, against the abilities that trigger as it does. `entering`
+/// says that a permanent entering caused it, and whether that was the ability's own source.
+fn ability_triggered<L: Layout>(
     s: &mut State<L>,
     t: &GameTable,
     tr: &PendingTrigger<L>,
@@ -74,13 +165,14 @@ pub(super) fn queue_batch<L: Layout>(
     mut pending: PendingTrigger<L>,
     merge_alike: bool,
 ) -> Result<(), Full> {
-    super::note_resolutions(s, t, &mut pending);
-    if t.can(Capability::AbilityTriggers)
-        && let Some((own, others)) = split_own_entries(s, trigger, pending)
-    {
-        s.queue_trigger_coalescing(own, merge_alike)?;
-        return s.queue_trigger_coalescing(others, merge_alike);
+    if t.can(Capability::AbilityTriggers) {
+        let Some((own, others)) = split_own_entries(s, trigger, pending) else {
+            return queue_heard(s, t, pending, merge_alike);
+        };
+        queue_heard(s, t, own, merge_alike)?;
+        return queue_heard(s, t, others, merge_alike);
     }
+    super::note_resolutions(s, t, &mut pending);
     s.queue_trigger_coalescing(pending, merge_alike)
 }
 
@@ -174,10 +266,9 @@ fn attacker_with<L: Layout>(t: &GameTable, tr: &PendingTrigger<L>) -> Option<Obj
     (own && attacks).then_some(attacker)
 }
 
-/// Queues each ability that triggers as `cause` makes the ability `tr`, now on top of the stack,
+/// Queues each ability that triggers as `cause` makes the ability `tr`, the last one waiting,
 /// trigger: about `object`, the permanent whose attacking or entering did, if the event has one.
-/// That permanent may have left since, as a 0/0 creature does before its enters ability is put on
-/// the stack, and is then matched as it last was.
+/// That permanent may have left already, and is then matched as it last was.
 fn trigger_on_it<L: Layout>(
     s: &mut State<L>,
     t: &GameTable,
@@ -185,7 +276,6 @@ fn trigger_on_it<L: Layout>(
     cause: Cause,
     object: Option<ObjectRef<L>>,
 ) -> Result<(), Full> {
-    let place = s.stack().len() - 1;
     let kind = match cause {
         Cause::Attacking => EventKind::Attack,
         // All are indexed with entries (`EntersTrigger::AbilityTriggers`).
@@ -219,18 +309,15 @@ fn trigger_on_it<L: Layout>(
         if !about || !theirs {
             return Ok(());
         }
-        // Each token of a stack has the ability, and hears each ability of a batch.
+        // Each token of a stack has the ability.
         let batch = if L::Batch::SUPPORTED {
             let hearing = of.source.map_or(1, |source| s.multiplicity(source.slot));
-            let count = tr.batch.count().saturating_mul(hearing);
-            L::Batch::of(count, false).unwrap_or(tr.batch)
+            L::Batch::of(hearing, false).unwrap_or(L::Batch::ONE)
         } else {
-            tr.batch
+            L::Batch::ONE
         };
-        // With its source, the ability is kept if it leaves the stack before this one resolves,
-        // which then still copies it.
         let info = TriggerInfo::new(object, tr.of.controller.seat(), L::Count::ZERO)
-            .with_stack_entry(place);
+            .awaiting_stack_entry();
         let words = words.map(|w| s.capture_ability_words(w)).transpose()?;
         super::enqueue(
             s,

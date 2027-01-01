@@ -2,7 +2,7 @@
 //! causes an ability to trigger, any creature blocking, several cards discarded together, and an
 //! attack on planeswalkers.
 
-use vellum_card::FaceIx;
+use vellum_card::{CounterKind, FaceIx};
 use vellum_engine::{DecisionKind, TurnStep, Zone};
 use vellum_scenario::{Action, GameFormat, P0, P1, P2, Permanent, Pick, Scenario};
 use vellum_scenario_types::{ME, Player, Resolve, THEM, advance_to, stack};
@@ -176,6 +176,36 @@ const ENTRIES: &[Scenario] = &[
             Resolve,
             Resolve,
             ME.life(21),
+        ]),
+    // Strict Proctor is 0/2 until Elesh Norn enters and gives it -2/-2.
+    Scenario::new("A Proctor that dies before the ability is on the stack still taxes it")
+        .interaction(&[NORN, names::SOUL_WARDEN])
+        .battlefield(
+            P0,
+            &[
+                names::SOUL_WARDEN,
+                PLAINS,
+                PLAINS,
+                PLAINS,
+                PLAINS,
+                PLAINS,
+                PLAINS,
+                PLAINS,
+            ],
+        )
+        .permanents(
+            P1,
+            &[Permanent::new(PROCTOR).counters(CounterKind::MinusOne, 1)],
+        )
+        .hand(P0, &[NORN])
+        .actions(&[
+            ME.casts(NORN),
+            Resolve,
+            THEM.controls(PROCTOR, 0),
+            stack(2),
+            Resolve,
+            stack(0),
+            ME.life(20),
         ]),
     Scenario::new("A creature with no triggered ability enters untaxed")
         .battlefield(P0, &[PROCTOR, FOREST, FOREST])

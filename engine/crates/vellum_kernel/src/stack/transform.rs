@@ -48,7 +48,7 @@ impl<L: Layout> AbilityController<L> {
     /// The first of one code for each seat but the controller's, up to the codes above.
     const DEFENDING_CODE: usize = Self::ENTERING_CODE - (Seat::ALL.len() - 1);
     /// The same code as a defending player's, which no spare code is left beside: only an activated
-    /// ability on the stack has that one, and only a triggered ability still waiting has this.
+    /// ability on the stack has that one, and only a triggered ability about to be queued has this.
     const OWN_ENTRY_CODE: usize = Self::DEFENDING_CODE;
 
     #[inline]
@@ -134,7 +134,7 @@ impl<L: Layout> AbilityController<L> {
 
     /// Remembers that a permanent entering the battlefield made this ability trigger, and which
     /// one it was, until
-    /// [`AbilityController::take_entering`] reads it as the ability is put on the stack. Written
+    /// [`AbilityController::take_entering`] reads it as the ability is queued. Written
     /// only in a game with [`crate::Capability::AbilityTriggers`], and never for a delayed
     /// ability, which may hold that its source has transformed.
     pub fn note_entering(&mut self, entrant: Entrant) {

@@ -6,7 +6,7 @@
 use crate::fixed::Full;
 use crate::layout::{Layout, Queue as _};
 use crate::stack::{AbilityRef, StackItem, TriggeredAbility};
-use crate::state::{ObjectRef, State};
+use crate::state::{ObjectRef, PendingTrigger, State};
 
 use super::TriggerBatch as _;
 
@@ -49,7 +49,7 @@ impl Places {
             .sum();
         let mut met = 0;
         for (now, count) in copies.enumerate() {
-            if met == before {
+            if met == before && count > 0 {
                 return now;
             }
             met += u128::from(count);
@@ -83,20 +83,26 @@ impl<L: Layout> State<L> {
     /// The abilities waiting to be put on the stack, as [`State::stack_places`] keeps the stack.
     pub fn trigger_places(&self) -> Places {
         Places {
-            copies: self
-                .triggers
-                .iter()
-                .map(|waiting| waiting.batch.count())
-                .collect(),
+            copies: self.trigger_copies().collect(),
         }
+    }
+
+    /// The copies that each waiting ability stands for. One that waits behind another counts as
+    /// none, since it is repeated for each part of a batch that is set apart
+    /// ([`PendingTrigger::hearing`]).
+    fn trigger_copies(&self) -> impl Iterator<Item = u64> {
+        self.triggers.iter().map(|waiting| {
+            if waiting.info.awaits_stack_entry() {
+                0
+            } else {
+                waiting.batch.count()
+            }
+        })
     }
 
     /// Where the waiting ability is that was at `place` when `before` was taken.
     pub fn trigger_place_since(&self, before: &Places, place: usize) -> usize {
-        before.find(
-            self.triggers.iter().map(|waiting| waiting.batch.count()),
-            place,
-        )
+        before.find(self.trigger_copies(), place)
     }
 
     /// Gives the `take` tokens `to`, which have just left the stack `from` of `tokens`, their own
@@ -146,17 +152,24 @@ impl<L: Layout> State<L> {
             if waiting.of.source == Some(from) && per_member {
                 let theirs = share(note(&mut met, waiting.of, count), count, take, tokens);
                 let batch = |count| L::Batch::of(count, per_member).expect("a part of a batch");
-                if theirs > 0 && theirs < count {
+                let parted = theirs > 0 && theirs < count;
+                let hearing = PendingTrigger::hearing(self.triggers.as_slice(), at).len();
+                if parted {
                     let mut rest = waiting;
                     rest.batch = batch(count - theirs);
-                    self.triggers.insert(at + 1, rest)?;
+                    self.triggers.insert(at + 1 + hearing, rest)?;
+                    // What triggered as the whole batch did triggered as each part did.
+                    for behind in 0..hearing {
+                        let heard = self.triggers.as_slice()[at + 1 + behind];
+                        self.triggers.insert(at + 2 + hearing + behind, heard)?;
+                    }
                 }
                 if theirs > 0 {
                     let part = &mut self.triggers.as_mut_slice()[at];
                     part.of.source = Some(to);
                     part.batch = batch(theirs);
                 }
-                at += usize::from(theirs > 0 && theirs < count);
+                at += if parted { hearing + 1 } else { 0 };
             }
             at += 1;
         }

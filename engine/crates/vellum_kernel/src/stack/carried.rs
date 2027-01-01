@@ -194,6 +194,34 @@ impl<L: Layout> TriggerInfo<L> {
         self
     }
 
+    /// The amount of a trigger that will name a stack entry which has no place yet: more than any
+    /// place of the layout.
+    #[inline]
+    fn unplaced() -> L::Count {
+        L::Count::saturating_from_usize(usize::MAX)
+    }
+
+    /// Records that the trigger names the ability it waits behind among [`State::triggers`]
+    /// ([`PendingTrigger::hearing`]), which has no place on the stack yet.
+    ///
+    /// [`State::triggers`]: crate::State::triggers
+    /// [`PendingTrigger::hearing`]: crate::state::PendingTrigger::hearing
+    #[must_use]
+    pub fn awaiting_stack_entry(mut self) -> Self {
+        debug_assert!(!self.carries_group() && !self.replicate_paid());
+        self.subject = index::<L>(stack_ref::<L>() + self.player().index());
+        self.amount = Self::unplaced();
+        self
+    }
+
+    /// Whether the trigger names an ability that is not on the stack yet
+    /// ([`Self::awaiting_stack_entry`]).
+    #[inline]
+    pub fn awaits_stack_entry(self) -> bool {
+        self.amount == Self::unplaced()
+            && (stack_ref::<L>()..replicated::<L>()).contains(&self.subject.into())
+    }
+
     /// The stack entry the trigger names ([`Self::with_stack_entry`]), if it names one.
     #[inline]
     pub fn stack_entry(self) -> Option<AbilityTarget> {
@@ -202,6 +230,7 @@ impl<L: Layout> TriggerInfo<L> {
         }
         Some(match self.amount.to_usize() {
             0 => AbilityTarget::Gone,
+            _ if self.amount == Self::unplaced() => return None,
             n => AbilityTarget::At(n - 1),
         })
     }
@@ -254,7 +283,11 @@ impl<L: Layout> Relayout for TriggerInfo<L> {
         TriggerInfo {
             object: self.object.map(|r| r.relayout()),
             subject: index::<M>(subject_in::<L, M>(self.subject.into())),
-            amount: number(self.amount),
+            amount: if self.awaits_stack_entry() {
+                TriggerInfo::<M>::unplaced()
+            } else {
+                number(self.amount)
+            },
         }
     }
 }
