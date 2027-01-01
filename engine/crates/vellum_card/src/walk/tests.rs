@@ -120,3 +120,23 @@ fn what_a_card_creates_includes_what_its_modes_create() {
     SPELL.creates(&mut |token| made.push(token.name));
     assert_eq!(made, ["Spawn Token"]);
 }
+
+/// A card whose only reader of what an instruction recorded is what its reflexive ability
+/// carries still has the game record it: the card table learns that from the walk.
+#[test]
+fn a_walk_meets_what_a_reflexive_ability_carries() {
+    use crate::effect::build::{reflexive_carrying, reflexive_carrying_objects};
+
+    static OBJECT: Effect = reflexive_carrying_objects(Condition::Did, 1, &Objects::Discarded);
+    static NUMBER: Effect = reflexive_carrying(Condition::Did, 1, &Amount::Count(&Objects::Milled));
+
+    let mut met = Vec::new();
+    for effect in [&OBJECT, &NUMBER] {
+        effect.walk(&mut |node| {
+            if let Node::Objects(objects) = node {
+                met.push(format!("{objects:?}"));
+            }
+        });
+    }
+    assert_eq!(met, ["Discarded", "Milled"]);
+}

@@ -15,7 +15,7 @@ pub static CARD: CardDef = Printed::MountVelusManticore
         Ability::triggered(&Trigger::step(TurnStep::BeginningOfCombat, Players::You)).effect(
             &sequence(&[
                 may(you(), &discard(you(), 1)),
-                reflexive_carrying_objects(Condition::Did, 1, &Objects::Those),
+                reflexive_carrying_objects(Condition::Did, 1, &Objects::Discarded),
             ]),
         ),
         Ability::triggered(&Trigger::REFLEXIVE)
