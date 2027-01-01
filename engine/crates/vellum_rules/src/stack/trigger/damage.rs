@@ -24,7 +24,7 @@ use crate::table::GameTable;
 
 mod apart;
 mod totals;
-pub(super) use apart::{match_apart, occurrences, tokens_dealing, uneven};
+pub(super) use apart::{match_apart, occurrences, pairs, tokens_dealing, uneven};
 pub(crate) use totals::{
     SourceTotal, SourceTotals, add_source_dealt, match_dealt_total, match_dealt_totals,
 };

@@ -79,6 +79,37 @@ was not found and fixed in the same session. Newest first.
   `tokens_that_leave_a_stack_take_their_triggers`; no type ties a batch's count
   to the number of tokens in its source's slot.
 
+- **A stack of tokens acted as one token wherever nobody had said otherwise.**
+  All of these need a `Large` game, where identical tokens share one slot.
+
+  - A player with three Sangrophage tokens who paid 2 life for the first and not
+    for the second had two tokens tapped at once, one "yes" for Ajani's Last
+    Stand sacrificed all of its tokens, and all Eye of Jace tokens went at once
+    with seven cards in the graveyard. Several lists named the effects and
+    events for which one token leaves the stack first, and an effect on no list
+    acted on the whole slot. The lists now name what may act on a whole stack,
+    and anything else takes one token off as its ability starts to resolve
+    (`part_one_token` in `stack/batch/members.rs`). Guard: `Effect::on_a_stack`
+    and `TriggerEvent::names_one_permanent` are each a `match` without a
+    wildcard, so a new effect or event doesn't compile until someone classifies
+    it, and the tests in `one_token_at_a_time.rs` play each listed effect with a
+    shared slot and with a slot each.
+  - Code that held an entry's place on the stack named another entry once a
+    token below it had left its stack of tokens, since the token's share of the
+    waiting copies becomes an entry of its own. A spell whose target an effect
+    changed was the wrong one, and so was an ability countered unless its player
+    paid. `State::stack_place_since` finds the entry again.
+  - Several alike triggers that resolve as one effect made one event of the life
+    they had a player lose, so "whenever a player loses life" triggered once for
+    all of them, and "whenever one or more creatures enter" once for all the
+    tokens they created. `stack/batch/heard.rs` now names the kinds of event
+    that such an effect may resolve beside, and with any other kind heard each
+    copy resolves by itself.
+  - Three tokens that each dealt noncombat damage to each of three others
+    triggered "whenever a creature you control deals damage to a creature" three
+    times, not nine. The count took the larger stack, which is right only for
+    creatures that fight one to one.
+
 - With a "{U} less" reduction that may also take generic mana beside a
   Defiler-style "pay 2 life, costs {U} less", a `{1}{U}` spell was offered to a
   player with no mana, who then could not pay for it. The check that decides the

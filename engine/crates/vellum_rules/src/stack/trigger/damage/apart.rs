@@ -3,7 +3,7 @@
 //!
 //! Implements: none. Matches damage triggers under the rules the trigger module declares.
 
-use vellum_card::Trigger;
+use vellum_card::{DealtTo, Trigger, TriggerEvent};
 use vellum_kernel::stacks::TokenMultiplicity as _;
 use vellum_kernel::{Number as _, UnsignedNumber as _};
 
@@ -32,9 +32,29 @@ pub(in crate::stack::trigger) fn tokens_dealing<L: Layout>(
     }
 }
 
+/// How many pairs of a token of the stack `source` that dealt damage and a token of the stack `to` that
+/// it dealt damage to the event of `dealers` stands for. In combat, stacks that fight each other fight
+/// one to one, so the larger stack holds the pairs. Other damage is dealt by each to each.
+pub(in crate::stack::trigger) fn pairs<L: Layout>(
+    s: &State<L>,
+    source: ObjectRef<L>,
+    to: Recipient<L>,
+    dealers: Dealers<L>,
+    combat: bool,
+) -> u64 {
+    let Recipient::Permanent(object) = to else {
+        return dealers.tokens();
+    };
+    let dealt_it = tokens_of(s, object);
+    if combat {
+        tokens_dealing(s, source, to, dealers).max(dealt_it)
+    } else {
+        dealers.tokens().saturating_mul(dealt_it)
+    }
+}
+
 /// How often the event `e` has the delayed ability with `trigger` trigger: once for each token of a
-/// stack that deals damage, or that is dealt it. Stacks that fight each other fight one to one, so
-/// where each source counts the larger stack holds the pairs.
+/// stack that deals damage, or that is dealt it, or for each of the [`pairs`] of both.
 pub(in crate::stack::trigger) fn occurrences<L: Layout>(
     s: &State<L>,
     trigger: &Trigger,
@@ -47,28 +67,39 @@ pub(in crate::stack::trigger) fn occurrences<L: Layout>(
         source,
         to,
         dealers,
+        combat,
         ..
     } = *e
     {
-        return tokens_dealing(s, source, to, dealers);
+        let to_a_permanent = matches!(
+            trigger.event,
+            TriggerEvent::DealsDamage {
+                to: DealtTo::Permanent(_) | DealtTo::SoleTarget(_),
+                ..
+            }
+        );
+        return if to_a_permanent && !trigger.batched {
+            pairs(s, source, to, dealers, combat)
+        } else {
+            tokens_dealing(s, source, to, dealers)
+        };
     }
     let MatchedEvent::DealtDamage {
         source,
         to,
         dealers,
+        combat,
         ..
     } = *e
     else {
         return 1;
     };
-    let sources = if counts_each_source(trigger) {
-        tokens_dealing(s, source, to, dealers)
-    } else {
-        1
-    };
+    if counts_each_source(trigger) {
+        return pairs(s, source, to, dealers, combat);
+    }
     match to {
-        Recipient::Permanent(object) => sources.max(tokens_of(s, object)),
-        Recipient::Player(_) => sources,
+        Recipient::Permanent(object) => tokens_of(s, object),
+        Recipient::Player(_) => 1,
     }
 }
 

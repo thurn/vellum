@@ -33,7 +33,7 @@ use crate::stack::{batch, epic, trigger};
 use crate::state::{Pending, Shares, StackEntry, State, TargetPlaces, Zone};
 use crate::table::{Capability, GameTable};
 use crate::{interpret, replacement};
-use vellum_kernel::stacks::TriggerBatch as _;
+use vellum_kernel::stacks::{TokenMultiplicity as _, TriggerBatch as _};
 
 mod bestow;
 mod cast_for;
@@ -195,6 +195,9 @@ fn resolve_top<L: Layout>(
         if matches!(outcome?, batch::BatchOutcome::Resolved) {
             return Ok(());
         }
+    }
+    if L::Multiplicity::SUPPORTED && s.has_stacks() && record.is_empty() {
+        batch::part_one_token(s, t, &mut x.events, ability)?;
     }
     if !may_ask && !may_play_subgame && (a.inline() || !ability.is_some_and(Ability::asks)) {
         // An inline source runs the body once on the committed state. A resolution that
@@ -489,7 +492,7 @@ fn run<L: Layout>(
     if answered.open || !answered.record.is_empty() {
         return run_answered(s, t, sink, answers, answered, ability, None);
     }
-    let (entry, shares, popped) = batch::pop_or_peel(s, t, sink, ability)?;
+    let (entry, shares, popped) = batch::pop_or_peel(s, t, sink)?;
     sink.enter_resolution(|| s.stack().len() - usize::from(!popped));
     controlled::body(s, t, sink, answers, entry, ability, shares, popped)
 }
@@ -507,7 +510,7 @@ fn run_answered<L: Layout>(
 ) -> Result<Option<Decision<L>>, Full> {
     sink.asking
         .begin_replaying(answered.record, answered.random, answered.open)?;
-    let (entry, shares, popped) = batch::pop_or_peel(s, t, sink, ability)?;
+    let (entry, shares, popped) = batch::pop_or_peel(s, t, sink)?;
     let place = s.stack().len() - usize::from(!popped);
     if let Some(resolving) = resolving {
         *resolving = Some((place, entry.clone()));

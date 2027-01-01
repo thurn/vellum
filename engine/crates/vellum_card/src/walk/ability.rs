@@ -37,6 +37,19 @@ impl Ability {
         names
     }
 
+    /// Whether the ability names what it triggered on: "put a +1/+1 counter on that creature", or
+    /// "each other creature" than that one.
+    pub fn names_triggered_on(&self) -> bool {
+        let mut names = false;
+        self.walk(&mut |node| {
+            names |= matches!(
+                node,
+                Node::Objects(Objects::TriggeredOn | Objects::TriggeredOnIn(_))
+            );
+        });
+        names
+    }
+
     /// Whether the ability reads the life its source's controller paid as it entered
     /// ([`PaidAmount::EntryLifePaid`]).
     pub fn reads_entry_life(&self) -> bool {

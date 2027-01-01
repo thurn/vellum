@@ -336,6 +336,13 @@ impl Listens {
         self.0 == 0
     }
 
+    /// The kinds of this one that `other` has not.
+    #[must_use]
+    #[inline]
+    pub const fn without(self, other: Listens) -> Listens {
+        Listens(self.0 & !other.0)
+    }
+
     /// The kinds of either, for a `const`.
     #[must_use]
     #[inline]

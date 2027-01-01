@@ -193,7 +193,7 @@ pub(super) fn fire_matched<L: Layout>(
                 if let Some(words) = words {
                     pending.words = Some(s.capture_ability_words(words)?);
                 }
-                let merge_alike = !crate::stack::batch::ability_mutates_self(a);
+                let merge_alike = crate::stack::batch::ignores_its_source(t, a);
                 for _ in 0..rounds {
                     caused::queue_batch(s, t, trigger, pending, merge_alike)?;
                 }

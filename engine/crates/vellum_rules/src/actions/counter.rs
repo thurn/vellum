@@ -16,7 +16,7 @@ use crate::ids::Seat;
 use crate::interpret::{Outcome, Run, choices};
 use crate::layout::{Layout, Queue as _};
 use crate::replacement::event::{self, Entry, Event, EventKind, Reason, ReplacementKind};
-use crate::state::{Count, ObjectRef, StackEntry, State, Zone};
+use crate::state::{Count, ObjectRef, StackEntry, StackItem, State, Zone};
 use crate::table::GameTable;
 use crate::zone::Place;
 use vellum_kernel::Number as _;
@@ -319,6 +319,7 @@ fn counter_each<L: Layout>(
     let mut countered = Bitboard::EMPTY;
     let mut sources = Bitboard::EMPTY;
     let mut named = Bitboard::EMPTY;
+    let mut origins = Vec::new();
     // The topmost first: an entry leaving moves the places of those above it, and none of
     // those still to counter is above it.
     while let Some((place, spell)) = topmost(run.state(), spells, abilities) {
@@ -342,23 +343,39 @@ fn counter_each<L: Layout>(
             abilities &= !(1 << place);
             // "Spells and abilities can't be countered." keeps it where it is.
             let entry = &run.state().stack()[place];
-            let (controller, source) = (entry.controller(), entry.source());
+            let (controller, source, item) = (entry.controller(), entry.source(), entry.item);
             let table = run.game().table;
             let was_countered = !rule_change::protects_abilities(run.state(), table, controller)
                 && counter_ability(run.game(), place)?;
-            if let Some(source) = source.and_then(|source| run.state().current(source)) {
-                // Read before anything else moves: a card elsewhere is no permanent.
-                let slot = source.reference().slot;
-                if run.state().object(slot).zone() == Zone::Battlefield {
-                    // One token of a stack of them had the ability: it alone is affected.
-                    let game = run.game();
-                    let one = crate::zones::tokens::stack::split_one(game.state, game.sink, slot)?;
-                    named.insert(one);
-                    if was_countered {
-                        sources.insert(one);
-                    }
-                }
+            origins.extend(source.map(|source| (source, item, was_countered)));
+        }
+    }
+    // Once all of them have left, since a token that leaves its stack takes its other abilities out
+    // of their entries, which moves the places of those above.
+    for (source, item, was_countered) in origins {
+        let Some(source) = run.state().current(source) else {
+            continue;
+        };
+        // Read before anything else moves: a card elsewhere is no permanent.
+        let slot = source.reference().slot;
+        if run.state().object(slot).zone() != Zone::Battlefield {
+            continue;
+        }
+        // One token of a stack of them had the ability: it alone is affected.
+        let game = run.game();
+        let one = match item {
+            StackItem::Triggered { of, .. }
+                if L::Batch::SUPPORTED && was_countered && game.state.multiplicity(slot) > 1 =>
+            {
+                game.state.split_token_without(game.sink, slot, of)?
             }
+            StackItem::Triggered { .. } | StackItem::Activated { .. } | StackItem::Spell { .. } => {
+                crate::zones::tokens::stack::split_one(game.state, game.sink, slot)?
+            }
+        };
+        named.insert(one);
+        if was_countered {
+            sources.insert(one);
         }
     }
     run.keep_counter_sources(sources, named);

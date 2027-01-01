@@ -395,9 +395,17 @@ object in a slot:
     (`GainLife`, `LoseLife`, `DealDamage`, non-Lore `AddCounters`,
     `CreateTokens`, `CreateCopies(Objects::This)`, `Mill`, `Draw`, and invariant
     `If` conditions) execute in closed form with state-based-action
-    short-circuiting (`CR 704.5a`, `CR 704.5b`, lethal creature damage); and
-    non-batchable choice-bearing effects peel one copy at a time. A batched
-    resolution counts as one step against `Budgets::decisions_per_turn`.
+    short-circuiting (`CR 704.5a`, `CR 704.5b`, lethal creature damage), unless
+    the game hears an event that tells the copies apart
+    (`stack/batch/heard.rs`). A batched resolution counts as one step against
+    `Budgets::decisions_per_turn`.
+  - Anything else acts one token at a time. `Effect::on_a_stack` names what may
+    act on a whole stack, in a `match` without a wildcard, and for any other
+    effect `part_one_token` (`stack/batch/members.rs`) takes one token off its
+    stack before the ability resolves. The token takes its own copies of the
+    other waiting abilities along (`State::share_triggers`). An effect joins the
+    list with a test that has a stack of three act on it and three tokens with a
+    slot each (`one_token_at_a_time.rs`).
 
 - **Emblems** are not objects: each player holds up to four, as game-table
   indices of their definitions. The continuous-effect machinery treats an emblem

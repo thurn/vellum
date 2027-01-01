@@ -289,6 +289,8 @@ const _: () = {
 
 mod coalesce;
 mod each_token;
+mod shares;
+pub use shares::Places;
 mod split;
 pub use coalesce::TokenMerge;
 pub use each_token::EachToken;
@@ -438,32 +440,35 @@ impl<L: Layout> State<L> {
     /// on every entry. Returns the stack position of the single copy (`place + 1` if peeled,
     /// or `place` unchanged if `count == 1` or in `Small`).
     pub fn peel_stack_entry(&mut self, place: usize) -> Result<usize, Full> {
-        if !L::Batch::SUPPORTED {
+        let several = L::Batch::SUPPORTED
+            && (self.stack.as_slice().get(place)).is_some_and(|entry| entry.batch.count() > 1);
+        if !several {
             return Ok(place);
         }
-        let Some(entry) = self.stack.as_slice().get(place).cloned() else {
-            return Ok(place);
-        };
-        let count = entry.batch.count();
-        if count <= 1 {
-            return Ok(place);
-        }
-        let per_member = entry.batch.per_member();
-        let insert_at = place + 1;
-        let peeled = StackEntry {
-            batch: L::Batch::of(1, per_member).expect("peeled stack entry count == 1"),
-            ..entry
-        };
-        self.insert_stack_entry(insert_at, peeled)?;
-        self.stack.as_mut_slice()[place].batch =
-            L::Batch::of(count - 1, per_member).expect("remaining stack batch count >= 1");
-        Ok(insert_at)
+        self.part_stack_entry(place, 1)
     }
 
-    /// Inserts `entry` at `insert_at` on the stack, and repairs the places that name the entries
-    /// that moved up.
-    fn insert_stack_entry(&mut self, insert_at: usize, entry: StackEntry<L>) -> Result<(), Full> {
-        self.stack.insert(insert_at, entry)?;
+    /// Sets `take` of the copies that the entry at `place` stands for apart, as an entry right above
+    /// the rest, and returns the position of those taken. With all the copies taken nothing changes.
+    ///
+    /// # Panics
+    ///
+    /// Panics if there is no such entry, or if it stands for fewer copies.
+    pub fn part_stack_entry(&mut self, place: usize, take: u64) -> Result<usize, Full> {
+        let entry = self.stack.as_slice()[place].clone();
+        let (count, per_member) = (entry.batch.count(), entry.batch.per_member());
+        assert!(take >= 1 && take <= count, "no {take} copies of {count}");
+        if take == count {
+            return Ok(place);
+        }
+        let of = |count| L::Batch::of(count, per_member).expect("a part of a batch");
+        let insert_at = place + 1;
+        let peeled = StackEntry {
+            batch: of(take),
+            ..entry
+        };
+        self.stack.insert(insert_at, peeled)?;
+        self.stack.as_mut_slice()[place].batch = of(count - take);
         let shift = |target: &mut Target<L>| {
             if let Some(AbilityTarget::At(p)) = target.as_ability()
                 && p >= insert_at
@@ -488,7 +493,7 @@ impl<L: Layout> State<L> {
             }
         }
         self.repair_stack_entries(insert_at, true);
-        Ok(())
+        Ok(insert_at)
     }
 
     /// Decrements a batched ability's count at `place` by 1 without removing the entry, returning
@@ -508,6 +513,21 @@ impl<L: Layout> State<L> {
         entry.batch =
             L::Batch::of(count - 1, per_member).expect("remaining stack batch count >= 1");
         true
+    }
+
+    /// Has the triggered ability on top of the stack come from `source`, or be about `object`, where
+    /// one is given: a token that has just left the stack of tokens that the ability named.
+    pub fn name_token_on_top(
+        &mut self,
+        source: Option<ObjectRef<L>>,
+        object: Option<ObjectRef<L>>,
+    ) {
+        if let Some(top) = self.stack.as_mut_slice().last_mut()
+            && let StackItem::Triggered { of, info } = &mut top.item
+        {
+            of.source = source.or(of.source);
+            info.object = object.or(info.object);
+        }
     }
 
     /// Updates the top stack entry's batch count (preserving `per_member`), used when a batched

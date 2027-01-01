@@ -695,10 +695,6 @@ fn members_in_event<L: Layout>(
 /// ability with `trigger` trigger: once for each token of the stack, as [`super::times::batch`]
 /// counts them for an ability of a permanent (see CR 603.2c), unless the trigger says "one or more".
 /// "Another" leaves out the one token that is the source of the ability.
-#[allow(
-    clippy::wildcard_enum_match_arm,
-    reason = "every other event happens to one object, to a player or to a group at once"
-)]
 fn tokens_in_event<L: Layout>(
     s: &State<L>,
     trigger: &Trigger,
@@ -724,6 +720,8 @@ fn tokens_in_event<L: Layout>(
         MatchedEvent::Block {
             blocker: object, ..
         }
+        | MatchedEvent::Unblocked { attacker: object }
+        | MatchedEvent::CountersRemoved { object, .. }
         | MatchedEvent::ControlChanged { object, .. }
         | MatchedEvent::PhasesIn { object }
         | MatchedEvent::BecomesRenowned { object }
@@ -732,7 +730,66 @@ fn tokens_in_event<L: Layout>(
         | MatchedEvent::CountersPut { object, .. }
         | MatchedEvent::Tapped { object, .. }
         | MatchedEvent::Untapped { object } => of(object),
-        _ => return 1,
+        // These happen to a player, to a card or to a group at once, or are counted by the caller
+        // ([`members_in_event`]).
+        MatchedEvent::Attack { .. }
+        | MatchedEvent::Damage { .. }
+        | MatchedEvent::Step { .. }
+        | MatchedEvent::Tokens { .. }
+        | MatchedEvent::Cast { .. }
+        | MatchedEvent::Discard { .. }
+        | MatchedEvent::DiscardedByOpponent { .. }
+        | MatchedEvent::DiscardBatch { .. }
+        | MatchedEvent::PutIntoGraveyard { .. }
+        | MatchedEvent::LeavesGraveyard { .. }
+        | MatchedEvent::Draw { .. }
+        | MatchedEvent::Targeted { .. }
+        | MatchedEvent::PlayerTargeted { .. }
+        | MatchedEvent::PutOntoStack { .. }
+        | MatchedEvent::TargetsChosen { .. }
+        | MatchedEvent::Mutated { .. }
+        | MatchedEvent::TurnedFaceUp { .. }
+        | MatchedEvent::DoorUnlocked { .. }
+        | MatchedEvent::ClassLevel { .. }
+        | MatchedEvent::BecomesMonstrous { .. }
+        | MatchedEvent::DesignationTaken { .. }
+        | MatchedEvent::CombatDamageBatch { .. }
+        | MatchedEvent::CombatDamageToPlayersTogether { .. }
+        | MatchedEvent::Blocked { .. }
+        | MatchedEvent::DealtDamage { .. }
+        | MatchedEvent::LifeGained { .. }
+        | MatchedEvent::LifeLost { .. }
+        | MatchedEvent::LifeLostExactly { .. }
+        | MatchedEvent::LifeLostToEffect { .. }
+        | MatchedEvent::PlayerLost { .. }
+        | MatchedEvent::DealtTotal { .. }
+        | MatchedEvent::CountersGotten { .. }
+        | MatchedEvent::CountersPutOnPlayer { .. }
+        | MatchedEvent::Cycled { .. }
+        | MatchedEvent::Crime { .. }
+        | MatchedEvent::RingTempted { .. }
+        | MatchedEvent::CoinFlip { .. }
+        | MatchedEvent::DieRolled { .. }
+        | MatchedEvent::DiceKept { .. }
+        | MatchedEvent::Copied { .. }
+        | MatchedEvent::Acted { .. }
+        | MatchedEvent::TappedForMana { .. }
+        | MatchedEvent::ManaAbilityResolved { .. }
+        | MatchedEvent::Attachment { .. }
+        | MatchedEvent::Played { .. }
+        | MatchedEvent::TappedTogether { .. }
+        | MatchedEvent::ExcessDamage { .. }
+        | MatchedEvent::DamagePrevented { .. }
+        | MatchedEvent::UntappedInStep { .. }
+        | MatchedEvent::BecomesPlotted { .. }
+        | MatchedEvent::FinalSagaChapter { .. }
+        | MatchedEvent::PhasesOut { .. }
+        | MatchedEvent::MillsBatch { .. }
+        | MatchedEvent::VotingFinished { .. }
+        | MatchedEvent::OpenedAttraction { .. }
+        | MatchedEvent::Visited { .. }
+        | MatchedEvent::VisitRoll { .. }
+        | MatchedEvent::ClaimedPrize { .. } => return 1,
     };
     let itself = matches!(trigger.subject, Subject::Another(_)) && source == Some(object);
     tokens.saturating_sub(itself.into()).max(1)

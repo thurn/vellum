@@ -24,6 +24,7 @@ pub(crate) use greatest::by_greatest_reveal;
 
 use vellum_card::{Filter, Objects, TargetChange, Types, Words};
 use vellum_kernel::filter::Evaluate as _;
+use vellum_kernel::stacks::Places;
 
 use crate::bitboard::Bitboard;
 use crate::card::{Flow, Prompt, Purpose};
@@ -167,35 +168,20 @@ pub(crate) fn is_empty<L: Layout>(set: &TargetSet<L>) -> bool {
 }
 
 /// Notes `target`, a new target of the entry at `place`, among those that became targets, and moves
-/// `place` up past an entry the choice peeled off a batch below it. Returns the place of an entry
-/// peeled off.
+/// `place` past the entries that the choice set apart below it since `before`.
 fn note<L: Layout>(
     s: &State<L>,
     target: Target<L>,
-    depth: usize,
+    before: &Places,
     place: &mut usize,
     new_targets: &mut NewTargets<L>,
-) -> Option<usize> {
-    let mut peeled = None;
-    if s.stack().len() > depth {
-        let inserted = target
-            .as_object()
-            .and_then(|r| s.spell_stack_position(r.slot))
-            .or_else(|| match target.as_ability() {
-                Some(crate::state::AbilityTarget::At(at)) => Some(at),
-                _ => None,
-            });
-        if inserted.is_some_and(|inserted| inserted <= *place) {
-            *place += 1;
-        }
-        peeled = inserted;
-    }
+) {
+    *place = s.stack_place_since(before, *place);
     if let Some(r) = target.as_object() {
         new_targets.objects.insert(r.slot);
     } else if let Some(player) = target.as_player() {
         new_targets.players.insert(player);
     }
-    peeled
 }
 
 /// "Change the target of [spell]" ([CR 115.7a]): "each target can be changed only to another
@@ -254,10 +240,10 @@ fn change_common_target<L: Layout>(
     }
     let prompt = Prompt::new(Purpose::ChangeTarget).most(1);
     let first = game.state.stack()[place].targets.as_slice()[0];
-    let depth = game.state.stack().len();
+    let before = game.state.stack_places();
     let mut new_targets = NewTargets::NONE;
     let new = choose_target(game, resolution, you, first, None, common, prompt, &mut [])?;
-    note(game.state, new, depth, &mut place, &mut new_targets);
+    note(game.state, new, &before, &mut place, &mut new_targets);
     for at in (0..count).map(TargetPlace::new) {
         let target = game.state.stack()[place].targets.as_slice()[at.index()];
         let updated = if let Some(r) = new.as_object() {
@@ -357,7 +343,7 @@ fn choose_new_targets<L: Layout>(
         }
         let target = game.state.stack()[place].targets.as_slice()[at.index()];
         let kept = keep.then(|| option_of(target));
-        let depth = game.state.stack().len();
+        let before = game.state.stack_places();
         let new = choose_target(
             game,
             resolution,
@@ -370,8 +356,9 @@ fn choose_new_targets<L: Layout>(
         )?;
         if new != target {
             changed = true;
-            if let Some(peeled) = note(game.state, new, depth, &mut place, &mut new_targets) {
-                any::move_past(waiting, peeled);
+            note(game.state, new, &before, &mut place, &mut new_targets);
+            for held in waiting.iter_mut() {
+                *held = game.state.stack_place_since(&before, *held);
             }
             game.state.set_stack_target(place, at, new);
         }

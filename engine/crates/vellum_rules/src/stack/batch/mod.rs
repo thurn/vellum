@@ -3,14 +3,16 @@
 //!
 //! Implements: none. Resolves batched stack entries under the rules declared by its parent module.
 
+mod heard;
 mod members;
 mod sequence;
 
-pub(crate) use members::each_token_triggers;
-use members::{counts_each_actor, resolve_for_each_actor, resolve_per_member_self};
-pub(crate) use sequence::ability_mutates_self;
+use heard::{Linear, tells_copies_apart};
+pub(in crate::stack) use members::part_one_token;
+use members::{changes_apart, counts_each_actor, resolve_for_each_actor, resolve_per_member_self};
+pub(crate) use members::{each_token_triggers, ignores_its_source};
 use sequence::{
-    amount_is_invariant, condition_is_invariant, copies_until_dead, mutates_self, resolve_sequence,
+    amount_is_invariant, condition_is_invariant, copies_until_dead, resolve_sequence,
     resolve_this_copiable,
 };
 
@@ -34,10 +36,10 @@ use crate::game::{Game, life};
 use crate::interpret::Run;
 use crate::layout::{Layout, Queue};
 use crate::query::Copiable;
-use crate::replacement::event::{Event, EventKind, Reason, Recipient, ReplacementKind, Sink};
+use crate::replacement::event::{Event, Reason, Recipient, ReplacementKind, Sink};
 use crate::resolution::Resolution;
 use crate::stack::resolve::{condition_fails, finish_spell, legal_targets, mutating};
-use crate::state::{ObjectRef, StackEntry, StackItem, State, TargetPlaces, Zone};
+use crate::state::{ObjectRef, StackEntry, State, TargetPlaces, Zone};
 use crate::table::{Capability, GameTable};
 use crate::zones::tokens::{self, TokenEntry};
 use crate::zones::{counters, drawing};
@@ -129,8 +131,12 @@ pub(super) fn try_resolve<L: Layout>(
     }
 
     // 1. Per-member self-mutating triggers (e.g., Prowess on stacked Monk tokens).
-    // A random result can distinguish the tokens, so resolve those triggers one at a time.
-    if !may_ask && !is_spell && entry.batch.per_member() && mutates_self(effect, false) {
+    if !may_ask
+        && !is_spell
+        && entry.batch.per_member()
+        && effect.changes_only_its_source()
+        && !changes_apart(t, effect)
+    {
         return resolve_per_member_self(s, t, sink, entry, ability, legal);
     }
 
@@ -138,7 +144,7 @@ pub(super) fn try_resolve<L: Layout>(
     if count <= 1 {
         return Ok(BatchOutcome::PeelOne);
     }
-    if !may_ask && !is_spell && counts_each_actor(ability, effect) {
+    if !may_ask && !is_spell && counts_each_actor(t, ability, effect) {
         return resolve_for_each_actor(s, t, sink, entry, ability, legal);
     }
 
@@ -222,7 +228,7 @@ fn resolve_linear<L: Layout>(
     }
     match *effect {
         Effect::GainLife { player, amount } => {
-            if !amount_is_invariant(&amount) {
+            if !amount_is_invariant(&amount) || tells_copies_apart(s, t, Linear::GainLife)? {
                 return Ok(BatchOutcome::PeelOne);
             }
             let (players, a) = with_run(s, t, sink, entry, ability, legal, |run| {
@@ -254,11 +260,7 @@ fn resolve_linear<L: Layout>(
         }
 
         Effect::LoseLife { player, amount } => {
-            // Each copy has the players lose life in an event of its own, so what they lose to
-            // all of them is no amount that an ability may ask for exactly.
-            if !amount_is_invariant(&amount)
-                || t.listens_anywhere().hears(EventKind::LifeLostExactly)
-            {
+            if !amount_is_invariant(&amount) || tells_copies_apart(s, t, Linear::LoseLife)? {
                 return Ok(BatchOutcome::PeelOne);
             }
             let (players, a) = with_run(s, t, sink, entry, ability, legal, |run| {
@@ -318,17 +320,7 @@ fn resolve_linear<L: Layout>(
                 || s.has_damage_effects()
                 || replaces.replaces(ReplacementKind::Damage)
                 || replaces.protects()
-                || t.listens_anywhere().hears(EventKind::Damage)
-                // Each copy deals its damage, and its lifelink gains life, in an event of its
-                // own (see CR 702.15e: "If multiple sources with lifelink deal damage at the
-                // same time, they cause separate life gain events"), so an ability that
-                // triggers on being dealt damage or on gaining life triggers once per copy, as does
-                // one on what a source deals at one time.
-                || t.listens_anywhere().hears(EventKind::DealtDamage)
-                || t.listens_anywhere().hears(EventKind::DealtTotal)
-                || t.listens_anywhere().hears(EventKind::ExcessDamage)
-                || t.listens_anywhere().hears(EventKind::LifeGained)
-                || t.listens_anywhere().hears(EventKind::LifeLostExactly)
+                || tells_copies_apart(s, t, Linear::DealDamage)?
             {
                 return Ok(BatchOutcome::PeelOne);
             }
@@ -437,15 +429,13 @@ fn resolve_linear<L: Layout>(
             kind,
             count: amt,
         } => {
-            // One placement of all the copies' counters would trigger a "one or more counters
-            // are put" ability once, where the copies resolving apart trigger it each time.
             if !amount_is_invariant(&amt)
                 || kind == CounterKind::Lore
                 // Each copy takes its own token off a stack that triggered it.
                 || objects == Objects::TriggeredOn && each_token_triggers(ability)
                 || replaces.replaces(ReplacementKind::Counters)
                 || s.has_lasting_replacements()
-                || counters::listened(t)
+                || tells_copies_apart(s, t, Linear::AddCounters)?
             {
                 return Ok(BatchOutcome::PeelOne);
             }
@@ -476,7 +466,7 @@ fn resolve_linear<L: Layout>(
         } => {
             if !amount_is_invariant(&amt)
                 || !multiplied_alone(s, t, replaces)
-                || t.listens_anywhere().hears(EventKind::Tokens)
+                || tells_copies_apart(s, t, Linear::CreateTokens)?
                 // Each token remembers what created it.
                 || tokens::remembers_source(t, token)
             {
@@ -519,7 +509,7 @@ fn resolve_linear<L: Layout>(
         } => {
             if !amount_is_invariant(&amt)
                 || !multiplied_alone(s, t, replaces)
-                || t.listens_anywhere().hears(EventKind::Tokens)
+                || tells_copies_apart(s, t, Linear::CreateTokens)?
                 // Each token is linked to what created it.
                 || t.can(Capability::LinksCreatedTokens)
             {
@@ -561,8 +551,7 @@ fn resolve_linear<L: Layout>(
             if !amount_is_invariant(&amt)
                 || replaces.replaces(ReplacementKind::Move)
                 || replaces.replaces(ReplacementKind::Mill)
-                || t.listens_anywhere().hears(EventKind::PutIntoGraveyard)
-                || t.listens_anywhere().hears(EventKind::Acted)
+                || tells_copies_apart(s, t, Linear::Mill)?
             {
                 return Ok(BatchOutcome::PeelOne);
             }
@@ -592,7 +581,7 @@ fn resolve_linear<L: Layout>(
             if !amount_is_invariant(&amt)
                 || replaces.replaces(ReplacementKind::Draw)
                 || replaces.replaces(ReplacementKind::DrawCount)
-                || t.listens_anywhere().hears(EventKind::Draw)
+                || tells_copies_apart(s, t, Linear::Draw)?
             {
                 return Ok(BatchOutcome::PeelOne);
             }
@@ -695,16 +684,14 @@ pub(super) fn finish_batch<L: Layout>(
 /// to per-copy resolution so `count - 1` copies remain on the stack. For a batched spell copy,
 /// allocates a fresh pool slot via [`crate::objects::copy::peel_spell_copy`] and pops the peeled
 /// copy so `finish_spell` and `enter_battlefield` operate on its own slot without disturbing the
-/// remaining batch. For a `per_member` self-mutating trigger peeled to 1 copy, splits 1 token off
-/// its stacked source so only that member is mutated. The token that an ability saying "another"
-/// is about is taken off its stack too ([`members::part_from_others`]).
+/// remaining batch. The token that a triggered ability resolves for has left its stack before
+/// ([`part_one_token`]).
 pub(super) fn pop_or_peel<L: Layout>(
     s: &mut State<L>,
     t: &GameTable,
     sink: &mut Sink<L>,
-    ability: Option<&'static Ability>,
 ) -> Result<(StackEntry<L>, crate::state::Shares<L>, bool), Full> {
-    let (mut entry, shares, popped) = if L::Batch::SUPPORTED
+    let (entry, shares, popped) = if L::Batch::SUPPORTED
         && s.stack()
             .last()
             .is_some_and(|entry| entry.batch.count() > 1)
@@ -723,23 +710,6 @@ pub(super) fn pop_or_peel<L: Layout>(
         let (e, sh) = s.pop_resolving_entry(t);
         (e, sh, true)
     };
-    if L::Batch::SUPPORTED
-        && entry.batch.per_member()
-        && ability.is_some_and(ability_mutates_self)
-        && let Some(source) = entry.source()
-        && s.permanent(source).is_some()
-        && s.multiplicity(source.slot) > 1
-    {
-        let split_slot = s.split_token_stack(sink, source.slot, 1)?;
-        let split_ref = s.object_ref(split_slot);
-        if let StackItem::Triggered { ref mut of, .. } = entry.item {
-            of.source = Some(split_ref);
-        }
-    }
-    if let Some(ability) = ability {
-        members::part_from_others(s, sink, &mut entry, ability)?;
-        members::part_source_from_others(s, sink, &mut entry, ability)?;
-    }
     Ok((entry, shares, popped))
 }
 

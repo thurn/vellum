@@ -250,6 +250,22 @@ pub(crate) fn names_the_batch(ability: &Ability) -> bool {
     names
 }
 
+/// Whether an ability that may trigger says "one or more permanents enter", so that permanents
+/// that enter together are another event than permanents that enter in turn.
+pub(crate) fn hears_entries_together<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+) -> Result<bool, Full> {
+    let mut hears = false;
+    if t.listens_anywhere().hears(EventKind::Enters) {
+        visit_kind(s, t, EventKind::Enters, &mut |_, trigger, _, _| {
+            hears |= trigger.is_batched_entry();
+            Ok(())
+        })?;
+    }
+    Ok(hears)
+}
+
 /// Matches each "one or more permanents enter" ability against all the permanents one event put
 /// onto the battlefield, after all of them are there, so an ability among them sees the others
 /// and itself. It fires once if any matches (see [CR 603.2c]): "An ability triggers only once

@@ -28,6 +28,50 @@ const fn holds_of_each(rule: &RuleChange) -> bool {
     matches!(rule.what, Governed::Block(Objects::This)) && matches!(rule.when, When::Never)
 }
 
+/// Whether tokens of a card of this `shape` may share a slot.
+const fn shape_stacks(shape: vellum_card::definition::Shape) -> bool {
+    use vellum_card::definition::Shape;
+    match shape {
+        Shape::Single
+        | Shape::Transforming
+        | Shape::Modal
+        | Shape::Split { .. }
+        | Shape::Adventure
+        | Shape::Omen
+        | Shape::Flip
+        | Shape::Meld { .. }
+        | Shape::Melded
+        | Shape::Designation(_)
+        | Shape::Inherent => true,
+        // The doors of one of the stacked Rooms could not be unlocked alone. Each prepared token has a
+        // copy of its own prepare spell in exile (see CR 723.3c), and casting one copy unprepares one
+        // token.
+        Shape::Room | Shape::Prepared => false,
+    }
+}
+
+/// Whether what `ability` says while nothing resolves is the same of a stack of tokens as of each of
+/// them. An activated or a triggered ability says nothing then, and the token it resolves for leaves
+/// its stack first (`stack::batch::part_one_token`). A static ability holds where it changes its own
+/// token's characteristics, has it unable to block or is toxic, and no other is known to.
+fn holds_for_a_stack(ability: &vellum_card::Ability) -> bool {
+    if ability.rule().is_some_and(|rule| !holds_of_each(rule)) {
+        return false;
+    }
+    match ability.kind() {
+        AbilityKind::Spell
+        | AbilityKind::Activated
+        | AbilityKind::Mana
+        | AbilityKind::Triggered => true,
+        AbilityKind::Static => match ability.layer() {
+            Some(spec) => matches!(spec.affected, Objects::This),
+            // Toxic is read of each token that deals combat damage to a player (see CR 702.164c).
+            None => ability.rule().is_some() || ability.toxic_value().is_some(),
+        },
+        AbilityKind::Replacement | AbilityKind::ManaChange => false,
+    }
+}
+
 /// Whether a batch of identical tokens with copiable values `what` may be represented as one
 /// stacked pool slot in layout `L`.
 ///
@@ -70,22 +114,12 @@ pub fn can_stack<L: Layout>(t: &GameTable, what: &Copiable<L>) -> bool {
     if t.can(Capability::WatchesLoyaltyLost) && what.face(t).types.contains(Types::PLANESWALKER) {
         return false;
     }
-    // The doors of one of the stacked Rooms could not be unlocked alone.
-    if what.shape(t) == vellum_card::definition::Shape::Room {
-        return false;
-    }
-    // Each prepared token has a copy of its own prepare spell in exile (see CR 723.3c), and casting
-    // one copy unprepares one token.
-    if what.shape(t) == vellum_card::definition::Shape::Prepared {
+    if !shape_stacks(what.shape(t)) {
         return false;
     }
     let notes = t.can(Capability::NotesForSource);
     let blocks_stack = |a: &vellum_card::Ability| {
-        a.layer()
-            .is_some_and(|spec| !matches!(spec.affected, Objects::This))
-            || a.replacement().is_some()
-            || a.rule().is_some_and(|rule| !holds_of_each(rule))
-            || a.kind() == AbilityKind::ManaChange
+        !holds_for_a_stack(a)
             // Each token exiles a card of its own, or is sacrificed alone.
             || a.is_champion()
             // Each token has the cards that it exiled, and they return as that one leaves.
@@ -246,44 +280,12 @@ pub(crate) fn split_permanent<L: Layout>(
     Ok(permanent)
 }
 
-/// Whether the body of an [`Effect::ForEachObject`] can act differently on individual members
-/// of a token stack (asks a player a choice, picks at random, or attaches), requiring each
-/// stacked token to be peeled one at a time instead of running uniformly on the stack.
+/// Whether the body of an [`Effect::ForEachObject`] is carried out for one token of a stack at a
+/// time: every body but one that only changes [`Objects::Each`]
+/// ([`Effect::acts_on_each_of_a_stack`]).
 #[inline]
 pub(crate) fn is_non_uniform_body(effect: &Effect) -> bool {
-    effect.asks() || has_per_object_mutation(effect)
-}
-
-fn has_per_object_mutation(effect: &Effect) -> bool {
-    if matches!(
-        effect,
-        Effect::Attach { .. }
-            | Effect::EquipPlaneswalker(_)
-            | Effect::ChooseAtRandom(_)
-            | Effect::ChooseRandomUpTo { .. }
-            | Effect::AddRandomMissingCounter { .. }
-    ) {
-        return true;
-    }
-    if let Effect::Sequence(steps) | Effect::OneOf(steps) = effect {
-        return steps.iter().any(has_per_object_mutation);
-    }
-    if let Effect::If {
-        then, otherwise, ..
-    } = effect
-    {
-        return has_per_object_mutation(then) || otherwise.is_some_and(has_per_object_mutation);
-    }
-    if let Effect::May { effect, .. }
-    | Effect::ForEachPlayer { effect, .. }
-    | Effect::ForEachObject { effect, .. }
-    | Effect::ForEachTarget { effect, .. }
-    | Effect::ForEachColor(effect)
-    | Effect::WithSavedCount(_, effect) = effect
-    {
-        return has_per_object_mutation(effect);
-    }
-    false
+    !effect.acts_on_each_of_a_stack()
 }
 
 /// Counts `tokens`, which `controller` has just created, for the rest of the turn
