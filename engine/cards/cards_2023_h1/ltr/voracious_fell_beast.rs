@@ -16,7 +16,7 @@ pub static CARD: CardDef = Printed::VoraciousFellBeast
     .keywords(Keywords::FLYING)
     .abilities(&[when_enters(&sequence(&[
         sacrifice_chosen(each_opponent(), Filter::Types(Types::CREATURE), 1),
-        create_tokens_arriving(you(), &FOOD, Amount::Count(&Objects::Those), Arrival::NONE),
+        create_tokens_arriving(you(), &FOOD, Amount::SacrificedMatching(&Filter::Types(Types::CREATURE)), Arrival::NONE),
     ]))])
     .card()
     .creating(&[&FOOD]);

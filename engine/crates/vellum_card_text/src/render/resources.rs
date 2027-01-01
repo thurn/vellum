@@ -186,6 +186,8 @@ impl Ctx {
     ) -> Vec<String> {
         vec![self.clause(player, ("add", "adds"), |c| match amount {
             Amount::Fixed(n) => symbol(kind).repeat(usize::from(n)),
+            // "Whenever one or more Treefolk you control attack, add twice that much {G}."
+            Amount::Times(2, &Amount::Carried) => format!("twice that much {}", symbol(kind)),
             // "If the creature ... is dealt excess damage this way, add that much {R}."
             Amount::ExcessDamage(_) if c.excess_named => format!("that much {}", symbol(kind)),
             Amount::Paid(PaidAmount::CountersPaid) if c.names_number_removed() => {

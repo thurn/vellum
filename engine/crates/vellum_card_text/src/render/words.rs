@@ -138,6 +138,9 @@ pub(super) fn plural(noun: &str) -> String {
             | "Plains"
             | "Eldrazi"
             | "Merfolk"
+            | "Treefolk"
+            | "Kithkin"
+            | "Moonfolk"
             | "Kavu"
             | "Spacecraft"
     ) {

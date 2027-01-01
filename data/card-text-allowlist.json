@@ -2152,16 +2152,6 @@
     ],
     "extra": []
   },
-  "Fangorn, Tree Shepherd": {
-    "reason": "wording",
-    "note": "The renderer says \"an amount of {G} equal to twice that amount\" for \"twice that much {G}\"; both count the attacking Treefolk and double it.",
-    "missing": [
-      "much"
-    ],
-    "extra": [
-      "amount"
-    ]
-  },
   "Frodo Baggins": {
     "reason": "wording",
     "note": "\"A Ring-bearer you control\" is your Ring-bearer, since each player's Ring-bearer is a creature that player controls.",
@@ -2211,14 +2201,6 @@
     "note": "\"Plus a Food token\" adds one Food to the tokens, which is the additional one.",
     "missing": [
       "additional"
-    ],
-    "extra": []
-  },
-  "Voracious Fell Beast": {
-    "reason": "wording",
-    "note": "\"Each it\" counts the creatures the instruction before sacrificed.",
-    "missing": [
-      "sacrificed"
     ],
     "extra": []
   },
