@@ -491,13 +491,28 @@ impl<L: Layout> State<L> {
     }
 
     /// Has every rule change that waited for a turn of whoever controls the permanent it is on
-    /// apply until the turn that is beginning ends ([`Duration::ControllersNextTurn`], and see
+    /// apply from the turn that is beginning ([`Duration::ControllersNextTurn`], and see
     /// CR 611.2a): those on the permanents the active player controls now, once the layers have
-    /// settled who controls each.
+    /// settled who controls each. [`State::settle_controllers_turn`] says later in the turn
+    /// whether each ends with it.
     #[cold]
     #[inline(never)]
     pub fn begin_controllers_turn(&mut self) {
-        self.shorten_controlled(Duration::ControllersNextTurn, Duration::EndOfTurn);
+        self.shorten_controlled(Duration::ControllersNextTurn, Duration::ControllersTurn);
+    }
+
+    /// Settles every rule change that began to apply with this turn because the active player
+    /// controlled the permanent it is on ([`Duration::ControllersTurn`]), as the turn's first
+    /// declare attackers step begins, or in the cleanup step of a turn that had none. One on a
+    /// permanent that player still controls lasts until end of turn. One on a permanent that
+    /// another player has gained control of waits for that player's next turn: the rulings on such
+    /// a requirement to attack say that if the creature changes controllers before it has the
+    /// chance to attack, the requirement applies during its new controller's next turn.
+    #[cold]
+    #[inline(never)]
+    pub fn settle_controllers_turn(&mut self) {
+        self.shorten_controlled(Duration::ControllersTurn, Duration::EndOfTurn);
+        self.shorten(Duration::ControllersTurn, Duration::ControllersNextTurn);
     }
 
     /// Has every rule change that waited for this combat phase apply until it ends, as a combat

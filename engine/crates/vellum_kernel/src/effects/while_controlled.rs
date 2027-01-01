@@ -569,6 +569,7 @@ fn while_tapped(duration: Duration) -> bool {
         | Duration::EndOfTurnOrRolled
         | Duration::WhileTopOfLibrary
         | Duration::ControllersNextTurn
+        | Duration::ControllersTurn
         | Duration::WhileStaticApplies
         | Duration::WhileFullText
         | Duration::WhileMatches

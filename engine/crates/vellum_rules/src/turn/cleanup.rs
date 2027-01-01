@@ -220,6 +220,11 @@ fn finish_cleanup<L: Layout>(
     } else {
         clear_damage_not_kept(s, t, sink)?;
     }
+    if t.can(Capability::BoundDurations) {
+        // This turn had no declare attackers step. Who controls each permanent is read before an
+        // effect that gave one to another player until end of turn ends.
+        s.settle_controllers_turn();
+    }
     s.expire(Duration::EndOfTurn);
     if t.can(Capability::WaitsForAddedCombat) {
         // The turn ended before an added combat phase that a rule change waits for.

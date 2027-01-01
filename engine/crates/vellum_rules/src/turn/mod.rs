@@ -384,6 +384,9 @@ pub(crate) fn step_actions<L: Layout>(
             }
         }
         TurnStep::DeclareAttackers => {
+            if t.can(Capability::BoundDurations) {
+                s.settle_controllers_turn();
+            }
             combat::attackable::note_possible_attackers(s, t)?;
             combat::begin_attackers(s, t);
         }

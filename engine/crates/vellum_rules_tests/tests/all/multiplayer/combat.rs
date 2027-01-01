@@ -192,6 +192,7 @@ static CARDS: CardTable = CardTable::new(&[
     &BATTLE,
     &HUMAN,
     &attacked_permanent::LURE,
+    &attacked_permanent::TRUCE,
     &barred::WARDER,
     &barred::HEDGE,
     &barred::REFUGE,
