@@ -78,7 +78,8 @@ def interface(
     missing: Mapping[str, int],
 ) -> str:
     """How far the card's interface is. `records` are the mechanic records, `missing` the day
-    that makes the record of each mechanic that has none. A mechanic in neither needs none."""
+    that makes the record of each mechanic that has none. A mechanic in neither needs none.
+    """
     mechanics = calendar.mechanics_of(card)
     covered = {
         str(name)

@@ -136,7 +136,9 @@ def test_a_card_recorded_again_keeps_one_row(tmp_path: Path) -> None:
     assert (row.rulings, row.pairs) == ("3 missing", "failed")
 
     # In a later batch, after a repair.
-    made = sources(tmp_path, checked("Alpha", "Gamma"), pair("Alpha"), pair("Gamma", pairs=0))
+    made = sources(
+        tmp_path, checked("Alpha", "Gamma"), pair("Alpha"), pair("Gamma", pairs=0)
+    )
     second = outcomes.record(["Gamma", "Alpha"], 4, 1, level="Deep", sources=made)
     assert set(first) < set(second)
     rows = outcomes.read(tmp_path)
@@ -158,9 +160,7 @@ def test_what_nothing_measured_is_never_good(tmp_path: Path) -> None:
     made = sources(tmp_path, None)
     outcomes.record(["Alpha"], 3, 2, sources=made)
     row = outcomes.read(tmp_path)["Alpha"]
-    assert (row.scenarios, row.rulings, row.oracle, row.pairs) == (
-        "not measured",
-    ) * 4
+    assert (row.scenarios, row.rulings, row.oracle, row.pairs) == ("not measured",) * 4
     assert not outcomes.settled(row, "reviewed")
 
 
