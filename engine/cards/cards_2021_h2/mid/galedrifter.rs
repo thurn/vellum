@@ -82,5 +82,19 @@ pub mod scenarios {
                 ME.has(Zone::Graveyard, DRIFTER, 1),
                 ME.has(Zone::Exile, DRIFTER, 0),
             ]),
+        Scenario::new("A destroyed Waildrifter is exiled instead")
+            .interaction(&[Card::Murder])
+            .battlefield(P0, SWAMPS_AND_ISLANDS)
+            .graveyard(P0, &[DRIFTER])
+            .hand(P0, &[Card::Murder])
+            .actions(&[
+                DISTURB,
+                Resolve,
+                ME.casts(Card::Murder),
+                Resolve,
+                ME.controls(Card::Waildrifter, 0),
+                ME.has(Zone::Graveyard, DRIFTER, 0),
+                ME.has(Zone::Exile, DRIFTER, 1),
+            ]),
     ];
 }
