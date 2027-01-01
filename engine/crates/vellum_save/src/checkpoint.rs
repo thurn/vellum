@@ -129,6 +129,10 @@ pub struct Exiled {
     /// ([CR 607.2a](https://yawgatog.com/resources/magic-rules/#R6072a)).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub with: Option<u16>,
+    /// The other permanents it is exiled with: a token created with the abilities of the exiled
+    /// cards and each copy of it share them.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub also_with: Vec<u16>,
     /// Exiled to pay the cost of the craft ability that put that permanent onto the battlefield
     /// ([CR 702.167c](https://yawgatog.com/resources/magic-rules/#R702167c)).
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
@@ -528,7 +532,7 @@ impl Checkpoint {
             for x in &side.exile {
                 let slot = gain.take(t, s, p, ZoneName::Exile, &x.card)?;
                 s.board().place(slot, Zone::Exile).map_err(full)?;
-                if let Some(i) = x.with {
+                for &i in x.with.iter().chain(&x.also_with) {
                     let with = Memo::linked(LinkKind::ExiledWith, s.object_ref(permanent(i)?));
                     s.board().remember(slot, with).map_err(full)?;
                 }
@@ -711,9 +715,11 @@ fn side<L: Layout>(
     let hand = hand.sorted(|slot| name(t, s, slot));
     let exile = s.zone(ZoneKey::Of(p, Zone::Exile)).sorted(|slot| {
         let memos = s.memos(slot);
+        let mut with = memos.each_exiled_with().filter_map(place);
         Exiled {
             card: name(t, s, slot),
-            with: memos.exiled_with().and_then(place),
+            with: with.next(),
+            also_with: with.collect(),
             material: memos.iter().any(|m| matches!(m, Memo::CraftMaterial)),
             by_abilities_of: (s.exiling_cards(slot))
                 .map(|card| nameless::saved_name(t, card).to_owned())

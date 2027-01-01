@@ -66,7 +66,8 @@ pub(crate) fn apply_printed_copy<L: Layout>(
             game.state
                 .become_copy(game.table, source, copy, values, duration)?;
         }
-        game.state.inherit(copy.slot(), Inherited::NOTHING)?;
+        game.state
+            .inherit(game.table, copy.slot(), Inherited::NOTHING)?;
         became.insert(copy.slot());
     }
     let game = run.game();

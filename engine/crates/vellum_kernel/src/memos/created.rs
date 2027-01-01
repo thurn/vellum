@@ -2,9 +2,10 @@
 //! permanent's memory ([`Inherited`]).
 //! Implements: none. Stores the creator for the token's own ability to read.
 
-use super::{Full, Kinds, Layout, Link, Memo, State};
+use super::{Full, Kinds, Layout, Link, LinkKind, Memo, State};
 use crate::layout::{Number as _, Small};
 use crate::relayout::{Relayout, number};
+use crate::table::{Capability, GameTable};
 
 /// What a permanent remembers that the abilities among its copiable values read, so that a copy of
 /// the permanent remembers it too.
@@ -19,6 +20,10 @@ pub struct Inherited<L: Layout = Small> {
     ///
     /// [CR 201.5a]: https://yawgatog.com/resources/magic-rules/#R2015a
     pub creator: Option<Link<L>>,
+    /// The permanent itself, where cards are exiled with it in a game that has a token created with
+    /// the triggered abilities of "the exiled cards". Those abilities are copiable values of that
+    /// token, so a copy of it shares the cards ([`State::share_exiled`]).
+    pub exiled: Option<Link<L>>,
 }
 
 impl<L: Layout> Inherited<L> {
@@ -26,12 +31,17 @@ impl<L: Layout> Inherited<L> {
     pub const NOTHING: Self = Inherited {
         x: L::Count::ZERO,
         creator: None,
+        exiled: None,
     };
 
     /// An X alone.
     #[inline]
     pub const fn x(x: L::Count) -> Self {
-        Inherited { x, creator: None }
+        Inherited {
+            x,
+            creator: None,
+            exiled: None,
+        }
     }
 }
 
@@ -42,19 +52,33 @@ impl<L: Layout> Relayout for Inherited<L> {
         Inherited {
             x: number(self.x),
             creator: self.creator.map(Link::relayout),
+            exiled: self.exiled.map(Link::relayout),
         }
     }
 }
 
 impl<L: Layout> State<L> {
-    /// What the permanent in `slot` remembers that a copy of it may take: its X and its creator,
-    /// whether or not its copiable values read them.
+    /// What the permanent in `slot` remembers that a copy of it may take: its X, its creator and
+    /// the cards exiled with it, whether or not its copiable values read them.
     #[inline]
-    pub fn inherited(&self, slot: L::Slot) -> Inherited<L> {
+    pub fn inherited(&self, t: &GameTable, slot: L::Slot) -> Inherited<L> {
         Inherited {
             x: self.x_of(slot),
             creator: self.creator_link(slot),
+            exiled: if t.can(Capability::LendsTriggers) {
+                self.exiler_link(slot)
+            } else {
+                None
+            },
         }
+    }
+
+    /// The link that the cards exiled with the object in `slot` have to it, if there are any.
+    #[cold]
+    #[inline(never)]
+    fn exiler_link(&self, slot: L::Slot) -> Option<Link<L>> {
+        let source = self.object_ref(slot);
+        (!self.linked(LinkKind::ExiledWith, source).is_empty()).then(|| Link::to(source))
     }
 
     /// The permanent whose ability created the token in `slot`, or created the token that it is a
@@ -85,16 +109,25 @@ impl<L: Layout> State<L> {
     }
 
     /// Has the permanent in `slot`, which a copy effect gave the copiable values of another, remember
-    /// what goes with those values: an X or a creator in place of any it remembered.
+    /// what goes with those values: an X, a creator or the cards it shares, in place of any it
+    /// remembered.
     ///
     /// # Errors
     ///
     /// If the memo store has no room.
     #[cold]
     #[inline(never)]
-    pub fn inherit(&mut self, slot: L::Slot, inherited: Inherited<L>) -> Result<(), Full> {
+    pub fn inherit(
+        &mut self,
+        t: &GameTable,
+        slot: L::Slot,
+        inherited: Inherited<L>,
+    ) -> Result<(), Full> {
         if !inherited.x.is_zero() {
             self.take_x(slot, inherited.x)?;
+        }
+        if let Some(from) = inherited.exiled {
+            self.inherit_exiled(t, slot, from)?;
         }
         let Some(creator) = inherited.creator else {
             return Ok(());
@@ -102,5 +135,20 @@ impl<L: Layout> State<L> {
         let done = (self.memos).end(|e| !(e.slot == slot && matches!(e.memo, Memo::CreatedBy(_))));
         self.settle_ended(done);
         self.remember(slot, Memo::CreatedBy(creator))
+    }
+
+    /// Has the permanent in `slot`, now a copy of a token that shares the cards exiled with `from`,
+    /// share them too. It no longer shares those of another such token that it was, and keeps the
+    /// cards that its own card's abilities exiled.
+    fn inherit_exiled(&mut self, t: &GameTable, slot: L::Slot, from: Link<L>) -> Result<(), Full> {
+        let to = self.object_ref(slot);
+        if from.is(to) {
+            return Ok(());
+        }
+        let (card, _) = self.definition(slot).record(t);
+        let had = self.linked(LinkKind::ExiledWith, to)
+            & (self.memos).remembering(Kinds::EXILED_WITH, Memo::ExiledByAbilityOf(card));
+        self.unlink(LinkKind::ExiledWith, had, to);
+        self.share_exiled(from, to)
     }
 }

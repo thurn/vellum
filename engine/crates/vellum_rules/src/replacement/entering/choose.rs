@@ -603,9 +603,9 @@ pub(in crate::replacement) fn remember_permanents<L: Layout>(
         if t.can(Capability::CopiesEntryChoice) && layers::copies_choice(face) {
             // A face-down permanent gives its blank values, never its hidden card (see CR 707.2).
             let values = s.copiable_to_copy(chosen).recorded(t);
-            let kept = crate::zones::tokens::inherited(t, values, s.inherited(chosen));
+            let kept = crate::zones::tokens::inherited(t, values, s.inherited(t, chosen));
             s.keep_entry_choice(by, values)?;
-            s.inherit(chooser, kept)?;
+            s.inherit(t, chooser, kept)?;
         }
     }
     Ok(())

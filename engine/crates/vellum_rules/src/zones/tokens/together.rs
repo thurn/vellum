@@ -235,7 +235,7 @@ pub(crate) fn create_copies_for_controllers<L: Layout>(
     while let Some(object) = run.state().next_permanent(&mut originals) {
         let slot = object.slot();
         let what = run.state().copiable_to_copy(slot);
-        let kept = inherited(table, what, run.state().inherited(slot));
+        let kept = inherited(table, what, run.state().inherited(table, slot));
         let copies = super::of_each(L::Count::ONE, run.state().multiplicity(slot))?;
         originals_read.push((
             run.state().controller(slot),
@@ -579,7 +579,7 @@ fn replaced<L: Layout>(
                 (
                     what,
                     count,
-                    inherited(game.table, what, game.state.inherited(host)),
+                    inherited(game.table, what, game.state.inherited(game.table, host)),
                 )
             }
             (None, None) => (what, count, kept),
@@ -699,7 +699,7 @@ pub(crate) fn create_copy_of_each<L: Layout>(
     while let Some(original) = run.state().next_permanent(&mut named) {
         let slot = original.slot();
         let what = run.state().copiable(slot);
-        let kept = inherited(table, what, run.state().inherited(slot));
+        let kept = inherited(table, what, run.state().inherited(table, slot));
         let copies = super::of_each(L::Count::ONE, run.state().multiplicity(slot))?;
         of.push(original);
         kinds.push((as_copied(table, what), copies, kept));

@@ -53,17 +53,17 @@ pub(crate) fn create_copy_of_one<L: Layout>(
         Prompt::new(Purpose::Choose).most(1),
         Bitboard::EMPTY,
     )?;
+    let table = run.game().table;
     let (what, remembered) = if let Opt::Number(place) = chosen {
         departed[place.to_usize() - 1]
     } else if let Opt::Object(slot) = chosen {
         (
             run.state().copiable_to_copy(slot),
-            run.state().inherited(slot),
+            run.state().inherited(table, slot),
         )
     } else {
         unreachable!("only the permanents were offered");
     };
-    let table = run.game().table;
     let mut kinds = Kinds::<L>::default();
     let kept = inherited(table, what, remembered);
     add_kind(&mut kinds, as_copied(table, what), L::Count::ONE, kept)?;

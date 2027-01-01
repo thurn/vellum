@@ -678,7 +678,7 @@ impl<L: Layout> Offer<L> {
             .recorded(t)
             .with_flipped_status(t, false)
             .as_entering(t);
-        let kept = crate::zones::tokens::inherited(t, copy, s.inherited(copied));
+        let kept = crate::zones::tokens::inherited(t, copy, s.inherited(t, copied));
         let mut counters = None;
         // "Except if this creature was embalmed": asked of the object's own values, not of
         // those it takes from a copy.

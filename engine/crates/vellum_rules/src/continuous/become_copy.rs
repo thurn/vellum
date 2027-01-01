@@ -127,11 +127,12 @@ pub(crate) fn become_copy_instruction<L: Layout>(
     except: Option<ExceptIx>,
     duration: vellum_card::Duration,
 ) -> Result<Outcome<L>, Full> {
+    let table = run.game().table;
     let mut originals = run.permanents(of);
     let (mut values, own) = if let Some(original) = run.state().next_permanent(&mut originals) {
         (
             run.state().copiable_to_copy(original.slot()),
-            run.state().inherited(original.slot()),
+            run.state().inherited(table, original.slot()),
         )
     } else {
         let Some(found) = copied_off_battlefield(run, of)? else {
@@ -142,7 +143,6 @@ pub(crate) fn become_copy_instruction<L: Layout>(
     // A face-down original gives its blank values, never its hidden card (see CR 707.2).
     // What it was as it last was on the battlefield is read without the text of a graveyard's top
     // card, which is no copiable value.
-    let table = run.game().table;
     values = values.without_full_text(table).recorded(table);
     let named = bound::named_holder(run, duration);
     let by_tapped = matches!(duration, vellum_card::Duration::WhileTapped(_));
@@ -200,7 +200,7 @@ pub(crate) fn become_copy_instruction<L: Layout>(
             game.state
                 .become_copy(game.table, source, copy, values, duration)?;
         }
-        game.state.inherit(copy.slot(), kept)?;
+        game.state.inherit(game.table, copy.slot(), kept)?;
         became.insert(copy.slot());
     }
     let game = run.game();
@@ -223,8 +223,10 @@ fn copied_off_battlefield<L: Layout>(
     run: &mut Run<'_, '_, L>,
     of: Objects,
 ) -> Result<Option<CopiedValues<L>>, Full> {
-    let of_object =
-        |s: &crate::state::State<L>, slot: L::Slot| (s.copiable_to_copy(slot), s.inherited(slot));
+    let table = run.game().table;
+    let of_object = |s: &crate::state::State<L>, slot: L::Slot| {
+        (s.copiable_to_copy(slot), s.inherited(table, slot))
+    };
     let scene = run.scene();
     if let Some(moved) =
         (scene.moved(of)).find_map(|known| known.copiable.map(|values| (values, known.inherited)))

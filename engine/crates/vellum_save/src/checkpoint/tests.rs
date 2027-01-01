@@ -85,7 +85,8 @@ fn a_checkpoint_restores_player_counters_from_the_save() {
 }
 
 /// Either of two tokens created for one exiled card returns it as it leaves, so a save keeps both
-/// links. It keeps the creature the card is encoded on too.
+/// links. So it does with the links to a token and its copy that share the abilities of the card. It
+/// keeps the creature the card is encoded on too.
 #[test]
 fn a_checkpoint_keeps_every_permanent_an_exiled_card_is_linked_to() {
     use super::{Checkpoint, LinkKind, Memo};
@@ -102,6 +103,8 @@ fn a_checkpoint_keeps_every_permanent_an_exiled_card_is_linked_to() {
     for &slot in &cards[..2] {
         let link = Memo::linked(LinkKind::ExiledFor, start.object_ref(slot));
         start.board().remember(cards[2], link).unwrap();
+        let shared = Memo::linked(LinkKind::ExiledWith, start.object_ref(slot));
+        start.board().remember(cards[2], shared).unwrap();
     }
     let encoded = Memo::linked(LinkKind::EncodedOn, start.object_ref(cards[0]));
     start.board().remember(cards[2], encoded).unwrap();
@@ -118,6 +121,7 @@ fn a_checkpoint_keeps_every_permanent_an_exiled_card_is_linked_to() {
     let exiled = restored.in_zone(Zone::Exile).sorted(|slot| slot);
     assert_eq!(restored.exiled_before_shuffle(exiled[0]), Some(by));
     assert_eq!(restored.memos(exiled[0]).exiled_for().count(), 2);
+    assert_eq!(restored.memos(exiled[0]).each_exiled_with().count(), 2);
     assert!(restored.memos(exiled[0]).encoded_on().is_some());
     assert!(restored.memos(exiled[0]).haunts().is_some());
     assert_eq!(restored.exiling_cards(exiled[0]).collect::<Vec<_>>(), [by]);

@@ -244,14 +244,14 @@ fn apply_choice<L: Layout>(
             crate::coverage::hit(ability);
             let (card, face_up) = s.copiable(slot).record(t);
             let mut values = s.copiable_to_copy(copied).recorded(t);
-            let kept = crate::zones::tokens::inherited(t, values, s.inherited(copied));
+            let kept = crate::zones::tokens::inherited(t, values, s.inherited(t, copied));
             if let Some(except) = except {
                 let except = Addition::listed(t, card, face_up, except);
                 let own = s.copiable(slot);
                 values = values.with_addition_of(except, t, &s.words_of(slot), own)?;
             }
             s.become_copy(t, card, permanent, values, Duration::UntilTurnedFaceDown)?;
-            s.inherit(slot, kept)?;
+            s.inherit(t, slot, kept)?;
             Ok(true)
         }
         TurnUpChoice::Attach(_) => {

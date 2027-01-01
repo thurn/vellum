@@ -279,7 +279,9 @@ pub(crate) fn arrive<L: Layout>(
     if let EntryLink::Creator(creator) = entry.link {
         s.remember(slot, Memo::CreatedBy(creator))?;
     } else if let EntryLink::Exiled(from) = entry.link {
-        hand_exiled(s, t, slot, from)?;
+        s.relink_exiled(from, s.object_ref(slot));
+    } else if let EntryLink::Shared(from) = entry.link {
+        share_exiled(s, t, slot, from)?;
     }
     if !entry.otherwise.is_empty() {
         super::super::entry_choice::gain_otherwise(s, t, permanent, entry.otherwise)?;
@@ -307,20 +309,16 @@ pub(crate) fn note_put_by<L: Layout>(
     Ok(())
 }
 
-/// Gives the permanent in `slot` the cards exiled with `from`, as it enters.
-fn hand_exiled<L: Layout>(
+/// Has the permanent in `slot` share the cards exiled with `from`, as it enters.
+fn share_exiled<L: Layout>(
     s: &mut State<L>,
     t: &GameTable,
     slot: L::Slot,
     from: Link<L>,
 ) -> Result<(), Full> {
     let to = s.object_ref(slot);
-    if !s.object(slot).is_token() {
-        s.relink_exiled(from, to);
-        return Ok(());
-    }
     s.share_exiled(from, to)?;
-    // The token's own abilities refer to what it was handed, as well as the abilities of the card
+    // The permanent's abilities refer to what it was handed, as well as the abilities of the card
     // that exiled it (see [`State::note_exiling_card`]).
     if t.can(Capability::LendsAbilities) {
         let (card, _) = s.definition(slot).record(t);

@@ -35,10 +35,11 @@ pub(crate) fn create_copy_attacking_each<L: Layout>(
 ) -> Result<Bitboard<L::Slot>, Stop> {
     let you = run.you();
     let source = run.permanents(Objects::This).slots().min(|slot| slot);
+    let table = run.game().table;
     let (what, remembered) = match source {
         Some(slot) => (
             run.state().copiable_to_copy(slot),
-            run.state().inherited(slot),
+            run.state().inherited(table, slot),
         ),
         None => (run.scene().departed_source_row()).map_or_else(
             || (this_card(run), Inherited::NOTHING),

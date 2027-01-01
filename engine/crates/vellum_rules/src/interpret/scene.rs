@@ -651,7 +651,7 @@ impl<L: Layout> Scene<'_, L> {
             mana_spent: self.kept_mana_spent(slot),
             counters: self.s.counters(slot).held(),
             host: (self.s.object(slot).attached_to()).map(|host| self.s.object_ref(host)),
-            inherited: self.s.inherited(slot),
+            inherited: self.s.inherited(self.t, slot),
         }
     }
 

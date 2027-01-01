@@ -178,7 +178,12 @@ pub(crate) fn create_copies_instruction<L: Layout>(
                 run.state().toughness(table, object.slot()),
             )
         });
-        copy(what, copies, run.state().inherited(object.slot()), pt)?;
+        copy(
+            what,
+            copies,
+            run.state().inherited(table, object.slot()),
+            pt,
+        )?;
     }
     collect_non_battlefield_and_moved(run, of, count, &mut copy)?;
     let created = create_for(run, who, kinds.as_slice(), arrival)?;
@@ -365,7 +370,9 @@ pub(crate) fn as_copied<L: Layout>(t: &GameTable, what: Copiable<L>) -> Copiable
 /// characteristics", or that of a planeswalker whose starting loyalty a copy effect set
 /// ([`Copiable::starts_with_loyalty_x`]). Any other permanent's X is its spell's, which a copy does
 /// not have. It takes the creator of a token whose ability names it (see [CR 201.5a]): "This is
-/// also true if the second ability is copied onto a new object."
+/// also true if the second ability is copied onto a new object." It takes the exiled cards of a
+/// token created with their abilities, which are among the token's copiable values, but not those
+/// that a card's own ability exiled.
 ///
 /// [CR 201.5a]: https://yawgatog.com/resources/magic-rules/#R2015a
 /// [CR 707.2]: https://yawgatog.com/resources/magic-rules/#R7072
@@ -386,5 +393,6 @@ pub(crate) fn inherited<L: Layout>(
         L::Count::ZERO
     };
     let creator = (remembered.creator).filter(|_| face.names_creator());
-    Inherited { x, creator }
+    let exiled = (remembered.exiled).filter(|_| t.is_handed_exiled(what.record(t).0));
+    Inherited { x, creator, exiled }
 }

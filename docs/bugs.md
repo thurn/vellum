@@ -16643,3 +16643,13 @@ was not found and fixed in the same session. Newest first.
   file, and the card's text now renders as its Oracle text with no entry in
   `data/card-text-allowlist.json`. No check can tell which player an entry in
   that list leaves out.
+- **A copy of Vecna had none of the triggered abilities of the exiled cards**
+  (CR 707.2). The token that The Book of Vile Darkness creates reads those
+  abilities from the cards linked to it, and a Clone or a token copy had no
+  linked cards, though the card's ruling makes the abilities copiable values.
+  `Inherited`, what a copy takes from the memory of the permanent it copies, now
+  carries that link, so each copy shares the cards. A save also keeps every
+  permanent that an exiled card is linked to, where it kept one. Guard: the
+  tests in `vecna.rs` copy the token as a card enters, as a token and as a
+  creature becomes a copy of a copy. Every way to make a copy passes an
+  `Inherited`, so a new one can't leave the link out.

@@ -50,7 +50,7 @@ pub(super) fn instruction<L: Layout>(
     // becomes a copy (see CR 613.1a, see CR 707.2), even if the model is one of those lands.
     let table = run.game().table;
     let values = run.state().copiable_to_copy(model_slot).recorded(table);
-    let own = run.state().inherited(model_slot);
+    let own = run.state().inherited(table, model_slot);
     let kept = crate::zones::tokens::inherited(table, values, own);
 
     let mut lands = Bitboard::EMPTY;
@@ -77,7 +77,7 @@ pub(super) fn instruction<L: Layout>(
         let game = run.game();
         game.state
             .become_copy(game.table, source, copy, values, Duration::EndOfTurn)?;
-        game.state.inherit(copy.slot(), kept)?;
+        game.state.inherit(game.table, copy.slot(), kept)?;
     }
 
     // Apply haste separately in layer 6 rather than as a copiable value (see CR 613.1f).

@@ -413,7 +413,14 @@ impl<L: Layout> MemosOf<'_, L> {
     /// with an object that has since left its zone is exiled with nothing on the board.
     #[inline]
     pub fn exiled_with(&self) -> Option<L::Slot> {
-        self.iter().find_map(|memo| {
+        self.each_exiled_with().next()
+    }
+
+    /// Each object that [`Self::exiled_with`] could name: a token created with the abilities of the
+    /// exiled cards, and each copy of it, share them.
+    #[inline]
+    pub fn each_exiled_with(&self) -> impl Iterator<Item = L::Slot> + '_ {
+        self.iter().filter_map(|memo| {
             let Memo::ExiledWith(link) = memo else {
                 return None;
             };

@@ -188,7 +188,7 @@ fn create_batch<L: Layout>(
         // copied, not that of the tokens replaced, and not attached to what those would have been.
         what = as_copied(t, s.copiable_to_copy(host));
         entry.link = EntryLink::None;
-        entry = entry.inheriting(inherited(t, what, s.inherited(host)));
+        entry = entry.inheriting(inherited(t, what, s.inherited(t, host)));
         entry.attach = None;
         may_stack &= entry.x.is_zero();
     }
@@ -348,7 +348,7 @@ fn entry_link<L: Layout>(run: &mut Run<'_, '_, L>, token: &'static CardDef) -> E
     let table = run.game().table;
     let kind: fn(Link<L>) -> EntryLink<L> =
         if table.can(Capability::LendsTriggers) && token.lends_exiled_with() {
-            EntryLink::Exiled
+            EntryLink::Shared
         } else if table.can(Capability::NamesCreator) && token.names_creator() {
             EntryLink::Creator
         } else {
@@ -360,15 +360,13 @@ fn entry_link<L: Layout>(run: &mut Run<'_, '_, L>, token: &'static CardDef) -> E
 
 /// What a token whose ability is linked to `link` remembers of what created it.
 fn creator_kept<L: Layout>(link: EntryLink<L>) -> Inherited<L> {
-    let creator = if let EntryLink::Creator(creator) = link {
-        Some(creator)
-    } else {
-        None
-    };
-    Inherited {
-        creator,
-        ..Inherited::NOTHING
+    let mut kept = Inherited::NOTHING;
+    match link {
+        EntryLink::Creator(creator) => kept.creator = Some(creator),
+        EntryLink::Shared(exiled) => kept.exiled = Some(exiled),
+        EntryLink::None | EntryLink::Exiled(_) => {}
     }
+    kept
 }
 
 /// [`create_instruction`] with the object an ability of the tokens is linked to, if any.
@@ -670,7 +668,7 @@ pub(crate) fn create_copy_of<L: Layout>(
     let t = run.game().table;
     let s = run.state();
     let what = s.copiable_to_copy(slot).with_flipped_status(t, false);
-    let kept = inherited(t, what, s.inherited(slot));
+    let kept = inherited(t, what, s.inherited(t, slot));
     let counters = arrival::counters(run, arrival)?;
     let defending = attacked_players(run, arrival);
     let (game, resolution) = run.resolving();

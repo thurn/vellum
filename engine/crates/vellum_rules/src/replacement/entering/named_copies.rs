@@ -268,7 +268,11 @@ fn effects<L: Layout>(
                 which,
                 about: Some(s.object_ref(original)),
                 by: Shown::Permanent(p),
-                values: entering_values_of(t, s.copiable_to_copy(original), s.inherited(original)),
+                values: entering_values_of(
+                    t,
+                    s.copiable_to_copy(original),
+                    s.inherited(t, original),
+                ),
                 ability: Some(ability),
             });
         }
@@ -357,7 +361,7 @@ fn original<L: Layout>(
 ) -> Option<Original<L>> {
     let of = at.about?;
     let (values, remembered) = if s.is_current(of) {
-        (s.copiable_to_copy(of.slot), s.inherited(of.slot))
+        (s.copiable_to_copy(of.slot), s.inherited(t, of.slot))
     } else {
         let row = s.last_known(of)?;
         (row.copiable.without_full_text(t), row.inherited)

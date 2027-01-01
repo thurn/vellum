@@ -467,7 +467,7 @@ pub(super) fn look_back<L: Layout>(
     } else {
         // A delayed ability it makes may copy the permanent, and the X that an X/X token's size
         // is goes with the token as it leaves (see CR 707.2).
-        crate::zones::tokens::inherited(t, s.copiable(left.slot), s.inherited(left.slot)).x
+        crate::zones::tokens::inherited(t, s.copiable(left.slot), s.inherited(t, left.slot)).x
     };
     let x = if t.can(Capability::CountsFormerAttachments) {
         super::attached::counted(s, t, &of, left.slot, words)?.unwrap_or(x)

@@ -240,6 +240,18 @@ impl GameTable {
         self.cards
     }
 
+    /// Whether `card` is a token created with abilities of "the exiled cards"
+    /// ([`CardDef::lends_exiled_with`]), which are then among its copiable values. A card that has
+    /// the abilities of the cards it exiles itself is none: a copy of it has exiled nothing.
+    #[cold]
+    #[inline(never)]
+    pub fn is_handed_exiled(&self, card: impl CardId) -> bool {
+        let def = self.def(card);
+        def.lends_exiled_with()
+            && (self.defs.iter())
+                .any(|maker| maker.tokens.iter().any(|&token| std::ptr::eq(token, def)))
+    }
+
     /// The definition behind a game index.
     #[inline]
     pub fn def(&self, card: impl CardId) -> &'static CardDef {

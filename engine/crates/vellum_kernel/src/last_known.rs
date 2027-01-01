@@ -542,7 +542,7 @@ impl<L: Layout> State<L> {
             chosen: choice::KnownChoices::of(self.all_chosen(slot)),
             other_names: self.other_names(slot)?,
             paid: self.costs_paid(slot),
-            inherited: self.inherited(slot),
+            inherited: self.inherited(t, slot),
             changed_names: self.names_to_keep(t, slot)?,
 
             copiable: self.copiable(slot),

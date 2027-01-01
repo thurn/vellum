@@ -258,7 +258,7 @@ impl<L: Layout> crate::state::State<L> {
 
     /// Has every card exiled with `from` be exiled with `to` as well: a token that takes the
     /// abilities of "the exiled cards" shares them with the permanent whose cost exiled them
-    /// (see [CR 607.2a]), and each of several such tokens shares them all.
+    /// (see [CR 607.2a]), and each of several such tokens, and each copy of one, shares them all.
     ///
     /// [CR 607.2a]: https://yawgatog.com/resources/magic-rules/#R6072a
     #[cold]
