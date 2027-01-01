@@ -173,6 +173,7 @@ impl<L: Layout> Memo<L> {
             | Memo::MilledThisTurn
             | Memo::PhyrexianLife(_)
             | Memo::PaidCounters(..)
+            | Memo::CountersLeaving(..)
             | Memo::TimesPaid(..)
             | Memo::GrantedReplicate(..)
             | Memo::GrantedReplicateCost(..)

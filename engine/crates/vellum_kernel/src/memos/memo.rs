@@ -459,6 +459,10 @@ pub enum Memo<L: Layout = Small> {
     AttackedOrBlockedSinceUpkeep(PlayerSet),
     /// Extra mana paid as an additional cost for additional counters on the entering permanent.
     PaidCounters(vellum_card::CounterKind, L::Count),
+    /// How many counters of the kind have left this permanent in a removal that its player is
+    /// still picking, never 0: the counters are already off it, and abilities hear of them all at
+    /// once when the player is done ([`State::take_held_removal`]).
+    CountersLeaving(vellum_card::CounterKind, L::Count),
     /// Times a granted replicate cost was paid for one instance on the spell, with the permanent
     /// that gives the instance, or `None` for one that an emblem or a resolved effect gives. A slot
     /// names it, since an entry has no room for a [`Link`] beside the count: the slot is not used

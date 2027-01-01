@@ -1,5 +1,6 @@
 //! "You may remove three quest counters from among permanents you control": counters of one
-//! kind, taken one at a time from permanents the payer controls, as an effect resolves.
+//! kind, picked one at a time from permanents the payer controls, as an effect resolves. Each
+//! permanent gives its share in one removal.
 //!
 //! Implements: none. Pays one shape of the optional cost that the payment module declares.
 
@@ -13,7 +14,7 @@ use crate::game::Game;
 use crate::ids::Seat;
 use crate::interpret::{Outcome, Run, choices};
 use crate::layout::{Layout, Queue as _};
-use crate::zones::counters::any;
+use crate::zones::counters::{among, any};
 
 /// `player` removes `count` counters of `kind` from among the permanents they control that
 /// `chosen` accepts, or does not ([CR 118.12]): what a player may do is paid as the ability
@@ -38,7 +39,7 @@ pub(super) fn may_remove<L: Layout>(
 ) -> Result<Outcome<L>, Stop> {
     let (game, resolution) = run.resolving();
     let words = resolution.words(game);
-    let among = |game: &Game<'_, L>| -> Bitboard<L::Slot> {
+    let able_to_give = |game: &Game<'_, L>| -> Bitboard<L::Slot> {
         (game.state.battlefield().iter().copied())
             .filter(|&slot| {
                 let s = &*game.state;
@@ -53,7 +54,7 @@ pub(super) fn may_remove<L: Layout>(
             .each_token(able)
             .sum(|slot| any::on(&*game.state, slot, Some(kind)))
     };
-    let able = among(game);
+    let able = able_to_give(game);
     if total(game, able) < u64::from(count) {
         return Ok(Outcome::NOTHING);
     }
@@ -64,7 +65,7 @@ pub(super) fn may_remove<L: Layout>(
         }
     }
     for taken in 0..count {
-        let able = among(game);
+        let able = able_to_give(game);
         // One token of a stack gives the counter, and a lone choice, agreed to above, asks nothing.
         let mut list = choices::pick_options(game, able)?;
         if taken == 0 && able.one_per_stack().several() {
@@ -76,7 +77,7 @@ pub(super) fn may_remove<L: Layout>(
             return Ok(Outcome::NOTHING);
         };
         let object = game.state.object_ref(slot);
-        any::remove_counted(
+        among::hold(
             &mut Game::new(game.state, game.table, game.sink),
             object,
             kind,
@@ -84,6 +85,7 @@ pub(super) fn may_remove<L: Layout>(
             player,
         )?;
     }
+    among::announce(&mut Game::new(game.state, game.table, game.sink), player)?;
     Ok(Outcome {
         did: true,
         ..Outcome::of(Bitboard::EMPTY, u32::from(count))?

@@ -31,6 +31,7 @@ impl<L: Layout> Memo<L> {
             | Memo::DevouredMatching(x)
             | Memo::Mutated(x)
             | Memo::PaidCounters(_, x)
+            | Memo::CountersLeaving(_, x)
             | Memo::NotedCounters(_, x)
             | Memo::TimesPaid(_, x)
             | Memo::GrantedReplicate(x, _)
@@ -357,6 +358,7 @@ impl<L: Layout> Memo<L> {
             (Memo::ColorSpent(a, _), Memo::ColorSpent(b, _))
             | (Memo::NotedManaOf(a, _), Memo::NotedManaOf(b, _)) => a == b,
             (Memo::PaidCounters(a, _), Memo::PaidCounters(b, _))
+            | (Memo::CountersLeaving(a, _), Memo::CountersLeaving(b, _))
             | (Memo::NotedCounters(a, _), Memo::NotedCounters(b, _)) => a == b,
             // Two enchantments that are different cards may each ask for a sacrifice.
             // The abilities of two cards may each have exiled one card with another object.
@@ -581,6 +583,9 @@ impl<L: Layout> Memo<L> {
             Memo::CrewedByKinds(kinds) => Memo::CrewedByKinds(number(kinds)),
             Memo::PhyrexianLife(symbols) => Memo::PhyrexianLife(symbols),
             Memo::PaidCounters(counter, count) => Memo::PaidCounters(counter, number(count)),
+            Memo::CountersLeaving(counter, count) => {
+                Memo::CountersLeaving(counter, number(count))
+            }
             Memo::NotedCounters(counter, count) => Memo::NotedCounters(counter, number(count)),
             Memo::TimesPaid(index, count) => Memo::TimesPaid(index, number(count)),
             Memo::GrantedReplicate(count, giver) => {
@@ -728,6 +733,7 @@ impl<L: Layout> Memo<L> {
             | Memo::EnteredSinceTurnOf(_)
             | Memo::FirstEntry(..)
             | Memo::FirstEntryLastTurn(..)
+            | Memo::CountersLeaving(..)
             | Memo::PaidCounters(..)
             | Memo::ExilesInsteadFor(_) => Zone::Battlefield,
             Memo::ExiledWith(_)

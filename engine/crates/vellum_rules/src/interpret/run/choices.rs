@@ -253,13 +253,13 @@ pub(super) fn instruction<L: Layout>(
         ChoiceEffect::CopyLandsOfChosenType { model } => copy_lands::instruction(run, model),
         ChoiceEffect::ChoosePermanentColorForMana(p) => colors::permanent_color_for_mana(run, p),
         ChoiceEffect::Counters(CounterChoice::RemoveAnyCountersAmong { among, kind }) => {
-            counters::any::remove_among_instruction(run, among, kind)
+            counters::among::remove_among_instruction(run, among, kind)
         }
         ChoiceEffect::Counters(CounterChoice::RemoveUpToAmong { among, kind, max }) => {
-            counters::any::remove_up_to_among_instruction(run, among, kind, max)
+            counters::among::remove_up_to_among_instruction(run, among, kind, max)
         }
         ChoiceEffect::Counters(CounterChoice::RemoveAnyKindsAmong { among }) => {
-            counters::any::remove_any_kinds_among_instruction(run, among)
+            counters::among::remove_any_kinds_among_instruction(run, among)
         }
         ChoiceEffect::Counters(CounterChoice::MoveCountersAmong { from, to, kind }) => {
             counters::moved::move_among(run, from, to, kind)

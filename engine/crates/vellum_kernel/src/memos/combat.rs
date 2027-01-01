@@ -388,6 +388,7 @@ impl<L: Layout> State<L> {
                 | Memo::MilledThisTurn
                 | Memo::PhyrexianLife(_)
                 | Memo::PaidCounters(..)
+                | Memo::CountersLeaving(..)
                 | Memo::TimesPaid(..)
                 | Memo::GrantedReplicate(..)
                 | Memo::GrantedReplicateCost(..)

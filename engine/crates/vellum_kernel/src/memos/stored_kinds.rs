@@ -165,6 +165,7 @@ impl<L: Layout> Memo<L> {
             | Memo::DelvedHexproof(_)
             | Memo::PhyrexianLife(_)
             | Memo::PaidCounters(..)
+            | Memo::CountersLeaving(..)
             | Memo::GrantedReplicateCost(..)
             | Memo::AddedParts(_)
             | Memo::GrantedReplicateLife(_) => Kinds::MANA_SPENT,
