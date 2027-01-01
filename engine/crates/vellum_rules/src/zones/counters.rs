@@ -501,8 +501,7 @@ pub(crate) fn put_all_of<L: Layout>(
     from: Objects,
     to: Objects,
 ) -> Result<Outcome<L>, Full> {
-    let mut held: L::Queue<Option<(CounterKind, L::Count)>, EVERY_KIND> =
-        Default::default();
+    let mut held: L::Queue<Option<(CounterKind, L::Count)>, EVERY_KIND> = Default::default();
     for &kind in CounterKind::ALL {
         let count = run.scene().amount(Amount::Counters(from, kind))?;
         if !count.is_zero() {
@@ -522,8 +521,7 @@ pub(crate) fn put_kinds<L: Layout>(
     to: Objects,
     kinds: &[(CounterKind, u8)],
 ) -> Result<Outcome<L>, Full> {
-    let mut held: L::Queue<Option<(CounterKind, L::Count)>, EVERY_KIND> =
-        Default::default();
+    let mut held: L::Queue<Option<(CounterKind, L::Count)>, EVERY_KIND> = Default::default();
     for &(kind, count) in kinds {
         held.push(Some((kind, L::Count::from(count))))?;
     }
@@ -541,8 +539,7 @@ pub(crate) fn put_triggered_kinds<L: Layout>(
     run: &mut Run<'_, '_, L>,
     to: Objects,
 ) -> Result<Outcome<L>, Full> {
-    let mut one_of_each: L::Queue<Option<(CounterKind, L::Count)>, EVERY_KIND> =
-        Default::default();
+    let mut one_of_each: L::Queue<Option<(CounterKind, L::Count)>, EVERY_KIND> = Default::default();
     let info = run.scene().subject.info;
     for &kind in CounterKind::ALL {
         if run.state().carries_counter_kind(info, kind) {
@@ -589,8 +586,7 @@ fn put_triggered_counters_by<L: Layout>(
     to: Objects,
     by: Seat,
 ) -> Result<Outcome<L>, Full> {
-    let mut held: L::Queue<Option<(CounterKind, L::Count)>, EVERY_KIND> =
-        Default::default();
+    let mut held: L::Queue<Option<(CounterKind, L::Count)>, EVERY_KIND> = Default::default();
     let info = run.scene().subject.info;
     for &kind in CounterKind::ALL {
         let count = run.state().carried_counter_kind_count(info, kind);
