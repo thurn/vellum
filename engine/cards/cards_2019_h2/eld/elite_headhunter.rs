@@ -45,20 +45,18 @@ pub mod scenarios {
         )
         .battlefield(P1, &[BEARS]);
 
-    pub const SCENARIOS: &[Scenario] = &[
-        TABLE
-            .titled("Elite Headhunter that is an artifact can be sacrificed to its own ability")
-            .actions(&[
-                ME.activates(COATING, 0),
-                ME.targets(HEADHUNTER),
-                Resolve,
-                ME.activates(HEADHUNTER, 0),
-                ME.targets(BEARS),
-                ME.deciding(DecisionKind::ChooseObject, 2),
-                ME.picks(HEADHUNTER),
-                Resolve,
-                ME.controls(HEADHUNTER, 0),
-                THEM.controls(BEARS, 0),
-            ]),
-    ];
+    pub const SCENARIOS: &[Scenario] = &[TABLE
+        .titled("Elite Headhunter that is an artifact can be sacrificed to its own ability")
+        .actions(&[
+            ME.activates(COATING, 0),
+            ME.targets(HEADHUNTER),
+            Resolve,
+            ME.activates(HEADHUNTER, 0),
+            ME.targets(BEARS),
+            ME.deciding(DecisionKind::ChooseObject, 2),
+            ME.picks(HEADHUNTER),
+            Resolve,
+            ME.controls(HEADHUNTER, 0),
+            THEM.controls(BEARS, 0),
+        ])];
 }
