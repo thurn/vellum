@@ -146,6 +146,12 @@ pub(super) fn abilities_watched(event: TriggerEvent) -> Capabilities {
             matches!(event, TriggerEvent::FinalSagaChapterResolves),
             Capability::ReadsSourceStats,
         )
+        // An ability whose source has left may still be given a new target, and then the source is
+        // read as it last existed: "an ability of a land you control named [name]".
+        | Capabilities::when(
+            matches!(event, TriggerEvent::BecomesTargetOfAbilityOf(_)),
+            Capability::ReadsSourceStats,
+        )
         | Capabilities::when(
             matches!(event, TriggerEvent::Acts(acts) if acts.has(Act::ActivatesMana)),
             Capability::WatchesManaActivations,

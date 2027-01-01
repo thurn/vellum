@@ -605,7 +605,9 @@ class CastTarget:
 def cast_targets(
     actions: Sequence[Json], trace: Sequence[Position], index: int
 ) -> list[CastTarget]:
-    """The target choices following this cast, or the choices Vellum made without asking."""
+    """The target choices following this cast, or the choices Vellum made without asking.
+    Where the spell resolves at once and changes another's target, the new target that
+    follows is no target of the cast."""
     first = index + 1
     if first < len(trace) and trace[first].purpose in REPEATED:
         first += 1
@@ -616,10 +618,12 @@ def cast_targets(
             "TargetCount",
         ):
             break
+        if trace[i].purpose == "change-target":
+            break
         answers.append(CastTarget(action, trace[i].target_ref))
     if first + len(answers) < len(trace):
         for forced in trace[first + len(answers)].forced:
-            if forced["kind"] != "Target":
+            if forced["kind"] != "Target" or forced.get("purpose") == "change-target":
                 break
             answers.append(
                 CastTarget(forced, cast(Json | None, forced.get("target_ref")))

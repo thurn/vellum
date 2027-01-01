@@ -10,7 +10,7 @@ use vellum_engine::{Choice, Decision, DecisionKind, GameTable, Layout, Opt, Seat
 
 use std::fmt::Write;
 
-use crate::run::answer::{further_land, other_land_face, trigger_identity};
+use crate::run::answer::{departed_source_name, further_land, other_land_face, trigger_identity};
 use crate::{Action, GameFormat, Permanent, Pick, Scenario};
 
 /// The action that takes candidate `c` of `d` in a scenario, where the scenario vocabulary
@@ -138,7 +138,9 @@ fn pick_named<L: Layout>(t: &GameTable, s: &State<L>, d: &Decision<L>, c: Choice
         .object(c)
         .or_else(|| d.candidates.option(c)?.object_named(s));
     if let Some(slot) = named {
-        let card = s.name(t, slot);
+        let card = (d.candidates.option(c))
+            .and_then(|o| departed_source_name(t, s, o))
+            .unwrap_or_else(|| s.name(t, slot));
         if let Some(identity) = d
             .candidates
             .option(c)

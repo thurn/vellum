@@ -378,7 +378,10 @@ fn pick_among<L: Layout>(
                         .candidates
                         .object(c)
                         .or_else(|| d.candidates.option(c).and_then(|o| o.object_named(s)))?;
-                    (s.name(t, slot) == card).then_some((object_order(s, slot), c))
+                    let name = (d.candidates.option(c))
+                        .and_then(|o| departed_source_name(t, s, o))
+                        .unwrap_or_else(|| s.name(t, slot));
+                    (name == card).then_some((object_order(s, slot), c))
                 })
                 .min_by_key(|&(key, _)| key)
                 .map(|(_, c)| c);
@@ -461,6 +464,22 @@ fn named_pick<L: Layout>(
         }
         _ => false,
     })
+}
+
+/// The name of the source of the ability on the stack that `option` offers, once the source has
+/// left: the one the trace's stack gives the ability. The card may have another, as one that was
+/// a copy has.
+pub(crate) fn departed_source_name<L: Layout>(
+    t: &GameTable,
+    s: &State<L>,
+    option: Opt<L>,
+) -> Option<&'static str> {
+    let Opt::Ability(place) = option else {
+        return None;
+    };
+    let entry = s.stack().get(Into::<usize>::into(place))?;
+    let left = entry.source().is_some_and(|source| !s.is_current(source));
+    left.then(|| t.def(entry.card()).face_name(entry.face()))
 }
 
 /// The face and ability that define the trigger, even if its source has since changed.

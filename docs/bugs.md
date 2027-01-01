@@ -14,6 +14,16 @@ was not found and fixed in the same session. Newest first.
   it because the text names the artifact first. Guard: two scenarios on the
   card. No type can tell which alternative of a card's text "another" modifies.
 
+- **Skophos Maze-Warden missed the ability of a Labyrinth that had left** (CR
+  113.7a, CR 608.2h). When Labyrinth of Skophos was destroyed with its ability
+  on the stack and Bolt Bend then changed that ability's target, Skophos
+  Maze-Warden did not trigger. The trigger asked its filter only of a source
+  still on the battlefield. It now reads the source's last-known information,
+  and so does a filter on a name, which read the card in the graveyard instead
+  (Mirage Mirror as a copy of the Labyrinth). Guard: two scenarios on Skophos
+  Maze-Warden. No type makes a trigger on an ability handle a source that left,
+  since the stack entry's source is a plain reference either way.
+
 - **A permission read the printed card, not the spell it would be** (CR 601.3e).
   With Painter's Servant naming red, All Is Dust could still be cast from the
   top of a library under Mystic Forge as a colorless spell, and other

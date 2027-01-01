@@ -9,6 +9,7 @@ use vellum_kernel::listener::TargetedTrigger;
 
 use super::subject::MatchSubject;
 use crate::card::{Trigger, Words};
+use crate::departed::departed_matches;
 use crate::ids::Seat;
 use crate::layout::{Layout, Queue as _};
 use crate::state::TriggeredAbility;
@@ -164,9 +165,13 @@ fn is_backup<L: Layout>(s: &State<L>, t: &GameTable, place: L::Index) -> bool {
 /// Whether the ability at `place` on the stack has a source that `filter` accepts, for a
 /// trigger on becoming its target (see [CR 603.2]): "Whenever a game event or game state
 /// matches a triggered ability’s trigger event, that ability automatically triggers." A source
-/// that has already left, as one sacrificed to pay for the ability has, is not asked.
+/// that has left, as one destroyed before the ability's target is changed has, is asked as it last
+/// existed (see [CR 113.7a]): "Once activated or triggered, an ability exists on the stack
+/// independently of its source." A game with such a trigger keeps the row
+/// ([`crate::table::Capability::ReadsSourceStats`]).
 ///
 /// [CR 603.2]: https://yawgatog.com/resources/magic-rules/#R6032
+/// [CR 113.7a]: https://yawgatog.com/resources/magic-rules/#R1137a
 #[cold]
 #[inline(never)]
 fn ability_source_matches<L: Layout>(
@@ -180,6 +185,10 @@ fn ability_source_matches<L: Layout>(
     let place: usize = place.into();
     let source = (s.stack().get(place)).and_then(StackEntry::source);
     source.is_some_and(|source| {
-        s.object_ref(source.slot) == source && filter.matches(s, t, source.slot, you, words)
+        if s.is_current(source) {
+            return filter.matches(s, t, source.slot, you, words);
+        }
+        s.last_known(source)
+            .is_some_and(|row| departed_matches(s, t, *filter, (source.slot, row), you, words))
     })
 }
