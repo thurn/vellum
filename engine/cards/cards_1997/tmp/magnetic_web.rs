@@ -42,3 +42,27 @@ pub static CARD: CardDef = Printed::MagneticWeb
             .effect(&add_counters(target(), CounterKind::Magnet, 1)),
     ])
     .card();
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    pub const SCENARIOS: &[Scenario] = &[
+        // With one attacker declared, the next is listed by counting requirements on a copy of
+        // the board without it, where Orcish Oriflamme's bonus has to be worked out again.
+        Scenario::new("a magnet creature beside an attacking-creature bonus brings the other")
+            .interaction(&[Card::OrcishOriflamme])
+            .battlefield(P0, &[Card::MagneticWeb])
+            .battlefield(P1, &[Prop::Vanilla, Prop::Flier, Card::OrcishOriflamme])
+            .counters(Prop::Vanilla, CounterKind::Magnet, 1)
+            .counters(Prop::Flier, CounterKind::Magnet, 1)
+            .at(2, P1, TurnStep::BeginningOfCombat)
+            .library(P1, &[Card::Island; 3])
+            .actions(&[
+                THEM.attacks_with(Prop::Flier),
+                advance_to(2, TurnStep::PostcombatMain),
+                THEM.tapped(Prop::Flier, 1),
+                THEM.tapped(Prop::Vanilla, 1),
+            ]),
+    ];
+}
