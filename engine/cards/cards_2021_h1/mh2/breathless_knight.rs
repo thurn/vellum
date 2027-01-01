@@ -35,7 +35,6 @@ pub mod scenarios {
     /// The opponent can cast Gravecrawler from their graveyard, and you have `answer` and its mana.
     const fn theirs(title: &'static str, answer: &'static [&'static str]) -> Scenario {
         Scenario::new(title)
-            .interaction(&[CRAWLER, ZOMBIE])
             .at(2, P1, TurnStep::PrecombatMain)
             .battlefield(
                 P0,
@@ -71,12 +70,13 @@ pub mod scenarios {
             "Breathless Knight ignores a spell you took from the player who cast it",
             &[Card::Aethersnatch],
         )
+        .interaction(&[CRAWLER, ZOMBIE, Card::Aethersnatch])
         .actions(&[
             THEM.casts(CRAWLER),
             ME.casts(Card::Aethersnatch),
             Resolve,
-            Resolve,
             ME.controls(CRAWLER, 1),
+            stack(0),
             ME.counters(KNIGHT, CounterKind::PlusOne, 0),
         ]),
         // The opponent cast it, and only the permanent is yours.
@@ -84,12 +84,13 @@ pub mod scenarios {
             "Breathless Knight ignores a creature that enters under your control instead",
             &[Card::GatherSpecimens],
         )
+        .interaction(&[CRAWLER, ZOMBIE, Card::GatherSpecimens])
         .actions(&[
             THEM.casts(CRAWLER),
             ME.casts(Card::GatherSpecimens),
             Resolve,
-            Resolve,
             ME.controls(CRAWLER, 1),
+            stack(0),
             ME.counters(KNIGHT, CounterKind::PlusOne, 0),
         ]),
     ];
