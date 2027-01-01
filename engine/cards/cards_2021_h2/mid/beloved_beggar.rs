@@ -21,11 +21,7 @@ pub static CARD: CardDef = card_with_shape(
         Printed::BelovedBeggar.casting(&[CastingOption::Disturb(mana("{4}{W}{W}"))]),
         Printed::GenerousSoul
             .keywords(Keywords::FLYING.union(Keywords::VIGILANCE))
-            .abilities(&[Ability::replacing(&Replacement::put_into(
-                &Filter::Named("Generous Soul"),
-                Zone::Graveyard,
-                Zone::Exile,
-            ))])
+            .abilities(&[exile_this_instead_of_graveyard()])
             .casting(&[CastingOption::Disturb(mana("{4}{W}{W}"))]),
     ],
 );

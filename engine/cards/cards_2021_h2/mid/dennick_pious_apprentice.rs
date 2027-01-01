@@ -49,11 +49,7 @@ pub static CARD: CardDef = card_with_shape(
                 Ability::triggered(&CREATURE_CARDS_PUT_INTO_GRAVEYARDS)
                     .triggers_once_each_turn()
                     .effect(&investigate()),
-                Ability::replacing(&Replacement::put_into(
-                    &Filter::Named("Dennick, Pious Apparition"),
-                    Zone::Graveyard,
-                    Zone::Exile,
-                )),
+                exile_this_instead_of_graveyard(),
             ])
             .casting(&[CastingOption::Disturb(mana("{2}{W}{U}"))]),
     ],

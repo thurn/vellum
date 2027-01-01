@@ -550,7 +550,8 @@ pub enum Malformed {
     /// without it lists it (see CR 310.12b).
     Siege,
     /// A card lists [`crate::CastingOption::Disturb`] on one face alone or with two different
-    /// costs, or lists it and has no transforming back face (see CR 702.146a).
+    /// costs, or lists it and has no transforming back face (see CR 702.146a), or one of its
+    /// faces replaces the move of every object of a name rather than its own.
     Disturb,
     /// A card lists [`crate::CastingOption::MoreThanMeetsTheEye`] on one face alone or with two
     /// different costs, or lists it and has no transforming back face (see CR 702.162a).

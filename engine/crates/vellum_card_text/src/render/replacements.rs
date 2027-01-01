@@ -451,6 +451,11 @@ impl Ctx {
                  {life} life",
                 super::words::step_name(step)
             )],
+            (Replaced::ThisPutInto(Zone::Graveyard), Rewrite::ToZone(Zone::Exile)) => {
+                vec![format!(
+                    "if {this} would be put into a graveyard from anywhere, exile it instead"
+                )]
+            }
             (Replaced::ThisPutInto(zone), Rewrite::RevealAndShuffleIntoLibrary) => {
                 vec![shuffled_instead(&this, zone)]
             }

@@ -14,6 +14,14 @@ was not found and fixed in the same session. Newest first.
   flashback that the filter can't read. No type makes a reader of a face's
   casting options also read `cast_condition_of_flashback`.
 
+- **A disturb back face exiled other objects of its name.** While a player
+  controlled Waildrifter, another Waildrifter that had lost its abilities, an
+  opponent's included, was exiled when it should have gone to the graveyard. "If
+  Waildrifter would be put into a graveyard from anywhere" was written as a
+  replacement of every object with that name (CR 201.5). It is now about the
+  permanent with the ability alone. Guard: the card check refuses such a name
+  filter on a disturb card, and a scenario on Galedrifter plays the case.
+
 - **Forge Anew never let a player pay the printed equip cost** (CR 118.9). The
   first equip of a turn always cost {0}, though a player may prefer to discard
   or sacrifice for it, or to spend mana that Dynaheir, Invoker Adept is waiting

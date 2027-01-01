@@ -28,11 +28,7 @@ pub static CARD: CardDef = card_with_shape(
                     condition: None,
                     modifications: &[Modification::ModifyPt(2, 2)],
                 }),
-                Ability::replacing(&Replacement::put_into(
-                    &Filter::Named("Drogskol Armaments"),
-                    Zone::Graveyard,
-                    Zone::Exile,
-                )),
+                exile_this_instead_of_graveyard(),
             ])
             .casting(&[CastingOption::Disturb(mana("{3}{W}"))])
             .wordings(&[Wording::of(2).refers(&[(1, Reference::It)])]),

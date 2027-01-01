@@ -24,11 +24,7 @@ pub static CARD: CardDef = card_with_shape(
             .casting(&[CastingOption::Disturb(mana("{3}{W}"))]),
         Printed::MorningApparition
             .keywords(Keywords::FLYING.union(Keywords::VIGILANCE))
-            .abilities(&[Ability::replacing(&Replacement::put_into(
-                &Filter::Named("Morning Apparition"),
-                Zone::Graveyard,
-                Zone::Exile,
-            ))])
+            .abilities(&[exile_this_instead_of_graveyard()])
             .casting(&[CastingOption::Disturb(mana("{3}{W}"))]),
     ],
 );

@@ -31,11 +31,7 @@ pub static CARD: CardDef = card_with_shape(
                     condition: None,
                     modifications: &[Modification::AddKeywords(Keywords::DOUBLE_STRIKE)],
                 }),
-                Ability::replacing(&Replacement::put_into(
-                    &Filter::Named("Twinblade Invocation"),
-                    Zone::Graveyard,
-                    Zone::Exile,
-                )),
+                exile_this_instead_of_graveyard(),
             ])
             .casting(&[CastingOption::Disturb(mana("{2}{W}"))])
             .wordings(&[Wording::of(2).refers(&[(1, Reference::It)])]),

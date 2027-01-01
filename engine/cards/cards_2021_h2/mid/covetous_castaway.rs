@@ -35,11 +35,7 @@ pub static CARD: CardDef = card_with_shape(
                         Filter::Owned(&Players::You),
                     ))
                     .effect(&may(you(), &shuffle_into(you(), target()))),
-                Ability::replacing(&Replacement::put_into(
-                    &Filter::Named("Ghostly Castigator"),
-                    Zone::Graveyard,
-                    Zone::Exile,
-                )),
+                exile_this_instead_of_graveyard(),
             ])
             .casting(&[CastingOption::Disturb(mana("{3}{U}{U}"))])
             .wordings(&[Wording::of(1).refers(&[(1, Reference::It)])]),

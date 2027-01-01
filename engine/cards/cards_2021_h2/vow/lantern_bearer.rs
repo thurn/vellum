@@ -34,11 +34,7 @@ pub static CARD: CardDef = card_with_shape(
                         Modification::AddKeywords(Keywords::FLYING),
                     ],
                 }),
-                Ability::replacing(&Replacement::put_into(
-                    &Filter::Named("Lanterns' Lift"),
-                    Zone::Graveyard,
-                    Zone::Exile,
-                )),
+                exile_this_instead_of_graveyard(),
             ])
             .casting(&[CastingOption::Disturb(mana("{2}{U}"))]),
     ],

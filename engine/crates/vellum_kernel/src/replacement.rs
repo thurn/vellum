@@ -452,6 +452,12 @@ fn kinds(
             {
                 mask = mask | ReplacementKind::Move | ReplacementKind::MoveChoice;
             }
+            // "If this would be put into a graveyard from anywhere, exile it instead": the
+            // permanent's own move, applied by its ability. Its card is not linked to it (see
+            // CR 400.7).
+            (Replaced::ThisPutInto(zone), Rewrite::ToZone(instead)) if zone != instead => {
+                mask = mask | ReplacementKind::Move;
+            }
             (
                 Replaced::PutInto(_, zone) | Replaced::PutIntoNotCycled(_, zone),
                 Rewrite::ToZone(instead),

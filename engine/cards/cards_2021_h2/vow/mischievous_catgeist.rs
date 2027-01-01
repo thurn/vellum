@@ -34,11 +34,7 @@ pub static CARD: CardDef = card_with_shape(
                     condition: None,
                     modifications: &[Modification::grant(0)],
                 }),
-                Ability::replacing(&Replacement::put_into(
-                    &Filter::Named("Catlike Curiosity"),
-                    Zone::Graveyard,
-                    Zone::Exile,
-                )),
+                exile_this_instead_of_graveyard(),
             ])
             .casting(&[CastingOption::Disturb(mana("{2}{U}"))])
             .grants(&[

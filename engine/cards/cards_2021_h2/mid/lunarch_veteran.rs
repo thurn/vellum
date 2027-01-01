@@ -15,14 +15,6 @@
 
 use crate::prelude::*;
 
-/// "If Luminous Phantom would be put into a graveyard from anywhere, exile it instead." This is
-/// the face's own replacement, which a spell cast with disturb keeps while it is on the stack.
-static EXILE_INSTEAD: Replacement = Replacement::put_into(
-    &Filter::Named("Luminous Phantom"),
-    Zone::Graveyard,
-    Zone::Exile,
-);
-
 pub static CARD: CardDef = card_with_shape(
     Card::LunarchVeteran,
     PrintedShape::LunarchVeteran,
@@ -42,7 +34,7 @@ pub static CARD: CardDef = card_with_shape(
                     vellum_card::Subject::Another(creature_you_control()),
                 ))
                 .effect(&gain_life(you(), 1)),
-                Ability::replacing(&EXILE_INSTEAD),
+                exile_this_instead_of_graveyard(),
             ])
             .casting(&[CastingOption::Disturb(mana("{1}{W}"))]),
     ],

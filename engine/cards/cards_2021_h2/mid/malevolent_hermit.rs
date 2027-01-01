@@ -41,11 +41,7 @@ pub static CARD: CardDef = card_with_shape(
                     }),
                     when: When::Never,
                 }),
-                Ability::replacing(&Replacement::put_into(
-                    &Filter::Named("Benevolent Geist"),
-                    Zone::Graveyard,
-                    Zone::Exile,
-                )),
+                exile_this_instead_of_graveyard(),
             ])
             .casting(&[CastingOption::Disturb(mana("{2}{U}"))]),
     ],

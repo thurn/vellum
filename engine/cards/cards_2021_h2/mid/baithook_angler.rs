@@ -21,11 +21,7 @@ pub static CARD: CardDef = card_with_shape(
         Printed::BaithookAngler.casting(&[CastingOption::Disturb(mana("{1}{U}"))]),
         Printed::HookHauntDrifter
             .keywords(Keywords::FLYING)
-            .abilities(&[Ability::replacing(&Replacement::put_into(
-                &Filter::Named("Hook-Haunt Drifter"),
-                Zone::Graveyard,
-                Zone::Exile,
-            ))])
+            .abilities(&[exile_this_instead_of_graveyard()])
             .casting(&[CastingOption::Disturb(mana("{1}{U}"))]),
     ],
 );

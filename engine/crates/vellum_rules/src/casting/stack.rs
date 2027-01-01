@@ -380,7 +380,7 @@ pub(super) fn begin_graveyard_cast<L: Layout>(
         return s.start_effect(card, goes, Duration::Indefinite);
     }
     if face != FaceIx::FRONT {
-        super::disturb::begin(s, t, spell, card, cast_face)?;
+        super::disturb::begin(s, spell, card, cast_face)?;
     }
     Ok(())
 }

@@ -27,11 +27,7 @@ pub static CARD: CardDef = card_with_shape(
             .keywords(Keywords::FLYING)
             .abilities(&[
                 whenever_attacks(&sequence(&[draw(you(), 1), discard(you(), 1)])),
-                Ability::replacing(&Replacement::put_into(
-                    &Filter::Named("Archive Haunt"),
-                    Zone::Graveyard,
-                    Zone::Exile,
-                )),
+                exile_this_instead_of_graveyard(),
             ])
             .casting(&[CastingOption::Disturb(mana("{3}{U}"))]),
     ],

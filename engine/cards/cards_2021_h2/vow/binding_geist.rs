@@ -44,11 +44,7 @@ pub static CARD: CardDef = card_with_shape(
                     condition: None,
                     modifications: &[Modification::ModifyPt(-2, 0)],
                 }),
-                Ability::replacing(&Replacement::put_into(
-                    &Filter::Named("Spectral Binding"),
-                    Zone::Graveyard,
-                    Zone::Exile,
-                )),
+                exile_this_instead_of_graveyard(),
             ])
             .casting(&[CastingOption::Disturb(mana("{1}{U}"))])
             .wordings(&[Wording::of(2).refers(&[(1, Reference::It)])]),
