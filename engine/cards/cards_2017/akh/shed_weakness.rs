@@ -21,3 +21,40 @@ pub static CARD: CardDef = Printed::ShedWeakness
         ]))])
     .wordings(&[Wording::of(0).refers(&[(0, Reference::It)])])
     .card();
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    const SHED: &str = Card::ShedWeakness;
+    const WEAKENED: &str = Card::HillGiant;
+
+    pub const SCENARIOS: &[Scenario] = &[
+        Scenario::new("it removes one of two -1/-1 counters")
+            .battlefield(P0, &[Card::Forest])
+            .permanents(
+                P0,
+                &[Permanent::new(WEAKENED).counters(CounterKind::MinusOne, 2)],
+            )
+            .hand(P0, &[SHED])
+            .actions(&[
+                ME.casts(SHED),
+                Resolve,
+                ME.yes(),
+                ME.counters(WEAKENED, CounterKind::MinusOne, 1),
+            ]),
+        Scenario::new("a creature with no -1/-1 counter brings no question")
+            .battlefield(P0, &[Card::Forest])
+            .battlefield(P1, &[WEAKENED])
+            .hand(P0, &[SHED])
+            .library(P0, &[Card::Island; 2])
+            .library(P1, &[Card::Island; 2])
+            .actions(&[
+                ME.casts(SHED),
+                Resolve,
+                THEM.pt(WEAKENED, 5, 5),
+                advance_to(2, TurnStep::Upkeep),
+                THEM.pt(WEAKENED, 3, 3),
+            ]),
+    ];
+}
