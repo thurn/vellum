@@ -21,6 +21,7 @@ These were settled on December 31, 2026.
 | How much does the slow tail count against a typical rollout?    | Three quarters tail, one quarter typical                                                                            |
 | How is the number split between formats?                        | Legacy 25%, Commander 25% (casual and cEDH split evenly), Dandân 20%, Cube 10%, Modern 10%, Pauper 5%, set draft 5% |
 | May rollouts give up exactness to keep the worst cases bounded? | Yes, inside rollouts, when the benchmark reports how often and fails past a small limit                             |
+| May search stop a rollout that has done a fixed amount of work? | Yes, at about 100 million instructions, and it evaluates the position the rollout reached                           |
 | What happens when a change makes the number worse?              | A landing is refused only for an explosion. Everything else is measured daily and gets a ticket                     |
 
 ## What is wrong with the count gate
@@ -54,7 +55,10 @@ Each format has two costs, both in instructions per rollout:
 
 - **Typical cost** `T` is the geometric mean over all of the format's rollouts.
   Making any rollout 10% cheaper counts the same, whether it is short or long.
-- **Tail cost** `P` is the mean of the costliest 1% of its rollouts.
+- **Tail cost** `P` is the mean of the costliest 1% of its rollouts. If more
+  than 1% of them were cut short by
+  [the work limit](#giving-up-inside-a-rollout), `P` is multiplied by that
+  percentage: with 3% cut short, it is three times the mean.
 
 Each cost is divided by its value at the baseline commit, `T₀` or `P₀`. With `w`
 as the format's weight, the index is:
@@ -201,13 +205,44 @@ The search for ways to pay a cost once grew to about 200 GB in a Commander game.
   may not rise above its baseline. Past either limit the run reports no index
   and fails, so giving up more often can never look like an improvement.
 
-**Not decided: a work limit on the whole rollout.** Search could stop any
-rollout that passes a fixed amount of work and evaluate the position there, as
-it does now for games of more than two players. Stopping at 100 million
-instructions would cut the mean Legacy rollout from 48.7 to 15.9 million, about
-three times the speed, and would affect 2.9% of rollouts. This goes further than
-the decision above and changes how the AI plays, so it needs a match at equal
-thinking time first. It is the largest single gain these measurements show.
+### The work limit on a whole rollout
+
+Search stops a rollout that has done about 100 million instructions of work and
+evaluates the position it reached, as it already does after 1,000 engine steps
+in games of more than two players. This is the largest single gain the
+measurements show: the mean Legacy rollout falls from 48.7 to 15.9 million
+instructions, about a third of the cost, and 2.9% of rollouts are cut short.
+
+- **The unit.** The same seed must give the same move on any machine, so search
+  can't count instructions. The limit is in work units: a weighted sum of the
+  engine's counters (`Counts`), payment search nodes included, with weights
+  fitted once so that a unit is about one instruction on jarvis.
+- **Real games are unaffected.** The limit applies only inside rollouts. Games
+  of more than two players keep their limit of 1,000 steps, which the index
+  doesn't count as cutting short.
+- **The test of strength.** It changes how the AI plays, so it lands when a
+  match at equal thinking time shows the AI is no weaker.
+- **The guard.** A run fails if more than 4% of a two-player format's rollouts
+  are cut short.
+
+The index charges for the share cut short because it would otherwise reward
+giving up. Every rollout that is cut costs about the same, so without the charge
+a lower limit would always look better. These are the twelve Legacy decks at
+several limits, with the index as it would be if only Legacy changed. They are
+worked out from the recorded costs, not from runs with a limit in place:
+
+| Limit, in millions | Cut short | Mean rollout, in millions | Index without the charge | Index |
+| -----------------: | --------: | ------------------------: | -----------------------: | ----: |
+|               None |        0% |                      48.7 |                    100.0 | 100.0 |
+|                400 |      0.6% |                      19.4 |                     66.0 |  66.0 |
+|                200 |      1.2% |                      17.8 |                     59.1 |  61.3 |
+|                100 |      2.9% |                      15.9 |                     51.8 |  63.1 |
+|                 50 |      7.8% |                      13.6 |                     45.4 |  66.7 |
+|                 25 |     19.9% |                      10.5 |                     39.7 |  69.5 |
+
+With the charge, the index is nearly level between 100 and 200 million and gets
+worse below that. Making a slow path faster still lowers the index, because
+fewer rollouts reach the limit.
 
 ## When a change alters play
 
@@ -296,8 +331,9 @@ Commander decks that exist. Their weights are scaled up to fill the total (35%,
    baselines and links in `engine/crates/vellum_bench/rollout-cost.toml`.
 2. **The explosion test.** Add the payment search counter to `Counts` and the
    test to `vellum_bench`.
-3. **The payment limit** in rollouts, with its guard. This is the first real use
-   of the index.
+3. **The two limits** inside rollouts, each with its guard, as separate changes:
+   first the payment limit, then the work limit with its match. These are the
+   first real use of the index.
 4. **The daily check.** Move the trend and ticket code from `count_trend.py` to
    the new check in `ignite/checks/rest.toml`, and delete `count-gate.toml`,
    `lucca_counts`, the Lucca corpus and its two pinned tests. Update the count
