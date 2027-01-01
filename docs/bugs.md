@@ -26,8 +26,8 @@ was not found and fixed in the same session. Newest first.
   (CR 601.2a, CR 601.2f). With two instants in the graveyard, Muldrotha offered
   Hearth Elemental for {2}{R}, and once it was on the stack it cost {3}{R}, so
   the payment could not be made. The offer prices a card where it is, and the
-  counts and conditions read its graveyard with it still there. A cost's
-  amounts and the spell's own conditions now read the card as gone
+  counts and conditions read its graveyard with it still there. A cost's amounts
+  and the spell's own conditions now read the card as gone
   (`interpret::for_cast`). Guard: scenarios on Hearth Elemental and Drag to the
   Roots. No type makes a new cost amount use `for_cast` rather than
   `amount_for`.
