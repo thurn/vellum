@@ -187,6 +187,10 @@ fn attackers_declared(trigger: &Trigger) -> Vec<(&'static str, Kind, String, Tri
         }
         return near;
     }
+    // The nearest reading of "attacks a player alone" is "attacks alone".
+    if declared == Declared::ALONE_AT_A_PLAYER {
+        return vec![changed("attacks alone".to_owned(), Declared::ALONE)];
+    }
     let n = declared.number();
     let build = |n: u8, exact: bool| {
         if exact {

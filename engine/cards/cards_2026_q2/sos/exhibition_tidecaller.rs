@@ -30,87 +30,158 @@ pub static CARD: CardDef = Printed::ExhibitionTidecaller
 pub mod scenarios {
     use crate::prelude::*;
 
-    pub const SCENARIOS: &[Scenario] =
-        &[
-            Scenario::new("Exhibition Tidecaller mills ten when Aether Snap is cast")
-                .interaction(&[Card::AetherSnap, Card::DarksteelRelic])
-                .seed(0)
-                .at(1, P0, TurnStep::Untap)
-                .battlefield(
-                    P0,
-                    &[
-                        Card::ExhibitionTidecaller,
-                        Card::Swamp,
-                        Card::Swamp,
-                        Card::Swamp,
-                        Card::Swamp,
-                        Card::Swamp,
-                    ],
-                )
-                .hand(P0, &[Card::AetherSnap])
-                .library(P0, &[Card::Island; 20])
-                .library(
-                    P1,
-                    &[
-                        Card::DarksteelRelic,
-                        Card::DarksteelRelic,
-                        Card::DarksteelRelic,
-                        Card::DarksteelRelic,
-                        Card::DarksteelRelic,
-                        Card::DarksteelRelic,
-                        Card::DarksteelRelic,
-                        Card::DarksteelRelic,
-                        Card::DarksteelRelic,
-                        Card::DarksteelRelic,
-                        Card::Island,
-                        Card::Island,
-                        Card::Island,
-                        Card::Island,
-                        Card::Island,
-                        Card::Island,
-                        Card::Island,
-                        Card::Island,
-                        Card::Island,
-                        Card::Island,
-                        Card::Island,
-                        Card::Island,
-                        Card::Island,
-                        Card::Island,
-                        Card::Island,
-                        Card::Island,
-                        Card::Island,
-                        Card::Island,
-                        Card::Island,
-                        Card::Island,
-                    ],
-                )
-                .actions(&[
-                    Action::AdvanceTo {
-                        turn: 1,
-                        step: TurnStep::PrecombatMain,
-                    },
-                    Action::cast(P0, Card::AetherSnap),
-                    Action::answer(P0, DecisionKind::Target, Pick::Player { player: P1 }),
-                    Action::AdvanceTo {
-                        turn: 1,
-                        step: TurnStep::PrecombatMain,
-                    },
-                    Action::pass(P0),
-                    Action::AdvanceTo {
-                        turn: 1,
-                        step: TurnStep::PrecombatMain,
-                    },
-                    Action::pass(P0),
-                    Action::AdvanceTo {
-                        turn: 1,
-                        step: TurnStep::PrecombatMain,
-                    },
-                    Action::assert(Assertion::Count {
-                        player: P1,
-                        zone: Zone::Graveyard,
-                        card: Some(Card::DarksteelRelic),
-                        count: 10,
-                    }),
-                ]),
-        ];
+    pub const SCENARIOS: &[Scenario] = &[
+        Scenario::new("Exhibition Tidecaller mills ten when Aether Snap is cast")
+            .interaction(&[Card::AetherSnap, Card::DarksteelRelic])
+            .seed(0)
+            .at(1, P0, TurnStep::Untap)
+            .battlefield(
+                P0,
+                &[
+                    Card::ExhibitionTidecaller,
+                    Card::Swamp,
+                    Card::Swamp,
+                    Card::Swamp,
+                    Card::Swamp,
+                    Card::Swamp,
+                ],
+            )
+            .hand(P0, &[Card::AetherSnap])
+            .library(P0, &[Card::Island; 20])
+            .library(
+                P1,
+                &[
+                    Card::DarksteelRelic,
+                    Card::DarksteelRelic,
+                    Card::DarksteelRelic,
+                    Card::DarksteelRelic,
+                    Card::DarksteelRelic,
+                    Card::DarksteelRelic,
+                    Card::DarksteelRelic,
+                    Card::DarksteelRelic,
+                    Card::DarksteelRelic,
+                    Card::DarksteelRelic,
+                    Card::Island,
+                    Card::Island,
+                    Card::Island,
+                    Card::Island,
+                    Card::Island,
+                    Card::Island,
+                    Card::Island,
+                    Card::Island,
+                    Card::Island,
+                    Card::Island,
+                    Card::Island,
+                    Card::Island,
+                    Card::Island,
+                    Card::Island,
+                    Card::Island,
+                    Card::Island,
+                    Card::Island,
+                    Card::Island,
+                    Card::Island,
+                    Card::Island,
+                ],
+            )
+            .actions(&[
+                Action::AdvanceTo {
+                    turn: 1,
+                    step: TurnStep::PrecombatMain,
+                },
+                Action::cast(P0, Card::AetherSnap),
+                Action::answer(P0, DecisionKind::Target, Pick::Player { player: P1 }),
+                Action::AdvanceTo {
+                    turn: 1,
+                    step: TurnStep::PrecombatMain,
+                },
+                Action::pass(P0),
+                Action::AdvanceTo {
+                    turn: 1,
+                    step: TurnStep::PrecombatMain,
+                },
+                Action::pass(P0),
+                Action::AdvanceTo {
+                    turn: 1,
+                    step: TurnStep::PrecombatMain,
+                },
+                Action::assert(Assertion::Count {
+                    player: P1,
+                    zone: Zone::Graveyard,
+                    card: Some(Card::DarksteelRelic),
+                    count: 10,
+                }),
+            ]),
+        Scenario::new("Exhibition Tidecaller mills three for a cheap instant")
+            .interaction(&[Card::DarksteelRelic, Card::ReachThroughMists])
+            .seed(0)
+            .at(1, P0, TurnStep::Untap)
+            .battlefield(P0, &[Card::ExhibitionTidecaller, Card::Island])
+            .hand(P0, &[Card::ReachThroughMists])
+            .library(P0, &[Card::Island; 20])
+            .library(
+                P1,
+                &[
+                    Card::DarksteelRelic,
+                    Card::DarksteelRelic,
+                    Card::DarksteelRelic,
+                    Card::DarksteelRelic,
+                    Card::DarksteelRelic,
+                    Card::DarksteelRelic,
+                    Card::DarksteelRelic,
+                    Card::DarksteelRelic,
+                    Card::DarksteelRelic,
+                    Card::DarksteelRelic,
+                    Card::Island,
+                    Card::Island,
+                    Card::Island,
+                    Card::Island,
+                    Card::Island,
+                    Card::Island,
+                    Card::Island,
+                    Card::Island,
+                    Card::Island,
+                    Card::Island,
+                    Card::Island,
+                    Card::Island,
+                    Card::Island,
+                    Card::Island,
+                    Card::Island,
+                    Card::Island,
+                    Card::Island,
+                    Card::Island,
+                    Card::Island,
+                    Card::Island,
+                ],
+            )
+            .actions(&[
+                Action::pass(P0),
+                Action::pass(P0),
+                Action::AdvanceTo {
+                    turn: 1,
+                    step: TurnStep::PrecombatMain,
+                },
+                Action::cast(P0, Card::ReachThroughMists),
+                Action::answer(P0, DecisionKind::Target, Pick::Player { player: P1 }),
+                Action::AdvanceTo {
+                    turn: 1,
+                    step: TurnStep::PrecombatMain,
+                },
+                Action::pass(P0),
+                Action::AdvanceTo {
+                    turn: 1,
+                    step: TurnStep::PrecombatMain,
+                },
+                Action::pass(P0),
+                Action::AdvanceTo {
+                    turn: 1,
+                    step: TurnStep::PrecombatMain,
+                },
+                Action::assert(Assertion::Count {
+                    player: P1,
+                    zone: Zone::Graveyard,
+                    card: Some(Card::DarksteelRelic),
+                    count: 3,
+                }),
+            ]),
+    ];
 }

@@ -144,7 +144,7 @@ pub(super) const fn check(ability: &Ability) -> Checked {
     }
     if let TriggerEvent::AttacksWith(declared) = trigger.event
         && matches!(trigger.subject, Subject::A(_) | Subject::Another(_))
-        && !matches!(declared, Declared::ALONE)
+        && !matches!(declared, Declared::ALONE | Declared::ALONE_AT_A_PLAYER)
     {
         return Err(Malformed::AttacksWithFilter);
     }

@@ -427,6 +427,12 @@
     "gap": "XMage asks for the card to discard during combat damage, and the exporter has no answer for that choice."
   },
   {
+    "oracle": "forge",
+    "card": "Dracoplasm",
+    "scenario": "Dracoplasm takes the size of the creature sacrificed as it enters",
+    "gap": "The Forge harness does not hand the scripted sacrifice to Dracoplasm as it enters, so Dracoplasm enters as a 0/0."
+  },
+  {
     "oracle": "xmage",
     "card": "Dream Tides",
     "scenario": "generated 42: wait for a step twice on the battlefield",
@@ -763,6 +769,12 @@
     "gap": "XMage picks the Aura with choose(..., TargetCardInHand) as the trigger resolves, and the exporter's answer to Vellum's pick is not one XMage's test player accepts there ('Found wrong choice command'). Forge plays the scenario."
   },
   {
+    "oracle": "forge",
+    "card": "Hurkyl, Master Wizard",
+    "scenario": "Hurkyl takes a card of each type among the noncreature spells cast",
+    "gap": "The Forge harness does not handle the choice that takes one card for each card type, so the answer is never asked for."
+  },
+  {
     "oracle": "xmage",
     "card": "Icatian Skirmishers",
     "scenario": "generated 16: attack a player with less life",
@@ -917,6 +929,12 @@
     "card": "Jandor's Ring",
     "scenario": "the last of three cards drawn is discarded for a card",
     "gap": "Forge names the card in the cost as LastDrawn, which is no property that the harness's list of the cards to discard can match, so the harness finds no card to pick."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Jiang Yanggu, Alone",
+    "scenario": "Two creatures attacking different players alone each trigger Jiang Yanggu",
+    "gap": "The XMage script cannot say which of two triggers of the same ability goes on the stack first, so XMage's test player puts the counters on the other creature."
   },
   {
     "oracle": "xmage",
@@ -2010,6 +2028,18 @@
     "card": "Selective Adaptation",
     "scenario": "generated 1: cast from hand",
     "gap": "XMage asks for an optional card once for each keyword that a revealed card has, in its own keyword order. Vellum asks for the set of cards without naming a keyword for each pick, so the exporter writes no answer and XMage fails with \"Missing CHOICE def\"."
+  },
+  {
+    "oracle": "forge",
+    "card": "Share the Spoils",
+    "scenario": "Share the Spoils offers the other halves of modal, split and adventurer cards",
+    "gap": "The Forge harness offers no cast of the exiled Ardenvale Tactician through Share the Spoils, so the script stops."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Share the Spoils",
+    "scenario": "Share the Spoils offers the other halves of modal, split and adventurer cards",
+    "gap": "The XMage script has no answer for a choice XMage asks in a later turn's end step, so the run stops there."
   },
   {
     "oracle": "xmage",

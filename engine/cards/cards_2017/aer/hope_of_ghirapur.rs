@@ -63,5 +63,71 @@ pub mod scenarios {
                 THEM.life(19),
                 ME.can_activate(HOPE, false),
             ]),
+        Scenario::new("A blinked Hope of Ghirapur no longer remembers the player it damaged")
+            .interaction(&[Card::Cloudshift, Card::Shock])
+            .seed(0)
+            .at(1, P0, TurnStep::Untap)
+            .battlefield(P0, &[Card::HopeOfGhirapur, Card::Plains])
+            .hand(P0, &[Card::Cloudshift])
+            .library(P0, &[Card::Island; 20])
+            .battlefield(P1, &[Card::Mountain])
+            .hand(P1, &[Card::Shock])
+            .library(P1, &[Card::Island; 20])
+            .actions(&[
+                Action::pass(P0),
+                Action::pass(P1),
+                Action::pass(P0),
+                Action::pass(P1),
+                Action::pass(P0),
+                Action::pass(P1),
+                Action::pass(P0),
+                Action::pass(P1),
+                Action::choose(P0, DecisionKind::Attacker, Card::HopeOfGhirapur),
+                Action::pass(P0),
+                Action::pass(P1),
+                Action::pass(P0),
+                Action::pass(P1),
+                Action::pass(P0),
+                Action::pass(P1),
+                Action::pass(P0),
+                Action::pass(P1),
+                Action::cast(P0, Card::Cloudshift),
+                Action::pass(P0),
+                Action::pass(P1),
+                Action::pass(P1),
+                Action::AdvanceTo {
+                    turn: 1,
+                    step: TurnStep::End,
+                },
+                Action::assert(Assertion::ActivationAvailable {
+                    player: P0,
+                    card: Card::HopeOfGhirapur,
+                    available: false,
+                }),
+                Action::pass(P0),
+                Action::pass(P1),
+                Action::pass(P1),
+                Action::pass(P1),
+                Action::cast(P1, Card::Shock),
+                Action::answer(P1, DecisionKind::Target, Pick::Player { player: P0 }),
+                Action::pass(P1),
+                Action::AdvanceTo {
+                    turn: 2,
+                    step: TurnStep::BeginningOfCombat,
+                },
+                Action::assert(Assertion::Life {
+                    player: P0,
+                    life: 18,
+                }),
+                Action::assert(Assertion::Life {
+                    player: P1,
+                    life: 19,
+                }),
+                Action::assert(Assertion::Controls {
+                    player: P0,
+                    card: Card::HopeOfGhirapur,
+                    count: 1,
+                }),
+            ]),
     ];
 }

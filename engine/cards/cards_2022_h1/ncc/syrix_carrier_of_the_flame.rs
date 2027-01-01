@@ -242,5 +242,82 @@ pub mod scenarios {
                     toughness: 2,
                 }),
             ]),
+        Scenario::new("Syrix is cast from the graveyard after another Phoenix leaves it")
+            .interaction(&[Card::Shock, Card::Badlands, Card::FirewingPhoenix])
+            .seed(0)
+            .at(1, P0, TurnStep::Untap)
+            .battlefield(
+                P0,
+                &[
+                    Card::FirewingPhoenix,
+                    Card::Badlands,
+                    Card::Badlands,
+                    Card::Badlands,
+                    Card::Badlands,
+                    Card::Badlands,
+                ],
+            )
+            .hand(P0, &[Card::Shock])
+            .graveyard(P0, &[Card::SyrixCarrierOfTheFlame])
+            .library(P0, &[Card::Island; 20])
+            .library(P1, &[Card::Island; 20])
+            .actions(&[
+                Action::pass(P0),
+                Action::pass(P0),
+                Action::cast(P0, Card::Shock),
+                Action::choose(P0, DecisionKind::Target, Card::FirewingPhoenix),
+                Action::pass(P0),
+                Action::answer(
+                    P0,
+                    DecisionKind::CastOffer,
+                    Pick::Cast {
+                        card: Card::SyrixCarrierOfTheFlame,
+                        face: FaceIx::FRONT,
+                        costs: Castings::NONE,
+                    },
+                ),
+                Action::answer(P0, DecisionKind::Attacker, Pick::Done),
+                Action::AdvanceTo {
+                    turn: 1,
+                    step: TurnStep::PostcombatMain,
+                },
+                Action::assert(Assertion::Life {
+                    player: P0,
+                    life: 20,
+                }),
+                Action::assert(Assertion::Life {
+                    player: P1,
+                    life: 20,
+                }),
+                Action::assert(Assertion::Pt {
+                    player: P0,
+                    card: Card::SyrixCarrierOfTheFlame,
+                    token: false,
+                    power: 3,
+                    toughness: 3,
+                }),
+                Action::assert(Assertion::Count {
+                    player: P0,
+                    zone: Zone::Graveyard,
+                    card: Some(Card::FirewingPhoenix),
+                    count: 1,
+                }),
+                Action::assert(Assertion::Count {
+                    player: P0,
+                    zone: Zone::Graveyard,
+                    card: Some(Card::Shock),
+                    count: 1,
+                }),
+                Action::assert(Assertion::Tapped {
+                    player: P0,
+                    card: Card::Badlands,
+                    count: 5,
+                }),
+                Action::assert(Assertion::Tapped {
+                    player: P1,
+                    card: Card::Badlands,
+                    count: 0,
+                }),
+            ]),
     ];
 }

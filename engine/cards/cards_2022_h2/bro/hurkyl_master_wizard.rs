@@ -118,5 +118,86 @@ pub mod scenarios {
                 ME.has(Zone::Hand, Prop::Artifact, 0),
                 ME.has_cards(Zone::Library, 4),
             ]),
+        Scenario::new("Hurkyl takes a card of each type among the noncreature spells cast")
+            .interaction(&[
+                Card::DarksteelMonolith,
+                Card::LightningBolt,
+                Card::Shock,
+                Card::SolRing,
+            ])
+            .seed(0)
+            .at(1, P0, TurnStep::Untap)
+            .battlefield(
+                P0,
+                &[Card::HurkylMasterWizard, Card::Island, Card::Mountain],
+            )
+            .hand(P0, &[Card::SolRing, Card::LightningBolt])
+            .library(
+                P0,
+                &[
+                    Card::DarksteelMonolith,
+                    Card::Shock,
+                    Card::GrizzlyBears,
+                    Card::Island,
+                    Card::Island,
+                    Card::Island,
+                    Card::Island,
+                    Card::Island,
+                    Card::Island,
+                    Card::Island,
+                    Card::Island,
+                    Card::Island,
+                    Card::Island,
+                    Card::Island,
+                    Card::Island,
+                    Card::Island,
+                    Card::Island,
+                    Card::Island,
+                    Card::Island,
+                    Card::Island,
+                    Card::Island,
+                    Card::Island,
+                    Card::Island,
+                ],
+            )
+            .library(P1, &[Card::Island; 20])
+            .actions(&[
+                Action::pass(P0),
+                Action::pass(P0),
+                Action::activate(P0, Card::Island, 0),
+                Action::cast(P0, Card::SolRing),
+                Action::answer(P0, DecisionKind::PaymentPlan, Pick::Plan { i: 0 }),
+                Action::cast(P0, Card::LightningBolt),
+                Action::answer(P0, DecisionKind::Target, Pick::Player { player: P1 }),
+                Action::answer(P0, DecisionKind::Attacker, Pick::Done),
+                Action::choose(P0, DecisionKind::ChooseUpTo, Card::DarksteelMonolith),
+                Action::choose(P0, DecisionKind::ChooseUpTo, Card::Shock),
+                Action::AdvanceTo {
+                    turn: 2,
+                    step: TurnStep::Upkeep,
+                },
+                Action::assert(Assertion::Life {
+                    player: P1,
+                    life: 17,
+                }),
+                Action::assert(Assertion::Count {
+                    player: P0,
+                    zone: Zone::Hand,
+                    card: Some(Card::DarksteelMonolith),
+                    count: 1,
+                }),
+                Action::assert(Assertion::Count {
+                    player: P0,
+                    zone: Zone::Hand,
+                    card: Some(Card::Shock),
+                    count: 1,
+                }),
+                Action::assert(Assertion::Count {
+                    player: P0,
+                    zone: Zone::Hand,
+                    card: Some(Card::GrizzlyBears),
+                    count: 0,
+                }),
+            ]),
     ];
 }

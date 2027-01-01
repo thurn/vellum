@@ -156,5 +156,59 @@ pub mod scenarios {
                 Resolve,
                 ME.pt(DRACOPLASM, 2, 2),
             ]),
+        Scenario::new("Dracoplasm takes the size of the creature sacrificed as it enters")
+            .interaction(&[Card::ElvishMystic, Card::VolcanicIsland])
+            .seed(0)
+            .at(1, P0, TurnStep::PrecombatMain)
+            .battlefield(
+                P0,
+                &[
+                    Card::VolcanicIsland,
+                    Card::VolcanicIsland,
+                    Card::CrawWurm,
+                    Card::ElvishMystic,
+                ],
+            )
+            .hand(P0, &[Card::Dracoplasm])
+            .library(P0, &[Card::Island; 20])
+            .library(P1, &[Card::Island; 20])
+            .actions(&[
+                Action::cast(P0, Card::Dracoplasm),
+                Action::choose(P0, DecisionKind::ChooseUpTo, Card::CrawWurm),
+                Action::choose(P0, DecisionKind::ChooseUpTo, Card::ElvishMystic),
+                Action::pass(P1),
+                Action::pass(P1),
+                Action::pass(P0),
+                Action::pass(P0),
+                Action::pass(P0),
+                Action::pass(P0),
+                Action::answer(P0, DecisionKind::Attacker, Pick::Done),
+                Action::pass(P0),
+                Action::pass(P0),
+                Action::pass(P0),
+                Action::AdvanceTo {
+                    turn: 3,
+                    step: TurnStep::End,
+                },
+                Action::assert(Assertion::Count {
+                    player: P0,
+                    zone: Zone::Graveyard,
+                    card: Some(Card::CrawWurm),
+                    count: 1,
+                }),
+                Action::assert(Assertion::Count {
+                    player: P0,
+                    zone: Zone::Graveyard,
+                    card: Some(Card::ElvishMystic),
+                    count: 1,
+                }),
+                Action::assert(Assertion::Pt {
+                    player: P0,
+                    card: Card::Dracoplasm,
+                    token: false,
+                    power: 7,
+                    toughness: 5,
+                }),
+            ]),
     ];
 }

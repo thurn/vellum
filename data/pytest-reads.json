@@ -1819,6 +1819,7 @@
       "tools/src/vellum_tools/card_ingest/__init__.py",
       "tools/src/vellum_tools/card_ingest/marker.py",
       "tools/src/vellum_tools/card_new.py",
+      "tools/src/vellum_tools/card_pairs.py",
       "tools/src/vellum_tools/card_recall.py",
       "tools/src/vellum_tools/card_text.py",
       "tools/src/vellum_tools/citations.py",

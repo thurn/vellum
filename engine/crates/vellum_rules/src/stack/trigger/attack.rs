@@ -3,7 +3,7 @@
 //! alone" or "and at least two other creatures attack", and "whenever [subject] and at least
 //! one other creature [filter] attack".
 //!
-//! Implements: CR 506.5, CR 508.3b, CR 508.3d, CR 508.3e, CR 702.83b, CR 702.105a, CR 702.149a
+//! Implements: CR 506.5, CR 506.6, CR 508.3b, CR 508.3d, CR 508.3e, CR 702.83b, CR 702.105a, CR 702.149a
 
 use crate::card::{Comparison, Filter, Players, Subject, Trigger, TriggerEvent, Words};
 use vellum_card::{Declared, Node, Objects, Stat, StatValue};
@@ -111,6 +111,13 @@ pub(super) fn attack_trigger<L: Layout>(
         // combat phase." A stack of tokens in one slot counts every token, so it never attacks
         // alone. Battalion's "this creature and at least two other creatures attack" counts the
         // same declaration.
+        //
+        // [CR 506.6]: "A creature attacks a player alone if it's declared as an attacker
+        // attacking a player during the declare attackers step and no other creature is
+        // declared as an attacker attacking that player." Such a trigger is handed each
+        // player's attackers on their own, so the count of one is per player.
+        //
+        // [CR 506.6]: https://yawgatog.com/resources/magic-rules/#R5066
         //
         // [CR 506.5]: https://yawgatog.com/resources/magic-rules/#R5065
         // [CR 702.83b]: https://yawgatog.com/resources/magic-rules/#R70283b

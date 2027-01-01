@@ -381,7 +381,9 @@ pub(super) fn match_kind<L: Layout>(
     e: &MatchedEvent<L>,
 ) -> Result<(), Full> {
     visit_kind_for(s, t, e.kind(), Some(e), |s, trigger, of, words| {
-        if let TriggerEvent::PlayerAttacks(declared) = trigger.event
+        // "Attacks a player alone" counts each attacked player's attackers apart (see CR 506.6).
+        if let TriggerEvent::PlayerAttacks(declared) | TriggerEvent::AttacksWith(declared) =
+            trigger.event
             && declared.per_defender()
             && let &MatchedEvent::Attack { player, attackers } = e
         {

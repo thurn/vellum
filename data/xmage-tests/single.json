@@ -1,7 +1,7 @@
 {
   "cards/single/_40k/AbaddonTheDespoilerTest.java::cascadeWorks": {
     "hash": "eecec64133f9",
-    "unsupported": "unanswered: CastOffer"
+    "passes": true
   },
   "cards/single/_40k/AnrakyrTheTravellerTest.java::testCastArtifactCardForLifeFromGraveyard_ShouldCastForLife": {
     "hash": "b7c14692343e",
@@ -51,7 +51,9 @@
   },
   "cards/single/_40k/LuciusTheEternalTest.java::testLuciusDelayedOnReturnTrigger": {
     "hash": "c28767b07a13",
-    "passes": true
+    "scenario": [
+      "A destroyed Lucius is exiled and returns when the creature that was chosen leaves"
+    ]
   },
   "cards/single/_40k/LuciusTheEternalTest.java::testLuciusNeverReturn": {
     "hash": "6afd4efad75a",
@@ -68,6 +70,10 @@
   "cards/single/_40k/RedemptorDreadnoughtTest.java::testCastNoAdditionalCost": {
     "hash": "e4ead679e6f0",
     "unsupported": "unanswered: which way to cast Redemptor Dreadnought"
+  },
+  "cards/single/_40k/TheHorusHeresyTest.java::test_SimplePlay": {
+    "hash": "ed635b6376cc",
+    "passes": true
   },
   "cards/single/_40k/TheRedTerrorTest.java::testDoubleTriggerCombatRed": {
     "hash": "3929d9d3e17f",
@@ -242,7 +248,9 @@
   },
   "cards/single/aer/HopeOfGhirapurTest.java::testWhenHopeOfGhirapurWasRemovedAndReturnedBack": {
     "hash": "a02623e1cc90",
-    "passes": true
+    "scenario": [
+      "A blinked Hope of Ghirapur no longer remembers the player it damaged"
+    ]
   },
   "cards/single/afc/BeltOfGiantStrengthTest.java::testWithManaAvailable": {
     "hash": "03d603ee1c5c",
@@ -284,7 +292,9 @@
   },
   "cards/single/afc/ShareTheSpoilsTest.java::cannotCastWhenNotYourTurn": {
     "hash": "8c961dd7d7b5",
-    "passes": true
+    "scenario": [
+      "Share the Spoils lets nobody play its exiled card outside their own turn"
+    ]
   },
   "cards/single/afc/ShareTheSpoilsTest.java::checkDifferentCardPools": {
     "hash": "a54e3b84ea02",
@@ -292,7 +302,9 @@
   },
   "cards/single/afc/ShareTheSpoilsTest.java::checkDifficultCards": {
     "hash": "8c2325fb91a6",
-    "passes": true
+    "scenario": [
+      "Share the Spoils offers the other halves of modal, split and adventurer cards"
+    ]
   },
   "cards/single/afc/ShareTheSpoilsTest.java::checkExileFromCorrectDeck": {
     "hash": "6efbea92d157",
@@ -684,7 +696,9 @@
   },
   "cards/single/avr/CavernOfSoulsTest.java::testDrakeCanBeCountered": {
     "hash": "58c2ec4f926f",
-    "passes": true
+    "scenario": [
+      "A Drake cast without Cavern of Souls mana can still be countered"
+    ]
   },
   "cards/single/avr/CavernOfSoulsTest.java::testDrakeCantBeCountered": {
     "hash": "ce6941b0e50f",
@@ -750,7 +764,9 @@
   },
   "cards/single/avr/GiselaBladeOfGoldnightTest.java::testCard": {
     "hash": "a5f73c4f7f10",
-    "passes": true
+    "scenario": [
+      "Gisela doubles damage dealt to opponents and halves damage dealt to you"
+    ]
   },
   "cards/single/avr/GiselaBladeOfGoldnightTest.java::test_DamageToCreature_PreventableWithGisela": {
     "hash": "6be25d6a2440",
@@ -814,7 +830,9 @@
   },
   "cards/single/avr/StolenGoodsTest.java::castDualFaceCard": {
     "hash": "4319a046ca9a",
-    "passes": true
+    "scenario": [
+      "Stolen Goods casts the back face of a modal double-faced card"
+    ]
   },
   "cards/single/bbd/ComboAttackTest.java::test_IllegalFirst": {
     "hash": "63f4251fb4ba",
@@ -912,7 +930,9 @@
   },
   "cards/single/blb/AlaniaDivergentStormTest.java::test_TwoOttersNextTurn": {
     "hash": "4f847c33286e",
-    "passes": true
+    "scenario": [
+      "Alania copies the first Otter spell of a later turn again"
+    ]
   },
   "cards/single/blb/AlaniaDivergentStormTest.java::test_TwoOttersOpponentsHexproof": {
     "hash": "0f7d0a5e3e8e",
@@ -1030,7 +1050,9 @@
   },
   "cards/single/blb/StarseerMentorTest.java::test_Trigger_CanDiscard_AndDiscard": {
     "hash": "d7a31ea3a374",
-    "passes": true
+    "scenario": [
+      "Starseer Mentor's opponent discards a card instead of losing life"
+    ]
   },
   "cards/single/blb/StarseerMentorTest.java::test_Trigger_CanDiscard_AndDontDiscard": {
     "hash": "1011d4558328",
@@ -1162,7 +1184,7 @@
   },
   "cards/single/brc/KaylasMusicBoxTest.java::testEffect": {
     "hash": "bd0e4b6a9be3",
-    "unsupported": "unmatched_ability: {W}, {T}"
+    "passes": true
   },
   "cards/single/brc/RootpathPurifierTest.java::testChangeSupertypeInLibrary": {
     "hash": "899c048d9600",
@@ -1182,7 +1204,9 @@
   },
   "cards/single/bro/HurkylMasterWizardTest.java::test_TakeCardForEachCastType": {
     "hash": "39fdd4ed72a1",
-    "passes": true
+    "scenario": [
+      "Hurkyl takes a card of each type among the noncreature spells cast"
+    ]
   },
   "cards/single/bro/HurkylMasterWizardTest.java::test_TakeCardOfCastType": {
     "hash": "0fe487c69b7f",
@@ -1986,7 +2010,9 @@
   },
   "cards/single/cmr/AkromasWillTest.java::test_OneMode": {
     "hash": "a2d23eed3c7e",
-    "passes": true
+    "scenario": [
+      "Akroma's Will gives one mode's abilities without a commander"
+    ]
   },
   "cards/single/cmr/AlenaKessigTrapperTest.java::test_alena": {
     "hash": "c3d52356bdd5",
@@ -2202,6 +2228,10 @@
       "Magewright's Stone untaps Rosheen Meanderer, whose ability costs {T}"
     ]
   },
+  "cards/single/dis/OccularHaloTest.java::test_Vigilance": {
+    "hash": "31fd66753580",
+    "passes": true
+  },
   "cards/single/dka/AlphaBrawlTest.java::testCard": {
     "hash": "3c0ba6b78369",
     "scenario": [
@@ -2236,7 +2266,9 @@
   },
   "cards/single/dka/ClingingMistsTest.java::testCardExile2": {
     "hash": "c1b2b80f8fcf",
-    "passes": true
+    "scenario": [
+      "Clinging Mists keeps attackers tapped when fateful hour applies"
+    ]
   },
   "cards/single/dka/CounterlashTest.java::testCard": {
     "hash": "66005378ea49",
@@ -2366,7 +2398,9 @@
   },
   "cards/single/dka/HinterlandScourgeTest.java::testCard1": {
     "hash": "59f0144066c9",
-    "passes": true
+    "scenario": [
+      "Hinterland Scourge must be blocked, and kills its blocker"
+    ]
   },
   "cards/single/dka/HinterlandScourgeTest.java::testCard2": {
     "hash": "c3ca58266f4c",
@@ -2655,6 +2689,10 @@
   "cards/single/dmc/ZaxaraTheExemplaryTest.java::triggersOfXSpells": {
     "hash": "1227f11d74e7",
     "unsupported": "unknown card Hydra Token"
+  },
+  "cards/single/dmu/BriarHydraTest.java::test_Domain_2": {
+    "hash": "eabcf7116eb3",
+    "passes": true
   },
   "cards/single/dmu/BriarHydraTest.java::test_NoDomain": {
     "hash": "99e523cfda6c",
@@ -3288,6 +3326,10 @@
     "hash": "9dfa1638653c",
     "unsupported": "unknown card Lander Token"
   },
+  "cards/single/eoe/LightstallInquisitorTest.java::test_Land": {
+    "hash": "6093d5126c8f",
+    "passes": true
+  },
   "cards/single/eoe/LightstallInquisitorTest.java::test_NonLand": {
     "hash": "7b1b6967ffc9",
     "passes": true
@@ -3618,6 +3660,17 @@
       "Zack Fair moves one Equipment and his counters to the creature he protects"
     ]
   },
+  "cards/single/fra/JiangYangguAloneTest.java::testAttackingTwoPlayersAloneTriggersTwice": {
+    "hash": "f42cbbc80971",
+    "scenario": [
+      "Two creatures attacking different players alone each trigger Jiang Yanggu"
+    ],
+    "bug": true
+  },
+  "cards/single/fra/JiangYangguAloneTest.java::testTwoCreaturesAttackingOnePlayerOnlyOtherLoneAttackerTriggers": {
+    "hash": "cc94ed8ef868",
+    "unsupported": "unanswered: ChooseObject"
+  },
   "cards/single/fra/MasterOfBarbsTest.java::testBoostExpiresAtEndOfTurn": {
     "hash": "079a6163fd22",
     "passes": true
@@ -3626,9 +3679,21 @@
     "hash": "d0042915f484",
     "passes": true
   },
+  "cards/single/fra/MasterOfBarbsTest.java::testDamageToControllerDoesNotTrigger": {
+    "hash": "09e20c5bd862",
+    "scenario": [
+      "Master of Barbs ignores damage dealt to its own controller"
+    ]
+  },
   "cards/single/fra/MasterOfBarbsTest.java::testGeneratedRulesText": {
     "hash": "6fd0b2129f04",
     "unsupported": "unsupported: local variable, unresolved value"
+  },
+  "cards/single/fra/MasterOfBarbsTest.java::testOpponentControlledSourceTriggers": {
+    "hash": "64994fa58410",
+    "scenario": [
+      "Master of Barbs triggers on damage from an opponent's source"
+    ]
   },
   "cards/single/fra/MasterOfBarbsTest.java::testSeparateDamageEventsEachTrigger": {
     "hash": "daad05db96fe",
@@ -4326,7 +4391,7 @@
   },
   "cards/single/isd/HomicidalBruteTest.java::testCardNotTransform": {
     "hash": "9e3c61f1958d",
-    "unsupported": "no permanents to read: the game is over (Win(P0))"
+    "passes": true
   },
   "cards/single/isd/HomicidalBruteTest.java::testCardTransform": {
     "hash": "205a315efafb",
@@ -4844,7 +4909,9 @@
   },
   "cards/single/lci/CuratorOfSunsCreationTest.java::test_trigger": {
     "hash": "0decbfcd19ce",
-    "unsupported": "unanswered: CastOffer"
+    "scenario": [
+      "Curator of Sun's Creation discovers again when Carnosaur discovers"
+    ]
   },
   "cards/single/lci/DeeprootPilgrimageTest.java::test_batch_tapped": {
     "hash": "3788f51a876d",
@@ -5508,6 +5575,14 @@
     "hash": "964d6cb95c9d",
     "unsupported": "unsupported: call assertDamageReceived"
   },
+  "cards/single/m10/MindShatterTest.java::testMindShatterXZeroOneCardInOpponentHand": {
+    "hash": "dafb817c1802",
+    "harness": "Vellum asks no X when two Swamps allow only X of zero, so the answer goes unused"
+  },
+  "cards/single/m10/MindShatterTest.java::testMindShatterXZeroTwoCardsInOpponentHand": {
+    "hash": "0314506bdc59",
+    "harness": "Vellum asks no X when two Swamps allow only X of zero, so the answer goes unused"
+  },
   "cards/single/m11/AutumnsVeilTest.java::test_BlueCounter": {
     "hash": "77ce76692534",
     "scenario": [
@@ -5624,7 +5699,9 @@
   },
   "cards/single/m14/JacesMindseekerTest.java::testJacesMindseeker": {
     "hash": "12418d8ec67d",
-    "unsupported": "unanswered: CastOffer"
+    "scenario": [
+      "Jace's Mindseeker casts an instant milled from an opponent for free"
+    ]
   },
   "cards/single/m14/PyromancersGauntletTest.java::basicTest": {
     "hash": "2e7adc41af91",
@@ -6402,7 +6479,9 @@
   },
   "cards/single/mbs/GalvanothTest.java::test_Divination_Cast": {
     "hash": "2ac6dec1f2f2",
-    "passes": true
+    "scenario": [
+      "Galvanoth casts a Divination from the top of the library for free"
+    ]
   },
   "cards/single/mbs/GalvanothTest.java::test_Divination_No_Cast": {
     "hash": "fdf046266945",
@@ -6428,6 +6507,10 @@
     "hash": "fdb42ba1fcd9",
     "passes": true
   },
+  "cards/single/mh1/SaddledRimestagTest.java::test_DetectDead": {
+    "hash": "7f87cc2118cf",
+    "passes": true
+  },
   "cards/single/mh1/SaddledRimestagTest.java::test_DetectSelf": {
     "hash": "f414e94d00b2",
     "scenario": [
@@ -6446,7 +6529,9 @@
   },
   "cards/single/mh1/UnboundFlourishingTest.java::testDiscoverWanShiTong": {
     "hash": "130f5d4cd750",
-    "unsupported": "unanswered: CastOffer"
+    "scenario": [
+      "Discovering Wan Shi Tong casts it with an X of zero"
+    ]
   },
   "cards/single/mh2/AeveProgenitorOozeTest.java::testAeve": {
     "hash": "cf950676c32e",
@@ -6989,6 +7074,10 @@
     "hash": "2b5dee99b52c",
     "harness": "Vellum does not ask: the cost cannot be paid"
   },
+  "cards/single/mh3/RipplesOfUndeathTest.java::test_Pay": {
+    "hash": "f6ff8bf2158b",
+    "passes": true
+  },
   "cards/single/mh3/ShiftingWoodlandTest.java::test_Copy_MDFC": {
     "hash": "2d325a049e9f",
     "unsupported": "unmatched_ability: {T}: Add {G}. {this} deals 1 damage to you."
@@ -7158,6 +7247,10 @@
     "scenario": [
       "A second card exiled by Unstable Amulet ends the first one's permission"
     ]
+  },
+  "cards/single/mh3/UnstableAmuletTest.java::test_Simple": {
+    "hash": "663509ee0f75",
+    "passes": true
   },
   "cards/single/mh3/UnstableAmuletTest.java::test_Split": {
     "hash": "0ce0b0bbcb6e",
@@ -7417,11 +7510,11 @@
   },
   "cards/single/mkc/UnshakableTailTest.java::test_CreatureCardsFromHand_NoTrigger": {
     "hash": "aeabbceb684c",
-    "unsupported": "unknown card Clue Token"
+    "unsupported": "unanswered: ChooseUpTo"
   },
   "cards/single/mkc/UnshakableTailTest.java::test_CreatureCardsMilled_OneTrigger": {
     "hash": "43d1a1a7149a",
-    "unsupported": "unknown card Clue Token"
+    "unsupported": "unanswered: ChooseUpTo"
   },
   "cards/single/mkc/VeiledAscensionTest.java::testCloakTheTopCardOfYourLibrary": {
     "hash": "5a3960777acd",
@@ -7518,6 +7611,10 @@
   "cards/single/mkm/TenthDistrictHeroTest.java::testSecondAblityOnly": {
     "hash": "17f231546a5d",
     "unsupported": "unknown card Mileva, the Stalwart"
+  },
+  "cards/single/mkm/VojaJawsOfTheConclaveTest.java::test_2_Elves": {
+    "hash": "965e9200bff6",
+    "passes": true
   },
   "cards/single/mkm/VojaJawsOfTheConclaveTest.java::test_NoElves": {
     "hash": "d98a30a398e9",
@@ -7671,7 +7768,9 @@
   },
   "cards/single/mom/InvasionOfFioraTest.java::testSiege": {
     "hash": "6a79c22d4622",
-    "unsupported": "unanswered: CastOffer"
+    "scenario": [
+      "A defeated Invasion of Fiora is cast transformed as its back face"
+    ]
   },
   "cards/single/mom/JinGitaxiasTest.java::test_SimplePlay": {
     "hash": "cdc56eb7487c",
@@ -7847,6 +7946,12 @@
       "Flying Drone costs less after another flyer entered"
     ]
   },
+  "cards/single/msc/FlyingDroneTest.java::test_SelfEnteringDoesNotReduce": {
+    "hash": "85e70ae76fec",
+    "scenario": [
+      "Flying Drone entering does not make its own spells cheaper"
+    ]
+  },
   "cards/single/msc/FlyingDroneTest.java::test_SelfEnteringDoesNotReduce_NoMana": {
     "hash": "410488380342",
     "passes": true
@@ -7973,11 +8078,13 @@
   },
   "cards/single/msc/LadyLokiAgentOfChaosTest.java::test_Instant_LowerManaValue_CastFree": {
     "hash": "2569cc76d56e",
-    "unsupported": "unanswered: CastOffer"
+    "passes": true
   },
   "cards/single/msc/LadyLokiAgentOfChaosTest.java::test_ManaValueOfSpellWithX": {
     "hash": "9c579d03e0fb",
-    "unsupported": "unanswered: CastOffer"
+    "scenario": [
+      "Lady Loki counts the X of a Blaze in its mana value"
+    ]
   },
   "cards/single/msc/LadyLokiAgentOfChaosTest.java::test_NoNonlandCard_NoDamage": {
     "hash": "867af24f7d58",
@@ -7985,19 +8092,23 @@
   },
   "cards/single/msc/LadyLokiAgentOfChaosTest.java::test_SameManaValue_NoDamage": {
     "hash": "636870b2f29e",
-    "unsupported": "unanswered: CastOffer"
+    "passes": true
   },
   "cards/single/msc/LadyLokiAgentOfChaosTest.java::test_SecondSpellEachTurn_NoTrigger": {
     "hash": "603da2a259db",
-    "unsupported": "unanswered: CastOffer"
+    "passes": true
   },
   "cards/single/msc/LadyLokiAgentOfChaosTest.java::test_Sorcery_HigherManaValue_DeclineCast": {
     "hash": "dd7b591570de",
-    "unsupported": "unanswered: CastOffer"
+    "scenario": [
+      "Lady Loki lets you decline the higher mana value card it finds"
+    ]
   },
   "cards/single/msc/LadyLokiAgentOfChaosTest.java::test_VillainCreatureSpell_AfterNonVillainCreature": {
     "hash": "69277ae5e26b",
-    "unsupported": "unanswered: CastOffer"
+    "scenario": [
+      "Lady Loki triggers on a Villain cast after another creature spell"
+    ]
   },
   "cards/single/msc/LokiTheDeceiverTest.java::test_CantTargetItself": {
     "hash": "3b8a09269262",
@@ -8141,6 +8252,12 @@
     "hash": "6ba6701a11d9",
     "scenario": [
       "Storm damages a flying attacker"
+    ]
+  },
+  "cards/single/msc/TheSpearOfBashengaTest.java::test_AttacksMonarch_CantTargetLandsUntappedOrOwnPermanents": {
+    "hash": "d29f5e78fd2c",
+    "scenario": [
+      "The Spear of Bashenga taps only a monarch's untapped nonland permanent"
     ]
   },
   "cards/single/msc/TheSpearOfBashengaTest.java::test_AttacksMonarch_DestroyTappedNonlandPermanent": {
@@ -8461,7 +8578,9 @@
   },
   "cards/single/ncc/SyrixCarrierOfTheFlameTest.java::testCast": {
     "hash": "e0ccd1cdd52f",
-    "unsupported": "unanswered: CastOffer"
+    "scenario": [
+      "Syrix is cast from the graveyard after another Phoenix leaves it"
+    ]
   },
   "cards/single/ncc/SyrixCarrierOfTheFlameTest.java::testDamageTrigger": {
     "hash": "b63068b04585",
@@ -8571,12 +8690,20 @@
     "hash": "085fc04fdeb2",
     "unsupported": "unsupported: alias"
   },
+  "cards/single/neo/MindlinkMechTest.java::test_BecomeCopyOfCrewer_EndsWithTurn": {
+    "hash": "91bfb8b74637",
+    "passes": true
+  },
   "cards/single/neo/MindlinkMechTest.java::test_FirstCrewOfNextTurnTriggers": {
     "hash": "21e839962603",
     "unsupported": "unsupported: alias"
   },
   "cards/single/neo/MindlinkMechTest.java::test_LegendaryCrewerCantBeCopied": {
     "hash": "b60c6a073030",
+    "passes": true
+  },
+  "cards/single/neo/MindlinkMechTest.java::test_OnlyFirstCrewInTurnTriggers": {
+    "hash": "7e75f4ceb685",
     "passes": true
   },
   "cards/single/neo/StoryweaveTest.java::test__MultipleOnlyOnce": {
@@ -8861,7 +8988,9 @@
   },
   "cards/single/otc/SmolderingStagecoachTest.java::test_Cascade_Into_Cascade": {
     "hash": "0d32cd27d67d",
-    "unsupported": "unanswered: CastOffer"
+    "scenario": [
+      "A spell cascaded into by the Stagecoach cascades again"
+    ]
   },
   "cards/single/otc/VihaanGoldwakerTest.java::test_Simple": {
     "hash": "bca2f9301bea",
@@ -8878,6 +9007,10 @@
   "cards/single/otj/ErthaJoFrontierMentorTest.java::Test_TargetCreature": {
     "hash": "46d09f303dfa",
     "unsupported": "unanswered: Target"
+  },
+  "cards/single/otj/ErthaJoFrontierMentorTest.java::Test_TargetLand_NoCopy": {
+    "hash": "ddc0ab40b90e",
+    "passes": true
   },
   "cards/single/otj/ErthaJoFrontierMentorTest.java::Test_TargetPlayer": {
     "hash": "003655dfcbd7",
@@ -9027,6 +9160,10 @@
     "hash": "2556c479a5a2",
     "passes": true
   },
+  "cards/single/otj/SatoruTheInfiltratorTest.java::test_RegularCast_Satoru": {
+    "hash": "7114902d0461",
+    "passes": true
+  },
   "cards/single/otj/SatoruTheInfiltratorTest.java::test_Saturo_AndAnother_Enter": {
     "hash": "d27c878f94e5",
     "scenario": [
@@ -9037,11 +9174,23 @@
     "hash": "802bb7736de8",
     "unsupported": "unknown card Goblin Token"
   },
+  "cards/single/otj/SlickSequenceTest.java::testOne": {
+    "hash": "d08540fbc72a",
+    "passes": true
+  },
   "cards/single/otj/SlickSequenceTest.java::testOneRemandedThenRecast": {
     "hash": "c99f73533c6c",
     "scenario": [
       "Slick Sequence recast after Remand draws a card"
     ]
+  },
+  "cards/single/otj/SlickSequenceTest.java::testOneResolveThenAnother": {
+    "hash": "5370aeff8efa",
+    "passes": true
+  },
+  "cards/single/otj/SlickSequenceTest.java::testOneThenAnotherInResponse": {
+    "hash": "677383a74927",
+    "passes": true
   },
   "cards/single/otj/SlickSequenceTest.java::testOtherPlayerSpellsNotCounting": {
     "hash": "7f244fb9513a",
@@ -9051,11 +9200,13 @@
   },
   "cards/single/otj/TinybonesThePickpocketTest.java::test_CastPermanent_WithOtherType": {
     "hash": "e7e74544a308",
-    "unsupported": "unanswered: CastOffer"
+    "scenario": [
+      "Tinybones casts a creature card from an opponent's graveyard"
+    ]
   },
   "cards/single/otj/TinybonesThePickpocketTest.java::test_NoToCast": {
     "hash": "3d4775cf2176",
-    "unsupported": "unanswered: CastOffer"
+    "passes": true
   },
   "cards/single/otj/VraskaTheSilencerTest.java::test_CorrectTypes": {
     "hash": "fd10137b3142",
@@ -9085,6 +9236,10 @@
   "cards/single/pcy/MunghaWurmTest.java::wurmEffect": {
     "hash": "ea4ea53ab4ba",
     "harness": "the test's gain lands enter the battlefield tapped as XMage sets them up, while the player's permanents start untapped"
+  },
+  "cards/single/pip/BloatflySwarmTest.java::test_Bolt": {
+    "hash": "1afeeb177ba9",
+    "passes": true
   },
   "cards/single/pip/BloatflySwarmTest.java::test_Combat": {
     "hash": "a36d01990116",
@@ -9273,6 +9428,10 @@
   "cards/single/pip/Vault13DwellersJourneyTest.java::test_SimplePlay_ReturnOne": {
     "hash": "8798c5a12dee",
     "unsupported": "unanswered: ChooseUpTo"
+  },
+  "cards/single/pip/Vault87ForcedEvolutionTest.java::test_SimplePlay": {
+    "hash": "596fa79fb1d7",
+    "passes": true
   },
   "cards/single/pip/WhiteGloveGourmandTest.java::test_NoTrigger_NonHuman": {
     "hash": "00513d9a6e72",
@@ -9663,7 +9822,9 @@
   },
   "cards/single/shm/MemoryPlunderTest.java::test_Divination_Cast": {
     "hash": "1514efecb45c",
-    "passes": true
+    "scenario": [
+      "Memory Plunder casts a Divination from an opponent's graveyard"
+    ]
   },
   "cards/single/shm/MemoryPlunderTest.java::test_Divination_No_Cast": {
     "hash": "ec8f777387de",
@@ -10053,7 +10214,9 @@
   },
   "cards/single/sos/ExhibitionTidecallerTest.java::testSmall": {
     "hash": "57508cd21ae8",
-    "passes": true
+    "scenario": [
+      "Exhibition Tidecaller mills three for a cheap instant"
+    ]
   },
   "cards/single/sos/MoseoVeinsNewDeanTest.java::test_Gain5_NoValidTarget": {
     "hash": "70deb76a8612",
@@ -10379,7 +10542,7 @@
   },
   "cards/single/stx/MageDuelTest.java::testCopiedCardCast": {
     "hash": "cbcb87deabd5",
-    "unsupported": "unanswered: CastOffer"
+    "harness": "Vellum asks one question where XMage asks to copy and then to cast, so one answer goes unused"
   },
   "cards/single/stx/MageDuelTest.java::testCostReductionNotAlwaysOn": {
     "hash": "818fa23bddd8",
@@ -10397,7 +10560,9 @@
   },
   "cards/single/stx/MageDuelTest.java::testSorceryCostReduction": {
     "hash": "8b17cf5a6944",
-    "passes": true
+    "scenario": [
+      "A sorcery cast first lets Mage Duel cost two less"
+    ]
   },
   "cards/single/stx/PlumbTheForbiddenTest.java::testPlumbTheForbidden": {
     "hash": "05851f726be9",
@@ -10527,11 +10692,13 @@
   },
   "cards/single/tdm/TaigamMasterOpportunistTest.java::testMDFC": {
     "hash": "d19cc4aa3f28",
-    "unsupported": "unanswered: CastOffer"
+    "failing": "A card played from suspend cannot be played as its land back face",
+    "bug": true
   },
   "cards/single/tdm/TaigamMasterOpportunistTest.java::testMDFC2": {
     "hash": "3a7b5345292e",
-    "unsupported": "unanswered: CastOffer"
+    "failing": "A card played from suspend cannot be played as its land back face",
+    "bug": true
   },
   "cards/single/thb/AshiokSculptorOfFearsTest.java::test_Minus11": {
     "hash": "ce80b870c47a",
@@ -10675,7 +10842,9 @@
   },
   "cards/single/tle/StormOfMemoriesTest.java::test_StormCopyCastsAndOriginalDeclines": {
     "hash": "b1096931a06f",
-    "unsupported": "unanswered: CastOffer"
+    "scenario": [
+      "A Storm of Memories copy casts its card though the original declines"
+    ]
   },
   "cards/single/tmc/CaseyAndRaphHotheadsTest.java::testBothModesDifferentPlayers": {
     "hash": "631501b8a674",
@@ -10745,7 +10914,9 @@
   },
   "cards/single/tmp/DracoplasmTest.java::testSac": {
     "hash": "33ee97a259c2",
-    "passes": true
+    "scenario": [
+      "Dracoplasm takes the size of the creature sacrificed as it enters"
+    ]
   },
   "cards/single/tmp/ExcavatorTest.java::testExcavator": {
     "hash": "dd4de244bddb",
@@ -10905,7 +11076,7 @@
   },
   "cards/single/trk/KiraNerysFirebrandTest.java::test_EnterAttacking_CollectedCompany": {
     "hash": "39b61620b9bf",
-    "unsupported": "no permanents to read: the game is over (Win(P0))"
+    "unsupported": "unanswered: ChooseUpTo"
   },
   "cards/single/trk/KiraNerysFirebrandTest.java::test_EnterAttacking_DoubleMajor": {
     "hash": "c0f315ad48eb",

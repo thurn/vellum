@@ -35,3 +35,107 @@ pub static CARD: CardDef = Printed::LuciusTheEternal
     ])
     .flavor_words(&[FlavorWord::new(0, "Armour of Shrieking Souls")])
     .card();
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    pub const SCENARIOS: &[Scenario] = &[Scenario::new(
+        "A destroyed Lucius is exiled and returns when the creature that was chosen leaves",
+    )
+    .interaction(&[Card::GoForTheThroat, Card::Unsummon, Card::UndergroundSea])
+    .seed(0)
+    .at(1, P0, TurnStep::Untap)
+    .battlefield(
+        P0,
+        &[
+            Card::LuciusTheEternal,
+            Card::UndergroundSea,
+            Card::UndergroundSea,
+            Card::UndergroundSea,
+        ],
+    )
+    .hand(P0, &[Card::GoForTheThroat, Card::Unsummon])
+    .library(P0, &[Card::Island; 20])
+    .battlefield(P1, &[Card::GrizzlyBears])
+    .library(P1, &[Card::Island; 20])
+    .actions(&[
+        Action::pass(P0),
+        Action::pass(P0),
+        Action::AdvanceTo {
+            turn: 1,
+            step: TurnStep::PrecombatMain,
+        },
+        Action::cast(P0, Card::GoForTheThroat),
+        Action::choose(P0, DecisionKind::Target, Card::LuciusTheEternal),
+        Action::AdvanceTo {
+            turn: 1,
+            step: TurnStep::PrecombatMain,
+        },
+        Action::pass(P0),
+        Action::AdvanceTo {
+            turn: 1,
+            step: TurnStep::PrecombatMain,
+        },
+        Action::pass(P0),
+        Action::AdvanceTo {
+            turn: 1,
+            step: TurnStep::PrecombatMain,
+        },
+        Action::assert(Assertion::Count {
+            player: P0,
+            zone: Zone::Exile,
+            card: Some(Card::LuciusTheEternal),
+            count: 1,
+        }),
+        Action::assert(Assertion::Count {
+            player: P1,
+            zone: Zone::Exile,
+            card: Some(Card::LuciusTheEternal),
+            count: 0,
+        }),
+        Action::cast(P0, Card::Unsummon),
+        Action::AdvanceTo {
+            turn: 1,
+            step: TurnStep::PrecombatMain,
+        },
+        Action::pass(P0),
+        Action::AdvanceTo {
+            turn: 1,
+            step: TurnStep::PrecombatMain,
+        },
+        Action::pass(P0),
+        Action::AdvanceTo {
+            turn: 1,
+            step: TurnStep::PrecombatMain,
+        },
+        Action::assert(Assertion::Controls {
+            player: P0,
+            card: Card::LuciusTheEternal,
+            count: 1,
+        }),
+        Action::pass(P0),
+        Action::answer(P0, DecisionKind::Attacker, Pick::Done),
+        Action::AdvanceTo {
+            turn: 1,
+            step: TurnStep::End,
+        },
+        Action::assert(Assertion::Count {
+            player: P0,
+            zone: Zone::Graveyard,
+            card: None,
+            count: 2,
+        }),
+        Action::assert(Assertion::Controls {
+            player: P0,
+            card: Card::LuciusTheEternal,
+            count: 1,
+        }),
+        Action::assert(Assertion::Count {
+            player: P1,
+            zone: Zone::Hand,
+            card: Some(Card::GrizzlyBears),
+            count: 1,
+        }),
+    ])];
+}

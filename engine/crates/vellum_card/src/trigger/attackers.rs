@@ -262,6 +262,12 @@ impl Declared {
     ///
     /// [CR 506.5]: https://yawgatog.com/resources/magic-rules/#R5065
     pub const ALONE: Declared = Declared::exactly(1);
+    /// "Attacks a player alone" ([CR 506.6]): "A creature attacks a player alone if it's declared
+    /// as an attacker attacking a player during the declare attackers step and no other creature
+    /// is declared as an attacker attacking that player."
+    ///
+    /// [CR 506.6]: https://yawgatog.com/resources/magic-rules/#R5066
+    pub const ALONE_AT_A_PLAYER: Declared = Declared::ALONE.at_player();
 
     /// "[n] or more" creatures, or "and at least [n - 1] other creatures" when the trigger names
     /// one of them.
@@ -425,6 +431,13 @@ impl Trigger {
     /// Many's and Angelic Benediction's.
     pub const fn attacks_alone(subject: Subject, whose: Players) -> Trigger {
         Trigger::attacks_with(subject, Declared::ALONE, whose)
+    }
+
+    /// "Whenever [subject] attacks a player alone", a creature of an attack by [whose]
+    /// ([`Declared::ALONE_AT_A_PLAYER`]): once for each player that one creature attacks, however
+    /// many creatures attack others. Yuriko, Blade of the Mighty.
+    pub const fn attacks_a_player_alone(subject: Subject, whose: Players) -> Trigger {
+        Trigger::attacks_with(subject, Declared::ALONE_AT_A_PLAYER, whose)
     }
 
     /// "Whenever [subject] and at least [n - 1] other creatures attack", a creature of an

@@ -39,5 +39,114 @@ pub static CARD: CardDef = Printed::SmolderingStagecoach
 pub mod scenarios {
     use crate::prelude::*;
 
-    pub const SCENARIOS: &[Scenario] = &[];
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("A spell cascaded into by the Stagecoach cascades again")
+                .interaction(&[Card::AbsorbVis, Card::AngelsMercy])
+                .seed(0)
+                .at(1, P0, TurnStep::Untap)
+                .battlefield(
+                    P0,
+                    &[
+                        Card::SmolderingStagecoach,
+                        Card::EliteVanguard,
+                        Card::Swamp,
+                        Card::Swamp,
+                        Card::Swamp,
+                        Card::Swamp,
+                        Card::Swamp,
+                        Card::Swamp,
+                        Card::Swamp,
+                    ],
+                )
+                .hand(P0, &[Card::AbsorbVis])
+                .library(
+                    P0,
+                    &[
+                        Card::AngelsMercy,
+                        Card::GoblinPiker,
+                        Card::RagingGoblin,
+                        Card::Island,
+                        Card::Island,
+                        Card::Island,
+                        Card::Island,
+                        Card::Island,
+                        Card::Island,
+                        Card::Island,
+                        Card::Island,
+                        Card::Island,
+                        Card::Island,
+                        Card::Island,
+                        Card::Island,
+                        Card::Island,
+                        Card::Island,
+                        Card::Island,
+                        Card::Island,
+                        Card::Island,
+                        Card::Island,
+                        Card::Island,
+                        Card::Island,
+                    ],
+                )
+                .library(P1, &[Card::Island; 20])
+                .actions(&[
+                    Action::pass(P0),
+                    Action::pass(P0),
+                    Action::activate(P0, Card::SmolderingStagecoach, 2),
+                    Action::pass(P0),
+                    Action::pass(P0),
+                    Action::pass(P0),
+                    Action::choose(P0, DecisionKind::Attacker, Card::SmolderingStagecoach),
+                    Action::pass(P0),
+                    Action::pass(P0),
+                    Action::pass(P0),
+                    Action::pass(P0),
+                    Action::pass(P0),
+                    Action::cast(P0, Card::AbsorbVis),
+                    Action::answer(P0, DecisionKind::Target, Pick::Player { player: P1 }),
+                    Action::answer(
+                        P0,
+                        DecisionKind::CastOffer,
+                        Pick::Cast {
+                            card: Card::AngelsMercy,
+                            face: FaceIx::FRONT,
+                            costs: Castings::NONE,
+                        },
+                    ),
+                    Action::answer(
+                        P0,
+                        DecisionKind::CastOffer,
+                        Pick::Cast {
+                            card: Card::GoblinPiker,
+                            face: FaceIx::FRONT,
+                            costs: Castings::NONE,
+                        },
+                    ),
+                    Action::pass(P0),
+                    Action::pass(P0),
+                    Action::pass(P0),
+                    Action::AdvanceTo {
+                        turn: 1,
+                        step: TurnStep::End,
+                    },
+                    Action::assert(Assertion::Controls {
+                        player: P0,
+                        card: Card::GoblinPiker,
+                        count: 1,
+                    }),
+                    Action::assert(Assertion::Controls {
+                        player: P0,
+                        card: Card::RagingGoblin,
+                        count: 0,
+                    }),
+                    Action::assert(Assertion::Life {
+                        player: P1,
+                        life: 16,
+                    }),
+                    Action::assert(Assertion::Life {
+                        player: P0,
+                        life: 31,
+                    }),
+                ]),
+        ];
 }

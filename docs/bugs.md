@@ -131,6 +131,15 @@ was not found and fixed in the same session. Newest first.
   `tokens_that_leave_a_stack_take_their_triggers`; no type ties a batch's count
   to the number of tokens in its source's slot.
 
+- Jiang Yanggu, Alone and Yuriko, Blade of the Mighty did nothing when two of
+  your creatures each attacked a different player. Both used "attacks alone",
+  which asks for the only attacker of the combat (CR 506.5), where they say
+  "attacks a player alone", the only attacker of that player (CR 506.6). The
+  card text renderer printed the right words for the wrong trigger, so the text
+  check passed. Guard: the renderer now prints that wording only for
+  `Declared::ALONE_AT_A_PLAYER`, so the text check fails a card that uses
+  `attacks_alone` for it.
+
 - With a "{U} less" reduction that may also take generic mana beside a
   Defiler-style "pay 2 life, costs {U} less", a `{1}{U}` spell was offered to a
   player with no mana, who then could not pay for it. The check that decides the
@@ -15995,13 +16004,13 @@ was not found and fixed in the same session. Newest first.
   is paid for. Guard:
   `mana_for_spells_you_dont_own_does_not_offer_a_card_from_the_shared_graveyard`
   in `vellum_cards`.
-
 - A creature that entered with tribute counters was treated as if its controller
   had put them there, so Sigardian Paladin had trample and lifelink after an
   opponent paid tribute, and Iridescent Hornbeetle counted the counters. The
   counters are now raised as the chosen opponent's. Guard: the tribute scenarios
   of those two cards; no type stops another entering counter that names its
   putter from being raised without one.
+
 - "That many" counters counted a stack of tokens once. With two new Soldiers in
   one token stack, Guinan, Ancient Advisor put a +1/+1 counter on each but drew
   no card, and removing counters from a stack reported one token's counters.

@@ -313,16 +313,14 @@ impl Ctx {
         }
     }
 
-    /// "Whenever a creature you control attacks a player alone": an attack alone whose subject's
-    /// last filter asks for a creature attacking a player, rather than a planeswalker or battle.
+    /// "Whenever a creature you control attacks a player alone"
+    /// ([`Declared::ALONE_AT_A_PLAYER`]).
     pub(super) fn attacks_a_player_alone(&mut self, trigger: &Trigger) -> Option<String> {
-        let Subject::A(Filter::All([rest @ .., Filter::AttackingPlayer(Players::EachPlayer)])) =
-            trigger.subject
-        else {
+        let Subject::A(filter) = trigger.subject else {
             return None;
         };
         let noun = self
-            .noun(Filter::All(rest), Kind::Permanent)
+            .noun(filter, Kind::Permanent)
             .indefinite(Kind::Permanent);
         Some(format!("whenever {noun} attacks a player alone"))
     }

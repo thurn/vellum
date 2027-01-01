@@ -175,7 +175,7 @@ impl Ctx {
             {
                 text
             }
-            TriggerEvent::AttacksWith(Declared::ALONE)
+            TriggerEvent::AttacksWith(Declared::ALONE_AT_A_PLAYER)
                 if let Some(text) = self.attacks_a_player_alone(trigger) =>
             {
                 text

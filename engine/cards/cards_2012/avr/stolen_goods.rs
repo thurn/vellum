@@ -5,7 +5,7 @@
 //! Target opponent exiles cards from the top of their library until they exile a nonland card.
 //! Until end of turn, you may cast that card without paying its mana cost.
 // End of the generated card header.
-// Provisional (unread 663837035eef, proof, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
@@ -25,3 +25,57 @@ pub static CARD: CardDef = Printed::StolenGoods
         (2, Reference::It),
     ])])
     .card();
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("Stolen Goods casts the back face of a modal double-faced card")
+                .interaction(&[Card::KolvoriGodOfKinship])
+                .seed(0)
+                .at(1, P0, TurnStep::PrecombatMain)
+                .battlefield(
+                    P0,
+                    &[Card::Island, Card::Island, Card::Island, Card::Island],
+                )
+                .hand(P0, &[Card::StolenGoods])
+                .library(P0, &[Card::Island; 20])
+                .library(
+                    P1,
+                    &[
+                        Card::KolvoriGodOfKinship,
+                        Card::Island,
+                        Card::Island,
+                        Card::Island,
+                        Card::Island,
+                        Card::Island,
+                        Card::Island,
+                        Card::Island,
+                        Card::Island,
+                        Card::Island,
+                        Card::Island,
+                        Card::Island,
+                        Card::Island,
+                        Card::Island,
+                        Card::Island,
+                        Card::Island,
+                        Card::Island,
+                        Card::Island,
+                        Card::Island,
+                        Card::Island,
+                        Card::Island,
+                    ],
+                )
+                .actions(&[
+                    Action::cast(P0, Card::StolenGoods),
+                    Action::pass(P0),
+                    Action::cast(P0, Card::KolvoriGodOfKinship),
+                    Action::AdvanceTo {
+                        turn: 1,
+                        step: TurnStep::End,
+                    },
+                ]),
+        ];
+}

@@ -37,5 +37,76 @@ pub static CARD: CardDef = Printed::AlaniaDivergentStorm
 pub mod scenarios {
     use crate::prelude::*;
 
-    pub const SCENARIOS: &[Scenario] = &[];
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("Alania copies the first Otter spell of a later turn again")
+                .interaction(&[Card::CoruscationMage, Card::StormcatchMentor])
+                .seed(0)
+                .at(1, P0, TurnStep::Untap)
+                .battlefield(
+                    P0,
+                    &[
+                        Card::Mountain,
+                        Card::Mountain,
+                        Card::Mountain,
+                        Card::Mountain,
+                        Card::Mountain,
+                        Card::Island,
+                        Card::Island,
+                        Card::Island,
+                        Card::Island,
+                        Card::Island,
+                    ],
+                )
+                .hand(
+                    P0,
+                    &[
+                        Card::CoruscationMage,
+                        Card::StormcatchMentor,
+                        Card::AlaniaDivergentStorm,
+                    ],
+                )
+                .library(P0, &[Card::Island; 20])
+                .library(P1, &[Card::Island; 20])
+                .actions(&[
+                    Action::AdvanceTo {
+                        turn: 1,
+                        step: TurnStep::PrecombatMain,
+                    },
+                    Action::cast(P0, Card::AlaniaDivergentStorm),
+                    Action::AdvanceTo {
+                        turn: 3,
+                        step: TurnStep::PrecombatMain,
+                    },
+                    Action::cast(P0, Card::StormcatchMentor),
+                    Action::answer(P0, DecisionKind::YesNo, Pick::Yes),
+                    Action::cast(P0, Card::CoruscationMage),
+                    Action::pass(P0),
+                    Action::AdvanceTo {
+                        turn: 3,
+                        step: TurnStep::BeginningOfCombat,
+                    },
+                    Action::assert(Assertion::Controls {
+                        player: P0,
+                        card: Card::StormcatchMentor,
+                        count: 2,
+                    }),
+                    Action::assert(Assertion::Controls {
+                        player: P0,
+                        card: Card::AlaniaDivergentStorm,
+                        count: 1,
+                    }),
+                    Action::assert(Assertion::Controls {
+                        player: P0,
+                        card: Card::CoruscationMage,
+                        count: 1,
+                    }),
+                    Action::assert(Assertion::Count {
+                        player: P1,
+                        zone: Zone::Hand,
+                        card: None,
+                        count: 2,
+                    }),
+                ]),
+        ];
 }

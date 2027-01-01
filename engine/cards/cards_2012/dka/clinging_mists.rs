@@ -112,5 +112,83 @@ pub mod scenarios {
                 count: 1,
             }),
         ]),
+        Scenario::new("Clinging Mists keeps attackers tapped when fateful hour applies")
+            .interaction(&[Card::AbbeyGriffin, Card::LightningBolt])
+            .seed(0)
+            .at(1, P0, TurnStep::Untap)
+            .life(P0, 5)
+            .battlefield(P0, &[Card::Forest, Card::Forest, Card::Forest])
+            .hand(P0, &[Card::ClingingMists])
+            .library(P0, &[Card::Island; 20])
+            .battlefield(P1, &[Card::Mountain, Card::AbbeyGriffin])
+            .hand(P1, &[Card::LightningBolt])
+            .library(P1, &[Card::Island; 20])
+            .actions(&[
+                Action::pass(P0),
+                Action::pass(P1),
+                Action::pass(P0),
+                Action::pass(P1),
+                Action::pass(P0),
+                Action::pass(P1),
+                Action::pass(P0),
+                Action::pass(P1),
+                Action::pass(P0),
+                Action::pass(P1),
+                Action::pass(P0),
+                Action::pass(P1),
+                Action::pass(P0),
+                Action::pass(P1),
+                Action::pass(P0),
+                Action::pass(P1),
+                Action::pass(P1),
+                Action::pass(P0),
+                Action::pass(P1),
+                Action::pass(P0),
+                Action::pass(P1),
+                Action::pass(P0),
+                Action::pass(P1),
+                Action::pass(P0),
+                Action::choose(P1, DecisionKind::Attacker, Card::AbbeyGriffin),
+                Action::pass(P1),
+                Action::pass(P0),
+                Action::pass(P1),
+                Action::cast(P0, Card::ClingingMists),
+                Action::pass(P1),
+                Action::pass(P1),
+                Action::pass(P1),
+                Action::pass(P1),
+                Action::cast(P1, Card::LightningBolt),
+                Action::answer(P1, DecisionKind::Target, Pick::Player { player: P0 }),
+                Action::pass(P1),
+                Action::pass(P0),
+                Action::pass(P0),
+                Action::pass(P1),
+                Action::pass(P1),
+                Action::pass(P0),
+                Action::pass(P0),
+                Action::AdvanceTo {
+                    turn: 6,
+                    step: TurnStep::Draw,
+                },
+                Action::assert(Assertion::Life {
+                    player: P0,
+                    life: 2,
+                }),
+                Action::assert(Assertion::Life {
+                    player: P1,
+                    life: 20,
+                }),
+                Action::assert(Assertion::Tapped {
+                    player: P1,
+                    card: Card::AbbeyGriffin,
+                    count: 0,
+                }),
+                Action::assert(Assertion::Count {
+                    player: P1,
+                    zone: Zone::Graveyard,
+                    card: Some(Card::LightningBolt),
+                    count: 1,
+                }),
+            ]),
     ];
 }

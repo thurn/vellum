@@ -10,11 +10,10 @@
 
 use crate::prelude::*;
 
-const A_LONE_ATTACKER: Trigger = Trigger::attacks_alone(
+const A_LONE_ATTACKER: Trigger = Trigger::attacks_a_player_alone(
     vellum_card::Subject::A(Filter::All(&[
         Filter::Types(Types::CREATURE),
         Filter::Whose(&Players::You),
-        Filter::AttackingPlayer(&Players::EachPlayer),
     ])),
     Players::You,
 );
@@ -31,3 +30,52 @@ pub static CARD: CardDef = Printed::JiangYangguAlone
         },
     ]))])
     .card();
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    pub const SCENARIOS: &[Scenario] = &[Scenario::new(
+        "Two creatures attacking different players alone each trigger Jiang Yanggu",
+    )
+    .interaction(&[Card::PillarfieldOx])
+    .seed(0)
+    .at(1, P0, TurnStep::Untap)
+    .seats(4)
+    .life(P0, 40)
+    .battlefield(P0, &[Card::JiangYangguAlone, Card::PillarfieldOx])
+    .hand(P0, &[Card::Forest, Card::Forest])
+    .library(P0, &[Card::Island; 20])
+    .life(P1, 40)
+    .library(P1, &[Card::Island; 20])
+    .life(P2, 40)
+    .library(P2, &[Card::Island; 20])
+    .life(P3, 40)
+    .library(P3, &[Card::Island; 20])
+    .actions(&[
+        Action::pass(P0),
+        Action::choose(P0, DecisionKind::Attacker, Card::JiangYangguAlone),
+        Action::answer(P0, DecisionKind::AttackTarget, Pick::Player { player: P3 }),
+        Action::choose(P0, DecisionKind::Attacker, Card::PillarfieldOx),
+        Action::answer(P0, DecisionKind::AttackTarget, Pick::Player { player: P2 }),
+        Action::choose(P0, DecisionKind::TriggerOrder, Card::JiangYangguAlone),
+        Action::choose(P0, DecisionKind::ChooseObject, Card::Forest),
+        Action::choose(P0, DecisionKind::ChooseObject, Card::Forest),
+        Action::AdvanceTo {
+            turn: 1,
+            step: TurnStep::PostcombatMain,
+        },
+        Action::assert(Assertion::Counters {
+            player: P0,
+            card: Card::JiangYangguAlone,
+            kind: CounterKind::PlusOne,
+            count: 1,
+        }),
+        Action::assert(Assertion::Counters {
+            player: P0,
+            card: Card::PillarfieldOx,
+            kind: CounterKind::PlusOne,
+            count: 2,
+        }),
+    ])];
+}

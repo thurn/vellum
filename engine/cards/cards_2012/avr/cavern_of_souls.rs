@@ -251,5 +251,50 @@ pub mod scenarios {
                 THEM.has(Zone::Hand, Prop::Flier, 1),
                 ME.controls(Card::UrborgEmissary, 1),
             ]),
+        Scenario::new("A Drake cast without Cavern of Souls mana can still be countered")
+            .interaction(&[Card::AzureDrake, Card::RemoveSoul])
+            .seed(0)
+            .at(1, P0, TurnStep::PrecombatMain)
+            .battlefield(P0, &[Card::Mountain, Card::Mountain, Card::Island])
+            .hand(P0, &[Card::CavernOfSouls, Card::AzureDrake])
+            .library(P0, &[Card::Island; 20])
+            .battlefield(P1, &[Card::Island, Card::Island])
+            .hand(P1, &[Card::RemoveSoul])
+            .library(P1, &[Card::Island; 20])
+            .actions(&[
+                Action::PlayLand {
+                    player: P0,
+                    card: Card::CavernOfSouls,
+                },
+                Action::answer(
+                    P0,
+                    DecisionKind::ChooseObject,
+                    Pick::Named { name: "Drake" },
+                ),
+                Action::cast(P0, Card::AzureDrake),
+                Action::answer(P0, DecisionKind::PaymentPlan, Pick::Plan { i: 1 }),
+                Action::cast(P1, Card::RemoveSoul),
+                Action::AdvanceTo {
+                    turn: 1,
+                    step: TurnStep::BeginningOfCombat,
+                },
+                Action::assert(Assertion::Count {
+                    player: P1,
+                    zone: Zone::Graveyard,
+                    card: Some(Card::RemoveSoul),
+                    count: 1,
+                }),
+                Action::assert(Assertion::Count {
+                    player: P0,
+                    zone: Zone::Graveyard,
+                    card: Some(Card::AzureDrake),
+                    count: 1,
+                }),
+                Action::assert(Assertion::Controls {
+                    player: P0,
+                    card: Card::AzureDrake,
+                    count: 0,
+                }),
+            ]),
     ];
 }

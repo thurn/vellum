@@ -32,3 +32,50 @@ pub static CARD: CardDef = Printed::StarseerMentor
             }),
     ])
     .card();
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("Starseer Mentor's opponent discards a card instead of losing life")
+                .interaction(&[Card::AbandonHope, Card::AngelOfMercy])
+                .seed(0)
+                .at(1, P0, TurnStep::PrecombatMain)
+                .battlefield(
+                    P0,
+                    &[
+                        Card::StarseerMentor,
+                        Card::Plains,
+                        Card::Plains,
+                        Card::Plains,
+                        Card::Plains,
+                        Card::Plains,
+                    ],
+                )
+                .hand(P0, &[Card::AngelOfMercy])
+                .library(P0, &[Card::Island; 20])
+                .hand(P1, &[Card::AbandonHope])
+                .library(P1, &[Card::Island; 20])
+                .actions(&[
+                    Action::cast(P0, Card::AngelOfMercy),
+                    Action::answer(P0, DecisionKind::Attacker, Pick::Done),
+                    Action::choose(P1, DecisionKind::ChooseUpTo, Card::AbandonHope),
+                    Action::AdvanceTo {
+                        turn: 2,
+                        step: TurnStep::Upkeep,
+                    },
+                    Action::assert(Assertion::Life {
+                        player: P1,
+                        life: 20,
+                    }),
+                    Action::assert(Assertion::Count {
+                        player: P1,
+                        zone: Zone::Graveyard,
+                        card: Some(Card::AbandonHope),
+                        count: 1,
+                    }),
+                ]),
+        ];
+}

@@ -120,5 +120,181 @@ pub mod scenarios {
                 stack(0),
                 ME.life(18),
             ]),
+        Scenario::new("A defeated Invasion of Fiora is cast transformed as its back face")
+            .interaction(&[
+                Card::BellowingBruiser,
+                Card::BloodResearcher,
+                Card::LichsCaress,
+                Card::EmrakulThePromisedEnd,
+            ])
+            .seed(0)
+            .at(1, P0, TurnStep::Untap)
+            .battlefield(
+                P0,
+                &[
+                    Card::BellowingBruiser,
+                    Card::Swamp,
+                    Card::Swamp,
+                    Card::Swamp,
+                    Card::Swamp,
+                    Card::Swamp,
+                    Card::Swamp,
+                ],
+            )
+            .hand(P0, &[Card::InvasionOfFiora])
+            .library(P0, &[Card::Island; 20])
+            .permanents(
+                P1,
+                &[
+                    Permanent::new(Card::BloodResearcher).tapped(),
+                    Permanent::new(Card::EmrakulThePromisedEnd),
+                    Permanent::new(Card::Swamp),
+                    Permanent::new(Card::Swamp),
+                    Permanent::new(Card::Swamp),
+                    Permanent::new(Card::Swamp),
+                    Permanent::new(Card::Swamp),
+                ],
+            )
+            .hand(P1, &[Card::LichsCaress])
+            .library(P1, &[Card::Island; 20])
+            .actions(&[
+                Action::AdvanceTo {
+                    turn: 1,
+                    step: TurnStep::PrecombatMain,
+                },
+                Action::cast(P0, Card::InvasionOfFiora),
+                Action::AdvanceTo {
+                    turn: 1,
+                    step: TurnStep::PrecombatMain,
+                },
+                Action::pass(P0),
+                Action::answer(P0, DecisionKind::Mode, Pick::Number { n: 0 }),
+                Action::answer(P0, DecisionKind::Mode, Pick::Pass),
+                Action::AdvanceTo {
+                    turn: 1,
+                    step: TurnStep::PrecombatMain,
+                },
+                Action::pass(P0),
+                Action::AdvanceTo {
+                    turn: 1,
+                    step: TurnStep::PrecombatMain,
+                },
+                Action::assert(Assertion::Controls {
+                    player: P0,
+                    card: Card::InvasionOfFiora,
+                    count: 1,
+                }),
+                Action::assert(Assertion::Controls {
+                    player: P1,
+                    card: Card::EmrakulThePromisedEnd,
+                    count: 0,
+                }),
+                Action::pass(P0),
+                Action::choose(P0, DecisionKind::Attacker, Card::BellowingBruiser),
+                Action::choose(P0, DecisionKind::AttackTarget, Card::InvasionOfFiora),
+                Action::answer(
+                    P0,
+                    DecisionKind::CastOffer,
+                    Pick::Cast {
+                        card: Card::InvasionOfFiora,
+                        face: FaceIx::BACK,
+                        costs: Castings::NONE,
+                    },
+                ),
+                Action::AdvanceTo {
+                    turn: 1,
+                    step: TurnStep::End,
+                },
+                Action::assert(Assertion::Controls {
+                    player: P0,
+                    card: Card::MarchesaResoluteMonarch,
+                    count: 1,
+                }),
+                Action::pass(P0),
+                Action::cast(P1, Card::LichsCaress),
+                Action::choose(P1, DecisionKind::Target, Card::BellowingBruiser),
+                Action::pass(P1),
+                Action::AdvanceTo {
+                    turn: 2,
+                    step: TurnStep::BeginningOfCombat,
+                },
+                Action::assert(Assertion::Counters {
+                    player: P1,
+                    card: Card::BloodResearcher,
+                    kind: CounterKind::PlusOne,
+                    count: 1,
+                }),
+                Action::pass(P1),
+                Action::choose(P1, DecisionKind::Attacker, Card::BloodResearcher),
+                Action::pass(P1),
+                Action::AdvanceTo {
+                    turn: 2,
+                    step: TurnStep::End,
+                },
+                Action::assert(Assertion::Life {
+                    player: P0,
+                    life: 17,
+                }),
+                Action::assert(Assertion::Count {
+                    player: P0,
+                    zone: Zone::Hand,
+                    card: None,
+                    count: 0,
+                }),
+                Action::pass(P1),
+                Action::AdvanceTo {
+                    turn: 3,
+                    step: TurnStep::PrecombatMain,
+                },
+                Action::assert(Assertion::Count {
+                    player: P0,
+                    zone: Zone::Hand,
+                    card: None,
+                    count: 1,
+                }),
+                Action::assert(Assertion::Life {
+                    player: P0,
+                    life: 17,
+                }),
+                Action::pass(P0),
+                Action::choose(P0, DecisionKind::Attacker, Card::MarchesaResoluteMonarch),
+                Action::answer(P0, DecisionKind::TargetCount, Pick::Number { n: 1 }),
+                Action::choose(P0, DecisionKind::Target, Card::BloodResearcher),
+                Action::AdvanceTo {
+                    turn: 3,
+                    step: TurnStep::EndOfCombat,
+                },
+                Action::assert(Assertion::Counters {
+                    player: P1,
+                    card: Card::BloodResearcher,
+                    kind: CounterKind::PlusOne,
+                    count: 0,
+                }),
+                Action::pass(P0),
+                Action::pass(P0),
+                Action::pass(P1),
+                Action::answer(P1, DecisionKind::Attacker, Pick::Done),
+                Action::pass(P1),
+                Action::AdvanceTo {
+                    turn: 5,
+                    step: TurnStep::PrecombatMain,
+                },
+                Action::assert(Assertion::Count {
+                    player: P0,
+                    zone: Zone::Hand,
+                    card: None,
+                    count: 3,
+                }),
+                Action::assert(Assertion::Life {
+                    player: P0,
+                    life: 16,
+                }),
+                Action::pass(P0),
+                Action::answer(P0, DecisionKind::Attacker, Pick::Done),
+                Action::AdvanceTo {
+                    turn: 5,
+                    step: TurnStep::DeclareAttackers,
+                },
+            ]),
     ];
 }

@@ -109,7 +109,7 @@ impl Ctx {
             trigger.event,
             TriggerEvent::Attacks
                 | TriggerEvent::AttacksBattle
-                | TriggerEvent::AttacksWith(Declared::ALONE)
+                | TriggerEvent::AttacksWith(Declared::ALONE | Declared::ALONE_AT_A_PLAYER)
                 | TriggerEvent::Enters
                 | TriggerEvent::Leaves
                 | TriggerEvent::BecomesTapped

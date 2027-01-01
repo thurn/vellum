@@ -35,7 +35,8 @@ pub(crate) fn subject_only_flips(
     let tests_subject = !fixed_subject
         && !matches!(
             trigger.event,
-            TriggerEvent::AttacksWith(declared) if declared != Declared::ALONE
+            TriggerEvent::AttacksWith(declared)
+                if !matches!(declared, Declared::ALONE | Declared::ALONE_AT_A_PLAYER)
         );
     let scope = Scope::for_trigger(trigger.event);
     let zones = ability.zones();
