@@ -74,9 +74,16 @@ def start(path: Path = SPRINT) -> datetime:
     return datetime.fromisoformat(str(_settings(path)["start"]))
 
 
-def batch_size(path: Path = SPRINT) -> int:
-    """The cards of one card batch."""
-    return cast(int, _settings(path)["batch"])
+def batch_sizes(path: Path = SPRINT) -> Mapping[str, int]:
+    """The cards of one card batch of each level of depth."""
+    return cast(dict[str, int], _settings(path)["batch"])
+
+
+def moves(path: Path = SPRINT) -> Mapping[str, str]:
+    """The level of each card that a line under `moves` sets, by name. The last line of a
+    card wins."""
+    listed = cast(list[Json], _settings(path).get("moves", []))
+    return {str(move["card"]): str(move["to"]) for move in listed}
 
 
 def days(path: Path = SPRINT) -> tuple[Day, ...]:

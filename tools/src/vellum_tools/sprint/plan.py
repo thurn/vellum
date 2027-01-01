@@ -15,7 +15,7 @@ import json
 import re
 import string
 import sys
-from collections.abc import Callable, Iterable
+from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass, field, replace
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
@@ -108,12 +108,20 @@ class Sources:
     store: Path = card_store.STORE
     bugs: Path = depth.BUGS
     allowlist: Path = depth.ALLOWLIST
+    checked: Path = depth.CHECKED
     sprint: Path = calendar.SPRINT
     plan: Path = PLAN
     filed: Callable[[], Filed] = field(default=filed)
 
     def pool(self) -> depth.Pool:
-        return depth.read(self.cards, self.store, self.bugs, self.allowlist)
+        return depth.read(
+            self.cards,
+            self.store,
+            self.bugs,
+            self.allowlist,
+            self.checked,
+            self.sprint,
+        )
 
 
 def chunks(groups: Iterable[list[str]], size: int) -> list[list[str]]:
@@ -135,7 +143,10 @@ def chunks(groups: Iterable[list[str]], size: int) -> list[list[str]]:
 
 
 def batches(
-    day: calendar.Day, names: Iterable[str], pool: depth.Pool, size: int
+    day: calendar.Day,
+    names: Iterable[str],
+    pool: depth.Pool,
+    sizes: Mapping[str, int],
 ) -> list[Batch]:
     """The day's cards by level, each batch of one level, cards that share a mechanic
     together."""
@@ -153,7 +164,7 @@ def batches(
         for level, found in groups.items()
         for cards in chunks(
             (found[lead] for lead in sorted(found)),
-            size * 2 if level == depth.PLAIN else size,
+            sizes[level],
         )
     ]
 
@@ -182,9 +193,9 @@ def schedule(
         if name not in held.cards
     }
     placed = calendar.place(records, open_days).cards
-    size = calendar.batch_size(sources.sprint)
+    sizes = calendar.batch_sizes(sources.sprint)
     return [
-        (by_number[n], batches(by_number[n], placed[n], pool, size)) for n in wanted
+        (by_number[n], batches(by_number[n], placed[n], pool, sizes)) for n in wanted
     ]
 
 

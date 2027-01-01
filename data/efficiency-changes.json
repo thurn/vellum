@@ -6285,5 +6285,10 @@
     "label": "`just code uses` counts a name with over 100 uses by crate instead of listing the first files, `just code show` prints the shortest definitions first and up to 16,000 characters, and an ambiguous `file.rs:line` means the file with an item at that line. In one ticket, four lists of common names had put 17,000 characters in the context and none was used.",
     "metric": "bead.dollars",
     "expect": "down"
+  },
+  {
+    "label": "The Proven Sprint reads a vocabulary entry as risky by its bugs for each 100 card files that use it, not by its bugs alone. Cards that `just sprint plan` calls Deep fell from 16,353 to 6,472 of 30,588.",
+    "metric": "bead.dollars",
+    "expect": "down"
   }
 ]

@@ -59,12 +59,20 @@ def made_up(root: Path, held: plan.Filed = plan.Filed()) -> plan.Sources:
     ]
     start = "2027-01-03T22:00:00-08:00"
     (root / "sprint.json").write_text(
-        json.dumps({"start": start, "batch": 2, "days": days})
+        json.dumps(
+            {
+                "start": start,
+                "batch": {"Deep": 2, "Standard": 2, "Plain": 4},
+                "days": days,
+            }
+        )
     )
     (root / "bugs.md").write_text("# Bug history\n")
     allowlist = {name: {} for i, name in enumerate(names) if i % 3 == 1}
     (root / "allow.json").write_text(json.dumps(allowlist))
+    (root / "checked.txt").write_text("Ability::spell\n")
     return plan.Sources(
+        checked=root / "checked.txt",
         cards=root / "cards",
         store=store,
         bugs=root / "bugs.md",
@@ -97,41 +105,99 @@ def cards_of(ops: list[Op]) -> list[str]:
 
 
 @pytest.mark.parametrize(
-    ("words", "mechanics", "vocabulary", "differs", "expected"),
+    ("words", "mechanics", "vocabulary", "asking", "differs", "expected"),
     [
-        (("no-oracle",), [], {"A::old"}, False, depth.DEEP),
-        ((), ["rare"], {"A::old"}, False, depth.DEEP),
-        ((), ["common"], {"A::alone"}, False, depth.DEEP),
-        ((), [], {"A::buggy"}, False, depth.DEEP),
-        ((), ["common"], {"A::old"}, False, depth.PLAIN),
-        ((), [], {"A::old"}, True, depth.STANDARD),
-        ((), [], {"A::old", "A::unproven"}, False, depth.STANDARD),
+        (("no-oracle",), [], {"A::old"}, False, False, depth.DEEP),
+        ((), ["rare"], {"A::old"}, False, False, depth.DEEP),
+        ((), ["common"], {"A::alone"}, False, False, depth.DEEP),
+        ((), [], {"A::buggy"}, False, False, depth.DEEP),
+        ((), ["common"], {"A::old"}, False, False, depth.PLAIN),
+        (("oracle-gap",), [], {"A::old"}, False, False, depth.STANDARD),
+        ((), [], {"A::old"}, True, False, depth.STANDARD),
+        ((), [], {"A::old"}, False, True, depth.STANDARD),
+        ((), [], {"A::old", "A::unproven"}, False, False, depth.STANDARD),
     ],
 )
 def test_the_depth_of_a_card_follows_its_risk(
     words: tuple[str, ...],
     mechanics: list[str],
     vocabulary: set[str],
+    asking: bool,
     differs: bool,
     expected: str,
 ) -> None:
     facts = depth.Facts(
         carriers={"rare": 9, "common": 10},
         files={"A::old": 5, "A::alone": 1, "A::buggy": 5, "A::unproven": 2},
-        settled=frozenset({"A::old", "A::alone", "A::buggy"}),
+        checked=frozenset({"A::old", "A::alone", "A::buggy"}),
         suspect=frozenset({"A::buggy"}),
         differs=frozenset({"Card"} if differs else ()),
     )
-    found = depth.level("Card", words, mechanics, frozenset(vocabulary), facts)
+    found = depth.level("Card", words, mechanics, frozenset(vocabulary), asking, facts)
     assert found == expected
+
+
+@pytest.mark.parametrize(
+    ("definition", "asking"),
+    [
+        ("&[when_enters(&draw(you(), 1))]", True),
+        ("&[Ability::triggered(Trigger::DIES)]", True),
+        ("&[Ability::spell().effect(&may(draw(you(), 1)))]", True),
+        ("&[Ability::tap_for_mana(ManaSet::any_color(1))]", True),
+        ("&[Ability::replacing(Replacement::ENTERS_TAPPED)]", True),
+        ("&[Ability::spell().effect(&scry(you(), 1))]", True),
+        ("&[Ability::spell().effect(&damage(Amount::X))]", True),
+        ("&[Ability::spell().effect(&draw(you(), 2))] // may", False),
+        ('&[]\n#[cfg(feature = "scenarios")]\nME.chooses(1)', False),
+    ],
+)
+def test_a_trigger_or_a_choice_is_read_from_the_definition(
+    definition: str, asking: bool
+) -> None:
+    assert depth.asks(definition) == asking
 
 
 def test_vocabulary_is_read_from_the_definition_and_the_bug_history() -> None:
     source = '// Old::comment\nPrinted::Me.a(&[Ability::spell(), "In::text"])'
     assert depth.entries(source) == {"Ability::spell"}
-    bug = "- **A.** `Filter::Token` and `Filter::Token` again.\n"
+    bug = "- **A.** `Filter::Token` and `Filter::Token` again, `Filter::Whose`.\n"
     once = "- **B.** `Effect::asks`, and `x = Effect::asks()`.\n"
-    assert depth.suspects(f"# H\n\n{bug * 3}{once * 2}") == {"Filter::Token"}
+    files = {"Filter::Token": 300, "Filter::Whose": 301}
+    history = f"# H\n\n{bug * 3}{once * 2}"
+    assert depth.suspects(history, files) == {"Filter::Token"}
+
+
+def levels(sources: plan.Sources) -> dict[str, str]:
+    pool = sources.pool()
+    return {name: pool.level(name) for name in pool.records}
+
+
+def test_a_card_that_loses_its_line_changes_no_other_card(tmp_path: Path) -> None:
+    sources = made_up(tmp_path)
+    depth.write_checked(tmp_path / "written.txt", sources.cards, sources.store)
+    listed = (tmp_path / "written.txt").read_text()
+    assert listed == "Ability::spell\n"
+    before = levels(sources)
+    path = sources.cards / "cards_1993" / "abc" / "card_02.rs"
+    path.write_text(path.read_text().split("\n", 1)[1])
+    after = levels(sources)
+    assert sources.checked.read_text() == listed
+    assert {n: l for n, l in after.items() if n != "Card 02"} == {
+        n: l for n, l in before.items() if n != "Card 02"
+    }
+
+
+def test_a_move_sets_the_level_of_its_card_alone(tmp_path: Path) -> None:
+    sources = made_up(tmp_path)
+    before = levels(sources)
+    settings = json.loads(sources.sprint.read_text())
+    settings["moves"] = [
+        {"card": "Card 02", "to": depth.STANDARD},
+        {"card": "Card 02", "to": depth.DEEP},
+    ]
+    sources.sprint.write_text(json.dumps(settings))
+    assert before["Card 02"] == depth.PLAIN
+    assert levels(sources) == {**before, "Card 02": depth.DEEP}
 
 
 def test_nothing_of_the_first_night_is_handed_out_before_the_sprint_starts(

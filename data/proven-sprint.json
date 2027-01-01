@@ -1,6 +1,7 @@
 {
   "start": "2027-01-03T22:00:00-08:00",
-  "batch": 50,
+  "batch": {"Deep": 25, "Standard": 50, "Plain": 100},
+  "moves": [],
   "days": [
     {"day": 1, "family": "Creatures at large", "size": 600, "mechanics": ["defender"], "themes": ["flying", "trample", "none"]},
     {"day": 2, "family": "Everyday combat", "size": 800, "mechanics": ["ascend"], "themes": ["first strike", "double strike", "vigilance", "menace", "deathtouch"]},
