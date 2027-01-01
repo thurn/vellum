@@ -229,6 +229,14 @@ was not found and fixed in the same session. Newest first.
   ordinary ability's colors. Guard: a test in `waterbend.rs` with a printed and
   a granted ability, paying as a spell is cast and as one resolves. No type or
   check makes a list of mana options cover every ability of a source.
+- **A spell was offered that only its own reveal could pay for.** Casting Arahbo,
+  Roar of the World with Sacellum Godspeaker counted Arahbo among the creature
+  cards to reveal for mana, but it has left the hand by then (CR 601.2a), and the
+  payment panicked with "a spell offered is payable". The offer and the payment
+  now leave out the card being cast. Guard:
+  `unrestricted_reveal_mana_never_takes_the_card_being_cast`; no type ties the
+  payability check to the hand the payment will see.
+
 - **Casting beside a card that gives cascade could read stale layers.** Becoming
   cast can change a layer input, as remembering that a prepared spell's copy was
   cast does, and the cast then read which permanents give cascade: debug builds

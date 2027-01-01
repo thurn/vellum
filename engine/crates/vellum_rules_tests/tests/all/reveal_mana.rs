@@ -578,3 +578,54 @@ fn no_payment_exerts_where_another_source_pays() {
         assert!(!g.s.object(exerter).is_tapped(), "{payment:?}");
     }
 }
+
+/// "{T}: Reveal any number of creature cards in your hand. Add {G} for each card revealed this
+/// way."
+static SPEAKER: CardDef = vellum_card::definition::card(
+    "Test Speaker",
+    &[Face {
+        types: Types::ARTIFACT,
+        abilities: &[Ability::mana_of(
+            Cost::of_parts(&[
+                CostPart::TAP,
+                CostPart::reveal_any_number(Filter::Types(Types::CREATURE)),
+            ]),
+            &[Term::counted(
+                ManaColor::Green,
+                Amount::Times(1, &Amount::Count(&Objects::Paid(CostAction::Reveal))),
+            )],
+        )],
+        has_mana_cost: true,
+        ..Face::EMPTY
+    }],
+);
+
+static GREEN_CREATURE: CardDef = vellum_card::definition::card(
+    "Test Green Creature",
+    &[Face {
+        types: Types::CREATURE,
+        cost: cost("{G}"),
+        has_mana_cost: true,
+        power: Some(1),
+        toughness: Some(1),
+        ..Face::EMPTY
+    }],
+);
+
+/// A table with no restricted mana: the spell being cast is still not one of the cards revealed.
+static UNRESTRICTED: CardTable = CardTable::new(&[&LAND, &SPEAKER, &GREEN_CREATURE]);
+
+#[test]
+fn unrestricted_reveal_mana_never_takes_the_card_being_cast() {
+    let deck: &Decklist = &[
+        (20, "Test Land"),
+        (1, "Test Speaker"),
+        (3, "Test Green Creature"),
+    ];
+    let mut g = Game::with(&UNRESTRICTED, deck, Profile::EXACT);
+    g.give(g.me, SPEAKER.name, Zone::Battlefield);
+    g.give(g.me, GREEN_CREATURE.name, Zone::Hand);
+    assert!(!offers(&mut g, GREEN_CREATURE.name));
+    g.give(g.me, GREEN_CREATURE.name, Zone::Hand);
+    assert!(offers(&mut g, GREEN_CREATURE.name));
+}

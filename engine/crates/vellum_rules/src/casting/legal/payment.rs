@@ -374,7 +374,7 @@ pub(super) fn pays_without_spending_mana<L: Layout, const TARGETS: bool>(
 /// player can pay `cost` to cast the card in `slot`, the cast `paying`, without that card's own mana: the
 /// card is on the stack before its cost is paid (see [CR 601.2a]): "a player first moves that
 /// card ... from where it is to the stack." The funds found once for the decision count it, so
-/// a card among them is checked again without it.
+/// a card among them, or one a permanent could reveal for mana, is checked again without it.
 ///
 /// [CR 601.2a]: https://yawgatog.com/resources/magic-rules/#R6012a
 #[cold]
@@ -387,7 +387,13 @@ pub(super) fn pays_without_itself<L: Layout>(
     slot: L::Slot,
     paying: mana::Paying<L>,
 ) -> bool {
-    !funds.has_source(slot) || funds.pays_for(s, t, cost, Bitboard::single(slot), paying)
+    // The funds also count the card among those that a permanent may reveal for mana.
+    let counted = funds.has_source(slot)
+        || s.battlefield().iter().any(|&source| {
+            s.abilities(t, source)
+                .any(|(_, a)| crate::table::reveal_mana(a).is_some())
+        });
+    !counted || funds.pays_for(s, t, cost, Bitboard::single(slot), paying)
 }
 
 /// The least number of Phyrexian symbols (at least `start`) `now.player` must pay with 2 life
