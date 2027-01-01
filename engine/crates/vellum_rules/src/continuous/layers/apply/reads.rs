@@ -403,6 +403,7 @@ pub(in crate::continuous::layers) fn amount_reads<L: Layout>(
         | LayerChange::LoseNonManaAbilities
         | LayerChange::LoseLandTypes
         | LayerChange::LoseAbility(_)
+        | LayerChange::LoseThisAbility(_)
         | LayerChange::LoseKeywords(_)
         | LayerChange::LoseProtectionFrom(_)
         | LayerChange::LoseProtection

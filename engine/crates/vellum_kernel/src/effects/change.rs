@@ -12,6 +12,7 @@ use vellum_card::{
     Modification, Protection, Subtype, Types, Words,
 };
 
+use crate::abilities::ThisAbility;
 use crate::chosen::ChosenValue;
 use crate::fixed::Full;
 use crate::ids::Seat;
@@ -264,6 +265,9 @@ pub enum LayerChange<L: Layout = Small> {
     /// is a creature (see [CR 123.8](https://yawgatog.com/resources/magic-rules/#R1238)). Last, for
     /// the same reason as [`LayerChange::SetSubtype`].
     SetStickerPt(L::Pt, L::Pt),
+    /// Layer 6: "loses this ability" ([`Modification::LoseThisAbility`]), the ability that began the
+    /// effect. Last, for the same reason as [`LayerChange::SetSubtype`].
+    LoseThisAbility(ThisAbility<L>),
 }
 
 /// The one ability that a [`LayerChange::LendCard`] lends.
@@ -374,6 +378,8 @@ impl<L: Layout> LayerChange<L> {
             | Modification::FullTextOfGraveyardTop { .. }
             // The resolving mana ability knows what color its mana was.
             | Modification::ColorOfManaProduced
+            // And the resolving ability which ability it is.
+            | Modification::LoseThisAbility
             // Every word is read through the change that [`crate::State::settle_words_of_all`] keeps.
             | Modification::ReadColorWordsAsChosen => {
                 return Ok(Resolved::Skip);
@@ -582,6 +588,7 @@ impl<L: Layout> LayerChange<L> {
             | LayerChange::LoseAllAbilities
             | LayerChange::LoseNonManaAbilities
             | LayerChange::LoseAbility(_)
+            | LayerChange::LoseThisAbility(_)
             | LayerChange::LoseKeywords(_)
             | LayerChange::LoseProtection
             | LayerChange::LoseProtectionFrom(_)
@@ -637,6 +644,7 @@ pub fn read_layer(modification: Modification) -> Layer {
         | Modification::LoseCreatureTypes
         | Modification::LoseLandTypes
         | Modification::LoseAbility(_)
+        | Modification::LoseThisAbility
         | Modification::LoseKeywords(_)
         | Modification::LoseProtectionFrom(_)
         | Modification::LoseProtection

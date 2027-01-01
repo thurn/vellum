@@ -245,6 +245,7 @@ impl Ctx {
                 | Modification::LoseCreatureTypes
                 | Modification::LoseLandTypes
                 | Modification::LoseAbility(_)
+                | Modification::LoseThisAbility
                 | Modification::LoseProtectionFrom(_)
                 | Modification::LoseProtection
                 | Modification::LoseBandsWithOther

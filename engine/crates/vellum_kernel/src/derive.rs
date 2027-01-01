@@ -127,6 +127,7 @@ impl<L: Layout> Rederive<'_, L> {
             self.0.grants.mana = L::AbilityMask::default();
             self.0.grants.fixed_kinds = 0;
             self.0.grants.only_lent = false;
+            self.0.grants.any_loss = false;
             self.0.grants.rows.clear();
             // The index is of the rows of the last run ([`State::index_lent_abilities`]).
             self.0.grants.spans.clear();
@@ -152,6 +153,7 @@ impl<L: Layout> Rederive<'_, L> {
             return Err(crate::fixed::Full::here());
         }
         self.0.grants.rows.push(row)?;
+        self.0.grants.any_loss |= row.is_loss();
         Ok(k)
     }
 

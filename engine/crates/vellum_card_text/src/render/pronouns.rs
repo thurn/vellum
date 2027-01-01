@@ -281,7 +281,7 @@ impl Ctx {
             (
                 Some(Effect::Modify {
                     objects: Objects::This,
-                    modifications: [Modification::LoseAbility(_), ..],
+                    modifications: [Modification::LoseThisAbility, ..],
                     ..
                 }),
                 Effect::Attach {

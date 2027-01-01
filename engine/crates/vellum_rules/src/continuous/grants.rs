@@ -7,6 +7,7 @@
 
 use vellum_card::effect::CardGrant;
 use vellum_card::{Lent, LentFrom, Modification, Objects};
+use vellum_kernel::abilities::ThisAbility;
 use vellum_kernel::reference::Permanents;
 
 use crate::fixed::Full;
@@ -46,16 +47,33 @@ pub(super) fn resolving_grant<L: Layout>(
     }
 }
 
+/// What the resolving ability says by naming another ability: the loan of `card_loan`, or "this
+/// ability" in "This creature loses this ability" ([`Modification::LoseThisAbility`]), the one that
+/// is resolving. `None` if nothing is named.
+#[cold]
+#[inline(never)]
+pub(super) fn named<L: Layout>(
+    run: &Run<'_, '_, L>,
+    modification: Modification,
+) -> Option<LayerChange<L>> {
+    if let Modification::Lend(lent) = modification {
+        return card_loan(run, lent);
+    }
+    let (card, face, ability) = run.resolution().text();
+    Some(LayerChange::LoseThisAbility(ThisAbility {
+        card,
+        face,
+        ability: ability?,
+    }))
+}
+
 /// "This creature gains all activated abilities of that card", of the card whose casting the
 /// ability resolving triggered on ([`vellum_card::LentFrom::Carried`]). The effect keeps the card
 /// and not the spell, so it lasts though the spell or its permanent leaves. `None` if nothing says
 /// which card it was.
 #[cold]
 #[inline(never)]
-pub(super) fn card_loan<L: Layout>(
-    run: &Run<'_, '_, L>,
-    lent: &vellum_card::Lent,
-) -> Option<LayerChange<L>> {
+fn card_loan<L: Layout>(run: &Run<'_, '_, L>, lent: &vellum_card::Lent) -> Option<LayerChange<L>> {
     let spell = run.resolution().entry.info()?.object?;
     Some(LayerChange::LendCard {
         card: run.state().card_cast(spell)?,

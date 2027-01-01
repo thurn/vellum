@@ -66,6 +66,7 @@ pub(in crate::continuous::layers) fn settle<L: Layout>(
         | LayerChange::LoseNonManaAbilities
         | LayerChange::LoseLandTypes
         | LayerChange::LoseAbility(_)
+        | LayerChange::LoseThisAbility(_)
         | LayerChange::LoseKeywords(_)
         | LayerChange::LoseProtectionFrom(_)
         | LayerChange::LoseProtection
@@ -228,6 +229,7 @@ pub(super) fn read<L: Layout>(
         | Modification::LoseCreatureTypes
         | Modification::LoseLandTypes
         | Modification::LoseAbility(_)
+        | Modification::LoseThisAbility
         | Modification::LoseKeywords(_)
         | Modification::LoseProtectionFrom(_)
         | Modification::LoseProtection

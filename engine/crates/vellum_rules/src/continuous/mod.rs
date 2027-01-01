@@ -329,7 +329,7 @@ pub(crate) fn instruction<L: Layout>(
                 ..
             }) => continue,
             Modification::Grant(index) => grants::resolving_grant(run, index, words),
-            Modification::Lend(lent) => match grants::card_loan(run, lent) {
+            Modification::Lend(_) | Modification::LoseThisAbility => match grants::named(run, modification) {
                 Some(change) => change,
                 None => continue,
             },

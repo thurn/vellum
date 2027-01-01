@@ -106,7 +106,7 @@ impl Malformed {
                 "`TargetSpec::if_paid` and `unless_paid` belong on a spell's own target, one of them at most: put `.only_if(&Condition::Paid(..))` on a triggered ability that asks what was paid"
             }
             Malformed::Lost => {
-                "`Modification::LoseAbility(ix)` belongs in a static ability whose `LayerSpec` affects `Objects::This`, and its index must name one of the face's own `.abilities(...)`"
+                "`Modification::LoseAbility(ix)` belongs in a static ability whose `LayerSpec` affects `Objects::This`, and its index must name one of the face's own `.abilities(...)`; `Modification::LoseThisAbility` belongs in an `Effect::Modify` of `Objects::This` by an activated ability"
             }
             Malformed::NameOrControl => {
                 "`Modification::SetName` or `Modification::AllNames` belongs in a static ability with no condition whose `LayerSpec` affects `Objects::This` or `Objects::AttachedTo`, `Modification::ControlBy` in an `Effect::Modify`, and `Modification::ControlledByMonarch` in a static ability"

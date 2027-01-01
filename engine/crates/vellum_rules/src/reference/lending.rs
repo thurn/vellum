@@ -103,6 +103,24 @@ fn reference_loans<L: Layout>(s: &State<L>, t: &GameTable) -> Option<Loans> {
         }
     }
     let mut waiting = lenders(s, t)?;
+    let lost: Vec<_> = (s.layer_effects())
+        .filter_map(|(e, on, change)| match change {
+            LayerChange::LoseThisAbility(lost) => Some((e.timestamp, on, lost)),
+            _ => None,
+        })
+        .collect();
+    // An ability lent after the loss stays, and what a permanent lost it lends no more: the
+    // reference reads only a loss after every loan, from permanents that lend nothing on.
+    if let Some(&(first, ..)) = lost.iter().min_by_key(|(timestamp, ..)| *timestamp)
+        && (waiting.iter().any(|lender| {
+            s.object(lender.from).timestamp() > first
+                || (lender.lent.iter()).any(|lent| lent.from.takes_from_permanents())
+        }) || s.layer_effects().any(|(e, _, change)| {
+            matches!(change, LayerChange::LendCard { .. }) && e.timestamp > first
+        }))
+    {
+        return None;
+    }
     while !waiting.is_empty() {
         let mut depends = Vec::new();
         for a in &waiting {
@@ -124,6 +142,18 @@ fn reference_loans<L: Layout>(s: &State<L>, t: &GameTable) -> Option<Loans> {
         let effect = waiting.remove(next);
         let given = lends(s, t, &effect, &loans)?;
         apply(&effect, &given, &mut loans);
+    }
+    for (_, on, lost) in lost {
+        let key = (lost.card.index(), lost.face.get(), lost.ability.number());
+        for (loans, &slot) in loans.iter_mut().zip(s.battlefield()) {
+            let affects = match on {
+                Permanents::One(object) => object.slot == slot && s.is_current(object),
+                Permanents::Set(set) => s.locked_in(set).contains(slot),
+            };
+            if affects {
+                loans.retain(|&(lent, _)| lent != key);
+            }
+        }
     }
     Some(loans)
 }

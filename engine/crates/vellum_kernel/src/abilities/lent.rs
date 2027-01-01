@@ -438,7 +438,9 @@ impl<L: Layout> State<L> {
                 let mut lends_any = false;
                 let walked = self.walk_row(t, lending, k, Some(&step), barren, &mut |loan| {
                     lends_any = true;
-                    if gives(which, only_mana, loan.lent.3) {
+                    if gives(which, only_mana, loan.lent.3)
+                        && !self.lost_loan(donor, k, (loan.lent.0, loan.lent.1, loan.lent.2), end)
+                    {
                         visit(loan)
                     } else {
                         ControlFlow::Continue(())

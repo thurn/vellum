@@ -20,6 +20,7 @@ mod reads;
 mod settle;
 mod stickers;
 mod symbols;
+mod this_ability;
 
 use vellum_kernel::derive::Rederive;
 use vellum_kernel::protection::{Protections, is_on_the_face};
@@ -103,6 +104,9 @@ pub(super) fn apply_to_members<L: Layout>(
     }
     if let LayerChange::LoseProtectionFrom(colors) = change {
         return lose_protection_from(s, t, members, colors, (source, granter));
+    }
+    if let LayerChange::LoseThisAbility(lost) = change {
+        return this_ability::lose(s, t, members, lost, granter);
     }
     if let Some(row) = super::granted::lent_row(t, source, change, granter) {
         return grant(s, members, row);
@@ -263,6 +267,7 @@ pub(super) fn apply<L: Layout>(
         | LayerChange::AddColors(_)
         | LayerChange::LoseAllAbilities
         | LayerChange::LoseLandTypes
+        | LayerChange::LoseThisAbility(_)
         | LayerChange::LoseKeywords(_)
         | LayerChange::LoseProtectionFrom(_)
         | LayerChange::ForbidKeywords(_)
@@ -574,6 +579,7 @@ fn modify<L: Layout>(
             d.granted = L::AbilityMask::default();
         }
         LayerChange::LoseAbility(_)
+        | LayerChange::LoseThisAbility(_)
         | LayerChange::LoseNonManaAbilities
         | LayerChange::LoseProtection
         | LayerChange::LoseBandsWithOther

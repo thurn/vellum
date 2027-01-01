@@ -96,6 +96,12 @@ impl<L: Layout> State<L> {
                     "a row that gives protection from an effect that gives none",
                     None,
                 )?;
+            } else if row.is_loss() {
+                check(
+                    self.lost_by(*row).is_some(),
+                    "a row for a lost ability of an effect that takes none",
+                    None,
+                )?;
             } else if row.is_lent() && row.lender().is_none() {
                 check(
                     self.card_loan(*row).is_some(),

@@ -71,7 +71,7 @@ impl<L: Layout> State<L> {
         let (keywords, protection) = (d.keywords, d.protection);
         if !keywords.minus(stated).is_empty()
             || protection != Protections::NONE
-            || !granted.is_empty()
+            || self.gives_any(granted)
         {
             return false;
         }

@@ -27,6 +27,8 @@ pub(crate) struct Grants<L: Layout> {
     pub(crate) fixed_kinds: u8,
     /// Whether all rows lend abilities, so the iterator can begin with the lent rows.
     pub(crate) only_lent: bool,
+    /// Whether a row says that an ability was lost ([`GrantRow::is_loss`]).
+    pub(crate) any_loss: bool,
 }
 
 /// Typical lending rows fit here. The cache does not limit how many abilities may be lent.
@@ -42,6 +44,7 @@ impl<L: Layout> Relayout for Grants<L> {
             rows: queue(self.rows.as_slice(), GrantRow::relayout),
             mana: M::AbilityMask::from_bits(self.mana.bits()),
             only_lent: self.only_lent,
+            any_loss: self.any_loss,
             fixed_kinds: self.fixed_kinds,
             ..Grants::default()
         };
@@ -291,7 +294,30 @@ const PROTECTION_BIT: u8 = 0x40;
 /// abilities of those its lending part gives: the permanent lost the others after it was lent them.
 const MANA_BIT: u8 = 0x20;
 
+/// The place, beside [`LENT_BIT`] in a row of a resolved effect, that marks a row that lends nothing
+/// and says which ability the permanents with it lost ([`GrantRow::is_loss`]). A row of a resolved
+/// effect that lends has place zero.
+const LOSS: u8 = 1;
+
 impl<L: Layout> GrantRow<L> {
+    /// A row for a resolved effect by which a permanent lost one ability that no bit of its own
+    /// stands for ([`crate::effects::LayerChange::LoseThisAbility`]), which says itself which one.
+    /// `card` prints that ability.
+    pub fn loss(card: L::Card, source: GrantSource<L>) -> Self {
+        debug_assert!(matches!(source, GrantSource::Effect(_)));
+        GrantRow {
+            card,
+            grant: GrantIx::new(LENT_BIT | LOSS),
+            source,
+        }
+    }
+
+    /// Whether the row lends nothing and says which ability was lost ([`GrantRow::loss`]).
+    #[inline]
+    pub fn is_loss(self) -> bool {
+        self.grant.get() == LENT_BIT | LOSS && matches!(self.source, GrantSource::Effect(_))
+    }
+
     /// A row for an effect of `source`, printed on `card`, that gives the protection at `place`
     /// among those that static abilities of the card give ([`crate::protection::row`]).
     #[inline]

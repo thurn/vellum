@@ -125,7 +125,17 @@ impl Scope<'_> {
                 {
                     Ok(())
                 }
-                Modification::LoseAbility(_) => Err(Malformed::Lost),
+                // "It loses this ability": triggers are matched without asking whether a borrowed or
+                // merged one was lost, so only an activated ability says it.
+                Modification::LoseThisAbility
+                    if matches!(objects, Objects::This)
+                        && matches!(self.ability.kind(), crate::AbilityKind::Activated) =>
+                {
+                    Ok(())
+                }
+                Modification::LoseAbility(_) | Modification::LoseThisAbility => {
+                    Err(Malformed::Lost)
+                }
                 // The player who gains control is named as the effect begins.
                 Modification::ControlBy(player) => self.players(player),
                 // An object has a name to set, never none.
@@ -303,7 +313,7 @@ impl Scope<'_> {
                 Err(Malformed::NameOrControl)
             }
             // A resolving effect names it only of its own permanent (`resolved_modifications`).
-            Modification::LoseAbility(_) => Err(Malformed::Lost),
+            Modification::LoseAbility(_) | Modification::LoseThisAbility => Err(Malformed::Lost),
             Modification::AddProtection(protection) => self.static_protection(protection),
             Modification::LoseKeywords(keywords) | Modification::CantHaveKeywords(keywords)
                 if keywords.is_empty() || keywords.0 & Keywords::INTRINSIC_MANA.0 != 0 =>

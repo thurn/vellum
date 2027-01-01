@@ -121,6 +121,7 @@ fn list_resolved<L: Layout>(
                 | LayerChange::Protect { .. }
                 | LayerChange::LoseProtectionFrom(_)
                 | LayerChange::LendCard { .. }
+                | LayerChange::LoseThisAbility(_)
         )
         .then(|| GrantSource::Effect(index::<L>(effect)));
         let pushed = push(list, e.timestamp, target, e.source, change, grant_source);

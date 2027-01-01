@@ -591,6 +591,7 @@ impl Ctx {
             Modification::LoseCreatureTypes => {
                 format!("{} all creature types", verb("loses", "lose"))
             }
+            Modification::LoseThisAbility => format!("{} this ability", verb("loses", "lose")),
             Modification::LoseAbility(ix) => {
                 format!("{} {}", verb("loses", "lose"), self.own_ability(ix))
             }

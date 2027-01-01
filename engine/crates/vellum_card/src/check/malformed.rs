@@ -80,7 +80,8 @@ pub enum Malformed {
     Grant,
     /// [`Modification::LoseAbility`] of an ability past the end of its face's abilities, or
     /// said by anything but a static ability of the permanent about itself: the index names
-    /// an ability of the face it is printed on.
+    /// an ability of the face it is printed on. Or [`Modification::LoseThisAbility`] anywhere but in
+    /// the effect of an activated ability on its own permanent.
     Lost,
     /// [`Modification::SetName`] outside a static ability with no condition that affects its
     /// own permanent or the one it is attached to, or [`Modification::ControlBy`] outside a
