@@ -63,6 +63,7 @@ def made_up(root: Path, held: plan.Filed = plan.Filed()) -> plan.Sources:
             {
                 "start": start,
                 "batch": {"Deep": 2, "Standard": 2, "Plain": 4},
+                "prices": {"Deep": 6, "Standard": 5, "Plain": 2.8},
                 "days": days,
             }
         )
@@ -295,12 +296,16 @@ def test_what_ignite_holds_is_read_from_the_day_epics() -> None:
 
     def run(*args: str) -> Any:
         if args[0] == "show":
-            assert args[1] == "E.2"
+            if args[1] == "E.1":
+                return {"design": "## cards-1. Batch\n- Opt"}
             return {"design": design}
         return [epic] if "--label" in args else tickets
 
     assert plan.filed(run) == plan.Filed(
-        "E", frozenset({1, 2}), frozenset({"Borrowing, 100 Arrows"})
+        "E",
+        frozenset({1, 2}),
+        frozenset({"Borrowing, 100 Arrows"}),
+        {1: ("Opt",), 2: ("Borrowing, 100 Arrows",)},
     )
 
 

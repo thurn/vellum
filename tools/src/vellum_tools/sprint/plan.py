@@ -75,6 +75,8 @@ class Filed:
     days: frozenset[int] = frozenset()
     # The cards that the epics of days still open list.
     cards: frozenset[str] = frozenset()
+    # The cards that each day's epic lists, of closed days too.
+    lists: dict[int, tuple[str, ...]] = field(default_factory=dict)
 
 
 def listed_cards(design: str) -> Iterable[str]:
@@ -94,12 +96,15 @@ def filed(run: Callable[..., Any] = bugs.ignite_ticket) -> Filed:
         return Filed()
     days: set[int] = set()
     cards: set[str] = set()
+    lists: dict[int, tuple[str, ...]] = {}
     for ticket in run("list", "--parent", epics[0]["id"], "--all"):
         if found := DAY_TITLE.match(ticket["title"]):
             days.add(int(found[1]))
+            listed_there = tuple(listed_cards(run("show", ticket["id"])["design"]))
+            lists[int(found[1])] = listed_there
             if ticket["status"] != "closed":
-                cards.update(listed_cards(run("show", ticket["id"])["design"]))
-    return Filed(epics[0]["id"], frozenset(days), frozenset(cards))
+                cards.update(listed_there)
+    return Filed(epics[0]["id"], frozenset(days), frozenset(cards), lists)
 
 
 @dataclass(frozen=True)
@@ -192,7 +197,9 @@ def schedule(
         for name, record in pool.provisional().items()
         if name not in held.cards
     }
-    placed = calendar.place(records, open_days).cards
+    placed = calendar.placement(
+        records, open_days, pool.level, lists={}, path=sources.sprint
+    ).cards
     sizes = calendar.batch_sizes(sources.sprint)
     return [
         (by_number[n], batches(by_number[n], placed[n], pool, sizes)) for n in wanted

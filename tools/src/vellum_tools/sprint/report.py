@@ -19,14 +19,14 @@ import re
 import subprocess
 import sys
 from collections import Counter
-from collections.abc import Callable, Iterable, Mapping
+from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any, cast
 
-from .. import paths
-from . import calendar
+from .. import bugs, paths
+from . import calendar, plan
 
 Json = dict[str, Any]
 
@@ -102,9 +102,17 @@ def cards_reached(diff: str) -> int:
     return len(removed - added)
 
 
-def calendar_size(days: Iterable[calendar.Day], number: int) -> tuple[int, int]:
-    """The cards the calendar gives day `number`, and all days up to it."""
-    sizes = {day.number: day.size for day in days}
+def calendar_size(
+    days: Iterable[calendar.Day],
+    number: int,
+    lists: Mapping[int, Sequence[str]],
+) -> tuple[int, int]:
+    """The cards of day `number`, and of all days up to it: those its epic lists, or else
+    the size the calendar gives it."""
+    sizes = {
+        day.number: len(lists[day.number]) if day.number in lists else day.size
+        for day in days
+    }
     return sizes[number], sum(size for n, size in sizes.items() if n <= number)
 
 
@@ -428,6 +436,7 @@ class Sources:
     tickets: Callable[[], list[Json]] = read_tickets
     fleet: Callable[[], Json] = read_fleet
     store: Store = field(default_factory=Store)
+    filed: Callable[[], plan.Filed] = plan.filed
 
     def git(self, *args: str) -> str:
         return _run(["git", *args], self.repo)
@@ -531,6 +540,13 @@ def _dollars(
     return dollars(kinds, by_account, cards)
 
 
+def _filed(sources: Sources) -> plan.Filed:
+    try:
+        return sources.filed()
+    except bugs.TicketError as error:
+        raise Missing(str(error)) from error
+
+
 def gather(sources: Sources, number: int | None, now: datetime) -> Json:
     schedule = calendar.days(sources.sprint)
     start = calendar.start(sources.sprint)
@@ -546,7 +562,8 @@ def gather(sources: Sources, number: int | None, now: datetime) -> Json:
     )
     # A child without a label of its own is the sprint's through its parent.
     tickets: list[Json] | None = None if every is None else sprint_tickets(every)
-    sizes = calendar_size(schedule, number)
+    held = _attempt(missing, "filed days", lambda: _filed(sources))
+    sizes = calendar_size(schedule, number, {} if held is None else held.lists)
 
     def measure(period: Period, size: int) -> Json:
         found = _from_git(sources, period, missing)
