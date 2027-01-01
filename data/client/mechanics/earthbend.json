@@ -45,10 +45,93 @@
   ],
   "refused": null,
   "silent": [],
-  "arena": {
-    "recording": "Z7v8MeRXmR0",
-    "at": "6:05.8"
-  },
+  "interactions": [
+    {
+      "name": "your land is earthbent",
+      "verdict": "match",
+      "exception": null,
+      "convention": "An earthbent land",
+      "arena": [
+        {
+          "recording": "IACoyoys7w8",
+          "from": "6:45",
+          "to": "6:48",
+          "seat": "you",
+          "shows": "counters and a white flash on the land, stones round it, then the land in the creature row with its power and toughness"
+        }
+      ],
+      "vellum": [
+        {
+          "recording": "earthbending-lesson/an-earthbent-land-that-is-exiled-returns-to-the-battlefield-tapped",
+          "at": "step:3.4.0+300ms",
+          "seat": "you"
+        }
+      ],
+      "unknown": "The length of the stones and of the slide were not measured against Arena.",
+      "searched": null,
+      "adapted": [
+        "phone"
+      ]
+    },
+    {
+      "name": "the opponent watches a land earthbent",
+      "verdict": "match",
+      "exception": null,
+      "convention": "An earthbent land",
+      "arena": [],
+      "vellum": [
+        {
+          "recording": "earthbending-lesson/an-earthbent-land-that-is-exiled-returns-to-the-battlefield-tapped",
+          "at": "1063ms",
+          "seat": "opponent"
+        }
+      ],
+      "unknown": "Z7v8MeRXmR0 6:05.8, the opponent's earthbend, could not be filmed again: the fleet machine has no video file for it.",
+      "searched": null,
+      "adapted": [
+        "phone"
+      ]
+    },
+    {
+      "name": "the return goes on the stack",
+      "verdict": "match",
+      "exception": null,
+      "convention": "An earthbent land",
+      "arena": [
+        {
+          "recording": "IACoyoys7w8",
+          "from": "6:55.5",
+          "to": "6:57",
+          "seat": "you",
+          "shows": "a card titled \"Earthbend\" over the land's picture goes on the stack above the ability that took the land"
+        },
+        {
+          "recording": "IEXcjBn3BXk",
+          "from": "57:06",
+          "to": "57:08",
+          "seat": "opponent",
+          "shows": "the same card, reading \"under Moruk's control\""
+        }
+      ],
+      "vellum": [
+        {
+          "recording": "badgermole-cub/an-earthbent-windswept-heath-returns-tapped-after-paying-its-own-sacrifice-cost",
+          "at": "step:7.5.0",
+          "seat": "you"
+        },
+        {
+          "recording": "badgermole-cub/an-earthbent-windswept-heath-returns-tapped-after-paying-its-own-sacrifice-cost",
+          "at": "step:9.5.0",
+          "seat": "opponent"
+        }
+      ],
+      "unknown": null,
+      "searched": null,
+      "adapted": [
+        "phone"
+      ]
+    }
+  ],
   "shown": [
     {
       "recording": "earthbending-lesson/an-earthbent-land-returned-to-its-owners-hand-stays-there",

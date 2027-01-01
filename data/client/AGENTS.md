@@ -55,8 +55,8 @@ profiles.
   The verdicts are `match` (needs `arena`, or a `convention` that is settled),
   `exception` (needs its number), `no-equivalent` (needs a `convention` of the
   kind `no-equivalent` or `not-seen`), `evidence-missing` (needs `unknown` and
-  `searched`) and `mismatch`, which fails the check. `shown` lists
-  recordings in `corpus.txt` or fixtures, each `from` one moment `to` another.
+  `searched`) and `mismatch`, which fails the check. `shown` lists recordings in
+  `corpus.txt` or fixtures, each `from` one moment `to` another.
   `mechanics-missing.txt` lists, sorted, every mechanic without a record. A new
   mechanic on a new card needs a record. `just client mechanics` prints them,
   and `client-validation:mechanics` checks both.
