@@ -10,6 +10,7 @@ use vellum_kernel::Number as _;
 use vellum_kernel::chosen::ChosenValue;
 use vellum_kernel::fired_together::FiredTogether;
 use vellum_kernel::reference::Permanents;
+use vellum_kernel::stacks::TokenMultiplicity as _;
 
 use crate::PlayerSet;
 use crate::bitboard::Bitboard;
