@@ -342,8 +342,8 @@ pub(in crate::casting) fn most_counted_first<L: Layout>(
 /// The costs to try first for the spell on top of the stack where its caster may spend other mana
 /// on its colored symbols, the most mana of the color it counts on X first. There a symbol of that
 /// color does not ask for that color ([`most_counted_first`]), so these ask for it after the
-/// permission has changed the rest of `cost`, and are paid with each mana as its own color (see
-/// [CR 609.4b]: "this affects only how the player may pay a cost"). Empty without a permission.
+/// permission has changed the rest of `cost`, and are paid with each mana as its own color: "this
+/// affects only how the player may pay a cost" (see [CR 609.4b]). Empty without a permission.
 ///
 /// [CR 609.4b]: https://yawgatog.com/resources/magic-rules/#R6094b
 #[cold]
@@ -365,7 +365,12 @@ pub(in crate::casting) fn counted_despite_permission<L: Layout>(
         // Mana of another color than this one pays none of its symbols.
         Spends::OnlyAs(only) if only != color => return Ok(Vec::new()),
         Spends::ColorAs { from, to } => Some((from, to)),
-        _ => None,
+        Spends::Colorless
+        | Spends::SnowAnyColor
+        | Spends::AnyColor
+        | Spends::OnlyAs(_)
+        | Spends::OwnAnyType { .. }
+        | Spends::AnyType => None,
     };
     let on_x = total_by_symbol(s, t, entry, c, 0)?.hybrid.count(pair);
     let either = cost.hybrid.count(pair);
