@@ -26,10 +26,10 @@ was not found and fixed in the same session. Newest first.
 - **A copy used the copier's own "choose a creature type" answer.** Mirror of
   the Forebears that chose Elf, then became a copy of Adaptive Automaton or
   Metallic Mimic, counted as having chosen Elf for the copied "chosen type"
-  abilities. The choice was stored by the permanent's slot alone. Becoming a copy
-  of another card now shelves the earlier choices (`Memo::ShelvedUnder`) until
-  the permanent has its own card's abilities again, and an ability already on
-  the stack still reads them for its targets. Guard: the scenarios in
+  abilities. The choice was stored by the permanent's slot alone. Becoming a
+  copy of another card now shelves the earlier choices (`Memo::ShelvedUnder`)
+  until the permanent has its own card's abilities again, and an ability already
+  on the stack still reads them for its targets. Guard: the scenarios in
   `mirror_of_the_forebears.rs`; no type links a stored value to the ability that
   reads it.
 

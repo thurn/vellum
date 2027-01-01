@@ -670,11 +670,10 @@ impl<L: Layout> Scene<'_, L> {
                 Some(seat) if !self.s.players().contains(seat) => 0,
                 _ => value.x(),
             },
-            None => (self.subject.of.source)
-                .map_or(0, |source| {
-                    self.s
-                        .chosen_x_by(self.t, source, Some(self.subject.of.card), &filter)
-                }),
+            None => (self.subject.of.source).map_or(0, |source| {
+                self.s
+                    .chosen_x_by(self.t, source, Some(self.subject.of.card), &filter)
+            }),
         }
     }
 

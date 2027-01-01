@@ -111,15 +111,13 @@ impl<L: Layout> State<L> {
     /// Where among `entries` the values the abilities of the permanent in `slot` read begin:
     /// after the last it shelved.
     fn shelved_end(entries: &[Remembered<L>], slot: L::Slot) -> usize {
-        let marker =
-            |e: &Remembered<L>| e.slot == slot && matches!(e.memo, Memo::ShelvedUnder(_));
+        let marker = |e: &Remembered<L>| e.slot == slot && matches!(e.memo, Memo::ShelvedUnder(_));
         entries.iter().rposition(marker).map_or(0, |at| at + 1)
     }
 
     /// Ends the values not shelved that the permanent in `slot` chose and `ends` accepts.
     fn end_chosen(&mut self, slot: L::Slot, ends: &dyn Fn(ChosenValue<L>) -> bool) {
-        let marker =
-            |e: &Remembered<L>| e.slot == slot && matches!(e.memo, Memo::ShelvedUnder(_));
+        let marker = |e: &Remembered<L>| e.slot == slot && matches!(e.memo, Memo::ShelvedUnder(_));
         let markers = self.memos.of(Kinds::CHOSEN).iter().filter(|e| marker(e));
         let ahead = core::cell::Cell::new(markers.count());
         let done = self.memos.end(|e| {
