@@ -6,14 +6,18 @@ use kit_frame::frame::{Frame, Place, Resolved, Role, StateBits};
 use kit_probe::agent::{Context, Fault, Rule, Subject, seen, tree::locator_of};
 use kit_scene::hit::{bounds, intersection, painted_over, visible_bounds};
 
-use super::stack::stack_cards;
+use super::stack::stack_items;
 
 /// The front item of the stack, whose text says what a prompt about it asks: the last one drawn.
-/// `None` while it is raised to be read.
+/// `None` while it is moving, held or raised to be read. Hovering it does not make the item
+/// behind it the front one.
 fn front_of_stack(frame: &Frame, context: &Context) -> Option<u32> {
-    let front = stack_cards(frame, context).max_by(|&a, &b| frame.compare_paint(a, b))?;
-    let raised = frame.resolved[front as usize].state.has(StateBits::RAISED);
-    (!raised).then_some(front)
+    let front = stack_items(frame, context).max_by(|&a, &b| frame.compare_paint(a, b))?;
+    let state = frame.resolved[front as usize].state;
+    let away = [StateBits::MOVING, StateBits::HELD, StateBits::RAISED]
+        .iter()
+        .any(|&bit| state.has(bit));
+    (!away).then_some(front)
 }
 
 /// Whether element `index` is text that says what a prompt asks: a text in the prompt's region

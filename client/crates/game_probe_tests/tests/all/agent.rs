@@ -1304,6 +1304,33 @@ fn a_question_over_the_front_card_of_the_stack_is_a_fault() {
     assert_eq!(asking_card(&question_by_the_stack(140.0), &context), []);
 }
 
+/// `question_by_the_stack` with `state` added to the front card.
+fn question_by_a_front_card(x: f32, state: u32) -> Frame {
+    let mut frame = question_by_the_stack(x);
+    frame.resolved[1].state.0 |= state;
+    frame
+}
+
+#[test]
+fn a_hovered_or_moving_front_card_does_not_make_the_card_behind_it_the_front_one() {
+    let context = context(SizeClass::Compact);
+    // At x 140 the question reaches the back card and stops short of the front one.
+    for state in [StateBits::HOVERED, StateBits::MOVING] {
+        let frame = question_by_a_front_card(140.0, state);
+        assert_eq!(asking_card(&frame, &context), []);
+    }
+    assert_eq!(
+        summary(&asking_card(
+            &question_by_a_front_card(200.0, StateBits::HOVERED),
+            &context
+        )),
+        one(
+            Rule::TextOverlap,
+            &["text \"Choose one.\" #101", "card \"Counterspell\" #8"],
+        )
+    );
+}
+
 /// A prompt's question whose line ends at x 370, under a round button that starts at `x`.
 fn question_under_a_button(x: f32) -> Frame {
     let mut frame = Frame::with_capacity(3, 4, 4096);

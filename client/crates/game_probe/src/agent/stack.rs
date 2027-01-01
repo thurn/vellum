@@ -7,8 +7,9 @@ use kit_probe::agent::seen::{flat_controls, in_or_under, opaque, shrunk};
 use kit_probe::agent::{Context, Fault, Rule, Subject, tree::locator_of};
 use kit_scene::hit::{bounds, intersection, is_within, painted_over, visible_bounds};
 
-/// The spells and abilities on the stack that a player sees at rest.
-pub(super) fn stack_cards<'a>(
+/// The spells and abilities on the stack that a player sees, whatever the pointer or an
+/// animation is doing to them.
+pub(super) fn stack_items<'a>(
     frame: &'a Frame,
     context: &'a Context,
 ) -> impl Iterator<Item = u32> + 'a {
@@ -17,9 +18,19 @@ pub(super) fn stack_cards<'a>(
         matches!(element.role, Role::Card | ABILITY_ROLE)
             && element.place.label() == "stack"
             && opaque(frame, context, index)
-            && ![StateBits::MOVING, StateBits::HELD, StateBits::HOVERED]
-                .iter()
-                .any(|&bit| element.state.has(bit))
+    })
+}
+
+/// The spells and abilities on the stack that a player sees at rest.
+pub(super) fn stack_cards<'a>(
+    frame: &'a Frame,
+    context: &'a Context,
+) -> impl Iterator<Item = u32> + 'a {
+    stack_items(frame, context).filter(|&index| {
+        let state = frame.resolved[index as usize].state;
+        ![StateBits::MOVING, StateBits::HELD, StateBits::HOVERED]
+            .iter()
+            .any(|&bit| state.has(bit))
     })
 }
 
