@@ -6,6 +6,17 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
+- **Counters picked from among creatures left one at a time** (CR 603.2c).
+  "Remove any number of +1/+1 counters from among creatures you control", as
+  Galloping Lizrog says, and the costs that pick counters the same way removed
+  each counter as its own event, so an ability that triggers on "one or more
+  counters" removed would have triggered once for each counter rather than once
+  for each creature. The counters still leave as they are picked, but triggers
+  now match one removal for each permanent once the picks are done
+  (`among::announce`). Guard: two scenarios with creatures that watch their own
+  counters. No type stops a new instruction from removing picked counters one by
+  one with `any::remove_counted`.
+
 - **A permission read the printed card, not the spell it would be** (CR 601.3e).
   With Painter's Servant naming red, All Is Dust could still be cast from the
   top of a library under Mystic Forge as a colorless spell, and other
