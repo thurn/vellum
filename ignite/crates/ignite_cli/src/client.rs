@@ -63,7 +63,10 @@ pub fn args_after_verb(raw: &[String], verb: &str) -> Vec<String> {
         .position(|arg| arg == verb)
         .map_or(raw.len(), |i| i + 1);
     let args = &raw[start..];
-    let own = args.iter().position(|arg| arg == "--").unwrap_or(args.len());
+    let own = args
+        .iter()
+        .position(|arg| arg == "--")
+        .unwrap_or(args.len());
     let (ignites, commands) = args.split_at(own);
     ignites
         .iter()
