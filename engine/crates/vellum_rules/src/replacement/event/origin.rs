@@ -102,7 +102,7 @@ pub(super) fn remember<L: Layout>(
     // "If you cast it" asks about the player it entered under the control of, who did not cast it
     // where they took the spell or a replacement effect gave them the permanent (Gather Specimens).
     if let Some(caster) = caster {
-        let memo = if caster == s.controller(slot) {
+        let memo = if caster == s.object(slot).base_controller {
             Memo::Cast
         } else {
             Memo::SpellTakenFrom(caster)
