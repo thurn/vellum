@@ -254,6 +254,7 @@ mod milestone_three {
             turn: None,
             badges: game_table::table::PerSide::filled(2, 0),
             speeds: game_table::table::PerSide::filled(2, 0),
+            exiles_aside: [false; game_hud::hud::exile::SLOTS],
             pager: None,
             named: None,
             rows: &ROWS,

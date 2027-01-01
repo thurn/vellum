@@ -413,6 +413,13 @@ impl Client {
             game_hud::hud::badges::speeds(sides, |side| self.show.speed_at(table_now, side));
         let speeds_changed = self.features.shown_speeds != speeds;
         self.features.shown_speeds = speeds;
+        let aside = game_hud::hud::exile::aside(
+            self.features.shown_exiles,
+            self.show.shown().map(|update| &update.view),
+            |side| self.show.entering_exile_at(table_now, side),
+        );
+        let aside_changed = self.features.exiles_aside != aside;
+        self.features.exiles_aside = aside;
         let focus = self.show.table().layout().pager.map(|pager| pager.focus);
         let focus_changed = self.features.shown_focus != focus;
         self.features.shown_focus = focus;
@@ -420,7 +427,8 @@ impl Client {
             (self.show.latest()).and_then(|update| game_hud::hud::badges::activating(&update.view));
         let activating_changed = self.features.shown_activating != activating;
         self.features.shown_activating = activating;
-        if badges_changed || speeds_changed || focus_changed || activating_changed {
+        if badges_changed || speeds_changed || aside_changed || focus_changed || activating_changed
+        {
             self.show_screen();
         }
         let views_shown = self.show.views_shown();

@@ -2,7 +2,7 @@
 
 use std::rc::Rc;
 
-use vellum_protocol::protocol::{PlayerDesignation, Side};
+use vellum_protocol::protocol::{PlayerDesignation, Side, ZoneName};
 use vellum_protocol::script::{self, StepTiming, Table as Played, Turn};
 use vellum_protocol::{GameUpdate, PlayerView};
 
@@ -136,6 +136,23 @@ impl Playing {
             .map_or(before, |change| Some(change.turn))
     }
 
+    /// Whether a step under way at `now`, in real time, moves a card of `side`'s into exile from
+    /// elsewhere, or with no side a card of any player's.
+    fn entering_exile_at(&self, now: u64, side: Option<Side>) -> bool {
+        let now = self.presentation_time(now);
+        let Some(update) = &self.update else {
+            return false;
+        };
+        self.compiled.steps.iter().any(|step| {
+            (step.key).is_some_and(|key| key.to == Some(ZoneName::Exile) && key.from != key.to)
+                && (self.real(step.from)..=self.real(step.to)).contains(&now)
+                && update.view.objects.iter().any(|object| {
+                    step.subject == Some(usize::from(object.slot.0))
+                        && side.is_none_or(|side| object.owner == side)
+                })
+        })
+    }
+
     /// The designations `player` holds at `now`, in real time, as the last of this script's
     /// `set` steps for them that has begun by then says, if one has (`DesignationChange`).
     fn designations_at(&self, now: u64, player: Side) -> Option<&[PlayerDesignation]> {
@@ -256,6 +273,13 @@ impl Show {
             self.shown()
                 .map(|shown| shown.view.players.at(player).designations.as_slice())
         })
+    }
+
+    /// Whether a card of `side`'s, or with no side any card, is on its way into exile at `now`,
+    /// in nanoseconds since the client started.
+    #[must_use]
+    pub fn entering_exile_at(&self, now: u64, side: Option<Side>) -> bool {
+        (self.playing.as_ref()).is_some_and(|playing| playing.entering_exile_at(now, side))
     }
 
     /// Takes where the HUD draws each player's speed (`Table::set_speed_spots`).

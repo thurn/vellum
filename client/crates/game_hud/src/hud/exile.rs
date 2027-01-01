@@ -34,6 +34,29 @@ pub fn held(view: Option<&PlayerView>) -> [bool; SLOTS] {
     held
 }
 
+/// Which of the buttons `held` calls for stand aside, because a card is `arriving` in that pile.
+/// The button stands where the card lands, so it would cover the card's flight.
+#[must_use]
+pub fn aside(
+    held: [bool; SLOTS],
+    view: Option<&PlayerView>,
+    arriving: impl Fn(Option<Side>) -> bool,
+) -> [bool; SLOTS] {
+    let mut aside = [false; SLOTS];
+    // Most games never call for a button, and this is asked every frame.
+    let Some(view) = view.filter(|_| held.contains(&true)) else {
+        return aside;
+    };
+    if view.shared.is_some() {
+        aside[SLOTS - 1] = held[SLOTS - 1] && arriving(None);
+        return aside;
+    }
+    for (side, _) in view.players.sides() {
+        aside[side.index()] = held[side.index()] && arriving(Some(side));
+    }
+    aside
+}
+
 /// One for each of a game's six seats, and one for the shared pile.
 pub const SLOTS: usize = 7;
 
@@ -62,7 +85,9 @@ pub fn furniture(input: &HudIn<'_>) -> Option<Element> {
     let label = input.words.format(&Msg::hud_viewer_exile());
     let buttons: Vec<Element> = sides
         .into_iter()
-        .filter(|&side| only_exile(view, side))
+        .filter(|&side| {
+            !input.exiles_aside[side.map_or(SLOTS - 1, Side::index)] && only_exile(view, side)
+        })
         .map(|side| {
             let anchor = side.map_or(layout.shared_piles[1], |side| layout.region(side).piles[1]);
             let name = input.words.format(&pile_title(side, ZoneName::Exile));

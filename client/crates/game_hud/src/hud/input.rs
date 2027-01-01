@@ -31,6 +31,8 @@ pub struct HudIn<'a> {
     pub badges: PerSide<u8>,
     /// Each player's speed as the table shows it, 0 for none (`badges::speeds`).
     pub speeds: PerSide<u8>,
+    /// The buttons to an exile pile that stand aside for a card flying into it (`exile::aside`).
+    pub exiles_aside: [bool; super::exile::SLOTS],
     /// The phone pager of a game of more than two players: the opponent whose board the table
     /// shows and where each opponent's badge stands, which take the place of their orbs.
     pub pager: Option<&'a Pager>,

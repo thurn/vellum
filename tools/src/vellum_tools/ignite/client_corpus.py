@@ -19,7 +19,14 @@ FAMILY = "client-corpus"
 COVERAGE_FAMILY = "client-corpus-coverage"
 # The scheduled sweep alone checks the signatures of these crates.
 WITHOUT_COVERAGE: frozenset[str] = frozenset(
-    {"cards_1997", "cards_1998", "cards_2008", "cards_2024_h1"}
+    {
+        "cards_1997",
+        "cards_1998",
+        "cards_2004",
+        "cards_2008",
+        "cards_2024_h1",
+        "cards_2025_h2",
+    }
 )
 
 

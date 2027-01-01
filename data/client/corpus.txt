@@ -2874,6 +2874,7 @@ darksteel-colossus/generated-5-draw-and-discard-from-hand
 darksteel-colossus/generated-7-target-the-source-with-removal-on-the-battlefield
 darksteel-colossus/generated-8-target-the-source-with-removal-on-the-battlefield
 darksteel-colossus/generated-9-target-the-source-with-removal-on-the-battlefield
+darksteel-colossus/milled-by-tome-scour-is-shuffled-back-instead
 darksteel-colossus/sacrificed-is-shuffled-into-its-owners-library
 dauthi-voidwalker/a-discarded-land-still-triggers-megrim-and-voidwalker-can-play-it
 dauthi-voidwalker/a-flying-copy-of-voidwalker-evades-blockers-with-only-one-evasion-ability
@@ -5669,6 +5670,11 @@ keldon-marauders/generated-99-attack-on-the-battlefield-with-exclusive-partners
 keldon-marauders/vanishing-counts-down-two-upkeeps-and-sacrifices-keldon-marauders-which-deals-damage-both-ways
 keldon-marauders/vanishing-counts-down-two-upkeeps-and-sacrifices-keldon-marauders-which-deals-damage-both-ways-0
 keldon-marauders/vanishing-does-not-trigger-at-upkeep-without-a-time-counter
+kiki-jiki-mirror-breaker/a-token-another-player-controls-by-the-end-step-is-not-sacrificed
+kiki-jiki-mirror-breaker/a-token-another-player-controls-by-the-end-step-is-not-sacrificed-3
+kiki-jiki-mirror-breaker/a-token-another-player-controls-by-the-end-step-is-not-sacrificed-next-turn
+kiki-jiki-mirror-breaker/a-token-another-player-controls-by-the-end-step-is-not-sacrificed-pass
+kiki-jiki-mirror-breaker/a-token-copy-of-voice-of-resurgence-is-another-voice
 kiki-jiki-mirror-breaker/bounced
 kiki-jiki-mirror-breaker/kiki-jikis-doubled-copies-can-attack-and-are-both-sacrificed
 kiki-jiki-mirror-breaker/kiki-jikis-doubled-copies-can-attack-and-are-both-sacrificed-0
@@ -7780,6 +7786,7 @@ samurai-of-the-pale-curtain/blocked-gets-11-and-exiles-what-it-kills
 samurai-of-the-pale-curtain/destroyed-with-another-creature-exiles-both
 samurai-of-the-pale-curtain/exiles-a-token-that-would-die
 samurai-of-the-pale-curtain/leaves-discarded-cards-and-spells-alone
+samurai-of-the-pale-curtain/the-samurai-exiles-a-manifested-instant-after-lethal-combat-damage
 sandsteppe-scavenger/bolster-puts-the-counters-on-the-bolstering-creature-with-the-least-toughness
 sandsteppe-scavenger/bolster-puts-the-counters-on-the-tied-creature-its-controller-chooses
 sandsteppe-scavenger/bolster-puts-the-counters-on-the-tied-creature-its-controller-chooses-0
@@ -9626,6 +9633,7 @@ time-spiral/generated-7-cast-from-hand
 time-spiral/generated-8-cast-from-hand
 time-spiral/generated-9-cast-from-hand
 time-stop/a-forked-time-stop-exiles-an-ability-on-the-stack
+time-stop/exiles-a-split-card-spell-on-the-stack
 time-stop/exiles-itself-and-an-uncounterable-spell-on-the-opponents-turn
 time-stop/exiles-itself-and-an-uncounterable-spell-on-the-opponents-turn-3
 time-stop/gives-a-cleanup-discard-trigger-a-chance-to-resolve
@@ -10371,6 +10379,7 @@ wall-of-one-thousand-cuts/stops-their-end
 wall-of-one-thousand-cuts/without-activating-it-cannot-attack
 wan-shi-tong-librarian/casting-wan-shi-tong-for-x-3-puts-on-three-counters-and-draws-one-card
 wan-shi-tong-librarian/casting-wan-shi-tong-for-x-3-puts-on-three-counters-and-draws-one-card-0
+wan-shi-tong-librarian/discovering-wan-shi-tong-casts-it-with-an-x-of-zero
 wan-shi-tong-librarian/wan-shi-tong-enters-with-x-0
 wan-shi-tong-librarian/wan-shi-tong-triggers-after-an-opponents-polluted-delta-finds-a-land
 wan-shi-tong-librarian/your-demonic-tutor-does-not-trigger-your-wan-shi-tong
