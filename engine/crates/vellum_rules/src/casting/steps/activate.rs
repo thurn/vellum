@@ -115,6 +115,9 @@ pub(crate) fn begin_activate<L: Layout>(
         }),
         Some(captured),
     )?;
+    if t.can(Capability::CountsResolutions) && a.counts_resolutions() {
+        s.carry_resolutions();
+    }
     let mana = own_mana_cost::of(s, t, player, Some(s.object_ref(slot)), a);
     let asks_opponent = !pays_nothing
         && chosen_opponent::is_named_by(t, a)

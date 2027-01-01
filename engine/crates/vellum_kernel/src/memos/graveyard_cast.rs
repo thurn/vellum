@@ -425,9 +425,10 @@ impl<L: Layout> State<L> {
             .unwrap_or_default()
     }
 
-    /// Includes this resolution in the count carried by each instance of the same ability.
+    /// Includes this resolution in the count carried by each instance of the same ability
+    /// ([`crate::state::StackEntry::resolutions_mut`]).
     /// See [CR 113.7a]: "Once activated or triggered, an ability exists on the stack
-    /// independently of its source." The memo supplies the initial count to new triggers.
+    /// independently of its source." The memo supplies the initial count to new instances.
     /// Those already on the stack keep counting together even if the permanent has left.
     ///
     /// # Errors
@@ -439,51 +440,21 @@ impl<L: Layout> State<L> {
         &mut self,
         entry: &mut crate::state::StackEntry<L>,
     ) -> Result<(), super::Full> {
-        use crate::state::StackItem;
-        if let StackItem::Activated { of, .. } = entry.item {
-            return self.count_activated_resolution(of);
-        }
-        let StackItem::Triggered { of, info } = &mut entry.item else {
+        let Some((source, key, count)) = entry.resolutions_mut() else {
             return Ok(());
         };
-        let Some(source) = of.source else {
-            return Ok(());
-        };
-        let key = of.ability.number();
-        let n = info
-            .amount
-            .checked_add(1.into())
-            .ok_or_else(super::Full::here)?;
-        info.amount = n;
+        let n = count.checked_add(1.into()).ok_or_else(super::Full::here)?;
+        *count = n;
         for waiting in self.stack.as_mut_slice() {
-            if let StackItem::Triggered { of: other, info } = &mut waiting.item
-                && other.source == Some(source)
-                && other.ability == of.ability
+            if let Some((other, ability, count)) = waiting.resolutions_mut()
+                && (other, ability) == (source, key)
             {
-                info.amount = n;
+                *count = n;
             }
         }
         if self.permanent(source).is_none() {
             return Ok(());
         }
-        self.set_resolutions(source.slot, key, n)
-    }
-
-    /// [`State::count_resolution`] of an activated ability, whose stack object carries no count:
-    /// the permanent remembers it, and it is read from there as the ability resolves. A source
-    /// that has left is a new object, which has resolved nothing.
-    fn count_activated_resolution(
-        &mut self,
-        of: crate::state::AbilityRef<L>,
-    ) -> Result<(), super::Full> {
-        let Some(source) = of.source.filter(|&source| self.permanent(source).is_some()) else {
-            return Ok(());
-        };
-        let key = crate::state::TriggeredAbility::of(of.ability).number();
-        let n = self
-            .resolutions(source.slot, key)
-            .checked_add(1.into())
-            .ok_or_else(super::Full::here)?;
         self.set_resolutions(source.slot, key, n)
     }
 
