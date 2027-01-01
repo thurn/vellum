@@ -2,10 +2,9 @@
 //!
 //! [CR 701.50]: https://yawgatog.com/resources/magic-rules/#R70150
 
-use vellum_card::{Act, Amount, Objects, Players, Prompt, Purpose, Types};
+use vellum_card::{Act, Amount, Objects, Players, Prompt, Purpose};
 use vellum_kernel::{Number as _, UnsignedNumber as _};
 
-use crate::actions::discard;
 use crate::card::Stop;
 use crate::game::Game;
 use crate::ids::Seat;
@@ -124,20 +123,11 @@ fn connive<L: Layout>(
         drawing::draw(game, seat, cards)?;
     }
     drawing::draw(game, player, n)?;
-    let discarded = discard::discard_cards(game, resolution, player, n.to_u32_saturating())?;
-    // A card in a graveyard has its front face's characteristics (see CR 712.6a).
-    let nonland = discarded.filter(|slot| {
-        !game
-            .state
-            .copiable(slot)
-            .types(game.table)
-            .contains(Types::LAND)
-    });
-    let nonland = game.state().unstacked(nonland).count();
+    let nonland = super::discard_nonlands(game, resolution, player, n.to_u32_saturating())?;
     if nonland != 0
         && let Some(permanent) = game.state().permanent(conniver)
     {
-        let counters_count = L::Count::saturating_from_usize(nonland as usize);
+        let counters_count = L::Count::saturating_from_usize(nonland);
         // Conniving is an effect's instruction, so an effect puts the counters.
         counters::add(
             game,

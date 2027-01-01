@@ -81,13 +81,48 @@ pub(crate) use next_spell::{
 };
 pub(super) use pair::with_soulbond;
 pub(super) use suspect::changing as changing_suspicion;
-use vellum_card::{KeywordEffect, PlayersEffect};
+use vellum_card::{KeywordEffect, PlayersEffect, Types};
 
+use crate::actions::discard;
 use crate::bitboard::Bitboard;
 use crate::card::Stop;
+use crate::game::Game;
+use crate::ids::Seat;
 use crate::interpret::{Outcome, Run};
 use crate::layout::Layout;
 use crate::replacement::event::{Event, Impact};
+use crate::resolution::Resolution;
+
+/// `player` discards `n` cards, and how many of them were nonland cards, for connive and
+/// recruit. A card that a replacement effect revealed and shuffled away is read as it was
+/// shown, because another card may occupy its slot by now. One put into a library unrevealed has
+/// no characteristics, so it counts as neither (see CR 701.9c).
+#[cold]
+#[inline(never)]
+fn discard_nonlands<L: Layout>(
+    game: &mut Game<'_, L>,
+    resolution: &mut Resolution<'_, L>,
+    player: Seat,
+    n: u32,
+) -> Result<usize, Stop> {
+    let outer = game.sink.revealed_discards.replace(Vec::new());
+    let discarded = discard::discard_cards(game, resolution, player, n);
+    let revealed = std::mem::replace(&mut game.sink.revealed_discards, outer);
+    // A card in a graveyard has its front face's characteristics (see CR 712.6a).
+    let found = discarded?.filter(|slot| {
+        game.state.object(slot).zone().is_public()
+            && !game
+                .state
+                .copiable(slot)
+                .types(game.table)
+                .contains(Types::LAND)
+    });
+    let shown = (revealed.iter().flatten())
+        .filter(|(_, card)| !card.types(game.table).contains(Types::LAND))
+        .count();
+    let found = game.state().unstacked(found).count() as usize;
+    Ok(found.saturating_add(shown))
+}
 
 /// Carries out one keyword-defined instruction. Out of line, so that a game whose cards use
 /// none of them compiles no more into the interpreter's hot match than one call.

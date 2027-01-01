@@ -6,6 +6,15 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
+- **Connive and recruit missed a nonland card discarded into a library** (CR
+  701.9c, CR 701.50d, CR 701.70a). Raffine's Informant got no +1/+1 counter for
+  discarding Darksteel Colossus. Both keywords read the card's types from the
+  slot it had gone to, which the shuffle can hand to another card. They now read
+  the card as it was revealed. An earlier fix gave `Objects::Discarded` that
+  information but not these two readers. Guard: scenarios on Raffine's Informant
+  and Patient Instructor. No type separates a slot that a shuffle has reassigned
+  from one that still holds its card.
+
 - **Malevolent Noble could not be sacrificed to its own ability as an
   artifact**. "Sacrifice an artifact or another creature" says "another" of the
   creature alone, but the card used `CostPart::sacrifice_another`, which leaves
