@@ -61,8 +61,9 @@ pub mod scenarios {
         // Listing the second attacker reads a copy of the board with the first taken out of
         // combat, where Orcish Oriflamme's bonus has to be worked out again.
         two_attackers("War's Toll lists the next attacker beside an attacking-creature bonus")
-            .interaction(&[TOLL, Card::OrcishOriflamme])
-            .battlefield(P1, &[Card::OrcishOriflamme])
+            .interaction(&[Card::OrcishOriflamme])
+            // This names the whole of the attacker's board again, with the bonus on it.
+            .battlefield(P1, &[Prop::Vanilla, Prop::Flier, Card::OrcishOriflamme])
             .actions(&[
                 THEM.attacks_with(Prop::Flier),
                 advance_to(2, TurnStep::PostcombatMain),
