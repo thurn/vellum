@@ -145,7 +145,7 @@ pub(crate) fn counter_kind_option<L: Layout>(purpose: Purpose, option: Opt<L>) -
     else {
         return None;
     };
-    let kind = CounterKind::ALL.get(usize::from(UnsignedNumber::to_u8_saturating(n)))?;
+    let kind = CounterKind::ALL.get(UnsignedNumber::to_usize(n))?;
     let name = kind.name();
     if purpose == Purpose::RemoveCounterKind {
         return Some(Msg::prompt_remove_counter_kind_option(name));

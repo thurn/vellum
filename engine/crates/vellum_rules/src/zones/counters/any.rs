@@ -139,7 +139,7 @@ pub(super) fn asking<L: Layout>(
 ) -> Result<Option<Decision<L>>, Full> {
     let mut list: L::Queue<Opt<L>, OPTIONS> = Default::default();
     for k in kinds {
-        list.push(Opt::Number(L::Count::from(k as u8)))?;
+        list.push(Opt::Number(choices::kind_number::<L>(k)?))?;
     }
     if list.is_empty() || (list.len() == 1 && !up_to) {
         return Ok(None);
@@ -160,7 +160,7 @@ pub(super) fn asking<L: Layout>(
 pub(crate) fn answered<L: Layout>(option: Option<Opt<L>>) -> Option<CounterKind> {
     match option {
         Some(Opt::Number(n)) => CounterKind::ALL
-            .get(usize::from(n.to_u8_saturating()))
+            .get(n.to_usize())
             .copied(),
         _ => None,
     }
@@ -514,14 +514,13 @@ pub(crate) fn add_of_choice_instruction<L: Layout>(
         }
     } else {
         let (game, resolution) = run.resolving();
-        let chosen = choices::number_among(
+        choices::kind_among(
             game,
             resolution,
             you,
-            offered.iter().map(|&kind| kind as u8),
+            offered.iter().copied(),
             Prompt::new(Purpose::AddCounterKind),
-        )?;
-        CounterKind::ALL[usize::from(chosen)]
+        )?
     };
     Ok(super::add_instruction(
         run,
@@ -548,14 +547,13 @@ pub(crate) fn add_counted_of_choice_instruction<L: Layout>(
     }
     let you = run.resolution().entry.controller();
     let (game, resolution) = run.resolving();
-    let chosen = choices::number_among(
+    let chosen_kind = choices::kind_among(
         game,
         resolution,
         you,
-        options.iter().map(|&(kind, _)| kind as u8),
+        options.iter().map(|&(kind, _)| kind),
         Prompt::new(Purpose::AddCounterKind),
     )?;
-    let chosen_kind = CounterKind::ALL[usize::from(chosen)];
     let count = options
         .iter()
         .find_map(|&(kind, count)| (kind == chosen_kind).then_some(count))

@@ -106,10 +106,9 @@ pub(super) fn put_chosen_counter_kind<L: Layout>(
     let (game, resolution) = run.resolving();
     let prompt = Prompt::new(Purpose::Choose).most(1);
     let picked = choices::pick(game, resolution, you, candidates, prompt)?;
-    let numbers = offered.iter().map(|&kind| kind as u8);
+    let offered = offered.iter().copied();
     let prompt = Prompt::new(Purpose::AddCounterKind);
-    let chosen = choices::number_among(game, resolution, you, numbers, prompt)?;
-    let kind = CounterKind::ALL[usize::from(chosen)];
+    let kind = choices::kind_among(game, resolution, you, offered, prompt)?;
     let Some(permanent) = game.state.permanent_at(picked) else {
         return Ok(Outcome::NOTHING);
     };

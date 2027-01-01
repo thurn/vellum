@@ -85,7 +85,7 @@ pub(super) const fn placed_by(face: &Face, effect: &Effect) -> Checked {
     while i < arriving.len() {
         let mut j = 0;
         while j < i {
-            if arriving[j].0 as u8 == arriving[i].0 as u8 {
+            if arriving[j].0 as u16 == arriving[i].0 as u16 {
                 return Err(Malformed::ArrivalCounters);
             }
             j += 1;
@@ -109,7 +109,7 @@ const fn counted_by_type(put: &crate::PutOnto, only: &[(CounterKind, crate::Type
         let mut named = 0;
         let mut j = 0;
         while j < only.len() {
-            named += (only[j].0 as u8 == only[i].0 as u8) as u8;
+            named += (only[j].0 as u16 == only[i].0 as u16) as u8;
             j += 1;
         }
         if times_given(put, only[i].0) != 1 || named != 1 || only[i].1.is_empty() {
@@ -134,7 +134,7 @@ const fn counted_by_filter(
         let mut named = 0;
         let mut j = 0;
         while j < only.len() {
-            named += (only[j].0 as u8 == only[i].0 as u8) as u8;
+            named += (only[j].0 as u16 == only[i].0 as u16) as u8;
             j += 1;
         }
         let (kind, filter) = only[i];
@@ -159,7 +159,7 @@ const fn times_given(put: &crate::PutOnto, kind: CounterKind) -> u8 {
     let mut given = 0;
     let mut i = 0;
     while i < put.counters.len() {
-        given += (put.counters[i].0 as u8 == kind as u8) as u8;
+        given += (put.counters[i].0 as u16 == kind as u16) as u8;
         i += 1;
     }
     given

@@ -319,8 +319,8 @@ const FIELD_KINDS: &[CounterKind] = &[
 ];
 
 const _: () = assert!(
-    (CounterKind::PlusOne as u8) < (CounterKind::MinusOne as u8)
-        && (CounterKind::MinusOne as u8) < (CounterKind::Loyalty as u8)
+    (CounterKind::PlusOne as u16) < (CounterKind::MinusOne as u16)
+        && (CounterKind::MinusOne as u16) < (CounterKind::Loyalty as u16)
 );
 
 impl<L: Layout> CountersOf<'_, L> {

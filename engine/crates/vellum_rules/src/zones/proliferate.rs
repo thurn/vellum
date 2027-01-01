@@ -195,10 +195,10 @@ fn give_players<L: Layout>(
 
 /// The kinds of counter of `of`, kept apart from the state that holds them, each as its
 /// place in [`CounterKind::ALL`].
-fn kinds<L: Layout>(of: impl Iterator<Item = CounterKind>) -> Result<L::Queue<u8, KINDS>, Full> {
-    let mut kinds: L::Queue<u8, KINDS> = Default::default();
+fn kinds<L: Layout>(of: impl Iterator<Item = CounterKind>) -> Result<L::Queue<u16, KINDS>, Full> {
+    let mut kinds: L::Queue<u16, KINDS> = Default::default();
     for kind in of {
-        kinds.push(kind as u8)?;
+        kinds.push(kind as u16)?;
     }
     Ok(kinds)
 }

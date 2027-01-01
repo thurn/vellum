@@ -56,8 +56,8 @@ impl<L: Layout> PlayerCounters<L> {
     fn search(&self, player: Seat, kind: CounterKind) -> Result<usize, usize> {
         self.rows
             .as_slice()
-            .binary_search_by_key(&(player.get(), kind as u8), |row| {
-                (row.player.get(), row.kind as u8)
+            .binary_search_by_key(&(player.get(), kind as u16), |row| {
+                (row.player.get(), row.kind as u16)
             })
     }
 

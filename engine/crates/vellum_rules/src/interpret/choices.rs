@@ -77,8 +77,8 @@ mod values;
 
 pub use values::{catalog, catalog_among};
 pub(crate) use values::{
-    door, mode_about, number, number_about, number_among, optional_mana_color, player, share,
-    throw_aim,
+    door, kind_among, kind_number, mode_about, number, number_about, number_among,
+    optional_mana_color, player, share, throw_aim,
 };
 
 use crate::bitboard::Bitboard;

@@ -3,13 +3,14 @@
 //!
 //! Implements: none. Part of `super` (see CR 608.2d).
 
-use vellum_card::ChosenKind;
+use vellum_card::{ChosenKind, CounterKind};
 use vellum_kernel::chosen::{ANOTHER, ChosenValue};
 
 use super::{option, option_list};
 use crate::bitboard::Bitboard;
 use crate::card::{Part, Prompt, Purpose, Shape, Stop};
 use crate::decision::{Decision, DecisionKind, Opt};
+use crate::fixed::Full;
 use crate::game::Game;
 use crate::ids::Seat;
 use crate::layout::Layout;
@@ -26,6 +27,32 @@ pub(crate) fn number_among<L: Layout>(
 ) -> Result<u8, Stop> {
     debug_assert_eq!(prompt.purpose.shape(), Shape::Mode);
     mode_about(game, resolution, player, numbers, prompt, Bitboard::EMPTY)
+}
+
+/// The number an option names `kind` by: its index into [`CounterKind::ALL`]. A `Small` count
+/// holds one byte, so a later kind is [`Full`] there and the game goes on in `Large`.
+pub(crate) fn kind_number<L: Layout>(kind: CounterKind) -> Result<L::Count, Full> {
+    L::Count::try_from_u64(kind as u64).ok_or_else(Full::here)
+}
+
+/// [`number_among`] for one of `kinds` of counter, each named by its [`kind_number`].
+pub(crate) fn kind_among<L: Layout>(
+    game: &mut Game<'_, L>,
+    resolution: &mut Resolution<'_, L>,
+    player: Seat,
+    kinds: impl IntoIterator<Item = CounterKind>,
+    prompt: Prompt,
+) -> Result<CounterKind, Stop> {
+    debug_assert_eq!(prompt.purpose.shape(), Shape::Mode);
+    let numbers = kinds.into_iter().map(kind_number::<L>);
+    let list = numbers.map(|n| n.map(Opt::Number));
+    let list = list.collect::<Result<Vec<_>, _>>()?;
+    let kind = DecisionKind::Mode;
+    let chosen = option(game, resolution, player, kind, list, prompt, Bitboard::EMPTY)?;
+    let Opt::Number(number) = chosen else {
+        unreachable!("a mode is answered with one of its numbers")
+    };
+    Ok(CounterKind::ALL[vellum_kernel::UnsignedNumber::to_usize(number)])
 }
 
 /// The aim can be the first question a person sees when the mat holds
