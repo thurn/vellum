@@ -6,6 +6,26 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
+- **A finished game's view read stale layers.** The engine loop stopped
+  refreshing the layer results once the game had an outcome, so building the view
+  of a game that ended in combat damage panicked with "rules read while dirty"
+  in debug builds. `over_or_refreshed` now refreshes a finished game too. Guard:
+  the debug assertion on every stale read, which the session fuzz games reach.
+  No type says whether a state's layer results are fresh.
+
+- **Copies of the state with attackers taken out of combat read stale layers**
+  (CR 508.1d). Where a rule has creatures attack together, the requirements are
+  counted on a copy of the state, and neither the rules nor the attack reference
+  check recomputed its layers. Both now do. Guard: a scenario on War's Toll with
+  Orcish Oriflamme. No type says that a copy needs a refresh after it changes.
+
+- **A damage total and a copy's "When you do" trigger read stale layers.**
+  Counting damage can change what a static ability gives, before the damage
+  totals read what the source is. A permanent entering as a copy had its "When
+  you do" trigger enqueued, which reads the effects that add a trigger, before
+  the layers saw the copy. Both now refresh first. Guard: the debug assertion on
+  every stale read. No type says which reads need a refresh before them.
+
 - **Malevolent Noble could not be sacrificed to its own ability as an
   artifact**. "Sacrifice an artifact or another creature" says "another" of the
   creature alone, but the card used `CostPart::sacrifice_another`, which leaves
