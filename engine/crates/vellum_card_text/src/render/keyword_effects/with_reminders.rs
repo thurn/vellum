@@ -106,6 +106,7 @@ impl Ctx {
 
     pub(super) fn blight(&mut self, player: Players, count: Amount) -> String {
         let clause = self.clause(player, ("blight", "blights"), |c| c.amount(count));
+        self.blighted = true;
         let counters = match (player, count) {
             (Players::You, Amount::Fixed(1)) => "a -1/-1 counter".to_owned(),
             (Players::You, Amount::Fixed(n)) => {

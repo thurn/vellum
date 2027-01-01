@@ -85,6 +85,7 @@ impl Ctx {
                 self.put_from_hand.clone().unwrap_or_default()
             }
             Objects::Those if self.bolstered && !self.plural => "the chosen creature".to_owned(),
+            Objects::Those if self.blighted && !self.plural => "the blighted creature".to_owned(),
             Objects::Those => match (self.those_named, self.plural) {
                 (Some(true), _) => "the discarded cards",
                 (Some(false), _) => "the discarded card",
