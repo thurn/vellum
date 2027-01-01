@@ -28,6 +28,7 @@ use super::owed;
 use super::parts;
 
 mod payable;
+pub(super) use payable::float_for_untaps;
 
 /// A chosen permanent-removing part paid after mana: a sacrifice, an exile, a return to hand
 /// (ninjutsu's), craft's materials, or counters taken from among permanents, which a mana ability

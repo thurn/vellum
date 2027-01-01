@@ -327,6 +327,9 @@ pub(super) fn pay_mana<L: Layout>(
         return after_mana(s, t, sink, c);
     }
     let options = plan_options(s, t, sink, &c, cost)?;
+    if options.is_empty() && activation_payment::float_for_untaps(s, t, sink, &c, cost)? {
+        return pay_again(s, t, sink, c);
+    }
     // An offered spell is payable: a question with no option could not be answered.
     assert!(!options.is_empty(), "a spell offered is payable");
     let alone = greedy || options.len() == 1 && !crate::turn::stops::asks_payment(s, c.player);

@@ -16,6 +16,7 @@ use crate::state::{
 };
 use crate::table::{Capability, GameTable};
 
+use super::activation_payment;
 use super::commander;
 use super::costs::{spent_by_entry, total_cost, x_range_start};
 use super::divide;
@@ -516,8 +517,12 @@ pub(super) fn pay_mana<L: Layout>(
                 return super::outlets::pay_mana(s, t, sink, c, cost, payment);
             }
             let mut matched = cost;
-            let plans =
-                mana_payment::plans(s, t, sink, &c, &mut matched, payment == Payment::Greedy)?;
+            let greedy = payment == Payment::Greedy;
+            let mut plans = mana_payment::plans(s, t, sink, &c, &mut matched, greedy)?;
+            if plans.is_empty() && activation_payment::float_for_untaps(s, t, sink, &c, cost)? {
+                matched = cost;
+                plans = mana_payment::plans(s, t, sink, &c, &mut matched, greedy)?;
+            }
             // An offered spell is payable: with no plan it would be cast for nothing, so stop.
             assert!(!plans.is_empty(), "a spell offered is payable");
             if plans.len() > 1 || crate::turn::stops::asks_payment(s, c.player) {
@@ -526,7 +531,7 @@ pub(super) fn pay_mana<L: Layout>(
             }
             if let Some(plan) = plans.get(0) {
                 let paying = super::owed::paying(s, t, &c);
-                let exclude = spent_by_entry(s, t, entry);
+                let exclude = spent_by_entry(s, t, top(s));
                 let spent = mana::pay(s, t, sink, c.player, matched, exclude, plan, paying)?;
                 spent::record(s, t, sink, &c, spent)?;
             }
