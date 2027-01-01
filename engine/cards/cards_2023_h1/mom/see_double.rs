@@ -87,7 +87,6 @@ pub mod scenarios {
             .library(P1, &["Island"; 20])
             .actions(&[
                 Action::pass(P0),
-                Action::pass(P0),
                 Action::cast(P0, "Bottomless Pool // Locker Room"),
                 Action::cast(P0, "See Double"),
                 Action::answer(P0, DecisionKind::Mode, Pick::Number { n: 0 }),

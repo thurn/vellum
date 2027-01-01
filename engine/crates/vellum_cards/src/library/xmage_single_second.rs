@@ -113,7 +113,6 @@ const HEART_PIERCER_MANTICORE: &[Scenario] = &[
     .library(P1, &[names::ISLAND; 20])
     .actions(&[
         Action::pass(P0),
-        Action::pass(P0),
         Action::cast(P0, names::GIANT_GROWTH),
         Action::pass(P0),
         Action::answer(P0, DecisionKind::Attacker, Pick::Done),
@@ -153,7 +152,6 @@ const INSULT_INJURY: &[Scenario] = &[Scenario::new(
 .library(P0, &[names::ISLAND; 20])
 .library(P1, &[names::ISLAND; 20])
 .actions(&[
-    Action::pass(P0),
     Action::pass(P0),
     Action::pass(P0),
     Action::pass(P0),

@@ -80,8 +80,6 @@ pub mod scenarios {
                 Action::pass(P1),
                 Action::pass(P0),
                 Action::pass(P1),
-                Action::pass(P0),
-                Action::pass(P1),
                 Action::choose(P0, DecisionKind::Attacker, Card::HopeOfGhirapur),
                 Action::pass(P0),
                 Action::pass(P1),

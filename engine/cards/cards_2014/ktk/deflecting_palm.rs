@@ -93,7 +93,6 @@ pub mod scenarios {
             Action::pass(P0),
             Action::pass(P0),
             Action::pass(P0),
-            Action::pass(P0),
             Action::pass(P1),
             Action::cast(P0, Card::DeflectingPalm),
             Action::choose(P0, DecisionKind::ChooseObject, Card::GoblinPiker),

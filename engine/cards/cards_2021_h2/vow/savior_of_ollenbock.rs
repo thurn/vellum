@@ -106,7 +106,6 @@ pub mod scenarios {
                 Action::pass(P0),
                 Action::pass(P0),
                 Action::pass(P0),
-                Action::pass(P0),
                 Action::choose(P0, DecisionKind::Attacker, Card::SaviorOfOllenbock),
                 Action::choose(P0, DecisionKind::Attacker, "Silvercoat Lion"),
                 Action::pass(P0),

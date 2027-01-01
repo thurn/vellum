@@ -145,8 +145,6 @@ pub mod scenarios {
                 Action::pass(P0),
                 Action::pass(P1),
                 Action::pass(P0),
-                Action::pass(P1),
-                Action::pass(P0),
                 Action::cast(P1, Card::FeralInvocation),
                 Action::choose(P1, DecisionKind::Target, Card::Memnite),
                 Action::pass(P0),

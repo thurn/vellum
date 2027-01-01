@@ -65,7 +65,6 @@ pub mod scenarios {
             .actions(&[
                 Action::activate(P0, Card::RaulTroubleShooter, 1),
                 Action::pass(P0),
-                Action::pass(P0),
                 Action::Cast {
                     player: P0,
                     card: Card::FireIce,

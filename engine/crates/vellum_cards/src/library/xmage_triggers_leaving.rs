@@ -85,7 +85,6 @@ const KARDUR_DOOMSCOURGE: &[Scenario] = &[
     .library(P1, &[names::ISLAND; 20])
     .actions(&[
         Action::pass(P0),
-        Action::pass(P0),
         Action::cast(P0, names::REGENERATE),
         Action::choose(P0, DecisionKind::Target, names::ELVISH_ARCHERS),
         Action::pass(P0),

@@ -44,7 +44,6 @@ const FRONTLINE_DEVASTATOR: &[Scenario] =
                 Action::pass(P0),
                 Action::pass(P0),
                 Action::pass(P0),
-                Action::pass(P0),
                 Action::choose(P0, DecisionKind::Attacker, names::FRONTLINE_DEVASTATOR),
                 Action::pass(P0),
                 Action::choose(P1, DecisionKind::Blocker, names::RUIN_RAT),

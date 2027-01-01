@@ -46,8 +46,6 @@ pub mod scenarios {
     .actions(&[
         Action::pass(P0),
         Action::pass(P1),
-        Action::pass(P0),
-        Action::pass(P1),
         Action::cast(P0, Card::SunsBounty),
         Action::pass(P1),
         Action::pass(P1),

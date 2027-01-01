@@ -48,7 +48,6 @@ pub mod scenarios {
                 Action::pass(P0),
                 Action::pass(P0),
                 Action::pass(P0),
-                Action::pass(P0),
                 Action::choose(P0, DecisionKind::Attacker, Card::KnightOfDusk),
                 Action::pass(P0),
                 Action::choose(P1, DecisionKind::Blocker, "Silvercoat Lion"),
@@ -101,7 +100,6 @@ pub mod scenarios {
             .battlefield(P1, &["Silvercoat Lion"])
             .library(P1, &[Card::Island; 20])
             .actions(&[
-                Action::pass(P0),
                 Action::pass(P0),
                 Action::pass(P0),
                 Action::pass(P0),

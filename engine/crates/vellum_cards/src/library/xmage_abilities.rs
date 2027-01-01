@@ -33,7 +33,6 @@ const DANITHA_NEW_BENALIAS_LIGHT: &[Scenario] =
             .graveyard(P1, &[names::TRUSTY_MACHETE])
             .actions(&[
                 Action::pass(P0),
-                Action::pass(P0),
                 Action::AdvanceTo {
                     turn: 1,
                     step: TurnStep::PrecombatMain,
@@ -594,7 +593,6 @@ const MACHINATE: &[Scenario] =
             .hand(P0, &[names::MACHINATE])
             .battlefield(P1, &[names::SEAT_OF_THE_SYNOD, names::SEAT_OF_THE_SYNOD])
             .actions(&[
-                Action::pass(P0),
                 Action::pass(P0),
                 Action::cast(P0, names::MACHINATE),
                 Action::pass(P0),

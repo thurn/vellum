@@ -52,7 +52,6 @@ pub mod scenarios {
         Action::pass(P0),
         Action::pass(P0),
         Action::pass(P0),
-        Action::pass(P0),
         Action::answer(P0, DecisionKind::Attacker, Pick::Done),
         Action::pass(P0),
         Action::pass(P0),

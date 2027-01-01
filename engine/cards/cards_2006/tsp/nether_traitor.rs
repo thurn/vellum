@@ -46,7 +46,6 @@ pub mod scenarios {
             .library(P1, &[Card::Island; 20])
             .actions(&[
                 Action::pass(P0),
-                Action::pass(P0),
                 Action::activate(P0, Card::GoblinBombardment, 0),
                 Action::answer(P0, DecisionKind::Target, Pick::Player { player: P1 }),
                 Action::answer(P0, DecisionKind::YesNo, Pick::Yes),

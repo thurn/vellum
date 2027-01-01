@@ -40,7 +40,6 @@ pub mod scenarios {
                     Action::activate(P0, Card::MatopiGolem, 0),
                     Action::pass(P0),
                     Action::pass(P0),
-                    Action::pass(P0),
                     Action::cast(P0, Card::DoomBlade),
                     Action::AdvanceTo {
                         turn: 1,

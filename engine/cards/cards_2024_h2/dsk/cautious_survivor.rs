@@ -51,7 +51,6 @@ pub mod scenarios {
         Action::pass(P0),
         Action::pass(P0),
         Action::pass(P0),
-        Action::pass(P0),
         Action::choose(P0, DecisionKind::Attacker, Card::CautiousSurvivor),
         Action::pass(P0),
         Action::pass(P0),

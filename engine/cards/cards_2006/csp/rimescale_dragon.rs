@@ -57,8 +57,6 @@ pub mod scenarios {
     .actions(&[
         Action::pass(P0),
         Action::pass(P1),
-        Action::pass(P0),
-        Action::pass(P1),
         Action::activate(P0, Card::RimescaleDragon, 0),
         Action::choose(P0, DecisionKind::Target, Card::Ornithopter),
         Action::pass(P1),

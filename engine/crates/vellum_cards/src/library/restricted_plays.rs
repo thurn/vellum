@@ -157,6 +157,7 @@ const ONE_OF_THEM: &[Scenario] = &[
             ME.casts(NOTE),
             Resolve,
             ME.casts(THOPTER),
+            ME.chooses(DecisionKind::ChooseObject, RAUL),
             Resolve,
             ME.plays(FOREST),
             ME.controls(FOREST, 1),

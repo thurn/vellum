@@ -102,7 +102,6 @@ pub mod scenarios {
             .library(P1, &["Swamp", "Swamp", "Swamp", "Blood Tithe", "Island"])
             .actions(&[
                 Action::pass(P0),
-                Action::pass(P0),
                 Action::activate(P0, "Chaos Wand", 0),
                 Action::answer(
                     P0,

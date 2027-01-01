@@ -141,7 +141,6 @@ pub mod scenarios {
                 Action::pass(P0),
                 Action::pass(P0),
                 Action::pass(P0),
-                Action::pass(P0),
                 Action::pass(P1),
                 Action::activate(P0, Card::CircleOfProtectionRed, 0),
                 Action::pass(P1),

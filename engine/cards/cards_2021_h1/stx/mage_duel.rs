@@ -77,7 +77,6 @@ pub mod scenarios {
             .library(P1, &[Card::Island; 20])
             .actions(&[
                 Action::pass(P0),
-                Action::pass(P0),
                 Action::cast(P0, Card::BlossomingCalm),
                 Action::cast(P0, Card::MageDuel),
                 Action::answer(P0, DecisionKind::Attacker, Pick::Done),

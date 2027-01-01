@@ -55,7 +55,6 @@ pub mod scenarios {
     .library(P1, &[Card::Island; 20])
     .actions(&[
         Action::pass(P1),
-        Action::pass(P1),
         Action::activate(P0, Card::VraskaTheUnseen, 0),
         Action::pass(P1),
         Action::pass(P1),

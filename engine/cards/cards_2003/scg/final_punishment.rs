@@ -75,7 +75,6 @@ pub mod scenarios {
             .library(P1, &[Card::Island; 20])
             .actions(&[
                 Action::pass(P0),
-                Action::pass(P0),
                 Action::cast(P0, Card::Shock),
                 Action::answer(P0, DecisionKind::Target, Pick::Player { player: P1 }),
                 Action::pass(P0),

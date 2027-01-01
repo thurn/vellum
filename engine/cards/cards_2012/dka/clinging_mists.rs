@@ -86,7 +86,6 @@ pub mod scenarios {
             Action::pass(P0),
             Action::pass(P0),
             Action::pass(P0),
-            Action::pass(P0),
             Action::choose(P0, DecisionKind::Attacker, Card::AbbeyGriffin),
             Action::pass(P0),
             Action::cast(P0, Card::ClingingMists),
@@ -124,8 +123,6 @@ pub mod scenarios {
             .hand(P1, &[Card::LightningBolt])
             .library(P1, &[Card::Island; 20])
             .actions(&[
-                Action::pass(P0),
-                Action::pass(P1),
                 Action::pass(P0),
                 Action::pass(P1),
                 Action::pass(P0),

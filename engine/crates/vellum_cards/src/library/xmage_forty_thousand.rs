@@ -24,7 +24,6 @@ const LUCIUS_THE_ETERNAL: &[Scenario] =
             .battlefield(P1, &[names::GRIZZLY_BEARS])
             .actions(&[
                 Action::pass(P0),
-                Action::pass(P0),
                 Action::AdvanceTo {
                     turn: 1,
                     step: TurnStep::PrecombatMain,

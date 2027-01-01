@@ -93,7 +93,6 @@ pub mod scenarios {
         Action::pass(P1),
         Action::pass(P1),
         Action::pass(P1),
-        Action::pass(P1),
         Action::cast(P1, Card::KeranosGodOfStorms),
         Action::pass(P1),
         Action::pass(P1),

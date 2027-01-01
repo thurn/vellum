@@ -75,7 +75,6 @@ pub mod scenarios {
     .library(P1, &[Card::Island; 20])
     .actions(&[
         Action::pass(P1),
-        Action::pass(P1),
         Action::cast(P0, Card::NimDeathmantle),
         Action::pass(P1),
         Action::pass(P0),

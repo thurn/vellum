@@ -70,7 +70,6 @@ pub mod scenarios {
                 )
                 .actions(&[
                     Action::pass(P1),
-                    Action::pass(P1),
                     Action::pass(P0),
                     Action::pass(P1),
                     Action::pass(P1),

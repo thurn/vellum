@@ -51,7 +51,6 @@ pub mod scenarios {
                 )
                 .actions(&[
                     Action::pass(P1),
-                    Action::pass(P1),
                     Action::pass(P0),
                     Action::cast(P1, "Haunting Hymn"),
                     Action::answer(P1, DecisionKind::Target, Pick::Player { player: P0 }),

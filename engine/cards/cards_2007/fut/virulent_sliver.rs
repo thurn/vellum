@@ -53,7 +53,6 @@ pub mod scenarios {
         Action::pass(P1),
         Action::pass(P1),
         Action::pass(P1),
-        Action::pass(P1),
         Action::answer(P0, DecisionKind::Attacker, Pick::Done),
         Action::pass(P1),
         Action::pass(P1),
@@ -89,7 +88,6 @@ pub mod scenarios {
     .hand(P1, &[Card::Hydrosurge])
     .library(P1, &[Card::Island; 20])
     .actions(&[
-        Action::pass(P1),
         Action::pass(P1),
         Action::pass(P1),
         Action::pass(P1),

@@ -55,7 +55,6 @@ pub mod scenarios {
                 Action::pass(P1),
                 Action::pass(P1),
                 Action::pass(P1),
-                Action::pass(P1),
                 Action::choose(P0, DecisionKind::Attacker, "Fortress Crab"),
                 Action::pass(P0),
                 Action::pass(P1),
@@ -89,7 +88,6 @@ pub mod scenarios {
             .battlefield(P1, &[Card::Gomazoa, Card::BloodBairn])
             .library(P1, &[Card::Island; 20])
             .actions(&[
-                Action::pass(P1),
                 Action::pass(P1),
                 Action::pass(P1),
                 Action::pass(P1),

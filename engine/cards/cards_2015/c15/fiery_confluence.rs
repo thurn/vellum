@@ -86,7 +86,6 @@ pub mod scenarios {
         Action::pass(P0),
         Action::pass(P0),
         Action::pass(P0),
-        Action::pass(P0),
         Action::cast(P1, "Fiery Confluence"),
         Action::answer(P1, DecisionKind::Mode, Pick::Number { n: 1 }),
         Action::answer(P1, DecisionKind::Mode, Pick::Number { n: 1 }),

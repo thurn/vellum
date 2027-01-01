@@ -41,7 +41,6 @@ Scenario::new("testsacrificecostandlki")
     .library(P1, &["Island"; 20])
     .actions(&[
         Action::pass(P0),
-        Action::pass(P0),
         Action::cast(P0, "Momentous Fall"),
         Action::pass(P0),
         Action::AdvanceTo { turn: 1, step: TurnStep::BeginningOfCombat },
@@ -61,7 +60,6 @@ Scenario::new("testsacrificecostforprogreen")
     .library(P0, &["Island"; 20])
     .library(P1, &["Island"; 20])
     .actions(&[
-        Action::pass(P0),
         Action::pass(P0),
         Action::cast(P0, "Momentous Fall"),
         Action::pass(P0),

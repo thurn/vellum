@@ -45,7 +45,6 @@ pub mod scenarios {
             .library(P1, &["Island"; 20])
             .actions(&[
                 Action::pass(P0),
-                Action::pass(P0),
                 Action::cast(P0, "Glint Hawk"),
                 Action::pass(P0),
                 Action::pass(P0),

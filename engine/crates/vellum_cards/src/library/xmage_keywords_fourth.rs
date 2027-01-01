@@ -137,7 +137,6 @@ const AVALANCHE_RIDERS: &[Scenario] =
             )
             .actions(&[
                 Action::pass(P0),
-                Action::pass(P0),
                 Action::cast(P0, names::AVALANCHE_RIDERS),
                 Action::pass(P0),
                 Action::choose(P0, DecisionKind::Target, names::FOREST),

@@ -45,7 +45,6 @@ pub mod scenarios {
                 )
                 .actions(&[
                     Action::pass(P1),
-                    Action::pass(P1),
                     Action::cast(P0, "Kang Dynasty"),
                     Action::pass(P1),
                     Action::answer(P0, DecisionKind::TargetCount, Pick::Number { n: 1 }),

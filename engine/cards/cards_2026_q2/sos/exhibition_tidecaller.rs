@@ -155,7 +155,6 @@ pub mod scenarios {
             )
             .actions(&[
                 Action::pass(P0),
-                Action::pass(P0),
                 Action::AdvanceTo {
                     turn: 1,
                     step: TurnStep::PrecombatMain,

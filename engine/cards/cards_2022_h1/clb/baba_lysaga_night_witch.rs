@@ -140,7 +140,6 @@ pub mod scenarios {
                 Action::activate(P0, Card::MishrasFactory, 1),
                 Action::pass(P0),
                 Action::pass(P0),
-                Action::pass(P0),
                 Action::AdvanceTo {
                     turn: 1,
                     step: TurnStep::PrecombatMain,

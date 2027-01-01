@@ -92,7 +92,6 @@ pub mod scenarios {
                 Action::pass(P0),
                 Action::pass(P0),
                 Action::pass(P0),
-                Action::pass(P0),
                 Action::cast(P1, "Agonizing Syphon"),
                 Action::answer(P1, DecisionKind::Target, Pick::Player { player: P0 }),
                 Action::cast(P0, "Shadowbane"),

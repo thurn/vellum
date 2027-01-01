@@ -169,7 +169,6 @@ const BLADEBRAND: &[Scenario] =
             .battlefield(P1, &[names::COLOSSAPEDE])
             .actions(&[
                 Action::pass(P0),
-                Action::pass(P0),
                 Action::cast(P0, names::BLADEBRAND),
                 Action::choose(P0, DecisionKind::Target, names::COLOSSAL_DREADMAW),
                 Action::pass(P0),
@@ -197,7 +196,6 @@ const KINDLED_FURY: &[Scenario] =
             .battlefield(P1, &[names::GRIZZLY_BEARS, names::MOUNTAIN])
             .hand(P1, &[names::KINDLED_FURY])
             .actions(&[
-                Action::pass(P1),
                 Action::pass(P1),
                 Action::pass(P1),
                 Action::pass(P1),
@@ -340,7 +338,6 @@ const DOUBLE_CLEAVE: &[Scenario] =
                 Action::pass(P0),
                 Action::pass(P0),
                 Action::pass(P0),
-                Action::pass(P0),
                 Action::choose(P0, DecisionKind::Attacker, names::WHITE_KNIGHT),
                 Action::pass(P0),
                 Action::pass(P0),
@@ -415,7 +412,6 @@ const SPELLEATER_WOLVERINE: &[Scenario] =
                 &[names::LIGHTNING_BOLT, names::DIVINATION, names::PREY_UPON],
             )
             .actions(&[
-                Action::pass(P0),
                 Action::pass(P0),
                 Action::pass(P0),
                 Action::AdvanceTo {
@@ -511,7 +507,6 @@ const DAZZLING_REFLECTION: &[Scenario] =
                 Action::pass(P0),
                 Action::pass(P0),
                 Action::pass(P0),
-                Action::pass(P0),
                 Action::choose(P0, DecisionKind::Attacker, names::WHITE_KNIGHT),
                 Action::choose(P0, DecisionKind::Attacker, names::WARPATH_GHOUL),
                 Action::pass(P0),
@@ -550,7 +545,6 @@ const ROGRAKH_SON_OF_ROHGAHH: &[Scenario] =
             .battlefield(P0, &[names::ROGRAKH_SON_OF_ROHGAHH, names::FOREST])
             .hand(P0, &[names::BATTLEGROWTH])
             .actions(&[
-                Action::pass(P0),
                 Action::pass(P0),
                 Action::pass(P0),
                 Action::pass(P0),

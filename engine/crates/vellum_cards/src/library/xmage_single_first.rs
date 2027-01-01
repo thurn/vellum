@@ -366,7 +366,6 @@ const GONTIS_MACHINATIONS: &[Scenario] =
             .library(P1, &[names::ISLAND; 20])
             .actions(&[
                 Action::pass(P0),
-                Action::pass(P0),
                 Action::cast(P0, names::LIGHTNING_BOLT),
                 Action::answer(P0, DecisionKind::Target, Pick::Player { player: P1 }),
                 Action::cast(P0, names::LIGHTNING_BOLT),
@@ -416,7 +415,6 @@ const HOPE_OF_GHIRAPUR: &[Scenario] = &[
     .hand(P1, &[names::SHOCK])
     .library(P1, &[names::ISLAND; 20])
     .actions(&[
-        Action::pass(P1),
         Action::pass(P1),
         Action::pass(P1),
         Action::pass(P1),

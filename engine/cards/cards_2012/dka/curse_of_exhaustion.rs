@@ -72,7 +72,6 @@ pub mod scenarios {
             .library(P1, &["Island"; 20])
             .actions(&[
                 Action::pass(P0),
-                Action::pass(P0),
                 Action::cast(P0, "Curse of Exhaustion"),
                 Action::answer(P0, DecisionKind::Target, Pick::Player { player: P1 }),
                 Action::pass(P0),

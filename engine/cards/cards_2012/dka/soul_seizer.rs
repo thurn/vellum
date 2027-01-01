@@ -65,7 +65,6 @@ pub mod scenarios {
                     Action::pass(P1),
                     Action::pass(P1),
                     Action::pass(P1),
-                    Action::pass(P1),
                     Action::choose(P0, DecisionKind::Attacker, Card::SoulSeizer),
                     Action::pass(P1),
                     Action::pass(P1),

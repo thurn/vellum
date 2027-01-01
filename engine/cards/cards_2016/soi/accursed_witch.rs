@@ -169,7 +169,6 @@ pub mod scenarios {
             .library(P1, &["Island"; 20])
             .actions(&[
                 Action::pass(P0),
-                Action::pass(P0),
                 Action::AdvanceTo {
                     turn: 1,
                     step: TurnStep::PrecombatMain,

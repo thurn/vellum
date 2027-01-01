@@ -91,7 +91,6 @@ const BATTLE_MAMMOTH: &[Scenario] = &[
         .library(P1, &[names::ISLAND; 20])
         .actions(&[
             Action::pass(P1),
-            Action::pass(P1),
             Action::cast(P1, names::COMMON_BOND),
             Action::choose(P1, DecisionKind::Target, names::RUNECLAW_BEAR),
             Action::choose(P1, DecisionKind::Target, names::RUNECLAW_BEAR),
@@ -144,7 +143,6 @@ const BATTLE_MAMMOTH: &[Scenario] = &[
         .library(P1, &[names::ISLAND; 20])
         .actions(&[
             Action::pass(P1),
-            Action::pass(P1),
             Action::activate(P1, names::SHAPERS_OF_NATURE, 0),
             Action::choose(P1, DecisionKind::Target, names::RUNECLAW_BEAR),
             Action::activate(P1, names::SHAPERS_OF_NATURE, 0),
@@ -191,7 +189,6 @@ const ANGELIC_CUB: &[Scenario] = &[Scenario::new(
 .library(P0, &[names::ISLAND; 20])
 .library(P1, &[names::ISLAND; 20])
 .actions(&[
-    Action::pass(P0),
     Action::pass(P0),
     Action::cast(P0, names::COMMON_BOND),
     Action::AdvanceTo {
@@ -426,7 +423,6 @@ const BLOOD_CRYPT: &[Scenario] =
                 Action::pass(P1),
                 Action::pass(P1),
                 Action::pass(P1),
-                Action::pass(P1),
                 Action::answer(P0, DecisionKind::Attacker, Pick::Done),
                 Action::pass(P1),
                 Action::pass(P1),
@@ -622,7 +618,6 @@ const FAITHLESS_LOOTING: &[Scenario] =
             .library(P0, &[names::ISLAND; 20])
             .library(P1, &[names::ISLAND; 20])
             .actions(&[
-                Action::pass(P0),
                 Action::pass(P0),
                 Action::cast(P0, names::REACH_THROUGH_MISTS),
                 Action::pass(P0),

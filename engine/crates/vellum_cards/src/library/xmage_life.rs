@@ -120,7 +120,6 @@ const NECROMANCY: &[Scenario] = &[
         .graveyard(P0, &[names::CRAW_WURM])
         .actions(&[
             Action::pass(P0),
-            Action::pass(P0),
             Action::cast(P0, names::NECROMANCY),
             Action::pass(P0),
             Action::pass(P0),
@@ -181,7 +180,6 @@ const NECROMANCY: &[Scenario] = &[
         .hand(P0, &[names::NECROMANCY])
         .graveyard(P0, &[names::CRAW_WURM, names::SILVERCOAT_LION])
         .actions(&[
-            Action::pass(P0),
             Action::pass(P0),
             Action::cast(P0, names::NECROMANCY),
             Action::choose(P0, DecisionKind::Target, names::CRAW_WURM),
@@ -524,7 +522,6 @@ const SEARING_BLOOD: &[Scenario] =
             .battlefield(P1, &[names::SILVERCOAT_LION])
             .actions(&[
                 Action::pass(P0),
-                Action::pass(P0),
                 Action::cast(P0, names::SEARING_BLOOD),
                 Action::choose(P0, DecisionKind::Target, names::SILVERCOAT_LION),
                 Action::AdvanceTo {
@@ -573,8 +570,6 @@ const DEFLECTING_PALM: &[Scenario] =
             .battlefield(P1, &[names::MOUNTAIN])
             .hand(P1, &[names::LIGHTNING_BOLT])
             .actions(&[
-                Action::pass(P0),
-                Action::pass(P1),
                 Action::pass(P0),
                 Action::pass(P1),
                 Action::pass(P0),

@@ -91,8 +91,6 @@ pub mod scenarios {
             .actions(&[
                 Action::pass(P0),
                 Action::pass(P1),
-                Action::pass(P0),
-                Action::pass(P1),
                 Action::activate(P0, "Grinning Totem", 0),
                 Action::pass(P1),
                 Action::pass(P0),

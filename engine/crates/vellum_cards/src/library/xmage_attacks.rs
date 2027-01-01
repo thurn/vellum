@@ -61,7 +61,6 @@ const KIORA_THE_CRASHING_WAVE: &[Scenario] = &[
         .hand(P1, &[names::DESPARK])
         .actions(&[
             Action::pass(P1),
-            Action::pass(P1),
             Action::pass(P0),
             Action::pass(P1),
             Action::pass(P1),
@@ -386,7 +385,6 @@ const AGATE_BLADE_ASSASSIN: &[Scenario] =
             .battlefield(P0, &[names::AGATE_BLADE_ASSASSIN, names::PLAINS])
             .hand(P0, &[names::SWORDS_TO_PLOWSHARES])
             .actions(&[
-                Action::pass(P0),
                 Action::pass(P0),
                 Action::pass(P0),
                 Action::pass(P0),

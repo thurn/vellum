@@ -52,7 +52,6 @@ pub mod scenarios {
                 )
                 .actions(&[
                     Action::pass(P0),
-                    Action::pass(P0),
                     Action::cast(P0, "Rest for the Weary"),
                     Action::answer(P0, DecisionKind::Target, Pick::Player { player: P0 }),
                     Action::answer(P1, DecisionKind::Target, Pick::Player { player: P1 }),

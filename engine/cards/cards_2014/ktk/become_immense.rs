@@ -61,7 +61,6 @@ pub mod scenarios {
             )
             .actions(&[
                 Action::pass(P0),
-                Action::pass(P0),
                 Action::activate(P0, "Inkmoth Nexus", 1),
                 Action::pass(P0),
                 Action::pass(P0),

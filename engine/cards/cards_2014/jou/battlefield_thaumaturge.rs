@@ -91,7 +91,6 @@ pub mod scenarios {
                 Action::pass(P0),
                 Action::pass(P0),
                 Action::pass(P0),
-                Action::pass(P0),
                 Action::answer(P0, DecisionKind::Attacker, Pick::Done),
                 Action::pass(P0),
                 Action::pass(P0),
@@ -178,7 +177,6 @@ pub mod scenarios {
             .battlefield(P1, &["Battlewise Hoplite"])
             .library(P1, &["Island"; 20])
             .actions(&[
-                Action::pass(P0),
                 Action::pass(P0),
                 Action::pass(P0),
                 Action::pass(P0),

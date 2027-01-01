@@ -37,7 +37,6 @@ pub mod scenarios {
             .library(P1, &[Card::Island; 20])
             .actions(&[
                 Action::pass(P0),
-                Action::pass(P0),
                 Action::cast(P0, Card::FracturingGust),
                 Action::AdvanceTo {
                     turn: 1,
@@ -84,7 +83,6 @@ pub mod scenarios {
             .library(P1, &[Card::Island; 20])
             .actions(&[
                 Action::pass(P0),
-                Action::pass(P0),
                 Action::cast(P0, Card::FracturingGust),
                 Action::AdvanceTo {
                     turn: 1,
@@ -122,7 +120,6 @@ pub mod scenarios {
             .library(P1, &[Card::Island; 20])
             .actions(&[
                 Action::pass(P0),
-                Action::pass(P0),
                 Action::cast(P0, Card::FracturingGust),
                 Action::AdvanceTo {
                     turn: 1,
@@ -158,7 +155,6 @@ pub mod scenarios {
             .battlefield(P1, &[Card::Ornithopter, Card::RestInPeace])
             .library(P1, &[Card::Island; 20])
             .actions(&[
-                Action::pass(P0),
                 Action::pass(P0),
                 Action::cast(P0, Card::FracturingGust),
                 Action::AdvanceTo {

@@ -61,7 +61,6 @@ pub mod scenarios {
                     Action::pass(P0),
                     Action::pass(P0),
                     Action::pass(P0),
-                    Action::pass(P0),
                     Action::pass(P1),
                     Action::pass(P0),
                     Action::pass(P0),

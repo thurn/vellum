@@ -90,7 +90,6 @@ pub mod scenarios {
             .library(P1, &[Card::Island; 20])
             .actions(&[
                 Action::pass(P0),
-                Action::pass(P0),
                 Action::cast(P0, Card::EssenceFlux),
                 Action::choose(P0, DecisionKind::Target, Card::Memnite),
                 Action::pass(P0),

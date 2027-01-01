@@ -112,7 +112,6 @@ Scenario::new("test-findmovedpermanentbycard")
     .library(P1, &["Island"; 20])
     .actions(&[
         Action::pass(P0),
-        Action::pass(P0),
         Action::AdvanceTo { turn: 1, step: TurnStep::PrecombatMain },
         Action::activate(P0, "Sneak Attack", 0),
         Action::AdvanceTo { turn: 1, step: TurnStep::PrecombatMain },
