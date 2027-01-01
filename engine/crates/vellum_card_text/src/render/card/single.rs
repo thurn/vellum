@@ -100,7 +100,12 @@ pub fn render_activation_part(
     ability: &Ability,
     part: crate::CostPart,
 ) -> Option<String> {
-    let mut ctx = if def.face(face).grants.contains(ability) {
+    let granted = def
+        .face(face)
+        .grants
+        .iter()
+        .any(|g| std::ptr::eq(g, ability));
+    let mut ctx = if granted {
         // "This permanent" is whatever has the granted ability, not the granting card.
         let mut ctx = Ctx::bare(ability.kind());
         def.face_name(face).clone_into(&mut ctx.name);
