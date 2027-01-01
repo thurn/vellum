@@ -325,7 +325,9 @@ impl<'a, L: Layout> XTargets<'a, L> {
         };
         let itself = itself.announcing(x);
         if (t.can(Capability::DynamicCastLimit)
-            && rule_change::prohibits_cast_at_x(s, t, player, face, x, probe))
+            && itself.spell.is_some_and(|slot| {
+                rule_change::prohibits_cast_at_x(s, t, player, (slot, face), x, probe)
+            }))
             || !within_x_max(s, t, player, itself.spell, face, cast_costs, x)?
             || !match modes {
                 Some((modal, picks)) => (modal.chosen(picks))

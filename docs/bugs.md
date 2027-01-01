@@ -27,6 +27,16 @@ was not found and fixed in the same session. Newest first.
   the tests of "Test Crater" in `counters_for_mana/chosen_color_instead.rs`; no
   type stops a second path that adds mana from skipping the changes.
 
+- **A ban on casting a color ignored Painter's Servant.** With Painter's Servant
+  having chosen blue, every card is blue, yet Iona naming blue, Mana Maze after a
+  blue spell and Llawan still let the caster begin a card printed red or
+  colorless. `prohibits_cast_valued` in `vellum_rules`' `cast_limit.rs` read the
+  face being cast and never the card's slot, so no effect reaching other zones
+  could apply. It now judges the spell by `Spelled::proposed`: the face, then
+  those effects. Guard: scenarios in `recolored_bans.rs`. No type stops a new
+  check from reading `Face` alone, because a face is what every filter takes and
+  what the effects add is an optional argument.
+
 - **Folk Hero never drew a card.** Gut, True Soul Zealot, a Goblin, showed the
   ability that Folk Hero gives a commander ("Whenever you cast a spell that
   shares a creature type with this creature, draw a card"), but casting Goblin
@@ -16036,13 +16046,13 @@ was not found and fixed in the same session. Newest first.
   is paid for. Guard:
   `mana_for_spells_you_dont_own_does_not_offer_a_card_from_the_shared_graveyard`
   in `vellum_cards`.
+
 - A creature that entered with tribute counters was treated as if its controller
   had put them there, so Sigardian Paladin had trample and lifelink after an
   opponent paid tribute, and Iridescent Hornbeetle counted the counters. The
   counters are now raised as the chosen opponent's. Guard: the tribute scenarios
   of those two cards; no type stops another entering counter that names its
   putter from being raised without one.
-
 - "That many" counters counted a stack of tokens once. With two new Soldiers in
   one token stack, Guinan, Ancient Advisor put a +1/+1 counter on each but drew
   no card, and removing counters from a stack reported one token's counters.

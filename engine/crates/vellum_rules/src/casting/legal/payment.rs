@@ -708,7 +708,7 @@ pub(super) fn higher_x_is_payable<L: Layout, const TARGETS: bool>(
     s: &State<L>,
     t: &GameTable,
     now: &Situation<L, TARGETS>,
-    face: &Face,
+    (slot, face): (L::Slot, &Face),
     least: u8,
     can_pay: impl Fn(u64) -> bool,
 ) -> bool {
@@ -735,7 +735,8 @@ pub(super) fn higher_x_is_payable<L: Layout, const TARGETS: bool>(
             last
         };
         (u64::from(least) + 1..=end).any(|x| {
-            if (limited && rule_change::prohibits_cast_at_x(s, t, now.player, face, x, &now.probe))
+            if (limited
+                && rule_change::prohibits_cast_at_x(s, t, now.player, (slot, face), x, &now.probe))
                 || !can_pay(x)
             {
                 return false;

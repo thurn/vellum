@@ -210,7 +210,7 @@ pub(crate) fn prohibits_cast<L: Layout>(
         } else {
             face
         };
-        cast_limit::prohibits_cast_valued(s, t, player, face, valued, min_x(), probe)
+        cast_limit::prohibits_cast_valued(s, t, player, (slot, face), valued, min_x(), probe)
     }) || (!named.is_empty()
         && named::casts_a_prohibited_name(s, t, named, player, (slot, spell())))
         || prohibits_cast_from_zone(s, t, player, slot, face)

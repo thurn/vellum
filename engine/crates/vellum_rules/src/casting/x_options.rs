@@ -315,7 +315,15 @@ pub(super) fn x_options_with<L: Layout>(
         && let StackItem::Spell { card, face, .. } = entry.item
     {
         let face = t.def(card).face(face);
-        return beside_protection(x_options_under_rules(s, t, c, face, least, can_pay)?);
+        let slot = (entry.object().expect("a spell being cast is on the stack")).slot;
+        return beside_protection(x_options_under_rules(
+            s,
+            t,
+            c,
+            (slot, face),
+            least,
+            can_pay,
+        )?);
     }
     if crate::mana::plays_from_lands(s, t, c.player) {
         let tried = least + crate::mana::X_TRIED;
@@ -526,7 +534,7 @@ fn x_options_under_rules<L: Layout>(
     s: &State<L>,
     t: &GameTable,
     c: &Casting<L>,
-    face: &Face,
+    (slot, face): (L::Slot, &Face),
     least: u64,
     can_pay: impl Fn(u64) -> Result<bool, Full>,
 ) -> Result<L::Queue<Opt<L>, OPTIONS>, Full> {
@@ -552,7 +560,7 @@ fn x_options_under_rules<L: Layout>(
         // for the one below it.
         if dynamic_limit
             && let Some(x) = barred.allowed_up_to(x, least)
-            && rule_change::prohibits_cast_at_x(s, t, c.player, face, x, &cast_probe)
+            && rule_change::prohibits_cast_at_x(s, t, c.player, (slot, face), x, &cast_probe)
         {
             return Ok(false);
         }

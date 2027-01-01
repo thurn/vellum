@@ -34,17 +34,19 @@ const IONA_SCENARIOS: &[Scenario] = &[
                 PLAINS,
             ],
         )
-        .hand(P0, &[IONA, PAINTER])
+        .hand(P0, &[IONA, PAINTER, ORNITHOPTER])
         .battlefield(P1, &[MOUNTAIN])
         .hand(P1, &[BOLT])
         .actions(&[
             ME.casts(IONA),
             Resolve,
             ME.chooses_color(Colors::BLUE),
-            castable(THEM, Zone::Hand, BOLT, true),
             ME.casts(PAINTER),
             Resolve,
             ME.chooses_color(Colors::BLUE),
+            // Iona's controller may still cast a blue card.
+            castable(ME, Zone::Hand, ORNITHOPTER, true),
+            ME.passes(),
             castable(THEM, Zone::Hand, BOLT, false),
         ]),
     Scenario::new("Iona lets through a card that Mycosynth Lattice makes colorless")
@@ -62,6 +64,7 @@ const IONA_SCENARIOS: &[Scenario] = &[
             ME.casts(IONA),
             Resolve,
             ME.chooses_color(Colors::RED),
+            ME.passes(),
             castable(THEM, Zone::Hand, BOLT, true),
         ]),
 ];
@@ -84,7 +87,7 @@ const LLAWAN_SCENARIOS: &[Scenario] = &[Scenario::new(
 const MAZE_SCENARIOS: &[Scenario] = &[Scenario::new(
     "Mana Maze stops a card that Painter's Servant gives the last spell's color",
 )
-.interaction(&[PAINTER, BOLT, ORNITHOPTER])
+.interaction(&[PAINTER, BOLT])
 .battlefield(P0, &[MAZE, MOUNTAIN, MOUNTAIN, MOUNTAIN])
 .hand(P0, &[PAINTER, BOLT, ORNITHOPTER])
 .actions(&[

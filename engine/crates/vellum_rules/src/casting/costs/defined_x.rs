@@ -74,7 +74,7 @@ pub(in crate::casting) fn least<L: Layout>(
     let probe = CastProbe::new();
     let allowed = |&&x: &&u64| {
         !t.can(Capability::DynamicCastLimit)
-            || !rule_change::prohibits_cast_at_x(s, t, player, face, x, &probe)
+            || !rule_change::prohibits_cast_at_x(s, t, player, (slot, face), x, &probe)
     };
     let found = values.iter().find(allowed).or(values.first());
     found.map_or(least, |&x| u8::try_from(x).unwrap_or(u8::MAX))
@@ -135,7 +135,7 @@ pub(in crate::casting) fn options<L: Layout>(
             continue;
         }
         let prohibited = t.can(Capability::DynamicCastLimit)
-            && rule_change::prohibits_cast_at_x(s, t, player, face, x, &probe);
+            && rule_change::prohibits_cast_at_x(s, t, player, (slot, face), x, &probe);
         if !prohibited && legal(x)? {
             out.push(Opt::Number(
                 L::Count::try_from_u64(x).ok_or_else(Full::here)?,
