@@ -7,8 +7,8 @@
 //! [CR 701.20d]: https://yawgatog.com/resources/magic-rules/#R70120d
 
 use vellum_card::effect::build::{
-    choose_from_looked, creature, dig_looking, if_else, if_you_do, look_at, may, reveal_until,
-    sacrifice_chosen, sequence, top_of_library, you,
+    choose_from_looked, creature, destroy, dig_looking, if_else, if_you_do, look_at, may,
+    permanents, reveal_until, sacrifice_chosen, sequence, top_of_library, you,
 };
 use vellum_card::prelude::{
     Ability, Amount, CardDef, Choose, Comparison, Cost, CostAction, CostPart, Effect, Face, Filter,
@@ -300,4 +300,49 @@ fn revealing_until_a_card_within_the_sources_power_passes_the_dearer_ones() {
         !g.s.knows(them, below),
         "the reveal stops at the cheap card"
     );
+}
+
+/// "Destroy each creature with power less than this creature's power." It names the creatures
+/// without targeting them.
+static CULL_WEAKER: Effect = destroy(permanents(Filter::All(&[
+    Filter::Types(Types::CREATURE),
+    Filter::stat(Stat::Power, Comparison::LessThan, StatValue::SourcePower),
+])));
+
+#[test]
+fn creatures_named_without_targets_are_compared_with_the_sources_power() {
+    static CULLER: CardDef = card(
+        "Test Looked Culler",
+        &[Face::EMPTY
+            .types(Types::CREATURE)
+            .power_toughness(3, 3)
+            .abilities(&[Ability::activated(Cost::NONE).effect(&CULL_WEAKER)])],
+    );
+    static SMALL: CardDef = card(
+        "Test Looked Small Bear",
+        &[Face::EMPTY.types(Types::CREATURE).power_toughness(2, 2)],
+    );
+    static EQUAL: CardDef = card(
+        "Test Looked Equal Bear",
+        &[Face::EMPTY.types(Types::CREATURE).power_toughness(3, 3)],
+    );
+    static CULLING: CardTable = CardTable::new(&[&LAND, &CULLER, &SMALL, &EQUAL]);
+    const CULLING_DECK: &Decklist = &[
+        (20, "Test Land"),
+        (2, "Test Looked Culler"),
+        (2, "Test Looked Small Bear"),
+        (2, "Test Looked Equal Bear"),
+    ];
+    let mut g = Game::with(&CULLING, CULLING_DECK, Profile::EXACT);
+    let me = g.me;
+    let culler = g.give(me, CULLER.name, Zone::Battlefield);
+    let small = g.give(me, SMALL.name, Zone::Battlefield);
+    let equal = g.give(me, EQUAL.name, Zone::Battlefield);
+    g.pick(Opt::Activate {
+        slot: culler,
+        ability: vellum_card::ObjectAbility::Own(vellum_card::AbilityIx::new(0)),
+    });
+    g.pass_both();
+    assert_eq!(g.s.object(small).zone(), Zone::Graveyard);
+    assert_eq!(g.s.object(equal).zone(), Zone::Battlefield);
 }
