@@ -73,7 +73,7 @@ fn ability(triggered: bool) -> StackItem {
         title: None,
         controller: Side::YOU,
         targets: Vec::new(),
-        x: 0,
+        x: Some(0),
         count: 1,
     }
 }
@@ -123,7 +123,7 @@ fn escape_case_requires_a_graveyard_cast_with_escape_paid() {
     *item = Some(StackItem::Spell {
         slot: ObjectId(1),
         targets: vec![],
-        x: 0,
+        x: Some(0),
         paid: vec![PaidCost::Escape],
         taps_to_pay: None,
         count: 1,
@@ -330,7 +330,7 @@ fn a_waterbent_spell_leaves_a_wave_as_it_resolves() {
             item: StackItem::Spell {
                 slot: ObjectId(1),
                 targets: Vec::new(),
-                x: 0,
+                x: Some(0),
                 paid: Vec::new(),
                 taps_to_pay,
                 count: 1,
@@ -656,7 +656,7 @@ fn spell_copy_pulses_original_spell_from_stack_trigger() {
         item: StackItem::Spell {
             slot: ObjectId(2),
             targets: vec![],
-            x: 0,
+            x: Some(0),
             paid: vec![],
             taps_to_pay: None,
             count: 1,
@@ -686,7 +686,7 @@ fn spell_copy_pulses_original_spell_from_stack_trigger() {
             title: None,
             controller: Side::YOU,
             targets: vec![],
-            x: 0,
+            x: Some(0),
             count: 1,
         },
         id: Some(1),
@@ -703,7 +703,7 @@ fn spell_copy_pulses_original_spell_from_stack_trigger() {
         item: Some(StackItem::Spell {
             slot: ObjectId(512),
             targets: vec![],
-            x: 0,
+            x: Some(0),
             paid: vec![],
             taps_to_pay: None,
             count: 1,

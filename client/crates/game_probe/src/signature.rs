@@ -571,7 +571,7 @@ fn stack_item(item: &StackItem) -> Value {
     match item {
         StackItem::Spell {
             targets, x, paid, ..
-        } => json!(["spell", targets.len(), *x > 0, paid.len()]),
+        } => json!(["spell", targets.len(), *x > Some(0), paid.len()]),
         StackItem::Ability {
             controller,
             triggered,
@@ -588,7 +588,7 @@ fn stack_item(item: &StackItem) -> Value {
             triggered,
             source.is_some(),
             targets.len(),
-            *x > 0,
+            *x > Some(0),
             chapter,
             speed,
             party.is_some()

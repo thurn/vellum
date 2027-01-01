@@ -496,7 +496,7 @@ fn a_step_about_an_ability_the_view_did_not_number_does_not_stop_the_show() {
         title: None,
         controller: Side::YOU,
         targets: Vec::new(),
-        x: 0,
+        x: Some(0),
         count: 1,
     };
     start.view.stack.push(ability.clone());
@@ -554,12 +554,12 @@ fn a_later_script_finds_the_ability_an_earlier_script_numbered() {
         count: 1,
     };
     let mut emerged = start.clone();
-    emerged.view.stack.push(ability(0));
+    emerged.view.stack.push(ability(Some(0)));
     emerged.view.script = Some(
         ScriptBuilder::default()
             .beat([Act::Emerge {
                 id: 7,
-                item: ability(0),
+                item: ability(Some(0)),
                 at: None,
             }])
             .build(),
@@ -572,7 +572,7 @@ fn a_later_script_finds_the_ability_an_earlier_script_numbered() {
         vec![step(Act::Set {
             fact: Fact::Item {
                 subject: Subject::Ability { id: 7 },
-                item: ability(2),
+                item: ability(Some(2)),
             },
         })],
     );

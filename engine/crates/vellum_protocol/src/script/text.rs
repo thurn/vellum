@@ -138,7 +138,7 @@ impl Display for Announced<'_> {
                 (targets, *x)
             }
         };
-        if x > 0 {
+        if let Some(x) = x.filter(|&x| x > 0) {
             write!(f, " x={x}")?;
         }
         if let StackItem::Spell { paid, .. } = self.0 {

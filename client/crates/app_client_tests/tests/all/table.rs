@@ -470,7 +470,7 @@ fn abilities_on_the_stack_are_drawn_as_cards_above_the_spell_beneath_them() {
         title: None,
         controller,
         targets: Vec::new(),
-        x: 0,
+        x: Some(0),
         count: 1,
     };
     update.view.stack.push(ability(Side::YOU));

@@ -47,7 +47,7 @@ fn trigger(name: &str) -> StackItem {
         title: None,
         controller: Side::OPPONENT,
         targets: Vec::new(),
-        x: 0,
+        x: Some(0),
         count: 1,
     }
 }
@@ -72,7 +72,7 @@ fn asked() -> Client {
     let spell = StackItem::Spell {
         slot: spell.slot,
         targets: Vec::new(),
-        x: 0,
+        x: Some(0),
         paid: Vec::new(),
         count: 1,
         taps_to_pay: None,

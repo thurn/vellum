@@ -355,7 +355,7 @@ fn an_ability_wears_the_picture_of_the_printing_its_source_object_shows() {
         title: None,
         controller,
         targets: Vec::new(),
-        x: 0,
+        x: Some(0),
         count: 1,
     };
     view.stack = vec![trigger(mine, Side::YOU), trigger(theirs, Side::OPPONENT)];
@@ -630,10 +630,10 @@ fn declared_x_resolves_per_stack_spell_including_zero_and_modes() {
         count: 1,
     };
     view.stack = vec![
-        spell(forth_two, 2),
-        spell(forth_zero, 0),
-        spell(brainstorm, 0),
-        spell(command, 2),
+        spell(forth_two, Some(2)),
+        spell(forth_zero, Some(0)),
+        spell(brainstorm, Some(0)),
+        spell(command, Some(2)),
     ];
 
     assert!(list.sync_view(&view, &game_table::words::english()));
@@ -701,7 +701,7 @@ fn declared_x_waits_for_x_prompt_and_survives_playback() {
         StackItem::Spell {
             slot: lower,
             targets: Vec::new(),
-            x: 2,
+            x: Some(2),
             paid: Vec::new(),
             taps_to_pay: None,
             count: 1,
@@ -709,7 +709,7 @@ fn declared_x_waits_for_x_prompt_and_survives_playback() {
         StackItem::Spell {
             slot: top,
             targets: Vec::new(),
-            x: 0,
+            x: None,
             paid: Vec::new(),
             taps_to_pay: None,
             count: 1,
@@ -763,7 +763,7 @@ fn declared_x_waits_for_x_prompt_and_survives_playback() {
         item: Some(StackItem::Spell {
             slot: gy_slot,
             targets: Vec::new(),
-            x: 4,
+            x: Some(4),
             paid: Vec::new(),
             taps_to_pay: None,
             count: 1,

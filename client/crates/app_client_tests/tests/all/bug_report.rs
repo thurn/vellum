@@ -196,7 +196,7 @@ fn exile_prompt() -> Page {
             title: None,
             controller: Side::YOU,
             targets: Vec::new(),
-            x: 0,
+            x: Some(0),
             count: 1,
         });
     }

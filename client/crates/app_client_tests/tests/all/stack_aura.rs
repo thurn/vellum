@@ -50,7 +50,7 @@ fn cast_for(name: &str, taps_to_pay: Option<bool>) -> Page {
     let item = StackItem::Spell {
         slot,
         targets: Vec::new(),
-        x: 0,
+        x: Some(0),
         paid: Vec::new(),
         taps_to_pay,
         count: 1,

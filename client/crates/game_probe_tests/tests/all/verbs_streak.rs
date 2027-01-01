@@ -302,7 +302,7 @@ fn a_streak_to_a_card_in_flight_lands_on_it_where_it_is() {
     let item = StackItem::Spell {
         slot,
         targets: Vec::new(),
-        x: 0,
+        x: Some(0),
         paid: Vec::new(),
         taps_to_pay: None,
         count: 1,

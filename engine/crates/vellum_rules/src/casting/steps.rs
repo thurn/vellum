@@ -96,6 +96,33 @@ pub(super) fn announcing<L: Layout>(s: &State<L>, t: &GameTable, free: bool) -> 
     }
 }
 
+/// Whether the spell or ability being cast, the top of the stack, has an X that its
+/// controller has yet to announce. Until then it has no X, which is not the same as an X of 0.
+///
+/// [CR 601.2b](https://yawgatog.com/resources/magic-rules/#R6012b): "If the spell has a
+/// variable cost that will be paid as it's being cast (such as an {X} in its mana cost; see rule
+/// 107.3), the player announces the value of that variable."
+#[must_use]
+pub fn x_unannounced<L: Layout>(s: &State<L>, t: &GameTable) -> bool {
+    let Pending::Casting(c) = s.pending() else {
+        return false;
+    };
+    let entry = top(s);
+    let announces = || super::costs::announces_x(t, entry, c.free());
+    match c.step {
+        CastStep::X => true,
+        // A gift's opponent and spliced cards come first (see CR 601.2b).
+        CastStep::GraveyardType | CastStep::Gift | CastStep::Splice => announces(),
+        // Modes come before X, unless X says how many there are (see [`super::modal::before_x`]).
+        CastStep::Modes(_) | CastStep::ModeChooser | CastStep::OpponentMode(_) => {
+            announces() && super::modal::definition(t, entry).is_some_and(|modal| !modal.choose.x)
+        }
+        // An X that a chosen object settles.
+        CastStep::Reduced => t.can(Capability::XTargets) && super::x_from_cost::of_entry(t, entry),
+        _ => false,
+    }
+}
+
 /// Advances past a payment choice when it has only one answer.
 #[inline]
 pub(super) fn settle_optional_payment<L: Layout>(

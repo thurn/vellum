@@ -268,7 +268,7 @@ fn completion_test_page() -> Page {
     update.view.stack.push(StackItem::Spell {
         slot: ObjectId(102),
         targets: Vec::new(),
-        x: 0,
+        x: Some(0),
         paid: Vec::new(),
         taps_to_pay: None,
         count: 1,
@@ -295,7 +295,7 @@ fn completion_test_page() -> Page {
         title: None,
         controller: Side::YOU,
         targets: Vec::new(),
-        x: 0,
+        x: Some(0),
         count: 1,
     });
     update.view.status = Status::Deciding {

@@ -52,7 +52,7 @@ fn spell(slot: u16, targets: Vec<TargetRef>) -> StackItem {
     StackItem::Spell {
         slot: ObjectId(slot),
         targets,
-        x: 0,
+        x: Some(0),
         paid: Vec::new(),
         taps_to_pay: None,
         count: 1,
@@ -82,7 +82,7 @@ fn trigger(source: Option<u16>, name: &str, targets: Vec<TargetRef>) -> StackIte
         title: None,
         controller: Side::OPPONENT,
         targets,
-        x: 0,
+        x: Some(0),
         count: 1,
     }
 }
@@ -225,7 +225,7 @@ fn cards_fly_to_where_their_records_put_them() {
     let kicked = StackItem::Spell {
         slot: ObjectId(9),
         targets: Vec::new(),
-        x: 3,
+        x: Some(3),
         paid: vec![PaidCost::Kicker],
         taps_to_pay: None,
         count: 1,

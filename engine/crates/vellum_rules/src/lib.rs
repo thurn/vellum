@@ -320,7 +320,7 @@ pub use casting::{
     life_cost_for_amount, life_cost_for_mana, mana_before_parts, may_tap_more, miracle_payable,
     objects_being_chosen, offered_costs, only_aftermath_from_graveyard, payable_responses,
     permission_met, phyrexian_least_life, playable_from_their_hand, pointless, share_creature_type,
-    target_takes, target_tone, targets_together, waterbends,
+    target_takes, target_tone, targets_together, waterbends, x_unannounced,
 };
 pub use combat::{
     assigned as assigned_combat_damage, attack_limit, attack_refusal, block_refusal,

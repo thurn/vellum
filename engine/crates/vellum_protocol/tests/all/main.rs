@@ -148,7 +148,7 @@ fn a_script_names_what_was_beheld_to_cast_a_spell() {
     let item = StackItem::Spell {
         slot: ObjectId(7),
         targets: Vec::new(),
-        x: 0,
+        x: Some(0),
         paid: vec![
             PaidCost::Kicker,
             PaidCost::Beheld {

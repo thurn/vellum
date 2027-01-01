@@ -85,7 +85,7 @@ pub use vellum_rules::{
     position_key, preferred_damage, protected_from_everything, protected_from_opponents, rederive,
     refusal, saga_chapters, shadow_lets_block, share_creature_type, stations_by_now,
     stays_tapped_in_untap, takes_last_life, target_takes, target_tone, targets_together, view,
-    ward_never_triggers, waterbends, wins_instead_of_drawing,
+    ward_never_triggers, waterbends, wins_instead_of_drawing, x_unannounced,
 };
 pub use vellum_rules::{CombatBans, combat_bans_from_effects};
 

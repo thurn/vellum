@@ -315,7 +315,7 @@ fn shared_metamorphose_yes_no_message(prompt_text: &str) -> FixtureMessage {
     });
     let item = StackItem::Spell {
         slot: metamorphose,
-        x: 0,
+        x: Some(0),
         paid: Vec::new(),
         taps_to_pay: None,
         targets: vec![TargetRef::Object { slot: dandan }],

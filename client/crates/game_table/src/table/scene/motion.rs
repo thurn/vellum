@@ -372,7 +372,7 @@ impl<'a> OnStack<'a> {
         };
         let card = |view| stack_spell_x(view, ObjectId(u16::try_from(slot).ok()?));
         OnStack {
-            x: stepped.map(|_| *x).or_else(|| views.find_map(card)),
+            x: stepped.and(*x).or_else(|| views.find_map(card)),
             waterbends: *taps_to_pay == Some(true),
             cast_for: paid.iter().find(|cost| {
                 matches!(

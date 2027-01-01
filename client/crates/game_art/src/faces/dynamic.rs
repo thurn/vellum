@@ -20,22 +20,12 @@ use super::{ANSWER_RULES_SIZE, FaceList, Faces, ListedFace, STACK_RULES_SIZE, is
 use crate::words::Words;
 
 /// The announced value of X for the spell in `slot` on `view`'s stack (including a resolving
-/// spell), or `None` if `slot` is not a spell on the stack or its controller is still choosing
-/// X for it (`Purpose::X`).
+/// spell), or `None` if `slot` is not a spell on the stack or its controller has yet to announce
+/// X.
 #[must_use]
 pub fn stack_spell_x(view: &PlayerView, slot: ObjectId) -> Option<u64> {
-    let choosing = matches!(
-        &view.status,
-        Status::Deciding { decision } if decision.prompt.purpose == Purpose::X
-    ) && matches!(
-        view.stack.last(),
-        Some(StackItem::Spell { slot: top, .. }) if *top == slot
-    );
-    if choosing {
-        return None;
-    }
     view.stack_with_resolving().find_map(|item| match item {
-        StackItem::Spell { slot: s, x, .. } if *s == slot => Some(*x),
+        StackItem::Spell { slot: s, x, .. } if *s == slot => *x,
         _ => None,
     })
 }
@@ -399,7 +389,7 @@ impl FaceList {
         let script_x: Vec<(ObjectId, u64)> = steps
             .clone()
             .filter_map(|step| match step.act.stack_item()? {
-                StackItem::Spell { slot, x, .. } => Some((*slot, *x)),
+                StackItem::Spell { slot, x, .. } => Some((*slot, (*x)?)),
                 StackItem::Ability { .. } => None,
             })
             .collect();
@@ -414,7 +404,7 @@ impl FaceList {
                 }
                 let mut registered = false;
                 if let Act::Fly {
-                    item: Some(StackItem::Spell { x, .. }),
+                    item: Some(StackItem::Spell { x: Some(x), .. }),
                     ..
                 } = &step.act
                 {
@@ -437,7 +427,10 @@ impl FaceList {
             } else if let Act::Set {
                 fact:
                     Fact::Item {
-                        item: StackItem::Spell { slot, x, .. },
+                        item:
+                            StackItem::Spell {
+                                slot, x: Some(x), ..
+                            },
                         ..
                     },
             } = &step.act

@@ -18,7 +18,7 @@ pub(super) fn individual_acts() -> BTreeSet<String> {
         item: StackItem::Spell {
             slot: ObjectId(2),
             targets: vec![TargetRef::Object { slot: ObjectId(1) }],
-            x: 0,
+            x: Some(0),
             paid: Vec::new(),
             taps_to_pay: None,
             count: 1,
@@ -30,7 +30,7 @@ pub(super) fn individual_acts() -> BTreeSet<String> {
         item: StackItem::Spell {
             slot: ObjectId(9),
             targets: Vec::new(),
-            x: 0,
+            x: Some(0),
             paid: vec![crate::protocol::PaidCost::WebSlinging],
             count: 1,
             taps_to_pay: None,
@@ -285,7 +285,7 @@ pub(super) fn individual_acts() -> BTreeSet<String> {
                 item: Some(StackItem::Spell {
                     slot: ObjectId(1),
                     targets: vec![],
-                    x: 0,
+                    x: Some(0),
                     paid: vec![PaidCost::Escape],
                     taps_to_pay: None,
                     count: 1,

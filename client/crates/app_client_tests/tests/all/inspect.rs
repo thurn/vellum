@@ -759,7 +759,7 @@ fn tall_inspector_clears_revealed_cards_over_targets() {
         title: None,
         controller: Side::YOU,
         targets: Vec::new(),
-        x: 0,
+        x: Some(0),
         count: 1,
     });
     after.view.status = choose_permanent_decision(chasm_slot);
@@ -879,7 +879,7 @@ fn inspecting_stack_spells_shows_declared_x_including_zero_and_omits_non_x() {
         StackItem::Spell {
             slot: forth_two,
             targets: Vec::new(),
-            x: 2,
+            x: Some(2),
             paid: Vec::new(),
             taps_to_pay: None,
             count: 1,
@@ -887,7 +887,7 @@ fn inspecting_stack_spells_shows_declared_x_including_zero_and_omits_non_x() {
         StackItem::Spell {
             slot: forth_zero,
             targets: Vec::new(),
-            x: 0,
+            x: Some(0),
             paid: Vec::new(),
             taps_to_pay: None,
             count: 1,
@@ -895,7 +895,7 @@ fn inspecting_stack_spells_shows_declared_x_including_zero_and_omits_non_x() {
         StackItem::Spell {
             slot: bolt,
             targets: Vec::new(),
-            x: 0,
+            x: Some(0),
             paid: Vec::new(),
             taps_to_pay: None,
             count: 1,

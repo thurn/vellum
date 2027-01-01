@@ -236,7 +236,7 @@ fn wire_roundtrip_64bit_and_default_count() {
     let spell = StackItem::Spell {
         slot: ObjectId(3),
         targets: Vec::new(),
-        x: 5_000_000_000,
+        x: Some(5_000_000_000),
         paid: Vec::new(),
         taps_to_pay: None,
         count: 1_000_000,

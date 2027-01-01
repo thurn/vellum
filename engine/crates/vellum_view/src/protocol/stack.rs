@@ -95,17 +95,17 @@ fn named_x<L: Layout>(e: &StackEntry<L>, ability: &vellum_engine::card::Ability)
 /// The X of the spell `e`. One that reads the total mana value of the X cards its cost discarded
 /// keeps that total in its place once it is cast, one that counts what its cost took keeps the
 /// number there, and one that sacrifices half of its caster's permanents keeps that half. None of
-/// them is an X the card names.
-fn spell_x<L: Layout>(t: &GameTable, obs: Observation<'_, L>, e: &StackEntry<L>) -> u64 {
+/// them is an X the card names. A spell still being cast has none until it is announced.
+fn spell_x<L: Layout>(t: &GameTable, obs: Observation<'_, L>, e: &StackEntry<L>) -> Option<u64> {
     let shown = obs.shown();
     let face = t.def(e.card()).face(e.face());
     if (face.additional_cost.iter()).any(|part| part.halved().is_some()) {
-        return 0;
+        return Some(0);
     }
     let being_cast = matches!(shown.pending(), Pending::Casting(_))
         && (shown.stack().last()).is_some_and(|top| top.spell() == e.spell());
     if being_cast {
-        return e.x.to_u64();
+        return (!vellum_engine::x_unannounced(shown, t)).then(|| e.x.to_u64());
     }
     let mut reads_paid = false;
     if let Some(ability) = e.ability_in(t).filter(|ability| ability.names_paid()) {
@@ -119,7 +119,7 @@ fn spell_x<L: Layout>(t: &GameTable, obs: Observation<'_, L>, e: &StackEntry<L>)
             );
         });
     }
-    if reads_paid { 0 } else { e.x.to_u64() }
+    Some(if reads_paid { 0 } else { e.x.to_u64() })
 }
 
 /// A room keeps its name with its effect on the stack.
@@ -291,7 +291,10 @@ pub(super) fn stack_item_cast<L: Layout>(
         title,
         controller,
         targets,
-        x: counters.unwrap_or_else(|| named_x(e, ability)),
+        // An ability still being activated has no X until it is announced.
+        x: (!(obs.shown().stack().last()).is_some_and(|top| std::ptr::eq(top, e))
+            || !vellum_engine::x_unannounced(obs.shown(), t))
+        .then(|| counters.unwrap_or_else(|| named_x(e, ability))),
         count: e.batch.count(),
     }
 }

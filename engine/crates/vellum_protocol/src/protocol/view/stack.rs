@@ -13,8 +13,9 @@ pub enum StackItem {
     Spell {
         slot: ObjectId,
         targets: Vec<TargetRef>,
-        /// The announced value of X.
-        x: u64,
+        /// The announced value of X. None while its controller has yet to announce it.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        x: Option<u64>,
         /// The alternative and additional costs it was cast with, in its card's order: what
         /// they change, as an overload cost turns each "target" into "each", its printed text
         /// does not say.
@@ -102,8 +103,9 @@ pub enum StackItem {
         title: Option<String>,
         controller: Side,
         targets: Vec<TargetRef>,
-        /// The announced value of X.
-        x: u64,
+        /// The announced value of X. None while its controller has yet to announce it.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        x: Option<u64>,
         /// Number of identical batched triggers represented by this entry.
         #[serde(
             default = "crate::protocol::one_u64",

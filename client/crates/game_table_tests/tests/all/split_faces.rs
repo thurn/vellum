@@ -106,7 +106,7 @@ fn an_aftermath_half_shows_an_x_announced_in_the_update_that_resolves_it() {
             item: StackItem::Spell {
                 slot,
                 targets: Vec::new(),
-                x: 3,
+                x: Some(3),
                 paid: Vec::new(),
                 taps_to_pay: None,
                 count: 1,

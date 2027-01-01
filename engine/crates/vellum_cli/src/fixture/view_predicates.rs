@@ -136,7 +136,7 @@ pub(super) fn mana_kinds(view: &PlayerView) -> usize {
 pub(super) fn x_on_stack(view: &PlayerView) -> bool {
     view.stack.iter().any(|item| {
         let (StackItem::Spell { x, .. } | StackItem::Ability { x, .. }) = item;
-        *x > 0
+        *x > Some(0)
     })
 }
 

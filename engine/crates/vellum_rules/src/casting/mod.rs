@@ -83,6 +83,7 @@ mod stack;
 pub mod start;
 mod steps;
 pub(crate) use steps::announce_chosen;
+pub use steps::x_unannounced;
 mod strive;
 mod target_life;
 mod targeted;

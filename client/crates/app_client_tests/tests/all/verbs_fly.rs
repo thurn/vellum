@@ -117,7 +117,7 @@ fn flown(
             let item = StackItem::Spell {
                 slot,
                 targets: Vec::new(),
-                x: 0,
+                x: Some(0),
                 paid: Vec::new(),
                 taps_to_pay: None,
                 count: 1,
