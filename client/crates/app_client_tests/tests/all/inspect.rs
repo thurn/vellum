@@ -611,6 +611,7 @@ fn inspected_card_with_long_ability_text_clears_the_next_button() {
             kind: Kind::Priority,
             candidates: Vec::new(),
             resolving: None,
+            resolving_above: 0,
             prompt: Box::new(prompt),
             pass_to: Some(PassTo::Step {
                 step: Step::PostcombatMain,
@@ -688,6 +689,7 @@ fn choose_permanent_decision(
                 targets: Vec::new(),
             }],
             resolving: None,
+            resolving_above: 0,
             prompt: Box::new(prompt),
             pass_to: None,
             pass_on: None,

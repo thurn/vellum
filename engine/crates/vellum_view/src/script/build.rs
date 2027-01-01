@@ -88,7 +88,13 @@ impl Screen {
                 let told = staging::tell(view, heard, &builder.causes, &self.looked, pregame);
                 builder.lower(spans::lift_of(view.handling));
                 builder.throw(&heard.throws, self.thrown);
-                builder.walk(&told, view, heard.stack.last().copied());
+                // The entry whose resolution asks, by the engine's name, or else the top one.
+                let resolving = view.resolving_index();
+                let asking = match resolving {
+                    Some(at) => heard.stack.get(at),
+                    None => heard.stack.last(),
+                };
+                builder.walk(&told, view, asking.copied());
                 // The Ring tempts a player when their level rises: no event says so in a game
                 // whose cards do not listen for it, so the views' levels do.
                 for (at, (player, state)) in view.players.sides().enumerate() {
@@ -101,8 +107,8 @@ impl Screen {
                         );
                     }
                 }
-                if matches!(&view.status, crate::protocol::Status::Deciding { decision } if decision.resolving.is_some())
-                    && let Some(subject) = heard.stack.last().copied()
+                if resolving.is_some()
+                    && let Some(subject) = asking.copied()
                 {
                     builder.cycle(subject);
                 }

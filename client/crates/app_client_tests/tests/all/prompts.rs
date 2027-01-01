@@ -72,6 +72,7 @@ pub(super) fn deciding(
             kind: Kind::Priority,
             candidates,
             resolving: None,
+            resolving_above: 0,
             prompt: Box::new(prompt),
             pass_to: None,
             pass_on: None,
@@ -1732,6 +1733,7 @@ fn payment_plan_dock_leaves_the_spell_on_the_stack_reachable() {
                 .map(|index| plan_candidate(index, &format!("Payment {}", index + 1)))
                 .collect(),
             resolving: None,
+            resolving_above: 0,
             prompt: Box::new(unheld),
             pass_to: None,
             pass_on: None,
@@ -1776,6 +1778,7 @@ fn unheld_payment_plan_offers_candidate_and_cancel_controls() {
                 plan_candidate(1, "Payment 2"),
             ],
             resolving: None,
+            resolving_above: 0,
             prompt: Box::new(unheld),
             pass_to: None,
             pass_on: None,

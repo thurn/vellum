@@ -111,6 +111,7 @@ fn choosing(candidates: Vec<CandidateView>) -> Status {
             kind: Kind::Target,
             candidates,
             resolving: None,
+            resolving_above: 0,
             prompt: Box::new(unheld),
             pass_to: None,
             pass_on: None,

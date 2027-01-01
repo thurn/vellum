@@ -175,6 +175,7 @@ pub(super) fn decision_view<L: Layout>(
         candidates,
         prompt: Box::new(prompt),
         resolving: item,
+        resolving_above: 0,
         pass_to: (d.kind == DecisionKind::Priority).then(|| wire_pass_to(pass_to(t, obs, stops))),
         pass_on: if d.kind == DecisionKind::Priority {
             pass_on(t, obs, stops).map(wire_pass_to)
@@ -322,6 +323,7 @@ pub(super) fn halt_view<L: Layout>(
             targets: Vec::new(),
         }],
         resolving: None,
+        resolving_above: 0,
         prompt: Box::new(halt_prompt()),
         pass_to: Some(wire_pass_to(pass_to(t, obs, stops))),
         pass_on: None,

@@ -637,6 +637,7 @@ mod tests {
                 kind: Kind::Priority,
                 candidates: Vec::new(),
                 resolving: None,
+                resolving_above: 0,
                 prompt: Box::new(act),
                 pass_to: None,
                 pass_on: None,

@@ -83,6 +83,7 @@ fn paying(builder: &ViewBuilder) -> GameUpdate {
             kind: Kind::ManaPayment,
             candidates: Vec::new(),
             resolving: None,
+            resolving_above: 0,
             prompt: Box::new(prompt),
             pass_to: None,
             pass_on: None,

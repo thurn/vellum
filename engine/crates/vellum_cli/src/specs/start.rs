@@ -373,13 +373,14 @@ impl Shown {
             // the viewer watches the game go on through them, each held as long as its events
             // take to follow (the opponent's ability on the stack, read before it resolves), as
             // the app holds the opponent's play. The spell or ability whose resolution asked
-            // stays on the stack they watch, on top, where the decision kept it for the one
-            // deciding (`DecisionView::resolving`): a view that only plays on has no other
-            // word of it, and what draws the table would take it for gone. A decision's view
-            // never lists it on the stack (`Table::of`), so it goes on top even when an entry
-            // there reads the same: a second trigger of one ability.
-            if let Some(resolving) = decision.resolving.clone() {
-                update.view.stack.push(resolving);
+            // stays on the stack they watch, where the decision kept it for the one deciding
+            // (`PlayerView::resolving_index`): a view that only plays on has no other word of
+            // it, and what draws the table would take it for gone. A decision's view never
+            // lists it on the stack (`Table::of`), so it goes in even when an entry there
+            // reads the same: a second trigger of one ability.
+            let resolving = decision.resolving.clone();
+            if let Some((at, resolving)) = update.view.resolving_index().zip(resolving) {
+                update.view.stack.insert(at, resolving);
             }
             update.view.status = Status::Playing;
         }

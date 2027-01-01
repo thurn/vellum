@@ -351,6 +351,7 @@ fn prompt_decision(seq: u32, kind: Kind, prompt: PromptView) -> Status {
             pass_to: None,
             pass_on: None,
             resolving: None,
+            resolving_above: 0,
             source: None,
             undo: 0,
             undo_depth: 0,

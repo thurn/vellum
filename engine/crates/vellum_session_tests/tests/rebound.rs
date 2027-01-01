@@ -3,7 +3,7 @@
 use crate::common::views;
 use vellum_cards::names::{ARTFUL_MANEUVER, GRIZZLY_BEARS, ISLAND, PLAINS};
 use vellum_engine::TurnStep;
-use vellum_protocol::protocol::ZoneName;
+use vellum_protocol::protocol::{StackItem, ZoneName};
 use vellum_protocol::script::Act;
 use vellum_scenario::prelude::{DecisionKind, ME, P0, P1, Resolve, Scenario, advance_to};
 
@@ -79,6 +79,24 @@ fn cancelling_the_new_target_restores_the_private_offer() {
     play.choose(|c| matches!(c, Candidate::Cast { .. }));
     assert!(play.decision().prompt.is(Purpose::Target));
     assert!(play.decision().cancellable);
+    // CR 608.2g: the spell cast as the rebound ability resolves is on top of it, for the
+    // seat asked and the seat watching alike.
+    let stacked: Vec<_> = play.view.stack_with_resolving().collect();
+    assert!(
+        matches!(
+            stacked[..],
+            [StackItem::Ability { .. }, StackItem::Spell { .. }]
+        ),
+        "{stacked:?}"
+    );
+    let watched = play.game.opponent_view().stack;
+    assert!(
+        matches!(
+            watched[..],
+            [StackItem::Ability { .. }, StackItem::Spell { .. }]
+        ),
+        "{watched:?}"
+    );
     play.view = play.game.cancel().unwrap();
     assert_eq!(play.game.replay().log.len(), log);
     assert_eq!(play.prompt(), offer);

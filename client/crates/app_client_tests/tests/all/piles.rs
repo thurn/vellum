@@ -681,6 +681,7 @@ fn order_cards_view() -> (ViewBuilder, vellum_protocol::PlayerView, ObjectId) {
             kind: Kind::ChooseObject,
             candidates: Vec::new(),
             resolving: None,
+            resolving_above: 0,
             prompt: Box::new(prompt),
             pass_to: None,
             pass_on: None,

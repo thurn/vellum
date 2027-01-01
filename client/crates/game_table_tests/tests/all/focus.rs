@@ -50,6 +50,7 @@ fn choosing(view: &PlayerView, among: &[ObjectId]) -> PlayerView {
             kind: Kind::ChooseObject,
             candidates,
             resolving: None,
+            resolving_above: 0,
             prompt: Box::new(prompt(Purpose::Choose, "", Vec::new(), one_pick())),
             pass_to: None,
             pass_on: None,

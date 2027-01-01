@@ -334,8 +334,8 @@ fn dim_ability(view: &PlayerView, item: &StackItem, index: u32) -> bool {
     let Status::Deciding { decision } = &view.status else {
         return false;
     };
-    // `stack_with_resolving` puts the ability asking the question after the regular stack.
-    (decision.prompt.is(Purpose::Discard) && index as usize == view.stack.len())
+    // Only the entry asking the question is dimmed, not a spell cast above it.
+    (decision.prompt.is(Purpose::Discard) && view.resolving_index() == Some(index as usize))
         || (decision.prompt.is(Purpose::Station)
             && matches!(item, StackItem::Ability { station: true, .. }))
 }
