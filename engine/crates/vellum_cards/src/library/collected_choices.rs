@@ -186,7 +186,10 @@ const INVESTIGATIONS: &[Scenario] = &[
             Resolve,
             SECOND.yes(),
             THIRD.yes(),
+            // The copying ability goes under the three that P0's own Clues trigger.
             Action::order_trigger(P0, names::KAMBAL_PROFITEERING_MAYOR, 0),
+            Resolve,
+            Resolve,
             Resolve,
             Resolve,
             SECOND.controls(CLUE, 1),
