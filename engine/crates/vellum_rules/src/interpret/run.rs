@@ -87,7 +87,8 @@ impl<'c, 'a, L: Layout> Run<'c, 'a, L> {
             && matches!(entry.item, StackItem::Activated { .. })
             && resolving.ability.counts_resolutions()
         {
-            subject.info.amount = activated_resolutions(game.state, &subject);
+            // Kept where an X would be ([`State::count_resolution`]).
+            subject.info.amount = entry.x;
         }
         let chosen = if game.table.can(Capability::SecretChoices) {
             choices::revealed(game.table, entry)
@@ -716,17 +717,5 @@ impl<'c, 'a, L: Layout> Run<'c, 'a, L> {
     pub(crate) fn now_in(&self, objects: Bitboard<L::Slot>, zone: Zone) -> Outcome<L> {
         let s = &*self.game.state;
         Outcome::acted_on(s, objects.filter(|slot| s.object(slot).zone() == zone))
-    }
-}
-
-/// What "the number of times this ability has resolved this turn" is of the activated ability
-/// `subject` resolving, this resolution counted: what its permanent remembers, or this one
-/// alone once that has left.
-#[cold]
-#[inline(never)]
-fn activated_resolutions<L: Layout>(s: &State<L>, subject: &PendingTrigger<L>) -> L::Count {
-    match subject.of.source.filter(|&source| s.is_current(source)) {
-        Some(source) => s.resolutions(source.slot, subject.of.ability.number()),
-        None => L::Count::from(1_u8),
     }
 }

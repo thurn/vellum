@@ -16,13 +16,15 @@
 //! parts say another amount.
 //!
 //! An ability with no X that reads what was spent to activate it keeps that in the place of its X
-//! ([`StackEntry::activation_spent`]).
+//! ([`StackEntry::activation_spent`]), and so does one that asks how many times it has resolved this
+//! turn ([`StackEntry::resolutions_mut`]).
 
 use vellum_card::ManaColor;
 
 use crate::fixed::Full;
 use crate::layout::{Layout, Number as _, Queue, UnsignedNumber as _};
-use crate::state::{StackEntry, State};
+use crate::object::ObjectRef;
+use crate::state::{StackEntry, StackItem, State, TriggeredAbility};
 
 /// How much of each kind of mana was spent, by [`ManaColor`] index: W, U, B, R, G, C.
 pub type ManaAmounts = [u8; 6];
@@ -127,6 +129,25 @@ impl<L: Layout> StackEntry<L> {
 }
 
 impl<L: Layout> StackEntry<L> {
+    /// The source and number of the ability this is, and where it carries how many times that
+    /// ability has resolved this turn ([`vellum_card::Amount::TimesResolvedThisTurn`]): the amount
+    /// of a trigger, and the X of an activated ability, which the card table allows only where
+    /// nothing else uses that X. `None` for a spell or an ability with no source. Only an ability
+    /// that asks for the count carries it, and every ability with the same source and number is the
+    /// same one.
+    pub(crate) fn resolutions_mut(&mut self) -> Option<(ObjectRef<L>, u8, &mut L::Count)> {
+        match &mut self.item {
+            StackItem::Triggered { of, info } => {
+                Some((of.source?, of.ability.number(), &mut info.amount))
+            }
+            StackItem::Activated { of, .. } => {
+                let key = TriggeredAbility::of(of.ability).number();
+                Some((of.source?, key, &mut self.x))
+            }
+            StackItem::Spell { .. } => None,
+        }
+    }
+
     /// What an activated ability with no X reads of the mana spent to activate it: a bit for each
     /// color spent ([`vellum_card::PaidAmount::ActivationColorsSpent`]), for each type of mana spent
     /// ([`vellum_card::KeywordEffect::NoteManaSpent`]), or for each subtype of
@@ -146,6 +167,21 @@ impl<L: Layout> StackEntry<L> {
 }
 
 impl<L: Layout> State<L> {
+    /// Notes on the ability being activated, the top of the stack, how many times it has resolved
+    /// this turn, which its source remembers only until it leaves the battlefield.
+    #[cold]
+    #[inline(never)]
+    pub fn carry_resolutions(&mut self) {
+        let top = self.stack.as_mut_slice().last_mut();
+        let Some((source, key, _)) = top.and_then(StackEntry::resolutions_mut) else {
+            return;
+        };
+        if self.permanent(source).is_some() {
+            let n = self.resolutions(source.slot, key);
+            self.announce_x(n);
+        }
+    }
+
     /// Adds `spent` to what the ability being activated, the top of the stack, keeps of the mana
     /// spent on it ([`StackEntry::activation_spent`]): a manual payment spends one mana at a time.
     #[cold]

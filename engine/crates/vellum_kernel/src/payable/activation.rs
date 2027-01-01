@@ -14,6 +14,9 @@ pub(super) fn check(a: &Ability) -> Result<(), Unpayable> {
     if a.reads_activation_mana() && !keeps_mana(a) {
         return Err(Unpayable::Named);
     }
+    if a.kind() == AbilityKind::Activated && a.counts_resolutions() && !keeps_resolutions(a) {
+        return Err(Unpayable::Named);
+    }
     if a.cost().is_paid_card_mana_cost() && !pays_for_paid_card(a) {
         return Err(Unpayable::Part(CostPart::PaidCardManaCost));
     }
@@ -225,10 +228,26 @@ fn pays_unattach_from_source(a: &Ability) -> bool {
 /// about the ability may use that place, and it reads only one of the colors, what made the mana
 /// and the types it notes ([`vellum_card::KeywordEffect::NoteManaSpent`]).
 fn keeps_mana(a: &Ability) -> bool {
-    let cost = a.cost();
     let (mut sources, mut one_source) = (None, true);
     a.activation_sources(&mut |from| one_source &= *sources.get_or_insert(from) == from);
-    // Each of these puts a number of its own in that place.
+    // A count takes the whole place, so it is of one subtype and no condition reads it as marks.
+    if a.counts_activation_mana() && !(one_source && a.asks_no_activation_source()) {
+        return false;
+    }
+    if cost_uses_x(a) {
+        return false;
+    }
+    let reads = [
+        sources.is_some(),
+        a.reads_activation_colors(),
+        a.notes_activation_mana(),
+    ];
+    a.kind() == AbilityKind::Activated && reads.into_iter().filter(|&reads| reads).count() <= 1
+}
+
+/// Whether the cost of `a` keeps a number where its stack entry keeps an X: an X it announces or
+/// takes from a chosen object, or a number that one of its parts puts there.
+fn cost_uses_x(a: &Ability) -> bool {
     let uses_x = |part: &CostPart| {
         matches!(
             part,
@@ -240,19 +259,26 @@ fn keeps_mana(a: &Ability) -> bool {
         ) || matches!(part, CostPart::Chosen(_, chosen)
             if matches!(chosen.measure, Measure::AtLeast(_)))
     };
-    // A count takes the whole place, so it is of one subtype and no condition reads it as marks.
-    if a.counts_activation_mana() && !(one_source && a.asks_no_activation_source()) {
-        return false;
-    }
-    if cost.announces_x() || a.takes_x_from_cost() || cost.parts().iter().any(uses_x) {
-        return false;
-    }
-    let reads = [
-        sources.is_some(),
-        a.reads_activation_colors(),
-        a.notes_activation_mana(),
-    ];
-    a.kind() == AbilityKind::Activated && reads.into_iter().filter(|&reads| reads).count() <= 1
+    a.cost().announces_x() || a.takes_x_from_cost() || a.cost().parts().iter().any(uses_x)
+}
+
+/// Whether the stack entry of the activated ability `a` has room for how many times `a` has
+/// resolved this turn ([`vellum_card::Amount::TimesResolvedThisTurn`]), which it keeps in the place
+/// of an X ([`crate::State::carry_resolutions`]).
+fn keeps_resolutions(a: &Ability) -> bool {
+    let parts = a.cost().parts();
+    // How many objects "up to" took is kept there too, and so are life worked out as the ability
+    // is activated and the result of a die.
+    let counted = |part: &CostPart| {
+        matches!(part, CostPart::LifeFor(_) | CostPart::RollDie(_))
+            || matches!(part, CostPart::Chosen(_, chosen)
+                if matches!(chosen.measure, Measure::UpTo(_)))
+    };
+    !cost_uses_x(a)
+        && !a.reads_activation_mana()
+        && !a.reads_each_paid()
+        && a.unattached_from().is_none()
+        && !parts.iter().any(counted)
 }
 
 /// Whether the part of the cost of `a` that untaps chosen permanents, if it has one, is the only
@@ -344,7 +370,7 @@ pub(super) const fn only_activations_pay(part: &CostPart) -> bool {
 
 #[cfg(test)]
 mod tests {
-    use vellum_card::{Amount, Cost, Filter, Objects, Players, mana};
+    use vellum_card::{Amount, Cost, Effect, Filter, Objects, Players, Types, mana};
 
     use super::*;
 
@@ -395,5 +421,25 @@ mod tests {
         }
         let paid = Objects::Paid(CostAction::PutExiledWithThis);
         assert!(paid.names_paid() && keeps_one(CostAction::PutExiledWithThis));
+    }
+
+    /// An activated ability keeps how many times it has resolved this turn where its stack entry
+    /// keeps an X, so its cost may put no number of its own there.
+    #[test]
+    fn an_ability_that_counts_its_resolutions_has_no_x() {
+        const ONE_OR_MORE: Cost = Cost::of_parts(&[CostPart::sacrifice_at_least(
+            Filter::Types(Types::CREATURE),
+            1,
+        )]);
+        const ROLL: Cost = Cost::of_parts(&[CostPart::RollDie(8)]);
+        static COUNTS: Effect = Effect::GainLife {
+            player: Players::You,
+            amount: Amount::TimesResolvedThisTurn,
+        };
+        let of = |cost| check(&Ability::activated(cost).effect(&COUNTS));
+        assert_eq!(of(Cost::mana(mana("{2}"))), Ok(()));
+        assert_eq!(of(Cost::mana(mana("{X}"))), Err(Unpayable::Named));
+        assert_eq!(of(ONE_OR_MORE), Err(Unpayable::Named));
+        assert_eq!(of(ROLL), Err(Unpayable::Named));
     }
 }

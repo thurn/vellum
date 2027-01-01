@@ -16577,3 +16577,13 @@ was not found and fixed in the same session. Newest first.
   where the open permissions differ. Guard: scenarios in `graveyard_plays.rs`
   and the tests in `graveyard_types.rs`. No check can tell a fixed order from a
   choice the rules leave to the player.
+- **An activated ability forgot how often it had resolved once its source left**
+  (CR 113.7a). With Bronze Cudgels' "+X/+0, where X is the number of times this
+  ability has resolved this turn" activated three times, destroying the Cudgels
+  after the first resolution gave the other two an X of 1 each, not 2 and 3.
+  Only the permanent remembered the count of an activated ability, while each
+  trigger on the stack carried its own. An activated ability now carries the
+  count too, where its stack entry would keep an X, and both kinds count through
+  `StackEntry::resolutions_mut`. Guard: two scenarios on Bronze Cudgels, and the
+  card table refuses an activated ability that asks for the count and also uses
+  that X (`keeps_resolutions`).
