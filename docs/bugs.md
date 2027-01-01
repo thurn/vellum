@@ -6,6 +6,15 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
+- **A loan filtered by the permanent itself lent nothing** (CR 607.2d). "This
+  creature has all activated abilities of creatures attached to it", or of
+  creatures of the chosen color, would have lent none: the loan asked the filter
+  alone, which knows no source, and read only "this" and "with the same name".
+  The check on granted and lent abilities asked it the same way for grants, and
+  would have panicked over a correct grant. No card had such a filter. Both now
+  read those parts from the source. Guard: the tests in `granted_to_others.rs`.
+  No type separates a filter that names the source from one that doesn't.
+
 - **Malevolent Noble could not be sacrificed to its own ability as an
   artifact**. "Sacrifice an artifact or another creature" says "another" of the
   creature alone, but the card used `CostPart::sacrifice_another`, which leaves
