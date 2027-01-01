@@ -28077,5 +28077,27 @@
       "that a spell with one or more targets won't resolve if all of its ",
       "targets are illegal on resolution.\""
     ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Nine-Lives Familiar",
+    "scenario": [
+      "Nine-Lives Familiar taken as a spell was not cast by its controller"
+    ],
+    "reason": [
+      "XMage gives the Familiar its revival counters if anyone cast it, so ",
+      "the player who took the spell with Aethersnatch gets it back. The card ",
+      "says \"if you cast it\", and its new controller did not cast it."
+    ],
+    "code": [
+      "Mage/src/main/java/mage/abilities/condition/common/",
+      "CastFromEverywhereSourceCondition.java#apply"
+    ],
+    "cr": [
+      "CR 109.5 (https://yawgatog.com/resources/magic-rules/#R1095): \"The ",
+      "words \"you\" and \"your\" on an object refer to the object's ",
+      "controller, its would-be controller (if a player is attempting to ",
+      "play, cast, or activate it), or its owner (if it has no controller).\""
+    ]
   }
 ]
