@@ -119,7 +119,30 @@ pub fn x_unannounced<L: Layout>(s: &State<L>, t: &GameTable) -> bool {
         }
         // An X that a chosen object settles.
         CastStep::Reduced => t.can(Capability::XTargets) && super::x_from_cost::of_entry(t, entry),
-        _ => false,
+        CastStep::Phyrexian
+        | CastStep::ColorForLife
+        | CastStep::LifeForLess { .. }
+        | CastStep::TargetCount
+        | CastStep::TargetChooser
+        | CastStep::OpponentTarget(_)
+        | CastStep::Target { .. }
+        | CastStep::Plan
+        | CastStep::Manual { .. }
+        | CastStep::Objects(_)
+        | CastStep::Outlet { .. }
+        | CastStep::Divide { .. }
+        | CastStep::DivideTotal { .. }
+        | CastStep::Replicate { .. }
+        | CastStep::PayMoreForCounters { .. }
+        | CastStep::Repeated { .. }
+        | CastStep::GrantedReplicate { .. }
+        | CastStep::TargetType
+        | CastStep::CostChoice
+        | CastStep::SpendAnyType
+        | CastStep::PlanAfterMana { .. }
+        | CastStep::GrantedReplicateLife
+        | CastStep::AssistHelper
+        | CastStep::AssistPay(_) => false,
     }
 }
 
