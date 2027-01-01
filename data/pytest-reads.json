@@ -1887,7 +1887,8 @@
     ],
     "tools/tests/test_sprint_outcomes.py": [
       "data/catalogs.json",
-      "data/set-groups.json"
+      "data/set-groups.json",
+      "tools/src/vellum_tools/set_check.py"
     ],
     "tools/tests/test_sprint_plan.py": [
       "data/catalogs.json",
