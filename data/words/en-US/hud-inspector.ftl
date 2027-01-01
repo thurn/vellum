@@ -224,3 +224,9 @@ hud-inspector-damage-redirect = { $card }: Damage from { $source } to { $player 
 hud-inspector-damage-also = { $card }: The next damage from { $source } to { $player } is also dealt to { $target }.
 # Composed from the printed clause of cards such as Ophidian, once the effect applies.
 hud-inspector-no-combat-damage = This creature assigns no combat damage this turn.
+# Arena: 5kkWu5BExSs 23:41.0 (the title of the tip beside an inspected card that counts a party).
+hud-inspector-party = Party ({ $size })
+# Arena: as `hud-inspector-party` (the reminder under that title).
+hud-inspector-party-reminder = Your party consists of up to one each of Cleric, Rogue, Warrior, and Wizard.
+# Arena: as `hud-inspector-party` (its last lines). `$types` is card text, "Cleric, Rogue".
+hud-inspector-party-openings = Adding one of these types would increase party size: { $types }

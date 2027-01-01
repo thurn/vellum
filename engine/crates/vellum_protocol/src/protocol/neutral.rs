@@ -152,6 +152,7 @@ impl ObjectView {
             station: None,
             evidence: None,
             undergrowth: None,
+            party: None,
             escape: false,
             attraction: None,
             attack_limit: None,

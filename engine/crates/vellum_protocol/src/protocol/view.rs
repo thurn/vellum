@@ -18,6 +18,7 @@ mod doors;
 mod evidence;
 mod exile;
 mod object;
+mod party;
 mod player;
 mod stack;
 mod station;
@@ -28,6 +29,7 @@ pub use doors::{Door, DoorSide, DoorsView};
 pub use evidence::EvidenceView;
 pub use exile::{CastDuration, ExileCastKind, ExileStatus};
 pub use object::{ObjectId, ObjectLabel, ObjectView};
+pub use party::PartyView;
 pub use player::PlayerState;
 pub use stack::StackItem;
 pub use station::{StationSymbol, StationView};
@@ -488,6 +490,10 @@ pub struct ObjectRecord {
     /// (CR 207.2c) in the viewer's hand, or a spell with one on the stack.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub undergrowth: Option<u32>,
+    /// The party of its controller, or of its owner in a hand, for a card that counts one: a
+    /// permanent, a spell, or a card in a hand that the viewer knows.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub party: Option<PartyView>,
     /// The card has escape (CR 702.138), its own or one that an effect grants it, for the broken chain
     /// the table draws on it: in the viewer's hand, in any graveyard and on the stack. A spell
     /// has it whichever way it was cast ([`PaidCost::Escape`] says which).

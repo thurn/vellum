@@ -315,6 +315,7 @@ fn facts_read_by_node(node: Node<'_>, works_on_stack: bool) -> Capabilities {
             | Condition::ReceivedCounterThisTurn(_),
         ) => Capability::FirstCounters.bit(),
         Node::Amount(Amount::Devotion { .. }) => Capability::Devotion.bit(),
+        Node::Amount(Amount::Party(_)) => Capability::CountsParty.bit(),
         Node::Amount(Amount::Speed(_)) => Capability::Speed.bit() | Capability::PlayerMarks.bit(),
         Node::Condition(Condition::ItIs(_)) => {
             Capability::DayNight.bit() | Capability::PlayerMarks.bit()

@@ -545,6 +545,54 @@ fn unused_exhaust_abilities_wear_a_tile_that_counts_from_two() {
     }
 }
 
+/// A card that counts a party wears the badge with its size: beside the plaque of a permanent,
+/// and at the top left of a card in hand. The generic checks see the card as one element.
+#[test]
+fn a_card_that_counts_a_party_wears_its_size() {
+    use kit_ui::widgets::icons::PARTY;
+    use vellum_protocol::protocol::{CardType, PartyView, PowerToughness, Side, ZoneName};
+    use vellum_protocol::testing::ViewBuilder;
+
+    let cell = IconCell {
+        icon: PARTY,
+        size: LOCK_SIDE,
+        rect: [48, 0, 48, 48],
+        shadow: 0,
+    };
+    for zone in [ZoneName::Battlefield, ZoneName::Hand] {
+        let mut view = ViewBuilder::new();
+        let card = view.card(zone, Side::YOU, "Wetland Sambar");
+        card.party = Some(PartyView {
+            size: 3,
+            openings: vec!["Cleric".to_owned()],
+        });
+        let permanent = zone == ZoneName::Battlefield;
+        if permanent {
+            card.types = vec![CardType::Creature];
+            card.pt = Some(PowerToughness {
+                power: 2,
+                toughness: 1,
+            });
+        }
+        for (width, height) in [(1728.0, 1117.0), (393.0, 852.0)] {
+            let mut show = badged(
+                Show::new(Table::new(crate::test_data::data(), window(width, height))),
+                &view.update(),
+            );
+            show.badges_mut().add_icons(3, &[cell]);
+            let mut scratch = empty_frame();
+            let frame = frame(&mut show, &mut scratch, 1_000 * MS);
+            if permanent {
+                assert_badges(&frame, &show, &[(0, "2/1"), (0, "3")]);
+            } else {
+                assert_badges(&frame, &show, &[(0, "3")]);
+            }
+            let icons = table_records(&frame, Material::Icon);
+            assert!(icons.iter().any(|&(x, _)| x == 48), "{zone:?} {width}");
+        }
+    }
+}
+
 /// A Case's lamp is dark until the Case is solved, on an enchantment and beside the plaque of a
 /// Case that became a creature. The generic checks see the card as one element.
 #[test]

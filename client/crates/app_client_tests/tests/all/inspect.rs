@@ -750,6 +750,7 @@ fn tall_inspector_clears_revealed_cards_over_targets() {
         crew: None,
         station: false,
         speed: None,
+        party: None,
         related_object: None,
         cycling: false,
         firebending: false,

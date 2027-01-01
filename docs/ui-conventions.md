@@ -3623,13 +3623,18 @@ recordings do not show them.
   effect that copies several abilities asks the same of them, and each is picked
   where it lies on the stack. The recordings show copies of only one spell at a
   time.
-- **Party and coven.** Party and coven are text only, and no player picks the
-  members of a party. Coven's ability word is rendered as Landfall's is. No
-  recording shows coven. Arena picks no party members either. It puts a gold
-  badge with the size of its controller's party on each card that counts one, on
-  the battlefield, on the stack and in the hand, and inspecting the card lists
-  the types that would add to the party (5kkWu5BExSs 23:41.0, 5kkWu5BExSs
-  24:10.5, xroO6ofo5mk 23:54.5).
+- **Party and coven.** Each card that counts a party wears a badge with four
+  diamonds and the size of its controller's party, or of its owner's for a card
+  in hand. It is in the tiles at the lower left of a permanent, and at the upper
+  left of a card in hand, of a spell or ability on the stack and of the
+  inspected card. Both players see it on every card they can see. Under the
+  inspected card are the size, what a party is and the creature types that would
+  add to it. No player picks the members of a party. Coven is text only: its
+  ability word is rendered as Landfall's is. No recording shows coven. Arena
+  picks no party members either. It puts a gold badge with the size of its
+  controller's party on each card that counts one, on the battlefield, on the
+  stack and in the hand, and inspecting the card lists the types that would add
+  to the party (5kkWu5BExSs 23:41.0, 5kkWu5BExSs 24:10.5, xroO6ofo5mk 23:54.5).
 - **Paying both distinct kicker costs.** When the caster can pay both kickers,
   the fourth face in the casting chooser puts both Kicker captions and their own
   mana costs under one Cast With heading. Each face shows its total mana cost.

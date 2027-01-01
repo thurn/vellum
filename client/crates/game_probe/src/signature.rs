@@ -515,7 +515,9 @@ fn object_shape(object: &ObjectView, words: &mut Words) -> Value {
             )
         }),
         // How wide the undergrowth badge is.
-        object.undergrowth.map(|count| count.max(1).ilog10())
+        object.undergrowth.map(|count| count.max(1).ilog10()),
+        // The party badge, and how many creature types its tip lists.
+        object.party.as_ref().map(|party| party.openings.len())
     ])
 }
 
@@ -578,6 +580,7 @@ fn stack_item(item: &StackItem) -> Value {
             x,
             chapter,
             speed,
+            party,
             ..
         } => json!([
             "ability",
@@ -587,7 +590,8 @@ fn stack_item(item: &StackItem) -> Value {
             targets.len(),
             *x > 0,
             chapter,
-            speed
+            speed,
+            party.is_some()
         ]),
     }
 }

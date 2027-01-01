@@ -572,6 +572,10 @@ pub(super) fn inspector(input: &CardInputs<'_>) -> Element {
         .passes(true)
         .child(face)
         .children(progress)
+        .children(
+            (input.object.party.as_ref())
+                .map(|party| super::note::party(party, inner, input.words)),
+        )
         .children((input.object.private).then(|| super::note::private(inner, input.words)))
         .children((input.disguised).then(|| super::note::disguise(inner, input.words)))
         .children(infinity_lines(input, inner))

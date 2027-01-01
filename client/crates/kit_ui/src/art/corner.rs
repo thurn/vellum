@@ -4,7 +4,8 @@ use kit_base::atlas::artwork::Artwork;
 
 use super::icons::{filled, mark, pierced, stroked};
 use crate::widgets::icons::{
-    AIRBEND, ESCAPE, GIFT, IMPROVISE, LAMP, MAYHEM, OMEN, PLOT, REVOLT, SPECTACLE, SUSPECTED, WEB,
+    AIRBEND, ESCAPE, GIFT, IMPROVISE, LAMP, MAYHEM, OMEN, PARTY, PLOT, REVOLT, SPECTACLE,
+    SUSPECTED, WEB,
 };
 
 /// The badges, in ID order, but for [`PLOTTED`], [`LAMP_LIT`], [`SUSPECT`], [`ESCAPED`] and
@@ -173,4 +174,16 @@ pub(super) const ARCH: Artwork = mark(
         ),
         filled("M8 9.2 A2.4 2.4 0 0 1 8 14 A2.4 2.4 0 0 1 8 9.2 Z"),
     ],
+);
+
+/// Four diamonds set in a diamond, one for each place in a party: the badge of a card that
+/// counts one (`table::badges`). It stands for the four-diamond icon that MTG Arena puts
+/// there (`5kkWu5BExSs` 24:10.5).
+///
+/// Its ID follows the arch's, so its artwork does too (`TABLE_MARKS` in [`super::icons`]).
+pub(super) const FOUR_DIAMONDS: Artwork = mark(
+    PARTY,
+    &[filled(
+        "M8 0.8 L11.2 4 L8 7.2 L4.8 4 Z M12 4.8 L15.2 8 L12 11.2 L8.8 8 Z M8 8.8 L11.2 12 L8 15.2 L4.8 12 Z M4 4.8 L7.2 8 L4 11.2 L0.8 8 Z",
+    )],
 );

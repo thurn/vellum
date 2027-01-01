@@ -461,6 +461,7 @@ fn abilities_on_the_stack_are_drawn_as_cards_above_the_spell_beneath_them() {
         crew: None,
         station: false,
         speed: None,
+        party: None,
         related_object: None,
         cycling: false,
         firebending: false,

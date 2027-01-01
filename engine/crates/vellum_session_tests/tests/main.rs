@@ -108,6 +108,7 @@ mod opening_hand;
 mod outside_casts;
 mod own_turn;
 mod paid_costs;
+mod party;
 mod pawprints;
 mod payments;
 mod phyrexian_cost;
