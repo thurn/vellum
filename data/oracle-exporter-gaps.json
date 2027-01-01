@@ -9039,6 +9039,24 @@
   },
   {
     "oracle": "forge",
+    "card": "Generated",
+    "scenario": "Generated 4158001427523569",
+    "gap": "Forge's PumpEffect asks which keyword Linvala, Shield of Sea Gate grants with its first affected creature as the example (tgtCards.get(0)). Linvala is sacrificed to pay the ability and its controller has no other creature, so Forge throws IndexOutOfBoundsException."
+  },
+  {
+    "oracle": "forge",
+    "card": "Generated",
+    "scenario": "Pair 4158001427513356",
+    "gap": "Forge's script for Blatant Thievery needs as many targets as there are opponents, even when an opponent controls no permanent, so Forge will not cast it. The rules require no target for that opponent (CR 601.2c), and Vellum casts it with none."
+  },
+  {
+    "oracle": "forge",
+    "card": "Generated",
+    "scenario": "Pair 4158001427513689",
+    "gap": "Explosive Singularity's \"tap any number of untapped creatures\" is an announced number in Forge, which its AI-driven cast never asks for. The harness cannot tap the creature Vellum's player tapped."
+  },
+  {
+    "oracle": "forge",
     "card": "Charge of the Forever-Beast",
     "scenario": "generated 10: cast from hand with filter partners",
     "gap": "The Forge script has no cost that chooses a card, which is how Vellum says \"reveal a creature card from your hand\" here, so it cannot pay the additional cost."

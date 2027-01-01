@@ -1640,6 +1640,36 @@ public final class VellumForgeHarness {
         }
 
         /**
+         * "Up to one card of each card type": Forge asks about the types in another order than
+         * Vellum, so bring forward the pick among these `options`, or else a "Done".
+         */
+        void orderTypePick(Player player, CardCollectionView options) {
+            int first = -1;
+            int done = -1;
+            int match = -1;
+            for (int i = next; i < steps.size() && match < 0; i++) {
+                JsonObject step = steps.get(i);
+                if (op(step).equals("assert")) {
+                    continue;
+                }
+                if (!isAnswerFor(step, player, "choose")) {
+                    break;
+                }
+                first = first < 0 ? i : first;
+                JsonObject pick = step.getAsJsonObject("pick");
+                if (!pick.has("card")) {
+                    done = done < 0 ? i : done;
+                } else if (options.stream().anyMatch(card -> named(card, pick.get("card").getAsString()))) {
+                    match = i;
+                }
+            }
+            int chosen = match < 0 ? done : match;
+            if (chosen > first) {
+                Collections.swap(steps, first, chosen);
+            }
+        }
+
+        /**
          * A single search for one of each kind can ask for the kinds in any order.
          * Match only picks from this search, leaving other answers in place.
          */
@@ -1981,7 +2011,19 @@ public final class VellumForgeHarness {
                 case "cast" -> {
                     taps = step.getAsJsonArray("taps");
                     keepMana = step.getAsJsonArray("keep_mana");
-                    yield List.of(withCostPayments(cast(player, step), step));
+                    SpellAbility spell;
+                    try {
+                        spell = cast(player, step);
+                    } catch (StepFailed e) {
+                        // "Cast this spell only during combat": Vellum went on to the step the
+                        // script names without a pass of its own, so pass until Forge is there.
+                        if (!game.getStack().isEmpty() || !beforeScriptedPhase(step, phases)) {
+                            throw e;
+                        }
+                        next--;
+                        yield null;
+                    }
+                    yield List.of(withCostPayments(spell, step));
                 }
                 case "activate" -> {
                     if (step.has("mana") && step.get("mana").getAsBoolean()) {
@@ -2088,6 +2130,12 @@ public final class VellumForgeHarness {
                     return false;
                 }
                 advanceAgain = false;
+            }
+            // With only creatures of power 0 attacking, Forge skips the damage step and gives its
+            // next priority at the end of combat, where nothing has happened in between.
+            if (advancePhase == PhaseType.COMBAT_DAMAGE && turn == advanceTurn
+                    && phases.getPhase() == PhaseType.COMBAT_END && game.getStack().isEmpty()) {
+                return true;
             }
             if (turn > advanceTurn || (turn == advanceTurn && phases.getPhase().isAfter(advancePhase))) {
                 throw new StepFailed("passed turn " + advanceTurn + " " + advancePhase + " without priority there");
@@ -2524,6 +2572,13 @@ public final class VellumForgeHarness {
                 payment.getCostParts().replaceAll(part -> part instanceof CostExile exile
                         && exile.getFrom().equals(List.of(ZoneType.Battlefield)) && !exile.payCostFromSource()
                         ? new ScriptedExile(exile, picks) : part);
+                chosen.setPayCosts(payment);
+            }
+            if (chosen.getPayCosts() != null && chosen.getPayCosts().getCostParts().stream()
+                    .anyMatch(part -> part instanceof CostSacrifice sac && "All".equals(sac.getAmount()))) {
+                Cost payment = chosen.getPayCosts().copy();
+                payment.getCostParts().replaceAll(part -> part instanceof CostSacrifice sac && "All".equals(sac.getAmount())
+                        ? new SacrificeAll(sac) : part);
                 chosen.setPayCosts(payment);
             }
             prepare(player, chosen, divided);
@@ -3284,6 +3339,30 @@ public final class VellumForgeHarness {
                         type.split(";"), payer, ability.getHostCard(), ability);
                 candidates = CardLists.filter(candidates, CardPredicates.canBeSacrificedBy(ability, effect));
                 return super.payAsDecided(payer, scriptedCostCards(this, ability, candidates, picks), ability, effect);
+            }
+        }
+
+        /** "Sacrifice all permanents you control" as a cost, which Forge's AI never pays. */
+        private final class SacrificeAll extends CostSacrifice {
+            SacrificeAll(CostSacrifice cost) {
+                super(cost.getAmount(), cost.getType(), cost.getTypeDescription());
+            }
+
+            @Override
+            @SuppressWarnings("unchecked")
+            public <T> T accept(ICostVisitor<T> visitor) {
+                if ((ICostVisitor<?>) visitor instanceof AiCostDecision) {
+                    return (T) PaymentDecision.number(0);
+                }
+                return super.accept(visitor);
+            }
+
+            @Override
+            public boolean payAsDecided(Player payer, PaymentDecision decision, SpellAbility ability, boolean effect) {
+                CardCollection all = CardLists.getValidCards(payer.getCardsIn(ZoneType.Battlefield),
+                        getType().split(";"), payer, ability.getHostCard(), ability);
+                all = CardLists.filter(all, CardPredicates.canBeSacrificedBy(ability, effect));
+                return super.payAsDecided(payer, PaymentDecision.card(all), ability, effect);
             }
         }
 
@@ -5556,7 +5635,7 @@ public final class VellumForgeHarness {
                             .findFirst()
                             .orElseThrow(() -> new StepFailed("Forge has no printed tap ability on " + card));
                 } else if (recorded != null) {
-                    pick = recorded(card, options, recorded);
+                    pick = painless(card, options, recorded(card, options, recorded));
                 } else {
                     for (Map.Entry<SpellAbility, String> option : options) {
                         if (needs(paying, option.getValue(), modeMana)) {
@@ -5724,6 +5803,24 @@ public final class VellumForgeHarness {
             return null;
         }
 
+        /**
+         * Where an effect such as Deep Water's replaces the mana a land makes, its painless
+         * ability makes the recorded color too, and a pain land's colored ability would cost
+         * life that Vellum's player kept.
+         */
+        private Map.Entry<SpellAbility, String> painless(Card card,
+                List<Map.Entry<SpellAbility, String>> options, Map.Entry<SpellAbility, String> pick) {
+            boolean replaced = player.getGame().getCardsIn(ZoneType.Command).stream()
+                    .filter(effect -> effect.getController() == player)
+                    .anyMatch(effect -> effect.getReplacementEffects().stream()
+                            .anyMatch(re -> re.getMode() == forge.game.replacement.ReplacementType.ProduceMana));
+            if (!replaced || !card.isLand() || pick.getKey().getSubAbility() == null) {
+                return pick;
+            }
+            return options.stream().filter(option -> option.getKey().getSubAbility() == null).findFirst()
+                    .map(option -> Map.entry(option.getKey(), pick.getValue())).orElse(pick);
+        }
+
         /** Activates a filter using mana floated by the preceding taps in the trace. */
         void floatPricedTap(Card card, JsonObject recorded) {
             String selector = recorded.get("ability").getAsString();
@@ -5771,6 +5868,20 @@ public final class VellumForgeHarness {
                     }
                     if (ComputerUtilCost.canPayCost(other, player, true)
                             && activateMana(other)) {
+                        return;
+                    }
+                }
+                // Under a replacement such as Deep Water's, another ability of the card made this
+                // color: with no charge counter, Vivid Grove's "{T}: Add {G}" makes {U}.
+                List<Map.Entry<SpellAbility, String>> others = manaOptions(card).stream()
+                        .filter(option -> option.getKey() != mana).toList();
+                if (others.size() == 1) {
+                    SpellAbility other = others.get(0).getKey();
+                    other.setActivatingPlayer(player);
+                    byte wanted = forge.card.MagicColor.fromName(color);
+                    int before = player.getManaPool().getAmountOfColor(wanted);
+                    if (ComputerUtilCost.canPayCost(other, player, true) && activateMana(other)
+                            && player.getManaPool().getAmountOfColor(wanted) > before) {
                         return;
                     }
                 }
@@ -7226,7 +7337,17 @@ public final class VellumForgeHarness {
                 }
                 return true;
             }
-            return yes(YES_NO, "optional trigger " + wrapper, true);
+            boolean agreed = yes(YES_NO, "optional trigger " + wrapper, true);
+            // "You may remove a counter from a creature or planeswalker you control": with one
+            // counter to take, Vellum asks only whether to, and Forge's AI keeps its counters.
+            if (agreed && effect.getPayCosts() != null && (run.next >= run.steps.size()
+                    || !Run.op(run.peekPastAsserts()).equals("answer"))) {
+                Cost payment = effect.getPayCosts().copy();
+                payment.getCostParts().replaceAll(part -> part instanceof CostRemoveAnyCounter counters
+                        && !counters.payCostFromSource() ? run.new ScriptedCounters(counters, new ArrayDeque<>()) : part);
+                effect.setPayCosts(payment);
+            }
+            return agreed;
         }
 
         /**
@@ -8192,7 +8313,7 @@ public final class VellumForgeHarness {
             // can of that source's damage. Vellum's "damage-share" asks how much of the shield
             // applies to the first source on the battlefield, so none means another goes first.
             // Forge can't play a share between those two.
-            if (title.startsWith(Localizer.getInstance().getMessage("lblChooseSource"))) {
+            if (title != null && title.startsWith(Localizer.getInstance().getMessage("lblChooseSource"))) {
                 JsonObject share = run.takeFor(player, "damage-share");
                 if (share != null) {
                     List<GameEntity> sources = new ArrayList<>();
@@ -8373,6 +8494,9 @@ public final class VellumForgeHarness {
                 defenderChosen = null;
                 return new CardCollection(options.stream().filter(c -> Run.named(c, name)).findFirst()
                         .orElseThrow(() -> new StepFailed("damage to " + name + " among " + options)));
+            }
+            if (sa != null && sa.getParamOrDefault("Choices", "").contains("ChosenType")) {
+                run.orderTypePick(player, options);
             }
             if (!countedGraveyardPicks.isEmpty()) {
                 List<Card> picks = countedGraveyardPicks;
