@@ -7,12 +7,12 @@ of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
 - **A "player loses the game" trigger missed a player who lost at the same time
-  as its owner.** At a table of four, one state-based action check found that two
-  players lost, and the first to leave owned another player's permanent that
+  as its owner.** At a table of four, one state-based action check found that
+  two players lost, and the first to leave owned another player's permanent that
   triggers on a loss. It left with its owner before the second loss was matched,
-  so with Ramses, Assassin Lord its controller did not win. Each loss was matched
-  as its player left. `match_losses` in `vellum_rules/src/game/leave.rs` now
-  matches them all before the first player leaves. Guard:
+  so with Ramses, Assassin Lord its controller did not win. Each loss was
+  matched as its player left. `match_losses` in `vellum_rules/src/game/leave.rs`
+  now matches them all before the first player leaves. Guard:
   `multiplayer/leave/together.rs` in `vellum_rules_tests`; no type stops a
   simultaneous event from being matched one part at a time.
 
