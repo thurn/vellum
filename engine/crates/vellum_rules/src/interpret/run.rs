@@ -6,6 +6,7 @@
 
 use vellum_card::effect::NextTime;
 use vellum_card::{Amount, ChosenKind, Effect, KeywordEffect, Objects, Players};
+use vellum_kernel::Number as _;
 use vellum_kernel::chosen::ChosenValue;
 use vellum_kernel::fired_together::FiredTogether;
 use vellum_kernel::reference::Permanents;
@@ -681,10 +682,8 @@ impl<'c, 'a, L: Layout> Run<'c, 'a, L> {
         before: u64,
     ) -> Outcome<L> {
         let stayed = self.tokens_in(found & !outcome.objects);
-        let number = i64::try_from(before.saturating_sub(stayed)).ok();
         Outcome {
-            number: number
-                .and_then(L::Count::try_from_i64)
+            number: L::Count::try_from_u64(before.saturating_sub(stayed))
                 .expect("a layout's slot count fits in its Count"),
             ..outcome
         }
