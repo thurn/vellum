@@ -23,6 +23,7 @@ These were settled on December 31, 2026.
 | May rollouts give up exactness to keep the worst cases bounded? | Yes, inside rollouts, when the benchmark reports how often and fails past a small limit                             |
 | May search stop a rollout that has done a fixed amount of work? | Yes, at about 100 million instructions, and it evaluates the position the rollout reached                           |
 | What happens when a change makes the number worse?              | A landing is refused only for an explosion. Everything else is measured daily and gets a ticket                     |
+| Where must a change's cost be measurable?                       | In a cloud container, which builds and counts for itself. No worker's build or count is sent to a fleet machine     |
 
 ## What is wrong with the count gate
 
@@ -125,21 +126,51 @@ rule. A rollout that runs out of room in `Small` is played again in `Large`, and
 both attempts are charged to it. The benchmark must not keep its own copy of the
 rollout loop.
 
-**Counted by the processor, not by Callgrind.** macOS reports the instructions
-each thread has executed. Two runs of 34,500 rollouts, with the load average
-near 18, gave totals 0.02% apart, and an index from them would also have moved
-by 0.02%. One thread got through 11.3 billion instructions a second. Callgrind
-manages about 0.14 billion, so the same minute covers about 80 times as much
-play, with no virtual machine and no queue for it.
+**The costliest step beside each rollout.** One engine step can cost more than a
+whole ordinary rollout, and a limit on the number of steps doesn't bound it.
+Among the costliest 1% of Legacy rollouts whose steps were recorded, the largest
+step was typically 41% of the cost, and the worst one took at least 4.3 billion
+instructions. (The recording was complete for 82% of Legacy rollouts, and for
+fewer than half of the costliest 1%.) The benchmark prints the costliest steps
+of each format with the card and matchup. They don't enter the index, which
+already pays for them in `P`.
 
-`thread_selfcounts`, the call that reads the count, is not documented by Apple.
-If it disappears, run one single-threaded process per core and read
-`ri_instructions` from `proc_pid_rusage`, as Ignite does.
+**Counted in full on every machine.** About two thirds of landings came from
+cloud containers in the last two weeks of 2026, and that share is expected to
+grow, so a container runs the same index as every other machine, not a smaller
+version.
 
-**On the two fleet Macs.** Jarvis and multivac each have their own baseline,
-because compilers and processors change a count slightly. The index is a ratio,
-so the two should agree closely. Linux and cloud machines don't produce it: they
-run the landing test below, and Callgrind stays available there as a profiler.
+| Machine                     | How it counts                         | Baseline        |
+| --------------------------- | ------------------------------------- | --------------- |
+| Cloud containers and cygnus | DynamoRIO                             | One, shared     |
+| jarvis and multivac         | The processor's own count, from macOS | One per machine |
+
+- **DynamoRIO** is a free tool that adds counting code to a program as it runs.
+  On cygnus it counted 2.9 billion instructions a second on one core, about 13
+  times as fast as Callgrind on the same program and 4.9 times slower than
+  running without it. Two runs of 134.7 billion instructions differed by 3,924.
+- **It needs a small client of our own.** The counter that ships with DynamoRIO
+  counts a whole program, and the index needs one count per rollout. The client
+  keeps a count for each thread and gives it to the benchmark before and after a
+  rollout.
+- **Containers get it from the hub**, as they get `gungraun-runner`:
+  `tools/cloud/setup.sh` downloads an archive of a pinned version, holding only
+  the files a run needs.
+- **On the Macs**, `thread_selfcounts` returns the instructions a thread has
+  executed. Two runs of 34,500 rollouts, with the load average near 18, gave
+  totals 0.02% apart, at 11.3 billion instructions a second. Apple doesn't
+  document the call. If it disappears, run one single-threaded process per core
+  and read `ri_instructions` from `proc_pid_rusage`, as Ignite does.
+- **Linux could read the processor's count too**, but Ubuntu blocks it for
+  ordinary users on cygnus, and virtual machines usually hide it. One method for
+  all of Linux is simpler.
+
+**Linux decides.** The shared Linux baseline is the one that files tickets. The
+Macs check it: a Mac files a ticket only when its same-play change differs from
+Linux's by more than 1%, which means that a change costs something on one kind
+of processor only. Counts from different tools or processors are never compared
+with each other, only with their own baselines. DynamoRIO and Callgrind differ
+by about 6% on the same run.
 
 **Cycles beside instructions.** The same call returns processor cycles, which
 see cache misses that instructions don't. Commander runs 2.9 instructions a
@@ -157,7 +188,7 @@ and adds no run time, so a format can grow to fifty decks.
 | ---------------- | -----: | ------: | -------------------------------------------------------------------- |
 | Legacy           |    25% |       2 | The twelve Lucca decks, all 78 matchups, 13 positions each           |
 | Dandân           |    20% |       2 | The shared deck, `forgetful-fish`                                    |
-| Casual Commander |  12.5% |       4 | The four `commander-*` decks and four more, seats rotated            |
+| Casual Commander |  12.5% |  3 to 6 | The four `commander-*` decks and four more, seats rotated            |
 | cEDH             |  12.5% |       4 | Eight tournament lists, seats rotated                                |
 | Cube             |    10% |       2 | Sixteen 40-card decks built from the MTGO Vintage Cube list          |
 | Modern           |    10% |       2 | The eight most-played decks of one large event                       |
@@ -167,6 +198,10 @@ and adds no run time, so a format can grow to fifty decks.
 - **Tournament lists** are real lists from one named event on MTGTop8, as the
   Lucca decks were. If a card isn't implemented, implement it. Never swap it
   out.
+- **Casual Commander covers other table sizes.** 70% of its positions come from
+  four-player games, and 10% each from three, five and six players. Six-player
+  games will probably supply much of its tail, which is intended, because they
+  have the largest boards. cEDH stays at four players, as its tournaments do.
 - **Cube and draft decks** are built by a seeded program: two colors, the 23
   best cards by the AI's own card values from a dealt pool, and 17 lands. They
   are also the broadest sample of cards in the index.
@@ -185,9 +220,28 @@ and adds no run time, so a format can grow to fifty decks.
 
 A full run is about 920 billion instructions if the five formats not yet
 measured behave as assumed: cEDH like casual Commander, the others like
-eight-deck Legacy. That is about 80 seconds on one thread and 20 to 30 seconds
-on four. Most of the wait is the build, which took 9 minutes from cold on one
-core.
+eight-deck Legacy. The count then takes 20 to 30 seconds on four cores of a Mac.
+In a container it should take two to four minutes on four cores, which allows
+for cores slower than cygnus's. Callgrind would take about 26 minutes.
+
+### The build costs more than the count
+
+Counting today's gate takes about 7 CPU-seconds. Building it takes far longer.
+Of 118 counts that cloud containers ran in the last two weeks of 2026 without a
+stored result, 86 took about 3.5 minutes, and the 15 that recompiled most of the
+engine took about 21 minutes each. A faster counter doesn't help with that.
+
+A container has already compiled the engine once, in the test build that its
+landing uses, so only the benchmark program itself is left to build.
+`just rollout-cost` therefore counts on **the test build** by default, and
+`just rollout-cost --release` counts on the optimized one. The daily run and
+work on performance use `--release`.
+
+The test build is less optimized and has extra checks, so it can only be the
+default if it gives the same answers.
+[The comparison with past changes](#checking-the-index-against-past-changes)
+decides that. If it fails, `--release` becomes the only build, and the time to
+build it is the next thing to reduce.
 
 ## Giving up inside a rollout
 
@@ -217,6 +271,13 @@ instructions, about a third of the cost, and 2.9% of rollouts are cut short.
   can't count instructions. The limit is in work units: a weighted sum of the
   engine's counters (`Counts`), payment search nodes included, with weights
   fitted once so that a unit is about one instruction on jarvis.
+- **It reaches inside a step.** A limit checked only between steps would not
+  stop the 4.3 billion instruction step above. Once a rollout passes its limit,
+  any payment search still running gives up at once, as it does at the payment
+  limit. The step then finishes and the rollout stops, so search never evaluates
+  a half-resolved position. Such a rollout counts as cut short, not as one whose
+  payment search gave up. A step that is long for another reason is caught by
+  the explosion test's ceiling for one step.
 - **Real games are unaffected.** The limit applies only inside rollouts. Games
   of more than two players keep their limit of 1,000 steps, which the index
   doesn't count as cutting short.
@@ -268,13 +329,13 @@ at equal thinking time, which already charges for its speed.
 
 ## Where it runs
 
-| When                                  | What                                                   | On failure                 |
-| ------------------------------------- | ------------------------------------------------------ | -------------------------- |
-| Every landing that touches the engine | The explosion test                                     | The landing is refused     |
-| Daily, on each fleet Mac              | The index                                              | A ticket                   |
-| On demand, `just rollout-cost`        | The index for a checkout, and its change from its base | Nothing                    |
-| Weekly                                | Real champion decisions, in seconds                    | Nothing, it is a report    |
-| On idle cores                         | A search for new slow cards                            | A ticket for each new case |
+| When                                           | What                                                   | On failure                 |
+| ---------------------------------------------- | ------------------------------------------------------ | -------------------------- |
+| Every landing that touches the engine          | The explosion test                                     | The landing is refused     |
+| Daily, on cygnus and both Macs                 | The index, on the optimized build                      | A ticket                   |
+| On demand, on any machine, `just rollout-cost` | The index for a checkout, and its change from its base | Nothing                    |
+| Weekly                                         | Real champion decisions, in seconds                    | Nothing, it is a report    |
+| On idle cores                                  | A search for new slow cards                            | A ticket for each new case |
 
 **The explosion test** is an ordinary Rust test that needs no release build or
 virtual machine. About 295 commits a day touch the engine, so nothing slower
@@ -287,6 +348,15 @@ one. Until the payment limit has landed, the costliest positions are picked from
 rollouts under 100 million instructions, so that the test stays short. Its run
 time has not been measured.
 
+- **No cause may fill the test.** At most four of a format's 32 costliest
+  positions may share a cause. A cause is the card whose step cost the most,
+  together with the work counter that grew most in that step. Otherwise one
+  payment problem could take every place.
+- **Known failures stay for good.** Two are in the test from the start: the
+  four-player Commander game where a rollout cast Craterhoof Behemoth with 66
+  Treasures and made no decision for 45 minutes, and the costliest position of
+  Lands against Goblin Welder.
+
 The counters need one addition, the nodes visited by the payment searches. The
 existing ones can't see these explosions: across the costliest 1% of Legacy
 rollouts, the median cost was 3.4 times what a fit of the existing counters
@@ -295,9 +365,22 @@ predicts, and one rollout in the whole sample cost 859 times its prediction.
 **The daily run** files a ticket when same-play cost has risen more than 0.5%
 above its lowest value, as the count gate does now. It also files one when the
 index rises more than 5% for any reason, naming the format and matchups
-responsible. The owner's rule for rises carries over: after three attempts, a
-same-play rise under 1% lands without asking, and a larger one needs the owner's
-yes.
+responsible.
+
+**Each format is watched separately too.** A 10% slowdown in Pauper alone moves
+the index by less than 0.5%, so the first rule would miss it. The daily run also
+files a ticket when one format's own same-play cost rises more than 2% above its
+lowest value.
+
+The owner's rule for rises carries over: after three attempts, a same-play rise
+under 1% lands without asking, and a larger one needs the owner's yes.
+
+**A worker counts only its own checkout.** It compares the result with a stored
+one for the commit it started from. The job on cygnus that prepares the
+containers' prebuilt files (`vl cloud-pack`) already counts each `staging`
+commit it packs and stores the result on the hub. It will count the index
+instead, on both builds, so one count serves every container. When there is no
+stored result, the container builds and counts the earlier commit too.
 
 **The weekly report** times the champion's whole decisions at its real budget,
 eight positions per format, and prints the median and slowest in seconds. It
@@ -307,8 +390,28 @@ shows whether the index still tracks what a player waits for. It also covers the
 **The search for slow cards** deals random decks from every implemented card,
 plays rollouts and keeps the ones with the most work per step. The index can't
 contain 50,000 cards, so this is how a slow card outside the sample is found.
-Each new case gets a ticket and joins the explosion test. It never joins the
+Each new cause gets one ticket and joins the explosion test. It never joins the
 index, whose sample must stay representative.
+
+## Checking the index against past changes
+
+Before the index replaces the count gate, it is measured before and after about
+20 past changes, on both builds. The first two groups are changes to code that
+rollouts run:
+
+- eight that made the engine faster,
+- up to eight that made it slower, taken from the tickets the daily count filed,
+  and
+- four that changed no engine code a rollout runs.
+
+| Question                        | Passes when                                                                                                                       |
+| ------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| Does the index notice?          | On the optimized build, each change in the first two groups moves the same-play cost of an affected format in the right direction |
+| Does it ignore the rest?        | The last four move the index by less than 0.5%, the rise that files a ticket                                                      |
+| Can workers use the test build? | For every change of 0.5% or more, the test build moves the same way, by between half and twice as much as the optimized build     |
+
+If either of the first two fails, the index is corrected before the count gate
+is removed.
 
 ## What the index doesn't tell you
 
@@ -325,24 +428,35 @@ The index starts with Dandân, Legacy and casual Commander, using the four
 Commander decks that exist. Their weights are scaled up to fill the total (35%,
 43% and 22%), and each later format is linked in when its decks are ready.
 
-1. **The index.** Add the sample, the positions and `just rollout-cost`, and
-   record baselines on both Macs. Code goes in
+1. **The container trial.** Write the DynamoRIO client, and count one fixed set
+   of rollouts on cygnus, in a Claude Code container and in a Codex Cloud
+   container, which run different Linux distributions. It passes when DynamoRIO
+   runs in a container, the three counts agree within 0.01%, and the speed is at
+   least 1 billion instructions a second on one core. If only the counts
+   disagree, each container counts its base commit as well as its checkout. If
+   DynamoRIO can't run there, Callgrind counts a smaller fixed set instead: each
+   format's costliest 1% and about 200 ordinary rollouts.
+2. **The index.** Add the sample, the positions and `just rollout-cost`, and
+   record the Linux baseline and one for each Mac. Code goes in
    `engine/crates/vellum_bench/src/rollout_cost/`, and the formats, weights,
    baselines and links in `engine/crates/vellum_bench/rollout-cost.toml`.
-2. **The explosion test.** Add the payment search counter to `Counts` and the
-   test to `vellum_bench`.
-3. **The two limits** inside rollouts, each with its guard, as separate changes:
+3. **The explosion test.** Add the payment search counter to `Counts` and the
+   test to `vellum_bench`, with its two permanent cases.
+4. **The comparison with past changes**, which also decides which build
+   `just rollout-cost` uses by default.
+5. **The two limits** inside rollouts, each with its guard, as separate changes:
    first the payment limit, then the work limit with its match. These are the
    first real use of the index.
-4. **The daily check.** Move the trend and ticket code from `count_trend.py` to
+6. **The daily check.** Move the trend and ticket code from `count_trend.py` to
    the new check in `ignite/checks/rest.toml`, and delete `count-gate.toml`,
    `lucca_counts`, the Lucca corpus and its two pinned tests. Update the count
    gate's rules in `AGENTS.md`, `engine/AGENTS.md`, `docs/benchmarking.md` and
    `docs/engine-architecture.md`, and the skills that mention it.
-5. **The other five formats**, one change each, in order of weight: cEDH, Cube,
-   Modern, Pauper, set draft.
-6. **The weekly report and the search for slow cards.**
+7. **The other five formats**, one change each, in order of weight: cEDH, Cube,
+   Modern, Pauper, set draft. Casual Commander's four new decks, with its five-
+   and six-player games, come first.
+8. **The weekly report and the search for slow cards.**
 
-Steps 2 and 5 can proceed at the same time as the others once step 1 has landed.
-Callgrind and `just bench-count` stay, for profiling and small before-and-after
-comparisons.
+Steps 3, 4 and 7 can proceed at the same time once step 2 has landed. Step 5
+needs the counter from step 3, and step 6 needs step 4. Callgrind and
+`just bench-count` stay, for profiling and small before-and-after comparisons.
