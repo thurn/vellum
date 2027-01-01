@@ -463,3 +463,55 @@ fn mode_assigns_the_shared_library_once_and_fits_small() {
         Dealt::Small(_)
     ));
 }
+
+/// The card an exploring creature reveals from a shared library has no controller, and the view
+/// of the question about it is built for the player who explores.
+#[test]
+fn a_player_is_asked_about_a_card_explored_from_a_shared_library() {
+    use vellum_card_names::names;
+    use vellum_scenario::{P0, Scenario};
+    use vellum_session::protocol::Candidate;
+    use vellum_session::{Prepared, Seat, StopsSetting};
+
+    let scenario = Scenario::new("explore-a-shared-library")
+        .at(1, P0, vellum_engine::state::TurnStep::PrecombatMain)
+        .hand(P0, &[names::MERFOLK_BRANCHWALKER])
+        .battlefield(P0, &[names::FOREST; 2])
+        .shared_library(&[names::FACT_OR_FICTION; 12]);
+    let (table, state) = vellum_scenario::position(&CARDS, &scenario).unwrap();
+    let (sent, updates) = channel();
+    let sessions = Sessions::new(&CARDS, None, move |u| sent.send(u).unwrap());
+    let random = vellum_search::agent("random").unwrap();
+    sessions
+        .start_prepared(Prepared {
+            rolls: Vec::new(),
+            agents: Prepared::across(
+                Seat::P0,
+                (random.new)(&table, 1, vellum_search::Budget::DEFAULT),
+            ),
+            stand_in: (random.new)(&table, 2, vellum_search::Budget::DEFAULT),
+            scripted: false,
+            hand_over: Some(Box::new(|| true)),
+            table,
+            state,
+            human: Seat::P0,
+            stops: StopsSetting::SMART,
+        })
+        .unwrap();
+
+    // Cast the creature, then pass until its explore asks about the revealed card.
+    let mut update = next(&updates);
+    for _ in 0..60 {
+        if let Status::Deciding { decision } = &update.view.status {
+            if (decision.candidates.iter()).any(|c| matches!(c.option, Candidate::Yes)) {
+                return;
+            }
+            let cast = (decision.candidates.iter())
+                .position(|c| matches!(c.option, Candidate::Cast { .. }));
+            let index = CandidateIndex(u16::try_from(cast.unwrap_or(0)).unwrap());
+            sessions.choose(decision.id, index).unwrap();
+        }
+        update = next(&updates);
+    }
+    panic!("the explore never asked about its card");
+}

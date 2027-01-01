@@ -537,7 +537,8 @@ pub(crate) fn separated_permanents<L: Layout>(
 
 /// The objects the prompt of `d` is about. A question asked once permanents are in piles holds
 /// every first pile made ([`Prompt::piles_made`]), and its own are only those of the player whose
-/// permanents it separates or chooses between: none where it does neither.
+/// permanents it separates or chooses between: none where it does neither. A card of a shared
+/// library has no controller until someone takes it, so it is in no player's pile.
 fn asked_about<L: Layout>(
     obs: Observation<'_, L>,
     d: &Decision<L>,
@@ -546,11 +547,11 @@ fn asked_about<L: Layout>(
     let chosen = d.prompt.separated_permanents_of();
     let separates = d.prompt.purpose == Purpose::SeparateRevealed;
     crate::protocol::slots_by_id(d.about).filter(move |&slot| {
-        let controller = obs.shown().controller(slot);
+        let controller = || obs.shown().controller_or_owner(slot);
         match chosen {
             _ if made == 0 => true,
-            Some(player) => controller == player,
-            None => separates && made & (1 << controller as u8) == 0,
+            Some(player) => controller() == Some(player),
+            None => separates && controller().is_none_or(|c| made & (1 << c as u8) == 0),
         }
     })
 }
