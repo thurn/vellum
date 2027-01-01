@@ -6,6 +6,14 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
+- **A permission read the printed card, not the spell it would be** (CR 601.3e).
+  With Painter's Servant naming red, All Is Dust could still be cast from the top
+  of a library under Mystic Forge as a colorless spell, and other permissions to
+  cast from exile, a library or a graveyard ignored added colors and types the
+  same way. Each passed the card's face to its filter. They now ask
+  `rule_change::accepts_cast`. Guard: a scenario on Mystic Forge. No type makes
+  a new permission ask `accepts_cast` rather than `accepts`, since both take a
+  face.
 - **Viral Spawning had flashback with no opponent corrupted** (CR 702.34a). A
   filter for cards with flashback, such as Tombfire's, took it from a graveyard,
   library or exile whatever the poison counters, because it read only the
