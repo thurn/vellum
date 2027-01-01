@@ -924,12 +924,12 @@ A card that differs still loses its line, like any card with an open ticket. Its
 the list fails the check.
 
 **Nothing played proves nothing.** A card gives no pair when its boards have no
-permanent that could be a stack, or when a board can't be set up, and the
-command prints only a total: "2 cards, 45 pairs of games, 0 differences" for a
-creature and Lightning Bolt together. It must print for each card the pairs
-played, the boards without a permanent to stack, the boards that failed, and the
-differences. Only "alike, in so many pairs" counts as done. "No pair possible"
-is its own result.
+permanent that could be a stack, or when a board can't be set up. So
+`just card pairs` prints for each card the pairs played, the boards without a
+permanent to stack, the boards that failed, and the differences, and `--json`
+prints the same as a list. Only "alike, in so many pairs" counts as done. "No
+pair possible" is its own result, and a card with a board that failed is
+"failed" even when its other pairs were alike.
 
 Random four-player games are played in pairs each night for what one card alone
 doesn't show.

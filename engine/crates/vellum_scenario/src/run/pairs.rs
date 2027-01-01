@@ -52,6 +52,61 @@ pub struct Pair {
     pub difference: Option<Difference>,
 }
 
+/// What the paired games of one or more boards came to. A board that gave no pair is counted
+/// here, so that a card which was never tested doesn't read like one that passed.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Paired {
+    pub pairs: Vec<Pair>,
+    /// The boards with no permanent that could be a stack.
+    pub no_stack: usize,
+    /// The boards that could not be set up, as they are or with the tokens.
+    pub failed: usize,
+    /// Why the first of those failed.
+    pub why: Option<String>,
+}
+
+impl Paired {
+    /// Counts one board that could not be set up.
+    pub fn fail(&mut self, why: impl Into<String>) {
+        self.failed += 1;
+        self.why.get_or_insert_with(|| why.into());
+    }
+
+    /// Adds the boards of `other` after these.
+    pub fn add(&mut self, other: Paired) {
+        self.pairs.extend(other.pairs);
+        self.no_stack += other.no_stack;
+        self.failed += other.failed;
+        self.why = self.why.take().or(other.why);
+    }
+
+    /// The result in a line of text. Only "alike" says that the boards were tested: a
+    /// difference outranks a board that failed, which outranks the pairs that were alike.
+    pub fn summary(&self) -> String {
+        let pairs = self.pairs.len();
+        let differ = (self.pairs.iter())
+            .filter(|pair| pair.difference.is_some())
+            .count();
+        let result = if differ > 0 {
+            format!("differs, in {differ} of {pairs} pairs")
+        } else if self.failed > 0 {
+            format!("failed, with {pairs} pairs alike")
+        } else if pairs > 0 {
+            format!("alike, in {pairs} pairs")
+        } else {
+            "no pair possible".to_owned()
+        };
+        let mut line = format!(
+            "{result}; boards: {} with no permanent to stack, {} failed",
+            self.no_stack, self.failed
+        );
+        if let Some(why) = &self.why {
+            let _ = write!(line, ", the first: {why}");
+        }
+        line
+    }
+}
+
 /// Where a game with stacked tokens first parted from the game without.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Difference {
@@ -61,9 +116,9 @@ pub struct Difference {
 }
 
 /// Plays a pair of games for each permanent of `scenario`'s starting board that could be a stack
-/// of tokens. The choices of both games are drawn from `seed`. A board with no such permanent,
-/// or a scenario that cannot be set up, gives none.
-pub fn paired_games(cards: &'static CardTable, scenario: &Scenario, seed: u64) -> Vec<Pair> {
+/// of tokens. The choices of both games are drawn from `seed`. The result says when there was no
+/// such permanent, or why the board could not be set up.
+pub fn paired_games(cards: &'static CardTable, scenario: &Scenario, seed: u64) -> Paired {
     catch_unwind(AssertUnwindSafe(|| {
         with_layout(
             cards,
@@ -73,18 +128,25 @@ pub fn paired_games(cards: &'static CardTable, scenario: &Scenario, seed: u64) -
             |t, s, ()| Ok(crowd_each(&t, &s.widen(), seed)),
             |t, s, ()| Ok(crowd_each(&t, &s, seed)),
         )
-        .unwrap_or_default()
+        .unwrap_or_else(|failure| failed_board(failure.message))
     }))
-    .unwrap_or_default()
+    .unwrap_or_else(|panic| failed_board(format!("panic: {}", message(&*panic))))
 }
 
-fn crowd_each(t: &GameTable, s: &State<Large>, seed: u64) -> Vec<Pair> {
+fn failed_board(why: String) -> Paired {
+    let mut board = Paired::default();
+    board.fail(why);
+    board
+}
+
+fn crowd_each(t: &GameTable, s: &State<Large>, seed: u64) -> Paired {
     let mut s = s.clone();
-    if vellum_engine::rederive(&mut s, t).is_err() {
-        return Vec::new();
+    if let Err(e) = vellum_engine::rederive(&mut s, t) {
+        return failed_board(format!("{e:?}"));
     }
     let mut tried: Vec<(&'static str, Seat)> = Vec::new();
     let mut pairs = Vec::new();
+    let mut no_room = None;
     for &slot in s.battlefield() {
         let permanent = s.name(t, slot);
         let key = (permanent, s.controller(slot));
@@ -98,8 +160,10 @@ fn crowd_each(t: &GameTable, s: &State<Large>, seed: u64) -> Vec<Pair> {
             Some(play(t, stacked, apart, seed))
         }));
         let difference = match played {
-            // The board has no room for the tokens.
-            Ok(None) => continue,
+            Ok(None) => {
+                no_room = Some(format!("{permanent} could not be replaced by tokens"));
+                continue;
+            }
             Ok(Some(difference)) => difference,
             Err(panic) => Some(Difference {
                 what: format!("panic while making or playing: {}", message(&*panic)),
@@ -111,7 +175,15 @@ fn crowd_each(t: &GameTable, s: &State<Large>, seed: u64) -> Vec<Pair> {
             difference,
         });
     }
-    pairs
+    let mut board = Paired {
+        pairs,
+        no_stack: usize::from(tried.is_empty()),
+        ..Paired::default()
+    };
+    if let Some(why) = no_room {
+        board.fail(why);
+    }
+    board
 }
 
 fn message(panic: &(dyn std::any::Any + Send)) -> &str {

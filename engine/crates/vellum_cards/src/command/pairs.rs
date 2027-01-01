@@ -1,14 +1,18 @@
-//! `vellum_scenario pairs [--report FILE] NAME... | --every N`: plays paired games
+//! `vellum_scenario pairs [--report FILE] [--json] NAME... | --every N`: plays paired games
 //! ([`vellum_scenario::paired_games`]) on each named card's scenarios, or on those of every Nth
-//! card, and prints each difference between the game whose alike tokens share a slot and the
-//! game where each has its own. `--report` writes to FILE instead of standard output, of which
-//! `ignite run` shows only the end. Exits 1 when it prints one, and 2 when no card has a name.
+//! card. It prints each difference between the game whose alike tokens share a slot and the
+//! game where each has its own, then a line for each card that says whether it was tested
+//! ([`vellum_scenario::Paired::summary`]), then the totals. `--json` prints instead a list of
+//! `{"card", "pairs", "no_stack", "failed", "why", "differs": [..]}`. `--report` writes to FILE
+//! instead of standard output, of which `ignite run` shows only the end, and writes the list when
+//! FILE ends in `.json`. Exits 1 when any pair
+//! differs, and 2 when no card has a name.
 
 use std::fmt::Write as _;
 use std::process::ExitCode;
 
 use vellum_card::CardDef;
-use vellum_scenario::{Scenario, without_engine_checks};
+use vellum_scenario::{Paired, Scenario, without_engine_checks};
 
 use super::{crew, find, usage};
 use crate::derive;
@@ -16,10 +20,10 @@ use crate::derive;
 /// The scenarios of a card that are played, spread evenly over all of them.
 const SCENARIOS: usize = 8;
 
-/// One card's games: how many pairs were played, and what to print of those that differed.
+/// One card's games: what they came to, and what to print of those that differed.
 #[derive(Default)]
 struct Played {
-    pairs: usize,
+    paired: Paired,
     differences: Vec<String>,
 }
 
@@ -28,6 +32,16 @@ pub(super) fn run(args: &[String]) -> ExitCode {
         [flag, file, rest @ ..] if flag == "--report" => (Some(file), rest),
         _ => (None, args),
     };
+    let (json, args) = match args {
+        [flag, rest @ ..] if flag == "--json" => (true, rest),
+        _ => (false, args),
+    };
+    let json = json
+        || report.is_some_and(|file| {
+            std::path::Path::new(file)
+                .extension()
+                .is_some_and(|extension| extension == "json")
+        });
     let cards: Vec<&'static CardDef> = match args {
         [flag, every] if flag == "--every" => {
             let Ok(every) = every.parse::<std::num::NonZeroUsize>() else {
@@ -53,18 +67,12 @@ pub(super) fn run(args: &[String]) -> ExitCode {
     // A panic of the engine is a difference, printed with its card rather than as it happens.
     std::panic::set_hook(Box::new(|_| {}));
     let played = crew().map(&cards, |card| play(card));
-    let pairs: usize = played.iter().map(|card| card.pairs).sum();
-    let differences: Vec<&String> = played.iter().flat_map(|card| &card.differences).collect();
-    let mut text = String::new();
-    for difference in &differences {
-        let _ = writeln!(text, "{difference}");
-    }
-    let _ = writeln!(
-        text,
-        "{} cards, {pairs} pairs of games, {} differences",
-        cards.len(),
-        differences.len()
-    );
+    let differ = played.iter().any(|card| !card.differences.is_empty());
+    let text = if json {
+        listed(&cards, &played)
+    } else {
+        lines(&cards, &played)
+    };
     match report {
         Some(file) => {
             if let Err(e) = std::fs::write(file, text) {
@@ -74,11 +82,49 @@ pub(super) fn run(args: &[String]) -> ExitCode {
         }
         None => print!("{text}"),
     }
-    if differences.is_empty() {
-        ExitCode::SUCCESS
-    } else {
+    if differ {
         ExitCode::FAILURE
+    } else {
+        ExitCode::SUCCESS
     }
+}
+
+/// The differences, a line for each card and the totals.
+fn lines(cards: &[&'static CardDef], played: &[Played]) -> String {
+    let mut text = String::new();
+    for difference in played.iter().flat_map(|card| &card.differences) {
+        let _ = writeln!(text, "{difference}");
+    }
+    for (card, played) in cards.iter().zip(played) {
+        let _ = writeln!(text, "{}: {}", card.name, played.paired.summary());
+    }
+    let pairs: usize = played.iter().map(|card| card.paired.pairs.len()).sum();
+    let differences: usize = played.iter().map(|card| card.differences.len()).sum();
+    let _ = writeln!(
+        text,
+        "{} cards, {pairs} pairs of games, {differences} differences",
+        cards.len()
+    );
+    text
+}
+
+/// What `--json` prints.
+fn listed(cards: &[&'static CardDef], played: &[Played]) -> String {
+    let list: Vec<serde_json::Value> = cards
+        .iter()
+        .zip(played)
+        .map(|(card, played)| {
+            serde_json::json!({
+                "card": card.name,
+                "pairs": played.paired.pairs.len(),
+                "no_stack": played.paired.no_stack,
+                "failed": played.paired.failed,
+                "why": played.paired.why,
+                "differs": played.differences,
+            })
+        })
+        .collect();
+    format!("{}\n", serde_json::json!(list))
 }
 
 /// The seed of a card's games, from its name alone, so that a difference repeats (FNV-1a).
@@ -99,22 +145,28 @@ fn spread<T: Copy>(all: &[T]) -> Vec<T> {
 }
 
 fn play(card: &'static CardDef) -> Played {
-    let generated = if derive::has_custom_body(card) {
-        Vec::new()
-    } else {
-        std::panic::catch_unwind(|| without_engine_checks(|| derive::for_card(card).scenarios))
-            .unwrap_or_default()
-    };
+    let mut played = Played::default();
+    let mut generated = Vec::new();
+    if !derive::has_custom_body(card) {
+        match std::panic::catch_unwind(|| without_engine_checks(|| derive::for_card(card))) {
+            Ok(derived) => {
+                generated = derived.scenarios;
+                for failure in derived.failures {
+                    played.paired.fail(failure);
+                }
+            }
+            Err(_) => played.paired.fail("panic while generating the scenarios"),
+        }
+    }
     let all: Vec<&Scenario> = crate::written_scenarios_for(card.name)
         .iter()
         .chain(&generated)
         .collect();
     let seed = seed(card.name);
-    let mut played = Played::default();
     for scenario in spread(&all) {
-        for pair in vellum_scenario::paired_games(&crate::CARDS, scenario, seed) {
-            played.pairs += 1;
-            let Some(difference) = pair.difference else {
+        let board = vellum_scenario::paired_games(&crate::CARDS, scenario, seed);
+        for pair in &board.pairs {
+            let Some(difference) = &pair.difference else {
                 continue;
             };
             let mut text = format!(
@@ -126,6 +178,7 @@ fn play(card: &'static CardDef) -> Played {
             }
             played.differences.push(text);
         }
+        played.paired.add(board);
     }
     played
 }

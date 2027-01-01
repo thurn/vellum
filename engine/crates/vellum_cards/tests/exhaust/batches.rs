@@ -20,7 +20,7 @@ use vellum_scenario::prelude::{
     Action, CounterKind, DecisionKind, ME, P0, P1, Pick, Resolve, Scenario, THEM, TurnStep, Zone,
     advance_to,
 };
-use vellum_scenario::{Batching, Live, Pair, paired_games, plays_alike_with_batches};
+use vellum_scenario::{Batching, Live, Paired, paired_games, plays_alike_with_batches};
 
 const CREATURE: Face = Face::EMPTY.types(Types::CREATURE);
 const SPELL: Face = Face::EMPTY.types(Types::SORCERY).cost(ManaCost::NONE);
@@ -335,7 +335,7 @@ fn generated_tokens_play_alike_with_and_without_batches() {
 }
 
 /// The paired games of a board with `census` and one creature that can become a stack.
-fn paired(census: &'static CardDef) -> Vec<Pair> {
+fn paired(census: &'static CardDef) -> Paired {
     let scenario = Scenario::new("A census of the creatures")
         .battlefield(P0, vec![census.name, BEAR.name].leak());
     paired_games(&FIXTURES, &scenario, 1)
@@ -344,13 +344,13 @@ fn paired(census: &'static CardDef) -> Vec<Pair> {
 #[test]
 fn paired_games_report_a_card_that_counts_a_stack_once_and_no_other() {
     let right = paired(&TOKEN_CENSUS);
-    let [pair] = right.as_slice() else {
+    let [pair] = right.pairs.as_slice() else {
         panic!("one permanent can be a stack: {right:?}");
     };
     assert_eq!((pair.permanent, &pair.difference), (BEAR.name, &None));
 
     let wrong = paired(&SLOT_CENSUS);
-    let [pair] = wrong.as_slice() else {
+    let [pair] = wrong.pairs.as_slice() else {
         panic!("one permanent can be a stack: {wrong:?}");
     };
     let difference = pair
@@ -366,5 +366,29 @@ fn paired_games_report_a_card_that_counts_a_stack_once_and_no_other() {
         paired(&SLOT_CENSUS),
         wrong,
         "the same seed plays the same games"
+    );
+}
+
+#[test]
+fn a_board_that_was_not_tested_does_not_read_like_one_that_played_alike() {
+    let alike = paired(&TOKEN_CENSUS).summary();
+    assert_eq!(
+        alike,
+        "alike, in 1 pairs; boards: 0 with no permanent to stack, 0 failed"
+    );
+
+    let land = Scenario::new("Only a land").battlefield(P0, &[names::FOREST]);
+    assert_eq!(
+        paired_games(&FIXTURES, &land, 1).summary(),
+        "no pair possible; boards: 1 with no permanent to stack, 0 failed"
+    );
+
+    let unknown =
+        Scenario::new("A card the table does not hold").battlefield(P0, &["No Such Card"]);
+    let failed = paired_games(&FIXTURES, &unknown, 1).summary();
+    assert!(
+        failed.starts_with("failed, with 0 pairs alike; boards: 0 with no permanent to stack, 1 failed, the first: ")
+            && failed.contains("No Such Card"),
+        "{failed}"
     );
 }
