@@ -82,7 +82,9 @@ impl<L: Layout> Scene<'_, L> {
                 self.s
                     .commanders_of(player)
                     .one_per_stack()
-                    .fold(0u64, |best, slot| best.max(self.s.mana_value(self.t, slot)))
+                    .fold(0u64, |best, card| {
+                        best.max(self.s.mana_value(self.t, self.s.permanent_of(card)))
+                    })
             })
             .max()
             .unwrap_or(0);

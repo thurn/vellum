@@ -3,12 +3,12 @@
 use vellum_engine::layout::Queue;
 
 use vellum_engine::{
-    Candidates, GameTable, Layout, Observation, Opt, PlayerSet, Seat, SlotId, State, Zone, ZoneKey,
+    Candidates, GameTable, Layout, Observation, Opt, PlayerSet, Seat, State, Zone, ZoneKey,
 };
 
 use super::super::{
     ActivatedEmblem, CommanderDamage, CompanionView, DungeonView, ManaPool, NamedCounter, ObjectId,
-    PlayerDesignation, PlayerState, Side, TransferView, slots, slots_by_id,
+    PlayerDesignation, PlayerState, Side, TransferView, object_showing, slots, slots_by_id,
 };
 
 /// The player whose open decision offers the companion special action.
@@ -172,7 +172,7 @@ pub(super) fn player_state<L: Layout>(
         sticker_sheets: (obs.shown().sheets(p))
             .map(|(_, sheet)| sheet.number())
             .collect(),
-        commander_damage: commander_damage(obs, p),
+        commander_damage: commander_damage(t, obs, p),
     }
 }
 
@@ -203,7 +203,11 @@ fn commander_tax(casts: u8) -> u8 {
 /// the course of the game loses the game."
 ///
 /// [CR 903.10a]: https://yawgatog.com/resources/magic-rules/#R90310a
-fn commander_damage<L: Layout>(obs: Observation<'_, L>, victim: Seat) -> Vec<CommanderDamage> {
+fn commander_damage<L: Layout>(
+    t: &GameTable,
+    obs: Observation<'_, L>,
+    victim: Seat,
+) -> Vec<CommanderDamage> {
     let state = obs.shown();
     state
         .seated()
@@ -212,7 +216,7 @@ fn commander_damage<L: Layout>(obs: Observation<'_, L>, victim: Seat) -> Vec<Com
         .filter_map(|slot| {
             let amount = obs.commander_damage(victim, slot);
             (amount > 0).then(|| CommanderDamage {
-                from: ObjectId(slot.num()),
+                from: object_showing(t, obs, slot),
                 amount,
             })
         })

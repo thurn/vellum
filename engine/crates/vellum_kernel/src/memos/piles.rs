@@ -285,6 +285,23 @@ impl<L: Layout> State<L> {
         })
     }
 
+    /// The slot of the permanent that the card in `card` is part of: `card` itself, unless it is
+    /// under a merged or melded permanent.
+    #[inline]
+    pub fn permanent_of(&self, card: L::Slot) -> L::Slot {
+        let under = self.has_piles().then(|| {
+            (self.memos.of(Kinds::PART_OF).iter()).find_map(|e| {
+                if let Memo::PartOf(onto) = e.memo
+                    && e.slot == card
+                {
+                    return Some(onto);
+                }
+                None
+            })
+        });
+        under.flatten().unwrap_or(card)
+    }
+
     /// The cards of the merged permanent in `slot` other than the one in its own slot, in the
     /// order they merged ([`Memo::PartOf`]): none for any other permanent. With no merged
     /// permanent in the game, one AND.

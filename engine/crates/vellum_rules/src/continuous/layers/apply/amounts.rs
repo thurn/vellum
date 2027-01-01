@@ -459,7 +459,7 @@ pub(super) fn defined<L: Layout>(
             let greatest = s
                 .commanders_of(by.you)
                 .one_per_stack()
-                .fold(0u64, |best, slot| best.max(s.mana_value(t, slot)));
+                .fold(0u64, |best, card| best.max(s.mana_value(t, s.permanent_of(card))));
             usize::try_from(greatest).unwrap_or(usize::MAX)
         }
         // "For each +1/+1 counter on this Equipment": the counters on the permanent with the

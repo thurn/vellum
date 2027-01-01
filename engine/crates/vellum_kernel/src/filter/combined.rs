@@ -181,7 +181,7 @@ pub(super) fn combined<L: Layout>(
         // A commander retains its designation across zone changes (see CR 903.3).
         Filter::SharesCreatureTypeWith(other) if *other == Filter::YOUR_COMMANDER_CARD => s
             .commanders_of(you)
-            .any(|p| share_creature_type(s, t, slot, p)),
+            .any(|card| share_creature_type(s, t, slot, s.permanent_of(card))),
         Filter::SharesCreatureTypeWith(other) => compared(s, t, other, (you, words, wide), |p| {
             share_creature_type(s, t, slot, p)
         }),

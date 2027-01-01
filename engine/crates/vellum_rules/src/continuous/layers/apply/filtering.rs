@@ -139,7 +139,7 @@ pub(super) fn passes<L: Layout>(
         Filter::Token => s.object(s.battlefield()[i]).is_token_permanent(),
         // See CR 903.3d: "If an effect refers to controlling a commander, it refers to a
         // permanent on the battlefield that is a commander."
-        Filter::Commander => s.is_commander(s.battlefield()[i]),
+        Filter::Commander => s.holds_commander(s.battlefield()[i]),
         // Names and mana costs are copiable values, settled before the layers this function serves.
         Filter::Named(name) => s.is_named(t, s.battlefield()[i], name),
         Filter::NameNotedInDraft(card) => (t.draft_notes(by.you, card).names.iter())

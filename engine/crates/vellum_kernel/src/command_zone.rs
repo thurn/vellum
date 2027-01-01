@@ -260,6 +260,34 @@ impl<L: Layout> State<L> {
             .is_some_and(|c| c.commanders.contains(slot))
     }
 
+    /// The commander cards that make the object in `slot` a commander: its own card, and each
+    /// card under a merged or melded permanent ([CR 903.3c]): "If a player's commander is a
+    /// component of a merged permanent, the resulting merged permanent is that player's
+    /// commander." [CR 903.3b] says the same of a melded one: "the resulting melded permanent
+    /// is that player's commander." A game with no commander pays one test.
+    ///
+    /// [CR 903.3b]: https://yawgatog.com/resources/magic-rules/#R9033b
+    /// [CR 903.3c]: https://yawgatog.com/resources/magic-rules/#R9033c
+    #[inline]
+    pub fn commanders_in(&self, slot: L::Slot) -> impl Iterator<Item = L::Slot> + '_ {
+        let cards = self
+            .has_commanders()
+            .then(|| std::iter::once(slot).chain(self.pile(slot)));
+        vellum_card::OneAtATime(
+            cards
+                .into_iter()
+                .flatten()
+                .filter(|&card| self.is_commander(card)),
+        )
+    }
+
+    /// Whether the object in `slot` is a commander or has one among its cards
+    /// ([`State::commanders_in`]). Use this of a permanent, and [`State::is_commander`] of a card.
+    #[inline]
+    pub fn holds_commander(&self, slot: L::Slot) -> bool {
+        self.commanders_in(slot).next().is_some()
+    }
+
     /// Whether the game has any commander: false, without a test, in a layout that keeps no
     /// command zone, and after one pointer test in a game of `Large` without commanders.
     #[inline]
