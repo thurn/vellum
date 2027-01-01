@@ -143,7 +143,15 @@ fn compare(relation: Relation, scenario: &Scenario) -> Result<bool, String> {
     // A scenario starts in Small and never widens, as a session does when a list fills (§12.3),
     // so a game that runs out of room there has no outcome to compare.
     let play = |scenario| match vellum_scenario::outcome_if_deterministic(&CARDS, scenario) {
-        Err(failure) if failure.message == "game stalled: Capacity" => Ok(None),
+        // The script meets the stall at its end, or at the first action after it.
+        Err(failure)
+            if failure.message == "game stalled: Capacity"
+                || failure
+                    .message
+                    .ends_with("the game is over (Stalled(Capacity))") =>
+        {
+            Ok(None)
+        }
         played => played,
     };
     let Some(expected) = play(scenario).map_err(|failure| format!("original {failure}"))? else {
