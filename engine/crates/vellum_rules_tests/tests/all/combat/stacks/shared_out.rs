@@ -144,17 +144,26 @@ static HORN: CardDef = CardDef {
     )
 };
 
+/// "Whenever a creature dies, you gain 1 life."
+///
 /// "All creatures have 'If this permanent would be put into a graveyard, you may put it on top of
 /// its owner's library instead.'"
 static NEST: CardDef = vellum_card::card(
     "Shared Nest",
     &[Face::EMPTY
         .types(Types::ENCHANTMENT)
-        .abilities(&[Ability::static_ability(&LayerSpec {
-            affected: CREATURES,
-            condition: None,
-            modifications: &[Modification::grant(0)],
-        })])
+        .abilities(&[
+            Ability::triggered(&Trigger::of(
+                TriggerEvent::Dies,
+                Subject::A(Filter::Types(Types::CREATURE)),
+            ))
+            .effect(&gain_life(you(), 1)),
+            Ability::static_ability(&LayerSpec {
+                affected: CREATURES,
+                condition: None,
+                modifications: &[Modification::grant(0)],
+            }),
+        ])
         .grants(&[Ability::replacing(
             &Replacement::THIS_PUT_INTO_GRAVEYARD_MAY_TOP,
         )])],
@@ -214,12 +223,25 @@ static SWEEPER: CardDef = vellum_card::card(
     }],
 );
 
+/// "If a card or token would be put into a graveyard from anywhere, exile it instead."
+static REST: CardDef = vellum_card::card(
+    "Shared Rest",
+    &[Face::EMPTY
+        .types(Types::ENCHANTMENT)
+        .abilities(&[Ability::replacing(&Replacement::put_into(
+            &Filter::Any,
+            vellum_card::Zone::Graveyard,
+            vellum_card::Zone::Exile,
+        ))])],
+);
+
 static CARDS: CardTable = CardTable::new(&[
-    &LAND, &GUARD, &ORGG, &SCOUT, &TOXIC, &PINGER, &BROKER, &HORN, &NEST, &SPEAR, &LICH, &MARTYR,
-    &SWEEPER,
+    &REST, &LAND, &GUARD, &ORGG, &SCOUT, &TOXIC, &PINGER, &BROKER, &HORN, &NEST, &SPEAR, &LICH,
+    &MARTYR, &SWEEPER,
 ]);
 const DECK: &Decklist = &[
-    (49, LAND.name),
+    (48, LAND.name),
+    (1, REST.name),
     (1, LICH.name),
     (1, MARTYR.name),
     (1, SWEEPER.name),
@@ -410,24 +432,32 @@ fn each_entering_token_of_a_stack_is_paid_for_by_its_own_power() {
     assert_eq!(count(&g, &RECRUIT), 3);
 }
 
-/// Each token's own replacement effect is chosen for separately (see CR 614.1a).
+/// Each token's own replacement effect is chosen for separately (see CR 614.1a), also where
+/// another effect would exile it.
 #[test]
 fn some_tokens_of_a_stack_go_on_top_and_the_rest_die() {
-    let mut g = main_phase(3);
-    let me = g.attacker;
-    let horn = g.put_card(me, HORN.name);
-    g.put_card(me, NEST.name);
-    g.put_token_stack(me, &SCOUT, 5);
-    activate(&mut g, horn, 3);
-    let mut asked = false;
-    resolve(&mut g, |_, d| {
-        matches!(LargeGame::options(d).first(), Some(Opt::Number(_))).then(|| {
-            asked = true;
-            Choice(2)
-        })
-    });
-    assert!(asked, "how many go on top");
-    assert_eq!(count(&g, &SCOUT), 0);
+    for rest_in_peace in [false, true] {
+        let mut g = main_phase(3);
+        let me = g.attacker;
+        let horn = g.put_card(me, HORN.name);
+        g.put_card(me, NEST.name);
+        if rest_in_peace {
+            g.put_card(me, REST.name);
+        }
+        g.put_token_stack(me, &SCOUT, 5);
+        activate(&mut g, horn, 3);
+        let mut asked = false;
+        resolve(&mut g, |_, d| {
+            let number = matches!(LargeGame::options(d).first(), Some(Opt::Number(_)));
+            asked |= number;
+            // Two of the five go on top. Any other question takes the first answer.
+            number.then_some(Choice(2))
+        });
+        assert!(asked, "how many go on top");
+        assert_eq!(count(&g, &SCOUT), 0);
+        let died = if rest_in_peace { 0 } else { 3 };
+        assert_eq!(g.s.player(me).life().to_i64(), 20 + died, "{rest_in_peace}");
+    }
 }
 
 /// The sacrificed permanents leave as the damage of the same time is dealt, so their abilities

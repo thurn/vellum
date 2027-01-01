@@ -423,6 +423,8 @@ fn moving_with_replacements<L: Layout>(
         if attractions::replaces(s, slot, to) {
             found.push(Some((Source::Astrotorium, Zone::Command.into())))?;
         }
+        // What was chosen for this token of a stack before it moved ([`part_for_top`]).
+        destinations::keep_as_told(sink, slot, &mut found)?;
         let Some(&Some((_, instead))) = found.as_slice().first() else {
             break;
         };
