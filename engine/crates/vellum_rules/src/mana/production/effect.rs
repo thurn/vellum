@@ -10,11 +10,10 @@ use super::*;
 /// multiplied amount is taken out again and added anew.
 ///
 /// Its player "adds mana" as it resolves, which is when the replacements and the additions apply
-/// (see [CR 106.12a](https://yawgatog.com/resources/magic-rules/#R10612a): "An ability that
-/// triggers 'whenever a permanent is tapped for mana' or is tapped for mana of a specified type
-/// triggers whenever such a mana ability resolves and produces mana", and see
-/// [CR 106.12b](https://yawgatog.com/resources/magic-rules/#R10612b): such an effect modifies
-/// "the mana production event while such an ability is resolving").
+/// (see [CR 106.12a](https://yawgatog.com/resources/magic-rules/#R10612a): such an ability
+/// "triggers whenever such a mana ability resolves and produces mana or the specified type of
+/// mana", and see [CR 106.12b](https://yawgatog.com/resources/magic-rules/#R10612b): such an
+/// effect modifies "the mana production event while such an ability is resolving").
 #[cold]
 #[inline(never)]
 #[allow(clippy::too_many_arguments)]
