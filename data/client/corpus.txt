@@ -8063,6 +8063,7 @@ sheoldreds-edict/token-mode-against-young-pyromancers-tokens
 sheoldreds-edict/you-choose-a-nontoken-creature-to-sacrifice
 sheoldreds-edict/you-choose-a-nontoken-creature-to-sacrifice-0
 show-and-tell/a-clone-cant-copy-a-creature-entering-with-it
+show-and-tell/an-aura-cant-enchant-a-creature-entering-with-it
 show-and-tell/an-aura-cant-enchant-a-creature-entering-with-it-0
 show-and-tell/an-aura-may-enchant-the-opponents-creature
 show-and-tell/an-aura-may-enchant-the-opponents-creature-0
