@@ -270,7 +270,7 @@ pub(super) fn walked_capabilities(effect: &Effect) -> Capabilities {
         {
             walked.set(walked.get() | Capability::RemembersCast.bit());
         }
-        walked.set(walked.get() | free_cast_capabilities(instruction));
+        walked.set(walked.get() | permission_capabilities(instruction));
         if let Some((duration, terms)) = instruction.permitted_terms() {
             if terms.free && terms.max_casts.is_some() {
                 // The free cast is offered beside one that another permission allows for its cost.
@@ -338,13 +338,27 @@ pub(super) fn walked_capabilities(effect: &Effect) -> Capabilities {
     walked.get()
 }
 
-/// What a game needs for an instruction that permits a free cast: the rules offer it where they
-/// offer one a rule change allows.
-fn free_cast_capabilities(instruction: &Effect) -> Capabilities {
-    Capabilities::when(
+/// What a game needs for an instruction that permits a cast, beyond what its terms and duration say.
+fn permission_capabilities(instruction: &Effect) -> Capabilities {
+    // The rules offer a free cast where they offer one a rule change allows.
+    let free = Capabilities::when(
         matches!(instruction, Effect::PermitCastFreeFor { .. }),
         Capability::AlternativeCostRule,
-    )
+    );
+    let exiled_later = Capabilities::when(
+        matches!(
+            instruction,
+            Effect::PermitCast {
+                cards: vellum_card::Objects::ExiledWithThis,
+                ..
+            } | Effect::PermitCastFreeFor {
+                cards: vellum_card::Objects::ExiledWithThis,
+                ..
+            }
+        ),
+        Capability::PermitsExiledLater,
+    );
+    free | exiled_later
 }
 
 /// Whether `instruction` puts up a shield against destruction.

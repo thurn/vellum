@@ -70,7 +70,9 @@ impl<L: Layout> Payload<L> {
             Payload::Move(_) => Kinds::MOVE,
             Payload::Rule(_) | Payload::RuleBy(..) | Payload::RuleWith(..) => Kinds::RULE,
             Payload::RuleAmong(..) => Kinds::RULE | Kinds::RULE_AMONG,
-            Payload::Cast(_) | Payload::CastOncePerType(..) => Kinds::CAST,
+            Payload::Cast(_) | Payload::CastExiledWith(_) | Payload::CastOncePerType(..) => {
+                Kinds::CAST
+            }
             Payload::Cost(_) => Kinds::COST,
             Payload::Regeneration(_) => Kinds::REGENERATION,
             Payload::Prevent(_) => Kinds::PREVENTION,

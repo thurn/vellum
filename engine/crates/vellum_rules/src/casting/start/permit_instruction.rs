@@ -11,7 +11,7 @@ use crate::interpret::{Outcome, Run, no_primitive};
 use crate::layout::{Layout, Queue};
 use crate::state::Duration;
 
-use super::super::permit::{Beyond, grant};
+use super::super::permit::{Beyond, grant, grant_to_exiled_later};
 
 /// [`Effect::PermitCast`](vellum_card::Effect::PermitCast): "[Player] may cast [cards]
 /// [duration]" (see CR 601.3), on the stated terms. A permission addressed to the owners
@@ -35,6 +35,7 @@ pub(crate) fn permit_instruction<L: Layout>(
         };
         Some(player)
     };
+    let exiled_with_this = cards == Objects::ExiledWithThis;
     let cards = run.scene().objects(cards);
     let expiry = match duration {
         // "For as long as you control this creature" (see CR 611.2b): the source holds the
@@ -103,7 +104,12 @@ pub(crate) fn permit_instruction<L: Layout>(
         | vellum_card::Duration::UntilPlayerCasts(_)
         | vellum_card::Duration::EndOfCombat => no_primitive(&duration),
     };
-    permit_cards_with_expiry(run, player, cards, expiry, terms, free_matching)?;
+    let beyond = permit_cards_with_expiry(run, player, cards, expiry, terms, free_matching)?;
+    if exiled_with_this {
+        let duration = expiry.for_player(player.unwrap_or_else(|| run.taker()));
+        let (game, resolution) = run.resolving();
+        grant_to_exiled_later(game, resolution, player, duration, terms, beyond)?;
+    }
     Ok(Outcome::acted_on(run.state(), cards))
 }
 
@@ -145,9 +151,12 @@ pub(crate) fn permit_cards<L: Layout>(
         Expiry::Fixed(duration),
         terms,
         free_matching,
-    )
+    )?;
+    Ok(())
 }
 
+/// [`permit_cards`] with an expiry for each player. Returns what the permissions have beyond
+/// `terms`, the limit they share among it.
 fn permit_cards_with_expiry<L: Layout>(
     run: &mut Run<'_, '_, L>,
     player: Option<Seat>,
@@ -155,7 +164,7 @@ fn permit_cards_with_expiry<L: Layout>(
     expiry: Expiry,
     terms: CastTerms,
     free_matching: bool,
-) -> Result<(), Full> {
+) -> Result<Beyond, Full> {
     // "You may cast an instant or sorcery spell from among those exiled cards": the permissions
     // of all the cards share one limit.
     let limit = (terms.max_casts)
@@ -179,5 +188,5 @@ fn permit_cards_with_expiry<L: Layout>(
         let (game, resolution) = run.resolving();
         grant(game, resolution, card, player, duration, terms, beyond)?;
     }
-    Ok(())
+    Ok(beyond)
 }

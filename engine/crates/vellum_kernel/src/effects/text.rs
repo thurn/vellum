@@ -270,6 +270,7 @@ impl<L: Layout> State<L> {
                 | Payload::RuleAmong(..)
                 | Payload::RuleWords(..)
                 | Payload::Cast(_)
+                | Payload::CastExiledWith(_)
                 | Payload::Cost(_)
                 | Payload::Regeneration(_)
                 | Payload::Prevent(_)

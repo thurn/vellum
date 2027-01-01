@@ -281,6 +281,9 @@ pub enum Continuous<L: Layout = Small> {
     /// A permanent that left the battlefield had this sticker of this player's on it
     /// ([`State::last_known_stickers`]).
     KnownSticker(ObjectRef<L>, Seat, vellum_card::StickerId),
+    /// A player may cast the cards that are exiled with this permanent while the effect lasts
+    /// ([`State::permissions_for_exiled_with`]).
+    CastExiledWith(ObjectRef<L>, Permission),
 }
 
 pub use continuous::Subject;
@@ -469,6 +472,9 @@ pub enum Payload<L: Layout = Small> {
         owner: Seat,
         id: vellum_card::StickerId,
     },
+    /// Lets a player cast each card that becomes exiled with the affected permanent
+    /// ([`Continuous::CastExiledWith`]).
+    CastExiledWith(Permission),
 }
 
 /// A continuous effect from a resolved spell or ability

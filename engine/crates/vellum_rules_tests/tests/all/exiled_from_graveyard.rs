@@ -189,3 +189,37 @@ fn an_adventure_is_no_creature_spell() {
     let adventure = Opt::cast(errant, FaceIx::BACK, Castings::NONE);
     assert!(index_of(&d, adventure).is_none());
 }
+
+/// The permission of `"Test Shrine"` is no change to the cards, so it also covers those exiled with
+/// the artifact after it began (see
+/// [CR 611.2c](https://yawgatog.com/resources/magic-rules/#R6112c)), as when it resolves above the
+/// ability that exiles them.
+#[test]
+fn a_card_exiled_after_the_permission_began_is_covered_by_it() {
+    let mut g = Game::with(&CARDS, DECK, Profile::EXACT);
+    let shrine = g.give(g.me, "Test Shrine", Zone::Battlefield);
+    let other = g.give(g.me, "Test Shrine", Zone::Battlefield);
+    let first = g.give(g.me, "Test Wurm", Zone::Graveyard);
+    activate(&mut g, shrine, 1);
+    assert!(!g.offers_cast(first));
+    activate(&mut g, shrine, 0);
+    assert!(g.offers_cast(first));
+    // A card exiled later still shares the limit of one spell with the first.
+    let second = g.give(g.me, "Test Behemoth", Zone::Graveyard);
+    activate(&mut g, shrine, 0);
+    assert!(g.offers_cast(first) && g.offers_cast(second));
+    assert_eq!(g.s.cast_permissions().count(), 2);
+    // Another artifact's cards are not exiled with this one.
+    let elsewhere = g.give(g.me, "Test Errant", Zone::Graveyard);
+    activate(&mut g, other, 0);
+    assert!(!g.offers_cast(elsewhere));
+    g.pick(cast(first));
+    g.pass_both();
+    assert_eq!(zones(&g, [first, second]), [Zone::Battlefield, Zone::Exile]);
+    assert!(!g.offers_cast(second));
+    // The spell used the permission up, so a card exiled after it gets none.
+    let third = g.give(g.me, "Test Wurm", Zone::Graveyard);
+    activate(&mut g, shrine, 0);
+    assert_eq!(g.s.object(third).zone(), Zone::Exile);
+    assert!(!g.offers_cast(third));
+}

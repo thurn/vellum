@@ -47,6 +47,7 @@ impl<L: Layout> Continuous<L> {
             | Continuous::ControlAsItResolves { spell, .. } => Affects::object(spell.into()),
             Continuous::Move(object, _)
             | Continuous::Cast(object, _)
+            | Continuous::CastExiledWith(object, _)
             | Continuous::Copy(object, _)
             | Continuous::Text(object, _)
             | Continuous::CardAbility(object, _)
@@ -96,6 +97,7 @@ impl<L: Layout> Continuous<L> {
             Continuous::Rule(_, rule) => Payload::Rule(rule),
             Continuous::RuleBy(_, rule, by) => Payload::RuleBy(rule, by),
             Continuous::Cast(_, terms) => Payload::Cast(terms),
+            Continuous::CastExiledWith(_, terms) => Payload::CastExiledWith(terms),
             Continuous::Cost(_, change) => Payload::Cost(change),
             Continuous::Regeneration(_, then) => Payload::Regeneration(then),
             Continuous::Prevent(_, shield) => Payload::Prevent(shield),

@@ -7,6 +7,7 @@ use vellum_card::{AlsoPays, Objects, Types};
 
 use crate::actions::exile;
 use crate::bitboard::Bitboard;
+use crate::casting::permit::permit_exiled_later;
 use crate::filter::{Evaluate, Filter};
 use crate::fixed::Full;
 use crate::game::Game;
@@ -79,7 +80,7 @@ pub(crate) fn link_exiled<L: Layout>(
             game.state.note_last_exiled(card, source)?;
         }
     }
-    Ok(())
+    permit_exiled_later(game, source)
 }
 
 /// Whether the permanent `source` has a mana ability whose mana pays only for the last card exiled
@@ -158,7 +159,8 @@ pub(crate) fn link_by<L: Layout>(
     by: L::Card,
 ) -> Result<(), Full> {
     link(game, exiled, source, LinkKind::ExiledWith)?;
-    note_exiling_card(game, exiled, by)
+    note_exiling_card(game, exiled, by)?;
+    permit_exiled_later(game, source)
 }
 
 /// Has the cards of `exiled` remember that an ability of the card `by` exiled them, where a

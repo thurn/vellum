@@ -101,6 +101,7 @@ impl<L: Layout> Payload<L> {
             | Payload::Move(_)
             | Payload::Rule(_)
             | Payload::Cast(_)
+            | Payload::CastExiledWith(_)
             | Payload::Cost(_)
             | Payload::Copy(_)
             | Payload::Text(_)
