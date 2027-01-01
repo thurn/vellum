@@ -242,7 +242,7 @@ impl<L: Layout> Effects<L> {
 
 impl<L: Layout> State<L> {
     /// What a board says of a player-controlling effect still waiting, which a game rebuilt from
-    /// the board would lose ([CR 724.1b]): "any pending player-controlling effects wait until
+    /// the board would lose (see [CR 724.1b]): "any pending player-controlling effects wait until
     /// the player who would be affected actually takes a turn." A checkpoint says it only where
     /// it has nothing else to say, so it is no part of [`State::off_board`], which comes first.
     ///
