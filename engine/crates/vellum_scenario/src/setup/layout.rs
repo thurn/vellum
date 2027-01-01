@@ -17,7 +17,8 @@ use crate::{Failure, Scenario};
 /// restricted mana than Small's pool holds, none has assist, whose undone casts need the state
 /// before them, which only Large keeps ([`State::keep_before_cast`]), none draws a target at random
 /// that may change what it costs, which may be undone too, none counts the name
-/// stickers on itself, whose changed name only Large remembers once it leaves, and none changes a
+/// stickers on itself, whose changed name only Large remembers once it leaves, none sets a name in
+/// a game that compares names, for the same reason, and none changes a
 /// power or toughness past Small's numbers ([`Modification::ModifyPtLarge`]), and the game has
 /// no teams, which only Large records. A game in a
 /// session widens into Large as it runs out of room; a scenario starts there, so it can inspect
@@ -79,6 +80,7 @@ fn play_with_layout<T, Table: Borrow<GameTable>, Context>(
         && !large::overfills_the_pool(t)
         && !large::keeps_names(t)
         && !large::counts_own_stickers(t)
+        && !large::compares_set_names(t)
         && let Ok(s) = State::new(t, seed, Profile::EXACT)
     {
         let s = arrange(t, s, scenario, slots)?;
