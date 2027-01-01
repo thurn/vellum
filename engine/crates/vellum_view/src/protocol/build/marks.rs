@@ -4,8 +4,8 @@
 use vellum_card::{Assigns, Governed};
 use vellum_engine::card::Types;
 use vellum_engine::sorting;
-use vellum_engine::state::{Duration, Permission, RuleKind};
 use vellum_engine::state::State;
+use vellum_engine::state::{Duration, Permission, RuleKind};
 use vellum_engine::{GameTable, Layout, Observation, SlotId, Zone};
 
 use super::super::{CastDuration, ExileCastKind, ExileStatus, ObjectView, Side, ZoneName};
