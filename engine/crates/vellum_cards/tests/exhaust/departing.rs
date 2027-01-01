@@ -234,23 +234,50 @@ fn rests_on_sacrificing_source(ability: &Ability) -> bool {
     })
 }
 
+/// Whether the ability removes counters from its source and then says "if you don't", as
+/// Magmasaur does. A source that has left has no counter to remove ([CR 608.2h]), so only the
+/// "don't" instructions can happen, and the two branches correctly differ.
+///
+/// [CR 608.2h]: https://yawgatog.com/resources/magic-rules/#R6082h
+fn rests_on_not_removing_source_counters(ability: &Ability) -> bool {
+    ability.data_effects().any(|effect| {
+        effect.any(&|instruction| {
+            let Effect::Sequence(steps) = instruction else {
+                return false;
+            };
+            steps.windows(2).any(|pair| {
+                pair[0].any(&removes_source_counters)
+                    && matches!(
+                        pair[1],
+                        Effect::If {
+                            condition: Condition::Not(&Condition::Did),
+                            ..
+                        }
+                    )
+            })
+        })
+    })
+}
+
+fn removes_source_counters(step: &Effect) -> bool {
+    matches!(
+        step,
+        Effect::Counters(
+            CounterEffect::RemoveCounters {
+                objects: Objects::This,
+                ..
+            } | CounterEffect::RemoveAllCounters(Objects::This)
+        )
+    )
+}
+
 /// Whether the ability removes counters from its source and then asks "if you do". A source
 /// that has left has no counter to remove ([CR 608.2h] gives information, not the counter), so
 /// the rest correctly does nothing.
 ///
 /// [CR 608.2h]: https://yawgatog.com/resources/magic-rules/#R6082h
 fn rests_on_removing_source_counters(ability: &Ability) -> bool {
-    followed_by_if_you_do(ability, &|step| {
-        matches!(
-            step,
-            Effect::Counters(
-                CounterEffect::RemoveCounters {
-                    objects: Objects::This,
-                    ..
-                } | CounterEffect::RemoveAllCounters(Objects::This)
-            )
-        )
-    })
+    followed_by_if_you_do(ability, &removes_source_counters)
 }
 
 /// Whether the ability moves its source to another zone or changes who controls it. Only a
@@ -398,6 +425,7 @@ fn takes(def: &CardDef, ability: &Ability, variant: Variant) -> bool {
         || rolls_for_each_player_attacked(ability)
         || requires_source_on_battlefield(ability)
         || rests_on_sacrificing_source(ability)
+        || rests_on_not_removing_source_counters(ability)
         || (reads_source(ability) && adds_counters_to_source(ability));
     !correctly_differs
         && matches!(
@@ -799,7 +827,8 @@ fn the_reported_abilities_are_compared() {
 }
 
 /// The two branches correctly differ, and so are not compared, for "sacrifice this creature. If
-/// you do", which deals no damage once the creature has left, for an ability that puts counters
+/// you do", which deals no damage once the creature has left, for "remove a counter. If you don't",
+/// which can only go that way once the creature has left, for an ability that puts counters
 /// on its source and then reads them, and for one whose lifelink also gains life for the damage
 /// it deals to its own source. Nor are an ability that moves counters off its source, one that
 /// exchanges with a source only while it is on the battlefield, and one that rolls for each player
@@ -819,6 +848,7 @@ fn abilities_that_correctly_differ_are_not_compared() {
         "Iron Mastiff",
         "Serene Master",
         "Gatewatch Beacon",
+        "Magmasaur",
     ] {
         let report = compared(name);
         assert!(report.compared.is_empty(), "{name}: {:?}", report.compared);
