@@ -306,6 +306,15 @@
       }
     },
     {
+      "kind": "exception",
+      "number": 17,
+      "name": "Questions whose answer can't matter",
+      "rule": "Vellum answers a question that Arena asks when nothing is lost: every other answer is the same or worse for the player who is asked, and answering shows nobody anything hidden. With Full Control on, the question is asked as Arena asks it. This holds only for the cases listed here. The change that builds a new case adds it to this list, with the recording moment that shows Arena asking and a test that the other answers are no better. No case is listed yet.",
+      "arena": {
+        "does": "Arena asks some questions of this kind. Each case cites where."
+      }
+    },
+    {
       "kind": "settled",
       "name": "A batch exile",
       "rule": "Cards exiled together leave one at a time, about 0.3 s apart. A batch from a graveyard, from exile or from a library spreads its starts over at most 1.5 s, however many cards it holds.",

@@ -132,6 +132,14 @@ or removes an entry; nothing else does.
     throws straight away from the player. Auto-throw has the computer make the
     throw. With reduced motion the card fades to where it rests instead of
     tumbling. Arena has no cards that ask a player to throw a card.
+17. **Questions whose answer can't matter.** Vellum answers a question that
+    Arena asks when nothing is lost: every other answer is the same or worse for
+    the player who is asked, and answering shows nobody anything hidden. With
+    Full Control on, the question is asked as Arena asks it. This holds only for
+    the cases listed here. The change that builds a new case adds it to this
+    list, with the recording moment that shows Arena asking and a test that the
+    other answers are no better. No case is listed yet. Arena asks some
+    questions of this kind. Each case cites where.
 
 ## Settled as Arena
 
