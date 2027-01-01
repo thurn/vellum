@@ -411,9 +411,7 @@ fn takes(def: &CardDef, ability: &Ability, variant: Variant) -> bool {
                 def.front().types.contains(vellum_card::Types::CREATURE) && deals_damage(ability)
             }
             Variant::Source => {
-                reads_source_itself(ability)
-                    && !moves_source(ability)
-                    && !has_eminence(ability)
+                reads_source_itself(ability) && !moves_source(ability) && !has_eminence(ability)
             }
             Variant::Event => only_reads_event(ability),
         }
