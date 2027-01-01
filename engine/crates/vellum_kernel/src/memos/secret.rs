@@ -9,7 +9,7 @@ use crate::chosen::ChosenValue;
 use crate::fixed::Full;
 use crate::ids::Seat;
 use crate::observation::Observation;
-use crate::pending::{secret_answer, secret_entry};
+use crate::pending::{EntryMask as _, secret_answer, secret_entry};
 use crate::rng::SplitMix64;
 use crate::table::GameTable;
 use vellum_card::{Behavior, CardDef, ChoiceEffect, ChosenKind, Effect, Subtype};
@@ -105,17 +105,14 @@ impl<L: Layout> State<L> {
     /// run's record with one of that player's opponents drawn from `rng`, so that the answer is
     /// not replayed into a state dealt for `viewer`.
     fn redraw_secret_answers(&mut self, viewer: Seat, rng: &mut SplitMix64) {
-        let Some((mut secrets, len)) =
-            (self.pending.paused()).map(|paused| (paused.secrets, paused.record.len()))
-        else {
+        let Some(len) = self.pending.paused().map(|paused| paused.record.len()) else {
             return;
         };
         for position in 0..len {
-            let marked = secrets & 1 != 0;
-            secrets >>= 1;
             let entry = (self.pending.paused())
+                .filter(|paused| paused.secrets.contains(position))
                 .and_then(|paused| paused.record.as_slice().get(position).copied());
-            let Some(entry) = entry.filter(|_| marked) else {
+            let Some(entry) = entry else {
                 continue;
             };
             let Some(by) = secret_answer::<L>(entry).1.filter(|&by| by != viewer) else {

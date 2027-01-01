@@ -112,8 +112,8 @@ pub(super) fn start<L: Layout>(
         start,
         choice,
         record: Default::default(),
-        random: 0,
-        random_slots: 0,
+        random: Default::default(),
+        random_slots: Default::default(),
     })
 }
 
@@ -190,7 +190,7 @@ fn run<L: Layout>(
     } else {
         s.ask(pending);
     }
-    (x.events.asking).begin_replaying(action.record.as_slice(), action.random, true)?;
+    (x.events.asking).begin_replaying(action.record.as_slice(), &action.random, true)?;
     let scopes = x.events.save_scopes();
     let mut external = crate::decision::Replay;
     let done = if let ManaActionStart::Priority(player, option) = action.start {

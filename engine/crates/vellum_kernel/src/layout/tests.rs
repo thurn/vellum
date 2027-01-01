@@ -195,11 +195,11 @@ fn large_stack_x_memo_x_and_opt_number_exceed_32_bit_and_reject_small_relayout()
         record: Vec::new(),
         question,
         knowledge: Default::default(),
-        hidden: 0,
-        random: 0,
+        hidden: Vec::new(),
+        random: Vec::new(),
         asks_hidden: false,
         asks_payment: crate::player_set::PlayerSet::NOBODY,
-        secrets: 0,
+        secrets: Vec::new(),
     });
     assert!(matches!(
         opt_state.try_relayout::<Small>(&t3),

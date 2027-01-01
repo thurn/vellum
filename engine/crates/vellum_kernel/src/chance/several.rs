@@ -10,7 +10,7 @@ use crate::layout::Layout;
 use crate::state::State;
 
 /// The most faces a die rolled with others may have. The record of a body that pauses holds one
-/// entry for each face, and it can mark no more than 32 random entries.
+/// entry for each face, and that of a `Small` game has 32 entries.
 pub const MOST_FACES: u8 = 20;
 
 /// Rolls `count` dice with `sides` faces together, and `ignored` more like them, ignores the

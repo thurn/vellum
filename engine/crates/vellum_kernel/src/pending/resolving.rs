@@ -6,7 +6,7 @@ use crate::bitboard::Bitboard;
 use crate::decision::Decision;
 use crate::ids::{Seat, SlotId};
 use crate::layout::{Layout, Queue, Small};
-use crate::pending::Pending;
+use crate::pending::{EntryMask as _, Pending};
 use crate::player_set::PlayerSet;
 use crate::state::State;
 
@@ -49,22 +49,22 @@ pub struct Resolving<L: Layout = Small> {
     /// [`State::resume_resolution`] gives it back, so nothing else decides what a player
     /// knows.
     pub(crate) knowledge: L::PerPlayer<Bitboard<L::Slot>>,
-    /// The record's slot entries, one bit per position. An entry also marked
+    /// The record's slot entries, by position. An entry also marked
     /// in `random` was picked at random. Only the others are player choices
     /// whose filters constrain determinization.
-    pub(crate) hidden: u32,
+    pub(crate) hidden: L::EntryMask,
     /// The record's entries, by position, that hold a random outcome rather than an answer
-    /// (bit `i` for entry `i`; "Random outcomes").
-    pub random: u32,
+    /// ("Random outcomes").
+    pub random: L::EntryMask,
     /// Whether the question is a hidden pick, whose answer [`State::record_answer`] marks as
     /// one.
     pub(crate) asks_hidden: bool,
     /// The seats that confirmed lone mana plans when this resolution began. Replaying the
     /// body to a question must consume the same answers after a player changes stops.
     pub asks_payment: PlayerSet,
-    /// The record's entries, by position, that only the player who gave them may know
-    /// (bit `i` for entry `i`). Each holds its chooser beside its answer.
-    pub(crate) secrets: u32,
+    /// The record's entries, by position, that only the player who gave them may know.
+    /// Each holds its chooser beside its answer.
+    pub(crate) secrets: L::EntryMask,
 }
 
 /// Where a secret entry of a record keeps its chooser: one more than the seat, above the answer's
@@ -93,7 +93,7 @@ impl<L: Layout> State<L> {
     /// Keeps with the paused run which entries of its record were chosen in secret
     /// ([`crate::asking::Asking::secret_answers`]).
     #[inline]
-    pub fn keep_secret_answers(&mut self, secrets: u32) {
+    pub fn keep_secret_answers(&mut self, secrets: L::EntryMask) {
         if let Some(paused) = self.pending.paused_mut() {
             paused.secrets = secrets;
         }
@@ -135,13 +135,13 @@ impl<L: Layout> std::hash::Hash for Resolving<L> {
             secrets,
         } = self;
         (record, question, knowledge).hash(h);
-        if *hidden != 0 || *asks_hidden {
+        if !hidden.is_empty() || *asks_hidden {
             (hidden, asks_hidden).hash(h);
         }
-        if *random != 0 {
+        if !random.is_empty() {
             random.hash(h);
         }
-        if *secrets != 0 {
+        if !secrets.is_empty() {
             secrets.hash(h);
         }
         // A resolution no seat confirms payments in hashes as it did before the field.
@@ -163,10 +163,8 @@ impl<L: Layout> Resolving<L> {
     /// The slots the hidden picks recorded so far picked, in the order picked; a pick of
     /// nothing names none.
     pub fn hidden_picks(&self) -> impl Iterator<Item = L::Slot> + '_ {
-        let mut choices = self.hidden & !self.random;
-        self.record.iter().filter_map(move |&answer| {
-            let chosen = choices & 1 != 0;
-            choices >>= 1;
+        self.record.iter().enumerate().filter_map(|(i, &answer)| {
+            let chosen = self.hidden.contains(i) && !self.random.contains(i);
             chosen.then(|| hidden_pick_of::<L>(answer)).flatten()
         })
     }
@@ -174,27 +172,16 @@ impl<L: Layout> Resolving<L> {
     /// The recorded answers to questions, in the order given, without the random outcomes
     /// recorded among them.
     pub fn answers(&self) -> impl Iterator<Item = L::Index> + '_ {
-        let random = self.random;
         self.record
             .iter()
             .enumerate()
-            .filter_map(move |(i, &answer)| {
-                let marked = u32::try_from(i)
-                    .ok()
-                    .and_then(|i| random.checked_shr(i))
-                    .is_some_and(|bits| bits & 1 != 0);
-                (!marked).then_some(answer)
-            })
+            .filter_map(|(i, &answer)| (!self.random.contains(i)).then_some(answer))
     }
 
     /// The answer that the record's entry `word` at `position` holds: the entry itself, less the
     /// chooser that a secret one keeps with it.
     pub fn answer_in(&self, position: usize, word: L::Index) -> L::Index {
-        let marked = u32::try_from(position)
-            .ok()
-            .and_then(|i| self.secrets.checked_shr(i))
-            .is_some_and(|bits| bits & 1 != 0);
-        if marked {
+        if self.secrets.contains(position) {
             secret_answer::<L>(word).0
         } else {
             word
@@ -203,12 +190,10 @@ impl<L: Layout> Resolving<L> {
 
     /// Each recorded value and whether it encodes a slot that changes with the layout.
     pub(crate) fn recorded_answers(&self) -> impl Iterator<Item = (L::Index, bool)> + '_ {
-        let mut hidden = self.hidden;
-        self.record.iter().map(move |&answer| {
-            let is_hidden = hidden & 1 != 0;
-            hidden >>= 1;
-            (answer, is_hidden)
-        })
+        self.record
+            .iter()
+            .enumerate()
+            .map(|(i, &answer)| (answer, self.hidden.contains(i)))
     }
 }
 

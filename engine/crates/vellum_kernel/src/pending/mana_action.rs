@@ -13,8 +13,8 @@ use crate::layout::{Layout, Small};
 use crate::mana_memory::RememberedMana;
 use crate::object::ObjectRef;
 use crate::pending::{
-    Casting, ColorForLife, DamageDivision, DoneAttacking, FaceUpPayment, LethalAssignment,
-    OutletPaid, Pending,
+    Casting, ColorForLife, DamageDivision, DoneAttacking, EntryMask as _, FaceUpPayment,
+    LethalAssignment, OutletPaid, Pending,
 };
 
 /// The pending action before entering an explicit mana activation.
@@ -282,18 +282,18 @@ pub struct ManaAction<L: Layout> {
     pub choice: u16,
     /// The answers so far, and among them the random outcomes that `random` marks.
     pub record: L::Queue<L::Index, 32>,
-    /// The record's entries, bit `i` for entry `i`, that hold a die rolled or a card picked at random
+    /// The record's entries, by position, that hold a die rolled or a card picked at random
     /// before the question, which a later run reads back ([`crate::asking`]).
-    pub random: u32,
+    pub random: L::EntryMask,
     /// Those of `random` that name a slot, which changes with the layout.
-    pub random_slots: u32,
+    pub random_slots: L::EntryMask,
 }
 
 // An action with no random outcome hashes as it did before it could keep one.
 impl<L: Layout> core::hash::Hash for ManaAction<L> {
     fn hash<H: core::hash::Hasher>(&self, h: &mut H) {
         (&self.start, self.choice, &self.record).hash(h);
-        if self.random != 0 {
+        if !self.random.is_empty() {
             self.random.hash(h);
         }
     }

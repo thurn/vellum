@@ -29,9 +29,9 @@ fn resuming_gives_back_what_was_known_at_the_first_pause() {
     let began = s.knowledge();
 
     // Two runs pause, each after a card was shown that the one before had not shown.
-    s.pause_resolution(Fixed::default(), 0, 0, question, false);
+    s.pause_resolution(Fixed::default(), 0, &0, question, false);
     s.look(&mut Sink::default(), Seat::P0, Bitboard::single(first));
-    s.pause_resolution(Fixed::default(), 0, 0, question, false);
+    s.pause_resolution(Fixed::default(), 0, &0, question, false);
     s.look(&mut Sink::default(), Seat::P1, Bitboard::single(second));
     assert!(s.knows(Seat::P0, first) && s.knows(Seat::P1, second));
 
@@ -77,7 +77,7 @@ fn widening_relocates_random_cards_but_keeps_rolls_and_player_choices_distinct()
         filter: None,
     };
     let (record, random) = ask.take_record();
-    state.pause_resolution(record, random, ask.random_slots(), question, true);
+    state.pause_resolution(record, random, &ask.random_slots(), question, true);
     state
         .record_answer(hidden_pick_answer::<Small>(Some(hidden)))
         .unwrap();
@@ -101,12 +101,66 @@ fn widening_relocates_random_cards_but_keeps_rolls_and_player_choices_distinct()
 
     let mut replay = Sink::<Large>::off();
     let ask = &mut replay.asking;
-    ask.begin_replaying(resolution.record.as_slice(), resolution.random, true)
+    ask.begin_replaying(resolution.record.as_slice(), &resolution.random, true)
         .unwrap();
     assert_eq!(ask.random_pick().copied(), Some(wide_pick));
     assert_eq!(ask.random_outcome(), Some(u16::from(card)));
     ask.end();
-    assert_eq!(ask.random_slots(), 1);
+    assert_eq!(ask.random_slots(), [1]);
     let narrowed: Resolving<Small> = resolution.relayout();
     assert_eq!(&narrowed, state.pending().paused().unwrap());
+}
+
+/// A `Large` record grows, and every entry of it can be a random outcome or a hidden pick.
+#[test]
+fn a_large_record_marks_entries_past_the_32_of_a_small_one() {
+    use crate::layout::Large;
+    use crate::relayout::Relayout;
+
+    let question = Decision {
+        player: Seat::P0,
+        decider: Seat::P0,
+        kind: DecisionKind::Priority,
+        candidates: Candidates::Objects(Bitboard::EMPTY),
+        prompt: Prompt::new(Purpose::ALL[0]),
+        about: Bitboard::EMPTY,
+        filter: None,
+    };
+    let mut small = Sink::<Small>::off().asking;
+    small.begin(&[], true).unwrap();
+    for _ in 0..32 {
+        small.note_random(1).unwrap();
+    }
+    assert!(small.note_random(1).is_err());
+
+    let mut large = Sink::<Large>::off().asking;
+    large.begin(&[], true).unwrap();
+    for outcome in 0..40 {
+        large.note_random(outcome).unwrap();
+    }
+    large.end();
+    let (record, random) = large.take_record();
+    let mut state = State::<Small>::empty(Profile::EXACT).widen();
+    state.pause_resolution(record, random, &large.random_slots(), question, true);
+    let hidden = Slot::deck(Seat::P1, 4)
+        .to::<crate::ids::LargeSlot>()
+        .unwrap();
+    (state.record_answer(hidden_pick_answer::<Large>(Some(hidden)))).unwrap();
+
+    let paused = state.pending().paused().unwrap();
+    assert_eq!(paused.hidden_picks().collect::<Vec<_>>(), [hidden]);
+    assert_eq!(
+        paused.answers().collect::<Vec<_>>(),
+        [hidden_pick_answer::<Large>(Some(hidden))]
+    );
+    assert_eq!(paused, &paused.relayout::<Large>());
+
+    large
+        .begin_replaying(paused.record.as_slice(), &paused.random, true)
+        .unwrap();
+    for outcome in 0..40 {
+        assert_eq!(large.random_outcome(), Some(outcome));
+    }
+    assert_eq!(large.random_outcome(), None);
+    assert!(large.recorded_index().is_some());
 }

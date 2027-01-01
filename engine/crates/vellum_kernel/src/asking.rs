@@ -28,7 +28,10 @@ use crate::decision::{Choice, Decision};
 use crate::fixed::Full;
 use crate::ids::Seat;
 use crate::layout::{Layout, Queue, Small};
-use crate::pending::{secret_answer, secret_entry};
+use crate::pending::{EntryMask as _, secret_answer, secret_entry};
+
+/// How many entries the record of a [`Small`] game holds.
+const SMALL_RECORD: usize = 32;
 
 /// The answers of the run under way, how many it has used, and the question it stopped at.
 #[derive(Debug, Default)]
@@ -36,15 +39,15 @@ pub struct Asking<L: Layout = Small> {
     record: L::Queue<L::Index, 32>,
     used: usize,
     /// The record's entries, by position, that hold a random outcome rather than an answer
-    /// (bit `i` for entry `i`; [`crate::state::Resolving`], "Random outcomes").
-    random: u32,
+    /// ([`crate::state::Resolving`], "Random outcomes").
+    random: L::EntryMask,
     /// Which random outcomes encode slots. Like the stopped question's
     /// hidden flag, this survives `end()` until the next run begins.
-    random_slots: u32,
+    random_slots: L::EntryMask,
     /// Which answers were chosen in secret. It too survives `end()` until the next run begins.
-    secrets: u32,
+    secrets: L::EntryMask,
     /// The record and random entries of the run that ended last, for [`Asking::take_record`].
-    ended: (L::Queue<L::Index, 32>, u32),
+    ended: (L::Queue<L::Index, 32>, L::EntryMask),
     /// Whether a question the record cannot answer stops the run: the run is on a copy of the
     /// state, which the caller discards. Outside such a run a question takes its first
     /// candidate.
@@ -67,27 +70,27 @@ impl<L: Layout> Asking<L> {
     /// answer if `open`.
     #[inline]
     pub fn begin(&mut self, record: &[L::Index], open: bool) -> Result<(), Full> {
-        self.begin_replaying(record, 0, open)
+        self.begin_replaying(record, &L::EntryMask::default(), open)
     }
 
-    /// [`Asking::begin`] with the entries of `record` that `random` marks (bit `i` for entry
-    /// `i`) read as the random outcomes of earlier runs ([`Asking::random_outcome`]).
+    /// [`Asking::begin`] with the entries of `record` that `random` marks read as the random
+    /// outcomes of earlier runs ([`Asking::random_outcome`]).
     #[inline]
     pub fn begin_replaying(
         &mut self,
         record: &[L::Index],
-        random: u32,
+        random: &L::EntryMask,
         open: bool,
     ) -> Result<(), Full> {
         self.record.clear();
         for &answer in record {
             self.record.push(answer)?;
         }
-        self.random = random;
-        self.random_slots = 0;
-        self.secrets = 0;
+        self.random.clone_from(random);
+        self.random_slots = Default::default();
+        self.secrets = Default::default();
         self.ended.0.clear();
-        self.ended.1 = 0;
+        self.ended.1 = Default::default();
         self.used = 0;
         self.open = open;
         self.question = None;
@@ -113,7 +116,7 @@ impl<L: Layout> Asking<L> {
     /// the record it began with, and each random outcome it produced past that record before
     /// its question. A paused resolution keeps both for its next run.
     #[inline]
-    pub fn take_record(&mut self) -> (L::Queue<L::Index, 32>, u32) {
+    pub fn take_record(&mut self) -> (L::Queue<L::Index, 32>, L::EntryMask) {
         core::mem::take(&mut self.ended)
     }
 
@@ -121,11 +124,7 @@ impl<L: Layout> Asking<L> {
     /// to, if the record's next entry holds one.
     #[inline]
     pub fn random_outcome(&mut self) -> Option<L::Index> {
-        let marked = u32::try_from(self.used)
-            .ok()
-            .and_then(|i| self.random.checked_shr(i))
-            .is_some_and(|bits| bits & 1 != 0);
-        if !marked {
+        if !self.random.contains(self.used) {
             return None;
         }
         let &outcome = self.record.as_slice().get(self.used)?;
@@ -139,10 +138,7 @@ impl<L: Layout> Asking<L> {
         let position = self.used;
         let answer = self.random_outcome();
         if self.open && (answer.is_some() || position == self.record.len()) {
-            // note_random rejects a new outcome past the mask's capacity.
-            if position < u32::BITS as usize {
-                self.random_slots |= 1 << position;
-            }
+            self.mark_slot(position);
         }
         answer?;
         self.record.as_mut_slice().get_mut(position)
@@ -163,10 +159,7 @@ impl<L: Layout> Asking<L> {
         let position = self.used;
         let &entry = self.record.as_slice().get(position)?;
         self.used += 1;
-        let slot = u32::try_from(position)
-            .ok()
-            .and_then(|i| self.random.checked_shr(i))
-            .is_some_and(|bits| bits & 1 != 0);
+        let slot = self.random.contains(position);
         if slot {
             self.mark_slot(position);
         }
@@ -179,16 +172,12 @@ impl<L: Layout> Asking<L> {
     /// follows its card when the layout widens.
     pub fn settle_pick(&mut self, slot: L::Index) -> Result<(), Full> {
         let position = self.used.checked_sub(1).ok_or(Full::here())?;
-        let bit = u32::try_from(position)
-            .ok()
-            .and_then(|i| 1u32.checked_shl(i))
-            .ok_or(Full::here())?;
         *self
             .record
             .as_mut_slice()
             .get_mut(position)
             .ok_or(Full::here())? = slot;
-        self.random |= bit;
+        self.random.insert(position)?;
         self.mark_slot(position);
         Ok(())
     }
@@ -206,30 +195,27 @@ impl<L: Layout> Asking<L> {
         Ok(())
     }
 
-    /// Marks the entry at `position` as a slot for the next pause.
+    /// Marks the entry at `position` as a slot for the next pause. A position past the end of a full
+    /// record has no mark, and [`Asking::note_random`] refuses the outcome that would go there.
     fn mark_slot(&mut self, position: usize) {
-        if position < u32::BITS as usize {
-            self.random_slots |= 1 << position;
-        }
+        let _ = self.random_slots.insert(position);
     }
 
     /// The random pick entries of the run that just ended.
-    pub fn random_slots(&self) -> u32 {
-        self.random_slots
+    pub fn random_slots(&self) -> L::EntryMask {
+        self.random_slots.clone()
     }
 
     /// Records `outcome`, the result of a random event the record holds none for, so that a
     /// later run of a body that pauses replays it. Only an open run that has used its whole
     /// record adds to it: a run that cannot pause is never run again, and a random event met
-    /// before the record's end is one the earlier runs did not meet. A record too long for
-    /// `random` to mark is refused as a full record is.
+    /// before the record's end is one the earlier runs did not meet.
     #[inline]
     pub fn note_random(&mut self, outcome: L::Index) -> Result<(), Full> {
         if !self.open || self.used != self.record.len() {
             return Ok(());
         }
-        let position = u32::try_from(self.used).map_err(|_| Full::here())?;
-        self.random |= 1u32.checked_shl(position).ok_or(Full::here())?;
+        self.random.insert(self.used)?;
         self.record.push(outcome)?;
         self.used += 1;
         Ok(())
@@ -247,10 +233,9 @@ impl<L: Layout> Asking<L> {
         let entry = self.record.as_mut_slice().get_mut(position)?;
         let (answer, _) = secret_answer::<L>(*entry);
         *entry = secret_entry::<L>(answer, by);
-        self.secrets |= u32::try_from(position)
-            .ok()
-            .and_then(|i| 1u32.checked_shl(i))
-            .unwrap_or(0);
+        self.secrets
+            .insert(position)
+            .expect("an entry of the record has its mark");
         self.used += 1;
         Some(Choice(answer.into()))
     }
@@ -258,8 +243,8 @@ impl<L: Layout> Asking<L> {
     /// The record's entries the run read that were chosen in secret, for
     /// [`crate::state::State::keep_secret_answers`].
     #[inline]
-    pub fn secret_answers(&self) -> u32 {
-        self.secrets
+    pub fn secret_answers(&self) -> L::EntryMask {
+        self.secrets.clone()
     }
 
     /// Reads a single index, such as a candidate position or a hidden pick's slot.
@@ -308,10 +293,14 @@ impl<L: Layout> Asking<L> {
         self.open
     }
 
-    /// How many more entries the record can hold of which a random outcome may be one: `random` marks
-    /// no later entry. A choice that leads to another random outcome is offered only where both fit.
+    /// How many more entries a [`Small`] record can hold. A choice that leads to another random
+    /// outcome is offered only where both fit.
+    ///
+    /// A `Large` record gives the same number for an entry that a `Small` one can have: the game may
+    /// have widened since the choice there was made, and the run must offer it again as it was. Past
+    /// those entries there is no limit.
     pub fn room(&self) -> usize {
-        (u32::BITS as usize).saturating_sub(self.used)
+        SMALL_RECORD.checked_sub(self.used).unwrap_or(usize::MAX)
     }
 
     /// Stops the run at `question`. The caller returns [`Full`] to unwind.

@@ -222,6 +222,9 @@ pub trait Layout: Copy + Debug + Default + Eq + Hash + Send + Sync + 'static {
     /// The abilities of a face a permanent has lost ([`crate::object::Derived::lost`]): how
     /// many of a face's abilities an effect can remove one by one.
     type AbilityMask: crate::object::AbilityMask;
+    /// Which entries of a paused run's record are random, slots or secret: as many as `Queue` of 32
+    /// holds ([`crate::state::Resolving`]).
+    type EntryMask: crate::state::EntryMask;
     /// The attackers a creature blocks, kept inline where search copies a state.
     type BlockList: crate::object::BlockList<Self::Slot>;
     /// The copy exceptions an object's copiable values carry ([`crate::query::Copiable`]):
@@ -323,6 +326,7 @@ impl Layout for Small {
     type PerPlayer<T: Item> = [T; Slot::PLAYERS];
     type Seating = ();
     type AbilityMask = u16;
+    type EntryMask = u32;
     type BlockList = [Option<Slot>; 3];
     type Additions = [Option<Addition<CardIx>>; 3];
     type Outer = ();
@@ -417,6 +421,7 @@ impl Layout for Large {
     type PerPlayer<T: Item> = [T; Seat::MAX];
     type Seating = LargeSeating;
     type AbilityMask = u128;
+    type EntryMask = Vec<u32>;
     type BlockList = Vec<LargeSlot>;
     type Additions = [Option<Addition<LargeCardIx>>; 8];
     type Outer = LargeOuter;

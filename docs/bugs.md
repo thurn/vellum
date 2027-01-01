@@ -43,6 +43,15 @@ was not found and fixed in the same session. Newest first.
   `a_listener_that_died_hears_each_token_of_the_stack`; no type ties the moment
   a trigger is matched to the moment of its event.
 
+- **A long chain of rolls or answers in one resolution ended the game.** A player
+  who kept rolling again with Delina, Wild Mage had the game end as a stall at
+  the 17th roll, even in the `Large` layout. The record of answers grows there,
+  but the masks that say which entries are random, slots or secret were 32 bits
+  wide in both layouts. They are now `Layout::EntryMask`, which grows in
+  `Large`. Guard: the type, which has no fixed width to index past, and
+  `a_chain_of_rolls_goes_on_past_the_entries_of_a_small_game` in
+  `vellum_rules_tests/tests/all/dice.rs`.
+
 - **Forge Anew never let a player pay the printed equip cost** (CR 118.9). The
   first equip of a turn always cost {0}, though a player may prefer to discard
   or sacrifice for it, or to spend mana that Dynaheir, Invoker Adept is waiting

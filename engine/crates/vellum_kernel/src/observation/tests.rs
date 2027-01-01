@@ -287,7 +287,7 @@ fn modal_hidden_pick_finds_mode_filter() {
         paid: None,
     });
     s.put_on_stack(&mut sink, entry).unwrap();
-    s.pause_resolution(Fixed::default(), 0, 0, question, true);
+    s.pause_resolution(Fixed::default(), 0, &0, question, true);
     s.record_answer(hidden_pick_answer::<Small>(Some(picked)))
         .unwrap();
 
