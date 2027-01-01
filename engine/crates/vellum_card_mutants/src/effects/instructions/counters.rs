@@ -524,6 +524,35 @@ pub(super) fn moved(
     }
 }
 
+/// "Target player puts a +1/+1 counter on each creature they control" with the counters on other
+/// objects, or put by the ability's controller.
+fn put_by(
+    player: Players,
+    objects: Objects,
+    kind: CounterKind,
+    count: u8,
+    add: &mut impl FnMut(Kind, String, Effect),
+) {
+    let build = |objects| {
+        Effect::Counters(CounterEffect::AddCountersBy {
+            player,
+            objects,
+            kind,
+            count,
+        })
+    };
+    objects_of(objects, build, add);
+    add(
+        Kind::EffectObjects,
+        "put by the controller".to_owned(),
+        Effect::AddCounters {
+            objects,
+            kind,
+            count: Amount::Fixed(count),
+        },
+    );
+}
+
 /// The neighbours of an instruction that puts, removes or moves counters.
 pub(super) fn instruction(effect: &'static Effect, add: &mut impl FnMut(Kind, String, Effect)) {
     match *effect {
@@ -648,32 +677,12 @@ pub(super) fn instruction(effect: &'static Effect, add: &mut impl FnMut(Kind, St
                 add,
             );
         }
-        // The ability's controller puts them, or they go on other objects.
         Effect::Counters(CounterEffect::AddCountersBy {
             player,
             objects,
             kind,
             count,
-        }) => {
-            let build = |objects| {
-                Effect::Counters(CounterEffect::AddCountersBy {
-                    player,
-                    objects,
-                    kind,
-                    count,
-                })
-            };
-            objects_of(objects, build, add);
-            add(
-                Kind::EffectObjects,
-                "put by the controller".to_owned(),
-                Effect::AddCounters {
-                    objects,
-                    kind,
-                    count: Amount::Fixed(count),
-                },
-            );
-        }
+        }) => put_by(player, objects, kind, count, add),
         Effect::Counters(CounterEffect::AddCounterKinds {
             objects,
             kinds: offered,
