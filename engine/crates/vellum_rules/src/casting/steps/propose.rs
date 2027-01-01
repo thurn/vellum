@@ -21,7 +21,7 @@ use crate::keywords::flashback;
 use crate::layout::Layout;
 use crate::replacement::event::{self, Reason, Sink};
 use crate::state::{
-    CastKind, CastStep, Casting, Pending, SpellCast, StackEntry, StackItem, State, Zone,
+    CastKind, CastStep, Casting, Pending, Permitted, SpellCast, StackEntry, StackItem, State, Zone,
 };
 use crate::table::{Capability, GameTable};
 
@@ -67,6 +67,26 @@ fn keep_before<L: Layout>(
         super::super::assist::keep_before(s, t, player, slot, how.face())?;
     }
     random::keep_before(s, t, option)
+}
+
+/// Notes for the abilities about cards played from exile that `player` casts the card in `slot`, which
+/// is still where it is cast from: under what a resolving effect offers, or under the `permission`
+/// of an effect. A cast for an added cost (`beside`) is under a permanent's own permission instead.
+#[inline]
+fn note_playing<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    (player, slot): (Seat, L::Slot),
+    resolving: Option<&Offered<L>>,
+    permission: Option<Permitted<L>>,
+    beside: bool,
+) -> Result<(), Full> {
+    crate::stack::trigger::played_exiled_with(s, t, player, slot)?;
+    crate::stack::trigger::played_under(s, t, slot, |_| {
+        let permission = permission.filter(|_| !beside);
+        (resolving.map(|offered| offered.source)).or(permission.map(|p| p.source))
+    });
+    Ok(())
 }
 
 /// Begins casting a spell: moves it to the stack and starts the machine.
@@ -213,7 +233,7 @@ pub(crate) fn begin_cast<L: Layout>(
     }
     let undone = super::super::assist::undone_before(s, t, slot);
     // The player who casts a card from a shared library or graveyard takes it.
-    crate::stack::trigger::played_exiled_with(s, t, player, slot)?;
+    note_playing(s, t, (player, slot), resolving, permission, beside)?;
     event::move_one_by(s, t, sink, player, slot, Zone::Stack, Reason::Cast)?;
     let card = if let Some(knew) = down {
         hide_face_down(s, sink, player, slot, from, knew);

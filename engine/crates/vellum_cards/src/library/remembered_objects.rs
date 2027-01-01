@@ -15,6 +15,9 @@ const APPLE: &str = names::APPLE_OF_EDEN_ISU_RELIC;
 const ADRESTIA: &str = names::ADRESTIA;
 const FIRES: &str = names::FIRES_OF_MOUNT_DOOM;
 
+/// "You may cast this card from exile.", a {3} 3/3.
+const SCOURGE: &str = names::ETERNAL_SCOURGE;
+
 /// A 1/1 Assassin.
 const ASSASSIN: &str = names::ROYAL_ASSASSIN;
 const BEARS: &str = props::GREEN_CREATURE.card;
@@ -162,6 +165,27 @@ const PLAYED_ONCE: &[Scenario] = &[
             ME.plays(PLAINS),
             stack(0),
             advance_to(1, TurnStep::PostcombatMain),
+            ME.life(20),
+            THEM.life(20),
+        ]),
+    // "If you don't play the exiled card this turn using that casting permission", it deals none.
+    Scenario::new("Fires of Mount Doom ignores the exiled card cast by its own permission")
+        .interaction(&[SCOURGE])
+        .battlefield(
+            P0,
+            &[
+                FIRES, MOUNTAIN, MOUNTAIN, MOUNTAIN, MOUNTAIN, MOUNTAIN, MOUNTAIN,
+            ],
+        )
+        .library(P0, &[SCOURGE, PLAINS])
+        .actions(&[
+            ME.activates(FIRES, 1),
+            Resolve,
+            ME.has(Zone::Exile, SCOURGE, 1),
+            ME.casts(SCOURGE),
+            stack(1),
+            Resolve,
+            ME.controls(SCOURGE, 1),
             ME.life(20),
             THEM.life(20),
         ]),

@@ -1,7 +1,8 @@
 //! The abilities that trigger when a card exiled with their source is played
 //! ([`TriggerEvent::PlaysExiledWithThis`](vellum_card::TriggerEvent::PlaysExiledWithThis)), and
 //! those that trigger when one is played under a permission of their source, wherever it was played
-//! from ([`TriggerEvent::PlaysThisWay`](vellum_card::TriggerEvent::PlaysThisWay)).
+//! from ([`TriggerEvent::PlaysThisWay`](vellum_card::TriggerEvent::PlaysThisWay)). It also tells the
+//! delayed abilities about cards played "this way" which cards were played in another way.
 //!
 //! Implements: CR 603.11
 //!
@@ -127,6 +128,53 @@ pub(crate) fn played_this_way<L: crate::layout::Layout>(
         card,
         info,
     )
+}
+
+/// Has the delayed abilities that wait for the card in `slot` to be played "this way"
+/// ([`vellum_card::Trigger::is_of_play_this_way`]) stop waiting for it, as it is played from exile
+/// under a permission that another card than theirs gave. `granter` is the card whose spell or
+/// ability gave the permission used, or `None` if the card's own text or a static ability did. The
+/// effect finds only the object that its own permission made of the card (see [CR 400.7i]): "other parts
+/// of that effect can find the new object that card becomes after it moves to the stack as a result
+/// of being cast this way." The card is a new object from now on, so none of them could wait for it
+/// again. It is asked while the card is still in exile, where the permissions are about it. One test
+/// in a game with no ability that triggers as a card is played.
+///
+/// [CR 400.7i]: https://yawgatog.com/resources/magic-rules/#R4007i
+#[inline]
+pub(crate) fn played_under<L: crate::layout::Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    slot: L::Slot,
+    granter: impl FnOnce(&State<L>) -> Option<L::Card>,
+) {
+    if t.listens_anywhere().hears(EventKind::Played)
+        && !s.delayed().is_empty()
+        && s.object(slot).zone() == Zone::Exile
+    {
+        let granter = granter(s);
+        forget_played_otherwise(s, t, slot, granter);
+    }
+}
+
+#[cold]
+#[inline(never)]
+fn forget_played_otherwise<L: crate::layout::Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    slot: L::Slot,
+    granter: Option<L::Card>,
+) {
+    let card = s.object_ref(slot);
+    let mut i = 0;
+    while let Some(waiting) = s.delayed().get(i) {
+        let of_another_permission = granter != Some(waiting.of.card)
+            && (super::ability(t, &waiting.of).trigger())
+                .is_some_and(vellum_card::Trigger::is_of_play_this_way);
+        if !(of_another_permission && s.stop_waiting_for(i, card)) {
+            i += 1;
+        }
+    }
 }
 
 /// Whether the permanent `maker` has an ability that triggers when a card is played under its

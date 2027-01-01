@@ -23,21 +23,32 @@ pub(super) fn lets_play<L: Layout>(
         && permission_met(s, t, p)
 }
 
+/// The permission of an effect that `player` plays the land in `slot` under, if one lets them. The
+/// player would rather not use up a permission that allows a number of cards
+/// ([`vellum_card::CastTerms::max_casts`]), so one with no limit goes first, as it does for a spell.
+#[cold]
+#[inline(never)]
+pub(super) fn relied_on<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    player: Seat,
+    slot: L::Slot,
+) -> Option<Permitted<L>> {
+    let mut fitting =
+        (s.cast_permissions()).filter(|p| p.card.slot == slot && lets_play(s, t, player, p));
+    let first = fitting.next()?;
+    if first.terms.limit().is_none() {
+        return Some(first);
+    }
+    fitting.find(|p| p.terms.limit().is_none()).or(Some(first))
+}
+
 /// Counts the land in `slot`, a card in exile that `player` is about to play, against the limit of the
-/// permission they play it under ([`vellum_card::CastTerms::max_casts`]). A permission with no
-/// limit is used first, as it is for a spell.
+/// permission they play it under ([`relied_on`]), if it has one.
 #[cold]
 #[inline(never)]
 pub(super) fn use_up<L: Layout>(s: &mut State<L>, t: &GameTable, player: Seat, slot: L::Slot) {
-    let mut limits = (s.cast_permissions())
-        .filter(|p| p.card.slot == slot && lets_play(s, t, player, p))
-        .map(|p| p.terms.limit());
-    let Some(Some(limit)) = limits.next() else {
-        return;
-    };
-    if limits.any(|other| other.is_none()) {
-        return;
+    if let Some(limit) = relied_on(s, t, player, slot).and_then(|p| p.terms.limit()) {
+        s.use_up_cast_limit(limit, Some(s.object_ref(slot)));
     }
-    drop(limits);
-    s.use_up_cast_limit(limit, Some(s.object_ref(slot)));
 }
