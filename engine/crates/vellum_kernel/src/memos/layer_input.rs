@@ -40,6 +40,7 @@ impl<L: Layout> Memo<L> {
             | Memo::Haunts(_)
             | Memo::ExiledUntil(_)
             | Memo::Chosen(_)
+            | Memo::ShelvedUnder(_)
             | Memo::SecretChoice { .. }
             | Memo::SecretOpponent { .. }
             | Memo::FaceUnderCopy(_)

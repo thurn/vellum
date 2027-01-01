@@ -37,5 +37,68 @@ pub static CARD: CardDef = Printed::MirrorOfTheForebears
 pub mod scenarios {
     use crate::prelude::*;
 
-    pub const SCENARIOS: &[Scenario] = &[];
+    const MIRROR: &str = Card::MirrorOfTheForebears;
+    const AUTOMATON: &str = Card::AdaptiveAutomaton;
+    const ELVES: &str = Card::LlanowarElves;
+
+    pub const SCENARIOS: &[Scenario] = &[
+        // Ruling 2017-08-25: the copied ability that reads "the chosen creature type" has no
+        // choice made, whatever Mirror of the Forebears chose (see CR 607.2d). Its own choice
+        // is back once the copy ends.
+        Scenario::new("a copied Adaptive Automaton has no chosen type")
+            .interaction(&[AUTOMATON, ELVES])
+            .battlefield(P0, &[Card::Forest, Card::Forest, Card::Forest, Card::Forest, ELVES])
+            .hand(P0, &[MIRROR, AUTOMATON])
+            .actions(&[
+                ME.casts(MIRROR),
+                Resolve,
+                ME.chooses_named("Elf"),
+                Action::AdvanceTo {
+                    turn: 3,
+                    step: TurnStep::PrecombatMain,
+                },
+                ME.casts(AUTOMATON),
+                Resolve,
+                ME.chooses_named("Elf"),
+                ME.pt(ELVES, 2, 2),
+                ME.activates(MIRROR, 1),
+                ME.targets(AUTOMATON),
+                Resolve,
+                ME.has_subtype(MIRROR, Subtype::Elf, false),
+                ME.pt(ELVES, 2, 2),
+                Action::AdvanceTo {
+                    turn: 4,
+                    step: TurnStep::Upkeep,
+                },
+                ME.activates(MIRROR, 1),
+                ME.targets(ELVES),
+                Resolve,
+                ME.has_subtype(MIRROR, Subtype::Druid, true),
+            ]),
+        // The second ability is still Mirror of the Forebears's own, so it reads that choice
+        // though the first has made the artifact a copy (see CR 607.2d).
+        Scenario::new("a second activation still reads the chosen type once it is a copy")
+            .interaction(&[AUTOMATON, ELVES])
+            .battlefield(P0, &[Card::Forest, Card::Forest, Card::Forest, Card::Forest, ELVES])
+            .hand(P0, &[MIRROR, AUTOMATON])
+            .actions(&[
+                ME.casts(MIRROR),
+                Resolve,
+                ME.chooses_named("Elf"),
+                Action::AdvanceTo {
+                    turn: 3,
+                    step: TurnStep::PrecombatMain,
+                },
+                ME.casts(AUTOMATON),
+                Resolve,
+                ME.chooses_named("Elf"),
+                ME.activates(MIRROR, 1),
+                ME.targets(ELVES),
+                ME.activates(MIRROR, 1),
+                ME.targets(AUTOMATON),
+                Resolve,
+                Resolve,
+                ME.has_subtype(MIRROR, Subtype::Druid, true),
+            ]),
+    ];
 }

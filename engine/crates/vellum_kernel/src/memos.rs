@@ -117,6 +117,16 @@ impl<L: Layout> Default for Remembered<L> {
     }
 }
 
+/// The entries of `entries`, newest first, written since `slot` last shelved its choices
+/// ([`Memo::ShelvedUnder`]): an object may remember again what it shelved.
+fn since_shelved<L: Layout>(
+    entries: &[Remembered<L>],
+    slot: L::Slot,
+) -> impl Iterator<Item = &Remembered<L>> {
+    (entries.iter().rev())
+        .take_while(move |e| !(e.slot == slot && matches!(e.memo, Memo::ShelvedUnder(_))))
+}
+
 /// The Memos store: the entries in the order they were written, and the kinds among them.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Memos<L: Layout = Small> {
@@ -321,7 +331,7 @@ impl<L: Layout> Store<L> for Memos<L> {
                 earlier.slot == e.slot && earlier.memo.same_variant(e.memo)
             };
             check(
-                !self.entries.as_slice()[..i].iter().any(again),
+                !since_shelved(&self.entries.as_slice()[..i], e.slot).any(again),
                 "an object remembers one thing twice",
                 at,
             )?;
@@ -445,7 +455,10 @@ impl<L: Layout> State<L> {
     #[inline]
     pub fn remember(&mut self, slot: L::Slot, memo: Memo<L>) -> Result<(), Full> {
         debug_assert!(memo.held_in(self.object(slot).zone));
-        debug_assert!(!self.memos(slot).iter().any(|m| m.same_variant(memo)));
+        debug_assert!(
+            !since_shelved(self.memos.entries.as_slice(), slot)
+                .any(|e| e.slot == slot && e.memo.same_variant(memo))
+        );
         self.memos.entries.push(Remembered { slot, memo })?;
         self.memos.kinds.0 |= memo.kinds();
         self.keyed.insert(slot);

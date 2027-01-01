@@ -90,6 +90,7 @@ impl<L: Layout> State<L> {
                 | Memo::Haunts(_)
                 | Memo::ExiledUntil(_)
                 | Memo::Chosen(_)
+                | Memo::ShelvedUnder(_)
                 | Memo::SecretChoice { .. }
                 | Memo::SecretOpponent { .. }
                 | Memo::FaceUnderCopy(_)

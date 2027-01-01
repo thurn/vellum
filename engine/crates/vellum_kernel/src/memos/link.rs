@@ -237,6 +237,7 @@ impl<L: Layout> Memo<L> {
             Memo::Paid(_)
             | Memo::X(_)
             | Memo::Chosen(_)
+            | Memo::ShelvedUnder(_)
             | Memo::SecretChoice { .. }
             | Memo::SecretOpponent { .. }
             | Memo::FaceUnderCopy(_)
