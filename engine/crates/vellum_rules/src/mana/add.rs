@@ -1,6 +1,6 @@
 //! Adding mana ([CR 106.4](https://yawgatog.com/resources/magic-rules/#R1064)).
 //!
-//! Implements: CR 106.3
+//! Implements: none. Adds mana for effects, by the rules that `mana::product` declares.
 
 use vellum_card::ManaGain;
 use vellum_card::{
@@ -12,7 +12,7 @@ use vellum_kernel::mana_memory::marks::maker;
 use vellum_kernel::{Number, UnsignedNumber as _, chosen::ChosenValue};
 
 use crate::bitboard::Bitboard;
-use crate::card::{ManaColor, ManaSet, Purpose, Stop};
+use crate::card::{ManaColor, Purpose, Stop};
 use crate::fixed::Full;
 use crate::game::Game;
 use crate::ids::Seat;
@@ -51,220 +51,6 @@ pub(super) fn add_by<L: Layout>(
     let game = run.game();
     let color = super::recolored(game.state, game.table, you, color);
     add(game, player, source, color, amount)
-}
-
-/// [`ManaGain::Choice`](vellum_card::ManaGain::Choice): "[Player] adds [mana]" ([CR 106.3]): "A
-/// spell or ability that produces mana instructs a player to add that mana", of the kind its
-/// activator chose among those it produces. The outcome is the mana added.
-///
-/// [CR 106.3]: https://yawgatog.com/resources/magic-rules/#R1063
-pub(crate) fn add_instruction<L: Layout>(
-    run: &mut Run<'_, '_, L>,
-    players: Players,
-    mana: ManaSet,
-) -> Result<Outcome<L>, Full> {
-    let (source, color) = (run.resolution().entry.object(), run.resolution().mana);
-    debug_assert!(mana.includes(color));
-    let mut added = L::Count::ZERO;
-    let amount = L::Mana::from(mana.amount);
-    let count = L::Count::from(mana.amount);
-    for player in run.in_turn_order(players) {
-        add_by(run, player, source, color, amount)?;
-        added = added.checked_add(count).ok_or(Full::here())?;
-    }
-    Ok(Outcome::of_count(Bitboard::EMPTY, added))
-}
-
-/// [`ManaGain::Product`](vellum_card::ManaGain::Product): "[Player] adds [the mana ability's
-/// terms]" (see CR 106.3), each term's amount as it is now. A term of one kind adds that kind.
-/// A term of several kinds adds the kind its activator chose as they activated the ability,
-/// which must be one of them: the payments that choose a kind for each unit apart plan with
-/// the terms themselves. The outcome is the mana added.
-pub(crate) fn add_product_instruction<L: Layout>(
-    run: &mut Run<'_, '_, L>,
-    players: Players,
-) -> Result<Outcome<L>, Full> {
-    let resolution = run.resolution();
-    let (source, chosen) = (resolution.entry.object(), resolution.mana);
-    let terms = resolution.ability.product();
-    let mut added = L::Count::ZERO;
-    for term in terms {
-        let kind = match term.kinds {
-            vellum_card::Kinds::Fixed(bits) if bits.is_power_of_two() => {
-                vellum_card::ManaColor::ALL[bits.trailing_zeros() as usize]
-            }
-            vellum_card::Kinds::Fixed(bits) => {
-                debug_assert!(bits & (1 << chosen.index()) != 0);
-                chosen
-            }
-            vellum_card::Kinds::CouldProduce(filter) => {
-                let controller = run.resolution().entry.controller();
-                let words = run.scene().words();
-                let g = run.game();
-                let bits =
-                    super::changes::could_produce(g.state, g.table, controller, filter, &words);
-                if bits == 0 {
-                    continue;
-                }
-                debug_assert!(bits & (1 << chosen.index()) != 0);
-                chosen
-            }
-            vellum_card::Kinds::ColorsCouldProduce(filter) => {
-                let controller = run.resolution().entry.controller();
-                let words = run.scene().words();
-                let g = run.game();
-                let colors = super::changes::colors_could_produce(
-                    g.state, g.table, controller, filter, &words,
-                );
-                if colors == 0 {
-                    continue;
-                }
-                debug_assert!(colors & (1 << chosen.index()) != 0);
-                chosen
-            }
-            vellum_card::Kinds::CommanderIdentity => {
-                let controller = run.resolution().entry.controller();
-                let game = run.game();
-                let bits = game.state.commander_identity(game.table, controller);
-                if bits == 0 {
-                    continue;
-                }
-                debug_assert!(bits & (1 << chosen.index()) != 0);
-                chosen
-            }
-            vellum_card::Kinds::ColorsNotedInDraft(card) => {
-                let controller = run.resolution().entry.controller();
-                let bits = run.game().table.draft_notes(controller, card).colors.0;
-                if bits == 0 {
-                    continue;
-                }
-                debug_assert!(bits & (1 << chosen.index()) != 0);
-                chosen
-            }
-            vellum_card::Kinds::ColorsOfExiledWithThis => {
-                let g = run.game();
-                let bits = source.map_or(0, |source| {
-                    crate::objects::linked::exiled_colors(g.state, g.table, source)
-                });
-                if bits == 0 {
-                    continue;
-                }
-                debug_assert!(bits & (1 << chosen.index()) != 0);
-                chosen
-            }
-            vellum_card::Kinds::ColorsOfThis => {
-                let g = run.game();
-                let bits = source.map_or(0, |source| {
-                    super::colors_of_source(g.state, g.table, source)
-                });
-                if bits == 0 {
-                    continue;
-                }
-                debug_assert!(bits & (1 << chosen.index()) != 0);
-                chosen
-            }
-            // An outlet's, which adds them itself (`super::outlet`).
-            vellum_card::Kinds::PaidCouldProduce => continue,
-            vellum_card::Kinds::DeckColors => {
-                let g = run.game();
-                let bits = source.map_or(0, |source| g.state.deck_colors_of(g.table, source).0);
-                if bits == 0 {
-                    continue;
-                }
-                debug_assert!(bits & (1 << chosen.index()) != 0);
-                chosen
-            }
-            vellum_card::Kinds::ColorsOfMatchingInGraveyard(filter) => {
-                let controller = run.resolution().entry.controller();
-                let words = run.scene().words();
-                let g = run.game();
-                let bits = g
-                    .state
-                    .graveyard_colors(g.table, controller, *filter, &words);
-                if bits == 0 {
-                    continue;
-                }
-                debug_assert!(bits & (1 << chosen.index()) != 0);
-                chosen
-            }
-            vellum_card::Kinds::ColorsAmong(filter) => {
-                let controller = run.resolution().entry.controller();
-                let words = run.scene().words();
-                let g = run.game();
-                let bits =
-                    super::changes::colors_among(g.state, g.table, controller, filter, &words);
-                if bits == 0 {
-                    continue;
-                }
-                debug_assert!(bits & (1 << chosen.index()) != 0);
-                chosen
-            }
-            vellum_card::Kinds::IfControlsColor(color) => {
-                let words = run.scene().words();
-                let controller = run.resolution().entry.controller();
-                let g = run.game();
-                let bits = super::changes::colors_you_control(g.state, g.table, controller, &words);
-                if bits & (1 << color.index()) == 0 {
-                    continue;
-                }
-                color
-            }
-            vellum_card::Kinds::IfExiledWithThis(color) => {
-                let g = run.game();
-                let bits = source.map_or(0, |source| {
-                    crate::objects::linked::exiled_colors(g.state, g.table, source)
-                });
-                if bits & (1 << color.index()) == 0 {
-                    continue;
-                }
-                color
-            }
-            vellum_card::Kinds::Chosen => {
-                let g = run.game();
-                let Some(color) = source
-                    .filter(|&r| g.state.is_current(r))
-                    .and_then(|r| super::chosen_color(g.state, r.slot))
-                else {
-                    continue;
-                };
-                color
-            }
-            vellum_card::Kinds::LastNoted => {
-                let bits = source.map_or(0, |source| super::noted_types(run.game().state, source));
-                if bits == 0 {
-                    continue;
-                }
-                debug_assert!(bits & (1 << chosen.index()) != 0);
-                chosen
-            }
-            vellum_card::Kinds::DevotionColor => chosen,
-            vellum_card::Kinds::DifferentColors
-            | vellum_card::Kinds::LastNotedOf(_)
-            | vellum_card::Kinds::Optional(_) => {
-                unreachable!("a mana ability alone has these kinds, and makes its own mana")
-            }
-        };
-        let amount = if term.kinds == vellum_card::Kinds::DevotionColor {
-            vellum_card::Amount::Devotion {
-                players: Players::You,
-                colors: vellum_card::Colors(1 << kind.index()),
-            }
-        } else {
-            term.amount
-        };
-        let mut scene = run.scene();
-        if term.kinds == vellum_card::Kinds::DevotionColor {
-            // The color was chosen, and is no word for a text change to replace.
-            scene.direct_words = Some(vellum_card::Words::NONE);
-        }
-        let count = scene.amount(amount)?;
-        let amount = L::Mana::try_from_u64(count.to_u64()).ok_or(Full::here())?;
-        for player in run.in_turn_order(players) {
-            add_by(run, player, source, kind, amount)?;
-            added = added.checked_add(count).ok_or(Full::here())?;
-        }
-    }
-    Ok(Outcome::of_count(Bitboard::EMPTY, added))
 }
 
 /// [`ManaGain::OfKind`](vellum_card::ManaGain::OfKind): "[Player] adds [amount]
@@ -691,7 +477,7 @@ pub(crate) fn add_two_colors_instruction<L: Layout>(
 /// and phases end until end of turn.
 #[cold]
 #[inline(never)]
-fn add_restricted<L: Layout>(
+pub(super) fn add_restricted<L: Layout>(
     run: &mut Run<'_, '_, L>,
     player: Seat,
     color: ManaColor,

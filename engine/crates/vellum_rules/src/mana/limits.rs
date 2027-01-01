@@ -261,6 +261,36 @@ pub(super) fn mark_used<L: Layout>(
     Ok(())
 }
 
+/// Lets abilities trigger on `player` beginning to activate `ability`, `a`, of the object in `slot`
+/// with `x` announced, if it has {X} in its cost ([`Act::ActivatesManaWithX`]). Called before its
+/// cost is paid, in a game whose cards watch mana abilities being activated.
+#[inline]
+pub(super) fn note_x<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    (player, slot): (Seat, L::Slot),
+    (ability, a): (ObjectAbility, &Ability),
+    x: u8,
+) -> Result<(), Full> {
+    if t.can(Capability::WatchesManaActivations) && a.cost().has_x_symbol() {
+        let x = L::Count::from(x);
+        crate::stack::trigger::x_mana_ability_activated(s, t, player, slot, ability, x)?;
+    }
+    Ok(())
+}
+
+/// [`mark_used`] and [`note_x`], for an ability that a payment plan activates.
+pub(super) fn begin_planned<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    (player, slot): (Seat, L::Slot),
+    (ability, a): (ObjectAbility, &Ability),
+    x: u8,
+) -> Result<(), Full> {
+    mark_used(s, t, slot, ability, a)?;
+    note_x(s, t, (player, slot), (ability, a), x)
+}
+
 /// Records, for a mana ability that asks how often it was activated this turn
 /// ([`vellum_card::Condition::ActivatedAtLeastThisTurn`]), that the permanent `activation` is of
 /// began to activate it. Called as its instructions are about to be followed, which each

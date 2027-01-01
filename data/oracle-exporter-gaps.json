@@ -5960,6 +5960,12 @@
   },
   {
     "oracle": "xmage",
+    "card": "Unbound Flourishing",
+    "scenario": "Unbound Flourishing copies a mana ability that helps to pay for a spell",
+    "gap": "Vellum's payment activates Wizard's Rockets by itself with an X of 1 and no recorded answers. XMage asks for the X in the middle of the payment, and the exporter has no answer to this extra choice."
+  },
+  {
+    "oracle": "xmage",
     "card": "Wizard's Rockets",
     "scenario": "Wizard's Rockets pays for a spell of two other colors",
     "gap": "Vellum's payment activates the artifact by itself with an X of 2 and no recorded answers. XMage asks for the X and the colors in the middle of the payment, and the exporter has no answer to these extra choices."

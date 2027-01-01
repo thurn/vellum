@@ -222,6 +222,17 @@ impl<L: Layout> TriggerInfo<L> {
             && (stack_ref::<L>()..replicated::<L>()).contains(&self.subject.into())
     }
 
+    /// Records that the trigger names a mana ability, which never was on the stack (see CR
+    /// 605.3b), and which [`State::departed_ability`](crate::State::departed_ability) finds by its
+    /// source.
+    #[must_use]
+    pub fn with_ability_off_stack(self) -> Self {
+        Self {
+            amount: L::Count::ZERO,
+            ..self.with_stack_entry(0)
+        }
+    }
+
     /// The stack entry the trigger names ([`Self::with_stack_entry`]), if it names one.
     #[inline]
     pub fn stack_entry(self) -> Option<AbilityTarget> {

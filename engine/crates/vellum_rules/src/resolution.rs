@@ -297,6 +297,16 @@ impl<'a, L: Layout> Resolution<'a, L> {
         choice.in_range(max).ok_or_else(|| Full::here().into())
     }
 
+    /// Whether the ability may ask as it resolves: one on the stack, where a mana ability is only
+    /// as a copy, or one that never was there.
+    fn may_ask(&self) -> bool {
+        if self.from_stack {
+            self.ability.asks_from_stack()
+        } else {
+            self.ability.asks()
+        }
+    }
+
     #[inline]
     fn answer_with_stop<const WITH_ABILITY: bool>(
         &mut self,
@@ -310,7 +320,7 @@ impl<'a, L: Layout> Resolution<'a, L> {
         // asks how to pay it. In a game with one every resolution can pause
         // ([`crate::replacement::may_ask`]).
         debug_assert!(
-            self.ability.asks()
+            self.may_ask()
                 || (game.table.replaces_any()).replaces_any([
                     ReplacementKind::Countering,
                     ReplacementKind::CopySpell,
@@ -354,10 +364,7 @@ impl<'a, L: Layout> Resolution<'a, L> {
         game: &mut Game<'_, L>,
         d: &Decision<L>,
     ) -> Result<Option<L::Slot>, Stop> {
-        debug_assert!(
-            self.ability.asks(),
-            "a hidden pick in a body that never asks"
-        );
+        debug_assert!(self.may_ask(), "a hidden pick in a body that never asks");
         if game.state.outcome().is_some() {
             return Err(Stop::Pause);
         }

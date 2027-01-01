@@ -13,14 +13,14 @@ pub(crate) use tapped::{championed, enlisted, tapped_for_mount, tapped_for_teamw
 
 use super::subject::MatchSubject;
 use super::{ability, match_built};
-use crate::card::{Ability, Act, CostAction, Limit, Words};
+use crate::card::{Ability, Act, CostAction, Limit, ObjectAbility, Words};
 use crate::filter::Filter;
 use crate::fixed::Full;
 use crate::ids::Seat;
 use crate::layout::{Layout, Queue as _};
 use crate::replacement::event::{EventKind, MatchedEvent};
 use crate::state::{AbilityRef, TriggeredAbility};
-use crate::state::{Count, ObjectRef, StackEntry, StackItem, State, TriggerInfo, Zone};
+use crate::state::{Count, ObjectRef, Shares, StackEntry, StackItem, State, TriggerInfo, Zone};
 use crate::table::{Capability, GameTable};
 use vellum_card::{Acts, CastingKind, GraveyardCopy, Span, Subject, ZoneSet};
 use vellum_kernel::Number as _;
@@ -208,6 +208,45 @@ pub(crate) fn mana_ability_activated<L: Layout>(
     player_acted_on(s, t, player, Act::ActivatesWithoutTap, source)
 }
 
+/// `player` activates a mana ability with {X} in its cost, `ability` of the object in `slot`, with
+/// `x` announced ([`Act::ActivatesManaWithX`]). It comes here beside [`mana_ability_activated`],
+/// before its cost moves the source. The ability is kept as an entry of the stack would hold it
+/// ([`State::departed_ability`]), for a trigger that copies it once it has resolved (see CR
+/// 707.10). Its caller tests [`Capability::WatchesManaActivations`] first.
+#[cold]
+#[inline(never)]
+pub(crate) fn x_mana_ability_activated<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    player: Seat,
+    slot: L::Slot,
+    ability: ObjectAbility,
+    x: L::Count,
+) -> Result<(), Full> {
+    let (origin, index) =
+        crate::casting::ability_origin(s, t, slot, ability).expect("an ability activated");
+    let (card, face) = origin.record(t);
+    let source = Some(s.object_ref(slot));
+    let words = s.ability_words(t, slot, ability);
+    let entry = StackEntry {
+        x,
+        words: s.capture_ability_words(words)?,
+        ..StackEntry::new(StackItem::Activated {
+            of: AbilityRef {
+                source,
+                card,
+                face,
+                ability: index,
+                controller: player.into(),
+            },
+            modes: vellum_card::ModePicks::default(),
+            paid: None,
+        })
+    };
+    s.keep_departed_ability(&entry, Shares::default())?;
+    player_acted_on(s, t, player, Act::ActivatesManaWithX, source)
+}
+
 /// The top of the stack has just been activated, its costs paid: its controller activates an
 /// exhaust ability ([`Act::ActivatesExhaust`]), a boast ability ([`Act::ActivatesBoast`], see
 /// CR 702.142b), a power-up ability ([`Act::ActivatesPowerUp`], see CR 702.193a), an outlast ability ([`Act::ActivatesOutlast`], see CR 702.107a), a ninjutsu
@@ -344,7 +383,9 @@ pub(super) fn acted<L: Layout>(
             object.is_some_and(|object| subject.matches(object, words))
         }
         // The source of the mana ability, which has paid no cost yet.
-        Act::ActivatesMana => object.is_some_and(|object| subject.matches_activated(object, words)),
+        Act::ActivatesMana | Act::ActivatesManaWithX => {
+            object.is_some_and(|object| subject.matches_activated(object, words))
+        }
         Act::ActivatesWithoutTap => activated_without_tap(subject, object, words),
         Act::PaysEcho => object.is_some_and(|object| subject.matches(object, words)),
         // The champion's own trigger, about the permanent exiled, which has left.
@@ -406,6 +447,8 @@ pub(super) fn acted<L: Layout>(
         // place, for "copy it".
         if Acts::ACTIVATIONS.has(act) || act == Act::ActivatesBySacrifice {
             info.with_stack_entry(subject.state.stack().len() - 1)
+        } else if act == Act::ActivatesManaWithX {
+            info.with_ability_off_stack()
         } else {
             info
         }

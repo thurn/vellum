@@ -178,7 +178,7 @@ fn resolve_top<L: Layout>(
     if L::Batch::SUPPORTED
         && entry.batch.is_batched()
         && !may_play_subgame
-        && !ability.is_some_and(Ability::asks)
+        && !ability.is_some_and(Ability::asks_from_stack)
         // Each of the batch has targets of its own, which such a shield reads one at a time.
         && !t.can(Capability::ShieldsReadTargets)
         && !spell_x::matters(t, entry)
@@ -200,7 +200,10 @@ fn resolve_top<L: Layout>(
     if L::Multiplicity::SUPPORTED && s.has_stacks() && record.is_empty() {
         batch::part_one_token(s, t, &mut x.events, ability)?;
     }
-    if !may_ask && !may_play_subgame && (a.inline() || !ability.is_some_and(Ability::asks)) {
+    if !may_ask
+        && !may_play_subgame
+        && (a.inline() || !ability.is_some_and(Ability::asks_from_stack))
+    {
         // An inline source runs the body once on the committed state. A resolution that
         // paused under another source, as search's tree nodes do before a rollout takes over,
         // replays its record first, from what was known as it began.

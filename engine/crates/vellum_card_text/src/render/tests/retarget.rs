@@ -108,7 +108,7 @@ fn a_doubled_x_and_a_cost_that_contains_x() {
     use crate::prelude::instant_or_sorcery;
     use crate::{Condition, Players, Trigger};
     static CAST: Trigger = Trigger::casts(Players::You, crate::Filter::ManaCostHasX);
-    static ACTIVATES: Trigger = Trigger::activates(Players::You);
+    static ACTIVATES: Trigger = Trigger::activates_with_x(Players::You);
     static EITHER: Trigger = Trigger::casts(Players::You, instant_or_sorcery()).also(&ACTIVATES);
     static DOUBLE: Effect = double_x(Objects::TriggeredOn);
     static COPY: Effect = copy_spell(Objects::TriggeredOn);
@@ -122,9 +122,9 @@ fn a_doubled_x_and_a_cost_that_contains_x() {
                 .only_if(&Condition::ActivationCostHasX)
                 .effect(&COPY)
         ),
-        "Whenever you cast an instant or sorcery spell or activate an ability that isn't a mana \
-         ability, if that spell's mana cost or that ability's activation cost contains {X}, copy \
-         that spell or ability. You may choose new targets for the copy."
+        "Whenever you cast an instant or sorcery spell or activate an ability, if that spell's \
+         mana cost or that ability's activation cost contains {X}, copy that spell or ability. \
+         You may choose new targets for the copy."
     );
 }
 

@@ -7,7 +7,7 @@
 //! [CR 107.3]: https://yawgatog.com/resources/magic-rules/#R1073
 //! [CR 707.2]: https://yawgatog.com/resources/magic-rules/#R7072
 
-use vellum_card::CounterKind;
+use vellum_card::{Colors, CounterKind, ManaColor};
 use vellum_engine::{DecisionKind, TurnStep, Zone};
 use vellum_scenario::{Action, GameFormat, P0, P1, P2, Permanent, Pick, Scenario};
 use vellum_scenario_types::{ME, Resolve, THEM, advance_to, stack};
@@ -270,6 +270,23 @@ const WITH_X: &[Scenario] = &[
             Resolve,
             ME.counters(PINNACLE, CounterKind::Tower, 8),
             stack(0),
+        ]),
+    Scenario::new("Magus Lucea Kane copies a mana ability with {X}")
+        .interaction(&[names::WIZARDS_ROCKETS])
+        .battlefield(P0, &[MAGUS, names::WIZARDS_ROCKETS])
+        .library(P0, &[PLAINS; 4])
+        .actions(&[
+            ME.activates(MAGUS, 1),
+            ME.activates(names::WIZARDS_ROCKETS, 1),
+            ME.x(1),
+            ME.chooses_color(Colors::RED),
+            ME.chooses(DecisionKind::TriggerOrder, names::WIZARDS_ROCKETS),
+            stack(2),
+            Resolve,
+            Resolve,
+            ME.chooses_color(Colors::BLUE),
+            ME.mana(ManaColor::Blue, 1),
+            ME.mana(ManaColor::Red, 1),
         ]),
     Scenario::new("Magus Lucea Kane copies a permanent spell, which becomes a token")
         .interaction(&[BALLISTA])

@@ -21,7 +21,10 @@ impl Scope<'_> {
     pub(super) const fn ability(self) -> Checked {
         if let Err(error) = both(
             both(
-                trigger::check(self.ability),
+                both(
+                    trigger::check(self.ability),
+                    trigger::mana_ability_with_x(self.ability),
+                ),
                 both(
                     mana_cost(self.ability),
                     super::generic_x(self.ability.cost().mana, self.ability.cost().parts()),

@@ -129,9 +129,30 @@ pub(in crate::check) const fn chose_other_ring_bearer(ability: &Ability) -> Chec
     }
 }
 
+/// A mana ability is recorded for a trigger only if its cost contains {X}
+/// ([`crate::Act::ActivatesManaWithX`]), so a trigger that hears it asks for that.
+pub(in crate::check) const fn mana_ability_with_x(ability: &Ability) -> Checked {
+    let mut event = ability.trigger();
+    while let Some(trigger) = event {
+        if let TriggerEvent::Acts(acts) = trigger.event
+            && acts.has(crate::Act::ActivatesManaWithX)
+            && !matches!(
+                ability.condition(),
+                Some(crate::Condition::ActivationCostHasX)
+            )
+        {
+            return Err(Malformed::NotYet(
+                "a trigger on activating any ability, mana abilities included, without `only_if(&Condition::ActivationCostHasX)`",
+            ));
+        }
+        event = trigger.alternative;
+    }
+    Ok(())
+}
+
 /// "If that spell's mana cost or that ability's activation cost contains {X}" is about the spell
 /// cast or the ability activated: it is the whole intervening "if" of an ability whose every event
-/// is a cast or an activation that uses the stack.
+/// is a cast or an activation that the trigger records.
 pub(in crate::check) const fn activation_cost_has_x(ability: &Ability) -> Checked {
     let whole = match ability.condition() {
         Some(condition) => condition.settled_by_event(),
@@ -142,7 +163,7 @@ pub(in crate::check) const fn activation_cost_has_x(ability: &Ability) -> Checke
     while let Some(trigger) = event {
         matches = matches
             && if let TriggerEvent::Acts(acts) = trigger.event {
-                acts.within(Acts::ACTIVATIONS)
+                acts.within(Acts::RECORDED_ACTIVATIONS)
             } else {
                 trigger.event.is_cast()
             };

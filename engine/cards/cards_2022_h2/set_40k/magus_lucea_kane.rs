@@ -17,7 +17,7 @@ use crate::prelude::*;
 /// or ability without {X} neither triggers nor uses it up.
 const NEXT_WITH_X: Trigger = Trigger::casts(Players::You, Filter::Any)
     .next_this_turn()
-    .also(&const { Trigger::activates(Players::You).next_this_turn() });
+    .also(&const { Trigger::activates_with_x(Players::You).next_this_turn() });
 
 pub static CARD: CardDef = Printed::MagusLuceaKane
     .abilities(&[

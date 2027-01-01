@@ -116,6 +116,16 @@ was not found and fixed in the same session. Newest first.
   on Curse of Leeches. No check finds a question asked where nothing can pause,
   because `replacement::answer` takes the first answer there on purpose.
 
+- **Unbound Flourishing ignored a mana ability with {X} in its cost** (CR
+  605.3b, CR 707.10). Activating Wizard's Rockets triggered nothing, because
+  "activate an ability" was raised only for abilities that use the stack, and
+  Magus Lucea Kane had the same gap. `Act::ActivatesManaWithX` is now raised on
+  both ways of activating such an ability, and the ability is kept with its X so
+  that the trigger can put a copy of it on the stack. The player chooses the
+  colors as that copy resolves. Guard: scenarios for both cards, and the
+  `card-text` check, whose allowlist no longer excuses "isn't a mana ability"
+  for either.
+
 - **Viral Spawning had flashback with no opponent corrupted** (CR 702.34a). A
   filter for cards with flashback, such as Tombfire's, took it from a graveyard,
   library or exile whatever the poison counters, because it read only the

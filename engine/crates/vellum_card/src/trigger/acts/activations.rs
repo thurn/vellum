@@ -27,6 +27,15 @@ impl Trigger {
         Trigger::player_acts(whose, Acts::of(Act::ActivatesAbility))
     }
 
+    /// "Whenever [whose] activate an ability", a mana ability or not, of a trigger that only an
+    /// ability with {X} in its activation cost satisfies ([`crate::Condition::ActivationCostHasX`]):
+    /// Unbound Flourishing's "copy that ability", where "that ability" is
+    /// [`crate::Objects::TriggeredOn`] ([`Act::ActivatesAbility`], [`Act::ActivatesManaWithX`]).
+    pub const fn activates_with_x(whose: Players) -> Trigger {
+        let acts = Acts::of(Act::ActivatesAbility).or(Acts::of(Act::ActivatesManaWithX));
+        Trigger::player_acts(whose, acts)
+    }
+
     /// "Whenever [whose] activate an ability of [a permanent `of` accepts] that isn't a mana
     /// ability" ([`Act::ActivatesAbility`]): Immolation Shaman's "of an artifact, creature, or
     /// land". Only an ability of a permanent counts, so none activated from a hand or a graveyard.

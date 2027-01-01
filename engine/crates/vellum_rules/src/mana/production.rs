@@ -53,9 +53,8 @@ pub(super) fn activate_product<L: Layout>(
     x: u8,
 ) -> Result<(), Full> {
     let permanent = crate::zones::tokens::stack::split_permanent(s, sink, permanent)?;
-    let slot = permanent.slot();
+    let (slot, source) = (permanent.slot(), permanent.into());
     let player = super::shared::activator(s, t, slot, printed);
-    let source = permanent.into();
     let terms = printed.product();
     let (card, face) = s.definition(slot).record(t);
     // Effects that change what a source makes apply when it is tapped for mana.
@@ -75,6 +74,7 @@ pub(super) fn activate_product<L: Layout>(
         None => None,
     };
     let removed = counted.map(|(_, n)| n.to_u64());
+    super::limits::note_x(s, t, (player, slot), (ability, printed), x)?;
     let watched = resolved::begin(s, t, player, slot, tapped)?;
     if tapped {
         event::set_tapped(s, t, sink, permanent, true)?;

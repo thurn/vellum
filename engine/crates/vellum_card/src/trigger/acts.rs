@@ -464,6 +464,17 @@ crate::bit_kinds! {
         PlacesAbilitySticker,
         /// [`Act::PlacesNameSticker`] for a power and toughness sticker.
         PlacesPowerToughnessSticker,
+        /// A player activates a mana ability with {X} in its activation cost. Raised beside
+        /// [`Act::ActivatesMana`], it records the ability and the X announced for it, so "copy that
+        /// ability" ([`crate::Objects::TriggeredOn`]) and
+        /// [`crate::Condition::ActivationCostHasX`] can name it though it never used the stack
+        /// (see CR 605.3b). A trigger that hears it can't add its mana at once (see CR 605.5a), so
+        /// it goes on the stack, and so does the copy it makes ([CR 707.10]): "To copy a spell,
+        /// activated ability, or triggered ability means to put a copy of it onto the stack".
+        /// Unbound Flourishing's.
+        ///
+        /// [CR 707.10]: https://yawgatog.com/resources/magic-rules/#R70710
+        ActivatesManaWithX,
     }
     /// The act's bit in an [`Acts`] set.
     const fn bit(self) -> u64;
@@ -517,6 +528,7 @@ impl Act {
             | Act::ActivatesEternalize
             | Act::Exerts
             | Act::ActivatesMana
+            | Act::ActivatesManaWithX
             | Act::CountersSpell
             | Act::HasCastSpellCountered
             | Act::ActivatesOutlast
@@ -590,6 +602,7 @@ impl Acts {
         .or(Acts::of(Act::Investigate))
         .or(Acts::of(Act::Exerts))
         .or(Acts::of(Act::ActivatesMana))
+        .or(Acts::of(Act::ActivatesManaWithX))
         .or(Acts::of(Act::CountersSpell))
         .or(Acts::of(Act::HasCastSpellCountered))
         .or(Acts::of(Act::Clashes))
@@ -638,6 +651,9 @@ impl Acts {
         .or(Acts::of(Act::ActivatesPowerUp))
         .or(Acts::of(Act::ActivatesOutlast))
         .or(Acts::GRAVEYARD_COPIES);
+    /// Activating an ability that the trigger records, so its effect can name it: one that goes on
+    /// the stack, or a mana ability with {X} in its cost, which is kept as it resolves.
+    pub const RECORDED_ACTIVATIONS: Acts = Acts::ACTIVATIONS.or(Acts::of(Act::ActivatesManaWithX));
     /// Activating an eternalize or embalm ability.
     pub const GRAVEYARD_COPIES: Acts =
         Acts::of(Act::ActivatesEternalize).or(Acts::of(Act::ActivatesEmbalm));
