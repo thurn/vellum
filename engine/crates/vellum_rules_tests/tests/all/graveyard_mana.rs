@@ -8,7 +8,7 @@ use vellum_card::effect::build::{gain_life, you};
 use super::LAND;
 use super::cast::{Game, cast, index_of};
 use crate::facade::card::{
-    Ability, CardDef, Cost, CostAction, CostPart, Face, ManaColor, ManaSet, Types,
+    Ability, CardDef, Cost, CostAction, CostPart, Face, Keywords, ManaColor, ManaSet, Types,
 };
 use crate::facade::filter::Filter;
 use crate::facade::ids::Slot;
@@ -71,13 +71,43 @@ static BURIER: CardDef = vellum_card::definition::card(
     }],
 );
 
-static CARDS: CardTable = CardTable::new(&[&LAND, &LANTERN, &RED, &ONE, &BURIER]);
+/// {7}{U} with delve.
+static CRUISE: CardDef = vellum_card::definition::card(
+    "Test Cruise",
+    &[Face {
+        cost: vellum_card::mana("{7}{U}"),
+        types: Types::SORCERY,
+        keywords: Keywords::DELVE,
+        abilities: &[Ability::spell().effect(&gain_life(you(), 1))],
+        has_mana_cost: true,
+        ..Face::EMPTY
+    }],
+);
+/// {2}{U} with delve, and "As an additional cost to cast this spell, exile two cards from your
+/// graveyard."
+static DREDGER: CardDef = vellum_card::definition::card(
+    "Test Dredger",
+    &[Face {
+        cost: vellum_card::mana("{2}{U}"),
+        types: Types::SORCERY,
+        keywords: Keywords::DELVE,
+        additional_cost: &[CostPart::exile(2, Zone::Graveyard, Filter::Any)],
+        abilities: &[Ability::spell().effect(&gain_life(you(), 1))],
+        has_mana_cost: true,
+        ..Face::EMPTY
+    }],
+);
+
+static CARDS: CardTable =
+    CardTable::new(&[&LAND, &LANTERN, &RED, &ONE, &BURIER, &CRUISE, &DREDGER]);
 const DECK: &Decklist = &[
-    (30, LAND.name),
+    (26, LAND.name),
     (4, LANTERN.name),
     (2, RED.name),
     (2, ONE.name),
     (2, BURIER.name),
+    (2, CRUISE.name),
+    (2, DREDGER.name),
 ];
 
 fn game(payment: Payment) -> Game {
@@ -265,6 +295,98 @@ fn the_card_pays_mana_or_the_cost_that_exiles_it_and_not_both() {
     assert_eq!(zone(&g, burier), Zone::Stack);
     assert_eq!(zone(&g, lantern), Zone::Exile);
     assert_eq!(zone(&g, other), Zone::Exile);
+}
+
+/// Plays every sequence of answers until the player has priority again, and checks that each ends
+/// with `spell` paid for. Returns how many ended.
+fn every_answer_pays(g: &mut Game, spell: Slot) -> usize {
+    let asked = g.current();
+    if asked.kind == DecisionKind::Priority {
+        assert_eq!(zone(g, spell), Zone::Stack);
+        return 1;
+    }
+    assert!(!asked.is_empty(), "a question with no answer");
+    let before = g.s;
+    let mut ended = 0;
+    for i in 0..asked.len() {
+        g.choose(Choice::at(i));
+        ended += every_answer_pays(g, spell);
+        g.s = before;
+    }
+    ended
+}
+
+/// Puts a card that makes mana and `others` more cards in the graveyard, the former at the bottom
+/// or the top, with one land on the battlefield and `spell` in hand.
+fn delving(payment: Payment, spell: &CardDef, others: usize, first: bool) -> (Game, Slot, Slot) {
+    let mut g = game(payment);
+    let mut lantern = first.then(|| g.give(g.me, LANTERN.name, Zone::Graveyard));
+    for _ in 0..others {
+        g.give(g.me, LAND.name, Zone::Graveyard);
+    }
+    let lantern = *lantern.get_or_insert_with(|| g.give(g.me, LANTERN.name, Zone::Graveyard));
+    g.give(g.me, LAND.name, Zone::Battlefield);
+    let spell = g.give(g.me, spell.name, Zone::Hand);
+    check(&mut g);
+    (g, spell, lantern)
+}
+
+/// The land pays the {1} of the card in the graveyard, which makes the {U}, and delve exiles the
+/// seven others. With only six others, one card would have to pay in both ways.
+#[test]
+fn delve_exiles_the_cards_that_make_no_mana() {
+    for payment in [Payment::Greedy, Payment::KeepMostPayable, Payment::Manual] {
+        for first in [false, true] {
+            let (mut g, cruise, _) = delving(payment, &CRUISE, 6, first);
+            assert!(!g.offers_cast(cruise), "{payment:?} {first}");
+
+            let (mut g, cruise, lantern) = delving(payment, &CRUISE, 7, first);
+            assert!(g.offers_cast(cruise), "{payment:?} {first}");
+            g.pick(cast(cruise));
+            assert!(every_answer_pays(&mut g, cruise) > 0);
+            settle(&mut g);
+            assert_eq!(zone(&g, cruise), Zone::Stack);
+            assert_eq!(zone(&g, lantern), Zone::Exile);
+            assert!(g.s.graveyard(g.me).is_empty());
+        }
+    }
+}
+
+/// The card that makes mana may be one that delve exiles where a land makes the mana instead.
+#[test]
+fn delve_may_exile_a_card_that_could_make_mana() {
+    let mut g = game(Payment::KeepMostPayable);
+    g.give(g.me, LANTERN.name, Zone::Graveyard);
+    for _ in 0..7 {
+        g.give(g.me, LAND.name, Zone::Graveyard);
+    }
+    for _ in 0..2 {
+        g.give(g.me, LAND.name, Zone::Battlefield);
+    }
+    let cruise = g.give(g.me, CRUISE.name, Zone::Hand);
+    check(&mut g);
+    assert!(g.offers_cast(cruise));
+    g.pick(cast(cruise));
+    assert!(every_answer_pays(&mut g, cruise) > 1);
+}
+
+/// The two cards that the additional cost exiles are neither delved nor used for mana, so the spell
+/// needs five cards: the one that makes mana, two for delve and two for that cost.
+#[test]
+fn delve_and_mana_leave_the_cards_that_another_cost_exiles() {
+    for payment in [Payment::Greedy, Payment::KeepMostPayable, Payment::Manual] {
+        for first in [false, true] {
+            let (mut g, dredger, _) = delving(payment, &DREDGER, 3, first);
+            assert!(!g.offers_cast(dredger), "{payment:?} {first}");
+
+            let (mut g, dredger, lantern) = delving(payment, &DREDGER, 4, first);
+            assert!(g.offers_cast(dredger), "{payment:?} {first}");
+            g.pick(cast(dredger));
+            assert!(every_answer_pays(&mut g, dredger) > 0);
+            settle(&mut g);
+            assert_eq!(zone(&g, lantern), Zone::Exile);
+        }
+    }
 }
 
 /// Only a game with such a card looks in graveyards for mana.

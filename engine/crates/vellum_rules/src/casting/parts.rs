@@ -33,7 +33,7 @@ use vellum_kernel::UnsignedNumber as _;
 use super::activation_payment::{self, ActivationPayment};
 use super::convoke;
 use super::costs::{graveyard_start, remember_cost_pick, total_by_symbol, total_cost};
-use super::delve::{DELVE, DELVE_PART, delve_candidates, delve_most, delves};
+use super::delve::{DELVE, DELVE_PART, entry_most};
 use super::splice;
 use super::steps::{finish, pay_mana, top};
 use super::waterbend;
@@ -592,23 +592,10 @@ pub(super) fn pay_substitutes<L: Layout>(
 ) -> Result<(), Full> {
     let entry = top(s);
     let found = match entry.item {
-        StackItem::Spell {
-            object,
-            card,
-            face,
-            costs,
-            ..
-        } => {
-            let face = t.def(card).face(face);
-            if delves(s, t, c.player, object.slot, face) {
-                let cards = delve_candidates(s, t, c.player, itself(entry));
-                let most = delve_most(s, t, c.player, itself(entry), face, costs, cards)
-                    .saturating_sub(squad::graveyard_held(t, entry, &c));
-                Some((DELVE_PART, most))
-            } else {
-                return next_substitute(s, t, sink, c);
-            }
-        }
+        StackItem::Spell { .. } => match entry_most(s, t, &c, entry) {
+            Some(most) => Some((DELVE_PART, most)),
+            None => return next_substitute(s, t, sink, c),
+        },
         StackItem::Activated { .. } | StackItem::Triggered { .. } => substitute(
             entry
                 .ability_in(t)

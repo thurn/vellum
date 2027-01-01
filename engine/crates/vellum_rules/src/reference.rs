@@ -33,6 +33,7 @@ use crate::table::{Capability, GameTable};
 use vellum_card::Monocolored;
 
 mod combat;
+mod delve;
 mod grants;
 mod lending;
 mod limits;
@@ -260,6 +261,9 @@ fn check_payments<L: Layout>(s: &State<L>, t: &GameTable, player: Seat) -> Resul
     snow::check_payments(s, t, player, &funds)?;
     if t.can(Capability::PaysWithObjects) {
         objects::check_objects(s, t, player)?;
+        if t.can(Capability::GraveyardMana) {
+            delve::check_delve(s, t, player)?;
+        }
     }
     Ok(())
 }

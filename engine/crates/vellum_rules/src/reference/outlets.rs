@@ -124,7 +124,7 @@ fn collect_permanents<L: Layout>(
                 can_tap: false,
                 own_mana: Vec::new(),
                 outlets: Vec::new(),
-                spared: paying.spared(s, player).contains(slot),
+                spared: paying.spared().contains(slot),
             });
             continue;
         }
@@ -146,7 +146,7 @@ fn collect_permanents<L: Layout>(
         if t.can(Capability::HandMana) {
             return None;
         }
-        let spared = paying.spared(s, player);
+        let spared = paying.spared();
         let cards = s.hand_by_definition(player);
         permanents.extend(
             (cards.as_slice().iter())
@@ -566,7 +566,7 @@ fn permanent<L: Layout>(
         can_tap,
         own_mana,
         outlets,
-        spared: paying.spared(s, player).contains(slot),
+        spared: paying.spared().contains(slot),
     })
 }
 

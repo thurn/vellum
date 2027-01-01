@@ -6,6 +6,17 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
+- **Delve kept the whole graveyard from making mana** (CR 702.66a, CR 601.2g).
+  With one Mountain, Jack-o'-Lantern and seven other cards in the graveyard,
+  Treasure Cruise was not offered, though the Mountain and Jack-o'-Lantern make
+  the {U} and delve exiles the other seven. A payment for a spell with delve
+  forbade every mana ability to take a card of the graveyard, and the payment
+  reference read the same set, so it agreed. `delve::Split` now counts each such
+  card either for delve or for mana, in the offer, while the cards are picked
+  and after. Guard: `reference/delve.rs` tries every set of cards that delve
+  could exile, and tests in `graveyard_mana.rs` and `foragers.rs` play the
+  payments.
+
 - **Viral Spawning had flashback with no opponent corrupted** (CR 702.34a). A
   filter for cards with flashback, such as Tombfire's, took it from a graveyard,
   library or exile whatever the poison counters, because it read only the

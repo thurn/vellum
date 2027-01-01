@@ -95,7 +95,7 @@ impl<L: Layout> Outlet<L> {
 
     /// What decides how much mana the outlet adds as it takes the object in `slot`: the object's
     /// mana value where that says how much mana it adds ([`OutletMana::ManaValue`]), and else nothing, 0.
-    fn value(&self, s: &State<L>, t: &GameTable, slot: L::Slot) -> u64 {
+    pub(crate) fn value(&self, s: &State<L>, t: &GameTable, slot: L::Slot) -> u64 {
         if matches!(
             outlet_mana(self.printed),
             Some(OutletMana::ManaValue { .. })
@@ -213,7 +213,7 @@ pub(crate) fn outlets_for<L: Layout>(
     if !t.can(Capability::ManaOutlet) || paying.limits_sources() {
         return Vec::new();
     }
-    let mut out = outlets(s, t, player, exclude | paying.spared_cards(s, player));
+    let mut out = outlets(s, t, player, exclude | paying.spared_cards());
     if let Some((one, other)) = paying.moved() {
         let moved = Bitboard::single(one) | Bitboard::single(other);
         out.retain_mut(|o| {

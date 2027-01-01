@@ -30,6 +30,9 @@ use super::parts::graveyard::{self, Share};
 use super::payment_keywords;
 use super::waterbend;
 
+mod shared;
+pub(super) use shared::Split;
+
 /// What delve has its spell's caster do rather than pay generic mana
 /// ([CR 702.66a]): "For each generic mana in this spell's total cost, you may exile a card
 /// from your graveyard rather than pay that mana." A part of no cost printed on a card, which
@@ -71,7 +74,8 @@ pub(super) fn delves<L: Layout>(
 /// generic mana (CR 702.66a). The rest may be paid with restricted mana the spell accepts,
 /// such as mana that may be spent only on creature spells of a chosen type
 /// ([`mana::Paying`]). Delve may take only the cards the spell's other parts leave
-/// ([`delve_most`]). The permanents in `kept`, which another part of the cost taps, pay for none of
+/// ([`delve_most`]), and a card that could make mana pays in one way or the other ([`Split`]). The
+/// permanents in `kept`, which another part of the cost taps, pay for none of
 /// it, and the mana leaves the other parts in `rest` payable.
 #[allow(clippy::too_many_arguments)]
 #[allow(
@@ -94,25 +98,21 @@ pub(super) fn delve_pays<L: Layout>(
     let cards = delve_candidates(s, t, player, slot);
     let face_ref = s.copiable(slot).turned(t, face).face(t);
     let most = delve_most(s, t, player, slot, face_ref, costs, cards);
-    if let Some(part) = convoke::part_of(s, t, player, slot, face_ref) {
-        return convoke::convoke_pays(
-            s,
-            t,
-            funds,
-            player,
-            part,
-            cost.left(after_delving::<L>(cost.cost, most)),
-            paying,
-            kept,
-            rest,
-        );
-    }
-    let exclude = kept | rest.held;
-    cost.pays_with_substitutes(s, t, funds, most, cards, exclude, paying)
-        && rest.other.is_none_or(|other| {
+    let part = convoke::part_of(s, t, player, slot, face_ref);
+    Split::before_picks(cards, most).pays(s, t, player, &|most, gone| {
+        let held = rest.held | gone;
+        if let Some(part) = part {
             let left = cost.left(after_delving::<L>(cost.cost, most));
-            mana_leaves(s, t, other, left, exclude, paying)
-        })
+            let rest = convoke::Rest { held, ..rest };
+            return convoke::convoke_pays(s, t, funds, player, part, left, paying, kept, rest);
+        }
+        let exclude = kept | held;
+        cost.pays_with_substitutes(s, t, funds, most, cards, exclude, paying)
+            && rest.other.is_none_or(|other| {
+                let left = cost.left(after_delving::<L>(cost.cost, most));
+                mana_leaves(s, t, other, left, exclude, paying)
+            })
+    })
 }
 
 /// Whether mana alone can pay `cost`, what delve leaves of the mana of a spell, so that its `other`
@@ -213,7 +213,8 @@ pub(super) fn entry_pays<L: Layout>(
 
 /// Whether the cost remaining after delve is payable, with waterbending if the permission it is
 /// cast by says so and with convoke if the spell has it, so that the other parts of the spell that
-/// `c` casts stay payable.
+/// `c` casts stay payable. No mana ability may take any of `gone`, the cards that delve exiles and
+/// that are still in the graveyard.
 #[allow(clippy::too_many_arguments)]
 #[allow(clippy::disallowed_methods, reason = "reads the face being cast")]
 pub(super) fn after_delve_pays<L: Layout>(
@@ -223,6 +224,7 @@ pub(super) fn after_delve_pays<L: Layout>(
     entry: &StackEntry<L>,
     funds: Option<&Funds<L>>,
     cost: ForObjects<L>,
+    gone: Bitboard<L::Slot>,
 ) -> bool {
     if cost.cost.is_zero() {
         return true;
@@ -238,7 +240,7 @@ pub(super) fn after_delve_pays<L: Layout>(
     let kept = super::parts::kept::reserved_by(s, t, entry);
     let bends = waterbend::most(s, t, entry);
     if bends > 0 {
-        let (face, used) = (t.def(card).face(face), kept);
+        let (face, used) = (t.def(card).face(face), kept | gone);
         return waterbend::pays(
             s,
             t,
@@ -256,7 +258,7 @@ pub(super) fn after_delve_pays<L: Layout>(
     let Some(funds) = funds else {
         return part.is_some_and(|part| convoke::objects_pay(s, player, part, cost.cost));
     };
-    let held = super::costs::spent_by_entry(s, t, entry);
+    let held = super::costs::spent_by_entry(s, t, entry) | gone;
     let exclude = kept | held;
     let Ok(other) = PermanentCost::contested(s, t, c, entry, exclude, paying) else {
         return mana::assumed_payable();
@@ -269,6 +271,52 @@ pub(super) fn after_delve_pays<L: Layout>(
     let by_mana = cost.by_mana(s, t, player, || paying);
     funds.pays_for(s, t, by_mana, exclude, paying)
         && other.is_none_or(|other| mana_leaves(s, t, other, cost, exclude, paying))
+}
+
+/// [`after_delve_pays`] while the player picks the cards of `split` that delve exiles: whether
+/// `cost`, what the cards picked so far leave, can be paid with some more of them.
+#[allow(clippy::too_many_arguments)]
+pub(super) fn picks_pay<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    c: &Casting<L>,
+    entry: &StackEntry<L>,
+    funds: Option<&Funds<L>>,
+    cost: ForObjects<L>,
+    split: Split<L>,
+) -> bool {
+    split.pays(s, t, c.player, &|most, gone| {
+        let left = cost.left(after_delving::<L>(cost.cost, most));
+        after_delve_pays(s, t, c, entry, funds, left, gone)
+    })
+}
+
+/// The most cards that delve may exile for the spell `entry` that `c` casts, if it has delve: those
+/// its other parts, with the squad payments announced, do not need ([`delve_most`]).
+#[allow(clippy::disallowed_methods, reason = "the face being cast")]
+pub(super) fn entry_most<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    c: &Casting<L>,
+    entry: &StackEntry<L>,
+) -> Option<u8> {
+    let StackItem::Spell {
+        object,
+        card,
+        face,
+        costs,
+        ..
+    } = entry.item
+    else {
+        return None;
+    };
+    let (slot, face) = (object.slot, t.def(card).face(face));
+    if !delves(s, t, c.player, slot, face) {
+        return None;
+    }
+    let cards = delve_candidates(s, t, c.player, slot);
+    let most = delve_most(s, t, c.player, slot, face, costs, cards);
+    Some(most.saturating_sub(super::parts::squad::graveyard_held(t, entry, c)))
 }
 
 /// The cards in `player`'s graveyard that delve could exile for the spell whose card is in
@@ -489,4 +537,43 @@ pub(super) fn remember_keywords<L: Layout>(
         }
     });
     s.remember_delved(spell.slot, keywords)
+}
+
+/// Whether `player` can pay `cost` for casting the card in `slot`, in their hand, as its face
+/// `face`, exiling cards for its delve ([`delve_pays`]): `None` for a face without it. The payment
+/// reference checks this against every set of cards it could exile.
+#[allow(
+    clippy::disallowed_methods,
+    reason = "the face a reference cast pays for"
+)]
+pub(crate) fn card_pays<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    player: Seat,
+    slot: L::Slot,
+    face: FaceIx,
+    cost: crate::card::ManaCost,
+) -> Result<Option<bool>, Full> {
+    let def = s.card_def(t, slot).expect("a card").face(face);
+    if !delves(s, t, player, slot, def) {
+        return Ok(None);
+    }
+    let funds = Funds::of(s, t, player)?;
+    let cost = cost
+        .map_generic(L::Mana::from)
+        .try_map_symbols()
+        .expect("printed symbols fit");
+    Ok(Some(delve_pays(
+        s,
+        t,
+        &funds,
+        player,
+        slot,
+        face,
+        Castings::NONE,
+        ForObjects::as_printed(cost),
+        mana::Paying::casting(s, t, slot, face).cast_by(s, t, player),
+        Bitboard::EMPTY,
+        convoke::Rest::NOTHING,
+    )))
 }

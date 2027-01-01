@@ -109,6 +109,7 @@ pub use costs::{
 };
 pub(crate) use counter_exile::exile_with_counters_as_resolves;
 pub(crate) use cycled::is_being_cycled;
+pub(crate) use delve::card_pays as pays_with_delve;
 pub(crate) use departed::settle as settle_departed;
 pub(crate) use divide::announced_total;
 pub use divide::divides_among;

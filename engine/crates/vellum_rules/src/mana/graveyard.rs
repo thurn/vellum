@@ -51,6 +51,17 @@ pub(super) fn ability_of<L: Layout>(
         .find(|&(_, a)| is_graveyard_mana(a) && !card_mana_locked(s, t, player, slot))
 }
 
+/// Whether the card in `slot` of `player`'s graveyard has a mana ability that exiles it from there
+/// and that `player` may activate.
+pub(crate) fn makes_mana<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    player: Seat,
+    slot: L::Slot,
+) -> bool {
+    t.can(Capability::GraveyardMana) && ability_of(s, t, player, slot).is_some()
+}
+
 /// Whether `ability` of the object in `slot` is a mana ability of a card in a graveyard, which
 /// [`begin`] activates at priority rather than the casting steps.
 #[inline]

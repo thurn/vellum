@@ -154,6 +154,18 @@ static DELVING: CardDef = CardDef {
     tokens: &[],
 };
 
+/// {3}{U} with delve: only a Vault or a Digger makes the {U}, from cards that delve could exile.
+static DELVING_BLUE: CardDef = CardDef {
+    name: "Outlet Blue Delving Spell",
+    shape: vellum_card::definition::Shape::Single,
+    faces: &[Face {
+        cost: vellum_card::mana("{3}{U}"),
+        keywords: Keywords::DELVE,
+        ..SORCERY
+    }],
+    tokens: &[],
+};
+
 static RECALLED: CardDef = CardDef {
     name: "Outlet Recalled Spell",
     shape: vellum_card::definition::Shape::Single,
@@ -169,12 +181,24 @@ static RECALLED: CardDef = CardDef {
 };
 
 static FORAGE_CARDS: CardTable = CardTable::new(&[
-    &LAND, &VAULT, &DIGGER, &FOOD, &ACTIVATOR, &EXILER, &FORAGING, &EXHUMING, &DELVING, &RECALLED,
-    &SURVEYOR, &SPELL_2U, &SPELL_3,
+    &LAND,
+    &VAULT,
+    &DIGGER,
+    &FOOD,
+    &ACTIVATOR,
+    &EXILER,
+    &FORAGING,
+    &EXHUMING,
+    &DELVING,
+    &RECALLED,
+    &SURVEYOR,
+    &SPELL_2U,
+    &SPELL_3,
+    &DELVING_BLUE,
 ]);
 
 const DECK: &[(u8, &str)] = &[
-    (20, "Test Land"),
+    (16, "Test Land"),
     (4, "Outlet Vault"),
     (12, "Outlet Digger"),
     (4, "Outlet Food"),
@@ -187,6 +211,7 @@ const DECK: &[(u8, &str)] = &[
     (4, "Outlet Surveyor"),
     (4, "Outlet Spell 2U"),
     (4, "Outlet Spell 3"),
+    (4, "Outlet Blue Delving Spell"),
 ];
 
 /// What a payment on these boards takes: mana in all, whether some of it is blue, which only a
@@ -283,7 +308,7 @@ pub(super) fn every_sequence_ends(
 }
 
 /// The spells and abilities the boards are asked to pay for, where each is and what it takes.
-static ASKS: [(&CardDef, Zone, Price); 9] = [
+static ASKS: [(&CardDef, Zone, Price); 10] = [
     (&SPELL_3, Zone::Hand, PRICE),
     (
         &SPELL_2U,
@@ -308,6 +333,16 @@ static ASKS: [(&CardDef, Zone, Price); 9] = [
         Zone::Hand,
         Price {
             mana: 4,
+            delves: true,
+            ..PRICE
+        },
+    ),
+    (
+        &DELVING_BLUE,
+        Zone::Hand,
+        Price {
+            mana: 4,
+            blue: true,
             delves: true,
             ..PRICE
         },
