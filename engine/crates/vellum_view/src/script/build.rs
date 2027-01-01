@@ -470,13 +470,14 @@ impl<'a> Builder<'a> {
                 impact,
             } => self.affect(slot, impact, controller == source_controller, cause),
             GameEvent::CoinFlip { .. }
+            | GameEvent::CoinFace { .. }
             | GameEvent::DieRolled { .. }
             | GameEvent::Scry { .. }
             | GameEvent::TopOrBottom { .. }
             | GameEvent::ValueChosen { .. }
             | GameEvent::JoinedPayment { .. }
             | GameEvent::PrizeClaimed { .. } => {
-                if let Some(notice) = notice::notice(&events[i]) {
+                if let Some(notice) = notice::notice(&events[i], &self.table) {
                     self.emit(Act::Announce { notice }, cause);
                 }
             }

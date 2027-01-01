@@ -16790,3 +16790,10 @@ was not found and fixed in the same session. Newest first.
   tests in `shared_card_types.rs` and `once_each_turn_plays.rs`, and scenarios
   on The Fourth Doctor. No check can tell a fixed order from a choice the rules
   leave to the player.
+- **Coin flips that nobody wins were told as won or lost** (CR 705.2). Rakdos,
+  the Showstopper flips a coin for each creature, and the log and the banner
+  said "You lost the flip" for tails without naming the creature. Instructions
+  that only read the face used `Event::CoinFlip`, which can only say won or
+  lost. They now note `Event::CoinFace`, which says heads or tails and the
+  permanent the coin was for. Guard: no trigger matches the new event, and
+  `each_coin_of_rakdos_names_its_creature` reads what both players are shown.

@@ -275,12 +275,15 @@ fn settle_triggers(game: &mut Game) {
     panic!("the triggered abilities did not finish resolving");
 }
 
-/// Whether each flip among the events kept since the last call was won, and each damage dealt.
+/// Whether each flip among the events kept since the last call was won, or came up heads where
+/// nobody wins it, and each damage dealt.
 fn happened(game: &mut Game) -> (Vec<bool>, Vec<i64>) {
     let (mut flips, mut damage) = (Vec::new(), Vec::new());
     for event in game.x.events.drain() {
         if let Event::CoinFlip { won, .. } = event {
             flips.push(won);
+        } else if let Event::CoinFace { heads, .. } = event {
+            flips.push(heads);
         } else if let Event::Damage { amount, .. } = event {
             damage.push(vellum_kernel::Number::to_i64(amount));
         }

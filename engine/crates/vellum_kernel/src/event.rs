@@ -341,6 +341,18 @@ pub enum Event<L: Layout = Small> {
         /// The object whose ability flipped it.
         source: ObjectRef<L>,
     },
+    /// A coin flip of which only the face matters (see [CR 705.2]): "No player wins or loses a coin
+    /// flip for this kind of effect." Players are shown it, and no trigger hears it.
+    ///
+    /// [CR 705.2]: https://yawgatog.com/resources/magic-rules/#R7052
+    CoinFace {
+        player: Seat,
+        heads: bool,
+        /// The object whose ability flipped it.
+        source: ObjectRef<L>,
+        /// The permanent it was flipped for, when the ability flips one for each of several.
+        about: Option<ObjectRef<L>>,
+    },
     Lose {
         player: Seat,
         cause: LossCause<L>,

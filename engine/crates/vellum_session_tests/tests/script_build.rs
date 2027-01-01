@@ -7,6 +7,7 @@ mod attachments;
 mod attractions;
 mod awaken;
 mod blocks;
+mod coins;
 mod designations;
 mod firebending;
 

@@ -76,7 +76,7 @@ impl Chain {
             }
             let mut rate = pace.rate(self.resolved);
             if let Act::Announce {
-                notice: Notice::Coin { .. },
+                notice: Notice::Coin { .. } | Notice::CoinFace { .. },
             } = step.act
             {
                 let flipped = self.flip(step.cause);

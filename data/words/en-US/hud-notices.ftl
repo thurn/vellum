@@ -34,6 +34,15 @@ hud-notices-coin-flip = Coin flip
 hud-notices-coin-won = { $who } won the flip
 # Composed: as `hud-notices-coin-won`, when it was lost.
 hud-notices-coin-lost = { $who } lost the flip
+# Composed: as `hud-notices-coin-won`, for a flip that nobody wins or loses, which came up heads.
+hud-notices-coin-heads = { $who } flipped heads
+# Composed: as `hud-notices-coin-heads`, when it came up tails.
+hud-notices-coin-tails = { $who } flipped tails
+# Composed: as `hud-notices-coin-heads`, for one coin of several. `$card` is the permanent it was
+# flipped for.
+hud-notices-coin-heads-for = { $who } flipped heads for { $card }
+# Composed: as `hud-notices-coin-heads-for`, when it came up tails.
+hud-notices-coin-tails-for = { $who } flipped tails for { $card }
 
 # Composed: the banner as a game of a match starts.
 hud-notices-game = Game { $number }

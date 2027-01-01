@@ -210,6 +210,7 @@ impl<L: Layout> Event<L> {
             | Event::TurnPlanChanged(_)
             | Event::GainControl { .. }
             | Event::CoinFlip { .. }
+            | Event::CoinFace { .. }
             | Event::DieRolled { .. }
             | Event::Lose { .. }
             | Event::LeftGame { .. }
@@ -320,6 +321,7 @@ impl<L: Layout> Event<L> {
             | Event::StepBegins { .. }
             | Event::TurnPlanChanged(_)
             | Event::GainControl { .. }
+            | Event::CoinFace { .. }
             | Event::Lose { .. }
             | Event::LeftGame { .. }
             | Event::Targeted { .. }

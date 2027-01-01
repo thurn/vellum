@@ -414,6 +414,17 @@ pub enum Notice {
         won: bool,
         source: ObjectId,
     },
+    /// A coin flipped as [`Notice::Coin`] is, of which only the face matters: nobody wins or loses
+    /// it.
+    CoinFace {
+        player: Side,
+        heads: bool,
+        source: ObjectId,
+        /// The name of the permanent it was flipped for, when the ability flips one for each of
+        /// several and the viewer can see its name.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        about: Option<String>,
+    },
     /// "The Ring Tempts You": the Ring tempted `player`, whose Ring level rose.
     RingTempts { player: Side },
     /// "Prize": `player` claims the prize of an Attraction. What the prize does follows.

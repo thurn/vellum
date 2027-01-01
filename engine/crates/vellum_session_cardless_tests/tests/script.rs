@@ -710,6 +710,19 @@ fn the_table_sets_and_the_stage_dwells_and_announces() {
         }),
         "announce coin you lost by #4"
     );
+    let face = |heads, about| {
+        announce(Notice::CoinFace {
+            player: Side::YOU,
+            heads,
+            source: ObjectId(4),
+            about,
+        })
+    };
+    assert_eq!(face(true, None), "announce coin you heads by #4");
+    assert_eq!(
+        face(false, Some("Serra Angel".to_owned())),
+        "announce coin you tails by #4 for Serra Angel"
+    );
     assert_eq!(
         announce(Notice::DieRoll {
             player: Side::YOU,

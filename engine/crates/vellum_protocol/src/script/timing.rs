@@ -312,6 +312,7 @@ const fn decides(notice: &Notice) -> bool {
     matches!(
         notice,
         Notice::Coin { .. }
+            | Notice::CoinFace { .. }
             | Notice::DieRoll { .. }
             | Notice::RingTempts { .. }
             | Notice::Prize { .. }
@@ -475,7 +476,7 @@ fn motion(
     // shows is the Ring-bearer it chose, and the prompt that follows would otherwise be drawn
     // under the banner's words. So is a prize's: what follows it is what the prize does.
     if let Act::Announce { notice } = act {
-        let coin = matches!(notice, Notice::Coin { .. });
+        let coin = matches!(notice, Notice::Coin { .. } | Notice::CoinFace { .. });
         return StepTiming {
             passes: !decides(notice),
             alone: coin,

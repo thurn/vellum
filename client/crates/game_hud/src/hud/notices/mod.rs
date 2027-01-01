@@ -109,7 +109,7 @@ impl Feature for NoticeFloats {
 
 impl Inputs<'_> {
     fn coin_source(&self) -> Option<&str> {
-        let Notice::Coin { source, .. } = self.notice else {
+        let (Notice::Coin { source, .. } | Notice::CoinFace { source, .. }) = self.notice else {
             return None;
         };
         self.view
@@ -241,7 +241,9 @@ impl NoticeFloats {
                                 .name("die result")
                                 .passes(true)
                         }
-                        Notice::Coin { .. } if id == floats::TOSSED_COIN => {
+                        Notice::Coin { .. } | Notice::CoinFace { .. }
+                            if id == floats::TOSSED_COIN =>
+                        {
                             view::coin().name("tossed coin").passes(true)
                         }
                         _ => Self::view(

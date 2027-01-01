@@ -166,6 +166,13 @@ fn announcements_pass_over_the_table_but_a_coin_is_waited_for() {
         source: ObjectId(1),
     });
     assert!(!coin.passes && coin.alone);
+    let face = announce(Notice::CoinFace {
+        player: Side::YOU,
+        heads: true,
+        source: ObjectId(1),
+        about: None,
+    });
+    assert_eq!(face, coin, "a coin nobody wins is shown as any other");
 }
 
 /// A throw's mat covers the table, so the throw waits until no banner passes over it.
