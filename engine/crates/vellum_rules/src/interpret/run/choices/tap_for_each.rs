@@ -3,7 +3,7 @@
 //!
 //! Implements: none. The tap and delayed-trigger modules declare these rules.
 
-use vellum_card::{AbilityIx, Filter, Objects, Players, Prompt, Purpose};
+use vellum_card::{AbilityIx, Filter, Objects, Players, Prompt};
 
 use crate::bitboard::Bitboard;
 use crate::card::Stop;
@@ -31,7 +31,6 @@ pub(super) fn instruction<L: Layout>(
     then: AbilityIx,
 ) -> Result<Outcome<L>, Stop> {
     let you = run.you();
-    let prompt = Prompt::new(Purpose::Choose).most(1);
     let mut picked = Vec::new();
     let mut chosen = Bitboard::EMPTY;
     for player in run.in_turn_order(players) {
@@ -45,6 +44,7 @@ pub(super) fn instruction<L: Layout>(
             break;
         }
         run.registers.that_player = Some(player);
+        let prompt = Prompt::tap_for_player(player);
         let (game, resolution) = run.resolving();
         let pick = resolution.described_by(among, |resolution| {
             choices::pick_or_end(game, resolution, you, left, prompt)

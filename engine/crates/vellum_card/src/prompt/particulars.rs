@@ -207,6 +207,24 @@ impl Prompt {
             .then(|| [self.count, self.most].map(|stat| i64::from(stat) - Self::STAT_OFFSET))
     }
 
+    /// The pick of up to one of the chooser's permanents to tap for `player` ("for each
+    /// opponent, tap up to one untapped creature you control"): the count is one more than their
+    /// seat, and both places are the battlefield, which tells it from every other choice.
+    pub const fn tap_for_player(player: crate::ids::Seat) -> Prompt {
+        Self::new(Purpose::Choose)
+            .count(player as u16 + 1)
+            .most(1)
+            .places(Place::Battlefield, Place::Battlefield)
+    }
+
+    /// The player a [`Prompt::tap_for_player`] pick is for, or `None` for another prompt.
+    pub fn tapped_for(self) -> Option<crate::ids::Seat> {
+        let tap = self.purpose == Purpose::Choose
+            && self.places == [Place::Battlefield, Place::Battlefield];
+        let seat = u8::try_from(self.count.checked_sub(1)?).ok()?;
+        crate::ids::Seat::try_new(seat).filter(|_| tap)
+    }
+
     /// The choice of one of two piles of permanents `player` controls, `count` in all
     /// ([`Purpose::ChooseRevealedPile`]): the most is one more than their seat, which tells it from
     /// a choice of cards on top of a library.

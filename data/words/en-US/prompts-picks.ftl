@@ -1160,6 +1160,10 @@ prompt-choose-for-exile = Choose a card to exile.
 # player's ability (Oracle en-Vec).
 prompt-choose-any-creatures = Choose any number of creatures.
 
+# Composed: the line under "Choose One" where a player with several opponents picks a creature to
+# tap for each of them (Nihiloor). `$player` is `hud-shortcut-seat`.
+prompt-choose-for-opponent = For { $player }
+
 # Composed: for a choice between taking damage and losing a permanent.
 prompt-accept-damage = Have { $source } deal { $damage } damage to you?
 # Composed: the line under `prompt-accept-damage`.

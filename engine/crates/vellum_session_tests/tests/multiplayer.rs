@@ -322,3 +322,37 @@ fn a_reversed_turn_order_moves_no_side() {
     state.reverse_turn_order();
     assert_eq!(sides(&state), before);
 }
+
+/// A choice made once for each opponent says which one each pick is for, and with one opponent
+/// it has no such line.
+#[test]
+fn a_tap_for_each_opponent_names_the_opponent_among_several() {
+    use crate::common::english;
+    use crate::play::Play;
+    use vellum_cards::names::{CRAW_WURM, NIHILOOR, ORNITHOPTER, PLAINS, SWAMP};
+    use vellum_scenario::prelude::{ME, P0, Resolve, Scenario};
+    use vellum_session::protocol::ZoneName;
+
+    const SCENE: Scenario = Scenario::new("Nihiloor asks about each opponent")
+        .hand(P0, &[NIHILOOR])
+        .battlefield(
+            P0,
+            &[ISLAND, ISLAND, SWAMP, SWAMP, PLAINS, ORNITHOPTER, CRAW_WURM],
+        )
+        .actions(&[ME.casts(NIHILOOR), Resolve, Resolve]);
+    const THREE: Scenario = SCENE.seats(3);
+    for (scene, lines) in [
+        (&THREE, &["For Opponent 1", "For Opponent 2"][..]),
+        (&SCENE, &[""][..]),
+    ] {
+        let mut play = Play::scenario(scene);
+        for (pick, line) in [CRAW_WURM, ORNITHOPTER].into_iter().zip(lines) {
+            let prompt = &play.decision().prompt;
+            assert_eq!(english(&prompt.title), "Choose One");
+            assert_eq!(english(&prompt.subtitle), *line);
+            assert_eq!(prompt.count, None);
+            let creature = play.named(pick, ZoneName::Battlefield, Side::YOU)[0];
+            play.on(creature);
+        }
+    }
+}

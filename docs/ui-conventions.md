@@ -2411,6 +2411,11 @@ recordings do not show them.
   already there shows none, in the hand, on the stack and on the battlefield
   alike. With Reduce Motion the spinner and the light stand still. A substitute
   card is never drawn in its place.
+- **A choice made once for each opponent.** "For each opponent, tap up to one
+  untapped creature you control" (Nihiloor) asks its controller once for each
+  opponent, under "Choose One". With two or more opponents the line below says
+  which one the pick is for, as "For Opponent 2". With one opponent there is no
+  line.
 - **A coin to ignore.** When Krark's Thumb has a player flip two coins for one
   and the coins differ, the bar asks "Keep one flip" with the buttons "Won" and
   "Lost", or "Heads" and "Tails" for a flip that nobody wins or loses. Two coins
