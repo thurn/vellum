@@ -2,6 +2,8 @@
 //! loopback, answering through choices seeded by `--seed`, and print the winner. It plays the
 //! game of the `multiplayer` tests (`tests/all/pair.rs`), so the command shows what they check.
 
+#[path = "../tests/all/installed_modes.rs"]
+mod installed_modes;
 #[path = "../tests/all/pair.rs"]
 mod pair;
 

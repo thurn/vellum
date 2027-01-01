@@ -77,7 +77,6 @@ impl Joining {
         // The new join replaces the last one, even when it fails at once.
         self.remote = None;
         let mut guest = make();
-        guest.module_versions = modes.module_versions;
         guest.name = if name.trim().is_empty() {
             "Player".to_owned()
         } else {

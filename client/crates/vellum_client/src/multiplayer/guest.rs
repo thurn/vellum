@@ -354,7 +354,14 @@ impl Remote {
         }
     }
 
-    pub(super) fn with_modes(mut self, modes: crate::session::ModeFactory) -> Self {
+    /// The same session with the game rules of `modes` installed. The host admits a guest to a
+    /// game of a module only if the guest names the same version of it.
+    #[must_use]
+    pub fn with_modes(mut self, modes: crate::session::ModeFactory) -> Self {
+        self.guest
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .module_versions = modes.module_versions;
         self.modes = modes;
         self
     }

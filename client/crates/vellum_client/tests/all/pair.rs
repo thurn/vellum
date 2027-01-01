@@ -384,14 +384,16 @@ fn gather(wire: Wire, mode: Mode, policy: Policy, data: &Path) -> Result<(Apps, 
         data.join("host").join("logs"),
         &Profile::default(),
     );
-    let mut host = Live::new(Some(dirs), Inbox::new(host_sender, || true))
+    let inbox = Inbox::new(host_sender, || true);
+    let mut host = Live::with_modes(Some(dirs), inbox, crate::installed_modes::modes().games)
         .hosting_with(move |key: &Path| (network.open)(key));
     let mut guest = Guest::new("Bo".into(), Some(data.join("guest")), network.dial);
     guest.timing = Timing {
         retry: Duration::from_millis(50),
         ..Timing::default()
     };
-    let mut remote = Remote::new(guest, Inbox::new(guest_sender, || true));
+    let mut remote = Remote::new(guest, Inbox::new(guest_sender, || true))
+        .with_modes(crate::installed_modes::modes().games);
 
     let open = OpenRoom {
         options: vellum_protocol::MatchOptions::default(),

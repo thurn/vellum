@@ -32,6 +32,7 @@ fn recovery_keeps_the_save_and_reason_until_exit() {
     let inbox = Inbox::new(sender, || true);
     let mut live = session::Live::new(Some(dirs), inbox.clone()).with_recovery_mode(true);
     live.begin();
+    assert!(matches!(rx.try_recv(), Ok(Input::Supplements(_))));
     assert!(matches!(rx.try_recv(), Ok(Input::Agents(_))));
     assert!(rx.try_recv().is_err());
     assert!(

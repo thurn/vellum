@@ -300,6 +300,13 @@ impl Live {
         Self::showing(dirs, inbox, ModeFactory::default(), Some)
     }
 
+    /// As `new`, with the game rules of `modes` installed, which a room for anything but a
+    /// constructed game needs.
+    #[must_use]
+    pub fn with_modes(dirs: Option<Dirs>, inbox: Inbox, modes: ModeFactory) -> Self {
+        Self::showing(dirs, inbox, modes, Some)
+    }
+
     /// As `new`, with each view of a game passed through `shown` before it is sent, which
     /// gives the view to send or None to send nothing.
     pub(crate) fn showing(
