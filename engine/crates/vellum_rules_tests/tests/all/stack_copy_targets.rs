@@ -77,6 +77,15 @@ fn every_target_offered_to_a_copy_is_on_the_battlefield() {
         let options: Vec<_> = (0..d.len())
             .map(|i| d.candidates.option(Choice::at(i)))
             .collect();
+        eprintln!("{:?} {:?} {options:?}", d.kind, d.player);
+        for &slot in s.battlefield() {
+            if s.multiplicity(slot) > 1 || s.definition_name(&t, slot) == "Test Aimed Token" {
+                eprintln!("  token {slot:?} x{}", s.multiplicity(slot));
+            }
+        }
+        for entry in s.stack() {
+            eprintln!("  entry {:?} {:?} {:?}", entry.controller(), entry.spell(), entry.targets.as_slice());
+        }
         for option in options.iter().flatten() {
             if let Opt::Object(slot) = option {
                 assert_eq!(s.object(*slot).zone(), Zone::Battlefield, "{options:?}");
