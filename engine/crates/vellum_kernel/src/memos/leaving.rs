@@ -6,6 +6,7 @@
 use vellum_card::CounterKind;
 
 use super::Memo;
+use crate::counters::StoredKind;
 use crate::fixed::Full;
 use crate::layout::{Layout, Number as _, Queue, UnsignedNumber as _};
 use crate::state::{ObjectRef, State};
@@ -24,7 +25,7 @@ impl<L: Layout> State<L> {
         for e in self.memos.entries.as_mut_slice() {
             if e.slot == slot
                 && let Memo::CountersLeaving(kind, had) = e.memo
-                && kind == counter
+                && kind.get() == counter
             {
                 let total = (had.to_u64().checked_add(count.to_u64()))
                     .and_then(L::Count::try_from_u64)
@@ -33,7 +34,10 @@ impl<L: Layout> State<L> {
                 return Ok(());
             }
         }
-        self.remember(slot, Memo::CountersLeaving(counter, count))
+        self.remember(
+            slot,
+            Memo::CountersLeaving(StoredKind::new(counter)?, count),
+        )
     }
 
     /// Forgets one removal held by [`State::hold_removed_counters`], the earliest, and returns
@@ -49,6 +53,6 @@ impl<L: Layout> State<L> {
         let Memo::CountersLeaving(kind, count) = held else {
             return None;
         };
-        Some((self.object_ref(slot), kind, count))
+        Some((self.object_ref(slot), kind.get(), count))
     }
 }

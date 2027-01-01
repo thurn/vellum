@@ -458,11 +458,11 @@ pub enum Memo<L: Layout = Small> {
     /// blocker (see CR 508.4, see CR 509.1g). Only written with [`crate::Capability::AttackedOrBlockedSinceUpkeep`].
     AttackedOrBlockedSinceUpkeep(PlayerSet),
     /// Extra mana paid as an additional cost for additional counters on the entering permanent.
-    PaidCounters(vellum_card::CounterKind, L::Count),
+    PaidCounters(crate::counters::StoredKind<L>, L::Count),
     /// How many counters of the kind have left this permanent in a removal that its player is
     /// still picking, never 0: the counters are already off it, and abilities hear of them all at
     /// once when the player is done ([`State::take_held_removal`]).
-    CountersLeaving(vellum_card::CounterKind, L::Count),
+    CountersLeaving(crate::counters::StoredKind<L>, L::Count),
     /// Times a granted replicate cost was paid for one instance on the spell, with the permanent
     /// that gives the instance, or `None` for one that an emblem or a resolved effect gives. A slot
     /// names it, since an entry has no room for a [`Link`] beside the count: the slot is not used
@@ -655,7 +655,7 @@ pub enum Memo<L: Layout = Small> {
     /// How many counters of the kind were on the permanent this card in exile was, never 0, as the
     /// effect that exiled it noted ([`vellum_card::Bring::ExileNoting`]). One memo for each kind. It
     /// ends as the card leaves exile (see CR 400.7), and is written only by that instruction.
-    NotedCounters(vellum_card::CounterKind, L::Count),
+    NotedCounters(crate::counters::StoredKind<L>, L::Count),
     /// This card in a hand is the last one its owner drew this turn
     /// ([`vellum_card::Filter::LastCardDrawnThisTurn`]). A later draw ends it, and so do cleanup
     /// and the card's leaving the hand. Written only with [`crate::Capability::ReadsLastDrawn`].

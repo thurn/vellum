@@ -10,6 +10,7 @@ use crate::continuous::layers;
 use crate::decision::{Decision, DecisionKind, OPTIONS, Opt};
 use crate::fixed::Full;
 use crate::ids::Seat;
+use crate::interpret::choices::kind_number;
 use crate::layout::{Layout, Queue};
 use crate::replacement::event::{Entry, Sink};
 use crate::replacement::{Move, answer, entering_values, selected_copy};
@@ -51,7 +52,7 @@ fn choose_kind<L: Layout>(
 ) -> Result<CounterKind, Full> {
     let mut list = <L::Queue<Opt<L>, OPTIONS>>::default();
     for kind in kinds {
-        list.push(Opt::Number(L::Count::from(kind as u8)))?;
+        list.push(Opt::Number(kind_number::<L>(kind)?))?;
     }
     let prompt = Prompt::new(Purpose::AddCounterKind);
     let d =
@@ -59,7 +60,7 @@ fn choose_kind<L: Layout>(
     let Some(Opt::Number(n)) = d.candidates.option(answer(s, sink, &d)?) else {
         unreachable!("a mode is answered with one of its numbers")
     };
-    Ok(CounterKind::ALL[usize::from(n.to_u8_saturating())])
+    Ok(CounterKind::ALL[n.to_usize()])
 }
 
 /// Applies "for each creature card exiled this way, this creature enters with a +2/+0, +1/+1, or

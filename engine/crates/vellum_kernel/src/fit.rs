@@ -249,6 +249,9 @@ fn departed_spells_fit<L: Layout, M: Layout>(rows: &[DepartedSpell<L>]) -> Resul
             fits_number::<M::Count>("kept spell share", share.to_i64())?;
         }
         for memo in row.choices() {
+            if let Memo::PaidCounters(kind, _) = memo {
+                kind.fits::<M>()?;
+            }
             if let Memo::TimesPaid(_, count) | Memo::PaidCounters(_, count) = memo {
                 fits_number::<M::Count>("a kept spell's payments", count.to_i64())?;
             }

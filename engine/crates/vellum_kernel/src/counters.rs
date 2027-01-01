@@ -23,6 +23,8 @@
 mod kept;
 mod known;
 pub use known::{Attachments, KnownCounts};
+mod stored;
+pub use stored::StoredKind;
 
 use vellum_card::{CounterKind, counter_kinds};
 
@@ -319,8 +321,8 @@ const FIELD_KINDS: &[CounterKind] = &[
 ];
 
 const _: () = assert!(
-    (CounterKind::PlusOne as u8) < (CounterKind::MinusOne as u8)
-        && (CounterKind::MinusOne as u8) < (CounterKind::Loyalty as u8)
+    (CounterKind::PlusOne as u16) < (CounterKind::MinusOne as u16)
+        && (CounterKind::MinusOne as u16) < (CounterKind::Loyalty as u16)
 );
 
 impl<L: Layout> CountersOf<'_, L> {

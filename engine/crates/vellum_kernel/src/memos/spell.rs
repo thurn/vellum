@@ -5,6 +5,7 @@
 use vellum_card::{CastNumber, ManaColor, ModePicks, Seat};
 
 use super::{Kinds, Layout, Memo, State, Zone};
+use crate::counters::StoredKind;
 use crate::fixed::Full;
 use crate::layout::{Number, Queue, UnsignedNumber};
 use crate::rule_changes::RuleId;
@@ -361,7 +362,7 @@ impl<L: Layout> State<L> {
         for e in self.memos.entries.as_mut_slice() {
             if e.slot == slot
                 && let Memo::PaidCounters(kind, had) = e.memo
-                && kind == counter
+                && kind.get() == counter
             {
                 let total = had
                     .to_u64()
@@ -372,7 +373,7 @@ impl<L: Layout> State<L> {
                 return Ok(());
             }
         }
-        self.remember(slot, Memo::PaidCounters(counter, count))
+        self.remember(slot, Memo::PaidCounters(StoredKind::new(counter)?, count))
     }
 
     /// The total extra mana paid for counters on the spell in `slot` ([`Memo::PaidCounters`]).
@@ -406,7 +407,7 @@ impl<L: Layout> State<L> {
             if let Memo::PaidCounters(counter, count) = e.memo
                 && e.slot == slot
             {
-                Some((counter, count))
+                Some((counter.get(), count))
             } else {
                 None
             }

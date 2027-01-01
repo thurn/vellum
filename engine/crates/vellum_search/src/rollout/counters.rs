@@ -93,7 +93,7 @@ impl<L: Layout> Policy<'_, L> {
         let sign = if mine { -1 } else { 1 };
         pick.choose_fixed(d, |c| match c.option() {
             Some(Opt::Number(n)) => {
-                let kind = CounterKind::ALL.get(usize::from(n.to_u8_saturating()))?;
+                let kind = CounterKind::ALL.get(n.to_usize())?;
                 // Helping and hurting counters score 4 and 0 by whose they are, the rest 2.
                 Some(2 + 2 * sign * worth(*kind))
             }

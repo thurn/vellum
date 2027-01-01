@@ -235,6 +235,9 @@ impl Riders {
     const STORM: u32 = 1 << 2;
     /// Where the kind of counter starts: its place in [`CounterKind::ALL`] counted from 1, or 0.
     const COUNTER: u32 = 8;
+    /// Where the high byte of the counter's number is, apart from its low byte so that a mark
+    /// of one of the first 255 kinds keeps the number it had, and the position its hash.
+    const COUNTER_HIGH: u32 = 24;
     /// Where the chosen creature type starts: its number counted from 1, or 0.
     const CHOSEN_TYPE: u32 = 16;
 
@@ -250,14 +253,16 @@ impl Riders {
         Riders::MARK
             | protected
             | storm
-            | (counter << Riders::COUNTER)
+            | ((counter & 0xff) << Riders::COUNTER)
+            | ((counter >> 8) << Riders::COUNTER_HIGH)
             | (chosen << Riders::CHOSEN_TYPE)
     }
 
     /// The riders of the mark with this number.
     fn of_number(number: u32) -> Self {
-        let counter =
-            usize::try_from((number >> Riders::COUNTER) & 0xff).expect("a counter kind is small");
+        let low = (number >> Riders::COUNTER) & 0xff;
+        let high = (number >> Riders::COUNTER_HIGH) & 0xff;
+        let counter = usize::try_from(low | (high << 8)).expect("a counter kind is small");
         let chosen = (number >> Riders::CHOSEN_TYPE) & 0xff;
         Riders {
             cant_be_countered: number & Riders::CANT_BE_COUNTERED != 0,

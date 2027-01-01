@@ -477,6 +477,14 @@ pub(crate) fn move_one<L: Layout>(
     ))
 }
 
+/// The room for one of every kind of counter, which a `Small` list, holding at most 255, may
+/// not have. Putting more than that at once is [`Full`] there, and the game goes on in `Large`.
+const EVERY_KIND: usize = {
+    let kinds = CounterKind::ALL.len();
+    let small = u8::MAX as usize;
+    if kinds < small { kinds } else { small }
+};
+
 /// [`CounterEffect::PutCountersOf`](vellum_card::CounterEffect::PutCountersOf): "Put [from]'s counters on
 /// [to]". Each permanent of `to` is given as many counters of each kind as the objects of `from`
 /// have, or for one that has left the battlefield had as it last existed there (see [CR 608.2h]):
@@ -493,7 +501,7 @@ pub(crate) fn put_all_of<L: Layout>(
     from: Objects,
     to: Objects,
 ) -> Result<Outcome<L>, Full> {
-    let mut held: L::Queue<Option<(CounterKind, L::Count)>, { CounterKind::ALL.len() }> =
+    let mut held: L::Queue<Option<(CounterKind, L::Count)>, EVERY_KIND> =
         Default::default();
     for &kind in CounterKind::ALL {
         let count = run.scene().amount(Amount::Counters(from, kind))?;
@@ -514,7 +522,7 @@ pub(crate) fn put_kinds<L: Layout>(
     to: Objects,
     kinds: &[(CounterKind, u8)],
 ) -> Result<Outcome<L>, Full> {
-    let mut held: L::Queue<Option<(CounterKind, L::Count)>, { CounterKind::ALL.len() }> =
+    let mut held: L::Queue<Option<(CounterKind, L::Count)>, EVERY_KIND> =
         Default::default();
     for &(kind, count) in kinds {
         held.push(Some((kind, L::Count::from(count))))?;
@@ -533,7 +541,7 @@ pub(crate) fn put_triggered_kinds<L: Layout>(
     run: &mut Run<'_, '_, L>,
     to: Objects,
 ) -> Result<Outcome<L>, Full> {
-    let mut one_of_each: L::Queue<Option<(CounterKind, L::Count)>, { CounterKind::ALL.len() }> =
+    let mut one_of_each: L::Queue<Option<(CounterKind, L::Count)>, EVERY_KIND> =
         Default::default();
     let info = run.scene().subject.info;
     for &kind in CounterKind::ALL {
@@ -581,7 +589,7 @@ fn put_triggered_counters_by<L: Layout>(
     to: Objects,
     by: Seat,
 ) -> Result<Outcome<L>, Full> {
-    let mut held: L::Queue<Option<(CounterKind, L::Count)>, { CounterKind::ALL.len() }> =
+    let mut held: L::Queue<Option<(CounterKind, L::Count)>, EVERY_KIND> =
         Default::default();
     let info = run.scene().subject.info;
     for &kind in CounterKind::ALL {

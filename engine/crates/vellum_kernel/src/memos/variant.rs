@@ -587,9 +587,15 @@ impl<L: Layout> Memo<L> {
             Memo::MilledThisTurn => Memo::MilledThisTurn,
             Memo::CrewedByKinds(kinds) => Memo::CrewedByKinds(number(kinds)),
             Memo::PhyrexianLife(symbols) => Memo::PhyrexianLife(symbols),
-            Memo::PaidCounters(counter, count) => Memo::PaidCounters(counter, number(count)),
-            Memo::CountersLeaving(counter, count) => Memo::CountersLeaving(counter, number(count)),
-            Memo::NotedCounters(counter, count) => Memo::NotedCounters(counter, number(count)),
+            Memo::PaidCounters(counter, count) => {
+                Memo::PaidCounters(counter.relayout(), number(count))
+            }
+            Memo::CountersLeaving(counter, count) => {
+                Memo::CountersLeaving(counter.relayout(), number(count))
+            }
+            Memo::NotedCounters(counter, count) => {
+                Memo::NotedCounters(counter.relayout(), number(count))
+            }
             Memo::TimesPaid(index, count) => Memo::TimesPaid(index, number(count)),
             Memo::GrantedReplicate(count, giver) => {
                 Memo::GrantedReplicate(number(count), giver.map(slot))
