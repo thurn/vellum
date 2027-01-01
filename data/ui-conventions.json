@@ -6659,6 +6659,11 @@
     },
     {
       "kind": "not-seen",
+      "name": "Which permanent's offer a cast uses",
+      "rule": "Where several permanents each let one spell a turn be cast for another cost, as two copies of One with the Multiverse do, and more than one is unused, the cast first asks \"Choose which permanent to use.\" The permanents are highlighted on the battlefield, apart where they lay in one pile, and a click on one picks it. Undo takes the cast back. With one unused permanent nothing is asked."
+    },
+    {
+      "kind": "not-seen",
       "name": "Why a creature can't attack",
       "rule": "During Choose attackers, clicking or tapping a creature you control that cannot attack plays the refusal sound and opens the inspector with the reason under its face: \"Tapped\", \"Summoning sickness\", \"Defender needs <subtype>\" (reflecting text-changing effects), or \"Can't attack\"."
     },

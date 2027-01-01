@@ -121,6 +121,7 @@ fn refresh_question<L: Layout>(
         | CastStep::GrantedReplicateLife
         | CastStep::Splice
         | CastStep::GraveyardType
+        | CastStep::Offer
         | CastStep::TargetType
         | CastStep::TargetChooser
         | CastStep::OpponentTarget(_)

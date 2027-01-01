@@ -35,6 +35,16 @@ was not found and fixed in the same session. Newest first.
   "gains" in a card's text with a grant, because the rendered text of both forms
   is accepted as the same wording.
 
+- **The engine chose whose once-a-turn cast a spell used.** With two copies of
+  One with the Multiverse, a spell cast without paying its mana cost used up the
+  offer of the copy that entered first, though its player says which one they
+  use. So they could not sacrifice that copy to pay for the spell, or keep it,
+  as they meant to. The cast now asks as it begins where two or more unused
+  permanents offer the cost (`asks_offer`), before anything else is announced.
+  Guard: the `once_a_turn_offers` tests in `vellum_rules_tests` and a scenario
+  on One with the Multiverse. No type stops a rule from taking the first of
+  several permanents.
+
 - **A suspended card could not be played as its land back face.** Taigam, Master
   Opportunist can suspend a modal double-faced card such as Akoum Warrior //
   Akoum Teeth, and when the last time counter came off only Akoum Warrior was

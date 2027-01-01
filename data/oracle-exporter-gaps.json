@@ -1821,12 +1821,6 @@
   },
   {
     "oracle": "xmage",
-    "card": "One with the Multiverse",
-    "scenario": "a card below the top of a searched library isn't cast without paying",
-    "gap": "XMage asks whether to cast a card from the library even when the player cannot pay for it. The exporter has no answer to this extra choice."
-  },
-  {
-    "oracle": "xmage",
     "card": "Paradox Haze",
     "scenario": "the other player gets two upkeeps and a trigger in each",
     "gap": "XMage test commands address a step by turn and step name, so the exporter cannot place priority and stack assertions in its second occurrence."

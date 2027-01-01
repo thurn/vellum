@@ -13,8 +13,8 @@ use super::super::phyrexian;
 use super::super::replicate;
 use super::super::targets::{options_with_limit, target_candidates};
 use super::{
-    advance, announcing, begin_announcing, pay_total, settle_optional_payment, splice_or_announce,
-    target_spec, top,
+    advance, after_offer, announcing, begin_announcing, pay_total, settle_optional_payment,
+    splice_or_announce, target_spec, top,
 };
 use crate::bitboard::Bitboard;
 use crate::card::{Part, Prompt, Purpose};
@@ -104,6 +104,7 @@ pub(crate) fn decision<L: Layout>(
             super::super::exiled::once_per_type::decision(s, t, c)?
         }
         CastStep::GraveyardType => super::super::graveyard::decision(s, t, c)?,
+        CastStep::Offer => super::super::legal::granted::offer_decision(s, t, c.player),
         CastStep::TargetType => super::super::targets::chosen_type::decision(s, t, c)?,
         CastStep::Reduced if chosen_opponent::of_entry(t, top(s)) => {
             chosen_opponent::decision(s, t, c)?
@@ -315,7 +316,13 @@ pub(crate) fn perform<L: Layout>(
                 super::super::graveyard::choose(s, num("a card type"))?;
             }
             c.step = announcing(s, t, c.free());
-            begin_announcing(s, t, &mut c)?;
+            begin_announcing(s, t, sink, &mut c)?;
+        }
+        CastStep::Offer => {
+            let maker = object.expect("a permanent that offers the cost");
+            super::super::legal::granted::choose_offer(s, t, sink, c.player, maker)?;
+            c.step = announcing(s, t, c.free());
+            after_offer(s, t, &mut c)?;
         }
         CastStep::TargetType => {
             super::super::targets::chosen_type::choose(s, num("a creature type"))?;

@@ -27,6 +27,7 @@ const MAGE: &str = names::TRINKET_MAGE;
 const WURM: &str = names::PANGLACIAL_WURM;
 const THOPTER: &str = crate::props::COLORLESS_CREATURE.card;
 const OMNISCIENCE: &str = names::OMNISCIENCE;
+const VENGEANCE: &str = names::FINAL_VENGEANCE;
 const AMBUSH: &str = crate::props::FLASH_CREATURE.card;
 
 /// Paying {W}{U}{B}{R}{G}, and paying {0} for a spell cast from exile or nothing for one cast from a
@@ -198,6 +199,7 @@ pub const ONCE_FROM_EXILE: &[Scenario] = &[
             Resolve,
             advance_to(3, TurnStep::PrecombatMain),
             casts(DRAGON, NOTHING),
+            ME.chooses(DecisionKind::ChooseObject, ROOM),
             Resolve,
             casts(BEARS, NOTHING),
             Resolve,
@@ -242,12 +244,33 @@ pub const FREE_ONCE_EACH_TURN: &[Scenario] = &[
         .library(P0, &[names::ISLAND; 3])
         .actions(&[
             casts(DRAGON, NOTHING),
+            ME.chooses(DecisionKind::ChooseObject, ONE),
             Resolve,
             casts(BEARS, NOTHING),
             Resolve,
             ME.controls(DRAGON, 1),
             ME.controls(BEARS, 1),
             ME.deciding(DecisionKind::Priority, 2),
+        ]),
+    // Ruling of 2022-10-14: "you will need to track which enchantment's permission you are using to
+    // cast a spell this way". The enchantment used is sacrificed, and the other still offers a cast.
+    // The only creature is targeted without a question.
+    Scenario::new("an enchantment used for a cast is sacrificed to pay for it")
+        .interaction(&[VENGEANCE, DRAGON])
+        .battlefield(P0, &[ONE, ONE])
+        .hand(P0, &[VENGEANCE, DRAGON])
+        .library(P0, &[names::ISLAND; 3])
+        .battlefield(P1, &[BEARS])
+        .actions(&[
+            casts(VENGEANCE, NOTHING),
+            ME.chooses(DecisionKind::ChooseObject, ONE),
+            ME.chooses(DecisionKind::ChooseObject, ONE),
+            Resolve,
+            ME.controls(ONE, 1),
+            THEM.controls(BEARS, 0),
+            casts(DRAGON, NOTHING),
+            Resolve,
+            ME.controls(DRAGON, 1),
         ]),
     // Another free cast leaves the offer for a spell the other effect does not reach.
     Scenario::new("a spell cast free for another reason does not use the turn's offer")

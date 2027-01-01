@@ -5,11 +5,12 @@ use vellum_card_names::names::{
     DARKSTEEL_COLOSSUS, DAUTHI_VOIDWALKER, DEMONIC_TUTOR, DOOMSDAY, DURESS, FLUX_CHANNELER, FOREST,
     GET_LOST, GRIZZLY_BEARS, GYLWAIN_CASTING_DIRECTOR, HILL_GIANT, INVADE_THE_CITY, ISLAND,
     KABIRA_OUTRIDER, LIBERATED_LIVESTOCK, LLANOWAR_ELVES, MANA_DRAIN, MIND_TWIST, MISHRAS_BAUBLE,
-    MOTHER_OF_RUNES, MOUNTAIN, MURDER, NARSET_PARTER_OF_VEILS, NIGHTSHADE_ASSASSIN, OUST, PACIFISM,
-    PHYREXIAN_DREADNOUGHT, PLAINS, RAISE_THE_ALARM, RANCOR, REPRIEVE, SEASON_OF_LOSS,
-    SEASON_OF_THE_BURROW, SNAPCASTER_MAGE, STAR_WHALE, STOCK_UP, SWAMP, THOUGHTSEIZE,
-    THUNDERTRAP_TRAINER, WIBBLY_WOBBLY_TIMEY_WIMEY, WILD_GROWTH, YOKED_OX,
+    MOTHER_OF_RUNES, MOUNTAIN, MURDER, NARSET_PARTER_OF_VEILS, NIGHTSHADE_ASSASSIN,
+    ONE_WITH_THE_MULTIVERSE, OUST, PACIFISM, PHYREXIAN_DREADNOUGHT, PLAINS, RAISE_THE_ALARM,
+    RANCOR, REPRIEVE, SEASON_OF_LOSS, SEASON_OF_THE_BURROW, SNAPCASTER_MAGE, STAR_WHALE, STOCK_UP,
+    SWAMP, THOUGHTSEIZE, THUNDERTRAP_TRAINER, WIBBLY_WOBBLY_TIMEY_WIMEY, WILD_GROWTH, YOKED_OX,
 };
+use vellum_engine::card::{Castings, FaceIx};
 use vellum_engine::state::CounterKind;
 use vellum_engine::{DecisionKind, TurnStep};
 use vellum_scenario::{Action, Counters, P0, P1, Permanent, Pick, Scenario};
@@ -313,4 +314,26 @@ pub(super) const PICKS: &[Scenario] = &[
             Action::Resolve,
             Action::Resolve,
         ]),
+    // Each of two enchantments lets one spell be cast for nothing, and the cast asks which is used.
+    Scenario::new("offer-to-use")
+        .at(3, P0, TurnStep::PrecombatMain)
+        .hand(P0, &[HILL_GIANT, COUNTERSPELL])
+        .battlefield(
+            P0,
+            &[
+                ONE_WITH_THE_MULTIVERSE,
+                GRIZZLY_BEARS,
+                ONE_WITH_THE_MULTIVERSE,
+                ISLAND,
+            ],
+        )
+        .battlefield(P1, &[YOKED_OX])
+        .library(P0, LANDS)
+        .library(P1, LANDS)
+        .actions(&[Action::Cast {
+            player: P0,
+            card: HILL_GIANT,
+            face: FaceIx::FRONT,
+            costs: Castings::NONE.with_keyed(3),
+        }]),
 ];

@@ -320,6 +320,10 @@ macro_rules! with_later_purposes {
             /// differ let its player play it (see CR 601.3), or the end, which uses what lets them play
             /// it without one of those permanents. The prompt is about the card.
             PlayPermission = "play-permission" => Pick,
+            /// The permanent whose once-a-turn offer of another cost the spell being cast uses up
+            /// ([`crate::Governed::CastFreeOnceEachTurn`]), where several have one unused. The
+            /// question is about the spell.
+            OfferToUse = "offer-to-use" => Pick,
         }
     };
 }

@@ -18,7 +18,7 @@ from . import oracle_names
 from .casting_facts import without_graveyard_way
 from .given_costs import escape_threshold
 from .payment_mana import made_by
-from .forge_orders import merge_type_orders, refuse_unequipped_tap
+from .forge_orders import not_told, refuse_unequipped_tap
 from .forge_payment import (
     add_mode_mana,
     add_position_details,
@@ -438,7 +438,7 @@ def export(
             ]
             setup = cast(JsonObject, entry["setup"])
             snapshot_advance = advance_to_snapshot(actions, trace, snapshot)
-            ordered = merge_type_orders(actions, trace, described.oracle)
+            ordered = not_told(actions, trace, described.oracle)
             refuse_unequipped_tap(actions, setup, described.oracle)
             paying: JsonObject | None = None
             for i, action in enumerate(actions):

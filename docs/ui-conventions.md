@@ -4260,6 +4260,12 @@ recordings do not show them.
   crew's is, under "Tap any number of creatures you control with total power
   {count} or more." No recording shows a cast with these keywords chosen from
   the chooser.
+- **Which permanent's offer a cast uses.** Where several permanents each let one
+  spell a turn be cast for another cost, as two copies of One with the
+  Multiverse do, and more than one is unused, the cast first asks "Choose which
+  permanent to use." The permanents are highlighted on the battlefield, apart
+  where they lay in one pile, and a click on one picks it. Undo takes the cast
+  back. With one unused permanent nothing is asked.
 - **Why a creature can't attack.** During Choose attackers, clicking or tapping
   a creature you control that cannot attack plays the refusal sound and opens
   the inspector with the reason under its face: "Tapped", "Summoning sickness",

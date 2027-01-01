@@ -137,6 +137,10 @@ pub enum CastStep<L: Layout = Small> {
     /// The player chosen for assist choosing how much generic mana to pay (see CR 702.132a). The
     /// casting stays the caster's.
     AssistPay(Seat),
+    /// Choosing the permanent whose once-a-turn offer of another cost the spell is cast for, where
+    /// several permanents have one unused ([`vellum_card::Governed::CastFreeOnceEachTurn`]): before
+    /// anything else of the cost is announced (see CR 601.2b).
+    Offer,
 }
 
 /// The payment to resume after activating a mana ability (see CR 601.2g).

@@ -770,6 +770,7 @@ impl Holes<'_> {
             },
             Purpose::StickerObject => Said::picks(Msg::prompt_sticker_object()),
             Purpose::KeepStickers => Said::picks(Msg::prompt_keep_stickers()),
+            Purpose::OfferToUse => Said::picks(Msg::prompt_offer_to_use()),
             Purpose::ChooseSticker => Said {
                 title: Msg::prompt_choose_sticker(),
                 ..Said::default()

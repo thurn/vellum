@@ -341,7 +341,7 @@ pub(crate) fn begin_cast<L: Layout>(
     if (uses_later && graveyard::asks(s, t, player, under)?) || asks_exiled_type {
         c.step = CastStep::GraveyardType;
     } else {
-        begin_announcing(s, t, &mut c)?;
+        begin_announcing(s, t, sink, &mut c)?;
     }
     advance(s, t, sink, c)
 }

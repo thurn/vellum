@@ -17,6 +17,10 @@ CAST_CHOICES = ("X", "Mode", "Target", "TargetCount", "ChooseUpTo")
 # The purposes of the picks of creatures tapped as the cost of an ability, rather than for mana.
 TAPPED_AS_COST = ("crew", "saddle", "station")
 
+# The purpose of the choice whose once-a-turn offer of another cost a cast uses up. XMage and Forge
+# don't ask for it where the test player casts the spell: each takes one of the permanents.
+OFFER_TO_USE = "offer-to-use"
+
 
 def announced_x(actions: Sequence[Json], index: int) -> int:
     """The X announced for this cast or activation, or zero when it was not asked."""

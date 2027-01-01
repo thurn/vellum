@@ -6,6 +6,7 @@ from __future__ import annotations
 from typing import cast
 
 from .card_facts import Unsupported
+from .payment_trace import OFFER_TO_USE
 
 JsonObject = dict[str, object]
 
@@ -63,3 +64,17 @@ def merge_type_orders(
         actions[i] = dict(actions[i], pick={"pick": "Named", "name": order})
         seconds.add(i + 1)
     return seconds
+
+
+def not_told(
+    actions: list[JsonObject], trace: list[JsonObject], oracle: dict[str, str]
+) -> set[int]:
+    """The indexes of the answers that Forge is not told, as it never asks for them: those that
+    `merge_type_orders` folds into another, and whose once-a-turn offer a cast uses up.
+    """
+    offers = {
+        i
+        for i, (action, position) in enumerate(zip(actions, trace))
+        if action["action"] == "Answer" and position.get("purpose") == OFFER_TO_USE
+    }
+    return merge_type_orders(actions, trace, oracle) | offers

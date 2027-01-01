@@ -116,6 +116,7 @@ from .xmage_keep import (
 )
 from .xmage_unasked import answer_target_count, stop_short_of_most
 from .xmage_words import purpose_of, queue_word_answer
+from .payment_trace import OFFER_TO_USE
 from .xmage_trace import TAPPED_FOR_A_SPELL, Position
 
 if TYPE_CHECKING:
@@ -136,6 +137,8 @@ def queue_answer(
         return
     if (asked := action.get("purpose", p.purpose)) in TAPPED_FOR_A_SPELL:
         raise Unsupported("convoke or improvise outside a scripted priority cast")
+    if asked == OFFER_TO_USE:
+        return
     if asked in (forge_assist.HELPER, forge_assist.PAY):
         if cast(Json, action["pick"]).get("n") or "player" in cast(
             Json, action["pick"]

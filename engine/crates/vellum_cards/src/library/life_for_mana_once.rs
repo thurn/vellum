@@ -60,6 +60,7 @@ pub const DEMON_SCENARIOS: &[Scenario] = &[
         .hand(P0, &[LEYLINE, LEYLINE])
         .actions(&[
             casts(LEYLINE, FOR_LIFE),
+            ME.chooses(DecisionKind::ChooseObject, DEMON),
             Resolve,
             casts(LEYLINE, FOR_LIFE),
             Resolve,

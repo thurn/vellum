@@ -296,6 +296,7 @@ impl RolloutPolicy {
                         // Beholding a permanent shows the opponent nothing new.
                         Purpose::Behold => i32::from(o.zone() == Zone::Battlefield),
                         Purpose::Station => p.station_pick(slot),
+                        Purpose::OfferToUse => p.offer_pick(slot),
                         // "For each color": one picked for no color yet before any other, as
                         // Call the Spirit Dragons wins with five different Dragons.
                         Purpose::ChooseOfColor if d.about.contains(slot) => {

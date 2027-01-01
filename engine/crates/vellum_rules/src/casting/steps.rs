@@ -45,10 +45,27 @@ pub(super) use question::chosen_for_player;
 pub(crate) use question::{announce_chosen, decision, perform};
 
 /// Turns to the first thing the spell's caster announces, once it is settled what lets them cast
-/// it: `c` is at the first step of announcing the spell ([`announcing`]), and a gift's opponent is
-/// chosen before that.
+/// it: whose once-a-turn offer the spell uses up, if several permanents give one
+/// ([`CastStep::Offer`]), and then the rest ([`after_offer`]).
 #[inline]
 pub(super) fn begin_announcing<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    sink: &mut Sink<L>,
+    c: &mut Casting<L>,
+) -> Result<(), Full> {
+    if t.can(Capability::KeyedCostRule) && super::legal::granted::asks_offer(s, t, sink, c.player)?
+    {
+        c.step = CastStep::Offer;
+        return Ok(());
+    }
+    after_offer(s, t, c)
+}
+
+/// Turns to the first thing announced once no offer is left to choose: `c` is at the first step of announcing the spell ([`announcing`]), and a gift's opponent is
+/// chosen before that.
+#[inline]
+pub(super) fn after_offer<L: Layout>(
     s: &State<L>,
     t: &GameTable,
     c: &mut Casting<L>,
@@ -112,7 +129,9 @@ pub fn x_unannounced<L: Layout>(s: &State<L>, t: &GameTable) -> bool {
     match c.step {
         CastStep::X => true,
         // A gift's opponent and spliced cards come first (see CR 601.2b).
-        CastStep::GraveyardType | CastStep::Gift | CastStep::Splice => announces(),
+        CastStep::GraveyardType | CastStep::Offer | CastStep::Gift | CastStep::Splice => {
+            announces()
+        }
         // Modes come before X, unless X says how many there are (see [`super::modal::before_x`]).
         CastStep::Modes(_) | CastStep::ModeChooser | CastStep::OpponentMode(_) => {
             announces() && super::modal::definition(t, entry).is_some_and(|modal| !modal.choose.x)
@@ -177,6 +196,7 @@ pub(super) fn settle_optional_payment<L: Layout>(
         | CastStep::DivideTotal { .. }
         | CastStep::Splice
         | CastStep::GraveyardType
+        | CastStep::Offer
         | CastStep::TargetType
         | CastStep::TargetChooser
         | CastStep::OpponentTarget(_)
@@ -266,6 +286,7 @@ pub(super) fn advance<L: Layout>(
             | CastStep::Outlet { .. }
             | CastStep::Splice
             | CastStep::GraveyardType
+            | CastStep::Offer
             | CastStep::TargetType
             | CastStep::TargetChooser
             | CastStep::OpponentTarget(_)
@@ -366,10 +387,6 @@ pub(super) fn finish_announcing<L: Layout>(
         }
         if super::targets::costs::priced(t) {
             c.target_life = super::targets::costs::life_added(s, t, &c)?;
-        }
-        // Before the costs are paid, which may sacrifice the permanent whose offer it is.
-        if t.can(Capability::KeyedCostRule) {
-            super::legal::granted::use_once_each_turn(s, t, sink, c.player)?;
         }
         return begin_payment(s, t, sink, c);
     }

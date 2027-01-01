@@ -707,6 +707,7 @@ impl<L: Layout> State<L> {
             | CastStep::Objects(_)
             | CastStep::Splice
             | CastStep::GraveyardType
+            | CastStep::Offer
             | CastStep::TargetType
             | CastStep::TargetChooser
             | CastStep::OpponentTarget(_)

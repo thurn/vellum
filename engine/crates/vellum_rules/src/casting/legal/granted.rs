@@ -9,9 +9,11 @@
 //! Implements: none. Offers the casts whose rules `casting::keyed` and `casting::reduced` hold.
 
 use crate::bitboard::Bitboard;
-use crate::card::{Amount, Castings, Face, FaceIx, Filter, Governed, GrantedKeyword, Types};
+use crate::card::{
+    Amount, Castings, Face, FaceIx, Filter, Governed, GrantedKeyword, Prompt, Purpose, Types,
+};
 use crate::continuous::rule_change::{self, Spelled};
-use crate::decision::{OPTIONS, Opt, Refusal};
+use crate::decision::{Candidates, Decision, DecisionKind, OPTIONS, Opt, Refusal};
 use crate::fixed::Full;
 use crate::ids::Seat;
 use crate::layout::Layout;
@@ -159,7 +161,7 @@ fn counted_limit(what: Governed) -> Option<(&'static Amount, bool)> {
 }
 
 /// The permanents of `player` that offer the cost of the rule change `id` to the spell of
-/// `face`, whose mana value is at most the `limit` counted on each, with that number. Where the
+/// `face`, whose mana value is at most the `limit` counted on each. Where the
 /// cost is offered `once` each turn, only those whose offer is unused.
 #[cold]
 #[inline(never)]
@@ -171,7 +173,7 @@ fn offering<L: Layout>(
     face: &Face,
     limit: &'static Amount,
     once: bool,
-) -> impl Iterator<Item = (L::Slot, u32)> {
+) -> impl Iterator<Item = L::Slot> {
     // X is 0 in a spell cast for a cost without it (see CR 107.3b).
     let value = face.cost.mana_value_with_x(0);
     rule_change::makers(s, t, RuleKind::KeyedCost).filter_map(move |(maker, made, controller)| {
@@ -180,26 +182,39 @@ fn offering<L: Layout>(
             && controller == player
             && value <= u64::from(count)
             && (!once || rule_change::unused_ability(s, t, maker, id).is_some()))
-        .then_some((maker, count))
+        .then_some(maker)
     })
 }
 
-/// The permanent whose once-a-turn offer of the rule change `id` a spell of `face` uses up, and
-/// the key of its ability: of those with a counted limit, the one with the least that suffices,
-/// which keeps the larger ones for larger spells.
-fn offer_used<L: Layout>(
+/// Adds to `offers` each permanent of `player` whose once-a-turn offer of the rule change `id`
+/// reaches a spell of `face` and is unused, with the key of its ability. A permanent that offers the
+/// cost by two abilities is there once.
+fn add_offers<L: Layout>(
     s: &State<L>,
     t: &GameTable,
     player: Seat,
     id: RuleId,
     face: &Face,
-) -> Option<(L::Slot, AbilityKey<L>)> {
-    let Some((limit, once)) = counted_limit(t.rule(id).what) else {
-        return unused(s, t, player, id);
+    offers: &mut Vec<(L::Slot, AbilityKey<L>)>,
+) {
+    let mut add = |maker: L::Slot| {
+        if offers.iter().all(|&(other, _)| other != maker)
+            && let Some(key) = rule_change::unused_ability(s, t, maker, id)
+        {
+            offers.push((maker, key));
+        }
     };
-    let (maker, _) =
-        offering(s, t, player, id, face, limit, once).min_by_key(|&(_, count)| count)?;
-    rule_change::unused_ability(s, t, maker, id).map(|key| (maker, key))
+    if let Some((limit, once)) = counted_limit(t.rule(id).what) {
+        for maker in offering(s, t, player, id, face, limit, once) {
+            add(maker);
+        }
+    } else {
+        for (maker, made, controller) in rule_change::makers(s, t, RuleKind::KeyedCost) {
+            if made == id && controller == player {
+                add(maker);
+            }
+        }
+    }
 }
 
 /// Whether a rule change that gives `face` of the card in `slot` the cost `costs` pays also lets it
@@ -315,24 +330,21 @@ fn unused<L: Layout>(
     rule_change::unused_this_turn(s, t, RuleKind::KeyedCost, id, player)
 }
 
-/// Uses up the offer that the spell on top of the stack, which `player` has announced and is about
-/// to pay for, is cast for, if a permanent gives it once each turn ([`Governed::AlternativeCost`],
-/// [`Governed::CastFreeOnceEachTurn`]): the first such
-/// permanent whose offer is unused remembers it for the turn, as it would remember using an
-/// ability with that limit. No offer is used up where a rule change without the limit gives the
-/// spell the same cost.
+/// The permanents whose once-a-turn offer the spell on top of the stack, which `player` casts,
+/// may use up, each with the key of the ability that offers it ([`Governed::AlternativeCost`],
+/// [`Governed::CastFreeOnceEachTurn`], [`Governed::LifeForManaValueOnce`]). None for a spell cast for
+/// no such cost, and none where a rule change without the limit gives the spell the same cost.
 #[cold]
 #[inline(never)]
 #[allow(
     clippy::disallowed_methods,
     reason = "reads the face being cast (see CR 709.3b)"
 )]
-pub(in crate::casting) fn use_once_each_turn<L: Layout>(
-    s: &mut State<L>,
+fn offers_for_top<L: Layout>(
+    s: &State<L>,
     t: &GameTable,
-    sink: &mut Sink<L>,
     player: Seat,
-) -> Result<(), Full> {
+) -> Vec<(L::Slot, AbilityKey<L>)> {
     let StackItem::Spell {
         object,
         card,
@@ -341,11 +353,11 @@ pub(in crate::casting) fn use_once_each_turn<L: Layout>(
         ..
     } = top(s).item
     else {
-        return Ok(());
+        return Vec::new();
     };
     let Some(grant) = (costs.granted_keyed()).and_then(|number| t.keyed_grants().get(number))
     else {
-        return Ok(());
+        return Vec::new();
     };
     let face = t.def(card).face(face);
     let once = |id| {
@@ -365,18 +377,92 @@ pub(in crate::casting) fn use_once_each_turn<L: Layout>(
             && accepts(s, t, player, id, face, spelled.as_ref())
     };
     if giving.iter().filter(gives).any(|id| !once(id)) {
-        return Ok(());
+        return Vec::new();
     }
     if t.rule_id(&vellum_card::NEXT_SPELL_LIFE_COST)
         .is_some_and(|id| giving.contains(id) && gives(&id))
     {
-        return Ok(());
+        return Vec::new();
     }
-    let mut offers = giving.iter().filter(gives);
-    let Some((permanent, ability)) = offers.find_map(|id| offer_used(s, t, player, id, face))
-    else {
-        return Ok(());
-    };
+    let mut offers = Vec::new();
+    for id in giving.iter().filter(gives) {
+        add_offers(s, t, player, id, face, &mut offers);
+    }
+    offers
+}
+
+/// Settles whose once-a-turn offer the spell on top of the stack, just begun by `player`, is cast
+/// for, and says whether they must choose among several ([`offer_decision`]). A single one is used
+/// up at once.
+///
+/// The choice belongs to the announcement of the alternative cost (see [CR 601.2b]): "If the spell
+/// has alternative or additional costs that will be paid as it's being cast such as buyback or
+/// kicker costs (see rules 118.8 and 118.9), the player announces their intentions to pay any or all
+/// of those costs (see rule 601.2f)." So the offer is used even if its permanent is then sacrificed
+/// to pay for the spell, and the offers of the others are not.
+///
+/// [CR 601.2b]: https://yawgatog.com/resources/magic-rules/#R6012b
+#[cold]
+#[inline(never)]
+pub(in crate::casting) fn asks_offer<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    sink: &mut Sink<L>,
+    player: Seat,
+) -> Result<bool, Full> {
+    match *offers_for_top(s, t, player) {
+        [] => Ok(false),
+        [only] => use_offer(s, sink, only).map(|()| false),
+        _ => Ok(true),
+    }
+}
+
+/// The question whose offer the spell on top of the stack uses up ([`CastStep::Offer`]), about the
+/// spell.
+///
+/// [`CastStep::Offer`]: crate::state::CastStep::Offer
+#[cold]
+#[inline(never)]
+pub(in crate::casting) fn offer_decision<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    player: Seat,
+) -> Decision<L> {
+    let offers = offers_for_top(s, t, player);
+    Decision {
+        player,
+        decider: player,
+        kind: DecisionKind::ChooseObject,
+        candidates: Candidates::Objects(offers.iter().map(|&(maker, _)| maker).collect()),
+        prompt: Prompt::new(Purpose::OfferToUse).most(1),
+        about: top(s)
+            .object()
+            .map_or(Bitboard::EMPTY, |spell| Bitboard::single(spell.slot)),
+        filter: None,
+    }
+}
+
+/// Uses up the offer of the permanent in `maker`, which `player` chose.
+#[cold]
+#[inline(never)]
+pub(in crate::casting) fn choose_offer<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    sink: &mut Sink<L>,
+    player: Seat,
+    maker: L::Slot,
+) -> Result<(), Full> {
+    let chosen = (offers_for_top(s, t, player).into_iter()).find(|&(slot, _)| slot == maker);
+    use_offer(s, sink, chosen.expect("a permanent that offers the cost"))
+}
+
+/// Has `permanent` remember for the turn that its offer is used, as it would remember using an
+/// `ability` with that limit.
+fn use_offer<L: Layout>(
+    s: &mut State<L>,
+    sink: &mut Sink<L>,
+    (permanent, ability): (L::Slot, AbilityKey<L>),
+) -> Result<(), Full> {
     // One of a stack of like tokens is used, and the rest still offer it.
     let permanent = crate::zones::tokens::stack::split_one(s, sink, permanent)?;
     s.mark_ability_used(permanent, ability)

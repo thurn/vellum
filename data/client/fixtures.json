@@ -3306,6 +3306,13 @@
       "board": "sticker-keep",
       "until": "first chooseObject decision for seat 0",
       "where": ["prompt keep-stickers"]
+    },
+    {
+      "name": "offer-to-use",
+      "board": "offer-to-use",
+      "until": "first chooseObject decision for seat 0",
+      "where": ["prompt offer-to-use"],
+      "clicks": ["One with the Multiverse"]
     }
   ]
 }

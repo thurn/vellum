@@ -854,6 +854,9 @@ prompt-sticker-back = Back
 prompt-sticker-used = { $sticker } · Used
 prompt-name-position = Choose a name.
 prompt-keep-stickers = Choose which card keeps the stickers.
+# Composed: several permanents each let one spell a turn be cast for another cost, as two copies of
+# One with the Multiverse do, and the spell uses up the offer of the one chosen.
+prompt-offer-to-use = Choose which permanent to use.
 prompt-choose-letter = Choose a letter.
 # One letter of the alphabet, A to Z.
 prompt-letter-option = { $letter }

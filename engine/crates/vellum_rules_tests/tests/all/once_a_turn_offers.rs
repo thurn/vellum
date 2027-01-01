@@ -1,6 +1,6 @@
 //! "Once each turn, you may pay {0} rather than pay the mana cost for a spell you cast with mana value
 //! X or less, where X is the number of time counters on this enchantment.", on two test-only
-//! enchantments: a spell uses up the offer of one of them.
+//! enchantments: a spell uses up the offer of the one its caster chooses.
 
 use vellum_card::prelude::*;
 
@@ -58,16 +58,21 @@ fn offer(g: &mut Game, counters: u8) -> Slot {
     slot
 }
 
-/// Casts one spell for free with offers of three and four counters, sacrificing the one `sacrificed`
-/// says, and returns whether a second spell may then be cast for free.
-fn second_is_free(sacrificed: usize) -> bool {
+/// Casts one spell for free with offers of three and four counters, for the one `used` says and
+/// sacrificing the one `sacrificed` says, and returns whether a second spell may then be cast for free.
+fn second_is_free(used: usize, sacrificed: usize) -> bool {
     let deck = &[(30, LAND.name), (2, OFFER.name), (2, TITHE.name)];
     let mut g = Game::with(&CARDS, deck, Profile::EXACT);
     let offers = [offer(&mut g, 3), offer(&mut g, 4)];
     let spells = [(); 2].map(|()| g.give(g.me, TITHE.name, Zone::Hand));
     let first = free_cast(&mut g).expect("a free cast");
     g.pick(first);
-    assert_eq!(g.current().kind, DecisionKind::ChooseObject);
+    let asked = g.current();
+    assert_eq!(asked.kind, DecisionKind::ChooseObject);
+    assert_eq!(asked.prompt.purpose, Purpose::OfferToUse);
+    assert_eq!(asked.len(), 2);
+    g.pick_object(offers[used]);
+    assert_eq!(g.current().prompt.purpose, Purpose::Sacrifice);
     g.pick_object(offers[sacrificed]);
     g.pass_both();
     let resolved = |&&slot: &&Slot| g.s.object(slot).zone() == Zone::Graveyard;
@@ -78,15 +83,31 @@ fn second_is_free(sacrificed: usize) -> bool {
     free_cast(&mut g).is_some()
 }
 
-/// The spell uses up the offer with the fewest counters that suffices, though that enchantment is
-/// sacrificed to pay for it, and the other still offers a spell.
+/// The ruling of 2022-10-14 on One with the Multiverse: "you will need to track which enchantment's
+/// permission you are using to cast a spell this way". Either one may be used, and it is used up
+/// though it is then sacrificed to pay for the spell. The other still offers a spell.
 #[test]
 fn an_offer_is_used_up_before_its_permanent_is_sacrificed() {
-    assert!(second_is_free(0));
+    assert!(second_is_free(0, 0));
+    assert!(second_is_free(1, 1));
 }
 
 /// Sacrificing the other enchantment leaves the one whose offer is used.
 #[test]
 fn a_used_offer_stays_used_as_the_other_permanent_is_sacrificed() {
-    assert!(!second_is_free(1));
+    assert!(!second_is_free(0, 1));
+    assert!(!second_is_free(1, 0));
+}
+
+/// An enchantment with too few counters for the spell is not one to choose, so nothing is asked.
+#[test]
+fn an_offer_too_small_for_the_spell_is_not_asked_about() {
+    let deck = &[(30, LAND.name), (2, OFFER.name), (2, TITHE.name)];
+    let mut g = Game::with(&CARDS, deck, Profile::EXACT);
+    let _small = offer(&mut g, 2);
+    let _large = offer(&mut g, 3);
+    let _spells = [(); 2].map(|()| g.give(g.me, TITHE.name, Zone::Hand));
+    let first = free_cast(&mut g).expect("a free cast");
+    g.pick(first);
+    assert_eq!(g.current().prompt.purpose, Purpose::Sacrifice);
 }

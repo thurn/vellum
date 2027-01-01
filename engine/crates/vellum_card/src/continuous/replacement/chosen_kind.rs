@@ -253,6 +253,7 @@ impl ChosenKind {
             | Purpose::ChooseSticker
             | Purpose::NamePosition
             | Purpose::KeepStickers
+            | Purpose::OfferToUse
             | Purpose::ChooseLetter
             | Purpose::KeepUpTo
             | Purpose::KeepExactly
