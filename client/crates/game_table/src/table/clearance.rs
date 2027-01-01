@@ -106,7 +106,7 @@ fn room_beside_piles(layout: &Layout, camera: &Camera) -> f32 {
     // The piles' places are in normalized device coordinates, 2 from edge to edge.
     let [_, second, third] = layout.region(Side::YOU).piles;
     let step = (third.x - second.x) * camera.window.size.width / 2.0;
-    layout.pile_room + step * (layout.pile.attractions.junkyard + past_ante)
+    layout.pile_room + step * (layout.junkyard_place() + past_ante)
 }
 
 /// Reserve the shared column, or the opponent's library and graveyard on a phone. Test the

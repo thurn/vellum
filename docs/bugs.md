@@ -16874,7 +16874,6 @@ was not found and fixed in the same session. Newest first.
   lost. They now note `Event::CoinFace`, which says heads or tails and the
   permanent the coin was for. Guard: no trigger matches the new event, and
   `each_coin_of_rakdos_names_its_creature` reads what both players are shown.
-
 - **Whirlwind Denial did not say which ability a payment saved** (CR 118.12a).
   Two triggers of one creature were asked about with the same card named, and an
   ability whose source was in a hidden zone with no card at all. A question
