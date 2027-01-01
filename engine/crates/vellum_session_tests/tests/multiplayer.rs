@@ -347,14 +347,17 @@ fn a_tap_for_each_opponent_names_the_opponent_among_several() {
     ] {
         let mut play = Play::large(scene);
         play.choose(|c| matches!(c, Candidate::Cast { .. }));
-        for (pick, line) in [CRAW_WURM, ORNITHOPTER].into_iter().zip(lines) {
+        for (at, line) in lines.iter().enumerate() {
+            // The first question is answered so that the second is asked.
+            if at > 0 {
+                let creature = play.named(CRAW_WURM, ZoneName::Battlefield, Side::YOU)[0];
+                play.on(creature);
+                assert_eq!(play.press(ButtonId::Confirm), None);
+            }
             let prompt = &play.decision().prompt;
             assert_eq!(english(&prompt.title), "Choose One");
             assert_eq!(english(&prompt.subtitle), *line);
             assert_eq!(prompt.count, None);
-            let creature = play.named(pick, ZoneName::Battlefield, Side::YOU)[0];
-            play.on(creature);
-            assert_eq!(play.press(ButtonId::Confirm), None);
         }
     }
 }
