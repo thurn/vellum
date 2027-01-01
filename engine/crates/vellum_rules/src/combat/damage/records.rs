@@ -68,8 +68,9 @@ pub(super) fn note_dealt_damage<L: Layout>(
         s.remember_damaged_player(source.slot, player)?;
     }
     if t.can(Capability::AddsUpDamageFrom) {
-        add_damage_from(s, t, source, Subject::Player(player), player, amount)?;
+        add_damage_from(game, source, Subject::Player(player), player, amount)?;
     }
+    let (s, t) = (&mut *game.state, game.table);
     if t.can(Capability::ReadsSpellDamage)
         && s.is_current(source)
         && s.object(source.slot).zone() == Zone::Stack
@@ -243,12 +244,12 @@ pub(super) fn note_damage_taken_from<L: Layout>(
 #[cold]
 #[inline(never)]
 pub(super) fn note_damage_from_others<L: Layout>(
-    s: &mut State<L>,
-    t: &GameTable,
+    game: &mut Game<'_, L>,
     source: ObjectRef<L>,
     slot: L::Slot,
     amount: L::Count,
 ) -> Result<(), Full> {
+    let s = &*game.state;
     let Some(victim) = s.permanent_at(slot).map(ObjectRef::from) else {
         return Ok(());
     };
@@ -256,14 +257,13 @@ pub(super) fn note_damage_from_others<L: Layout>(
         return Ok(());
     }
     let you = s.controller(slot);
-    add_damage_from(s, t, source, Subject::Object(victim), you, amount)
+    add_damage_from(game, source, Subject::Object(victim), you, amount)
 }
 
 /// Adds the damage that `source` deals `victim` to the total of each filter that takes `source` as it
 /// is now, or as it last existed (see CR 608.2h), read for `you`.
 fn add_damage_from<L: Layout>(
-    s: &mut State<L>,
-    t: &GameTable,
+    game: &mut Game<'_, L>,
     source: ObjectRef<L>,
     victim: Subject<L>,
     you: Seat,
@@ -272,7 +272,11 @@ fn add_damage_from<L: Layout>(
     if amount.is_zero() {
         return Ok(());
     }
-    s.add_damage_from(t, source, victim, amount, &|s, sources| {
+    // The counts of the damage just noted may be read by a static ability, which leaves the
+    // layer results stale, and the filters read what the source is.
+    crate::continuous::layers::refresh(game.state, game.table, game.sink)?;
+    let t = game.table;
+    game.state.add_damage_from(t, source, victim, amount, &|s, sources| {
         crate::replacement::damage::accepts_source(s, t, *sources, source, you, &Words::NONE)
     })
 }
@@ -367,7 +371,7 @@ pub(super) fn note_permanent<L: Layout>(
         note_damage_taken_from(game.state, source, slot, amount)?;
     }
     if !stacked && game.table.can(Capability::AddsUpDamageFrom) {
-        note_damage_from_others(game.state, game.table, source, slot, amount)?;
+        note_damage_from_others(game, source, slot, amount)?;
     }
     if !stacked {
         note_damager(game, source, slot)?;
