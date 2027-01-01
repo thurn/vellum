@@ -37,6 +37,14 @@ impl<L: Layout> Run<'_, '_, L> {
         Ok(match *effect {
             Effect::Sequence(effects) => {
                 for (at, effect) in effects.iter().enumerate() {
+                    self.registers.entering = match effects.get(at + 1) {
+                        Some(&Effect::PutOntoBattlefield(onto))
+                            if onto.objects == Objects::Those =>
+                        {
+                            Some(onto)
+                        }
+                        _ => None,
+                    };
                     if discard::pays_for_next(effect, effects.get(at + 1)) {
                         let hands = self.state().in_zone(Zone::Hand);
                         discard::run_as_cost(self, hands, |run| run.carry_out(effect))?;

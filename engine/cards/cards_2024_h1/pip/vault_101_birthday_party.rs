@@ -104,6 +104,21 @@ pub mod scenarios {
                 ME.controls(Card::Bonesplitter, 1),
                 ME.pt(Card::GrizzlyBears, 4, 2),
             ]),
+        // The ruling: an Aura with nothing it could enchant can't be chosen.
+        Scenario::new("An Aura with nothing to enchant is not offered")
+            .interaction(&[Card::Bonesplitter, Card::Pacifism])
+            .permanents(P0, &[Permanent::new(VAULT).counters(CounterKind::Lore, 1)])
+            .graveyard(P0, &[Card::Pacifism, Card::Bonesplitter])
+            .library(P0, &[Card::Plains; 3])
+            .at(3, P0, TurnStep::Draw)
+            .actions(&[
+                advance_to(3, TurnStep::PrecombatMain),
+                Resolve,
+                ME.deciding(DecisionKind::ChooseObject, 1),
+                ME.picks_up_to(Card::Bonesplitter),
+                ME.controls(Card::Bonesplitter, 1),
+                ME.has(Zone::Graveyard, Card::Pacifism, 1),
+            ]),
         Scenario::new("An Equipment put onto the battlefield may stay unattached")
             .interaction(&[Card::Bonesplitter])
             .permanents(P0, &[Permanent::new(VAULT).counters(CounterKind::Lore, 1)])

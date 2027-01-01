@@ -60,6 +60,9 @@ pub(crate) struct Registers<L: Layout> {
     pub(crate) noted: TargetPlaces<L>,
     pub(crate) known: L::TargetRow<Known<L>, TARGETS>,
     pub(crate) outcome: Outcome<L>,
+    /// The instruction right after the one being carried out in a sequence, if it puts what that
+    /// one yields onto the battlefield. A choice reads it, to offer only what could go there.
+    pub(crate) entering: Option<&'static vellum_card::PutOnto>,
     /// The result of the last single die this resolution rolled, which
     /// [`vellum_card::Amount::DieResult`] reads after later instructions have replaced the
     /// outcome.

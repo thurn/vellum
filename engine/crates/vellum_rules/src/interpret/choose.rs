@@ -5,7 +5,7 @@
 //!
 //! Implements: none. The resolution choice rule belongs to the choices module.
 
-use vellum_card::{Amount, Objects, Players, Prompt, Purpose};
+use vellum_card::{Amount, Objects, Players, Prompt, Purpose, PutOnto, Subtype};
 
 use crate::bitboard::Bitboard;
 use crate::card::Stop;
@@ -19,7 +19,8 @@ use crate::interpret::choices::{
 use crate::interpret::{Outcome, Run};
 use crate::layout::Layout;
 use crate::profile::Stops;
-use crate::replacement::event::Event;
+use crate::replacement::event::{Entry, Event};
+use crate::replacement::has_nothing_to_enchant;
 use crate::state::Zone;
 
 /// [`vellum_card::Effect::Choose`] asks the player to pick an object while applying the effect
@@ -72,6 +73,46 @@ fn possible_hosts<L: Layout>(
     Ok(hosts.filter(|host| crate::actions::attach::may_attach(s, t, attachment, host)))
 }
 
+/// Those of `cards` that `onto`, the instruction after the choice, could put onto the
+/// battlefield (see CR 608.2d): "The player can't choose an option that's illegal or impossible".
+/// An Aura with nothing it could enchant is not one of them (see CR 303.4g): "the Aura remains in
+/// its current zone, unless that zone is the stack".
+#[cold]
+#[inline(never)]
+fn able_to_enter<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    onto: &PutOnto,
+    cards: Bitboard<L::Slot>,
+) -> Result<Bitboard<L::Slot>, Stop> {
+    if !run.game().table.subtypes().has(Subtype::Aura).possible() {
+        return Ok(cards);
+    }
+    // Under its owner's control where no player is named. An opponent is not chosen until the
+    // card moves, so nothing is ruled out before then.
+    let controller = match onto.under {
+        None => None,
+        Some(Players::EachOpponent) => return Ok(cards),
+        Some(player) => run.scene().players(player).sole(),
+    };
+    let entry = Entry {
+        controller,
+        changed: crate::zones::entry_change(run, onto.changed),
+        ..Entry::default()
+    };
+    let game = run.game();
+    let mut able = cards;
+    for slot in cards.one_per_stack().sorted(|slot| slot) {
+        if !matches!(
+            game.state.object(slot).zone(),
+            Zone::Battlefield | Zone::Stack
+        ) && has_nothing_to_enchant(game.state, game.table, game.sink, slot, entry)?
+        {
+            able.remove(slot);
+        }
+    }
+    Ok(able)
+}
+
 /// [`instruction`], whose prompt is about `about`, if it is about anything.
 pub(super) fn about_instruction<L: Layout>(
     run: &mut Run<'_, '_, L>,
@@ -82,6 +123,9 @@ pub(super) fn about_instruction<L: Layout>(
     about: Bitboard<L::Slot>,
 ) -> Result<Outcome<L>, Stop> {
     let mut candidates = run.scene().objects(among);
+    if let Some(onto) = run.registers.entering.take() {
+        candidates = able_to_enter(run, onto, candidates)?;
+    }
     if prompt.purpose == Purpose::AttachTo
         && let Some(attachment) = about.one_per_stack().sole()
     {

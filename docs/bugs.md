@@ -6,6 +6,14 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
+- **Vault 101 offered an Aura that could enchant nothing.** With no creature on
+  the battlefield, its chapters II and III still offered Pacifism in the
+  graveyard. Choosing it did nothing and used up the choice. `Effect::Choose`
+  filtered its candidates by legal host only for attach prompts, not for a choice
+  whose next instruction puts the card onto the battlefield. It now does both.
+  Guard: the scenario "An Aura with nothing to enchant is not offered" on Vault
+  101. No type stops the class, since the choice and the move are two
+  instructions of a card's data.
 - **Folk Hero never drew a card.** Gut, True Soul Zealot, a Goblin, showed the
   ability that Folk Hero gives a commander ("Whenever you cast a spell that
   shares a creature type with this creature, draw a card"), but casting Goblin
@@ -16063,6 +16071,7 @@ was not found and fixed in the same session. Newest first.
   one slot, in `vellum_rules` and `vellum_search`. The lint sees counts, not
   picks, so `a_counter_put_on_a_creature_goes_to_one_token_of_a_stack` in
   `stacked_counts.rs` covers the missing split.
+
 - **An Aura moved in response took "that creature" with it.** Curse Artifact's
   upkeep ability, with Aura Graft moving the Aura in response, asked for the
   artifact it was on as it resolved. It and 13 other Auras triggered on their
