@@ -1,29 +1,30 @@
 """`card check <name>`: whether a card works, in steps.
 
 The steps run in order, each through the command that already does it, and the first failure
-stops the rest:
+stops the rest, except that a `render` failure lets the Vellum steps run, so that one run
+reports both, and only skips the oracles:
 
 1. `build`: the card files compile, into the `vellum_scenario` binary that the later steps run.
    It is the `test`-profile build (`paths.CLI_BUILD`) that `just set check`, the oracle step and
    the landing checks use. A `cargo run` of its own would compile the engine and every card
    crate again in the `dev` profile, and leave its binary where theirs was.
-2. `tests`: the set crate's tests in the card's own module, if its file has any. A file with
+2. `render`: the rules text the card's definition renders to against its Oracle text in the
+   card store, normalized (render_diff.py). A difference fails the step and prints the
+   paragraphs that differ, since a definition that reads differently from the card most often
+   does something different, unless the check allows the difference (card_text.py).
+3. `tests`: the set crate's tests in the card's own module, if its file has any. A file with
    none builds no test program.
-3. `vellum`: the card's scenarios in Vellum's strict runner, `vellum_scenario run --card`: the
+4. `vellum`: the card's scenarios in Vellum's strict runner, `vellum_scenario run --card`: the
    hand-written ones of its file and the rules library's, and the ones generated for it (K3).
    It also fails a scenario that names another handwritten card without declaring it in
    `Scenario::interaction` (`vellum_cards::scenario_names`).
-4. `generated`: mutation coverage from generated scenarios alone. A file with no
+5. `generated`: mutation coverage from generated scenarios alone. A file with no
    scenarios of its own must have generated scenarios that kill every mutant.
-5. `oracles`: the same scenarios in XMage and Forge, `vl oracle <name> --no-sim`, which holds
+6. `oracles`: the same scenarios in XMage and Forge, `vl oracle <name> --no-sim`, which holds
    the oracle lock and applies data/oracle-divergences.json, data/oracle-unconfirmed.json and
    data/oracle-exporter-gaps.json.
    A card without scenarios of its own must have a generated scenario that passes in at
    least one oracle. `--no-oracles` skips the oracle step for a fast loop.
-6. `render`: the rules text the card's definition renders to against its Oracle text in the
-   card store, normalized (render_diff.py). A difference fails the step and prints the
-   paragraphs that differ, since a definition that reads differently from the card most often
-   does something different, unless the check allows the difference (card_text.py).
 
 Each step prints one line, its name, `pass`, `fail` or `skip`, and what it found; a failure
 then prints the command's output. The command exits 1 when a step fails.
@@ -320,33 +321,42 @@ def render(target: Card) -> Outcome:
 
 
 def steps(target: Card, no_oracles: bool) -> Iterator[tuple[str, Outcome]]:
-    """Run one step at a time so a failure can stop the check."""
+    """Run one step at a time so a failure can stop the check. `render` comes before the
+    slow steps, since it is quick and needs only the build."""
     yield "build", build()
+    text = render(target)
+    yield "render", text
     yield "tests", tests(target)
     yield "vellum", vellum(target)
     report, requires_generated = generated(target)
     yield "generated", report
-    yield "oracles", (
-        Outcome("skip", "--no-oracles")
-        if no_oracles
-        else oracles(target, requires_generated)
-    )
-    yield "render", render(target)
+    if no_oracles:
+        yield "oracles", Outcome("skip", "--no-oracles")
+    elif text.status == "fail":
+        yield "oracles", Outcome("skip", "render failed")
+    else:
+        yield "oracles", oracles(target, requires_generated)
 
 
 def check(target: Card, no_oracles: bool) -> int:
-    """Runs the steps on `target`, printing a line for each, until one fails."""
+    """Runs the steps on `target`, printing a line for each, until one other than `render`
+    fails."""
+    failed: list[str] = []
     for name, outcome in steps(target, no_oracles):
         print(f"{name}: {outcome.status}: {outcome.said}", flush=True)
         if outcome.status == "fail":
             if outcome.output.strip():
                 print(outcome.output.rstrip())
-            print(f"card check: {target.name} failed at {name}")
-            return 1
+            failed.append(name)
+            if name != "render":
+                break
         if name == "oracles" and outcome.status == "pass":
             from . import oracle_discovery
 
             oracle_discovery.card_diagnostics(target.name)
+    if failed:
+        print(f"card check: {target.name} failed at {', '.join(failed)}")
+        return 1
     print(f"card check: {target.name} passed")
     return 0
 

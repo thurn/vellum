@@ -21,11 +21,12 @@ their comments, `just code outline <file>` lists a vocabulary file's entries, an
    then prints its render status. Keep the header as generated. Check the
    draft sentence by sentence against the Oracle text and rulings, including
    keywords, costs, targets, conditions and order. Use "Composing a
-   definition" for gaps. After editing, run `just card render "<name>"`
-   again and read the diff.
+   definition" for gaps.
 4. Remove any empty `scenarios` stub from `card new`. Run
-   `just card check "<name>" --no-oracles`, then `just card check "<name>"`.
-   Read the `generated` and `oracles` lines.
+   `just card check "<name>"` once after editing. It builds, prints the render
+   diff, plays the scenarios, and reaches the oracles only when those pass, so
+   don't run `card render` or `--no-oracles` before it.
+   Read the `render`, `generated` and `oracles` lines.
    Follow "Checking coverage" and "Recording rulings" below.
    Run `just card pairs "<name>"` too: a card with a difference is not done.
 5. The interface corpus guards only the cards that `data/client/corpus.txt` names.

@@ -236,13 +236,14 @@ In `vellum_session`, read and write JSON through `vellum_save::json`, since
   rulings and references for unresolved clauses. `just card new <name>` writes
   the generated header and draft and reports how it renders.
 - `just card check <name>` builds the card, checks its scenarios and compares
-  the rendered text with Oracle text. Use `--no-oracles` for a fast pass. The
-  `generated` line names any mutants that generated scenarios miss, and lists as
-  "unconfirmed by oracles" the ones they kill only where the oracles cannot see
-  (`ORACLE_BLIND` in `vellum_cards/src/mutation.rs`, which may only shrink). A
-  card whose generated scenarios kill every other mutant, pass in at least one
-  oracle and fail in none unexpectedly meets the generated bar: its file needs
-  no `scenarios` module, and gets a hand-written scenario only for a surviving
+  the rendered text with Oracle text. It skips the oracles by itself when an
+  earlier step fails, and `--no-oracles` skips them always. The `generated` line
+  names any mutants that generated scenarios miss, and lists as "unconfirmed by
+  oracles" the ones they kill only where the oracles cannot see (`ORACLE_BLIND`
+  in `vellum_cards/src/mutation.rs`, which may only shrink). A card whose
+  generated scenarios kill every other mutant, pass in at least one oracle and
+  fail in none unexpectedly meets the generated bar: its file needs no
+  `scenarios` module, and gets a hand-written scenario only for a surviving
   mutant or a card-specific ruling. The `card render` subcommand prints the text
   comparison for one card or the match rate over every card file with `--all`.
 - Shared compositions of vocabulary are prelude functions in

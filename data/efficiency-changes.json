@@ -6290,5 +6290,10 @@
     "label": "The Proven Sprint reads a vocabulary entry as risky by its bugs for each 100 card files that use it, not by its bugs alone. Cards that `just sprint plan` calls Deep fell from 16,353 to 6,472 of 30,588.",
     "metric": "bead.dollars",
     "expect": "down"
+  },
+  {
+    "label": "`just card check` runs its `render` step straight after the build instead of after the oracles, still plays the Vellum scenarios when the text differs, and the `card-writing` skill no longer asks for `card render` and `card check --no-oracles` before it. In the week before, `tier:light` tickets started `just card` under `ignite run` 625 times, 275 of them `check` and 66 `render`.",
+    "metric": "bead.dollars",
+    "expect": "down"
   }
 ]
