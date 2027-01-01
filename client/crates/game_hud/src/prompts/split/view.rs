@@ -36,7 +36,7 @@ use vellum_protocol::prompt::{PromptView, ShapeBody};
 use vellum_protocol::protocol::ObjectId;
 
 use crate::hud::HudIn;
-use game_table::table::tray_boxes;
+use game_table::{profiles::Profile, table::tray_boxes};
 use kit_base::geometry::Rect;
 use kit_base::tokens::{color, size, type_style};
 use kit_text::text::TypeStyle;
@@ -100,6 +100,26 @@ pub(crate) fn ends_area(prompt: &PromptView, input: &HudIn) -> Option<Rect> {
         width,
         height: style.size * input.font_scale,
     })
+}
+
+/// The strips that name the piles `prompt` holds up, at most two, each over its pile's cards.
+/// A pile ordered on the library has none.
+pub(crate) fn headings(prompt: &PromptView, profile: Profile<'_>) -> [Option<Rect>; 2] {
+    let mut strips = [None; 2];
+    let Some(held) = Piles::of(prompt) else {
+        return strips;
+    };
+    if tray::ordered_cards(prompt).is_some() && !held.scry() {
+        return strips;
+    }
+    let space = profile.tray();
+    let size = profile.window().size;
+    let height = space.heading * size.height / space.stage_height;
+    let boxes = tray_boxes(&held.held(None), space, size);
+    for (strip, area) in strips.iter_mut().zip(boxes) {
+        *strip = Some(Rect { height, ..area });
+    }
+    strips
 }
 
 /// What the flat layer shows for `prompt`: the prompt bar, and a box round each pile's place in

@@ -32,6 +32,7 @@ pub use order::Order;
 pub use pay::Pay;
 pub use pick::Pick;
 pub use split::Split;
+pub(crate) use split::headings as chooser_headings;
 pub use throw::Throw;
 pub use yes_no::YesNo;
 

@@ -54,6 +54,9 @@ pub struct Inspector {
     controls: Vec<Rect>,
     /// Those of `controls` that take a press, which the inspector never hides.
     buttons: Vec<Rect>,
+    /// The headings of the chooser the open prompt holds up, which the back face beside a
+    /// card in its row covers whole or not at all.
+    headings: [Option<Rect>; 2],
 }
 
 /// Changes to which card the inspector reads.
@@ -323,6 +326,9 @@ impl StateUpdate<Inspector> for Draw<'_> {
 
     fn apply(self, state: &mut Inspector) -> (bool, Self::Output) {
         state.observe(self.hovered, self.until);
+        state.headings = self.prompt.map_or([None; 2], |prompt| {
+            crate::prompts::chooser_headings(prompt, self.profile)
+        });
         let mut inspected = self.view.and_then(|view| {
             state.inspected_now(self.frame, (view, self.faces), self.prompt, self.decision)
         });
@@ -463,7 +469,13 @@ impl Inspector {
         profile: Profile<'_>,
     ) {
         if let Some(inspected) = self.shown_back_face() {
-            permission::place_back_face(layer, frame, profile, inspected, &self.controls);
+            permission::place_back_face(
+                layer,
+                frame,
+                profile,
+                inspected,
+                (&self.controls, &self.headings),
+            );
         }
     }
 

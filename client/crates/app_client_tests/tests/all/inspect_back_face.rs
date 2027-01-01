@@ -611,7 +611,18 @@ fn the_back_face_of_a_card_in_a_choosers_row_cuts_no_heading() {
         page.still();
         hover(&mut page, &card);
         page.still();
-        page.find("region \"Transforms Into: Tamiyo, Seasoned Scholar\"");
+        let panel = page.find("region \"Transforms Into: Tamiyo, Seasoned Scholar\"");
+        let panel = kit_scene::hit::bounds(&page.frame().resolved[panel.index as usize]);
+        // A top edge inside the heading's strip cuts the word as soon as the card moves.
+        let heading = page.find("text \"Hand\"");
+        let heading = kit_scene::hit::bounds(&page.frame().resolved[heading.index as usize]);
+        assert!(
+            panel.right() <= heading.x
+                || panel.x >= heading.right()
+                || panel.y <= heading.y
+                || panel.y >= heading.bottom(),
+            "panel {panel:?} cuts heading {heading:?}"
+        );
         faults.extend(text_overlap(page.frame(), &context(size)));
     }
     assert!(faults.is_empty(), "{faults:#?}");
