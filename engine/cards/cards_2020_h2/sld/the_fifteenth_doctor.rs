@@ -16,8 +16,10 @@ const ENTERS_OR_ATTACKS: Trigger = Trigger::ENTERS.also(&Trigger::ATTACKS);
 /// "An artifact card with mana value 2 or 3."
 const SMALL_ARTIFACT: Filter = Filter::All(&[
     Filter::Types(Types::ARTIFACT),
-    Filter::stat(Stat::ManaValue, Comparison::AtLeast, StatValue::Number(2)),
-    mana_value_at_most(3),
+    Filter::AnyOf(&[
+        Filter::stat(Stat::ManaValue, Comparison::Equal, StatValue::Number(2)),
+        Filter::stat(Stat::ManaValue, Comparison::Equal, StatValue::Number(3)),
+    ]),
 ]);
 
 pub static CARD: CardDef = Printed::TheFifteenthDoctor
