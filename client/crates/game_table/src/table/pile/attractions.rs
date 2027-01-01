@@ -94,7 +94,7 @@ impl Table {
             .saturating_sub(now.left[index]);
         dress
             .badges
-            .write_count(count as u64, &on_pile(top), builder);
+            .write_total(count as u64, &on_pile(top), builder);
     }
 
     /// Writes the Attraction deck `pile` as the pile element at `index`, if it holds a card.

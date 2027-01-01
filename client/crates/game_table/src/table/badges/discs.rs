@@ -68,12 +68,12 @@ impl Badges {
     /// Draws the `×N` badge on a batched stack ability when `copies > 1`.
     pub(in crate::table) fn write_copies(&self, copies: u64, on: &On, builder: &mut FrameBuilder) {
         if copies > 1 {
-            self.write_count(copies, on, builder);
+            self.write_total(copies, on, builder);
         }
     }
 
     /// Draws the `×N` badge on a card that stands for `count` cards, even for one.
-    pub(in crate::table) fn write_count(&self, count: u64, on: &On, builder: &mut FrameBuilder) {
+    pub(in crate::table) fn write_total(&self, count: u64, on: &On, builder: &mut FrameBuilder) {
         if self.pieces.is_empty() || count == 0 {
             return;
         }
