@@ -422,6 +422,22 @@ pub(super) fn relied_on<L: Layout>(
 }
 
 /// Whether a permission of a permanent or rule change lets `player` cast `face` of the card in
+/// `slot` from its graveyard with `x` as the value of X, and asks for no life beside its costs.
+pub(super) fn permits_as_is<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    player: Seat,
+    slot: L::Slot,
+    face: &Face,
+    x: u8,
+) -> bool {
+    relied_on(s, t, player, slot, face, x).map_or_else(
+        || by_permanent(s, t, player, slot, face, x),
+        |(_, life)| life == 0,
+    )
+}
+
+/// Whether a permission of a permanent or rule change lets `player` cast `face` of the card in
 /// `slot` from its graveyard for `costs`, with `x` as the least value of X, and they have the life
 /// it asks for beside the life the spell's other costs take (see [CR 119.4]): "the player may do
 /// so only if their life total is greater than or equal to the amount of the payment."

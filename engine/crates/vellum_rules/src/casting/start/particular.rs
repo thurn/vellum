@@ -36,19 +36,7 @@ pub(super) fn particular_permission<L: Layout>(
     slot: L::Slot,
     face: FaceIx,
 ) -> Option<Permitted<L>> {
-    let mut permitted = s.cast_permissions().filter(|p| {
-        p.card.slot == slot
-            && rule_change::may_use(s, t, player, p)
-            && allows_face(s, t, &p.terms, slot, face)
-            && p.terms
-                .available(s.turn(), || timing::sorcery_timing(s, player))
-            && !matches!(
-                p.terms.status,
-                PermitStatus::Harmonized | PermitStatus::FlashbackFor(_)
-            )
-            && permission_met(s, t, p)
-            && flashback::has_cost(s, t, slot, face, p.terms)
-    });
+    let mut permitted = (s.cast_permissions()).filter(|p| begins(s, t, player, slot, face, p));
     let first = permitted.next();
     let found = (first.filter(|p| p.terms.is_flashback() && !p.terms.is_free()))
         .and_then(|_| permitted.find(|p| p.terms.is_flashback() && p.terms.is_free()))
@@ -57,6 +45,30 @@ pub(super) fn particular_permission<L: Layout>(
         return flashback::granted(s, t, player, slot, face);
     }
     found
+}
+
+/// Whether `player` may begin to cast the card in `slot` as `face` under the permission `p` now,
+/// for what that permission or the card itself costs. Not of harmonize, nor of flashback for a cost
+/// with colored mana, which are ways to cast the card of their own.
+pub(super) fn begins<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    player: Seat,
+    slot: L::Slot,
+    face: FaceIx,
+    p: &Permitted<L>,
+) -> bool {
+    p.card.slot == slot
+        && rule_change::may_use(s, t, player, p)
+        && allows_face(s, t, &p.terms, slot, face)
+        && p.terms
+            .available(s.turn(), || timing::sorcery_timing(s, player))
+        && !matches!(
+            p.terms.status,
+            PermitStatus::Harmonized | PermitStatus::FlashbackFor(_)
+        )
+        && permission_met(s, t, p)
+        && flashback::has_cost(s, t, slot, face, p.terms)
 }
 
 /// Whether an effect gave the card in `slot` harmonize for `player`, its cost the card's mana
