@@ -566,7 +566,7 @@ fn ability_cost_openings(
         (
             P0,
             names::SHADOWSPEAR,
-            0u8,
+            1u8,
             2,
             "activate {1} artifact ability as P0",
         ),
