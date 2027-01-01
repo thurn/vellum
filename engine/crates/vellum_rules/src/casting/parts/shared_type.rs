@@ -13,6 +13,7 @@ use vellum_kernel::filter::creature_types;
 use super::tap_beside_mana;
 use crate::bitboard::Bitboard;
 use crate::casting::targets::together::one_in_all;
+use crate::fixed::Full;
 use crate::layout::Layout;
 use crate::state::State;
 use crate::table::GameTable;
@@ -47,16 +48,22 @@ pub(in crate::casting) fn beside_mana<L: Layout>(
     t: &GameTable,
     able: Bitboard<L::Slot>,
     exclude: Bitboard<L::Slot>,
-    pays: &impl Fn(Bitboard<L::Slot>) -> bool,
-) -> bool {
-    able.any(|slot| {
+    pays: &impl Fn(&State<L>, Bitboard<L::Slot>) -> bool,
+) -> Result<bool, Full> {
+    let full = std::cell::Cell::new(None);
+    let found = able.any(|slot| {
         let mut kept = exclude;
         if s.multiplicity(slot) == 1 {
             kept.insert(slot);
         }
         let mates = mates(s, t, able, slot);
-        !mates.is_empty() && tap_beside_mana(s, mates, 1, kept, pays)
-    })
+        !mates.is_empty()
+            && tap_beside_mana(s, mates, 1, kept, pays).unwrap_or_else(|error| {
+                full.set(Some(error));
+                false
+            })
+    });
+    full.get().map_or(Ok(found), Err)
 }
 
 /// Whether two objects of `able` share a creature type (see [CR 118.3]): "A player can't pay a cost

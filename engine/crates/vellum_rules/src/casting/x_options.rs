@@ -420,7 +420,7 @@ fn exactly_x_options<L: Layout>(
     } else {
         0
     };
-    let pays = |exclude| {
+    let pays = |s: &State<L>, exclude| {
         super::color_for_life::payable_to_cast(s, t, c.player, mana, beside, |mana, life| {
             let paying = paying.owing(paying.owes().saturating_add(life));
             mana::payable(s, t, c.player, mana, exclude, paying)
@@ -445,7 +445,7 @@ fn exactly_x_options<L: Layout>(
                     u16::try_from(x).map_err(|_| Full::here())?,
                     kept,
                     &pays,
-                )))
+                )?))
     };
     let targets = if t.can(Capability::XTargets) {
         let source = entry.source();

@@ -590,7 +590,16 @@ fn activation_pays<L: Layout, const TARGETS: bool>(
         .then(|| some_x::taps_chosen(s, t, player, slot, ability, a, x))
         .flatten();
     now.funds(s, t).is_some_and(|funds| {
-        let pays = |spent: Bitboard<L::Slot>| {
+        let pays = |given: &State<L>, spent: Bitboard<L::Slot>| {
+            // A state with tokens split off a stack has mana sources of its own.
+            let split = !std::ptr::eq(given, s);
+            let own = split.then(|| mana::Funds::of(given, t, player));
+            let funds = match &own {
+                Some(Ok(own)) => own,
+                Some(Err(_)) => return mana::assumed_payable(),
+                None => funds,
+            };
+            let s = given;
             let payment = checks_remaining_costs.then(|| {
                 ActivationPayment::new(
                     s.object_ref(slot),
@@ -635,14 +644,18 @@ fn activation_pays<L: Layout, const TARGETS: bool>(
                         .try_map_symbols()
                         .expect("printed symbols fit"),
                 )
+            } else if split {
+                funds.pays_for(s, t, cost, spent, paying)
             } else {
                 funds.pays_sharing(s, t, cost, spent, paying, &now.sources)
             }
         };
         // A permanent the cost taps cannot also have tapped for its mana.
         match tapped {
-            Some(taps) => taps.beside_mana(s, t, spent, &pays),
-            None => pays(spent),
+            Some(taps) => taps
+                .beside_mana(s, t, spent, &pays)
+                .unwrap_or_else(|_| mana::assumed_payable()),
+            None => pays(s, spent),
         }
     })
 }
