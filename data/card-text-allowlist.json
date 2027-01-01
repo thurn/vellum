@@ -26039,5 +26039,12 @@
       "+1/+1",
       "{1}"
     ]
+  },
+  "Genesis Device": {
+    "reason": "wording",
+    "note": "The choice is of any number of lands, including none, which is what \"you may\" allows.",
+    "diff": [
+      "Genesis Device: {3} {G} {G} , {T} , Sacrifice ~ : {+you may+} sacrifice any number of lands you control . search your library for up to that many land cards , put them onto the battlefield tapped , then shuffle . activate only as a sorcery ."
+    ]
   }
 }

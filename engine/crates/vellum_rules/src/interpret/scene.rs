@@ -28,7 +28,7 @@ pub(crate) use players::static_players_against;
 mod registers;
 mod related;
 mod rounding;
-pub(crate) use registers::{Putter, Registers, ThatMany, ability_controllers};
+pub(crate) use registers::{Putter, Registers, ability_controllers};
 mod sacrificed;
 mod target_and_creatures;
 mod was_any;

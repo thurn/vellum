@@ -9764,13 +9764,7 @@
     "oracle": "forge",
     "card": "Scapeshift",
     "scenario": "Scapeshift shuffles though it sacrificed nothing",
-    "gap": "Forge does not shuffle for a Scapeshift that sacrificed no land, so nothing triggers. XMage cannot play the scenario, so no divergence can be verified."
-  },
-  {
-    "oracle": "xmage",
-    "card": "Scapeshift",
-    "scenario": "Scapeshift shuffles though it sacrificed nothing",
-    "gap": "XMage asks its player to choose the lands to sacrifice as a choice of its own, which the exporter does not answer."
+    "gap": "Forge does not shuffle for a Scapeshift that sacrificed no land, so nothing triggers. XMage's replay skips this scenario's assertions, so no divergence can be verified."
   },
   {
     "oracle": "xmage",
@@ -18418,5 +18412,47 @@
     "card": "Skophos Maze-Warden",
     "scenario": "Skophos Maze-Warden sees the ability of a destroyed copy of the Labyrinth",
     "gap": "The script waits until the ability of Labyrinth of Skophos is on top of the stack, but XMage names the ability of a copy that has left by its card, Mirage Mirror, so the script never goes on to cast Bolt Bend."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Uncage the Menagerie",
+    "scenario": "With X as 0 a creature card with mana value 0 stays in the library",
+    "gap": "XMage asks its player for a target in a search for up to zero cards. Vellum asks nothing there, so the exported script has no answer. Forge plays the scenario.",
+    "failure": "Missing TARGET def for turn 1, step PRECOMBAT_MAIN, PlayerA"
+  },
+  {
+    "oracle": "xmage",
+    "card": "Traverse the Outlands",
+    "scenario": "With no creatures the library is still searched",
+    "gap": "XMage asks its player for a target in a search for up to zero cards. Vellum asks nothing there, so the exported script has no answer. Forge plays the scenario.",
+    "failure": "Missing TARGET def for turn 1, step PRECOMBAT_MAIN, PlayerA"
+  },
+  {
+    "oracle": "xmage",
+    "card": "Traverse the Outlands",
+    "scenario": "With no creatures the library is still shuffled",
+    "gap": "XMage asks its player for a target in a search for up to zero cards. Vellum asks nothing there, so the exported script has no answer. Forge plays the scenario.",
+    "failure": "Missing TARGET def for turn 1, step PRECOMBAT_MAIN, PlayerA"
+  },
+  {
+    "oracle": "xmage",
+    "card": "Rites of Spring",
+    "scenario": "With nothing discarded the library is still searched",
+    "gap": "XMage asks its player for a choice as the discard resolves, which the exporter does not answer. Forge plays the scenario.",
+    "failure": "Missing CHOICE def for turn 1, step PRECOMBAT_MAIN, PlayerA"
+  },
+  {
+    "oracle": "xmage",
+    "card": "Scapeshift",
+    "scenario": "With nothing sacrificed the library is still searched",
+    "gap": "XMage asks its player to choose the lands to sacrifice as a choice of its own, which the exporter does not answer. Forge plays the scenario.",
+    "failure": "Missing CHOICE def for turn 1, step PRECOMBAT_MAIN, PlayerA"
+  },
+  {
+    "oracle": "xmage",
+    "card": "Fblthp, Knows the Way",
+    "scenario": "generated 14: cast from hand with Dryad Arbor and a Forest",
+    "gap": "XMage asks its player for a target in the search of Fblthp's enters trigger that the exporter does not supply.",
+    "failure": "Missing TARGET def for turn 1, step PRECOMBAT_MAIN, PlayerA"
   }
 ]

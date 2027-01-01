@@ -50,6 +50,43 @@ pub(in crate::actions) fn with_different_names<L: Layout>(
     Ok(chosen)
 }
 
+/// Adds cards of `found` to `chosen` until it has `n`, or the searcher stops, each with a power
+/// that differs from that of every card chosen.
+pub(super) fn with_different_powers<L: Layout>(
+    game: &mut Game<'_, L>,
+    resolution: &mut Resolution<'_, L>,
+    player: Seat,
+    found: Bitboard<L::Slot>,
+    mut chosen: Bitboard<L::Slot>,
+    n: u32,
+    prompt: Prompt,
+) -> Result<Bitboard<L::Slot>, Stop> {
+    while game.state.unstacked(chosen).count() < n {
+        let left = (found & !chosen).filter(|candidate| {
+            !chosen.any(|old| {
+                !crate::casting::targets::different::differ(
+                    game.state,
+                    game.table,
+                    vellum_card::Quality::Power,
+                    candidate,
+                    old,
+                )
+            })
+        });
+        if left.is_empty() {
+            break;
+        }
+        let remaining = u16::try_from(n - game.state.unstacked(chosen).count()).unwrap_or(u16::MAX);
+        let Some(next) =
+            choices::pick_or_end(game, resolution, player, left, prompt.most(remaining))?
+        else {
+            break;
+        };
+        chosen.insert(next);
+    }
+    Ok(chosen)
+}
+
 /// Whether each card of `chosen` and `more` can fill a place of its own: a different one of
 /// `groups`, each the cards that pass one of the search's descriptions.
 pub(crate) fn each_fills_a_place<S: SlotId>(

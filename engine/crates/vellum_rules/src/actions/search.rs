@@ -38,6 +38,7 @@ mod zones_searched;
 
 pub(crate) use distinct::each_fills_a_place;
 pub(super) use distinct::with_different_names;
+use distinct::with_different_powers;
 use found::{exile_face_down_with_source, exile_with_source, purpose};
 pub(crate) use outside_split::outside_split;
 pub(crate) use placed::shuffle_then_put_on_top;
@@ -118,7 +119,7 @@ fn library_picks<L: Layout>(
     let found = match resolution.described_by(filter, |resolution| {
         if purpose != Purpose::Search
             || described.total.is_some()
-            || (game.table.can(Capability::CastWhileSearching) && player == owner && n != 0)
+            || (game.table.can(Capability::CastWhileSearching) && player == owner)
         {
             return search_one_at_a_time(
                 game, resolution, player, filter, min, n, prompt, described, portion,
@@ -251,6 +252,10 @@ fn search_one_at_a_time<L: Layout>(
         if let Some((stat, total)) = described.total {
             found = fitting(game, found, stat, total.into());
         }
+        // A search for up to zero cards finds none, but the player may still cast a card during it.
+        if n == 0 {
+            found = Bitboard::EMPTY;
+        }
         let must_find = min > 0 && !found.is_empty();
         let pick = if game.table.can(Capability::CastWhileSearching) {
             choices::search_pick(game, resolution, player, found, library, must_find, prompt)?
@@ -325,32 +330,7 @@ fn search_one_at_a_time<L: Layout>(
             return Ok(chosen);
         }
         if prompt.purpose == Purpose::SearchDifferentPowers {
-            let mut chosen = first;
-            while game.state.unstacked(chosen).count() < n {
-                let left = (found & !chosen).filter(|candidate| {
-                    !chosen.any(|old| {
-                        !crate::casting::targets::different::differ(
-                            game.state,
-                            game.table,
-                            vellum_card::Quality::Power,
-                            candidate,
-                            old,
-                        )
-                    })
-                });
-                if left.is_empty() {
-                    break;
-                }
-                let remaining =
-                    u16::try_from(n - game.state.unstacked(chosen).count()).unwrap_or(u16::MAX);
-                let Some(next) =
-                    choices::pick_or_end(game, resolution, player, left, prompt.most(remaining))?
-                else {
-                    break;
-                };
-                chosen.insert(next);
-            }
-            return Ok(chosen);
+            return with_different_powers(game, resolution, player, found, first, n, prompt);
         }
         if described.sharing_land_type {
             return found::with_shared_land_type(game, resolution, player, found, first, n, prompt);
@@ -444,33 +424,21 @@ fn more_that_fit<L: Layout>(
     }
 }
 
-/// How many cards an instruction to search for `amount` of them tells `players` to find at most,
-/// or `None` if it tells them to search for nothing at all, so that they neither search nor
-/// shuffle.
+/// How many cards an instruction to search for `amount` of them lets a player find at most, or
+/// `None` if it tells them to search for nothing at all, so that they neither search nor shuffle.
 ///
-/// A chosen or measured X limits what an instructed search can find. A count of prior events can
-/// instead mean that no search was instructed for this player, as "for each land sacrificed this
-/// way, its controller may search" does for one who sacrificed none. "Search your library for up to
-/// X Forest cards, where X is the number of permanents destroyed this way" is your search, and your
-/// shuffle, even when nothing was destroyed. So is one for "up to X", where X is how many players
-/// have more of something than you, and one for up to the total that join forces raised.
+/// "Search your library for up to X cards" and "for up to that many cards" are searches, and
+/// shuffles, even when the number is zero: it only limits what the search can find. "For each land
+/// sacrificed this way, its controller may search their library for a card" instead tells a player
+/// to search once for each such object, so one who had none isn't told to search. The amounts that
+/// count a player's own share of the objects an instruction acted on are the ones said so.
 pub(crate) fn instructed<L: Layout>(
     run: &Run<'_, '_, L>,
-    players: Players,
     amount: Amount,
 ) -> Result<Option<u32>, Full> {
     let count = run.scene().count_amount(amount)?;
-    let yours = players == Players::You
-        && matches!(
-            amount,
-            Amount::DestroyedThisWay
-                | Amount::PlayersWithMore(..)
-                | Amount::PlayersWithAtLeastMore(..)
-        );
-    // Join forces' X is such a number, for every player who searches.
-    let joined = run.has_joined_total() && matches!(amount, Amount::ThatMany);
-    let searches = count != 0 || yours || joined || matches!(amount, Amount::X | Amount::Count(_));
-    Ok(searches.then_some(count))
+    let for_each = matches!(amount, Amount::ThoseOf(_) | Amount::SacrificedMatching(_));
+    Ok((count != 0 || !for_each).then_some(count))
 }
 
 /// [`Effect::Search`](vellum_card::Effect::Search): "[Player] searches their library for
@@ -491,7 +459,7 @@ pub(crate) fn instruction<L: Layout>(
     amount: Amount,
     found: Found,
 ) -> Result<Outcome<L>, Stop> {
-    let Some(count) = instructed(run, players, amount)? else {
+    let Some(count) = instructed(run, amount)? else {
         return Ok(Outcome::NOTHING);
     };
     let x = compared_with(run, filter)?;

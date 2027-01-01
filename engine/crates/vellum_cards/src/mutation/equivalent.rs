@@ -84,6 +84,12 @@ pub const EQUIVALENT: &[(&str, &str, &str, &str)] = &[
         "no card has six colors, so searching for up to two six-color creature cards finds nothing, just as searching for up to one does",
     ),
     (
+        "Evolving Door",
+        "ability 0, step 0, otherwise, otherwise, otherwise, otherwise, otherwise",
+        "Amount::Fixed(0)",
+        "no card has six colors, so searching for a six-color creature card finds nothing, just as searching for up to zero cards does, and the library is shuffled after either",
+    ),
+    (
         "Stolen Uniform",
         "ability 1, trigger player",
         "Players::EachOpponent",

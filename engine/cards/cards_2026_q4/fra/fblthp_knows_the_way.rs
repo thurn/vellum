@@ -29,3 +29,27 @@ pub static CARD: CardDef = Printed::FblthpKnowsTheWay
         }),
     ])
     .card();
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    const FBLTHP: &str = Card::FblthpKnowsTheWay;
+
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("Fblthp finds only one of two basic lands with the same name")
+                .battlefield(P0, &[Card::Forest; 4])
+                .hand(P0, &[FBLTHP])
+                .library(P0, &[Card::Forest, Card::Forest])
+                .actions(&[
+                    ME.casts(FBLTHP),
+                    ME.x(2),
+                    Resolve,
+                    Resolve,
+                    ME.picks_up_to(Card::Forest),
+                    ME.has(Zone::Hand, Card::Forest, 1),
+                    ME.has(Zone::Library, Card::Forest, 1),
+                ]),
+        ];
+}

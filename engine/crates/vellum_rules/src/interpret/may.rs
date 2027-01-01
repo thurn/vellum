@@ -144,7 +144,7 @@ pub(super) fn instruction<L: Layout>(
                 return run.carry_out_or_nothing(None);
             }
             if let Effect::Search { count, .. } = *effect
-                && search::instructed(run, searchers, count)?.is_none()
+                && search::instructed(run, count)?.is_none()
             {
                 return run.carry_out_or_nothing(None);
             }

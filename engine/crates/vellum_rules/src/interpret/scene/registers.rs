@@ -18,16 +18,6 @@ use crate::state::{
 /// The cards that each player's search found.
 pub(crate) type Finds<L> = Vec<(Seat, Bitboard<<L as Layout>::Slot>)>;
 
-/// What "that many" stands for as a resolution carries out an instruction.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) enum ThatMany {
-    /// What the instructions before it counted, which may be of nothing.
-    Counted,
-    /// The card's X, the total all players paid to join forces
-    /// ([`vellum_card::ChoiceEffect::JoinMana`]).
-    JoinedTotal,
-}
-
 /// Who puts the cards that an instruction moves onto the battlefield.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum Putter {
@@ -266,8 +256,6 @@ pub(crate) struct Registers<L: Layout> {
     /// While each player in turn searches for cards that all enter the battlefield together, whose
     /// search found which. Boxed, so that a resolution without one carries a null pointer.
     pub(crate) found_together: Option<Box<Finds<L>>>,
-    /// What "that many" stands for in the instruction being carried out.
-    pub(crate) that_many: ThatMany,
     /// How many hand cards and permanents each player owned in the last
     /// [`vellum_card::Effect::ShuffleTogether`] of this resolution
     /// ([`vellum_card::Amount::ShuffledFor`]).
@@ -386,7 +374,6 @@ impl<L: Layout> Default for Registers<L> {
             source_counters: None,
             shared_picks: Vec::new(),
             found_together: None,
-            that_many: ThatMany::Counted,
             shuffled_for: Table::filled(L::Count::from(0_u8)),
             discard_counts: Table::filled(L::Count::from(0_u8)),
             life_paid: None,
