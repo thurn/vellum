@@ -72,7 +72,7 @@ use higher_x::counters_cover;
 pub use library_top::life_cost_for_mana;
 pub(super) use library_top::{
     begin_under, costs_life, counter_of_cast, face_costs_life, library_as_instant, library_least_x,
-    use_library_permission,
+    library_permitters, relies_on_library_top, use_library_permission,
 };
 pub(super) use options::cast_options;
 pub use options::payable_responses;

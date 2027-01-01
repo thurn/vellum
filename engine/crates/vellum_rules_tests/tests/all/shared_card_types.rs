@@ -8,7 +8,7 @@
 //! exiled card cost {2} less to cast" ([`Governed::SpellCosts`]).
 
 use vellum_card::prelude::*;
-use vellum_card::{AbilityIx, ObjectAbility};
+use vellum_card::{AbilityIx, ObjectAbility, Purpose};
 
 use super::LAND;
 use super::cast::{BEAR, Game, PONDER, cast};
@@ -16,7 +16,7 @@ use crate::facade::ids::{Seat, Slot};
 use crate::facade::replacement::event::Sink;
 use crate::facade::state::Zone as In;
 use crate::facade::zone::Place;
-use crate::facade::{CardTable, Decklist, Opt, Profile};
+use crate::facade::{CardTable, Choice, Decklist, Opt, Profile};
 
 static EXILE_A_CARD: Effect = sequence(&[
     choose(
@@ -155,6 +155,13 @@ static RELIC: CardDef = card(
     &[Face::EMPTY.cost(mana("{4}")).types(Types::ARTIFACT)],
 );
 
+static LANTERN: CardDef = card(
+    "Test Lantern",
+    &[Face::EMPTY
+        .cost(ManaCost::NONE)
+        .types(Types::ARTIFACT.union(Types::ENCHANTMENT))],
+);
+
 /// A free sorcery: "Until end of turn, you may cast creature spells from the top of your library."
 static OPENING: CardDef = card(
     "Test Opening",
@@ -185,6 +192,7 @@ static CARDS: CardTable = CardTable::new(&[
     &LEAVING,
     &GOLEM,
     &RELIC,
+    &LANTERN,
     &ANVIL,
     &CREATURE_ANVIL,
     &CARD_WATCHER,
@@ -201,6 +209,7 @@ const DECK: &Decklist = &[
     (2, "Test Opening"),
     (6, "Test Golem"),
     (6, "Test Relic"),
+    (2, "Test Lantern"),
     (10, "Test Anvil"),
     (1, "Test Creature Anvil"),
     (2, "Test Card Watcher"),
@@ -298,18 +307,63 @@ fn each_permanent_permits_a_cast_for_the_cards_exiled_with_it() {
     assert!(g.offers_cast(sorcery), "the sorcery permission is not");
 }
 
-/// Of two permanents that both permit a cast, the one that permits less is used.
+/// The permanents whose permissions the question after the cast of `card` offers, if one is asked.
+fn permitters(g: &mut Game, card: Slot) -> Vec<Slot> {
+    g.pick(cast(card));
+    let d = g.current();
+    if d.prompt.purpose != Purpose::PlayPermission {
+        return Vec::new();
+    }
+    (0..d.len())
+        .map(|i| match d.candidates.option(Choice::at(i)) {
+            Some(Opt::Object(slot)) => slot,
+            other => panic!("only permanents are offered: {other:?}"),
+        })
+        .collect()
+}
+
+/// Of two permanents that both permit a cast and differ in what else they permit, the caster
+/// chooses which is used, before the card leaves the library (see CR 601.3). Either may permit
+/// more than the other, or each something the other doesn't.
 #[test]
-fn the_permanent_with_fewer_types_is_used_first() {
-    let mut g = game();
-    enters_exiling(&mut g, PERMIT.name, GOLEM.name);
-    enters_exiling(&mut g, PERMIT.name, RELIC.name);
-    lands(&mut g, 8);
-    let relic = g.on_top(g.me, RELIC.name);
-    g.pick(cast(relic));
-    g.pass_both();
-    let bear = g.on_top(g.me, BEAR.name);
-    assert!(g.offers_cast(bear), "the creature permission is unused");
+fn the_caster_chooses_between_permanents_that_permit_different_types() {
+    for other in [RELIC.name, LANTERN.name] {
+        for with_creature in [false, true] {
+            let mut g = game();
+            let creature = enters_exiling(&mut g, PERMIT.name, GOLEM.name);
+            let second = enters_exiling(&mut g, PERMIT.name, other);
+            lands(&mut g, 12);
+            let relic = g.on_top(g.me, RELIC.name);
+            assert_eq!(permitters(&mut g, relic), [creature, second]);
+            assert_eq!(g.s.object(relic).zone(), In::Library);
+            g.pick(Opt::Object(if with_creature { creature } else { second }));
+            assert_eq!(g.s.object(relic).zone(), In::Stack);
+            g.pass_both();
+            let bear = g.on_top(g.me, BEAR.name);
+            assert_eq!(g.offers_cast(bear), !with_creature);
+            // The unused permission alone accepts it, so nothing is left to choose.
+            let last = g.on_top(g.me, RELIC.name);
+            assert_eq!(permitters(&mut g, last), []);
+            assert_eq!(g.s.object(last).zone(), In::Stack);
+            g.pass_both();
+            let none = g.on_top(g.me, RELIC.name);
+            assert!(!g.offers_cast(none), "both are used");
+        }
+    }
+}
+
+/// Nothing is asked where the permissions allow the same, or where only one accepts the spell.
+#[test]
+fn permanents_that_permit_the_same_types_ask_nothing() {
+    for (other, spell) in [(GOLEM.name, RELIC.name), (RELIC.name, BEAR.name)] {
+        let mut g = game();
+        enters_exiling(&mut g, PERMIT.name, GOLEM.name);
+        enters_exiling(&mut g, PERMIT.name, other);
+        lands(&mut g, 8);
+        let card = g.on_top(g.me, spell);
+        assert_eq!(permitters(&mut g, card), []);
+        assert_eq!(g.s.object(card).zone(), In::Stack);
+    }
 }
 
 /// A permission that a resolved effect gives has no permanent that makes it. A cast it permits

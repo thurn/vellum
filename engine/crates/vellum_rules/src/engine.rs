@@ -592,7 +592,9 @@ fn take_action<L: Layout>(
     option: Opt<L>,
 ) -> Result<(), Full> {
     let option = answered::one_of(s, &mut x.events, DecisionKind::Priority, option)?;
-    if t.can(Capability::CastsFromGraveyard) && casting::ask_which(s, t, player, option) {
+    if t.can_either(Capability::CastsFromGraveyard, Capability::LibraryTop)
+        && casting::ask_which(s, t, player, option)
+    {
         return Ok(());
     }
     match option {

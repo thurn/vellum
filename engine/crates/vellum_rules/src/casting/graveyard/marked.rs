@@ -73,6 +73,17 @@ pub(crate) enum Under<L: Layout> {
     EachType,
 }
 
+impl<L: Layout> Under<L> {
+    /// The permanent whose permission it is, where its caster chose that of one.
+    pub(in crate::casting) fn permanent(self) -> Option<L::Slot> {
+        if let Under::Permanent(slot) = self {
+            Some(slot)
+        } else {
+            None
+        }
+    }
+}
+
 /// What the cast `option` of a card still in a graveyard is cast under, if that is a permission of a
 /// permanent or rule change (`permitted`): what its caster `chose`, or the rule change `player` relies
 /// on ([`super::relied_on`]), or with no such rule change the permanent whose permission the cast uses

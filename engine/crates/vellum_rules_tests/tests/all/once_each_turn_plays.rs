@@ -7,8 +7,8 @@
 use vellum_card::effect::build::gain_life;
 use vellum_card::prelude::{
     Ability, CardDef, Face, Filter, Governed, GraveyardLandPlay, GraveyardPlay, Keywords,
-    LayerSpec, ManaCost, Modification, Objects, Players, Replacement, RuleChange, Supertypes,
-    Trigger, Types, When, Zone as CardZone, card,
+    LayerSpec, ManaCost, Modification, Objects, Players, Purpose, Replacement, RuleChange,
+    Supertypes, Trigger, Types, When, Zone as CardZone, card,
 };
 
 use super::LAND;
@@ -218,33 +218,50 @@ fn a_permission_that_triggers_is_used_before_one_without_a_limit() {
     assert_eq!(life(&g), before + 1, "cast under the other permission");
 }
 
+/// Two permissions for one cast each turn differ where an ability triggers on the use of one, so the
+/// caster is asked which the first spell uses, and the second spell uses the other.
 #[test]
-fn a_permission_that_triggers_is_used_before_another_for_each_turn() {
+fn the_caster_chooses_between_a_permission_that_triggers_and_another() {
     for linked_first in [true, false] {
         let mut g = game();
         let me = g.me;
-        let names = if linked_first {
-            [ONCE.name, UNLINKED.name]
-        } else {
-            [UNLINKED.name, ONCE.name]
-        };
-        for name in names {
-            g.give(me, name, Zone::Battlefield);
-        }
+        let linked = g.give(me, ONCE.name, Zone::Battlefield);
+        let other = g.give(me, UNLINKED.name, Zone::Battlefield);
         let before = life(&g);
-        for _ in 0..2 {
-            let scout = g.on_top(me, "Test Scout");
-            g.pick(cast(scout));
-            settle(&mut g);
-            assert_eq!(
-                life(&g),
-                before + 1,
-                "only the first is cast with the ability"
-            );
-        }
+        let scout = g.on_top(me, "Test Scout");
+        g.pick(cast(scout));
+        assert_eq!(g.current().prompt.purpose, Purpose::PlayPermission);
+        g.pick(Opt::Object(if linked_first { linked } else { other }));
+        settle(&mut g);
+        assert_eq!(life(&g), before + i64::from(linked_first));
+        let scout = g.on_top(me, "Test Scout");
+        g.pick(cast(scout));
+        settle(&mut g);
+        assert_eq!(life(&g), before + 1, "each was used once");
         let scout = g.on_top(me, "Test Scout");
         assert!(!g.offers_cast(scout));
     }
+}
+
+/// A permission without a limit that does the same for the spell leaves no use for one for each
+/// turn, so nothing is asked and nothing is used up.
+#[test]
+fn a_permission_without_a_limit_leaves_only_those_that_trigger() {
+    let mut g = game();
+    let me = g.me;
+    g.give(me, ONCE.name, Zone::Battlefield);
+    g.give(me, UNLINKED.name, Zone::Battlefield);
+    let always = g.give(me, ALWAYS.name, Zone::Battlefield);
+    let before = life(&g);
+    for _ in 0..2 {
+        let scout = g.on_top(me, "Test Scout");
+        g.pick(cast(scout));
+        settle(&mut g);
+        assert_eq!(life(&g), before + 1);
+    }
+    moves(&mut g, always, Zone::Graveyard);
+    let scout = g.on_top(me, "Test Scout");
+    assert!(g.offers_cast(scout), "the one without an ability is unused");
 }
 
 #[test]

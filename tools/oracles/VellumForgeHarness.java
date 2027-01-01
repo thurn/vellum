@@ -2429,7 +2429,7 @@ public final class VellumForgeHarness {
             // A permission for a spell of each permanent type is one permission for each type in
             // Forge, which its text names, where Vellum asks for the type once the cast begins
             // (its purpose "card-type").
-            JsonObject chosenPermission = card.isInZone(ZoneType.Graveyard)
+            JsonObject chosenPermission = card.isInZone(ZoneType.Graveyard) || card.isInZone(ZoneType.Library)
                     ? takeFollowingFor(player, "play-permission") : null;
             JsonObject type = card.isInZone(ZoneType.Graveyard) ? takeFollowingFor(player, "card-type") : null;
             for (SpellAbility sa : card.getAllPossibleAbilities(player, true)) {

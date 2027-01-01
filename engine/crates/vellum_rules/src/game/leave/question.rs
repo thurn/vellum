@@ -434,7 +434,7 @@ pub(super) fn settle<L: Layout>(
             close_unless(s, t, sink, before.kept && !asked_left && stays)
         }
         Pending::PlayingUnder { slot, .. } => {
-            let stays = s.object(slot).zone() == Zone::Graveyard;
+            let stays = matches!(s.object(slot).zone(), Zone::Graveyard | Zone::Library);
             close_unless(s, t, sink, before.kept && !asked_left && stays)
         }
         Pending::CompanionPayment { .. } => close_unless(s, t, sink, before.kept && !asked_left),
