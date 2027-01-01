@@ -707,6 +707,7 @@ fn play_in_step(
             if dx.kind == DecisionKind::DamageDivision {
                 return Ok(());
             }
+            eprintln!("TRACE A {ox:?}\nTRACE B {oy:?}\nTRACE {:?}", sight(&a.0));
             let kind = format!("the {:?} options of {:?}", dx.kind, dx.player);
             return Err(differ(&kind, &sx, &sy));
         }
