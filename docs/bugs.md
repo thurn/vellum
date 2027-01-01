@@ -16123,6 +16123,7 @@ was not found and fixed in the same session. Newest first.
   one slot, in `vellum_rules` and `vellum_search`. The lint sees counts, not
   picks, so `a_counter_put_on_a_creature_goes_to_one_token_of_a_stack` in
   `stacked_counts.rs` covers the missing split.
+
 - **An Aura moved in response took "that creature" with it.** Curse Artifact's
   upkeep ability, with Aura Graft moving the Aura in response, asked for the
   artifact it was on as it resolved. It and 13 other Auras triggered on their
@@ -16131,6 +16132,7 @@ was not found and fixed in the same session. Newest first.
   `Objects::TriggeredOn`. Guard: `host_step_triggers.rs` of `vellum_cards`
   refuses a card that says "that creature", "that artifact" or "that land" there
   and reads `AttachedTo`.
+
 - **Players who investigated together created their Clues one at a time.** With
   two opponents accepting Will the Wise's offer, or two players tied under No
   Witnesses, an ability that triggers on "one or more" tokens or artifacts
