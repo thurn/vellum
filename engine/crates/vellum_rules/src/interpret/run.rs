@@ -384,6 +384,16 @@ impl<'c, 'a, L: Layout> Run<'c, 'a, L> {
     /// what the instruction after reads, and the events of an instruction that acts on
     /// several objects at once are kept together in the sink ([`instructions::at_once`]).
     pub fn carry_out(&mut self, effect: &'static Effect) -> Flow {
+        self.carry_out_made(effect, |run| run.instruction(effect))
+    }
+
+    /// [`Run::carry_out`] with `made` doing what `effect` says, for an instruction carried out
+    /// for other players or another number of times than it names.
+    pub(crate) fn carry_out_made(
+        &mut self,
+        effect: &'static Effect,
+        made: impl FnOnce(&mut Self) -> Result<Outcome<L>, Stop>,
+    ) -> Flow {
         // For the bar of a library entry: one hand-written scenario carries it out.
         crate::coverage::hit(effect);
         let together = self.game.sink.records() && instructions::at_once(effect);
@@ -395,7 +405,7 @@ impl<'c, 'a, L: Layout> Run<'c, 'a, L> {
         // An instruction before may have changed what continuous effects read, as exiling a
         // card a static ability counts does, and this one reads what they give (see CR 611.3a).
         layers::refresh(self.game.state, self.game.table, self.game.sink)?;
-        let outcome = self.instruction(effect);
+        let outcome = made(self);
         self.game.state.end_event();
         if together {
             self.game.sink.apart();

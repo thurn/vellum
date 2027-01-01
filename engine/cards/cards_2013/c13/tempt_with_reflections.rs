@@ -25,3 +25,48 @@ pub static CARD: CardDef = Printed::TemptWithReflections
         ]))])
     .flavor_words(&[FlavorWord::new(0, "Tempting offer")])
     .card();
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    const TEMPT: &str = Card::TemptWithReflections;
+    const KAMBAL: &str = Card::KambalProfiteeringMayor;
+    const BEARS: &str = Prop::GreenCreature;
+    const BOARD: [&str; 6] = [
+        Card::Island,
+        Card::Island,
+        Card::Island,
+        Card::Island,
+        KAMBAL,
+        BEARS,
+    ];
+    const THIRD: Player = Player(P2);
+
+    pub const SCENARIOS: &[Scenario] = &[
+        // Kambal triggers once for each event in which opponents' tokens enter, and only once
+        // a turn, so both opponents' copies are copied only if they entered together.
+        Scenario::new("the copies of two opponents who accept enter together")
+            .seats(3)
+            .interaction(&[KAMBAL])
+            .battlefield(P0, &BOARD)
+            .hand(P0, &[TEMPT])
+            .actions(&[
+                ME.casts(TEMPT),
+                ME.targets(BEARS),
+                Resolve,
+                THEM.yes(),
+                THIRD.yes(),
+                // Your two Kambal triggers for losing life, and the one that copies.
+                Action::order_trigger(P0, KAMBAL, 1),
+                Action::order_trigger(P0, KAMBAL, 1),
+                Resolve,
+                Resolve,
+                Resolve,
+                Resolve,
+                THEM.controls(BEARS, 1),
+                THIRD.controls(BEARS, 1),
+                ME.controls(BEARS, 6),
+            ]),
+    ];
+}

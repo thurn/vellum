@@ -23,7 +23,7 @@ use crate::interpret::{Outcome, Run, choices};
 use crate::layout::{Layout, Queue};
 use crate::replacement::event::ReplacementKind;
 use crate::stack::delayed_triggers;
-use crate::zones::drawing;
+use crate::zones::{drawing, tokens};
 
 #[cold]
 #[inline(never)]
@@ -83,6 +83,9 @@ pub(super) fn instruction<L: Layout>(
 /// every search that is accepted counts, whatever it finds. Any other acceptance counts only
 /// if the action did something: a player whose card can't enter the battlefield did not
 /// return it.
+///
+/// Tokens that an offered action ends in creating are created for everyone who accepted in one
+/// event, as are the ones the controller then creates for each of them (see CR 608.2f).
 fn offer_each<L: Layout>(
     run: &mut Run<'_, '_, L>,
     players: Players,
@@ -102,28 +105,109 @@ fn offer_each<L: Layout>(
             accepted.insert(player);
         }
     }
-    run.registers.unpaid = accepted;
     let searches = matches!(action, Effect::Search { .. });
+    let (own, tokens) = ending_in_tokens(action, Players::ThatPlayer);
     let mut done = PlayerSet::NOBODY;
     let before = run.registers.outcome;
     let outer = run.registers.that_player;
     for player in run.state().players_in_turn_order_from(first, accepted) {
         run.registers.that_player = Some(player);
         run.registers.outcome = before;
-        run.carry_out(action)?;
-        if searches || run.registers.outcome.did {
+        for step in own {
+            run.carry_out(step)?;
+        }
+        if searches || (!own.is_empty() && run.registers.outcome.did) {
             done.insert(player);
         }
     }
     run.registers.that_player = outer;
+    // Read by what is done for all who accepted, and by [`JointChoice::ShuffleSearchers`].
+    run.registers.unpaid = accepted;
+    if let Some(tokens) = tokens
+        && !accepted.is_empty()
+    {
+        run.registers.outcome = before;
+        create_at_once(run, tokens, Players::Unpaid, 1)?;
+        if run.registers.outcome.did {
+            done = accepted;
+        }
+    }
+    let (each, tokens) = ending_in_tokens(per_acceptance, Players::You);
     for _ in 0..done.count() {
         run.registers.outcome = before;
-        run.carry_out(per_acceptance)?;
+        for step in each {
+            run.carry_out(step)?;
+        }
+    }
+    if let Some(tokens) = tokens
+        && !done.is_empty()
+    {
+        run.registers.outcome = before;
+        create_at_once(run, tokens, Players::You, done.count())?;
     }
     let mut outcome = Outcome::NOTHING;
     outcome.number = L::Count::from(u8::try_from(done.count()).expect("few players"));
     outcome.did = !done.is_empty();
     Ok(outcome)
+}
+
+/// The instructions of `effect`, split before a last one that has `by` create a fixed number of
+/// tokens, which can be carried out once for several players or times ([`create_at_once`]).
+fn ending_in_tokens(
+    effect: &'static Effect,
+    by: Players,
+) -> (&'static [Effect], Option<&'static Effect>) {
+    let steps = if let Effect::Sequence(steps) = *effect {
+        steps
+    } else {
+        std::slice::from_ref(effect)
+    };
+    match steps.split_last() {
+        Some((last, rest)) if matches!(*last, Effect::CreateTokens { player, count: Amount::Fixed(_), .. } | Effect::CreateCopies { player, count: Amount::Fixed(_), .. } if player == by) => {
+            (rest, Some(last))
+        }
+        _ => (steps, None),
+    }
+}
+
+/// Carries out the token creation `effect` ([`ending_in_tokens`]) with `players` creating
+/// `times` as many tokens, all in one event.
+fn create_at_once<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    effect: &'static Effect,
+    players: Players,
+    times: u32,
+) -> Result<(), Stop> {
+    let scaled = |count: Amount| {
+        if let Amount::Fixed(each) = count {
+            Amount::Fixed(each.saturating_mul(times.try_into().expect("few players")))
+        } else {
+            count
+        }
+    };
+    run.carry_out_made(effect, |run| {
+        if let Effect::CreateTokens {
+            token,
+            count,
+            arrival,
+            ..
+        } = *effect
+        {
+            tokens::create_instruction(run, players, token, scaled(count), arrival)
+        } else if let Effect::CreateCopies {
+            of,
+            count,
+            except,
+            arrival,
+            ..
+        } = *effect
+        {
+            let count = scaled(count);
+            tokens::create_copies_instruction(run, players, of, count, except, *arrival)
+        } else {
+            unreachable!("only token creations are split off")
+        }
+    })
 }
 
 fn may_search<L: Layout>(run: &mut Run<'_, '_, L>, player: Seat) -> Result<bool, Stop> {

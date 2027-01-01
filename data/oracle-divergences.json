@@ -26929,5 +26929,29 @@
       "these cases--read the whole text and apply the rules of English to the ",
       "text.\""
     ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Tempt with Reflections",
+    "scenario": "the copies of two opponents who accept enter together",
+    "reason": [
+      "Creates each accepting opponent's copy in an event of its own, so an ",
+      "ability that triggers once each turn on one or more tokens sees only ",
+      "the first opponent's token; the 2013-10-17 ruling says the effect ",
+      "happens simultaneously for all who accepted."
+    ],
+    "code": "Mage.Sets/src/mage/cards/t/TemptWithReflections.java#apply",
+    "cr": [
+      "CR 608.2f (https://yawgatog.com/resources/magic-rules/#R6082f): \"Some ",
+      "spells and abilities include actions taken on multiple players and/or ",
+      "objects. In most cases, each such action is processed simultaneously. ",
+      "If the action can't be processed simultaneously, it's instead ",
+      "processed considering each affected player or object individually. ",
+      "APNAP order is used to make the primary determination of the order of ",
+      "those actions. Secondarily, if the action is to be taken on both a ",
+      "player and an object they control or on multiple objects controlled by ",
+      "the same player, the player who controls the resolving spell or ",
+      "ability chooses the relative order of those actions.\""
+    ]
   }
 ]
