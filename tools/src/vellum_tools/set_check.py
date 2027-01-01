@@ -135,6 +135,12 @@ class Verdicts:
     unplayed: list[str] = field(default_factory=list)
     # The batch, when every card failed on its file alone and no step ran.
     unbuilt: list[str] = field(default_factory=list)
+    # What was measured, which `just sprint record` reads: the cards whose scenarios ran and
+    # passed, whether an oracle confirmed each card it did not fail, and how many rulings of
+    # each card nothing records.
+    played: list[str] = field(default_factory=list)
+    confirmed: dict[str, bool] = field(default_factory=dict)
+    unrecorded: dict[str, int] = field(default_factory=dict)
 
     def owe(self, name: str, debt: str) -> None:
         self.debts.setdefault(name, set()).add(debt)
@@ -283,6 +289,8 @@ def play(cards: list[driver.Card], found: Verdicts) -> None:
         if line := completed.get(one.name):
             if failures := cast(list[str], line["failures"]):
                 found.report.reject(one, "play", "\n".join(failures), "play:failed")
+            else:
+                found.played.append(one.name)
             if unproven := cast(list[str], line["unproven"]):
                 found.unproven[one.name] = unproven
                 found.owe(one.name, provisional.PROOF)
@@ -319,6 +327,7 @@ class Oracles(oracles.Oracles):
             elif self.found.gaps.get(one.name):
                 self.found.owe(one.name, provisional.ORACLE_GAP)
             if not wrong:
+                self.found.confirmed[one.name] = confirmed
                 passed.append(one)
         return passed
 
@@ -506,7 +515,8 @@ def verify(
     found.skipped = [c.name for c in alive if report.failures[c.name]]
     if sound:
         check_outside(sound, found, texts.differing, moments, begin)
-    for name, count in unrecorded(alive, ledger).items():
+    found.unrecorded = unrecorded(alive, ledger)
+    for name, count in found.unrecorded.items():
         if count:
             found.owe(name, provisional.RULINGS)
     return found
@@ -661,6 +671,9 @@ def packet(found: Verdicts) -> Json:
         "gaps": found.gaps,
         "looks": found.looks,
         "moments": found.moments,
+        "played": found.played,
+        "confirmed": found.confirmed,
+        "unrecorded": found.unrecorded,
     }
 
 
