@@ -10,9 +10,9 @@ was not found and fixed in the same session. Newest first.
   effects that change it.** An ability whose instructions add its mana
   (`Ability::is_effect_mana`) was offered to no player, since every listing and
   the payment solver skip it. Had it been activated, `activate_product` returned
-  before applying any mana change, so Infernal Darkness, Mana Reflection and Mana
-  Flare did nothing to it, and nothing triggered on the tap. One whose cost is
-  {T} is now offered by hand, and `mana/production/effect.rs` replaces,
+  before applying any mana change, so Infernal Darkness, Mana Reflection and
+  Mana Flare did nothing to it, and nothing triggered on the tap. One whose cost
+  is {T} is now offered by hand, and `mana/production/effect.rs` replaces,
   multiplies and adds to what it added. Payments still do not plan it. Guard:
   the tests of "Test Crater" in `counters_for_mana/chosen_color_instead.rs`; no
   type stops a second path that adds mana from skipping the changes.
@@ -15983,6 +15983,7 @@ was not found and fixed in the same session. Newest first.
   is paid for. Guard:
   `mana_for_spells_you_dont_own_does_not_offer_a_card_from_the_shared_graveyard`
   in `vellum_cards`.
+
 - A creature that entered with tribute counters was treated as if its controller
   had put them there, so Sigardian Paladin had trample and lifelink after an
   opponent paid tribute, and Iridescent Hornbeetle counted the counters. The
@@ -16039,6 +16040,7 @@ was not found and fixed in the same session. Newest first.
   `may_replace_token_entry` whether such a replacement can meet a token. Guard:
   `a_nontoken_entry_replacement_leaves_scute_swarm_triggers_batched` in
   `vellum_cards/tests/million_tokens.rs`.
+
 - **A token stack counted as one object outside combat.** In a `Large` game,
   identical tokens share one slot, and three places still read that slot as one
   token:
@@ -16063,6 +16065,7 @@ was not found and fixed in the same session. Newest first.
   twins. They now leave out one token (`State::others` and
   `State::each_other_token`). Guard: the `alike_others` scenarios in
   `vellum_cards`; no type stops code that removes a source's slot from a set.
+
 - **A second Saga's lore counter was worked out from stale layers.** A game of
   the Goblin Welder deck stopped a debug build with "derived read while dirty"
   as a main phase began. The step that puts a lore counter on each Saga placed
@@ -16073,6 +16076,7 @@ was not found and fixed in the same session. Newest first.
   assertion that found it, run by the scenario with two Sagas in
   `engine/cards/cards_2021_h1/mh2/urzas_saga.rs`; no type says whether the
   layers are fresh.
+
 - **A counter meant for one creature went on every token of a stack.** In a
   `Large` game, Sheltering Ancient's cumulative upkeep ("Put a +1/+1 counter on
   a creature an opponent controls") gave the counter to all of an opponent's
@@ -16086,6 +16090,7 @@ was not found and fixed in the same session. Newest first.
   one slot, in `vellum_rules` and `vellum_search`. The lint sees counts, not
   picks, so `a_counter_put_on_a_creature_goes_to_one_token_of_a_stack` in
   `stacked_counts.rs` covers the missing split.
+
 - **An Aura moved in response took "that creature" with it.** Curse Artifact's
   upkeep ability, with Aura Graft moving the Aura in response, asked for the
   artifact it was on as it resolved. It and 13 other Auras triggered on their
