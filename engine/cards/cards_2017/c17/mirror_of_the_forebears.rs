@@ -40,6 +40,16 @@ pub mod scenarios {
     const MIRROR: &str = Card::MirrorOfTheForebears;
     const AUTOMATON: &str = Card::AdaptiveAutomaton;
     const ELVES: &str = Card::LlanowarElves;
+    const BOARD: &[&str] = &[
+        Card::Forest,
+        Card::Forest,
+        Card::Forest,
+        Card::Forest,
+        Card::Forest,
+        Card::Forest,
+        Card::Forest,
+        ELVES,
+    ];
 
     pub const SCENARIOS: &[Scenario] = &[
         // Ruling 2017-08-25: the copied ability that reads "the chosen creature type" has no
@@ -47,16 +57,12 @@ pub mod scenarios {
         // is back once the copy ends.
         Scenario::new("a copied Adaptive Automaton has no chosen type")
             .interaction(&[AUTOMATON, ELVES])
-            .battlefield(P0, &[Card::Forest, Card::Forest, Card::Forest, Card::Forest, ELVES])
+            .battlefield(P0, BOARD)
             .hand(P0, &[MIRROR, AUTOMATON])
             .actions(&[
                 ME.casts(MIRROR),
                 Resolve,
                 ME.chooses_named("Elf"),
-                Action::AdvanceTo {
-                    turn: 3,
-                    step: TurnStep::PrecombatMain,
-                },
                 ME.casts(AUTOMATON),
                 Resolve,
                 ME.chooses_named("Elf"),
@@ -67,7 +73,12 @@ pub mod scenarios {
                 ME.has_subtype(MIRROR, Subtype::Elf, false),
                 ME.pt(ELVES, 2, 2),
                 Action::AdvanceTo {
-                    turn: 4,
+                    turn: 1,
+                    step: TurnStep::BeginningOfCombat,
+                },
+                ME.done_attacking(),
+                Action::AdvanceTo {
+                    turn: 3,
                     step: TurnStep::Upkeep,
                 },
                 ME.activates(MIRROR, 1),
@@ -79,16 +90,12 @@ pub mod scenarios {
         // though the first has made the artifact a copy (see CR 607.2d).
         Scenario::new("a second activation still reads the chosen type once it is a copy")
             .interaction(&[AUTOMATON, ELVES])
-            .battlefield(P0, &[Card::Forest, Card::Forest, Card::Forest, Card::Forest, ELVES])
+            .battlefield(P0, BOARD)
             .hand(P0, &[MIRROR, AUTOMATON])
             .actions(&[
                 ME.casts(MIRROR),
                 Resolve,
                 ME.chooses_named("Elf"),
-                Action::AdvanceTo {
-                    turn: 3,
-                    step: TurnStep::PrecombatMain,
-                },
                 ME.casts(AUTOMATON),
                 Resolve,
                 ME.chooses_named("Elf"),
