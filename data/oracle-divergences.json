@@ -26753,5 +26753,47 @@
       "once each turn.' This ability triggers only if its source's controller ",
       "has not yet taken the indicated action that turn.\""
     ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Drain Life",
+    "scenario": [
+      "an animated planeswalker caps the life at the lesser of loyalty and ",
+      "toughness"
+    ],
+    "reason": [
+      "DrainLifeEffect.apply caps the life at the toughness of a creature and ",
+      "reads loyalty only in the else branch, so a creature that is also a ",
+      "planeswalker is never capped at its loyalty."
+    ],
+    "code": "Mage.Sets/src/mage/cards/d/DrainLife.java#DrainLifeEffect.apply",
+    "cr": [
+      "CR 300.2 (https://yawgatog.com/resources/magic-rules/#R3002): \"Some ",
+      "objects have more than one card type (for example, an artifact ",
+      "creature). Such objects combine the aspects of each of those card ",
+      "types, and are subject to spells and abilities that affect either or ",
+      "all of those card types.\""
+    ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Soul Burn",
+    "scenario": [
+      "an animated planeswalker caps the life at the lesser of loyalty and ",
+      "toughness"
+    ],
+    "reason": [
+      "SoulBurnEffect.apply caps the life at the toughness of a creature and ",
+      "reads loyalty only in the else branch, so a creature that is also a ",
+      "planeswalker is never capped at its loyalty."
+    ],
+    "code": "Mage.Sets/src/mage/cards/s/SoulBurn.java#SoulBurnEffect.apply",
+    "cr": [
+      "CR 300.2 (https://yawgatog.com/resources/magic-rules/#R3002): \"Some ",
+      "objects have more than one card type (for example, an artifact ",
+      "creature). Such objects combine the aspects of each of those card ",
+      "types, and are subject to spells and abilities that affect either or ",
+      "all of those card types.\""
+    ]
   }
 ]

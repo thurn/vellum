@@ -17594,6 +17594,12 @@
   {
     "oracle": "forge",
     "card": "Soul Burn",
+    "scenario": "an animated planeswalker caps the life at the lesser of loyalty and toughness",
+    "gap": "Forge's human player notes on the spell how much mana of each color paid for X (PlaySpellAbility), but Forge's AI, which pays for the script, does so only in its own decision to cast this card (DamageDealAi). So Count$xColorPaid reads 0, and Forge gains no life. XMage has a separate fault in this scenario, recorded in oracle-divergences.json."
+  },
+  {
+    "oracle": "forge",
+    "card": "Soul Burn",
     "scenario": "green mana pays the generic part and never X",
     "gap": "Forge's human player notes on the spell how much mana of each color paid for X (PlaySpellAbility), but Forge's AI, which pays for the script, does so only in its own decision to cast this card (DamageDealAi). So Count$xColorPaid reads 0, and Forge gains no life. XMage plays the scenario and agrees."
   },
