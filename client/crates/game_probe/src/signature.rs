@@ -228,7 +228,10 @@ impl Measure {
                 ])
             })
             .collect();
-        let body = self.prompt_body(&prompt.body);
+        let mut body = self.prompt_body(&prompt.body);
+        if prompt.about_ability.is_some() {
+            body = json!(["ability", body]);
+        }
         let mut marks = BTreeMap::<String, usize>::new();
         for marked in &prompt.marks {
             let key = json!([subject_kind(marked.on), marked.mark]).to_string();

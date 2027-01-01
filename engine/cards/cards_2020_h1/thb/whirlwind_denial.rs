@@ -18,5 +18,42 @@ pub static CARD: CardDef = Printed::WhirlwindDenial
 pub mod scenarios {
     use crate::prelude::*;
 
-    pub const SCENARIOS: &[Scenario] = &[];
+    pub const SCENARIOS: &[Scenario] = &[
+        // Both abilities have one source, so only their places on the stack tell them apart.
+        // Each token gains 1 life, and the payment saves one of the two triggers.
+        Scenario::new("Whirlwind Denial asks about each of two triggers of one creature")
+            .interaction(&[Card::SoulWarden, Card::RaiseTheAlarm])
+            .battlefield(
+                P0,
+                &[
+                    Card::SoulWarden,
+                    Card::Plains,
+                    Card::Plains,
+                    Card::Plains,
+                    Card::Plains,
+                    Card::Plains,
+                    Card::Plains,
+                    Card::Plains,
+                    Card::Plains,
+                    Card::Plains,
+                    Card::Plains,
+                ],
+            )
+            .hand(P0, &[Card::RaiseTheAlarm])
+            .battlefield(P1, &[Card::Island; 3])
+            .hand(P1, &[Card::WhirlwindDenial])
+            .actions(&[
+                ME.casts(Card::RaiseTheAlarm),
+                Resolve,
+                stack(2),
+                ME.passes(),
+                THEM.casts(Card::WhirlwindDenial),
+                Resolve,
+                ME.yes(),
+                ME.no(),
+                stack(1),
+                Resolve,
+                ME.life(21),
+            ]),
+    ];
 }

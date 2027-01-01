@@ -41,6 +41,11 @@ pub struct PromptView {
     /// the creatures being aimed, the cards a yes or no or a mode asks about, and the top card of
     /// a pile that a pick with no tray offers to browse ([`ButtonId::ShowZone`]).
     pub about: Vec<ObjectId>,
+    /// The ability on the stack that the question is about, by its place as the view's stack
+    /// lists it, counted from the bottom. The table knows the ability by another number, which
+    /// the session does not have, so the client marks it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub about_ability: Option<u16>,
     /// The player the question is about, when distinct from the one who answers.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub about_player: Option<Side>,
@@ -95,6 +100,7 @@ impl PromptView {
             words: Words::default(),
             count: None,
             about: Vec::new(),
+            about_ability: None,
             about_player: None,
             from: None,
             tray_groups: Vec::new(),
@@ -174,7 +180,7 @@ pub enum PartName {
 impl From<Part> for PartName {
     fn from(part: Part) -> Self {
         match part {
-            Part::Pick | Part::CostedMode => PartName::Pick,
+            Part::Pick | Part::CostedMode | Part::Ability => PartName::Pick,
             Part::Whether => PartName::Whether,
             Part::Instead => PartName::Instead,
             Part::Count => PartName::Count,

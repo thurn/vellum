@@ -10476,6 +10476,10 @@ whirlpool-whelm/a-won-clash-puts-the-creature-on-top-of-its-library-no-2
 whirlpool-whelm/an-illegal-target-means-no-clash
 whirlpool-whelm/declining-after-a-won-clash-returns-the-creature-to-hand
 whirlpool-whelm/declining-after-a-won-clash-returns-the-creature-to-hand-yes-3
+whirlwind-denial/asks-about-each-of-two-triggers-of-one-creature
+whirlwind-denial/asks-about-each-of-two-triggers-of-one-creature-1
+whirlwind-denial/asks-about-each-of-two-triggers-of-one-creature-no-2
+whirlwind-denial/asks-about-each-of-two-triggers-of-one-creature-yes-3
 whisperwood-elemental/a-creature-that-enters-after-the-ability-resolves-does-not-gain-the-trigger
 whisperwood-elemental/a-creature-that-enters-after-the-ability-resolves-does-not-gain-the-trigger-next-turn
 whisperwood-elemental/a-creature-that-enters-after-the-ability-resolves-does-not-gain-the-trigger-pass

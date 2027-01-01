@@ -4,6 +4,8 @@ use super::scenarios::{
     ICEBERG_BOTTOM, ICEBERG_MANA_SOURCES, ICEBERG_SCRY, PICTURES_TAKES_TWO, THUNDERTRAP_TRAINER,
     TRINKET_KNOWN_TOP, WINDS_OVERLOAD, WINDS_SINGLE,
 };
+use vellum_scenario::prelude::{ME, P0, P1, Resolve, THEM, TurnStep};
+
 use super::{Msg, Purpose, Scenario, asked_in, asks, decisions, english, library, line, names};
 use crate::common::fixtures::{
     MAP_EXPLORES_NONLAND, SPELLBINDER, TRINKET_MAGE_FINDS_PORTABLE_HOLE,
@@ -246,4 +248,51 @@ fn mana_tithe_asks_its_target_to_pay_one() {
         .unwrap();
     assert_eq!(crate::common::english(&pays.prompt.words.yes), "Auto Pay");
     assert_eq!(crate::common::english(&pays.prompt.words.no), "Decline");
+}
+
+/// Two abilities of one creature, which Whirlwind Denial asks about one at a time.
+const DENIED_TWICE: Scenario = Scenario::new("Whirlwind Denial meets two abilities of one Dragon")
+    .interaction(&[names::WHIRLWIND_DENIAL, names::SHIVAN_DRAGON])
+    .at(2, P1, TurnStep::PrecombatMain)
+    .battlefield(P0, &[names::ISLAND; 3])
+    .hand(P0, &[names::WHIRLWIND_DENIAL])
+    .battlefield(
+        P1,
+        &[
+            names::SHIVAN_DRAGON,
+            names::MOUNTAIN,
+            names::MOUNTAIN,
+            names::MOUNTAIN,
+            names::MOUNTAIN,
+            names::MOUNTAIN,
+            names::MOUNTAIN,
+            names::MOUNTAIN,
+            names::MOUNTAIN,
+            names::MOUNTAIN,
+            names::MOUNTAIN,
+        ],
+    )
+    .actions(&[
+        THEM.activates(names::SHIVAN_DRAGON, 0),
+        THEM.activates(names::SHIVAN_DRAGON, 0),
+        THEM.passes(),
+        ME.casts(names::WHIRLWIND_DENIAL),
+        Resolve,
+        THEM.yes(),
+        THEM.no(),
+    ]);
+
+/// Both questions named the Dragon, so the player could not tell which ability a payment saved.
+#[test]
+fn whirlwind_denial_says_which_ability_of_a_creature_it_asks_about() {
+    let asked: Vec<_> = decisions(&[DENIED_TWICE])
+        .into_iter()
+        .filter(|d| d.prompt.is(Purpose::UnlessPays))
+        .map(|d| (d.prompt.about_ability, english(&d.prompt.words.yes)))
+        .collect();
+    // The topmost first.
+    assert_eq!(
+        asked,
+        [(Some(1), "Auto Pay".into()), (Some(0), "Auto Pay".into())]
+    );
 }

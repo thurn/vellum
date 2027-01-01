@@ -160,6 +160,7 @@ pub fn prompt_view<L: Layout>(
     }
     let mut view = PromptView {
         about: slots(asked_about(obs, d)),
+        about_ability: d.prompt.ability_asked_about(),
         from: shown_slot.zip(shown.as_ref()).map(|(slot, card)| Lies {
             // A card in a shared library or graveyard has no owner: the pile is named for the
             // player who decides.
@@ -721,6 +722,7 @@ fn worded(prompt: &Prompt, zone: Option<Zone>, holes: &Holes) -> PromptView {
         },
         count: (prompt.count > 0).then_some(prompt.count),
         about: Vec::new(),
+        about_ability: None,
         about_player: None,
         from: None,
         tray_groups: Vec::new(),

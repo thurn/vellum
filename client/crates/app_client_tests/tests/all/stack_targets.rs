@@ -212,3 +212,34 @@ fn a_narrow_window_scrolls_the_stack_to_the_targets_and_back() {
     let frame = client.frame(18_000 * MS);
     ability(frame, "Forest");
 }
+
+/// Two abilities of one source looked alike to a question about paying for one of them, which
+/// named only their source.
+#[test]
+fn a_question_about_an_ability_marks_that_ability_alone() {
+    let mut client = client();
+    let mut view = ViewBuilder::new().build();
+    view.stack = vec![trigger("Mountain"), trigger("Swamp")];
+    view.status = choosing(Vec::new());
+    let Status::Deciding { decision } = &mut view.status else {
+        unreachable!("the view has a decision");
+    };
+    let mut asked = prompt(
+        Purpose::UnlessPays,
+        "Pay {4}?",
+        Vec::new(),
+        ShapeBody::YesNo {
+            about: Vec::new(),
+            places: None,
+        },
+    );
+    asked.about_ability = Some(0);
+    *decision.prompt = asked;
+    show(&mut client, view, 0);
+    let frame = client.frame(8_000 * MS);
+    let selected = |name| {
+        let element = &frame.resolved[ability(frame, name)];
+        element.state.has(StateBits::SELECTED)
+    };
+    assert!(selected("Mountain") && !selected("Swamp"));
+}

@@ -1,9 +1,12 @@
-//! Targets on the stack of a decision the session holds no prompt state for.
+//! The abilities on the stack that the open prompt offers as targets or asks about.
 //!
 //! The session names an ability on the stack by its place there, and the table names it by the
 //! number the view's script gave it, which the session does not know. So a choice of targets
 //! that offers an ability arrives as `ShapeBody::Candidates`, with no marks. The table knows
 //! both names, so the marks are added here, and a press on a marked card chooses its candidate.
+//!
+//! For the same reason, a question about one ability (`PromptView::about_ability`) has its mark
+//! added here.
 
 use game_play::play::Show;
 use vellum_protocol::PlayerView;
@@ -52,13 +55,13 @@ fn place_of(view: &PlayerView, on: Subject, numbers: &[u32]) -> Option<usize> {
 
 impl Router {
     /// Marks each target on the stack that the open decision offers and the session has not
-    /// marked. The show must have settled on the decision's view, because the script that leads
-    /// to that view numbers its abilities.
+    /// marked, and the ability the prompt asks about. The show must have settled on the
+    /// decision's view, because the script that leads to that view numbers its abilities.
     pub(super) fn mark_stack_targets(&mut self, show: &Show) {
         let Some((id, prompt)) = &mut self.prompt else {
             return;
         };
-        if prompt.body != ShapeBody::Candidates {
+        if prompt.body != ShapeBody::Candidates && prompt.about_ability.is_none() {
             return;
         }
         let Some(view) = show.latest().map(|update| &update.view) else {
@@ -70,13 +73,23 @@ impl Router {
         if decision.id != *id {
             return;
         }
+        let numbers = show.table().abilities();
+        if let Some(on) = (prompt.about_ability).and_then(|at| ability_at(view, at, numbers))
+            && !prompt.marks.iter().any(|marked| marked.on == on)
+        {
+            let mark = Mark::Selected;
+            prompt.marks.push(Marked { on, mark });
+        }
+        if prompt.body != ShapeBody::Candidates {
+            return;
+        }
         self.unheld.on_stack.clear();
         for (index, candidate) in (0..).zip(&decision.candidates) {
             if !on_stack(prompt, candidate, view) {
                 continue;
             }
             let on = match candidate.option {
-                Candidate::Ability { place } => ability_at(view, place, show.table().abilities()),
+                Candidate::Ability { place } => ability_at(view, place, numbers),
                 Candidate::Object { slot } => Some(Subject::Object { slot }),
                 _ => None,
             };
@@ -122,13 +135,16 @@ impl Router {
     }
 
     /// Where on the stack, counted from the bottom, the items are that the open prompt marks as
-    /// ones it may choose.
+    /// ones it may choose or asks about.
     fn marked_on_stack<'a>(&'a self, show: &'a Show) -> impl Iterator<Item = usize> + 'a {
         let numbers = show.table().abilities();
         (self.prompt.as_ref().zip(show.latest()).into_iter()).flat_map(
             move |((_, prompt), view)| {
                 (prompt.marks.iter())
-                    .filter(|marked| marked.mark == Mark::Eligible)
+                    .filter(|marked| {
+                        marked.mark == Mark::Eligible
+                            || (prompt.about_ability.is_some() && marked.mark == Mark::Selected)
+                    })
                     .filter_map(move |marked| place_of(&view.view, marked.on, numbers))
             },
         )

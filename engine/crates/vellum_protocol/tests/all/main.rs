@@ -61,6 +61,7 @@ fn each_prompt_purpose_round_trips_as_its_name() {
             words: Words::default(),
             count: None,
             about: Vec::new(),
+            about_ability: None,
             about_player: None,
             from: None,
             tray_groups: Vec::new(),

@@ -21,6 +21,7 @@
 //! order a2 a1 #7                    order: first to last
 //! pile bottom "Bottom": #31         split: a pile, the top first
 //! pile hand "Hand" exactly 2 closed: #32 #33
+//! about ability 1                   any shape: the ability it is about, by its place on the stack
 //! about #12                         yes or no, mode, catalog: the cards it is about, if any
 //! number 2 of 0 1 2 3 ({2}{U})      number: the value, the values, what it means
 //! catalog White | Blue* | Black     catalog: the entries, the chosen one starred
@@ -125,6 +126,7 @@ impl Display for PromptView {
             marks,
             buttons,
             body,
+            about_ability,
             ..
         } = self;
         let purpose = purpose.name();
@@ -134,6 +136,9 @@ impl Display for PromptView {
             shape_name(self.shape()),
             MsgText(title)
         )?;
+        if let Some(place) = about_ability {
+            writeln!(f, "about ability {place}")?;
+        }
         write!(f, "{body}")?;
         for &mark in Mark::ALL {
             let mut on: Vec<Subject> = marks

@@ -5,15 +5,16 @@
 //!
 //! [`StackEffect::CounterOpponentsUnlessPaid`]: vellum_card::StackEffect::CounterOpponentsUnlessPaid
 
-use vellum_card::{Players as CardPlayers, Prompt};
+use vellum_card::Players as CardPlayers;
 
 use super::{UNLESS, has_left, may_pay};
 use crate::actions::counter;
 use crate::bitboard::Bitboard;
 use crate::card::{Flow, ManaCost};
+use crate::fixed::Full;
 use crate::interpret::Run;
 use crate::layout::Layout;
-use crate::state::{State, Zone};
+use crate::state::State;
 use vellum_kernel::stacks::{Places, TriggerBatch as _};
 
 /// Each opponent in turn order decides which of their spells and abilities to pay for (see
@@ -40,30 +41,24 @@ pub(crate) fn counter_unless_paid<L: Layout>(run: &mut Run<'_, '_, L>, mana: Man
             if entry.controller() != player {
                 continue;
             }
-            let (spell, source) = (entry.spell(), entry.source());
+            let spell = entry.spell();
             // Where one entry stands for several identical ones, each is paid for alone.
             let members = if L::Batch::SUPPORTED {
                 before.copies(place)
             } else {
                 1
             };
-            let about = spell
-                .or_else(|| {
-                    source
-                        .and_then(|source| run.state().current(source))
-                        .map(vellum_kernel::reference::Current::reference)
-                })
-                // An ability's source is named only where everyone can see it.
-                .filter(|object| {
-                    let zone = run.state().object(object.slot).zone();
-                    spell.is_some()
-                        || matches!(zone, Zone::Battlefield | Zone::Graveyard | Zone::Exile)
-                })
-                .map_or(Bitboard::EMPTY, |object| Bitboard::single(object.slot));
             let mut paid = 0;
             while paid < members {
+                // An ability is no card, and two of one source are told apart only by their places.
+                let (prompt, about) = if let Some(spell) = spell {
+                    (UNLESS, Bitboard::single(spell.slot))
+                } else {
+                    let now = run.state().stack_place_since(&before, place);
+                    let now = u16::try_from(now).map_err(|_| Full::here())?;
+                    (UNLESS.about_ability(now), Bitboard::EMPTY)
+                };
                 let (game, resolution) = run.resolving();
-                let prompt: Prompt = UNLESS;
                 if !may_pay(game, resolution, player, mana, prompt, about)? {
                     break;
                 }

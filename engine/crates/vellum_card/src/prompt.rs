@@ -280,6 +280,9 @@ pub enum Part {
     Plan,
     /// A mode with an additional cost, which the caster can confirm even when only one is legal.
     CostedMode,
+    /// Yes or no about one ability on the stack, which [`Prompt::ability_asked_about`] says. It
+    /// is no object, so the object set is empty.
+    Ability,
 }
 
 /// Where a prompt puts a card: a zone, and for a library which end and in what order.
@@ -349,6 +352,7 @@ pub struct Prompt {
     /// Otherwise, how much this part still takes at most: the objects still to pick, the cards still to
     /// go to a split's first destination, the power still to tap, the amount still to divide.
     /// Zero where the shape counts nothing (yes or no, a mode, a number) or sets no limit.
+    /// At a [`Part::Ability`], the ability's place on the stack.
     pub most: u16,
     /// Where the cards go. For a split, its two destinations, in the order the run asks for
     /// them. For a pick, where a picked card goes, first. For a yes or no about a card, where
@@ -458,6 +462,22 @@ impl Prompt {
     pub const fn joined_total(&self) -> Option<u16> {
         if matches!(self.purpose, Purpose::PayUpTo) {
             self.most.checked_sub(1)
+        } else {
+            None
+        }
+    }
+
+    /// This yes or no about the ability at `place` on the stack, counted from the bottom.
+    #[must_use]
+    pub const fn about_ability(self, place: u16) -> Prompt {
+        self.part(Part::Ability).most(place)
+    }
+
+    /// The place on the stack, counted from the bottom, of the ability this asks about
+    /// ([`Prompt::about_ability`]).
+    pub const fn ability_asked_about(&self) -> Option<u16> {
+        if matches!(self.part, Part::Ability) {
+            Some(self.most)
         } else {
             None
         }
