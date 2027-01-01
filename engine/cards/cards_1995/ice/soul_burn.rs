@@ -143,7 +143,8 @@ pub mod scenarios {
             ME.life(23),
         ]),
         // On its controller's turn, Gideon Blackblade is a 4/4 creature that is still a
-        // planeswalker with 3 loyalty.
+        // planeswalker with 3 loyalty. It prevents all damage to itself unless damage can't be
+        // prevented.
         burn(
             "an animated planeswalker caps the life at the lesser of loyalty and toughness",
             &[
@@ -154,11 +155,16 @@ pub mod scenarios {
                 SWAMP,
                 SWAMP,
                 SWAMP,
+                MOUNTAIN,
+                MOUNTAIN,
                 Card::GideonBlackblade,
             ],
         )
-        .interaction(&[Card::GideonBlackblade])
+        .interaction(&[Card::GideonBlackblade, Card::FlaringPain])
+        .hand(P0, &[BURN, Card::FlaringPain])
         .actions(&[
+            ME.casts(Card::FlaringPain),
+            Resolve,
             ME.casts(BURN),
             ME.x(4),
             ME.targets(Card::GideonBlackblade),
