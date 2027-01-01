@@ -222,9 +222,9 @@ def test_every_ticket_has_its_start_time_and_none_is_parked(tmp_path: Path) -> N
     work = [op for op in ops if op["fields"]["type"] == "task"]
     assert all(until(op) >= START for op in work)
     first_night = [op for op in work if until(op) == START]
-    assert [
-        t for t in titles(first_night) if not t.startswith("Day 1: cards ")
-    ] == ["Day 3: design Made up"]
+    assert [t for t in titles(first_night) if not t.startswith("Day 1: cards ")] == [
+        "Day 3: design Made up"
+    ]
     assert len(first_night) == len(opening.LEVELS) + 1
     assert all("deps" not in op for op in first_night)
     at = {op["fields"]["title"]: until(op) for op in work}
@@ -474,7 +474,11 @@ def test_what_is_open_at_the_end_moves_to_a_standalone_epic() -> None:
     ]
     assert ops[2]["set"] == {"parent": "L"}
     assert ops[2]["add_labels"] == ["proven-bug"]
-    assert ops[2]["remove_labels"] == ["sprint:repair", "sprint:proven", "machine:cloud"]
+    assert ops[2]["remove_labels"] == [
+        "sprint:repair",
+        "sprint:proven",
+        "machine:cloud",
+    ]
     assert "S.1.4" in told
 
 
