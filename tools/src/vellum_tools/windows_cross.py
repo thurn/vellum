@@ -505,14 +505,9 @@ def download_archive(url: str, root: Path, expected: str) -> int:
 
 
 def setup_llvm() -> int:
-    if llvm_bin() is not None:
-        return 0
-    if sys.platform == "darwin" and shutil.which("brew") is not None:
-        print("windows-setup: brew install llvm")
-        code = subprocess.run(["brew", "install", "llvm"], check=False).returncode
-        if code == 0 and llvm_bin() is not None:
-            return 0
-    return download_llvm()
+    """Downloads the pinned LLVM unless the machine has every tool. It does not install
+    Homebrew's `llvm`, which has no `lld-link`: Homebrew ships LLD as a separate formula."""
+    return 0 if llvm_bin() is not None else download_llvm()
 
 
 def wine_download() -> tuple[str, str] | None:

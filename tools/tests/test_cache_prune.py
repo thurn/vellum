@@ -89,12 +89,11 @@ def test_keeps_a_build_directory_whose_lock_is_held(tmp_path: Path) -> None:
     assert held.exists() and not free.exists()
 
 
-def test_expensive_trees_go_by_age_only(tmp_path: Path) -> None:
+def test_installed_tools_are_never_pruned(tmp_path: Path) -> None:
     oracle_m2 = make(tmp_path / "oracles" / "m2", 1000, 30)
-    young = make(tmp_path / "llvm" / "fresh.tar", 1000, 5)
-    stale = make(tmp_path / "llvm" / "old.tar", 1000, 15)
+    lld = make(tmp_path / "llvm" / "20.1.8" / "bin" / "lld-link", 1000, 400)
     cache_prune.prune(tmp_path, 0, now=NOW)
-    assert oracle_m2.exists() and young.exists() and not stale.exists()
+    assert oracle_m2.exists() and lld.exists()
 
 
 def publish_build(platform: Path, sha: str, age_days: float) -> Path:
@@ -373,7 +372,7 @@ def test_phone_build_reports_remaining_shortage_and_keeps_protected_cache_entrie
     ios = phone / "ios"
     ios.mkdir()
     disposable: Path = make(b3d / "recordings-old.bin", 10, 20)
-    expensive = [make(root / name / "old.tar", 10, 30) for name in cache_prune.AGE_ONLY]
+    llvm = make(root / "llvm" / "old.tar", 10, 30)
     other = make(root / "scryfall" / "bulk.json", 10, 30)
     largest = make(
         fake_checkout / "target" / "release" / "intermediate", 19_000_000, 1
@@ -394,7 +393,7 @@ def test_phone_build_reports_remaining_shortage_and_keeps_protected_cache_entrie
         assert all(path.exists() for path in (cargo, cargo_lock, phone, phone_lock))
     assert str(refused.value).splitlines()[2].strip() == f"0.02 GB  {largest}"
     assert not disposable.exists()
-    assert all(path.exists() for path in (*expensive, other))
+    assert all(path.exists() for path in (llvm, other))
 
 
 def test_evicts_disposable_b3d_output_subdirs_and_web_timelines(

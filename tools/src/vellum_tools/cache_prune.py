@@ -25,11 +25,11 @@ FLOOR_BYTES = 10_000_000_000
 MAX_AGE_DAYS = 14
 PRUNE_INTERVAL_S = 3600
 STAMP = "prune.stamp"
-# Directories under the cache root whose entries are expensive to rebuild: removed by age only.
-# `oracles/` is never pruned here: its top-level directory mtimes (such as `oracles/m2`) stay
-# old even while XMage and Forge read from them continuously, so evicting children by age
-# leaves the oracle installation half-deleted.
-AGE_ONLY = ("llvm",)
+# `oracles/` and `llvm/` are installed tools, never pruned here. Nothing reinstalls `llvm/` during
+# a build, so without it every Windows publish fails until someone runs `just windows-setup`.
+# The top-level directory mtimes of `oracles/` (such as `oracles/m2`) stay old even while XMage
+# and Forge read from them continuously, so evicting children by age leaves the oracle
+# installation half-deleted.
 # Subdirectories of `b3d/` whose children are per-run disposable outputs (rendered pictures,
 # frame traces, match comparisons, phone smoke runs, motion filmstrips).
 DISPOSABLE_DIRS = ("out", "frames", "match", "phone", "motion-film")
@@ -229,7 +229,7 @@ def _retained_baseline_keys(root: Path) -> set[str]:
 
 def entries(root: Path) -> list[Entry]:
     retained_baselines = _retained_baseline_keys(root)
-    found = [
+    return [
         Entry(
             child,
             last_modified(child),
@@ -239,10 +239,6 @@ def entries(root: Path) -> list[Entry]:
         )
         for child in disposable_paths(root)
     ]
-    for name in AGE_ONLY:
-        for child in sorted((root / name).glob("*")):
-            found.append(Entry(child, last_modified(child), tree_size(child), True))
-    return found
 
 
 def remove(path: Path) -> None:
