@@ -364,7 +364,7 @@ pub(crate) fn put_onto<L: Layout>(
 
 /// What `changed` makes of each permanent the resolving ability puts onto the battlefield, with
 /// the face that says it, or `None` when it changes nothing.
-fn entry_change<L: Layout>(
+pub(crate) fn entry_change<L: Layout>(
     run: &Run<'_, '_, L>,
     changed: &'static [vellum_card::Modification],
 ) -> Option<EntryChange<L>> {
