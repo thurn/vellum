@@ -45,7 +45,7 @@ pub static CARD: CardDef = room(&doors(
                     Comparison::AtLeast,
                     Amount::Fixed(8),
                 ),
-                &Effect::WinGame(Players::You),
+                &Effect::Turn(TurnEffect::WinGame(Players::You)),
             ),
         ]))]),
     ),

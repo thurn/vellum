@@ -35,13 +35,13 @@ pub static CARD: CardDef = Printed::WayOfTheWarlord
             ),
             TargetSpec::player(),
         ])
-        .effect(&Effect::DealDamageSplit {
+        .effect(&Effect::Damage(DamageInstruction::DealDamageSplit {
             from: this(),
             parts: &[
                 (Recipients::Permanents(target()), Amount::Fixed(2)),
                 (Recipients::Players(nth_target_player(1)), Amount::Fixed(2)),
             ],
-        })])
+        }))])
     .card()
     .creating(&[&JACE_TOKEN]);
 

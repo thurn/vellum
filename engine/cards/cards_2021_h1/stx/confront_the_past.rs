@@ -25,12 +25,12 @@ pub static CARD: CardDef = Printed::ConfrontThePast
             )],
         ),
         Mode::new(
-            &Effect::RemoveCounters {
+            &Effect::Counters(CounterEffect::RemoveCounters {
                 objects: target(),
                 kind: Some(CounterKind::Loyalty),
                 count: Amount::Times(2, &Amount::X),
                 up_to: false,
-            },
+            }),
             &[TargetSpec::permanent(Filter::All(&[
                 Filter::Types(Types::PLANESWALKER),
                 Filter::Whose(&Players::EachOpponent),

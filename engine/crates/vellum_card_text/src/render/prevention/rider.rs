@@ -7,7 +7,7 @@ use crate::effect::Follow;
 use crate::index::AbilityIx;
 
 impl Ctx {
-    /// What an [`crate::Effect::PreventDamage`] says after what it prevents, if anything.
+    /// What an [`crate::DamageInstruction::PreventDamage`] says after what it prevents, if anything.
     pub(in crate::render) fn after_preventing(
         &mut self,
         prevention: Prevention,
@@ -82,7 +82,7 @@ impl Ctx {
         then.map_or_else(Vec::new, |then| self.when_prevented(then))
     }
 
-    /// The clause of an [`crate::Effect::PreventDamage`] but for what follows it. "Prevent all damage
+    /// The clause of an [`crate::DamageInstruction::PreventDamage`] but for what follows it. "Prevent all damage
     /// that would be dealt by creatures this turn" names a group with the turn after it, where the
     /// life gained is for that damage ([`Prevention::AllThen`]).
     pub(in crate::render) fn prevented_before(

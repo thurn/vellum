@@ -219,7 +219,7 @@ impl Ctx {
         ))
     }
 
-    /// The clause of an [`crate::Effect::DealDamageSplit`]: "This deals 5 damage to target
+    /// The clause of an [`crate::DamageInstruction::DealDamageSplit`]: "This deals 5 damage to target
     /// creature and X damage to that creature's controller, where X is the number of Equipment
     /// you control", "target creature you control deals X damage to any other target and X
     /// damage to itself, where X is its power".
@@ -474,7 +474,7 @@ impl Ctx {
         format!("prevent X of that damage{x}")
     }
 
-    /// The clause of an [`crate::Effect::PreventDamage`].
+    /// The clause of an [`crate::DamageInstruction::PreventDamage`].
     pub(super) fn prevention(
         &mut self,
         to: Recipients,

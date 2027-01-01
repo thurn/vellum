@@ -10,8 +10,8 @@
 use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::HeartlessHidetsugu
-    .abilities(&[
-        Ability::activated(Cost::TAP).effect(&Effect::DealDamageSplit {
+    .abilities(&[Ability::activated(Cost::TAP).effect(&Effect::Damage(
+        DamageInstruction::DealDamageSplit {
             from: this(),
             parts: &[(
                 Recipients::Players(each_player()),
@@ -20,6 +20,6 @@ pub static CARD: CardDef = Printed::HeartlessHidetsugu
                     round_up: false,
                 },
             )],
-        }),
-    ])
+        },
+    ))])
     .card();

@@ -12,11 +12,11 @@ use crate::prelude::*;
 pub static CARD: CardDef = Printed::FullThrottle
     .abilities(&[
         Ability::spell().effect(&sequence(&[
-            Effect::AdditionalPhases {
+            Effect::Turn(TurnEffect::AdditionalPhases {
                 after: TurnPhase::Main,
                 phases: &[TurnPhase::Combat, TurnPhase::Combat],
                 only: None,
-            },
+            }),
             grant_trigger(1),
         ])),
         Ability::triggered(

@@ -1,7 +1,9 @@
 //! The neighbouring values of a single effect instruction, with its children left alone.
 
 use vellum_card::ManaGain;
-use vellum_card::{CardGrant, Effect, Players, Regeneration};
+use vellum_card::{
+    CardGrant, CounterEffect, DamageInstruction, Effect, Players, Regeneration, TurnEffect,
+};
 
 use super::super::continuous::{bans_the_same_attackers, rules};
 use super::super::operands::{
@@ -42,7 +44,8 @@ pub(super) fn local(effect: &'static Effect) -> Vec<(Kind, String, Effect)> {
     super::operands::instruction_players(*effect, &mut add);
     match *effect {
         Effect::Keyword(effect) => keyword::keyword(effect, &mut add),
-        Effect::Subgame | Effect::DrawGame | Effect::ReverseTurnOrder => {
+        Effect::Subgame |
+Effect::Turn(TurnEffect::DrawGame | TurnEffect::ReverseTurnOrder) => {
             add(Kind::SequenceStep, "skip".to_owned(), Effect::NOTHING);
         }
         Effect::Sequence(effects) => {
@@ -383,10 +386,10 @@ pub(super) fn local(effect: &'static Effect) -> Vec<(Kind, String, Effect)> {
             }
         }
         Effect::DealDamage { to, amount } => damage::dealing(to, amount, &mut add),
-        Effect::DealDamageToEach { to, amount } => damage::to_each(to, amount, &mut add),
-        Effect::DealDamageExcess { to, amount } => damage::excess(to, amount, &mut add),
-        Effect::DealDamageUnpreventable { to, amount }
-        | Effect::DealDamageUnstoppable { to, amount } => {
+        Effect::Damage(DamageInstruction::DealDamageToEach { to, amount }) => damage::to_each(to, amount, &mut add),
+        Effect::Damage(DamageInstruction::DealDamageExcess { to, amount }) => damage::excess(to, amount, &mut add),
+        Effect::Damage(DamageInstruction::DealDamageUnpreventable { to, amount } |
+DamageInstruction::DealDamageUnstoppable { to, amount }) => {
             damage::unpreventable(to, amount, &mut add);
         }
         Effect::RevealUntilCounted {
@@ -395,15 +398,15 @@ pub(super) fn local(effect: &'static Effect) -> Vec<(Kind, String, Effect)> {
             count,
             then,
         } => search::reveal_until_counted(player, filter, count, then, &mut add),
-        Effect::PreventDamage {
+        Effect::Damage(DamageInstruction::PreventDamage {
             to,
             prevention,
             from,
             side,
             combat_only,
             then,
-        } => damage::preventing(to, prevention, from, side, combat_only, then, &mut add),
-        Effect::DealDamageToPlayerOrPlaneswalker { player, amount } => damage::or_walker(player, amount, &mut add),
+        }) => damage::preventing(to, prevention, from, side, combat_only, then, &mut add),
+        Effect::Damage(DamageInstruction::DealDamageToPlayerOrPlaneswalker { player, amount }) => damage::or_walker(player, amount, &mut add),
         Effect::GainLife { .. } | Effect::LoseLife { .. } | Effect::SetLife { .. } => {
             pairs::life(*effect, &mut add);
         }
@@ -416,24 +419,20 @@ pub(super) fn local(effect: &'static Effect) -> Vec<(Kind, String, Effect)> {
         | Effect::CreateTokensAttachedToPlayer { .. } => tokens::neighbours(*effect, &mut add),
         Effect::CreateCopies { .. } => tokens::copies(*effect, &mut add),
         Effect::CopySpell { .. } => copy_spell::local(*effect, &mut add),
-        Effect::AddPlayerCounters { .. }
-        | Effect::RemovePlayerCounters { .. }
-        | Effect::MayPayAnyCounters { .. }
-        | Effect::MayPay { .. }
-        | Effect::AddCounterOfChoice { .. }
-        | Effect::AddRandomMissingCounter { .. }
-        | Effect::AddCounters { .. }
-        | Effect::RemoveCounters { .. }
-        | Effect::AddCountersToBoth { .. }
-        | Effect::PutCountersOf { .. }
-        | Effect::MoveOneOfEachMissingCounter { .. }
-        | Effect::MoveSomeCounters { .. }
-        | Effect::PutOneOfEachTriggeredCounterKind(_)
-        | Effect::PutTriggeredCounters(_)
-        | Effect::AddCounterKinds { .. }
-        | Effect::AddCountersUpTo { .. }
-        | Effect::EntersWithAdditional { .. }
-        | Effect::MoveCounter { .. } => counters::instruction(effect, &mut add),
+        Effect::AddPlayerCounters { .. } |
+Effect::Counters(CounterEffect::RemovePlayerCounters { .. } |
+CounterEffect::AddCounterOfChoice { .. } |
+CounterEffect::AddRandomMissingCounter { .. } |
+CounterEffect::RemoveCounters { .. } | CounterEffect::AddCountersToBoth { .. }
+| CounterEffect::PutCountersOf { .. } |
+CounterEffect::MoveOneOfEachMissingCounter { .. } |
+CounterEffect::MoveSomeCounters { .. } |
+CounterEffect::PutOneOfEachTriggeredCounterKind(_) |
+CounterEffect::PutTriggeredCounters(_) | CounterEffect::AddCounterKinds { .. }
+| CounterEffect::AddCountersUpTo { .. } |
+CounterEffect::EntersWithAdditional { .. } | CounterEffect::MoveCounter { ..
+}) | Effect::MayPayAnyCounters { .. } | Effect::MayPay { .. } |
+Effect::AddCounters { .. } => counters::instruction(effect, &mut add),
         Effect::Mana(ManaGain::OfKind { .. } | ManaGain::Kept { .. } | ManaGain::KeptRestricted { .. } | ManaGain::OfOneColor { .. } | ManaGain::InAnyCombination { .. } | ManaGain::RestrictedCombination { .. } | ManaGain::KeptRestrictedCombination { .. } | ManaGain::TwoColors(_) | ManaGain::InAnyCombinationOf(_) | ManaGain::KeptInColors(_)) => mana::neighbours(effect, &mut add),
         Effect::Modify { .. } => modify::modify(effect, &mut add),
         Effect::ModifyByChoice(_) => modify::by_choice(effect, &mut add),
@@ -455,11 +454,11 @@ pub(super) fn local(effect: &'static Effect) -> Vec<(Kind, String, Effect)> {
                 );
             }
         }
-        Effect::DealDamageFromExcess {from,to,amount} => add(Kind::Amount, "no excess".to_owned(), Effect::DealDamageFrom {from,to,amount}),
-        Effect::DealDamageFrom {from,to,amount} => damage::from_objects(from,to,amount,&mut add),
-        Effect::DealDamageToThemselves(objects) => objects_of(objects, Effect::DealDamageToThemselves, &mut add),
-        Effect::DealDamageSplit { from, parts } => damage::split(from, parts, &mut add),
-        Effect::DamageTargetAndCreatures { index: i, primary: p, others: o } => damage::target_and_creatures(i, p, o, &mut add),
+        Effect::Damage(DamageInstruction::DealDamageFromExcess {from,to,amount}) => add(Kind::Amount, "no excess".to_owned(), Effect::Damage(DamageInstruction::DealDamageFrom {from,to,amount})),
+        Effect::Damage(DamageInstruction::DealDamageFrom {from,to,amount}) => damage::from_objects(from,to,amount,&mut add),
+        Effect::Damage(DamageInstruction::DealDamageToThemselves(objects)) => objects_of(objects, |o| Effect::Damage(DamageInstruction::DealDamageToThemselves(o)), &mut add),
+        Effect::Damage(DamageInstruction::DealDamageSplit { from, parts }) => damage::split(from, parts, &mut add),
+        Effect::Damage(DamageInstruction::DamageTargetAndCreatures { index: i, primary: p, others: o }) => damage::target_and_creatures(i, p, o, &mut add),
         Effect::ReplaceDamage { matching, rewrite, duration } => damage::lasting(matching, rewrite, duration, &mut add),
         Effect::Fight(first, second) => pairs::fight(first, second, &mut add),
         Effect::MutualDamage {
@@ -497,14 +496,14 @@ pub(super) fn local(effect: &'static Effect) -> Vec<(Kind, String, Effect)> {
         Effect::Delay { ability, carrying, object, player } => {
             flow::delay(ability, carrying, object, player, &mut add);
         }
-        Effect::WinGame(player) => {
+        Effect::Turn(TurnEffect::WinGame(player)) => {
             for (name, player) in recipients(player) {
-                add(Kind::EffectPlayers, name, Effect::WinGame(player));
+                add(Kind::EffectPlayers, name, Effect::Turn(TurnEffect::WinGame(player)));
             }
         }
-        Effect::LoseGame(player) => {
+        Effect::Turn(TurnEffect::LoseGame(player)) => {
             for (name, player) in recipients(player) {
-                add(Kind::EffectPlayers, name, Effect::LoseGame(player));
+                add(Kind::EffectPlayers, name, Effect::Turn(TurnEffect::LoseGame(player)));
             }
         }
         Effect::TakeDesignation {
@@ -530,21 +529,22 @@ pub(super) fn local(effect: &'static Effect) -> Vec<(Kind, String, Effect)> {
                 add(Kind::EffectPlayers, name, Effect::RingTempts(player));
             }
         }
-        Effect::ControlPlayer(player, span) => turn::control_player(player, span, &mut add),
-        Effect::ControlPlayerBy {
+        Effect::Turn(TurnEffect::ControlPlayer(player, span)) => turn::control_player(player, span, &mut add),
+        Effect::Turn(TurnEffect::ControlPlayerBy {
             controller,
             player,
             span,
-        } => turn::control_player_by(controller, player, span, &mut add),
-        Effect::DistributeCounters {
+        }) => turn::control_player_by(controller, player, span, &mut add),
+        Effect::Counters(CounterEffect::DistributeCounters {
             objects,
             kind,
             count,
             some,
-        } => counters::distributed(objects, kind, count, some, &mut add),
-        Effect::DistributeCountersBy { .. } => counters::distributed_by(*effect, &mut add),
+        }) => counters::distributed(objects, kind, count, some, &mut add),
+        Effect::Counters(CounterEffect::DistributeCountersBy { .. }) => counters::distributed_by(*effect, &mut add),
         Effect::MayCastUpTo { .. } => casting::may_cast_up_to(*effect, &mut add),
-        Effect::AdditionalStep(_) | Effect::RestartGame { .. } | Effect::EndTurn => {
+        Effect::Turn(TurnEffect::AdditionalStep(_) | TurnEffect::RestartGame { .. } |
+TurnEffect::EndTurn) => {
             add(Kind::SequenceStep, turn::omission(effect), Effect::NOTHING);
         }
         Effect::GrantTrigger {
@@ -560,11 +560,12 @@ pub(super) fn local(effect: &'static Effect) -> Vec<(Kind, String, Effect)> {
                 );
             }
         }
-        Effect::AdditionalStepPhases(step, n) => phases::step_phases(step, *n, &mut add),
-        Effect::AdditionalPhases { .. } | Effect::PhasesAfterSecondMain(_) => {
+        Effect::Turn(TurnEffect::AdditionalStepPhases(step, n)) => phases::step_phases(step, *n, &mut add),
+        Effect::Turn(TurnEffect::AdditionalPhases { .. } |
+TurnEffect::PhasesAfterSecondMain(_)) => {
             phases::neighbours(effect, &mut add);
         }
-        Effect::ExtraTurn(player, ability) => turn::extra_turn(player, ability, &mut add),
+        Effect::Turn(TurnEffect::ExtraTurn(player, ability)) => turn::extra_turn(player, ability, &mut add),
         Effect::ItBecomes(time) => turn::other_time(time, &mut add),
         Effect::ChangeSpeed { player, by } => {
             for (name, player) in recipients(player) {
@@ -621,15 +622,16 @@ pub(super) fn local(effect: &'static Effect) -> Vec<(Kind, String, Effect)> {
         Effect::ReturnWithLandsTapped(o) => {
             objects_of(o, Effect::ReturnWithLandsTapped, &mut add);
         }
-        Effect::BecomeBlocked(_) | Effect::ReturnFlipped(_) | Effect::DealDamageByEach(..) => faces::named(effect, &mut add),
+        Effect::BecomeBlocked(_) | Effect::ReturnFlipped(_) | Effect::Damage(DamageInstruction::DealDamageByEach(..)) => faces::named(effect, &mut add),
         Effect::ReattachEachToChosenOpponent(o) => objects_of(o, Effect::ReattachEachToChosenOpponent, &mut add),
         Effect::ExileLinked(o) => objects_of(o, Effect::ExileLinked, &mut add),
         Effect::Reveal(o) => objects_of(o, Effect::Reveal, &mut add),
         Effect::Explore(o) => objects_of(o, Effect::Explore, &mut add),
         Effect::Mutate(o) => objects_of(o, Effect::Mutate, &mut add),
-        Effect::RemoveAllCounters(o) => objects_of(o, Effect::RemoveAllCounters, &mut add),
-        Effect::RemoveAllCountersFrom(from) => damage::all_counters(from, &mut add),
-        Effect::DoubleCounters { .. } | Effect::DoublePlayerCounters { .. } => {
+        Effect::Counters(CounterEffect::RemoveAllCounters(o)) => objects_of(o, |o| Effect::Counters(CounterEffect::RemoveAllCounters(o)), &mut add),
+        Effect::Counters(CounterEffect::RemoveAllCountersFrom(from)) => damage::all_counters(from, &mut add),
+        Effect::Counters(CounterEffect::DoubleCounters { .. } |
+CounterEffect::DoublePlayerCounters { .. }) => {
             counters::double(*effect, &mut add);
         }
         Effect::Monstrosity(amount) => {

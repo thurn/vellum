@@ -30,7 +30,7 @@ impl Malformed {
                 "`counters` of a `PutOnto` or an `Arrival` lists each kind once, and at most `MOST_ARRIVAL_COUNTERS` kinds, and `counters_if` names a card type and goes with `counters`"
             }
             Malformed::PreventionRider => {
-                "the `then` of an `Effect::PreventDamage` names by index an ability of the face written with `Trigger::REFLEXIVE`, and the shield prevents the next damage to you: build it with `prevent_next_damage_then`"
+                "the `then` of an `DamageInstruction::PreventDamage` names by index an ability of the face written with `Trigger::REFLEXIVE`, and the shield prevents the next damage to you: build it with `prevent_next_damage_then`"
             }
             Malformed::OneOf => {
                 "`one_of` takes two or more instructions, and an ability has one of it or one vote"
@@ -136,10 +136,10 @@ impl Malformed {
                 "`ManaGain::Choice` and `ManaGain::Product` let the activator choose the kind, which only a mana ability (`Ability::mana`, `Ability::mana_of`) can do: use `ManaGain::OfKind` for a fixed kind or `ManaGain::OfOneColor` or `ManaGain::InAnyCombination` to ask on resolution"
             }
             Malformed::NewGame => {
-                "`Effect::RestartGame` and `Effect::Subgame` belong in a spell or an activated or triggered ability: move them out of the replacement or mana ability"
+                "`TurnEffect::RestartGame` and `Effect::Subgame` belong in a spell or an activated or triggered ability: move them out of the replacement or mana ability"
             }
             Malformed::EndTurn => {
-                "`Effect::EndTurn` and `CombatEffect::EndCombatPhase` cannot be in a replacement ability: move it to a spell, or an activated or triggered ability"
+                "`Effect::Turn(TurnEffect::EndTurn)` and `CombatEffect::EndCombatPhase` cannot be in a replacement ability: move it to a spell, or an activated or triggered ability"
             }
             Malformed::Countered => {
                 "`Effect::CounterInto` takes only `Zone::Exile`, `Zone::Library` or `Zone::Hand`: file a ticket for any other zone"
@@ -209,7 +209,7 @@ impl Malformed {
                 "\"If you win the flip\" and \"if you lose the flip\" read the outcome of the instruction before, so ask right after `flip_coin`, and write both results as one `if_else(if_you_win_the_flip(), &won, &lost)`"
             }
             Malformed::Delayed => {
-                "`Effect::Delay` or `Effect::ExtraTurn` must name, by index, one of the face's own abilities whose trigger is delayed (`Trigger::next()`; for an extra turn, a step trigger of that turn), and a delay carries one object, not a set such as `Objects::All`. `Effect::Reflexive`, and `Rider::Triggers` or `Rider::WheneverCast` of a face's own mana ability, must name one whose trigger is `Trigger::REFLEXIVE`, which `Effect::Delay` may name only for a carried object this turn. `Effect::GrantTrigger` must name one whose trigger states a duration (`Trigger::until`) or, with `delay_about`, waits for that player's next step or next spell, which no `Effect::Delay` may name"
+                "`Effect::Delay` or `TurnEffect::ExtraTurn` must name, by index, one of the face's own abilities whose trigger is delayed (`Trigger::next()`; for an extra turn, a step trigger of that turn), and a delay carries one object, not a set such as `Objects::All`. `Effect::Reflexive`, and `Rider::Triggers` or `Rider::WheneverCast` of a face's own mana ability, must name one whose trigger is `Trigger::REFLEXIVE`, which `Effect::Delay` may name only for a carried object this turn. `Effect::GrantTrigger` must name one whose trigger states a duration (`Trigger::until`) or, with `delay_about`, waits for that player's next step or next spell, which no `Effect::Delay` may name"
             }
             Malformed::Carried => {
                 "`Objects::Carried` and `Amount::Carried` work only in a delayed triggered ability (`Trigger::next()`), `Objects::Carried` also in a \"becomes attached\", \"one or more ... enter\", \"blocks or becomes blocked by one or more creatures\" or \"one or more ... are put into exile\" trigger or in `Replacement::exiles_dying`, and `Amount::Carried` also in a damage, excess noncombat damage, scry, life-gain, \"whenever you attack\" \"one or more\" counters-put, `UntapsInUntapStep`, `DiesTotalingPower` or `DiceKept` trigger: name the object or the amount directly here"
@@ -272,7 +272,7 @@ impl Malformed {
                 "`Condition::ChoseOtherRingBearer` is only the whole `only_if` of a \"whenever the Ring tempts you\" ability, or its negation"
             }
             Malformed::TriggeredCounterKinds => {
-                "`Effect::PutOneOfEachTriggeredCounterKind` needs an ability with a batched `Trigger::counters_put` trigger"
+                "`CounterEffect::PutOneOfEachTriggeredCounterKind` needs an ability with a batched `Trigger::counters_put` trigger"
             }
             Malformed::DoOnceWithoutChoice => {
                 "\"do this only once each turn\" needs an effect that offers a choice: put the action in `may(...)`, `Effect::MayPay`, `Effect::MayPayAnyCounters` or `Effect::MayCast`"

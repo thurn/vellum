@@ -9,6 +9,7 @@ use crate::characteristics::{Keywords, Types};
 use crate::effect::{Amount, Condition, Effect, Objects, PickLimit, Players};
 use crate::effect::{ChoiceEffect, Regeneration};
 use crate::filter::Filter;
+use vellum_card::CounterEffect;
 use vellum_card::KeepEffect;
 
 /// What an effect whose controller makes every player's keep choices says.
@@ -185,12 +186,12 @@ impl Ctx {
                 hidden: false,
                 ..
             },
-            Effect::RemoveCounters {
+            Effect::Counters(CounterEffect::RemoveCounters {
                 objects: Objects::Those,
                 kind: Some(kind),
                 count: crate::Amount::AllCounters(Objects::Those),
                 up_to: false,
-            },
+            }),
         ] = effects
         else {
             return None;

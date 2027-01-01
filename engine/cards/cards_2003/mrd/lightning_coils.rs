@@ -33,12 +33,12 @@ pub static CARD: CardDef = Printed::LightningCoils
                 Amount::Fixed(5),
             ))
             .effect(&sequence(&[
-                Effect::RemoveCounters {
+                Effect::Counters(CounterEffect::RemoveCounters {
                     objects: this(),
                     kind: Some(CounterKind::Charge),
                     count: CHARGES,
                     up_to: false,
-                },
+                }),
                 create_tokens_arriving(you(), &ELEMENTAL, Amount::ThatMany, Arrival::NONE),
                 delay_with(2, those()),
             ])),

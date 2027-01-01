@@ -16,8 +16,8 @@ pub static CARD: CardDef = Printed::DeepglowSkate
             TargetKind::Permanent,
             Filter::All(&[]),
         ))
-        .effect(&Effect::DoubleCounters {
+        .effect(&Effect::Counters(CounterEffect::DoubleCounters {
             objects: target(),
             kind: None,
-        })])
+        }))])
     .card();

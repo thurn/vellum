@@ -20,10 +20,10 @@ pub static CARD: CardDef = Printed::CoordinatedClobbering
         ])
         .effect(&sequence(&[
             Effect::Tap(target()),
-            Effect::DealDamageFrom {
+            Effect::Damage(DamageInstruction::DealDamageFrom {
                 from: target(),
                 to: &Recipients::Permanents(nth_target(1)),
                 amount: Amount::Power(target()),
-            },
+            }),
         ]))])
     .card();

@@ -27,12 +27,12 @@ pub static CARD: CardDef = Printed::ForceBubble
         )))
         .effect(&sacrifice(this())),
         Ability::triggered(&Trigger::step(TurnStep::End, Players::EachPlayer)).effect(
-            &Effect::RemoveCounters {
+            &Effect::Counters(CounterEffect::RemoveCounters {
                 objects: this(),
                 kind: Some(CounterKind::Depletion),
                 count: Amount::Counters(this(), CounterKind::Depletion),
                 up_to: false,
-            },
+            }),
         ),
     ])
     .wordings(&[Wording::of(1).refers(&[(1, Reference::It)])])

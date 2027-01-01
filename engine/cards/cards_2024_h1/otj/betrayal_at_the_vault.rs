@@ -15,9 +15,9 @@ pub static CARD: CardDef = Printed::BetrayalAtTheVault
             TargetSpec::permanent(creature_you_control()),
             TargetSpec::exactly(2, TargetKind::Permanent, creature()).distinct(),
         ])
-        .effect(&Effect::DealDamageFrom {
+        .effect(&Effect::Damage(DamageInstruction::DealDamageFrom {
             from: target(),
             to: &Recipients::Permanents(nth_target(1)),
             amount: Amount::Power(target()),
-        })])
+        }))])
     .card();

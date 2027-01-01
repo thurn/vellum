@@ -9,12 +9,14 @@
 use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::EtherealHaze
-    .abilities(&[Ability::spell().effect(&Effect::PreventDamage {
-        to: Recipients::Permanents(permanents(creature())),
-        prevention: Prevention::All,
-        from: None,
-        side: PreventSide::By,
-        combat_only: false,
-        then: None,
-    })])
+    .abilities(&[
+        Ability::spell().effect(&Effect::Damage(DamageInstruction::PreventDamage {
+            to: Recipients::Permanents(permanents(creature())),
+            prevention: Prevention::All,
+            from: None,
+            side: PreventSide::By,
+            combat_only: false,
+            then: None,
+        })),
+    ])
     .card();

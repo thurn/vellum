@@ -11,6 +11,7 @@ use crate::effect::{
 use crate::filter::Filter;
 use crate::ids::Zone;
 use crate::trigger::TriggerEvent;
+use vellum_card::TurnEffect;
 
 mod blessed;
 mod dig;
@@ -57,7 +58,7 @@ impl Ctx {
 
     /// An instruction that ends the turn or restarts the game with carried cards in exile.
     pub(super) fn end_or_restart(&mut self, effect: &Effect) -> Vec<String> {
-        let Effect::RestartGame { filter } = *effect else {
+        let Effect::Turn(TurnEffect::RestartGame { filter }) = *effect else {
             return vec!["end the turn".to_owned()];
         };
         let kind = Kind::Card(Some(Zone::Exile));

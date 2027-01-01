@@ -10,7 +10,7 @@ use vellum_card::effect::build::permanents;
 use vellum_card::prelude::{
     DamageMatch, Filter, Governed, Keywords, ManaCost, Recipients, RuleChange, When, card,
 };
-use vellum_card::{Amount, Effect, Replacement, Trigger};
+use vellum_card::{Amount, DamageInstruction, Effect, Replacement, Trigger};
 
 use super::LAND;
 use super::cast::{Game, cast};
@@ -100,13 +100,13 @@ static SWEEP: CardDef = card(
 /// "Each creature deals damage equal to its power to each creature."
 static BRAWL: CardDef = card(
     "Test Brawl",
-    &[free_sorcery(&[Ability::spell().effect(
-        &Effect::DealDamageFrom {
+    &[free_sorcery(&[Ability::spell().effect(&Effect::Damage(
+        DamageInstruction::DealDamageFrom {
             from: permanents(CREATURE),
             to: &Recipients::Permanents(permanents(CREATURE)),
             amount: Amount::Fixed(1),
         },
-    )])],
+    ))])],
 );
 /// "If a source would deal damage to a permanent or player, it deals double that damage instead."
 static FURNACE: CardDef = card(

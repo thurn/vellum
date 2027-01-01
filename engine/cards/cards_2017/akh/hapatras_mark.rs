@@ -21,11 +21,11 @@ pub static CARD: CardDef = Printed::HapatrasMark
                 &[Modification::AddKeywords(Keywords::HEXPROOF)],
                 Duration::EndOfTurn,
             ),
-            Effect::RemoveCounters {
+            Effect::Counters(CounterEffect::RemoveCounters {
                 objects: target(),
                 kind: Some(CounterKind::MinusOne),
                 count: Amount::Counters(target(), CounterKind::MinusOne),
                 up_to: false,
-            },
+            }),
         ]))])
     .card();

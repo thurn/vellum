@@ -8,6 +8,7 @@ use crate::prelude::{
     Ability, Amount, Comparison, Condition, Effect, Objects, Players, Quality, Subtype,
 };
 use crate::render::render_ability;
+use vellum_card::TurnEffect;
 
 const ROOMS: Objects = permanents(Filter::All(&[Filter::Subtype(Subtype::Room), yours()]));
 
@@ -50,7 +51,7 @@ fn different_names_of_rooms_are_among_their_unlocked_doors() {
             Comparison::AtLeast,
             Amount::Fixed(8),
         ),
-        &Effect::WinGame(Players::You),
+        &Effect::Turn(TurnEffect::WinGame(Players::You)),
     );
     let rendered = render_ability(&Ability::spell().effect(&WIN));
     assert!(

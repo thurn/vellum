@@ -33,12 +33,12 @@ pub static CARD: CardDef = Printed::BombSquad
             ),
         ))
         .effect(&sequence(&[
-            Effect::RemoveCounters {
+            Effect::Counters(CounterEffect::RemoveCounters {
                 objects: Objects::TriggeredOn,
                 kind: Some(CounterKind::Fuse),
                 count: Amount::AllCounters(&Objects::TriggeredOn),
                 up_to: false,
-            },
+            }),
             destroy(Objects::TriggeredOn),
             damage_from(
                 Objects::TriggeredOn,

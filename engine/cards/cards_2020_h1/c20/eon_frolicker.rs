@@ -15,7 +15,7 @@ use crate::prelude::*;
 pub static CARD: CardDef = Printed::EonFrolicker
     .keywords(Keywords::FLYING)
     .abilities(&[when_enters(&sequence(&[
-        Effect::ExtraTurn(target_player(), None),
+        Effect::Turn(TurnEffect::ExtraTurn(target_player(), None)),
         change_rule(
             &RuleChange {
                 players: Players::You,

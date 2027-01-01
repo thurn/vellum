@@ -13,7 +13,7 @@ use crate::prelude::*;
 pub static CARD: CardDef = Printed::CrystallineGiant
     .abilities(&[
         Ability::triggered(&Trigger::step(TurnStep::BeginningOfCombat, Players::You)).effect(
-            &Effect::AddRandomMissingCounter {
+            &Effect::Counters(CounterEffect::AddRandomMissingCounter {
                 objects: this(),
                 kinds: &[
                     CounterKind::Flying,
@@ -27,7 +27,7 @@ pub static CARD: CardDef = Printed::CrystallineGiant
                     CounterKind::Vigilance,
                     CounterKind::PlusOne,
                 ],
-            },
+            }),
         ),
     ])
     .card();

@@ -17,7 +17,7 @@ pub static CARD: CardDef = Printed::LiquidFire
         Ability::rule_change(&CHOSEN_NUMBER).on_the_stack(),
         Ability::spell()
             .target(&TargetSpec::creature())
-            .effect(&Effect::DealDamageSplit {
+            .effect(&Effect::Damage(DamageInstruction::DealDamageSplit {
                 from: this(),
                 parts: &[
                     (Recipients::Permanents(target()), Amount::X),
@@ -26,6 +26,6 @@ pub static CARD: CardDef = Printed::LiquidFire
                         Amount::Difference(&Amount::Fixed(5), &Amount::X),
                     ),
                 ],
-            }),
+            })),
     ])
     .card();

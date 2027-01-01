@@ -2,6 +2,7 @@
 //! 2 of that damage" of a stack of alike tokens. Each token is a source of its own, and the ability
 //! of one token has that token alone deal its damage.
 
+use vellum_card::DamageInstruction;
 use vellum_card::effect::build::this;
 use vellum_card::{Amount, Recipients};
 
@@ -17,13 +18,13 @@ macro_rules! pinger_token {
     ($name:expr, $n:expr) => {
         creature_card!(
             $name,
-            &[
-                Ability::triggered(&ARTIFACT_ENTERS).effect(&Effect::DealDamageFrom {
+            &[Ability::triggered(&ARTIFACT_ENTERS).effect(&Effect::Damage(
+                DamageInstruction::DealDamageFrom {
                     from: this(),
                     to: &Recipients::Players(Players::EachOpponent),
                     amount: Amount::Fixed($n),
-                })
-            ],
+                }
+            ))],
         )
     };
 }
@@ -57,11 +58,9 @@ static WATCHER: CardDef = CardDef {
 /// "Whenever an artifact enters, each creature deals damage to itself equal to its power."
 static RECKONING: CardDef = ench_card!(
     "Test Reckoning",
-    &[
-        Ability::triggered(&ARTIFACT_ENTERS).effect(&Effect::DealDamageToThemselves(permanents(
-            Filter::Types(Types::CREATURE)
-        )))
-    ],
+    &[Ability::triggered(&ARTIFACT_ENTERS).effect(&Effect::Damage(
+        DamageInstruction::DealDamageToThemselves(permanents(Filter::Types(Types::CREATURE)))
+    ))],
 );
 
 /// "Whenever a source you control deals damage, if at least one permanent or player was dealt

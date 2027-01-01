@@ -1,7 +1,9 @@
 //! Neighbouring values of instructions that turn a card or permanent to another face.
 
 use vellum_card::OwnRecipient;
-use vellum_card::{DoorChange, Effect, Objects, Recipients, TransformedAttached};
+use vellum_card::{
+    DamageInstruction, DoorChange, Effect, Objects, Recipients, TransformedAttached,
+};
 
 use super::super::super::operands::{
     counters, objects_in, objects_of, recipient_players, recipients, single_in,
@@ -145,7 +147,7 @@ pub(super) fn named(effect: &Effect, add: &mut impl FnMut(Kind, String, Effect))
             );
             objects_of(o, Effect::ReturnFlipped, add);
         }
-        Effect::DealDamageByEach(from, to, amount) => {
+        Effect::Damage(DamageInstruction::DealDamageByEach(from, to, amount)) => {
             let other = match to {
                 OwnRecipient::Controller => OwnRecipient::Host,
                 OwnRecipient::Host => OwnRecipient::Controller,
@@ -153,15 +155,19 @@ pub(super) fn named(effect: &Effect, add: &mut impl FnMut(Kind, String, Effect))
             add(
                 Kind::Keyword,
                 "other recipient".to_owned(),
-                Effect::DealDamageByEach(from, other, amount),
+                Effect::Damage(DamageInstruction::DealDamageByEach(from, other, amount)),
             );
             let more = amount.saturating_add(1);
             add(
                 Kind::Amount,
                 format!("{more} damage"),
-                Effect::DealDamageByEach(from, to, more),
+                Effect::Damage(DamageInstruction::DealDamageByEach(from, to, more)),
             );
-            objects_of(from, |from| Effect::DealDamageByEach(from, to, amount), add);
+            objects_of(
+                from,
+                |from| Effect::Damage(DamageInstruction::DealDamageByEach(from, to, amount)),
+                add,
+            );
         }
         _ => {}
     }

@@ -19,11 +19,11 @@ pub static CARD: CardDef = Printed::BreakingOfTheFellowship
             TargetSpec::creature().controlled_by_target(0),
         ])
         .effect(&sequence(&[
-            Effect::DealDamageFrom {
+            Effect::Damage(DamageInstruction::DealDamageFrom {
                 from: target(),
                 to: &Recipients::Permanents(nth_target(1)),
                 amount: Amount::Power(target()),
-            },
+            }),
             ring_tempts(you()),
         ]))])
     .card()

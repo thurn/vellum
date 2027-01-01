@@ -17,11 +17,11 @@ static ADDED: CardDef = card(
         .types(Types::SORCERY)
         .abilities(&[
             Ability::spell().effect(&sequence(&[
-                Effect::AdditionalPhases {
+                Effect::Turn(TurnEffect::AdditionalPhases {
                     after: TurnPhase::Main,
                     phases: &[TurnPhase::Combat],
                     only: None,
-                },
+                }),
                 delay(1),
             ])),
             Ability::triggered(&Trigger::beginning_of_that_combat()).effect(&gain_life(you(), 1)),

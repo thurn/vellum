@@ -19,14 +19,14 @@ const PING: Ability = Ability::activated(Cost::NONE)
     .effect(&deal_damage_to_any_target(1));
 
 const fn prevent_all_by(whose: Objects) -> Effect {
-    Effect::PreventDamage {
+    Effect::Damage(DamageInstruction::PreventDamage {
         to: Recipients::Permanents(whose),
         prevention: Prevention::All,
         from: None,
         side: PreventSide::By,
         combat_only: false,
         then: None,
-    }
+    })
 }
 
 /// It can prevent the damage of the others, deal damage itself, and prevent the damage of lands and

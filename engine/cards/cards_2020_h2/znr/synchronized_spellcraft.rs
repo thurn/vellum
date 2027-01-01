@@ -14,7 +14,7 @@ pub static CARD: CardDef = Printed::SynchronizedSpellcraft
     .abilities(&[Ability::spell()
         .where_x()
         .target(&TargetSpec::creature())
-        .effect(&Effect::DealDamageSplit {
+        .effect(&Effect::Damage(DamageInstruction::DealDamageSplit {
             from: this(),
             parts: &[
                 (Recipients::Permanents(target()), Amount::Fixed(4)),
@@ -23,5 +23,5 @@ pub static CARD: CardDef = Printed::SynchronizedSpellcraft
                     Amount::Party(Players::You),
                 ),
             ],
-        })])
+        }))])
     .card();

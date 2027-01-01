@@ -16,11 +16,11 @@ pub static CARD: CardDef = Printed::FuryOfTheHorde
             creature(),
             Filter::AttackedThisTurn,
         ]))),
-        Effect::AdditionalPhases {
+        Effect::Turn(TurnEffect::AdditionalPhases {
             after: TurnPhase::Main,
             phases: &[TurnPhase::Combat, TurnPhase::Main],
             only: None,
-        },
+        }),
     ]))])
     .casting(&[CastingOption::Alternative {
         condition: None,

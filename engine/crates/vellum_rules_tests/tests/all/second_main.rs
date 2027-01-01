@@ -20,7 +20,10 @@ static ADDED: CardDef = card(
         .types(Types::INSTANT)
         .abilities(&[
             Ability::spell().effect(&sequence(&[
-                Effect::PhasesAfterSecondMain(&[TurnPhase::Combat, TurnPhase::Main]),
+                Effect::Turn(TurnEffect::PhasesAfterSecondMain(&[
+                    TurnPhase::Combat,
+                    TurnPhase::Main,
+                ])),
                 delay(1),
             ])),
             Ability::triggered(&Trigger::beginning_of_that_combat()).effect(&gain_life(you(), 1)),

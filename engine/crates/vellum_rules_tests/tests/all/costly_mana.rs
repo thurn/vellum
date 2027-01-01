@@ -1,6 +1,7 @@
 //! Mana abilities that do more than add mana, as "{T}: Add {C}{C}. This land deals 2 damage to
 //! you." does: what tapping the source does, and how the mana solver weighs the damage.
 
+use vellum_card::DamageInstruction;
 use vellum_card::effect::build::{add_mana, deal_damage_to, sequence, you};
 
 use super::LAND;
@@ -84,14 +85,16 @@ static SHIELD: CardDef = vellum_card::definition::card(
     "Test Shield",
     &[Face {
         types: Types::INSTANT,
-        abilities: &[Ability::spell().effect(&Effect::PreventDamage {
-            to: Recipients::Players(you()),
-            prevention: Prevention::Next(2),
-            from: None,
-            side: vellum_card::PreventSide::To,
-            combat_only: false,
-            then: None,
-        })],
+        abilities: &[
+            Ability::spell().effect(&Effect::Damage(DamageInstruction::PreventDamage {
+                to: Recipients::Players(you()),
+                prevention: Prevention::Next(2),
+                from: None,
+                side: vellum_card::PreventSide::To,
+                combat_only: false,
+                then: None,
+            })),
+        ],
         has_mana_cost: true,
         ..Face::EMPTY
     }],

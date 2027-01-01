@@ -4,7 +4,9 @@
 //! ([`vellum_card::Rewrite::DealtTo`]).
 
 use vellum_card::effect::build::may_take_damage_to_creatures;
-use vellum_card::{DamageMatch, FaceIx, Objects, Recipients, Replacement, Rewrite};
+use vellum_card::{
+    DamageInstruction, DamageMatch, FaceIx, Objects, Recipients, Replacement, Rewrite,
+};
 use vellum_kernel::state::{Continuous, DamageEffect, Duration, Subject, ZoneKey};
 
 use super::*;
@@ -23,11 +25,11 @@ static BRAWL: CardDef = vellum_card::definition::card(
         .types(Types::ENCHANTMENT)
         .abilities(&[
             Ability::triggered(&Trigger::step(TurnStep::End, Players::You)).effect(
-                &Effect::DealDamageFrom {
+                &Effect::Damage(DamageInstruction::DealDamageFrom {
                     from: EACH_CREATURE,
                     to: &Recipients::Permanents(EACH_CREATURE),
                     amount: Amount::Fixed(1),
-                },
+                }),
             ),
         ])],
 );

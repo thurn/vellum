@@ -2,6 +2,7 @@
 //! deals one amount to all of them.
 
 use super::checked;
+use crate::DamageInstruction;
 use crate::ability::Ability;
 use crate::check::Malformed;
 use crate::effect::build::target_and_their_creatures;
@@ -27,12 +28,13 @@ static DIVIDED: [Ability; 1] = [Ability::spell().target(&ANY).effect(&Effect::De
         total: DividedTotal::Fixed(6),
     },
 })];
-static SPLIT: [Ability; 1] = [Ability::spell()
-    .target(&ANY)
-    .effect(&Effect::DealDamageSplit {
-        from: Objects::This,
-        parts: &[(THEM, Amount::Fixed(6))],
-    })];
+static SPLIT: [Ability; 1] =
+    [Ability::spell()
+        .target(&ANY)
+        .effect(&Effect::Damage(DamageInstruction::DealDamageSplit {
+            from: Objects::This,
+            parts: &[(THEM, Amount::Fixed(6))],
+        }))];
 
 #[test]
 fn only_one_amount_of_damage_goes_to_a_target_and_its_players_creatures() {

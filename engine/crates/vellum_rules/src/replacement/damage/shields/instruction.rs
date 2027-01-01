@@ -4,6 +4,7 @@
 //! Implements: none. The parent module matches shields.
 
 use std::cell::Cell;
+use vellum_card::{CounterEffect, DamageInstruction, TurnEffect};
 
 use crate::card::{Ability, Behavior, Effect};
 
@@ -37,14 +38,14 @@ pub(crate) fn number_of(ability: &'static Ability, made: &Effect) -> u8 {
 /// Whether two prevention instructions are written alike.
 fn same(one: &Effect, other: &Effect) -> bool {
     let fields = |effect: &Effect| {
-        if let Effect::PreventDamage {
+        if let Effect::Damage(DamageInstruction::PreventDamage {
             to,
             prevention,
             from,
             side,
             combat_only,
             then,
-        } = *effect
+        }) = *effect
         {
             Some((to, prevention, from, side, combat_only, then))
         } else {
@@ -75,7 +76,7 @@ fn find_prevention<T>(
 ) -> Option<T> {
     let find = |effect| find_prevention(effect, visit);
     match *effect {
-        Effect::PreventDamage { .. } => visit(effect),
+        Effect::Damage(DamageInstruction::PreventDamage { .. }) => visit(effect),
         Effect::Sequence(effects) | Effect::OneOf(effects) => effects.iter().find_map(find),
         Effect::Throw(throw) => throw.hit.iter().find_map(find),
         Effect::Choice(vellum_card::ChoiceEffect::RollGroup(vellum_card::GroupRoll {
@@ -235,10 +236,19 @@ fn find_prevention<T>(
         | Effect::Subgame
         | Effect::FlipCoin(_)
         | Effect::DealDamage { .. }
-        | Effect::DealDamageToEach { .. }
-        | Effect::DealDamageExcess { .. }
-        | Effect::DealDamageUnpreventable { .. }
-        | Effect::DealDamageUnstoppable { .. }
+        | Effect::Damage(
+            DamageInstruction::DealDamageToEach { .. }
+            | DamageInstruction::DealDamageExcess { .. }
+            | DamageInstruction::DealDamageUnpreventable { .. }
+            | DamageInstruction::DealDamageUnstoppable { .. }
+            | DamageInstruction::DealDamageSplit { .. }
+            | DamageInstruction::DamageTargetAndCreatures { .. }
+            | DamageInstruction::DealDamageToPlayerOrPlaneswalker { .. }
+            | DamageInstruction::DealDamageFromExcess { .. }
+            | DamageInstruction::DealDamageFrom { .. }
+            | DamageInstruction::DealDamageToThemselves(_)
+            | DamageInstruction::DealDamageByEach { .. },
+        )
         | Effect::GainLife { .. }
         | Effect::LoseLife { .. }
         | Effect::LoseLifeUnlessEach { .. }
@@ -254,35 +264,37 @@ fn find_prevention<T>(
         | Effect::BecomeCopy { .. }
         | Effect::Mutate(_)
         | Effect::AddCounters { .. }
-        | Effect::AddCounterOfChoice { .. }
-        | Effect::AddRandomMissingCounter { .. }
+        | Effect::Counters(
+            CounterEffect::AddCounterOfChoice { .. }
+            | CounterEffect::AddRandomMissingCounter { .. }
+            | CounterEffect::DistributeCounters { .. }
+            | CounterEffect::DistributeCountersBy { .. }
+            | CounterEffect::RemoveCounters { .. }
+            | CounterEffect::RemovePlayerCounters { .. }
+            | CounterEffect::RemoveAllCounters(_)
+            | CounterEffect::RemoveAllCountersFrom(_)
+            | CounterEffect::DoubleCounters { .. }
+            | CounterEffect::DoublePlayerCounters { .. }
+            | CounterEffect::MoveCounter { .. }
+            | CounterEffect::MoveOneOfEachMissingCounter { .. }
+            | CounterEffect::MoveSomeCounters { .. }
+            | CounterEffect::PutCountersOf { .. }
+            | CounterEffect::AddCountersToBoth { .. }
+            | CounterEffect::AddCounterKinds { .. }
+            | CounterEffect::PutOneOfEachTriggeredCounterKind(_)
+            | CounterEffect::PutTriggeredCounters(_)
+            | CounterEffect::AddCountersUpTo { .. }
+            | CounterEffect::EntersWithAdditional { .. },
+        )
         | Effect::Earthbend { .. }
         | Effect::Assimilate(_)
         | Effect::AddPlayerCounters { .. }
-        | Effect::DistributeCounters { .. }
-        | Effect::DistributeCountersBy { .. }
         | Effect::MayPayAnyLife { .. }
         | Effect::MayPayUpTo { .. }
         | Effect::MayPayAnyTimes { .. }
         | Effect::MayPayBoundedX { .. }
         | Effect::MayPayAnyCounters { .. }
         | Effect::MayPay { .. }
-        | Effect::RemoveCounters { .. }
-        | Effect::RemovePlayerCounters { .. }
-        | Effect::RemoveAllCounters(_)
-        | Effect::RemoveAllCountersFrom(_)
-        | Effect::DoubleCounters { .. }
-        | Effect::DoublePlayerCounters { .. }
-        | Effect::MoveCounter { .. }
-        | Effect::MoveOneOfEachMissingCounter { .. }
-        | Effect::MoveSomeCounters { .. }
-        | Effect::PutCountersOf { .. }
-        | Effect::AddCountersToBoth { .. }
-        | Effect::AddCounterKinds { .. }
-        | Effect::PutOneOfEachTriggeredCounterKind(_)
-        | Effect::PutTriggeredCounters(_)
-        | Effect::AddCountersUpTo { .. }
-        | Effect::EntersWithAdditional { .. }
         | Effect::Monstrosity(_)
         | Effect::Adapt(_)
         | Effect::MarkAbilityUsed
@@ -306,15 +318,8 @@ fn find_prevention<T>(
         | Effect::ExchangeControl(..)
         | Effect::SacrificeAndReturn { .. }
         | Effect::ExchangeRulesText(..)
-        | Effect::DealDamageSplit { .. }
-        | Effect::DamageTargetAndCreatures { .. }
-        | Effect::DealDamageToPlayerOrPlaneswalker { .. }
-        | Effect::DealDamageFromExcess { .. }
-        | Effect::DealDamageFrom { .. }
         | Effect::Fight(..)
         | Effect::MutualDamage { .. }
-        | Effect::DealDamageToThemselves(_)
-        | Effect::DealDamageByEach { .. }
         | Effect::Attach { .. }
         | Effect::AttachToPlayer { .. }
         | Effect::EquipPlaneswalker(_)
@@ -333,27 +338,29 @@ fn find_prevention<T>(
         | Effect::GrantTrigger { .. }
         | Effect::Reflexive { .. }
         | Effect::GetEmblem { .. }
-        | Effect::WinGame(_)
-        | Effect::DrawGame
+        | Effect::Turn(
+            TurnEffect::WinGame(_)
+            | TurnEffect::DrawGame
+            | TurnEffect::LoseGame(_)
+            | TurnEffect::ControlPlayer(..)
+            | TurnEffect::ControlPlayerBy { .. }
+            | TurnEffect::RestartGame { .. }
+            | TurnEffect::EndTurn
+            | TurnEffect::AdditionalStep(_)
+            | TurnEffect::AdditionalStepPhases(..)
+            | TurnEffect::AdditionalPhases { .. }
+            | TurnEffect::PhasesAfterSecondMain(_)
+            | TurnEffect::ReverseTurnOrder
+            | TurnEffect::ExtraTurn(..),
+        )
         | Effect::TakeDesignation { .. }
         | Effect::VentureIntoUndercity { .. }
         | Effect::Venture { .. }
         | Effect::RingTempts(_)
-        | Effect::LoseGame(_)
         | Effect::FirstWilling(..)
         | Effect::FirstToPay { .. }
-        | Effect::ControlPlayer(..)
-        | Effect::ControlPlayerBy { .. }
-        | Effect::RestartGame { .. }
         | Effect::CumulativeUpkeep
         | Effect::OnStack(_)
-        | Effect::EndTurn
-        | Effect::AdditionalStep(_)
-        | Effect::AdditionalStepPhases(..)
-        | Effect::AdditionalPhases { .. }
-        | Effect::PhasesAfterSecondMain(_)
-        | Effect::RollAgain
-        | Effect::ReverseTurnOrder
-        | Effect::ExtraTurn(..) => None,
+        | Effect::RollAgain => None,
     }
 }

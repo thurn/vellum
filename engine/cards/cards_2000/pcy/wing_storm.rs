@@ -10,9 +10,8 @@
 use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::WingStorm
-    .abilities(&[Ability::spell()
-        .recipient_first()
-        .effect(&Effect::DealDamageSplit {
+    .abilities(&[Ability::spell().recipient_first().effect(&Effect::Damage(
+        DamageInstruction::DealDamageSplit {
             from: this(),
             parts: &[(
                 Recipients::Players(each_player()),
@@ -27,7 +26,8 @@ pub static CARD: CardDef = Printed::WingStorm
                     )),
                 ),
             )],
-        })])
+        },
+    ))])
     .card();
 
 #[cfg(feature = "scenarios")]

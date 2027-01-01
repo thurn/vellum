@@ -18,7 +18,7 @@ use crate::state::ObjectRef;
 /// `Large`.
 const MOST: usize = 8;
 
-/// [`Effect::DealDamageSplit`](vellum_card::Effect::DealDamageSplit): "This deals 5 damage to
+/// [`DamageInstruction::DealDamageSplit`](vellum_card::DamageInstruction::DealDamageSplit): "This deals 5 damage to
 /// target creature and X damage to that creature's controller", "target creature you control
 /// deals X damage to any other target and X damage to itself". Every recipient and amount is
 /// read before any damage is dealt (see [CR 608.2h]): "If an effect requires information from
@@ -41,7 +41,7 @@ pub(crate) fn instruction<L: Layout>(
     each_amount(run, from, amounts, Preventable::Yes)
 }
 
-/// [`Effect::DealDamageToEach`](vellum_card::Effect::DealDamageToEach): "deals 2 damage to each
+/// [`DamageInstruction::DealDamageToEach`](vellum_card::DamageInstruction::DealDamageToEach): "deals 2 damage to each
 /// creature for each Aura attached to that creature". The source is the spell or ability's own.
 /// Every recipient's amount is read before any damage is dealt (see [CR 608.2h]), each with that
 /// permanent as the recipient, and all of it is dealt at one time. A recipient whose amount is 0
@@ -69,7 +69,7 @@ pub(crate) fn to_each<L: Layout>(
     deal(run, source, &hits, Bitboard::EMPTY, Preventable::Yes)
 }
 
-/// [`Effect::DamageTargetAndCreatures`](vellum_card::Effect::DamageTargetAndCreatures): deals
+/// [`DamageInstruction::DamageTargetAndCreatures`](vellum_card::DamageInstruction::DamageTargetAndCreatures): deals
 /// `primary` damage to the targeted player or planeswalker and `others` damage to each creature
 /// that player or that planeswalker's controller controls, all at the same time (see [CR 120.4]:
 /// "Damage is processed in a four-part sequence." applied once for the whole event; see [CR 608.2b]:
@@ -112,7 +112,7 @@ pub(crate) fn target_and_creatures<L: Layout>(
     deal(run, source, &hits, Bitboard::EMPTY, Preventable::Yes)
 }
 
-/// [`Effect::DealDamageUnpreventable`](vellum_card::Effect::DealDamageUnpreventable): "it deals 10
+/// [`DamageInstruction::DealDamageUnpreventable`](vellum_card::DamageInstruction::DealDamageUnpreventable): "it deals 10
 /// damage to that permanent or player and the damage can't be prevented". Only the damage of this
 /// instruction is so (see [CR 615.12]): "Some effects state that damage “can’t be prevented.” If
 /// unpreventable damage would be dealt, any applicable prevention effects are still applied to it.
@@ -134,7 +134,7 @@ pub(crate) fn unpreventable<L: Layout>(
     Ok(dealt)
 }
 
-/// [`Effect::DealDamageUnstoppable`](vellum_card::Effect::DealDamageUnstoppable): "If [this]
+/// [`DamageInstruction::DealDamageUnstoppable`](vellum_card::DamageInstruction::DealDamageUnstoppable): "If [this]
 /// would deal damage to a creature, that damage can't be prevented or dealt instead to another
 /// permanent or player" (see CR 614.9, see CR 615.12).
 #[cold]
@@ -224,7 +224,7 @@ fn deal<L: Layout>(
     })
 }
 
-/// [`Effect::DealDamageExcess`](vellum_card::Effect::DealDamageExcess): "This deals X damage to
+/// [`DamageInstruction::DealDamageExcess`](vellum_card::DamageInstruction::DealDamageExcess): "This deals X damage to
 /// target creature. Excess damage is dealt to that creature's controller instead." What is lethal
 /// is read before any damage is dealt, and the two parts are dealt at the same time (see
 /// [CR 120.4a]): "the damage event is modified accordingly." A permanent with nothing lethal

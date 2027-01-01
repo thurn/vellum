@@ -9,6 +9,7 @@
 //! [CR 702.174a]: https://yawgatog.com/resources/magic-rules/#R702174a
 
 use crate::Behavior;
+use crate::TurnEffect;
 use crate::cost::CastingKind;
 use crate::effect::{Amount, Condition, Effect, Players};
 use crate::trigger::Trigger;
@@ -102,7 +103,7 @@ fn gives_gift(effect: &Effect) -> bool {
         Effect::Draw {
             player: Players::GiftRecipient,
             count: Amount::Fixed(1),
-        } | Effect::ExtraTurn(Players::GiftRecipient, None)
+        } | Effect::Turn(TurnEffect::ExtraTurn(Players::GiftRecipient, None))
             | Effect::CreateTokens {
                 player: Players::GiftRecipient,
                 count: Amount::Fixed(1),

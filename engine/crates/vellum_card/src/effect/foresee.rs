@@ -5,6 +5,7 @@
 #[cfg(doc)]
 use super::Condition;
 use super::{Effect, KeywordEffect, LibraryPosition, Objects, Regeneration};
+use crate::{CounterEffect, DamageInstruction, TurnEffect};
 
 mod nested;
 mod results;
@@ -101,12 +102,11 @@ impl Effect {
             | Effect::DrawUpTo { .. }
             | Effect::UntapUpTo { .. }
             | Effect::ModifyByChoice(_)
-            // Chance decides: a destruction in one of the results is a random one.
             | Effect::ChooseAtRandom(_)
             | Effect::ChooseRandomUpTo { .. }
             | Effect::DiscardAtRandom { .. }
             | Effect::DiscardAnyNumberAtRandom { .. }
-            | Effect::AddRandomMissingCounter { .. }
+            | Effect::Counters(CounterEffect::AddRandomMissingCounter { .. })
             | Effect::FlipCoin(_)
             | Effect::RollDie(_)
             | Effect::RollAgain
@@ -118,7 +118,6 @@ impl Effect {
                 position: LibraryPosition::BottomRandom,
                 ..
             }
-            // They read or show a hidden card.
             | Effect::LookAt { .. }
             | Effect::Reveal(_)
             | Effect::RevealUntil { .. }
@@ -142,11 +141,8 @@ impl Effect {
             | Effect::PutAnyOnBottom { .. }
             | Effect::ExchangeZones(_)
             | Effect::TurnFaceUp(_)
-            // Another game, or the end of this one's instructions.
             | Effect::Subgame
-            | Effect::EndTurn
-            | Effect::RestartGame { .. }
-            // Done only if the player would draw later.
+            | Effect::Turn(TurnEffect::EndTurn | TurnEffect::RestartGame { .. })
             | Effect::ReplaceNextDraw { .. } => Foreseen::Skipped,
             Effect::ChooseFor(_)
             | Effect::Counter(_)
@@ -186,18 +182,20 @@ impl Effect {
             | Effect::Assimilate(_)
             | Effect::Earthbend { .. }
             | Effect::DealDamage { .. }
-            | Effect::DealDamageToEach { .. }
-            | Effect::DealDamageExcess { .. }
-            | Effect::DealDamageUnpreventable { .. }
-            | Effect::DealDamageUnstoppable { .. }
-            | Effect::DealDamageFrom { .. }
-            | Effect::DealDamageToThemselves(_)
-            | Effect::DealDamageByEach(..)
-            | Effect::DealDamageFromExcess { .. }
-            | Effect::DealDamageSplit { .. }
-            | Effect::DealDamageToPlayerOrPlaneswalker { .. }
-            | Effect::DamageTargetAndCreatures { .. }
-            | Effect::PreventDamage { .. }
+            | Effect::Damage(
+                DamageInstruction::DealDamageToEach { .. }
+                | DamageInstruction::DealDamageExcess { .. }
+                | DamageInstruction::DealDamageUnpreventable { .. }
+                | DamageInstruction::DealDamageUnstoppable { .. }
+                | DamageInstruction::DealDamageFrom { .. }
+                | DamageInstruction::DealDamageToThemselves(_)
+                | DamageInstruction::DealDamageByEach(..)
+                | DamageInstruction::DealDamageFromExcess { .. }
+                | DamageInstruction::DealDamageSplit { .. }
+                | DamageInstruction::DealDamageToPlayerOrPlaneswalker { .. }
+                | DamageInstruction::DamageTargetAndCreatures { .. }
+                | DamageInstruction::PreventDamage { .. },
+            )
             | Effect::GainLife { .. }
             | Effect::NoteLifeTotal(_)
             | Effect::LinkPlayer(_)
@@ -216,27 +214,29 @@ impl Effect {
             | Effect::CreateCopies { .. }
             | Effect::BecomeCopy { .. }
             | Effect::Mutate(_)
-            | Effect::AddCounterOfChoice { .. }
+            | Effect::Counters(
+                CounterEffect::AddCounterOfChoice { .. }
+                | CounterEffect::AddCountersToBoth { .. }
+                | CounterEffect::AddCounterKinds { .. }
+                | CounterEffect::AddCountersUpTo { .. }
+                | CounterEffect::EntersWithAdditional { .. }
+                | CounterEffect::DistributeCounters { .. }
+                | CounterEffect::DistributeCountersBy { .. }
+                | CounterEffect::RemoveCounters { .. }
+                | CounterEffect::RemovePlayerCounters { .. }
+                | CounterEffect::RemoveAllCounters(_)
+                | CounterEffect::RemoveAllCountersFrom(_)
+                | CounterEffect::DoubleCounters { .. }
+                | CounterEffect::DoublePlayerCounters { .. }
+                | CounterEffect::MoveCounter { .. }
+                | CounterEffect::PutCountersOf { .. }
+                | CounterEffect::MoveOneOfEachMissingCounter { .. }
+                | CounterEffect::MoveSomeCounters { .. }
+                | CounterEffect::PutOneOfEachTriggeredCounterKind(_)
+                | CounterEffect::PutTriggeredCounters(_),
+            )
             | Effect::AddCounters { .. }
-            | Effect::AddCountersToBoth { .. }
-            | Effect::AddCounterKinds { .. }
-            | Effect::AddCountersUpTo { .. }
-            | Effect::EntersWithAdditional { .. }
-            | Effect::DistributeCounters { .. }
-            | Effect::DistributeCountersBy { .. }
             | Effect::AddPlayerCounters { .. }
-            | Effect::RemoveCounters { .. }
-            | Effect::RemovePlayerCounters { .. }
-            | Effect::RemoveAllCounters(_)
-            | Effect::RemoveAllCountersFrom(_)
-            | Effect::DoubleCounters { .. }
-            | Effect::DoublePlayerCounters { .. }
-            | Effect::MoveCounter { .. }
-            | Effect::PutCountersOf { .. }
-            | Effect::MoveOneOfEachMissingCounter { .. }
-            | Effect::MoveSomeCounters { .. }
-            | Effect::PutOneOfEachTriggeredCounterKind(_)
-            | Effect::PutTriggeredCounters(_)
             | Effect::Monstrosity(_)
             | Effect::Adapt(_)
             | Effect::Proliferate
@@ -264,7 +264,6 @@ impl Effect {
             | Effect::GrantCardAbility(_)
             | Effect::PermitCast { .. }
             | Effect::PermitCastFreeFor { .. }
-            // What a triggered ability does later is no destruction by the spell.
             | Effect::Delay { .. }
             | Effect::GrantTrigger { .. }
             | Effect::Reflexive { .. }
@@ -272,17 +271,19 @@ impl Effect {
             | Effect::TakeDesignation { .. }
             | Effect::VentureIntoUndercity { .. }
             | Effect::Venture { .. }
-            | Effect::WinGame(_)
-            | Effect::LoseGame(_)
-            | Effect::DrawGame
-            | Effect::ControlPlayer(..)
-            | Effect::ControlPlayerBy { .. }
-            | Effect::ExtraTurn(..)
-            | Effect::AdditionalStep(_)
-            | Effect::AdditionalStepPhases(..)
-            | Effect::AdditionalPhases { .. }
-            | Effect::PhasesAfterSecondMain(_)
-            | Effect::ReverseTurnOrder
+            | Effect::Turn(
+                TurnEffect::WinGame(_)
+                | TurnEffect::LoseGame(_)
+                | TurnEffect::DrawGame
+                | TurnEffect::ControlPlayer(..)
+                | TurnEffect::ControlPlayerBy { .. }
+                | TurnEffect::ExtraTurn(..)
+                | TurnEffect::AdditionalStep(_)
+                | TurnEffect::AdditionalStepPhases(..)
+                | TurnEffect::AdditionalPhases { .. }
+                | TurnEffect::PhasesAfterSecondMain(_)
+                | TurnEffect::ReverseTurnOrder,
+            )
             | Effect::SetPrepared { .. }
             | Effect::MarkAbilityUsed
             | Effect::SkipNextUntap(_)

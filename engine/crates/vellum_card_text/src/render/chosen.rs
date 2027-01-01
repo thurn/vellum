@@ -12,6 +12,7 @@ use crate::{
     LibraryPosition, Objects, Players, Regeneration, Replaced, Supertypes, TriggerEvent, Types,
     Zone,
 };
+use vellum_card::TurnEffect;
 
 /// The player a permanent chose as it entered, or a resolution chose
 /// ([`crate::Players::Chosen`]).
@@ -163,16 +164,16 @@ impl Ctx {
     /// targets.
     pub(super) fn each_controls_the_other(&mut self, effects: &[Effect]) -> Option<Vec<String>> {
         let [
-            Effect::ControlPlayerBy {
+            Effect::Turn(TurnEffect::ControlPlayerBy {
                 controller: Players::Target(first),
                 player: Players::Target(second),
                 span: ControlSpan::NextTurn,
-            },
-            Effect::ControlPlayerBy {
+            }),
+            Effect::Turn(TurnEffect::ControlPlayerBy {
                 controller: Players::Target(back),
                 player: Players::Target(forth),
                 span: ControlSpan::NextTurn,
-            },
+            }),
         ] = *effects
         else {
             return None;

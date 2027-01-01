@@ -15,9 +15,9 @@ pub static CARD: CardDef = Printed::BandTogether
             TargetSpec::permanent(creature_you_control()).range(0, 2),
             TargetSpec::permanent(creature()).distinct(),
         ])
-        .effect(&Effect::DealDamageFrom {
+        .effect(&Effect::Damage(DamageInstruction::DealDamageFrom {
             from: target(),
             to: &Recipients::Permanents(nth_target(1)),
             amount: Amount::Power(target()),
-        })])
+        }))])
     .card();

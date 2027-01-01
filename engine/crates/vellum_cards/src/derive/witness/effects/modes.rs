@@ -1,8 +1,8 @@
 //! Plays for modes whose targets or choices need more than the default position.
 
 use vellum_card::{
-    AbilityKind, Amount, CardDef, CounterKind, Effect, FaceIx, Filter, Modal, ModeCount, Objects,
-    TargetKind, Types, Zone,
+    AbilityKind, Amount, CardDef, CounterEffect, CounterKind, Effect, FaceIx, Filter, Modal,
+    ModeCount, Objects, TargetKind, Types, Zone,
 };
 use vellum_engine::DecisionKind;
 use vellum_scenario::{P0, P1, Permanent, Pick};
@@ -46,11 +46,11 @@ pub(super) fn openings(def: &'static CardDef, out: &mut Vec<Opening>) {
                 play.admit(def, names::INDOMITABLE_ANCIENTS);
                 changed = true;
             }
-            Effect::RemoveCounters {
+            Effect::Counters(CounterEffect::RemoveCounters {
                 count: Amount::Fixed(n),
                 kind,
                 ..
-            } => {
+            }) => {
                 // One more than the limit separates removing up to n from up to n + 1.
                 let body = Permanent::new(names::INDOMITABLE_ANCIENTS)
                     .counters(kind.unwrap_or(CounterKind::PlusOne), n.saturating_add(1));

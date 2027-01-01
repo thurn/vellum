@@ -50,11 +50,11 @@ pub static CARD: CardDef = Printed::NajeelaTheBladeBlossom
                     )],
                     Duration::EndOfTurn,
                 ),
-                Effect::AdditionalPhases {
+                Effect::Turn(TurnEffect::AdditionalPhases {
                     after: TurnPhase::Combat,
                     phases: &[TurnPhase::Combat],
                     only: None,
-                },
+                }),
             ])),
     ])
     .card()

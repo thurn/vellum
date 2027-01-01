@@ -53,10 +53,10 @@ pub static CARD: CardDef = card_with_shape(
             .abilities(&[
                 Ability::triggered(&Trigger::ATTACKS)
                     .targeting(&TARGETS)
-                    .effect(&Effect::DealDamageSplit {
+                    .effect(&Effect::Damage(DamageInstruction::DealDamageSplit {
                         from: this(),
                         parts: &ONE_EACH,
-                    }),
+                    })),
                 Ability::daybound(),
             ]),
         Printed::DireStrainAnarchist
@@ -64,10 +64,10 @@ pub static CARD: CardDef = card_with_shape(
             .abilities(&[
                 Ability::triggered(&Trigger::ATTACKS)
                     .targeting(&TARGETS)
-                    .effect(&Effect::DealDamageSplit {
+                    .effect(&Effect::Damage(DamageInstruction::DealDamageSplit {
                         from: this(),
                         parts: &TWO_EACH,
-                    }),
+                    })),
                 Ability::nightbound(),
             ]),
     ],

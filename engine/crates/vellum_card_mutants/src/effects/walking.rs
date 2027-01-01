@@ -4,6 +4,7 @@ use super::{
     ChoiceEffect, CoinFlips, DieResult, Effect, JointChoice, Kind, Rc, Rebuild, accepted, at_node,
     checking, effect_neighbours, leak, leak_slice, local, nested, noted, operands,
 };
+use vellum_card::CounterEffect;
 
 pub(super) fn branches(
     condition: vellum_card::Condition,
@@ -279,15 +280,17 @@ pub(super) fn record(effect: &Effect, neighbours: &[(Kind, String, Effect)]) {
             effect,
             Effect::AddCounters { .. }
                 | Effect::AddPlayerCounters { .. }
-                | Effect::DistributeCounters { .. }
-                | Effect::DistributeCountersBy { .. }
-                | Effect::MoveCounter { .. }
-                | Effect::MoveOneOfEachMissingCounter { .. }
-                | Effect::MoveSomeCounters { .. }
-                | Effect::PutCountersOf { .. }
-                | Effect::AddCountersToBoth { .. }
-                | Effect::AddCountersUpTo { .. }
-                | Effect::EntersWithAdditional { .. }
+                | Effect::Counters(
+                    CounterEffect::DistributeCounters { .. }
+                        | CounterEffect::DistributeCountersBy { .. }
+                        | CounterEffect::MoveCounter { .. }
+                        | CounterEffect::MoveOneOfEachMissingCounter { .. }
+                        | CounterEffect::MoveSomeCounters { .. }
+                        | CounterEffect::PutCountersOf { .. }
+                        | CounterEffect::AddCountersToBoth { .. }
+                        | CounterEffect::AddCountersUpTo { .. }
+                        | CounterEffect::EntersWithAdditional { .. }
+                )
                 | Effect::ReturnTransformed { .. }
         )
     {

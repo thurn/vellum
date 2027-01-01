@@ -18,7 +18,7 @@ pub static CARD: CardDef = Printed::BellowingFiend
         Dealing::Any,
         DealtTo::Permanent(&creature()),
     ))
-    .effect(&Effect::DealDamageSplit {
+    .effect(&Effect::Damage(DamageInstruction::DealDamageSplit {
         from: this(),
         parts: &[
             (
@@ -27,7 +27,7 @@ pub static CARD: CardDef = Printed::BellowingFiend
             ),
             (Recipients::Players(you()), Amount::Fixed(3)),
         ],
-    })])
+    }))])
     .wordings(&[Wording::of(0).refers(&[
         (1, Reference::Name),
         (2, Reference::That(ReferenceNoun::Creature)),

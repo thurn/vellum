@@ -1,4 +1,4 @@
-//! [`OwnRecipient`]: whom each source of an [`crate::Effect::DealDamageByEach`] deals damage.
+//! [`OwnRecipient`]: whom each source of an [`crate::DamageInstruction::DealDamageByEach`] deals damage.
 
 /// The recipient that belongs to each source.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]

@@ -9,9 +9,8 @@
 use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::AcidicSoil
-    .abilities(&[Ability::spell()
-        .recipient_first()
-        .effect(&Effect::DealDamageSplit {
+    .abilities(&[Ability::spell().recipient_first().effect(&Effect::Damage(
+        DamageInstruction::DealDamageSplit {
             from: this(),
             parts: &[(
                 Recipients::Players(each_player()),
@@ -20,6 +19,7 @@ pub static CARD: CardDef = Printed::AcidicSoil
                     Filter::Types(Types::LAND),
                 )),
             )],
-        })])
+        },
+    ))])
     .wordings(&[Wording::of(0).refers(&[(1, Reference::It)])])
     .card();

@@ -3,6 +3,7 @@
 //!
 //! Implements: none. Matches shields under the rules its parent module declares.
 
+use vellum_card::DamageInstruction;
 mod instruction;
 
 use instruction::instruction_at;
@@ -440,12 +441,12 @@ fn filter_at<L: Layout, T>(
     read: FilterOf<T>,
 ) -> Option<T> {
     let ability = ability_of(t, card, at.face, at.ability)?;
-    let Effect::PreventDamage {
+    let Effect::Damage(DamageInstruction::PreventDamage {
         to,
         from,
         prevention,
         ..
-    } = instruction_at(ability, at.instruction)?
+    }) = instruction_at(ability, at.instruction)?
     else {
         return None;
     };

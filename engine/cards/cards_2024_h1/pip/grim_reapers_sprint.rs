@@ -33,11 +33,11 @@ pub static CARD: CardDef = Printed::GrimReapersSprint
                     turn: Some(Players::You),
                     point: TurnPoint::Phase(TurnPhase::Main),
                 },
-                &Effect::AdditionalPhases {
+                &Effect::Turn(TurnEffect::AdditionalPhases {
                     after: TurnPhase::Main,
                     phases: &[TurnPhase::Combat],
                     only: None,
-                },
+                }),
             ),
         ])),
         Ability::static_ability(&LayerSpec {

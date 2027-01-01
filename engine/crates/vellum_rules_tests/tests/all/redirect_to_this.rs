@@ -9,9 +9,9 @@ use vellum_card::effect::build::{
 use vellum_card::phrases::creature_you_control;
 use vellum_card::prelude::card;
 use vellum_card::{
-    Ability, Amount, CardDef, Cost, DamageMatch, Duration, Effect, Face, Filter, Keywords,
-    ManaCost, Modification, ObjectAbility, Objects, Players, Purpose, Recipients, RedirectedAmount,
-    Rewrite, TargetKind, TargetSpec, Types, Zone as CardZone,
+    Ability, Amount, CardDef, Cost, DamageInstruction, DamageMatch, Duration, Effect, Face, Filter,
+    Keywords, ManaCost, Modification, ObjectAbility, Objects, Players, Purpose, Recipients,
+    RedirectedAmount, Rewrite, TargetKind, TargetSpec, Types, Zone as CardZone,
 };
 
 use super::LAND;
@@ -129,22 +129,24 @@ static MOB: CardDef = card(
     "Test Mob",
     &[FREE.types(Types::SORCERY).abilities(&[Ability::spell()
         .target(&TargetSpec::creature())
-        .effect(&Effect::DealDamageFrom {
+        .effect(&Effect::Damage(DamageInstruction::DealDamageFrom {
             from: EACH_CREATURE,
             to: &Recipients::Permanents(target()),
             amount: Amount::Fixed(2),
-        })])],
+        }))])],
 );
 /// "Each creature deals 2 damage to each creature."
 static BRAWL: CardDef = card(
     "Test Brawl",
     &[FREE
         .types(Types::SORCERY)
-        .abilities(&[Ability::spell().effect(&Effect::DealDamageFrom {
-            from: EACH_CREATURE,
-            to: &Recipients::Permanents(EACH_CREATURE),
-            amount: Amount::Fixed(2),
-        })])],
+        .abilities(&[Ability::spell().effect(&Effect::Damage(
+            DamageInstruction::DealDamageFrom {
+                from: EACH_CREATURE,
+                to: &Recipients::Permanents(EACH_CREATURE),
+                amount: Amount::Fixed(2),
+            },
+        ))])],
 );
 
 static CARDS: CardTable = CardTable::new(&[

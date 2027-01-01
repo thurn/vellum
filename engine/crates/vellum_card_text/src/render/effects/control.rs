@@ -9,6 +9,7 @@ use crate::continuous::Modification;
 use crate::effect::{Amount, Condition, Effect, Objects, Players};
 use crate::filter::Filter;
 use crate::{StackEffect, TargetChange};
+use vellum_card::DamageInstruction;
 
 /// How any one spell or ability is targeted, and how a counter of it lists them.
 pub(super) const ANY_ONE: &str = "target spell or ability";
@@ -372,10 +373,10 @@ impl Ctx {
     fn paid_to_prevent_this(&mut self, effects: &[Effect]) -> Option<Vec<String>> {
         let [
             Effect::MayPay { player, cost },
-            prevent @ Effect::PreventDamage {
+            prevent @ Effect::Damage(DamageInstruction::PreventDamage {
                 prevention: crate::Prevention::OfThisDamage(crate::effect::Amount::X),
                 ..
-            },
+            }),
             dealt @ Effect::DealDamage { .. },
         ] = *effects
         else {

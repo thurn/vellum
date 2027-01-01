@@ -35,7 +35,7 @@ pub static CARD: CardDef = Printed::ArchfiendOfTheDross
                     Comparison::Equal,
                     Amount::Fixed(0),
                 ),
-                &Effect::LoseGame(you()),
+                &Effect::Turn(TurnEffect::LoseGame(you())),
             ),
         ])),
         Ability::triggered(&OPPONENTS_CREATURE_DIES)

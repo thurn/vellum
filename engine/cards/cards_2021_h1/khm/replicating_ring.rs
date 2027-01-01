@@ -26,12 +26,12 @@ pub static CARD: CardDef = Printed::ReplicatingRing
             if_then(
                 Condition::Compare(NIGHT_COUNTERS, Comparison::AtLeast, Amount::Fixed(8)),
                 &sequence(&[
-                    Effect::RemoveCounters {
+                    Effect::Counters(CounterEffect::RemoveCounters {
                         objects: this(),
                         kind: Some(CounterKind::Night),
                         count: NIGHT_COUNTERS,
                         up_to: false,
-                    },
+                    }),
                     create_tokens(you(), &REPLICATED_RING, 8),
                 ]),
             ),

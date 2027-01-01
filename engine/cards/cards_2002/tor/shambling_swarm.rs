@@ -14,12 +14,12 @@ use crate::prelude::*;
 const TAKE_THEM_OFF: Ability = Ability::triggered(
     &Trigger::step(TurnStep::End, Players::EachPlayer).next(),
 )
-.effect(&Effect::RemoveCounters {
+.effect(&Effect::Counters(CounterEffect::RemoveCounters {
     objects: carried_object(),
     kind: Some(CounterKind::MinusOne),
     count: Amount::Carried,
     up_to: false,
-});
+}));
 
 pub static CARD: CardDef = Printed::ShamblingSwarm
     .abilities(&[

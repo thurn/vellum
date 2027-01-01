@@ -41,12 +41,12 @@ pub static CARD: CardDef = Printed::QuicksilverFountain
                 Comparison::Equal,
                 Amount::Fixed(0),
             ))
-            .effect(&Effect::RemoveCounters {
+            .effect(&Effect::Counters(CounterEffect::RemoveCounters {
                 objects: LANDS,
                 kind: Some(CounterKind::Flood),
                 count: Amount::AllCounters(&LANDS),
                 up_to: false,
-            }),
+            })),
     ])
     .card();
 

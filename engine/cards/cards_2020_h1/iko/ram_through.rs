@@ -18,11 +18,11 @@ pub static CARD: CardDef = Printed::RamThrough
         ])
         .effect(&Effect::If {
             condition: Condition::Is(target(), Filter::Keywords(Keywords::TRAMPLE)),
-            then: &Effect::DealDamageFromExcess {
+            then: &Effect::Damage(DamageInstruction::DealDamageFromExcess {
                 from: target(),
                 to: &Recipients::Permanents(nth_target(1)),
                 amount: Amount::Power(target()),
-            },
+            }),
             otherwise: Some(&damage_from(
                 target(),
                 &Recipients::Permanents(nth_target(1)),

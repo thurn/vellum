@@ -3,6 +3,7 @@
 
 use super::super::{Checked, Malformed};
 use super::names_only_a_type;
+use crate::DamageInstruction;
 use crate::effect::{Effect, Objects, Players, PreventSide, Prevention, Recipients};
 use crate::ids::Zone;
 use crate::{ChosenKind, Filter};
@@ -12,14 +13,14 @@ use crate::{ChosenKind, Filter};
 pub(super) const fn of_spent_color(ability: &crate::Ability, effect: &Effect) -> Checked {
     if matches!(
         effect,
-        Effect::PreventDamage {
+        Effect::Damage(DamageInstruction::PreventDamage {
             to: Recipients::Players(Players::You),
             prevention: Prevention::All,
             side: PreventSide::To,
             combat_only: false,
             then: None,
             ..
-        }
+        })
     ) && matches!(ability.kind(), crate::AbilityKind::Activated)
     {
         Ok(())
@@ -34,14 +35,14 @@ pub(super) const fn of_spent_color(ability: &crate::Ability, effect: &Effect) ->
 /// permanents of a filter, or everything, with a `from` filter that needs no resolution. The
 /// latter may also shield a target from sources of a color or type, or of the color of your choice.
 pub(super) const fn all_from_sources(effect: &Effect) -> Checked {
-    let Effect::PreventDamage {
+    let Effect::Damage(DamageInstruction::PreventDamage {
         to,
         prevention,
         from,
         side,
         then,
         ..
-    } = effect
+    }) = effect
     else {
         return Ok(());
     };
@@ -52,7 +53,7 @@ pub(super) const fn all_from_sources(effect: &Effect) -> Checked {
     if to_them
         && matches!(
             effect,
-            Effect::PreventDamage {
+            Effect::Damage(DamageInstruction::PreventDamage {
                 to: Recipients::Permanents(Objects::Target(_))
                     | Recipients::Both(Players::Target(_), Objects::Target(_)),
                 prevention: Prevention::AllFromAnySource,
@@ -65,7 +66,7 @@ pub(super) const fn all_from_sources(effect: &Effect) -> Checked {
                         | Filter::Chosen(ChosenKind::Color)
                 ),
                 ..
-            }
+            })
         )
     {
         return Ok(());
@@ -76,12 +77,12 @@ pub(super) const fn all_from_sources(effect: &Effect) -> Checked {
         && to.are_everything()
         && matches!(
             effect,
-            Effect::PreventDamage {
+            Effect::Damage(DamageInstruction::PreventDamage {
                 prevention: Prevention::AllFromAnySource,
                 from: Some(Filter::Chosen(ChosenKind::Color)),
                 combat_only: false,
                 ..
-            }
+            })
         )
     {
         return Ok(());

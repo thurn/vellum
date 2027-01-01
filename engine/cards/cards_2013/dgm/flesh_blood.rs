@@ -26,11 +26,11 @@ const COUNTERS: Effect = Effect::AddCounters {
     count: Amount::Power(target()),
 };
 const fn bites(from: Objects, to: &'static Recipients) -> Effect {
-    Effect::DealDamageFrom {
+    Effect::Damage(DamageInstruction::DealDamageFrom {
         from,
         to,
         amount: Amount::Power(from),
-    }
+    })
 }
 const SECOND: Recipients = Recipients::target(SpecIx::new(1));
 const FOURTH: Recipients = Recipients::target(SpecIx::new(3));

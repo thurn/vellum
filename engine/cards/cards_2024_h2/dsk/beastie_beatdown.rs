@@ -29,11 +29,11 @@ pub static CARD: CardDef = Printed::BeastieBeatdown
         ])
         .effect(&sequence(&[
             if_then(DELIRIUM, &add_counters(target(), CounterKind::PlusOne, 2)),
-            Effect::DealDamageFrom {
+            Effect::Damage(DamageInstruction::DealDamageFrom {
                 from: target(),
                 to: &Recipients::Permanents(nth_target(1)),
                 amount: Amount::Power(target()),
-            },
+            }),
         ]))])
     .card();
 

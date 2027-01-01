@@ -20,11 +20,11 @@ pub static CARD: CardDef = Printed::AnzragTheQuakeMole
     .abilities(&[
         Ability::triggered(&Trigger::BECOMES_BLOCKED).effect(&sequence(&[
             Effect::Untap(permanents(creature_you_control())),
-            Effect::AdditionalPhases {
+            Effect::Turn(TurnEffect::AdditionalPhases {
                 after: TurnPhase::Combat,
                 phases: &[TurnPhase::Combat],
                 only: None,
-            },
+            }),
         ])),
         Ability::activated(Cost::mana(mana("{3}{R}{R}{G}{G}")))
             .effect(&change_rule(&MUST_BE_BLOCKED, Duration::EndOfTurn)),

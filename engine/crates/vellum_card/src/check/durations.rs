@@ -6,6 +6,7 @@
 //! any ([`Duration::WhileAffectedMatches`]). One follows the
 //! ability's own card in exile ([`Duration::UntilThisCardCastFromExile`]).
 
+use crate::DamageInstruction;
 use crate::ability::AbilityKind;
 use crate::continuous::{Duration, Governed, Modification, PlayerRules, When};
 use crate::effect::{Effect, Objects, Players, Recipients};
@@ -115,11 +116,11 @@ impl Scope<'_> {
             // A shield that lasts while the source remains needs a permanent as its source too.
             // Only a shield on a target or on the source itself keeps that duration: one on a
             // player or a group would end with the turn.
-            Effect::PreventDamage {
+            Effect::Damage(DamageInstruction::PreventDamage {
                 to,
                 prevention: crate::effect::Prevention::AllWhileSourceRemains,
                 ..
-            } if matches!(
+            }) if matches!(
                 self.ability.kind(),
                 AbilityKind::Spell | AbilityKind::Static
             ) || !matches!(

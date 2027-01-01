@@ -30,13 +30,13 @@ pub static CARD: CardDef = Printed::ChandraPyromaster
         Ability::activated(Cost::loyalty(1))
             .targeting(TARGETS)
             .effect(&sequence(&[
-                Effect::DealDamageSplit {
+                Effect::Damage(DamageInstruction::DealDamageSplit {
                     from: this(),
                     parts: &[
                         (Recipients::target(SpecIx::new(0)), Amount::Fixed(1)),
                         (Recipients::Permanents(nth_target(1)), Amount::Fixed(1)),
                     ],
-                },
+                }),
                 change_rule(
                     &RuleChange {
                         players: Players::You,

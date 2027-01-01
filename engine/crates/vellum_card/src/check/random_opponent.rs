@@ -3,6 +3,7 @@
 
 use super::Malformed;
 use crate::effect::{Amount, Effect, Recipients};
+use crate::{CounterEffect, DamageInstruction};
 
 /// What the check says of an effect that [`unread`] refuses.
 pub(super) const UNREAD: Malformed =
@@ -11,27 +12,35 @@ pub(super) const UNREAD: Malformed =
 /// Whether `effect` names a [`Recipients::RandomOpponent`] and is no [`Effect::DealDamage`], the
 /// one instruction that reads it.
 pub(super) const fn unread(effect: &Effect) -> bool {
-    if let Effect::DealDamageSplit { parts, .. } = effect {
+    if let Effect::Damage(DamageInstruction::DealDamageSplit { parts, .. }) = effect {
         return in_parts(parts);
     }
-    if let Effect::DealDamageFrom { to, .. } | Effect::DealDamageFromExcess { to, .. } = effect {
+    if let Effect::Damage(
+        DamageInstruction::DealDamageFrom { to, .. }
+        | DamageInstruction::DealDamageFromExcess { to, .. },
+    ) = effect
+    {
         return matches!(to, Recipients::RandomOpponent);
     }
     matches!(
         effect,
-        Effect::DealDamageUnpreventable {
-            to: Recipients::RandomOpponent,
-            ..
-        } | Effect::DealDamageUnstoppable {
-            to: Recipients::RandomOpponent,
-            ..
-        } | Effect::DealDamageExcess {
-            to: Recipients::RandomOpponent,
-            ..
-        } | Effect::PreventDamage {
-            to: Recipients::RandomOpponent,
-            ..
-        } | Effect::RemoveAllCountersFrom(Recipients::RandomOpponent)
+        Effect::Damage(
+            DamageInstruction::DealDamageUnpreventable {
+                to: Recipients::RandomOpponent,
+                ..
+            } | DamageInstruction::DealDamageUnstoppable {
+                to: Recipients::RandomOpponent,
+                ..
+            } | DamageInstruction::DealDamageExcess {
+                to: Recipients::RandomOpponent,
+                ..
+            } | DamageInstruction::PreventDamage {
+                to: Recipients::RandomOpponent,
+                ..
+            }
+        ) | Effect::Counters(CounterEffect::RemoveAllCountersFrom(
+            Recipients::RandomOpponent
+        ))
     )
 }
 

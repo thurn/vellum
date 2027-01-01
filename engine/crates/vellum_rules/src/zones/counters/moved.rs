@@ -37,7 +37,7 @@ fn ends<L: Layout>(
     (source.slot() != onto.slot()).then_some((source, onto))
 }
 
-/// [`Effect::MoveOneOfEachMissingCounter`](vellum_card::Effect::MoveOneOfEachMissingCounter):
+/// [`CounterEffect::MoveOneOfEachMissingCounter`](vellum_card::CounterEffect::MoveOneOfEachMissingCounter):
 /// "Move a counter of each kind not on [to] from [from] onto [to]". The kinds are those that
 /// `from` has and `to` has none of as the instruction is reached. The outcome is the permanent
 /// given the counters, and how many moved.
@@ -70,7 +70,7 @@ pub(crate) enum Least {
     One,
 }
 
-/// [`Effect::MoveSomeCounters`](vellum_card::Effect::MoveSomeCounters): "Move one or more
+/// [`CounterEffect::MoveSomeCounters`](vellum_card::CounterEffect::MoveSomeCounters): "Move one or more
 /// counters from [from] onto [to]". The controller of the spell or ability chooses the counters
 /// as the instruction is reached (see CR 608.2d), one at a time by their kind, and may stop after
 /// the first ([`Prompt::move_counter_kind`]). A first counter that could only be of one kind is

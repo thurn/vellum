@@ -5,10 +5,11 @@
 use super::Malformed;
 use crate::effect::{Amount, Effect, Objects, Recipients};
 use crate::{Ability, Subject};
+use crate::{CounterEffect, DamageInstruction};
 
 /// What [`unread`] refuses.
 const UNREAD: Malformed = Malformed::NotYet(
-    "Recipients::AttackedBy outside Effect::DealDamage or Effect::DealDamageFrom of an ability with no targets that triggers on the attack or block of one creature, Objects::This or Objects::TriggeredOn",
+    "Recipients::AttackedBy outside Effect::DealDamage or DamageInstruction::DealDamageFrom of an ability with no targets that triggers on the attack or block of one creature, Objects::This or Objects::TriggeredOn",
 );
 
 /// Why the check refuses the recipients `effect` names, if nothing reads them there: a
@@ -38,11 +39,11 @@ const fn unread(effect: &Effect, ability: &Ability) -> bool {
     } = effect
     {
         Some((attacker, amount))
-    } else if let Effect::DealDamageFrom {
+    } else if let Effect::Damage(DamageInstruction::DealDamageFrom {
         to: Recipients::AttackedBy(attacker),
         amount,
         ..
-    } = effect
+    }) = effect
     {
         Some((attacker, amount))
     } else {
@@ -62,15 +63,17 @@ const fn unread(effect: &Effect, ability: &Ability) -> bool {
                 None => true,
             };
     }
-    if let Effect::DealDamageSplit { parts, .. } = effect {
+    if let Effect::Damage(DamageInstruction::DealDamageSplit { parts, .. }) = effect {
         return in_parts(parts);
     }
     matches!(
         effect,
-        Effect::PreventDamage {
+        Effect::Damage(DamageInstruction::PreventDamage {
             to: Recipients::AttackedBy(_),
             ..
-        } | Effect::RemoveAllCountersFrom(Recipients::AttackedBy(_))
+        }) | Effect::Counters(CounterEffect::RemoveAllCountersFrom(
+            Recipients::AttackedBy(_)
+        ))
     )
 }
 

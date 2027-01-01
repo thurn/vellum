@@ -5,6 +5,7 @@ use super::{
     Branches, CastFace, CastTerms, ChoiceEffect, Condition, Effect, KeywordEffect, Objects,
     PickLimit,
 };
+use crate::CounterEffect;
 use crate::ability::{Ability, Behavior};
 use crate::continuous::{Duration, Modification};
 use crate::filter::Filter;
@@ -341,9 +342,14 @@ impl Ability {
     }
 
     /// Whether its effect puts counters of the kinds that made it trigger
-    /// ([`Effect::PutOneOfEachTriggeredCounterKind`]), so that it carries them.
+    /// ([`CounterEffect::PutOneOfEachTriggeredCounterKind`]), so that it carries them.
     pub fn puts_triggered_counter_kinds(&self) -> bool {
-        self.runs_effect(&|effect| matches!(effect, Effect::PutOneOfEachTriggeredCounterKind(_)))
+        self.runs_effect(&|effect| {
+            matches!(
+                effect,
+                Effect::Counters(CounterEffect::PutOneOfEachTriggeredCounterKind(_))
+            )
+        })
     }
 
     /// Whether the ability names the players damaged in the event that made it trigger
@@ -357,13 +363,13 @@ impl Ability {
     }
 
     /// Whether the ability's effect puts the same number and kind of counters its event put
-    /// ([`Effect::PutTriggeredCounters`], [`super::CounterChoice::RepeatPlacedCounters`]), so that
+    /// ([`CounterEffect::PutTriggeredCounters`], [`super::CounterChoice::RepeatPlacedCounters`]), so that
     /// it carries each kind and its count.
     pub fn puts_triggered_counters(&self) -> bool {
         self.runs_effect(&|effect| {
             matches!(
                 effect,
-                Effect::PutTriggeredCounters(_)
+                Effect::Counters(CounterEffect::PutTriggeredCounters(_))
                     | Effect::Choice(super::ChoiceEffect::Counters(
                         super::CounterChoice::RepeatPlacedCounters(_)
                     ))

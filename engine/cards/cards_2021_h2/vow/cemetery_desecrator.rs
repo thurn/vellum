@@ -42,12 +42,12 @@ pub static CARD: CardDef = Printed::CemeteryDesecrator
             .where_x()
             .choosing(&Modal::choose_one(&[
                 Mode::new(
-                    &Effect::RemoveCounters {
+                    &Effect::Counters(CounterEffect::RemoveCounters {
                         objects: target(),
                         kind: None,
                         count: Amount::ManaValue(carried_object()),
                         up_to: false,
-                    },
+                    }),
                     &[TargetSpec::permanent(Filter::Any)],
                 ),
                 Mode::new(

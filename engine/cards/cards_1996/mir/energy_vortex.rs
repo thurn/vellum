@@ -16,12 +16,12 @@ pub static CARD: CardDef = Printed::EnergyVortex
     .abilities(&[
         Ability::replacing(&Replacement::choose_as_enters(ChosenKind::Opponent)),
         Ability::triggered(&Trigger::step(TurnStep::Upkeep, Players::You)).effect(
-            &Effect::RemoveCounters {
+            &Effect::Counters(CounterEffect::RemoveCounters {
                 objects: this(),
                 kind: Some(CounterKind::Vortex),
                 count: Amount::Counters(this(), CounterKind::Vortex),
                 up_to: false,
-            },
+            }),
         ),
         Ability::triggered(&Trigger::step(TurnStep::Upkeep, Players::Chosen)).effect(&unless(
             &deal_damage_to(Players::Chosen, 3),

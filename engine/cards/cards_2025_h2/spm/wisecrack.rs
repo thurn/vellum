@@ -13,11 +13,11 @@ pub static CARD: CardDef = Printed::Wisecrack
     .abilities(&[Ability::spell()
         .target(&TargetSpec::creature())
         .effect(&sequence(&[
-            Effect::DealDamageFrom {
+            Effect::Damage(DamageInstruction::DealDamageFrom {
                 from: target(),
                 to: &Recipients::Permanents(target()),
                 amount: Amount::Power(target()),
-            },
+            }),
             if_then(
                 Condition::Is(target(), Filter::Attacking),
                 &deal_damage_to(controller_of(target()), 2),

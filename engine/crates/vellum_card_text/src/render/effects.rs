@@ -9,6 +9,7 @@
 use super::words::duration_suffix;
 use super::{Ctx, conditions::time_of_day};
 use crate::effect::{Amount, Effect, Objects, Players};
+use vellum_card::{CounterEffect, DamageInstruction, TurnEffect};
 
 mod casting;
 mod changed;
@@ -230,19 +231,29 @@ impl Ctx {
                 vec![self.life_and_stat_exchange(player, object, "toughness")]
             }
             Effect::ExchangeLifeBetween(players) => vec![self.life_exchange_between(players)],
-            Effect::DealDamageSplit { .. } | Effect::DamageTargetAndCreatures { .. } => {
-                self.any_split(effect)
-            }
-            Effect::DealDamageFromExcess { from, to, amount } => {
-                let mut clauses = self.effect_clauses(&Effect::DealDamageFrom { from, to, amount });
+            Effect::Damage(
+                DamageInstruction::DealDamageSplit { .. }
+                | DamageInstruction::DamageTargetAndCreatures { .. },
+            ) => self.any_split(effect),
+            Effect::Damage(DamageInstruction::DealDamageFromExcess { from, to, amount }) => {
+                let mut clauses =
+                    self.effect_clauses(&Effect::Damage(DamageInstruction::DealDamageFrom {
+                        from,
+                        to,
+                        amount,
+                    }));
                 clauses.push(
                     "excess damage is dealt to that creature's controller instead".to_owned(),
                 );
                 clauses
             }
-            Effect::DealDamageFrom { from, to, amount } => self.damage_from(from, to, amount),
-            Effect::DealDamageToThemselves(objects) => vec![self.damage_to_themselves(objects)],
-            Effect::DealDamageByEach(sources, to, amount) => {
+            Effect::Damage(DamageInstruction::DealDamageFrom { from, to, amount }) => {
+                self.damage_from(from, to, amount)
+            }
+            Effect::Damage(DamageInstruction::DealDamageToThemselves(objects)) => {
+                vec![self.damage_to_themselves(objects)]
+            }
+            Effect::Damage(DamageInstruction::DealDamageByEach(sources, to, amount)) => {
                 vec![self.damage_by_each(sources, to, amount)]
             }
             Effect::Fight(..) | Effect::MutualDamage { .. } => self.fights(effect),
@@ -473,26 +484,28 @@ impl Ctx {
                 let player = self.player(attached_to);
                 vec![format!("{create} attached to {player}")]
             }
-            Effect::AddRandomMissingCounter { .. }
-            | Effect::AddCounterOfChoice { .. }
+            Effect::Counters(
+                CounterEffect::AddRandomMissingCounter { .. }
+                | CounterEffect::AddCounterOfChoice { .. }
+                | CounterEffect::DistributeCounters { .. }
+                | CounterEffect::DistributeCountersBy { .. }
+                | CounterEffect::RemoveAllCounters(..)
+                | CounterEffect::RemoveAllCountersFrom(..)
+                | CounterEffect::DoubleCounters { .. }
+                | CounterEffect::DoublePlayerCounters { .. }
+                | CounterEffect::MoveCounter { .. }
+                | CounterEffect::MoveOneOfEachMissingCounter { .. }
+                | CounterEffect::MoveSomeCounters { .. }
+                | CounterEffect::AddCountersToBoth { .. }
+                | CounterEffect::AddCounterKinds { .. }
+                | CounterEffect::PutCountersOf { .. }
+                | CounterEffect::PutOneOfEachTriggeredCounterKind(..)
+                | CounterEffect::PutTriggeredCounters(..)
+                | CounterEffect::AddCountersUpTo { .. }
+                | CounterEffect::EntersWithAdditional { .. },
+            )
             | Effect::AddCounters { .. }
-            | Effect::DistributeCounters { .. }
-            | Effect::DistributeCountersBy { .. }
             | Effect::AddPlayerCounters { .. }
-            | Effect::RemoveAllCounters(..)
-            | Effect::RemoveAllCountersFrom(..)
-            | Effect::DoubleCounters { .. }
-            | Effect::DoublePlayerCounters { .. }
-            | Effect::MoveCounter { .. }
-            | Effect::MoveOneOfEachMissingCounter { .. }
-            | Effect::MoveSomeCounters { .. }
-            | Effect::AddCountersToBoth { .. }
-            | Effect::AddCounterKinds { .. }
-            | Effect::PutCountersOf { .. }
-            | Effect::PutOneOfEachTriggeredCounterKind(..)
-            | Effect::PutTriggeredCounters(..)
-            | Effect::AddCountersUpTo { .. }
-            | Effect::EntersWithAdditional { .. }
             | Effect::Monstrosity(..)
             | Effect::Adapt(..) => self.counter_clauses(effect),
             Effect::PermitCast { .. }
@@ -508,9 +521,9 @@ impl Ctx {
             Effect::MayPayBoundedX { player, cost, .. } => {
                 self.offered_payment(player, crate::Cost::mana(cost))
             }
-            Effect::RemoveCounters { .. } | Effect::RemovePlayerCounters { .. } => {
-                self.remove_counters(effect)
-            }
+            Effect::Counters(
+                CounterEffect::RemoveCounters { .. } | CounterEffect::RemovePlayerCounters { .. },
+            ) => self.remove_counters(effect),
             Effect::Mana(gain) => self.mana_clauses(gain),
             Effect::UntapUpTo {
                 player,
@@ -518,9 +531,16 @@ impl Ctx {
                 permanents,
             } => self.untap_up_to(player, count, permanents),
             Effect::DealDamage { to, amount } => self.damage_this_way(to, amount),
-            Effect::DealDamageToEach { to, amount } => vec![self.damage_to_each(to, amount)],
-            Effect::DealDamageExcess { to, amount } => self.deal_excess_damage(to, amount),
-            Effect::DealDamageToPlayerOrPlaneswalker { player, amount } => {
+            Effect::Damage(DamageInstruction::DealDamageToEach { to, amount }) => {
+                vec![self.damage_to_each(to, amount)]
+            }
+            Effect::Damage(DamageInstruction::DealDamageExcess { to, amount }) => {
+                self.deal_excess_damage(to, amount)
+            }
+            Effect::Damage(DamageInstruction::DealDamageToPlayerOrPlaneswalker {
+                player,
+                amount,
+            }) => {
                 let mut clauses =
                     self.deal_damage(crate::effect::Recipients::Players(player), amount);
                 if let Some(last) = clauses.last_mut() {
@@ -528,20 +548,20 @@ impl Ctx {
                 }
                 clauses
             }
-            Effect::DealDamageUnpreventable { to, amount } => {
+            Effect::Damage(DamageInstruction::DealDamageUnpreventable { to, amount }) => {
                 self.deal_unpreventable_damage(to, amount)
             }
-            Effect::DealDamageUnstoppable { to, amount } => {
+            Effect::Damage(DamageInstruction::DealDamageUnstoppable { to, amount }) => {
                 self.deal_unstoppable_damage(to, amount)
             }
-            Effect::PreventDamage {
+            Effect::Damage(DamageInstruction::PreventDamage {
                 to,
                 prevention,
                 from,
                 side,
                 combat_only,
                 then,
-            } => {
+            }) => {
                 let prevented = self.prevented_before(to, prevention, from, side, combat_only);
                 let mut clauses = vec![prevented];
                 clauses.extend(self.after_preventing(prevention, then));
@@ -619,11 +639,11 @@ impl Ctx {
                 object,
             } => self.reflexive_with(condition, ability, carrying, object),
             Effect::GetEmblem { player, emblem } => self.get_emblem(player, emblem),
-            Effect::DrawGame => vec!["the game is a draw".to_owned()],
-            Effect::WinGame(player) => {
+            Effect::Turn(TurnEffect::DrawGame) => vec!["the game is a draw".to_owned()],
+            Effect::Turn(TurnEffect::WinGame(player)) => {
                 vec![self.stated(player, ("win", "wins"), |_| "the game".to_owned())]
             }
-            Effect::LoseGame(player) => {
+            Effect::Turn(TurnEffect::LoseGame(player)) => {
                 vec![self.stated(player, ("lose", "loses"), |_| "the game".to_owned())]
             }
             Effect::FirstWilling(who, yes, no) => self.first_willing(who, yes, no),
@@ -645,23 +665,35 @@ impl Ctx {
             }
             Effect::Venture { player } => self.ventures(player, false),
             Effect::VentureIntoUndercity { player } => self.ventures(player, true),
-            Effect::AdditionalStep(step) => self.additional_step(step),
-            Effect::AdditionalStepPhases(step, n) => self.additional_step_phases(step, *n),
-            Effect::AdditionalPhases { .. } => self.added_phases(effect),
-            Effect::PhasesAfterSecondMain(added) => super::phases::after_second_main(added),
-            Effect::EndTurn | Effect::RestartGame { .. } => self.end_or_restart(effect),
-            Effect::ReverseTurnOrder => vec!["reverse the game's turn order".to_owned()],
+            Effect::Turn(TurnEffect::AdditionalStep(step)) => self.additional_step(step),
+            Effect::Turn(TurnEffect::AdditionalStepPhases(step, n)) => {
+                self.additional_step_phases(step, *n)
+            }
+            Effect::Turn(TurnEffect::AdditionalPhases { .. }) => self.added_phases(effect),
+            Effect::Turn(TurnEffect::PhasesAfterSecondMain(added)) => {
+                super::phases::after_second_main(added)
+            }
+            Effect::Turn(TurnEffect::EndTurn | TurnEffect::RestartGame { .. }) => {
+                self.end_or_restart(effect)
+            }
+            Effect::Turn(TurnEffect::ReverseTurnOrder) => {
+                vec!["reverse the game's turn order".to_owned()]
+            }
             // The keyword line says the whole ability; this is its reminder's effect.
             Effect::CumulativeUpkeep => vec![
                 format!("put an age counter on {}", self.this),
                 "then sacrifice it unless you pay its upkeep cost for each age counter on it"
                     .to_owned(),
             ],
-            Effect::ExtraTurn(player, ability) => self.extra_turn(player, ability),
-            Effect::ControlPlayer(player, span) => self.control_player(player, span),
-            Effect::ControlPlayerBy {
+            Effect::Turn(TurnEffect::ExtraTurn(player, ability)) => {
+                self.extra_turn(player, ability)
+            }
+            Effect::Turn(TurnEffect::ControlPlayer(player, span)) => {
+                self.control_player(player, span)
+            }
+            Effect::Turn(TurnEffect::ControlPlayerBy {
                 controller, player, ..
-            } => {
+            }) => {
                 let controller = self.player(controller);
                 let player = self.player(player);
                 vec![format!(

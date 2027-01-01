@@ -26,12 +26,14 @@ pub static CARD: CardDef = Printed::MineLayer
             ))
             .effect(&add_counters(target(), CounterKind::Mine, 1)),
         Ability::triggered(&TRIGGER_0).effect(&destroy(that_card())),
-        Ability::triggered(&Trigger::LEAVES).effect(&Effect::RemoveCounters {
-            objects: LANDS,
-            kind: Some(CounterKind::Mine),
-            count: Amount::AllCounters(&LANDS),
-            up_to: false,
-        }),
+        Ability::triggered(&Trigger::LEAVES).effect(&Effect::Counters(
+            CounterEffect::RemoveCounters {
+                objects: LANDS,
+                kind: Some(CounterKind::Mine),
+                count: Amount::AllCounters(&LANDS),
+                up_to: false,
+            },
+        )),
     ])
     .wordings(&[Wording::of(1).refers(&[(0, Reference::It)])])
     .card();

@@ -34,12 +34,14 @@ pub static CARD: CardDef = Printed::Sporogenesis
             Amount::Counters(Objects::TriggeredOn, CounterKind::Fungus),
             Arrival::NONE,
         )),
-        Ability::triggered(&Trigger::LEAVES).effect(&Effect::RemoveCounters {
-            objects: permanents(Filter::Types(Types::CREATURE)),
-            kind: Some(CounterKind::Fungus),
-            count: Amount::AllCounters(&permanents(Filter::Types(Types::CREATURE))),
-            up_to: false,
-        }),
+        Ability::triggered(&Trigger::LEAVES).effect(&Effect::Counters(
+            CounterEffect::RemoveCounters {
+                objects: permanents(Filter::Types(Types::CREATURE)),
+                kind: Some(CounterKind::Fungus),
+                count: Amount::AllCounters(&permanents(Filter::Types(Types::CREATURE))),
+                up_to: false,
+            },
+        )),
     ])
     .wordings(&[Wording::of(1).refers(&[
         (0, Reference::It),

@@ -2,6 +2,7 @@
 //! ([`Trigger::deals_damage_to`] with `batched`): once for each player dealt damage in one event,
 //! combat damage or not, however many creatures deal it (see CR 603.2c).
 
+use vellum_card::DamageInstruction;
 use vellum_card::effect::build::{creature, gain_life, permanents, you, yours};
 
 use super::LAND;
@@ -54,11 +55,11 @@ static KNIGHT: CardDef = a_creature(
 
 /// "Each creature you control deals 1 damage to each [player]."
 const fn volley(players: &'static Recipients) -> Effect {
-    Effect::DealDamageFrom {
+    Effect::Damage(DamageInstruction::DealDamageFrom {
         from: permanents(YOUR_CREATURES),
         to: players,
         amount: Amount::Fixed(1),
-    }
+    })
 }
 
 const SORCERY: Face = Face {

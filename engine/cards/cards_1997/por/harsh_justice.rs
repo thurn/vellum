@@ -33,11 +33,11 @@ pub static CARD: CardDef = Printed::HarshJustice
                 .until(Duration::EndOfTurn)
             },
         )
-        .effect(&Effect::DealDamageFrom {
+        .effect(&Effect::Damage(DamageInstruction::DealDamageFrom {
             from: Objects::TriggeredOn,
             to: &Recipients::Players(controller_of(Objects::TriggeredOn)),
             amount: Amount::Carried,
-        }),
+        })),
     ])
     .card();
 

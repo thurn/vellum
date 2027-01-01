@@ -15,13 +15,13 @@ const YOUR_LANDS: Amount = Amount::Count(&permanents(Filter::All(&[land(), yours
 
 pub static CARD: CardDef = Printed::SpitefulRepossession
     .abilities(&[Ability::spell().recipient_first().effect(&sequence(&[
-        Effect::DealDamageSplit {
+        Effect::Damage(DamageInstruction::DealDamageSplit {
             from: this(),
             parts: &[(
                 Recipients::Players(each_opponent()),
                 Amount::Difference(&THEIR_LANDS, &YOUR_LANDS),
             )],
-        },
+        }),
         create_tokens_arriving(you(), &TREASURE, Amount::ThatMany, Arrival::NONE),
     ]))])
     .card()

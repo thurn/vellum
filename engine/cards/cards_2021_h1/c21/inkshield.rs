@@ -13,14 +13,14 @@ static INKLING: CardDef = Token::InklingToken.keywords(Keywords::FLYING).card();
 
 pub static CARD: CardDef = Printed::Inkshield
     .abilities(&[
-        Ability::spell().effect(&Effect::PreventDamage {
+        Ability::spell().effect(&Effect::Damage(DamageInstruction::PreventDamage {
             to: Recipients::Players(Players::You),
             prevention: Prevention::All,
             from: None,
             side: PreventSide::To,
             combat_only: true,
             then: Some(AbilityIx::new(1)),
-        }),
+        })),
         Ability::replacing(&Replacement::IF_PREVENTED).effect(&create_tokens_arriving(
             you(),
             &INKLING,

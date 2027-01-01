@@ -204,10 +204,10 @@ impl<L: Layout> Run<'_, '_, L> {
     }
 }
 
-/// Whether `ability` has a target deal damage ([`vellum_card::Effect::DealDamageFrom`]), which it may do after
+/// Whether `ability` has a target deal damage ([`vellum_card::DamageInstruction::DealDamageFrom`]), which it may do after
 /// destroying it.
 pub(super) fn deals_from_a_target(ability: &vellum_card::Ability) -> bool {
     matches!(ability.body(), vellum_card::Behavior::Data(effect) if effect.any(&|instruction| {
-        matches!(instruction, vellum_card::Effect::DealDamageFrom { from: vellum_card::Objects::Target(_), .. })
+        matches!(instruction, vellum_card::Effect::Damage(vellum_card::DamageInstruction::DealDamageFrom { from: vellum_card::Objects::Target(_), .. }))
     }))
 }

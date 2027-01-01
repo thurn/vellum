@@ -11,12 +11,12 @@
 use crate::prelude::*;
 
 static ADD: Effect = add_counters(this(), CounterKind::PlusOne, 1);
-static REMOVE: Effect = Effect::RemoveCounters {
+static REMOVE: Effect = Effect::Counters(CounterEffect::RemoveCounters {
     objects: this(),
     kind: Some(CounterKind::PlusOne),
     count: Amount::Fixed(1),
     up_to: false,
-};
+});
 
 pub static CARD: CardDef = Printed::Wiitigo
     .abilities(&[

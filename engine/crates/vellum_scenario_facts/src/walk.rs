@@ -4,7 +4,7 @@ use crate::Instruction;
 use crate::costs::cost_facts;
 use crate::leaf::leaf;
 use crate::names::{objects_name, players_name};
-use vellum_card::{ChoiceEffect, Effect};
+use vellum_card::{ChoiceEffect, Effect, TurnEffect};
 
 /// What the instructions around one say of it.
 #[derive(Clone, Default)]
@@ -146,7 +146,9 @@ pub(crate) fn walk(effect: &Effect, shape: &Shape, out: &mut Vec<Instruction>) {
             vellum_card::PlayersEffect::PayManaInTurns(_),
         )) => out.push(instruction("JoinMana", shape)),
         Effect::RollAgain => out.push(instruction("RollAgain", shape)),
-        Effect::ReverseTurnOrder => out.push(instruction("ReverseTurnOrder", shape)),
+        Effect::Turn(TurnEffect::ReverseTurnOrder) => {
+            out.push(instruction("ReverseTurnOrder", shape));
+        }
         Effect::Repeat {
             body,
             stop: vellum_card::Stop::UnlessThen { then, .. },

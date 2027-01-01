@@ -21,11 +21,13 @@ pub static CARD: CardDef = Printed::SaskiaTheUnyielding
     .keywords(Keywords::HASTE.union(Keywords::VIGILANCE))
     .abilities(&[
         Ability::replacing(&Replacement::choose_as_enters(ChosenKind::Player)),
-        Ability::triggered(&YOUR_CREATURE_HITS_A_PLAYER).effect(&Effect::DealDamageFrom {
-            from: Objects::TriggeredOn,
-            to: &Recipients::Players(Players::Chosen),
-            amount: Amount::Carried,
-        }),
+        Ability::triggered(&YOUR_CREATURE_HITS_A_PLAYER).effect(&Effect::Damage(
+            DamageInstruction::DealDamageFrom {
+                from: Objects::TriggeredOn,
+                to: &Recipients::Players(Players::Chosen),
+                amount: Amount::Carried,
+            },
+        )),
     ])
     .card();
 

@@ -6,6 +6,7 @@
 //!
 //! [CR 205.3j]: https://yawgatog.com/resources/magic-rules/#R2053j
 
+use vellum_card::DamageInstruction;
 use vellum_card::phrases::creature_you_control;
 use vellum_card::prelude::{
     Ability, Amount, CardDef, Cost, Effect, Face, Filter, Keywords, LayerSpec, Modification,
@@ -102,11 +103,13 @@ static VOLLEY: CardDef = card(
     "Test Volley",
     &[enchantment(&[Ability::activated(Cost::NONE)
         .target(&TargetSpec::permanent(Filter::Types(Types::PLANESWALKER)))
-        .effect(&Effect::DealDamageFrom {
-            from: YOUR_CREATURES,
-            to: &Recipients::Permanents(target()),
-            amount: Amount::Power(YOUR_CREATURES),
-        })])],
+        .effect(&Effect::Damage(
+            DamageInstruction::DealDamageFrom {
+                from: YOUR_CREATURES,
+                to: &Recipients::Permanents(target()),
+                amount: Amount::Power(YOUR_CREATURES),
+            },
+        ))])],
 );
 /// "Whenever a creature is dealt excess noncombat damage, you gain that much life."
 static TALLY: CardDef = card(

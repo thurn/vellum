@@ -126,10 +126,10 @@ fn damage_a_rider_makes_unpreventable_is_said_once() {
                     .effect(&sequence(&[
                         if_else(
                             NO_CARDS,
-                            &Effect::DealDamageUnpreventable {
+                            &Effect::Damage(DamageInstruction::DealDamageUnpreventable {
                                 to: Recipients::target(SpecIx::new(0)),
                                 amount: Amount::X,
-                            },
+                            }),
                             &Effect::DealDamage {
                                 to: Recipients::target(SpecIx::new(0)),
                                 amount: Amount::X,

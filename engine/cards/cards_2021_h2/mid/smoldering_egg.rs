@@ -37,12 +37,12 @@ pub static CARD: CardDef = card_with_shape(
                         if_then(
                             Condition::Compare(EMBERS, Comparison::AtLeast, Amount::Fixed(7)),
                             &sequence(&[
-                                Effect::RemoveCounters {
+                                Effect::Counters(CounterEffect::RemoveCounters {
                                     objects: this(),
                                     kind: Some(CounterKind::Ember),
                                     count: EMBERS,
                                     up_to: false,
-                                },
+                                }),
                                 transform(this()),
                             ]),
                         ),

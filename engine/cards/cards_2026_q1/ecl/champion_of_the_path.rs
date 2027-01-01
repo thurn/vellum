@@ -25,11 +25,11 @@ pub static CARD: CardDef = Printed::ChampionOfThePath
                 Filter::Whose(&Players::You),
             ])),
         ))
-        .effect(&Effect::DealDamageFrom {
+        .effect(&Effect::Damage(DamageInstruction::DealDamageFrom {
             from: Objects::TriggeredOn,
             to: &Recipients::Players(Players::EachOpponent),
             amount: Amount::Power(Objects::TriggeredOn),
-        }),
+        })),
         when_leaves(&return_to_hand(exiled_with_this())),
     ])
     .card();

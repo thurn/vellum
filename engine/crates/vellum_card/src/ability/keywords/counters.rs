@@ -7,6 +7,7 @@
 //! static table, because a `const fn` cannot make a static from its argument; the renderer
 //! recognizes a keyword by the address of its table entry.
 
+use crate::CounterEffect;
 use crate::continuous::{Replacement, Rewrite};
 use crate::counter::CounterKind;
 use crate::effect::{Amount, Comparison, Condition, Effect, Objects, Players, Span, Tally};
@@ -94,12 +95,12 @@ const fn has_counter(kind: CounterKind) -> Condition {
     )
 }
 
-const REMOVE_FADE: Effect = Effect::RemoveCounters {
+const REMOVE_FADE: Effect = Effect::Counters(CounterEffect::RemoveCounters {
     objects: Objects::This,
     kind: Some(CounterKind::Fade),
     count: Amount::Fixed(1),
     up_to: false,
-};
+});
 
 /// Fading's upkeep effect (CR 702.32a): "remove a fade counter from this permanent. If you
 /// can't, sacrifice the permanent."
@@ -110,12 +111,12 @@ pub static FADING_UPKEEP: Effect = Effect::If {
 };
 
 /// Vanishing's upkeep effect (CR 702.63a): "remove a time counter from it".
-pub static VANISHING_UPKEEP: Effect = Effect::RemoveCounters {
+pub static VANISHING_UPKEEP: Effect = Effect::Counters(CounterEffect::RemoveCounters {
     objects: Objects::This,
     kind: Some(CounterKind::Time),
     count: Amount::Fixed(1),
     up_to: false,
-};
+});
 
 /// Vanishing's intervening "if it has a time counter on it" (CR 702.63a).
 static HAS_TIME_COUNTER: Condition = has_counter(CounterKind::Time);

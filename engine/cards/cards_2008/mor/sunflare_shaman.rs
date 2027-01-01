@@ -15,7 +15,7 @@ pub static CARD: CardDef = Printed::SunflareShaman
         Ability::activated(Cost::of(mana("{1}{R}"), &[CostPart::TAP]))
             .where_x()
             .target(&TargetSpec::any_target())
-            .effect(&Effect::DealDamageSplit {
+            .effect(&Effect::Damage(DamageInstruction::DealDamageSplit {
                 from: this(),
                 parts: &[
                     (
@@ -35,6 +35,6 @@ pub static CARD: CardDef = Printed::SunflareShaman
                         )),
                     ),
                 ],
-            }),
+            })),
     ])
     .card();

@@ -26,14 +26,14 @@ pub static CARD: CardDef = Printed::IbHalfheartGoblinTactician
             sacrifice(Objects::TriggeredOn),
             if_then(
                 if_you_do(),
-                &Effect::DealDamageFrom {
+                &Effect::Damage(DamageInstruction::DealDamageFrom {
                     from: Objects::TriggeredOn,
                     to: &Recipients::Permanents(permanents(Filter::All(&[
                         Filter::Types(Types::CREATURE),
                         Filter::InCombatWith(CombatSide::Blocking, &Objects::TriggeredOn),
                     ]))),
                     amount: Amount::Fixed(4),
-                },
+                }),
             ),
         ])),
         Ability::activated(Cost::of_parts(&[CostPart::sacrifice_n(

@@ -18,11 +18,11 @@ pub static CARD: CardDef = Printed::Lunge
                 Filter::Types(Types::PLANESWALKER),
             ),
         ])
-        .effect(&Effect::DealDamageSplit {
+        .effect(&Effect::Damage(DamageInstruction::DealDamageSplit {
             from: this(),
             parts: &[
                 (Recipients::Permanents(target()), Amount::Fixed(2)),
                 (Recipients::target(SpecIx::new(1)), Amount::Fixed(2)),
             ],
-        })])
+        }))])
     .card();

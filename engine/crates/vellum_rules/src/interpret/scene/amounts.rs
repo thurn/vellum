@@ -637,7 +637,7 @@ impl<L: Layout> Scene<'_, L> {
     }
 
     /// How many permanents the filter accepts are attached to the recipient that
-    /// [`vellum_card::Effect::DealDamageToEach`] is reading its amount for.
+    /// [`vellum_card::DamageInstruction::DealDamageToEach`] is reading its amount for.
     #[cold]
     #[inline(never)]
     fn attached_to_recipient(&self, filter: Filter) -> i64 {

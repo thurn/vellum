@@ -1,5 +1,5 @@
 //! One source dealing two amounts of damage at the same time
-//! ([`vellum_card::Effect::DealDamageSplit`]), prevention of a permanent's own combat damage and
+//! ([`vellum_card::DamageInstruction::DealDamageSplit`]), prevention of a permanent's own combat damage and
 //! damage doubled for a while ([`vellum_card::Effect::ReplaceDamage`]).
 
 use vellum_card::{Castings, FaceIx};

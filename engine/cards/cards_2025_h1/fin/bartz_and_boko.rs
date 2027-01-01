@@ -19,7 +19,7 @@ static AFFINITY_FOR_BIRDS: RuleChange =
 pub static CARD: CardDef = Printed::BartzAndBoko
     .abilities(&[
         Ability::affinity(&AFFINITY_FOR_BIRDS),
-        when_enters(&Effect::DealDamageFrom {
+        when_enters(&Effect::Damage(DamageInstruction::DealDamageFrom {
             from: Objects::Other(&permanents(Filter::All(&[
                 Filter::Subtype(Subtype::Bird),
                 yours(),
@@ -29,7 +29,7 @@ pub static CARD: CardDef = Printed::BartzAndBoko
                 Filter::Subtype(Subtype::Bird),
                 yours(),
             ])))),
-        })
+        }))
         .target(&TargetSpec::permanent(Filter::All(&[
             creature(),
             Filter::Whose(&Players::EachOpponent),

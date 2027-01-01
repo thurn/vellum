@@ -19,11 +19,11 @@ pub static CARD: CardDef = Printed::CaseOfTheGatewayExpress
                 creature(),
                 Filter::Not(&yours()),
             ])))
-            .effect(&Effect::DealDamageFrom {
+            .effect(&Effect::Damage(DamageInstruction::DealDamageFrom {
                 from: permanents(creature_you_control()),
                 to: &Recipients::Permanents(target()),
                 amount: Amount::Fixed(1),
-            }),
+            })),
         Ability::to_solve(&Condition::Compare(
             Amount::Tally(
                 Players::EachPlayer,

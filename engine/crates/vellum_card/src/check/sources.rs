@@ -1,6 +1,7 @@
 //! Which instructions need the object their ability is from, and which objects can be it.
 
 use super::Source;
+use crate::DamageInstruction;
 use crate::effect::{Effect, Objects};
 
 /// Whether `effect` needs its ability's source object (`Resolution::needed_source` in
@@ -10,23 +11,25 @@ const fn needs_source(effect: &Effect) -> bool {
     matches!(
         effect,
         Effect::DealDamage { .. }
-            | Effect::DealDamageToEach { .. }
-            | Effect::DealDamageExcess { .. }
-            | Effect::DealDamageUnpreventable { .. }
-            | Effect::DealDamageUnstoppable { .. }
+            | Effect::Damage(
+                DamageInstruction::DealDamageToEach { .. }
+                    | DamageInstruction::DealDamageExcess { .. }
+                    | DamageInstruction::DealDamageUnpreventable { .. }
+                    | DamageInstruction::DealDamageUnstoppable { .. }
+                    | DamageInstruction::DealDamageSplit {
+                        from: Objects::This,
+                        ..
+                    }
+                    | DamageInstruction::DamageTargetAndCreatures { .. }
+                    | DamageInstruction::DealDamageToPlayerOrPlaneswalker { .. }
+            )
             | Effect::Keyword(
                 crate::KeywordEffect::DestroyThenDamageByPower { .. }
                     | crate::KeywordEffect::ExcessToController { .. }
                     | crate::KeywordEffect::Champion { .. }
                     | crate::KeywordEffect::ExileOnResolve(_)
-                    | crate::KeywordEffect::DoublingFlips { .. },
+                    | crate::KeywordEffect::DoublingFlips { .. }
             )
-            | Effect::DealDamageSplit {
-                from: Objects::This,
-                ..
-            }
-            | Effect::DamageTargetAndCreatures { .. }
-            | Effect::DealDamageToPlayerOrPlaneswalker { .. }
             | Effect::MarkAbilityUsed
             | Effect::FlipCoin(_)
             | Effect::Throw(_)
@@ -76,16 +79,18 @@ impl Source {
                 Self::Emblem => !matches!(
                     effect,
                     Effect::DealDamage { .. }
-                        | Effect::DealDamageExcess { .. }
-                        | Effect::DealDamageUnpreventable { .. }
-                        | Effect::DealDamageUnstoppable { .. }
+                        | Effect::Damage(
+                            DamageInstruction::DealDamageExcess { .. }
+                                | DamageInstruction::DealDamageUnpreventable { .. }
+                                | DamageInstruction::DealDamageUnstoppable { .. }
+                                | DamageInstruction::DealDamageSplit { .. }
+                                | DamageInstruction::DamageTargetAndCreatures { .. }
+                                | DamageInstruction::DealDamageToPlayerOrPlaneswalker { .. }
+                        )
                         | Effect::Keyword(
                             crate::KeywordEffect::DestroyThenDamageByPower { .. }
                                 | crate::KeywordEffect::ExcessToController { .. }
                         )
-                        | Effect::DealDamageSplit { .. }
-                        | Effect::DamageTargetAndCreatures { .. }
-                        | Effect::DealDamageToPlayerOrPlaneswalker { .. }
                 ),
                 Self::Object | Self::ProposedSpell => false,
             }

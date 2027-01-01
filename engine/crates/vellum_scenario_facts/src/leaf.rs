@@ -2,7 +2,8 @@
 
 use serde_json::Value;
 use vellum_card::{
-    Amount, ChoiceEffect, Effect, Filter, Governed, KeepEffect, ManaGain, Objects, StackEffect,
+    Amount, ChoiceEffect, DamageInstruction, Effect, Filter, Governed, KeepEffect, ManaGain,
+    Objects, StackEffect,
 };
 
 use crate::costs::{self, mana_cost_facts};
@@ -139,12 +140,14 @@ pub(super) fn leaf(effect: &Effect, shape: &Shape) -> Instruction {
         Effect::MayPayAnyTimes { cost, .. } => out.cost = mana_cost_facts(cost.mana),
         Effect::MayPay { cost, .. } => out.cost = costs::cost_facts(&cost),
         Effect::DealDamage { amount, .. }
-        | Effect::DealDamageExcess { amount, .. }
-        | Effect::AddCounters { count: amount, .. }
-        | Effect::PreventDamage {
-            prevention: vellum_card::Prevention::NextAmount(&amount),
-            ..
-        } => {
+        | Effect::Damage(
+            DamageInstruction::DealDamageExcess { amount, .. }
+            | DamageInstruction::PreventDamage {
+                prevention: vellum_card::Prevention::NextAmount(&amount),
+                ..
+            },
+        )
+        | Effect::AddCounters { count: amount, .. } => {
             if let Amount::Divided { total, .. } = amount {
                 out.divided = Some(match total {
                     vellum_card::DividedTotal::Fixed(total) => Value::from(total),

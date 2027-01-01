@@ -2,6 +2,7 @@
 //! `tests/exhaust/every_scenario.rs` checks every card's generated scenarios, and each card's
 //! check (`crate::card_check`) that some scenario exercises each of its abilities.
 
+use vellum_card::TurnEffect;
 use vellum_engine::card::CardDef;
 use vellum_engine::coverage::{self, address};
 use vellum_scenario::{Json, Scenario};
@@ -251,7 +252,7 @@ fn a_next_turn_delay_waits_through_an_additional_upkeep_this_turn() {
         .cost(mana("{U}"))
         .abilities(&[
             Ability::spell().effect(&sequence(&[
-                Effect::AdditionalStep(TurnStep::Upkeep),
+                Effect::Turn(TurnEffect::AdditionalStep(TurnStep::Upkeep)),
                 delay(1),
             ])),
             Ability::triggered(&Trigger::next_turn_step(TurnStep::Upkeep))

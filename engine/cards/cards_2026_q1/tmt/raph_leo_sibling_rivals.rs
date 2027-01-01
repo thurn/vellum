@@ -12,11 +12,11 @@ use crate::prelude::*;
 pub static CARD: CardDef = Printed::RaphLeoSiblingRivals
     .abilities(&[whenever_attacks(&sequence(&[
         Effect::Untap(target()),
-        Effect::AdditionalPhases {
+        Effect::Turn(TurnEffect::AdditionalPhases {
             after: TurnPhase::Combat,
             phases: &[TurnPhase::Combat],
             only: None,
-        },
+        }),
     ]))
     .target(&TargetSpec::permanent(Filter::All(&[creature(), Filter::Attacking])).range(1, 2))
     .only_if(&Condition::FirstOfTurn(TurnStep::BeginningOfCombat))])

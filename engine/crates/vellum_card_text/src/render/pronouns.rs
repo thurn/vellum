@@ -8,6 +8,7 @@ use crate::index::SpecIx;
 use crate::target::TargetKind;
 use crate::trigger::{Subject, TriggerEvent};
 use crate::{Ability, Behavior, Declared, Filter, Modification, Trigger, Types};
+use vellum_card::CounterEffect;
 
 /// Whether the first thing `effect` does is something this object does or has done to it.
 fn acts_on_this_first(effect: &Effect) -> bool {
@@ -27,10 +28,10 @@ fn acts_on_this_first(effect: &Effect) -> bool {
                 objects: Objects::This,
                 ..
             }
-            | Effect::AddCounterKinds {
+            | Effect::Counters(CounterEffect::AddCounterKinds {
                 objects: Objects::This,
                 ..
-            }
+            })
             | Effect::Modify {
                 objects: Objects::This,
                 ..
@@ -264,10 +265,10 @@ impl Ctx {
                 Effect::AddCounters {
                     objects: Objects::This,
                     ..
-                } | Effect::AddCounterKinds {
+                } | Effect::Counters(CounterEffect::AddCounterKinds {
                     objects: Objects::This,
                     ..
-                } | Effect::Modify {
+                }) | Effect::Modify {
                     objects: Objects::This,
                     modifications: [Modification::AddKeywords(_) | Modification::ModifyPt(..)],
                     ..

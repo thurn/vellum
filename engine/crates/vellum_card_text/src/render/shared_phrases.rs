@@ -10,6 +10,7 @@ use crate::effect::{
     Amount, Condition, Effect, Objects, PickLimit, Players, PreventSide, Prevention, Recipients,
 };
 use crate::{Filter, Zone};
+use vellum_card::DamageInstruction;
 
 /// "Sacrifice it unless {U} was spent to cast it": a sacrifice of this object that happens only
 /// when that mana was not spent, as the ability resolves. It is no intervening "if": CR 603.4
@@ -36,20 +37,20 @@ impl Ctx {
         effects: &[Effect],
     ) -> Option<Vec<String>> {
         let [
-            Effect::PreventDamage {
+            Effect::Damage(DamageInstruction::PreventDamage {
                 to: Recipients::Permanents(dealer @ Objects::Target(first)),
                 prevention: Prevention::All,
                 from: None,
                 side: PreventSide::By,
                 combat_only,
                 then: None,
-            },
-            shield @ Effect::PreventDamage {
+            }),
+            shield @ Effect::Damage(DamageInstruction::PreventDamage {
                 to: Recipients::Permanents(Objects::Target(second)),
                 prevention: Prevention::All,
                 side: PreventSide::To,
                 ..
-            },
+            }),
         ] = effects
         else {
             return None;

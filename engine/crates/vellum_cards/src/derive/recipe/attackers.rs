@@ -1,6 +1,6 @@
 //! Recipes for a spell or ability that targets an attacking or blocking creature.
 
-use vellum_card::{Ability, AbilityKind, Behavior, Effect, Filter, Node, Seat};
+use vellum_card::{Ability, AbilityKind, Behavior, DamageInstruction, Effect, Filter, Node, Seat};
 use vellum_engine::{TurnStep, Zone};
 
 use super::{CombatAction, Recipe};
@@ -29,7 +29,7 @@ pub(super) fn attacker_target_recipes(
         _ => None,
     };
     let through_damage = matches!(ability.body(), Behavior::Data(effect) if effect.any(
-        &|instruction| matches!(instruction, Effect::PreventDamage { .. })
+        &|instruction| matches!(instruction, Effect::Damage(DamageInstruction::PreventDamage { .. }))
     ));
     // A spell that moves a blocker can target any creature the defending player controls.
     // Try both sides of combat so the defender has creatures even when the caster has none.

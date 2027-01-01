@@ -31,10 +31,10 @@ pub static CARD: CardDef = Printed::SunspineLynx
             what: Governed::PreventDamage { combat_only: false },
             when: When::Never,
         }),
-        when_enters(&Effect::DealDamageSplit {
+        when_enters(&Effect::Damage(DamageInstruction::DealDamageSplit {
             from: this(),
             parts: &BY_NONBASIC_LANDS,
-        }),
+        })),
     ])
     .card();
 

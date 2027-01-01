@@ -42,7 +42,7 @@ pub static CARD: CardDef = Printed::CallTheSpiritDragons
                     Comparison::AtLeast,
                     Amount::Fixed(5),
                 ),
-                then: &Effect::WinGame(Players::You),
+                then: &Effect::Turn(TurnEffect::WinGame(Players::You)),
                 otherwise: None,
             },
         ])),

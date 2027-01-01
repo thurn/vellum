@@ -1,6 +1,7 @@
 //! A short clock from a planeswalker's alternate-win abilities.
 
 use crate::bounded::Quantity as _;
+use vellum_engine::card::TurnEffect;
 use vellum_engine::card::{
     Ability, AbilityIx, Amount, Behavior, Condition, CostPart, Effect, ManaCost, Objects, Players,
     Replacement, TargetSpec,
@@ -95,7 +96,7 @@ fn clock<'a>(
     });
     if !wins_on_empty_draw
         && !activations.clone().any(|(_, _, effect)| {
-            effect.any(&|effect| matches!(effect, Effect::WinGame(Players::You)))
+            effect.any(&|effect| matches!(effect, Effect::Turn(TurnEffect::WinGame(Players::You))))
         })
     {
         return None;
@@ -209,7 +210,7 @@ fn apply(effect: &Effect, cards: usize, self_target: bool, draw_win: bool) -> Pr
                 apply(effect, cards, self_target, draw_win)
             })
         }
-        Effect::WinGame(Players::You) => Progress::Win,
+        Effect::Turn(TurnEffect::WinGame(Players::You)) => Progress::Win,
         _ => Progress::Unknown,
     }
 }
@@ -217,6 +218,7 @@ fn apply(effect: &Effect, cards: usize, self_target: bool, draw_win: bool) -> Pr
 #[cfg(test)]
 mod tests {
     use vellum_engine::Zone;
+    use vellum_engine::card::TurnEffect;
     use vellum_engine::card::{
         Ability, Amount, Comparison, Condition, Effect, Objects, Players, Replacement, SpecIx,
         TargetSpec,
@@ -234,7 +236,7 @@ mod tests {
         Amount::Fixed(0),
     );
 
-    static YOU_WIN: Effect = Effect::WinGame(Players::You);
+    static YOU_WIN: Effect = Effect::Turn(TurnEffect::WinGame(Players::You));
 
     const fn draw(count: u8) -> Effect {
         Effect::Draw {

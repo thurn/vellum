@@ -17,14 +17,14 @@ pub static CARD: CardDef = Printed::DazzlingReflection
                 player: you(),
                 amount: Amount::Power(target()),
             },
-            Effect::PreventDamage {
+            Effect::Damage(DamageInstruction::PreventDamage {
                 to: Recipients::Permanents(target()),
                 prevention: Prevention::NextTime,
                 from: None,
                 side: PreventSide::By,
                 combat_only: false,
                 then: None,
-            },
+            }),
         ]))])
     .card();
 

@@ -11,6 +11,7 @@ use crate::effect::{
     Amount, Condition, Effect, FaceDownEffect, KeywordEffect, Objects, PickLimit, Players,
 };
 use crate::{Duration, Filter, Join, Modification, Subtype, Words, Zone};
+use vellum_card::CounterEffect;
 
 /// What an ability's choice of any number of objects ([`Effect::ChooseCards`] with
 /// [`PickLimit::UpTo`]) picks
@@ -78,12 +79,12 @@ impl Ctx {
                 let host = self.attach_host(to);
                 (("attach", "attaches"), String::new(), format!(" to {host}"))
             }
-            Effect::RemoveCounters {
+            Effect::Counters(CounterEffect::RemoveCounters {
                 objects: Objects::Those,
                 kind: Some(kind),
                 count,
                 up_to: false,
-            } => {
+            }) => {
                 let name = kind.name();
                 let counters = self.count_of(
                     count,
@@ -600,10 +601,10 @@ impl Ctx {
     pub(super) fn any_number_of_counters(&mut self, effects: &[Effect]) -> Option<Vec<String>> {
         let [
             choose,
-            remove @ Effect::RemoveCounters {
+            remove @ Effect::Counters(CounterEffect::RemoveCounters {
                 kind: Some(removed),
                 ..
-            },
+            }),
             Effect::AddCounters {
                 objects,
                 kind,

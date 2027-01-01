@@ -396,7 +396,7 @@ pub enum KeywordEffect {
     /// [CR 701.59b]: https://yawgatog.com/resources/magic-rules/#R70159b
     ExileAndCollectEvidence { card: Objects, n: u8 },
     /// "[Player] takes an extra turn after this one. During that turn, [rule change]"
-    /// ([CR 500.7]): [`Effect::ExtraTurn`] with a rule changed for that turn alone. Alchemist's
+    /// ([CR 500.7]): [`TurnEffect::ExtraTurn`] with a rule changed for that turn alone. Alchemist's
     /// Gambit.
     ///
     /// [CR 500.7]: https://yawgatog.com/resources/magic-rules/#R5007
@@ -596,7 +596,7 @@ pub enum KeywordEffect {
     /// [CR 702.26g]: https://yawgatog.com/resources/magic-rules/#R70226g
     PhaseSwap { filter: &'static Filter },
     /// "Only [objects] can attack during that combat phase" ([CR 508.1c]), of the combat phase that
-    /// the [`Effect::AdditionalPhases`] just before it added. The creatures are those it names now,
+    /// the [`TurnEffect::AdditionalPhases`] just before it added. The creatures are those it names now,
     /// so one that leaves and returns is not among them, and no other creature can attack then
     /// ([`crate::ONLY_CHOSEN_ATTACK`]). Nothing happens if no combat was added. Last Night Together.
     ///

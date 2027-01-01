@@ -20,11 +20,13 @@ pub static CARD: CardDef = Printed::WitherscaleWurm
             &[Modification::AddKeywords(Keywords::WITHER)],
             Duration::EndOfTurn,
         )),
-        Ability::triggered(&Trigger::DEALS_DAMAGE_TO_AN_OPPONENT).effect(&Effect::RemoveCounters {
-            objects: this(),
-            kind: Some(CounterKind::MinusOne),
-            count: Amount::Counters(this(), CounterKind::MinusOne),
-            up_to: false,
-        }),
+        Ability::triggered(&Trigger::DEALS_DAMAGE_TO_AN_OPPONENT).effect(&Effect::Counters(
+            CounterEffect::RemoveCounters {
+                objects: this(),
+                kind: Some(CounterKind::MinusOne),
+                count: Amount::Counters(this(), CounterKind::MinusOne),
+                up_to: false,
+            },
+        )),
     ])
     .card();

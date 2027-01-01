@@ -2,7 +2,7 @@
 //!
 //! Implements: none. Dispatches each effect instruction to its module.
 
-use vellum_card::{Amount, Arrival, Effect, ManaGain, Objects, Players};
+use vellum_card::{Amount, Arrival, CounterEffect, Effect, ManaGain, Objects, Players};
 use vellum_kernel::memos::AbilityKey;
 
 use crate::actions::{discard, sacrifice};
@@ -158,10 +158,10 @@ impl<L: Layout> Run<'_, '_, L> {
                 except,
                 duration,
             } => continuous::become_copy_instruction(self, objects, of, except, duration)?,
-            Effect::AddRandomMissingCounter { objects, kinds } => {
+            Effect::Counters(CounterEffect::AddRandomMissingCounter { objects, kinds }) => {
                 counters::random::instruction(self, objects, kinds)?
             }
-            Effect::AddCounterOfChoice { objects, kinds } => {
+            Effect::Counters(CounterEffect::AddCounterOfChoice { objects, kinds }) => {
                 counters::any::add_of_choice_instruction(self, objects, kinds)?
             }
             Effect::AddCounters {
@@ -169,68 +169,82 @@ impl<L: Layout> Run<'_, '_, L> {
                 kind,
                 count,
             } => counters::add_instruction(self, objects, kind, count)?,
-            Effect::AddCountersToBoth {
+            Effect::Counters(CounterEffect::AddCountersToBoth {
                 first,
                 second,
                 kind,
                 count,
-            } => counters::add_to_both(self, first, second, kind, count)?,
-            Effect::AddCounterKinds { objects, kinds } => {
+            }) => counters::add_to_both(self, first, second, kind, count)?,
+            Effect::Counters(CounterEffect::AddCounterKinds { objects, kinds }) => {
                 counters::put_kinds(self, objects, kinds)?
             }
-            Effect::DistributeCounters {
+            Effect::Counters(CounterEffect::DistributeCounters {
                 objects,
                 kind,
                 count,
                 some,
-            } => counters::distribute::instruction(self, objects, kind, count, some)?,
-            Effect::DistributeCountersBy { .. } => counters::distribute::counted(self, effect)?,
+            }) => counters::distribute::instruction(self, objects, kind, count, some)?,
+            Effect::Counters(CounterEffect::DistributeCountersBy { .. }) => {
+                counters::distribute::counted(self, effect)?
+            }
             Effect::AddPlayerCounters {
                 player,
                 kind,
                 count,
             } => counters::add_player_instruction(self, player, kind, count)?,
             Effect::Proliferate => proliferate::instruction(self)?,
-            Effect::RemoveCounters {
+            Effect::Counters(CounterEffect::RemoveCounters {
                 objects,
                 kind,
                 count,
                 up_to,
-            } => counters::remove_instruction(self, objects, kind, count, up_to)?,
-            Effect::RemovePlayerCounters {
+            }) => counters::remove_instruction(self, objects, kind, count, up_to)?,
+            Effect::Counters(CounterEffect::RemovePlayerCounters {
                 player,
                 kind,
                 count,
                 up_to,
-            } => counters::any::remove_player_instruction(self, player, kind, count, up_to)?,
-            Effect::RemoveAllCounters(objects) => counters::remove_all_instruction(self, objects)?,
-            Effect::RemoveAllCountersFrom(from) => counters::any::remove_all_from(self, from)?,
-            Effect::DoubleCounters { objects, kind } => counters::double(self, objects, kind)?,
-            Effect::DoublePlayerCounters { player, kind } => {
+            }) => counters::any::remove_player_instruction(self, player, kind, count, up_to)?,
+            Effect::Counters(CounterEffect::RemoveAllCounters(objects)) => {
+                counters::remove_all_instruction(self, objects)?
+            }
+            Effect::Counters(CounterEffect::RemoveAllCountersFrom(from)) => {
+                counters::any::remove_all_from(self, from)?
+            }
+            Effect::Counters(CounterEffect::DoubleCounters { objects, kind }) => {
+                counters::double(self, objects, kind)?
+            }
+            Effect::Counters(CounterEffect::DoublePlayerCounters { player, kind }) => {
                 counters::double::double_player(self, player, kind)?
             }
-            Effect::MoveCounter { kind, from, to } => counters::move_one(self, kind, from, to)?,
-            Effect::MoveOneOfEachMissingCounter { from, to } => {
+            Effect::Counters(CounterEffect::MoveCounter { kind, from, to }) => {
+                counters::move_one(self, kind, from, to)?
+            }
+            Effect::Counters(CounterEffect::MoveOneOfEachMissingCounter { from, to }) => {
                 counters::moved::one_of_each_missing(self, from, to)?
             }
-            Effect::MoveSomeCounters { from, to } => {
+            Effect::Counters(CounterEffect::MoveSomeCounters { from, to }) => {
                 counters::moved::some(self, from, to, counters::moved::Least::One)?
             }
-            Effect::PutCountersOf { from, to } => counters::put_all_of(self, from, to)?,
-            Effect::PutOneOfEachTriggeredCounterKind(to) => {
+            Effect::Counters(CounterEffect::PutCountersOf { from, to }) => {
+                counters::put_all_of(self, from, to)?
+            }
+            Effect::Counters(CounterEffect::PutOneOfEachTriggeredCounterKind(to)) => {
                 counters::put_triggered_kinds(self, to)?
             }
-            Effect::PutTriggeredCounters(to) => counters::put_triggered_counters(self, to)?,
-            Effect::AddCountersUpTo {
+            Effect::Counters(CounterEffect::PutTriggeredCounters(to)) => {
+                counters::put_triggered_counters(self, to)?
+            }
+            Effect::Counters(CounterEffect::AddCountersUpTo {
                 objects,
                 kind,
                 most,
-            } => counters::up_to::instruction(self, objects, kind, most)?,
-            Effect::EntersWithAdditional {
+            }) => counters::up_to::instruction(self, objects, kind, most)?,
+            Effect::Counters(CounterEffect::EntersWithAdditional {
                 spells,
                 kind,
                 count,
-            } => replacement::enters_with_additional(self, spells, kind, count)?,
+            }) => replacement::enters_with_additional(self, spells, kind, count)?,
             _ => unreachable!("`Run::instruction` sends only token and counter instructions"),
         })
     }

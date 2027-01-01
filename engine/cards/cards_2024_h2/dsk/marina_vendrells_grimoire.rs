@@ -24,7 +24,7 @@ static LOSE_YOUR_HAND: Effect = sequence(&[
             Comparison::Equal,
             Amount::Fixed(0),
         ),
-        &Effect::LoseGame(you()),
+        &Effect::Turn(TurnEffect::LoseGame(you())),
     ),
 ]);
 

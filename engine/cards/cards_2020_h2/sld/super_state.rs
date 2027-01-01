@@ -50,11 +50,11 @@ pub static CARD: CardDef = Printed::SuperState
             )
             .whose(Players::EachOpponent),
         )
-        .effect(&Effect::DealDamageFrom {
+        .effect(&Effect::Damage(DamageInstruction::DealDamageFrom {
             from: Objects::TriggeredOn,
             to: &Recipients::Players(OTHER_OPPONENTS),
             amount: Amount::Carried,
-        }),
+        })),
     ])
     .card();
 

@@ -4,6 +4,7 @@
 //! "[Instruction]. If this spell was kicked, [alternative] instead." of an instruction that
 //! depends on a cost paid as the spell was cast.
 
+use vellum_card::DamageInstruction;
 mod chosen_power;
 mod may;
 mod printed;
@@ -637,12 +638,12 @@ impl Ctx {
                 Some(clauses)
             }
             (
-                &Effect::DealDamageFromExcess { from, to, amount },
-                &Effect::DealDamageFrom {
+                &Effect::Damage(DamageInstruction::DealDamageFromExcess { from, to, amount }),
+                &Effect::Damage(DamageInstruction::DealDamageFrom {
                     from: source,
                     to: recipient,
                     amount: base,
-                },
+                }),
             ) if from == source && to == recipient && amount == base => {
                 let mut clauses = self.effect(instruction);
                 let condition = self.condition(condition);
@@ -652,16 +653,16 @@ impl Ctx {
                 Some(clauses)
             }
             (
-                &Effect::DealDamageFrom {
+                &Effect::Damage(DamageInstruction::DealDamageFrom {
                     from,
                     to,
                     amount: Amount::Times(2, doubled),
-                },
-                &Effect::DealDamageFrom {
+                }),
+                &Effect::Damage(DamageInstruction::DealDamageFrom {
                     from: source,
                     to: recipient,
                     amount,
-                },
+                }),
             ) if *to == crate::Recipients::Permanents(from)
                 && from == source
                 && to == recipient
@@ -725,20 +726,20 @@ impl Ctx {
         then: &Effect,
         otherwise: Option<&Effect>,
     ) -> Option<Vec<String>> {
-        let &Effect::DealDamageFrom {
+        let &Effect::Damage(DamageInstruction::DealDamageFrom {
             from,
             to,
             amount: Amount::Times(2, doubled),
-        } = then
+        }) = then
         else {
             return None;
         };
         let instruction = otherwise?;
-        let &Effect::DealDamageFrom {
+        let &Effect::Damage(DamageInstruction::DealDamageFrom {
             from: source @ Objects::Target(spec),
             to: recipient,
             amount,
-        } = instruction
+        }) = instruction
         else {
             return None;
         };

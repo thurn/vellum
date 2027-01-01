@@ -7,9 +7,9 @@ use vellum_card::effect::build::{permanents, target, you};
 use vellum_card::phrases::creature_you_control;
 use vellum_card::{
     Ability, Amount, CardDef, CastingOption, Comparison, Condition, CopyChange, CopyException,
-    Cost, CounterKind, Effect, ExceptIx, Face, FaceIx, Filter, GrantIx, Keywords, LayerSpec,
-    Modification, ObjectAbility, Players, PreventSide, Prevention, Recipients, TargetSpec, Types,
-    mana,
+    Cost, CounterKind, DamageInstruction, Effect, ExceptIx, Face, FaceIx, Filter, GrantIx,
+    Keywords, LayerSpec, Modification, ObjectAbility, Players, PreventSide, Prevention, Recipients,
+    TargetSpec, Types, mana,
 };
 
 use super::{LAND, cast::Game};
@@ -161,16 +161,16 @@ static WARD: CardDef = CardDef {
     shape: vellum_card::definition::Shape::Single,
     faces: &[Face {
         types: Types::ARTIFACT,
-        abilities: &[
-            Ability::activated(Cost::NONE).effect(&Effect::PreventDamage {
+        abilities: &[Ability::activated(Cost::NONE).effect(&Effect::Damage(
+            DamageInstruction::PreventDamage {
                 to: Recipients::Players(you()),
                 prevention: Prevention::Next(1),
                 from: None,
                 side: PreventSide::To,
                 combat_only: false,
                 then: None,
-            }),
-        ],
+            },
+        ))],
         ..Face::EMPTY
     }],
     tokens: &[],

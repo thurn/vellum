@@ -18,11 +18,11 @@ pub static CARD: CardDef = Printed::FinishingMove
         .effect(&sequence(&[
             add_player_counters(you(), CounterKind::Ticket, 2),
             may_put_sticker(nonland_permanent_you_own()),
-            Effect::DealDamageFrom {
+            Effect::Damage(DamageInstruction::DealDamageFrom {
                 from: target(),
                 to: &Recipients::Permanents(nth_target(1)),
                 amount: Amount::Power(target()),
-            },
+            }),
         ]))])
     .wordings(&[Wording::of(0).joined(&[Join::Then])])
     .card();

@@ -29,13 +29,13 @@ pub static CARD: CardDef = Printed::KhorvathsFury
                     },
                 ),
             ]),
-            Effect::DealDamageSplit {
+            Effect::Damage(DamageInstruction::DealDamageSplit {
                 from: this(),
                 parts: &[(
                     Recipients::Players(FOES),
                     Amount::Count(&hand_of(&Players::ThatPlayer)),
                 )],
-            },
+            }),
         ],
     ))])
     .card();

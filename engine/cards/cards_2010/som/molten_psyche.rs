@@ -34,13 +34,13 @@ pub static CARD: CardDef = Printed::MoltenPsyche
         if_then(
             METALCRAFT,
             // One damage event, however many opponents there are.
-            &Effect::DealDamageSplit {
+            &Effect::Damage(DamageInstruction::DealDamageSplit {
                 from: this(),
                 parts: &[(
                     Recipients::Players(Players::EachOpponent),
                     Amount::CardsDrawn(Players::ThatPlayer),
                 )],
-            },
+            }),
         ),
     ]))])
     .flavor_words(&[FlavorWord::last(0, "Metalcraft")])

@@ -17,7 +17,7 @@ pub static CARD: CardDef = Printed::TheFallOfKroog
         ])
         .effect(&sequence(&[
             destroy(nth_target(1)),
-            Effect::DealDamageSplit {
+            Effect::Damage(DamageInstruction::DealDamageSplit {
                 from: this(),
                 parts: &[
                     (Recipients::Players(target_player()), Amount::Fixed(3)),
@@ -29,7 +29,7 @@ pub static CARD: CardDef = Printed::TheFallOfKroog
                         Amount::Fixed(1),
                     ),
                 ],
-            },
+            }),
         ]))])
     .card();
 

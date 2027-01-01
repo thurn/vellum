@@ -24,8 +24,10 @@ pub static CARD: CardDef = card_with_shape(
             .keywords(Keywords::FLYING)
             .abilities(&[
                 Ability::ward(Cost::of_parts(&[CostPart::Life(2)])),
-                when_enters(&Effect::RemoveAllCounters(target()))
-                    .target(&TargetSpec::up_to_one(TargetKind::Permanent, creature())),
+                when_enters(&Effect::Counters(
+                    CounterEffect::RemoveAllCounters(target()),
+                ))
+                .target(&TargetSpec::up_to_one(TargetKind::Permanent, creature())),
             ]),
         Printed::AbsorbEssence.abilities(&[Ability::spell()
             .target(&TargetSpec::creature())

@@ -22,7 +22,7 @@ use crate::state::{DelayedTrigger, ObjectRef, State, TriggerInfo, Zone};
 use crate::table::GameTable;
 
 /// Has the reflexive ability `ability` of a prevention shield just made
-/// ([`Effect::PreventDamage`](vellum_card::Effect::PreventDamage)'s `then`) wait for the shield
+/// ([`DamageInstruction::PreventDamage`](vellum_card::DamageInstruction::PreventDamage)'s `then`) wait for the shield
 /// to prevent damage. It waits as a delayed ability of this turn, so it keeps the source and
 /// controller a reflexive ability has (see CR 603.7d and CR 603.12), and ends with the shield at
 /// end of turn ([`super::end_turn`]). No event matches it but [`fire_on_prevention`].

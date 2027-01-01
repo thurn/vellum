@@ -14,11 +14,11 @@ pub static CARD: CardDef = Printed::AbyssalHunter
             .target(&TargetSpec::creature())
             .effect(&sequence(&[
                 Effect::Tap(target()),
-                Effect::DealDamageFrom {
+                Effect::Damage(DamageInstruction::DealDamageFrom {
                     from: this(),
                     to: &Recipients::Permanents(target()),
                     amount: Amount::Power(this()),
-                },
+                }),
             ]))],
     )
     .card();

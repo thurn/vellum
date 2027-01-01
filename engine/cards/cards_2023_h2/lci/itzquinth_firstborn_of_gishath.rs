@@ -22,10 +22,10 @@ pub static CARD: CardDef = Printed::ItzquinthFirstbornOfGishath
                 TargetSpec::permanent(Filter::All(&[Filter::Subtype(Subtype::Dinosaur), yours()])),
                 TargetSpec::permanent(creature()).distinct(),
             ])
-            .effect(&Effect::DealDamageFrom {
+            .effect(&Effect::Damage(DamageInstruction::DealDamageFrom {
                 from: target(),
                 to: &Recipients::Permanents(nth_target(1)),
                 amount: Amount::Power(target()),
-            }),
+            })),
     ])
     .card();

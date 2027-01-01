@@ -24,12 +24,12 @@ pub static CARD: CardDef = Printed::CursedRecording
                         Amount::Fixed(7),
                     ),
                     &sequence(&[
-                        Effect::RemoveCounters {
+                        Effect::Counters(CounterEffect::RemoveCounters {
                             objects: Objects::This,
                             kind: Some(CounterKind::Time),
                             count: Amount::Counters(Objects::This, CounterKind::Time),
                             up_to: false,
-                        },
+                        }),
                         deal_damage_to(you(), 20),
                     ]),
                 ),

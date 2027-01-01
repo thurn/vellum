@@ -29,9 +29,9 @@ pub static CARD: CardDef = Printed::FriendlyRivalry
                 Filter::Not(&Filter::Whose(&Players::You)),
             ])),
         ])
-        .effect(&Effect::DealDamageFrom {
+        .effect(&Effect::Damage(DamageInstruction::DealDamageFrom {
             from: SOURCES,
             to: &Recipients::Permanents(nth_target(2)),
             amount: Amount::Power(SOURCES),
-        })])
+        }))])
     .card();

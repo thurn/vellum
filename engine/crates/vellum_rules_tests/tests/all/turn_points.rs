@@ -78,11 +78,13 @@ static EXTRA_COMBAT: CardDef = card(
     &[Face::EMPTY
         .cost(vellum_card::ManaCost::NONE)
         .types(Types::SORCERY)
-        .abilities(&[Ability::spell().effect(&Effect::AdditionalPhases {
-            after: TurnPhase::Main,
-            phases: &[TurnPhase::Combat, TurnPhase::Main],
-            only: None,
-        })])],
+        .abilities(&[
+            Ability::spell().effect(&Effect::Turn(TurnEffect::AdditionalPhases {
+                after: TurnPhase::Main,
+                phases: &[TurnPhase::Combat, TurnPhase::Main],
+                only: None,
+            })),
+        ])],
 );
 
 static SOLDIER: CardDef = card(

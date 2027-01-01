@@ -1,6 +1,7 @@
 //! The checks of one ability, run over a [`Scope`]: its instructions, targets, conditions and
 //! the objects they name.
 
+use crate::{DamageInstruction, TurnEffect};
 mod conditions;
 mod filters;
 mod objects;
@@ -441,7 +442,10 @@ impl Scope<'_> {
     const fn held(self, effect: &Effect) -> Result<Moved, Malformed> {
         // What each player picks among may name them as "that player".
         let own = Scope {
-            for_a_recipient: matches!(effect, Effect::DealDamageToEach { .. }),
+            for_a_recipient: matches!(
+                effect,
+                Effect::Damage(DamageInstruction::DealDamageToEach { .. })
+            ),
             for_a_player: self.for_a_player
                 || matches!(
                     effect,
@@ -746,9 +750,9 @@ const fn of_one_ability_quality(filter: Filter) -> bool {
 const fn adds_combat(effect: &Effect) -> bool {
     matches!(
         effect,
-        Effect::AdditionalPhases {
+        Effect::Turn(TurnEffect::AdditionalPhases {
             phases: [crate::TurnPhase::Combat, ..],
             ..
-        }
+        })
     )
 }

@@ -22,11 +22,11 @@ pub static CARD: CardDef = Printed::WindswiftSlice
             ])),
         ])
         .effect(&sequence(&[
-            Effect::DealDamageFrom {
+            Effect::Damage(DamageInstruction::DealDamageFrom {
                 from: target(),
                 to: &Recipients::Permanents(nth_target(1)),
                 amount: Amount::Power(target()),
-            },
+            }),
             create_tokens_arriving(
                 you(),
                 &ELF_WARRIOR,

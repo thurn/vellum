@@ -16,11 +16,11 @@ pub static CARD: CardDef = Printed::Bloodthirster
     .abilities(&[
         Ability::triggered(&Trigger::DEALS_COMBAT_DAMAGE_TO_A_PLAYER).effect(&sequence(&[
             Effect::Untap(this()),
-            Effect::AdditionalPhases {
+            Effect::Turn(TurnEffect::AdditionalPhases {
                 after: TurnPhase::Combat,
                 phases: &[TurnPhase::Combat],
                 only: None,
-            },
+            }),
         ])),
         Ability::rule_change(&RuleChange {
             players: Players::You,

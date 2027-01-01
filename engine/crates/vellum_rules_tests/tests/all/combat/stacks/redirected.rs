@@ -2,7 +2,7 @@
 //! where a stack of tokens deals or is dealt the damage: each token's damage counts.
 
 use vellum_card::effect::build::redirect_next_to_any_target;
-use vellum_card::{FaceIx, Recipients, TargetSpec};
+use vellum_card::{DamageInstruction, FaceIx, Recipients, TargetSpec};
 use vellum_kernel::UnsignedNumber as _;
 use vellum_kernel::state::{
     Continuous, DamageEffect, Duration, Shield, ShieldFilter, ShieldLimit, ShieldScope, Subject,
@@ -38,13 +38,13 @@ static VOLCANO: CardDef = vellum_card::definition::card(
         .types(Types::ENCHANTMENT)
         .abilities(&[
             Ability::triggered(&Trigger::step(TurnStep::End, Players::You)).effect(
-                &Effect::DealDamageUnpreventable {
+                &Effect::Damage(DamageInstruction::DealDamageUnpreventable {
                     to: Recipients::Permanents(vellum_card::Objects::All {
                         zone: vellum_card::Zone::Battlefield,
                         filter: vellum_card::Filter::Types(Types::CREATURE),
                     }),
                     amount: Amount::Fixed(2),
-                },
+                }),
             ),
         ])],
 );

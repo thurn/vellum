@@ -30,20 +30,20 @@ pub static CARD: CardDef = Printed::PainForAll
         ]))),
         Ability::triggered(&Trigger::ENTERS)
             .target(&ANY_OTHER_TARGET)
-            .effect(&Effect::DealDamageFrom {
+            .effect(&Effect::Damage(DamageInstruction::DealDamageFrom {
                 from: Objects::AttachedTo,
                 to: &Recipients::target(vellum_card::SpecIx::new(0)),
                 amount: Amount::Power(Objects::AttachedTo),
-            }),
+            })),
         Ability::triggered(&Trigger::is_dealt_damage(
             vellum_card::Subject::AttachedTo,
             false,
         ))
-        .effect(&Effect::DealDamageFrom {
+        .effect(&Effect::Damage(DamageInstruction::DealDamageFrom {
             from: Objects::TriggeredOn,
             to: &Recipients::Players(Players::EachOpponent),
             amount: Amount::Carried,
-        }),
+        })),
     ])
     .card();
 

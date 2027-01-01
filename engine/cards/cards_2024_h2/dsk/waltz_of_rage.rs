@@ -16,14 +16,14 @@ pub static CARD: CardDef = Printed::WaltzOfRage
         Ability::spell()
             .target(&TargetSpec::permanent(creature_you_control()))
             .effect(&sequence(&[
-                Effect::DealDamageFrom {
+                Effect::Damage(DamageInstruction::DealDamageFrom {
                     from: target(),
                     to: &Recipients::Permanents(permanents(Filter::All(&[
                         creature(),
                         Filter::Not(&Filter::OneOf(&target())),
                     ]))),
                     amount: Amount::Power(target()),
-                },
+                }),
                 grant_trigger(1),
             ])),
         Ability::triggered(

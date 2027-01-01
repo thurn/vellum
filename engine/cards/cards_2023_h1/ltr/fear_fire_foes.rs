@@ -22,7 +22,7 @@ pub static CARD: CardDef = Printed::FearFireFoes
         .target(&TargetSpec::creature())
         .effect(&sequence(&[
             change_rule(&NO_PREVENTION, Duration::EndOfTurn),
-            Effect::DealDamageSplit {
+            Effect::Damage(DamageInstruction::DealDamageSplit {
                 from: this(),
                 parts: &[
                     (Recipients::Permanents(target()), Amount::X),
@@ -37,6 +37,6 @@ pub static CARD: CardDef = Printed::FearFireFoes
                         Amount::Fixed(1),
                     ),
                 ],
-            },
+            }),
         ]))])
     .card();

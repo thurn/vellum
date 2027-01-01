@@ -8,6 +8,7 @@ use crate::effect::{
 };
 use crate::filter::Filter;
 use crate::ids::Zone;
+use vellum_card::TurnEffect;
 
 /// The card just chosen enters under your control, tapped and attacking the defending player or a
 /// planeswalker they control.
@@ -175,9 +176,10 @@ impl Ctx {
         // "Look at target opponent's hand and choose a card from it. You control that player until
         // Word of Command finishes resolving."
         let controlled = match action {
-            Effect::ControlPlayer(controlled, span @ crate::ControlSpan::ThisResolution) => {
-                Some((*controlled, *span))
-            }
+            Effect::Turn(TurnEffect::ControlPlayer(
+                controlled,
+                span @ crate::ControlSpan::ThisResolution,
+            )) => Some((*controlled, *span)),
             _ => None,
         };
         // "You choose a card from it. Exile that card until this creature leaves the

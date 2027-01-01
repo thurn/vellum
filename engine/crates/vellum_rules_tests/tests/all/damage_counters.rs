@@ -5,8 +5,8 @@
 
 use vellum_card::phrases::creature_you_control;
 use vellum_card::{
-    Ability, CardDef, Cost, CounterKind, Effect, Face, Keywords, ObjectAbility, PreventSide,
-    Prevention, Recipients, Replacement, Rewrite, Types,
+    Ability, CardDef, Cost, CounterKind, DamageInstruction, Effect, Face, Keywords, ObjectAbility,
+    PreventSide, Prevention, Recipients, Replacement, Rewrite, Types,
 };
 
 use super::events::with_game;
@@ -106,16 +106,16 @@ static WARD: CardDef = CardDef {
     shape: vellum_card::definition::Shape::Single,
     faces: &[Face {
         types: Types::ARTIFACT,
-        abilities: &[
-            Ability::activated(Cost::NONE).effect(&Effect::PreventDamage {
+        abilities: &[Ability::activated(Cost::NONE).effect(&Effect::Damage(
+            DamageInstruction::PreventDamage {
                 to: Recipients::Players(you()),
                 prevention: Prevention::Next(1),
                 from: None,
                 side: PreventSide::To,
                 combat_only: false,
                 then: None,
-            }),
-        ],
+            },
+        ))],
         ..Face::EMPTY
     }],
     tokens: &[],

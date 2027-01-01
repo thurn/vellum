@@ -6,6 +6,7 @@
 //! Each fact looks through [`Effect::any`]: every instruction a resolution could come to,
 //! inside sequences, conditions and choices.
 
+use crate::{CounterEffect, DamageInstruction, TurnEffect};
 mod linked;
 
 use std::cell::Cell;
@@ -73,12 +74,12 @@ impl Effect {
         )
     }
 
-    /// Whether it can end the turn ([`Effect::EndTurn`]), as Day's Undoing does on its
+    /// Whether it can end the turn ([`TurnEffect::EndTurn`]), as Day's Undoing does on its
     /// controller's turn. The game then "skips straight to the cleanup step"
     /// ([CR 725.1c](https://yawgatog.com/resources/magic-rules/#R7251c)), so a player who
     /// casts it in their first main phase gives up that turn's combat.
     pub fn ends_turn(&self) -> bool {
-        self.any(&|instruction| matches!(instruction, Effect::EndTurn))
+        self.any(&|instruction| matches!(instruction, Effect::Turn(TurnEffect::EndTurn)))
     }
 
     /// Whether it replaces every player's hand, as a wheel does: each player shuffles their
@@ -117,14 +118,16 @@ impl Effect {
     pub fn helps_target(&self, target: SpecIx) -> bool {
         let is_target = |objects: &Objects| *objects == Objects::Target(target);
         self.any(&|instruction| match instruction {
-            Effect::AddCounterOfChoice { objects, .. }
-            | Effect::AddRandomMissingCounter { objects, .. }
+            Effect::Counters(
+                CounterEffect::AddCounterOfChoice { objects, .. }
+                | CounterEffect::AddRandomMissingCounter { objects, .. },
+            )
             | Effect::AddCounters {
                 objects,
                 kind: CounterKind::PlusOne,
                 ..
             } => is_target(objects),
-            Effect::AddCounterKinds { objects, kinds }
+            Effect::Counters(CounterEffect::AddCounterKinds { objects, kinds })
             | Effect::Choice(crate::ChoiceEffect::Counters(
                 crate::CounterChoice::AddCountersOfChoice {
                     objects,
@@ -144,7 +147,21 @@ impl Effect {
             Effect::Sequence(_)
             | Effect::RollDie(crate::Roll { .. })
             | Effect::RollAgain
-            | Effect::ReverseTurnOrder
+            | Effect::Turn(
+                TurnEffect::ReverseTurnOrder
+                | TurnEffect::WinGame(_)
+                | TurnEffect::DrawGame
+                | TurnEffect::LoseGame(_)
+                | TurnEffect::ControlPlayer(..)
+                | TurnEffect::ControlPlayerBy { .. }
+                | TurnEffect::RestartGame { .. }
+                | TurnEffect::EndTurn
+                | TurnEffect::AdditionalStep(_)
+                | TurnEffect::AdditionalStepPhases(..)
+                | TurnEffect::AdditionalPhases { .. }
+                | TurnEffect::PhasesAfterSecondMain(_)
+                | TurnEffect::ExtraTurn(..),
+            )
             | Effect::If { .. }
             | Effect::May { .. }
             | Effect::Unless { .. }
@@ -253,11 +270,20 @@ impl Effect {
             | Effect::FlipCoin(_)
             | Effect::Throw(_)
             | Effect::DealDamage { .. }
-            | Effect::DealDamageToEach { .. }
-            | Effect::DealDamageExcess { .. }
-            | Effect::DealDamageUnpreventable { .. }
-            | Effect::DealDamageUnstoppable { .. }
-            | Effect::PreventDamage { .. }
+            | Effect::Damage(
+                DamageInstruction::DealDamageToEach { .. }
+                | DamageInstruction::DealDamageExcess { .. }
+                | DamageInstruction::DealDamageUnpreventable { .. }
+                | DamageInstruction::DealDamageUnstoppable { .. }
+                | DamageInstruction::PreventDamage { .. }
+                | DamageInstruction::DealDamageSplit { .. }
+                | DamageInstruction::DamageTargetAndCreatures { .. }
+                | DamageInstruction::DealDamageToPlayerOrPlaneswalker { .. }
+                | DamageInstruction::DealDamageFromExcess { .. }
+                | DamageInstruction::DealDamageFrom { .. }
+                | DamageInstruction::DealDamageToThemselves(_)
+                | DamageInstruction::DealDamageByEach { .. },
+            )
             | Effect::GainLife { .. }
             | Effect::LoseLife { .. }
             | Effect::LoseLifeUnlessEach { .. }
@@ -274,29 +300,31 @@ impl Effect {
             | Effect::Mutate(_)
             | Effect::AddCounters { .. }
             | Effect::AddPlayerCounters { .. }
-            | Effect::DistributeCounters { .. }
-            | Effect::DistributeCountersBy { .. }
+            | Effect::Counters(
+                CounterEffect::DistributeCounters { .. }
+                | CounterEffect::DistributeCountersBy { .. }
+                | CounterEffect::RemoveCounters { .. }
+                | CounterEffect::RemovePlayerCounters { .. }
+                | CounterEffect::RemoveAllCounters(_)
+                | CounterEffect::RemoveAllCountersFrom(_)
+                | CounterEffect::DoubleCounters { .. }
+                | CounterEffect::DoublePlayerCounters { .. }
+                | CounterEffect::MoveCounter { .. }
+                | CounterEffect::MoveOneOfEachMissingCounter { .. }
+                | CounterEffect::MoveSomeCounters { .. }
+                | CounterEffect::PutCountersOf { .. }
+                | CounterEffect::AddCountersToBoth { .. }
+                | CounterEffect::PutOneOfEachTriggeredCounterKind(_)
+                | CounterEffect::PutTriggeredCounters(_)
+                | CounterEffect::AddCountersUpTo { .. }
+                | CounterEffect::EntersWithAdditional { .. },
+            )
             | Effect::MayPayAnyLife { .. }
             | Effect::MayPayUpTo { .. }
             | Effect::MayPayAnyTimes { .. }
             | Effect::MayPayBoundedX { .. }
             | Effect::MayPayAnyCounters { .. }
             | Effect::MayPay { .. }
-            | Effect::RemoveCounters { .. }
-            | Effect::RemovePlayerCounters { .. }
-            | Effect::RemoveAllCounters(_)
-            | Effect::RemoveAllCountersFrom(_)
-            | Effect::DoubleCounters { .. }
-            | Effect::DoublePlayerCounters { .. }
-            | Effect::MoveCounter { .. }
-            | Effect::MoveOneOfEachMissingCounter { .. }
-            | Effect::MoveSomeCounters { .. }
-            | Effect::PutCountersOf { .. }
-            | Effect::AddCountersToBoth { .. }
-            | Effect::PutOneOfEachTriggeredCounterKind(_)
-            | Effect::PutTriggeredCounters(_)
-            | Effect::AddCountersUpTo { .. }
-            | Effect::EntersWithAdditional { .. }
             | Effect::Monstrosity(_)
             | Effect::Adapt(_)
             | Effect::MarkAbilityUsed
@@ -316,15 +344,8 @@ impl Effect {
             | Effect::ExchangeControl(..)
             | Effect::SacrificeAndReturn { .. }
             | Effect::ExchangeRulesText(..)
-            | Effect::DealDamageSplit { .. }
-            | Effect::DamageTargetAndCreatures { .. }
-            | Effect::DealDamageToPlayerOrPlaneswalker { .. }
-            | Effect::DealDamageFromExcess { .. }
-            | Effect::DealDamageFrom { .. }
             | Effect::Fight(..)
             | Effect::MutualDamage { .. }
-            | Effect::DealDamageToThemselves(_)
-            | Effect::DealDamageByEach { .. }
             | Effect::Attach { .. }
             | Effect::EquipPlaneswalker(_)
             | Effect::ChangeRule { .. }
@@ -343,24 +364,12 @@ impl Effect {
             | Effect::GrantTrigger { .. }
             | Effect::Reflexive { .. }
             | Effect::GetEmblem { .. }
-            | Effect::WinGame(_)
-            | Effect::DrawGame
             | Effect::TakeDesignation { .. }
             | Effect::VentureIntoUndercity { .. }
             | Effect::Venture { .. }
             | Effect::RingTempts(_)
-            | Effect::LoseGame(_)
-            | Effect::ControlPlayer(..)
-            | Effect::ControlPlayerBy { .. }
-            | Effect::RestartGame { .. }
             | Effect::CumulativeUpkeep
-            | Effect::OnStack(_)
-            | Effect::EndTurn
-            | Effect::AdditionalStep(_)
-            | Effect::AdditionalStepPhases(..)
-            | Effect::AdditionalPhases { .. }
-            | Effect::PhasesAfterSecondMain(_)
-            | Effect::ExtraTurn(..) => false,
+            | Effect::OnStack(_) => false,
         })
     }
 
@@ -377,7 +386,9 @@ impl Effect {
                     ..
                 }
             )
-        }) && self.any(&|instruction| matches!(instruction, Effect::WinGame(Players::You)))
+        }) && self.any(&|instruction| {
+            matches!(instruction, Effect::Turn(TurnEffect::WinGame(Players::You)))
+        })
     }
 
     /// Whether it exiles, or puts into a graveyard, every card in its controller's library, or
@@ -485,18 +496,20 @@ impl std::ops::BitOrAssign for Quantities {
 
 impl Effect {
     /// Whether it can end the game in its controller's favor: it has them win the game
-    /// ([`Effect::WinGame`] of [`Players::You`]) or has an opponent lose it
-    /// ([`Effect::LoseGame`] of each opponent or of a target player)
+    /// ([`TurnEffect::WinGame`] of [`Players::You`]) or has an opponent lose it
+    /// ([`TurnEffect::LoseGame`] of each opponent or of a target player)
     /// ([CR 104.2a](https://yawgatog.com/resources/magic-rules/#R1042a)): "A player still in
     /// the game wins the game if that player's opponents have all left the game." This covers
     /// a win by drawing the library empty ([`Effect::wins_by_drawing_out`]), whose win is a
-    /// [`Effect::WinGame`] too. A branch counts even when its condition does not hold yet.
+    /// [`TurnEffect::WinGame`] too. A branch counts even when its condition does not hold yet.
     pub fn wins_game(&self) -> bool {
         self.any(&|instruction| {
             matches!(
                 instruction,
-                Effect::WinGame(Players::You)
-                    | Effect::LoseGame(Players::EachOpponent | Players::Target(_))
+                Effect::Turn(
+                    TurnEffect::WinGame(Players::You)
+                        | TurnEffect::LoseGame(Players::EachOpponent | Players::Target(_))
+                )
             )
         })
     }
@@ -631,8 +644,10 @@ impl Effect {
             changed |= Quantities::MANA;
         }
         if let Effect::DealDamage { to, .. }
-        | Effect::DealDamageUnpreventable { to, .. }
-        | Effect::DealDamageUnstoppable { to, .. } = self
+        | Effect::Damage(
+            DamageInstruction::DealDamageUnpreventable { to, .. }
+            | DamageInstruction::DealDamageUnstoppable { to, .. },
+        ) = self
             && may_be_opponent(to)
         {
             changed |= Quantities::OPPONENT_LIFE;
@@ -640,9 +655,10 @@ impl Effect {
         // The excess is dealt to whoever controls the permanent.
         if matches!(
             self,
-            Effect::DealDamageExcess { .. }
-                | Effect::DealDamageFromExcess { .. }
-                | Effect::Keyword(crate::KeywordEffect::ExcessToController { .. })
+            Effect::Damage(
+                DamageInstruction::DealDamageExcess { .. }
+                    | DamageInstruction::DealDamageFromExcess { .. }
+            ) | Effect::Keyword(crate::KeywordEffect::ExcessToController { .. })
         ) {
             changed |= Quantities::OPPONENT_LIFE;
         }

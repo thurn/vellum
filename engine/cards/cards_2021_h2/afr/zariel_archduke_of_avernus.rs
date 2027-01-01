@@ -32,11 +32,11 @@ static EMBLEM: CardDef = card(
     ))
     .effect(&sequence(&[
         Effect::Untap(target()),
-        Effect::AdditionalPhases {
+        Effect::Turn(TurnEffect::AdditionalPhases {
             after: TurnPhase::Combat,
             phases: &[TurnPhase::Combat],
             only: None,
-        },
+        }),
     ]))])],
 );
 

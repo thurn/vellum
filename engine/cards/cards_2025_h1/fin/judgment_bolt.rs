@@ -13,8 +13,9 @@ const YOUR_EQUIPMENT: Objects =
     permanents(Filter::All(&[Filter::Subtype(Subtype::Equipment), yours()]));
 
 pub static CARD: CardDef = Printed::JudgmentBolt
-    .abilities(&[Ability::spell().target(&TargetSpec::creature()).effect(
-        &Effect::DealDamageSplit {
+    .abilities(&[Ability::spell()
+        .target(&TargetSpec::creature())
+        .effect(&Effect::Damage(DamageInstruction::DealDamageSplit {
             from: this(),
             parts: &[
                 (Recipients::Permanents(target()), Amount::Fixed(5)),
@@ -23,6 +24,5 @@ pub static CARD: CardDef = Printed::JudgmentBolt
                     Amount::Count(&YOUR_EQUIPMENT),
                 ),
             ],
-        },
-    )])
+        }))])
     .card();

@@ -16,11 +16,11 @@ pub static CARD: CardDef = Printed::ItsClobberinTime
     .abilities(&[
         Ability::modal(&Modal::choose_one(&[
             Mode::new(
-                &Effect::DealDamageFrom {
+                &Effect::Damage(DamageInstruction::DealDamageFrom {
                     from: target(),
                     to: &Recipients::Permanents(nth_target(1)),
                     amount: Amount::Power(target()),
-                },
+                }),
                 &[
                     TargetSpec::permanent(creature_you_control()),
                     TargetSpec::permanent(Filter::All(&[

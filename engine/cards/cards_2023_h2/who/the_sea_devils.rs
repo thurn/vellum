@@ -30,11 +30,11 @@ pub static CARD: CardDef = Printed::TheSeaDevils
             .until(Duration::EndOfTurn),
         )
         .target(&TargetSpec::permanent(Filter::Types(Types::CREATURE)).that_player_controls())
-        .effect(&Effect::DealDamageFrom {
+        .effect(&Effect::Damage(DamageInstruction::DealDamageFrom {
             from: Objects::TriggeredOn,
             to: &Recipients::Permanents(target()),
             amount: Amount::Carried,
-        }),
+        })),
     ])
     .card()
     .creating(&[&ALIEN_SALAMANDER]);

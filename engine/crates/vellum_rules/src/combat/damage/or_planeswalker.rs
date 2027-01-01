@@ -16,7 +16,7 @@ use crate::layout::{Layout, Queue};
 use crate::state::Zone;
 use crate::zones::tokens::answered;
 
-/// [`Effect::DealDamageToPlayerOrPlaneswalker`](vellum_card::Effect::DealDamageToPlayerOrPlaneswalker):
+/// [`DamageInstruction::DealDamageToPlayerOrPlaneswalker`](vellum_card::DamageInstruction::DealDamageToPlayerOrPlaneswalker):
 /// for each of `players` in turn order, the controller chooses that player or one of the
 /// planeswalkers they control (see CR 608.2d), and that one is dealt the damage
 /// (see CR 120.3). A player with no planeswalker is dealt it with no question.

@@ -22,12 +22,12 @@ const TIMED: Filter = Filter::AnyOf(&[
 pub static CARD: CardDef = Printed::Timecrafting
     .abilities(&[Ability::modal(&Modal::choose_one(&[
         Mode::new(
-            &Effect::RemoveCounters {
+            &Effect::Counters(CounterEffect::RemoveCounters {
                 objects: target(),
                 kind: Some(CounterKind::Time),
                 count: Amount::X,
                 up_to: false,
-            },
+            }),
             &[TargetSpec::permanent_or_exiled(
                 Filter::PERMANENT_OR_SUSPENDED,
             )],

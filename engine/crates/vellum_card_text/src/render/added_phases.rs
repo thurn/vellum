@@ -28,7 +28,7 @@ pub(super) fn additional_phases(after: TurnPhase, phases: &[TurnPhase]) -> Vec<S
 }
 
 /// "After the second main phase this turn, there is an additional combat phase followed by an
-/// additional main phase" ([`crate::Effect::PhasesAfterSecondMain`]).
+/// additional main phase" ([`crate::TurnEffect::PhasesAfterSecondMain`]).
 pub(super) fn after_second_main(phases: &[TurnPhase]) -> Vec<String> {
     vec![format!(
         "after the second main phase this turn, there is {}",

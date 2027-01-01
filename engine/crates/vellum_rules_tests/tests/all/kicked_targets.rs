@@ -6,9 +6,9 @@ use vellum_card::definition::Shape;
 use vellum_card::effect::build::{nth_target, target, this};
 use vellum_card::phrases::targets_this;
 use vellum_card::{
-    Ability, Amount, CardDef, CastingOption, CounterKind, Effect, Face, Keywords, LayerSpec,
-    Modification, Objects, Players, Recipients, RuleChange, SpecIx, SpellCost, TargetKind,
-    TargetSpec, Types, mana,
+    Ability, Amount, CardDef, CastingOption, CounterKind, DamageInstruction, Effect, Face,
+    Keywords, LayerSpec, Modification, Objects, Players, Recipients, RuleChange, SpecIx, SpellCost,
+    TargetKind, TargetSpec, Types, mana,
 };
 
 use super::cast::{Game, cast, index_of, object_index};
@@ -73,13 +73,13 @@ static BLAZE: CardDef = CardDef {
                 ),
                 TargetSpec::creature().controlled_with_target(0),
             ])
-            .effect(&Effect::DealDamageSplit {
+            .effect(&Effect::Damage(DamageInstruction::DealDamageSplit {
                 from: this(),
                 parts: &[
                     (Recipients::target(SpecIx::new(0)), Amount::Fixed(1)),
                     (Recipients::Permanents(nth_target(1)), Amount::Fixed(1)),
                 ],
-            })],
+            }))],
         has_mana_cost: true,
         ..Face::EMPTY
     }],

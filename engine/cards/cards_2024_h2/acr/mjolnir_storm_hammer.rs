@@ -43,10 +43,10 @@ pub static CARD: CardDef = Printed::MjolnirStormHammer
             .effect(&sequence(&[
                 Effect::Tap(target()),
                 add_counters(target(), CounterKind::Stun, 1),
-                Effect::DealDamageSplit {
+                Effect::Damage(DamageInstruction::DealDamageSplit {
                     from: this(),
                     parts: &BY_TAPPED_CREATURES,
-                },
+                }),
             ])),
         Ability::equip(mana("{4}")),
     ])

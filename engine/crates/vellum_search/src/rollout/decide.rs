@@ -2,6 +2,7 @@
 
 use super::*;
 use crate::bounded::Quantity as _;
+use vellum_engine::card::DamageInstruction;
 
 impl RolloutPolicy {
     /// The rules' answer to `d`, its scores made a choice by `pick`. The policy picks
@@ -776,14 +777,16 @@ fn self_and_creature_damage_target<L: Layout>(
             to: Recipients::Both(Players::You, Objects::Target(spec)),
             amount: Amount::ChosenNumber,
         }
-        | Effect::DealDamageUnpreventable {
-            to: Recipients::Both(Players::You, Objects::Target(spec)),
-            amount: Amount::ChosenNumber,
-        }
-        | Effect::DealDamageUnstoppable {
-            to: Recipients::Both(Players::You, Objects::Target(spec)),
-            amount: Amount::ChosenNumber,
-        } => Some(spec),
+        | Effect::Damage(
+            DamageInstruction::DealDamageUnpreventable {
+                to: Recipients::Both(Players::You, Objects::Target(spec)),
+                amount: Amount::ChosenNumber,
+            }
+            | DamageInstruction::DealDamageUnstoppable {
+                to: Recipients::Both(Players::You, Objects::Target(spec)),
+                amount: Amount::ChosenNumber,
+            },
+        ) => Some(spec),
         _ => None,
     })?;
     let obj_ref = entry

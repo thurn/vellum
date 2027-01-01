@@ -102,7 +102,7 @@ pub(crate) fn lose_for<L: Layout>(
     Ok(())
 }
 
-/// [`Effect::WinGame`](vellum_card::Effect::WinGame): "[Player] wins the game." The outcome
+/// [`TurnEffect::WinGame`](vellum_card::TurnEffect::WinGame): "[Player] wins the game." The outcome
 /// is whether the game ended.
 pub(crate) fn win_instruction<L: Layout>(
     run: &mut Run<'_, '_, L>,
@@ -114,7 +114,7 @@ pub(crate) fn win_instruction<L: Layout>(
     Ok(ended(run))
 }
 
-/// [`Effect::LoseGame`](vellum_card::Effect::LoseGame): "[Player] loses the game." The
+/// [`TurnEffect::LoseGame`](vellum_card::TurnEffect::LoseGame): "[Player] loses the game." The
 /// outcome is whether the game ended.
 pub(crate) fn lose_instruction<L: Layout>(
     run: &mut Run<'_, '_, L>,
@@ -126,7 +126,7 @@ pub(crate) fn lose_instruction<L: Layout>(
     Ok(ended(run))
 }
 
-/// [`Effect::DrawGame`](vellum_card::Effect::DrawGame), "The game is a draw"
+/// [`TurnEffect::DrawGame`](vellum_card::TurnEffect::DrawGame), "The game is a draw"
 /// ([CR 104.4c](https://yawgatog.com/resources/magic-rules/#R1044c)): "An effect may state
 /// that the game is a draw." Nobody wins or loses, so what says a player can't does not stop
 /// it. Nothing in a game that has ended.

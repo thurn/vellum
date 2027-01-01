@@ -29,7 +29,7 @@ pub static CARD: CardDef = Printed::YshtolaRhul
                 }),
                 if_then(
                     Condition::FirstOfTurn(TurnStep::End),
-                    &Effect::AdditionalStep(TurnStep::End),
+                    &Effect::Turn(TurnEffect::AdditionalStep(TurnStep::End)),
                 ),
             ])),
     ])

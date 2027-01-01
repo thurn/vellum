@@ -1,5 +1,6 @@
 //! Checks that apply to one instruction and the operands it reads.
 
+use crate::{CounterEffect, DamageInstruction, TurnEffect};
 mod delay;
 mod divided;
 mod later;
@@ -67,7 +68,7 @@ impl Scope<'_> {
             {
                 Err(Malformed::PreventionRider)
             }
-            Effect::EndTurn
+            Effect::Turn(TurnEffect::EndTurn)
             | Effect::Keyword(crate::KeywordEffect::Combat(crate::CombatEffect::EndCombatPhase))
                 if matches!(self.ability.kind(), AbilityKind::Replacement) =>
             {
@@ -84,8 +85,10 @@ impl Scope<'_> {
             }
             Effect::Keyword(keyword) => self.check_keyword(keyword),
             Effect::Manifest(manifest) => manifest.way.check(),
-            Effect::PutOneOfEachTriggeredCounterKind(_)
-            | Effect::PutTriggeredCounters(_)
+            Effect::Counters(
+                CounterEffect::PutOneOfEachTriggeredCounterKind(_)
+                | CounterEffect::PutTriggeredCounters(_),
+            )
             | Effect::Choice(crate::ChoiceEffect::Counters(
                 crate::CounterChoice::RepeatPlacedCounters(_),
             )) => super::trigger::triggered_counter_kinds(self.ability),
@@ -174,8 +177,11 @@ impl Scope<'_> {
                 replacement,
                 duration,
             } => self.lasting_replacement(replacement, *duration),
-            Effect::AdditionalStepPhases(TurnStep::Upkeep | TurnStep::Draw, _) => Ok(()),
-            Effect::AdditionalStepPhases(..) => Err(Malformed::NotYet(
+            Effect::Turn(TurnEffect::AdditionalStepPhases(
+                TurnStep::Upkeep | TurnStep::Draw,
+                _,
+            )) => Ok(()),
+            Effect::Turn(TurnEffect::AdditionalStepPhases(..)) => Err(Malformed::NotYet(
                 "additional steps after this phase other than upkeep or draw steps",
             )),
             _ if super::movement::keeps_mana_too_long(effect) => Err(Malformed::KeptMana),
@@ -221,14 +227,14 @@ impl Scope<'_> {
                 }
                 self.divided_target(*spec, *total, false)
             }
-            Effect::PreventDamage {
+            Effect::Damage(DamageInstruction::PreventDamage {
                 to,
                 prevention: crate::Prevention::NextAmount(Amount::Divided { spec, total }),
                 from,
                 side,
                 then,
                 ..
-            } => {
+            }) => {
                 if from.is_some() || !matches!(side, crate::PreventSide::To) || then.is_some() {
                     return Err(Malformed::Target);
                 }
@@ -254,35 +260,41 @@ impl Scope<'_> {
                 self.divided_target(*spec, *total, allow_players)
             }
             _ if let Some(no) = super::attacked_by::refused(effect, self.ability) => Err(no),
-            Effect::PreventDamage {
+            Effect::Damage(DamageInstruction::PreventDamage {
                 to,
                 side,
                 then: None,
                 ..
-            } if !matches!(side, crate::PreventSide::To)
+            }) if !matches!(side, crate::PreventSide::To)
                 && !matches!(to, Recipients::Permanents(_)) =>
             {
                 Err(Malformed::Target)
             }
             // The effect outlasts the resolution that has the filter's X or players.
-            prevent @ Effect::PreventDamage {
+            prevent @ Effect::Damage(DamageInstruction::PreventDamage {
                 to:
                     Recipients::Permanents(Objects::All { filter, .. })
                     | Recipients::Both(_, Objects::All { filter, .. }),
                 ..
-            } if filter.needs_a_resolution() && !super::prevention::keeps_its_target(prevent) => {
+            }) if filter.needs_a_resolution() && !super::prevention::keeps_its_target(prevent) => {
                 Err(Malformed::ShieldFilter)
             }
-            Effect::AddCounterOfChoice { kinds, .. } if kinds.len() == 1 => {
+            Effect::Counters(CounterEffect::AddCounterOfChoice { kinds, .. })
+                if kinds.len() == 1 =>
+            {
                 Err(Malformed::NoCounters)
             }
-            Effect::AddCounterKinds { kinds, .. } => super::counters::kinds_said(kinds),
-            Effect::AddCountersUpTo { most: 0, .. }
-            | Effect::AddCountersToBoth { count: 0, .. }
-            | Effect::EntersWithAdditional {
-                count: Amount::Fixed(0),
-                ..
+            Effect::Counters(CounterEffect::AddCounterKinds { kinds, .. }) => {
+                super::counters::kinds_said(kinds)
             }
+            Effect::Counters(
+                CounterEffect::AddCountersUpTo { most: 0, .. }
+                | CounterEffect::AddCountersToBoth { count: 0, .. }
+                | CounterEffect::EntersWithAdditional {
+                    count: Amount::Fixed(0),
+                    ..
+                },
+            )
             | Effect::ReturnTransformed {
                 counters: Some((_, 0)),
                 ..
@@ -317,7 +329,7 @@ impl Scope<'_> {
             {
                 Err(Malformed::AddMana)
             }
-            Effect::RestartGame { .. } | Effect::Subgame
+            Effect::Turn(TurnEffect::RestartGame { .. }) | Effect::Subgame
                 if matches!(
                     self.ability.kind(),
                     AbilityKind::Replacement | AbilityKind::Mana
@@ -336,14 +348,15 @@ impl Scope<'_> {
             } | Effect::AddCounters {
                 count: Amount::Divided { .. },
                 ..
-            } | Effect::PreventDamage {
-                prevention: crate::Prevention::NextAmount(Amount::Divided { .. }),
-                ..
-            } | Effect::PreventDamage {
-                // `prevention::rider` has checked the whole instruction.
-                from: Some(Filter::SharesColorWithActivationMana),
-                ..
-            }
+            } | Effect::Damage(
+                DamageInstruction::PreventDamage {
+                    prevention: crate::Prevention::NextAmount(Amount::Divided { .. }),
+                    ..
+                } | DamageInstruction::PreventDamage {
+                    from: Some(Filter::SharesColorWithActivationMana),
+                    ..
+                }
+            )
         ) {
             Ok(())
         } else if let Effect::AddCounters {

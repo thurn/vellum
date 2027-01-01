@@ -3,7 +3,7 @@
 //!
 //! Implements: none. Dispatches each effect instruction to its module.
 
-use vellum_card::{Effect, Objects, Recipients};
+use vellum_card::{CounterEffect, DamageInstruction, Effect, Objects, Recipients, TurnEffect};
 
 use crate::actions::{
     airbend, amass, assimilate, attach, choose_cards, coins, counter, destroy, dice, discard,
@@ -128,11 +128,11 @@ impl<L: Layout> Run<'_, '_, L> {
                 repeat::instruction(self, player, body, stop)?;
                 self.registers.outcome
             }
-            Effect::RestartGame { filter } => {
+            Effect::Turn(TurnEffect::RestartGame { filter }) => {
                 restart::instruction(self, filter)?;
                 self.registers.outcome
             }
-            Effect::EndTurn => {
+            Effect::Turn(TurnEffect::EndTurn) => {
                 let (game, resolving) = self.resolving();
                 crate::turn::end_the_turn(game, resolving)?;
                 return Err(Stop::EndTurn);
@@ -206,14 +206,14 @@ impl<L: Layout> Run<'_, '_, L> {
             Effect::SetPrepared { objects, prepared } => {
                 crate::objects::preparation::instruction(self, objects, prepared)?
             }
-            Effect::PreventDamage {
+            Effect::Damage(DamageInstruction::PreventDamage {
                 to,
                 prevention,
                 from,
                 side,
                 combat_only,
                 then,
-            } => {
+            }) => {
                 let from = (from, then);
                 damage::shields::prevent_instruction(self, to, prevention, from, side, combat_only)?
             }
@@ -401,20 +401,20 @@ impl<L: Layout> Run<'_, '_, L> {
             Effect::Throw(throw) => crate::actions::throw::instruction(self, throw)?,
             Effect::RollDie(roll) => dice::instruction(self, roll)?,
             Effect::RollAgain => self.roll_again(),
-            Effect::ReverseTurnOrder => {
+            Effect::Turn(TurnEffect::ReverseTurnOrder) => {
                 self.game.state.reverse_turn_order();
                 self.registers.outcome
             }
-            Effect::DealDamageUnpreventable { to, amount } => {
+            Effect::Damage(DamageInstruction::DealDamageUnpreventable { to, amount }) => {
                 damage::split::unpreventable(self, to, amount)?
             }
-            Effect::DealDamageUnstoppable { to, amount } => {
+            Effect::Damage(DamageInstruction::DealDamageUnstoppable { to, amount }) => {
                 damage::split::unstoppable(self, to, amount)?
             }
-            Effect::DealDamageExcess { to, amount } => {
+            Effect::Damage(DamageInstruction::DealDamageExcess { to, amount }) => {
                 damage::split::excess_to_controller(self, Objects::This, to, amount)?
             }
-            Effect::DealDamageFromExcess { from, to, amount } => {
+            Effect::Damage(DamageInstruction::DealDamageFromExcess { from, to, amount }) => {
                 damage::split::excess_to_controller(self, from, *to, amount)?
             }
             Effect::GainLife { player, amount } => life::gain_instruction(self, player, amount)?,
@@ -439,29 +439,31 @@ impl<L: Layout> Run<'_, '_, L> {
             | Effect::CreateTokensAttachedToPlayer { .. }
             | Effect::CreateCopies { .. }
             | Effect::BecomeCopy { .. }
-            | Effect::AddRandomMissingCounter { .. }
-            | Effect::AddCounterOfChoice { .. }
+            | Effect::Counters(
+                CounterEffect::AddRandomMissingCounter { .. }
+                | CounterEffect::AddCounterOfChoice { .. }
+                | CounterEffect::AddCountersToBoth { .. }
+                | CounterEffect::AddCounterKinds { .. }
+                | CounterEffect::DistributeCounters { .. }
+                | CounterEffect::DistributeCountersBy { .. }
+                | CounterEffect::RemoveCounters { .. }
+                | CounterEffect::RemovePlayerCounters { .. }
+                | CounterEffect::RemoveAllCounters(..)
+                | CounterEffect::RemoveAllCountersFrom(..)
+                | CounterEffect::DoubleCounters { .. }
+                | CounterEffect::DoublePlayerCounters { .. }
+                | CounterEffect::MoveCounter { .. }
+                | CounterEffect::MoveOneOfEachMissingCounter { .. }
+                | CounterEffect::MoveSomeCounters { .. }
+                | CounterEffect::PutCountersOf { .. }
+                | CounterEffect::PutOneOfEachTriggeredCounterKind(..)
+                | CounterEffect::PutTriggeredCounters(..)
+                | CounterEffect::AddCountersUpTo { .. }
+                | CounterEffect::EntersWithAdditional { .. },
+            )
             | Effect::AddCounters { .. }
-            | Effect::AddCountersToBoth { .. }
-            | Effect::AddCounterKinds { .. }
-            | Effect::DistributeCounters { .. }
-            | Effect::DistributeCountersBy { .. }
             | Effect::AddPlayerCounters { .. }
-            | Effect::Proliferate
-            | Effect::RemoveCounters { .. }
-            | Effect::RemovePlayerCounters { .. }
-            | Effect::RemoveAllCounters(..)
-            | Effect::RemoveAllCountersFrom(..)
-            | Effect::DoubleCounters { .. }
-            | Effect::DoublePlayerCounters { .. }
-            | Effect::MoveCounter { .. }
-            | Effect::MoveOneOfEachMissingCounter { .. }
-            | Effect::MoveSomeCounters { .. }
-            | Effect::PutCountersOf { .. }
-            | Effect::PutOneOfEachTriggeredCounterKind(..)
-            | Effect::PutTriggeredCounters(..)
-            | Effect::AddCountersUpTo { .. }
-            | Effect::EntersWithAdditional { .. } => self.resource_instruction(effect)?,
+            | Effect::Proliferate => self.resource_instruction(effect)?,
             Effect::MayPayAnyCounters { .. }
             | Effect::MayPayAnyLife { .. }
             | Effect::MayPayUpTo { .. }
@@ -528,10 +530,12 @@ impl<L: Layout> Run<'_, '_, L> {
                 life::exchange_stat_instruction(self, effect)?
             }
             Effect::DealDamage { .. }
-            | Effect::DealDamageToEach { .. }
-            | Effect::DealDamageToPlayerOrPlaneswalker { .. }
-            | Effect::DealDamageSplit { .. }
-            | Effect::DamageTargetAndCreatures { .. } => {
+            | Effect::Damage(
+                DamageInstruction::DealDamageToEach { .. }
+                | DamageInstruction::DealDamageToPlayerOrPlaneswalker { .. }
+                | DamageInstruction::DealDamageSplit { .. }
+                | DamageInstruction::DamageTargetAndCreatures { .. },
+            ) => {
                 // [CR 608.2c]: "The controller of the spell or ability follows its
                 // instructions in the order written." Damage to players alone names no
                 // object, so "that card" after it is still the one the instruction before
@@ -556,9 +560,11 @@ impl<L: Layout> Run<'_, '_, L> {
                     dealt
                 }
             }
-            Effect::DealDamageFrom { .. }
-            | Effect::DealDamageToThemselves(_)
-            | Effect::DealDamageByEach { .. } => {
+            Effect::Damage(
+                DamageInstruction::DealDamageFrom { .. }
+                | DamageInstruction::DealDamageToThemselves(_)
+                | DamageInstruction::DealDamageByEach { .. },
+            ) => {
                 let lost = self.sum_life_lost();
                 counters::at_once::begin(self.game.table, self.game.sink);
                 let dealt = fight::deal(self, effect);
@@ -588,25 +594,27 @@ impl<L: Layout> Run<'_, '_, L> {
                 rewrite,
                 duration,
             } => replacement::damage::lasting::instruction(self, matching, rewrite, duration)?,
-            Effect::ControlPlayer(players, span) => {
+            Effect::Turn(TurnEffect::ControlPlayer(players, span)) => {
                 continuous::turns::control_player_instruction(self, players, span)?
             }
-            Effect::ControlPlayerBy {
+            Effect::Turn(TurnEffect::ControlPlayerBy {
                 controller,
                 player,
                 span,
-            } => continuous::turns::control_player_by_instruction(self, controller, player, span)?,
-            Effect::AdditionalStep(step) => crate::turn::additional_step(self.game(), step)?,
-            Effect::AdditionalStepPhases(step, amount) => {
+            }) => continuous::turns::control_player_by_instruction(self, controller, player, span)?,
+            Effect::Turn(TurnEffect::AdditionalStep(step)) => {
+                crate::turn::additional_step(self.game(), step)?
+            }
+            Effect::Turn(TurnEffect::AdditionalStepPhases(step, amount)) => {
                 let count = self.scene().amount(*amount)?;
                 let player = self.resolution().entry.controller();
                 crate::turn::additional_step_phases(self.game(), player, step, count)?
             }
-            Effect::AdditionalPhases {
+            Effect::Turn(TurnEffect::AdditionalPhases {
                 after,
                 phases,
                 only,
-            } => {
+            }) => {
                 let entry = &self.resolution().entry;
                 let by = (entry.card(), entry.controller());
                 // "Those creatures" are still the ones the instruction before named.
@@ -617,10 +625,10 @@ impl<L: Layout> Run<'_, '_, L> {
                     ..added
                 }
             }
-            Effect::PhasesAfterSecondMain(phases) => {
+            Effect::Turn(TurnEffect::PhasesAfterSecondMain(phases)) => {
                 crate::turn::second_main::phases_after(self.game(), phases)?
             }
-            Effect::ExtraTurn(players, ability) => {
+            Effect::Turn(TurnEffect::ExtraTurn(players, ability)) => {
                 continuous::turns::extra_turn_instruction(self, players, ability)?
             }
             Effect::GainGraveyardCast { objects, keyword } => {
@@ -694,9 +702,9 @@ impl<L: Layout> Run<'_, '_, L> {
                 paid,
                 unpaid,
             } => super::first_to_pay::instruction(self, players, cost, paid, unpaid)?,
-            Effect::WinGame(players) => ending::win_instruction(self, players)?,
-            Effect::DrawGame => ending::draw_instruction(self),
-            Effect::LoseGame(players) => ending::lose_instruction(self, players)?,
+            Effect::Turn(TurnEffect::WinGame(players)) => ending::win_instruction(self, players)?,
+            Effect::Turn(TurnEffect::DrawGame) => ending::draw_instruction(self),
+            Effect::Turn(TurnEffect::LoseGame(players)) => ending::lose_instruction(self, players)?,
             Effect::TakeDesignation {
                 player,
                 designation,

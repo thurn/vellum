@@ -2,6 +2,7 @@
 
 use super::super::{Checked, Malformed};
 use super::{delays_prevented_damage, gains_prevented_life, puts_prevented_counters};
+use crate::DamageInstruction;
 use crate::Filter;
 use crate::ability::Behavior;
 use crate::continuous::{Replaced, Replacement, Rewrite};
@@ -20,13 +21,13 @@ pub(super) const fn about_a_target(
     effect: &Effect,
     rider: &crate::Ability,
 ) -> bool {
-    let Effect::PreventDamage {
+    let Effect::Damage(DamageInstruction::PreventDamage {
         to,
         prevention,
         from: None,
         side,
         ..
-    } = effect
+    }) = effect
     else {
         return false;
     };
@@ -107,7 +108,10 @@ pub(in crate::check) const fn spells_targets(face: &Face) -> &'static [crate::Ta
             crate::AbilityKind::Spell => true,
             crate::AbilityKind::Activated => matches!(
                 ability.body(),
-                Behavior::Data(Effect::PreventDamage { then: Some(_), .. })
+                Behavior::Data(Effect::Damage(DamageInstruction::PreventDamage {
+                    then: Some(_),
+                    ..
+                }))
             ),
             _ => false,
         };
@@ -140,14 +144,14 @@ pub(super) const fn deals_on(
     let ability = scope.ability;
     let shields_yours = matches!(
         effect,
-        Effect::PreventDamage {
+        Effect::Damage(DamageInstruction::PreventDamage {
             to,
             prevention: Prevention::Next(_) | Prevention::NextAmount(_),
             from,
             side: PreventSide::To,
             combat_only: false,
             ..
-        } if to.is_you_and_yours()
+        }) if to.is_you_and_yours()
             && (from.is_none()
                 || matches!(from, Some(Filter::Any)) && scope.face.deals_prevented() == 1)
             || matches!(to, Recipients::Players(Players::You)) && from.is_none()
@@ -157,19 +161,19 @@ pub(super) const fn deals_on(
     }
     let shields_the_first = matches!(
         effect,
-        Effect::PreventDamage {
+        Effect::Damage(DamageInstruction::PreventDamage {
             to: Recipients::Permanents(Objects::Target(first)),
             prevention: Prevention::Next(_) | Prevention::NextAmount(_),
             from: None,
             side: PreventSide::To,
             ..
-        } if first.index() == 0
+        }) if first.index() == 0
             && !matches!(
                 effect,
-                Effect::PreventDamage {
+                Effect::Damage(DamageInstruction::PreventDamage {
                     prevention: Prevention::NextAmount(Amount::Divided { .. }),
                     ..
-                }
+                })
             )
     );
     if shields_the_first && deals_to_target(rider, 1) && two_targets(ability) {

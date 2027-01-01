@@ -23,11 +23,11 @@ pub static CARD: CardDef = Printed::HuntersBow
             ])
             .effect(&sequence(&[
                 attach(this(), target()),
-                Effect::DealDamageFrom {
+                Effect::Damage(DamageInstruction::DealDamageFrom {
                     from: target(),
                     to: &Recipients::Permanents(nth_target(1)),
                     amount: Amount::Power(target()),
-                },
+                }),
             ])),
         Ability::static_ability(&LayerSpec {
             affected: Objects::AttachedTo,

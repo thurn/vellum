@@ -15,14 +15,14 @@ static YOUR_PLANESWALKERS: Filter = Filter::All(&[Filter::Types(Types::PLANESWAL
 
 pub static CARD: CardDef = Printed::Comeuppance
     .abilities(&[
-        Ability::spell().effect(&Effect::PreventDamage {
+        Ability::spell().effect(&Effect::Damage(DamageInstruction::PreventDamage {
             to: Recipients::Both(you(), permanents(YOUR_PLANESWALKERS)),
             prevention: Prevention::AllFromAnySource,
             from: Some(&Filter::Not(&Filter::Whose(&Players::You))),
             side: PreventSide::To,
             combat_only: false,
             then: Some(AbilityIx::new(1)),
-        }),
+        })),
         Ability::replacing(&Replacement::IF_PREVENTED)
             .effect(&Effect::Keyword(&KeywordEffect::ReflectPrevented)),
     ])

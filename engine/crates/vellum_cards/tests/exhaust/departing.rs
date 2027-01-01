@@ -10,8 +10,9 @@
 //! ability resolves alone and the two positions are compared.
 
 use vellum_card::{
-    Ability, AbilityKind, Amount, CardDef, ChoiceEffect, Condition, CounterKind, Effect, Filter,
-    GroupRoll, Modification, Node, Objects, Players, Recipients, phrases::PLAYERS_BEING_ATTACKED,
+    Ability, AbilityKind, Amount, CardDef, ChoiceEffect, Condition, CounterEffect, CounterKind,
+    DamageInstruction, Effect, Filter, GroupRoll, Modification, Node, Objects, Players, Recipients,
+    phrases::PLAYERS_BEING_ATTACKED,
 };
 use vellum_cards::{CARDS, derive, names};
 use vellum_engine::state::ObjectRef;
@@ -99,10 +100,10 @@ fn adds_counters_to_source(ability: &Ability) -> bool {
                 Effect::AddCounters {
                     objects: Objects::This,
                     ..
-                } | Effect::DoubleCounters {
+                } | Effect::Counters(CounterEffect::DoubleCounters {
                     objects: Objects::This,
                     ..
-                }
+                })
             )
         })
     })
@@ -140,8 +141,10 @@ fn deals_damage(ability: &Ability) -> bool {
             matches!(
                 instruction,
                 Effect::DealDamage { .. }
-                    | Effect::DealDamageFrom { .. }
-                    | Effect::DealDamageSplit { .. }
+                    | Effect::Damage(
+                        DamageInstruction::DealDamageFrom { .. }
+                            | DamageInstruction::DealDamageSplit { .. }
+                    )
             )
         })
     })
@@ -174,7 +177,9 @@ fn damages_source(live: &Live, ability: &Ability) -> bool {
     ability.data_effects().any(|effect| {
         effect.any(&|instruction| match instruction {
             Effect::DealDamage { to, .. } => hits(to),
-            Effect::DealDamageSplit { parts, .. } => parts.iter().any(|(to, _)| hits(to)),
+            Effect::Damage(DamageInstruction::DealDamageSplit { parts, .. }) => {
+                parts.iter().any(|(to, _)| hits(to))
+            }
             _ => false,
         })
     })
@@ -187,10 +192,10 @@ fn source_is_dealt_damage_by_another(ability: &Ability) -> bool {
         effect.any(&|instruction| {
             matches!(
                 instruction,
-                Effect::DealDamageFrom {
+                Effect::Damage(DamageInstruction::DealDamageFrom {
                     to: Recipients::Permanents(Objects::This),
                     ..
-                }
+                })
             )
         })
     })
@@ -238,10 +243,12 @@ fn rests_on_removing_source_counters(ability: &Ability) -> bool {
     followed_by_if_you_do(ability, &|step| {
         matches!(
             step,
-            Effect::RemoveCounters {
-                objects: Objects::This,
-                ..
-            } | Effect::RemoveAllCounters(Objects::This)
+            Effect::Counters(
+                CounterEffect::RemoveCounters {
+                    objects: Objects::This,
+                    ..
+                } | CounterEffect::RemoveAllCounters(Objects::This)
+            )
         )
     })
 }
@@ -343,10 +350,10 @@ fn moves_counters_off_source(ability: &Ability) -> bool {
         effect.any(&|instruction| {
             matches!(
                 instruction,
-                Effect::MoveCounter {
+                Effect::Counters(CounterEffect::MoveCounter {
                     from: Objects::This,
                     ..
-                }
+                })
             )
         })
     })

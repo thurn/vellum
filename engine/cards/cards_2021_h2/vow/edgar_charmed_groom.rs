@@ -45,12 +45,12 @@ pub static CARD: CardDef = card_with_shape(
             if_then(
                 Condition::Compare(BLOODLINES, Comparison::AtLeast, Amount::Fixed(3)),
                 &sequence(&[
-                    Effect::RemoveCounters {
+                    Effect::Counters(CounterEffect::RemoveCounters {
                         objects: this(),
                         kind: Some(CounterKind::Bloodline),
                         count: BLOODLINES,
                         up_to: false,
-                    },
+                    }),
                     transform(this()),
                 ]),
             ),

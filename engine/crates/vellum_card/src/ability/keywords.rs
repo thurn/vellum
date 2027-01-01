@@ -8,6 +8,7 @@
 //! champion is in `champion`, gravestorm is in `gravestorm`, and soulbond is in `soulbond`.
 //! Aura swap, fortify, transmute and transfigure are in `aura_swap`, `fortify` and `transmute`.
 
+use crate::CounterEffect;
 mod dies;
 mod firebending;
 mod haunt;
@@ -447,12 +448,12 @@ impl Ability {
     pub const fn impending_countdown() -> Ability {
         Ability::triggered(&YOUR_END_STEP)
             .only_if(&IMPENDING)
-            .effect(&Effect::RemoveCounters {
+            .effect(&Effect::Counters(CounterEffect::RemoveCounters {
                 objects: Objects::This,
                 kind: Some(CounterKind::Time),
                 count: Amount::Fixed(1),
                 up_to: false,
-            })
+            }))
     }
 
     /// Dash's battlefield ability ([CR 702.109a]): "As long as this permanent's dash cost

@@ -1,5 +1,6 @@
 //! Whether an instruction helps or harms what a target chose, read from the card vocabulary.
 
+use crate::{CounterEffect, DamageInstruction, TurnEffect};
 mod counters;
 
 use crate::ManaGain;
@@ -103,19 +104,21 @@ impl Effect {
                 target: objects, ..
             } => tone_if(is_target_obj(objects, target), TargetTone::Beneficial),
             Effect::DealDamage { to, .. }
-            | Effect::DealDamageExcess { to, .. }
-            | Effect::DealDamageUnpreventable { to, .. }
-            | Effect::DealDamageUnstoppable { to, .. } => {
-                tone_if(is_target_recipient(to, target), TargetTone::Harmful)
-            }
-            Effect::DealDamageToEach { to, .. } => {
+            | Effect::Damage(
+                DamageInstruction::DealDamageExcess { to, .. }
+                | DamageInstruction::DealDamageUnpreventable { to, .. }
+                | DamageInstruction::DealDamageUnstoppable { to, .. },
+            ) => tone_if(is_target_recipient(to, target), TargetTone::Harmful),
+            Effect::Damage(DamageInstruction::DealDamageToEach { to, .. }) => {
                 tone_if(is_target_obj(to, target), TargetTone::Harmful)
             }
-            Effect::DealDamageToPlayerOrPlaneswalker { player, .. } => tone_if(
+            Effect::Damage(DamageInstruction::DealDamageToPlayerOrPlaneswalker {
+                player, ..
+            }) => tone_if(
                 is_target_recipient(Recipients::Players(player), target),
                 TargetTone::Harmful,
             ),
-            Effect::DealDamageSplit { parts, .. } => {
+            Effect::Damage(DamageInstruction::DealDamageSplit { parts, .. }) => {
                 let mut i = 0;
                 while i < parts.len() {
                     if is_target_recipient(parts[i].0, target) {
@@ -125,56 +128,60 @@ impl Effect {
                 }
                 ToneAcc::None
             }
-            Effect::DamageTargetAndCreatures { index, .. } => tone_if(
+            Effect::Damage(DamageInstruction::DamageTargetAndCreatures { index, .. }) => tone_if(
                 is_target_recipient(Recipients::TargetAndCreatures(index), target),
                 TargetTone::Harmful,
             ),
             Effect::ReplaceDamage {
                 matching, rewrite, ..
             } => prevention::replacing(matching, rewrite, target),
-            Effect::PreventDamage {
+            Effect::Damage(DamageInstruction::PreventDamage {
                 to,
                 prevention,
                 then,
                 ..
-            } => prevention::tone(to, prevention, then.is_some(), target),
+            }) => prevention::tone(to, prevention, then.is_some(), target),
             Effect::AddCounters { objects, kind, .. }
-            | Effect::DistributeCounters { objects, kind, .. }
-            | Effect::DistributeCountersBy { objects, kind, .. }
-            | Effect::AddCountersUpTo { objects, kind, .. }
+            | Effect::Counters(
+                CounterEffect::DistributeCounters { objects, kind, .. }
+                | CounterEffect::DistributeCountersBy { objects, kind, .. }
+                | CounterEffect::AddCountersUpTo { objects, kind, .. }
+                | CounterEffect::EntersWithAdditional {
+                    spells: objects,
+                    kind,
+                    ..
+                }
+                | CounterEffect::DoubleCounters {
+                    objects,
+                    kind: Some(kind),
+                },
+            )
             | Effect::Choice(crate::ChoiceEffect::Counters(crate::CounterChoice::PutUpTo {
                 objects,
                 kind,
                 ..
-            }))
-            | Effect::EntersWithAdditional {
-                spells: objects,
-                kind,
-                ..
-            }
-            | Effect::DoubleCounters {
-                objects,
-                kind: Some(kind),
-            } => {
+            })) => {
                 if is_target_obj(objects, target) {
                     counter_tone(kind, false)
                 } else {
                     ToneAcc::None
                 }
             }
-            Effect::RemoveCounters {
+            Effect::Counters(CounterEffect::RemoveCounters {
                 objects,
                 kind: Some(counter),
                 ..
-            } => {
+            }) => {
                 if is_target_obj(objects, target) {
                     counter_tone(counter, true)
                 } else {
                     ToneAcc::None
                 }
             }
-            Effect::AddCounterOfChoice { objects, kinds }
-            | Effect::AddRandomMissingCounter { objects, kinds } => {
+            Effect::Counters(
+                CounterEffect::AddCounterOfChoice { objects, kinds }
+                | CounterEffect::AddRandomMissingCounter { objects, kinds },
+            ) => {
                 if is_target_obj(objects, target) {
                     (kinds.iter()).fold(ToneAcc::None, |acc, &kind| {
                         acc.merge(counter_tone(kind, false))
@@ -194,22 +201,22 @@ impl Effect {
                     ToneAcc::None
                 }
             }
-            Effect::RemovePlayerCounters {
+            Effect::Counters(CounterEffect::RemovePlayerCounters {
                 player,
                 kind: Some(counter),
                 ..
-            } => {
+            }) => {
                 if is_target_player(player, target) {
                     counter_tone(counter, true)
                 } else {
                     ToneAcc::None
                 }
             }
-            Effect::MoveCounter {
+            Effect::Counters(CounterEffect::MoveCounter {
                 kind: Some(kind),
                 from,
                 to,
-            } => {
+            }) => {
                 let mut acc = ToneAcc::None;
                 if is_target_obj(from, target) {
                     acc = acc.merge(counter_tone(kind, true));
@@ -219,19 +226,19 @@ impl Effect {
                 }
                 acc
             }
-            Effect::AddCountersToBoth {
+            Effect::Counters(CounterEffect::AddCountersToBoth {
                 first,
                 second,
                 kind,
                 ..
-            } => {
+            }) => {
                 if is_target_obj(first, target) || is_target_obj(second, target) {
                     counter_tone(kind, false)
                 } else {
                     ToneAcc::None
                 }
             }
-            Effect::AddCounterKinds { objects, kinds } => {
+            Effect::Counters(CounterEffect::AddCounterKinds { objects, kinds }) => {
                 let mut acc = ToneAcc::None;
                 if is_target_obj(objects, target) {
                     for &(kind, _) in kinds {
@@ -241,11 +248,13 @@ impl Effect {
                 acc
             }
             // The counters are of any kind; those a permanent is given are usually good.
-            Effect::MoveOneOfEachMissingCounter { to, .. }
-            | Effect::MoveSomeCounters { to, .. }
-            | Effect::PutCountersOf { to, .. }
-            | Effect::PutOneOfEachTriggeredCounterKind(to)
-            | Effect::PutTriggeredCounters(to) => {
+            Effect::Counters(
+                CounterEffect::MoveOneOfEachMissingCounter { to, .. }
+                | CounterEffect::MoveSomeCounters { to, .. }
+                | CounterEffect::PutCountersOf { to, .. }
+                | CounterEffect::PutOneOfEachTriggeredCounterKind(to)
+                | CounterEffect::PutTriggeredCounters(to),
+            ) => {
                 if is_target_obj(to, target) {
                     counter_tone(CounterKind::PlusOne, false)
                 } else {
@@ -253,10 +262,10 @@ impl Effect {
                 }
             }
             Effect::AddPlayerCounters { player, kind, .. }
-            | Effect::DoublePlayerCounters {
+            | Effect::Counters(CounterEffect::DoublePlayerCounters {
                 player,
                 kind: Some(kind),
-            } => {
+            }) => {
                 if is_target_player(player, target) {
                     counter_tone(kind, false)
                 } else {
@@ -291,9 +300,11 @@ impl Effect {
                 players: player, ..
             }
             | Effect::Mill { player, .. }
-            | Effect::LoseGame(player)
-            | Effect::ControlPlayer(player, _)
-            | Effect::ControlPlayerBy { player, .. }
+            | Effect::Turn(
+                TurnEffect::LoseGame(player)
+                | TurnEffect::ControlPlayer(player, _)
+                | TurnEffect::ControlPlayerBy { player, .. },
+            )
             | Effect::SacrificeChosen { player, .. } => {
                 if is_target_player(player, target) {
                     ToneAcc::One(TargetTone::Harmful)
@@ -323,8 +334,7 @@ impl Effect {
             | Effect::CreateTokens { player, .. }
             | Effect::CreateTokensTogether(player, _)
             | Effect::CreateTokensOfEach { player, .. }
-            | Effect::ExtraTurn(player, _)
-            | Effect::WinGame(player) => {
+            | Effect::Turn(TurnEffect::ExtraTurn(player, _) | TurnEffect::WinGame(player)) => {
                 if is_target_player(player, target) {
                     ToneAcc::One(TargetTone::Beneficial)
                 } else {
@@ -493,12 +503,14 @@ impl Effect {
             | Effect::ExchangeControl(..)
             | Effect::SacrificeAndReturn { .. }
             | Effect::ExchangeRulesText(..)
-            | Effect::DealDamageFromExcess { .. }
-            | Effect::DealDamageFrom { .. }
+            | Effect::Damage(
+                DamageInstruction::DealDamageFromExcess { .. }
+                | DamageInstruction::DealDamageFrom { .. }
+                | DamageInstruction::DealDamageToThemselves(_)
+                | DamageInstruction::DealDamageByEach { .. },
+            )
             | Effect::Fight(..)
             | Effect::MutualDamage { .. }
-            | Effect::DealDamageToThemselves(_)
-            | Effect::DealDamageByEach { .. }
             | Effect::Unattach(_)
             | Effect::ReattachAura { .. }
             | Effect::ReattachEachToChosenOpponent(_)
@@ -532,13 +544,15 @@ impl Effect {
             | Effect::MayPayBoundedX { .. }
             | Effect::MayPayAnyCounters { .. }
             | Effect::MayPay { .. }
-            | Effect::RemoveCounters { kind: None, .. }
-            | Effect::RemovePlayerCounters { kind: None, .. }
-            | Effect::DoubleCounters { kind: None, .. }
-            | Effect::DoublePlayerCounters { kind: None, .. }
-            | Effect::MoveCounter { kind: None, .. }
-            | Effect::RemoveAllCounters(_)
-            | Effect::RemoveAllCountersFrom(_)
+            | Effect::Counters(
+                CounterEffect::RemoveCounters { kind: None, .. }
+                | CounterEffect::RemovePlayerCounters { kind: None, .. }
+                | CounterEffect::DoubleCounters { kind: None, .. }
+                | CounterEffect::DoublePlayerCounters { kind: None, .. }
+                | CounterEffect::MoveCounter { kind: None, .. }
+                | CounterEffect::RemoveAllCounters(_)
+                | CounterEffect::RemoveAllCountersFrom(_),
+            )
             | Effect::Monstrosity(_)
             | Effect::Adapt(_)
             | Effect::MarkAbilityUsed
@@ -586,18 +600,20 @@ impl Effect {
             | Effect::VentureIntoUndercity { .. }
             | Effect::Venture { .. }
             | Effect::RingTempts(_)
-            | Effect::RestartGame { .. }
+            | Effect::Turn(
+                TurnEffect::RestartGame { .. }
+                | TurnEffect::EndTurn
+                | TurnEffect::AdditionalStep(_)
+                | TurnEffect::AdditionalStepPhases(..)
+                | TurnEffect::ReverseTurnOrder
+                | TurnEffect::AdditionalPhases { .. }
+                | TurnEffect::PhasesAfterSecondMain(_)
+                | TurnEffect::DrawGame,
+            )
             | Effect::CumulativeUpkeep
             | Effect::OnStack(_)
-            | Effect::EndTurn
-            | Effect::AdditionalStep(_)
-            | Effect::AdditionalStepPhases(..)
             | Effect::RollAgain
-            | Effect::SwapTapped(_)
-            | Effect::ReverseTurnOrder
-            | Effect::AdditionalPhases { .. }
-            | Effect::PhasesAfterSecondMain(_)
-            | Effect::DrawGame => ToneAcc::None,
+            | Effect::SwapTapped(_) => ToneAcc::None,
         }
     }
 }

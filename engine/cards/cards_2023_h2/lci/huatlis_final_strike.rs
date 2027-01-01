@@ -24,10 +24,10 @@ pub static CARD: CardDef = Printed::HuatlisFinalStrike
                 &[Modification::ModifyPt(1, 0)],
                 Duration::EndOfTurn,
             ),
-            Effect::DealDamageFrom {
+            Effect::Damage(DamageInstruction::DealDamageFrom {
                 from: nth_target(0),
                 to: &Recipients::Permanents(nth_target(1)),
                 amount: Amount::Power(nth_target(0)),
-            },
+            }),
         ]))])
     .card();

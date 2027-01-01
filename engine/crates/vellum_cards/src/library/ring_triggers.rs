@@ -1,5 +1,5 @@
 //! What asks which creature a player chose as the Ring tempted them ([CR 701.54a]), and the kinds
-//! of counters an ability triggered on ([`vellum_card::Effect::PutOneOfEachTriggeredCounterKind`]).
+//! of counters an ability triggered on ([`vellum_card::CounterEffect::PutOneOfEachTriggeredCounterKind`]).
 //! Also an instruction that reads the Ring-bearer right after the Ring tempted its player in the
 //! same effect.
 //!

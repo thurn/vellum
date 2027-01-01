@@ -42,13 +42,13 @@ pub static CARD: CardDef = Printed::TheBrothersWar
                 TargetSpec::any_target(),
                 TargetSpec::any_target().distinct(),
             ])
-            .effect(&Effect::DealDamageSplit {
+            .effect(&Effect::Damage(DamageInstruction::DealDamageSplit {
                 from: this(),
                 parts: &[
                     (Recipients::target(SpecIx::new(0)), ARTIFACTS),
                     (Recipients::target(SpecIx::new(1)), ARTIFACTS),
                 ],
-            }),
+            })),
     ])
     .card()
     .creating(&[&POWERSTONE]);

@@ -15,8 +15,8 @@ use vellum_card::effect::build::{
 
 use vellum_card::definition::Shape;
 use vellum_card::{
-    Amount, CastTerms, CopyChange, CopyException, Cost, CounterKind, Duration, Effect, ExceptIx,
-    Keywords, Modification, Objects, Prompt, Purpose, Replacement, Rewrite,
+    Amount, CastTerms, CopyChange, CopyException, Cost, CounterEffect, CounterKind, Duration,
+    Effect, ExceptIx, Keywords, Modification, Objects, Prompt, Purpose, Replacement, Rewrite,
 };
 
 use super::LAND;
@@ -617,12 +617,12 @@ static TOMB: CardDef = CardDef {
                     ),
                     Prompt::new(Purpose::Choose).most(1),
                 ),
-                Effect::RemoveCounters {
+                Effect::Counters(CounterEffect::RemoveCounters {
                     objects: Objects::Those,
                     kind: Some(CounterKind::Mire),
                     count: Amount::AllCounters(&Objects::Those),
                     up_to: false,
-                },
+                }),
             ])),
         ],
         has_mana_cost: true,

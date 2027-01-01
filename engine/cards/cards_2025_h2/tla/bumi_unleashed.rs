@@ -24,11 +24,11 @@ pub static CARD: CardDef = Printed::BumiUnleashed
         when_enters(&earthbend(target(), Amount::Fixed(4))).target(&earthbend_target()),
         Ability::triggered(&Trigger::DEALS_COMBAT_DAMAGE_TO_A_PLAYER).effect(&sequence(&[
             Effect::Untap(permanents(Filter::All(&[land(), yours()]))),
-            Effect::AdditionalPhases {
+            Effect::Turn(TurnEffect::AdditionalPhases {
                 after: TurnPhase::Combat,
                 phases: &[TurnPhase::Combat],
                 only: Some(&ONLY_LAND_CREATURES),
-            },
+            }),
         ])),
     ])
     .card();

@@ -19,14 +19,14 @@ pub static CARD: CardDef = Printed::VengefulArchon
                 TargetKind::PermanentOrPlayer,
                 Filter::Types(Types::PLANESWALKER),
             ))
-            .effect(&Effect::PreventDamage {
+            .effect(&Effect::Damage(DamageInstruction::PreventDamage {
                 to: Recipients::Players(you()),
                 prevention: Prevention::NextAmount(&Amount::X),
                 from: None,
                 side: PreventSide::To,
                 combat_only: false,
                 then: Some(AbilityIx::new(1)),
-            }),
+            })),
         Ability::replacing(&Replacement::IF_PREVENTED).effect(&Effect::DealDamage {
             to: Recipients::target(SpecIx::new(0)),
             amount: Amount::Carried,

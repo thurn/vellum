@@ -156,11 +156,13 @@ static EXTRA_COMBAT: CardDef = card(
     "Test Extra Combat",
     &[Face {
         types: Types::INSTANT,
-        abilities: &[Ability::spell().effect(&Effect::AdditionalPhases {
-            after: TurnPhase::Main,
-            phases: &[TurnPhase::Combat],
-            only: None,
-        })],
+        abilities: &[
+            Ability::spell().effect(&Effect::Turn(TurnEffect::AdditionalPhases {
+                after: TurnPhase::Main,
+                phases: &[TurnPhase::Combat],
+                only: None,
+            })),
+        ],
         has_mana_cost: true,
         ..Face::EMPTY
     }],
@@ -172,15 +174,17 @@ static PEACEFUL_COMBAT: CardDef = card(
     "Test Peaceful Combat",
     &[Face {
         types: Types::INSTANT,
-        abilities: &[Ability::spell().effect(&Effect::AdditionalPhases {
-            after: TurnPhase::Main,
-            phases: &[TurnPhase::Combat],
-            only: Some(&RuleChange {
-                players: Players::You,
-                what: Governed::Attack(permanents(creature())),
-                when: When::Never,
-            }),
-        })],
+        abilities: &[
+            Ability::spell().effect(&Effect::Turn(TurnEffect::AdditionalPhases {
+                after: TurnPhase::Main,
+                phases: &[TurnPhase::Combat],
+                only: Some(&RuleChange {
+                    players: Players::You,
+                    what: Governed::Attack(permanents(creature())),
+                    when: When::Never,
+                }),
+            })),
+        ],
         has_mana_cost: true,
         ..Face::EMPTY
     }],

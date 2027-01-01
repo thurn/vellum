@@ -1,4 +1,4 @@
-//! Doubling counters on players ([`vellum_card::Effect::DoublePlayerCounters`]).
+//! Doubling counters on players ([`vellum_card::CounterEffect::DoublePlayerCounters`]).
 //!
 //! Implements: none. Doubles counters as its parent module does (CR 701.10e).
 
@@ -12,7 +12,7 @@ use crate::interpret::{Outcome, Run};
 use crate::layout::Layout;
 use crate::state::CounterKind;
 
-/// [`vellum_card::Effect::DoublePlayerCounters`]: "Double the number of [kind] counters [who]
+/// [`vellum_card::CounterEffect::DoublePlayerCounters`]: "Double the number of [kind] counters [who]
 /// has" ([CR 701.10e]): "To double the number of a kind of counters on a player or permanent,
 /// give that player or permanent as many of those counters as that player or permanent already
 /// has." With no kind, each kind the player has is snapshotted independently before adding,

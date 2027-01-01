@@ -17,7 +17,7 @@ pub static CARD: CardDef = Printed::TheNinthDoctor
             Some(Players::You),
             TurnPoint::Step(TurnStep::Untap),
         ))
-        .effect(&Effect::AdditionalStep(TurnStep::Upkeep))])
+        .effect(&Effect::Turn(TurnEffect::AdditionalStep(TurnStep::Upkeep)))])
     .flavor_words(&[FlavorWord::new(0, "Into the TARDIS")])
     .card();
 

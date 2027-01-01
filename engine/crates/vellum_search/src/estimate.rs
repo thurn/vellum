@@ -12,6 +12,7 @@
 //! built, never in the rollout loop.
 
 use std::cell::Cell;
+use vellum_engine::card::{DamageInstruction, TurnEffect};
 
 use vellum_engine::card::{
     AbilityKind, Amount, Behavior, Bring, CardDef, ChoiceEffect, Choose, CombatEffect, Effect,
@@ -273,13 +274,15 @@ impl Effects {
             | Effect::ReturnToHand(objects)
             | Effect::Sacrifice(objects)
             | Effect::PutIntoLibrary { objects, .. }
-            | Effect::DealDamageExcess {
+            | Effect::Damage(DamageInstruction::DealDamageExcess {
                 to: Recipients::Permanents(objects),
                 ..
-            } => e.removal = removed(objects),
+            }) => e.removal = removed(objects),
             Effect::DealDamage { to, .. }
-            | Effect::DealDamageUnpreventable { to, .. }
-            | Effect::DealDamageUnstoppable { to, .. } => {
+            | Effect::Damage(
+                DamageInstruction::DealDamageUnpreventable { to, .. }
+                | DamageInstruction::DealDamageUnstoppable { to, .. },
+            ) => {
                 e.removal = damaged(to);
             }
             Effect::Modify {
@@ -296,15 +299,18 @@ impl Effects {
             Effect::Counter(_)
             | Effect::CounterInto { .. }
             | Effect::Keyword(KeywordEffect::Combat(CombatEffect::EndCombatPhase))
-            | Effect::EndTurn => e.counters = 1,
+            | Effect::Turn(TurnEffect::EndTurn) => e.counters = 1,
             Effect::OnStack(stack) if counters_stack(stack) => e.counters = 1,
-            Effect::ExtraTurn(Players::You, _) => e.turns = 2,
+            Effect::Turn(TurnEffect::ExtraTurn(Players::You, _)) => e.turns = 2,
             Effect::Keyword(KeywordEffect::ExtraTurn(extra))
                 if matches!(extra.player, Players::You) =>
             {
                 e.turns = 2;
             }
-            Effect::AdditionalPhases { phases, .. } | Effect::PhasesAfterSecondMain(phases) => {
+            Effect::Turn(
+                TurnEffect::AdditionalPhases { phases, .. }
+                | TurnEffect::PhasesAfterSecondMain(phases),
+            ) => {
                 e.turns = combats(phases);
             }
             Effect::Keyword(KeywordEffect::Combat(CombatEffect::PhasesAfterFirst(phases))) => {

@@ -13,12 +13,12 @@ pub static CARD: CardDef = Printed::HexParasite
     .abilities(&[Ability::activated(Cost::mana(mana("{X}{B/P}")))
         .target(&TargetSpec::permanent(Filter::Any))
         .effect(&sequence(&[
-            Effect::RemoveCounters {
+            Effect::Counters(CounterEffect::RemoveCounters {
                 objects: target(),
                 kind: None,
                 count: Amount::X,
                 up_to: true,
-            },
+            }),
             modify(
                 this(),
                 &[Modification::plus_pt_by(

@@ -1,5 +1,6 @@
 //! Tests for `State<Large>` 64-bit counters, large draw/mill short-circuiting, and outcomes.
 
+use vellum_card::CounterEffect;
 use vellum_card::ManaGain;
 use vellum_card::prelude::{
     Ability, Amount, CardDef, Cost, CounterKind, Effect, Face, Filter, ManaChange, ManaColor,
@@ -32,13 +33,15 @@ static DOUBLE_COUNTERS: CardDef = card(
     &[Face::EMPTY
         .cost(vellum_card::ManaCost::NONE)
         .types(Types::SORCERY)
-        .abilities(&[Ability::spell().effect(&Effect::DoubleCounters {
-            objects: Objects::All {
-                zone: Zone::Battlefield,
-                filter: Filter::Types(Types::CREATURE),
-            },
-            kind: Some(CounterKind::PlusOne),
-        })])],
+        .abilities(&[
+            Ability::spell().effect(&Effect::Counters(CounterEffect::DoubleCounters {
+                objects: Objects::All {
+                    zone: Zone::Battlefield,
+                    filter: Filter::Types(Types::CREATURE),
+                },
+                kind: Some(CounterKind::PlusOne),
+            })),
+        ])],
 );
 
 static REMOVE_ALL_COUNTERS: CardDef = card(
@@ -46,12 +49,12 @@ static REMOVE_ALL_COUNTERS: CardDef = card(
     &[Face::EMPTY
         .cost(vellum_card::ManaCost::NONE)
         .types(Types::SORCERY)
-        .abilities(&[
-            Ability::spell().effect(&Effect::RemoveAllCounters(Objects::All {
+        .abilities(&[Ability::spell().effect(&Effect::Counters(
+            CounterEffect::RemoveAllCounters(Objects::All {
                 zone: Zone::Battlefield,
                 filter: Filter::Types(Types::CREATURE),
-            })),
-        ])],
+            }),
+        ))])],
 );
 
 static DRAW_COUNTERS: CardDef = card(

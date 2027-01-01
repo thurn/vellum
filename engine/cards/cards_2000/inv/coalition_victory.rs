@@ -30,6 +30,6 @@ const EVERY_LAND_TYPE_AND_COLOR: Condition = Condition::All(&[
 pub static CARD: CardDef = Printed::CoalitionVictory
     .abilities(&[Ability::spell().effect(&if_then(
         EVERY_LAND_TYPE_AND_COLOR,
-        &Effect::WinGame(Players::You),
+        &Effect::Turn(TurnEffect::WinGame(Players::You)),
     ))])
     .card();

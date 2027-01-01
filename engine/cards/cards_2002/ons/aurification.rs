@@ -31,12 +31,14 @@ pub static CARD: CardDef = Printed::Aurification
                 Modification::AddKeywords(Keywords::DEFENDER),
             ],
         }),
-        Ability::triggered(&Trigger::LEAVES).effect(&Effect::RemoveCounters {
-            objects: permanents(Filter::Types(Types::CREATURE)),
-            kind: Some(CounterKind::Gold),
-            count: Amount::AllCounters(&permanents(Filter::Types(Types::CREATURE))),
-            up_to: false,
-        }),
+        Ability::triggered(&Trigger::LEAVES).effect(&Effect::Counters(
+            CounterEffect::RemoveCounters {
+                objects: permanents(Filter::Types(Types::CREATURE)),
+                kind: Some(CounterKind::Gold),
+                count: Amount::AllCounters(&permanents(Filter::Types(Types::CREATURE))),
+                up_to: false,
+            },
+        )),
     ])
     .wordings(&[
         Wording::of(0).refers(&[(0, Reference::It)]),

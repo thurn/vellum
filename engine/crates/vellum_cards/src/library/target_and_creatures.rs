@@ -171,7 +171,7 @@ const THREE_SEATS: &[Scenario] = &[
 
 /// "Up to one target creature that player or that planeswalker's controller controls"
 /// ([`vellum_card::TargetSpec::controlled_with_target`]), dealt damage at the same time as the
-/// player or planeswalker ([`vellum_card::Effect::DealDamageSplit`]).
+/// player or planeswalker ([`vellum_card::DamageInstruction::DealDamageSplit`]).
 ///
 /// With only one creature to choose, the number of targets is the whole choice.
 const LINKED: &[Scenario] = &[
@@ -445,7 +445,7 @@ const FURY_READY: Scenario = Scenario::new("fury-ready")
 
 /// Different amounts to the primary target (4) and each creature controlled by that player or
 /// that planeswalker's controller (1), dealt in one event
-/// ([`vellum_card::Effect::DamageTargetAndCreatures`]).
+/// ([`vellum_card::DamageInstruction::DamageTargetAndCreatures`]).
 const FURY_TWO_SEATS: &[Scenario] = &[
     FURY_READY
         .titled("Chandra's Fury deals 4 to a player and 1 to each creature they control")

@@ -12,14 +12,14 @@
 use crate::prelude::*;
 
 /// "It deals damage equal to its power to each other creature."
-static BLAZE: Effect = Effect::DealDamageFrom {
+static BLAZE: Effect = Effect::Damage(DamageInstruction::DealDamageFrom {
     from: target(),
     to: &Recipients::Permanents(permanents(Filter::All(&[
         creature(),
         Filter::Not(&Filter::OneOf(&target())),
     ]))),
     amount: Amount::Power(target()),
-};
+});
 
 /// "Discard your hand and draw four cards."
 static NEW_HAND: Effect = sequence(&[

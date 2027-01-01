@@ -33,6 +33,6 @@ pub static CARD: CardDef = Printed::RamsesAssassinLord
         }),
         Ability::triggered(&Trigger::player_loses(Players::EachPlayer))
             .only_if(&ATTACKED_BY_ASSASSIN)
-            .effect(&Effect::WinGame(you())),
+            .effect(&Effect::Turn(TurnEffect::WinGame(you()))),
     ])
     .card();

@@ -9,14 +9,16 @@
 use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::ChameleonBlur
-    .abilities(&[Ability::spell().effect(&Effect::PreventDamage {
-        to: Recipients::Players(Players::EachPlayer),
-        prevention: Prevention::AllFromSources,
-        from: Some(&Filter::Types(Types::CREATURE)),
-        side: PreventSide::To,
-        combat_only: false,
-        then: None,
-    })])
+    .abilities(&[
+        Ability::spell().effect(&Effect::Damage(DamageInstruction::PreventDamage {
+            to: Recipients::Players(Players::EachPlayer),
+            prevention: Prevention::AllFromSources,
+            from: Some(&Filter::Types(Types::CREATURE)),
+            side: PreventSide::To,
+            combat_only: false,
+            then: None,
+        })),
+    ])
     .card();
 
 #[cfg(feature = "scenarios")]

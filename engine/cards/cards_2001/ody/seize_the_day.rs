@@ -16,11 +16,11 @@ pub static CARD: CardDef = Printed::SeizeTheDay
         .target(&TargetSpec::creature())
         .effect(&sequence(&[
             Effect::Untap(target()),
-            Effect::AdditionalPhases {
+            Effect::Turn(TurnEffect::AdditionalPhases {
                 after: TurnPhase::Main,
                 phases: &[TurnPhase::Combat, TurnPhase::Main],
                 only: None,
-            },
+            }),
         ]))])
     .casting(&[CastingOption::Flashback {
         cost: mana("{2}{R}"),

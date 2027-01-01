@@ -14,13 +14,13 @@ pub static CARD: CardDef = Printed::FireAndBrimstone
             TargetKind::Player,
             Filter::Whose(&Players::AttackedThisTurn),
         ))
-        .effect(&Effect::DealDamageSplit {
+        .effect(&Effect::Damage(DamageInstruction::DealDamageSplit {
             from: this(),
             parts: &[
                 (Recipients::Players(target_player()), Amount::Fixed(4)),
                 (Recipients::Players(Players::You), Amount::Fixed(4)),
             ],
-        })])
+        }))])
     .card();
 
 #[cfg(feature = "scenarios")]

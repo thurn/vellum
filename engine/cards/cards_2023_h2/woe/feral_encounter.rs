@@ -44,10 +44,10 @@ pub static CARD: CardDef = Printed::FeralEncounter
                 ]),
             ),
         ])
-        .effect(&Effect::DealDamageFrom {
+        .effect(&Effect::Damage(DamageInstruction::DealDamageFrom {
             from: target(),
             to: &Recipients::Permanents(nth_target(1)),
             amount: Amount::Power(target()),
-        }),
+        })),
     ])
     .card();

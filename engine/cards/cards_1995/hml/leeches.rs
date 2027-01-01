@@ -12,12 +12,12 @@ pub static CARD: CardDef = Printed::Leeches
     .abilities(&[Ability::spell()
         .target(&TargetSpec::player())
         .effect(&sequence(&[
-            Effect::RemovePlayerCounters {
+            Effect::Counters(CounterEffect::RemovePlayerCounters {
                 player: target_player(),
                 kind: Some(CounterKind::Poison),
                 count: Amount::PlayerCounters(target_player(), CounterKind::Poison),
                 up_to: false,
-            },
+            }),
             Effect::DealDamage {
                 to: Recipients::Players(target_player()),
                 amount: Amount::ThatMany,

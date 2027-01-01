@@ -20,13 +20,13 @@ pub static CARD: CardDef = Printed::CunningStrike
             ),
         ])
         .effect(&sequence(&[
-            Effect::DealDamageSplit {
+            Effect::Damage(DamageInstruction::DealDamageSplit {
                 from: this(),
                 parts: &[
                     (Recipients::Permanents(target()), Amount::Fixed(2)),
                     (Recipients::target(SpecIx::new(1)), Amount::Fixed(2)),
                 ],
-            },
+            }),
             draw(you(), 1),
         ]))])
     .card();

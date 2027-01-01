@@ -25,11 +25,11 @@ pub static CARD: CardDef = Printed::PiercingExhale
             ])),
         ])
         .effect(&sequence(&[
-            Effect::DealDamageFrom {
+            Effect::Damage(DamageInstruction::DealDamageFrom {
                 from: target(),
                 to: &Recipients::Permanents(nth_target(1)),
                 amount: Amount::Power(target()),
-            },
+            }),
             if_then(Condition::Paid(CastingKind::Additional), &surveil(you(), 2)),
         ]))])
     .card();

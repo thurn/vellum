@@ -28,11 +28,11 @@ pub static CARD: CardDef = Printed::TakeTheBait
         ),
         Effect::Untap(permanents(Filter::All(&[creature(), Filter::Attacking]))),
         goad(those()),
-        Effect::AdditionalPhases {
+        Effect::Turn(TurnEffect::AdditionalPhases {
             after: TurnPhase::Combat,
             phases: &[TurnPhase::Combat],
             only: None,
-        },
+        }),
     ]))])
     .wordings(&[Wording::of(0).joined(&[Join::Stop, Join::And])])
     .card();

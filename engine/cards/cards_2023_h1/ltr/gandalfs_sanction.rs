@@ -16,10 +16,10 @@ pub static CARD: CardDef = Printed::GandalfsSanction
     .abilities(&[Ability::spell()
         .where_x()
         .target(&TargetSpec::creature())
-        .effect(&Effect::DealDamageExcess {
+        .effect(&Effect::Damage(DamageInstruction::DealDamageExcess {
             to: Recipients::Permanents(target()),
             amount: SPELLS,
-        })])
+        }))])
     .card();
 
 #[cfg(feature = "scenarios")]

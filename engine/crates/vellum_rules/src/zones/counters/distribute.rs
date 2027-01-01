@@ -2,7 +2,7 @@
 //!
 //! Implements: none. The question is one of CR 608.2d and the counters are those of CR 122.6.
 
-use vellum_card::{Effect, Filter, Objects, Prompt, Purpose, Zone};
+use vellum_card::{CounterEffect, Effect, Filter, Objects, Prompt, Purpose, Zone};
 
 use super::Putter;
 use super::together::{Together, listened};
@@ -14,19 +14,19 @@ use crate::layout::Layout;
 use crate::replacement::event::CounterAction;
 use crate::state::CounterKind;
 
-/// [`Effect::DistributeCountersBy`](vellum_card::Effect::DistributeCountersBy): [`instruction`]
+/// [`CounterEffect::DistributeCountersBy`](vellum_card::CounterEffect::DistributeCountersBy): [`instruction`]
 /// with the number read as this applies. A share is asked as a byte, so no more than 255 counters
 /// are divided.
 pub(crate) fn counted<L: Layout>(
     run: &mut Run<'_, '_, L>,
     effect: &Effect,
 ) -> Result<Outcome<L>, Stop> {
-    let Effect::DistributeCountersBy {
+    let Effect::Counters(CounterEffect::DistributeCountersBy {
         objects,
         kind,
         count,
         some,
-    } = *effect
+    }) = *effect
     else {
         return Ok(Outcome::NOTHING);
     };
@@ -35,7 +35,7 @@ pub(crate) fn counted<L: Layout>(
     instruction(run, objects, kind, count, some)
 }
 
-/// [`Effect::DistributeCounters`](vellum_card::Effect::DistributeCounters): "Distribute [count]
+/// [`CounterEffect::DistributeCounters`](vellum_card::CounterEffect::DistributeCounters): "Distribute [count]
 /// [kind] counters among any number of [objects]" (see [CR 608.2d]): "the player chooses the
 /// amount and division such that each chosen player or object receives at least one of whatever
 /// is being divided." The controller of what resolves gives each of the objects a share in

@@ -3,15 +3,16 @@
 use super::super::Ctx;
 use super::values;
 use crate::effect::{Amount, Effect, Objects, Players};
+use vellum_card::CounterEffect;
 
 impl Ctx {
     /// The clauses of an instruction about counters.
     pub(super) fn counter_clauses(&mut self, effect: &Effect) -> Vec<String> {
         match *effect {
-            Effect::AddRandomMissingCounter { objects, kinds } => {
+            Effect::Counters(CounterEffect::AddRandomMissingCounter { objects, kinds }) => {
                 self.add_random_missing_counter(objects, kinds)
             }
-            Effect::AddCounterOfChoice { objects, kinds } => {
+            Effect::Counters(CounterEffect::AddCounterOfChoice { objects, kinds }) => {
                 self.add_counter_of_choice(objects, kinds)
             }
             Effect::AddCounters {
@@ -42,54 +43,72 @@ impl Ctx {
                 }
                 said
             }
-            Effect::DistributeCounters {
+            Effect::Counters(CounterEffect::DistributeCounters {
                 objects,
                 kind,
                 count,
                 some,
-            } => self.distribute_among(objects, kind, Amount::Fixed(count), some),
-            Effect::DistributeCountersBy {
+            }) => self.distribute_among(objects, kind, Amount::Fixed(count), some),
+            Effect::Counters(CounterEffect::DistributeCountersBy {
                 objects,
                 kind,
                 count,
                 some,
-            } => self.distribute_among(objects, kind, count, some),
+            }) => self.distribute_among(objects, kind, count, some),
             Effect::AddPlayerCounters {
                 player,
                 kind,
                 count,
             } => vec![self.player_gets_counters(player, kind, count)],
-            Effect::RemoveAllCounters(objects) => self.remove_all_counters(objects),
-            Effect::RemoveAllCountersFrom(from) => self.remove_all_counters_from(from),
-            Effect::DoubleCounters { objects, kind } => self.double_counters(objects, kind),
-            Effect::DoublePlayerCounters { player, kind } => {
+            Effect::Counters(CounterEffect::RemoveAllCounters(objects)) => {
+                self.remove_all_counters(objects)
+            }
+            Effect::Counters(CounterEffect::RemoveAllCountersFrom(from)) => {
+                self.remove_all_counters_from(from)
+            }
+            Effect::Counters(CounterEffect::DoubleCounters { objects, kind }) => {
+                self.double_counters(objects, kind)
+            }
+            Effect::Counters(CounterEffect::DoublePlayerCounters { player, kind }) => {
                 self.double_player_counters(player, kind)
             }
-            Effect::MoveCounter { kind, from, to } => self.move_counter(kind, from, to),
-            Effect::MoveOneOfEachMissingCounter { from, to } => {
+            Effect::Counters(CounterEffect::MoveCounter { kind, from, to }) => {
+                self.move_counter(kind, from, to)
+            }
+            Effect::Counters(CounterEffect::MoveOneOfEachMissingCounter { from, to }) => {
                 self.move_one_of_each_missing_counter(from, to)
             }
-            Effect::MoveSomeCounters { from, to } => self.move_some_counters(from, to),
-            Effect::AddCountersToBoth {
+            Effect::Counters(CounterEffect::MoveSomeCounters { from, to }) => {
+                self.move_some_counters(from, to)
+            }
+            Effect::Counters(CounterEffect::AddCountersToBoth {
                 first,
                 second,
                 kind,
                 count,
-            } => self.counters_to_both(first, second, kind, count),
-            Effect::AddCounterKinds { objects, kinds } => self.counter_kinds(objects, kinds),
-            Effect::PutCountersOf { from, to } => self.put_counters_of(from, to),
-            Effect::PutOneOfEachTriggeredCounterKind(to) => self.put_triggered_kinds(to),
-            Effect::PutTriggeredCounters(to) => self.put_triggered_counters(to),
-            Effect::AddCountersUpTo {
+            }) => self.counters_to_both(first, second, kind, count),
+            Effect::Counters(CounterEffect::AddCounterKinds { objects, kinds }) => {
+                self.counter_kinds(objects, kinds)
+            }
+            Effect::Counters(CounterEffect::PutCountersOf { from, to }) => {
+                self.put_counters_of(from, to)
+            }
+            Effect::Counters(CounterEffect::PutOneOfEachTriggeredCounterKind(to)) => {
+                self.put_triggered_kinds(to)
+            }
+            Effect::Counters(CounterEffect::PutTriggeredCounters(to)) => {
+                self.put_triggered_counters(to)
+            }
+            Effect::Counters(CounterEffect::AddCountersUpTo {
                 objects,
                 kind,
                 most,
-            } => self.counters_up_to(objects, kind, most),
-            Effect::EntersWithAdditional {
+            }) => self.counters_up_to(objects, kind, most),
+            Effect::Counters(CounterEffect::EntersWithAdditional {
                 spells,
                 kind,
                 count,
-            } => self.enters_with_additional(spells, kind, count),
+            }) => self.enters_with_additional(spells, kind, count),
             Effect::Monstrosity(Amount::X)
                 if (self.ability).is_some_and(|ability| ability.cost().rolls_die().is_some()) =>
             {

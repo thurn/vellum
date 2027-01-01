@@ -20,12 +20,12 @@ pub static CARD: CardDef = Printed::DescendantOfMasumaro
                     kind: CounterKind::PlusOne,
                     count: Amount::Count(&hand_of(&Players::You)),
                 },
-                Effect::RemoveCounters {
+                Effect::Counters(CounterEffect::RemoveCounters {
                     objects: this(),
                     kind: Some(CounterKind::PlusOne),
                     count: Amount::Count(&hand_of(&Players::Target(SpecIx::new(0)))),
                     up_to: false,
-                },
+                }),
             ])),
     ])
     .wordings(&[Wording::of(0)

@@ -31,12 +31,12 @@ static REMOVE_TO_DRAW: Effect = if_then(
             you(),
             &sequence(&[
                 choose_cards_among(you(), COUNTERED, 1),
-                Effect::RemoveCounters {
+                Effect::Counters(CounterEffect::RemoveCounters {
                     objects: those(),
                     kind: None,
                     count: Amount::Fixed(1),
                     up_to: false,
-                },
+                }),
             ]),
         ),
         if_then(

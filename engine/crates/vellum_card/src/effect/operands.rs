@@ -2,6 +2,7 @@
 use crate::cost::CostPart;
 use crate::effect::{Amount, Condition, Effect, Objects, Players, Recipients};
 use crate::filter::Filter;
+use crate::{CounterEffect, DamageInstruction, TurnEffect};
 use crate::{KeepEffect, PutOnto};
 
 mod attached;
@@ -28,7 +29,7 @@ pub struct Operands<'a> {
     pub filter: Option<&'a Filter>,
     pub also: Option<&'a Filter>,
     pub condition: Option<&'a Condition>,
-    /// The recipients and amounts of an [`Effect::DealDamageSplit`]; empty for any other.
+    /// The recipients and amounts of an [`DamageInstruction::DealDamageSplit`]; empty for any other.
     pub parts: &'a [(Recipients, Amount)],
 }
 
@@ -88,13 +89,16 @@ impl Effect {
             Effect::Sequence(_)
             | Effect::If { .. }
             | Effect::ChangeRule { .. }
-            // A rule, a condition's branches and an ability granted are read apart.
             | Effect::GrantTrigger { player: None, .. }
-            | Effect::AdditionalStep(_)
+            | Effect::Turn(
+                TurnEffect::AdditionalStep(_)
+                | TurnEffect::DrawGame
+                | TurnEffect::AdditionalPhases { .. }
+                | TurnEffect::PhasesAfterSecondMain(_)
+                | TurnEffect::ReverseTurnOrder
+                | TurnEffect::EndTurn,
+            )
             | Effect::Subgame
-            | Effect::DrawGame
-            | Effect::AdditionalPhases { .. }
-            | Effect::PhasesAfterSecondMain(_)
             | Effect::CumulativeUpkeep
             | Effect::ForEachColor(_)
             | Effect::OneOf(_)
@@ -102,20 +106,18 @@ impl Effect {
             | Effect::ItBecomes(_)
             | Effect::Proliferate
             | Effect::Adapt(_)
-
             | Effect::RollAgain
-            | Effect::ReverseTurnOrder
             | Effect::ForLinkedPlayer(_)
             | Effect::OwnersPut(_)
-            | Effect::LinkChosen | Effect::NoteLifeLost
+            | Effect::LinkChosen
+            | Effect::NoteLifeLost
             | Effect::GainLinkedLife
-            | Effect::EndTurn
-            // The targets its `spec` names are those of the ability's own targeting.
             | Effect::ForEachTarget { .. } => Operands::NONE,
             Effect::OnStack(instruction) => stack::on_stack(instruction),
             Effect::ChangeMana { change, .. } => match change {
                 crate::ManaChange::Adds {
-                    tapped: crate::Tapped::A(filter)
+                    tapped:
+                        crate::Tapped::A(filter)
                         | crate::Tapped::Your(filter)
                         | crate::Tapped::ForItsController(filter),
                     ..
@@ -139,7 +141,7 @@ impl Effect {
                 }
                 | crate::ManaChange::ColoredBecomes(_) => Operands::NONE,
             },
-            Effect::RestartGame { filter } => Operands::NONE.filter(Some(filter)),
+            Effect::Turn(TurnEffect::RestartGame { filter }) => Operands::NONE.filter(Some(filter)),
             Effect::MayPayBoundedX { player, max, .. } => Operands {
                 players: Some(player),
                 amount: Some(max),
@@ -164,29 +166,31 @@ impl Effect {
             | Effect::Shuffle { player }
             | Effect::DiscardAnyNumberAtRandom { player }
             | Effect::ChangeSpeed { player, .. }
-
             | Effect::CreateTokensTogether(player, _)
             | Effect::GetEmblem { player, .. }
             | Effect::ManifestDread(player)
             | Effect::FlipCoin(player)
-            | Effect::WinGame(player)
+            | Effect::Turn(
+                TurnEffect::WinGame(player)
+                | TurnEffect::LoseGame(player)
+                | TurnEffect::ControlPlayer(player, _)
+                | TurnEffect::ExtraTurn(player, _),
+            )
             | Effect::TakeDesignation { player, .. }
             | Effect::VentureIntoUndercity { player }
             | Effect::Venture { player }
             | Effect::RingTempts(player)
-            | Effect::LoseGame(player)
-            | Effect::ControlPlayer(player, _)
-            | Effect::ExtraTurn(player, _)
             | Effect::NoteLifeTotal(player)
             | Effect::LinkPlayer(player)
             | Effect::ExchangeLife { with: player }
             | Effect::ExchangeLifeBetween(player)
-            | Effect::ExchangeZones(crate::ExchangeZones { player, .. }) => {
+            | Effect::ExchangeZones(crate::ExchangeZones { player, .. })
+            | Effect::Counters(CounterEffect::DoublePlayerCounters { player, .. }) => {
                 Operands::of_players(player)
             }
-            Effect::ControlPlayerBy {
+            Effect::Turn(TurnEffect::ControlPlayerBy {
                 controller, player, ..
-            } => Operands {
+            }) => Operands {
                 others: Some(controller),
                 ..Operands::of_players(player)
             },
@@ -195,13 +199,18 @@ impl Effect {
                 amount: roll.amount(),
                 ..Operands::of_players(roll.player)
             },
-            Effect::AttachToPlayer { player, aura: object }
+            Effect::AttachToPlayer {
+                player,
+                aura: object,
+            }
             | Effect::ExchangeLifeAndPower { player, object }
             | Effect::ExchangeLifeAndToughness { player, object } => Operands {
                 players: Some(player),
                 ..Operands::of_objects(object)
             },
-            Effect::ChooseValue { player, among, .. } => Operands::of_players(player).filter(*among),
+            Effect::ChooseValue { player, among, .. } => {
+                Operands::of_players(player).filter(*among)
+            }
             Effect::CopySpell { spells, count, .. } => Operands::of_objects(spells).amount(count),
             Effect::LoseLifeUnlessEach { players, times, .. } => {
                 Operands::of_players(players).amount(times)
@@ -229,9 +238,7 @@ impl Effect {
                             _,
                             crate::Removed::For(amount),
                         )),
-                    ] => {
-                        operands.amount(amount)
-                    }
+                    ] => operands.amount(amount),
                     _ => operands,
                 }
             }
@@ -254,9 +261,17 @@ impl Effect {
             | Effect::Unattach(objects)
             | Effect::ReattachAura { aura: objects }
             | Effect::ReattachEachToChosenOpponent(objects)
-            | Effect::PutOneOfEachTriggeredCounterKind(objects)
-            | Effect::PutTriggeredCounters(objects)
-            | Effect::AddCounterKinds { objects, .. }
+            | Effect::Counters(
+                CounterEffect::PutOneOfEachTriggeredCounterKind(objects)
+                | CounterEffect::PutTriggeredCounters(objects)
+                | CounterEffect::AddCounterKinds { objects, .. }
+                | CounterEffect::RemoveAllCounters(objects)
+                | CounterEffect::AddCounterOfChoice { objects, .. }
+                | CounterEffect::AddRandomMissingCounter { objects, .. }
+                | CounterEffect::DistributeCounters { objects, .. }
+                | CounterEffect::AddCountersUpTo { objects, .. }
+                | CounterEffect::DoubleCounters { objects, .. },
+            )
             | Effect::ExiledInstead { objects, .. }
             | Effect::PhaseOut(objects)
             | Effect::PhaseOutUntilThisLeaves { objects, .. }
@@ -287,14 +302,10 @@ impl Effect {
             | Effect::Mutate(objects)
             | Effect::ModifyByChoice(crate::effect::ByChoice { objects, .. })
             | Effect::ChangeText { objects, .. }
-            | Effect::RemoveAllCounters(objects)
-            | Effect::AddCounterOfChoice { objects, .. }
-            | Effect::AddRandomMissingCounter { objects, .. }
-            | Effect::DistributeCounters { objects, .. }
-            | Effect::AddCountersUpTo { objects, .. }
-            | Effect::DoubleCounters { objects, .. }
-            | Effect::DealDamageToThemselves(objects)
-            | Effect::DealDamageByEach(objects, ..) => Operands::of_objects(objects),
+            | Effect::Damage(
+                DamageInstruction::DealDamageToThemselves(objects)
+                | DamageInstruction::DealDamageByEach(objects, ..),
+            ) => Operands::of_objects(objects),
             // A duration can name an attachment too, or a filter ("as long as it is enchanted").
             Effect::Modify {
                 objects, duration, ..
@@ -315,11 +326,11 @@ impl Effect {
                 ..Operands::of_objects(objects)
             },
             // This object, and the partner it melds with.
-            Effect::Meld(partner) | Effect::MeldAttacking(partner) => Operands::of_objects(&Objects::This).filter(Some(partner)),
+            Effect::Meld(partner) | Effect::MeldAttacking(partner) => {
+                Operands::of_objects(&Objects::This).filter(Some(partner))
+            }
             // The player who will control the permanents.
-            Effect::Manifest(super::Manifest {
-                player, cards, ..
-            })
+            Effect::Manifest(super::Manifest { player, cards, .. })
             | Effect::PutOntoAttachedToPlayer { cards, player } => Operands {
                 players: Some(player),
                 ..Operands::of_objects(cards)
@@ -341,12 +352,16 @@ impl Effect {
                 others: under.as_ref(),
                 ..Operands::of_objects(objects).filter(Some(host))
             },
-            Effect::DealDamageToEach { to, amount } => Operands::of_objects(to).amount(amount),
-            Effect::DealDamageSplit { from, parts } => Operands {
+            Effect::Damage(DamageInstruction::DealDamageToEach { to, amount }) => {
+                Operands::of_objects(to).amount(amount)
+            }
+            Effect::Damage(DamageInstruction::DealDamageSplit { from, parts }) => Operands {
                 parts,
                 ..Operands::of_objects(from)
             },
-            Effect::DamageTargetAndCreatures { index, .. } => attached::target_and_creatures(*index),
+            Effect::Damage(DamageInstruction::DamageTargetAndCreatures { index, .. }) => {
+                attached::target_and_creatures(*index)
+            }
             Effect::ReplaceDamage {
                 matching, rewrite, ..
             } => attached::replaced_damage(matching, rewrite),
@@ -363,12 +378,15 @@ impl Effect {
                 players: Some(players),
                 ..Operands::NONE
             },
-            Effect::AdditionalStepPhases(_, amount) => Operands {
+            Effect::Turn(TurnEffect::AdditionalStepPhases(_, amount)) => Operands {
                 amount: Some(amount),
                 ..Operands::NONE
             },
-            Effect::DealDamageFromExcess { from, to, amount } | Effect::DealDamageFrom { from, to, amount } => Operands {
-                to: match *to {
+            Effect::Damage(
+                DamageInstruction::DealDamageFromExcess { from, to, amount }
+                | DamageInstruction::DealDamageFrom { from, to, amount },
+            ) => Operands {
+                to: match &**to {
                     Recipients::Permanents(objects)
                     | Recipients::AttackedBy(objects)
                     | Recipients::Both(_, objects) => Some(objects),
@@ -377,7 +395,7 @@ impl Effect {
                     | Recipients::RandomOpponent
                     | Recipients::TargetAndCreatures(_) => None,
                 },
-                players: match *to {
+                players: match &**to {
                     Recipients::Players(players)
                     | Recipients::Both(players, _)
                     | Recipients::PlayersWho(players, _) => Some(players),
@@ -389,21 +407,27 @@ impl Effect {
                 ..Operands::of_objects(from).amount(amount)
             },
             Effect::Attach { objects, to }
-            | Effect::MoveCounter {
-                from: objects, to, ..
-            }
-            | Effect::MoveOneOfEachMissingCounter { from: objects, to }
-            | Effect::MoveSomeCounters { from: objects, to }
-            | Effect::PutCountersOf { from: objects, to }
-            | Effect::AddCountersToBoth {
+            | Effect::Counters(
+                CounterEffect::MoveCounter {
+                    from: objects, to, ..
+                }
+                | CounterEffect::MoveOneOfEachMissingCounter { from: objects, to }
+                | CounterEffect::MoveSomeCounters { from: objects, to }
+                | CounterEffect::PutCountersOf { from: objects, to }
+                | CounterEffect::AddCountersToBoth {
+                    first: objects,
+                    second: to,
+                    ..
+                },
+            )
+            | Effect::ExchangeControl(objects, to)
+            | Effect::ExchangeRulesText(objects, to, _)
+            | Effect::Fight(objects, to)
+            | Effect::MutualDamage {
                 first: objects,
                 second: to,
                 ..
             }
-            | Effect::ExchangeControl(objects, to)
-            | Effect::ExchangeRulesText(objects, to, _)
-            | Effect::Fight(objects, to)
-            | Effect::MutualDamage { first: objects, second: to, .. }
             | Effect::BecomeCopy {
                 objects, of: to, ..
             } => Operands {
@@ -440,11 +464,11 @@ impl Effect {
                 amount: count,
             }
             | Effect::SetLife { player, to: count }
-
             | Effect::Amass { player, count, .. } => Operands::of_players(player).amount(count),
-            Effect::DealDamageToPlayerOrPlaneswalker { player, amount } => {
-                Operands::of_players(player).amount(amount)
-            }
+            Effect::Damage(DamageInstruction::DealDamageToPlayerOrPlaneswalker {
+                player,
+                amount,
+            }) => Operands::of_players(player).amount(amount),
             Effect::Mana(gain) => mana::held(gain),
             Effect::CreateSizedTokens(sized) => Operands {
                 size: Some(&sized.size),
@@ -513,7 +537,12 @@ impl Effect {
                 },
                 ..Operands::of_players(player).objects(among).amount(count)
             },
-            Effect::Keep(KeepEffect::ByPower { players, among, .. } | KeepEffect::Exactly { players, among, .. } | KeepEffect::ByType { players, among, .. } | KeepEffect::DestroyRestByType { players, among, .. }) => Operands::of_players(players).filter(Some(among)),
+            Effect::Keep(
+                KeepEffect::ByPower { players, among, .. }
+                | KeepEffect::Exactly { players, among, .. }
+                | KeepEffect::ByType { players, among, .. }
+                | KeepEffect::DestroyRestByType { players, among, .. },
+            ) => Operands::of_players(players).filter(Some(among)),
             Effect::Choice(choice) => choices::held(choice),
             Effect::SacrificeChosen {
                 player,
@@ -544,12 +573,18 @@ impl Effect {
                 amount: if max.within_x { Some(&Amount::X) } else { None },
                 ..Operands::of_players(player).objects(cards)
             },
-            Effect::DistributeCountersBy { objects, count, .. } => Operands {
-                amount: Some(count),
-                ..Operands::of_objects(objects)
-            },
+            Effect::Counters(CounterEffect::DistributeCountersBy { objects, count, .. }) => {
+                Operands {
+                    amount: Some(count),
+                    ..Operands::of_objects(objects)
+                }
+            }
             Effect::Discover { player, value, .. } => Operands::of_players(player).amount(value),
-            Effect::RevealUntil { player, filter, then } => Operands {
+            Effect::RevealUntil {
+                player,
+                filter,
+                then,
+            } => Operands {
                 also: super::Revealed::sorts(*then),
                 ..Operands::of_players(player).filter(Some(filter))
             },
@@ -563,34 +598,40 @@ impl Effect {
             | Effect::SearchZones { .. } => library::held(self),
             Effect::Wish { filter } => Operands::of_players(&Players::You).filter(Some(filter)),
             Effect::DealDamage { to, amount }
-            | Effect::DealDamageExcess { to, amount }
-            | Effect::DealDamageUnpreventable { to, amount }
-            | Effect::DealDamageUnstoppable { to, amount } => to.operands().amount(amount),
-            Effect::RemoveAllCountersFrom(from) => from.operands(),
-            Effect::PreventDamage { to, from, prevention: p, .. } => p.operands(to).filter(*from),
+            | Effect::Damage(
+                DamageInstruction::DealDamageExcess { to, amount }
+                | DamageInstruction::DealDamageUnpreventable { to, amount }
+                | DamageInstruction::DealDamageUnstoppable { to, amount },
+            ) => to.operands().amount(amount),
+            Effect::Counters(CounterEffect::RemoveAllCountersFrom(from)) => from.operands(),
+            Effect::Damage(DamageInstruction::PreventDamage {
+                to,
+                from,
+                prevention: p,
+                ..
+            }) => p.operands(to).filter(*from),
             Effect::UntapUpTo {
                 player,
                 count,
                 permanents: objects,
             } => Operands::of_players(player).objects(objects).amount(count),
-            Effect::DoublePlayerCounters { player, .. } => Operands::of_players(player),
             Effect::AddPlayerCounters { player, count, .. }
-            | Effect::RemovePlayerCounters { player, count, .. } => {
+            | Effect::Counters(CounterEffect::RemovePlayerCounters { player, count, .. }) => {
                 Operands::of_players(player).amount(count)
             }
             Effect::AddCounters { objects, count, .. }
-            | Effect::EntersWithAdditional {
-                spells: objects,
-                count,
-                ..
-            }
+            | Effect::Counters(
+                CounterEffect::EntersWithAdditional {
+                    spells: objects,
+                    count,
+                    ..
+                }
+                | CounterEffect::RemoveCounters { objects, count, .. },
+            )
             | Effect::Earthbend {
                 target: objects,
                 count,
-            }
-            | Effect::RemoveCounters { objects, count, .. } => {
-                Operands::of_objects(objects).amount(count)
-            }
+            } => Operands::of_objects(objects).amount(count),
             Effect::Reflexive {
                 carrying, object, ..
             } => Operands {

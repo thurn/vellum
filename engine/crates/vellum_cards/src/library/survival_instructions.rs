@@ -1,6 +1,6 @@
 //! Instructions that extend what exists: a choice of cards "with different powers"
 //! ([`vellum_card::Choose::different`]), a choice of which counter to put
-//! ([`vellum_card::Effect::AddCounterOfChoice`]), "put them onto the battlefield" of every card a
+//! ([`vellum_card::CounterEffect::AddCounterOfChoice`]), "put them onto the battlefield" of every card a
 //! "one or more" graveyard trigger saw, and "a prime number of lands"
 //! ([`vellum_card::Comparison::Prime`]).
 

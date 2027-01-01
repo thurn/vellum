@@ -18,13 +18,13 @@ pub static CARD: CardDef = Printed::DrakusethMawOfFlames
             TargetSpec::any_target(),
             TargetSpec::any_target().range(0, 2).distinct(),
         ])
-        .effect(&Effect::DealDamageSplit {
+        .effect(&Effect::Damage(DamageInstruction::DealDamageSplit {
             from: this(),
             parts: &[
                 (Recipients::target(SpecIx::new(0)), Amount::Fixed(4)),
                 (Recipients::target(SpecIx::new(1)), Amount::Fixed(3)),
             ],
-        })])
+        }))])
     .card();
 
 #[cfg(feature = "scenarios")]

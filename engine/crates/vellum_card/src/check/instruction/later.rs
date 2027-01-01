@@ -4,6 +4,7 @@ use super::{
     Amount, Checked, Effect, Filter, Malformed, ManaGain, Objects, PickLimit, Players, Scope,
     Shape, Zone, die_table, one_keyword_each,
 };
+use crate::{CounterEffect, DamageInstruction, TurnEffect};
 
 impl Scope<'_> {
     /// The check of an instruction's entry alone, for those no earlier arm of
@@ -69,7 +70,9 @@ impl Scope<'_> {
                 optional,
                 among,
                 ..
-            } if !crate::check::movement::hidden_choice(*among, *optional) => Err(Malformed::Chosen),
+            } if !crate::check::movement::hidden_choice(*among, *optional) => {
+                Err(Malformed::Chosen)
+            }
             Effect::ChooseCards { prompt, .. }
                 if !matches!(prompt.purpose.shape(), Shape::Pick) =>
             {
@@ -190,10 +193,12 @@ impl Scope<'_> {
                 self.instruction(&Effect::PutOntoBattlefield(put))
             }
             Effect::Dig { .. } => crate::check::movement::dig(effect),
-            Effect::DealDamageFromExcess { .. }
-            | Effect::DealDamageExcess { .. }
-            | Effect::DealDamageUnpreventable { .. }
-            | Effect::DealDamageUnstoppable { .. } => crate::check::prevention::damage(effect),
+            Effect::Damage(
+                DamageInstruction::DealDamageFromExcess { .. }
+                | DamageInstruction::DealDamageExcess { .. }
+                | DamageInstruction::DealDamageUnpreventable { .. }
+                | DamageInstruction::DealDamageUnstoppable { .. },
+            ) => crate::check::prevention::damage(effect),
             Effect::Delay { .. } => self.delay(effect),
             Effect::GrantTrigger { ability, player } => {
                 crate::check::trigger::granted(self.face, *ability, player.is_some())
@@ -201,7 +206,9 @@ impl Scope<'_> {
             Effect::Choice(crate::ChoiceEffect::Joint(
                 crate::JointChoice::TapOneForEach { then, .. }
                 | crate::JointChoice::DrawThenOffer { then, .. },
-            )) if !crate::check::is_reflexive(self.face.abilities, *then) => Err(Malformed::Delayed),
+            )) if !crate::check::is_reflexive(self.face.abilities, *then) => {
+                Err(Malformed::Delayed)
+            }
             // A reflexive ability is one of the face's own, written with `Trigger::REFLEXIVE`.
             Effect::Reflexive {
                 condition,
@@ -228,7 +235,7 @@ impl Scope<'_> {
             Effect::RegenerateThen(crate::RegenerateThen { then, .. }) => {
                 crate::check::regeneration::rider(self.face.abilities, *then)
             }
-            Effect::ExtraTurn(_, Some(ability)) => self.in_extra_turn(*ability),
+            Effect::Turn(TurnEffect::ExtraTurn(_, Some(ability))) => self.in_extra_turn(*ability),
             Effect::GetEmblem { emblem, .. } => crate::check::check_emblem(emblem),
             Effect::RollDie(roll) => die_table(roll),
             Effect::MayPay { cost, .. } => self.offered_cost(cost),
@@ -386,8 +393,16 @@ impl Scope<'_> {
             | Effect::FlipCoin(_)
             | Effect::Throw(_)
             | Effect::DealDamage { .. }
-            | Effect::DealDamageToEach { .. }
-            | Effect::PreventDamage { .. }
+            | Effect::Damage(
+                DamageInstruction::DealDamageToEach { .. }
+                | DamageInstruction::PreventDamage { .. }
+                | DamageInstruction::DealDamageSplit { .. }
+                | DamageInstruction::DamageTargetAndCreatures { .. }
+                | DamageInstruction::DealDamageToPlayerOrPlaneswalker { .. }
+                | DamageInstruction::DealDamageFrom { .. }
+                | DamageInstruction::DealDamageToThemselves(_)
+                | DamageInstruction::DealDamageByEach { .. },
+            )
             | Effect::GainLife { .. }
             | Effect::LoseLife { .. }
             | Effect::SetLife { .. }
@@ -398,28 +413,33 @@ impl Scope<'_> {
             | Effect::BecomeCopy { .. }
             | Effect::Mutate(_)
             | Effect::AddCounters { .. }
-            | Effect::AddCounterOfChoice { .. }
-            | Effect::AddRandomMissingCounter { .. }
+            | Effect::Counters(
+                CounterEffect::AddCounterOfChoice { .. }
+                | CounterEffect::AddRandomMissingCounter { .. }
+                | CounterEffect::DistributeCounters { .. }
+                | CounterEffect::DistributeCountersBy { .. }
+                | CounterEffect::RemoveCounters { .. }
+                | CounterEffect::RemovePlayerCounters { .. }
+                | CounterEffect::RemoveAllCounters(_)
+                | CounterEffect::RemoveAllCountersFrom(_)
+                | CounterEffect::DoubleCounters { .. }
+                | CounterEffect::DoublePlayerCounters { .. }
+                | CounterEffect::MoveCounter { .. }
+                | CounterEffect::MoveOneOfEachMissingCounter { .. }
+                | CounterEffect::MoveSomeCounters { .. }
+                | CounterEffect::PutCountersOf { .. }
+                | CounterEffect::AddCountersToBoth { .. }
+                | CounterEffect::AddCountersUpTo { .. }
+                | CounterEffect::EntersWithAdditional { .. }
+                | CounterEffect::AddCounterKinds { .. }
+                | CounterEffect::PutOneOfEachTriggeredCounterKind { .. }
+                | CounterEffect::PutTriggeredCounters { .. },
+            )
             | Effect::Earthbend { .. }
             | Effect::Assimilate(_)
             | Effect::AddPlayerCounters { .. }
-            | Effect::DistributeCounters { .. }
-            | Effect::DistributeCountersBy { .. }
             | Effect::MayPayAnyLife { .. }
             | Effect::MayPayAnyCounters { .. }
-            | Effect::RemoveCounters { .. }
-            | Effect::RemovePlayerCounters { .. }
-            | Effect::RemoveAllCounters(_)
-            | Effect::RemoveAllCountersFrom(_)
-            | Effect::DoubleCounters { .. }
-            | Effect::DoublePlayerCounters { .. }
-            | Effect::MoveCounter { .. }
-            | Effect::MoveOneOfEachMissingCounter { .. }
-            | Effect::MoveSomeCounters { .. }
-            | Effect::PutCountersOf { .. }
-            | Effect::AddCountersToBoth { .. }
-            | Effect::AddCountersUpTo { .. }
-            | Effect::EntersWithAdditional { .. }
             | Effect::Monstrosity(_)
             | Effect::Adapt(_)
             | Effect::MarkAbilityUsed
@@ -439,14 +459,8 @@ impl Scope<'_> {
             | Effect::ExchangeControl(..)
             | Effect::SacrificeAndReturn { .. }
             | Effect::ExchangeRulesText(..)
-            | Effect::DealDamageSplit { .. }
-            | Effect::DamageTargetAndCreatures { .. }
-            | Effect::DealDamageToPlayerOrPlaneswalker { .. }
-            | Effect::DealDamageFrom { .. }
             | Effect::Fight(..)
             | Effect::MutualDamage { .. }
-            | Effect::DealDamageToThemselves(_)
-            | Effect::DealDamageByEach { .. }
             | Effect::Attach { .. }
             | Effect::AttachToPlayer { .. }
             | Effect::PutOntoAttachedToPlayer { .. }
@@ -454,34 +468,32 @@ impl Scope<'_> {
             | Effect::ChangeMana { .. }
             | Effect::GainGraveyardCast { .. }
             | Effect::UntapUpTo { .. }
-            | Effect::WinGame(_)
-            | Effect::DrawGame
+            | Effect::Turn(
+                TurnEffect::WinGame(_)
+                | TurnEffect::DrawGame
+                | TurnEffect::LoseGame(_)
+                | TurnEffect::ControlPlayer(..)
+                | TurnEffect::ControlPlayerBy { .. }
+                | TurnEffect::RestartGame { .. }
+                | TurnEffect::EndTurn
+                | TurnEffect::AdditionalStep(_)
+                | TurnEffect::AdditionalPhases { .. }
+                | TurnEffect::PhasesAfterSecondMain(_)
+                | TurnEffect::ReverseTurnOrder
+                | TurnEffect::ExtraTurn(_, None)
+                | TurnEffect::AdditionalStepPhases { .. },
+            )
             | Effect::TakeDesignation { .. }
             | Effect::VentureIntoUndercity { .. }
             | Effect::Venture { .. }
             | Effect::RingTempts(_)
-            | Effect::LoseGame(_)
-            | Effect::ControlPlayer(..)
-            | Effect::ControlPlayerBy { .. }
-            | Effect::RestartGame { .. }
-            | Effect::EndTurn
-            | Effect::AdditionalStep(_)
-            | Effect::AdditionalPhases { .. }
-            | Effect::PhasesAfterSecondMain(_)
             | Effect::RollAgain
-            | Effect::ReverseTurnOrder
-            | Effect::ExtraTurn(_, None)
-            // Earlier arms of `instruction` take every one of these.
-            | Effect::AddCounterKinds { .. }
-            | Effect::AdditionalStepPhases { .. }
             | Effect::ChangeRule { .. }
             | Effect::CounterInto { .. }
             | Effect::CreateSizedTokens { .. }
             | Effect::GrantCardAbility { .. }
             | Effect::Keyword { .. }
             | Effect::Manifest { .. }
-            | Effect::PutOneOfEachTriggeredCounterKind { .. }
-            | Effect::PutTriggeredCounters { .. }
             | Effect::ReplaceDamage { .. }
             | Effect::ReplaceUntil { .. }
             | Effect::OnStack(

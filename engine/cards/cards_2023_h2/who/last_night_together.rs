@@ -25,11 +25,11 @@ pub static CARD: CardDef = Printed::LastNightTogether
                 )],
                 Duration::EndOfTurn,
             ),
-            Effect::AdditionalPhases {
+            Effect::Turn(TurnEffect::AdditionalPhases {
                 after: TurnPhase::Main,
                 phases: &[TurnPhase::Combat],
                 only: None,
-            },
+            }),
             Effect::Keyword(&KeywordEffect::CombatOnly(target())),
         ]))])
     .card();

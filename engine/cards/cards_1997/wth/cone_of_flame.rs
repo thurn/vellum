@@ -17,12 +17,12 @@ pub static CARD: CardDef = Printed::ConeOfFlame
             TargetSpec::any_target().distinct(),
             TargetSpec::any_target().distinct(),
         ])
-        .effect(&Effect::DealDamageSplit {
+        .effect(&Effect::Damage(DamageInstruction::DealDamageSplit {
             from: this(),
             parts: &[
                 (Recipients::target(SpecIx::new(0)), Amount::Fixed(1)),
                 (Recipients::target(SpecIx::new(1)), Amount::Fixed(2)),
                 (Recipients::target(SpecIx::new(2)), Amount::Fixed(3)),
             ],
-        })])
+        }))])
     .card();

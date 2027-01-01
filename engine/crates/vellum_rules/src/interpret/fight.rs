@@ -391,19 +391,32 @@ fn count<L: Layout>(amount: i64) -> Result<L::Count, Full> {
     L::Count::try_from_i64(amount).ok_or(Full::here())
 }
 
-/// The damage that permanents deal by [`vellum_card::Effect::DealDamageFrom`] ([`deal_from`]) or
-/// [`vellum_card::Effect::DealDamageToThemselves`] ([`deal_to_themselves`]).
+/// The damage that permanents deal by [`vellum_card::DamageInstruction::DealDamageFrom`] ([`deal_from`]) or
+/// [`vellum_card::DamageInstruction::DealDamageToThemselves`] ([`deal_to_themselves`]).
 pub(crate) fn deal<L: Layout>(
     run: &mut Run<'_, '_, L>,
     effect: &vellum_card::Effect,
 ) -> Result<Outcome<L>, Full> {
-    if let vellum_card::Effect::DealDamageToThemselves(objects) = *effect {
+    if let vellum_card::Effect::Damage(vellum_card::DamageInstruction::DealDamageToThemselves(
+        objects,
+    )) = *effect
+    {
         return deal_to_themselves(run, objects);
     }
-    if let vellum_card::Effect::DealDamageByEach(from, to, amount) = *effect {
+    if let vellum_card::Effect::Damage(vellum_card::DamageInstruction::DealDamageByEach(
+        from,
+        to,
+        amount,
+    )) = *effect
+    {
         return by_each::deal(run, from, to, amount);
     }
-    let &vellum_card::Effect::DealDamageFrom { from, to, amount } = effect else {
+    let &vellum_card::Effect::Damage(vellum_card::DamageInstruction::DealDamageFrom {
+        from,
+        to,
+        amount,
+    }) = effect
+    else {
         return Ok(Outcome::NOTHING);
     };
     deal_from(run, from, to, amount)
@@ -546,7 +559,7 @@ fn deal_each_to_itself<L: Layout>(
 /// the named sources deal damage, and a missing source doesn't stop the others.
 ///
 /// [CR 120.2b]: https://yawgatog.com/resources/magic-rules/#R1202b
-/// [`Effect::DealDamageFrom`](vellum_card::Effect::DealDamageFrom): each permanent in `from`
+/// [`DamageInstruction::DealDamageFrom`](vellum_card::DamageInstruction::DealDamageFrom): each permanent in `from`
 /// deals damage to `to` (see [CR 120.2b]): "Damage may be dealt as an effect of a spell or
 /// ability." One permanent alone is the bite most cards print.
 ///

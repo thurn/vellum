@@ -13,9 +13,9 @@ use vellum_card::effect::build::{
 };
 use vellum_card::filter::with_any_counter;
 use vellum_card::{
-    Ability, Amount, CardDef, ChoiceEffect, Cost, CostPart, CounterChoice, Effect, Face, Filter,
-    LayerSpec, Modification, ObjectAbility, Objects, Players, Purpose, Subject, Subtype,
-    TargetKind, TargetSpec, Trigger, Types,
+    Ability, Amount, CardDef, ChoiceEffect, Cost, CostPart, CounterChoice, CounterEffect, Effect,
+    Face, Filter, LayerSpec, Modification, ObjectAbility, Objects, Players, Purpose, Subject,
+    Subtype, TargetKind, TargetSpec, Trigger, Types,
 };
 
 use super::LAND;
@@ -227,12 +227,12 @@ static MIXED: CardDef = vellum_card::definition::card(
     "Test Mixed",
     &[Face {
         types: Types::INSTANT,
-        abilities: &[Ability::spell().target(&TargetSpec::creature()).effect(
-            &Effect::AddCounterKinds {
+        abilities: &[Ability::spell()
+            .target(&TargetSpec::creature())
+            .effect(&Effect::Counters(CounterEffect::AddCounterKinds {
                 objects: target(),
                 kinds: &[(CounterKind::PlusOne, 2), (CounterKind::Stun, 1)],
-            },
-        )],
+            }))],
         has_mana_cost: true,
         ..Face::EMPTY
     }],

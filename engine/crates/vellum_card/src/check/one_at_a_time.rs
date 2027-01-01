@@ -3,13 +3,14 @@
 //! that each deal damage at once (see CR 120.2b) do it one after another.
 
 use super::{Checked, Malformed};
+use crate::DamageInstruction;
 use crate::effect::{Amount, Effect, Objects, Players};
 
 /// Refuses a "for each player" whose whole instruction is a discard or sacrifice of that player's
 /// choice, where the instruction could name the players itself ([`Malformed::OneAtATime`]). A
 /// discard can, unless its count is each player's own and the players are no group
 /// ([`Players::is_each`]). Refuses as well a "for each object" whose whole instruction is that
-/// object dealing damage, which [`Effect::DealDamageByEach`], [`Effect::DealDamageToThemselves`]
+/// object dealing damage, which [`DamageInstruction::DealDamageByEach`], [`DamageInstruction::DealDamageToThemselves`]
 /// or a plural source says all at once.
 #[allow(
     clippy::wildcard_enum_match_arm,
@@ -17,10 +18,11 @@ use crate::effect::{Amount, Effect, Objects, Players};
 )]
 pub(super) const fn check(effect: &Effect) -> Checked {
     if let Effect::ForEachObject {
-        effect: Effect::DealDamageFrom {
-            from: Objects::Each,
-            ..
-        },
+        effect:
+            Effect::Damage(DamageInstruction::DealDamageFrom {
+                from: Objects::Each,
+                ..
+            }),
         ..
     } = effect
     {

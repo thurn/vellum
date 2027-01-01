@@ -1,6 +1,7 @@
 //! Triggers on damage that not every token of a stack deals alike: one token deals it by its own
 //! ability, or a shield prevents some of what they deal together.
 
+use vellum_card::DamageInstruction;
 use vellum_card::effect::build::{prevent_next_damage, this};
 use vellum_card::{Dealing, DealtTo, Recipients};
 
@@ -32,11 +33,11 @@ static ROGUE_TOKEN: CardDef = creature_card!(
     "Test Rogue Token",
     &[
         Ability::triggered(&Trigger::of(TriggerEvent::Enters, Subject::This)).effect(
-            &Effect::DealDamageFrom {
+            &Effect::Damage(DamageInstruction::DealDamageFrom {
                 from: this(),
                 to: &Recipients::Players(Players::EachOpponent),
                 amount: Amount::Fixed(1),
-            }
+            })
         ),
         Ability::triggered(
             &const { Trigger::deals_damage(Subject::This, Dealing::Any, DealtTo::Anything) }
@@ -125,11 +126,11 @@ static SHIELD: CardDef = watcher!(
 static VOLLEY: CardDef = watcher!(
     "Test Volley",
     ARTIFACT_ENTERS,
-    Effect::DealDamageFrom {
+    Effect::Damage(DamageInstruction::DealDamageFrom {
         from: permanents(CREATURE_YOU_CONTROL),
         to: &Recipients::Players(Players::EachOpponent),
         amount: Amount::Fixed(2),
-    }
+    })
 );
 
 static CARDS: CardTable = CardTable::new(&[

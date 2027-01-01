@@ -26,9 +26,11 @@ pub static CARD: CardDef = Printed::Combust
         }),
         Ability::spell()
             .target(&TargetSpec::permanent(WHITE_OR_BLUE_CREATURE))
-            .effect(&Effect::DealDamageUnpreventable {
-                to: Recipients::Permanents(target()),
-                amount: Amount::Fixed(5),
-            }),
+            .effect(&Effect::Damage(
+                DamageInstruction::DealDamageUnpreventable {
+                    to: Recipients::Permanents(target()),
+                    amount: Amount::Fixed(5),
+                },
+            )),
     ])
     .card();

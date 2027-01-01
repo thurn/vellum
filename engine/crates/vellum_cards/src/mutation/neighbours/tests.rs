@@ -1,7 +1,7 @@
 //! The nodes [`unmutated`] reports, on real cards.
 
 use vellum_card::ManaGain;
-use vellum_card::{Amount, Behavior, Effect, Objects, Players, Recipients};
+use vellum_card::{Amount, Behavior, CounterEffect, Effect, Objects, Players, Recipients};
 
 use super::{lines, mutants, unmutated, unmutated_except};
 use crate::CARDS;
@@ -740,10 +740,10 @@ fn counter_amount_mutates_its_counter_kind() {
         m.kind == super::Kind::Amount
             && matches!(
                 m.def.faces[0].abilities[2].body(),
-                Behavior::Data(Effect::RemoveCounters {
+                Behavior::Data(Effect::Counters(CounterEffect::RemoveCounters {
                     count: Amount::Counters(Objects::This, CounterKind::PlusOne),
                     ..
-                })
+                }))
             )
     }));
     let found = unmutated(def);

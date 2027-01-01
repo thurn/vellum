@@ -2,7 +2,7 @@
 //!
 //! Implements: CR 608.2f
 
-use vellum_card::{ChoiceEffect, Effect};
+use vellum_card::{ChoiceEffect, CounterEffect, DamageInstruction, Effect, TurnEffect};
 
 /// Whether what `effect` does to every player and object it names is one event of the
 /// rules ([CR 608.2f](https://yawgatog.com/resources/magic-rules/#R6082f)): "Some spells and
@@ -53,18 +53,20 @@ pub(super) fn at_once(effect: &Effect) -> bool {
             | Effect::DiscardAnyNumberAtRandom { .. }
             | Effect::Mill { .. }
             | Effect::DealDamage { .. }
-            | Effect::DealDamageExcess { .. }
-            | Effect::DealDamageUnpreventable { .. }
-            | Effect::DealDamageUnstoppable { .. }
-            | Effect::DealDamageSplit { .. }
-            | Effect::DamageTargetAndCreatures { .. }
-            | Effect::DealDamageToPlayerOrPlaneswalker { .. }
-            | Effect::DealDamageFromExcess { .. }
-            | Effect::DealDamageFrom { .. }
+            | Effect::Damage(
+                DamageInstruction::DealDamageExcess { .. }
+                    | DamageInstruction::DealDamageUnpreventable { .. }
+                    | DamageInstruction::DealDamageUnstoppable { .. }
+                    | DamageInstruction::DealDamageSplit { .. }
+                    | DamageInstruction::DamageTargetAndCreatures { .. }
+                    | DamageInstruction::DealDamageToPlayerOrPlaneswalker { .. }
+                    | DamageInstruction::DealDamageFromExcess { .. }
+                    | DamageInstruction::DealDamageFrom { .. }
+                    | DamageInstruction::DealDamageToThemselves(_)
+                    | DamageInstruction::DealDamageByEach { .. }
+            )
             | Effect::Fight(..)
             | Effect::MutualDamage { .. }
-            | Effect::DealDamageToThemselves(_)
-            | Effect::DealDamageByEach { .. }
             | Effect::GainLife { .. }
             | Effect::LoseLife { .. }
             | Effect::LoseLifeUnlessEach { .. }
@@ -79,29 +81,31 @@ pub(super) fn at_once(effect: &Effect) -> bool {
             | Effect::CreateCopies { .. }
             | Effect::AddCounters { .. }
             | Effect::AddPlayerCounters { .. }
-            | Effect::DistributeCounters { .. }
-            | Effect::DistributeCountersBy { .. }
+            | Effect::Counters(
+                CounterEffect::DistributeCounters { .. }
+                    | CounterEffect::DistributeCountersBy { .. }
+                    | CounterEffect::RemoveCounters { .. }
+                    | CounterEffect::RemovePlayerCounters { .. }
+                    | CounterEffect::RemoveAllCounters(_)
+                    | CounterEffect::RemoveAllCountersFrom(_)
+                    | CounterEffect::DoubleCounters { .. }
+                    | CounterEffect::DoublePlayerCounters { .. }
+                    | CounterEffect::MoveCounter { .. }
+                    | CounterEffect::MoveOneOfEachMissingCounter { .. }
+                    | CounterEffect::MoveSomeCounters { .. }
+                    | CounterEffect::PutCountersOf { .. }
+                    | CounterEffect::AddCountersToBoth { .. }
+                    | CounterEffect::AddCounterKinds { .. }
+                    | CounterEffect::AddRandomMissingCounter { .. }
+                    | CounterEffect::PutOneOfEachTriggeredCounterKind(_)
+                    | CounterEffect::PutTriggeredCounters(_)
+                    | CounterEffect::AddCountersUpTo { .. }
+            )
             | Effect::MayPayAnyCounters { .. }
             | Effect::MayPayUpTo { .. }
             | Effect::MayPayAnyTimes { .. }
             | Effect::MayPayBoundedX { .. }
             | Effect::MayPay { .. }
-            | Effect::RemoveCounters { .. }
-            | Effect::RemovePlayerCounters { .. }
-            | Effect::RemoveAllCounters(_)
-            | Effect::RemoveAllCountersFrom(_)
-            | Effect::DoubleCounters { .. }
-            | Effect::DoublePlayerCounters { .. }
-            | Effect::MoveCounter { .. }
-            | Effect::MoveOneOfEachMissingCounter { .. }
-            | Effect::MoveSomeCounters { .. }
-            | Effect::PutCountersOf { .. }
-            | Effect::AddCountersToBoth { .. }
-            | Effect::AddCounterKinds { .. }
-            | Effect::AddRandomMissingCounter { .. }
-            | Effect::PutOneOfEachTriggeredCounterKind(_)
-            | Effect::PutTriggeredCounters(_)
-            | Effect::AddCountersUpTo { .. }
             | Effect::MarkAbilityUsed
             | Effect::ItBecomes(_)
             | Effect::ChangeSpeed { .. }
@@ -109,9 +113,7 @@ pub(super) fn at_once(effect: &Effect) -> bool {
             | Effect::Untap(_)
             | Effect::UntapUpTo { .. }
             | Effect::SwapTapped(_)
-            | Effect::WinGame(_)
-            | Effect::DrawGame
-            | Effect::LoseGame(_)
+            | Effect::Turn(TurnEffect::WinGame(_) | TurnEffect::DrawGame | TurnEffect::LoseGame(_))
             | Effect::RollAgain
     )
 }

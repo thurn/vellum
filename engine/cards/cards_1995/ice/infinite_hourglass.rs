@@ -26,12 +26,12 @@ pub static CARD: CardDef =
                 )],
             }),
             Ability::activated(Cost::mana(mana("{3}")))
-                .effect(&Effect::RemoveCounters {
+                .effect(&Effect::Counters(CounterEffect::RemoveCounters {
                     objects: this(),
                     kind: Some(CounterKind::Time),
                     count: Amount::Fixed(1),
                     up_to: false,
-                })
+                }))
                 .any_player()
                 .only_if(&during(None, TurnPoint::Step(TurnStep::Upkeep))),
         ])

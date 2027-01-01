@@ -18,10 +18,10 @@ pub static CARD: CardDef = Printed::Banefire
             .target(&TargetSpec::any_target())
             .effect(&if_else(
                 X_IS_FIVE,
-                &Effect::DealDamageUnpreventable {
+                &Effect::Damage(DamageInstruction::DealDamageUnpreventable {
                     to: Recipients::target(SpecIx::new(0)),
                     amount: Amount::X,
-                },
+                }),
                 &Effect::DealDamage {
                     to: Recipients::target(SpecIx::new(0)),
                     amount: Amount::X,

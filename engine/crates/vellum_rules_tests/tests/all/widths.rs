@@ -21,6 +21,7 @@ use crate::facade::{
     GameTable, Large, Layout, Outcome, Replay, Scratch, StallReason, State, Step,
     continuous::layers, next, stack::trigger,
 };
+use vellum_card::CounterEffect;
 
 use super::events::{find, game};
 
@@ -652,10 +653,10 @@ fn resolve<L: Layout>(
 
 #[test]
 fn doubling_three_hundred_counters_places_three_hundred_more() {
-    static DOUBLE: Effect = Effect::DoubleCounters {
+    static DOUBLE: Effect = Effect::Counters(CounterEffect::DoubleCounters {
         objects: Objects::This,
         kind: Some(CounterKind::Charge),
-    };
+    });
     let (t, mut small, p) = game();
     let bear = put(&mut small, &t, p, "Test Bear");
     let current = small.current(small.object_ref(bear)).unwrap();
@@ -679,7 +680,7 @@ fn doubling_three_hundred_counters_places_three_hundred_more() {
 
 #[test]
 fn removing_all_counters_clears_three_hundred_counters_of_one_kind() {
-    static REMOVE: Effect = Effect::RemoveAllCounters(Objects::This);
+    static REMOVE: Effect = Effect::Counters(CounterEffect::RemoveAllCounters(Objects::This));
     let (t, mut small, p) = game();
     let bear = put(&mut small, &t, p, "Test Bear");
     let current = small.current(small.object_ref(bear)).unwrap();

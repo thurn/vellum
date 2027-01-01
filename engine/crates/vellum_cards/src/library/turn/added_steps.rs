@@ -1,4 +1,4 @@
-//! Steps added after a phase ([`vellum_card::Effect::AdditionalStepPhases`]).
+//! Steps added after a phase ([`vellum_card::TurnEffect::AdditionalStepPhases`]).
 
 use vellum_engine::{TurnStep, Zone};
 use vellum_scenario::{P0, P1, Scenario};

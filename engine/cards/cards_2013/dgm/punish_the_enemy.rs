@@ -19,11 +19,11 @@ pub static CARD: CardDef = Printed::PunishTheEnemy
             ),
             TargetSpec::creature(),
         ])
-        .effect(&Effect::DealDamageSplit {
+        .effect(&Effect::Damage(DamageInstruction::DealDamageSplit {
             from: this(),
             parts: &[
                 (Recipients::target(SpecIx::new(0)), Amount::Fixed(3)),
                 (Recipients::Permanents(nth_target(1)), Amount::Fixed(3)),
             ],
-        })])
+        }))])
     .card();

@@ -29,7 +29,7 @@ pub static CARD: CardDef = Printed::HaloFountain
             mana("{W}{W}{W}{W}{W}"),
             &[CostPart::TAP, CostPart::untap_n(creature(), 15)],
         ))
-        .effect(&Effect::WinGame(Players::You)),
+        .effect(&Effect::Turn(TurnEffect::WinGame(Players::You))),
     ])
     .card()
     .creating(&[&CITIZEN]);

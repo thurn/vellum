@@ -14,7 +14,8 @@ use vellum_card::{
     Ability, AlsoPays, Amount, Army, BlockedBy, CardDef, CastTerms, Condition, Cost, CostPart,
     CounterKind, CrewPower, Duration, Effect, Filter, Found, Governed, KeywordEffect, Keywords,
     LayerSpec, ManaColor, ManaCost, ManaRestriction, ManaSet, Modification, Objects, Players,
-    RuleChange, Subtype, Supertypes, TargetSpec, Trigger, Types, When, Zone, card, card_with_shape,
+    RuleChange, Subtype, Supertypes, TargetSpec, Trigger, TurnEffect, Types, When, Zone, card,
+    card_with_shape,
 };
 
 /// A token's name where the effect creating it gives none
@@ -675,7 +676,8 @@ pub static GIFT_A_TAPPED_FISH: Effect = create_tapped_tokens(Players::GiftRecipi
 /// after this one.”" Perch Protection's.
 ///
 /// [CR 702.174g]: https://yawgatog.com/resources/magic-rules/#R702174g
-pub static GIFT_AN_EXTRA_TURN: Effect = Effect::ExtraTurn(Players::GiftRecipient, None);
+pub static GIFT_AN_EXTRA_TURN: Effect =
+    Effect::Turn(TurnEffect::ExtraTurn(Players::GiftRecipient, None));
 
 /// "Gift a Treasure" ([CR 702.174h]): "the effect is “The chosen player creates a Treasure
 /// token.”" Blooming Blast's and Bilbo's Gambit's.

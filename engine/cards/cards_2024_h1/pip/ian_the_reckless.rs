@@ -18,13 +18,13 @@ pub static CARD: CardDef = Printed::IanTheReckless
         .target(&TargetSpec::any_target())
         .effect(&may(
             you(),
-            &Effect::DealDamageSplit {
+            &Effect::Damage(DamageInstruction::DealDamageSplit {
                 from: this(),
                 parts: &[
                     (Recipients::Players(you()), HIS_POWER),
                     (Recipients::target(SpecIx::new(0)), HIS_POWER),
                 ],
-            },
+            }),
         ))])
     .wordings(&[Wording::of(0).refers(&[(2, Reference::It)])])
     .card();

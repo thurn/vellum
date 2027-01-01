@@ -5,6 +5,7 @@ use crate::effect::build::{draw, if_then};
 use crate::prelude::{Ability, Amount, Condition, Objects, Players, Subtype, Trigger, you};
 use crate::render::render_ability;
 use crate::{Effect, Filter};
+use vellum_card::TurnEffect;
 
 fn render(effect: &'static Effect) -> String {
     render_ability(&Ability::spell().effect(effect))
@@ -41,7 +42,7 @@ fn a_player_attacked_with_a_kind_of_creature_renders_as_an_oracle_clause() {
     static BY_YOU: Condition = attacked(Players::You, Players::ThatPlayer);
     static WIN: Ability = Ability::triggered(&Trigger::player_loses(Players::EachPlayer))
         .only_if(&BY_YOU)
-        .effect(&Effect::WinGame(Players::You));
+        .effect(&Effect::Turn(TurnEffect::WinGame(Players::You)));
     static NEVER: Effect = if_then(
         Condition::Not(&attacked(Players::EachOpponent, Players::You)),
         &draw(you(), 1),

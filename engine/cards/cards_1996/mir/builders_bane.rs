@@ -19,7 +19,7 @@ pub static CARD: CardDef = Printed::BuildersBane
         ))
         .effect(&sequence(&[
             destroy(target()),
-            Effect::DealDamageSplit {
+            Effect::Damage(DamageInstruction::DealDamageSplit {
                 from: this(),
                 parts: &[(
                     Recipients::Players(each_player()),
@@ -30,7 +30,7 @@ pub static CARD: CardDef = Printed::BuildersBane
                         &Amount::Count(&Objects::ExceptThoseOf(&BURIED, &Players::ThatPlayer)),
                     ),
                 )],
-            },
+            }),
         ]))
         .recipient_first()])
     .card();

@@ -17,11 +17,11 @@ pub static CARD: CardDef = Printed::WavesOfAggression
             creature(),
             Filter::AttackedThisTurn,
         ]))),
-        Effect::AdditionalPhases {
+        Effect::Turn(TurnEffect::AdditionalPhases {
             after: TurnPhase::Main,
             phases: &[TurnPhase::Combat, TurnPhase::Main],
             only: None,
-        },
+        }),
     ]))])
     .casting(&[CastingOption::Retrace])
     .card();

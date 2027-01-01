@@ -17,11 +17,11 @@ pub static CARD: CardDef = Printed::EnchantersBane
                 may(controller_of(target()), &sacrifice(target())),
                 if_then(
                     Condition::Not(&Condition::Did),
-                    &Effect::DealDamageFrom {
+                    &Effect::Damage(DamageInstruction::DealDamageFrom {
                         from: target(),
                         to: &Recipients::Players(controller_of(target())),
                         amount: Amount::ManaValue(target()),
-                    },
+                    }),
                 ),
             ])),
     ])

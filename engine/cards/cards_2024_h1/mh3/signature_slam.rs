@@ -21,10 +21,10 @@ pub static CARD: CardDef = Printed::SignatureSlam
         ])
         .effect(&sequence(&[
             add_counters(target(), CounterKind::PlusOne, 1),
-            Effect::DealDamageFrom {
+            Effect::Damage(DamageInstruction::DealDamageFrom {
                 from: MODIFIED,
                 to: &Recipients::Permanents(nth_target(1)),
                 amount: Amount::Power(MODIFIED),
-            },
+            }),
         ]))])
     .card();

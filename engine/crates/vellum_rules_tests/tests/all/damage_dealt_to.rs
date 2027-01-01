@@ -8,6 +8,7 @@
 //! Most listeners gain 10 life for each time they trigger and then "that much" life, so a life
 //! total shows both how many times an ability triggered and for how much.
 
+use vellum_card::DamageInstruction;
 use vellum_card::effect::build::{destroy, gain_life, you};
 use vellum_card::{Dealing, DealtTo, PreventSide, Prevention};
 
@@ -145,17 +146,19 @@ static FOG: CardDef = vellum_card::definition::card(
     &[Face {
         has_mana_cost: true,
         types: Types::INSTANT,
-        abilities: &[Ability::spell().effect(&Effect::PreventDamage {
-            to: Recipients::Permanents(Objects::All {
-                zone: Zone::Battlefield,
-                filter: Filter::Types(Types::CREATURE),
-            }),
-            prevention: Prevention::All,
-            from: None,
-            side: PreventSide::To,
-            combat_only: false,
-            then: None,
-        })],
+        abilities: &[
+            Ability::spell().effect(&Effect::Damage(DamageInstruction::PreventDamage {
+                to: Recipients::Permanents(Objects::All {
+                    zone: Zone::Battlefield,
+                    filter: Filter::Types(Types::CREATURE),
+                }),
+                prevention: Prevention::All,
+                from: None,
+                side: PreventSide::To,
+                combat_only: false,
+                then: None,
+            })),
+        ],
         ..Face::EMPTY
     }],
 );

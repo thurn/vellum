@@ -6,6 +6,7 @@ use super::{Checked, Malformed, Scope};
 use crate::counter::CounterKind;
 use crate::definition::Face;
 use crate::effect::{Effect, MOST_ARRIVAL_COUNTERS};
+use crate::{CounterEffect, DamageInstruction};
 
 /// The counters `effect`, an instruction of `face`, puts on permanents
 /// ([`Malformed::DecayedCounter`], [`Malformed::ExaltedCounter`], [`Malformed::ArrivalCounters`]).
@@ -16,11 +17,13 @@ use crate::effect::{Effect, MOST_ARRIVAL_COUNTERS};
 pub(super) const fn placed_by(face: &Face, effect: &Effect) -> Checked {
     match effect {
         Effect::AddCounters { kind, .. }
-        | Effect::AddCountersUpTo { kind, .. }
-        | Effect::AddCountersToBoth { kind, .. }
-        | Effect::EntersWithAdditional { kind, .. }
-        | Effect::DistributeCounters { kind, .. }
-        | Effect::DistributeCountersBy { kind, .. }
+        | Effect::Counters(
+            CounterEffect::AddCountersUpTo { kind, .. }
+            | CounterEffect::AddCountersToBoth { kind, .. }
+            | CounterEffect::EntersWithAdditional { kind, .. }
+            | CounterEffect::DistributeCounters { kind, .. }
+            | CounterEffect::DistributeCountersBy { kind, .. },
+        )
         | Effect::Choice(
             crate::ChoiceEffect::Counters(crate::CounterChoice::PutUpTo { kind, .. })
             | crate::ChoiceEffect::Joint(crate::JointChoice::CountersOnChosen { kind, .. }),
@@ -29,18 +32,20 @@ pub(super) const fn placed_by(face: &Face, effect: &Effect) -> Checked {
             counters: Some((kind, _)),
             ..
         }
-        | Effect::PreventDamage {
+        | Effect::Damage(DamageInstruction::PreventDamage {
             prevention:
                 crate::Prevention::AllThen(
                     crate::Follow::Counters(kind) | crate::Follow::CountersOfDamage(kind),
                 ),
             ..
-        }
+        })
         | Effect::CreateTokensWithCounters(crate::CounteredTokens { kind, .. }) => {
             return placed(face, *kind);
         }
-        Effect::AddRandomMissingCounter { kinds, .. } => return listed_kinds(face, kinds),
-        Effect::AddCounterKinds { kinds, .. }
+        Effect::Counters(CounterEffect::AddRandomMissingCounter { kinds, .. }) => {
+            return listed_kinds(face, kinds);
+        }
+        Effect::Counters(CounterEffect::AddCounterKinds { kinds, .. })
         | Effect::Choice(crate::ChoiceEffect::Counters(
             crate::CounterChoice::AddCountersOfChoice { options: kinds, .. },
         )) => {
@@ -175,7 +180,7 @@ impl Scope<'_> {
     }
 }
 
-/// Whether an [`Effect::AddCounterKinds`] names two or more kinds, each with a number above none
+/// Whether an [`CounterEffect::AddCounterKinds`] names two or more kinds, each with a number above none
 /// ([`Malformed::NoCounters`]).
 pub(super) const fn kinds_said(kinds: &[(CounterKind, u8)]) -> Checked {
     if kinds.len() < 2 {

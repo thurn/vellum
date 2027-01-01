@@ -13,9 +13,8 @@ use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::TreacherousTerrain
     .abilities(&[
-        Ability::spell()
-            .recipient_first()
-            .effect(&Effect::DealDamageSplit {
+        Ability::spell().recipient_first().effect(&Effect::Damage(
+            DamageInstruction::DealDamageSplit {
                 from: this(),
                 parts: &[(
                     Recipients::Players(each_opponent()),
@@ -24,7 +23,8 @@ pub static CARD: CardDef = Printed::TreacherousTerrain
                         Filter::Types(Types::LAND),
                     )),
                 )],
-            }),
+            },
+        )),
         Ability::typecycling(
             mana("{2}"),
             &typecycling_search(Filter::All(&[

@@ -6,7 +6,7 @@
 //! [CR 729.1]: https://yawgatog.com/resources/magic-rules/#R7291
 
 use vellum_card::effect::build::{add_player_counters, copy_spell, lose_life, target};
-use vellum_card::{Amount, Effect, Filter, Replacement, TargetKind, TargetSpec};
+use vellum_card::{Amount, CounterEffect, Effect, Filter, Replacement, TargetKind, TargetSpec};
 
 use super::LAND;
 use super::cast::{Game, cast};
@@ -35,12 +35,14 @@ static CLEANSE: CardDef = vellum_card::card(
     &[Face::EMPTY
         .cost(ManaCost::NONE)
         .types(Types::INSTANT)
-        .abilities(&[Ability::spell().effect(&Effect::RemovePlayerCounters {
-            player: Players::You,
-            kind: Some(CounterKind::Rad),
-            count: Amount::Fixed(1),
-            up_to: false,
-        })])],
+        .abilities(&[Ability::spell().effect(&Effect::Counters(
+            CounterEffect::RemovePlayerCounters {
+                player: Players::You,
+                kind: Some(CounterKind::Rad),
+                count: Amount::Fixed(1),
+                up_to: false,
+            },
+        ))])],
 );
 
 /// A free instant: "You lose 1 life."

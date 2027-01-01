@@ -37,11 +37,11 @@ pub static CARD: CardDef = Printed::ArchdruidsCharm
                     kind: CounterKind::PlusOne,
                     count: Amount::Fixed(1),
                 },
-                Effect::DealDamageFrom {
+                Effect::Damage(DamageInstruction::DealDamageFrom {
                     from: target(),
                     to: &Recipients::Permanents(nth_target(1)),
                     amount: Amount::Power(target()),
-                },
+                }),
             ]),
             &[
                 TargetSpec::permanent(creature_you_control()),

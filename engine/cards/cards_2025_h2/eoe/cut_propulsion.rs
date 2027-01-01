@@ -9,17 +9,17 @@
 
 use crate::prelude::*;
 
-static TWICE: Effect = Effect::DealDamageFrom {
+static TWICE: Effect = Effect::Damage(DamageInstruction::DealDamageFrom {
     from: target(),
     to: &Recipients::Permanents(target()),
     amount: Amount::Times(2, &Amount::Power(target())),
-};
+});
 
-static ONCE: Effect = Effect::DealDamageFrom {
+static ONCE: Effect = Effect::Damage(DamageInstruction::DealDamageFrom {
     from: target(),
     to: &Recipients::Permanents(target()),
     amount: Amount::Power(target()),
-};
+});
 
 pub static CARD: CardDef = Printed::CutPropulsion
     .abilities(&[Ability::spell()

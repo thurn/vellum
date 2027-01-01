@@ -11,6 +11,7 @@ use crate::OwnRecipient;
 use crate::Stat;
 use crate::effect::{Amount, Condition, Effect, Objects, Recipients};
 use crate::index::SpecIx;
+use vellum_card::DamageInstruction;
 
 impl Ctx {
     /// Records the second of two target creatures that fight ([`Ctx::fought`]), and returns
@@ -41,15 +42,15 @@ impl Ctx {
         )
     }
 
-    /// Renders [`Effect::DealDamageSplit`] or [`Effect::DamageTargetAndCreatures`].
+    /// Renders [`DamageInstruction::DealDamageSplit`] or [`DamageInstruction::DamageTargetAndCreatures`].
     pub(super) fn any_split(&mut self, effect: &Effect) -> Vec<String> {
-        if let Effect::DealDamageSplit { from, parts } = *effect {
+        if let Effect::Damage(DamageInstruction::DealDamageSplit { from, parts }) = *effect {
             self.split_damage(from, parts)
-        } else if let Effect::DamageTargetAndCreatures {
+        } else if let Effect::Damage(DamageInstruction::DamageTargetAndCreatures {
             index,
             primary,
             others,
-        } = *effect
+        }) = *effect
         {
             vec![self.damage_target_and_creatures(index, primary, others)]
         } else {
@@ -59,7 +60,7 @@ impl Ctx {
 
     /// "This deals 4 damage to target player or planeswalker and 1 damage to each creature that
     /// player or that planeswalker's controller controls"
-    /// ([`Effect::DamageTargetAndCreatures`]).
+    /// ([`DamageInstruction::DamageTargetAndCreatures`]).
     pub(super) fn damage_target_and_creatures(
         &mut self,
         index: crate::SpecIx,
@@ -78,13 +79,13 @@ impl Ctx {
     }
 
     /// "Each creature deals damage to itself equal to its power"
-    /// ([`Effect::DealDamageToThemselves`]).
+    /// ([`DamageInstruction::DealDamageToThemselves`]).
     pub(super) fn damage_to_themselves(&mut self, objects: Objects) -> String {
         let each = self.each_of(objects);
         format!("{each} deals damage to itself equal to its power")
     }
 
-    /// "Each enchantment deals 2 damage to its controller" ([`Effect::DealDamageByEach`]).
+    /// "Each enchantment deals 2 damage to its controller" ([`DamageInstruction::DealDamageByEach`]).
     pub(super) fn damage_by_each(&mut self, from: Objects, to: OwnRecipient, amount: u8) -> String {
         let each = self.each_of(from);
         let to = match to {
@@ -190,11 +191,11 @@ impl Ctx {
                 && count == 1
             {
                 (first, second, true)
-            } else if let Effect::DealDamageFrom {
+            } else if let Effect::Damage(DamageInstruction::DealDamageFrom {
                 from: Objects::Target(first),
                 to: &Recipients::Permanents(Objects::Target(second)),
                 amount: Amount::Power(Objects::Target(power)),
-            } = last
+            }) = last
                 && !paid
                 && !entered
                 && power == first

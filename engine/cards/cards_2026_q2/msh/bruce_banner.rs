@@ -41,11 +41,11 @@ pub static CARD: CardDef = card_with_shape(
                         Condition::Is(this(), Filter::Attacking),
                         &sequence(&[
                             Effect::Untap(this()),
-                            Effect::AdditionalPhases {
+                            Effect::Turn(TurnEffect::AdditionalPhases {
                                 after: TurnPhase::Combat,
                                 phases: &[TurnPhase::Combat],
                                 only: None,
-                            },
+                            }),
                         ]),
                     ),
                 ]))]),

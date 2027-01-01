@@ -23,11 +23,11 @@ pub static CARD: CardDef = Printed::KarlachFuryOfAvernus
                     &[Modification::AddKeywords(Keywords::FIRST_STRIKE)],
                     Duration::EndOfTurn,
                 ),
-                Effect::AdditionalPhases {
+                Effect::Turn(TurnEffect::AdditionalPhases {
                     after: TurnPhase::Combat,
                     phases: &[TurnPhase::Combat],
                     only: None,
-                },
+                }),
             ])),
         Ability::commander_keyword(CommanderKeyword::ChooseABackground),
     ])

@@ -41,10 +41,10 @@ pub static CARD: CardDef = Printed::ThorinMountainKing
                 TargetKind::Permanent,
                 Filter::Types(Types::CREATURE),
             ))
-            .effect(&Effect::DealDamageFrom {
+            .effect(&Effect::Damage(DamageInstruction::DealDamageFrom {
                 from: Objects::Carried,
                 to: &Recipients::Permanents(target()),
                 amount: Amount::Power(Objects::Carried),
-            }),
+            })),
     ])
     .card();

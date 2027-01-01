@@ -10,28 +10,30 @@
 use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::HailStorm
-    .abilities(&[Ability::spell().effect(&Effect::DealDamageSplit {
-        from: this(),
-        parts: &[
-            (
-                Recipients::Permanents(permanents(Filter::All(&[
-                    Filter::Types(Types::CREATURE),
-                    Filter::Attacking,
-                ]))),
-                Amount::Fixed(2),
-            ),
-            (
-                Recipients::Both(
-                    Players::You,
-                    permanents(Filter::All(&[
+    .abilities(&[
+        Ability::spell().effect(&Effect::Damage(DamageInstruction::DealDamageSplit {
+            from: this(),
+            parts: &[
+                (
+                    Recipients::Permanents(permanents(Filter::All(&[
                         Filter::Types(Types::CREATURE),
-                        Filter::Whose(&Players::You),
-                    ])),
+                        Filter::Attacking,
+                    ]))),
+                    Amount::Fixed(2),
                 ),
-                Amount::Fixed(1),
-            ),
-        ],
-    })])
+                (
+                    Recipients::Both(
+                        Players::You,
+                        permanents(Filter::All(&[
+                            Filter::Types(Types::CREATURE),
+                            Filter::Whose(&Players::You),
+                        ])),
+                    ),
+                    Amount::Fixed(1),
+                ),
+            ],
+        })),
+    ])
     .card();
 
 #[cfg(feature = "scenarios")]

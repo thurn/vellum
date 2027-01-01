@@ -3,6 +3,7 @@
 
 use super::super::Checked;
 use super::names_only_a_type;
+use crate::DamageInstruction;
 use crate::check::Malformed;
 use crate::effect::{Effect, Objects, Players, PreventSide, Prevention, Recipients};
 use crate::filter::Filter;
@@ -12,14 +13,14 @@ use crate::filter::Filter;
 /// prevented. The filter of the damage dealt back is of the source alone, so it accepts the same
 /// sources whoever reads it.
 pub(super) const fn check(ability: &crate::Ability, effect: &Effect) -> Checked {
-    if let Effect::PreventDamage {
+    if let Effect::Damage(DamageInstruction::PreventDamage {
         to,
         prevention,
         from: Some(Filter::Any),
         side: PreventSide::To,
         combat_only: false,
         then: None,
-    } = effect
+    }) = effect
         && matches!(ability.kind(), crate::AbilityKind::Spell)
         && (matches!(to, Recipients::Players(Players::You)) || to_its_target(ability, to))
         && deals_back_for_a_type(*prevention)

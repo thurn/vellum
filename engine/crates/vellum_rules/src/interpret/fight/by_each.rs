@@ -1,4 +1,4 @@
-//! [`vellum_card::Effect::DealDamageByEach`]: each source deals damage to its own controller or to
+//! [`vellum_card::DamageInstruction::DealDamageByEach`]: each source deals damage to its own controller or to
 //! the permanent it's attached to.
 //!
 //! Implements: none. The enclosing module declares the rules.

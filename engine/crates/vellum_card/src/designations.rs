@@ -11,9 +11,10 @@ use crate::effect::build::{
     venture_into_undercity, you,
 };
 use crate::{
-    Ability, Amount, Behavior, BlockedBy, CardDef, Comparison, Condition, CounterKind, Dealing,
-    DealtTo, Effect, Face, Filter, LayerSpec, Modification, Objects, PlayerDesignation, Players,
-    Subject, Supertypes, Trigger, TriggerEvent, TurnStep, Types, card, card_with_shape,
+    Ability, Amount, Behavior, BlockedBy, CardDef, Comparison, Condition, CounterEffect,
+    CounterKind, Dealing, DealtTo, Effect, Face, Filter, LayerSpec, Modification, Objects,
+    PlayerDesignation, Players, Subject, Supertypes, Trigger, TriggerEvent, TurnStep, Types, card,
+    card_with_shape,
 };
 
 /// The monarch's two abilities
@@ -147,12 +148,12 @@ pub static RADIATION: CardDef = card_with_shape(
             player: Players::ThatPlayer,
             amount: NONLAND_MILLED,
         },
-        Effect::RemovePlayerCounters {
+        Effect::Counters(CounterEffect::RemovePlayerCounters {
             player: Players::ThatPlayer,
             kind: Some(CounterKind::Rad),
             count: NONLAND_MILLED,
             up_to: false,
-        },
+        }),
     ]))])],
 );
 

@@ -10,13 +10,15 @@
 use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::DongZhouTheTyrant
-    .abilities(&[when_enters(&Effect::DealDamageFrom {
-        from: target(),
-        to: &Recipients::Players(controller_of(target())),
-        amount: Amount::Power(target()),
-    })
-    .target(&TargetSpec::permanent(Filter::All(&[
-        Filter::Types(Types::CREATURE),
-        Filter::Whose(&Players::EachOpponent),
-    ])))])
+    .abilities(&[
+        when_enters(&Effect::Damage(DamageInstruction::DealDamageFrom {
+            from: target(),
+            to: &Recipients::Players(controller_of(target())),
+            amount: Amount::Power(target()),
+        }))
+        .target(&TargetSpec::permanent(Filter::All(&[
+            Filter::Types(Types::CREATURE),
+            Filter::Whose(&Players::EachOpponent),
+        ]))),
+    ])
     .card();

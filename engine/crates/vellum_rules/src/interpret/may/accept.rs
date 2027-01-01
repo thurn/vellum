@@ -2,7 +2,7 @@
 //!
 //! Implements: none. The resolution choice rule belongs to the choices module.
 
-use vellum_card::{Effect, Objects};
+use vellum_card::{DamageInstruction, Effect, Objects};
 
 use super::MAY;
 use crate::bitboard::Bitboard;
@@ -62,7 +62,7 @@ pub(super) fn asked<L: Layout>(
             effect,
             Effect::Draw { .. }
                 | Effect::DealDamage { .. }
-                | Effect::DealDamageFrom { .. }
+                | Effect::Damage(DamageInstruction::DealDamageFrom { .. })
                 | Effect::PutIntoGraveyard(Objects::Those)
                 | Effect::Search {
                     found: vellum_card::Found::OntoBattlefieldTappedWithoutShuffle,

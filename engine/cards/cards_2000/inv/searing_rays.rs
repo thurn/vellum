@@ -12,7 +12,7 @@ use crate::prelude::*;
 pub static CARD: CardDef = Printed::SearingRays
     .abilities(&[Ability::spell().effect(&sequence(&[
         choose_value(you(), ChosenKind::Color),
-        Effect::DealDamageSplit {
+        Effect::Damage(DamageInstruction::DealDamageSplit {
             from: this(),
             parts: &[(
                 Recipients::Players(each_player()),
@@ -21,7 +21,7 @@ pub static CARD: CardDef = Printed::SearingRays
                     Filter::All(&[creature(), Filter::Chosen(ChosenKind::Color)]),
                 )),
             )],
-        },
+        }),
     ]))])
     .card();
 

@@ -18,9 +18,9 @@ pub static CARD: CardDef = Printed::RockyRebuke
                 Filter::Whose(&Players::EachOpponent),
             ])),
         ])
-        .effect(&Effect::DealDamageFrom {
+        .effect(&Effect::Damage(DamageInstruction::DealDamageFrom {
             from: target(),
             to: &Recipients::Permanents(nth_target(1)),
             amount: Amount::Power(target()),
-        })])
+        }))])
     .card();

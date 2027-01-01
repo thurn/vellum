@@ -199,7 +199,7 @@
 //! that the filter accepts, among those [CR 609.7a] lists: a permanent, a spell on the stack, or an
 //! object that something on the stack or an effect waiting to apply refers to, even one that
 //! has left. The rest of the effect knows it as "that source": [`crate::Rewrite::MultiplyNext`] by
-//! [`Objects::Those`](super::Objects::Those), and [`crate::Effect::PreventDamage`] from [`Filter::OneOf`](crate::Filter::OneOf) of
+//! [`Objects::Those`](super::Objects::Those), and [`crate::DamageInstruction::PreventDamage`] from [`Filter::OneOf`](crate::Filter::OneOf) of
 //! [`Objects::Those`](super::Objects::Those). With no such source, those do nothing. Desperate Gambit chooses it before
 //! its coin is flipped.
 //!

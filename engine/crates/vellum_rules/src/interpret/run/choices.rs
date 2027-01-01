@@ -5,6 +5,7 @@
 //!
 //! Implements: none. The rule on choices made on resolution belongs to the choices module.
 
+use vellum_card::TurnEffect;
 use vellum_card::{
     Amount, ChoiceEffect, ChosenKind, CounterChoice, LeftRight, LibraryOrder, Players, Prompt,
     Subtype,
@@ -695,7 +696,7 @@ pub(super) fn loss_condition(effect: &vellum_card::Effect) -> Option<&vellum_car
     use vellum_card::Effect;
     let Effect::If {
         condition,
-        then: Effect::LoseGame(Players::ThatPlayer),
+        then: Effect::Turn(TurnEffect::LoseGame(Players::ThatPlayer)),
         otherwise: None,
     } = effect
     else {

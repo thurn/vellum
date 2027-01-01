@@ -583,7 +583,7 @@ fn compleated<L: Layout>(
     Ok((!lost.contains(crate::card::AbilityIx::new(n))).then(|| (ObjectAbility::own(n), 2 * paid)))
 }
 
-/// [`Effect::EntersWithAdditional`](vellum_card::Effect::EntersWithAdditional): "that creature
+/// [`CounterEffect::EntersWithAdditional`](vellum_card::CounterEffect::EntersWithAdditional): "that creature
 /// enters with an additional [kind] counter on it", about a spell still on the stack. The
 /// number is fixed now (see CR 608.2h), and the effect ends as the spell leaves the stack
 /// ([`State::entry_counters`]). A spell that has left the stack, or a number of zero, gives

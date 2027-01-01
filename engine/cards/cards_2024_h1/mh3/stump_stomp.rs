@@ -30,11 +30,11 @@ pub static CARD: CardDef = card_with_shape(
                     Filter::Not(&yours()),
                 ])),
             ])
-            .effect(&Effect::DealDamageFrom {
+            .effect(&Effect::Damage(DamageInstruction::DealDamageFrom {
                 from: target(),
                 to: &Recipients::Permanents(nth_target(1)),
                 amount: Amount::Power(target()),
-            })]),
+            }))]),
         Printed::BurnwillowClearing.abilities(&[
             Ability::replacing(&Replacement::ENTERS_TAPPED),
             Ability::tap_for_mana(ManaSet {

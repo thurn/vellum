@@ -16,12 +16,12 @@ pub static CARD: CardDef = Printed::GreenbeltRampager
             Comparison::AtLeast,
             Amount::Fixed(2),
         ),
-        &Effect::RemovePlayerCounters {
+        &Effect::Counters(CounterEffect::RemovePlayerCounters {
             player: you(),
             kind: Some(CounterKind::Energy),
             count: Amount::Fixed(2),
             up_to: false,
-        },
+        }),
         &sequence(&[
             return_to_hand(this()),
             add_player_counters(you(), CounterKind::Energy, 1),

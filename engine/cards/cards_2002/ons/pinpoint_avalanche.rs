@@ -9,10 +9,12 @@
 use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::PinpointAvalanche
-    .abilities(&[Ability::spell().target(&TargetSpec::creature()).effect(
-        &Effect::DealDamageUnpreventable {
-            to: Recipients::Permanents(target()),
-            amount: Amount::Fixed(4),
-        },
-    )])
+    .abilities(&[Ability::spell()
+        .target(&TargetSpec::creature())
+        .effect(&Effect::Damage(
+            DamageInstruction::DealDamageUnpreventable {
+                to: Recipients::Permanents(target()),
+                amount: Amount::Fixed(4),
+            },
+        ))])
     .card();

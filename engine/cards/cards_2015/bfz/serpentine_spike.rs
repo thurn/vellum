@@ -20,14 +20,14 @@ pub static CARD: CardDef = Printed::SerpentineSpike
             TargetSpec::creature().distinct(),
         ])
         .effect(&sequence(&[
-            Effect::DealDamageSplit {
+            Effect::Damage(DamageInstruction::DealDamageSplit {
                 from: this(),
                 parts: &[
                     (Recipients::Permanents(nth_target(0)), Amount::Fixed(2)),
                     (Recipients::Permanents(nth_target(1)), Amount::Fixed(3)),
                     (Recipients::Permanents(nth_target(2)), Amount::Fixed(4)),
                 ],
-            },
+            }),
             // "Those" are only what was dealt damage.
             exile_instead_if_dies_this_turn(Objects::Matching(&Objects::Those, creature())),
         ]))])

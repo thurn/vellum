@@ -1,4 +1,4 @@
-//! "Put its counters on [a permanent]" ([`vellum_card::Effect::PutCountersOf`]), which reads the
+//! "Put its counters on [a permanent]" ([`vellum_card::CounterEffect::PutCountersOf`]), which reads the
 //! counters a permanent had as it last existed ([CR 608.2h]): "if it’s no longer in that zone
 //! ... the effect uses the object’s last known information", and "whenever you put one or more
 //! counters", which asks who put them ([CR 122.6a]).

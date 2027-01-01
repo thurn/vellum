@@ -24,7 +24,7 @@ pub static CARD: CardDef = Printed::PollenRemedy
         ])
         .effect(&if_else(
             Condition::Paid(CastingKind::Kicker),
-            &Effect::PreventDamage {
+            &Effect::Damage(DamageInstruction::PreventDamage {
                 to: Recipients::target(SpecIx::new(1)),
                 prevention: Prevention::NextAmount(&Amount::Divided {
                     spec: SpecIx::new(1),
@@ -34,7 +34,7 @@ pub static CARD: CardDef = Printed::PollenRemedy
                 side: PreventSide::To,
                 combat_only: false,
                 then: None,
-            },
+            }),
             &prevent_next_damage_divided(&Amount::Divided {
                 spec: SpecIx::new(0),
                 total: DividedTotal::Fixed(3),

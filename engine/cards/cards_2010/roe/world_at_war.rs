@@ -15,7 +15,10 @@ use crate::prelude::*;
 pub static CARD: CardDef = Printed::WorldAtWar
     .abilities(&[
         Ability::spell().effect(&sequence(&[
-            Effect::PhasesAfterSecondMain(&[TurnPhase::Combat, TurnPhase::Main]),
+            Effect::Turn(TurnEffect::PhasesAfterSecondMain(&[
+                TurnPhase::Combat,
+                TurnPhase::Main,
+            ])),
             delay(1),
         ])),
         Ability::triggered(&Trigger::beginning_of_that_combat()).effect(&Effect::Untap(

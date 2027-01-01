@@ -17,14 +17,14 @@ pub static CARD: CardDef = Printed::CandlesGlow
     .abilities(&[
         Ability::spell()
             .target(&TargetSpec::any_target())
-            .effect(&Effect::PreventDamage {
+            .effect(&Effect::Damage(DamageInstruction::PreventDamage {
                 to: Recipients::target(SpecIx::new(0)),
                 prevention: Prevention::NextAndGainLife(3),
                 from: None,
                 side: PreventSide::To,
                 combat_only: false,
                 then: None,
-            }),
+            })),
         Ability::splice_onto(&ARCANE, mana("{1}{W}")),
     ])
     .wordings(&[Wording::of(0).joined(&[Join::Stop])])

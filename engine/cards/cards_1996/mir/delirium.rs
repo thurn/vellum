@@ -19,11 +19,11 @@ pub static CARD: CardDef = Printed::Delirium
         ])))
         .effect(&sequence(&[
             Effect::Tap(target()),
-            Effect::DealDamageFrom {
+            Effect::Damage(DamageInstruction::DealDamageFrom {
                 from: target(),
                 to: &Recipients::Players(Players::ControllerOf(target())),
                 amount: Amount::Power(target()),
-            },
+            }),
             prevent_all_combat_damage(target(), PreventSide::ToAndBy),
         ]))])
     .wordings(&[Wording::of(0).refers(&[

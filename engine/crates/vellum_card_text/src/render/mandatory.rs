@@ -8,6 +8,7 @@ use crate::cost::CostPart;
 use crate::counter::CounterKind;
 use crate::effect::{Amount, Comparison, Condition, Effect, Objects, Players, PutOnto};
 use crate::effect::{Attacking, Defenders};
+use vellum_card::CounterEffect;
 
 impl Ctx {
     /// "Pay {E}{E}. If you can't, return this creature to its owner's hand and you get {E}":
@@ -27,12 +28,12 @@ impl Ctx {
         else {
             return None;
         };
-        let Effect::RemovePlayerCounters {
+        let Effect::Counters(CounterEffect::RemovePlayerCounters {
             player: Players::You,
             kind: Some(CounterKind::Energy),
             count: Amount::Fixed(paid),
             up_to: false,
-        } = *then
+        }) = *then
         else {
             return None;
         };

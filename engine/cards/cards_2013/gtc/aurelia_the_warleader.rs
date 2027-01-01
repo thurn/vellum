@@ -20,10 +20,10 @@ pub static CARD: CardDef = Printed::AureliaTheWarleader
         .first_time_each_turn()
         .effect(&sequence(&[
             Effect::Untap(permanents(creature_you_control())),
-            Effect::AdditionalPhases {
+            Effect::Turn(TurnEffect::AdditionalPhases {
                 after: TurnPhase::Combat,
                 phases: &[TurnPhase::Combat],
                 only: None,
-            },
+            }),
         ]))])
     .card();

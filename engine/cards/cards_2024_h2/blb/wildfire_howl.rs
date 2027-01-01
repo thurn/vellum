@@ -30,10 +30,10 @@ pub static CARD: CardDef = Printed::WildfireHowl
             Effect::gift_promised(&GIFT_A_CARD),
             if_else(
                 Condition::Paid(CastingKind::Gift),
-                &Effect::DealDamageSplit {
+                &Effect::Damage(DamageInstruction::DealDamageSplit {
                     from: this(),
                     parts: &PROMISED,
-                },
+                }),
                 &Effect::DealDamage {
                     to: Recipients::Permanents(permanents(creature())),
                     amount: Amount::Fixed(2),

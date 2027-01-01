@@ -36,11 +36,11 @@ pub static CARD: CardDef = card_with_shape(
                 )],
                 Duration::EndOfTurn,
             ),
-            Effect::AdditionalPhases {
+            Effect::Turn(TurnEffect::AdditionalPhases {
                 after: TurnPhase::Main,
                 phases: &[TurnPhase::Combat, TurnPhase::Main],
                 only: None,
-            },
+            }),
         ]))]),
     ],
 );

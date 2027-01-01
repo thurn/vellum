@@ -24,12 +24,12 @@ pub static CARD: CardDef = Printed::AmyPond
         partner_with_trigger(&may(target_player(), &partner_with_search("Rory Williams"))),
         Ability::triggered(&Trigger::DEALS_COMBAT_DAMAGE_TO_A_PLAYER).effect(&sequence(&[
             choose(you(), SUSPENDED, Prompt::new(Purpose::Choose).most(1)),
-            Effect::RemoveCounters {
+            Effect::Counters(CounterEffect::RemoveCounters {
                 objects: those(),
                 kind: Some(CounterKind::Time),
                 count: Amount::Carried,
                 up_to: false,
-            },
+            }),
         ])),
         Ability::commander_keyword(CommanderKeyword::DoctorsCompanion),
     ])

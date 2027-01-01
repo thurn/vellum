@@ -11,10 +11,12 @@ use crate::prelude::*;
 const AURAS: Amount = Amount::AttachedToRecipient(&Filter::Subtype(Subtype::Aura));
 
 pub static CARD: CardDef = Printed::BakisCurse
-    .abilities(&[Ability::spell().effect(&Effect::DealDamageToEach {
-        to: permanents(Filter::Types(Types::CREATURE)),
-        amount: Amount::Times(2, &AURAS),
-    })])
+    .abilities(&[
+        Ability::spell().effect(&Effect::Damage(DamageInstruction::DealDamageToEach {
+            to: permanents(Filter::Types(Types::CREATURE)),
+            amount: Amount::Times(2, &AURAS),
+        })),
+    ])
     .card();
 
 #[cfg(feature = "scenarios")]

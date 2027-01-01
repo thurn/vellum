@@ -37,10 +37,10 @@ pub static CARD: CardDef = Printed::ViviensInvocation
                 TargetKind::Permanent,
                 Filter::All(&[creature(), Filter::Whose(&Players::EachOpponent)]),
             ))
-            .effect(&Effect::DealDamageFrom {
+            .effect(&Effect::Damage(DamageInstruction::DealDamageFrom {
                 from: Objects::Carried,
                 to: &Recipients::Permanents(target()),
                 amount: Amount::Power(Objects::Carried),
-            }),
+            })),
     ])
     .card();

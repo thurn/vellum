@@ -4,8 +4,8 @@
 //! effect asks, so the question is worded only where the ability has a single "may".
 
 use vellum_card::{
-    Ability, Amount, AnteEffect, Arrival, Behavior, Effect, Governed, KeywordEffect, Objects,
-    PlayerRules, Players, StackEffect, TriggerEvent,
+    Ability, Amount, AnteEffect, Arrival, Behavior, CounterEffect, Effect, Governed, KeywordEffect,
+    Objects, PlayerRules, Players, StackEffect, TriggerEvent,
 };
 use vellum_card_text::{render_counters, render_created_tokens, render_upkeep_action};
 use vellum_engine::layout::Queue;
@@ -98,10 +98,10 @@ pub(super) fn does(ability: &Ability) -> Option<Does> {
             count: Amount::Fixed(_),
             ..
         }
-        | Effect::AddCounterKinds {
+        | Effect::Counters(CounterEffect::AddCounterKinds {
             objects: Objects::This,
             ..
-        } => Some(Does::PutCountersOnIt),
+        }) => Some(Does::PutCountersOnIt),
         ref effect if copies_one_spell(effect) && triggers_on_a_spell(ability) => {
             Some(Does::CopyThatSpell)
         }

@@ -9,6 +9,7 @@ use crate::fixed::Full;
 use crate::interpret::Run;
 use crate::layout::{Layout, PerPlayer};
 use crate::state::ObjectRef;
+use vellum_card::DamageInstruction;
 
 impl<L: Layout> Run<'_, '_, L> {
     /// Keeps how many counters a distribution put on each permanent that got any, for the
@@ -44,17 +45,21 @@ impl<L: Layout> Run<'_, '_, L> {
         let lost = self.sum_life_lost();
         let dealt = if let Effect::DealDamage { to, amount } = *effect {
             damage::instruction(self, to, amount)?
-        } else if let Effect::DealDamageToPlayerOrPlaneswalker { player, amount } = *effect {
+        } else if let Effect::Damage(DamageInstruction::DealDamageToPlayerOrPlaneswalker {
+            player,
+            amount,
+        }) = *effect
+        {
             damage::or_planeswalker::instruction(self, player, amount)?
-        } else if let Effect::DealDamageToEach { to, amount } = *effect {
+        } else if let Effect::Damage(DamageInstruction::DealDamageToEach { to, amount }) = *effect {
             damage::split::to_each(self, to, amount)?
-        } else if let Effect::DealDamageSplit { from, parts } = *effect {
+        } else if let Effect::Damage(DamageInstruction::DealDamageSplit { from, parts }) = *effect {
             damage::split::instruction(self, from, parts)?
-        } else if let Effect::DamageTargetAndCreatures {
+        } else if let Effect::Damage(DamageInstruction::DamageTargetAndCreatures {
             index,
             primary,
             others,
-        } = *effect
+        }) = *effect
         {
             damage::split::target_and_creatures(self, index, primary, others)?
         } else {

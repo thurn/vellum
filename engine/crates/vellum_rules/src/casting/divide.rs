@@ -13,7 +13,8 @@
 use core::cell::Cell;
 
 use vellum_card::{
-    Amount, Behavior, Castings, DividedTotal, Effect, Prompt, Purpose, SpecIx, TargetSpec,
+    Amount, Behavior, Castings, DamageInstruction, DividedTotal, Effect, Prompt, Purpose, SpecIx,
+    TargetSpec,
 };
 
 use crate::decision::{Decision, DecisionKind, Opt};
@@ -67,10 +68,10 @@ pub(super) fn divided_by(effect: &Effect, local: SpecIx) -> Option<(Purpose, Div
             && ix == local
         {
             Some((Purpose::DistributeCounters, total))
-        } else if let Effect::PreventDamage {
+        } else if let Effect::Damage(DamageInstruction::PreventDamage {
             prevention: vellum_card::Prevention::NextAmount(&Amount::Divided { spec: ix, total }),
             ..
-        } = *instruction
+        }) = *instruction
             && ix == local
         {
             Some((Purpose::DivideDamage, total))

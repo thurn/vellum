@@ -264,7 +264,7 @@ impl Scope<'_> {
             }
             Amount::AttachedToRecipient(_) if self.for_a_recipient => Ok(()),
             Amount::AttachedToRecipient(_) => Err(Malformed::NotYet(
-                "Amount::AttachedToRecipient outside Effect::DealDamageToEach",
+                "Amount::AttachedToRecipient outside DamageInstruction::DealDamageToEach",
             )),
             // How the vote went, which what follows it reads.
             Amount::Votes(option) if (*option as usize) < self.vote_options => Ok(()),

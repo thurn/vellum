@@ -14,11 +14,11 @@ pub static CARD: CardDef = Printed::PortRazer
     .abilities(&[
         Ability::triggered(&Trigger::DEALS_COMBAT_DAMAGE_TO_A_PLAYER).effect(&sequence(&[
             Effect::Untap(permanents(creature_you_control())),
-            Effect::AdditionalPhases {
+            Effect::Turn(TurnEffect::AdditionalPhases {
                 after: TurnPhase::Combat,
                 phases: &[TurnPhase::Combat],
                 only: None,
-            },
+            }),
         ])),
         Ability::rule_change(&RuleChange {
             players: Players::You,

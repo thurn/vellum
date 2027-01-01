@@ -2,6 +2,7 @@
 //! each. Whatever an ability does, the two games come to the same. Every effect that acts on a whole
 //! stack at once ([`vellum_card::OnAStack`]) is here, and some of those that act on one token at a time.
 
+use vellum_card::DamageInstruction;
 use vellum_card::effect::build::{
     exile, for_each_object, if_then, may, modify, sacrifice, sequence, unless,
 };
@@ -270,11 +271,11 @@ const ACTING: &[&CardDef] = &[
     ),
     acting!(
         "Test All Deal Damage",
-        Effect::DealDamageFrom {
+        Effect::Damage(DamageInstruction::DealDamageFrom {
             from: CREATURES,
             to: &vellum_card::Recipients::Both(Players::EachOpponent, CREATURES),
             amount: Amount::Fixed(1),
-        }
+        })
     ),
     acting!("Test Damage", deal_damage_to(Players::EachOpponent, 1)),
 ];

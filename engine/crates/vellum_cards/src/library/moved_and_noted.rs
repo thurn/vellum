@@ -1,5 +1,5 @@
-//! Several counters moved at once ([`vellum_card::Effect::MoveOneOfEachMissingCounter`],
-//! [`vellum_card::Effect::MoveSomeCounters`]), and creature types noted for a permanent
+//! Several counters moved at once ([`vellum_card::CounterEffect::MoveOneOfEachMissingCounter`],
+//! [`vellum_card::CounterEffect::MoveSomeCounters`]), and creature types noted for a permanent
 //! ([`vellum_card::ChoiceEffect::NoteUnnotedCreatureType`]) with the delayed ability that waits
 //! for a spell of that type.
 

@@ -22,7 +22,7 @@ pub static CARD: CardDef = Printed::EternalFlame
             TargetKind::PermanentOrOpponent,
             Filter::Types(Types::PLANESWALKER),
         ))
-        .effect(&Effect::DealDamageSplit {
+        .effect(&Effect::Damage(DamageInstruction::DealDamageSplit {
             from: this(),
             parts: &[
                 (Recipients::target(SpecIx::new(0)), MOUNTAINS),
@@ -34,7 +34,7 @@ pub static CARD: CardDef = Printed::EternalFlame
                     },
                 ),
             ],
-        })])
+        }))])
     .card();
 
 #[cfg(feature = "scenarios")]

@@ -15,6 +15,7 @@ use crate::effect::{
 use crate::filter::Filter;
 use crate::ids::Zone;
 use crate::{Governed, RuleChange, When};
+use vellum_card::TurnEffect;
 
 impl Ctx {
     /// A search whose finds are split between two controllers
@@ -88,7 +89,9 @@ impl Ctx {
                 otherwise: None,
             } = effect
             && let Some(loses) = match **then {
-                Effect::LoseGame(Players::ThatPlayer) => Some("the game".to_owned()),
+                Effect::Turn(TurnEffect::LoseGame(Players::ThatPlayer)) => {
+                    Some("the game".to_owned())
+                }
                 Effect::LoseLife {
                     player: Players::ThatPlayer,
                     amount: Amount::Fixed(life),

@@ -22,11 +22,11 @@ pub static CARD: CardDef = Printed::AllOutAssault
             ],
         }),
         when_enters(&sequence(&[
-            Effect::AdditionalPhases {
+            Effect::Turn(TurnEffect::AdditionalPhases {
                 after: TurnPhase::Main,
                 phases: &[TurnPhase::Combat, TurnPhase::Main],
                 only: None,
-            },
+            }),
             delay(2),
         ]))
         .only_if(&Condition::During {

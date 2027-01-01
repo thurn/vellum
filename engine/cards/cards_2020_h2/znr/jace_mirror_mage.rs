@@ -22,12 +22,12 @@ pub static CARD: CardDef = Printed::JaceMirrorMage
         Ability::activated(Cost::loyalty(0)).effect(&sequence(&[
             draw(you(), 1),
             reveal(those()),
-            Effect::RemoveCounters {
+            Effect::Counters(CounterEffect::RemoveCounters {
                 objects: this(),
                 kind: Some(CounterKind::Loyalty),
                 count: Amount::ManaValue(those()),
                 up_to: false,
-            },
+            }),
         ])),
     ])
     .excepts(&[CopyException(&[

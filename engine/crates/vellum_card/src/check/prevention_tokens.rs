@@ -1,5 +1,6 @@
 //! Prevention riders that create tokens for each 1 damage prevented.
 
+use crate::DamageInstruction;
 use crate::ability::Behavior;
 use crate::continuous::{Replaced, Replacement, Rewrite};
 use crate::definition::Face;
@@ -10,14 +11,14 @@ use crate::effect::{Amount, Effect, Players, PreventSide, Prevention, Recipients
 pub(crate) const fn all_to_you_creates_tokens(face: &Face, effect: &Effect) -> bool {
     matches!(
         effect,
-        Effect::PreventDamage {
+        Effect::Damage(DamageInstruction::PreventDamage {
             to: Recipients::Players(Players::You),
             prevention: Prevention::All,
             side: PreventSide::To,
             from: None,
             then: Some(then),
             ..
-        } if then.index() < face.abilities.len()
+        }) if then.index() < face.abilities.len()
             && creates_prevented_tokens(&face.abilities[then.index()])
     )
 }

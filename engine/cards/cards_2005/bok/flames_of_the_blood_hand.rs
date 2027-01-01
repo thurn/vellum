@@ -19,10 +19,10 @@ pub static CARD: CardDef = Printed::FlamesOfTheBloodHand
             Filter::Types(Types::PLANESWALKER),
         ))
         .effect(&sequence(&[
-            Effect::DealDamageUnpreventable {
+            Effect::Damage(DamageInstruction::DealDamageUnpreventable {
                 to: Recipients::target(SpecIx::new(0)),
                 amount: Amount::Fixed(4),
-            },
+            }),
             Effect::ForEachPlayer {
                 players: Players::TargetOrController(SpecIx::new(0)),
                 starting_with_you: false,

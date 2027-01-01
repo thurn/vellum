@@ -5,7 +5,7 @@
 use vellum_card::effect::build::{draw, lose_game, modify, sequence, target, win_game, you};
 use vellum_card::{
     Amount, Comparison, Condition, CounterKind, Duration, Effect, Governed, Objects, Players,
-    RuleChange, SpecIx, When,
+    RuleChange, SpecIx, TurnEffect, When,
 };
 use vellum_kernel::replacement::Unreplaced;
 use vellum_kernel::rule_changes::Unchecked;
@@ -219,7 +219,9 @@ static FAVOR: CardDef = CardDef {
     faces: &[face(&[Ability::replacing(&Replacement::draws(
         Players::You,
     ))
-    .effect(&Effect::WinGame(Players::Target(SpecIx::new(0))))])],
+    .effect(&Effect::Turn(TurnEffect::WinGame(Players::Target(
+        SpecIx::new(0),
+    ))))])],
     tokens: &[],
 };
 

@@ -1,6 +1,7 @@
-//! "When damage is prevented this way" ([`Effect::PreventDamage`]'s `then`) and "for each color"
+//! "When damage is prevented this way" ([`DamageInstruction::PreventDamage`]'s `then`) and "for each color"
 //! ([`Effect::ForEachColor`]): the shape each instruction needs.
 
+use crate::DamageInstruction;
 mod dealt_back;
 mod sources;
 mod targets;
@@ -33,33 +34,35 @@ use crate::trigger::TriggerEvent;
 )]
 pub(super) const fn damage(effect: &Effect) -> Checked {
     match effect {
-        Effect::DealDamageUnpreventable {
-            amount: Amount::Divided { .. },
-            ..
-        }
-        | Effect::DealDamageUnstoppable {
-            amount: Amount::Divided { .. },
-            ..
-        }
-        | Effect::DealDamageUnpreventable {
-            to: Recipients::AttackedBy(_),
-            ..
-        }
-        | Effect::DealDamageUnstoppable {
-            to: Recipients::AttackedBy(_),
-            ..
-        } => Err(Malformed::NotYet(
+        Effect::Damage(
+            DamageInstruction::DealDamageUnpreventable {
+                amount: Amount::Divided { .. },
+                ..
+            }
+            | DamageInstruction::DealDamageUnstoppable {
+                amount: Amount::Divided { .. },
+                ..
+            }
+            | DamageInstruction::DealDamageUnpreventable {
+                to: Recipients::AttackedBy(_),
+                ..
+            }
+            | DamageInstruction::DealDamageUnstoppable {
+                to: Recipients::AttackedBy(_),
+                ..
+            },
+        ) => Err(Malformed::NotYet(
             "divided damage, or damage to what a creature attacks, that can't be prevented",
         )),
-        Effect::DealDamageFromExcess {
+        Effect::Damage(DamageInstruction::DealDamageFromExcess {
             from: Objects::Target(_),
             to: Recipients::Permanents(Objects::Target(_)),
             amount: Amount::Power(Objects::Target(_)),
-        } => Ok(()),
-        Effect::DealDamageFromExcess { .. } => Err(Malformed::NotYet(
+        }) => Ok(()),
+        Effect::Damage(DamageInstruction::DealDamageFromExcess { .. }) => Err(Malformed::NotYet(
             "excess damage from a permanent needs a targeted source and recipient and a target's power",
         )),
-        Effect::DealDamageExcess {
+        Effect::Damage(DamageInstruction::DealDamageExcess {
             to:
                 Recipients::Players(_)
                 | Recipients::Both(..)
@@ -68,7 +71,7 @@ pub(super) const fn damage(effect: &Effect) -> Checked {
                 | Recipients::RandomOpponent
                 | Recipients::TargetAndCreatures(_),
             ..
-        } => Err(Malformed::NotYet(
+        }) => Err(Malformed::NotYet(
             "excess damage dealt on to the controller of a player",
         )),
         _ => Ok(()),
@@ -105,56 +108,56 @@ const fn names_only_a_type(filter: &Filter) -> bool {
 pub(super) const fn rider(scope: super::Scope<'_>, effect: &Effect) -> Checked {
     let face = scope.face;
     match effect {
-        Effect::PreventDamage {
+        Effect::Damage(DamageInstruction::PreventDamage {
             from: Some(Filter::SharesColorWithActivationMana),
             ..
-        } => of_spent_color(scope.ability, effect),
-        Effect::PreventDamage {
+        }) => of_spent_color(scope.ability, effect),
+        Effect::Damage(DamageInstruction::PreventDamage {
             prevention: Prevention::AllFrom(_) | Prevention::NextFrom(..) | Prevention::AllThen(_),
             ..
-        } => all_from(effect),
-        Effect::PreventDamage {
+        }) => all_from(effect),
+        Effect::Damage(DamageInstruction::PreventDamage {
             prevention: Prevention::NextTimeThen(_),
             ..
-        } => next_time_to_yours(effect),
-        Effect::PreventDamage {
+        }) => next_time_to_yours(effect),
+        Effect::Damage(DamageInstruction::PreventDamage {
             to,
             prevention: Prevention::NextTime,
             then: None,
             ..
-        } if to.are_everything() => next_to_anything(effect),
-        Effect::PreventDamage {
+        }) if to.are_everything() => next_to_anything(effect),
+        Effect::Damage(DamageInstruction::PreventDamage {
             prevention: Prevention::NextTimeDealtBack | Prevention::NextTimeDealtBackIf(_),
             ..
-        } => dealt_back::check(scope.ability, effect),
-        Effect::PreventDamage {
+        }) => dealt_back::check(scope.ability, effect),
+        Effect::Damage(DamageInstruction::PreventDamage {
             prevention: Prevention::AllFromOthersToYouAndYours,
             ..
-        } => linked(scope, effect),
-        Effect::PreventDamage {
+        }) => linked(scope, effect),
+        Effect::Damage(DamageInstruction::PreventDamage {
             prevention: Prevention::AllFromSources | Prevention::AllFromAnySource,
             ..
-        } => from_every_source(scope, effect),
-        Effect::PreventDamage {
+        }) => from_every_source(scope, effect),
+        Effect::Damage(DamageInstruction::PreventDamage {
             prevention: Prevention::NextTimeFromSources,
             ..
-        } => next_time_from(effect),
-        Effect::PreventDamage {
+        }) => next_time_from(effect),
+        Effect::Damage(DamageInstruction::PreventDamage {
             to:
                 Recipients::Permanents(Objects::InZoneOf { filter, .. })
                 | Recipients::Both(_, Objects::InZoneOf { filter, .. }),
             prevention: Prevention::All,
             then: None,
             ..
-        } => named_players_permanents(filter),
-        Effect::PreventDamage {
+        }) => named_players_permanents(filter),
+        Effect::Damage(DamageInstruction::PreventDamage {
             to,
             prevention,
             side,
             from,
             combat_only,
             then: Some(then),
-        } => {
+        }) => {
             // "If damage is prevented this way, [this] deals that much damage to any target".
             if names_dealing(face, *then) {
                 return deals_on(scope, &face.abilities[then.index()], effect);
@@ -230,12 +233,12 @@ const fn for_each_color(body: &Effect) -> Checked {
 /// leaving the game, and its filter is read for whoever would be dealt the damage, so it must not say
 /// "you".
 const fn next_to_anything(effect: &Effect) -> Checked {
-    if let Effect::PreventDamage {
+    if let Effect::Damage(DamageInstruction::PreventDamage {
         from: Some(from),
         side: PreventSide::To,
         combat_only: false,
         ..
-    } = effect
+    }) = effect
         && (matches!(from, Filter::Any | Filter::OneOf(Objects::Those)) || names_only_a_type(from))
     {
         Ok(())
@@ -251,23 +254,23 @@ const fn next_to_anything(effect: &Effect) -> Checked {
 /// rider.
 /// One with a rider of its own is checked by [`all_then`].
 const fn all_from(effect: &Effect) -> Checked {
-    if let Effect::PreventDamage {
+    if let Effect::Damage(DamageInstruction::PreventDamage {
         prevention: Prevention::AllThen(_),
         ..
-    } = effect
+    }) = effect
     {
         return all_then(effect);
     }
     if matches!(
         effect,
-        Effect::PreventDamage {
+        Effect::Damage(DamageInstruction::PreventDamage {
             to: Recipients::Permanents(_),
             prevention: Prevention::AllFrom(_) | Prevention::NextFrom(1.., _),
             from: None,
             side: PreventSide::To,
             combat_only: false,
             then: None,
-        }
+        })
     ) {
         Ok(())
     } else {
@@ -282,7 +285,7 @@ const fn all_from(effect: &Effect) -> Checked {
 const fn next_time_to_yours(effect: &Effect) -> Checked {
     if matches!(
         effect,
-        Effect::PreventDamage {
+        Effect::Damage(DamageInstruction::PreventDamage {
             to: Recipients::Both(
                 Players::You,
                 Objects::All {
@@ -295,7 +298,7 @@ const fn next_time_to_yours(effect: &Effect) -> Checked {
             side: PreventSide::To,
             combat_only: false,
             then: None,
-        }
+        })
     ) {
         Ok(())
     } else {
@@ -310,31 +313,33 @@ const fn next_time_to_yours(effect: &Effect) -> Checked {
 const fn all_then(effect: &Effect) -> Checked {
     if matches!(
         effect,
-        Effect::PreventDamage {
-            to: Recipients::Players(Players::You),
-            prevention: Prevention::AllThen(Follow::GainLifeFromColors(_)),
-            from: Some(Filter::Any),
-            side: PreventSide::To,
-            then: None,
-            ..
-        } | Effect::PreventDamage {
-            to: Recipients::Permanents(Objects::Target(_)),
-            prevention: Prevention::AllThen(Follow::Counters(_) | Follow::CountersOfDamage(_)),
-            from: None,
-            side: PreventSide::To,
-            then: None,
-            ..
-        } | Effect::PreventDamage {
-            to: Recipients::Permanents(Objects::All {
-                zone: Zone::Battlefield,
+        Effect::Damage(
+            DamageInstruction::PreventDamage {
+                to: Recipients::Players(Players::You),
+                prevention: Prevention::AllThen(Follow::GainLifeFromColors(_)),
+                from: Some(Filter::Any),
+                side: PreventSide::To,
+                then: None,
                 ..
-            }),
-            prevention: Prevention::AllThen(Follow::GainLife),
-            from: None,
-            side: PreventSide::By,
-            then: None,
-            ..
-        }
+            } | DamageInstruction::PreventDamage {
+                to: Recipients::Permanents(Objects::Target(_)),
+                prevention: Prevention::AllThen(Follow::Counters(_) | Follow::CountersOfDamage(_)),
+                from: None,
+                side: PreventSide::To,
+                then: None,
+                ..
+            } | DamageInstruction::PreventDamage {
+                to: Recipients::Permanents(Objects::All {
+                    zone: Zone::Battlefield,
+                    ..
+                }),
+                prevention: Prevention::AllThen(Follow::GainLife),
+                from: None,
+                side: PreventSide::By,
+                then: None,
+                ..
+            }
+        )
     ) {
         Ok(())
     } else {
@@ -367,11 +372,11 @@ pub(super) const fn reflects(ability: &crate::Ability) -> bool {
 /// A shield against every source a filter accepts, which deals back what it prevents ([`reflected`])
 /// or has nothing follow.
 const fn from_every_source(scope: super::Scope<'_>, effect: &Effect) -> Checked {
-    if let Effect::PreventDamage {
+    if let Effect::Damage(DamageInstruction::PreventDamage {
         prevention: Prevention::AllFromAnySource,
         then: Some(then),
         ..
-    } = effect
+    }) = effect
     {
         reflected(scope, effect, *then)
     } else {
@@ -387,7 +392,7 @@ const fn reflected(scope: super::Scope<'_>, effect: &Effect, then: AbilityIx) ->
     if matches!(scope.ability.kind(), crate::AbilityKind::Spell)
         && then.index() < face.abilities.len()
         && reflects(&face.abilities[then.index()])
-        && let Effect::PreventDamage {
+        && let Effect::Damage(DamageInstruction::PreventDamage {
             to:
                 Recipients::Players(Players::You)
                 | Recipients::Both(
@@ -401,9 +406,9 @@ const fn reflected(scope: super::Scope<'_>, effect: &Effect, then: AbilityIx) ->
             side: PreventSide::To,
             combat_only: false,
             ..
-        } = effect
+        }) = effect
     {
-        let bad_filter = if let Effect::PreventDamage {
+        let bad_filter = if let Effect::Damage(DamageInstruction::PreventDamage {
             to:
                 Recipients::Both(
                     Players::You,
@@ -413,7 +418,7 @@ const fn reflected(scope: super::Scope<'_>, effect: &Effect, then: AbilityIx) ->
                     },
                 ),
             ..
-        } = effect
+        }) = effect
         {
             filter.needs_a_resolution() || filter.reads_chosen()
         } else {
@@ -433,14 +438,14 @@ const fn reflected(scope: super::Scope<'_>, effect: &Effect, then: AbilityIx) ->
 /// creatures of the type the source of the ability chose, which the shield keeps, or from the
 /// source of the ability itself.
 const fn next_time_from(effect: &Effect) -> Checked {
-    if let Effect::PreventDamage {
+    if let Effect::Damage(DamageInstruction::PreventDamage {
         to: Recipients::Players(Players::You),
         from: Some(from),
         side: PreventSide::To,
         combat_only: false,
         then: None,
         ..
-    } = effect
+    }) = effect
         && (from.is_creature_of_the_chosen_type()
             || names_only_a_type(from)
             || matches!(from, Filter::OneOf(Objects::This)))
@@ -606,7 +611,7 @@ pub(super) const fn offers_damage(ability: &crate::Ability) -> bool {
 const fn linked(scope: super::Scope<'_>, effect: &Effect) -> Checked {
     let face = scope.face;
     if matches!(effect,
-        Effect::PreventDamage {
+        Effect::Damage(DamageInstruction::PreventDamage {
             prevention: Prevention::AllFromOthersToYouAndYours,
             to:
                 Recipients::Both(
@@ -620,7 +625,7 @@ const fn linked(scope: super::Scope<'_>, effect: &Effect) -> Checked {
             side: PreventSide::To,
             combat_only: false,
             then: Some(index),
-        } if matches!(scope.ability.kind(), crate::AbilityKind::Spell)
+        }) if matches!(scope.ability.kind(), crate::AbilityKind::Spell)
             && matches!(
                 scope.ability.targets(),
                 [crate::TargetSpec {
@@ -646,7 +651,7 @@ const fn linked(scope: super::Scope<'_>, effect: &Effect) -> Checked {
 pub(super) const fn keeps_its_target(effect: &crate::Effect) -> bool {
     matches!(
         effect,
-        crate::Effect::PreventDamage {
+        crate::Effect::Damage(crate::DamageInstruction::PreventDamage {
             to: Recipients::Permanents(Objects::All {
                 filter: crate::Filter::All(
                     [base, crate::Filter::Not(crate::Filter::OneOf(Objects::Target(_)))]
@@ -658,10 +663,10 @@ pub(super) const fn keeps_its_target(effect: &crate::Effect) -> bool {
             from: None,
             then: None,
             ..
-        } if !base.needs_a_resolution()
+        }) if !base.needs_a_resolution()
     ) || matches!(
         effect,
-        crate::Effect::PreventDamage {
+        crate::Effect::Damage(crate::DamageInstruction::PreventDamage {
             to: Recipients::Permanents(Objects::All {
                 zone: Zone::Battlefield,
                 filter: crate::Filter::InCombatWith(_, Objects::Target(_))
@@ -675,6 +680,6 @@ pub(super) const fn keeps_its_target(effect: &crate::Effect) -> bool {
             from: None,
             then: None,
             ..
-        }
+        })
     )
 }

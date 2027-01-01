@@ -4,8 +4,8 @@
 
 use core::cell::Cell;
 use vellum_card::{
-    Behavior, CostPart, Effect, Governed, ManaGain, ManaRestriction, Objects, Recipients, Rider,
-    RuleChange,
+    Behavior, CostPart, CounterEffect, DamageInstruction, Effect, Governed, ManaGain,
+    ManaRestriction, Objects, Recipients, Rider, RuleChange, TurnEffect,
 };
 
 use super::keywords::keyword_grants;
@@ -38,7 +38,7 @@ fn is_multi_share_divided(instruction: &Effect) -> bool {
                 ..
             },
             ..
-        } | Effect::PreventDamage {
+        } | Effect::Damage(DamageInstruction::PreventDamage {
             prevention: vellum_card::Prevention::NextAmount(vellum_card::Amount::Divided {
                 total: vellum_card::DividedTotal::Fixed(3..)
                     | vellum_card::DividedTotal::X
@@ -48,7 +48,7 @@ fn is_multi_share_divided(instruction: &Effect) -> bool {
                 ..
             }),
             ..
-        }
+        })
     )
 }
 
@@ -110,24 +110,14 @@ pub(super) fn body_capabilities(body: Behavior) -> Capabilities {
             if effect.any(&|instruction| {
                 matches!(
                     instruction,
-                    Effect::AddPlayerCounters { .. }
-                        | Effect::RemoveAllCountersFrom(
-                            Recipients::Players(_) | Recipients::Both(..)
-                        )
-                        | Effect::Choice(
-                            vellum_card::ChoiceEffect::Counters(
-                                vellum_card::CounterChoice::DuplicateCounterKind {
-                                    to: Recipients::Players(_) | Recipients::Both(..),
-                                }
-                                | vellum_card::CounterChoice::AddEachCounterKind {
-                                    to: Recipients::Players(_) | Recipients::Both(..),
-                                },
-                            )
-                        )
-                        | Effect::Proliferate
-                        | Effect::MayPayAnyLife { .. }
-                        | Effect::MayPayAnyCounters { .. }
-                        | Effect::DoublePlayerCounters { .. }
+                    Effect::AddPlayerCounters { .. } |
+Effect::Counters(CounterEffect::RemoveAllCountersFrom(Recipients::Players(_) |
+Recipients::Both(..)) | CounterEffect::DoublePlayerCounters { .. }) |
+Effect::Choice(vellum_card::ChoiceEffect::Counters(vellum_card::CounterChoice::DuplicateCounterKind {
+to: Recipients::Players(_) | Recipients::Both(..) } |
+vellum_card::CounterChoice::AddEachCounterKind {
+to: Recipients::Players(_) | Recipients::Both(..) })) | Effect::Proliferate |
+Effect::MayPayAnyLife { .. } | Effect::MayPayAnyCounters { .. }
                 ) || matches!(instruction, Effect::MayPay { cost, .. } | Effect::Unless { cost, .. } | Effect::UnlessAny { cost, .. }
                     if cost.parts().iter().any(super::facts::is_counter_payment))
             }) {
@@ -275,27 +265,29 @@ fn names_battlefield_group(objects: &Objects) -> bool {
 fn named_capabilities(instruction: &Effect) -> Capabilities {
     let prevents_by = matches!(
         instruction,
-        Effect::PreventDamage { prevention, .. } if prevention.covers_each_source()
-    ) || matches!(instruction, Effect::PreventDamage { from: Some(_), .. })
-        || redirects_a_chosen_source(instruction)
+        Effect::Damage(DamageInstruction::PreventDamage { prevention, .. }) if prevention.covers_each_source()
+    ) || matches!(
+        instruction,
+        Effect::Damage(DamageInstruction::PreventDamage { from: Some(_), .. })
+    ) || redirects_a_chosen_source(instruction)
         || matches!(
             // The spell that made the shield is a source of damage after it has left the stack.
             instruction,
-            Effect::PreventDamage {
+            Effect::Damage(DamageInstruction::PreventDamage {
                 prevention: vellum_card::Prevention::Next(_)
                     | vellum_card::Prevention::NextAmount(_),
                 then: Some(_),
                 ..
-            }
+            })
         )
         || matches!(
             instruction,
-            Effect::PreventDamage {
+            Effect::Damage(DamageInstruction::PreventDamage {
                 to: Recipients::Permanents(objects) | Recipients::Both(_, objects),
                 side: vellum_card::PreventSide::By | vellum_card::PreventSide::ToAndBy,
                 combat_only: false,
                 ..
-            } if names_battlefield_group(objects)
+            }) if names_battlefield_group(objects)
         );
     let gives_ability = matches!(instruction, Effect::GrantCardAbility(_));
     let gives_suspend = matches!(
@@ -420,11 +412,9 @@ fn named_capabilities(instruction: &Effect) -> Capabilities {
 fn changes_turn_structure(instruction: &Effect) -> bool {
     matches!(
         instruction,
-        Effect::EndTurn
-            | Effect::AdditionalStep(_)
-            | Effect::AdditionalStepPhases(..)
-            | Effect::AdditionalPhases { .. }
-            | Effect::PhasesAfterSecondMain(_)
+        Effect::Turn(TurnEffect::EndTurn | TurnEffect::AdditionalStep(_) |
+TurnEffect::AdditionalStepPhases(..) | TurnEffect::AdditionalPhases { .. } |
+TurnEffect::PhasesAfterSecondMain(_))
     ) || matches!(instruction, Effect::ChangeRule { rule, .. }
             if rule.what.takes_part_of_turn())
         // "Skip the untap step of that turn", of the extra turn the instruction gives.

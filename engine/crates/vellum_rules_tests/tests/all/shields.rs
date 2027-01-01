@@ -15,10 +15,10 @@ use vellum_card::effect::build::{
 };
 use vellum_card::prelude::card;
 use vellum_card::{
-    Ability, AbilityIx, Amount, CardDef, Cost, Effect, Face, Filter, Governed, Keywords, LayerSpec,
-    ManaCost, Modification, Objects, Players, PreventSide, Prevention, Purpose, Recipients,
-    Replacement, RuleChange, SpecIx, Subtype, SubtypeWords, Subtypes, TargetKind, TargetSpec,
-    Types, When,
+    Ability, AbilityIx, Amount, CardDef, Cost, DamageInstruction, Effect, Face, Filter, Governed,
+    Keywords, LayerSpec, ManaCost, Modification, Objects, Players, PreventSide, Prevention,
+    Purpose, Recipients, Replacement, RuleChange, SpecIx, Subtype, SubtypeWords, Subtypes,
+    TargetKind, TargetSpec, Types, When,
 };
 use vellum_kernel::format::Format;
 
@@ -179,10 +179,12 @@ static PINGER: CardDef = card(
                 )),
             Ability::activated(Cost::NONE)
                 .target(&TargetSpec::any_target())
-                .effect(&Effect::DealDamageUnpreventable {
-                    to: Recipients::target(vellum_card::SpecIx::new(0)),
-                    amount: Amount::Fixed(2),
-                }),
+                .effect(&Effect::Damage(
+                    DamageInstruction::DealDamageUnpreventable {
+                        to: Recipients::target(vellum_card::SpecIx::new(0)),
+                        amount: Amount::Fixed(2),
+                    },
+                )),
         ],
         ..FREE
     }],
@@ -532,14 +534,14 @@ static AVENGER: CardDef = card(
                     TargetKind::PermanentOrPlayer,
                     Filter::Types(Types::PLANESWALKER),
                 ))
-                .effect(&Effect::PreventDamage {
+                .effect(&Effect::Damage(DamageInstruction::PreventDamage {
                     to: Recipients::Players(Players::You),
                     prevention: Prevention::NextAmount(&Amount::X),
                     from: None,
                     side: PreventSide::To,
                     combat_only: false,
                     then: Some(AbilityIx::new(1)),
-                }),
+                })),
             Ability::replacing(&Replacement::IF_PREVENTED).effect(&Effect::DealDamage {
                 to: Recipients::target(SpecIx::new(0)),
                 amount: Amount::Carried,
@@ -556,10 +558,12 @@ static SEAR: CardDef = card(
     "Test Sear",
     &[FREE.types(Types::INSTANT).abilities(&[Ability::spell()
         .target(&TargetSpec::any_target())
-        .effect(&Effect::DealDamageUnpreventable {
-            to: Recipients::target(SpecIx::new(0)),
-            amount: Amount::Fixed(2),
-        })])],
+        .effect(&Effect::Damage(
+            DamageInstruction::DealDamageUnpreventable {
+                to: Recipients::target(SpecIx::new(0)),
+                amount: Amount::Fixed(2),
+            },
+        ))])],
 );
 static EMISSARY: CardDef = card(
     "Test Emissary",

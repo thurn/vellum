@@ -20,22 +20,22 @@ const THEIRS: Filter = Filter::All(&[
 pub static CARD: CardDef = Printed::CompelBrutality
     .abilities(&[Ability::modal(&Modal::choose_one(&[
         Mode::new(
-            &Effect::DealDamageFrom {
+            &Effect::Damage(DamageInstruction::DealDamageFrom {
                 from: target(),
                 to: &Recipients::Permanents(nth_target(1)),
                 amount: Amount::Power(target()),
-            },
+            }),
             &[
                 TargetSpec::permanent(creature_you_control()),
                 TargetSpec::permanent(THEIRS),
             ],
         ),
         Mode::new(
-            &Effect::DealDamageFrom {
+            &Effect::Damage(DamageInstruction::DealDamageFrom {
                 from: target(),
                 to: &Recipients::Permanents(nth_target(1)),
                 amount: Amount::Counters(target(), CounterKind::Loyalty),
-            },
+            }),
             &[
                 TargetSpec::permanent(Filter::All(&[
                     Filter::Types(Types::PLANESWALKER),

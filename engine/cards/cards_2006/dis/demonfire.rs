@@ -25,10 +25,10 @@ pub static CARD: CardDef = Printed::Demonfire
             .effect(&sequence(&[
                 if_else(
                     NO_CARDS,
-                    &Effect::DealDamageUnpreventable {
+                    &Effect::Damage(DamageInstruction::DealDamageUnpreventable {
                         to: Recipients::target(SpecIx::new(0)),
                         amount: Amount::X,
-                    },
+                    }),
                     &Effect::DealDamage {
                         to: Recipients::target(SpecIx::new(0)),
                         amount: Amount::X,

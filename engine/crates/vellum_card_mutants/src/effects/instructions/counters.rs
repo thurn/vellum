@@ -2,8 +2,8 @@
 //! mana.
 
 use vellum_card::{
-    Amount, Cost, CostPart, CounterKind, DividedTotal, Effect, Filter, ManaCost, Objects, Players,
-    SpecIx, Zone,
+    Amount, Cost, CostPart, CounterEffect, CounterKind, DividedTotal, Effect, Filter, ManaCost,
+    Objects, Players, SpecIx, Zone,
 };
 
 use super::super::super::costs::{parts, unsigned};
@@ -70,7 +70,7 @@ pub(super) fn divided_counters(
     }
 }
 
-/// Counters distributed among untargeted permanents ([`Effect::DistributeCounters`]): other
+/// Counters distributed among untargeted permanents ([`CounterEffect::DistributeCounters`]): other
 /// permanents, another number, another kind, and the full count on each.
 pub(super) fn distributed(
     which: Objects,
@@ -79,11 +79,13 @@ pub(super) fn distributed(
     some: bool,
     add: &mut impl FnMut(Kind, String, Effect),
 ) {
-    let build = |objects, kind, count| Effect::DistributeCounters {
-        objects,
-        kind,
-        count,
-        some,
+    let build = |objects, kind, count| {
+        Effect::Counters(CounterEffect::DistributeCounters {
+            objects,
+            kind,
+            count,
+            some,
+        })
     };
     objects_of(which, |objects| build(objects, kind, count), add);
     for count in [count + 1, count - 1] {
@@ -104,23 +106,25 @@ pub(super) fn distributed(
     );
 }
 
-/// [`Effect::DistributeCountersBy`]: other permanents, another kind, and one counter in place of
+/// [`CounterEffect::DistributeCountersBy`]: other permanents, another kind, and one counter in place of
 /// the number counted.
 pub(super) fn distributed_by(effect: Effect, add: &mut impl FnMut(Kind, String, Effect)) {
-    let Effect::DistributeCountersBy {
+    let Effect::Counters(CounterEffect::DistributeCountersBy {
         objects: which,
         kind,
         count,
         some,
-    } = effect
+    }) = effect
     else {
         return;
     };
-    let build = |objects, kind| Effect::DistributeCountersBy {
-        objects,
-        kind,
-        count,
-        some,
+    let build = |objects, kind| {
+        Effect::Counters(CounterEffect::DistributeCountersBy {
+            objects,
+            kind,
+            count,
+            some,
+        })
     };
     objects_of(which, |objects| build(objects, kind), add);
     for (name, kind) in object_counters(kind) {
@@ -129,12 +133,12 @@ pub(super) fn distributed_by(effect: Effect, add: &mut impl FnMut(Kind, String, 
     add(
         Kind::Amount,
         "distribute 1".to_owned(),
-        Effect::DistributeCounters {
+        Effect::Counters(CounterEffect::DistributeCounters {
             objects: which,
             kind,
             count: 1,
             some,
-        },
+        }),
     );
 }
 
@@ -167,20 +171,22 @@ pub(super) fn player_counters(effect: Effect, add: &mut impl FnMut(Kind, String,
                 );
             }
         }
-        Effect::RemovePlayerCounters {
+        Effect::Counters(CounterEffect::RemovePlayerCounters {
             player,
             kind,
             count,
             up_to,
-        } => {
+        }) => {
             player_count(
                 player,
                 count,
-                |player, count| Effect::RemovePlayerCounters {
-                    player,
-                    kind,
-                    count,
-                    up_to,
+                |player, count| {
+                    Effect::Counters(CounterEffect::RemovePlayerCounters {
+                        player,
+                        kind,
+                        count,
+                        up_to,
+                    })
                 },
                 add,
             );
@@ -295,27 +301,27 @@ pub(super) fn one_kind_doubled(
         add(
             Kind::PlacedCounter,
             name,
-            Effect::DoubleCounters { objects, kind },
+            Effect::Counters(CounterEffect::DoubleCounters { objects, kind }),
         );
     }
 }
 
 pub(super) fn double(effect: Effect, add: &mut impl FnMut(Kind, String, Effect)) {
     match effect {
-        Effect::DoubleCounters { objects, kind } => {
+        Effect::Counters(CounterEffect::DoubleCounters { objects, kind }) => {
             one_kind_doubled(objects, kind, add);
             objects_of(
                 objects,
-                |objects| Effect::DoubleCounters { objects, kind },
+                |objects| Effect::Counters(CounterEffect::DoubleCounters { objects, kind }),
                 add,
             );
         }
-        Effect::DoublePlayerCounters { player, kind } => {
+        Effect::Counters(CounterEffect::DoublePlayerCounters { player, kind }) => {
             for (name, player) in chooser(player) {
                 add(
                     Kind::EffectPlayers,
                     name,
-                    Effect::DoublePlayerCounters { player, kind },
+                    Effect::Counters(CounterEffect::DoublePlayerCounters { player, kind }),
                 );
             }
         }
@@ -323,15 +329,19 @@ pub(super) fn double(effect: Effect, add: &mut impl FnMut(Kind, String, Effect))
     }
 }
 
-/// "Put its counters on" (`Effect::PutCountersOf`): the counters of another object, or put on
+/// "Put its counters on" (`CounterEffect::PutCountersOf`): the counters of another object, or put on
 /// another object.
 pub(super) fn counters_of(from: Objects, to: Objects, add: &mut impl FnMut(Kind, String, Effect)) {
-    for (name, from) in objects_in(from, &|from| Effect::PutCountersOf { from, to }) {
-        let effect = Effect::PutCountersOf { from, to };
+    for (name, from) in objects_in(from, &|from| {
+        Effect::Counters(CounterEffect::PutCountersOf { from, to })
+    }) {
+        let effect = Effect::Counters(CounterEffect::PutCountersOf { from, to });
         add(Kind::EffectObjects, format!("counters of {name}"), effect);
     }
-    for (name, to) in objects_in(to, &|to| Effect::PutCountersOf { from, to }) {
-        let effect = Effect::PutCountersOf { from, to };
+    for (name, to) in objects_in(to, &|to| {
+        Effect::Counters(CounterEffect::PutCountersOf { from, to })
+    }) {
+        let effect = Effect::Counters(CounterEffect::PutCountersOf { from, to });
         add(Kind::EffectObjects, format!("counters on {name}"), effect);
     }
 }
@@ -345,7 +355,7 @@ pub(super) fn kinds(
 ) {
     objects_of(
         objects,
-        |objects| Effect::AddCounterKinds { objects, kinds },
+        |objects| Effect::Counters(CounterEffect::AddCounterKinds { objects, kinds }),
         add,
     );
     if let Some(&(kind, count)) = kinds.first() {
@@ -362,20 +372,22 @@ pub(super) fn kinds(
 /// "Put a +1/+1 counter on it and a +1/+1 counter on this creature" with either object another
 /// or left out, another number, or another kind.
 pub(super) fn to_both(effect: Effect, add: &mut impl FnMut(Kind, String, Effect)) {
-    let Effect::AddCountersToBoth {
+    let Effect::Counters(CounterEffect::AddCountersToBoth {
         first,
         second,
         kind,
         count,
-    } = effect
+    }) = effect
     else {
         return;
     };
-    let build = |first, second, kind, count| Effect::AddCountersToBoth {
-        first,
-        second,
-        kind,
-        count,
+    let build = |first, second, kind, count| {
+        Effect::Counters(CounterEffect::AddCountersToBoth {
+            first,
+            second,
+            kind,
+            count,
+        })
     };
     for (name, other) in objects_in(first, &|first| build(first, second, kind, count)) {
         let effect = build(other, second, kind, count);
@@ -405,15 +417,17 @@ pub(super) fn to_both(effect: Effect, add: &mut impl FnMut(Kind, String, Effect)
 /// or of another kind.
 pub(super) fn up_to_and_entering(effect: Effect, add: &mut impl FnMut(Kind, String, Effect)) {
     match effect {
-        Effect::AddCountersUpTo {
+        Effect::Counters(CounterEffect::AddCountersUpTo {
             objects,
             kind,
             most,
-        } => {
-            let build = |objects, kind, most| Effect::AddCountersUpTo {
-                objects,
-                kind,
-                most,
+        }) => {
+            let build = |objects, kind, most| {
+                Effect::Counters(CounterEffect::AddCountersUpTo {
+                    objects,
+                    kind,
+                    most,
+                })
             };
             objects_of(objects, |objects| build(objects, kind, most), add);
             add(
@@ -441,15 +455,17 @@ pub(super) fn up_to_and_entering(effect: Effect, add: &mut impl FnMut(Kind, Stri
                 add(Kind::PlacedCounter, name, build(objects, kind, most));
             }
         }
-        Effect::EntersWithAdditional {
+        Effect::Counters(CounterEffect::EntersWithAdditional {
             spells,
             kind,
             count,
-        } => {
-            let build = |spells, kind, count| Effect::EntersWithAdditional {
-                spells,
-                kind,
-                count,
+        }) => {
+            let build = |spells, kind, count| {
+                Effect::Counters(CounterEffect::EntersWithAdditional {
+                    spells,
+                    kind,
+                    count,
+                })
             };
             objects_of(spells, |spells| build(spells, kind, count), add);
             for (name, count) in amounts(count) {
@@ -463,7 +479,7 @@ pub(super) fn up_to_and_entering(effect: Effect, add: &mut impl FnMut(Kind, Stri
     }
 }
 
-/// Several counters moved ([`Effect::MoveOneOfEachMissingCounter`], [`Effect::MoveSomeCounters`],
+/// Several counters moved ([`CounterEffect::MoveOneOfEachMissingCounter`], [`CounterEffect::MoveSomeCounters`],
 /// which `build` makes): the other of the two ways to choose them, the other way round, and from
 /// or onto other objects.
 pub(super) fn moved(
@@ -472,13 +488,19 @@ pub(super) fn moved(
     build: &dyn Fn(Objects, Objects) -> Effect,
     add: &mut impl FnMut(Kind, String, Effect),
 ) {
-    let (name, other) = if matches!(build(from, to), Effect::MoveSomeCounters { .. }) {
+    let (name, other) = if matches!(
+        build(from, to),
+        Effect::Counters(CounterEffect::MoveSomeCounters { .. })
+    ) {
         (
             "one of each kind it lacks",
-            Effect::MoveOneOfEachMissingCounter { from, to },
+            Effect::Counters(CounterEffect::MoveOneOfEachMissingCounter { from, to }),
         )
     } else {
-        ("one or more", Effect::MoveSomeCounters { from, to })
+        (
+            "one or more",
+            Effect::Counters(CounterEffect::MoveSomeCounters { from, to }),
+        )
     };
     add(Kind::PlacedCounter, name.to_owned(), other);
     add(
@@ -506,24 +528,29 @@ pub(super) fn moved(
 pub(super) fn instruction(effect: &'static Effect, add: &mut impl FnMut(Kind, String, Effect)) {
     match *effect {
         Effect::AddPlayerCounters { .. }
-        | Effect::RemovePlayerCounters { .. }
+        | Effect::Counters(CounterEffect::RemovePlayerCounters { .. })
         | Effect::MayPayAnyCounters { .. }
         | Effect::MayPay { .. } => {
             player_counters(*effect, add);
         }
-        Effect::AddCounterOfChoice {
-            objects: which,
-            kinds,
-        }
-        | Effect::AddRandomMissingCounter {
-            objects: which,
-            kinds,
-        } => {
+        Effect::Counters(
+            CounterEffect::AddCounterOfChoice {
+                objects: which,
+                kinds,
+            }
+            | CounterEffect::AddRandomMissingCounter {
+                objects: which,
+                kinds,
+            },
+        ) => {
             let build = |objects, kinds| {
-                if matches!(effect, Effect::AddRandomMissingCounter { .. }) {
-                    Effect::AddRandomMissingCounter { objects, kinds }
+                if matches!(
+                    effect,
+                    Effect::Counters(CounterEffect::AddRandomMissingCounter { .. })
+                ) {
+                    Effect::Counters(CounterEffect::AddRandomMissingCounter { objects, kinds })
                 } else {
-                    Effect::AddCounterOfChoice { objects, kinds }
+                    Effect::Counters(CounterEffect::AddCounterOfChoice { objects, kinds })
                 }
             };
             objects_of(which, |which| build(which, kinds), add);
@@ -559,86 +586,104 @@ pub(super) fn instruction(effect: &'static Effect, add: &mut impl FnMut(Kind, St
                 add(Kind::PlacedCounter, name, build(which, kind, count));
             }
         }
-        Effect::RemoveCounters {
+        Effect::Counters(CounterEffect::RemoveCounters {
             objects: which,
             kind,
             count,
             up_to,
-        } => {
-            let remove = |objects| Effect::RemoveCounters {
-                objects,
-                kind,
-                count,
-                up_to,
+        }) => {
+            let remove = |objects| {
+                Effect::Counters(CounterEffect::RemoveCounters {
+                    objects,
+                    kind,
+                    count,
+                    up_to,
+                })
             };
             objects_of(which, remove, add);
             for (name, count) in amounts(count) {
                 add(
                     Kind::Amount,
                     name,
-                    Effect::RemoveCounters {
+                    Effect::Counters(CounterEffect::RemoveCounters {
                         objects: which,
                         kind,
                         count,
                         up_to,
-                    },
+                    }),
                 );
             }
         }
-        Effect::AddCountersToBoth { .. } => to_both(*effect, add),
-        Effect::PutCountersOf { from, to } => counters_of(from, to, add),
-        Effect::MoveOneOfEachMissingCounter { from, to } => {
+        Effect::Counters(CounterEffect::AddCountersToBoth { .. }) => to_both(*effect, add),
+        Effect::Counters(CounterEffect::PutCountersOf { from, to }) => counters_of(from, to, add),
+        Effect::Counters(CounterEffect::MoveOneOfEachMissingCounter { from, to }) => {
             moved(
                 from,
                 to,
-                &|from, to| Effect::MoveOneOfEachMissingCounter { from, to },
+                &|from, to| {
+                    Effect::Counters(CounterEffect::MoveOneOfEachMissingCounter { from, to })
+                },
                 add,
             );
         }
-        Effect::MoveSomeCounters { from, to } => {
+        Effect::Counters(CounterEffect::MoveSomeCounters { from, to }) => {
             moved(
                 from,
                 to,
-                &|from, to| Effect::MoveSomeCounters { from, to },
+                &|from, to| Effect::Counters(CounterEffect::MoveSomeCounters { from, to }),
                 add,
             );
         }
-        Effect::PutOneOfEachTriggeredCounterKind(o) => {
-            objects_of(o, Effect::PutOneOfEachTriggeredCounterKind, add);
+        Effect::Counters(CounterEffect::PutOneOfEachTriggeredCounterKind(o)) => {
+            objects_of(
+                o,
+                |o| Effect::Counters(CounterEffect::PutOneOfEachTriggeredCounterKind(o)),
+                add,
+            );
         }
-        Effect::PutTriggeredCounters(o) => {
-            objects_of(o, Effect::PutTriggeredCounters, add);
+        Effect::Counters(CounterEffect::PutTriggeredCounters(o)) => {
+            objects_of(
+                o,
+                |o| Effect::Counters(CounterEffect::PutTriggeredCounters(o)),
+                add,
+            );
         }
-        Effect::AddCounterKinds {
+        Effect::Counters(CounterEffect::AddCounterKinds {
             objects,
             kinds: offered,
-        } => kinds(objects, offered, add),
-        Effect::AddCountersUpTo { .. } | Effect::EntersWithAdditional { .. } => {
+        }) => kinds(objects, offered, add),
+        Effect::Counters(
+            CounterEffect::AddCountersUpTo { .. } | CounterEffect::EntersWithAdditional { .. },
+        ) => {
             up_to_and_entering(*effect, add);
         }
         // The counter moves the other way, or from or onto other objects.
-        Effect::MoveCounter { kind, from, to } => {
+        Effect::Counters(CounterEffect::MoveCounter { kind, from, to }) => {
             add(
                 Kind::EffectObjects,
                 "from and to swapped".to_owned(),
-                Effect::MoveCounter {
+                Effect::Counters(CounterEffect::MoveCounter {
                     kind,
                     from: to,
                     to: from,
-                },
+                }),
             );
-            for (name, from) in objects_in(from, &|from| Effect::MoveCounter { kind, from, to }) {
+            for (name, from) in objects_in(from, &|from| {
+                Effect::Counters(CounterEffect::MoveCounter { kind, from, to })
+            }) {
                 add(
                     Kind::EffectObjects,
                     format!("from {name}"),
-                    Effect::MoveCounter { kind, from, to },
+                    Effect::Counters(CounterEffect::MoveCounter { kind, from, to }),
                 );
             }
-            for (name, to) in objects_in(to, &|to| Effect::MoveCounter { kind, from, to }) {
+            for (name, to) in objects_in(to, &|to| {
+                Effect::Counters(CounterEffect::MoveCounter { kind, from, to })
+            }) {
                 add(
                     Kind::EffectObjects,
                     format!("to {name}"),
-                    Effect::MoveCounter { kind, from, to },
+                    Effect::Counters(CounterEffect::MoveCounter { kind, from, to }),
                 );
             }
             for (name, kind) in kind.into_iter().flat_map(object_counters) {
@@ -646,7 +691,7 @@ pub(super) fn instruction(effect: &'static Effect, add: &mut impl FnMut(Kind, St
                 add(
                     Kind::PlacedCounter,
                     name,
-                    Effect::MoveCounter { kind, from, to },
+                    Effect::Counters(CounterEffect::MoveCounter { kind, from, to }),
                 );
             }
         }

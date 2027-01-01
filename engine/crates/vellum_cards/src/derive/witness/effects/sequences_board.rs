@@ -6,7 +6,7 @@ use std::cell::Cell;
 
 use vellum_card::{
     Ability, AbilityKind, Behavior, CardDef, ControlSpan, Effect, FaceIx, Filter, ModeCount, Node,
-    Objects, Players, Subject, Subtype, TargetKind, TriggerEvent, Types, Words,
+    Objects, Players, Subject, Subtype, TargetKind, TriggerEvent, TurnEffect, Types, Words,
 };
 use vellum_engine::{DecisionKind, TurnStep, Zone};
 use vellum_scenario::{Action, P0, P1, Permanent, Pick};
@@ -345,7 +345,8 @@ fn extra_turn_openings(def: &'static CardDef, out: &mut Vec<Opening>) {
         let takes_one = |e: &Effect| {
             matches!(
                 e,
-                Effect::ExtraTurn(..) | Effect::Keyword(vellum_card::KeywordEffect::ExtraTurn(_))
+                Effect::Turn(TurnEffect::ExtraTurn(..))
+                    | Effect::Keyword(vellum_card::KeywordEffect::ExtraTurn(_))
             )
         };
         if !has_effect(ability, &takes_one) {
@@ -364,8 +365,12 @@ fn extra_turn_openings(def: &'static CardDef, out: &mut Vec<Opening>) {
 /// Cast a card whose own cast trigger controls an opponent's next turn and gives them another, and
 /// advance past the controlled turn, so that the final position shows whose turn follows it.
 fn extra_turn_after_control_openings(def: &'static CardDef, out: &mut Vec<Opening>) {
-    let gives_one =
-        |e: &Effect| matches!(e, Effect::ControlPlayer(_, ControlSpan::NextTurnThenExtra));
+    let gives_one = |e: &Effect| {
+        matches!(
+            e,
+            Effect::Turn(TurnEffect::ControlPlayer(_, ControlSpan::NextTurnThenExtra))
+        )
+    };
     let on_cast = def.front().abilities.iter().any(|ability| {
         ability.kind() == AbilityKind::Triggered
             && ability.zones().contains(Zone::Stack)

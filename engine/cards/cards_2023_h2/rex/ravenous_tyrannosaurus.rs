@@ -16,9 +16,9 @@ pub static CARD: CardDef = Printed::RavenousTyrannosaurus
         Ability::devour(3),
         Ability::triggered(&Trigger::ATTACKS)
             .target(&TargetSpec::up_to_one(TargetKind::Permanent, creature()).other())
-            .effect(&Effect::DealDamageExcess {
+            .effect(&Effect::Damage(DamageInstruction::DealDamageExcess {
                 to: Recipients::Permanents(target()),
                 amount: Amount::Power(this()),
-            }),
+            })),
     ])
     .card();

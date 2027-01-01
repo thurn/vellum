@@ -9,14 +9,15 @@ use crate::effect::{Amount, Effect};
 use crate::filter::Filter;
 use crate::render::render;
 use crate::target::{TargetKind, TargetSpec};
+use vellum_card::CounterEffect;
 
 const fn from_the_player(count: u8) -> Effect {
-    Effect::RemovePlayerCounters {
+    Effect::Counters(CounterEffect::RemovePlayerCounters {
         player: target_player(),
         kind: None,
         count: Amount::Fixed(count),
         up_to: true,
-    }
+    })
 }
 
 const TARGET: TargetSpec = TargetSpec::one(TargetKind::PermanentOrOpponent, Filter::Any);

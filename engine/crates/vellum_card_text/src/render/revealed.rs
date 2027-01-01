@@ -12,6 +12,7 @@ use crate::effect::{
 };
 use crate::filter::Filter;
 use crate::{Duration, Modification, PtSigns, Subject};
+use vellum_card::CounterEffect;
 
 impl Ctx {
     /// "Draw a card and reveal it. The creature gets +X/+X until end of turn and you lose X life,
@@ -66,12 +67,12 @@ impl Ctx {
                 count: Amount::Fixed(1),
             },
             Effect::Reveal(Objects::Those),
-            Effect::RemoveCounters {
+            Effect::Counters(CounterEffect::RemoveCounters {
                 objects: Objects::This,
                 kind: Some(crate::CounterKind::Loyalty),
                 count: Amount::ManaValue(Objects::Those),
                 up_to: false,
-            },
+            }),
         ] = effects
         else {
             return None;

@@ -21,7 +21,7 @@ pub static CARD: CardDef = Printed::Arcbond
             &Trigger::is_dealt_damage(vellum_card::Subject::Carried(creature()), false)
                 .until(Duration::EndOfTurn),
         )
-        .effect(&Effect::DealDamageFrom {
+        .effect(&Effect::Damage(DamageInstruction::DealDamageFrom {
             from: Objects::Carried,
             to: &Recipients::Both(
                 each_player(),
@@ -31,6 +31,6 @@ pub static CARD: CardDef = Printed::Arcbond
                 ])),
             ),
             amount: Amount::Carried,
-        }),
+        })),
     ])
     .card();

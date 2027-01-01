@@ -40,12 +40,12 @@ pub static CARD: CardDef = card_with_shape(
                     Amount::Fixed(3),
                 ),
                 &sequence(&[
-                    Effect::RemoveCounters {
+                    Effect::Counters(CounterEffect::RemoveCounters {
                         objects: Objects::This,
                         kind: Some(CounterKind::Ritual),
                         count: Amount::Counters(Objects::This, CounterKind::Ritual),
                         up_to: false,
-                    },
+                    }),
                     transform(this()),
                 ]),
             ),

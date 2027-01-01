@@ -14,14 +14,14 @@ pub static CARD: CardDef = Printed::AmmitEternal
         Ability::afflict(3),
         Ability::triggered(&Trigger::casts(Players::EachOpponent, Filter::Any))
             .effect(&add_counters(Objects::This, CounterKind::MinusOne, 1)),
-        Ability::triggered(&Trigger::DEALS_COMBAT_DAMAGE_TO_A_PLAYER).effect(
-            &Effect::RemoveCounters {
+        Ability::triggered(&Trigger::DEALS_COMBAT_DAMAGE_TO_A_PLAYER).effect(&Effect::Counters(
+            CounterEffect::RemoveCounters {
                 objects: Objects::This,
                 kind: Some(CounterKind::MinusOne),
                 count: Amount::Counters(Objects::This, CounterKind::MinusOne),
                 up_to: false,
             },
-        ),
+        )),
     ])
     .card();
 

@@ -13,7 +13,7 @@ pub static CARD: CardDef = Printed::Sparksmith
     .abilities(&[Ability::activated(Cost::TAP)
         .where_x()
         .target(&TargetSpec::creature())
-        .effect(&Effect::DealDamageSplit {
+        .effect(&Effect::Damage(DamageInstruction::DealDamageSplit {
             from: this(),
             parts: &[
                 (
@@ -25,5 +25,5 @@ pub static CARD: CardDef = Printed::Sparksmith
                     Amount::Count(&permanents(Filter::Subtype(Subtype::Goblin))),
                 ),
             ],
-        })])
+        }))])
     .card();

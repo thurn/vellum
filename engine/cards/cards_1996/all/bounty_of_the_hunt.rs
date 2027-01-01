@@ -24,12 +24,12 @@ pub static CARD: CardDef = Printed::BountyOfTheHunt
                 ]),
             )),
         Ability::triggered(&Trigger::step(TurnStep::Cleanup, Players::EachPlayer).next()).effect(
-            &Effect::RemoveCounters {
+            &Effect::Counters(CounterEffect::RemoveCounters {
                 objects: carried_object(),
                 kind: Some(CounterKind::PlusOne),
                 count: Amount::Carried,
                 up_to: false,
-            },
+            }),
         ),
     ])
     .casting(&[CastingOption::Alternative {

@@ -11,12 +11,12 @@ use crate::prelude::*;
 pub static CARD: CardDef = Printed::ForgeDevil
     .abilities(&[Ability::triggered(&Trigger::ENTERS)
         .target(&TargetSpec::creature())
-        .effect(&Effect::DealDamageSplit {
+        .effect(&Effect::Damage(DamageInstruction::DealDamageSplit {
             from: this(),
             parts: &[
                 (Recipients::Permanents(target()), Amount::Fixed(1)),
                 (Recipients::Players(you()), Amount::Fixed(1)),
             ],
-        })])
+        }))])
     .wordings(&[Wording::of(0).refers(&[(1, Reference::It)])])
     .card();

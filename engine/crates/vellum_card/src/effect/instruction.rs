@@ -2,9 +2,8 @@
 use crate::{
     AbilityIx, Amount, CardDef, CastFace, CastTerms, ChosenKind, Condition, Cost, CounterKind,
     Departure, Duration, ExceptIx, ExileMatch, Filter, Found, GraveyardKeyword, LibraryPosition,
-    LibraryRest, Modification, Objects, PickLimit, Players, PreventSide, Prevention, Prompt,
-    PutOnto, Recipients, Regeneration, Revealed, RuleChange, SpecIx, Stop, Taken, TurnPhase, Types,
-    Zone,
+    LibraryRest, Modification, Objects, PickLimit, Players, Prompt, PutOnto, Recipients,
+    Regeneration, Revealed, RuleChange, Stop, Taken, Types, Zone,
 };
 /// Resolution instructions (CR 609.1), carried out as far as possible (CR 609.3).
 #[derive(Clone, Copy, Debug)]
@@ -349,52 +348,8 @@ pub enum Effect {
     Subgame,
     /// The spell or ability's source deals this much to each recipient (see CR 120.2b).
     DealDamage { to: Recipients, amount: Amount },
-    /// [`Effect::DealDamage`] to each object at one time, the amount read per recipient.
-    DealDamageToEach { to: Objects, amount: Amount },
-    /// Deal lethal damage to a permanent and the rest to its controller simultaneously (see CR 120.4a).
-    DealDamageExcess { to: Recipients, amount: Amount },
-    /// Only this damage can't be prevented (see CR 615.12).
-    DealDamageUnpreventable { to: Recipients, amount: Amount },
-    /// Damage to a creature can't be prevented or redirected (see CR 614.9, 615.12).
-    DealDamageUnstoppable { to: Recipients, amount: Amount },
-    /// Each source deals damage simultaneously, using its power for [`Amount::Power`] (see CR 120.2b).
-    DealDamageFrom {
-        from: Objects,
-        to: &'static Recipients,
-        amount: Amount,
-    },
-    /// "Each [permanent] deals damage to itself equal to its power" (`build::damage_to_themselves`).
-    DealDamageToThemselves(Objects),
-    /// Each source deals the same amount of damage to its own recipient simultaneously.
-    DealDamageByEach(Objects, super::OwnRecipient, u8),
-    /// [`Effect::DealDamageFrom`] with excess dealt to the recipient's controller (see CR 120.4a).
-    DealDamageFromExcess {
-        from: Objects,
-        to: &'static Recipients,
-        amount: Amount,
-    },
-    /// One source deals all parts at once, summing shared recipients (see CR 120.2b, CR 608.2h).
-    DealDamageSplit {
-        from: Objects,
-        parts: &'static [(Recipients, Amount)],
-    },
-    /// To `player` or a planeswalker they control, chosen on resolution (see CR 120.3).
-    DealDamageToPlayerOrPlaneswalker { player: Players, amount: Amount },
-    /// Deal `primary` to target player or planeswalker and `others` to their creatures at once (`build::damage_target_and_creatures`; see CR 120.4, CR 608.2b).
-    DamageTargetAndCreatures {
-        index: SpecIx,
-        primary: u8,
-        others: u8,
-    },
-    /// Prevents matching damage this turn (CR 615.1a). With `from`, the controller chooses a source (CR 609.7a) unless [`Prevention::covers_each_source`].
-    PreventDamage {
-        to: Recipients,
-        prevention: Prevention,
-        from: Option<&'static Filter>,
-        side: PreventSide,
-        combat_only: bool,
-        then: Option<AbilityIx>,
-    },
+    /// Other ways to deal damage, and preventing it ([`super::DamageInstruction`]).
+    Damage(super::DamageInstruction),
     /// "[Player] gains [amount] life". Its rules are on the docs of `build::gain_life`.
     GainLife { player: Players, amount: Amount },
     /// Note the player's life total for the source (see CR 607.2).
@@ -460,105 +415,14 @@ pub enum Effect {
     },
     /// A creature spell cast for [`crate::CastingOption::Mutate`] merges with its target (see CR 702.140c).
     Mutate(Objects),
-    /// "Put a [kind] or [kind] counter on [objects]", chosen as it resolves (CR 608.2d).
-    AddCounterOfChoice {
-        objects: Objects,
-        kinds: &'static [CounterKind],
-    },
-    /// Puts one uniformly random counter from the listed kinds each permanent lacks, if any.
-    AddRandomMissingCounter {
-        objects: Objects,
-        kinds: &'static [CounterKind],
-    },
+    /// Counters put, moved, removed or doubled ([`super::CounterEffect`]).
+    Counters(super::CounterEffect),
     /// "Put [count] [kind] counters on [objects]" ([`super::build::add_counters`]).
     AddCounters {
         objects: Objects,
         kind: CounterKind,
         count: Amount,
     },
-    /// Put `count` counters of `kind` on both permanents at once ([`super::build::add_counters_to_both`]).
-    AddCountersToBoth {
-        first: Objects,
-        second: Objects,
-        kind: CounterKind,
-        count: u8,
-    },
-    /// Put several kinds of counters at once, each with its own count ([`super::build::add_counter_kinds`]).
-    AddCounterKinds {
-        objects: Objects,
-        kinds: &'static [(CounterKind, u8)],
-    },
-    /// "Put up to [most] [kind] counters on [objects]" ([`super::build::add_counters_up_to`]).
-    AddCountersUpTo {
-        objects: Objects,
-        kind: CounterKind,
-        most: u8,
-    },
-    /// "[Spells] enter with [count] additional [kind] counters" ([`super::build::enters_with_additional`]).
-    EntersWithAdditional {
-        spells: Objects,
-        kind: CounterKind,
-        count: Amount,
-    },
-    /// "Distribute [count] [kind] counters among any number of [objects]", which are no targets.
-    DistributeCounters {
-        objects: Objects,
-        kind: CounterKind,
-        count: u8,
-        some: bool,
-    },
-    DistributeCountersBy {
-        objects: Objects,
-        kind: CounterKind,
-        count: Amount,
-        some: bool,
-    },
-    /// "Remove [count or all] [kind, or any] counters from [objects]", `up_to` that many (CR 122.1).
-    RemoveCounters {
-        objects: Objects,
-        kind: Option<CounterKind>,
-        count: Amount,
-        up_to: bool,
-    },
-    /// "Remove [count] [kind] counters from [player]" ([`super::build::remove_a_player_counter`]).
-    RemovePlayerCounters {
-        player: Players,
-        kind: Option<CounterKind>,
-        count: Amount,
-        up_to: bool,
-    },
-    /// "Remove all counters from [objects]": every counter of every kind (CR 122.1).
-    RemoveAllCounters(Objects),
-    /// Remove every kind of counter from the selected objects or players (CR 122.1).
-    RemoveAllCountersFrom(Recipients),
-    /// "Double the number of [kind] counters on [objects]" (see CR 701.10e): give each as many as it
-    /// has. With no kind, "double the number of each kind of counter on [objects]", each on its own.
-    DoubleCounters {
-        objects: Objects,
-        kind: Option<CounterKind>,
-    },
-    /// "Double the number of [kind] counters [player] has" (see CR 701.10e). With no kind, "double
-    /// the number of each kind of counter [player] has", counting each kind before adding.
-    DoublePlayerCounters {
-        player: Players,
-        kind: Option<CounterKind>,
-    },
-    /// [`super::build::move_counter`], or with no kind [`super::build::move_any_counter`].
-    MoveCounter {
-        kind: Option<CounterKind>,
-        from: Objects,
-        to: Objects,
-    },
-    /// "Put [from]'s counters on [to]" ([`super::build::put_counters_of`]).
-    PutCountersOf { from: Objects, to: Objects },
-    /// [`super::build::move_one_of_each_missing_counter`].
-    MoveOneOfEachMissingCounter { from: Objects, to: Objects },
-    /// "Move one or more counters from [from] onto [to]" ([`super::build::move_some_counters`]).
-    MoveSomeCounters { from: Objects, to: Objects },
-    /// Put one counter of each kind the event put ([`super::build::put_one_of_each_triggered_kind`]).
-    PutOneOfEachTriggeredCounterKind(Objects),
-    /// Put the same number and kind of counters the event put ([`super::build::put_triggered_counters`]).
-    PutTriggeredCounters(Objects),
     /// Put +1/+1 counters on a source that isn't monstrous and make it monstrous (CR 701.37a).
     Monstrosity(Amount),
     /// Mana a spell or ability adds to a player’s mana pool.
@@ -717,45 +581,8 @@ pub enum Effect {
     VentureIntoUndercity { player: Players },
     /// The player ventures into the dungeon (CR 701.49a–c).
     Venture { player: Players },
-    /// "[Player] wins the game" (see CR 104.2b).
-    WinGame(Players),
-    /// "The game is a draw" (see CR 104.4c), whoever can't win or lose. Celestial Convergence.
-    DrawGame,
-    /// "[Player] loses the game" (see CR 104.3e).
-    LoseGame(Players),
-    /// "You control [player] during [span]" (see CR 724.1).
-    ControlPlayer(Players, super::ControlSpan),
-    /// "[Controller] controls [player] during [span]" (see CR 724.1): [`Effect::ControlPlayer`]
-    /// by someone other than the effect's controller. Nothing where either names nobody, as when
-    /// a target is illegal. Cruel Entertainment.
-    ControlPlayerBy {
-        controller: Players,
-        player: Players,
-        span: super::ControlSpan,
-    },
-    /// "[Player] takes an extra turn after this one" (CR 500.7), and any ability of that turn.
-    ExtraTurn(Players, Option<AbilityIx>),
-    /// "That player gets an additional [step] after this step", in this phase (see CR 500.9).
-    AdditionalStep(crate::TurnStep),
-    /// "You get [amount] additional [step]s after this phase" (`build::additional_step_phases`).
-    AdditionalStepPhases(crate::TurnStep, &'static Amount),
-    /// Adds these phases after a current one matching `after` (CR 500.8); `only` limits attackers.
-    AdditionalPhases {
-        after: TurnPhase,
-        phases: &'static [TurnPhase],
-        only: Option<&'static crate::RuleChange>,
-    },
-    /// "After the second main phase this turn, there's [phases]", unless it has ended (CR 505.1a).
-    PhasesAfterSecondMain(&'static [TurnPhase]),
-    /// "End the turn" ([CR 725.1](https://yawgatog.com/resources/magic-rules/#R7251)): stop
-    /// resolving, exile the stack and go to cleanup. The skipped steps trigger nothing. An ability
-    /// waiting for the next end step waits for the next one that begins. Triggers from ending the
-    /// turn go on the stack in cleanup, where priority is followed by another cleanup step.
-    EndTurn,
-    /// "Reverse the game's turn order" (`build::reverse_turn_order`).
-    ReverseTurnOrder,
-    /// Restarts the game with the linked cards that pass the filter kept (CR 728.4, CR 728.5).
-    RestartGame { filter: Filter },
+    /// Turns, player control and the end of the game ([`super::TurnEffect`]).
+    Turn(super::TurnEffect),
     /// "Reveal a [filter] card you own from outside the game" into your hand (see CR 400.11b).
     Wish { filter: Filter },
     /// Makes the selected permanents prepared or unprepared (see CR 723.3a–b).

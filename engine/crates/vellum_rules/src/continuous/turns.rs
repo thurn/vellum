@@ -11,7 +11,7 @@ use crate::state::{Continuous, Duration};
 
 use super::start;
 
-/// [`Effect::ControlPlayer`](vellum_card::Effect::ControlPlayer): "You control [player]
+/// [`TurnEffect::ControlPlayer`](vellum_card::TurnEffect::ControlPlayer): "You control [player]
 /// during [span]" (see [CR 724.1]): an effect on each player named, which waits for that player's
 /// next turn ([`State::begin_turn`](crate::state::State::begin_turn)) or combat phase
 /// ([`State::begin_step`](crate::state::State::begin_step)). The outcome is how many players it
@@ -30,7 +30,7 @@ pub(crate) fn control_player_instruction<L: Layout>(
     control_by(run, controller, named, span)
 }
 
-/// [`Effect::ControlPlayerBy`](vellum_card::Effect::ControlPlayerBy): the same, by the player
+/// [`TurnEffect::ControlPlayerBy`](vellum_card::TurnEffect::ControlPlayerBy): the same, by the player
 /// `controller` names. A target that is illegal names nobody, so nothing is controlled (see
 /// CR 608.2b).
 #[cold]
@@ -121,7 +121,7 @@ fn control_during_resolution<L: Layout>(
     Ok(outcome)
 }
 
-/// [`Effect::ExtraTurn`](vellum_card::Effect::ExtraTurn): "[Player] takes an extra turn after
+/// [`TurnEffect::ExtraTurn`](vellum_card::TurnEffect::ExtraTurn): "[Player] takes an extra turn after
 /// this one" (see [CR 500.7]): an effect on each player named, which the next turn's beginning
 /// takes ([`State::begin_turn`](crate::state::State::begin_turn)). They are added "one at a
 /// time, in APNAP order", and "The most recently created turn will be taken first", so the

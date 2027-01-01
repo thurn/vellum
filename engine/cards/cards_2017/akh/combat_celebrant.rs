@@ -18,11 +18,11 @@ pub static CARD: CardDef = Printed::CombatCelebrant
                 Filter::Types(Types::CREATURE),
                 Filter::Whose(&Players::You),
             ])))),
-            Effect::AdditionalPhases {
+            Effect::Turn(TurnEffect::AdditionalPhases {
                 after: TurnPhase::Combat,
                 phases: &[TurnPhase::Combat],
                 only: None,
-            },
+            }),
         ])),
     ])
     .wordings(&[Wording::of(0).refers(&[(1, Reference::It)])])

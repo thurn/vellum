@@ -21,12 +21,12 @@ pub static CARD: CardDef = Printed::DelayingShield
             CounterKind::Delay,
         )),
         Ability::triggered(&Trigger::step(TurnStep::Upkeep, Players::You)).effect(&sequence(&[
-            Effect::RemoveCounters {
+            Effect::Counters(CounterEffect::RemoveCounters {
                 objects: this(),
                 kind: Some(CounterKind::Delay),
                 count: Amount::Counters(this(), CounterKind::Delay),
                 up_to: false,
-            },
+            }),
             do_times(
                 &Amount::ThatMany,
                 &unless(&lose_life(you(), 1), you(), Cost::of(mana("{1}{W}"), &[])),

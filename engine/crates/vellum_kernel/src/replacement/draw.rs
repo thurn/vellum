@@ -3,7 +3,7 @@
 //!
 //! Implements: none. Checks whether the engine supports a draw replacement effect definition.
 
-use vellum_card::{Ability, Behavior, CardDef, Effect, Players};
+use vellum_card::{Ability, Behavior, CardDef, Effect, Players, TurnEffect};
 
 use super::Unreplaced;
 use crate::event::{ReplacementKind, Replaces};
@@ -25,8 +25,12 @@ pub enum Instead {
 /// ([`crate::filter::is_for`]).
 pub fn instead_of_drawing(ability: &Ability) -> Result<Instead, Unreplaced> {
     let (instead, players) = match ability.body() {
-        Behavior::Data(&Effect::WinGame(players)) => (Instead::Win(players), players),
-        Behavior::Data(&Effect::LoseGame(players)) => (Instead::Lose(players), players),
+        Behavior::Data(&Effect::Turn(TurnEffect::WinGame(players))) => {
+            (Instead::Win(players), players)
+        }
+        Behavior::Data(&Effect::Turn(TurnEffect::LoseGame(players))) => {
+            (Instead::Lose(players), players)
+        }
         Behavior::Data(_) => return Ok(Instead::Instructions),
         Behavior::Custom(_) => return Err(Unreplaced::Instead),
     };

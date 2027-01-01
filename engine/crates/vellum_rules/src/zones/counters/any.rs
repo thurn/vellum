@@ -203,7 +203,7 @@ pub(super) fn chosen_kind<L: Layout>(
     }
 }
 
-/// [`Effect::RemoveCounters`](vellum_card::Effect::RemoveCounters) of any kind, or "up to"
+/// [`CounterEffect::RemoveCounters`](vellum_card::CounterEffect::RemoveCounters) of any kind, or "up to"
 /// its count: from each permanent `objects` names, in the order they entered the
 /// battlefield, one counter at a time, each of the kind the controller of the spell or ability
 /// chooses, however many it has, until `count` are removed, none is left or, for "up to", the
@@ -652,7 +652,7 @@ pub(crate) fn add_or_remove_kind_instruction<L: Layout>(
     }
 }
 
-/// [`Effect::AddCounterOfChoice`](vellum_card::Effect::AddCounterOfChoice): "Put a flying,
+/// [`CounterEffect::AddCounterOfChoice`](vellum_card::CounterEffect::AddCounterOfChoice): "Put a flying,
 /// lifelink, or +1/+1 counter on it". The controller chooses the kind as the ability resolves
 /// (see CR 608.2d above), and no one is asked where there is nothing to put it on
 /// (see CR 609.3 above). The outcome is the counter put.
@@ -752,7 +752,7 @@ fn kind_on<L: Layout>(
     Ok(answered(d.candidates.option(answer)))
 }
 
-/// [`Effect::RemovePlayerCounters`](vellum_card::Effect::RemovePlayerCounters): from each player
+/// [`CounterEffect::RemovePlayerCounters`](vellum_card::CounterEffect::RemovePlayerCounters): from each player
 /// `players` names, in turn order, `count` counters of `kind`, or of kinds the controller of the
 /// spell or ability chooses one at a time, as [`remove_instruction`] takes them from a permanent
 /// (see [CR 122.1]): "A counter is a marker placed on an object or player". Each removal is told
@@ -812,7 +812,7 @@ pub(crate) fn remove_player_instruction<L: Layout>(
     ))
 }
 
-/// [`Effect::RemoveAllCountersFrom`](vellum_card::Effect::RemoveAllCountersFrom): every counter of
+/// [`CounterEffect::RemoveAllCountersFrom`](vellum_card::CounterEffect::RemoveAllCountersFrom): every counter of
 /// every kind leaves each permanent ([`super::remove_all_instruction`]) and each player, in turn
 /// order, that `from` names (see [CR 122.1]): "A counter is a marker placed on an object or player".
 /// What a player has that is no counter, such as speed or the initiative, stays. Each kind a player

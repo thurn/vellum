@@ -3,9 +3,9 @@
 use std::cell::RefCell;
 
 use vellum_card::{
-    Ability, AbilityKind, Amount, CardDef, CounterKind, Effect, FaceIx, Filter, Keywords,
-    ModeCount, Node, Objects, Players, PreventSide, Prevention, Recipients, Subject, TargetKind,
-    TriggerEvent, TurnStep, Types,
+    Ability, AbilityKind, Amount, CardDef, CounterKind, DamageInstruction, Effect, FaceIx, Filter,
+    Keywords, ModeCount, Node, Objects, Players, PreventSide, Prevention, Recipients, Subject,
+    TargetKind, TriggerEvent, TurnStep, Types,
 };
 use vellum_engine::{DecisionKind, Zone};
 use vellum_scenario::{Action, P0, P1, Permanent, Pick};
@@ -73,7 +73,7 @@ const PARTY_MEMBER: Witness = Witness {
     prelude: &[],
 };
 
-/// The witnesses of an [`Effect::DealDamageSplit`] of `parts`.
+/// The witnesses of an [`DamageInstruction::DealDamageSplit`] of `parts`.
 pub(super) fn split_witnesses(parts: &[(Recipients, Amount)]) -> Vec<&'static Witness> {
     let mut out = vec![&super::SHIELD_COUNTER, &LARGE_CREATURE, &LIFELINK_CREATURE];
     if (parts.iter()).any(|&(_, amount)| matches!(amount, Amount::Party(_))) {
@@ -92,14 +92,14 @@ pub(super) fn split_witnesses(parts: &[(Recipients, Amount)]) -> Vec<&'static Wi
 }
 
 /// Who `effect` has this object deal damage to, and how much: [`Effect::DealDamage`], and each
-/// part of an [`Effect::DealDamageSplit`] from this object.
+/// part of an [`DamageInstruction::DealDamageSplit`] from this object.
 pub(super) fn dealt_by_this(effect: &Effect) -> impl Iterator<Item = (Recipients, Amount)> {
     let (one, parts): (_, &[(Recipients, Amount)]) = match *effect {
         Effect::DealDamage { to, amount } => (Some((to, amount)), &[]),
-        Effect::DealDamageSplit {
+        Effect::Damage(DamageInstruction::DealDamageSplit {
             from: Objects::This,
             parts,
-        } => (None, parts),
+        }) => (None, parts),
         _ => (None, &[]),
     };
     one.into_iter().chain(parts.iter().copied())
@@ -223,12 +223,12 @@ fn high_prevention_openings(def: &'static CardDef, out: &mut Vec<Opening>) {
             e.any(&|i| {
                 matches!(
                     *i,
-                    Effect::PreventDamage {
+                    Effect::Damage(DamageInstruction::PreventDamage {
                         prevention: Prevention::Next(n),
                         to: Recipients::Permanents(_) | Recipients::Both(..),
                         side,
                         ..
-                    } if n >= 2 && side != PreventSide::By
+                    }) if n >= 2 && side != PreventSide::By
                 )
             })
         })
@@ -740,14 +740,18 @@ const DAMAGE_EACH_CREATURE: Witness = Witness {
 pub(super) fn prevention_followed(def: &CardDef) -> Vec<Followed> {
     let shields = |players: bool| {
         move |effect: &Effect| match *effect {
-            Effect::PreventDamage { to, side, .. } if side != PreventSide::By => match to {
-                Recipients::Players(_) | Recipients::PlayersWho(..) => players,
-                Recipients::Permanents(_) => !players,
-                Recipients::Both(..)
-                | Recipients::AttackedBy(_)
-                | Recipients::RandomOpponent
-                | Recipients::TargetAndCreatures(_) => true,
-            },
+            Effect::Damage(DamageInstruction::PreventDamage { to, side, .. })
+                if side != PreventSide::By =>
+            {
+                match to {
+                    Recipients::Players(_) | Recipients::PlayersWho(..) => players,
+                    Recipients::Permanents(_) => !players,
+                    Recipients::Both(..)
+                    | Recipients::AttackedBy(_)
+                    | Recipients::RandomOpponent
+                    | Recipients::TargetAndCreatures(_) => true,
+                }
+            }
             _ => false,
         }
     };

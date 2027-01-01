@@ -10,23 +10,25 @@
 use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::KaerveksHex
-    .abilities(&[Ability::spell().effect(&Effect::DealDamageSplit {
-        from: this(),
-        parts: &[
-            (
-                Recipients::Permanents(permanents(Filter::All(&[
-                    Filter::Types(Types::CREATURE),
-                    Filter::Not(&Filter::Colors(Colors::BLACK)),
-                ]))),
-                Amount::Fixed(1),
-            ),
-            (
-                Recipients::Permanents(permanents(Filter::All(&[
-                    Filter::Types(Types::CREATURE),
-                    Filter::Colors(Colors::GREEN),
-                ]))),
-                Amount::Fixed(1),
-            ),
-        ],
-    })])
+    .abilities(&[
+        Ability::spell().effect(&Effect::Damage(DamageInstruction::DealDamageSplit {
+            from: this(),
+            parts: &[
+                (
+                    Recipients::Permanents(permanents(Filter::All(&[
+                        Filter::Types(Types::CREATURE),
+                        Filter::Not(&Filter::Colors(Colors::BLACK)),
+                    ]))),
+                    Amount::Fixed(1),
+                ),
+                (
+                    Recipients::Permanents(permanents(Filter::All(&[
+                        Filter::Types(Types::CREATURE),
+                        Filter::Colors(Colors::GREEN),
+                    ]))),
+                    Amount::Fixed(1),
+                ),
+            ],
+        })),
+    ])
     .card();

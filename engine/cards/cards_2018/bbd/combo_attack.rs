@@ -15,9 +15,9 @@ pub static CARD: CardDef = Printed::ComboAttack
             TargetSpec::exactly(2, TargetKind::Permanent, creature_you_control()),
             TargetSpec::creature(),
         ])
-        .effect(&Effect::DealDamageFrom {
+        .effect(&Effect::Damage(DamageInstruction::DealDamageFrom {
             from: target(),
             to: &Recipients::Permanents(nth_target(1)),
             amount: Amount::Power(target()),
-        })])
+        }))])
     .card();

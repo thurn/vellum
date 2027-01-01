@@ -21,10 +21,10 @@ pub static CARD: CardDef = Printed::LivingInferno
                     total: DividedTotal::Of(&Amount::Power(this())),
                 },
             },
-            Effect::DealDamageFrom {
+            Effect::Damage(DamageInstruction::DealDamageFrom {
                 from: target(),
                 to: &Recipients::Permanents(this()),
                 amount: Amount::Power(target()),
-            },
+            }),
         ]))])
     .card();

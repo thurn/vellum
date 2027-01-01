@@ -33,11 +33,11 @@ pub static CARD: CardDef = Printed::BreathOfFury
                 Condition::Did,
                 &sequence(&[
                     Effect::Untap(permanents(YOUR_CREATURE)),
-                    Effect::AdditionalPhases {
+                    Effect::Turn(TurnEffect::AdditionalPhases {
                         after: TurnPhase::Combat,
                         phases: &[TurnPhase::Combat],
                         only: None,
-                    },
+                    }),
                 ]),
             ),
         ])),

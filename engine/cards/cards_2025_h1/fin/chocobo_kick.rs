@@ -12,17 +12,17 @@
 
 use crate::prelude::*;
 
-static ONCE: Effect = Effect::DealDamageFrom {
+static ONCE: Effect = Effect::Damage(DamageInstruction::DealDamageFrom {
     from: target(),
     to: &Recipients::Permanents(nth_target(1)),
     amount: Amount::Power(target()),
-};
+});
 
-static TWICE: Effect = Effect::DealDamageFrom {
+static TWICE: Effect = Effect::Damage(DamageInstruction::DealDamageFrom {
     from: target(),
     to: &Recipients::Permanents(nth_target(1)),
     amount: Amount::Times(2, &Amount::Power(target())),
-};
+});
 
 pub static CARD: CardDef = Printed::ChocoboKick
     .casting(&[CastingOption::Kicker {

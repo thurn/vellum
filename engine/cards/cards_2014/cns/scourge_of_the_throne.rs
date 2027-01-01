@@ -23,11 +23,11 @@ pub static CARD: CardDef = Printed::ScourgeOfTheThrone
         Ability::DETHRONE,
         whenever_attacks(&sequence(&[
             Effect::Untap(permanents(Filter::All(&[creature(), Filter::Attacking]))),
-            Effect::AdditionalPhases {
+            Effect::Turn(TurnEffect::AdditionalPhases {
                 after: TurnPhase::Combat,
                 phases: &[TurnPhase::Combat],
                 only: None,
-            },
+            }),
         ]))
         .first_time_each_turn()
         .only_if(&ATTACKS_THE_MOST_LIFE),

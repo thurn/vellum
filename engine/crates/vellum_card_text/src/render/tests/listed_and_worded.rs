@@ -8,6 +8,7 @@ use crate::prelude::{
     TargetSpec, add_player_counters, counter, if_else, you,
 };
 use crate::render::render_ability;
+use vellum_card::CounterEffect;
 
 #[test]
 fn six_or_more_energy_is_a_number_and_five_is_symbols() {
@@ -82,12 +83,12 @@ const fn pay_or_get(needed: u8) -> Effect {
             Amount::Fixed(needed),
         ),
         &const {
-            Effect::RemovePlayerCounters {
+            Effect::Counters(CounterEffect::RemovePlayerCounters {
                 player: Players::You,
                 kind: Some(CounterKind::Energy),
                 count: Amount::Fixed(2),
                 up_to: false,
-            }
+            })
         },
         &GET_ONE,
     )

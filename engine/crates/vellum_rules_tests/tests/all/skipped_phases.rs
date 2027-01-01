@@ -39,11 +39,11 @@ static SPINNER: CardDef = card(
         ])],
 );
 const fn adds(after: TurnPhase, phases: &'static [TurnPhase]) -> Effect {
-    Effect::AdditionalPhases {
+    Effect::Turn(TurnEffect::AdditionalPhases {
         after,
         phases,
         only: None,
-    }
+    })
 }
 /// "At the beginning of your first combat each turn, there's an additional main phase after this
 /// phase." and "At the beginning of your first postcombat main phase each turn, there's an

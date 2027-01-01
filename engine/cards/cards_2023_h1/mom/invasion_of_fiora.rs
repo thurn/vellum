@@ -49,8 +49,10 @@ pub static CARD: CardDef = card_with_shape(
         Printed::MarchesaResoluteMonarch
             .keywords(Keywords::MENACE.union(Keywords::DEATHTOUCH))
             .abilities(&[
-                whenever_attacks(&Effect::RemoveAllCounters(target()))
-                    .target(&TargetSpec::up_to_one(TargetKind::Permanent, Filter::Any)),
+                whenever_attacks(&Effect::Counters(
+                    CounterEffect::RemoveAllCounters(target()),
+                ))
+                .target(&TargetSpec::up_to_one(TargetKind::Permanent, Filter::Any)),
                 Ability::triggered(&Trigger::step(TurnStep::Upkeep, Players::You))
                     .only_if(&Condition::Compare(
                         Amount::Tally(

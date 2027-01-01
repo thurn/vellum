@@ -299,11 +299,11 @@ impl<L: Layout> OneGain<L> {
         Ok((dealt, to))
     }
 
-    /// [`OneGain::deal`] of damage that can't be prevented ([`Effect::DealDamageUnpreventable`]),
+    /// [`OneGain::deal`] of damage that can't be prevented ([`DamageInstruction::DealDamageUnpreventable`]),
     /// or one that can't be if a creature would be dealt it.
     /// Its lifelink is always kept for [`OneGain::gain`].
     ///
-    /// [`Effect::DealDamageUnpreventable`]: vellum_card::Effect::DealDamageUnpreventable
+    /// [`DamageInstruction::DealDamageUnpreventable`]: vellum_card::DamageInstruction::DealDamageUnpreventable
     #[cold]
     #[inline(never)]
     pub(crate) fn deal_unpreventable(

@@ -5,6 +5,7 @@ use crate::ManaGain;
 use crate::continuous::{Governed, Modification, Protection};
 use crate::filter::Filter;
 use crate::{Cost, CostAction, CostPart, KeywordEffect, PlayersEffect};
+use crate::{CounterEffect, DamageInstruction, TurnEffect};
 
 impl Effect {
     /// Whether the controller of [`Objects::Each`] faces a villainous choice about it: "For each of
@@ -80,9 +81,7 @@ impl Effect {
                 | super::Bring::ReturnCountedByFilter { put, .. }
                 | super::Bring::ReturnNoted(put)
                 | super::Bring::PutBlocking { put, .. },
-            ) => {
-                Effect::PutOntoBattlefield(put).asks()
-            }
+            ) => Effect::PutOntoBattlefield(put).asks(),
             // Whether to cast the card found is asked, what one that enters attacking attacks, and
             // the order of a rest that goes to the
             // bottom "in any order".
@@ -118,43 +117,42 @@ impl Effect {
                     },
                 ..
             }
-            // Each player offered the action is asked.
             | Effect::FirstWilling(..)
             | Effect::FirstToPay { .. }
-            // Counters of any kind, or "up to" a number, ask which kind of each.
-            | Effect::RemoveCounters { kind: None, .. }
-            | Effect::RemoveCounters { up_to: true, .. }
-            // A move of any counter asks which kind.
-            | Effect::MoveCounter { kind: None, .. }
-            // Which counters to move, one at a time.
-            | Effect::MoveSomeCounters { .. }
-            | Effect::RemovePlayerCounters { kind: None, .. }
-            | Effect::RemovePlayerCounters { up_to: true, .. }
-            | Effect::AddCountersUpTo { .. }
-            | Effect::AddCounterOfChoice { .. }
-            // Which defender each permanent arriving attacking attacks (see CR 508.4).
+            | Effect::Counters(
+                CounterEffect::RemoveCounters { kind: None, .. }
+                | CounterEffect::RemoveCounters { up_to: true, .. }
+                | CounterEffect::MoveCounter { kind: None, .. }
+                | CounterEffect::MoveSomeCounters { .. }
+                | CounterEffect::RemovePlayerCounters { kind: None, .. }
+                | CounterEffect::RemovePlayerCounters { up_to: true, .. }
+                | CounterEffect::AddCountersUpTo { .. }
+                | CounterEffect::AddCounterOfChoice { .. }
+                | CounterEffect::DistributeCounters { .. }
+                | CounterEffect::DistributeCountersBy { .. },
+            )
             | Effect::CreateTokens {
-                arrival: super::Arrival {
-                    attacking: Some(super::Attacking::Players(_)),
-                    ..
-                },
+                arrival:
+                    super::Arrival {
+                        attacking: Some(super::Attacking::Players(_)),
+                        ..
+                    },
                 ..
             }
             | Effect::CreateCopies {
-                arrival: super::Arrival {
-                    attacking: Some(super::Attacking::Players(_)),
-                    ..
-                },
+                arrival:
+                    super::Arrival {
+                        attacking: Some(super::Attacking::Players(_)),
+                        ..
+                    },
                 ..
             }
             | Effect::PutOntoBattlefield(&super::PutOnto {
                 attacking: Some(super::Attacking::Players(_)),
                 ..
             })
-            // What the card is attached to is chosen as it is put there.
             | Effect::PutOntoAttached { .. }
             | Effect::PutOntoAttachedToPlayer { .. }
-            // Which of the instructions, and which door, is chosen as it resolves.
             | Effect::OneOf(_)
             | Effect::Doors { .. }
             | Effect::Throw(_)
@@ -171,44 +169,48 @@ impl Effect {
             | Effect::MayPay { .. }
             | Effect::Discard { .. }
             | Effect::DiscardUpTo { .. }
-            // How many is chosen as it resolves.
             | Effect::DiscardAnyNumberAtRandom { .. }
             | Effect::DrawUpTo { .. }
             | Effect::Scry { .. }
             | Effect::Surveil { .. }
             | Effect::Explore(_)
             | Effect::Discover { .. }
-            // Over or under is chosen as it resolves.
             | Effect::Mutate(_)
             | Effect::UntapUpTo { .. }
             | Effect::ManifestDread(_)
             | Effect::Amass { .. }
-            // The new host is chosen as it resolves.
-            | Effect::Attach { objects: Objects::This, to: Objects::Those }
+            | Effect::Attach {
+                objects: Objects::This,
+                to: Objects::Those,
+            }
             | Effect::ReattachAura { .. }
             | Effect::ReattachEachToChosenOpponent(_)
             | Effect::AttachToPlayer { .. }
             | Effect::Choose { .. }
             | Effect::ChooseCards { .. }
             | Effect::Keep(_)
-            // The player or one of their planeswalkers is chosen as it resolves.
-            | Effect::DealDamageToPlayerOrPlaneswalker { .. }
+            | Effect::Damage(DamageInstruction::DealDamageToPlayerOrPlaneswalker { .. })
             | Effect::SacrificeChosen { .. }
             | Effect::ChooseValue { .. }
             | Effect::Choice(_)
-            | Effect::Mana(ManaGain::InAnyCombination { .. } | ManaGain::RestrictedCombination { .. } | ManaGain::KeptRestrictedCombination { .. } | ManaGain::InAnyCombinationOf(_) | ManaGain::KeptInColors(_) | ManaGain::OfOneColor { .. } | ManaGain::TwoColors(_))
-            // Which room to move into, where the room the marker is on leads to two.
+            | Effect::Mana(
+                ManaGain::InAnyCombination { .. }
+                | ManaGain::RestrictedCombination { .. }
+                | ManaGain::KeptRestrictedCombination { .. }
+                | ManaGain::InAnyCombinationOf(_)
+                | ManaGain::KeptInColors(_)
+                | ManaGain::OfOneColor { .. }
+                | ManaGain::TwoColors(_),
+            )
             | Effect::VentureIntoUndercity { .. }
             | Effect::Venture { .. }
             | Effect::RingTempts(_)
-            // The two words are chosen as it resolves.
             | Effect::ModifyByChoice(_)
             | Effect::ChangeText { .. }
             | Effect::PutBack { .. }
             | Effect::PutAnyOnBottom { .. }
             | Effect::ExchangeZones(_)
             | Effect::Dig { .. }
-            // What the melded permanent attacks (see CR 508.4).
             | Effect::MeldAttacking(_)
             | Effect::Fateseal { .. }
             | Effect::Wish { .. }
@@ -217,14 +219,10 @@ impl Effect {
             | Effect::SearchZones { .. }
             | Effect::MayCast { .. }
             | Effect::MayCastUpTo { .. }
-            // State-based actions can ask which legendary permanent to keep.
-            | Effect::RestartGame { .. }
+            | Effect::Turn(TurnEffect::RestartGame { .. } | TurnEffect::EndTurn)
             | Effect::CumulativeUpkeep
             | Effect::OnStack(_)
-            | Effect::EndTurn
             | Effect::Proliferate
-            | Effect::DistributeCounters { .. }
-            | Effect::DistributeCountersBy { .. }
             | Effect::PutIntoLibrary {
                 position:
                     LibraryPosition::TopOrBottom
@@ -264,9 +262,7 @@ impl Effect {
                 !effect.is_alike_in_any_order() || effect.asks()
             }
             // A player who controlled several of the objects chooses which is next.
-            Effect::ForEachObject { effect, .. } => {
-                effect.is_by_each_controller() || effect.asks()
-            }
+            Effect::ForEachObject { effect, .. } => effect.is_by_each_controller() || effect.asks(),
             // "You may repeat this process" asks before each further pass.
             Effect::Repeat { body, stop, .. } => {
                 matches!(stop, super::Stop::PlayerChooses)
@@ -299,9 +295,9 @@ impl Effect {
             Effect::CopySpell { new_targets, .. } => new_targets,
             // A source of the controller's choice is chosen as the shield begins, as is the color
             // of its sources.
-            Effect::PreventDamage {
+            Effect::Damage(DamageInstruction::PreventDamage {
                 from, prevention, ..
-            } => match from {
+            }) => match from {
                 Some(Filter::Chosen(_)) => true,
                 // "That source", which an instruction before had them choose.
                 Some(Filter::OneOf(Objects::Those)) | None => false,
@@ -358,7 +354,8 @@ impl Effect {
             | Effect::ReturnWithLandsTapped(_)
             | Effect::Transform(_)
             | Effect::Meld(_)
-            | Effect::Flip(_) | Effect::BecomeBlocked(_)
+            | Effect::Flip(_)
+            | Effect::BecomeBlocked(_)
             | Effect::TurnFaceUp(_)
             | Effect::TurnFaceDown(_)
             | Effect::Reveal(_)
@@ -389,33 +386,42 @@ impl Effect {
             | Effect::CreateTokensAttachedToPlayer { .. }
             | Effect::CreateCopies { .. }
             | Effect::BecomeCopy { .. }
-            | Effect::AddRandomMissingCounter { .. }
+            | Effect::Counters(
+                CounterEffect::AddRandomMissingCounter { .. }
+                | CounterEffect::RemoveCounters { .. }
+                | CounterEffect::RemovePlayerCounters { .. }
+                | CounterEffect::RemoveAllCounters(_)
+                | CounterEffect::RemoveAllCountersFrom(_)
+                | CounterEffect::DoubleCounters { .. }
+                | CounterEffect::DoublePlayerCounters { .. }
+                | CounterEffect::MoveCounter { .. }
+                | CounterEffect::MoveOneOfEachMissingCounter { .. }
+                | CounterEffect::PutCountersOf { .. }
+                | CounterEffect::AddCountersToBoth { .. }
+                | CounterEffect::AddCounterKinds { .. }
+                | CounterEffect::PutOneOfEachTriggeredCounterKind(_)
+                | CounterEffect::PutTriggeredCounters(_)
+                | CounterEffect::EntersWithAdditional { .. },
+            )
             | Effect::AddCounters { .. }
             | Effect::Earthbend { .. }
             | Effect::Assimilate(_)
             | Effect::AddPlayerCounters { .. }
-            | Effect::RemoveCounters { .. }
-            | Effect::RemovePlayerCounters { .. }
-            | Effect::RemoveAllCounters(_)
-            | Effect::RemoveAllCountersFrom(_)
-            | Effect::DoubleCounters { .. }
-            | Effect::DoublePlayerCounters { .. }
-            | Effect::MoveCounter { .. }
-            | Effect::MoveOneOfEachMissingCounter { .. }
-            | Effect::PutCountersOf { .. }
-            | Effect::AddCountersToBoth { .. }
-            | Effect::AddCounterKinds { .. }
-            | Effect::PutOneOfEachTriggeredCounterKind(_)
-            | Effect::PutTriggeredCounters(_)
-            | Effect::EntersWithAdditional { .. }
             | Effect::Monstrosity(_)
             | Effect::Adapt(_)
             | Effect::MarkAbilityUsed
             | Effect::ItBecomes(_)
-            | Effect::Mana(ManaGain::Choice { .. } | ManaGain::OfKind { .. } | ManaGain::Kept { .. } | ManaGain::KeptRestricted { .. } | ManaGain::Product { .. })
+            | Effect::Mana(
+                ManaGain::Choice { .. }
+                | ManaGain::OfKind { .. }
+                | ManaGain::Kept { .. }
+                | ManaGain::KeptRestricted { .. }
+                | ManaGain::Product { .. },
+            )
             | Effect::NoteLifeTotal(_)
             | Effect::LinkPlayer(_)
-            | Effect::LinkChosen | Effect::NoteLifeLost
+            | Effect::LinkChosen
+            | Effect::NoteLifeLost
             | Effect::GainLinkedLife
             | Effect::ExchangeLife { .. }
             | Effect::ExchangeLifeAndPower { .. }
@@ -424,37 +430,46 @@ impl Effect {
             | Effect::ExchangeControl(..)
             | Effect::SacrificeAndReturn { .. }
             | Effect::ExchangeRulesText(..)
-            | Effect::DealDamageSplit { .. }
-            | Effect::DamageTargetAndCreatures { .. }
-            | Effect::DealDamageFromExcess { .. } | Effect::DealDamageFrom { .. } | Effect::Fight(..) | Effect::MutualDamage { .. } | Effect::DealDamageToThemselves(_) | Effect::DealDamageByEach { .. }
+            | Effect::Damage(
+                DamageInstruction::DealDamageSplit { .. }
+                | DamageInstruction::DamageTargetAndCreatures { .. }
+                | DamageInstruction::DealDamageFromExcess { .. }
+                | DamageInstruction::DealDamageFrom { .. }
+                | DamageInstruction::DealDamageToThemselves(_)
+                | DamageInstruction::DealDamageByEach { .. }
+                | DamageInstruction::DealDamageToEach { .. }
+                | DamageInstruction::DealDamageExcess { .. }
+                | DamageInstruction::DealDamageUnpreventable { .. }
+                | DamageInstruction::DealDamageUnstoppable { .. },
+            )
+            | Effect::Fight(..)
+            | Effect::MutualDamage { .. }
             | Effect::Attach { .. }
             | Effect::EquipPlaneswalker(_)
             | Effect::Subgame
             | Effect::FlipCoin(_)
             | Effect::DealDamage { .. }
-            | Effect::DealDamageToEach { .. }
-            | Effect::DealDamageExcess { .. }
-            | Effect::DealDamageUnpreventable { .. }
-            | Effect::DealDamageUnstoppable { .. }
             | Effect::ReplaceUntil { .. }
             | Effect::ChangeMana { .. }
             | Effect::Delay { .. }
             | Effect::GrantTrigger { .. }
             | Effect::Reflexive { .. }
             | Effect::GetEmblem { .. }
-            | Effect::WinGame(_)
-            | Effect::DrawGame
+            | Effect::Turn(
+                TurnEffect::WinGame(_)
+                | TurnEffect::DrawGame
+                | TurnEffect::LoseGame(_)
+                | TurnEffect::ControlPlayer(..)
+                | TurnEffect::ControlPlayerBy { .. }
+                | TurnEffect::AdditionalStep(_)
+                | TurnEffect::AdditionalStepPhases(..)
+                | TurnEffect::AdditionalPhases { .. }
+                | TurnEffect::PhasesAfterSecondMain(_)
+                | TurnEffect::ReverseTurnOrder
+                | TurnEffect::ExtraTurn(..),
+            )
             | Effect::TakeDesignation { .. }
-            | Effect::LoseGame(_)
-            | Effect::ControlPlayer(..)
-            | Effect::ControlPlayerBy { .. }
-            | Effect::AdditionalStep(_)
-            | Effect::AdditionalStepPhases(..)
-            | Effect::AdditionalPhases { .. }
-            | Effect::PhasesAfterSecondMain(_)
-            | Effect::RollAgain
-            | Effect::ReverseTurnOrder
-            | Effect::ExtraTurn(..) => false,
+            | Effect::RollAgain => false,
         }
     }
 
@@ -559,7 +574,21 @@ impl Effect {
             | Effect::Sequence(_)
             | Effect::RollDie(crate::Roll { .. })
             | Effect::RollAgain
-            | Effect::ReverseTurnOrder
+            | Effect::Turn(
+                TurnEffect::ReverseTurnOrder
+                | TurnEffect::WinGame(_)
+                | TurnEffect::DrawGame
+                | TurnEffect::LoseGame(_)
+                | TurnEffect::ControlPlayer(..)
+                | TurnEffect::ControlPlayerBy { .. }
+                | TurnEffect::RestartGame { .. }
+                | TurnEffect::EndTurn
+                | TurnEffect::AdditionalStep(_)
+                | TurnEffect::AdditionalStepPhases(..)
+                | TurnEffect::AdditionalPhases { .. }
+                | TurnEffect::PhasesAfterSecondMain(_)
+                | TurnEffect::ExtraTurn(..),
+            )
             | Effect::If { .. }
             | Effect::May { .. }
             | Effect::Unless { .. }
@@ -669,11 +698,20 @@ impl Effect {
             | Effect::FlipCoin(_)
             | Effect::Throw(_)
             | Effect::DealDamage { .. }
-            | Effect::DealDamageToEach { .. }
-            | Effect::DealDamageExcess { .. }
-            | Effect::DealDamageUnpreventable { .. }
-            | Effect::DealDamageUnstoppable { .. }
-            | Effect::PreventDamage { .. }
+            | Effect::Damage(
+                DamageInstruction::DealDamageToEach { .. }
+                | DamageInstruction::DealDamageExcess { .. }
+                | DamageInstruction::DealDamageUnpreventable { .. }
+                | DamageInstruction::DealDamageUnstoppable { .. }
+                | DamageInstruction::PreventDamage { .. }
+                | DamageInstruction::DealDamageSplit { .. }
+                | DamageInstruction::DamageTargetAndCreatures { .. }
+                | DamageInstruction::DealDamageToPlayerOrPlaneswalker { .. }
+                | DamageInstruction::DealDamageFromExcess { .. }
+                | DamageInstruction::DealDamageFrom { .. }
+                | DamageInstruction::DealDamageToThemselves(_)
+                | DamageInstruction::DealDamageByEach { .. },
+            )
             | Effect::GainLife { .. }
             | Effect::LoseLife { .. }
             | Effect::LoseLifeUnlessEach { .. }
@@ -689,29 +727,31 @@ impl Effect {
             | Effect::BecomeCopy { .. }
             | Effect::Mutate(_)
             | Effect::AddCounters { .. }
-            | Effect::AddCounterOfChoice { .. }
-            | Effect::AddRandomMissingCounter { .. }
+            | Effect::Counters(
+                CounterEffect::AddCounterOfChoice { .. }
+                | CounterEffect::AddRandomMissingCounter { .. }
+                | CounterEffect::DistributeCounters { .. }
+                | CounterEffect::DistributeCountersBy { .. }
+                | CounterEffect::RemoveCounters { .. }
+                | CounterEffect::RemovePlayerCounters { .. }
+                | CounterEffect::RemoveAllCounters(_)
+                | CounterEffect::RemoveAllCountersFrom(_)
+                | CounterEffect::DoubleCounters { .. }
+                | CounterEffect::DoublePlayerCounters { .. }
+                | CounterEffect::MoveCounter { .. }
+                | CounterEffect::MoveOneOfEachMissingCounter { .. }
+                | CounterEffect::MoveSomeCounters { .. }
+                | CounterEffect::PutCountersOf { .. }
+                | CounterEffect::AddCountersToBoth { .. }
+                | CounterEffect::AddCounterKinds { .. }
+                | CounterEffect::PutOneOfEachTriggeredCounterKind(_)
+                | CounterEffect::PutTriggeredCounters(_)
+                | CounterEffect::AddCountersUpTo { .. }
+                | CounterEffect::EntersWithAdditional { .. },
+            )
             | Effect::Earthbend { .. }
             | Effect::Assimilate(_)
             | Effect::AddPlayerCounters { .. }
-            | Effect::DistributeCounters { .. }
-            | Effect::DistributeCountersBy { .. }
-            | Effect::RemoveCounters { .. }
-            | Effect::RemovePlayerCounters { .. }
-            | Effect::RemoveAllCounters(_)
-            | Effect::RemoveAllCountersFrom(_)
-            | Effect::DoubleCounters { .. }
-            | Effect::DoublePlayerCounters { .. }
-            | Effect::MoveCounter { .. }
-            | Effect::MoveOneOfEachMissingCounter { .. }
-            | Effect::MoveSomeCounters { .. }
-            | Effect::PutCountersOf { .. }
-            | Effect::AddCountersToBoth { .. }
-            | Effect::AddCounterKinds { .. }
-            | Effect::PutOneOfEachTriggeredCounterKind(_)
-            | Effect::PutTriggeredCounters(_)
-            | Effect::AddCountersUpTo { .. }
-            | Effect::EntersWithAdditional { .. }
             | Effect::Monstrosity(_)
             | Effect::Adapt(_)
             | Effect::MarkAbilityUsed
@@ -733,15 +773,8 @@ impl Effect {
             | Effect::ExchangeControl(..)
             | Effect::SacrificeAndReturn { .. }
             | Effect::ExchangeRulesText(..)
-            | Effect::DealDamageSplit { .. }
-            | Effect::DamageTargetAndCreatures { .. }
-            | Effect::DealDamageToPlayerOrPlaneswalker { .. }
-            | Effect::DealDamageFromExcess { .. }
-            | Effect::DealDamageFrom { .. }
             | Effect::Fight(..)
             | Effect::MutualDamage { .. }
-            | Effect::DealDamageToThemselves(_)
-            | Effect::DealDamageByEach { .. }
             | Effect::Attach { .. }
             | Effect::EquipPlaneswalker(_)
             | Effect::ChangeRule { .. }
@@ -760,24 +793,12 @@ impl Effect {
             | Effect::GrantTrigger { .. }
             | Effect::Reflexive { .. }
             | Effect::GetEmblem { .. }
-            | Effect::WinGame(_)
-            | Effect::DrawGame
             | Effect::TakeDesignation { .. }
             | Effect::VentureIntoUndercity { .. }
             | Effect::Venture { .. }
             | Effect::RingTempts(_)
-            | Effect::LoseGame(_)
-            | Effect::ControlPlayer(..)
-            | Effect::ControlPlayerBy { .. }
-            | Effect::RestartGame { .. }
             | Effect::CumulativeUpkeep
-            | Effect::OnStack(_)
-            | Effect::EndTurn
-            | Effect::AdditionalStep(_)
-            | Effect::AdditionalStepPhases(..)
-            | Effect::AdditionalPhases { .. }
-            | Effect::PhasesAfterSecondMain(_)
-            | Effect::ExtraTurn(..) => None,
+            | Effect::OnStack(_) => None,
         }
     }
 }

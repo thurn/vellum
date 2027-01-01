@@ -4,6 +4,7 @@
 use super::*;
 use crate::facade::card::{Castings, FaceIx, ObjectAbility};
 use crate::facade::state::{TurnStep, ZoneKey};
+use vellum_card::DamageInstruction;
 use vellum_card::effect::build::{
     choose, choose_cards_among, destroy, except_those, hand_of, may_cast_any_number_of_free,
     nth_target, permanents, permanents_controlled_by, sequence, target, that_player, those,
@@ -39,11 +40,11 @@ static BREAKING: CardDef = vellum_card::card(
                 ])),
                 TargetSpec::creature().controlled_by_target(0),
             ])
-            .effect(&Effect::DealDamageFrom {
+            .effect(&Effect::Damage(DamageInstruction::DealDamageFrom {
                 from: target(),
                 to: &Recipients::Permanents(nth_target(1)),
                 amount: Amount::Power(target()),
-            })],
+            }))],
         ..Face::EMPTY
     }],
 );

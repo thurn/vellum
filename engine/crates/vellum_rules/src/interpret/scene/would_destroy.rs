@@ -11,7 +11,9 @@
 //! Implements: none. Follows a spell's instructions without resolving it.
 
 use vellum_card::effect::Stop as Until;
-use vellum_card::{Effect, Foreseen, Keywords, Objects, Players, Regeneration, ResultsRead};
+use vellum_card::{
+    Effect, Foreseen, Keywords, Objects, Players, Regeneration, ResultsRead, TurnEffect,
+};
 
 use crate::PlayerSet;
 use crate::bitboard::Bitboard;
@@ -158,7 +160,10 @@ impl<L: Layout> Walk<'_, L> {
     /// Follows one instruction. It stops with an error once the answer is known, or once the
     /// spell's instructions end.
     fn step(&mut self, run: &mut Run<'_, '_, L>, effect: &'static Effect) -> Flow {
-        if matches!(effect, Effect::EndTurn | Effect::RestartGame { .. }) {
+        if matches!(
+            effect,
+            Effect::Turn(TurnEffect::EndTurn | TurnEffect::RestartGame { .. })
+        ) {
             return Err(Stop::EndTurn);
         }
         let left_out =

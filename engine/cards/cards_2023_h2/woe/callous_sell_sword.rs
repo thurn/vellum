@@ -32,11 +32,11 @@ pub static CARD: CardDef = card_with_shape(
                 TargetSpec::any_target().distinct(),
             ])
             .effect(&sequence(&[
-                Effect::DealDamageFrom {
+                Effect::Damage(DamageInstruction::DealDamageFrom {
                     from: target(),
                     to: &Recipients::target(SpecIx::new(1)),
                     amount: Amount::Power(target()),
-                },
+                }),
                 sacrifice(target()),
             ]))]),
     ],

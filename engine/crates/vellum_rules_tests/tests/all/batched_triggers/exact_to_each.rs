@@ -5,6 +5,7 @@
 //!
 //! [CR 603.2c]: https://yawgatog.com/resources/magic-rules/#R6032c
 
+use vellum_card::DamageInstruction;
 use vellum_card::effect::build::this;
 use vellum_card::{Amount, Recipients};
 
@@ -44,11 +45,11 @@ macro_rules! sweeper {
                     TriggerEvent::Enters,
                     Subject::A(Filter::Types(Types::ARTIFACT)),
                 ))
-                .effect(&Effect::DealDamageFrom {
+                .effect(&Effect::Damage(DamageInstruction::DealDamageFrom {
                     from: this(),
                     to: &Recipients::Both(Players::EachOpponent, CREATURES),
                     amount: Amount::Fixed($n),
-                })],
+                }))],
             )
         }
     };

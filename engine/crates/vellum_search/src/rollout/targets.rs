@@ -2,6 +2,7 @@
 //! it, and which candidate target it prefers.
 
 use crate::bounded::Quantity as _;
+use vellum_engine::card::DamageInstruction;
 use vellum_engine::card::{
     Ability, Amount, CardDef, Castings, CostAction, CostPart, Face, FaceAbility, Keywords,
     ObjectAbility, Players, TargetKind, TargetSpec, Types,
@@ -63,18 +64,20 @@ impl<L: Layout> Policy<'_, L> {
                         | Recipients::Both(_, Objects::Target(spec)),
                     amount: Amount::Fixed(damage),
                 }
-                | Effect::DealDamageUnstoppable {
-                    to:
-                        Recipients::Permanents(Objects::Target(spec))
-                        | Recipients::Both(_, Objects::Target(spec)),
-                    amount: Amount::Fixed(damage),
-                }
-                | Effect::DealDamageUnpreventable {
-                    to:
-                        Recipients::Permanents(Objects::Target(spec))
-                        | Recipients::Both(_, Objects::Target(spec)),
-                    amount: Amount::Fixed(damage),
-                },
+                | Effect::Damage(
+                    DamageInstruction::DealDamageUnstoppable {
+                        to:
+                            Recipients::Permanents(Objects::Target(spec))
+                            | Recipients::Both(_, Objects::Target(spec)),
+                        amount: Amount::Fixed(damage),
+                    }
+                    | DamageInstruction::DealDamageUnpreventable {
+                        to:
+                            Recipients::Permanents(Objects::Target(spec))
+                            | Recipients::Both(_, Objects::Target(spec)),
+                        amount: Amount::Fixed(damage),
+                    },
+                ),
             )) if i64::from(*damage) + self.obs.damage(source).quantity_i64()
                 >= vellum_engine::lethal_total(
                     self.obs.shown(),

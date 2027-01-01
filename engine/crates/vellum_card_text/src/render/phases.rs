@@ -11,6 +11,7 @@ use crate::filter::Filter;
 use crate::index::AbilityIx;
 use crate::trigger::{Subject, TriggerEvent};
 use crate::{TurnPhase, Types, Zone};
+use vellum_card::{CounterEffect, TurnEffect};
 
 /// "If you haven't cast it", of the exiled card a delayed ability carries: a card that was cast is
 /// no longer in exile.
@@ -57,12 +58,12 @@ impl Ctx {
     pub(super) fn per_counter_put(&self, index: u8) -> Vec<String> {
         let delayed = (self.face).and_then(|face| face.abilities.get(usize::from(index)));
         let text = delayed.and_then(|delayed| match delayed.body() {
-            Behavior::Data(&Effect::RemoveCounters {
+            Behavior::Data(&Effect::Counters(CounterEffect::RemoveCounters {
                 objects: Objects::Carried,
                 kind: Some(kind),
                 count: Amount::Carried,
                 up_to: false,
-            }) => {
+            })) => {
                 let kind = kind.name();
                 Some(format!(
                     "for each {kind} counter you put on a creature this way, remove a {kind} \
@@ -498,7 +499,7 @@ impl Ctx {
     }
 
     /// "You get that many additional upkeep steps after this phase"
-    /// ([`Effect::AdditionalStepPhases`]).
+    /// ([`TurnEffect::AdditionalStepPhases`]).
     pub(super) fn additional_step_phases(
         &mut self,
         step: crate::TurnStep,
@@ -521,13 +522,13 @@ impl Ctx {
         }]
     }
 
-    /// The phases an [`Effect::AdditionalPhases`] adds, then the restriction that comes with them.
+    /// The phases an [`TurnEffect::AdditionalPhases`] adds, then the restriction that comes with them.
     pub(super) fn added_phases(&mut self, effect: &Effect) -> Vec<String> {
-        let &Effect::AdditionalPhases {
+        let &Effect::Turn(TurnEffect::AdditionalPhases {
             after,
             phases,
             only,
-        } = effect
+        }) = effect
         else {
             unreachable!("an instruction that adds phases");
         };

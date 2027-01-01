@@ -14,11 +14,11 @@ pub static CARD: CardDef = Printed::SphinxOfTheSecondSun
     .keywords(Keywords::FLYING)
     .abilities(&[
         Ability::triggered(&Trigger::step(TurnStep::PostcombatMain, Players::You)).effect(
-            &Effect::AdditionalPhases {
+            &Effect::Turn(TurnEffect::AdditionalPhases {
                 after: TurnPhase::Main,
                 phases: &[TurnPhase::Beginning],
                 only: None,
-            },
+            }),
         ),
     ])
     .card();

@@ -7,7 +7,7 @@ use vellum_card::effect::build::{permanents, target};
 use vellum_card::prelude::{
     Filter, Governed, Keywords, ManaCost, Recipients, RuleChange, When, card,
 };
-use vellum_card::{Amount, Effect, Objects, Replacement, TargetSpec, Trigger};
+use vellum_card::{Amount, DamageInstruction, Effect, Objects, Replacement, TargetSpec, Trigger};
 
 use super::LAND;
 use super::cast::{Game, cast};
@@ -81,11 +81,11 @@ static BITE: CardDef = card(
         types: Types::INSTANT,
         abilities: &[Ability::spell()
             .target(&TargetSpec::permanent(CREATURE))
-            .effect(&Effect::DealDamageFrom {
+            .effect(&Effect::Damage(DamageInstruction::DealDamageFrom {
                 from: YOUR_CREATURES,
                 to: &Recipients::Permanents(target()),
                 amount: Amount::Power(YOUR_CREATURES),
-            })],
+            }))],
         ..Face::EMPTY.cost(ManaCost::NONE)
     }],
 );

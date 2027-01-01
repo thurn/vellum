@@ -13,7 +13,7 @@ use vellum_card::SpecIx;
 pub static CARD: CardDef = Printed::SeismicWave
     .abilities(&[Ability::spell()
         .targeting(&[TargetSpec::any_target(), TargetSpec::opponent()])
-        .effect(&Effect::DealDamageSplit {
+        .effect(&Effect::Damage(DamageInstruction::DealDamageSplit {
             from: this(),
             parts: &[
                 (Recipients::target(SpecIx::new(0)), Amount::Fixed(2)),
@@ -28,7 +28,7 @@ pub static CARD: CardDef = Printed::SeismicWave
                     Amount::Fixed(1),
                 ),
             ],
-        })])
+        }))])
     .card();
 
 #[cfg(feature = "scenarios")]

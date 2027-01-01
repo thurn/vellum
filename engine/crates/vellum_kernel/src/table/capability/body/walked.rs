@@ -8,7 +8,7 @@ use super::super::{Capabilities, Capability};
 use super::{keeps_mana, named_capabilities, offered, restriction_capabilities};
 use crate::rule_changes::RuleKind;
 use core::cell::Cell;
-use vellum_card::Effect;
+use vellum_card::{DamageInstruction, Effect, TurnEffect};
 
 /// Mana changes, kept mana, skipped untaps, pairing, unattachments, day and night, speed, and
 /// effects and designations that end on a change of control, found in one walk of `effect`'s
@@ -157,22 +157,22 @@ pub(super) fn walked_capabilities(effect: &Effect) -> Capabilities {
         } else if let Effect::RingTempts(_) = instruction {
             // A Ring-bearer stops being one once another player controls it (see CR 701.54a).
             walked.set(walked.get() | Capability::BoundDurations.bit());
-        } else if let Effect::PreventDamage {
+        } else if let Effect::Damage(DamageInstruction::PreventDamage {
             prevention:
                 vellum_card::Prevention::NextTimeThisCombat | vellum_card::Prevention::AllThisCombat,
             ..
-        } = instruction
+        }) = instruction
         {
             // The shield ends as the combat phase does.
             walked.set(walked.get() | Capability::BoundDurations.bit());
-        } else if let Effect::PreventDamage {
+        } else if let Effect::Damage(DamageInstruction::PreventDamage {
             prevention:
                 vellum_card::Prevention::AllThen(_)
                 | vellum_card::Prevention::NextTimeThen(_)
                 | vellum_card::Prevention::NextTimeDealtBack
                 | vellum_card::Prevention::NextTimeDealtBackIf(_),
             ..
-        } = instruction
+        }) = instruction
         {
             // See CR 616.1. What follows makes the order matter beside another prevention, even
             // with no static replacement in the game.
@@ -185,7 +185,7 @@ pub(super) fn walked_capabilities(effect: &Effect) -> Capabilities {
             // "Spend this mana only to activate abilities", of the mana an instruction adds,
             // kept as steps and phases end (`ManaGain::KeptRestricted`) or not.
             walked.set(walked.get() | restriction_capabilities(restriction));
-        } else if let Effect::AdditionalPhases { only: Some(_), .. }
+        } else if let Effect::Turn(TurnEffect::AdditionalPhases { only: Some(_), .. })
         | Effect::Keyword(vellum_card::KeywordEffect::CombatOnly(_)) = instruction
         {
             // The added phase's restriction ends as that combat phase does.
@@ -369,10 +369,10 @@ fn damage_capabilities(instruction: &Effect) -> Capabilities {
     Capabilities::when(
         matches!(
             instruction,
-            Effect::PreventDamage {
+            Effect::Damage(DamageInstruction::PreventDamage {
                 prevention: vellum_card::Prevention::CausedByTargeting,
                 ..
-            }
+            })
         ),
         Capability::ShieldsReadTargets,
     )

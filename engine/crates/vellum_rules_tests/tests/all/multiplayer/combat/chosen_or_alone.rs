@@ -6,6 +6,7 @@
 
 use super::*;
 use crate::facade::reference::verify_all_paths;
+use vellum_card::TurnEffect;
 use vellum_card::effect::build::{gain_life, sequence, target};
 use vellum_card::{
     BlockedBy, Condition, KeywordEffect, Subject, Subtype, Subtypes, TriggerEvent, TurnPhase,
@@ -46,11 +47,11 @@ static MOURNER: CardDef = vellum_card::card(
 static SUMMONS: Ability = Ability::activated(Cost::NONE)
     .targeting(&ANY_CREATURE)
     .effect(&sequence(&[
-        Effect::AdditionalPhases {
+        Effect::Turn(TurnEffect::AdditionalPhases {
             after: TurnPhase::Main,
             phases: &[TurnPhase::Combat],
             only: None,
-        },
+        }),
         Effect::Keyword(&KeywordEffect::CombatOnly(target())),
     ]));
 static DUELLISTS: CardDef = vellum_card::card(

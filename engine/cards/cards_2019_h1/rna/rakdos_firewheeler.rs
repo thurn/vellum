@@ -21,12 +21,12 @@ pub static CARD: CardDef = Printed::RakdosFirewheeler
                 ]),
             ),
         ])
-        .effect(&Effect::DealDamageSplit {
+        .effect(&Effect::Damage(DamageInstruction::DealDamageSplit {
             from: this(),
             parts: &[
                 (Recipients::Players(target_player()), Amount::Fixed(2)),
                 (Recipients::Permanents(nth_target(1)), Amount::Fixed(2)),
             ],
-        })])
+        }))])
     .wordings(&[Wording::of(0).refers(&[(1, Reference::It)])])
     .card();

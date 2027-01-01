@@ -12,12 +12,12 @@
 use crate::prelude::*;
 
 static ADD: Effect = add_counters(Objects::AttachedTo, CounterKind::PlusOne, 1);
-static REMOVE: Effect = Effect::RemoveCounters {
+static REMOVE: Effect = Effect::Counters(CounterEffect::RemoveCounters {
     objects: Objects::AttachedTo,
     kind: Some(CounterKind::PlusOne),
     count: Amount::Fixed(1),
     up_to: false,
-};
+});
 static UPKEEP: Effect = if_else(
     Condition::Is(
         Objects::AttachedTo,

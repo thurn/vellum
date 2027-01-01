@@ -14,14 +14,14 @@ pub static CARD: CardDef = Printed::ChannelHarm
     .abilities(&[
         Ability::spell()
             .target(&TargetSpec::creature())
-            .effect(&Effect::PreventDamage {
+            .effect(&Effect::Damage(DamageInstruction::PreventDamage {
                 to: Recipients::Both(you(), permanents(Filter::Whose(&Players::You))),
                 prevention: Prevention::AllFromOthersToYouAndYours,
                 from: Some(&Filter::Not(&Filter::Whose(&Players::You))),
                 side: PreventSide::To,
                 combat_only: false,
                 then: Some(AbilityIx::new(1)),
-            }),
+            })),
         Ability::replacing(&Replacement::IF_PREVENTED).effect(&may(
             you(),
             &Effect::DealDamage {

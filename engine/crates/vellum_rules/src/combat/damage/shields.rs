@@ -6,8 +6,8 @@
 //! Implements: CR 609.7a, CR 615.3
 
 use vellum_card::{
-    AbilityIx, ChosenKind, CombatSide, Effect, Filter, Follow, Objects, Players, PreventSide,
-    Prevention, Recipients, SpecIx, Types, Zone,
+    AbilityIx, ChosenKind, CombatSide, DamageInstruction, Effect, Filter, Follow, Objects, Players,
+    PreventSide, Prevention, Recipients, SpecIx, Types, Zone,
 };
 
 use crate::bitboard::Bitboard;
@@ -39,7 +39,7 @@ use shared_color::{source_of_spent_color, source_sharing_color};
 
 use super::parts;
 
-/// [`Effect::PreventDamage`](vellum_card::Effect::PreventDamage): a prevention shield on each
+/// [`DamageInstruction::PreventDamage`](vellum_card::DamageInstruction::PreventDamage): a prevention shield on each
 /// named player or permanent until end of turn (or until its controller's next turn), players
 /// in turn order and then permanents in the order they entered the battlefield ([CR 615.3]): "Such effects last until they're used up
 /// or their duration has expired." For "a [filter] source of your choice" the controller
@@ -76,14 +76,14 @@ pub(crate) fn prevent_instruction<L: Layout>(
     combat_only: bool,
 ) -> Result<Outcome<L>, Stop> {
     // As it is written, before what follows reads it another way: a shield keeps which one it is.
-    let instruction = Effect::PreventDamage {
+    let instruction = Effect::Damage(DamageInstruction::PreventDamage {
         to,
         prevention,
         from,
         side,
         combat_only,
         then,
-    };
+    });
     let to = shielded_by(run, to);
     let (then, delays) = delayed_rider::of(run, to, then);
     if let (Prevention::CausedByTargeting, Recipients::Permanents(objects)) = (prevention, to) {

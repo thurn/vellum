@@ -51,12 +51,12 @@ pub static CARD: CardDef = card_with_shape(
                         &may(
                             you(),
                             &sequence(&[
-                                Effect::RemoveCounters {
+                                Effect::Counters(CounterEffect::RemoveCounters {
                                     objects: this(),
                                     kind: Some(CounterKind::Charge),
                                     count: Amount::Counters(this(), CounterKind::Charge),
                                     up_to: false,
-                                },
+                                }),
                                 transform(this()),
                             ]),
                         ),

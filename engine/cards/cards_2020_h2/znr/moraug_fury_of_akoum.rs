@@ -35,11 +35,11 @@ pub static CARD: CardDef = Printed::MoraugFuryOfAkoum
                 point: TurnPoint::Phase(TurnPhase::Main),
             })
             .effect(&sequence(&[
-                Effect::AdditionalPhases {
+                Effect::Turn(TurnEffect::AdditionalPhases {
                     after: TurnPhase::Main,
                     phases: &[TurnPhase::Combat],
                     only: None,
-                },
+                }),
                 delay(2),
             ])),
         Ability::triggered(&Trigger::beginning_of_that_combat())

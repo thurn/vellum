@@ -31,12 +31,12 @@ pub static CARD: CardDef = card_with_shape(
                             Amount::Fixed(5),
                         ),
                         &sequence(&[
-                            Effect::RemoveCounters {
+                            Effect::Counters(CounterEffect::RemoveCounters {
                                 objects: Objects::This,
                                 kind: Some(CounterKind::Hatchling),
                                 count: Amount::Counters(Objects::This, CounterKind::Hatchling),
                                 up_to: false,
-                            },
+                            }),
                             transform(this()),
                         ]),
                     ),

@@ -372,7 +372,7 @@ fn add_divided<L: Layout>(
     Ok(outcome)
 }
 
-/// [`Effect::DoubleCounters`](vellum_card::Effect::DoubleCounters): "Double the number of
+/// [`CounterEffect::DoubleCounters`](vellum_card::CounterEffect::DoubleCounters): "Double the number of
 /// [kind] counters on [objects]" ([CR 701.10e]): "To double the number of a kind of counters on
 /// a player or permanent, give that player or permanent as many of those counters as that
 /// player or permanent already has." Each permanent is given its counters by an effect, so the
@@ -423,7 +423,7 @@ fn double_with<L: Layout>(
     ))
 }
 
-/// [`Effect::MoveCounter`](vellum_card::Effect::MoveCounter): "Move a [kind] counter from
+/// [`CounterEffect::MoveCounter`](vellum_card::CounterEffect::MoveCounter): "Move a [kind] counter from
 /// [from] onto [to]" ([CR 122.5]): "If an effect says to “move” a counter, it means to remove
 /// that counter from the object it’s currently on and put it onto a second object. If either of
 /// these actions isn’t possible, it’s not possible to move a counter, and no counter is removed
@@ -476,7 +476,7 @@ pub(crate) fn move_one<L: Layout>(
     ))
 }
 
-/// [`Effect::PutCountersOf`](vellum_card::Effect::PutCountersOf): "Put [from]'s counters on
+/// [`CounterEffect::PutCountersOf`](vellum_card::CounterEffect::PutCountersOf): "Put [from]'s counters on
 /// [to]". Each permanent of `to` is given as many counters of each kind as the objects of `from`
 /// have, or for one that has left the battlefield had as it last existed there (see [CR 608.2h]):
 /// "if it’s no longer in that zone ... the effect uses the object’s last known information." No
@@ -504,7 +504,7 @@ pub(crate) fn put_all_of<L: Layout>(
     put_held(run, held.as_slice(), to, you)
 }
 
-/// [`Effect::AddCounterKinds`](vellum_card::Effect::AddCounterKinds): "Put a +1/+1 counter and a
+/// [`CounterEffect::AddCounterKinds`](vellum_card::CounterEffect::AddCounterKinds): "Put a +1/+1 counter and a
 /// trample counter on [to]", put by an effect and at once, as [`put_all_of`] puts its counters.
 #[cold]
 #[inline(never)]
@@ -522,7 +522,7 @@ pub(crate) fn put_kinds<L: Layout>(
     put_held(run, held.as_slice(), to, you)
 }
 
-/// [`Effect::PutOneOfEachTriggeredCounterKind`](vellum_card::Effect::PutOneOfEachTriggeredCounterKind):
+/// [`CounterEffect::PutOneOfEachTriggeredCounterKind`](vellum_card::CounterEffect::PutOneOfEachTriggeredCounterKind):
 /// "put one of each of those kinds of counters on [to]", the kinds that the event which made the
 /// ability trigger put, as the ability carries them ([`State::carry_counter_kind`]). They are put
 /// by an effect and at once, as [`put_all_of`] puts its counters.
@@ -544,7 +544,7 @@ pub(crate) fn put_triggered_kinds<L: Layout>(
     put_held(run, one_of_each.as_slice(), to, you)
 }
 
-/// [`Effect::PutTriggeredCounters`](vellum_card::Effect::PutTriggeredCounters): "put the same
+/// [`CounterEffect::PutTriggeredCounters`](vellum_card::CounterEffect::PutTriggeredCounters): "put the same
 /// number and kind of counters on [to]", as the event that made the ability trigger put
 /// ([`State::carry_counter_kind_count`]).
 #[cold]

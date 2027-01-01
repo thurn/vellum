@@ -14,10 +14,10 @@ static DEAL_RANDOM_DAMAGE: Effect = sequence(&[
     Effect::Choice(ChoiceEffect::OpponentAtRandom {
         not_attacked_last_combat: false,
     }),
-    Effect::DealDamageToPlayerOrPlaneswalker {
+    Effect::Damage(DamageInstruction::DealDamageToPlayerOrPlaneswalker {
         player: Players::Chosen,
         amount: Amount::ManaValue(Objects::TriggeredOn),
-    },
+    }),
 ]);
 
 pub static CARD: CardDef = Printed::VialSmasherTheFierce

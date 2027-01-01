@@ -5,8 +5,9 @@
 //! Implements: none. The resolution choice rule belongs to the choices module.
 
 use vellum_card::{
-    Amount, ChoiceEffect, CounterChoice, CounterKind, DesignationEffect, Effect, FaceDownEffect,
-    KeywordEffect, Modification, Objects, Place, Players, Zone,
+    Amount, ChoiceEffect, CounterChoice, CounterEffect, CounterKind, DamageInstruction,
+    DesignationEffect, Effect, FaceDownEffect, KeywordEffect, Modification, Objects, Place,
+    Players, TurnEffect, Zone,
 };
 use vellum_kernel::Number as _;
 
@@ -325,11 +326,11 @@ pub(super) fn instruction<L: Layout>(
         }
         // Graft's move asks only when a counter could move, about the permanent that would
         // get it (see CR 122.5).
-        Effect::MoveCounter {
+        Effect::Counters(CounterEffect::MoveCounter {
             kind: Some(kind),
             from,
             to,
-        } => {
+        }) => {
             let onto = run.permanents(to).slots();
             let Some((source, one)) = run.sole_permanent(from).zip(run.sole_permanent(to)) else {
                 return run.carry_out_or_nothing(None);
@@ -363,20 +364,20 @@ pub(super) fn instruction<L: Layout>(
         }
         // Nor about removing counters that aren't there: "you may remove a charge counter from
         // this artifact" with none on it.
-        Effect::RemoveCounters {
+        Effect::Counters(CounterEffect::RemoveCounters {
             objects,
             kind,
             count,
             up_to,
-        }
+        })
         | Effect::Sequence(
             &[
-                Effect::RemoveCounters {
+                Effect::Counters(CounterEffect::RemoveCounters {
                     objects,
                     kind,
                     count,
                     up_to,
-                },
+                }),
                 ..,
             ],
         ) => {
@@ -519,7 +520,21 @@ pub(super) fn instruction<L: Layout>(
         Effect::Sequence(_)
         | Effect::RollDie(vellum_card::Roll { .. })
         | Effect::RollAgain
-        | Effect::ReverseTurnOrder
+        | Effect::Turn(
+            TurnEffect::ReverseTurnOrder
+            | TurnEffect::WinGame(_)
+            | TurnEffect::DrawGame
+            | TurnEffect::LoseGame(_)
+            | TurnEffect::ControlPlayer(..)
+            | TurnEffect::ControlPlayerBy { .. }
+            | TurnEffect::RestartGame { .. }
+            | TurnEffect::EndTurn
+            | TurnEffect::AdditionalStep(_)
+            | TurnEffect::AdditionalStepPhases(..)
+            | TurnEffect::AdditionalPhases { .. }
+            | TurnEffect::PhasesAfterSecondMain(_)
+            | TurnEffect::ExtraTurn(..),
+        )
         | Effect::If { .. }
         | Effect::May { .. }
         | Effect::Unless { .. }
@@ -603,20 +618,22 @@ pub(super) fn instruction<L: Layout>(
         | Effect::Subgame
         | Effect::FlipCoin(_)
         | Effect::Throw(_)
-        | Effect::DealDamageSplit { .. }
-        | Effect::DamageTargetAndCreatures { .. }
-        | Effect::DealDamageToPlayerOrPlaneswalker { .. }
-        | Effect::DealDamageFromExcess { .. }
-        | Effect::DealDamageFrom { .. }
-        | Effect::DealDamageToThemselves(_)
-        | Effect::DealDamageByEach { .. }
+        | Effect::Damage(
+            DamageInstruction::DealDamageSplit { .. }
+            | DamageInstruction::DamageTargetAndCreatures { .. }
+            | DamageInstruction::DealDamageToPlayerOrPlaneswalker { .. }
+            | DamageInstruction::DealDamageFromExcess { .. }
+            | DamageInstruction::DealDamageFrom { .. }
+            | DamageInstruction::DealDamageToThemselves(_)
+            | DamageInstruction::DealDamageByEach { .. }
+            | DamageInstruction::DealDamageToEach { .. }
+            | DamageInstruction::DealDamageExcess { .. }
+            | DamageInstruction::DealDamageUnpreventable { .. }
+            | DamageInstruction::DealDamageUnstoppable { .. }
+            | DamageInstruction::PreventDamage { .. },
+        )
         | Effect::MutualDamage { .. }
         | Effect::DealDamage { .. }
-        | Effect::DealDamageToEach { .. }
-        | Effect::DealDamageExcess { .. }
-        | Effect::DealDamageUnpreventable { .. }
-        | Effect::DealDamageUnstoppable { .. }
-        | Effect::PreventDamage { .. }
         | Effect::GainLife { .. }
         | Effect::LoseLife { .. }
         | Effect::LoseLifeUnlessEach { .. }
@@ -638,35 +655,37 @@ pub(super) fn instruction<L: Layout>(
         | Effect::CreateCopies { .. }
         | Effect::Mutate(_)
         | Effect::AddCounters { .. }
-        | Effect::AddCounterOfChoice { .. }
-        | Effect::AddRandomMissingCounter { .. }
+        | Effect::Counters(
+            CounterEffect::AddCounterOfChoice { .. }
+            | CounterEffect::AddRandomMissingCounter { .. }
+            | CounterEffect::PutCountersOf { .. }
+            | CounterEffect::AddCountersToBoth { .. }
+            | CounterEffect::AddCounterKinds { .. }
+            | CounterEffect::PutOneOfEachTriggeredCounterKind(_)
+            | CounterEffect::PutTriggeredCounters(_)
+            | CounterEffect::AddCountersUpTo { .. }
+            | CounterEffect::EntersWithAdditional { .. }
+            | CounterEffect::MoveCounter { kind: None, .. }
+            | CounterEffect::MoveOneOfEachMissingCounter { .. }
+            | CounterEffect::MoveSomeCounters { .. }
+            | CounterEffect::DistributeCounters { .. }
+            | CounterEffect::DistributeCountersBy { .. }
+            | CounterEffect::RemovePlayerCounters { .. }
+            | CounterEffect::RemoveAllCounters(_)
+            | CounterEffect::RemoveAllCountersFrom(_)
+            | CounterEffect::DoubleCounters { .. }
+            | CounterEffect::DoublePlayerCounters { .. },
+        )
         | Effect::Airbend(_)
-        | Effect::PutCountersOf { .. }
-        | Effect::AddCountersToBoth { .. }
-        | Effect::AddCounterKinds { .. }
-        | Effect::PutOneOfEachTriggeredCounterKind(_)
-        | Effect::PutTriggeredCounters(_)
-        | Effect::AddCountersUpTo { .. }
-        | Effect::EntersWithAdditional { .. }
         | Effect::Earthbend { .. }
         | Effect::Assimilate(_)
         | Effect::AddPlayerCounters { .. }
-        | Effect::MoveCounter { kind: None, .. }
-        | Effect::MoveOneOfEachMissingCounter { .. }
-        | Effect::MoveSomeCounters { .. }
-        | Effect::DistributeCounters { .. }
-        | Effect::DistributeCountersBy { .. }
         | Effect::MayPayAnyLife { .. }
         | Effect::MayPayUpTo { .. }
         | Effect::MayPayAnyTimes { .. }
         | Effect::MayPayBoundedX { .. }
         | Effect::MayPayAnyCounters { .. }
         | Effect::MayPay { .. }
-        | Effect::RemovePlayerCounters { .. }
-        | Effect::RemoveAllCounters(_)
-        | Effect::RemoveAllCountersFrom(_)
-        | Effect::DoubleCounters { .. }
-        | Effect::DoublePlayerCounters { .. }
         | Effect::Monstrosity(_)
         | Effect::Adapt(_)
         | Effect::MarkAbilityUsed
@@ -697,26 +716,14 @@ pub(super) fn instruction<L: Layout>(
         | Effect::GrantTrigger { .. }
         | Effect::Reflexive { .. }
         | Effect::GetEmblem { .. }
-        | Effect::WinGame(_)
-        | Effect::DrawGame
         | Effect::TakeDesignation { .. }
         | Effect::VentureIntoUndercity { .. }
         | Effect::Venture { .. }
         | Effect::RingTempts(_)
-        | Effect::LoseGame(_)
         | Effect::FirstWilling(..)
         | Effect::FirstToPay { .. }
-        | Effect::ControlPlayer(..)
-        | Effect::ControlPlayerBy { .. }
-        | Effect::RestartGame { .. }
         | Effect::CumulativeUpkeep
         | Effect::OnStack(_)
-        | Effect::EndTurn
-        | Effect::AdditionalStep(_)
-        | Effect::AdditionalStepPhases(..)
-        | Effect::AdditionalPhases { .. }
-        | Effect::PhasesAfterSecondMain(_)
-        | Effect::ExtraTurn(..)
         | Effect::Wish { .. }
         | Effect::Bring(_) => (MAY, Bitboard::EMPTY),
     };

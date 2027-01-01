@@ -20,11 +20,11 @@ pub static CARD: CardDef = Printed::PriceOfBetrayal
         ))
         .effect(&sequence(&[
             remove_up_to_counters(target(), None, 5),
-            Effect::RemovePlayerCounters {
+            Effect::Counters(CounterEffect::RemovePlayerCounters {
                 player: target_player(),
                 kind: None,
                 count: Amount::Fixed(5),
                 up_to: true,
-            },
+            }),
         ]))])
     .card();

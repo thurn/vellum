@@ -9,15 +9,17 @@
 use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::StumpsquallHydra
-    .abilities(&[when_enters(&Effect::DistributeCountersBy {
-        objects: permanents(Filter::AnyOf(&[
-            Filter::OneOf(&Objects::This),
-            Filter::Commander,
-        ])),
-        kind: CounterKind::PlusOne,
-        count: Amount::X,
-        some: false,
-    })])
+    .abilities(&[when_enters(&Effect::Counters(
+        CounterEffect::DistributeCountersBy {
+            objects: permanents(Filter::AnyOf(&[
+                Filter::OneOf(&Objects::This),
+                Filter::Commander,
+            ])),
+            kind: CounterKind::PlusOne,
+            count: Amount::X,
+            some: false,
+        },
+    ))])
     .card();
 
 #[cfg(feature = "scenarios")]

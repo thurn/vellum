@@ -4,6 +4,7 @@
 use super::Effect;
 use crate::characteristics::Supertypes;
 use crate::filter::Filter;
+use crate::{CounterEffect, DamageInstruction, TurnEffect};
 
 /// Whether `filter` requires the Basic supertype: a basic land never chooses as it enters
 /// and is never an Aura.
@@ -256,213 +257,106 @@ impl Effect {
             | Effect::CreateCopies { .. }
             // A subgame or a restarted game plays out whatever its cards do.
             | Effect::Subgame
-            | Effect::RestartGame { .. } => true,
+            | Effect::Turn(TurnEffect::RestartGame { .. }) => true,
             // A search puts what it finds onto the battlefield only when it says so, and a
             // basic land never chooses as it enters.
             Effect::Search { filter, found, .. } | Effect::SearchZones { filter, found, .. } => {
                 found.may_enter_battlefield()
                     && !requires_basic(filter)
             }
-            Effect::Sequence(_)
-            | Effect::RollDie(crate::Roll { .. })
-            | Effect::RollAgain
-            | Effect::ReverseTurnOrder
-            | Effect::If { .. }
-            | Effect::May { .. }
-            | Effect::Unless { .. }
-            | Effect::UnlessAny { .. }
-            | Effect::EachMayPay { .. }
-            | Effect::ForEachPlayer { .. }
-            | Effect::ForLinkedPlayer(_)
-            | Effect::OwnersPut(_)
-            | Effect::ForEachObject { .. }
-            | Effect::ForEachTarget { .. }
-            | Effect::ForEachColor(_)
-            | Effect::WithSavedCount(..)
-            | Effect::OneOf(_)
-            | Effect::Repeat { .. }
-            | Effect::Choose { .. }
-            | Effect::ChooseCards { .. }
-            | Effect::Keep(_)
-            | Effect::SacrificeChosen { .. }
-            | Effect::ChooseValue { .. }
-            | Effect::Choice(_)
-            | Effect::ChooseAtRandom(_)
-            | Effect::ChooseRandomUpTo { .. }
-            | Effect::ChooseFor(_)
-            | Effect::LookAt { .. }
-            // A player takes the cards they dig for into their hand (`Taken`).
-            | Effect::Dig { .. }
-            | Effect::Counter(_)
-            | Effect::CounterInto { .. }
-            | Effect::CopySpell { .. }
-            | Effect::Destroy { .. }
-            | Effect::Regenerate(_)
-            | Effect::RegenerateThen(_)
-            | Effect::RemoveAllDamage(_)
-            | Effect::Tap(_)
-            | Effect::Untap(_)
-            | Effect::SwapTapped(_)
-            | Effect::SkipNextUntap(_)
-            | Effect::Unattach(_)
-            | Effect::ReattachAura { .. }
-            | Effect::ReattachEachToChosenOpponent(_)
-            | Effect::AttachToPlayer { .. }
-            | Effect::ExiledInstead { .. }
-            | Effect::PhaseOut(_)
-            | Effect::PhaseOutUntilThisLeaves { .. }
-            | Effect::Goad(_)
-            | Effect::SetPrepared { .. }
-            | Effect::Exile(_)
-            | Effect::Airbend(_)
-            | Effect::ExileUntilThisLeaves(_)
-            | Effect::ExileLinked(_)
-            | Effect::Sacrifice(_)
-            | Effect::ReturnToHand(_)
-            | Effect::PutIntoGraveyard(_)
-            | Effect::Transform(_)
-            | Effect::Flip(_) | Effect::BecomeBlocked(_)
-            | Effect::TurnFaceUp(_)
-            | Effect::TurnFaceDown(_)
-            | Effect::Doors { .. }
-            | Effect::Reveal(_)
-            | Effect::RevealUntil { .. }
-            | Effect::RevealUntilCounted { .. }
-            | Effect::PutIntoLibrary { .. }
-            | Effect::PutBack { .. }
-            | Effect::PutAnyOnBottom { .. }
-            | Effect::ExchangeZones(_)
-            | Effect::Shuffle { .. }
-            | Effect::ChangeSpeed { .. }
-            | Effect::ShuffleInto { .. }
-            | Effect::ShuffleTogether { .. }
-            | Effect::Fateseal { .. }
-            | Effect::Wish { .. }
-            | Effect::Bring(_)
-            | Effect::Draw { .. }
-            | Effect::Discard { .. }
-            | Effect::DiscardCards(_)
-            | Effect::DiscardUpTo { .. }
-            | Effect::DrawUpTo { .. }
-            | Effect::DiscardAtRandom { .. }
-            | Effect::DiscardAnyNumberAtRandom { .. }
-            | Effect::Mill { .. }
-            | Effect::Manifest(_)
-            | Effect::Scry { .. }
-            | Effect::Surveil { .. }
-            | Effect::Explore(_)
-            | Effect::Discover { .. }
-            | Effect::ManifestDread(_)
-            | Effect::Amass { .. }
-            | Effect::FlipCoin(_)
-            | Effect::Throw(_)
-            | Effect::DealDamage { .. }
-            | Effect::DealDamageToEach { .. }
-            | Effect::DealDamageExcess { .. }
-            | Effect::DealDamageUnpreventable { .. }
-            | Effect::DealDamageUnstoppable { .. }
-            | Effect::PreventDamage { .. }
-            | Effect::GainLife { .. }
-            | Effect::LoseLife { .. }
-            | Effect::LoseLifeUnlessEach { .. }
-            | Effect::SetLife { .. }
-            | Effect::CreateTokens { .. }
-            | Effect::CreateTokensTogether(..)
-            | Effect::CreateTokensOfEach { .. }
-            | Effect::CreateSizedTokens(_)
-            | Effect::CreateTokensWithCounters(_)
-            | Effect::CreateTokensBlocking(_)
-            | Effect::CreateTokensAttachedToPlayer { .. }
-            | Effect::BecomeCopy { .. }
-            | Effect::Mutate(_)
-            | Effect::AddCounters { .. }
-            | Effect::AddCounterOfChoice { .. }
-            | Effect::AddRandomMissingCounter { .. }
-            | Effect::Earthbend { .. }
-            | Effect::AddPlayerCounters { .. }
-            | Effect::DistributeCounters { .. }
-            | Effect::DistributeCountersBy { .. }
-            | Effect::MayPayAnyLife { .. }
-            | Effect::MayPayUpTo { .. }
-            | Effect::MayPayAnyTimes { .. }
-            | Effect::MayPayBoundedX { .. }
-            | Effect::MayPayAnyCounters { .. }
-            | Effect::MayPay { .. }
-            | Effect::RemoveCounters { .. }
-            | Effect::RemovePlayerCounters { .. }
-            | Effect::RemoveAllCounters(_)
-            | Effect::RemoveAllCountersFrom(_)
-            | Effect::DoubleCounters { .. }
-            | Effect::DoublePlayerCounters { .. }
-            | Effect::MoveCounter { .. }
-            | Effect::MoveOneOfEachMissingCounter { .. }
-            | Effect::MoveSomeCounters { .. }
-            | Effect::PutCountersOf { .. }
-            | Effect::AddCountersToBoth { .. }
-            | Effect::AddCounterKinds { .. }
-            | Effect::PutOneOfEachTriggeredCounterKind(_)
-            | Effect::PutTriggeredCounters(_)
-            | Effect::AddCountersUpTo { .. }
-            | Effect::EntersWithAdditional { .. }
-            | Effect::Monstrosity(_)
-            | Effect::Adapt(_)
-            | Effect::MarkAbilityUsed
-            | Effect::ItBecomes(_)
-            | Effect::Proliferate
-            | Effect::Mana(_)
-            | Effect::Modify { .. }
-            | Effect::ModifyByChoice(_)
-            | Effect::ChangeText { .. }
-            | Effect::NoteLifeTotal(_)
-            | Effect::LinkPlayer(_)
-            | Effect::LinkChosen | Effect::NoteLifeLost
-            | Effect::GainLinkedLife
-            | Effect::ExchangeLife { .. }
-            | Effect::ExchangeLifeAndPower { .. }
-            | Effect::ExchangeLifeAndToughness { .. }
-            | Effect::ExchangeLifeBetween(_)
-            | Effect::ExchangeControl(..)
-            | Effect::ExchangeRulesText(..)
-            | Effect::DealDamageSplit { .. }
-            | Effect::DamageTargetAndCreatures { .. }
-            | Effect::DealDamageToPlayerOrPlaneswalker { .. }
-            | Effect::DealDamageFromExcess { .. } | Effect::DealDamageFrom { .. } | Effect::Fight(..) | Effect::MutualDamage { .. } | Effect::DealDamageToThemselves(_) | Effect::DealDamageByEach { .. }
-            | Effect::Attach { .. }
-            | Effect::EquipPlaneswalker(_)
-            | Effect::ChangeRule { .. }
-            | Effect::ReplaceDamage { .. }
-            | Effect::ReplaceUntil { .. }
-            | Effect::ReplaceNextDraw { .. }
-            | Effect::ChangeMana { .. }
-            | Effect::GainGraveyardCast { .. }
-            | Effect::GrantCardAbility(_)
-            | Effect::PermitCast { .. }
-            | Effect::PermitCastFreeFor { .. }
-            | Effect::MayCast { .. }
-            | Effect::MayCastUpTo { .. }
-            | Effect::UntapUpTo { .. }
-            | Effect::Delay { .. }
-            | Effect::GrantTrigger { .. }
-            | Effect::Reflexive { .. }
-            | Effect::GetEmblem { .. }
-            | Effect::WinGame(_)
-            | Effect::DrawGame
-            | Effect::TakeDesignation { .. }
-            | Effect::VentureIntoUndercity { .. }
-            | Effect::Venture { .. }
-            | Effect::RingTempts(_)
-            | Effect::LoseGame(_)
-            | Effect::FirstWilling(..)
-            | Effect::FirstToPay { .. }
-            | Effect::ControlPlayer(..)
-            | Effect::ControlPlayerBy { .. }
-            | Effect::ExtraTurn(..)
-            | Effect::AdditionalStep(_)
-            | Effect::AdditionalStepPhases(..)
-            | Effect::AdditionalPhases { .. }
-            | Effect::PhasesAfterSecondMain(_)
-            | Effect::CumulativeUpkeep
-            | Effect::EndTurn => false,
+            Effect::Sequence(_) | Effect::RollDie(crate::Roll { .. }) | Effect::RollAgain
+|
+Effect::Turn(TurnEffect::ReverseTurnOrder | TurnEffect::WinGame(_) |
+TurnEffect::DrawGame | TurnEffect::LoseGame(_) | TurnEffect::ControlPlayer(..)
+| TurnEffect::ControlPlayerBy { .. } | TurnEffect::ExtraTurn(..) |
+TurnEffect::AdditionalStep(_) | TurnEffect::AdditionalStepPhases(..) |
+TurnEffect::AdditionalPhases { .. } | TurnEffect::PhasesAfterSecondMain(_) |
+TurnEffect::EndTurn) | Effect::If { .. } | Effect::May { .. } |
+Effect::Unless { .. } | Effect::UnlessAny { .. } | Effect::EachMayPay { .. } |
+Effect::ForEachPlayer { .. } | Effect::ForLinkedPlayer(_) |
+Effect::OwnersPut(_) | Effect::ForEachObject { .. } | Effect::ForEachTarget {
+.. } | Effect::ForEachColor(_) | Effect::WithSavedCount(..) | Effect::OneOf(_)
+| Effect::Repeat { .. } | Effect::Choose { .. } | Effect::ChooseCards { .. } |
+Effect::Keep(_) | Effect::SacrificeChosen { .. } | Effect::ChooseValue { .. }
+| Effect::Choice(_) | Effect::ChooseAtRandom(_) | Effect::ChooseRandomUpTo {
+.. } | Effect::ChooseFor(_) | Effect::LookAt { .. } | Effect::Dig { .. } |
+Effect::Counter(_) | Effect::CounterInto { .. } | Effect::CopySpell { .. } |
+Effect::Destroy { .. } | Effect::Regenerate(_) | Effect::RegenerateThen(_) |
+Effect::RemoveAllDamage(_) | Effect::Tap(_) | Effect::Untap(_) |
+Effect::SwapTapped(_) | Effect::SkipNextUntap(_) | Effect::Unattach(_) |
+Effect::ReattachAura { .. } | Effect::ReattachEachToChosenOpponent(_) |
+Effect::AttachToPlayer { .. } | Effect::ExiledInstead { .. } |
+Effect::PhaseOut(_) | Effect::PhaseOutUntilThisLeaves { .. } | Effect::Goad(_)
+| Effect::SetPrepared { .. } | Effect::Exile(_) | Effect::Airbend(_) |
+Effect::ExileUntilThisLeaves(_) | Effect::ExileLinked(_) |
+Effect::Sacrifice(_) | Effect::ReturnToHand(_) | Effect::PutIntoGraveyard(_) |
+Effect::Transform(_) | Effect::Flip(_) | Effect::BecomeBlocked(_) |
+Effect::TurnFaceUp(_) | Effect::TurnFaceDown(_) | Effect::Doors { .. } |
+Effect::Reveal(_) | Effect::RevealUntil { .. } | Effect::RevealUntilCounted {
+.. } | Effect::PutIntoLibrary { .. } | Effect::PutBack { .. } |
+Effect::PutAnyOnBottom { .. } | Effect::ExchangeZones(_) | Effect::Shuffle {
+.. } | Effect::ChangeSpeed { .. } | Effect::ShuffleInto { .. } |
+Effect::ShuffleTogether { .. } | Effect::Fateseal { .. } | Effect::Wish { .. }
+| Effect::Bring(_) | Effect::Draw { .. } | Effect::Discard { .. } |
+Effect::DiscardCards(_) | Effect::DiscardUpTo { .. } | Effect::DrawUpTo { .. }
+| Effect::DiscardAtRandom { .. } | Effect::DiscardAnyNumberAtRandom { .. } |
+Effect::Mill { .. } | Effect::Manifest(_) | Effect::Scry { .. } |
+Effect::Surveil { .. } | Effect::Explore(_) | Effect::Discover { .. } |
+Effect::ManifestDread(_) | Effect::Amass { .. } | Effect::FlipCoin(_) |
+Effect::Throw(_) | Effect::DealDamage { .. } |
+Effect::Damage(DamageInstruction::DealDamageToEach { .. } |
+DamageInstruction::DealDamageExcess { .. } |
+DamageInstruction::DealDamageUnpreventable { .. } |
+DamageInstruction::DealDamageUnstoppable { .. } | DamageInstruction::PreventDamage { ..
+} | DamageInstruction::DealDamageSplit { .. } |
+DamageInstruction::DamageTargetAndCreatures { .. } |
+DamageInstruction::DealDamageToPlayerOrPlaneswalker { .. } |
+DamageInstruction::DealDamageFromExcess { .. } | DamageInstruction::DealDamageFrom { ..
+} | DamageInstruction::DealDamageToThemselves(_) | DamageInstruction::DealDamageByEach {
+.. }) | Effect::GainLife { .. } | Effect::LoseLife { .. } |
+Effect::LoseLifeUnlessEach { .. } | Effect::SetLife { .. } |
+Effect::CreateTokens { .. } | Effect::CreateTokensTogether(..) |
+Effect::CreateTokensOfEach { .. } | Effect::CreateSizedTokens(_) |
+Effect::CreateTokensWithCounters(_) | Effect::CreateTokensBlocking(_) |
+Effect::CreateTokensAttachedToPlayer { .. } | Effect::BecomeCopy { .. } |
+Effect::Mutate(_) | Effect::AddCounters { .. } |
+Effect::Counters(CounterEffect::AddCounterOfChoice { .. } |
+CounterEffect::AddRandomMissingCounter { .. } |
+CounterEffect::DistributeCounters { .. } |
+CounterEffect::DistributeCountersBy { .. } | CounterEffect::RemoveCounters {
+.. } | CounterEffect::RemovePlayerCounters { .. } |
+CounterEffect::RemoveAllCounters(_) | CounterEffect::RemoveAllCountersFrom(_)
+| CounterEffect::DoubleCounters { .. } | CounterEffect::DoublePlayerCounters {
+.. } | CounterEffect::MoveCounter { .. } |
+CounterEffect::MoveOneOfEachMissingCounter { .. } |
+CounterEffect::MoveSomeCounters { .. } | CounterEffect::PutCountersOf { .. } |
+CounterEffect::AddCountersToBoth { .. } | CounterEffect::AddCounterKinds { ..
+} | CounterEffect::PutOneOfEachTriggeredCounterKind(_) |
+CounterEffect::PutTriggeredCounters(_) | CounterEffect::AddCountersUpTo { .. }
+| CounterEffect::EntersWithAdditional { .. }) | Effect::Earthbend { .. } |
+Effect::AddPlayerCounters { .. } | Effect::MayPayAnyLife { .. } |
+Effect::MayPayUpTo { .. } | Effect::MayPayAnyTimes { .. } |
+Effect::MayPayBoundedX { .. } | Effect::MayPayAnyCounters { .. } |
+Effect::MayPay { .. } | Effect::Monstrosity(_) | Effect::Adapt(_) |
+Effect::MarkAbilityUsed | Effect::ItBecomes(_) | Effect::Proliferate |
+Effect::Mana(_) | Effect::Modify { .. } | Effect::ModifyByChoice(_) |
+Effect::ChangeText { .. } | Effect::NoteLifeTotal(_) | Effect::LinkPlayer(_) |
+Effect::LinkChosen | Effect::NoteLifeLost | Effect::GainLinkedLife |
+Effect::ExchangeLife { .. } | Effect::ExchangeLifeAndPower { .. } |
+Effect::ExchangeLifeAndToughness { .. } | Effect::ExchangeLifeBetween(_) |
+Effect::ExchangeControl(..) | Effect::ExchangeRulesText(..) |
+Effect::Fight(..) | Effect::MutualDamage { .. } | Effect::Attach { .. } |
+Effect::EquipPlaneswalker(_) | Effect::ChangeRule { .. } |
+Effect::ReplaceDamage { .. } | Effect::ReplaceUntil { .. } |
+Effect::ReplaceNextDraw { .. } | Effect::ChangeMana { .. } |
+Effect::GainGraveyardCast { .. } | Effect::GrantCardAbility(_) |
+Effect::PermitCast { .. } | Effect::PermitCastFreeFor { .. } |
+Effect::MayCast { .. } | Effect::MayCastUpTo { .. } | Effect::UntapUpTo { .. }
+| Effect::Delay { .. } | Effect::GrantTrigger { .. } | Effect::Reflexive { ..
+} | Effect::GetEmblem { .. } | Effect::TakeDesignation { .. } |
+Effect::VentureIntoUndercity { .. } | Effect::Venture { .. } |
+Effect::RingTempts(_) | Effect::FirstWilling(..) | Effect::FirstToPay { .. } |
+Effect::CumulativeUpkeep => false,
         }
     }
 }

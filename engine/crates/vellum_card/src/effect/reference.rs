@@ -348,7 +348,7 @@ pub enum Objects {
     /// "A land that a mire counter was put onto with this artifact but that a mire counter has not
     /// been removed from with this artifact": the permanents that this object put a counter of the
     /// kind on ([`crate::Effect::AddCounters`]), and from which it has removed no counter of that
-    /// kind since ([`crate::Effect::RemoveCounters`]). Counters that something else put or removed
+    /// kind since ([`crate::CounterEffect::RemoveCounters`]). Counters that something else put or removed
     /// change nothing. An ability of this object still finds them once it has left (see
     /// [CR 607.2a]), a new object in its place finds none, and a permanent that left the
     /// battlefield is not among them (see CR 400.7). A delayed ability of a step that names them

@@ -55,13 +55,13 @@ pub static CARD: CardDef = card_with_shape(
             .abilities(&[
                 Ability::triggered(&Trigger::of(TriggerEvent::Transforms, Subject::This))
                     .targeting(TARGETS)
-                    .effect(&Effect::DealDamageSplit {
+                    .effect(&Effect::Damage(DamageInstruction::DealDamageSplit {
                         from: this(),
                         parts: &[
                             (Recipients::target(SpecIx::new(0)), Amount::Fixed(2)),
                             (Recipients::Permanents(nth_target(1)), Amount::Fixed(2)),
                         ],
-                    }),
+                    })),
                 werewolf_back(),
             ]),
     ],

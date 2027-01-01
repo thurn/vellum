@@ -5,6 +5,7 @@
 use super::super::Ctx;
 use crate::effect::{Condition, Effect, Objects};
 use crate::filter::Filter;
+use vellum_card::CounterEffect;
 
 impl Ctx {
     /// "Return target creature to its owner's hand. If it was tapped, create a Map token.": the
@@ -39,12 +40,12 @@ impl Ctx {
     pub(super) fn return_after_last_counter(&self, effects: &[Effect]) -> Option<Vec<String>> {
         use crate::{Amount, Comparison, ZoneSet};
         let [
-            Effect::RemoveCounters {
+            Effect::Counters(CounterEffect::RemoveCounters {
                 objects: Objects::This,
                 kind: Some(kind),
                 count: Amount::Fixed(n),
                 up_to: false,
-            },
+            }),
             Effect::If {
                 condition:
                     Condition::Compare(

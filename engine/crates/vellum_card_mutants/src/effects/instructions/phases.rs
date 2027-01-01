@@ -1,11 +1,11 @@
 //! Changes to the sequence of phases added by an instruction.
 
-use vellum_card::{Amount, Effect, TurnPhase, TurnStep};
+use vellum_card::{Amount, Effect, TurnEffect, TurnPhase, TurnStep};
 
 use super::super::super::operands;
 use super::{Kind, leak, leak_slice};
 
-/// The neighbours of [`Effect::AdditionalStepPhases`]: another number of steps, or none.
+/// The neighbours of [`TurnEffect::AdditionalStepPhases`]: another number of steps, or none.
 pub(super) fn step_phases(
     step: TurnStep,
     amount: Amount,
@@ -17,26 +17,26 @@ pub(super) fn step_phases(
         Effect::NOTHING,
     );
     for (name, amount) in operands::amounts(amount) {
-        let changed = Effect::AdditionalStepPhases(step, leak(amount));
+        let changed = Effect::Turn(TurnEffect::AdditionalStepPhases(step, leak(amount)));
         add(Kind::Amount, name, changed);
     }
 }
 
 pub(super) fn neighbours(effect: &Effect, add: &mut impl FnMut(Kind, String, Effect)) {
     let (phases, only) = match *effect {
-        Effect::AdditionalPhases { phases, only, .. } => (phases, only),
-        Effect::PhasesAfterSecondMain(phases) => (phases, None),
+        Effect::Turn(TurnEffect::AdditionalPhases { phases, only, .. }) => (phases, only),
+        Effect::Turn(TurnEffect::PhasesAfterSecondMain(phases)) => (phases, None),
         _ => unreachable!("an instruction that adds phases"),
     };
     let with = |phases, only| {
-        if let Effect::AdditionalPhases { after, .. } = *effect {
-            Effect::AdditionalPhases {
+        if let Effect::Turn(TurnEffect::AdditionalPhases { after, .. }) = *effect {
+            Effect::Turn(TurnEffect::AdditionalPhases {
                 after,
                 phases,
                 only,
-            }
+            })
         } else {
-            Effect::PhasesAfterSecondMain(phases)
+            Effect::Turn(TurnEffect::PhasesAfterSecondMain(phases))
         }
     };
     sequences(phases, &|phases| with(phases, only), add);

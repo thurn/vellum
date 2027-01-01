@@ -16,6 +16,7 @@
 //! one effect of its own, whose X is the {X} paid.
 
 use crate::Ability;
+use crate::CounterEffect;
 use crate::characteristics::{Keywords, Types};
 use crate::continuous::{Duration, Modification};
 use crate::cost::Cost;
@@ -154,12 +155,12 @@ static HAS_TIME_COUNTER: Condition = Condition::Compare(
 );
 
 /// Suspend's upkeep effect: "remove a time counter from it".
-pub(crate) static SUSPEND_UPKEEP_EFFECT: Effect = Effect::RemoveCounters {
+pub(crate) static SUSPEND_UPKEEP_EFFECT: Effect = Effect::Counters(CounterEffect::RemoveCounters {
     objects: Objects::This,
     kind: Some(CounterKind::Time),
     count: Amount::Fixed(1),
     up_to: false,
-};
+});
 
 /// Suspend's "When the last time counter is removed from this card".
 const LAST_TIME_COUNTER: Trigger = Trigger::of(

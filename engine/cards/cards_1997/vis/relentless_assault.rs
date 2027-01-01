@@ -14,11 +14,11 @@ pub static CARD: CardDef = Printed::RelentlessAssault
             creature(),
             Filter::AttackedThisTurn,
         ]))),
-        Effect::AdditionalPhases {
+        Effect::Turn(TurnEffect::AdditionalPhases {
             after: TurnPhase::Main,
             phases: &[TurnPhase::Combat, TurnPhase::Main],
             only: None,
-        },
+        }),
     ]))])
     .card();
 

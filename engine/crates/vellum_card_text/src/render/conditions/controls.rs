@@ -4,6 +4,7 @@ use crate::{
     Amount, ChoiceEffect, Comparison, Condition, Effect, Filter, Modification, Objects, Players,
     SpecIx, Zone,
 };
+use vellum_card::CounterEffect;
 
 use super::super::filters::Kind;
 use super::super::words::how_many;
@@ -451,10 +452,10 @@ fn nothing_done(condition: Condition, previous: Option<&Effect>) -> Option<&'sta
     match previous {
         // "Remove a pupa counter from this Aura. If you can't, sacrifice it". A removal of
         // all of them says "If no counters were removed this way".
-        Some(Effect::RemoveCounters {
+        Some(Effect::Counters(CounterEffect::RemoveCounters {
             count: Amount::Fixed(_),
             ..
-        }) => Some("you can't"),
+        })) => Some("you can't"),
         // "Loses life equal to ... If no life is lost this way, convert this".
         Some(Effect::LoseLife { .. }) => Some("no life is lost this way"),
         _ => None,

@@ -34,13 +34,13 @@ pub static CARD: CardDef = card_with_shape(
                     .other(),
                     TargetSpec::up_to_one(TargetKind::Permanent, Filter::Types(Types::CREATURE)),
                 ])
-                .effect(&Effect::DealDamageSplit {
+                .effect(&Effect::Damage(DamageInstruction::DealDamageSplit {
                     from: this(),
                     parts: &[
                         (Recipients::target(SpecIx::new(0)), Amount::Fixed(4)),
                         (Recipients::Permanents(nth_target(1)), Amount::Fixed(1)),
                     ],
-                }),
+                })),
         ]),
         Printed::DisciplesOfTheInferno.abilities(&[
             Ability::prowess(),

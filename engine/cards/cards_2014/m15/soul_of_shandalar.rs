@@ -26,13 +26,13 @@ const TARGETS: &[TargetSpec] = &[
 ];
 
 /// 3 damage to each target at the same time.
-const DAMAGE: Effect = Effect::DealDamageSplit {
+const DAMAGE: Effect = Effect::Damage(DamageInstruction::DealDamageSplit {
     from: this(),
     parts: &[
         (Recipients::target(SpecIx::new(0)), Amount::Fixed(3)),
         (Recipients::Permanents(nth_target(1)), Amount::Fixed(3)),
     ],
-};
+});
 
 pub static CARD: CardDef = Printed::SoulOfShandalar
     .keywords(Keywords::FIRST_STRIKE)

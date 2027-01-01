@@ -22,11 +22,11 @@ pub static CARD: CardDef = Printed::FearOfMissingOut
         when_enters(&sequence(&[discard(you(), 1), draw(you(), 1)])),
         whenever_attacks(&sequence(&[
             Effect::Untap(target()),
-            Effect::AdditionalPhases {
+            Effect::Turn(TurnEffect::AdditionalPhases {
                 after: TurnPhase::Combat,
                 phases: &[TurnPhase::Combat],
                 only: None,
-            },
+            }),
         ]))
         .target(&TargetSpec::creature())
         .first_time_each_turn()

@@ -26,11 +26,11 @@ pub static CARD: CardDef = Printed::GreatTrainHeist
                             turn: Some(Players::You),
                             point: TurnPoint::Phase(TurnPhase::Combat),
                         },
-                        &Effect::AdditionalPhases {
+                        &Effect::Turn(TurnEffect::AdditionalPhases {
                             after: TurnPhase::Combat,
                             phases: &[TurnPhase::Combat],
                             only: None,
-                        },
+                        }),
                     ),
                 ]),
                 &[],

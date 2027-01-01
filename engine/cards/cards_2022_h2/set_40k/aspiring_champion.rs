@@ -37,11 +37,11 @@ pub static CARD: CardDef = Printed::AspiringChampion
                     ),
                     if_then(
                         Condition::Is(THAT_CREATURE, DEMON_THAT_ENTERED),
-                        &Effect::DealDamageFrom {
+                        &Effect::Damage(DamageInstruction::DealDamageFrom {
                             from: THAT_CREATURE,
                             to: &Recipients::Players(Players::EachOpponent),
                             amount: Amount::Power(THAT_CREATURE),
-                        },
+                        }),
                     ),
                 ]),
             ),

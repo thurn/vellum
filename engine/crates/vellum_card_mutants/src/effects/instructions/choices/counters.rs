@@ -1,6 +1,6 @@
 //! Neighbours of the choices about counters ([`CounterChoice`]).
 
-use vellum_card::{Amount, ChoiceEffect, CounterChoice, Effect, Filter};
+use vellum_card::{Amount, ChoiceEffect, CounterChoice, CounterEffect, Effect, Filter};
 
 use super::super::super::super::operands::{chooser, objects};
 use super::super::super::super::targets::{Scope, filters_matching};
@@ -172,12 +172,12 @@ pub(super) fn neighbours(choice: CounterChoice, add: &mut impl FnMut(Kind, Strin
                 kind,
                 count,
             };
-            let remove = Effect::RemoveCounters {
+            let remove = Effect::Counters(CounterEffect::RemoveCounters {
                 objects: on,
                 kind: Some(kind),
                 count,
                 up_to: false,
-            };
+            });
             for (name, half) in [("put only", put), ("removed only", remove)] {
                 if accepted(half) {
                     add(Kind::SearchFilter, name.to_owned(), half);

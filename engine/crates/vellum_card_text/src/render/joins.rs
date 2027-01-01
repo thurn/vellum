@@ -4,6 +4,7 @@ use crate::effect::{
     Amount, Arrival, Effect, KeywordEffect, Objects, Players, PlayersEffect, Tally,
 };
 use crate::{CounterKind, Modification};
+use vellum_card::{CounterEffect, TurnEffect};
 
 mod chosen_target;
 mod together;
@@ -299,7 +300,7 @@ pub(super) fn starts_sentence_with_then(before: &Effect, after: &Effect) -> bool
                 // "Double the number of each kind of counter on it. Then for each nontoken permanent
                 // attached to it, create a token that's a copy of that permanent ..."
                 | (
-                    Effect::DoubleCounters { .. },
+                    Effect::Counters(CounterEffect::DoubleCounters { .. }),
                     Effect::CreateCopies {
                         arrival: crate::Arrival {
                             attached_to: Some(_),
@@ -336,7 +337,7 @@ pub(super) fn starts_sentence_with_then(before: &Effect, after: &Effect) -> bool
                 // you control."
                 | (Effect::CreateCopies { .. }, Effect::Exile(Objects::ExceptThose(_)))
                 // "Create a token that's a copy ... Then if ..., you win the game."
-                | (Effect::CreateCopies { .. }, Effect::If { then: Effect::WinGame(_), .. })
+                | (Effect::CreateCopies { .. }, Effect::If { then: Effect::Turn(TurnEffect::WinGame(_)), .. })
                 // "Put X +1/+1 counters on Sita Varma. Then you may have the base power and
                 // toughness of each other creature you control become ..."
                 | (

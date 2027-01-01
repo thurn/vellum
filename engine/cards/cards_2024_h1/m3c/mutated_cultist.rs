@@ -20,7 +20,10 @@ pub static CARD: CardDef = Printed::MutatedCultist
             Filter::Any,
         ))
         .effect(&sequence(&[
-            Effect::RemoveAllCountersFrom(Recipients::Both(target_player(), target())),
+            Effect::Counters(CounterEffect::RemoveAllCountersFrom(Recipients::Both(
+                target_player(),
+                target(),
+            ))),
             Effect::Keyword(&KeywordEffect::NextSpell(
                 NextSpellEffect::NextSpellReduction(Amount::ThatMany),
             )),

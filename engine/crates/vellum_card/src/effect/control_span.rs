@@ -1,4 +1,4 @@
-//! How long a player controls another ([`crate::Effect::ControlPlayer`]).
+//! How long a player controls another ([`crate::TurnEffect::ControlPlayer`]).
 
 /// When "you control [player]" applies. It waits for the turn or phase it names, and one that is
 /// skipped does not use it up (see [CR 724.1b]): "If a turn is skipped, any pending

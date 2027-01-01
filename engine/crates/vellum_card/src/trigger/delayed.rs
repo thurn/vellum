@@ -237,7 +237,7 @@ impl Trigger {
 
     /// "At the beginning of that combat": a delayed ability of the combat phase that the
     /// instruction just before its [`crate::Effect::Delay`] added
-    /// ([`crate::Effect::AdditionalPhases`], [`crate::Effect::PhasesAfterSecondMain`]), the first of
+    /// ([`crate::TurnEffect::AdditionalPhases`], [`crate::TurnEffect::PhasesAfterSecondMain`]), the first of
     /// the phases it added. Another combat of
     /// the turn never triggers it, and it ends unused if that one is skipped ([CR 603.7b]): "A
     /// delayed triggered ability will trigger only once—the next time its trigger event occurs".

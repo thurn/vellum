@@ -164,7 +164,7 @@ pub enum CounterChoice {
     ///
     /// With no `kind`, "move any number of counters from [from] onto [to]": the controller
     /// chooses the counters one at a time by their kind, none included, as
-    /// [`crate::Effect::MoveSomeCounters`] has them choose at least one. Resourceful Defense.
+    /// [`crate::CounterEffect::MoveSomeCounters`] has them choose at least one. Resourceful Defense.
     ///
     /// [CR 122.5]: https://yawgatog.com/resources/magic-rules/#R1225
     /// [CR 608.2d]: https://yawgatog.com/resources/magic-rules/#R6082d
@@ -210,7 +210,7 @@ pub enum CounterChoice {
     /// they control with one and each suspended card they own, all at once. Outcome: what changed.
     TimeTravel(Players),
     /// "Put up to X [kind] counters on [objects]", where the limit is worked out as the
-    /// instruction is carried out ([`super::Effect::AddCountersUpTo`] with an amount). Clockwork
+    /// instruction is carried out ([`super::CounterEffect::AddCountersUpTo`] with an amount). Clockwork
     /// Beast's limit is the lesser of X and seven less the counters it has.
     PutUpTo {
         objects: Objects,

@@ -3,6 +3,7 @@
 
 use super::Malformed;
 use crate::effect::{Amount, Effect, Recipients};
+use crate::{CounterEffect, DamageInstruction};
 
 /// What the check says of an effect that [`unread`] refuses.
 pub(super) const UNREAD: Malformed =
@@ -11,24 +12,28 @@ pub(super) const UNREAD: Malformed =
 /// Whether `effect` names a [`Recipients::TargetAndCreatures`] and is no
 /// [`Effect::DealDamage`], the one instruction that reads it.
 pub(super) const fn unread(effect: &Effect) -> bool {
-    if let Effect::DealDamageSplit { parts, .. } = effect {
+    if let Effect::Damage(DamageInstruction::DealDamageSplit { parts, .. }) = effect {
         return in_parts(parts);
     }
     matches!(
         effect,
-        Effect::DealDamageFrom {
-            to: Recipients::TargetAndCreatures(_),
-            ..
-        } | Effect::DealDamageUnpreventable {
-            to: Recipients::TargetAndCreatures(_),
-            ..
-        } | Effect::DealDamageUnstoppable {
-            to: Recipients::TargetAndCreatures(_),
-            ..
-        } | Effect::PreventDamage {
-            to: Recipients::TargetAndCreatures(_),
-            ..
-        } | Effect::RemoveAllCountersFrom(Recipients::TargetAndCreatures(_))
+        Effect::Damage(
+            DamageInstruction::DealDamageFrom {
+                to: Recipients::TargetAndCreatures(_),
+                ..
+            } | DamageInstruction::DealDamageUnpreventable {
+                to: Recipients::TargetAndCreatures(_),
+                ..
+            } | DamageInstruction::DealDamageUnstoppable {
+                to: Recipients::TargetAndCreatures(_),
+                ..
+            } | DamageInstruction::PreventDamage {
+                to: Recipients::TargetAndCreatures(_),
+                ..
+            }
+        ) | Effect::Counters(CounterEffect::RemoveAllCountersFrom(
+            Recipients::TargetAndCreatures(_)
+        ))
     )
 }
 

@@ -27,10 +27,10 @@ pub static CARD: CardDef = Printed::DiplomaticRelations
                 ],
                 Duration::EndOfTurn,
             ),
-            Effect::DealDamageFrom {
+            Effect::Damage(DamageInstruction::DealDamageFrom {
                 from: target(),
                 to: &Recipients::Permanents(nth_target(1)),
                 amount: Amount::Power(target()),
-            },
+            }),
         ]))])
     .card();

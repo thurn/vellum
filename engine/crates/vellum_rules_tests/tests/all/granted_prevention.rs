@@ -7,6 +7,7 @@
 //! [CR 113.10]: https://yawgatog.com/resources/magic-rules/#R11310
 //! [CR 615.5]: https://yawgatog.com/resources/magic-rules/#R6155
 
+use vellum_card::DamageInstruction;
 use vellum_card::effect::build::{change_rule, fight};
 use vellum_card::phrases::creature_you_control;
 use vellum_card::prelude::{
@@ -225,11 +226,13 @@ static VOLLEY: CardDef = card(
     "Test Volley",
     &[enchantment(&[Ability::activated(Cost::NONE)
         .target(&TargetSpec::creature())
-        .effect(&Effect::DealDamageFrom {
-            from: YOUR_CREATURES,
-            to: &Recipients::Permanents(target()),
-            amount: Amount::Power(YOUR_CREATURES),
-        })])],
+        .effect(&Effect::Damage(
+            DamageInstruction::DealDamageFrom {
+                from: YOUR_CREATURES,
+                to: &Recipients::Permanents(target()),
+                amount: Amount::Power(YOUR_CREATURES),
+            },
+        ))])],
 );
 /// "Whenever a creature is dealt excess noncombat damage, you gain that much life."
 static TALLY: CardDef = card(

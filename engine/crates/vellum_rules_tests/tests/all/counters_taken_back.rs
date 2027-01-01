@@ -17,12 +17,12 @@ use crate::facade::{CardTable, Choice, DecisionKind, Decklist, Opt, Profile};
 
 const MINUS: CounterKind = CounterKind::MinusOne;
 
-static TAKE_BACK: Effect = Effect::RemoveCounters {
+static TAKE_BACK: Effect = Effect::Counters(CounterEffect::RemoveCounters {
     objects: carried_object(),
     kind: Some(MINUS),
     count: Amount::Carried,
     up_to: false,
-};
+});
 
 static SWARM: CardDef = card(
     "Test Swarm",

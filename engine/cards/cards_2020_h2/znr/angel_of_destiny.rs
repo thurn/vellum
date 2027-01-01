@@ -38,8 +38,8 @@ pub static CARD: CardDef = Printed::AngelOfDestiny
         ])),
         Ability::triggered(&Trigger::step(TurnStep::End, Players::You))
             .only_if(&FIFTEEN_ABOVE_STARTING)
-            .effect(&Effect::LoseGame(Players::AttackedByThisTurn(
-                Objects::This,
+            .effect(&Effect::Turn(TurnEffect::LoseGame(
+                Players::AttackedByThisTurn(Objects::This),
             ))),
     ])
     .card();

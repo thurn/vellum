@@ -17,6 +17,7 @@ use crate::effect::{LibraryOrder, LibraryRest};
 use crate::filter::Filter;
 use crate::trigger::{Dealing, Trigger, TriggerEvent};
 use crate::{Behavior, ChosenKind, Duration, Modification, Subtype, TurnStep, Types, Zone};
+use vellum_card::{CounterEffect, DamageInstruction};
 
 /// "You cast it from your hand" asked of a permanent: it was cast from its owner's hand by its
 /// owner, and you own it. The other condition says which player "you" is, so only the first is
@@ -168,11 +169,11 @@ impl Ctx {
                 to: Recipients::Permanents(among @ Objects::Target(_)),
                 amount: Amount::Divided { .. },
             },
-            Effect::DealDamageFrom {
+            Effect::Damage(DamageInstruction::DealDamageFrom {
                 from,
                 to,
                 amount: Amount::Power(struck),
-            },
+            }),
         ] = effects
         else {
             return None;
@@ -750,10 +751,10 @@ impl Ctx {
         let mut fixed = None;
         let mut names = Vec::new();
         for option in options {
-            let Effect::AddCounterKinds {
+            let Effect::Counters(CounterEffect::AddCounterKinds {
                 objects: Objects::Target(spec),
                 kinds: &[(both, 1), (one, 1)],
-            } = *option
+            }) = *option
             else {
                 return None;
             };

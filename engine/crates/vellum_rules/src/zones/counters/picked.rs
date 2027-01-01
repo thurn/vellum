@@ -90,7 +90,7 @@ pub(crate) fn add_one_to_each<L: Layout>(
 
 /// Puts `count` counters of `kind` on each permanent `first` names and on each `second` names at
 /// the same time, and twice as many on one that both name
-/// ([`vellum_card::Effect::AddCountersToBoth`]). The outcome is what [`add_picked`] says.
+/// ([`vellum_card::CounterEffect::AddCountersToBoth`]). The outcome is what [`add_picked`] says.
 #[cold]
 #[inline(never)]
 pub(crate) fn add_to_both<L: Layout>(

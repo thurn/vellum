@@ -23,11 +23,11 @@ pub static CARD: CardDef = Printed::GenjiGlove
             .only_if(&Condition::FirstOfTurn(TurnStep::BeginningOfCombat))
             .effect(&sequence(&[
                 Effect::Untap(Objects::TriggeredOn),
-                Effect::AdditionalPhases {
+                Effect::Turn(TurnEffect::AdditionalPhases {
                     after: TurnPhase::Combat,
                     phases: &[TurnPhase::Combat],
                     only: None,
-                },
+                }),
             ])),
         Ability::equip(mana("{3}")),
     ])

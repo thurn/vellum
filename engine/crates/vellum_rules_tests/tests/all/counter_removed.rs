@@ -5,8 +5,8 @@
 use vellum_card::effect::build::{add_counters, delay_with, gain_life, target, this, you};
 use vellum_card::phrases::creature_you_control;
 use vellum_card::{
-    Amount, Cost, CostPart, Effect, Filter, Objects, Players, Recipients, Replacement, Subject,
-    TargetSpec, TurnStep,
+    Amount, Cost, CostPart, DamageInstruction, Effect, Filter, Objects, Players, Recipients,
+    Replacement, Subject, TargetSpec, TurnStep,
 };
 
 use super::LAND;
@@ -91,11 +91,11 @@ static VOLLEY: CardDef = vellum_card::definition::card(
         types: Types::ENCHANTMENT,
         abilities: &[Ability::activated(Cost::NONE)
             .target(&TargetSpec::permanent(Filter::Types(Types::PLANESWALKER)))
-            .effect(&Effect::DealDamageFrom {
+            .effect(&Effect::Damage(DamageInstruction::DealDamageFrom {
                 from: YOUR_CREATURES,
                 to: &Recipients::Permanents(target()),
                 amount: Amount::Power(YOUR_CREATURES),
-            })],
+            }))],
         has_mana_cost: true,
         ..Face::EMPTY
     }],

@@ -122,7 +122,7 @@ fn count_removed<L: Layout>(
     s.count_at(t, place, s.controller(slot), all)
 }
 
-/// [`Effect::RemoveCounters`](vellum_card::Effect::RemoveCounters): "Remove [count] [kind]
+/// [`CounterEffect::RemoveCounters`](vellum_card::CounterEffect::RemoveCounters): "Remove [count] [kind]
 /// counters from [objects]", as many as each has (see CR 609.3). The outcome is the counters
 /// removed. Counters of any kind, and "up to" a number, are [`any::remove_instruction`]'s.
 pub(crate) fn remove_instruction<L: Layout>(
@@ -145,7 +145,7 @@ pub(crate) fn remove_instruction<L: Layout>(
     Ok(outcome.with(off_the_battlefield(run, objects, kind, count, false)?)?)
 }
 
-/// [`Effect::RemoveAllCounters`](vellum_card::Effect::RemoveAllCounters): "Remove all
+/// [`CounterEffect::RemoveAllCounters`](vellum_card::CounterEffect::RemoveAllCounters): "Remove all
 /// counters from [objects]", every kind each has (see CR 122.1). The outcome is the counters
 /// removed.
 pub(crate) fn remove_all_instruction<L: Layout>(

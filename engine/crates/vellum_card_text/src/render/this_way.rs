@@ -8,6 +8,7 @@ use crate::filter::Filter;
 use crate::render::words::with_article;
 use crate::trigger::TriggerEvent;
 use crate::{AbilityIx, Arrival, CardDef, ChosenKind, Condition, Stat, Types, Zone};
+use vellum_card::DamageInstruction;
 
 /// Whether `amount` is the count of creatures you control, attacking or not, which `lose_life`
 /// writes as "1 life for each creature you control".
@@ -133,7 +134,7 @@ impl Ctx {
     }
 
     /// "This deals 2 damage to each creature for each Aura attached to that creature"
-    /// ([`crate::Effect::DealDamageToEach`]).
+    /// ([`crate::DamageInstruction::DealDamageToEach`]).
     pub(super) fn damage_to_each(&mut self, to: crate::Objects, amount: Amount) -> String {
         let to = self.each_of(to);
         let this = self.this_word();
@@ -708,10 +709,10 @@ impl Ctx {
                 to,
                 amount: Amount::ChosenNumber,
             } => (to, false),
-            Effect::DealDamageUnpreventable {
+            Effect::Damage(DamageInstruction::DealDamageUnpreventable {
                 to,
                 amount: Amount::ChosenNumber,
-            } => (to, true),
+            }) => (to, true),
             _ => return None,
         };
         let this = if self.this_is_it || self.trigger.is_some() {

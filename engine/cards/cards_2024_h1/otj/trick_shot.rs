@@ -24,8 +24,8 @@ pub static CARD: CardDef = Printed::TrickShot
             )
             .distinct(),
         ])
-        .effect(&Effect::DealDamageSplit {
+        .effect(&Effect::Damage(DamageInstruction::DealDamageSplit {
             from: this(),
             parts: &DAMAGE,
-        })])
+        }))])
     .card();

@@ -47,11 +47,11 @@ pub static CARD: CardDef =
                 Comparison::AtLeast,
                 Amount::Fixed(4),
             )))
-            .effect(&Effect::RemoveCounters {
+            .effect(&Effect::Counters(CounterEffect::RemoveCounters {
                 objects: this(),
                 kind: Some(CounterKind::Tide),
                 count: TIDES,
                 up_to: false,
-            }),
+            })),
         ])
         .card();

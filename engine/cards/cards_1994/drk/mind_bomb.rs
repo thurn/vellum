@@ -11,7 +11,7 @@ use crate::prelude::*;
 pub static CARD: CardDef = Printed::MindBomb
     .abilities(&[Ability::spell().effect(&sequence(&[
         discard_up_to(each_player(), 3),
-        Effect::DealDamageSplit {
+        Effect::Damage(DamageInstruction::DealDamageSplit {
             from: this(),
             parts: &[(
                 Recipients::Players(each_player()),
@@ -20,7 +20,7 @@ pub static CARD: CardDef = Printed::MindBomb
                     &Amount::DiscardedThisWayBy(Players::ThatPlayer),
                 ),
             )],
-        },
+        }),
     ]))])
     .card();
 

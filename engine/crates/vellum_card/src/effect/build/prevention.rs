@@ -1,5 +1,6 @@
 //! Builders for preventing and redirecting damage.
 
+use crate::DamageInstruction;
 use crate::continuous::{DamageMatch, Duration, Rewrite};
 use crate::counter::CounterKind;
 use crate::effect::{
@@ -8,7 +9,7 @@ use crate::effect::{
 use crate::filter::Filter;
 use crate::index::{AbilityIx, SpecIx};
 
-/// [`Effect::PreventDamage`] with nothing that follows when damage is prevented: the shield
+/// [`DamageInstruction::PreventDamage`] with nothing that follows when damage is prevented: the shield
 /// that "prevent [damage] that would be dealt [side] [recipients] this turn" makes
 /// ([CR 615.1](https://yawgatog.com/resources/magic-rules/#R6151)): "Some continuous effects
 /// are prevention effects."
@@ -19,74 +20,74 @@ pub const fn prevent_damage(
     side: PreventSide,
     combat_only: bool,
 ) -> Effect {
-    Effect::PreventDamage {
+    Effect::Damage(DamageInstruction::PreventDamage {
         to,
         prevention,
         from,
         side,
         combat_only,
         then: None,
-    }
+    })
 }
 
-/// [`Effect::PreventDamage`] of the next `n` damage to the first target, a player or a
+/// [`DamageInstruction::PreventDamage`] of the next `n` damage to the first target, a player or a
 /// permanent: "prevent the next [n] damage that would be dealt to any target this turn", with
 /// [`crate::TargetSpec::any_target`].
 pub const fn prevent_next_damage_to_any_target(n: u8) -> Effect {
-    Effect::PreventDamage {
+    Effect::Damage(DamageInstruction::PreventDamage {
         to: Recipients::target(SpecIx::new(0)),
         prevention: Prevention::Next(n),
         from: None,
         side: PreventSide::To,
         combat_only: false,
         then: None,
-    }
+    })
 }
 
-/// [`Effect::PreventDamage`] of the next `amount` damage that would be dealt this turn to any
+/// [`DamageInstruction::PreventDamage`] of the next `amount` damage that would be dealt this turn to any
 /// number of targets, divided as you choose ([CR 615.1], [CR 601.2d]).
 ///
 /// [CR 615.1]: https://yawgatog.com/resources/magic-rules/#R6151
 /// [CR 601.2d]: https://yawgatog.com/resources/magic-rules/#R6012d
 pub const fn prevent_next_damage_divided(amount: &'static Amount) -> Effect {
-    Effect::PreventDamage {
+    Effect::Damage(DamageInstruction::PreventDamage {
         to: Recipients::target(SpecIx::new(0)),
         prevention: Prevention::NextAmount(amount),
         from: None,
         side: PreventSide::To,
         combat_only: false,
         then: None,
-    }
+    })
 }
 
-/// [`Effect::PreventDamage`] of the next `n` damage that would be dealt to `to` this turn:
+/// [`DamageInstruction::PreventDamage`] of the next `n` damage that would be dealt to `to` this turn:
 /// "prevent the next [n] damage that would be dealt to [recipients] this turn".
 pub const fn prevent_next_damage(to: Recipients, n: u8) -> Effect {
-    Effect::PreventDamage {
+    Effect::Damage(DamageInstruction::PreventDamage {
         to,
         prevention: Prevention::Next(n),
         from: None,
         side: PreventSide::To,
         combat_only: false,
         then: None,
-    }
+    })
 }
 
-/// [`Effect::PreventDamage`] of the next damage a source of the controller's choice that
+/// [`DamageInstruction::PreventDamage`] of the next damage a source of the controller's choice that
 /// `filter` accepts would deal to `players`: "the next time a red source of your choice would
 /// deal damage to you this turn, prevent that damage".
 pub const fn prevent_next_damage_from_chosen_source(
     players: Players,
     filter: &'static Filter,
 ) -> Effect {
-    Effect::PreventDamage {
+    Effect::Damage(DamageInstruction::PreventDamage {
         to: Recipients::Players(players),
         prevention: Prevention::NextTime,
         from: Some(filter),
         side: PreventSide::To,
         combat_only: false,
         then: None,
-    }
+    })
 }
 
 /// "The next time a source of your choice would deal damage to you this turn, prevent half that
@@ -96,31 +97,31 @@ pub const fn prevent_half_next_damage_from_chosen_source(
     players: Players,
     filter: &'static Filter,
 ) -> Effect {
-    Effect::PreventDamage {
+    Effect::Damage(DamageInstruction::PreventDamage {
         to: Recipients::Players(players),
         prevention: Prevention::NextTimeHalfRoundedDown,
         from: Some(filter),
         side: PreventSide::To,
         combat_only: false,
         then: None,
-    }
+    })
 }
 
 /// "If a spell or ability that targets [object] would cause a source to deal damage to that creature
 /// this turn, prevent that damage" ([`Prevention::CausedByTargeting`]). Silhouette.
 pub const fn prevent_damage_caused_by_targeting(object: Objects) -> Effect {
-    Effect::PreventDamage {
+    Effect::Damage(DamageInstruction::PreventDamage {
         to: Recipients::Permanents(object),
         prevention: Prevention::CausedByTargeting,
         from: None,
         side: PreventSide::To,
         combat_only: false,
         then: None,
-    }
+    })
 }
 
 /// [`prevent_next_damage_from_chosen_source`] to you with "When damage is prevented this way,
-/// [effect]" ([`Effect::PreventDamage`]'s `then`), as New Way Forward says. `then` is the index
+/// [effect]" ([`DamageInstruction::PreventDamage`]'s `then`), as New Way Forward says. `then` is the index
 /// of a [`crate::Trigger::REFLEXIVE`] ability of the face (see [CR 603.12]): "“when [something
 /// happens] this way.”" It triggers as the shield prevents the damage, carries the amount
 /// prevented ([`Amount::Carried`]), and its "that source's controller" is
@@ -129,14 +130,14 @@ pub const fn prevent_damage_caused_by_targeting(object: Objects) -> Effect {
 ///
 /// [CR 603.12]: https://yawgatog.com/resources/magic-rules/#R60312
 pub const fn prevent_next_damage_then(filter: &'static Filter, then: u8) -> Effect {
-    Effect::PreventDamage {
+    Effect::Damage(DamageInstruction::PreventDamage {
         to: Recipients::Players(Players::You),
         prevention: Prevention::NextTime,
         from: Some(filter),
         side: PreventSide::To,
         combat_only: false,
         then: Some(AbilityIx::new(then)),
-    }
+    })
 }
 
 /// "The next time a source of your choice would deal damage to you this turn, prevent that damage. If
@@ -150,14 +151,14 @@ pub const fn prevent_next_damage_then(filter: &'static Filter, then: u8) -> Effe
 ///
 /// [CR 615.5]: https://yawgatog.com/resources/magic-rules/#R6155
 pub const fn prevent_next_to_you_and_damage_controller() -> Effect {
-    Effect::PreventDamage {
+    Effect::Damage(DamageInstruction::PreventDamage {
         to: Recipients::Players(Players::You),
         prevention: Prevention::NextTimeDealtBack,
         from: Some(&Filter::Any),
         side: PreventSide::To,
         combat_only: false,
         then: None,
-    }
+    })
 }
 
 /// "The next time a source of your choice would deal damage to any target this turn, prevent that
@@ -167,14 +168,14 @@ pub const fn prevent_next_to_you_and_damage_controller() -> Effect {
 /// ([`Prevention::NextTimeDealtBackIf`]). The source is asked about `source` as it would deal the
 /// damage, not as it is chosen.
 pub const fn prevent_next_to_target_and_damage_controller_if(source: &'static Filter) -> Effect {
-    Effect::PreventDamage {
+    Effect::Damage(DamageInstruction::PreventDamage {
         to: Recipients::target(SpecIx::new(0)),
         prevention: Prevention::NextTimeDealtBackIf(source),
         from: Some(&Filter::Any),
         side: PreventSide::To,
         combat_only: false,
         then: None,
-    }
+    })
 }
 
 /// "The next time a source of your choice would deal damage to you this turn, prevent that
@@ -187,14 +188,14 @@ pub const fn prevent_next_to_target_and_damage_controller_if(source: &'static Fi
 ///
 /// [CR 615.5]: https://yawgatog.com/resources/magic-rules/#R6155
 pub const fn prevent_next_from_chosen_source_then(then: u8) -> Effect {
-    Effect::PreventDamage {
+    Effect::Damage(DamageInstruction::PreventDamage {
         to: Recipients::Players(Players::You),
         prevention: Prevention::NextTime,
         from: Some(&Filter::Any),
         side: PreventSide::To,
         combat_only: false,
         then: Some(AbilityIx::new(then)),
-    }
+    })
 }
 
 /// "Exile cards from the top of your library equal to the damage prevented this way", as Bone Mask says:
@@ -208,7 +209,7 @@ pub const fn exile_prevented_from_library() -> Effect {
     ))
 }
 
-/// [`Effect::PreventDamage`] of the next combat damage a creature would deal to players this
+/// [`DamageInstruction::PreventDamage`] of the next combat damage a creature would deal to players this
 /// combat, with an additional effect: "the next time target creature would deal
 /// combat damage to one or more players this combat, prevent that damage. If damage is prevented
 /// this way, [effect]". `then` is the place on the face of the ability with that effect, written
@@ -218,14 +219,14 @@ pub const fn exile_prevented_from_library() -> Effect {
 /// be prevented leaves the shield as it was. Ria Ivor, Bane of Bladehold.
 /// The timing of the additional effect is that of CR 615.5.
 pub const fn prevent_next_combat_damage_to_players(creature: Objects, then: u8) -> Effect {
-    Effect::PreventDamage {
+    Effect::Damage(DamageInstruction::PreventDamage {
         to: Recipients::Permanents(creature),
         prevention: Prevention::NextTimeThisCombat,
         from: None,
         side: PreventSide::ByToPlayers,
         combat_only: true,
         then: Some(AbilityIx::new(then)),
-    }
+    })
 }
 
 /// "Prevent the next X damage that would be dealt to target creature this turn, where X is
@@ -237,14 +238,14 @@ pub const fn prevent_next_combat_damage_to_players(creature: Objects, then: u8) 
 /// CR 615.5). A second target that was illegal as the spell resolved, or that has left since, is
 /// dealt none, and the damage is prevented all the same.
 pub const fn prevent_next_amount_then(amount: &'static Amount, then: u8) -> Effect {
-    Effect::PreventDamage {
+    Effect::Damage(DamageInstruction::PreventDamage {
         to: Recipients::Permanents(Objects::Target(SpecIx::new(0))),
         prevention: Prevention::NextAmount(amount),
         from: None,
         side: PreventSide::To,
         combat_only: false,
         then: Some(AbilityIx::new(then)),
-    }
+    })
 }
 
 /// "Deals that much damage to any target", of a spell whose second target that is: the effect of
@@ -265,7 +266,7 @@ pub const fn deals_prevented_damage() -> Effect {
 /// `then` is the place on the face of the ability [`deals_prevented_damage_to_target`]. The rest is
 /// as for [`prevent_next_amount_then`].
 pub const fn prevent_next_amount_to_yours_then(amount: &'static Amount, then: u8) -> Effect {
-    Effect::PreventDamage {
+    Effect::Damage(DamageInstruction::PreventDamage {
         to: Recipients::Both(
             Players::You,
             Objects::All {
@@ -278,7 +279,7 @@ pub const fn prevent_next_amount_to_yours_then(amount: &'static Amount, then: u8
         side: PreventSide::To,
         combat_only: false,
         then: Some(AbilityIx::new(then)),
-    }
+    })
 }
 
 /// "Prevent the next [amount] damage that a source of your choice would deal to you and/or permanents
@@ -290,7 +291,7 @@ pub const fn prevent_next_amount_to_yours_then(amount: &'static Amount, then: u8
 /// [`deals_prevented_damage_to_target`], which must be the only ability of the card that deals
 /// prevented damage.
 pub const fn prevent_next_to_yours_from_chosen_source_then(amount: u8, then: u8) -> Effect {
-    Effect::PreventDamage {
+    Effect::Damage(DamageInstruction::PreventDamage {
         to: Recipients::Both(
             Players::You,
             Objects::All {
@@ -303,7 +304,7 @@ pub const fn prevent_next_to_yours_from_chosen_source_then(amount: u8, then: u8)
         side: PreventSide::To,
         combat_only: false,
         then: Some(AbilityIx::new(then)),
-    }
+    })
 }
 
 /// [`deals_prevented_damage`] of a spell whose only target is the "any target": the effect of the
@@ -325,14 +326,14 @@ pub const fn deals_prevented_damage_to_target() -> Effect {
 /// CR 615.5). A permanent spell is still the source once it is a permanent (see CR 400.7c), and so
 /// is a creature that was sacrificed to deal its damage. Awe Strike, Hallow.
 pub const fn prevent_damage_by_target_then(prevention: Prevention, then: u8) -> Effect {
-    Effect::PreventDamage {
+    Effect::Damage(DamageInstruction::PreventDamage {
         to: Recipients::Permanents(Objects::Target(SpecIx::new(0))),
         prevention,
         from: None,
         side: PreventSide::By,
         combat_only: false,
         then: Some(AbilityIx::new(then)),
-    }
+    })
 }
 
 /// "You gain life equal to the damage prevented this way": the effect of the ability that
@@ -351,14 +352,14 @@ pub const fn gain_prevented_life() -> Effect {
 /// counters go on right after the rest of the damage is dealt (see CR 615.5) and before state-based
 /// actions are checked, each time the shield prevents some. Test of Faith.
 pub const fn prevent_next_to_target_then(amount: u8, then: u8) -> Effect {
-    Effect::PreventDamage {
+    Effect::Damage(DamageInstruction::PreventDamage {
         to: Recipients::Permanents(Objects::Target(SpecIx::new(0))),
         prevention: Prevention::Next(amount),
         from: None,
         side: PreventSide::To,
         combat_only: false,
         then: Some(AbilityIx::new(then)),
-    }
+    })
 }
 
 /// [`prevent_next_damage_to_any_target`] whose `then` is the place on the face of the ability
@@ -366,14 +367,14 @@ pub const fn prevent_next_to_target_then(amount: u8, then: u8) -> Effect {
 /// or a permanent that is no creature as the spell resolves, gets the shield alone. Scars of the
 /// Veteran.
 pub const fn prevent_next_to_any_target_then(n: u8, then: u8) -> Effect {
-    Effect::PreventDamage {
+    Effect::Damage(DamageInstruction::PreventDamage {
         to: Recipients::target(SpecIx::new(0)),
         prevention: Prevention::Next(n),
         from: None,
         side: PreventSide::To,
         combat_only: false,
         then: Some(AbilityIx::new(then)),
-    }
+    })
 }
 
 /// "For each 1 damage prevented this way, [do something] at the beginning of the next end step":
@@ -549,14 +550,14 @@ const fn redirect_next_event(
 /// damage" ([`Prevention::NextTimeFromSources`]), of the permanents that `sources` accepts as they
 /// would deal damage. No source is chosen: the first to deal damage uses the shield up.
 pub const fn prevent_next_time_from(sources: &'static Filter) -> Effect {
-    Effect::PreventDamage {
+    Effect::Damage(DamageInstruction::PreventDamage {
         to: Recipients::Players(Players::You),
         prevention: Prevention::NextTimeFromSources,
         from: Some(sources),
         side: PreventSide::To,
         combat_only: false,
         then: None,
-    }
+    })
 }
 
 /// "All damage that would be dealt this turn to [from] by a source of your choice is dealt to

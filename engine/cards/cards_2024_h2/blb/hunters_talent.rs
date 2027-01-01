@@ -17,11 +17,11 @@ use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::HuntersTalent
     .abilities(&[
-        when_enters(&Effect::DealDamageFrom {
+        when_enters(&Effect::Damage(DamageInstruction::DealDamageFrom {
             from: target(),
             to: &Recipients::Permanents(nth_target(1)),
             amount: Amount::Power(target()),
-        })
+        }))
         .targeting(&[
             TargetSpec::permanent(creature_you_control()),
             TargetSpec::permanent(Filter::All(&[

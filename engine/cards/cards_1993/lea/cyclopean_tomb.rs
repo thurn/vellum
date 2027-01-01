@@ -47,12 +47,12 @@ pub static CARD: CardDef = Printed::CyclopeanTomb
                 ),
                 Prompt::new(Purpose::Choose).most(1),
             ),
-            Effect::RemoveCounters {
+            Effect::Counters(CounterEffect::RemoveCounters {
                 objects: Objects::Those,
                 kind: Some(MIRE),
                 count: Amount::AllCounters(&Objects::Those),
                 up_to: false,
-            },
+            }),
         ])),
     ])
     .card();

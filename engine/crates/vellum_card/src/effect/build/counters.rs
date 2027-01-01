@@ -1,5 +1,6 @@
 //! Builders for counters on objects and mana in a player's pool.
 
+use crate::CounterEffect;
 use crate::ManaGain;
 use crate::counter::CounterKind;
 use crate::effect::{
@@ -11,12 +12,12 @@ use crate::mana::{ManaColor, ManaSet};
 /// "Remove all [kind] counters from [objects]". Each loses as many as all of them have
 /// together, which is at least what it has (see CR 609.3).
 pub const fn remove_all_counters_of_kind(objects: &'static Objects, kind: CounterKind) -> Effect {
-    Effect::RemoveCounters {
+    Effect::Counters(CounterEffect::RemoveCounters {
         objects: *objects,
         kind: Some(kind),
         count: Amount::AllCounters(objects),
         up_to: false,
-    }
+    })
 }
 
 /// [`Effect::AddCounters`]: "put [count] [kind] counters on [objects]"
@@ -31,7 +32,7 @@ pub const fn add_counters(objects: Objects, kind: CounterKind, count: u8) -> Eff
     }
 }
 
-/// [`Effect::AddCountersToBoth`]: "put [count] [kind] counters on [first] and [count] [kind]
+/// [`CounterEffect::AddCountersToBoth`]: "put [count] [kind] counters on [first] and [count] [kind]
 /// counters on [second]", as one instruction, so the counters are put at the same time. A
 /// permanent that both name is given both numbers at once, which a replacement effect sees as one
 /// placement ([CR 614.1a]): "Effects that use the word “instead” are replacement effects." Hardened
@@ -45,24 +46,24 @@ pub const fn add_counters_to_both(
     kind: CounterKind,
     count: u8,
 ) -> Effect {
-    Effect::AddCountersToBoth {
+    Effect::Counters(CounterEffect::AddCountersToBoth {
         first,
         second,
         kind,
         count,
-    }
+    })
 }
 
-/// [`Effect::AddCounterKinds`]: "put [a +1/+1 counter and a trample counter] on [objects]", as one
+/// [`CounterEffect::AddCounterKinds`]: "put [a +1/+1 counter and a trample counter] on [objects]", as one
 /// instruction, so the kinds are put at the same time and an ability that triggers on "one or more
 /// counters" being put triggers once for each permanent
 /// ([CR 603.2c](https://yawgatog.com/resources/magic-rules/#R6032c)): "An ability triggers only
 /// once each time its trigger event occurs." `kinds` names two or more kinds, each with its number.
 pub const fn add_counter_kinds(objects: Objects, kinds: &'static [(CounterKind, u8)]) -> Effect {
-    Effect::AddCounterKinds { objects, kinds }
+    Effect::Counters(CounterEffect::AddCounterKinds { objects, kinds })
 }
 
-/// [`Effect::AddCountersUpTo`]: "put up to [most] [kind] counters on [objects]". The player
+/// [`CounterEffect::AddCountersUpTo`]: "put up to [most] [kind] counters on [objects]". The player
 /// names a number from none to `most` for each permanent as the instruction is carried out
 /// ([CR 608.2d]): "If an effect of a spell or ability offers any choices other than choices
 /// already made as part of casting the spell, activating the ability, or otherwise putting the
@@ -72,14 +73,14 @@ pub const fn add_counter_kinds(objects: Objects, kinds: &'static [(CounterKind, 
 ///
 /// [CR 608.2d]: https://yawgatog.com/resources/magic-rules/#R6082d
 pub const fn add_counters_up_to(objects: Objects, kind: CounterKind, most: u8) -> Effect {
-    Effect::AddCountersUpTo {
+    Effect::Counters(CounterEffect::AddCountersUpTo {
         objects,
         kind,
         most,
-    }
+    })
 }
 
-/// [`Effect::EntersWithAdditional`]: "[spells] enter with [count] additional [kind] counters
+/// [`CounterEffect::EntersWithAdditional`]: "[spells] enter with [count] additional [kind] counters
 /// on them" ([CR 614.1c]): "Effects that read '[This permanent] enters with . . . ,' 'As
 /// [this permanent] enters . . . ,' or '[This permanent] enters as . . . ' are replacement
 /// effects." The number is fixed as the instruction is carried out. The effect is about that
@@ -89,11 +90,11 @@ pub const fn add_counters_up_to(objects: Objects, kind: CounterKind, most: u8) -
 ///
 /// [CR 614.1c]: https://yawgatog.com/resources/magic-rules/#R6141c
 pub const fn enters_with_additional(spells: Objects, kind: CounterKind, count: Amount) -> Effect {
-    Effect::EntersWithAdditional {
+    Effect::Counters(CounterEffect::EntersWithAdditional {
         spells,
         kind,
         count,
-    }
+    })
 }
 
 /// [`Effect::AddCounters`] with [`Amount::Divided`]: "distribute [total] [kind] counters among
@@ -109,7 +110,7 @@ pub const fn distribute_counters(kind: CounterKind, total: u8) -> Effect {
     }
 }
 
-/// [`Effect::DistributeCounters`]: "distribute [count] [kind] counters among any number of
+/// [`CounterEffect::DistributeCounters`]: "distribute [count] [kind] counters among any number of
 /// [objects]", which are no targets, as Crashing Wave's "tapped creatures your opponents
 /// control". You divide them as the spell or ability resolves ([CR 608.2d]): "If an effect
 /// divides or distributes something, such as damage or counters, as a player chooses among any
@@ -118,23 +119,23 @@ pub const fn distribute_counters(kind: CounterKind, total: u8) -> Effect {
 ///
 /// [CR 608.2d]: https://yawgatog.com/resources/magic-rules/#R6082d
 pub const fn distribute_among(objects: Objects, kind: CounterKind, count: u8) -> Effect {
-    Effect::DistributeCounters {
+    Effect::Counters(CounterEffect::DistributeCounters {
         objects,
         kind,
         count,
         some: false,
-    }
+    })
 }
 
-/// [`Effect::DistributeCountersBy`]: [`distribute_among`] of a number counted as the spell or
+/// [`CounterEffect::DistributeCountersBy`]: [`distribute_among`] of a number counted as the spell or
 /// ability resolves, as Feast of the Victorious Dead's "distribute that many +1/+1 counters".
 pub const fn distribute_among_by(objects: Objects, kind: CounterKind, count: Amount) -> Effect {
-    Effect::DistributeCountersBy {
+    Effect::Counters(CounterEffect::DistributeCountersBy {
         objects,
         kind,
         count,
         some: false,
-    }
+    })
 }
 
 /// `distribution` with at least one of its objects chosen: Awaken the Maelstrom's "among one, two,
@@ -143,8 +144,10 @@ pub const fn distribute_among_by(objects: Objects, kind: CounterKind, count: Amo
 ///
 /// [CR 107.1c]: https://yawgatog.com/resources/magic-rules/#R1071c
 pub const fn choosing_some(mut distribution: Effect) -> Effect {
-    if let Effect::DistributeCounters { some, .. } | Effect::DistributeCountersBy { some, .. } =
-        &mut distribution
+    if let Effect::Counters(
+        CounterEffect::DistributeCounters { some, .. }
+        | CounterEffect::DistributeCountersBy { some, .. },
+    ) = &mut distribution
     {
         *some = true;
     } else {
@@ -163,65 +166,67 @@ pub const fn monstrosity(count: u8) -> Effect {
     Effect::Monstrosity(Amount::Fixed(count))
 }
 
-/// [`Effect::RemoveAllCounters`]: "remove all counters from [objects]".
+/// [`CounterEffect::RemoveAllCounters`]: "remove all counters from [objects]".
 pub const fn remove_all_counters(objects: Objects) -> Effect {
-    Effect::RemoveAllCounters(objects)
+    Effect::Counters(CounterEffect::RemoveAllCounters(objects))
 }
 
-/// [`Effect::RemoveAllCountersFrom`] of players: "[player] loses all counters", those of every
+/// [`CounterEffect::RemoveAllCountersFrom`] of players: "[player] loses all counters", those of every
 /// kind they have ([CR 122.1]): "A counter is a marker placed on an object or player". Suncleanser.
 ///
 /// [CR 122.1]: https://yawgatog.com/resources/magic-rules/#R1221
 pub const fn lose_all_counters(player: Players) -> Effect {
-    Effect::RemoveAllCountersFrom(Recipients::Players(player))
+    Effect::Counters(CounterEffect::RemoveAllCountersFrom(Recipients::Players(
+        player,
+    )))
 }
 
-/// [`Effect::RemovePlayerCounters`] of as many as the one player `player` names has: "[player]
+/// [`CounterEffect::RemovePlayerCounters`] of as many as the one player `player` names has: "[player]
 /// loses all [kind] counters" ([CR 122.1]): "A counter is a marker placed on an object or player".
 /// Their counters of other kinds stay. Survivor's Med Kit.
 ///
 /// [CR 122.1]: https://yawgatog.com/resources/magic-rules/#R1221
 pub const fn lose_all_counters_of_kind(player: Players, kind: CounterKind) -> Effect {
-    Effect::RemovePlayerCounters {
+    Effect::Counters(CounterEffect::RemovePlayerCounters {
         player,
         kind: Some(kind),
         count: Amount::PlayerCounters(player, kind),
         up_to: false,
-    }
+    })
 }
 
-/// [`Effect::DoubleCounters`]: "double the number of [kind] counters on [objects]".
+/// [`CounterEffect::DoubleCounters`]: "double the number of [kind] counters on [objects]".
 pub const fn double_counters(objects: Objects, kind: CounterKind) -> Effect {
-    Effect::DoubleCounters {
+    Effect::Counters(CounterEffect::DoubleCounters {
         objects,
         kind: Some(kind),
-    }
+    })
 }
 
-/// [`Effect::DoubleCounters`] of every kind: "double the number of each kind of counter on
+/// [`CounterEffect::DoubleCounters`] of every kind: "double the number of each kind of counter on
 /// [objects]".
 pub const fn double_each_kind_of_counter(objects: Objects) -> Effect {
-    Effect::DoubleCounters {
+    Effect::Counters(CounterEffect::DoubleCounters {
         objects,
         kind: None,
-    }
+    })
 }
 
-/// [`Effect::DoublePlayerCounters`]: "double the number of [kind] counters [player] has".
+/// [`CounterEffect::DoublePlayerCounters`]: "double the number of [kind] counters [player] has".
 pub const fn double_player_counters(player: Players, kind: CounterKind) -> Effect {
-    Effect::DoublePlayerCounters {
+    Effect::Counters(CounterEffect::DoublePlayerCounters {
         player,
         kind: Some(kind),
-    }
+    })
 }
 
-/// [`Effect::DoublePlayerCounters`] of every kind: "double the number of each kind of counter
+/// [`CounterEffect::DoublePlayerCounters`] of every kind: "double the number of each kind of counter
 /// [player] has".
 pub const fn double_each_kind_of_player_counter(player: Players) -> Effect {
-    Effect::DoublePlayerCounters { player, kind: None }
+    Effect::Counters(CounterEffect::DoublePlayerCounters { player, kind: None })
 }
 
-/// [`Effect::MoveCounter`]: "move a [kind] counter from [from] onto [to]"
+/// [`CounterEffect::MoveCounter`]: "move a [kind] counter from [from] onto [to]"
 /// ([CR 122.5](https://yawgatog.com/resources/magic-rules/#R1225)): "If an effect says to
 /// “move” a counter, it means to remove that counter from the object it’s currently on and put
 /// it onto a second object. If either of these actions isn’t possible, it’s not possible to
@@ -230,103 +235,103 @@ pub const fn double_each_kind_of_player_counter(player: Players) -> Effect {
 /// Cytoplast Manipulator) moves a +1/+1 counter onto an entering creature, and Nesting
 /// Grounds and Daghatar the Adamant move counters between permanents.
 pub const fn move_counter(kind: CounterKind, from: Objects, to: Objects) -> Effect {
-    Effect::MoveCounter {
+    Effect::Counters(CounterEffect::MoveCounter {
         kind: Some(kind),
         from,
         to,
-    }
+    })
 }
 
-/// [`Effect::MoveCounter`] of any kind: "move a counter from [from] onto [to]". The controller
+/// [`CounterEffect::MoveCounter`] of any kind: "move a counter from [from] onto [to]". The controller
 /// of the spell or ability chooses the kind as it resolves
 /// ([CR 608.2d](https://yawgatog.com/resources/magic-rules/#R6082d)): "If an effect of a spell
 /// or ability offers any choices other than choices already made ..., the player announces these
 /// while applying the effect." Nesting Grounds.
 pub const fn move_any_counter(from: Objects, to: Objects) -> Effect {
-    Effect::MoveCounter {
+    Effect::Counters(CounterEffect::MoveCounter {
         kind: None,
         from,
         to,
-    }
+    })
 }
 
-/// [`Effect::MoveOneOfEachMissingCounter`]: "move a counter of each kind not on [to] from [from]
+/// [`CounterEffect::MoveOneOfEachMissingCounter`]: "move a counter of each kind not on [to] from [from]
 /// onto [to]", for the first ability of Goldberry, River-Daughter. Both sides name one permanent.
 /// One counter moves for each kind that `from` has and `to` has none of as the instruction is
 /// carried out, all at once, and nobody chooses. What moving is, and when nothing moves, is on
 /// [`move_counter`].
 pub const fn move_one_of_each_missing_counter(from: Objects, to: Objects) -> Effect {
-    Effect::MoveOneOfEachMissingCounter { from, to }
+    Effect::Counters(CounterEffect::MoveOneOfEachMissingCounter { from, to })
 }
 
-/// [`Effect::MoveSomeCounters`]: "move one or more counters from [from] onto [to]", for the second
+/// [`CounterEffect::MoveSomeCounters`]: "move one or more counters from [from] onto [to]", for the second
 /// ability of Goldberry, River-Daughter. Both sides name one permanent. The controller of the
 /// spell or ability chooses the counters as it resolves
 /// ([CR 608.2d](https://yawgatog.com/resources/magic-rules/#R6082d)), one at a time and at least
 /// one, and they move at once. "If you do" after it ([`crate::Condition::Did`]) asks whether a
 /// counter moved.
 pub const fn move_some_counters(from: Objects, to: Objects) -> Effect {
-    Effect::MoveSomeCounters { from, to }
+    Effect::Counters(CounterEffect::MoveSomeCounters { from, to })
 }
 
-/// [`Effect::PutCountersOf`]: "put [from]'s counters on [to]", every counter of every kind that
+/// [`CounterEffect::PutCountersOf`]: "put [from]'s counters on [to]", every counter of every kind that
 /// `from` has, or had as it last existed.
 pub const fn put_counters_of(from: Objects, to: Objects) -> Effect {
-    Effect::PutCountersOf { from, to }
+    Effect::Counters(CounterEffect::PutCountersOf { from, to })
 }
 
-/// [`Effect::PutOneOfEachTriggeredCounterKind`]: "put one of each of those kinds of counters on
+/// [`CounterEffect::PutOneOfEachTriggeredCounterKind`]: "put one of each of those kinds of counters on
 /// [objects]", in an ability that triggers on "one or more counters" being put on a permanent
 /// ([`crate::TriggerEvent::CountersPut`], batched). "Those kinds" are the kinds its event put,
 /// one counter each however many of a kind there were, and they stay the same whatever becomes
 /// of the permanent or its counters before the ability resolves. Aragorn, Company Leader.
 pub const fn put_one_of_each_triggered_kind(objects: Objects) -> Effect {
-    Effect::PutOneOfEachTriggeredCounterKind(objects)
+    Effect::Counters(CounterEffect::PutOneOfEachTriggeredCounterKind(objects))
 }
 
-/// [`Effect::PutTriggeredCounters`]: "put the same number and kind of counters on [objects]",
+/// [`CounterEffect::PutTriggeredCounters`]: "put the same number and kind of counters on [objects]",
 /// in an ability that triggers on "one or more counters" being put on a permanent
 /// ([`crate::TriggerEvent::CountersPut`], batched). Captain Marvel, Apex Avenger.
 pub const fn put_triggered_counters(objects: Objects) -> Effect {
-    Effect::PutTriggeredCounters(objects)
+    Effect::Counters(CounterEffect::PutTriggeredCounters(objects))
 }
 
-/// [`Effect::RemoveCounters`]: "remove [count] [kind] counters from [objects]".
+/// [`CounterEffect::RemoveCounters`]: "remove [count] [kind] counters from [objects]".
 pub const fn remove_counters(objects: Objects, kind: CounterKind, count: u8) -> Effect {
-    Effect::RemoveCounters {
+    Effect::Counters(CounterEffect::RemoveCounters {
         objects,
         kind: Some(kind),
         count: Amount::Fixed(count),
         up_to: false,
-    }
+    })
 }
 
-/// [`Effect::RemoveCounters`] of every counter of one kind: "remove all [kind] counters from
+/// [`CounterEffect::RemoveCounters`] of every counter of one kind: "remove all [kind] counters from
 /// this". It removes as many as there are counters of all kinds, and so every counter of
 /// `kind` ([CR 609.3](https://yawgatog.com/resources/magic-rules/#R6093)): "If an effect
 /// attempts to do something impossible, it does only as much as possible." The outcome is the
 /// counters removed, so [`crate::Condition::Did`] says whether any were.
 pub const fn remove_all_counters_of_kind_from_this(kind: CounterKind) -> Effect {
-    Effect::RemoveCounters {
+    Effect::Counters(CounterEffect::RemoveCounters {
         objects: Objects::This,
         kind: Some(kind),
         count: Amount::AllCounters(&Objects::This),
         up_to: false,
-    }
+    })
 }
 
-/// [`Effect::RemoveCounters`] of any kinds: "remove [count] counters from [objects]", the
+/// [`CounterEffect::RemoveCounters`] of any kinds: "remove [count] counters from [objects]", the
 /// kinds chosen one counter at a time as Loch Mare's and Flitterwing Nuisance's are.
 pub const fn remove_any_counters(objects: Objects, count: u8) -> Effect {
-    Effect::RemoveCounters {
+    Effect::Counters(CounterEffect::RemoveCounters {
         objects,
         kind: None,
         count: Amount::Fixed(count),
         up_to: false,
-    }
+    })
 }
 
-/// [`Effect::RemoveCounters`] that may stop early: "remove up to [count] [kind] counters from
+/// [`CounterEffect::RemoveCounters`] that may stop early: "remove up to [count] [kind] counters from
 /// [objects]", or of any kinds with no `kind`, as Heartless Act's "Remove up to three counters
 /// from target creature".
 pub const fn remove_up_to_counters(
@@ -334,15 +339,15 @@ pub const fn remove_up_to_counters(
     kind: Option<CounterKind>,
     count: u8,
 ) -> Effect {
-    Effect::RemoveCounters {
+    Effect::Counters(CounterEffect::RemoveCounters {
         objects,
         kind,
         count: Amount::Fixed(count),
         up_to: true,
-    }
+    })
 }
 
-/// [`Effect::RemovePlayerCounters`] of one counter of any kind that its controller may decline:
+/// [`CounterEffect::RemovePlayerCounters`] of one counter of any kind that its controller may decline:
 /// "you may remove a counter from [player]", as Etched Slith says of "another target permanent
 /// or opponent" ([CR 122.1]): "A counter is a marker placed on an object or player that modifies
 /// its characteristics and/or interacts with a rule, ability, or effect. ... Counters with the
@@ -351,12 +356,12 @@ pub const fn remove_up_to_counters(
 ///
 /// [CR 122.1]: https://yawgatog.com/resources/magic-rules/#R1221
 pub const fn remove_a_player_counter(player: Players) -> Effect {
-    Effect::RemovePlayerCounters {
+    Effect::Counters(CounterEffect::RemovePlayerCounters {
         player,
         kind: None,
         count: Amount::Fixed(1),
         up_to: true,
-    }
+    })
 }
 
 /// [`crate::ManaGain::Choice`]: "[player] adds [mana]".
@@ -613,10 +618,10 @@ pub const fn may_pay_cost(player: Players, cost: crate::Cost) -> Effect {
     Effect::MayPay { player, cost }
 }
 
-/// [`Effect::AddCounterOfChoice`]: "put a [kind], [kind], or [kind] counter on [objects]", one
+/// [`CounterEffect::AddCounterOfChoice`]: "put a [kind], [kind], or [kind] counter on [objects]", one
 /// counter of the kind its controller chooses as the ability resolves.
 pub const fn add_counter_of_choice(objects: Objects, kinds: &'static [CounterKind]) -> Effect {
-    Effect::AddCounterOfChoice { objects, kinds }
+    Effect::Counters(CounterEffect::AddCounterOfChoice { objects, kinds })
 }
 
 /// [`crate::CounterChoice::AddCountersOfChoice`]: "put your choice of [a +1/+1 counter or two
@@ -644,13 +649,13 @@ pub const fn put_each_kind_among(among: Objects, onto: Objects) -> Effect {
 }
 
 /// "Choose a counter on [permanent]. Put an additional counter of that kind on that
-/// permanent.": [`Effect::AddCounterOfChoice`] that offers the kinds already on it, asked only
+/// permanent.": [`CounterEffect::AddCounterOfChoice`] that offers the kinds already on it, asked only
 /// where it has more than one. A permanent with no counter gets none.
 pub const fn add_counter_of_a_kind_on(objects: Objects) -> Effect {
-    Effect::AddCounterOfChoice {
+    Effect::Counters(CounterEffect::AddCounterOfChoice {
         objects,
         kinds: &[],
-    }
+    })
 }
 
 /// [`crate::CounterChoice::AddEachCounterKind`]: "for each kind of counter on [permanent or

@@ -1,4 +1,4 @@
-//! Damage prevention terms for [`crate::Effect::PreventDamage`].
+//! Damage prevention terms for [`crate::DamageInstruction::PreventDamage`].
 
 use crate::Colors;
 use crate::counter::CounterKind;
@@ -7,7 +7,7 @@ use crate::effect::{Amount, Objects, Recipients};
 use crate::filter::Filter;
 
 /// How much damage a prevention shield prevents
-/// ([`crate::Effect::PreventDamage`]).
+/// ([`crate::DamageInstruction::PreventDamage`]).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum Prevention {
     /// All matching damage until the shield expires.

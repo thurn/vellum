@@ -13,35 +13,37 @@ const FLYING: Filter = Filter::Keywords(Keywords::FLYING);
 const BLUE: Filter = Filter::Colors(Colors::BLUE);
 
 pub static CARD: CardDef = Printed::TropicalStorm
-    .abilities(&[Ability::spell().effect(&Effect::DealDamageSplit {
-        from: Objects::This,
-        parts: &[
-            (
-                Recipients::Permanents(permanents(Filter::All(&[
-                    Filter::Types(Types::CREATURE),
-                    FLYING,
-                    Filter::Not(&BLUE),
-                ]))),
-                Amount::X,
-            ),
-            (
-                Recipients::Permanents(permanents(Filter::All(&[
-                    Filter::Types(Types::CREATURE),
-                    FLYING,
-                    BLUE,
-                ]))),
-                Amount::Plus(1, &Amount::X),
-            ),
-            (
-                Recipients::Permanents(permanents(Filter::All(&[
-                    Filter::Types(Types::CREATURE),
-                    BLUE,
-                    Filter::Not(&FLYING),
-                ]))),
-                Amount::Fixed(1),
-            ),
-        ],
-    })])
+    .abilities(&[
+        Ability::spell().effect(&Effect::Damage(DamageInstruction::DealDamageSplit {
+            from: Objects::This,
+            parts: &[
+                (
+                    Recipients::Permanents(permanents(Filter::All(&[
+                        Filter::Types(Types::CREATURE),
+                        FLYING,
+                        Filter::Not(&BLUE),
+                    ]))),
+                    Amount::X,
+                ),
+                (
+                    Recipients::Permanents(permanents(Filter::All(&[
+                        Filter::Types(Types::CREATURE),
+                        FLYING,
+                        BLUE,
+                    ]))),
+                    Amount::Plus(1, &Amount::X),
+                ),
+                (
+                    Recipients::Permanents(permanents(Filter::All(&[
+                        Filter::Types(Types::CREATURE),
+                        BLUE,
+                        Filter::Not(&FLYING),
+                    ]))),
+                    Amount::Fixed(1),
+                ),
+            ],
+        })),
+    ])
     .card();
 
 #[cfg(feature = "scenarios")]

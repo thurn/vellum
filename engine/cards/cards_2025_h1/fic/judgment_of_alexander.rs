@@ -16,14 +16,14 @@ const COMMANDERS: Objects = permanents(YOUR_COMMANDER_CREATURES);
 
 pub static CARD: CardDef = Printed::JudgmentOfAlexander
     .abilities(&[
-        Ability::spell().effect(&Effect::PreventDamage {
+        Ability::spell().effect(&Effect::Damage(DamageInstruction::PreventDamage {
             to: Recipients::Players(you()),
             prevention: Prevention::AllFromAnySource,
             from: Some(&OPPONENT_SOURCES),
             side: PreventSide::To,
             combat_only: false,
             then: Some(AbilityIx::new(1)),
-        }),
+        })),
         Ability::triggered(&Trigger::REFLEXIVE).effect(&damage_from(
             COMMANDERS,
             &Recipients::Permanents(Objects::Carried),

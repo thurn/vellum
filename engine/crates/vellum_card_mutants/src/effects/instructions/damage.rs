@@ -1,8 +1,9 @@
 //! Neighbouring values of damage and prevention instructions.
 
 use vellum_card::{
-    AbilityIx, Amount, Colors, DamageMatch, Duration, Effect, Filter, Follow, Objects, Players,
-    PreventSide, Prevention, Recipients, RedirectedAmount, Rewrite,
+    AbilityIx, Amount, Colors, CounterEffect, DamageInstruction, DamageMatch, Duration, Effect,
+    Filter, Follow, Objects, Players, PreventSide, Prevention, Recipients, RedirectedAmount,
+    Rewrite,
 };
 
 use super::super::super::operands::{self, conditions_matching, objects_in, recipient_players};
@@ -11,13 +12,15 @@ use super::super::super::{leak, leak_slice};
 use super::super::accepted;
 use super::{Kind, Neighbours, amounts, objects_of, player_count, players};
 
-/// The neighbours of an [`Effect::DealDamageToPlayerOrPlaneswalker`]: another player and amount.
+/// The neighbours of an [`DamageInstruction::DealDamageToPlayerOrPlaneswalker`]: another player and amount.
 pub(super) fn or_walker(
     player: Players,
     amount: Amount,
     add: &mut impl FnMut(Kind, String, Effect),
 ) {
-    let build = |player, amount| Effect::DealDamageToPlayerOrPlaneswalker { player, amount };
+    let build = |player, amount| {
+        Effect::Damage(DamageInstruction::DealDamageToPlayerOrPlaneswalker { player, amount })
+    };
     player_count(player, amount, build, add);
 }
 
@@ -87,13 +90,15 @@ pub(super) fn preventing(
     then: Option<AbilityIx>,
     add: &mut impl FnMut(Kind, String, Effect),
 ) {
-    let prevent = |to, prevention, from, side, combat_only| Effect::PreventDamage {
-        to,
-        prevention,
-        from,
-        side,
-        combat_only,
-        then,
+    let prevent = |to, prevention, from, side, combat_only| {
+        Effect::Damage(DamageInstruction::PreventDamage {
+            to,
+            prevention,
+            from,
+            side,
+            combat_only,
+            then,
+        })
     };
     for (name, to) in recipients(to, shielded, |to| {
         prevent(to, prevention, from, side, combat_only)
@@ -280,11 +285,13 @@ fn shielded(who: Players) -> Neighbours<Players> {
 
 /// The neighbours of who loses every counter, found as those of who is dealt damage are.
 pub(super) fn all_counters(from: Recipients, add: &mut impl FnMut(Kind, String, Effect)) {
-    for (name, from) in recipients(from, operands::recipients, Effect::RemoveAllCountersFrom) {
+    for (name, from) in recipients(from, operands::recipients, |o| {
+        Effect::Counters(CounterEffect::RemoveAllCountersFrom(o))
+    }) {
         add(
             Kind::DamageRecipients,
             name,
-            Effect::RemoveAllCountersFrom(from),
+            Effect::Counters(CounterEffect::RemoveAllCountersFrom(from)),
         );
     }
 }
@@ -352,34 +359,36 @@ pub(super) fn from_objects(
 ) {
     objects_of(
         from,
-        |from| Effect::DealDamageFrom { from, to, amount },
+        |from| Effect::Damage(DamageInstruction::DealDamageFrom { from, to, amount }),
         add,
     );
-    for (name, to) in recipients(*to, operands::recipients, |to| Effect::DealDamageFrom {
-        from,
-        to: leak(to),
-        amount,
+    for (name, to) in recipients(*to, operands::recipients, |to| {
+        Effect::Damage(DamageInstruction::DealDamageFrom {
+            from,
+            to: leak(to),
+            amount,
+        })
     }) {
         add(
             Kind::DamageRecipients,
             name,
-            Effect::DealDamageFrom {
+            Effect::Damage(DamageInstruction::DealDamageFrom {
                 from,
                 to: leak(to),
                 amount,
-            },
+            }),
         );
     }
     for (name, amount) in amounts(amount) {
         add(
             Kind::Amount,
             name,
-            Effect::DealDamageFrom { from, to, amount },
+            Effect::Damage(DamageInstruction::DealDamageFrom { from, to, amount }),
         );
     }
 }
 
-/// The neighbours of an [`Effect::DamageTargetAndCreatures`]: one less primary or creature damage.
+/// The neighbours of an [`DamageInstruction::DamageTargetAndCreatures`]: one less primary or creature damage.
 pub(super) fn target_and_creatures(
     index: vellum_card::SpecIx,
     primary: u8,
@@ -390,42 +399,54 @@ pub(super) fn target_and_creatures(
         add(
             Kind::Amount,
             "less primary damage".to_owned(),
-            Effect::DamageTargetAndCreatures {
+            Effect::Damage(DamageInstruction::DamageTargetAndCreatures {
                 index,
                 primary: primary - 1,
                 others,
-            },
+            }),
         );
     }
     if others > 0 {
         add(
             Kind::Amount,
             "less creature damage".to_owned(),
-            Effect::DamageTargetAndCreatures {
+            Effect::Damage(DamageInstruction::DamageTargetAndCreatures {
                 index,
                 primary,
                 others: others - 1,
-            },
+            }),
         );
     }
 }
 
-/// The neighbours of an [`Effect::DealDamageToEach`]: other recipients, or another amount.
+/// The neighbours of an [`DamageInstruction::DealDamageToEach`]: other recipients, or another amount.
 pub(super) fn to_each(to: Objects, amount: Amount, add: &mut impl FnMut(Kind, String, Effect)) {
-    objects_of(to, |to| Effect::DealDamageToEach { to, amount }, add);
+    objects_of(
+        to,
+        |to| Effect::Damage(DamageInstruction::DealDamageToEach { to, amount }),
+        add,
+    );
     for (name, amount) in amounts(amount) {
-        add(Kind::Amount, name, Effect::DealDamageToEach { to, amount });
+        add(
+            Kind::Amount,
+            name,
+            Effect::Damage(DamageInstruction::DealDamageToEach { to, amount }),
+        );
     }
 }
 
-/// The neighbours of an [`Effect::DealDamageSplit`]: another source, and each part dealt to
+/// The neighbours of an [`DamageInstruction::DealDamageSplit`]: another source, and each part dealt to
 /// other recipients, in another amount or not at all.
 pub(super) fn split(
     from: Objects,
     parts: &'static [(Recipients, Amount)],
     add: &mut impl FnMut(Kind, String, Effect),
 ) {
-    objects_of(from, |from| Effect::DealDamageSplit { from, parts }, add);
+    objects_of(
+        from,
+        |from| Effect::Damage(DamageInstruction::DealDamageSplit { from, parts }),
+        add,
+    );
     for (i, &(to, amount)) in parts.iter().enumerate() {
         let with = |part: Option<(Recipients, Amount)>| {
             let mut changed = parts.to_vec();
@@ -433,10 +454,10 @@ pub(super) fn split(
                 Some(part) => changed[i] = part,
                 None => drop(changed.remove(i)),
             }
-            Effect::DealDamageSplit {
+            Effect::Damage(DamageInstruction::DealDamageSplit {
                 from,
                 parts: leak_slice(changed),
-            }
+            })
         };
         if parts.len() > 1 {
             add(
@@ -564,7 +585,7 @@ pub(super) fn lasting(
     }
 }
 
-/// The neighbours of an [`Effect::DealDamageExcess`]: the excess left on the permanent, and
+/// The neighbours of an [`DamageInstruction::DealDamageExcess`]: the excess left on the permanent, and
 /// another amount.
 pub(super) fn excess(to: Recipients, amount: Amount, add: &mut impl FnMut(Kind, String, Effect)) {
     add(
@@ -573,7 +594,11 @@ pub(super) fn excess(to: Recipients, amount: Amount, add: &mut impl FnMut(Kind, 
         Effect::DealDamage { to, amount },
     );
     for (name, amount) in amounts(amount) {
-        add(Kind::Amount, name, Effect::DealDamageExcess { to, amount });
+        add(
+            Kind::Amount,
+            name,
+            Effect::Damage(DamageInstruction::DealDamageExcess { to, amount }),
+        );
     }
 }
 
@@ -598,7 +623,7 @@ pub(super) fn excess_reported(
     }
 }
 
-/// The neighbours of an [`Effect::DealDamageUnpreventable`]: the same damage that can be prevented,
+/// The neighbours of an [`DamageInstruction::DealDamageUnpreventable`]: the same damage that can be prevented,
 /// and other recipients and amounts of damage that can't.
 pub(super) fn unpreventable(
     to: Recipients,
@@ -613,7 +638,11 @@ pub(super) fn unpreventable(
     );
     dealing(to, amount, &mut |kind, name, neighbour| {
         if let Effect::DealDamage { to, amount } = neighbour {
-            add(kind, name, Effect::DealDamageUnpreventable { to, amount });
+            add(
+                kind,
+                name,
+                Effect::Damage(DamageInstruction::DealDamageUnpreventable { to, amount }),
+            );
         }
     });
 }

@@ -27,11 +27,13 @@ const OTHER_OPPONENTS: Players = Players::Who(
 
 pub static CARD: CardDef = Printed::KedissEmberclawFamiliar
     .abilities(&[
-        Ability::triggered(&COMMANDER_HITS).effect(&Effect::DealDamageFrom {
-            from: Objects::TriggeredOn,
-            to: &Recipients::Players(OTHER_OPPONENTS),
-            amount: Amount::Carried,
-        }),
+        Ability::triggered(&COMMANDER_HITS).effect(&Effect::Damage(
+            DamageInstruction::DealDamageFrom {
+                from: Objects::TriggeredOn,
+                to: &Recipients::Players(OTHER_OPPONENTS),
+                amount: Amount::Carried,
+            },
+        )),
         Ability::commander_keyword(CommanderKeyword::Partner),
     ])
     .card();

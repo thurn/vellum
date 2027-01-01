@@ -28,12 +28,12 @@ pub static CARD: CardDef = card_with_shape(
                 Filter::All(&[Filter::Types(Types::CREATURE), Filter::Whose(&Players::You)]),
             ))
             .effect(&sequence(&[
-                Effect::RemoveCounters {
+                Effect::Counters(CounterEffect::RemoveCounters {
                     objects: target(),
                     kind: Some(CounterKind::PlusOne),
                     count: Amount::Counters(target(), CounterKind::PlusOne),
                     up_to: false,
-                },
+                }),
                 Effect::Draw {
                     player: you(),
                     count: Amount::ThatMany,
@@ -50,12 +50,12 @@ pub static CARD: CardDef = card_with_shape(
                     Filter::All(&[Filter::Types(Types::CREATURE), Filter::Whose(&Players::You)]),
                 ))
                 .effect(&sequence(&[
-                    Effect::RemoveCounters {
+                    Effect::Counters(CounterEffect::RemoveCounters {
                         objects: target(),
                         kind: Some(CounterKind::PlusOne),
                         count: Amount::Counters(target(), CounterKind::PlusOne),
                         up_to: false,
-                    },
+                    }),
                     Effect::Draw {
                         player: you(),
                         count: Amount::ThatMany,
@@ -74,12 +74,12 @@ pub static CARD: CardDef = card_with_shape(
                 ])
                 .effect(&sequence(&[
                     add_counters(target(), CounterKind::PlusOne, 3),
-                    Effect::RemoveCounters {
+                    Effect::Counters(CounterEffect::RemoveCounters {
                         objects: nth_target(1),
                         kind: Some(CounterKind::PlusOne),
                         count: Amount::Counters(nth_target(1), CounterKind::PlusOne),
                         up_to: false,
-                    },
+                    }),
                     Effect::Draw {
                         player: you(),
                         count: Amount::ThatMany,

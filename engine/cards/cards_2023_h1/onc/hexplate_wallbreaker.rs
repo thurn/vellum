@@ -30,11 +30,11 @@ pub static CARD: CardDef = Printed::HexplateWallbreaker
                     Filter::Types(Types::CREATURE),
                     Filter::Attacking,
                 ]))),
-                Effect::AdditionalPhases {
+                Effect::Turn(TurnEffect::AdditionalPhases {
                     after: TurnPhase::Combat,
                     phases: &[TurnPhase::Combat],
                     only: None,
-                },
+                }),
             ])),
         Ability::equip(mana("{3}{R}")),
     ])

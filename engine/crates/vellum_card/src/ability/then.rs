@@ -3,6 +3,7 @@
 
 use super::{Ability, AbilityKind, Behavior};
 use crate::ChosenKind;
+use crate::DamageInstruction;
 use crate::ManaGain;
 use crate::continuous::Modification;
 use crate::cost::Cost;
@@ -338,11 +339,11 @@ impl Ability {
     /// the damage it says the permanent deals them, unless it is prevented. The mana solver counts
     /// it as the price of the tap.
     pub const fn damage_after_added_mana(&self) -> u8 {
-        if let Some(Effect::DealDamageFrom {
+        if let Some(Effect::Damage(DamageInstruction::DealDamageFrom {
             from: crate::Objects::TriggeredOn,
             to: crate::Recipients::Players(Players::ThatPlayer),
             amount: Amount::Fixed(n),
-        }) = self.after_added_mana()
+        })) = self.after_added_mana()
         {
             *n
         } else {

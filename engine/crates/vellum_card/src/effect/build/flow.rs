@@ -1,6 +1,7 @@
 //! Builders for the order of instructions and the choices between them: sequences,
 //! "if", "may", "unless", choosing objects, and delayed abilities.
 
+use crate::TurnEffect;
 use crate::continuous::ChosenKind;
 use crate::cost::Cost;
 use crate::effect::{
@@ -632,7 +633,7 @@ pub const fn may_collect_evidence_x() -> Effect {
     Effect::Keyword(&KeywordEffect::CollectEvidenceX(Players::You))
 }
 
-/// [`Effect::AdditionalStepPhases`]: "you get [amount] additional [step]s after this phase"
+/// [`TurnEffect::AdditionalStepPhases`]: "you get [amount] additional [step]s after this phase"
 /// (Obeka, Splitter of Seconds). Each step comes in a phase of its own ([CR 500.10]): "In that
 /// case, that effect first creates the phase which normally contains that step directly after
 /// the specified phase. Any other steps that phase would normally have are skipped". In another
@@ -643,7 +644,7 @@ pub const fn may_collect_evidence_x() -> Effect {
 /// [CR 500.10]: https://yawgatog.com/resources/magic-rules/#R50010
 /// [CR 500.10a]: https://yawgatog.com/resources/magic-rules/#R50010a
 pub const fn additional_step_phases(step: crate::TurnStep, amount: &'static Amount) -> Effect {
-    Effect::AdditionalStepPhases(step, amount)
+    Effect::Turn(TurnEffect::AdditionalStepPhases(step, amount))
 }
 
 /// [`Effect::Reflexive`]: "when [condition], [effect]", the reflexive triggered ability that is

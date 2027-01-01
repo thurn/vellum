@@ -24,11 +24,11 @@ pub static CARD: CardDef = Printed::RecklessRage
                 Filter::All(&[Filter::Types(Types::CREATURE), Filter::Whose(&Players::You)]),
             ),
         ])
-        .effect(&Effect::DealDamageSplit {
+        .effect(&Effect::Damage(DamageInstruction::DealDamageSplit {
             from: this(),
             parts: &[
                 (Recipients::Permanents(target()), Amount::Fixed(4)),
                 (Recipients::Permanents(nth_target(1)), Amount::Fixed(2)),
             ],
-        })])
+        }))])
     .card();

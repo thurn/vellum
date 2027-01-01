@@ -15,11 +15,11 @@ pub static CARD: CardDef = Printed::ShadowOfTheSecondSun
     .abilities(&[
         Ability::spell().target(&TargetSpec::player()),
         Ability::triggered(&Trigger::step(TurnStep::PostcombatMain, Players::Enchanted)).effect(
-            &Effect::AdditionalPhases {
+            &Effect::Turn(TurnEffect::AdditionalPhases {
                 after: TurnPhase::Main,
                 phases: &[TurnPhase::Beginning],
                 only: None,
-            },
+            }),
         ),
     ])
     .card();

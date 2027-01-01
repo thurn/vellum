@@ -13,7 +13,7 @@ pub static CARD: CardDef = Printed::ParadoxHaze
     .abilities(&[
         Ability::spell().target(&TargetSpec::player()),
         Ability::triggered(&Trigger::first_step(TurnStep::Upkeep, Players::Enchanted))
-            .effect(&Effect::AdditionalStep(TurnStep::Upkeep)),
+            .effect(&Effect::Turn(TurnEffect::AdditionalStep(TurnStep::Upkeep))),
     ])
     .card();
 

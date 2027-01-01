@@ -38,11 +38,11 @@ pub static CARD: CardDef = Printed::IllusionistsGambit
             ALL_ATTACKERS,
         ))),
         Effect::Untap(those()),
-        Effect::AdditionalPhases {
+        Effect::Turn(TurnEffect::AdditionalPhases {
             after: TurnPhase::Combat,
             phases: &[TurnPhase::Combat],
             only: None,
-        },
+        }),
         change_rule(&ATTACK_THAT_COMBAT, Duration::ThatCombat),
         change_rule(&CANT_ATTACK_YOU, Duration::ThatCombat),
     ]))])

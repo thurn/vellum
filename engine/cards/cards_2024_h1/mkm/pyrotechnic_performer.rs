@@ -20,11 +20,13 @@ const YOUR_CREATURE_TURNED_UP: Trigger = Trigger::of(
 
 pub static CARD: CardDef = Printed::PyrotechnicPerformer
     .abilities(&[
-        Ability::triggered(&YOUR_CREATURE_TURNED_UP).effect(&Effect::DealDamageFrom {
-            from: Objects::TriggeredOn,
-            to: &Recipients::Players(Players::EachOpponent),
-            amount: Amount::Power(Objects::TriggeredOn),
-        }),
+        Ability::triggered(&YOUR_CREATURE_TURNED_UP).effect(&Effect::Damage(
+            DamageInstruction::DealDamageFrom {
+                from: Objects::TriggeredOn,
+                to: &Recipients::Players(Players::EachOpponent),
+                amount: Amount::Power(Objects::TriggeredOn),
+            },
+        )),
     ])
     .casting(&[CastingOption::Disguise(Cost::mana(mana("{R}")))])
     .card();

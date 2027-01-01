@@ -63,7 +63,7 @@ impl Replacement {
     };
 
     /// "If damage is prevented this way, [effect]": what a shield of the same face does right after
-    /// it prevents damage ([`crate::Effect::PreventDamage`]'s `then`). The ability's body is the
+    /// it prevents damage ([`crate::DamageInstruction::PreventDamage`]'s `then`). The ability's body is the
     /// effect, and [`Amount::Carried`] in it is the amount prevented. It replaces nothing by
     /// itself.
     pub const IF_PREVENTED: Replacement = Replacement {

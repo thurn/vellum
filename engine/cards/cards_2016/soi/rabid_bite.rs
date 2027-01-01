@@ -15,11 +15,11 @@ pub static CARD: CardDef = Printed::RabidBite
             TargetSpec::permanent(creature_you_control()),
             TargetSpec::permanent(Filter::All(&[creature(), Filter::Not(&yours())])),
         ])
-        .effect(&Effect::DealDamageFrom {
+        .effect(&Effect::Damage(DamageInstruction::DealDamageFrom {
             from: target(),
             to: &Recipients::Permanents(nth_target(1)),
             amount: Amount::Power(target()),
-        })])
+        }))])
     .card();
 
 #[cfg(feature = "scenarios")]

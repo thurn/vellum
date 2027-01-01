@@ -11,6 +11,7 @@ use crate::{
     Arrival, CardDef, CastingKind, CounterKind, Duration, Governed, PlayerRules, RuleChange, Stat,
     TargetSpec, When, Zone,
 };
+use vellum_card::CounterEffect;
 
 mod copied_cards;
 mod player_actions;
@@ -309,10 +310,10 @@ impl Ctx {
                 kind: CounterKind::PlusOne,
                 count: Amount::Fixed(1),
             },
-            Effect::DoubleCounters {
+            Effect::Counters(CounterEffect::DoubleCounters {
                 objects: Objects::Those | Objects::GotCounters,
                 kind: Some(CounterKind::PlusOne),
-            },
+            }),
         ] = effects
         else {
             return None;

@@ -16,11 +16,11 @@ pub static CARD: CardDef = Printed::SelfDestruct
             TargetSpec::permanent(creature_you_control()),
             TargetSpec::any_target().distinct(),
         ])
-        .effect(&Effect::DealDamageSplit {
+        .effect(&Effect::Damage(DamageInstruction::DealDamageSplit {
             from: target(),
             parts: &[
                 (Recipients::target(SpecIx::new(1)), Amount::Power(target())),
                 (Recipients::Permanents(target()), Amount::Power(target())),
             ],
-        })])
+        }))])
     .card();

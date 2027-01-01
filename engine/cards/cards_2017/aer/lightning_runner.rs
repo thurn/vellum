@@ -23,11 +23,11 @@ pub static CARD: CardDef = Printed::LightningRunner
             if_you_do(),
             &sequence(&[
                 Effect::Untap(permanents(creature_you_control())),
-                Effect::AdditionalPhases {
+                Effect::Turn(TurnEffect::AdditionalPhases {
                     after: TurnPhase::Combat,
                     phases: &[TurnPhase::Combat],
                     only: None,
-                },
+                }),
             ]),
         ),
     ]))])

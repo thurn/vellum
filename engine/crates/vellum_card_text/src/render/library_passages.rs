@@ -9,6 +9,7 @@ use crate::effect::{Amount, Condition, Effect, Found, Objects, Players, Recipien
 use crate::filter::Filter;
 use crate::trigger::{Dealing, Trigger, TriggerEvent};
 use crate::{Behavior, CastingKind, ChosenKind, Cost, Duration, Governed, TurnStep, When, Zone};
+use vellum_card::DamageInstruction;
 
 impl Ctx {
     /// The clauses of `effects` when they are one of the passages of this module.
@@ -260,10 +261,10 @@ impl Ctx {
                 among: None,
                 ..
             },
-            damage @ Effect::DealDamageSplit {
+            damage @ Effect::Damage(DamageInstruction::DealDamageSplit {
                 parts: [(Recipients::Players(Players::EachPlayer), Amount::Count(_))],
                 ..
-            },
+            }),
         ] = effects
         else {
             return None;

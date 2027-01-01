@@ -16,12 +16,12 @@ pub static CARD: CardDef = Printed::Anthroplasm
             &Amount::Fixed(2),
         )),
         Ability::activated(Cost::of(mana("{X}"), &[CostPart::TAP])).effect(&sequence(&[
-            Effect::RemoveCounters {
+            Effect::Counters(CounterEffect::RemoveCounters {
                 objects: this(),
                 kind: Some(CounterKind::PlusOne),
                 count: Amount::Counters(this(), CounterKind::PlusOne),
                 up_to: false,
-            },
+            }),
             Effect::AddCounters {
                 objects: this(),
                 kind: CounterKind::PlusOne,

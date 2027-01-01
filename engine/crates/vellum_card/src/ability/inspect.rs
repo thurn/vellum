@@ -1,6 +1,7 @@
 //! Inspection queries on an [`Ability`]'s body: what resolving it may do or read.
 
 use super::{Ability, Behavior, NEEDY};
+use crate::DamageInstruction;
 use crate::RuleChange;
 use crate::effect::{Drawers, Effect, Objects};
 use crate::index::SpecIx;
@@ -144,10 +145,10 @@ impl Ability {
                 Effect::DealDamage {
                     to: crate::Recipients::AttackedBy(_),
                     ..
-                } | Effect::DealDamageFrom {
+                } | Effect::Damage(DamageInstruction::DealDamageFrom {
                     to: crate::Recipients::AttackedBy(_),
                     ..
-                }
+                })
             )
         }))
     }

@@ -33,10 +33,10 @@ pub static CARD: CardDef = Printed::Asmoranomardicadaistinaculdacar
             2,
         )]))
         .target(&TargetSpec::creature())
-        .effect(&Effect::DealDamageSplit {
+        .effect(&Effect::Damage(DamageInstruction::DealDamageSplit {
             from: target(),
             parts: &[(Recipients::Permanents(target()), Amount::Fixed(6))],
-        }),
+        })),
     ])
     .wordings(&[Wording::of(0).refers(&[(1, Reference::It), (2, Reference::It)])])
     .casting(&[CastingOption::Alternative {

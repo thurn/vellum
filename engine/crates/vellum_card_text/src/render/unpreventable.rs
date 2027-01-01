@@ -9,6 +9,7 @@ use crate::continuous::Governed;
 use crate::effect::{Amount, Condition, Effect, Objects, Recipients};
 use crate::filter::Filter;
 use crate::ids::Zone;
+use vellum_card::DamageInstruction;
 
 impl Ctx {
     /// "It deals 10 damage to that permanent or player and the damage can't be prevented."
@@ -57,7 +58,8 @@ impl Ctx {
         then: &Effect,
         otherwise: Option<&Effect>,
     ) -> Option<Vec<String>> {
-        let &Effect::DealDamageUnpreventable { to, amount } = then else {
+        let &Effect::Damage(DamageInstruction::DealDamageUnpreventable { to, amount }) = then
+        else {
             return None;
         };
         let dealt = otherwise?;
@@ -124,7 +126,7 @@ pub(super) fn unpreventable_under(effect: &Effect, condition: &Condition) -> boo
         *effect,
         Effect::If {
             condition: checked,
-            then: &Effect::DealDamageUnpreventable { to, amount },
+            then: &Effect::Damage(DamageInstruction::DealDamageUnpreventable { to, amount }),
             otherwise: Some(&Effect::DealDamage { to: t, amount: a }),
         } if checked == *condition && t == to && a == amount
     )

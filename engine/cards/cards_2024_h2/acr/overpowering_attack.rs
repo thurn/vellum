@@ -22,11 +22,11 @@ pub static CARD: CardDef = Printed::OverpoweringAttack
                 turn: Some(Players::You),
                 point: TurnPoint::Phase(TurnPhase::Main),
             },
-            &Effect::AdditionalPhases {
+            &Effect::Turn(TurnEffect::AdditionalPhases {
                 after: TurnPhase::Main,
                 phases: &[TurnPhase::Combat, TurnPhase::Main],
                 only: None,
-            },
+            }),
         ),
     ]))])
     .casting(&[CastingOption::keyed(

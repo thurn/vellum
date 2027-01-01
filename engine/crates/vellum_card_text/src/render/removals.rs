@@ -4,18 +4,19 @@ use super::Ctx;
 use super::words::with_article;
 use crate::counter::CounterKind;
 use crate::effect::{Amount, Effect, Objects, Players, Recipients};
+use vellum_card::CounterEffect;
 
 impl Ctx {
     /// "Remove a +1/+1 counter from this creature", "Remove up to three counters from target
-    /// creature" ([`Effect::RemoveCounters`]) and "Remove up to one counter from target opponent"
-    /// ([`Effect::RemovePlayerCounters`]). Nothing of any other instruction.
+    /// creature" ([`CounterEffect::RemoveCounters`]) and "Remove up to one counter from target opponent"
+    /// ([`CounterEffect::RemovePlayerCounters`]). Nothing of any other instruction.
     pub(super) fn remove_counters(&mut self, effect: &Effect) -> Vec<String> {
-        if let Effect::RemovePlayerCounters {
+        if let Effect::Counters(CounterEffect::RemovePlayerCounters {
             player,
             kind,
             count,
             up_to,
-        } = *effect
+        }) = *effect
         {
             // As many as the player has of one kind is all of them (see CR 609.3).
             if let (Some(kind), false, Amount::PlayerCounters(of, counted)) = (kind, up_to, count)
@@ -27,12 +28,12 @@ impl Ctx {
             let from = self.player(player);
             return vec![self.removed_from(kind, count, up_to, &from)];
         }
-        let Effect::RemoveCounters {
+        let Effect::Counters(CounterEffect::RemoveCounters {
             objects,
             kind,
             count,
             up_to,
-        } = *effect
+        }) = *effect
         else {
             return Vec::new();
         };
@@ -52,7 +53,7 @@ impl Ctx {
     }
 
     /// "Target opponent loses all counters", and of anything else "Remove all counters from
-    /// [`from`]" ([`Effect::RemoveAllCountersFrom`]).
+    /// [`from`]" ([`CounterEffect::RemoveAllCountersFrom`]).
     pub(super) fn remove_all_counters_from(&mut self, from: Recipients) -> Vec<String> {
         if let Recipients::Players(players) = from {
             let all = |_: &mut Ctx| "all counters".to_owned();
@@ -91,18 +92,18 @@ impl Ctx {
         player: &Effect,
     ) -> Option<String> {
         let (
-            &Effect::RemoveCounters {
+            &Effect::Counters(CounterEffect::RemoveCounters {
                 objects: Objects::Target(target),
                 kind,
                 count: Amount::Fixed(count),
                 up_to: true,
-            },
-            &Effect::RemovePlayerCounters {
+            }),
+            &Effect::Counters(CounterEffect::RemovePlayerCounters {
                 player: Players::Target(same),
                 kind: same_kind,
                 count: Amount::Fixed(same_count),
                 up_to: true,
-            },
+            }),
         ) = (permanent, player)
         else {
             return None;

@@ -39,12 +39,12 @@ pub static CARD: CardDef = card_with_shape(
             if_then(
                 THREE_LANDMARKS,
                 &sequence(&[
-                    Effect::RemoveCounters {
+                    Effect::Counters(CounterEffect::RemoveCounters {
                         objects: this(),
                         kind: Some(CounterKind::Landmark),
                         count: Amount::Counters(this(), CounterKind::Landmark),
                         up_to: false,
-                    },
+                    }),
                     transform(this()),
                     create_tokens(you(), &TREASURE, 3),
                 ]),

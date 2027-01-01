@@ -19,13 +19,13 @@ pub static CARD: CardDef = Printed::BloodHound
                 count: Amount::Carried,
             },
         )),
-        Ability::triggered(&Trigger::step(TurnStep::End, Players::You)).effect(
-            &Effect::RemoveCounters {
+        Ability::triggered(&Trigger::step(TurnStep::End, Players::You)).effect(&Effect::Counters(
+            CounterEffect::RemoveCounters {
                 objects: this(),
                 kind: Some(CounterKind::PlusOne),
                 count: Amount::Counters(this(), CounterKind::PlusOne),
                 up_to: false,
             },
-        ),
+        )),
     ])
     .card();

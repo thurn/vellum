@@ -23,10 +23,10 @@ pub static CARD: CardDef = Printed::DizzyingGaze
                     Filter::Keywords(Keywords::FLYING),
                 ]),
             ))
-            .effect(&Effect::DealDamageFrom {
+            .effect(&Effect::Damage(DamageInstruction::DealDamageFrom {
                 from: Objects::AttachedTo,
                 to: &Recipients::Permanents(target()),
                 amount: Amount::Fixed(1),
-            }),
+            })),
     ])
     .card();

@@ -27,20 +27,20 @@ pub static CARD: CardDef = Printed::SearingBlaze
                 Comparison::AtLeast,
                 Amount::Fixed(1),
             ),
-            &Effect::DealDamageSplit {
+            &Effect::Damage(DamageInstruction::DealDamageSplit {
                 from: this(),
                 parts: &[
                     (Recipients::target(SpecIx::new(0)), Amount::Fixed(3)),
                     (Recipients::Permanents(nth_target(1)), Amount::Fixed(3)),
                 ],
-            },
-            &Effect::DealDamageSplit {
+            }),
+            &Effect::Damage(DamageInstruction::DealDamageSplit {
                 from: this(),
                 parts: &[
                     (Recipients::target(SpecIx::new(0)), Amount::Fixed(1)),
                     (Recipients::Permanents(nth_target(1)), Amount::Fixed(1)),
                 ],
-            },
+            }),
         ))])
     .flavor_words(&[FlavorWord::instead_if(0, "Landfall")])
     .card();

@@ -31,11 +31,11 @@ pub static CARD: CardDef = Printed::HulksThunderclap
             .if_paid(CastingKind::Additional),
         ])
         .effect(&sequence(&[
-            Effect::DealDamageFrom {
+            Effect::Damage(DamageInstruction::DealDamageFrom {
                 from: target(),
                 to: &Recipients::Permanents(nth_target(1)),
                 amount: Amount::Power(target()),
-            },
+            }),
             if_then(
                 Condition::Paid(CastingKind::Additional),
                 &destroy(nth_target(2)),

@@ -27,11 +27,11 @@ pub enum Malformed {
     PlayersWho,
     /// An [`Amount::DividedBy`] has a zero divisor.
     ZeroDivisor,
-    /// An [`Effect::AddCountersUpTo`], [`Effect::AddCountersToBoth`], [`Effect::AddCounterKinds`],
-    /// [`Effect::EntersWithAdditional`] or [`Effect::ReturnTransformed`] that gives no counters, or an [`Effect::AddCounterOfChoice`]
+    /// An [`CounterEffect::AddCountersUpTo`], [`CounterEffect::AddCountersToBoth`], [`CounterEffect::AddCounterKinds`],
+    /// [`CounterEffect::EntersWithAdditional`] or [`Effect::ReturnTransformed`] that gives no counters, or an [`CounterEffect::AddCounterOfChoice`]
     /// of fewer than two kinds, which is no choice.
     NoCounters,
-    /// An [`Effect::PreventDamage`] to the permanents of a filter that means something only a
+    /// An [`DamageInstruction::PreventDamage`] to the permanents of a filter that means something only a
     /// resolving spell or ability has ([`Filter::needs_a_resolution`]): the filter is read
     /// each time damage would be dealt, after that spell or ability has left the stack.
     ShieldFilter,
@@ -133,10 +133,10 @@ pub enum Malformed {
     /// ([CR 605.1a](https://yawgatog.com/resources/magic-rules/#R6051a)). Other effects use
     /// [`crate::ManaGain::OfKind`] or ask on resolution with [`crate::ManaGain::InAnyCombination`].
     AddMana,
-    /// [`Effect::EndTurn`] or [`CombatEffect::EndCombatPhase`](crate::CombatEffect::EndCombatPhase)
+    /// [`TurnEffect::EndTurn`] or [`CombatEffect::EndCombatPhase`](crate::CombatEffect::EndCombatPhase)
     /// in a replacement ability, where no spell or ability is resolving.
     EndTurn,
-    /// [`Effect::RestartGame`] or [`Effect::Subgame`] outside a spell or nonmana ability.
+    /// [`TurnEffect::RestartGame`] or [`Effect::Subgame`] outside a spell or nonmana ability.
     NewGame,
     /// [`Effect::CounterInto`] a zone other than exile, the top of its owner's library or its
     /// owner's hand, which
@@ -200,7 +200,7 @@ pub enum Malformed {
     /// [`Condition::ChoseOtherRingBearer`] anywhere but as the whole intervening "if" of a
     /// "whenever the Ring tempts you" trigger ([`crate::TriggerEvent::RingTempts`]).
     OtherRingBearer,
-    /// [`Effect::PutOneOfEachTriggeredCounterKind`] in any ability but one that triggers on "one
+    /// [`CounterEffect::PutOneOfEachTriggeredCounterKind`] in any ability but one that triggers on "one
     /// or more" counters put on a permanent ([`crate::TriggerEvent::CountersPut`], batched).
     TriggeredCounterKinds,
     /// [`Condition::PutCounterThisTurn`] of counters other than lore counters, or of anything
@@ -442,7 +442,7 @@ pub enum Malformed {
     /// [`crate::effect::MOST_ARRIVAL_COUNTERS`], or with one kind listed twice, or a
     /// [`crate::PutOnto::counters_if`] with no counters or no card type.
     ArrivalCounters,
-    /// An [`Effect::PreventDamage`] whose `then` names no [`crate::Trigger::REFLEXIVE`] ability
+    /// An [`DamageInstruction::PreventDamage`] whose `then` names no [`crate::Trigger::REFLEXIVE`] ability
     /// of the face, or that does more than prevent the next damage to you. Or a
     /// [`crate::Rewrite::MayPreventCounted`] of damage to anything but players.
     PreventionRider,

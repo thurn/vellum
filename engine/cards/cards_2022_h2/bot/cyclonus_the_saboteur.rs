@@ -62,11 +62,11 @@ pub static CARD: CardDef = card_with_shape(
                     CONVERT,
                     if_then(
                         Condition::Did,
-                        &Effect::AdditionalPhases {
+                        &Effect::Turn(TurnEffect::AdditionalPhases {
                             after: TurnPhase::Combat,
                             phases: &[TurnPhase::Beginning],
                             only: None,
-                        },
+                        }),
                     ),
                 ])),
             ])

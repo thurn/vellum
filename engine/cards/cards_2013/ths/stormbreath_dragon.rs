@@ -25,12 +25,12 @@ pub static CARD: CardDef = Printed::StormbreathDragon
         Ability::activated(Cost::mana(mana("{5}{R}{R}"))).effect(&monstrosity(3)),
         Ability::triggered(&Trigger::BECOMES_MONSTROUS)
             .recipient_first()
-            .effect(&Effect::DealDamageSplit {
+            .effect(&Effect::Damage(DamageInstruction::DealDamageSplit {
                 from: this(),
                 parts: &[(
                     Recipients::Players(each_opponent()),
                     Amount::Count(&hand_of(&Players::ThatPlayer)),
                 )],
-            }),
+            })),
     ])
     .card();

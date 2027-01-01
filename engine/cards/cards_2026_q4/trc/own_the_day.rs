@@ -24,11 +24,11 @@ pub static CARD: CardDef = Printed::OwnTheDay
                 creature(),
                 Filter::AttackedThisTurn,
             ]))),
-            Effect::AdditionalPhases {
+            Effect::Turn(TurnEffect::AdditionalPhases {
                 after: TurnPhase::Main,
                 phases: &[TurnPhase::Combat, TurnPhase::Main],
                 only: None,
-            },
+            }),
         ])),
     ])
     .card();

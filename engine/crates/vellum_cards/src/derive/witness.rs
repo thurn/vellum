@@ -16,6 +16,7 @@ use vellum_card::{
     Amount, Colors, Condition, CostAction, CostPart, CounterKind, Filter, Governed, KeywordEffect,
     Node, Recipients, Zone as CardZone,
 };
+use vellum_card::{CounterEffect, DamageInstruction};
 use vellum_engine::Zone;
 use vellum_engine::card::{
     Ability, AbilityKind, Behavior, CardDef, Castings, Effect, FaceIx, Objects, Players, Rewrite,
@@ -586,10 +587,12 @@ fn of(effect: &Effect) -> Vec<&'static Witness> {
             out.extend([&REGENERATION_SHIELDS, &SHIELD_COUNTER]);
         }
         Effect::DealDamage { .. }
-        | Effect::DealDamageUnpreventable { .. }
-        | Effect::DealDamageUnstoppable { .. }
-        | Effect::DamageTargetAndCreatures { .. }
-        | Effect::DealDamageToPlayerOrPlaneswalker { .. } => {
+        | Effect::Damage(
+            DamageInstruction::DealDamageUnpreventable { .. }
+            | DamageInstruction::DealDamageUnstoppable { .. }
+            | DamageInstruction::DamageTargetAndCreatures { .. }
+            | DamageInstruction::DealDamageToPlayerOrPlaneswalker { .. },
+        ) => {
             out.extend([&SHIELD_COUNTER, &damage::LARGE_CREATURE]);
         }
         Effect::Keep(_)
@@ -598,12 +601,16 @@ fn of(effect: &Effect) -> Vec<&'static Witness> {
         }
         Effect::ExchangeControl(..) => out.push(&OWN_ARTIFACT),
         Effect::SkipNextUntap(_) => out.push(&TAPPED_CREATURE),
-        Effect::DealDamageSplit { parts, .. } => out.extend(damage::split_witnesses(parts)),
-        Effect::DealDamageFromExcess { .. }
-        | Effect::DealDamageFrom { .. }
+        Effect::Damage(DamageInstruction::DealDamageSplit { parts, .. }) => {
+            out.extend(damage::split_witnesses(parts));
+        }
+        Effect::Damage(
+            DamageInstruction::DealDamageFromExcess { .. }
+            | DamageInstruction::DealDamageFrom { .. }
+            | DamageInstruction::DealDamageToThemselves(_),
+        )
         | Effect::Fight(..)
-        | Effect::MutualDamage { .. }
-        | Effect::DealDamageToThemselves(_) => {
+        | Effect::MutualDamage { .. } => {
             out.push(&FIGHT_PAIR);
         }
         Effect::Keyword(KeywordEffect::Bolster { .. }) => {
@@ -625,8 +632,10 @@ fn of(effect: &Effect) -> Vec<&'static Witness> {
         }
         Effect::Keyword(KeywordEffect::Incubate { .. }) => out.push(&MANA_TO_TRANSFORM),
         Effect::Proliferate
-        | Effect::RemoveAllCounters(_)
-        | Effect::RemoveAllCountersFrom(Recipients::Permanents(_) | Recipients::Both(..)) => {
+        | Effect::Counters(
+            CounterEffect::RemoveAllCounters(_)
+            | CounterEffect::RemoveAllCountersFrom(Recipients::Permanents(_) | Recipients::Both(..)),
+        ) => {
             out.push(&COUNTERS);
         }
         effect if stuns(effect) => out.push(&TAPPED_CREATURE),

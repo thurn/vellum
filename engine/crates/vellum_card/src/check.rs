@@ -501,7 +501,7 @@ struct Scope<'a> {
     /// Within an [`Effect::ForEachObject`].
     for_an_object: bool,
     /// Whether the amount being read is read for each recipient of
-    /// [`crate::Effect::DealDamageToEach`].
+    /// [`crate::DamageInstruction::DealDamageToEach`].
     for_a_recipient: bool,
     /// Within a modification of attacking creatures by a resolving effect, which reads
     /// [`crate::Players::DefendingPlayer`] for each creature it applies to (CR 508.5).

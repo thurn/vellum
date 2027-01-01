@@ -21,10 +21,10 @@ pub static CARD: CardDef = Printed::VolcanoHellion
         )))),
         when_enters(&sequence(&[
             choose_value(you(), ChosenKind::ANY_NUMBER),
-            Effect::DealDamageUnpreventable {
+            Effect::Damage(DamageInstruction::DealDamageUnpreventable {
                 to: Recipients::Both(Players::You, target()),
                 amount: CHOSEN,
-            },
+            }),
         ]))
         .target(&TargetSpec::creature()),
     ])

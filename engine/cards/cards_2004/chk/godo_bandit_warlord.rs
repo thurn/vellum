@@ -30,11 +30,11 @@ pub static CARD: CardDef = Printed::GodoBanditWarlord
             .first_time_each_turn()
             .effect(&sequence(&[
                 Effect::Untap(Objects::And(&Objects::This, &SAMURAI)),
-                Effect::AdditionalPhases {
+                Effect::Turn(TurnEffect::AdditionalPhases {
                     after: TurnPhase::Combat,
                     phases: &[TurnPhase::Combat],
                     only: None,
-                },
+                }),
             ])),
     ])
     .wordings(&[Wording::of(0).refers(&[(1, Reference::It)])])

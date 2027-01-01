@@ -220,7 +220,7 @@ pub enum Amount {
     /// [CR 202.3]: https://yawgatog.com/resources/magic-rules/#R2023
     ManaValue(Objects),
     /// The number of permanents the filter accepts that are attached to the recipient of
-    /// [`crate::Effect::DealDamageToEach`], whoever controls them: "for each Aura attached to
+    /// [`crate::DamageInstruction::DealDamageToEach`], whoever controls them: "for each Aura attached to
     /// that creature". Only that instruction's amount reads it.
     AttachedToRecipient(&'static crate::Filter),
     /// "The number of [kind] counters on [objects]".

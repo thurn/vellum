@@ -6,7 +6,8 @@ use vellum_card::effect::build::{
     add_counters, create_tokens, permanents, remove_all_counters, sequence, you,
 };
 use vellum_card::{
-    Ability, Amount, CardDef, CounterKind, Effect, Face, Filter, ManaCost, Objects, Players, Types,
+    Ability, Amount, CardDef, CounterEffect, CounterKind, Effect, Face, Filter, ManaCost, Objects,
+    Players, Types,
 };
 
 use crate::facade::{CardTable, Decklist};
@@ -65,12 +66,12 @@ static TRIM: CardDef = CardDef {
         cost: ManaCost::NONE,
         has_mana_cost: true,
         abilities: &[Ability::spell().effect(&sequence(&[
-            Effect::RemoveCounters {
+            Effect::Counters(CounterEffect::RemoveCounters {
                 objects: CREATURES,
                 kind: None,
                 count: Amount::Fixed(1),
                 up_to: false,
-            },
+            }),
             Effect::GainLife {
                 player: you(),
                 amount: Amount::ThatMany,

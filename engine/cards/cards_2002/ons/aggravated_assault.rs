@@ -14,10 +14,10 @@ pub static CARD: CardDef = Printed::AggravatedAssault
         .as_a_sorcery()
         .effect(&sequence(&[
             Effect::Untap(permanents(creature_you_control())),
-            Effect::AdditionalPhases {
+            Effect::Turn(TurnEffect::AdditionalPhases {
                 after: TurnPhase::Main,
                 phases: &[TurnPhase::Combat, TurnPhase::Main],
                 only: None,
-            },
+            }),
         ]))])
     .card();

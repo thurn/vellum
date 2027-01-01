@@ -27,11 +27,11 @@ pub static CARD: CardDef = Printed::AnaBattlemage
             ])))
             .effect(&sequence(&[
                 Effect::Tap(target()),
-                Effect::DealDamageFrom {
+                Effect::Damage(DamageInstruction::DealDamageFrom {
                     from: target(),
                     to: &Recipients::Players(controller_of(target())),
                     amount: Amount::Power(target()),
-                },
+                }),
             ])),
     ])
     .casting(&[

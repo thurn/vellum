@@ -10,9 +10,9 @@ use vellum_card::effect::build::{
 };
 use vellum_card::prelude::card;
 use vellum_card::{
-    Ability, Amount, CardDef, Cost, CounterKind, DamageMatch, Effect, Face, Filter, ManaCost,
-    ObjectAbility, Objects, Players, Recipients, Replacement, SpecIx, TargetSpec, Types,
-    Zone as CardZone,
+    Ability, Amount, CardDef, Cost, CounterKind, DamageInstruction, DamageMatch, Effect, Face,
+    Filter, ManaCost, ObjectAbility, Objects, Players, Recipients, Replacement, SpecIx, TargetSpec,
+    Types, Zone as CardZone,
 };
 
 use super::LAND;
@@ -153,10 +153,10 @@ static BURST: CardDef = card(
     "Test Burst",
     &[FREE.types(Types::SORCERY).abilities(&[Ability::spell()
         .target(&TargetSpec::any_target())
-        .effect(&Effect::DealDamageUnstoppable {
+        .effect(&Effect::Damage(DamageInstruction::DealDamageUnstoppable {
             to: Recipients::target(SpecIx::new(0)),
             amount: Amount::Fixed(3),
-        })])],
+        }))])],
 );
 
 static CARDS: CardTable = CardTable::new(&[

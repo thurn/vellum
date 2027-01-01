@@ -32,11 +32,11 @@ pub static CARD: CardDef = Printed::RaiyuuStormsEdge
             Effect::Untap(that_card()),
             if_then(
                 Condition::FirstOfTurn(TurnStep::BeginningOfCombat),
-                &Effect::AdditionalPhases {
+                &Effect::Turn(TurnEffect::AdditionalPhases {
                     after: TurnPhase::Combat,
                     phases: &[TurnPhase::Combat],
                     only: None,
-                },
+                }),
             ),
         ])),
     ])

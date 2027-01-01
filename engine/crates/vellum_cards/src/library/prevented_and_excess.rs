@@ -1,6 +1,6 @@
 //! Damage prevented to a player ([`vellum_card::TriggerEvent::DamagePreventedTo`], see CR 615.13),
 //! the excess of damage that a creature named by an effect deals
-//! ([`vellum_card::Amount::ExcessDamage`] after [`vellum_card::Effect::DealDamageFrom`]), damage
+//! ([`vellum_card::Amount::ExcessDamage`] after [`vellum_card::DamageInstruction::DealDamageFrom`]), damage
 //! dealt by a creature that was dealt damage, and an added combat for goaded attackers.
 
 use vellum_engine::state::CounterKind;

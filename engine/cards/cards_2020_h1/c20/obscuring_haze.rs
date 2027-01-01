@@ -25,14 +25,16 @@ pub static CARD: CardDef = Printed::ObscuringHaze
         cost: ManaCost::generic(0),
         parts: &[],
     }])
-    .abilities(&[Ability::spell().effect(&Effect::PreventDamage {
-        to: Recipients::Permanents(permanents(OPPONENT_CREATURES)),
-        prevention: Prevention::All,
-        from: None,
-        side: PreventSide::By,
-        combat_only: false,
-        then: None,
-    })])
+    .abilities(&[
+        Ability::spell().effect(&Effect::Damage(DamageInstruction::PreventDamage {
+            to: Recipients::Permanents(permanents(OPPONENT_CREATURES)),
+            prevention: Prevention::All,
+            from: None,
+            side: PreventSide::By,
+            combat_only: false,
+            then: None,
+        })),
+    ])
     .card();
 
 #[cfg(feature = "scenarios")]

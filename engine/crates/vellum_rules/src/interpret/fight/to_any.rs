@@ -1,5 +1,5 @@
 //! Each of several sources deals damage to each of several recipients, players among them
-//! ([`vellum_card::Effect::DealDamageFrom`]).
+//! ([`vellum_card::DamageInstruction::DealDamageFrom`]).
 //!
 //! Implements: none. The enclosing module declares the rules.
 

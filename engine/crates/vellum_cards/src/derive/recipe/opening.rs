@@ -3,8 +3,8 @@
 pub(super) use partner::matching_partners;
 pub(in crate::derive) use partner::{cast_partner, needs_no_target, unaimed_partner};
 use vellum_card::{
-    Behavior, CardDef, CastingOption, Castings, DamageTaker, Effect, FaceIx, Filter, Seat, Subject,
-    Trigger, Types,
+    Behavior, CardDef, CastingOption, Castings, CounterEffect, DamageTaker, Effect, FaceIx, Filter,
+    Seat, Subject, Trigger, Types,
 };
 use vellum_engine::{DecisionKind, TurnStep, Zone};
 use vellum_scenario::{Action, P0, P1, Permanent, Scenario};
@@ -746,7 +746,7 @@ pub(in crate::derive) fn open_recipe(
         Recipe::RemoveLastCounter(kind) => {
             let mut out = new("remove the source's last counter");
             let (index, _) = def.front().abilities.iter().enumerate().find(|(_, a)| {
-                matches!(a.body(), Behavior::Data(Effect::RemoveCounters { kind: Some(removed), .. }) if *removed == kind)
+                matches!(a.body(), Behavior::Data(Effect::Counters(CounterEffect::RemoveCounters { kind: Some(removed), .. })) if *removed == kind)
             })?;
             let setup = &mut out.start.setup.players[P0.index()];
             let mut permanents = setup.permanents.to_vec();

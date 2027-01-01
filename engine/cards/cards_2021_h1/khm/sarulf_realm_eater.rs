@@ -33,12 +33,12 @@ pub static CARD: CardDef = Printed::SarulfRealmEater
             .effect(&sequence(&[
                 may(
                     you(),
-                    &Effect::RemoveCounters {
+                    &Effect::Counters(CounterEffect::RemoveCounters {
                         objects: this(),
                         kind: Some(CounterKind::PlusOne),
                         count: COUNTERS,
                         up_to: false,
-                    },
+                    }),
                 ),
                 if_then(
                     Condition::Did,

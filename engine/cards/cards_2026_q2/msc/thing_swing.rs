@@ -35,11 +35,11 @@ pub static CARD: CardDef = Printed::ThingSwing
                     Filter::Whose(&Players::EachOpponent),
                 ])),
             ])
-            .effect(&Effect::DealDamageFrom {
+            .effect(&Effect::Damage(DamageInstruction::DealDamageFrom {
                 from: target(),
                 to: &Recipients::Permanents(nth_target(1)),
                 amount: Amount::Times(2, &Amount::Power(target())),
-            }),
+            })),
     ])
     .wordings(&[Wording::of(1).refers(&[(0, Reference::It)])])
     .card();

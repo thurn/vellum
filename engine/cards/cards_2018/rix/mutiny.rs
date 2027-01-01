@@ -18,9 +18,9 @@ pub static CARD: CardDef = Printed::Mutiny
             ])),
             TargetSpec::creature().controlled_by_target(0),
         ])
-        .effect(&Effect::DealDamageFrom {
+        .effect(&Effect::Damage(DamageInstruction::DealDamageFrom {
             from: target(),
             to: &Recipients::Permanents(nth_target(1)),
             amount: Amount::Power(target()),
-        })])
+        }))])
     .card();

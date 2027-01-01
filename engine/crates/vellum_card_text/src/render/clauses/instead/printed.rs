@@ -11,6 +11,7 @@ use crate::effect::{
 use crate::render::Ctx;
 use crate::render::filters::Kind;
 use crate::render::words::number;
+use vellum_card::DamageInstruction;
 
 impl Ctx {
     /// "Destroy target attacking creature. If that creature is a Demon, exile it instead": "if
@@ -219,10 +220,10 @@ impl Ctx {
                 .insert_str(0, &format!("if {condition}, "));
         }
         // "Instead prevent all combat damage that ... by creatures your opponents control."
-        if let Effect::PreventDamage {
+        if let Effect::Damage(DamageInstruction::PreventDamage {
             prevention: Prevention::All,
             ..
-        } = then
+        }) = then
             && !condition_last
         {
             let first = alternative.first_mut()?;
@@ -330,7 +331,7 @@ impl Ctx {
             return;
         };
         // "Prevent the next 2 damage instead" is of the same target and turn.
-        if let Effect::PreventDamage { .. } = effect {
+        if let Effect::Damage(DamageInstruction::PreventDamage { .. }) = effect {
             if let Some(at) = clause.find(" that would be dealt to it") {
                 clause.truncate(at);
             }

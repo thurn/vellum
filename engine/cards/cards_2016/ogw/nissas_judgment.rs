@@ -32,11 +32,11 @@ pub static CARD: CardDef = Printed::NissasJudgment
         ])
         .effect(&sequence(&[
             add_counters(target(), CounterKind::PlusOne, 1),
-            Effect::DealDamageFrom {
+            Effect::Damage(DamageInstruction::DealDamageFrom {
                 from: COUNTED,
                 to: &Recipients::Permanents(nth_target(1)),
                 amount: Amount::Power(COUNTED),
-            },
+            }),
         ]))])
     .card();
 

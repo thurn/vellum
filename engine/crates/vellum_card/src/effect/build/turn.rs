@@ -1,53 +1,67 @@
 //! Builders for instructions that change the turn or end the game.
 
-use crate::{AbilityIx, ControlSpan, Effect, Filter, Objects, PlayerDesignation, Players};
+use crate::{
+    AbilityIx, ControlSpan, Effect, Filter, Objects, PlayerDesignation, Players, TurnEffect,
+};
 
-/// [`Effect::ControlPlayer`]: "you control [player] during that player's next turn".
+/// [`TurnEffect::ControlPlayer`]: "you control [player] during that player's next turn".
 pub const fn control_player(player: Players) -> Effect {
-    Effect::ControlPlayer(player, ControlSpan::NextTurn)
+    Effect::Turn(TurnEffect::ControlPlayer(player, ControlSpan::NextTurn))
 }
 
-/// [`Effect::ControlPlayer`]: "you gain control of [player] during that player's next turn. After
+/// [`TurnEffect::ControlPlayer`]: "you gain control of [player] during that player's next turn. After
 /// that turn, that player takes an extra turn".
 pub const fn control_player_then_extra_turn(player: Players) -> Effect {
-    Effect::ControlPlayer(player, ControlSpan::NextTurnThenExtra)
+    Effect::Turn(TurnEffect::ControlPlayer(
+        player,
+        ControlSpan::NextTurnThenExtra,
+    ))
 }
 
-/// [`Effect::ControlPlayer`]: "you control [player] during their next combat phase".
+/// [`TurnEffect::ControlPlayer`]: "you control [player] during their next combat phase".
 pub const fn control_player_in_combat(player: Players) -> Effect {
-    Effect::ControlPlayer(player, ControlSpan::NextCombatPhase)
+    Effect::Turn(TurnEffect::ControlPlayer(
+        player,
+        ControlSpan::NextCombatPhase,
+    ))
 }
 
-/// [`Effect::ControlPlayer`]: "you control [player] until this finishes resolving". What the
+/// [`TurnEffect::ControlPlayer`]: "you control [player] until this finishes resolving". What the
 /// instruction before acted on stays "that card" for the one after.
 pub const fn control_player_until_resolved(player: Players) -> Effect {
-    Effect::ControlPlayer(player, ControlSpan::ThisResolution)
+    Effect::Turn(TurnEffect::ControlPlayer(
+        player,
+        ControlSpan::ThisResolution,
+    ))
 }
 
-/// [`Effect::ControlPlayer`]: "if [the card that the instruction before played] is cast as a spell,
+/// [`TurnEffect::ControlPlayer`]: "if [the card that the instruction before played] is cast as a spell,
 /// you control [player] while that spell is resolving".
 pub const fn control_player_as_it_resolves(player: Players) -> Effect {
-    Effect::ControlPlayer(player, ControlSpan::ThatSpellResolving)
+    Effect::Turn(TurnEffect::ControlPlayer(
+        player,
+        ControlSpan::ThatSpellResolving,
+    ))
 }
 
-/// [`Effect::ControlPlayerBy`]: "[controller] controls [player] during [player]'s next turn".
+/// [`TurnEffect::ControlPlayerBy`]: "[controller] controls [player] during [player]'s next turn".
 pub const fn controls_next_turn(controller: Players, player: Players) -> Effect {
-    Effect::ControlPlayerBy {
+    Effect::Turn(TurnEffect::ControlPlayerBy {
         controller,
         player,
         span: ControlSpan::NextTurn,
-    }
+    })
 }
 
-/// [`Effect::ExtraTurn`]: "[player] takes an extra turn after this one".
+/// [`TurnEffect::ExtraTurn`]: "[player] takes an extra turn after this one".
 pub const fn extra_turn(player: Players) -> Effect {
-    Effect::ExtraTurn(player, None)
+    Effect::Turn(TurnEffect::ExtraTurn(player, None))
 }
 
 /// An extra turn with a delayed ability tied to that turn. Use a trigger made with
 /// [`crate::Trigger::during_extra_turn`] at index `ability` on this face, counting from zero.
 pub const fn extra_turn_with_trigger(player: Players, ability: u8) -> Effect {
-    Effect::ExtraTurn(player, Some(AbilityIx::new(ability)))
+    Effect::Turn(TurnEffect::ExtraTurn(player, Some(AbilityIx::new(ability))))
 }
 
 /// [`crate::KeywordEffect::ExtraTurn`]: "[player] takes an extra turn after this one. During that
@@ -57,12 +71,12 @@ pub const fn extra_turn_with_rule(extra: &'static crate::KeywordEffect) -> Effec
     Effect::Keyword(extra)
 }
 
-/// [`Effect::EndTurn`]: "End the turn".
+/// [`TurnEffect::EndTurn`]: "End the turn".
 pub const fn end_turn() -> Effect {
-    Effect::EndTurn
+    Effect::Turn(TurnEffect::EndTurn)
 }
 
-/// [`Effect::ReverseTurnOrder`]: "Reverse the game's turn order." ([CR 103.1]): "The game's default
+/// [`TurnEffect::ReverseTurnOrder`]: "Reverse the game's turn order." ([CR 103.1]): "The game's default
 /// turn order begins with the starting player and proceeds clockwise." From then on the turn order
 /// runs the other way around the table, and so does everything that follows it: who takes the next
 /// turn that is not an extra turn, who receives priority next and in which order players choose (see
@@ -72,28 +86,28 @@ pub const fn end_turn() -> Effect {
 ///
 /// [CR 103.1]: https://yawgatog.com/resources/magic-rules/#R1031
 pub const fn reverse_turn_order() -> Effect {
-    Effect::ReverseTurnOrder
+    Effect::Turn(TurnEffect::ReverseTurnOrder)
 }
 
-/// [`Effect::RestartGame`]: restart the game, keeping the linked exiled cards matching
+/// [`TurnEffect::RestartGame`]: restart the game, keeping the linked exiled cards matching
 /// `filter` for the ability's controller to put onto the battlefield after mulligans.
 pub const fn restart_game(filter: Filter) -> Effect {
-    Effect::RestartGame { filter }
+    Effect::Turn(TurnEffect::RestartGame { filter })
 }
 
-/// [`Effect::WinGame`]: "[player] wins the game".
+/// [`TurnEffect::WinGame`]: "[player] wins the game".
 pub const fn win_game(player: Players) -> Effect {
-    Effect::WinGame(player)
+    Effect::Turn(TurnEffect::WinGame(player))
 }
 
-/// [`Effect::DrawGame`]: "The game is a draw."
+/// [`TurnEffect::DrawGame`]: "The game is a draw."
 pub const fn draw_game() -> Effect {
-    Effect::DrawGame
+    Effect::Turn(TurnEffect::DrawGame)
 }
 
-/// [`Effect::LoseGame`]: "[player] loses the game".
+/// [`TurnEffect::LoseGame`]: "[player] loses the game".
 pub const fn lose_game(player: Players) -> Effect {
-    Effect::LoseGame(player)
+    Effect::Turn(TurnEffect::LoseGame(player))
 }
 
 /// [`Effect::TakeDesignation`] of the monarch: "[player] becomes the monarch".

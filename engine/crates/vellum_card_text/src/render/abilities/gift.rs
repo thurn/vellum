@@ -11,6 +11,7 @@ use super::{Ability, Ctx, Effect};
 use crate::cost::CastingOption;
 use crate::definition::Face;
 use crate::render::words::sentence;
+use vellum_card::TurnEffect;
 
 /// The gift that `face` offers, as its gift line names it: "a Food" of "Gift a Food (...)".
 /// None for a face without gift.
@@ -33,7 +34,7 @@ impl Ctx {
         let (gift, permanent) = face.abilities.iter().find_map(Ability::gift)?;
         let (noun, reminder) = match *gift {
             Effect::Draw { .. } => ("a card".to_owned(), String::new()),
-            Effect::ExtraTurn(..) => ("an extra turn".to_owned(), String::new()),
+            Effect::Turn(TurnEffect::ExtraTurn(..)) => ("an extra turn".to_owned(), String::new()),
             Effect::CreateTokens { token, arrival, .. } => {
                 let subtype = token.name.trim_end_matches(" Token");
                 let tapped = if arrival.tapped { "tapped " } else { "" };
@@ -53,7 +54,7 @@ impl Ctx {
         let given = sentence(&self.effect(gift).join(" "));
         let given = given.trim_end_matches('.');
         let when = if permanent { "when it enters, " } else { "" };
-        let before = if permanent || matches!(gift, Effect::ExtraTurn(..)) {
+        let before = if permanent || matches!(gift, Effect::Turn(TurnEffect::ExtraTurn(..))) {
             ""
         } else {
             " before its other effects"

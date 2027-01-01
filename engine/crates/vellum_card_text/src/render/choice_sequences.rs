@@ -9,6 +9,7 @@ use crate::{
     Keywords, Measure, Modification, OpponentsChoice, PreventSide, Prevention, Recipients, Subtype,
     Supertypes, TargetSpec, Types, Zone,
 };
+use vellum_card::DamageInstruction;
 
 /// The first two targets together.
 const BOTH: Objects = Objects::And(
@@ -297,22 +298,22 @@ impl Ctx {
     fn tap_blockers_and_prevent(&mut self, effects: &[Effect]) -> Option<Vec<String>> {
         let [
             Effect::Tap(tapped),
-            Effect::PreventDamage {
+            Effect::Damage(DamageInstruction::PreventDamage {
                 to: Recipients::Permanents(first @ Objects::Target(_)),
                 prevention: Prevention::All,
                 from: None,
                 side: PreventSide::By,
                 combat_only: true,
                 then: None,
-            },
-            Effect::PreventDamage {
+            }),
+            Effect::Damage(DamageInstruction::PreventDamage {
                 to: Recipients::Permanents(blockers),
                 prevention: Prevention::All,
                 from: None,
                 side: PreventSide::By,
                 combat_only: true,
                 then: None,
-            },
+            }),
         ] = *effects
         else {
             return None;

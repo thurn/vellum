@@ -36,11 +36,11 @@ pub static CARD: CardDef = Printed::BalthierAndFran
             may_pay(you(), mana("{1}{R}{G}")),
             if_then(
                 Condition::Did,
-                &Effect::AdditionalPhases {
+                &Effect::Turn(TurnEffect::AdditionalPhases {
                     after: TurnPhase::Combat,
                     phases: &[TurnPhase::Combat],
                     only: None,
-                },
+                }),
             ),
         ])),
     ])

@@ -11,12 +11,12 @@ use crate::prelude::*;
 use vellum_card::SpecIx;
 
 pub static CARD: CardDef = Printed::LavaBurst
-    .abilities(&[Ability::spell().target(&TargetSpec::any_target()).effect(
-        &Effect::DealDamageUnstoppable {
+    .abilities(&[Ability::spell()
+        .target(&TargetSpec::any_target())
+        .effect(&Effect::Damage(DamageInstruction::DealDamageUnstoppable {
             to: Recipients::target(SpecIx::new(0)),
             amount: Amount::X,
-        },
-    )])
+        }))])
     .card();
 
 #[cfg(feature = "scenarios")]

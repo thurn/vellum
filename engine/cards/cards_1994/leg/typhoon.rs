@@ -9,9 +9,8 @@
 use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::Typhoon
-    .abilities(&[Ability::spell()
-        .recipient_first()
-        .effect(&Effect::DealDamageSplit {
+    .abilities(&[Ability::spell().recipient_first().effect(&Effect::Damage(
+        DamageInstruction::DealDamageSplit {
             from: this(),
             parts: &[(
                 Recipients::Players(each_opponent()),
@@ -20,5 +19,6 @@ pub static CARD: CardDef = Printed::Typhoon
                     Filter::Subtype(Subtype::Island),
                 )),
             )],
-        })])
+        },
+    ))])
     .card();

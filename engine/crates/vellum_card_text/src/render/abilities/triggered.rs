@@ -7,6 +7,7 @@ use super::{BURIED, entry, removes_its_source};
 use crate::ability::{Ability, Behavior};
 use crate::effect::{Amount, Comparison, Condition, Effect, Objects, PaidAmount};
 use crate::trigger::{Subject, TriggerEvent};
+use vellum_card::CounterEffect;
 
 /// The sentences that say how often a triggered ability triggers or acts.
 fn say_trigger_limits(ability: &Ability, clauses: &mut Vec<String>) {
@@ -339,10 +340,10 @@ fn lead_names_this(trigger: &crate::Trigger, ability: &Ability) -> bool {
             && matches!(trigger.event, TriggerEvent::DealsDamage { .. })
             && matches!(
                 ability.body(),
-                Behavior::Data(Effect::RemoveCounters {
+                Behavior::Data(Effect::Counters(CounterEffect::RemoveCounters {
                     objects: Objects::This,
                     ..
-                })
+                }))
             ))
         // "Whenever this creature becomes the target of a spell or ability you control for
         // the first time each turn, put a +1/+1 counter on it." Damage the object deals

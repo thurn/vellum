@@ -24,13 +24,13 @@ pub static CARD: CardDef = Printed::GoblinBarrage
         ])
         .effect(&if_else(
             Condition::Paid(CastingKind::Kicker),
-            &Effect::DealDamageSplit {
+            &Effect::Damage(DamageInstruction::DealDamageSplit {
                 from: this(),
                 parts: &[
                     (Recipients::Permanents(target()), Amount::Fixed(4)),
                     (Recipients::target(SpecIx::new(1)), Amount::Fixed(4)),
                 ],
-            },
+            }),
             &Effect::DealDamage {
                 to: Recipients::Permanents(target()),
                 amount: Amount::Fixed(4),

@@ -12,7 +12,7 @@ use crate::prelude::*;
 pub static CARD: CardDef = Printed::RadiatingLightning
     .abilities(&[Ability::spell()
         .target(&TargetSpec::player())
-        .effect(&Effect::DealDamageSplit {
+        .effect(&Effect::Damage(DamageInstruction::DealDamageSplit {
             from: this(),
             parts: &[
                 (Recipients::Players(target_player()), Amount::Fixed(3)),
@@ -21,5 +21,5 @@ pub static CARD: CardDef = Printed::RadiatingLightning
                     Amount::Fixed(1),
                 ),
             ],
-        })])
+        }))])
     .card();

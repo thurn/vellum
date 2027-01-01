@@ -18,11 +18,11 @@ pub static CARD: CardDef = Printed::HellkiteCharger
             if_you_do(),
             &sequence(&[
                 Effect::Untap(permanents(Filter::All(&[creature(), Filter::Attacking]))),
-                Effect::AdditionalPhases {
+                Effect::Turn(TurnEffect::AdditionalPhases {
                     after: TurnPhase::Combat,
                     phases: &[TurnPhase::Combat],
                     only: None,
-                },
+                }),
             ]),
         ),
     ]))])

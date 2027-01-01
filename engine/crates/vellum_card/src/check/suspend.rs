@@ -4,6 +4,7 @@
 //! right after it.
 
 use super::{Checked, Malformed};
+use crate::CounterEffect;
 use crate::ability::{Ability, Behavior, Timing};
 use crate::counter::CounterKind;
 use crate::definition::Face;
@@ -41,11 +42,11 @@ const fn is_upkeep(ability: &Ability) -> bool {
         && ability.zones().contains(Zone::Exile)
         && matches!(
             ability.body(),
-            Behavior::Data(Effect::RemoveCounters {
+            Behavior::Data(Effect::Counters(CounterEffect::RemoveCounters {
                 kind: Some(CounterKind::Time),
                 up_to: false,
                 ..
-            })
+            }))
         )
 }
 

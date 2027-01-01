@@ -2,6 +2,7 @@
 //! this way" and a "for each color" need of their face.
 
 use super::checked;
+use crate::DamageInstruction;
 use crate::ability::Ability;
 use crate::characteristics::Colors;
 use crate::check::{Checked, Malformed};
@@ -126,14 +127,14 @@ fn a_prevention_rider_names_a_reflexive_ability() {
 #[test]
 fn only_a_spell_deals_prevented_damage_to_the_sources_controller() {
     const SHIELD: Effect = prevent_next_to_you_and_damage_controller();
-    const RED_ONLY: Effect = Effect::PreventDamage {
+    const RED_ONLY: Effect = Effect::Damage(DamageInstruction::PreventDamage {
         to: Recipients::Players(you()),
         prevention: Prevention::NextTimeDealtBack,
         from: Some(&Filter::Colors(Colors::RED)),
         side: PreventSide::To,
         combat_only: false,
         then: None,
-    };
+    });
     const SPELL: &[Ability] = &[Ability::spell().effect(&SHIELD)];
     const RED_SOURCE: &[Ability] = &[Ability::spell().effect(&RED_ONLY)];
     const NOT_A_SPELL: &[Ability] = &[Ability::triggered(&Trigger::ENTERS).effect(&SHIELD)];

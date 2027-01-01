@@ -51,6 +51,8 @@ mod coins;
 mod condition;
 mod control_span;
 mod counter_choices;
+mod counter_effect;
+mod damage_instruction;
 mod departure;
 mod dice;
 mod doors;
@@ -59,6 +61,7 @@ mod enters;
 mod enters_as_aura;
 mod exchange;
 mod throw;
+mod turn_effect;
 pub use exchange::{ExchangeZones, exchange_hand_and_graveyard};
 mod extra_turn;
 mod face_down;
@@ -114,6 +117,8 @@ pub use coins::CoinFlips;
 pub use condition::{Comparison, Condition, PlayerDamage, TurnPoint, during};
 pub use control_span::ControlSpan;
 pub use counter_choices::CounterChoice;
+pub use counter_effect::CounterEffect;
+pub use damage_instruction::DamageInstruction;
 pub use departure::Departure;
 pub use dice::{
     DieAdjustmentPayment, DieResult, GroupRoll, Parity, ReplacementRoll, Roll, each_even, each_odd,
@@ -161,6 +166,7 @@ pub(crate) use tone::{attached_face_tone, attaches_this_to};
 pub use transformed_attached::TransformedAttached;
 pub(crate) use traversal::Branches;
 pub use turn_deed::TurnDeed;
+pub use turn_effect::TurnEffect;
 
 impl Effect {
     /// No instruction: what an ability that never resolves does, such as a static ability.

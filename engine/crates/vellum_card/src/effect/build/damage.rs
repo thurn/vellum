@@ -1,5 +1,6 @@
 //! Builders for dealing damage, and for gaining and losing life.
 
+use crate::DamageInstruction;
 use crate::effect::{Amount, DividedTotal, Effect, Objects, OwnRecipient, Players, Recipients};
 use crate::index::SpecIx;
 
@@ -52,10 +53,10 @@ pub const fn deal_x_divided_evenly() -> Effect {
 }
 
 /// "This deals [N] damage to any target and [M] damage to you", all as one event
-/// ([`Effect::DealDamageSplit`]), so what applies to the next damage a source would deal applies
+/// ([`DamageInstruction::DealDamageSplit`]), so what applies to the next damage a source would deal applies
 /// to both parts. Char.
 pub const fn deal_damage_to_any_target_and_you<const N: u8, const M: u8>() -> Effect {
-    Effect::DealDamageSplit {
+    Effect::Damage(DamageInstruction::DealDamageSplit {
         from: Objects::This,
         parts: const {
             &[
@@ -63,13 +64,13 @@ pub const fn deal_damage_to_any_target_and_you<const N: u8, const M: u8>() -> Ef
                 (Recipients::Players(Players::You), Amount::Fixed(M)),
             ]
         },
-    }
+    })
 }
 
 /// "This deals [N] damage to any target and [M] damage to itself", all as one event
-/// ([`Effect::DealDamageSplit`]). Psionic Entity.
+/// ([`DamageInstruction::DealDamageSplit`]). Psionic Entity.
 pub const fn deal_damage_to_any_target_and_itself<const N: u8, const M: u8>() -> Effect {
-    Effect::DealDamageSplit {
+    Effect::Damage(DamageInstruction::DealDamageSplit {
         from: Objects::This,
         parts: const {
             &[
@@ -77,14 +78,14 @@ pub const fn deal_damage_to_any_target_and_itself<const N: u8, const M: u8>() ->
                 (Recipients::Permanents(Objects::This), Amount::Fixed(M)),
             ]
         },
-    }
+    })
 }
 
 /// "This deals [N] damage to target creature and [M] damage to that creature's controller", all
-/// as one event ([`Effect::DealDamageSplit`]). Chandra's Outrage.
+/// as one event ([`DamageInstruction::DealDamageSplit`]). Chandra's Outrage.
 pub const fn deal_damage_to_target_and_its_controller<const N: u8, const M: u8>() -> Effect {
     const TARGET: Objects = Objects::Target(SpecIx::new(0));
-    Effect::DealDamageSplit {
+    Effect::Damage(DamageInstruction::DealDamageSplit {
         from: Objects::This,
         parts: const {
             &[
@@ -95,7 +96,7 @@ pub const fn deal_damage_to_target_and_its_controller<const N: u8, const M: u8>(
                 ),
             ]
         },
-    }
+    })
 }
 
 /// [`Effect::DealDamage`] to the first target, a player or a permanent: "this deals [amount]
@@ -109,10 +110,10 @@ pub const fn deal_damage_to_any_target(amount: u8) -> Effect {
 
 /// "It deals [amount] damage to any target and the damage can't be prevented." (see CR 615.12).
 pub const fn deal_unpreventable_damage_to_any_target(amount: u8) -> Effect {
-    Effect::DealDamageUnpreventable {
+    Effect::Damage(DamageInstruction::DealDamageUnpreventable {
         to: Recipients::target(SpecIx::new(0)),
         amount: Amount::Fixed(amount),
-    }
+    })
 }
 
 /// "[from] deals [amount] damage to [to]", each source dealing
@@ -124,42 +125,42 @@ pub const fn damage_from(from: Objects, to: &'static Recipients, amount: Amount)
     if matches!(from, Objects::This) {
         Effect::DealDamage { to: *to, amount }
     } else {
-        Effect::DealDamageFrom { from, to, amount }
+        Effect::Damage(DamageInstruction::DealDamageFrom { from, to, amount })
     }
 }
 
-/// [`Effect::DealDamageToThemselves`]: "each [permanent] deals damage to itself equal to its power"
+/// [`DamageInstruction::DealDamageToThemselves`]: "each [permanent] deals damage to itself equal to its power"
 /// (see CR 120.2b). Every power is read before any of the damage is dealt, and all of it is dealt at
 /// once, so life that one creature's lifelink gains changes neither the damage of another nor
 /// whether another has lifelink. Solar Blaze.
 pub const fn damage_to_themselves(objects: Objects) -> Effect {
-    Effect::DealDamageToThemselves(objects)
+    Effect::Damage(DamageInstruction::DealDamageToThemselves(objects))
 }
 
-/// [`Effect::DealDamageByEach`]: "each [permanent] deals [amount] damage to its controller" or
+/// [`DamageInstruction::DealDamageByEach`]: "each [permanent] deals [amount] damage to its controller" or
 /// "... to the creature it's attached to", all of it at one time.
 pub const fn damage_by_each(sources: Objects, to: OwnRecipient, amount: u8) -> Effect {
-    Effect::DealDamageByEach(sources, to, amount)
+    Effect::Damage(DamageInstruction::DealDamageByEach(sources, to, amount))
 }
 
-/// [`Effect::DealDamageToPlayerOrPlaneswalker`]: "this deals [amount] damage to [player] or a
+/// [`DamageInstruction::DealDamageToPlayerOrPlaneswalker`]: "this deals [amount] damage to [player] or a
 /// planeswalker that player controls". Curse of the Pierced Heart.
 pub const fn deal_damage_to_player_or_planeswalker(player: Players, amount: u8) -> Effect {
-    Effect::DealDamageToPlayerOrPlaneswalker {
+    Effect::Damage(DamageInstruction::DealDamageToPlayerOrPlaneswalker {
         player,
         amount: Amount::Fixed(amount),
-    }
+    })
 }
 
-/// [`Effect::DamageTargetAndCreatures`]: deal `primary` damage to target player or planeswalker
+/// [`DamageInstruction::DamageTargetAndCreatures`]: deal `primary` damage to target player or planeswalker
 /// and `others` damage to each creature that player or that planeswalker's controller controls,
 /// simultaneously.
 pub const fn damage_target_and_creatures(index: SpecIx, primary: u8, others: u8) -> Effect {
-    Effect::DamageTargetAndCreatures {
+    Effect::Damage(DamageInstruction::DamageTargetAndCreatures {
         index,
         primary,
         others,
-    }
+    })
 }
 
 /// [`Effect::GainLife`]: "[player] gains [amount] life" ([CR 119.3]): "If an effect causes a

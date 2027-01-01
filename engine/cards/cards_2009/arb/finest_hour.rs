@@ -21,11 +21,11 @@ pub static CARD: CardDef = Printed::FinestHour
             .only_if(&Condition::FirstOfTurn(TurnStep::BeginningOfCombat))
             .effect(&sequence(&[
                 Effect::Untap(that_card()),
-                Effect::AdditionalPhases {
+                Effect::Turn(TurnEffect::AdditionalPhases {
                     after: TurnPhase::Combat,
                     phases: &[TurnPhase::Combat],
                     only: None,
-                },
+                }),
             ])),
     ])
     .card();

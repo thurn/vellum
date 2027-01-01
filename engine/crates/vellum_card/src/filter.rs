@@ -222,7 +222,7 @@ pub enum Filter {
     /// that was not cast isn't one of them (see CR 707.10).
     SharesColorWithLastSpellCast,
     /// "Shares a color with the mana spent on this activation cost": the source of
-    /// [`crate::Effect::PreventDamage`] in an activated ability. Colorless mana has no color, and
+    /// [`crate::DamageInstruction::PreventDamage`] in an activated ability. Colorless mana has no color, and
     /// no mana was spent on a copy of the ability.
     SharesColorWithActivationMana,
     /// Shares a land type with some permanent the inner filter accepts, read for the same "you":

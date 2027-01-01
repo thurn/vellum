@@ -1,7 +1,7 @@
 //! Neighbouring values of instructions that change the turn.
 
 use vellum_card::effect::ExtraTurn;
-use vellum_card::{AbilityIx, ControlSpan, Effect, KeywordEffect, Players, TimeOfDay};
+use vellum_card::{AbilityIx, ControlSpan, Effect, KeywordEffect, Players, TimeOfDay, TurnEffect};
 
 use super::{Kind, leak, players};
 
@@ -14,14 +14,14 @@ pub(super) fn extra_turn(
         add(
             Kind::EffectPlayers,
             name,
-            Effect::ExtraTurn(player, ability),
+            Effect::Turn(TurnEffect::ExtraTurn(player, ability)),
         );
     }
     if ability.is_some() {
         add(
             Kind::SequenceStep,
             "omit the turn's delayed trigger".to_owned(),
-            Effect::ExtraTurn(player, None),
+            Effect::Turn(TurnEffect::ExtraTurn(player, None)),
         );
     }
 }
@@ -47,7 +47,7 @@ pub(super) fn extra_turn_with_rule(extra: ExtraTurn, add: &mut impl FnMut(Kind, 
     add(
         Kind::SequenceStep,
         "omit the turn's rule change".to_owned(),
-        Effect::ExtraTurn(extra.player, extra.delayed),
+        Effect::Turn(TurnEffect::ExtraTurn(extra.player, extra.delayed)),
     );
 }
 
@@ -62,7 +62,7 @@ pub(super) fn control_player(
         add(
             Kind::EffectPlayers,
             name,
-            Effect::ControlPlayer(player, span),
+            Effect::Turn(TurnEffect::ControlPlayer(player, span)),
         );
     }
     let other = match span {
@@ -76,7 +76,7 @@ pub(super) fn control_player(
     add(
         Kind::ModifyDuration,
         format!("{other:?}"),
-        Effect::ControlPlayer(player, other),
+        Effect::Turn(TurnEffect::ControlPlayer(player, other)),
     );
 }
 
@@ -90,16 +90,16 @@ pub(super) fn control_player_by(
     add(
         Kind::EffectPlayers,
         "controller and controlled swapped".to_owned(),
-        Effect::ControlPlayerBy {
+        Effect::Turn(TurnEffect::ControlPlayerBy {
             controller: player,
             player: controller,
             span,
-        },
+        }),
     );
     add(
         Kind::EffectPlayers,
         "you control them".to_owned(),
-        Effect::ControlPlayer(player, span),
+        Effect::Turn(TurnEffect::ControlPlayer(player, span)),
     );
 }
 
@@ -107,8 +107,8 @@ pub(super) fn control_player_by(
 /// game or turn: adding a step, restarting the game or ending the turn.
 pub(super) fn omission(effect: &Effect) -> String {
     match effect {
-        Effect::AdditionalStep(_) => "omit adding the step",
-        Effect::RestartGame { .. } => "omit restarting the game",
+        Effect::Turn(TurnEffect::AdditionalStep(_)) => "omit adding the step",
+        Effect::Turn(TurnEffect::RestartGame { .. }) => "omit restarting the game",
         _ => "omit ending the turn",
     }
     .to_owned()

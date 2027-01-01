@@ -27,12 +27,12 @@ pub static CARD: CardDef = Printed::VolcanicOffering
         ])
         .effect(&sequence(&[
             destroy(Objects::And(&target(), &nth_target(1))),
-            Effect::DealDamageSplit {
+            Effect::Damage(DamageInstruction::DealDamageSplit {
                 from: this(),
                 parts: &[
                     (Recipients::Permanents(nth_target(2)), Amount::Fixed(7)),
                     (Recipients::Permanents(nth_target(3)), Amount::Fixed(7)),
                 ],
-            },
+            }),
         ]))])
     .card();

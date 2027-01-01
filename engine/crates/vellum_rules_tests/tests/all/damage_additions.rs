@@ -6,6 +6,7 @@
 //! nonred source and damage of 0 get nothing; and when an addition meets a multiplier or a
 //! prevention shield, the affected player chooses which applies first (CR 616.1).
 
+use vellum_card::DamageInstruction;
 mod followed_or_destroying;
 
 use vellum_card::phrases::damage_plus;
@@ -69,14 +70,16 @@ static MEND: CardDef = vellum_card::definition::card(
     &[Face {
         has_mana_cost: true,
         types: Types::INSTANT,
-        abilities: &[Ability::spell().effect(&Effect::PreventDamage {
-            to: Recipients::Players(you()),
-            prevention: Prevention::Next(2),
-            from: None,
-            side: PreventSide::To,
-            combat_only: false,
-            then: None,
-        })],
+        abilities: &[
+            Ability::spell().effect(&Effect::Damage(DamageInstruction::PreventDamage {
+                to: Recipients::Players(you()),
+                prevention: Prevention::Next(2),
+                from: None,
+                side: PreventSide::To,
+                combat_only: false,
+                then: None,
+            })),
+        ],
         ..Face::EMPTY
     }],
 );

@@ -20,10 +20,10 @@ pub static CARD: CardDef = Printed::Polliwallop
                 TargetSpec::permanent(creature_you_control()),
                 TargetSpec::permanent(Filter::All(&[creature(), Filter::Not(&yours())])),
             ])
-            .effect(&Effect::DealDamageFrom {
+            .effect(&Effect::Damage(DamageInstruction::DealDamageFrom {
                 from: target(),
                 to: &Recipients::Permanents(nth_target(1)),
                 amount: Amount::Times(2, &Amount::Power(target())),
-            }),
+            })),
     ])
     .card();

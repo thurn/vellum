@@ -6,7 +6,7 @@ use crate::counter::CounterKind;
 use crate::effect::{Amount, Objects};
 
 impl Ctx {
-    /// An [`Effect::DealDamageFrom`](crate::effect::Effect::DealDamageFrom).
+    /// An [`DamageInstruction::DealDamageFrom`](crate::effect::DamageInstruction::DealDamageFrom).
     pub(super) fn damage_from(
         &mut self,
         from: Objects,

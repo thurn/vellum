@@ -36,11 +36,11 @@ pub static CARD: CardDef = Printed::TerrificTeamUp
                     &[Modification::ModifyPt(1, 0)],
                     Duration::EndOfTurn,
                 ),
-                Effect::DealDamageFrom {
+                Effect::Damage(DamageInstruction::DealDamageFrom {
                     from: target(),
                     to: &Recipients::Permanents(nth_target(1)),
                     amount: Amount::Power(target()),
-                },
+                }),
             ])),
     ])
     .card();

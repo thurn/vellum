@@ -29,10 +29,10 @@ pub static CARD: CardDef = Printed::FlourishingGrapple
                 &[Modification::LoseAllAbilities],
                 Duration::EndOfTurn,
             ),
-            Effect::DealDamageFrom {
+            Effect::Damage(DamageInstruction::DealDamageFrom {
                 from: nth_target(1),
                 to: &Recipients::Permanents(target()),
                 amount: Amount::Power(nth_target(1)),
-            },
+            }),
         ]))])
     .card();

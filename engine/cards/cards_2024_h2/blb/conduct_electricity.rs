@@ -23,10 +23,10 @@ pub static CARD: CardDef = Printed::ConductElectricity
                 Filter::All(&[creature(), Filter::Token]),
             ),
         ])
-        .effect(&Effect::DealDamageSplit {
+        .effect(&Effect::Damage(DamageInstruction::DealDamageSplit {
             from: this(),
             parts: &DAMAGE,
-        })])
+        }))])
     .card();
 
 #[cfg(feature = "scenarios")]

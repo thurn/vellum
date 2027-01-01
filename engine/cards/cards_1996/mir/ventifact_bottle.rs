@@ -27,12 +27,12 @@ pub static CARD: CardDef = Printed::VentifactBottle
             ))
             .effect(&sequence(&[
                 Effect::Tap(this()),
-                Effect::RemoveCounters {
+                Effect::Counters(CounterEffect::RemoveCounters {
                     objects: this(),
                     kind: Some(CounterKind::Charge),
                     count: Amount::Counters(Objects::This, CounterKind::Charge),
                     up_to: false,
-                },
+                }),
                 add_mana_of_kind(you(), ManaColor::Colorless, Amount::ThatMany),
             ])),
     ])

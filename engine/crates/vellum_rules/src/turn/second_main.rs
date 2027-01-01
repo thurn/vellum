@@ -16,7 +16,7 @@ use crate::replacement::event::Event;
 use crate::state::State;
 
 /// "After the second main phase this turn, there's [phases]"
-/// ([`vellum_card::Effect::PhasesAfterSecondMain`]), whosever turn it is. It adds nothing once that
+/// ([`vellum_card::TurnEffect::PhasesAfterSecondMain`]), whosever turn it is. It adds nothing once that
 /// phase has ended ([`State::insert_phases_after_second_main`]).
 #[cold]
 #[inline(never)]
