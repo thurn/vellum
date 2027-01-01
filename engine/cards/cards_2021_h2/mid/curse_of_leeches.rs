@@ -68,5 +68,48 @@ pub mod scenarios {
                 THEM.life(19),
                 ME.life(21),
             ]),
+        // Under Humility the Lurker has no nightbound as day returns, so it turns only once
+        // Humility is gone, at a check of state-based actions with nothing resolving. Its
+        // controller is asked then too. Their spell on turn 3 keeps it day for the upkeep.
+        Scenario::new("Leeching Lurker asks whom to curse when Humility leaves in the day")
+            .interaction(&[Card::Humility, Card::Disenchant])
+            .night()
+            .permanents(P0, &[Permanent::new(CURSE).transformed()])
+            .battlefield(P0, &[Card::Humility])
+            .battlefield(P1, &[Card::Plains, Card::Plains])
+            .hand(P0, &[Prop::ColorlessCreature; 3])
+            .hand(P1, &[Card::Disenchant])
+            .library(P0, &[Card::Island; 3])
+            .library(P1, &[Card::Island; 3])
+            .actions(&[
+                ME.casts(Prop::ColorlessCreature),
+                Resolve,
+                ME.casts(Prop::ColorlessCreature),
+                Resolve,
+                advance_to(1, TurnStep::BeginningOfCombat),
+                ME.passes(),
+                THEM.passes(),
+                ME.done_attacking(),
+                advance_to(2, TurnStep::PrecombatMain),
+                it_is(TimeOfDay::Day),
+                ME.controls(Card::LeechingLurker, 1),
+                THEM.casts(Card::Disenchant),
+                THEM.targets(Card::Humility),
+                Resolve,
+                ME.chooses_player(THEM),
+                ME.controls(CURSE, 1),
+                advance_to(3, TurnStep::PrecombatMain),
+                ME.casts(Prop::ColorlessCreature),
+                Resolve,
+                advance_to(3, TurnStep::BeginningOfCombat),
+                ME.passes(),
+                ME.done_attacking(),
+                advance_to(4, TurnStep::Upkeep),
+                it_is(TimeOfDay::Day),
+                stack(1),
+                Resolve,
+                THEM.life(19),
+                ME.life(21),
+            ]),
     ];
 }

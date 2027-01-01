@@ -154,21 +154,62 @@ pub(crate) fn settle<L: Layout>(
         layers::refresh(s, t, sink)?;
     }
     if s.day_night() == DayNight::Neither {
-        let (mut daybound, mut nightbound) = (false, false);
-        for &slot in s.battlefield() {
-            let (day, night) = bound(s, t, slot);
-            daybound |= day;
-            nightbound |= night;
-        }
-        if daybound {
-            s.set_day_night(t, DayNight::Day);
-        } else if nightbound {
-            s.set_day_night(t, DayNight::Night);
-        } else {
-            return Ok(());
+        match first_designation(s, t) {
+            DayNight::Neither => return Ok(()),
+            first @ (DayNight::Day | DayNight::Night) => s.set_day_night(t, first),
         }
     }
     transform_mismatched(s, t, sink)
+}
+
+/// What it becomes while it is neither day nor night (CR 702.145d, CR 702.145g): day with a
+/// permanent with daybound on the battlefield, night with only one with nightbound, and
+/// otherwise neither.
+fn first_designation<L: Layout>(s: &State<L>, t: &GameTable) -> DayNight {
+    let (mut daybound, mut nightbound) = (false, false);
+    for &slot in s.battlefield() {
+        let (day, night) = bound(s, t, slot);
+        daybound |= day;
+        nightbound |= night;
+    }
+    if daybound {
+        DayNight::Day
+    } else if nightbound {
+        DayNight::Night
+    } else {
+        DayNight::Neither
+    }
+}
+
+/// Whether [`settle`] may turn over a permanent that asks its controller something as it
+/// transforms, as an Aura does that attaches to a player they choose (see CR 701.27i). That check
+/// must run where a question can pause it ([`crate::turn::paused_step::replacing_loss`]). Two tests
+/// of the table in a game with no such card.
+#[inline]
+pub(crate) fn may_ask<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    sink: &mut Sink<L>,
+) -> Result<bool, Full> {
+    if !t.can(Capability::ActsAsTransforms) || !t.can(Capability::DayNight) {
+        return Ok(false);
+    }
+    turns_any(s, t, sink)
+}
+
+/// Whether [`settle`] would transform a permanent now.
+#[cold]
+#[inline(never)]
+fn turns_any<L: Layout>(s: &mut State<L>, t: &GameTable, sink: &mut Sink<L>) -> Result<bool, Full> {
+    if s.abilities_may_be_lost() {
+        layers::refresh(s, t, sink)?;
+    }
+    let now = match s.day_night() {
+        DayNight::Neither => first_designation(s, t),
+        now @ (DayNight::Day | DayNight::Night) => now,
+    };
+    Ok((s.battlefield().iter())
+        .any(|&slot| mismatches(s, t, slot, now) && !cant_transform(s, t, slot)))
 }
 
 /// Whether the face up of the permanent in `slot` has daybound and nightbound: one test of

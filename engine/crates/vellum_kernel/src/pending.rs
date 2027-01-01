@@ -641,7 +641,8 @@ pub enum Pending<L: Layout = Small> {
     /// [CR 508.1h]: https://yawgatog.com/resources/magic-rules/#R5081h
     AgreeToAttack { done: PlayerSet },
     /// A state-based loss replacement can ask which source or life replacement
-    /// to apply, and a permanent put into a graveyard which replacement applies to it. Replay the
+    /// to apply, a permanent put into a graveyard which replacement applies to it, and an Aura
+    /// that day or night turns over during the check which player it is attached to. Replay the
     /// check from before any of its simultaneous actions.
     ReplacingLoss(Resolving<L>),
     /// `player` pays to stop the delayed triggered ability at place `delayed` of

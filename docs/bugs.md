@@ -62,6 +62,15 @@ was not found and fixed in the same session. Newest first.
   kernel, and the other one is gone. Guard: scenarios on both cards; with one
   evaluator, no second answer can differ from it.
 
+- **Leeching Lurker cursed a player nobody chose** (CR 701.27i). When Humility
+  left after night had become day, the Lurker turned back into Curse of Leeches
+  and enchanted the first player in seat order, who could be its own controller.
+  Day and night turned it over during a check of state-based actions, which ran
+  where no question could pause it, so the engine took the first answer. Such a
+  check now runs as one that can pause (`day_night::may_ask`). Guard: a scenario
+  on Curse of Leeches. No check finds a question asked where nothing can pause,
+  because `replacement::answer` takes the first answer there on purpose.
+
 - **Viral Spawning had flashback with no opponent corrupted** (CR 702.34a). A
   filter for cards with flashback, such as Tombfire's, took it from a graveyard,
   library or exile whatever the poison counters, because it read only the

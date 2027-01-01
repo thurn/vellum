@@ -376,6 +376,7 @@ fn state_checks<L: Layout>(
         .replaces(crate::replacement::event::ReplacementKind::LosingGame)
         && sba::losses::may_ask(s, t)
         || sba::moves::may_ask(s, t, &mut x.events)?
+        || crate::turn::day_night::may_ask(s, t, &mut x.events)?
     {
         return paused_step::replacing_loss(s, t, x, a);
     }
