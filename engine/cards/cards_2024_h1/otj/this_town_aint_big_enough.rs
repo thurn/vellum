@@ -5,7 +5,7 @@
 //! This spell costs {3} less to cast if it targets a permanent you control.
 //! Return up to two target nonland permanents to their owners' hands.
 // End of the generated card header.
-// Provisional (unread b74050b4e568, ui): `just set debt` says what is left to settle.
+// Provisional (ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
