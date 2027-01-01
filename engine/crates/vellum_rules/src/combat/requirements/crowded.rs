@@ -548,7 +548,8 @@ pub(super) fn attack_options<L: Layout>(
         vec![Scene::default()]
     };
     let start = (!declared.is_empty() && scenes.iter().any(Scene::has_requirements))
-        .then(|| together::before_attackers(s, declared));
+        .then(|| together::before_attackers(s, t, declared))
+        .transpose()?;
     let mut fields = Vec::new();
     let mut may_finish = false;
     let mut kept = Bitboard::EMPTY;
@@ -660,7 +661,7 @@ pub(super) fn keep_targets<L: Layout>(
         Vec::new()
     };
     if scenes.iter().any(Scene::has_requirements) {
-        let start = together::before_attackers(s, declared);
+        let start = together::before_attackers(s, t, declared)?;
         let mut allowed = vec![false; targets.len()];
         for scene in scenes {
             let scene = scene.without_presence();
