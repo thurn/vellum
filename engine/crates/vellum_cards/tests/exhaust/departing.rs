@@ -201,8 +201,9 @@ fn source_is_dealt_damage_by_another(ability: &Ability) -> bool {
     })
 }
 
-/// Whether an instruction that `first` picks out is followed by "if you do" or "if you don't".
-fn followed_by_whether_you_did(ability: &Ability, first: &dyn Fn(&Effect) -> bool) -> bool {
+/// Whether an instruction that `first` picks out is followed by "if you do", or when `negated`
+/// by "if you don't".
+fn followed_by_did(ability: &Ability, negated: bool, first: &dyn Fn(&Effect) -> bool) -> bool {
     ability.data_effects().any(|effect| {
         effect.any(&|instruction| {
             let Effect::Sequence(steps) = instruction else {
@@ -212,9 +213,10 @@ fn followed_by_whether_you_did(ability: &Ability, first: &dyn Fn(&Effect) -> boo
                 pair[0].any(&|step| first(step))
                     && matches!(
                         pair[1],
-                        Effect::If {
-                            condition: Condition::Did | Condition::Not(Condition::Did),
-                            ..
+                        Effect::If { condition, .. } if match condition {
+                            Condition::Did => !negated,
+                            Condition::Not(Condition::Did) => negated,
+                            _ => false,
                         }
                     )
             })
@@ -225,22 +227,23 @@ fn followed_by_whether_you_did(ability: &Ability, first: &dyn Fn(&Effect) -> boo
 /// Whether what the ability does next rests on having sacrificed its source, as in "sacrifice
 /// this creature. If you do, this creature deals 4 damage to that creature". A source that has
 /// left the battlefield can't be sacrificed ([CR 701.21a]): "A player can't sacrifice something
-/// that isn't a permanent". So what happens next correctly differs once it has left.
+/// that isn't a permanent". So the rest correctly does nothing once it has left.
 ///
 /// [CR 701.21a]: https://yawgatog.com/resources/magic-rules/#R70121a
 fn rests_on_sacrificing_source(ability: &Ability) -> bool {
-    followed_by_whether_you_did(ability, &|step| {
+    followed_by_did(ability, false, &|step| {
         matches!(step, Effect::Sacrifice(Objects::This))
     })
 }
 
-/// Whether the ability removes counters from its source and then asks "if you do". A source
-/// that has left has no counter to remove ([CR 608.2h] gives information, not the counter), so
-/// "if you do" correctly does nothing and "if you don't" correctly happens.
+/// Whether the ability removes counters from its source and then asks "if you do", or when
+/// `negated` "if you don't". A source that has left has no counter to remove ([CR 608.2h] gives
+/// information, not the counter), so "if you do" correctly does nothing and "if you don't"
+/// correctly happens.
 ///
 /// [CR 608.2h]: https://yawgatog.com/resources/magic-rules/#R6082h
-fn rests_on_removing_source_counters(ability: &Ability) -> bool {
-    followed_by_whether_you_did(ability, &|step| {
+fn rests_on_removing_source_counters(ability: &Ability, negated: bool) -> bool {
+    followed_by_did(ability, negated, &|step| {
         matches!(
             step,
             Effect::Counters(
@@ -398,7 +401,7 @@ fn takes(def: &CardDef, ability: &Ability, variant: Variant) -> bool {
         || rolls_for_each_player_attacked(ability)
         || requires_source_on_battlefield(ability)
         || rests_on_sacrificing_source(ability)
-        || rests_on_removing_source_counters(ability)
+        || rests_on_removing_source_counters(ability, true)
         || (reads_source(ability) && adds_counters_to_source(ability));
     !correctly_differs
         && matches!(
@@ -411,7 +414,10 @@ fn takes(def: &CardDef, ability: &Ability, variant: Variant) -> bool {
                 def.front().types.contains(vellum_card::Types::CREATURE) && deals_damage(ability)
             }
             Variant::Source => {
-                reads_source_itself(ability) && !moves_source(ability) && !has_eminence(ability)
+                reads_source_itself(ability)
+                    && !moves_source(ability)
+                    && !has_eminence(ability)
+                    && !rests_on_removing_source_counters(ability, false)
             }
             Variant::Event => only_reads_event(ability),
         }
