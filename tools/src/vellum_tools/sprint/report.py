@@ -55,10 +55,10 @@ def gather(sources: Sources, number: int | None, now: datetime) -> Json:
     schedule: tuple[calendar.Day, ...] = calendar.days(sources.sprint)
     start: datetime = calendar.start(sources.sprint)
     end: datetime = start + timedelta(days=len(schedule))
-    number = number or current_day(start, len(schedule), now)
-    if number not in {day.number for day in schedule}:
-        raise ValueError(f"the calendar has no day {number}")
-    until: datetime = start + timedelta(days=number)
+    day_number: int = number or current_day(start, len(schedule), now)
+    if day_number not in {day.number for day in schedule}:
+        raise ValueError(f"the calendar has no day {day_number}")
+    until: datetime = start + timedelta(days=day_number)
     since: datetime = until - timedelta(days=1)
     missing: list[str] = []
 
@@ -214,11 +214,11 @@ def gather(sources: Sources, number: int | None, now: datetime) -> Json:
         return found
 
     report: Json = {
-        "day": number,
+        "day": day_number,
         "from": since.isoformat(),
         "to": until.isoformat(),
-        "today": period(since, range(number, number + 1)),
-        "sprint": period(start, range(1, number + 1)),
+        "today": period(since, range(day_number, day_number + 1)),
+        "sprint": period(start, range(1, day_number + 1)),
     }
     by_now: list[Json] = [
         t
@@ -284,7 +284,7 @@ def gather(sources: Sources, number: int | None, now: datetime) -> Json:
                 else None
             ),
         }
-        for kind in (*calendar.batch_sizes(sources.sprint), *forecast.RECORD_LEVELS)
+        for kind in [*calendar.batch_sizes(sources.sprint)] + [*forecast.RECORD_LEVELS]
     }
 
     def units() -> dict[str, float]:
@@ -336,7 +336,7 @@ def gather(sources: Sources, number: int | None, now: datetime) -> Json:
         found_cards = report["sprint"]["cards"]
         if found_cards is None or found_cards["unrecorded"]:
             raise Missing("not every reached card has a row of outcomes")
-        outcome = {
+        outcome: set[str] = {
             names[name]
             for name, row in rows.items()
             if row.oracle in ("partly", "none") and name in names
@@ -356,7 +356,7 @@ def gather(sources: Sources, number: int | None, now: datetime) -> Json:
         tip = sources.revision(until)
         today = len(sources.matching(tip, UNCONFIRMED) | outcome)
         # The Sunday, at 10:00 PM, that ends the week of this day.
-        sunday = min(start + timedelta(days=7 * ((number - 1) // 7 + 1)), end)
+        sunday = min(start + timedelta(days=7 * ((day_number - 1) // 7 + 1)), end)
         goal = calendar.oracle_goal(sources.sprint)
         target = base - (base - goal) * ((sunday - start) / (end - start))
         return {
