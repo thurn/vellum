@@ -677,6 +677,11 @@ impl<L: Layout> Scene<'_, L> {
         {
             return self.passing_by_name(objects, filter);
         }
+        // "This creature's power" is the resolution's source's, not its X.
+        if self.t.can(crate::table::Capability::ComparesSourcePower) && filter.reads_source_power()
+        {
+            return self.passing_by_name(objects, filter);
+        }
         // A chosen value is the resolution's, or its source's memo.
         if self.t.can(crate::table::Capability::ReadsChosen) && filter.reads_chosen() {
             return self.passing_by_name(objects, filter);

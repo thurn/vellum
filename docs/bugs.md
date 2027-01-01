@@ -63,6 +63,14 @@ was not found and fixed in the same session. Newest first.
   `vellum_rules_tests`; no type ranks the sources of a permission, but every
   caller asks `start::permission`, so what is offered and what is cast agree.
 
+- **A looked-at card choice filtered by "this creature's power" offered
+  nothing.** A `Dig` choice, a reveal-until and any other filter read while an
+  ability resolves compared `StatValue::SourcePower` with the ability's X, so
+  the player was never asked and no error was raised. `Scene::passing` now reads
+  the source's power, its last known power if it left (CR 608.2h). Guard: tests
+  in `library_looked.rs`; each reader of a filter settles its own number, so no
+  type makes a new reader handle this value.
+
 - **Forge Anew never let a player pay the printed equip cost** (CR 118.9). The
   first equip of a turn always cost {0}, though a player may prefer to discard
   or sacrifice for it, or to spend mana that Dynaheir, Invoker Adept is waiting

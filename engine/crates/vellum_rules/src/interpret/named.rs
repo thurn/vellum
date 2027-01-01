@@ -17,7 +17,7 @@
 //! Implements: none. It carries out rules that other modules implement.
 
 use vellum_card::{
-    Ability, ChosenKind, CombatSide, Filter, Governed, Objects, Players, Words, ZoneSet,
+    Ability, Amount, ChosenKind, CombatSide, Filter, Governed, Objects, Players, Words, ZoneSet,
 };
 use vellum_card::{SharedQuality, StatValue, Subtypes};
 
@@ -273,7 +273,7 @@ impl<L: Layout> Scene<'_, L> {
     /// resolution names ([`Filter::SameNameAs`]), asks for one of those objects
     /// ([`Filter::OneOf`]), reads a chosen value ([`Filter::Chosen`]),
     /// asks what saddled the source ([`Filter::CrewedOrSaddledThisThisTurn`]) or compares with an
-    /// amount; its other parts are read as [`Scene::passing`] reads any
+    /// amount or the source's power ([`StatValue::SourcePower`]); its other parts are read as [`Scene::passing`] reads any
     /// filter. Out of line: only a game with a card that reads one of these comes here.
     #[cold]
     #[inline(never)]
@@ -467,12 +467,18 @@ impl<L: Layout> Scene<'_, L> {
             // The amount is evaluated here, for the resolving ability, and compared as X is.
             // See CR 107.1b: "If a calculation or comparison needs to use a negative value, it does
             // so.", as the greatest power among cards is one if all have negative power.
+            // The source's power is such an amount, its last known one once it has left (see
+            // CR 608.2h).
             Filter::Stat {
                 stat,
                 cmp,
-                value: StatValue::Amount(amount),
+                value: value @ (StatValue::Amount(_) | StatValue::SourcePower),
             } => self
-                .value(*amount)
+                .value(if let StatValue::Amount(amount) = value {
+                    *amount
+                } else {
+                    Amount::Power(Objects::This)
+                })
                 .is_ok_and(|limit| match u32::try_from(limit) {
                     Ok(x) => filter.matches_x(self.s, self.t, slot, self.you(), words, x),
                     Err(_) => cmp.holds_wide(self.s.filter_stat(self.t, slot, stat), limit),

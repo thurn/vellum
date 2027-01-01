@@ -7,12 +7,13 @@
 //! [CR 701.20d]: https://yawgatog.com/resources/magic-rules/#R70120d
 
 use vellum_card::effect::build::{
-    choose_from_looked, creature, dig_looking, if_else, if_you_do, look_at, may, sacrifice_chosen,
-    sequence, top_of_library, you,
+    choose_from_looked, creature, dig_looking, if_else, if_you_do, look_at, may, reveal_until,
+    sacrifice_chosen, sequence, top_of_library, you,
 };
 use vellum_card::prelude::{
-    Ability, Amount, CardDef, Choose, Cost, Face, LibraryOrder, LibraryRest, Players, PutTo,
-    Replacement, Taken, Types, card,
+    Ability, Amount, CardDef, Choose, Comparison, Cost, CostAction, CostPart, Effect, Face, Filter,
+    LibraryOrder, LibraryRest, ManaCost, Players, PutTo, Replacement, Stat, StatValue, Taken,
+    Types, card,
 };
 
 use super::LAND;
@@ -116,7 +117,7 @@ fn a_shuffle_after_the_look_leaves_nothing_to_take() {
 #[test]
 fn looking_at_another_players_top_cards_hides_the_new_order_from_the_owner() {
     use vellum_card::effect::build::target_player;
-    use vellum_card::prelude::{Effect, TargetSpec};
+    use vellum_card::prelude::TargetSpec;
 
     static SEER: CardDef = card(
         "Test Library Seer",
@@ -175,5 +176,128 @@ fn looking_at_another_players_top_cards_hides_the_new_order_from_the_owner() {
     assert!(
         !g.s.knows(opp, land) && !g.s.knows(opp, bear) && !g.s.knows(opp, seer_card),
         "owner must forget the order after another player rearranges them"
+    );
+}
+
+/// "... with mana value X or less, where X is this creature's power."
+static WITHIN_POWER: Choose = Choose {
+    count: 1,
+    up_to: true,
+    filter: Filter::stat(Stat::ManaValue, Comparison::AtMost, StatValue::SourcePower),
+    to: PutTo::Hand { reveal: false },
+    different: None,
+};
+static DIG_WITHIN_POWER: Effect =
+    dig_looking(you(), Amount::Fixed(3), Taken::Choose(&WITHIN_POWER), REST);
+static FLAMESEER: CardDef = card(
+    "Test Looked Flameseer",
+    &[Face::EMPTY
+        .types(Types::CREATURE)
+        .power_toughness(2, 3)
+        .abilities(&[Ability::activated(Cost::NONE).effect(&DIG_WITHIN_POWER)])],
+);
+/// The same look once the creature has left: its last known power counts (CR 608.2h).
+static PARTING_SEER: CardDef = card(
+    "Test Looked Parting Seer",
+    &[Face::EMPTY
+        .types(Types::CREATURE)
+        .power_toughness(2, 3)
+        .abilities(&[Ability::activated(Cost::of_parts(&[CostPart::This(
+            CostAction::Sacrifice,
+        )]))
+        .effect(&DIG_WITHIN_POWER)])],
+);
+static CHEAP: CardDef = card(
+    "Test Looked Cheap Idol",
+    &[Face::EMPTY
+        .types(Types::ARTIFACT)
+        .cost(ManaCost::generic(2))],
+);
+static DEAR: CardDef = card(
+    "Test Looked Dear Idol",
+    &[Face::EMPTY
+        .types(Types::ARTIFACT)
+        .cost(ManaCost::generic(3))],
+);
+
+static SEEKING: CardTable = CardTable::new(&[&LAND, &FLAMESEER, &PARTING_SEER, &CHEAP, &DEAR]);
+const SEEKING_DECK: &Decklist = &[
+    (20, "Test Land"),
+    (2, "Test Looked Flameseer"),
+    (2, "Test Looked Parting Seer"),
+    (4, "Test Looked Cheap Idol"),
+    (4, "Test Looked Dear Idol"),
+];
+
+/// Activates `seer`'s look at a dear card, a cheap one and a land, taking what it is offered.
+/// Whether each of the two nonland cards reached the hand.
+fn look_within_power(seer: &str) -> (bool, bool) {
+    let mut g = Game::with(&SEEKING, SEEKING_DECK, Profile::EXACT);
+    let me = g.me;
+    let seer = g.give(me, seer, Zone::Battlefield);
+    g.on_top(me, LAND.name);
+    let cheap = g.on_top(me, CHEAP.name);
+    let dear = g.on_top(me, DEAR.name);
+    g.pick(Opt::Activate {
+        slot: seer,
+        ability: vellum_card::ObjectAbility::Own(vellum_card::AbilityIx::new(0)),
+    });
+    g.pass_both();
+    while g.is_paused() {
+        g.choose(Choice(0));
+    }
+    let held = |slot| g.s.object(slot).zone() == Zone::Hand;
+    (held(cheap), held(dear))
+}
+
+#[test]
+fn a_looked_at_card_within_the_sources_power_can_be_taken() {
+    assert_eq!(look_within_power(FLAMESEER.name), (true, false));
+}
+
+#[test]
+fn a_source_that_left_offers_cards_by_its_last_known_power() {
+    assert_eq!(look_within_power(PARTING_SEER.name), (true, false));
+}
+
+#[test]
+fn revealing_until_a_card_within_the_sources_power_passes_the_dearer_ones() {
+    static WITHIN: Effect = reveal_until(
+        you(),
+        Filter::All(&[
+            Filter::Types(Types::ARTIFACT),
+            Filter::stat(Stat::ManaValue, Comparison::AtMost, StatValue::SourcePower),
+        ]),
+    );
+    static REVEALER: CardDef = card(
+        "Test Looked Revealer",
+        &[Face::EMPTY
+            .types(Types::CREATURE)
+            .power_toughness(2, 3)
+            .abilities(&[Ability::activated(Cost::NONE).effect(&WITHIN)])],
+    );
+    static REVEALING: CardTable = CardTable::new(&[&LAND, &REVEALER, &CHEAP, &DEAR]);
+    const REVEALING_DECK: &Decklist = &[
+        (20, "Test Land"),
+        (2, "Test Looked Revealer"),
+        (4, "Test Looked Cheap Idol"),
+        (4, "Test Looked Dear Idol"),
+    ];
+    let mut g = Game::with(&REVEALING, REVEALING_DECK, Profile::EXACT);
+    let me = g.me;
+    let revealer = g.give(me, REVEALER.name, Zone::Battlefield);
+    let below = g.on_top(me, LAND.name);
+    let cheap = g.on_top(me, CHEAP.name);
+    let dear = g.on_top(me, DEAR.name);
+    g.pick(Opt::Activate {
+        slot: revealer,
+        ability: vellum_card::ObjectAbility::Own(vellum_card::AbilityIx::new(0)),
+    });
+    g.pass_both();
+    let them = g.them;
+    assert!(g.s.knows(them, dear) && g.s.knows(them, cheap));
+    assert!(
+        !g.s.knows(them, below),
+        "the reveal stops at the cheap card"
     );
 }

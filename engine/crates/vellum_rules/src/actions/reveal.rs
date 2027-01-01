@@ -184,8 +184,9 @@ pub(crate) fn until_instruction<L: Layout>(
     let mut matched = Bitboard::EMPTY;
     let mut wanted = wanted;
     // A filter that compares creature types with another object, one that has died among them,
-    // is read as the resolution names objects (see CR 608.2h).
-    let by_scene = compares_creature_types(filter);
+    // is read as the resolution names objects (see CR 608.2h), and so is one that compares with
+    // the source's power.
+    let by_scene = compares_creature_types(filter) || filter.reads_source_power();
     // Read the library anew for each card: revealing a card may fix which card it is.
     while wanted > 0 && left > 0 {
         let (game, _) = run.resolving();
