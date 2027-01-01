@@ -662,12 +662,16 @@ pub(super) fn cost_text(
                     n.into(),
                 )));
             }
-            // The mana of these is in the total, which is written above.
-            CostPart::GenericMana(_) | CostPart::ItsManaCost | CostPart::ManaCostOf(_) => {}
-            // A restriction on how X is paid, not something paid.
-            CostPart::SpendOnlyOnX(_) | CostPart::SpendOnlyOnXColors(_) => {}
-            // A loyalty symbol is the whole cost, which returns above.
-            CostPart::Loyalty(_) | CostPart::LoyaltyX => {}
+            // Nothing more to name. The mana of the first three is in the total written above,
+            // a restriction says how X is paid, and a loyalty symbol is the whole cost, which
+            // returns above.
+            CostPart::GenericMana(_)
+            | CostPart::ItsManaCost
+            | CostPart::ManaCostOf(_)
+            | CostPart::SpendOnlyOnX(_)
+            | CostPart::SpendOnlyOnXColors(_)
+            | CostPart::Loyalty(_)
+            | CostPart::LoyaltyX => {}
             // Named so that a new kind of part is worded here or in the card's rules text.
             CostPart::This(_)
             | CostPart::Chosen(..)
