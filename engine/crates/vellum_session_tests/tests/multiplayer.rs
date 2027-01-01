@@ -345,7 +345,7 @@ fn a_tap_for_each_opponent_names_the_opponent_among_several() {
         (&THREE, &["For Opponent 1", "For Opponent 2"][..]),
         (&SCENE, &[""][..]),
     ] {
-        let mut play = Play::scenario(scene);
+        let mut play = Play::large(scene);
         for (pick, line) in [CRAW_WURM, ORNITHOPTER].into_iter().zip(lines) {
             let prompt = &play.decision().prompt;
             assert_eq!(english(&prompt.title), "Choose One");
