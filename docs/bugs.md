@@ -7,13 +7,14 @@ of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
 - **A permission read the printed card, not the spell it would be** (CR 601.3e).
-  With Painter's Servant naming red, All Is Dust could still be cast from the top
-  of a library under Mystic Forge as a colorless spell, and other permissions to
-  cast from exile, a library or a graveyard ignored added colors and types the
-  same way. Each passed the card's face to its filter. They now ask
-  `rule_change::accepts_cast`. Guard: a scenario on Mystic Forge. No type makes
-  a new permission ask `accepts_cast` rather than `accepts`, since both take a
-  face.
+  With Painter's Servant naming red, All Is Dust could still be cast from the
+  top of a library under Mystic Forge as a colorless spell, and other
+  permissions to cast from exile, a library or a graveyard ignored added colors
+  and types the same way. Each passed the card's face to its filter. They now
+  ask `rule_change::accepts_cast`. Guard: a scenario on Mystic Forge. No type
+  makes a new permission ask `accepts_cast` rather than `accepts`, since both
+  take a face.
+
 - **Viral Spawning had flashback with no opponent corrupted** (CR 702.34a). A
   filter for cards with flashback, such as Tombfire's, took it from a graveyard,
   library or exile whatever the poison counters, because it read only the
@@ -16480,6 +16481,7 @@ was not found and fixed in the same session. Newest first.
   `Objects::TriggeredOn`. Guard: `host_step_triggers.rs` of `vellum_cards`
   refuses a card that says "that creature", "that artifact" or "that land" there
   and reads `AttachedTo`.
+
 - **Players who investigated together created their Clues one at a time.** With
   two opponents accepting Will the Wise's offer, or two players tied under No
   Witnesses, an ability that triggers on "one or more" tokens or artifacts
@@ -16491,6 +16493,7 @@ was not found and fixed in the same session. Newest first.
   type or check refuses a `for_each_player` step around an instruction that
   players follow together, since other instructions in such a step are read one
   player at a time on purpose.
+
 - **A tempting offer counted an opponent whose action did nothing** (CR 608.2d).
   An opponent could say yes to Tempt with Immortality, return nothing because
   their creature card could not enter the battlefield, and still give the caster
@@ -16498,6 +16501,7 @@ was not found and fixed in the same session. Newest first.
   it now counts a player only if their action did something, and every accepted
   search. Guard: a scenario on Tempt with Immortality. No type or check makes an
   instruction that counts players read what each one's action did.
+
 - **A player with two permissions to play a card from their graveyard was never
   asked which one they used** (CR 601.3). With Lurrus of the Dream-Den and Serra
   Paragon, a spell always used Lurrus's permission and so could not gain Serra

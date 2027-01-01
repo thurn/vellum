@@ -86,8 +86,9 @@ pub(super) fn permits<L: Layout>(
             return false;
         }
         // X is 0 when life pays for the spell (see CR 107.3b).
-        rules(s, t, player, (slot, face), false)
-            .any(|(spells, life, makers)| life && accepts(s, t, player, slot, spells, face, 0, makers))
+        rules(s, t, player, (slot, face), false).any(|(spells, life, makers)| {
+            life && accepts(s, t, player, slot, spells, face, 0, makers)
+        })
     } else {
         library_least_x(s, t, player, slot, face, false).is_some()
     }

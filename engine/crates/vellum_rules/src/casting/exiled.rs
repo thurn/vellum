@@ -287,10 +287,7 @@ fn accepted_as<L: Layout>(
     face: Option<&Face>,
 ) -> bool {
     let accepts = |face: &Face| rule_change::accepts_cast(s, t, player, slot, spells, face, 0);
-    face.map_or_else(
-        || castable_faces(s, t, slot).any(&accepts),
-        accepts,
-    )
+    face.map_or_else(|| castable_faces(s, t, slot).any(&accepts), accepts)
 }
 
 /// The cards of `cards` that `player` owns and that can be cast as `face`, or as any of their faces

@@ -191,8 +191,7 @@ fn free_by_effect<L: Layout>(
             && crate::casting::allows_face(s, t, &p.terms, slot, ix)
             && p.terms.available_on(s.turn())
             && start::permission_met(s, t, &p)
-            && (t.def(p.source).permit_free_for())
-                .is_some_and(|&spells| {
+            && (t.def(p.source).permit_free_for()).is_some_and(|&spells| {
                 rule_change::accepts_cast(s, t, player, slot, spells, face, 0)
             })
     })

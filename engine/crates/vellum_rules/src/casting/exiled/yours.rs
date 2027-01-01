@@ -52,12 +52,9 @@ pub(super) fn permitted<L: Layout>(
                         }
                         None => {
                             land_face(s, t, slot).is_some()
-                                || castable_faces(s, t, slot)
-                                    .any(|face| {
-                                        rule_change::accepts_cast(
-                                            s, t, player, slot, spells, face, 0,
-                                        )
-                                    })
+                                || castable_faces(s, t, slot).any(|face| {
+                                    rule_change::accepts_cast(s, t, player, slot, spells, face, 0)
+                                })
                         }
                     }
             });
