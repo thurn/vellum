@@ -22,7 +22,7 @@ def record(name: str) -> card_store.Json:
     face = {"name": name, "type_line": "Creature", "oracle_text": ""}
     return {
         "name": name,
-        "first_set": "abc",
+        "first_set": "lea",
         "layout": "normal",
         "keywords": ["Flying"],
         "faces": [face],
@@ -44,6 +44,10 @@ def pair(name: str, **changes: object) -> card_store.Json:
     return {**found, **changes}
 
 
+def card_file(root: Path, name: str) -> Path:
+    return set_groups.SetGroups().card_path(record(name), root / "cards")
+
+
 def sources(
     root: Path, packet: card_store.Json | None, *found: card_store.Json
 ) -> outcomes.Sources:
@@ -51,11 +55,11 @@ def sources(
     card_store.write(
         store, [card_store.line("card", name, record(name)) for name in NAMES]
     )
-    folder = root / "cards" / "cards_1993" / "abc"
-    folder.mkdir(parents=True, exist_ok=True)
     for name in NAMES:
-        (folder / f"{set_groups.card_module(name)}.rs").write_text("")
-        os.utime(folder / f"{set_groups.card_module(name)}.rs", ns=(0, 0))
+        path = card_file(root, name)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text("")
+        os.utime(path, ns=(0, 0))
     written = root / "packet.json"
     written.unlink(missing_ok=True)
     if packet is not None:
@@ -143,6 +147,12 @@ def test_a_card_recorded_again_keeps_one_row(tmp_path: Path) -> None:
     # A single card, measured again where its row stands.
     assert outcomes.record(["Alpha"], sources=made) == first
 
+    # A new fault needs a ticket named again, whatever the row held before.
+    made = sources(tmp_path, checked("Alpha"), pair("Alpha", differs=["life"]))
+    outcomes.record(["Alpha"], opened=[["AAAAA", "Alpha"]], sources=made)
+    with pytest.raises(ValueError, match="Alpha: pairs differs"):
+        outcomes.record(["Alpha"], sources=made)
+
 
 def test_what_nothing_measured_is_never_good(tmp_path: Path) -> None:
     made = sources(tmp_path, None)
@@ -156,8 +166,7 @@ def test_what_nothing_measured_is_never_good(tmp_path: Path) -> None:
 
 def test_a_packet_older_than_a_card_is_refused(tmp_path: Path) -> None:
     made = sources(tmp_path, checked("Alpha"), pair("Alpha"))
-    edited = tmp_path / "cards" / "cards_1993" / "abc" / "alpha.rs"
-    os.utime(edited)
+    os.utime(card_file(tmp_path, "Alpha"))
     os.utime(tmp_path / "packet.json", ns=(1, 1))
     with pytest.raises(ValueError, match="older than the file of Alpha"):
         outcomes.record(["Alpha"], 3, 2, sources=made)

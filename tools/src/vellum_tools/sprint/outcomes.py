@@ -270,16 +270,13 @@ def record(
         if read_at not in depth.LEVELS:
             raise ValueError(f"{name}: the level is not one of {depth.LEVELS}")
         found = pairs.get(one.name) or pairs.get(name)
+        # Never an earlier row's tickets: they may be for something else, or closed by now.
         facts = (*measured(one.name, packet), paired(found))
-        row = Row(name, read_at, *facts, ())
+        row = Row(name, read_at, *facts, given.get(name, ()))
         needs = owed(row, one.name, packet)
-        tickets = given.get(name, ())
-        # An earlier ticket stays while something may still be left.
-        if not tickets and old and (needs or UNMEASURED in facts):
-            tickets = old.open
-        if needs and not tickets:
+        if needs and not row.open:
             refused.append(f"{name}: {', '.join(needs)}")
-        files.setdefault(path, {})[name] = Row(name, read_at, *facts, tickets)
+        files.setdefault(path, {})[name] = row
         changed.add(path)
     if refused:
         raise ValueError(
