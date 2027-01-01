@@ -279,6 +279,11 @@ def test_setup_answers_the_permanents_entry_choices(
     assert entry_choices(Cards({}, {name: text}), name, "playerA") == commands
 
 
+def test_setup_answers_no_choice_that_an_enters_trigger_makes() -> None:
+    text = "Flying\nWhen Pol Jamaar enters, choose a creature type. Draw a card."
+    assert entry_choices(Cards({}, {"Pol": text}), "Pol", "playerA") == []
+
+
 def test_scry_answers_before_a_spell_can_offer_a_card_from_hand() -> None:
     source = "Joint Exploration"
     writer = replay_writer(

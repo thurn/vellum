@@ -597,7 +597,10 @@ class Cards(ScenarioCardData):
         # Sorcerous Spyglass looks at a hand first and then chooses "any" name.
         return any(
             re.search(
-                rf"enters, (?:look at [^.]*, then )?choose (?:a|any) {choice}", text
+                # "When X enters, choose" is a trigger, which a setup permanent never has.
+                rf"\bAs (?!long\b)[^.\n]*enters, (?:look at [^.]*, then )?"
+                rf"choose (?:a|any) {choice}",
+                text,
             )
             for choice in choices
         )

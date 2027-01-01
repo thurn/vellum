@@ -255,3 +255,17 @@ def test_forge_is_given_the_door_and_the_branch_as_vellum_picked_them() -> None:
             "purpose": purpose,
             "pick": pick,
         }
+
+
+def test_a_choice_between_two_land_types_is_answered_by_name() -> None:
+    lines: list[str] = []
+    oracle = "{T}: Target land becomes a Plains or an Island until end of turn."
+    exporter: Any = SimpleNamespace(
+        cards=SimpleNamespace(oracle={"Tundra Kavu": oracle}), emit=lines.append
+    )
+    position: Any = SimpleNamespace(offer={"count": 2})
+    pick: card_facts.Json = {"pick": "Number", "n": 1}
+    assert xmage_rooms.answered(
+        exporter, "playerA", pick, position, "one-of", "Tundra Kavu"
+    )
+    assert lines == ['setChoice(playerA, "Island");']

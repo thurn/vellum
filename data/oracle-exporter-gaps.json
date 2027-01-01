@@ -18274,5 +18274,143 @@
     "scenario": "generated 7: cast with options 1 and on to the next upkeep from hand",
     "gap": "XMage has the player choose which opponent gains the life as a target (`GainLifeOpponentCost`), even with one opponent. Vellum asks nothing there, so the exported script has no answer. Forge plays the scenario.",
     "failure": "Missing TARGET def for turn 1, step PRECOMBAT_MAIN, PlayerA"
+  },
+  {
+    "oracle": "xmage",
+    "card": "Generated",
+    "scenario": "Generated 4158001427513676",
+    "gap": "Nightmare Incursion with no Swamps: XMage's search for up to 0 cards takes a maximum of 0 as no limit and asks for targets, and the exporter queues no skip. Vellum finds nothing (X is 0)."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Generated",
+    "scenario": "Generated 4158001427513799",
+    "gap": "Deep Water makes Vivid Grove's \"{T}: Add {G}\" produce {U}. The exporter picks the tap ability by printed color, so it taps for any color, which needs a charge counter the setup does not give."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Generated",
+    "scenario": "Generated 4158001427518159",
+    "gap": "Mercadian Lift for X=0 with no creature of mana value 0 in hand: XMage asks no \"may\", so the exporter's \"no\" goes unused."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Generated",
+    "scenario": "Generated 4158001427518163",
+    "gap": "Riftstone Portal in the graveyard gives lands \"{T}: Add {G} or {W}\". The exporter taps the printed abilities, so XMage has no {W} to cast Chrome Courier."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Generated",
+    "scenario": "Generated 4158001427518181",
+    "gap": "XMage leaves the player target queued for Gorm the Great's partner-with trigger unused, in a game where Sigurd, Jarl of Ravensthorpe and The Kami War are out. The cause is not established."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Generated",
+    "scenario": "Generated 4158001427518208",
+    "gap": "Sanctuary Warden: after the \"yes\", XMage asks which counter to remove. Vellum asks nothing, and the exporter queues no answer."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Generated",
+    "scenario": "Generated 4158001427518250",
+    "gap": "Volrath's Dungeon: XMage asks the targeted player's card from the choice queue, and the exporter queues it as a target."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Generated",
+    "scenario": "Generated 4158001427518267",
+    "gap": "XMage does not sacrifice Brightfield Mustang to Stitched Assistant's exploit with the exporter's answers, so no card is drawn and no Island is in hand to play."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Generated",
+    "scenario": "Generated 4158001427523719",
+    "gap": "Dust Elemental with exactly three creatures to return: Vellum returns them without asking, XMage asks for the targets, and the exporter queues none."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Generated",
+    "scenario": "Generated 4158001427523741",
+    "gap": "XMage does not offer Norn's Annex after the exporter's scripted taps, one of which is White Lotus Hideout's paid any-color ability. Vellum's payment is legal. The exact cause is not established."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Generated",
+    "scenario": "Generated 4158001427523812",
+    "gap": "XMage stops at beginning of combat, where Zndrsplt, Eye of Wisdom flips a coin that Vellum's game, stopped in the main phase, never flipped."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Generated",
+    "scenario": "Generated 4158001427523835",
+    "gap": "Mana Vortex: XMage does not ask for the sacrificed land from the choice queue, so the exporter's Sea Gate Wreckage goes unused."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Generated",
+    "scenario": "Pair 4158001427513356",
+    "gap": "XMage defect: it can't cast Blatant Thievery when the only opponent controls no permanent. CR 601.2c allows no target for that opponent."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Generated",
+    "scenario": "Pair 4158001427513689",
+    "gap": "Explosive Singularity: XMage asks for the number of creatures to tap as X, and the exporter queues a yes and the creature instead."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Generated",
+    "scenario": "Pair 4158001427513716",
+    "gap": "Bounty of the Hunt with one target: XMage takes the counter amount with the target. Vellum's card does not mark the counters as divided, so the exporter queues a plain target."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Generated",
+    "scenario": "Pair 4158001427517996",
+    "gap": "Bend or Break: XMage asks for lands for the pile until told to stop, and the exporter queues no skip after Vellum's last pick."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Generated",
+    "scenario": "Pair 4158001427518176",
+    "gap": "Goblin Machinist: XMage asks the order of the revealed cards put on the bottom. They are all Islands, so Vellum asks nothing and the exporter queues no answer."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Generated",
+    "scenario": "Pair 4158001427518201",
+    "gap": "Collective Effort with no creature to pay escalate: XMage still asks for another mode, and the exporter queues no mode skip."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Generated",
+    "scenario": "Pair 4158001427518259",
+    "gap": "Imperial Edict with one creature to choose: XMage asks the opponent for a target, and the exporter queues an optional choice."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Generated",
+    "scenario": "Pair 4158001427518279",
+    "gap": "Path to the Festival: the exporter runs the search pick and the scry pick into one search answer, and XMage's questions are left unanswered."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Generated",
+    "scenario": "Window 4158001427513617",
+    "gap": "The exporter queues a target skip for playerB that XMage never asks for, in a game with Urza's Saga on its last chapters and Rest in Peace. The cause is not established."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Generated",
+    "scenario": "Window 4158001427524353",
+    "gap": "Spellskite aimed at Balduvian Bears, a spell with no target: XMage asks for Spellskite's target, which the exporter passed as no target."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Champions of the Shoal",
+    "scenario": "Champions of the Shoal stuns a target creature when it becomes tapped attacking",
+    "gap": "XMage asks for the becomes-tapped trigger's target and does not take the Grizzly Bears the exporter queued. The cause is not established."
   }
 ]

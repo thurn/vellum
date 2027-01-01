@@ -4,6 +4,7 @@ Room that starts on the battlefield, and the answers to the questions about room
 
 from __future__ import annotations
 
+import re
 from typing import TYPE_CHECKING, cast
 
 from . import xmage_classes
@@ -13,11 +14,21 @@ if TYPE_CHECKING:
     from .xmage import Exporter
     from .xmage_trace import Position
 
+LAND_TYPE = "Plains|Island|Swamp|Mountain|Forest"
 # How a class has "you and target opponent each secretly choose 1, 2, or 3" ask each of them. The
 # answer is the number itself.
 SECRET_NUMBER = 'getAmount(1, 3, "Choose a number", source, game)'
 # "Roll two d12 and choose one result": a yes or no between the two results.
 ONE_OF_TWO_RESULTS = '"" + firstResult, "" + secondResult, source, game'
+
+
+def land_types(exporter: Exporter, source: str | None) -> tuple[str, ...]:
+    """The two land types `source` chooses between, as Tundra Kavu does, or none."""
+    if source is None:
+        return ()
+    text = exporter.cards.oracle.get(source, "")
+    found = re.search(rf"becomes an? ({LAND_TYPE}) or an? ({LAND_TYPE})", text)
+    return found.groups() if found else ()
 
 
 def answered(
@@ -126,6 +137,9 @@ def answered(
         ):
             # These implementations use yes for the first of two effects.
             exporter.emit(f"setChoice({who}, {'true' if n == 0 else 'false'});")
+        elif types := land_types(exporter, source):
+            # XMage asks which land type by name.
+            exporter.emit(f'setChoice({who}, "{types[n]}");')
         else:
             exporter.emit(f"setBranchChoice({who}, {n});")
         return True
