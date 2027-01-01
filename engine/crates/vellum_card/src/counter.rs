@@ -25,7 +25,7 @@ macro_rules! vocabulary {
         /// Living End and Rift Bolt use time counters, and Invasion of Zendikar and Invasion
         /// of Gobakhan use defense counters.
         #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-        #[repr(u8)]
+        #[repr(u16)]
         pub enum CounterKind {
             $($(#[$doc])* $variant),*
         }
@@ -49,26 +49,28 @@ counter_kinds!(vocabulary);
 // The catalog stays alphabetical for lookups and oracle exports. A position hash numbers the
 // kinds as they were before ember and the "hexproof from" kinds joined, then ember, then
 // those, then "+0/+2" and "+2/+0", so adding them changed no hash of a game with energy, ice or
-// stun counters.
+// stun counters. A number
+// below 255 is one byte of the hash, and a later one is the byte 255 and then two bytes of its
+// own, so no kind's bytes begin another's.
 impl std::hash::Hash for CounterKind {
     fn hash<H: std::hash::Hasher>(&self, state: &mut H) {
         // The place a kind had before the two kinds numbered last joined.
-        const fn place(kind: CounterKind) -> u8 {
-            let index = kind as u8;
+        const fn place(kind: CounterKind) -> u16 {
+            let index = kind as u16;
             index
-                - (index > CounterKind::PlusZeroPlusTwo as u8) as u8
-                - (index > CounterKind::PlusTwoPlusZero as u8) as u8
+                - (index > CounterKind::PlusZeroPlusTwo as u16) as u16
+                - (index > CounterKind::PlusTwoPlusZero as u16) as u16
         }
-        const FIRST: u8 = place(CounterKind::HexproofFromActivatedAndTriggeredAbilities);
-        const LAST: u8 = place(CounterKind::HexproofFromWhite);
-        const HEXPROOF_FROM: u8 = LAST - FIRST + 1;
+        const FIRST: u16 = place(CounterKind::HexproofFromActivatedAndTriggeredAbilities);
+        const LAST: u16 = place(CounterKind::HexproofFromWhite);
+        const HEXPROOF_FROM: u16 = LAST - FIRST + 1;
         // Ember's number: the last of the kinds that are not "hexproof from".
         #[allow(
             clippy::cast_possible_truncation,
-            reason = "`repr(u8)` numbers every kind, so the last place fits"
+            reason = "`repr(u16)` numbers every kind, so the last place fits"
         )]
-        const KINDS: u8 = (CounterKind::ALL.len() - 2) as u8;
-        const EMBER: u8 = KINDS - 1 - HEXPROOF_FROM;
+        const KINDS: u16 = (CounterKind::ALL.len() - 2) as u16;
+        const EMBER: u16 = KINDS - 1 - HEXPROOF_FROM;
         let index = place(*self);
         let number = if *self == Self::PlusZeroPlusTwo {
             KINDS
@@ -80,9 +82,15 @@ impl std::hash::Hash for CounterKind {
             EMBER + 1 + (index - FIRST)
         } else {
             let skipped = if index > LAST { HEXPROOF_FROM } else { 0 };
-            index - skipped - u8::from(index > place(Self::Ember))
+            index - skipped - u16::from(index > place(Self::Ember))
         };
-        state.write_u8(number);
+        match u8::try_from(number) {
+            Ok(byte) if byte != u8::MAX => state.write_u8(byte),
+            _ => {
+                state.write_u8(u8::MAX);
+                state.write_u16(number);
+            }
+        }
     }
 }
 
