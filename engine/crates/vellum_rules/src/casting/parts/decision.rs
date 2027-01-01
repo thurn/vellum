@@ -220,7 +220,7 @@ fn leaving_mana<L: Layout>(
     kept |= picked;
     let paying = mana::Paying::of_cast(s, t, entry, c);
     let full = std::cell::Cell::new(None);
-    let pays = |exclude| {
+    let pays = |s: &State<L>, exclude| {
         mana::payable(s, t, c.player, cost, exclude, paying).unwrap_or_else(|error| {
             full.set(Some(error));
             false
@@ -229,7 +229,10 @@ fn leaving_mana<L: Layout>(
     let result = offered.filter(|slot| {
         let mut kept = kept;
         kept.insert(slot);
-        tap_beside_mana(s, others(slot), u16::from(left) - 1, kept, &pays)
+        tap_beside_mana(s, others(slot), u16::from(left) - 1, kept, &pays).unwrap_or_else(|error| {
+            full.set(Some(error));
+            false
+        })
     });
     full.get().map_or(Ok(result), Err)
 }

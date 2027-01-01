@@ -121,8 +121,8 @@ impl<L: Layout> Taps<L> {
         s: &State<L>,
         t: &GameTable,
         spent: Bitboard<L::Slot>,
-        pays: &impl Fn(Bitboard<L::Slot>) -> bool,
-    ) -> bool {
+        pays: &impl Fn(&State<L>, Bitboard<L::Slot>) -> bool,
+    ) -> Result<bool, Full> {
         match self {
             Self::Any(able, n) => parts::tap_beside_mana(s, able, n, spent, pays),
             Self::Pair(able) => parts::shared_type::beside_mana(s, t, able, spent, pays),
