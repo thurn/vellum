@@ -1314,8 +1314,9 @@ public abstract class VellumScenarioTest extends CardTestPlayerBase {
         }
 
         /**
-         * Dice and coins come up as the script says for every player. `setStrictChooseMode` reaches
-         * only the first two, so a third player rolled at random and left the scripted die unused.
+         * Dice and coins come up as the script says even while a player is not strict, as every
+         * player is once `leaveStackUnscripted` has run: XMage then rolls at random and leaves the
+         * scripted result unused.
          */
         @Override
         public List<Integer> rollDice(Outcome outcome, Ability source, Game game, int sides, int dice, int ignoreLowest) {
@@ -2593,6 +2594,20 @@ public abstract class VellumScenarioTest extends CardTestPlayerBase {
     @Override
     protected TestPlayer createNewPlayer(String playerName, RangeOfInfluence rangeOfInfluence) {
         return new VellumTestPlayer(new TestComputerPlayer(playerName, rangeOfInfluence), namesSet);
+    }
+
+    /**
+     * Makes every seated player strict, or none. XMage's base method reads its own fields, which
+     * the fields above hide for the third and fourth players, and it has none for the fifth and
+     * sixth.
+     */
+    @Override
+    protected void setStrictChooseMode(boolean enable) {
+        for (TestPlayer player : new TestPlayer[] {playerA, playerB, playerC, playerD, playerE, playerF}) {
+            if (player != null) {
+                player.setChooseStrictMode(enable);
+            }
+        }
     }
 
     /** Lets XMage finish resolving the stack after the last scripted action. */
