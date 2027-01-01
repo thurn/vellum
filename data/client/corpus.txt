@@ -7317,6 +7317,7 @@ platinum-emperion/griselbrands-controller-cant-pay-7-life
 platinum-emperion/its-controller-draws-but-loses-no-life
 platinum-emperion/its-controller-gains-no-life-from-a-spell
 platinum-emperion/lifelink-damage-to-its-controller-still-gains-life
+platinum-emperion/lifelink-damage-to-platinum-emperions-controller-gains-the-attacker-life
 platinum-emperion/lightning-bolt-to-its-controller-changes-no-life-total
 platinum-emperion/the-creature-is-exiled-and-no-life-is-gained
 player-counters
