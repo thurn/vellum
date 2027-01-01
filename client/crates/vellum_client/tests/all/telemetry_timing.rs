@@ -40,6 +40,7 @@ fn deciding_view(session: SessionId, seq: u32, purpose: Purpose) -> Input {
         kind: DecisionKind::Priority,
         candidates: Vec::new(),
         resolving: None,
+        resolving_above: 0,
         prompt: Box::new(vellum_protocol::testing::prompt(
             purpose,
             "",

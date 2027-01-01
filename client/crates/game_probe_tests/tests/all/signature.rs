@@ -39,6 +39,7 @@ fn moment(name: &str, title: &str, candidates: &[u16], tapped: bool) -> GameUpda
                 })
                 .collect(),
             resolving: None,
+            resolving_above: 0,
             pass_to: None,
             pass_on: None,
             source: None,

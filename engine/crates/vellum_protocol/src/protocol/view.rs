@@ -127,14 +127,31 @@ impl PlayerView {
         a == b || (self.turn.shared && self.players.are_allies(a, b))
     }
 
-    /// The stack in display order, with the entry whose resolution is waiting for a decision
-    /// at the top. Callers can omit spells whose cards have already moved to another zone.
+    /// The stack in display order, bottom first, with the entry whose resolution is waiting
+    /// for a decision where it was: at the top, unless spells have been cast above it since.
+    /// Callers can omit spells whose cards have already moved to another zone.
     pub fn stack_with_resolving(&self) -> impl DoubleEndedIterator<Item = &StackItem> {
-        let resolving = match &self.status {
+        let at = self.resolving_index().unwrap_or(self.stack.len());
+        let (under, over) = self.stack.split_at(at);
+        under.iter().chain(self.resolving()).chain(over)
+    }
+
+    /// The position in [`Self::stack_with_resolving`] of the entry whose resolution is waiting
+    /// for the viewer's decision.
+    pub fn resolving_index(&self) -> Option<usize> {
+        let Status::Deciding { decision } = &self.status else {
+            return None;
+        };
+        decision.resolving.as_ref()?;
+        let above = usize::try_from(decision.resolving_above).unwrap_or(usize::MAX);
+        Some(self.stack.len().saturating_sub(above))
+    }
+
+    fn resolving(&self) -> Option<&StackItem> {
+        match &self.status {
             Status::Deciding { decision } => decision.resolving.as_ref(),
             _ => None,
-        };
-        self.stack.iter().chain(resolving)
+        }
     }
 
     /// Cards in a player's or the shared library or graveyard, in pile order.

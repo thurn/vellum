@@ -230,6 +230,14 @@ pub struct CastingCost {
     pub mana: String,
 }
 
+#[allow(
+    clippy::trivially_copy_pass_by_ref,
+    reason = "serde passes the field by reference"
+)]
+fn is_zero(count: &u32) -> bool {
+    *count == 0
+}
+
 /// The viewer's decision, its candidates in the order a [`CandidateIndex`] counts them.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -244,6 +252,11 @@ pub struct DecisionView {
     /// resolving is an instant spell, a sorcery spell, or an ability, its resolution may involve
     /// several steps." A resolving spell's card is still among the objects, on the stack.
     pub resolving: Option<StackItem>,
+    /// How many entries of the stack list are above [`Self::resolving`]: the spells cast while
+    /// it resolves, which are put on the stack on top of it
+    /// ([CR 608.2g](https://yawgatog.com/resources/magic-rules/#R6082g)).
+    #[serde(default, skip_serializing_if = "is_zero")]
+    pub resolving_above: u32,
     /// The prompt the decision's pick belongs to: its shape and purpose, the record's
     /// parameters and its words.
     pub prompt: Box<PromptView>,

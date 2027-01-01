@@ -265,6 +265,7 @@ pub(super) fn opening_update() -> GameUpdate {
             kind: Kind::KeepOrMulligan,
             candidates: Vec::new(),
             resolving: None,
+            resolving_above: 0,
             prompt: Box::new(keep_or_mulligan()),
             pass_to: None,
             pass_on: None,

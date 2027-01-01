@@ -723,6 +723,7 @@ fn declared_x_waits_for_x_prompt_and_survives_playback() {
             kind: Kind::Priority,
             candidates: Vec::new(),
             resolving: None,
+            resolving_above: 0,
             prompt: Box::new(testing::prompt(
                 Purpose::X,
                 "Select a value for X.",

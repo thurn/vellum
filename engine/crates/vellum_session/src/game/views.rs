@@ -295,14 +295,18 @@ impl Game {
             let (under, over) = shown.stack().split_at(below);
             self.names.agree(under.iter().chain(&resolving).chain(over));
             let mut names: Vec<Subject> = self.names.stack().to_vec();
-            if place.is_some() {
+            let placed = place.is_some() && keep_below_casts(&mut view, shown.stack().len(), over.len());
+            if place.is_some() && !placed {
                 let asking = names.remove(below);
                 names.push(asking);
             }
             let held = view.stack.len();
             let exhausting = hold_back_activation_being_paid(&mut view, &self.table, shown);
             if view.stack.len() < held {
-                names.remove(view.stack.len());
+                // The held back entry was the view's top one: the last named, unless the
+                // resolving entry is named above it and listed apart.
+                let apart = view.resolving_index().is_some() && over.is_empty();
+                names.remove(names.len() - 1 - usize::from(apart));
             }
             let mut heard = heard(&self.table, obs, &events, &self.said, names);
             heard.revealed.extend(self.revealed.iter().cloned());
@@ -378,4 +382,25 @@ fn mark_entered_exile(view: &mut PlayerView, entered: &(u16, Vec<ObjectId>)) {
             object.entered_exile_this_turn = true;
         }
     }
+}
+
+/// Puts the entry `view` shows resolving beneath the `above` entries cast since it began to,
+/// which are on top of it
+/// ([CR 608.2g](https://yawgatog.com/resources/magic-rules/#R6082g)). Returns whether the view
+/// shows it: in the stack list, or apart as the viewer's decision has it.
+fn keep_below_casts(view: &mut PlayerView, entries: usize, above: usize) -> bool {
+    if let Status::Deciding { decision } = &mut view.status {
+        if decision.resolving.is_none() {
+            return false;
+        }
+        decision.resolving_above = u32::try_from(above).unwrap_or(u32::MAX);
+        return true;
+    }
+    // A view of another seat's question lists it at the end of the stack.
+    let listed = view.stack.len() > entries;
+    if listed {
+        let from = view.stack.len() - 1 - above;
+        view.stack[from..].rotate_right(1);
+    }
+    listed
 }

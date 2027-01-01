@@ -64,6 +64,7 @@ fn deciding_view(builder: &ViewBuilder, prompt: PromptView) -> GameUpdate {
             kind: Kind::Priority,
             candidates: Vec::new(),
             resolving: None,
+            resolving_above: 0,
             prompt: Box::new(prompt),
             pass_to: None,
             pass_on: None,

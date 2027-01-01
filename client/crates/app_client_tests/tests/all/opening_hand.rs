@@ -65,6 +65,7 @@ fn deciding_mulligan(seq: u32) -> Status {
             kind: Kind::Priority,
             candidates: Vec::new(),
             resolving: None,
+            resolving_above: 0,
             prompt: Box::new(mulligan_prompt()),
             pass_to: None,
             pass_on: None,
