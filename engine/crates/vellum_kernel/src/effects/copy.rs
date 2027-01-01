@@ -383,6 +383,7 @@ impl<L: Layout> State<L> {
         self.end_full_text(slot);
         let flipped = self.object(slot).flags.has(Flag::Flipped);
         self.keep_side(t, slot, duration)?;
+        self.shelve_choices(slot, values.card())?;
         let values = self.with_own_doors(t, slot, values.with_flipped_status(t, flipped))?;
         self.set_copy(source, permanent, values, duration)
     }
@@ -457,6 +458,7 @@ impl<L: Layout> State<L> {
             if let Some(Payload::Copy(values)) = self.effects.latest_copy(slot).map(|e| e.payload) {
                 self.object_mut(slot).card = values.card();
                 self.show_copied_face(slot, values.face_up());
+                self.unshelve_choices(slot);
             } else {
                 let card = self.really(slot).unwrap_or_else(|| {
                     debug_assert!(
@@ -473,6 +475,7 @@ impl<L: Layout> State<L> {
                 self.object_mut(slot).card = card;
                 self.show_copied_face(slot, face);
                 self.object_mut(slot).flags.set(Flag::Copy, false);
+                self.unshelve_choices(slot);
                 cleared.insert(slot);
             }
         }

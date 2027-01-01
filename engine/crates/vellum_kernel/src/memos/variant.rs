@@ -95,6 +95,7 @@ impl<L: Layout> Memo<L> {
             | Memo::InBlockThisTurnWith(_)
             | Memo::WasBlockedBy(_)
             | Memo::Really(_)
+            | Memo::ShelvedUnder(_)
             | Memo::PhasedOutUnder(_)
             | Memo::ControlledBy(_)
             | Memo::OwesSacrifice(..)
@@ -429,6 +430,7 @@ impl<L: Layout> Memo<L> {
             Memo::PhasedOutUntilRoll(player, most) => Memo::PhasedOutUntilRoll(player, most),
             Memo::PhasedOutWith(by) => Memo::PhasedOutWith(by.relayout()),
             Memo::Chosen(value) => Memo::Chosen(value.relayout()),
+            Memo::ShelvedUnder(card) => Memo::ShelvedUnder(crate::relayout::card(card)),
             Memo::Really(card) => Memo::Really(crate::relayout::card(card)),
             Memo::PutOntoBattlefieldWith(link) => Memo::PutOntoBattlefieldWith(link.relayout()),
             Memo::AssimilatedWith(link) => Memo::AssimilatedWith(link.relayout()),
@@ -615,6 +617,7 @@ impl<L: Layout> Memo<L> {
             Memo::Paid(_)
             | Memo::X(_)
             | Memo::Chosen(_)
+            | Memo::ShelvedUnder(_)
             | Memo::SecretChoice { .. }
             | Memo::SecretOpponent { .. }
             | Memo::FaceUnderCopy(_)

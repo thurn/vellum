@@ -54,6 +54,13 @@
 //! becomes a copy keeps this one. Or the creature type chosen for the targets of the spell, as
 //! it was cast (see CR 601.2c).
 //!
+//! # `ShelvedUnder`
+//!
+//! An ability that reads a chosen value refers only to the choice made for the ability it is
+//! linked with (see CR 607.2d). The abilities a permanent has by becoming a copy of another card
+//! are not those it chose for, so [`State::become_copy`](crate::State::become_copy) writes this
+//! memo after its choices, which hides them. They return as a copy effect ends and leaves it with the abilities of that card.
+//!
 //! # `PutOntoBattlefieldWith`
 //!
 //! The permanent was put onto the battlefield by an ability of this object, whose other

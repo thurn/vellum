@@ -2,7 +2,7 @@
 //!
 //! Implements: none. Reads the values from the memo store.
 
-use super::{Kinds, Layout, Memo, State};
+use super::{Kinds, Layout, Memo, Remembered, State};
 use crate::chosen::{CARD_TYPES, ChosenValue};
 use crate::fixed::Full;
 use crate::ids::Seat;
@@ -18,14 +18,7 @@ impl<L: Layout> State<L> {
     /// ([`State::chosen_of`]). With no permanent in the game that chose one, one AND.
     #[inline]
     pub fn chosen(&self, slot: L::Slot) -> Option<ChosenValue<L>> {
-        let chosen = |memo| {
-            if let Memo::Chosen(value) = memo {
-                Some(value)
-            } else {
-                None
-            }
-        };
-        self.memos.find(Kinds::CHOSEN, slot, chosen)
+        self.all_chosen(slot).next()
     }
 
     /// The value of `kind` ([`ChosenValue::kind`]) that the permanent in `slot` chose as it
@@ -34,15 +27,7 @@ impl<L: Layout> State<L> {
     /// players chose, it is the first: [`State::chosen_names`] has both.
     #[inline]
     pub fn chosen_of(&self, slot: L::Slot, kind: ChosenKind) -> Option<ChosenValue<L>> {
-        self.memos.find(Kinds::CHOSEN, slot, |memo| {
-            if let Memo::Chosen(value) = memo
-                && value.kind() == kind
-            {
-                Some(value)
-            } else {
-                None
-            }
-        })
+        self.all_chosen(slot).find(|value| value.kind() == kind)
     }
 
     /// Has the permanent in `slot` keep `value`, which an ability chose as it resolved, for its
@@ -78,18 +63,81 @@ impl<L: Layout> State<L> {
     #[cold]
     #[inline(never)]
     pub fn keep_last_chosen(&mut self, slot: L::Slot, value: ChosenValue<L>) -> Result<(), Full> {
-        let done = self.memos.end(|e| {
-            !(e.slot == slot && matches!(e.memo, Memo::Chosen(old) if old.kind() == value.kind()))
-        });
-        self.settle_ended(done);
+        self.end_chosen(slot, &|old| old.kind() == value.kind());
         self.remember(slot, Memo::Chosen(value))?;
         self.flags.derived_dirty = true;
         Ok(())
     }
 
-    /// The values the permanent in `slot` chose as it entered, in the order it chose them.
+    /// Shelves the values the permanent in `slot` chose, as it is about to become a copy of
+    /// `becoming`: the abilities of another card are not linked to those choices (see CR 607.2d).
+    ///
+    /// # Errors
+    ///
+    /// If the memo store has no room.
+    pub(crate) fn shelve_choices(&mut self, slot: L::Slot, becoming: L::Card) -> Result<(), Full> {
+        let card = self.object(slot).card;
+        if card == becoming || self.chosen(slot).is_none() {
+            return Ok(());
+        }
+        self.flags.derived_dirty = true;
+        self.remember(slot, Memo::ShelvedUnder(card))
+    }
+
+    /// Returns the choices shelved for the abilities the permanent in `slot` has again, as a
+    /// copy effect on it ends. Those made or shelved since were for abilities it has lost.
+    pub(crate) fn unshelve_choices(&mut self, slot: L::Slot) {
+        let card = self.object(slot).card;
+        let marks = |memo: Memo<L>| matches!(memo, Memo::ShelvedUnder(under) if under == card);
+        if !self.memos(slot).iter().any(marks) {
+            return;
+        }
+        // Entries are visited in the order they were written.
+        let passed = core::cell::Cell::new(false);
+        let done = self.memos.end(|e| {
+            if e.slot != slot {
+                return true;
+            }
+            if marks(e.memo) {
+                passed.set(true);
+                return false;
+            }
+            !(passed.get() && matches!(e.memo, Memo::Chosen(_) | Memo::ShelvedUnder(_)))
+        });
+        self.settle_ended(done);
+        self.flags.derived_dirty = true;
+    }
+
+    /// Where among `entries` the values the abilities of the permanent in `slot` read begin:
+    /// after the last it shelved.
+    fn shelved_end(entries: &[Remembered<L>], slot: L::Slot) -> usize {
+        let marker =
+            |e: &Remembered<L>| e.slot == slot && matches!(e.memo, Memo::ShelvedUnder(_));
+        entries.iter().rposition(marker).map_or(0, |at| at + 1)
+    }
+
+    /// Ends the values not shelved that the permanent in `slot` chose and `ends` accepts.
+    fn end_chosen(&mut self, slot: L::Slot, ends: &dyn Fn(ChosenValue<L>) -> bool) {
+        let marker =
+            |e: &Remembered<L>| e.slot == slot && matches!(e.memo, Memo::ShelvedUnder(_));
+        let markers = self.memos.of(Kinds::CHOSEN).iter().filter(|e| marker(e));
+        let ahead = core::cell::Cell::new(markers.count());
+        let done = self.memos.end(|e| {
+            if marker(e) {
+                ahead.set(ahead.get() - 1);
+            }
+            !(ahead.get() == 0
+                && e.slot == slot
+                && matches!(e.memo, Memo::Chosen(old) if ends(old)))
+        });
+        self.settle_ended(done);
+    }
+
+    /// The values the permanent in `slot` chose as it entered, in the order it chose them,
+    /// less any it has shelved.
     pub fn all_chosen(&self, slot: L::Slot) -> impl Iterator<Item = ChosenValue<L>> {
-        (self.memos.of(Kinds::CHOSEN).iter()).filter_map(move |entry| {
+        let all = self.memos.of(Kinds::CHOSEN);
+        (all[Self::shelved_end(all, slot)..].iter()).filter_map(move |entry| {
             if let Memo::Chosen(value) = entry.memo
                 && entry.slot == slot
             {
@@ -142,8 +190,7 @@ impl<L: Layout> State<L> {
     #[inline(never)]
     pub fn choose_anew(&mut self, slot: L::Slot, value: ChosenValue<L>) -> Result<(), Full> {
         if self.chosen(slot).is_some() {
-            let done = (self.memos).end(|e| !(e.slot == slot && matches!(e.memo, Memo::Chosen(_))));
-            self.settle_ended(done);
+            self.end_chosen(slot, &|_| true);
         }
         self.remember(slot, Memo::Chosen(value))
     }
@@ -217,16 +264,17 @@ impl<L: Layout> State<L> {
     /// [CR 702.26d]: https://yawgatog.com/resources/magic-rules/#R70226d
     #[inline]
     pub fn chosen_names(&self, t: &GameTable) -> impl Iterator<Item = (L::Slot, &'static str)> {
-        self.memos
-            .of(Kinds::CHOSEN)
-            .iter()
-            .filter_map(move |entry| {
-                let Memo::Chosen(chosen) = entry.memo else {
-                    return None;
-                };
-                let name = chosen.card_name(t).filter(|name| !name.is_empty())?;
-                self.permanent_at(entry.slot).map(|_| (entry.slot, name))
-            })
+        let all = self.memos.of(Kinds::CHOSEN);
+        all.iter().enumerate().filter_map(move |(at, entry)| {
+            let Memo::Chosen(chosen) = entry.memo else {
+                return None;
+            };
+            let name = chosen.card_name(t).filter(|name| !name.is_empty())?;
+            if at < Self::shelved_end(all, entry.slot) {
+                return None;
+            }
+            self.permanent_at(entry.slot).map(|_| (entry.slot, name))
+        })
     }
 
     /// The permanents on the battlefield that chose a number as they entered, with their

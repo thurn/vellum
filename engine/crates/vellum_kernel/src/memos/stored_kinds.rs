@@ -30,6 +30,7 @@ impl<L: Layout> Memo<L> {
             | Memo::PhasedOutUntilRoll(..)
             | Memo::PhasesInTapped => Kinds::EXILED_UNTIL,
             Memo::Chosen(_)
+            | Memo::ShelvedUnder(_)
             | Memo::ModeChosen { .. }
             | Memo::SecretChoice { .. }
             | Memo::SecretOpponent { .. }
