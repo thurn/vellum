@@ -6,6 +6,16 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
+- **A spell cast from the graveyard counted itself in its own cost reduction**
+  (CR 601.2a, CR 601.2f). With two instants in the graveyard, Muldrotha offered
+  Hearth Elemental for {2}{R}, and once it was on the stack it cost {3}{R}, so
+  the payment could not be made. The offer prices a card where it is, and the
+  counts and conditions read its graveyard with it still there. A cost's
+  amounts and the spell's own conditions now read the card as gone
+  (`interpret::for_cast`). Guard: scenarios on Hearth Elemental and Drag to the
+  Roots. No type makes a new cost amount use `for_cast` rather than
+  `amount_for`.
+
 - **A permission read the printed card, not the spell it would be** (CR 601.3e).
   With Painter's Servant naming red, All Is Dust could still be cast from the
   top of a library under Mystic Forge as a colorless spell, and other
