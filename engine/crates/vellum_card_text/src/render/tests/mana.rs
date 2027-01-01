@@ -564,6 +564,7 @@ fn an_x_the_text_defines_gives_way_to_the_mana_it_comes_to() {
 /// A prompt words a cost a part at a time, naming the object as the card's text does.
 #[test]
 fn one_part_of_an_activation_cost_names_the_card_as_its_text_does() {
+    use crate::{Cost, CostAction, CostPart, Face, FaceIx, Types};
     const PARTS: &[CostPart] = &[CostPart::This(CostAction::ReturnToHand), CostPart::Life(2)];
     static ABILITIES: [Ability; 1] = [Ability::activated(Cost::of_parts(PARTS))];
     static CARD: crate::CardDef = crate::prelude::card(
