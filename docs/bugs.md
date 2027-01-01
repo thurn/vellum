@@ -6,6 +6,15 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
+- **The other face of a card given madness could not be cast** (CR 702.35a,
+  CR 712.6a). With Falkenrath Gorger out, a discarded Valentin, Dean of the Vein
+  could not be cast as Lisette, Dean of the Root for {B}. A cost that a rule
+  change gives was read of the face being cast, so the madness question left the
+  other face out. A back face or Adventure now carries its card's mana cost
+  (`Face::card_cost`), which the face generator writes from the card store.
+  Guard: a scenario in `given_madness.rs`. No type separates a cost read of the
+  card from one read of the face cast.
+
 - **A permission read the printed card, not the spell it would be** (CR 601.3e).
   With Painter's Servant naming red, All Is Dust could still be cast from the
   top of a library under Mystic Forge as a colorless spell, and other

@@ -508,6 +508,14 @@ pub fn faces(record: &Record, subtypes: &Subtypes) -> Result<Vec<(String, String
                 )
                 .unwrap();
             }
+            // A cost a rule change gives a card before a face of it is cast is read of the
+            // card's mana cost, its front face's ([CR 712.6a](https://yawgatog.com/resources/magic-rules/#R7126a)).
+            if i == 1
+                && matches!(record.layout.as_str(), "modal_dfc" | "adventure")
+                && let Some(cost) = (printed[0].mana_cost.as_deref()).filter(|c| !c.is_empty())
+            {
+                write!(source, "\n    .card_cost(vellum_card::mana({cost:?}))").unwrap();
+            }
             // The front of a split or preparation card has a name of its own.
             if printed.len() == 1
                 || (i == 0 && matches!(record.layout.as_str(), "split" | "prepare"))

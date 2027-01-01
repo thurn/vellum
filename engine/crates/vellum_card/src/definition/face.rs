@@ -33,6 +33,14 @@ pub struct Face {
     ///
     /// [CR 202.1b]: https://yawgatog.com/resources/magic-rules/#R2021b
     pub has_mana_cost: bool,
+    /// The mana cost of the card, on a face other than the front that a player may cast from
+    /// outside the stack (the back face of a modal double-faced card, or an Adventure or omen),
+    /// when the front face has a mana cost. A cost a rule change reads of the card before the
+    /// face is cast, as granted madness's, is this one and not [`Face::cost`]
+    /// ([CR 712.6a](https://yawgatog.com/resources/magic-rules/#R7126a)): "While a
+    /// double-faced card is outside the game or in a zone other than the battlefield or
+    /// stack, it has only the characteristics of its front face."
+    pub card_cost: Option<ManaCost>,
     pub supertypes: Supertypes,
     pub types: Types,
     /// Its type line's subtypes, words of its text ([`crate::words`]).
@@ -588,6 +596,7 @@ impl Face {
         name: "",
         cost: ManaCost::NONE,
         has_mana_cost: false,
+        card_cost: None,
         supertypes: Supertypes::NONE,
         types: Types::NONE,
         subtypes: SubtypeWords::NONE,

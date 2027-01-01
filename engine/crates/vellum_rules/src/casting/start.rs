@@ -314,13 +314,10 @@ fn offer_spell<L: Layout>(
         });
     }
     super::mandatory::withdraw_pass(game, player, cards, terms, &mut options)?;
-    let madness = match only {
-        Some(Only::Option(OptionKind::Madness)) => Some(Madness::Printed),
-        Some(Only::GivenMadness) => Some(Madness::Given),
-        _ => None,
-    };
-    if let Some(madness) = madness
-        && !madness::whether(game, resolution, &mut options, player, cards, madness)?
+    if matches!(
+        only,
+        Some(Only::Option(OptionKind::Madness) | Only::GivenMadness)
+    ) && !madness::whether(game, resolution, &mut options, player, cards)?
     {
         return Ok(None);
     }

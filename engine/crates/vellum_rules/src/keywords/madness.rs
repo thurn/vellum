@@ -27,8 +27,7 @@
 //! [`CastingOption::Madness`]: vellum_card::CastingOption::Madness
 
 use vellum_card::{
-    CastingIx, CastingOption, FaceIx, GIVEN_MADNESS_CAST, Governed, MADNESS_CAST, Prompt, Purpose,
-    Words,
+    CastingIx, CastingOption, GIVEN_MADNESS_CAST, Governed, MADNESS_CAST, Prompt, Purpose, Words,
 };
 use vellum_kernel::Number as _;
 use vellum_kernel::filter::Evaluate as _;
@@ -261,14 +260,8 @@ pub(crate) fn whether<L: Layout>(
     options: &mut L::Queue<Opt<L>, OPTIONS>,
     player: Seat,
     cards: Bitboard<L::Slot>,
-    madness: Madness,
 ) -> Result<bool, Stop> {
-    // The madness cost a rule change gives is the mana cost of the card, which is that of its
-    // front face, and each cast reads the cost of its own face.
-    options.retain(|option| {
-        matches!(option, Opt::Cast { how, .. }
-            if madness == Madness::Printed || how.face() == FaceIx::FRONT)
-    });
+    options.retain(|option| matches!(option, Opt::Cast { .. }));
     if options.is_empty() {
         return Ok(false);
     }
