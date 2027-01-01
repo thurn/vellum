@@ -248,6 +248,19 @@ was not found and fixed in the same session. Newest first.
   ordinary ability's colors. Guard: a test in `waterbend.rs` with a printed and
   a granted ability, paying as a spell is cast and as one resolves. No type or
   check makes a list of mana options cover every ability of a source.
+- **Casting beside a card that gives cascade could read stale layers.** Becoming
+  cast can change a layer input, as remembering that a prepared spell's copy was
+  cast does, and the cast then read which permanents give cascade: debug builds
+  panicked with "derived read while dirty". `note_cascade` now refreshes first.
+  Guard: a scenario on Abaddon the Despoiler; no type says which reads of the
+  battlefield need a refresh before them.
+
+- **Echo's cleanup read stale layers after mana emptied.** With a static ability
+  that reads unspent mana, emptying pools as the upkeep ended left the layer
+  results stale, and clearing echo marks asked who controlled each permanent.
+  Guard: `mana_emptying_as_the_upkeep_ends_leaves_a_new_echo_permanent_owing`;
+  no type says which reads need a refresh before them.
+
 - **A suspended card could not be played as its land back face.** Taigam, Master
   Opportunist can suspend a modal double-faced card such as Akoum Warrior //
   Akoum Teeth, and when the last time counter came off only Akoum Warrior was

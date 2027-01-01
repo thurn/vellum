@@ -470,6 +470,8 @@ fn upkeep_ends<L: Layout>(s: &mut State<L>, t: &GameTable, sink: &mut Sink<L>) -
     // See CR 702.30a: echo asks whether a permanent came under its controller's control "since
     // the beginning of your last upkeep", which stops being so as their upkeep ends.
     if t.can(Capability::Echo) {
+        // Mana that empties as the step ends may be what a static ability reads.
+        layers::refresh(s, t, sink)?;
         crate::keywords::echo::upkeep_ends(s);
     }
     if t.can(Capability::AttackedOrBlockedSinceUpkeep) {
