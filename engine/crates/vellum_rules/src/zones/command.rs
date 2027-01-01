@@ -140,9 +140,7 @@ pub(crate) fn settle<L: Layout>(
 /// [CR 903.9b]: https://yawgatog.com/resources/magic-rules/#R9039b
 #[inline]
 pub(crate) fn replaces<L: Layout>(s: &State<L>, slot: L::Slot, to: Zone) -> bool {
-    matches!(to, Zone::Hand | Zone::Library)
-        && s.has_commanders()
-        && s.holds_commander(slot)
+    matches!(to, Zone::Hand | Zone::Library) && s.has_commanders() && s.holds_commander(slot)
 }
 
 /// Whether the owner of the commander in `slot` puts it into the command zone instead of the
