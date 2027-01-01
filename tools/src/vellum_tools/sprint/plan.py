@@ -210,6 +210,10 @@ def staging_commit() -> str:
     return done.stdout.strip()
 
 
+# Named outside `Sources`, whose field `bugs` hides the module.
+TICKET_COMMAND: Callable[..., Any] = bugs.ignite_ticket
+
+
 @dataclass(frozen=True)
 class Sources:
     cards: Path = card_files.CARDS
@@ -221,7 +225,7 @@ class Sources:
     plan: Path = PLAN
     filed: Callable[[], Filed] = field(default=filed)
     commit: Callable[[], str] = field(default=staging_commit)
-    tickets: Callable[..., Any] = field(default=bugs.ignite_ticket)
+    tickets: Callable[..., Any] = field(default=TICKET_COMMAND)
 
     def pool(self) -> depth.Pool:
         return depth.read(
