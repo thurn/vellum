@@ -97,11 +97,13 @@ lower case, hyphens for spaces), and delete every name in its `covers` from
 4. Explain each difference with Arena's evidence, a numbered exception or "no
    equivalent", or fix it. Fix each **fail** too. A fix means a new commit, new
    films and a new critic: never send a third message.
-5. **Two rounds at most**, then land. A `fail` that is left becomes a repair
+5. **Two rounds at most** for the ticket (one critic a round takes all its
+   mechanics), then land. A `fail` that is left becomes a repair
    ([SKILL.md](SKILL.md)), except these four, which never land, whatever the
    round: a mismatch with Arena, hidden information that shows, a lost choice,
    a control out of reach. Take out the change that has the fault, keep the last
-   version without it, and file the change as a repair.
+   version without it, and file the change as a repair. A mismatch is a
+   difference that step 4 could not explain.
 
 End the `ignite land -m` note with one line for each mechanic and round, then
 one for each interaction, in exactly this form, with
@@ -112,4 +114,5 @@ critic: <mechanic> round 1: 1 pass, 2 note, 3 fail, 4 pass, 5 pass, 6 pass, 7 no
 parity: <mechanic> / <interaction>: <verdict> at <short commit>
 ```
 
+`<verdict>` is `match`, `exception`, `no-equivalent` or `evidence-missing`.
 Sound is `not assessed`: the critic can't hear. Say so in the note.
