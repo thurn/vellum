@@ -53,9 +53,14 @@ pub mod scenarios {
         Scenario::new("a magnet creature beside an attacking-creature bonus brings the other")
             .interaction(&[Card::OrcishOriflamme])
             .battlefield(P0, &[Card::MagneticWeb])
-            .battlefield(P1, &[Prop::Vanilla, Prop::Flier, Card::OrcishOriflamme])
-            .counters(Prop::Vanilla, CounterKind::Magnet, 1)
-            .counters(Prop::Flier, CounterKind::Magnet, 1)
+            .permanents(
+                P1,
+                &[
+                    Permanent::new(Prop::Vanilla).counters(CounterKind::Magnet, 1),
+                    Permanent::new(Prop::Flier).counters(CounterKind::Magnet, 1),
+                    Permanent::new(Card::OrcishOriflamme),
+                ],
+            )
             .at(2, P1, TurnStep::BeginningOfCombat)
             .library(P1, &[Card::Island; 3])
             .actions(&[
