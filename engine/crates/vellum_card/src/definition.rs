@@ -7,6 +7,7 @@ mod converted;
 mod counted_discard;
 mod face;
 mod face_ability;
+mod face_builders;
 mod face_down;
 mod flavor_word;
 mod loyalty;
