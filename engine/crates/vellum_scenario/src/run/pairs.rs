@@ -9,11 +9,15 @@
 //! After each choice the games must agree on who decides and on what, on the options, and on
 //! each permanent, life total and number of cards in a zone. An object is named by what it looks
 //! like, never by its slot.
+//!
+//! Two things go by slot order, which differs between the games, so neither is compared. A pair
+//! ends at the first division of combat damage. An ability whose source could pay for it is
+//! never picked, since the automatic payment may tap a different one of the alike tokens.
 
 use std::fmt::Write as _;
 use std::panic::{AssertUnwindSafe, catch_unwind};
 
-use vellum_engine::card::{FaceIx, ObjectAbility, Supertypes, Types};
+use vellum_engine::card::{AbilityKind, CostPart, FaceIx, ObjectAbility, Supertypes, Types};
 use vellum_engine::event::Sink;
 use vellum_engine::stacks::TriggerBatch as _;
 use vellum_engine::state::Flag;
@@ -327,6 +331,21 @@ fn waiting(runner: &Runner<Large>) -> u64 {
     stack.chain(triggers).sum()
 }
 
+/// Whether the option at `at` activates an ability that leaves its source free to make mana for
+/// it, and its source makes mana.
+fn may_pay_itself(runner: &Runner<Large>, d: &Decision<Large>, at: usize) -> bool {
+    let Some(Opt::Activate { slot, ability }) = d.candidates.option(Choice::at(at)) else {
+        return false;
+    };
+    let abilities = || runner.s.abilities(&runner.t, slot);
+    abilities().any(|(_, a)| a.kind() == AbilityKind::Mana)
+        && abilities().any(|(of, a)| {
+            of == ability
+                && a.kind() != AbilityKind::Mana
+                && !a.cost().parts().contains(&CostPart::TAP)
+        })
+}
+
 /// One of the two games.
 struct Game(Runner<Large>);
 
@@ -472,6 +491,12 @@ fn play_in_step(
                 return Err(differ("the boards", &seen, &other));
             }
         }
+        // Combat damage is divided among recipients in the order of their slots, which differs
+        // between the games: the questions, and where the rest goes once one answers "Done".
+        // Any division is legal (see CR 510.1c), so the games can't be compared past here.
+        if dx.kind == DecisionKind::DamageDivision {
+            return Ok(());
+        }
         let (ox, oy) = (options(&a.0, dx), options(&b.0, dy));
         // Attacking with a whole stack is offered only for a stack.
         let distinct = |options: &[String]| {
@@ -493,7 +518,13 @@ fn play_in_step(
         // tells apart, such as two alike tokens of which one is a target. A pick could take one
         // in one game and the other in the other, so none of them is picked.
         let once = |options: &[String], o: &String| options.iter().filter(|p| *p == o).count() == 1;
-        let picks: Vec<&String> = sx.iter().filter(|o| once(&ox, o) && once(&oy, o)).collect();
+        // Nor is an ability whose source could pay for it: which of the alike tokens pays is
+        // left to the automatic payment, which goes by slot.
+        let picks: Vec<&String> = sx
+            .iter()
+            .filter(|o| once(&ox, o) && once(&oy, o))
+            .filter(|o| !ox.iter().position(|p| p == *o).is_some_and(|i| may_pay_itself(&a.0, dx, i)))
+            .collect();
         if picks.is_empty() {
             return Ok(());
         }
