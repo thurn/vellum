@@ -2,7 +2,6 @@
 //! `tests/exhaust/every_scenario.rs` checks every card's generated scenarios, and each card's
 //! check (`crate::card_check`) that some scenario exercises each of its abilities.
 
-use vellum_card::TurnEffect;
 use vellum_engine::card::CardDef;
 use vellum_engine::coverage::{self, address};
 use vellum_scenario::{Json, Scenario};
