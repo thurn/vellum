@@ -28,7 +28,7 @@ mod text;
 mod together;
 mod words_of_all;
 
-pub(super) use apply::asked_of;
+pub(super) use apply::{asked_of, printed_keywords};
 use applying::Applying;
 use inspect::{Stage, Trace};
 use key::{Apply, Target};

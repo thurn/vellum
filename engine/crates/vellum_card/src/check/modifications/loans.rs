@@ -73,7 +73,8 @@ impl Scope<'_> {
     }
 
     /// Checks what a resolving effect borrows as it begins: some `keywords`, or protections, of
-    /// permanents. The mana abilities of basic land types are no keyword that one has.
+    /// permanents, or `keywords` but no landwalk of cards in graveyards. The mana abilities of
+    /// basic land types are no keyword that one has.
     pub(super) const fn borrowed_at_once(
         self,
         keywords: Option<crate::Keywords>,
@@ -86,6 +87,12 @@ impl Scope<'_> {
         }
         match from {
             crate::LentFrom::Battlefield(filter) => self.filter(filter),
+            crate::LentFrom::Graveyards(filter)
+                if matches!(keywords, Some(keywords)
+                    if keywords.0 & crate::Keywords::ANY_LANDWALK.0 == 0) =>
+            {
+                self.filter(filter)
+            }
             crate::LentFrom::ExiledWithThis(_)
             | crate::LentFrom::Graveyards(_)
             | crate::LentFrom::Exile(_)

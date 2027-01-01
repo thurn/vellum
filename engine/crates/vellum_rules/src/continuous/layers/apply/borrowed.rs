@@ -16,7 +16,7 @@ use super::{Reader, for_each_member};
 use crate::bitboard::Bitboard;
 use crate::fixed::Full;
 use crate::layout::Layout;
-use crate::state::{AbilityMask as _, LayerChange, Zone};
+use crate::state::{AbilityMask as _, LayerChange, State, Zone};
 use crate::table::GameTable;
 
 /// The face-up cards that `by`'s ability borrows from, as `from` names them (see CR 607.2a).
@@ -77,10 +77,6 @@ fn lenders<L: Layout>(
 /// The keywords from `keywords` that any card in `from` has on its front face, or that any permanent
 /// in `from` has as layer 6 has it so far, for [`Modification::BorrowKeywords`] (see CR 607.2a,
 /// CR 613.1f).
-#[allow(
-    clippy::disallowed_methods,
-    reason = "reads the printed front face of cards in exile or graveyards for borrowed keywords"
-)]
 pub(super) fn borrow_keywords<L: Layout>(
     s: &Rederive<'_, L>,
     t: &GameTable,
@@ -107,12 +103,24 @@ pub(super) fn borrow_keywords<L: Layout>(
                     .map_or(Keywords::NONE, |at| s.rows()[at].keywords);
                 return borrowed.union(asked_of(keywords, had));
             }
-            let Some(def) = s.card_def(t, slot) else {
-                return borrowed;
-            };
-            let card_keywords = def.face(vellum_card::FaceIx::FRONT).keywords;
-            borrowed.union(asked_of(keywords, card_keywords))
+            borrowed.union(asked_of(keywords, printed_keywords(s, t, slot)))
         })
+}
+
+/// The keywords on the front face of the card in `slot`, in exile or a graveyard; none for what
+/// is no card.
+#[allow(
+    clippy::disallowed_methods,
+    reason = "reads the printed front face of cards in exile or graveyards for borrowed keywords"
+)]
+pub(in crate::continuous) fn printed_keywords<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    slot: L::Slot,
+) -> Keywords {
+    s.card_def(t, slot).map_or(Keywords::NONE, |def| {
+        def.face(vellum_card::FaceIx::FRONT).keywords
+    })
 }
 
 /// "Hexproof from each of its colors" ([`Modification::HexproofFromOwnColors`]) of the permanent in

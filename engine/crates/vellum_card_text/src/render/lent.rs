@@ -329,7 +329,8 @@ impl Ctx {
 
     /// "Creatures you control gain flying until end of turn if a creature you control has flying. The
     /// same is true for ... landwalk, protection ...": what a resolving effect borrows from the
-    /// permanents a filter accepts.
+    /// permanents a filter accepts, or "... if a creature card in your graveyard has flying" from
+    /// your graveyard.
     pub(super) fn borrowed_at_once(
         &mut self,
         objects: Objects,
@@ -337,19 +338,23 @@ impl Ctx {
         duration: crate::Duration,
     ) -> Option<String> {
         let [
-            crate::Modification::BorrowKeywords {
-                keywords,
-                from: crate::LentFrom::Battlefield(filter),
-            },
+            crate::Modification::BorrowKeywords { keywords, from },
             protection @ ..,
         ] = modifications
         else {
             return None;
         };
+        let (zone, filter) = match **from {
+            crate::LentFrom::Battlefield(filter) => (Zone::Battlefield, filter),
+            crate::LentFrom::Graveyards(Filter::All(
+                &[kind, Filter::Whose(&crate::Players::You)],
+            )) if protection.is_empty() => (Zone::Graveyard, kind),
+            _ => return None,
+        };
         let protection = match protection {
             [] => false,
             [crate::Modification::BorrowProtection(crate::LentFrom::Battlefield(from))]
-                if from == filter =>
+                if *from == filter =>
             {
                 true
             }
@@ -363,9 +368,11 @@ impl Ctx {
             "gains"
         };
         let who = self.modified_objects(objects);
-        let lender = self
-            .noun(*filter, Kind::Permanent)
-            .indefinite(Kind::Permanent);
+        let what = Kind::of_zone(zone);
+        let mut lender = self.noun(filter, what).indefinite(what);
+        if zone == Zone::Graveyard {
+            lender.push_str(" in your graveyard");
+        }
         let lasts = super::words::duration_suffix(duration, &self.this);
         let said = format!("{who} {gain} {first}{lasts} if {lender} has {first}");
         Some(if rest.is_empty() {

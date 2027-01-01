@@ -1,6 +1,7 @@
 //! The keywords and protections that a resolving effect borrows from permanents: "Creatures you
 //! control gain flying until end of turn if a creature you control has flying. The same is true for
-//! ... landwalk, protection, trample, and vigilance."
+//! ... landwalk, protection, trample, and vigilance." Keywords alone may instead be borrowed from
+//! cards in graveyards: "... if a creature card in your graveyard has flying."
 //!
 //! Implements: none. A static ability's are borrowed as the layers apply (`layers::apply`).
 
@@ -61,8 +62,15 @@ fn find_each<L: Layout>(run: &mut Run<'_, '_, L>, modifications: &[Modification]
             let lenders = lenders(run, from);
             let game = run.game();
             let (s, t) = (&*game.state, game.table);
+            // A permanent has what the layers gave it, a card in a graveyard what it prints.
+            let of_cards = matches!(from, LentFrom::Graveyards(_));
             let had = lenders.one_per_stack().fold(Keywords::NONE, |had, slot| {
-                had.union(layers::asked_of(keywords, s.keywords(t, slot)))
+                let lends = if of_cards {
+                    layers::printed_keywords(s, t, slot)
+                } else {
+                    s.keywords(t, slot)
+                };
+                had.union(layers::asked_of(keywords, lends))
             });
             if !had.is_empty() {
                 found.changes.push(LayerChange::AddKeywords(had));
@@ -79,13 +87,19 @@ fn find_each<L: Layout>(run: &mut Run<'_, '_, L>, modifications: &[Modification]
     found
 }
 
-/// The permanents that `from` names, read for the effect's controller.
+/// The permanents, or the cards in graveyards, that `from` names, read for the effect's controller.
 fn lenders<L: Layout>(run: &mut Run<'_, '_, L>, from: &LentFrom) -> Bitboard<L::Slot> {
-    let LentFrom::Battlefield(filter) = *from else {
-        unreachable!("the definition check refuses another lender to a resolving effect")
-    };
-    let zone = Zone::Battlefield;
-    run.permanents(Objects::All { zone, filter }).slots()
+    match *from {
+        LentFrom::Battlefield(filter) => {
+            let zone = Zone::Battlefield;
+            run.permanents(Objects::All { zone, filter }).slots()
+        }
+        LentFrom::Graveyards(filter) => {
+            let zone = Zone::Graveyard;
+            run.scene().objects(Objects::All { zone, filter })
+        }
+        _ => unreachable!("the definition check refuses another lender to a resolving effect"),
+    }
 }
 
 /// Adds the landwalks of `lenders` that are no keyword to `found`, those that say the same once (see
