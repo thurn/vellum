@@ -349,10 +349,10 @@ def finished(
 
     tickets = list(tickets)
     # A build's repairs of the interface are those its session filed.
-    repairs: Counter[str] = Counter()
+    repairs: dict[str, float] = {}
     for ticket in tickets:
         if kind(ticket) == "repair" and (session := ticket.get("created_by")):
-            repairs[str(session)] += spent(ticket)
+            repairs[str(session)] = repairs.get(str(session), 0.0) + spent(ticket)
     out: dict[str, list[float]] = {}
     for ticket in tickets:
         found = kind(ticket)
@@ -370,7 +370,7 @@ def finished(
                     out.setdefault(level, []).append(dollars)
         elif found == "build":
             mechanics = {line["mechanic"] for line in critic_lines([ticket])}
-            dollars += repairs[str(ticket.get("assignee"))]
+            dollars += repairs.get(str(ticket.get("assignee")), 0.0)
             for mechanic in mechanics:
                 if level := record_levels.get(mechanic):
                     out.setdefault(level, []).append(dollars / len(mechanics))
