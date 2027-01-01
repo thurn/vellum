@@ -24,6 +24,7 @@ pub static CARD: CardDef = Printed::TaigamMasterOpportunist
     .flavor_words(&[FlavorWord::new(0, "Flurry")])
     .card();
 
+#[cfg(feature = "scenarios")]
 pub mod scenarios {
     use crate::prelude::*;
 
