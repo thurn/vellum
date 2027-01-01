@@ -154,6 +154,36 @@ pub const OPPONENT_CHOICES: &[Scenario] = &[
         ]),
 ];
 
+/// "Any opponent may sacrifice a creature of their choice." The first opponent's creature is still
+/// on the battlefield while the second decides, and then both creatures are sacrificed at the same
+/// time. Blood Spatter Analysis triggers "whenever one or more creatures die", so P0 mills one card
+/// for one event and would mill two for two events.
+pub const DEMON_SACRIFICES_TOGETHER: &[Scenario] = &[POD
+    .titled("Desecration Demon waits for all opponents, and their creatures die as one event")
+    .interaction(&[ADELINE, URZA, REKI, names::BLOOD_SPATTER_ANALYSIS])
+    .battlefield(
+        P0,
+        &[names::DESECRATION_DEMON, names::BLOOD_SPATTER_ANALYSIS],
+    )
+    .battlefield(P1, &[names::GRIZZLY_BEARS, names::HILL_GIANT])
+    .battlefield(P2, &[names::WETLAND_SAMBAR, names::HILL_GIANT])
+    .library(P0, &[names::SWAMP, names::SWAMP, names::SWAMP])
+    .actions(&[
+        advance_to(1, TurnStep::BeginningOfCombat),
+        Resolve,
+        Player(P1).yes(),
+        Player(P1).picks(names::GRIZZLY_BEARS),
+        Player(P2).deciding(DecisionKind::YesNo, 2),
+        Player(P1).controls(names::GRIZZLY_BEARS, 1),
+        Player(P2).yes(),
+        Player(P2).picks(names::WETLAND_SAMBAR),
+        Player(P1).has(Zone::Graveyard, names::GRIZZLY_BEARS, 1),
+        Player(P2).has(Zone::Graveyard, names::WETLAND_SAMBAR, 1),
+        Player(P0).pt(names::DESECRATION_DEMON, 7, 7),
+        Resolve,
+        Player(P0).has(Zone::Graveyard, names::SWAMP, 1),
+    ])];
+
 /// As [CR 802.3] says, "As the attacking player declares each attacking creature, they choose a
 /// defending player, a planeswalker controlled by a defending player, or a battle protected by a
 /// defending player for it to attack." And [CR 802.4a]: "A defending player can block only with
@@ -584,6 +614,7 @@ const LYNX_IN_A_POD: &[Scenario] = &[POD
 /// that card's ([`crate::library::by_card`]).
 pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
     (names::ACERERAK_THE_ARCHLICH, OPPONENT_CHOICES),
+    (names::DESECRATION_DEMON, DEMON_SACRIFICES_TOGETHER),
     (names::KAMBAL_PROFITEERING_MAYOR, FOOD_FOR_EACH_PLAYER),
     (names::CAPTIVE_AUDIENCE, AUDIENCE_OPPONENT),
     (names::ALHAMMARRET_HIGH_ARBITER, ONE_NAME_FROM_TWO_HANDS),

@@ -5,6 +5,7 @@
 
 use vellum_card::{Effect, Players};
 
+use super::each_player_may::OfferedSacrifice;
 use super::{Run, choices, each_search, instructions};
 use crate::bitboard::Bitboard;
 use crate::card::Flow;
@@ -53,6 +54,11 @@ impl<L: Layout> Run<'_, '_, L> {
             && may::asks_plainly(offered)
         {
             return self.for_each_player_may(players, starting_with_you, offered);
+        }
+        if let Some(offered) = OfferedSacrifice::of(effect)
+            && self.in_turn_order(players).nth(1).is_some()
+        {
+            return self.for_each_player_may_sacrifice(players, starting_with_you, offered);
         }
         if let Some(enters) = each_search::enters(effect)
             && (enters.one_under_you || self.in_turn_order(players).nth(1).is_some())

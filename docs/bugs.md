@@ -35,6 +35,17 @@ was not found and fixed in the same session. Newest first.
   could exile, and tests in `graveyard_mana.rs` and `foragers.rs` play the
   payments.
 
+- **Creatures that several opponents sacrificed to one offer died one at a
+  time** (CR 101.4). With Desecration Demon, Innocent Traveler or Clackbridge
+  Troll and two opponents, "any opponent may sacrifice a creature" sacrificed
+  the first opponent's creature before the second opponent decided, so the two
+  creatures didn't see each other die. `for_each_player` carried out the whole
+  offer for one player before it asked the next. It now collects every player's
+  choice of one permanent and sacrifices them as one event. Guard: a
+  three-player scenario on Desecration Demon. No type or check refuses an
+  instruction that asks and acts one player at a time, since some cards mean
+  that.
+
 - **Viral Spawning had flashback with no opponent corrupted** (CR 702.34a). A
   filter for cards with flashback, such as Tombfire's, took it from a graveyard,
   library or exile whatever the poison counters, because it read only the

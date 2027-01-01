@@ -1,12 +1,15 @@
-//! "Each player may [do several things]" ([`Effect::ForEachPlayer`] of an [`Effect::May`]): who
-//! will is settled first, and then those who will do each thing together.
+//! "Each player may [do several things]" and "each player may sacrifice a [permanent]"
+//! ([`Effect::ForEachPlayer`] of an [`Effect::May`]): who will is settled first, and then those
+//! who will do each thing together.
 //!
 //! Implements: none. Asks and acts in the order the parent module declares (CR 101.4).
 
-use vellum_card::{Effect, Players};
+use vellum_card::{Amount, Effect, Filter, Players};
 use vellum_kernel::reference::Hand;
 
 use crate::PlayerSet;
+use crate::actions::sacrifice;
+use crate::bitboard::Bitboard;
 use crate::card::{Flow, Stop};
 use crate::continuous::rule_change::cant_cause_discard;
 use crate::ids::Seat;
@@ -16,7 +19,91 @@ use crate::layout::{Layout, Table};
 
 use super::instructions;
 
+/// "That player may sacrifice a [permanent] of their choice", the optional sacrifice that a
+/// [`Effect::ForEachPlayer`] offers to each of its players.
+#[derive(Clone, Copy)]
+pub(super) struct OfferedSacrifice {
+    /// The [`Effect::May`], and the [`Effect::SacrificeChosen`] in it.
+    effects: [&'static Effect; 2],
+    filter: Filter,
+    /// Whether it says "another".
+    other: bool,
+}
+
+impl OfferedSacrifice {
+    /// The sacrifice that `effect` offers, if that is all it does.
+    pub(super) fn of(effect: &'static Effect) -> Option<OfferedSacrifice> {
+        if let Effect::May {
+            player: Players::ThatPlayer,
+            effect: offered,
+        } = *effect
+            && let Effect::SacrificeChosen {
+                player: Players::ThatPlayer,
+                filter,
+                count: Amount::Fixed(1),
+                distinct_types,
+                other,
+            } = *offered
+            && distinct_types.is_empty()
+        {
+            return Some(OfferedSacrifice {
+                effects: [effect, offered],
+                filter,
+                other,
+            });
+        }
+        None
+    }
+}
+
 impl<L: Layout> Run<'_, '_, L> {
+    /// "Any opponent may sacrifice a creature of their choice": every player says in turn order
+    /// whether they sacrifice a permanent, and which, while all the permanents chosen before
+    /// theirs are still on the battlefield. Then the chosen permanents are sacrificed as one event
+    /// (see [CR 101.4]): "Then the actions happen simultaneously." So creatures that are
+    /// sacrificed together see each other die. Those who control nothing to sacrifice are not
+    /// asked, and are kept for [`Players::Unable`]. The outcome is the permanents that left the
+    /// battlefield.
+    ///
+    /// [CR 101.4]: https://yawgatog.com/resources/magic-rules/#R1014
+    #[cold]
+    #[inline(never)]
+    pub(super) fn for_each_player_may_sacrifice(
+        &mut self,
+        players: Players,
+        starting_with_you: bool,
+        offered: OfferedSacrifice,
+    ) -> Flow {
+        let OfferedSacrifice {
+            effects,
+            filter,
+            other,
+        } = offered;
+        effects.into_iter().for_each(crate::coverage::hit);
+        if self.optional_action_taken_already() {
+            self.registers.outcome = Outcome::NOTHING;
+            return Ok(());
+        }
+        let outer = self.registers.that_player;
+        let first = self.first_of(starting_with_you);
+        let who = self.scene().players(players);
+        let (mut chosen, mut unable) = (Bitboard::EMPTY, PlayerSet::NOBODY);
+        for player in self.state().players_in_turn_order_from(first, who) {
+            self.registers.that_player = Some(player);
+            if sacrifice::candidates(self, player, filter, other).is_empty() {
+                unable.insert(player);
+            } else if let Some(slot) = sacrifice::optional_choice(self, player, filter, other)? {
+                chosen.insert(slot);
+            }
+        }
+        self.registers.that_player = outer;
+        self.keep_unable(unable);
+        let permanents = self.state().permanents_in(chosen);
+        let sacrificed = sacrifice::carry_out(self, permanents)?;
+        self.registers.outcome = self.optional_taken(sacrificed)?;
+        Ok(())
+    }
+
     /// "Each player may [effect]", where the effect is several instructions: every player says in
     /// turn order whether they will, against the same game, and then it is done for those who said
     /// so (see [CR 101.4]): "First, the active player ... makes any choices required, then the next
