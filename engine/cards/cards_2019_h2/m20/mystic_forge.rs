@@ -34,5 +34,46 @@ pub static CARD: CardDef = Printed::MysticForge
 pub mod scenarios {
     use crate::prelude::*;
 
-    pub const SCENARIOS: &[Scenario] = &[];
+    const DUST: &str = Card::AllIsDust;
+    const PAINTER: &str = Card::PaintersServant;
+
+    const fn can_cast(available: bool) -> Action {
+        Action::assert(Assertion::CastAvailable {
+            player: P0,
+            zone: Zone::Library,
+            card: DUST,
+            available,
+        })
+    }
+
+    pub const SCENARIOS: &[Scenario] = &[
+        // CR 601.3e: a colorless card that Painter's Servant makes red is no longer cast as a
+        // colorless spell.
+        Scenario::new("a colorless card given a color is not cast from the top")
+            .interaction(&[DUST, PAINTER])
+            .battlefield(
+                P0,
+                &[
+                    Card::MysticForge,
+                    Card::Plains,
+                    Card::Plains,
+                    Card::Plains,
+                    Card::Plains,
+                    Card::Plains,
+                    Card::Plains,
+                    Card::Plains,
+                    Card::Plains,
+                    Card::Plains,
+                ],
+            )
+            .hand(P0, &[PAINTER])
+            .library(P0, &[DUST, Card::Forest])
+            .actions(&[
+                can_cast(true),
+                ME.casts(PAINTER),
+                Resolve,
+                ME.chooses_color(Colors::RED),
+                can_cast(false),
+            ]),
+    ];
 }

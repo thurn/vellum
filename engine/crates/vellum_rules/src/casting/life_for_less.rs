@@ -228,9 +228,15 @@ fn in_force<L: Layout>(
 )]
 fn offers_of_entry<L: Layout>(s: &State<L>, t: &GameTable, entry: &StackEntry<L>) -> Offers {
     match entry.item {
-        StackItem::Spell { card, face, .. } => {
-            offers(s, t, entry.controller(), t.def(card).face(face))
-        }
+        StackItem::Spell {
+            object, card, face, ..
+        } => offers(
+            s,
+            t,
+            entry.controller(),
+            object.slot,
+            t.def(card).face(face),
+        ),
         StackItem::Activated { .. } | StackItem::Triggered { .. } => Offers::default(),
     }
 }

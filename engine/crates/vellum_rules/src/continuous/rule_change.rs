@@ -16,7 +16,7 @@
 use vellum_card::{Amount, Comparison, Condition, Governed, Objects, Players};
 use vellum_kernel::query::Copiable;
 
-use crate::card::{Face, Words};
+use crate::card::{Face, Types, Words};
 use crate::combat::attackable;
 use crate::continuous::layers;
 use crate::filter::{Evaluate, Filter};

@@ -286,8 +286,11 @@ fn accepted_as<L: Layout>(
     spells: Filter,
     face: Option<&Face>,
 ) -> bool {
-    let accepts = |face| rule_change::accepts_cast(s, t, player, slot, spells, face, 0);
-    face.map_or_else(|| castable_faces(s, t, slot).any(accepts), accepts)
+    let accepts = |face: &Face| rule_change::accepts_cast(s, t, player, slot, spells, face, 0);
+    face.map_or_else(
+        || castable_faces(s, t, slot).any(|face| accepts(face)),
+        accepts,
+    )
 }
 
 /// The cards of `cards` that `player` owns and that can be cast as `face`, or as any of their faces
@@ -303,7 +306,7 @@ fn owned_by<L: Layout>(
 ) -> Bitboard<L::Slot> {
     cards.filter(|slot| {
         s.object(slot).owner() == Some(player)
-            && (spells == Filter::Any || accepted_as(s, t, slot, spells, face))
+            && (spells == Filter::Any || accepted_as(s, t, player, slot, spells, face))
     })
 }
 
