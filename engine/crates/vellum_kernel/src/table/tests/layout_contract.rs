@@ -5,6 +5,7 @@
 //! number of one that exists. No capability has a line here. Its number is only its bit in a
 //! [`Capabilities`], and a rebase may give a new one another number, which a line would contradict.
 
+use crate::counters::StoredKind;
 use crate::format::fixtures::{COMMANDER_FORMAT, SHARED_ZONES_FORMAT};
 use std::hash::{Hash, Hasher};
 
@@ -272,7 +273,10 @@ fn numbers() {
         Memo::CameUnderControlThisTurn,
         Memo::LinkedPlayer(Seat::P0),
         Memo::AttackedOrBlockedSinceUpkeep(PlayerSet::only(Seat::P0)),
-        Memo::PaidCounters(vellum_card::CounterKind::PlusOne, 1),
+        Memo::PaidCounters(
+            StoredKind::new(vellum_card::CounterKind::PlusOne).unwrap(),
+            1,
+        ),
         Memo::GrantedReplicate(1, None),
         Memo::InBlockThisTurnWith(link),
         Memo::GrantedReplicateLife(1),
@@ -326,7 +330,10 @@ fn numbers() {
         Memo::Attraction(crate::attractions::AttractionPlace::Opened),
         Memo::ExiledBeforeShuffle(crate::ids::CardIx::default()),
         Memo::StoredDie(6, 3),
-        Memo::NotedCounters(vellum_card::CounterKind::PlusOne, 1),
+        Memo::NotedCounters(
+            StoredKind::new(vellum_card::CounterKind::PlusOne).unwrap(),
+            1,
+        ),
         Memo::LastDrawn,
         Memo::OwesSacrifice(crate::ids::CardIx::default(), 1),
         Memo::SacrificedWith(link),

@@ -19,6 +19,7 @@ use std::num::NonZeroU16;
 use vellum_card::CounterKind;
 
 use crate::bitboard::Bitboard;
+use crate::counters::StoredKind;
 use crate::event::Sink;
 use crate::fixed::Full;
 use crate::ids::{Seat, SlotId};
@@ -309,15 +310,15 @@ pub(crate) enum Cargo<L: Layout> {
     Object(ObjectRef<L>),
     // One variant for every fact: an object's slot has only one value to spare to tell the
     // variants apart by, and a tag of its own would make the row larger.
-    Fact(Fact),
+    Fact(Fact<L>),
 }
 
 /// A fact a carried group holds beside or instead of objects.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) enum Fact {
+pub(crate) enum Fact<L: Layout> {
     /// A kind of counter that the event of a "one or more counters are put on" ability put
     /// ([`State::carry_counter_kind`]).
-    CounterKind(CounterKind),
+    CounterKind(StoredKind<L>),
     /// A creature type noted for the source of the ability, by its number
     /// ([`State::note_creature_type`]).
     CreatureType(u8),
@@ -338,6 +339,21 @@ pub(crate) enum Fact {
     VotedApart(Seat),
     /// The low byte of a carried printed card's game index; the high bits sit in `entrant`.
     PrintedCard(u8),
+}
+
+impl<L: Layout> Fact<L> {
+    fn relayout<M: Layout>(self) -> Fact<M> {
+        match self {
+            Fact::CounterKind(kind) => Fact::CounterKind(kind.relayout()),
+            Fact::CreatureType(number) => Fact::CreatureType(number),
+            Fact::NotedLife(low) => Fact::NotedLife(low),
+            Fact::LinkedPlayer(player) => Fact::LinkedPlayer(player),
+            Fact::DamagedPlayer(player) => Fact::DamagedPlayer(player),
+            Fact::VotedAlike(player) => Fact::VotedAlike(player),
+            Fact::VotedApart(player) => Fact::VotedApart(player),
+            Fact::PrintedCard(low) => Fact::PrintedCard(low),
+        }
+    }
 }
 
 impl<L: Layout> Default for Cargo<L> {
@@ -381,6 +397,13 @@ impl<L: Layout> CarriedObject<L> {
     }
 }
 
+impl<L: Layout> CarriedObject<L> {
+    /// Whether the row says that the ability carries counters of `kind`.
+    fn is_of_kind(&self, kind: CounterKind) -> bool {
+        matches!(self.what, Cargo::Fact(Fact::CounterKind(held)) if held.get() == kind)
+    }
+}
+
 impl<L: Layout> Hash for CarriedObject<L> {
     fn hash<H: Hasher>(&self, h: &mut H) {
         self.group.hash(h);
@@ -414,7 +437,7 @@ impl<L: Layout> Relayout for CarriedObject<L> {
             left: M::Multiplicity::of(self.left.get()).expect("checked by `carried_objects_fit`"),
             what: match self.what {
                 Cargo::Object(object) => Cargo::Object(object.relayout()),
-                Cargo::Fact(fact) => Cargo::Fact(fact),
+                Cargo::Fact(fact) => Cargo::Fact(fact.relayout()),
             },
         }
     }

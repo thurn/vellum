@@ -48,7 +48,15 @@ pub(crate) fn kind_among<L: Layout>(
     let list = numbers.map(|n| n.map(Opt::Number));
     let list = list.collect::<Result<Vec<_>, _>>()?;
     let kind = DecisionKind::Mode;
-    let chosen = option(game, resolution, player, kind, list, prompt, Bitboard::EMPTY)?;
+    let chosen = option(
+        game,
+        resolution,
+        player,
+        kind,
+        list,
+        prompt,
+        Bitboard::EMPTY,
+    )?;
     let Opt::Number(number) = chosen else {
         unreachable!("a mode is answered with one of its numbers")
     };

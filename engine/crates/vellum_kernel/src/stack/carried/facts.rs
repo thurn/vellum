@@ -6,6 +6,7 @@ use vellum_card::CounterKind;
 
 use super::{CARRIED_OBJECTS, Cargo, CarriedObject, Fact, TriggerInfo, stack_ref, subject_in};
 use crate::bitboard::Bitboard;
+use crate::counters::StoredKind;
 use crate::fit::{Misfit, room};
 use crate::fixed::Full;
 use crate::ids::SlotId;
@@ -32,7 +33,7 @@ impl<L: Layout> State<L> {
         }
         self.carried_objects.push(CarriedObject {
             group: info.subject,
-            what: Cargo::Fact(Fact::CounterKind(kind)),
+            what: Cargo::Fact(Fact::CounterKind(StoredKind::new(kind)?)),
             ..CarriedObject::default()
         })?;
         Ok(info)
@@ -40,9 +41,7 @@ impl<L: Layout> State<L> {
 
     /// Whether the ability with `info` carries `kind` ([`State::carry_counter_kind`]).
     pub fn carries_counter_kind(&self, info: TriggerInfo<L>, kind: CounterKind) -> bool {
-        (self.carried_objects.iter()).any(|row| {
-            row.group == info.subject && row.what == Cargo::Fact(Fact::CounterKind(kind))
-        })
+        (self.carried_objects.iter()).any(|row| row.group == info.subject && row.is_of_kind(kind))
     }
 
     /// `info`, of a "one or more counters are put on" ability that puts the same number and kind
@@ -58,16 +57,16 @@ impl<L: Layout> State<L> {
     ) -> Result<TriggerInfo<L>, Full> {
         if !info.carries_group() {
             info.subject = self.free_group()?;
-        } else if let Some(row) = (self.carried_objects.as_mut_slice().iter_mut()).find(|row| {
-            row.group == info.subject && row.what == Cargo::Fact(Fact::CounterKind(kind))
-        }) {
+        } else if let Some(row) = (self.carried_objects.as_mut_slice().iter_mut())
+            .find(|row| row.group == info.subject && row.is_of_kind(kind))
+        {
             row.entrant = row.entrant.checked_add(count).ok_or(Full::here())?;
             return Ok(info);
         }
         self.carried_objects.push(CarriedObject {
             group: info.subject,
             entrant: count,
-            what: Cargo::Fact(Fact::CounterKind(kind)),
+            what: Cargo::Fact(Fact::CounterKind(StoredKind::new(kind)?)),
             ..CarriedObject::default()
         })?;
         Ok(info)
@@ -77,9 +76,7 @@ impl<L: Layout> State<L> {
     /// ([`State::carry_counter_kind_count`]), or zero if it carries none of that kind.
     pub fn carried_counter_kind_count(&self, info: TriggerInfo<L>, kind: CounterKind) -> L::Count {
         (self.carried_objects.iter())
-            .find(|row| {
-                row.group == info.subject && row.what == Cargo::Fact(Fact::CounterKind(kind))
-            })
+            .find(|row| row.group == info.subject && row.is_of_kind(kind))
             .map_or(L::Count::ZERO, |row| row.entrant)
     }
 
@@ -272,6 +269,9 @@ impl<L: Layout> State<L> {
                 return Err(Misfit::TokenStack);
             }
             Self::entrant_fits::<M>(row)?;
+            if let Cargo::Fact(Fact::CounterKind(kind)) = row.what {
+                kind.fits::<M>()?;
+            }
             let group = subject_in::<L, M>(row.group.into());
             if group >= stack_ref::<M>() {
                 return Err(Misfit::IndexTooWide { index: group });

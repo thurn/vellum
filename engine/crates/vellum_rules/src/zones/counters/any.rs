@@ -159,9 +159,7 @@ pub(super) fn asking<L: Layout>(
 /// The kind an answer to [`question`] names, or `None` for Done.
 pub(crate) fn answered<L: Layout>(option: Option<Opt<L>>) -> Option<CounterKind> {
     match option {
-        Some(Opt::Number(n)) => CounterKind::ALL
-            .get(n.to_usize())
-            .copied(),
+        Some(Opt::Number(n)) => CounterKind::ALL.get(n.to_usize()).copied(),
         _ => None,
     }
 }

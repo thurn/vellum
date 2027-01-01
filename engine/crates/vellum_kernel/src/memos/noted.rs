@@ -14,6 +14,7 @@
 
 use super::{Kinds, Layout, Memo, State};
 use crate::chosen::ANOTHER;
+use crate::counters::StoredKind;
 use crate::fixed::Full;
 use crate::ids::Seat;
 use crate::layout::{Number as _, Queue as _, UnsignedNumber as _};
@@ -216,7 +217,7 @@ impl<L: Layout> State<L> {
                 if let Memo::NotedCounters(kind, n) = e.memo
                     && e.slot == slot
                 {
-                    Some((kind, n))
+                    Some((kind.get(), n))
                 } else {
                     None
                 }
@@ -242,7 +243,7 @@ impl<L: Layout> State<L> {
             return Ok(());
         }
         for &(kind, n) in counters {
-            self.remember(slot, Memo::NotedCounters(kind, n))?;
+            self.remember(slot, Memo::NotedCounters(StoredKind::new(kind)?, n))?;
         }
         Ok(())
     }

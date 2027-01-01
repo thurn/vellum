@@ -23,6 +23,8 @@
 mod kept;
 mod known;
 pub use known::{Attachments, KnownCounts};
+mod stored;
+pub use stored::StoredKind;
 
 use vellum_card::{CounterKind, counter_kinds};
 
