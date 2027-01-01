@@ -18,7 +18,7 @@ from datetime import UTC, datetime, timedelta
 from typing import Any
 
 from .. import provisional
-from . import calendar, forecast, measures, outcomes
+from . import calendar, forecast, measures, outcomes, plan
 from .sources import ACCOUNTS, Missing, Sources
 
 Json = dict[str, Any]
@@ -53,13 +53,13 @@ def _attempt(missing: list[str], name: str, read: Callable[[], Any]) -> Any:
 
 def gather(sources: Sources, number: int | None, now: datetime) -> Json:
     schedule = calendar.days(sources.sprint)
-    start = calendar.start(sources.sprint)
-    end = start + timedelta(days=len(schedule))
+    start: datetime = calendar.start(sources.sprint)
+    end: datetime = start + timedelta(days=len(schedule))
     number = number or current_day(start, len(schedule), now)
     if number not in {day.number for day in schedule}:
         raise ValueError(f"the calendar has no day {number}")
-    until = start + timedelta(days=number)
-    since = until - timedelta(days=1)
+    until: datetime = start + timedelta(days=number)
+    since: datetime = until - timedelta(days=1)
     missing: list[str] = []
 
     def attempt(name: str, read: Callable[[], Any]) -> Any:
@@ -68,12 +68,12 @@ def gather(sources: Sources, number: int | None, now: datetime) -> Json:
     def within(moment: str | None, first: datetime) -> bool:
         return bool(moment) and first <= datetime.fromisoformat(str(moment)) < until
 
-    every = attempt("tickets", sources.tickets)
+    every: list[Json] | None = attempt("tickets", sources.tickets)
     # A child without a label of its own is the sprint's through its parent.
     tickets: list[Json] = [] if every is None else measures.sprint_tickets(every)
-    held = attempt("filed days", sources.filed)
-    rows = attempt("files of outcomes", lambda: outcomes.read(sources.repo))
-    names = attempt("card files", sources.card_paths)
+    held: plan.Filed | None = attempt("filed days", sources.filed)
+    rows: dict[str, outcomes.Row] | None = attempt("files of outcomes", lambda: outcomes.read(sources.repo))
+    names: dict[str, str] | None = attempt("card files", sources.card_paths)
 
     def starting() -> set[str]:
         for ticket in tickets:
@@ -82,8 +82,8 @@ def gather(sources: Sources, number: int | None, now: datetime) -> Json:
                     return sources.matching(found[1], PROVISIONAL)
         raise Missing("the sprint's epic names no starting commit")
 
-    first = attempt("starting commit", starting)
-    now_left = attempt(
+    first: set[str] | None = attempt("starting commit", starting)
+    now_left: set[str] | None = attempt(
         "provisional cards",
         lambda: sources.matching(sources.revision(until), PROVISIONAL),
     )
