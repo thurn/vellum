@@ -202,6 +202,15 @@ def forced(exporter: Exporter, answer: Json, p: Position) -> None:
         # same (Defensive Maneuvers).
         exporter.answer(answer, p, source)
         return
+    if (
+        answer.get("purpose") == "choose"
+        and top is not None
+        and p.purpose == "discard"
+        and exporter.cards.instruction(top, "Connive") is not None
+    ):
+        # Vellum's pick of the one permanent that connives. XMage asks nothing, and an
+        # answer left queued would be taken by the discard that follows.
+        return
     if answer.get("purpose") == "choose":
         source = top or resolved_last(exporter)
         if source is not None and chooses_creature(source):

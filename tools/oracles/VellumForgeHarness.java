@@ -3897,6 +3897,11 @@ public final class VellumForgeHarness {
                 pendingReplicate = replicate.get("n").getAsInt();
             }
             announcePayments(player, sa);
+            // "Choose a number between 0 and 5" as the spell is cast: Forge's AI never announces
+            // it, and Vellum asks it as X.
+            announcedNumber = x != null && "ChooseNumber".equals(sa.getParam("AnnounceType"))
+                    ? x.get("n").getAsInt() : null;
+            givePayments(sa);
             // Forge counts nothing in the opponent's graveyard, and no payment of a multikicker
             // cost, before the spell is on the stack, so those targets are chosen there.
             if (!scriptedModes(player, sa) && !announcesOpponent(sa) && !countsKicks(sa)) {
@@ -3936,6 +3941,9 @@ public final class VellumForgeHarness {
          */
         final Map<String, String> announcedPayments = new LinkedHashMap<>();
 
+        /** The number chosen for the spell about to be cast, or null when it asks for none. */
+        Integer announcedNumber;
+
         /**
          * Settles how often each such cost of `sa` is paid, which Forge's AI never announces. Vellum
          * asks of each cost in the printed order and leaves out one that can't be paid even once, so
@@ -3968,6 +3976,9 @@ public final class VellumForgeHarness {
                 sa.setSVar(variable, times);
                 sa.getHostCard().setSVar(variable, times);
             });
+            if (announcedNumber != null) {
+                sa.getHostCard().setChosenNumber(announcedNumber);
+            }
         }
 
         /** Whether a creature type is chosen as `sa` is cast, for its targets or for its cost. */
@@ -5213,7 +5224,8 @@ public final class VellumForgeHarness {
                                         ? spell -> spell.getHostCard().setChosenType(run.announcedType)
                                 : Run.announcesOpponent(sa)
                                         ? spell -> run.chooseTargetsForOpponent(player, spell)
-                                : !run.announcedPayments.isEmpty() ? run::givePayments
+                                : !run.announcedPayments.isEmpty() || run.announcedNumber != null
+                                        ? run::givePayments
                                 : Run.paysPrintedCostAsScripted(sa) ? Run::withoutPrintedCost : null);
                 if (played && run.exilePayment != null && !run.exilePayment.exile().isEmpty()) {
                     throw new StepFailed("unused exile picks for " + sa);
@@ -7360,8 +7372,9 @@ public final class VellumForgeHarness {
             boolean agreed = yes(YES_NO, "optional trigger " + wrapper, true);
             // "You may remove a counter from a creature or planeswalker you control": with one
             // counter to take, Vellum asks only whether to, and Forge's AI keeps its counters.
-            if (agreed && effect.getPayCosts() != null && (run.next >= run.steps.size()
-                    || !Run.op(run.peekPastAsserts()).equals("answer"))) {
+            JsonObject following = run.peekPastAsserts();
+            if (agreed && effect.getPayCosts() != null
+                    && (following == null || !Run.op(following).equals("answer"))) {
                 Cost payment = effect.getPayCosts().copy();
                 payment.getCostParts().replaceAll(part -> part instanceof CostRemoveAnyCounter counters
                         && !counters.payCostFromSource() ? run.new ScriptedCounters(counters, new ArrayDeque<>()) : part);

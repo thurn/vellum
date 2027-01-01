@@ -319,7 +319,9 @@ def test_a_lone_army_is_not_queued_as_a_choice(monkeypatch: pytest.MonkeyPatch) 
         "purpose": "choose",
         "pick": {"pick": "Card", "card": "Orc Army Token"},
     }
-    p = SimpleNamespace(stack=[{"name": "Orcish Bowmasters"}], forced=[answer])
+    p = SimpleNamespace(
+        purpose="priority", stack=[{"name": "Orcish Bowmasters"}], forced=[answer]
+    )
     xmage_forced.forced(cast(Exporter, exporter), answer, cast(Position, p))
     assert lines == []
 

@@ -346,6 +346,7 @@ def targeted_trigger_at(
 ) -> str | None:
     """The name of a permanent with a targeted or modal trigger at the beginning of
     `step`: a step trigger of that step, or a main phase trigger when it is a main phase.
+    The trigger is its own or one that its static abilities grant, as a station level's.
     When stopping a replay, also check for copy effects that could bring in a new trigger.
     """
     main = step in ("PrecombatMain", "PostcombatMain")
@@ -362,7 +363,11 @@ def targeted_trigger_at(
                 permanent = cast(Json, assertion["object"])
                 permanents.append((cast(str, permanent["name"]), 0))
     for name, face in permanents:
-        for a in exporter.cards.abilities(name, face):
+        abilities = [
+            *exporter.cards.abilities(name, face),
+            *exporter.cards.granted_abilities(name, face),
+        ]
+        for a in abilities:
             if a["kind"] != "Triggered":
                 continue
             if not asks_as_it_triggers(a) and not (

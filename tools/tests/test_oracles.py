@@ -265,6 +265,23 @@ def test_exporter_gaps_turn_failures_unsupported_and_report_stale_ones(
     assert regression["failure"] == "life 20, expected 18"
 
 
+def test_an_exporter_gap_outlasts_a_renumbering(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(
+        oracles,
+        "exporter_gaps",
+        lambda: {("xmage", "Bear", "generated 13: attack"): {"gap": "a gap"}},
+    )
+    rows = [("generated 12: attack", "fail"), ("generated 15: attack", "pass")]
+    result: dict[str, object] = {
+        "scenarios": [{"card": "Bear", "name": n, "status": s} for n, s in rows]
+    }
+    # One of the two still needs the entry, so it is not stale.
+    assert oracles.apply_gaps("xmage", result) == []
+    assert result["unsupported"] == 1 and result["pass"] == 1
+
+
 def test_generated_scenarios_are_marked() -> None:
     result: dict[str, object] = {
         "scenarios": [

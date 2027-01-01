@@ -132,7 +132,7 @@ def optional_trigger(card: str) -> bool:
     path = card_source(card, checkout())
     return path is not None and bool(
         re.search(
-            r"TriggeredAbility\([^;]*,\s*true\)", path.read_text(errors="replace")
+            r"TriggeredAbility\([^;]*,\s*true\s*\)", path.read_text(errors="replace")
         )
     )
 

@@ -7,7 +7,7 @@ from collections.abc import Sequence
 from typing import cast
 
 from . import oracle_names
-from .card_facts import Json, Unsupported
+from .card_facts import DERIVED_PREFIX, Json, Unsupported
 from .oracle_tokens import xmage_token
 from .outlets import refuse_outlet_payments
 from .random_choices import (
@@ -18,7 +18,7 @@ from .random_choices import (
     refuse_random_piles,
 )
 from .xmage import Exporter
-from .xmage_card_bugs import refuse_card_bugs
+from .xmage_card_bugs import refuse_card_bugs, refuse_phasing
 from .xmage_optional import leave_out_exile_offers
 from .xmage_java import (
     Export,
@@ -80,6 +80,9 @@ def _export_one(
         refuse_random_discard_plays(cast(list[Json], entry["actions"]), trace)
         random_trace = trace if export.card == "Generated" else []
         refuse_card_bugs(writer.setup, cast(list[Json], entry["actions"]), random_trace)
+        if export.scenario.startswith(DERIVED_PREFIX):
+            active = cast(list[Json], writer.setup["players"])[writer.active]
+            refuse_phasing(cast(list[object], active.get("battlefield", [])))
         leave_out_exile_offers(writer)
         writer.run()
     except Unsupported as e:

@@ -50,6 +50,9 @@ from .ward_facts import counters_unless_mana
 CHOICES_AS_TARGETS = ("Search", "PutBack", "Fateseal", "Bolster", "Populate")
 
 # Separate from sacrifice picks: the answer is a permanent that stays on the battlefield.
+# What the name of each scenario generated from a card's definition starts with
+# (`vellum_cards::derive::PREFIX`).
+DERIVED_PREFIX = "generated "
 KEEP_BY_TYPE = "keep-by-type"
 SEARCH_PURPOSES = ("search", "search-pair", "search-different-names")
 _SPELL_TARGET_KINDS = ("Spell", "SpellOrPermanent", "SpellOrTriggeredAbility")

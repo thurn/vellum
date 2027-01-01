@@ -128,6 +128,12 @@ class ScenarioCardData:
             for a in cast(list[Json], f.get("abilities", []))
         ]
 
+    def granted_abilities(self, name: str, face: int | None = None) -> list[Json]:
+        """The abilities that the static abilities of `name` grant."""
+        faces = self.faces.get(name, [])
+        selected = faces if face is None else faces[face : face + 1]
+        return [g for f in selected for g in cast(list[Json], f.get("grants", []))]
+
     def grants_paid_action(self, name: str) -> bool:
         """Whether `name` lets its controller pay for an effect any number of times while the
         permission lasts, as Guardian Angel does."""

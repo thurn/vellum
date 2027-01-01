@@ -46,6 +46,15 @@ def returns_enterer(card: str, actions: Sequence[Json], trace: Sequence[Json]) -
     return False
 
 
+def refuse_phasing(permanents: Sequence[object]) -> None:
+    """Refuses a setup with one of `permanents` that has phasing: XMage's game begins with
+    an untap step, which phases out those of the player whose turn it is."""
+    for entry in permanents:
+        name = cast(str, entry["card"] if isinstance(entry, dict) else entry)
+        if xmage_classes.uses(name, "PhasingAbility"):
+            raise Unsupported(f"XMage phases {name} out before the scenario starts")
+
+
 def refuse_card_bugs(
     setup: Json, actions: list[Json], random_trace: Sequence[Json] = ()
 ) -> None:
@@ -78,12 +87,7 @@ def refuse_card_bugs(
     ]
     if random_trace:
         for player in cast(list[Json], setup["players"]):
-            for entry in cast(list[object], player.get("battlefield", [])):
-                name = cast(str, entry["card"] if isinstance(entry, dict) else entry)
-                if xmage_classes.uses(name, "PhasingAbility"):
-                    raise Unsupported(
-                        f"XMage phases {name} out before the scenario starts"
-                    )
+            refuse_phasing(cast(list[object], player.get("battlefield", [])))
     for card, bug in bugs.items():
         if (
             random_trace

@@ -27528,5 +27528,102 @@
       "these cases--read the whole text and apply the rules of English to the ",
       "text.\""
     ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Goblin Barrage",
+    "scenario": [
+      "generated 21: cast with options 1 from hand with filter partners"
+    ],
+    "reason": [
+      "A kicked Goblin Barrage aimed at a creature and a planeswalker damages ",
+      "only the creature: XMage's one damage effect reads only the spell's ",
+      "first target."
+    ],
+    "code": "Mage.Sets/src/mage/cards/g/GoblinBarrage.java#GoblinBarrage",
+    "cr": [
+      "CR 608.2c (https://yawgatog.com/resources/magic-rules/#R6082c): \"The ",
+      "controller of the spell or ability follows its instructions in the ",
+      "order written.\""
+    ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Harrowing Journey",
+    "scenario": "a creature sacrificed for mana can't convoke the same spell",
+    "reason": [
+      "XMage offers the cast although it can't be paid: it counts the ",
+      "creature sacrificed to Phyrexian Tower for mana and also as a creature ",
+      "to tap for convoke."
+    ],
+    "code": [
+      "Mage/src/main/java/mage/abilities/keyword/ConvokeAbility.java",
+      "#getManaOptions"
+    ],
+    "cr": [
+      "CR 702.51a (https://yawgatog.com/resources/magic-rules/#R70251a): ",
+      "\"For each generic mana in this spell's total cost, you may tap an ",
+      "untapped creature you control rather than pay that mana.\""
+    ]
+  },
+  {
+    "oracle": "forge",
+    "card": "Hamletback Goliath",
+    "scenario": [
+      "Hamletback Goliath counts the last power of a creature that phased out"
+    ],
+    "reason": [
+      "Forge gives two counters for a Grizzly Bears that Glorious Anthem made ",
+      "3/3 and that phased out with the trigger on the stack: it reads the ",
+      "power without the Anthem, not the last known power."
+    ],
+    "code": "forge-gui/res/cardsfolder/h/hamletback_goliath.txt#SVar:X",
+    "cr": [
+      "CR 608.2h (https://yawgatog.com/resources/magic-rules/#R6082h): \"if ",
+      "it's no longer in that zone, or if the effect has moved it from a ",
+      "public zone to a hidden zone, the effect uses the object's last known ",
+      "information.\""
+    ]
+  },
+  {
+    "oracle": "forge",
+    "card": "Last Voyage of the _____",
+    "scenario": [
+      "Last Voyage's controller can't sacrifice the creature while another ",
+      "player controls it"
+    ],
+    "reason": [
+      "Forge sacrifices the enchanted creature although another player ",
+      "controls it when Last Voyage leaves."
+    ],
+    "code": [
+      "forge-gui/res/cardsfolder/l/last_voyage_of_the______.txt",
+      "#SVar:TrigSacrifice"
+    ],
+    "cr": [
+      "CR 701.21a (https://yawgatog.com/resources/magic-rules/#R70121a): \"A ",
+      "player can't sacrifice something that isn't a permanent, or something ",
+      "that's a permanent they don't control.\""
+    ]
+  },
+  {
+    "oracle": "forge",
+    "card": "Last Voyage of the _____",
+    "scenario": [
+      "a returned creature that Last Voyage can't enchant stays on the ",
+      "battlefield"
+    ],
+    "reason": [
+      "Last Voyage can't become attached to White Knight and goes to the ",
+      "graveyard. Forge then sacrifices the returned creature, which the Aura ",
+      "never enchanted."
+    ],
+    "code": [
+      "forge-gui/res/cardsfolder/l/last_voyage_of_the______.txt#SVar:DBDelay"
+    ],
+    "cr": [
+      "CR 303.4b (https://yawgatog.com/resources/magic-rules/#R3034b): \"The ",
+      "object or player an Aura is attached to is called enchanted.\""
+    ]
   }
 ]

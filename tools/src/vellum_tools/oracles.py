@@ -40,7 +40,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import cast
 
-from . import card_store, cards, deps, oracle_summary, paths, system
+from . import card_facts, card_store, cards, deps, oracle_summary, paths, system
 from . import (
     oracle_batch,
     oracle_exports,
@@ -504,8 +504,9 @@ GENERATED = 100
 
 # Generated scenarios an oracle cannot express because of its exporter, by oracle, card and
 # scenario. The exporter may already report the scenario as unsupported. An entry whose
-# scenario passes is stale and fails the run, so the list stays current. A change to a
-# generator can rename what it covers. Both generators' scenarios may be listed: the random
+# scenario passes is stale and fails the run, so the list stays current. A generated
+# scenario is matched without its number (`oracle_summary.match_key`), which any change to
+# derivation can shift. Both generators' scenarios may be listed: the random
 # ones under the card "Generated", and those generated from a card's definition
 # (`vellum_cards::derive`) under their card.
 GAPS: Path = paths.REPO / "data" / "oracle-exporter-gaps.json"
@@ -519,15 +520,10 @@ def exporter_gaps() -> dict[tuple[str, str, str], dict[str, str]]:
     return {(e["oracle"], e["card"], e["scenario"]): e for e in entries}
 
 
-# What the name of each scenario generated from a card's definition starts with
-# (`vellum_cards::derive::PREFIX`): the report marks them `generated`.
-DERIVED_PREFIX = "generated "
-
-
 def mark_generated(result: dict[str, object]) -> None:
     """Marks each scenario of `result` generated from its card's definition as `generated`."""
     for s in cast(list[dict[str, object]], result["scenarios"]):
-        if cast(str, s["name"]).startswith(DERIVED_PREFIX):
+        if cast(str, s["name"]).startswith(card_facts.DERIVED_PREFIX):
             s["generated"] = True
 
 
@@ -536,24 +532,29 @@ def apply_gaps(oracle: str, result: dict[str, object]) -> list[str]:
     recounting, and returns the stale entries: those whose scenario was neither a failure nor
     unsupported."""
     scenarios = cast(list[dict[str, object]], result["scenarios"])
-    gaps = {
-        f"{card} / {name}": entry
-        for (o, card, name), entry in exporter_gaps().items()
-        if o == oracle
-    }
+    gaps: dict[str, list[tuple[str, dict[str, str]]]] = {}
+    for (o, card, name), entry in exporter_gaps().items():
+        if o == oracle:
+            key = oracle_summary.match_key(card, name)
+            gaps.setdefault(key, []).append((f"{card} / {name}", entry))
     # Stale only among the scenarios played: a run for some cards plays no other card's.
-    stale = {f"{s['card']} / {s['name']}" for s in scenarios} & set(gaps)
+    # Several scenarios can share a key, and an entry is stale only when all of them pass.
+    played = {oracle_summary.match_key(s["card"], s["name"]) for s in scenarios}
+    needed: set[str] = set()
     for s in scenarios:
-        key = f"{s['card']} / {s['name']}"
-        gap = gaps.get(key)
-        if gap is None or s["status"] not in ("fail", "unsupported"):
+        key = oracle_summary.match_key(s["card"], s["name"])
+        entries = gaps.get(key)
+        if entries is None or s["status"] not in ("fail", "unsupported"):
             continue
-        stale.discard(key)
+        needed.add(key)
         if s["status"] == "unsupported":
             continue
         # A different failure in the same scenario may be a rules regression.
-        expected = gap.get("failure")
-        if expected is not None and expected != s.get("failure"):
+        gap = next(
+            (e for _, e in entries if e.get("failure") in (None, s.get("failure"))),
+            None,
+        )
+        if gap is None:
             continue
         s["status"] = "unsupported"
         s["reason"] = f"exporter gap: {gap['gap']}"
@@ -561,8 +562,11 @@ def apply_gaps(oracle: str, result: dict[str, object]) -> list[str]:
         s.pop("failure", None)
     for status in ("pass", "fail", "allowlisted", "unsupported"):
         result[status] = sum(1 for s in scenarios if s["status"] == status)
-    result["stale_gaps"] = sorted(stale)
-    return sorted(stale)
+    stale = sorted(
+        label for key in (played & set(gaps)) - needed for label, _ in gaps[key]
+    )
+    result["stale_gaps"] = stale
+    return stale
 
 
 def dump_scenarios(

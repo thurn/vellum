@@ -10290,12 +10290,6 @@
   },
   {
     "oracle": "xmage",
-    "card": "Goblin Barrage",
-    "scenario": "generated 18: cast with options 1 from hand with filter partners",
-    "gap": "The XMage script adds the kicked player target with targetPlayer=, which XMage's player-or-planeswalker target of this spell never consumes."
-  },
-  {
-    "oracle": "xmage",
     "card": "Crafty Cutpurse",
     "scenario": "a player with two opposing Crafty Cutpurses chooses who takes the tokens first",
     "gap": "Vellum asks the player which opponent takes the tokens, and the exporter scripts that player's name as the choice. XMage offers replacement effects to choose from and never a player, so the scripted choice is left over."
@@ -14784,18 +14778,6 @@
     "gap": "XMage's test player finds no ability to cast Grizzly Bears on the enchanted land's controller's turn, so the land is never tapped. The cause is not established; Forge plays the scenario."
   },
   {
-    "oracle": "forge",
-    "card": "Liquid Fire",
-    "scenario": "generated 2: cast from hand",
-    "gap": "Forge announces the number as ChooseNumber, which the harness does not answer from the script, so Forge chooses its own."
-  },
-  {
-    "oracle": "forge",
-    "card": "Liquid Fire",
-    "scenario": "generated 13: cast from hand with filter partners",
-    "gap": "Forge announces the number as ChooseNumber, which the harness does not answer from the script, so Forge chooses its own."
-  },
-  {
     "oracle": "xmage",
     "card": "Charmed Pendant",
     "scenario": "Charmed Pendant adds one mana for a hybrid symbol",
@@ -18436,5 +18418,35 @@
     "card": "Mavinda, Students' Advocate",
     "scenario": "Mavinda's spell with an optional target must target your creature",
     "gap": "Only one number of targets leaves Rat Out payable, so Vellum asks for no count. The harness reads a missing count as the fewest targets, none, and then Forge cannot pay the {8} more. XMage plays the scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Global Ruin",
+    "scenario": "generated 1: cast with every land tapped from hand",
+    "gap": "XMage asks each player for a land of each basic land type, also where one land alone qualifies, which Vellum answers without asking. The exporter has no answer for those picks of this choice. Forge plays the scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Isengard Unleashed",
+    "scenario": "Isengard Unleashed triples damage to each of two opponents that no shield stops",
+    "gap": "XMage has the damaged player order Mending Hands' shield and the tripling (CR 616.1). The order cannot change the damage, which can't be prevented, so Vellum asks nothing and the script has no answer."
+  },
+  {
+    "oracle": "forge",
+    "card": "Infernal Harvest",
+    "scenario": "generated 10: cast from hand with a creature of toughness 10",
+    "gap": "Forge's AI cannot cast Infernal Harvest with an X of 0, returning no Swamps."
+  },
+  {
+    "oracle": "forge",
+    "card": "Joraga Treespeaker",
+    "scenario": "A granted two mana pays a signet's price and the rest of a spell",
+    "gap": "Forge's AI cannot pay Golgari Signet's {1} with one mana of a two-mana ability and spend the other on the spell, so it does not cast Troll Ascetic."
+  },
+  {
+    "oracle": "forge",
+    "card": "Last Voyage of the _____",
+    "scenario": "Last Voyage still returns a creature after it has left the battlefield",
+    "gap": "The enchantment leaves while it is no Aura and enchants nothing. Vellum still puts its leaves-the-battlefield trigger on the stack, and it does nothing when it resolves. Forge puts none there, so the script's resolve of that trigger finds an empty stack."
   }
 ]
