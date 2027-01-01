@@ -27,7 +27,7 @@ pub static CARD: CardDef = Printed::SwiftReconfiguration
             Filter::Subtype(Subtype::Vehicle),
         ]))),
         Ability::static_ability(&enchanted(&[Modification::SetTypes(Types::ARTIFACT)])),
-        Ability::static_ability(&enchanted(&[Modification::AddSubtype(Subtype::Vehicle)])),
+        Ability::static_ability(&enchanted(&[Modification::SetSubtype(Subtype::Vehicle)])),
         Ability::static_ability(&enchanted(&[Modification::grant(0)])),
     ])
     .grants(&[Ability::crew(5)])
@@ -139,6 +139,20 @@ pub mod scenarios {
                 // The Aura stays its controller's, still attached: the creature is no creature.
                 ME.controls(SWIFT, 1),
                 ME.creature(Prop::Vanilla, false),
+            ]),
+        // The Aura makes it a Vehicle artifact, so it loses Equipment and its creature type.
+        Scenario::new("an Equipment creature loses Equipment and Rabbit")
+            .interaction(&[Card::RabbitBattery])
+            .battlefield(P0, &[Card::Plains, Card::RabbitBattery])
+            .hand(P0, &[SWIFT])
+            .library(P0, &[Card::Plains])
+            .library(P1, &[Card::Plains])
+            .actions(&[
+                ME.casts(SWIFT),
+                Resolve,
+                ME.has_subtype(Card::RabbitBattery, Subtype::Vehicle, true),
+                ME.has_subtype(Card::RabbitBattery, Subtype::Equipment, false),
+                ME.has_subtype(Card::RabbitBattery, Subtype::Rabbit, false),
             ]),
     ];
 }

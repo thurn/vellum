@@ -6,6 +6,13 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
+- **Swift Reconfiguration left an Equipment creature an Equipment** (CR 205.1a).
+  Enchanted, Rabbit Battery was an Equipment Vehicle, and Arlinn's 0 would have
+  kept any creature type she had gained. Both card files added a subtype where
+  the card sets it. They now use `Modification::SetSubtype`. Guard: a scenario on
+  Swift Reconfiguration. No type or check can tell from a card file whether its
+  Oracle text adds a subtype or replaces the old ones.
+
 - **Connive and recruit missed a nonland card discarded into a library** (CR
   701.9c, CR 701.50d, CR 701.70a). Raffine's Informant got no +1/+1 counter for
   discarding Darksteel Colossus. Both keywords read the card's types from the

@@ -61,7 +61,7 @@ pub static CARD: CardDef = card_with_shape(
                 &[
                     Modification::SetBasePt(&Amount::Fixed(5), &Amount::Fixed(5)),
                     Modification::SetTypes(Types::CREATURE),
-                    Modification::AddSubtype(Subtype::Werewolf),
+                    Modification::SetSubtype(Subtype::Werewolf),
                     Modification::AddKeywords(
                         Keywords::TRAMPLE
                             .union(Keywords::INDESTRUCTIBLE)
@@ -152,6 +152,7 @@ pub mod scenarios {
                 Resolve,
                 ME.creature(FURY, true),
                 ME.pt(FURY, 5, 5),
+                ME.has_subtype(FURY, Subtype::Werewolf, true),
                 advance_to(1, TurnStep::BeginningOfCombat),
                 ME.passes(),
                 ME.attacks_with(FURY),

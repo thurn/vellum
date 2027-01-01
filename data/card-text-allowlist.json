@@ -226,14 +226,6 @@
       "otherwise"
     ]
   },
-  "Swift Reconfiguration": {
-    "reason": "wording",
-    "note": "The Aura's one Oracle sentence is three static abilities in the definition (set types to artifact, add Vehicle, grant crew 5), each rendered as its own sentence.",
-    "missing": [],
-    "extra": [
-      "addition"
-    ]
-  },
   "Palace Jailer": {
     "reason": "wording",
     "note": "The renderer says \"until an opponent becomes the monarch\" as the delayed return of the exiled card to its owner at that moment.",
