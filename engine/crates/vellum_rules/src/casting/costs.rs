@@ -56,8 +56,8 @@ pub(super) use payability::Payability;
 pub(super) use picks::{graveyard_start, remember_cost_pick};
 use reductions::optional_spell_cost;
 pub(super) use restricted_x::{
-    counts, lacks_chosen_color, most_counted_first, note_counted, symbols_of_x,
-    takes_one_of_each_color, ways_by_hand,
+    counted_despite_permission, counts, lacks_chosen_color, most_counted_first, note_counted,
+    symbols_of_x, takes_one_of_each_color, ways_by_hand,
 };
 pub(crate) use x_range::{spell_least_x, within_x_max, x_range_start};
 

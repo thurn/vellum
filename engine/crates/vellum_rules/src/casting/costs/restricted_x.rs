@@ -10,9 +10,10 @@ use vellum_kernel::{Number as _, UnsignedNumber as _};
 use super::{activations, total_by_symbol};
 use crate::bitboard::Bitboard;
 use crate::card::{Ability, Castings, Cost, Face, ManaColor, ManaCost};
+use crate::casting::any_mana::Spends;
 use crate::fixed::Full;
 use crate::layout::Layout;
-use crate::state::{Casting, StackEntry, StackItem, State};
+use crate::state::{Casting, ObjectRef, StackEntry, StackItem, State};
 use crate::table::{Capability, GameTable};
 
 /// Makes the mana for the announced X of the spell `entry`, cast as `face`, symbols of the one kind of mana that
@@ -338,9 +339,66 @@ pub(in crate::casting) fn most_counted_first<L: Layout>(
     ways
 }
 
+/// The costs to try first for the spell on top of the stack where its caster may spend other mana
+/// on its colored symbols, the most mana of the color it counts on X first. There a symbol of that
+/// color does not ask for that color ([`most_counted_first`]), so these ask for it after the
+/// permission has changed the rest of `cost`, and are paid with each mana as its own color (see
+/// [CR 609.4b]: "this affects only how the player may pay a cost"). Empty without a permission.
+///
+/// [CR 609.4b]: https://yawgatog.com/resources/magic-rules/#R6094b
+#[cold]
+#[inline(never)]
+pub(in crate::casting) fn counted_despite_permission<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    c: &Casting<L>,
+    cost: PaymentCost<L>,
+) -> Result<Vec<PaymentCost<L>>, Full> {
+    let Some(entry) = s.stack().last() else {
+        return Ok(Vec::new());
+    };
+    let (Some((color, pair)), Some(spell)) = (counted(t, entry), entry.spell()) else {
+        return Ok(Vec::new());
+    };
+    let color_as = match Spends::of_spell(s, t, spell) {
+        Spends::AsPrinted => return Ok(Vec::new()),
+        // Mana of another color than this one pays none of its symbols.
+        Spends::OnlyAs(only) if only != color => return Ok(Vec::new()),
+        Spends::ColorAs { from, to } => Some((from, to)),
+        _ => None,
+    };
+    let on_x = total_by_symbol(s, t, entry, c, 0)?.hybrid.count(pair);
+    let either = cost.hybrid.count(pair);
+    let generic = cost.generic.to_u64();
+    let mut ways = Vec::new();
+    for n in (1..=on_x.min(either.saturating_add(generic))).rev() {
+        let mut rest = cost;
+        let hybrid = n.min(either);
+        rest.hybrid = (cost.hybrid.try_with_count(pair, either - hybrid)).ok_or_else(Full::here)?;
+        rest.generic = L::Mana::try_from_u64(generic - (n - hybrid)).ok_or_else(Full::here)?;
+        let asking = |mut way: PaymentCost<L>| {
+            let symbols = &mut way.symbols[color.index()];
+            let total: u64 = (*symbols).into();
+            *symbols = (total.checked_add(n))
+                .and_then(|total| total.try_into().ok())
+                .ok_or_else(Full::here)?;
+            Ok::<_, Full>(way)
+        };
+        match color_as {
+            Some((from, to)) => {
+                for way in rest.ways_with_color_as(from, to) {
+                    ways.push(asking(way)?);
+                }
+            }
+            None => ways.push(asking(rest)?),
+        }
+    }
+    Ok(ways)
+}
+
 /// Keeps for the spell on top of the stack how much of the mana spent on it so far was spent on its
-/// {X}, of the color it counts ([`State::number_for_spell`]): what is left of that color once the
-/// symbols of the color are paid, and no more than X asks for. What each kind of mana was spent as
+/// {X}, of the color it counts ([`State::number_for_spell`]): what is left of that color once it has
+/// paid the symbols of the color that no other mana spent could pay, and no more than X asks for. What each kind of mana was spent as
 /// is recorded first ([`State::color_spent`]).
 #[cold]
 #[inline(never)]
@@ -358,10 +416,32 @@ pub(in crate::casting) fn note_counted<L: Layout>(
     let cost = total_by_symbol(s, t, entry, c, 0)?;
     let own: u64 = cost.symbols[color.index()].into();
     let spent = u64::from(s.color_spent(spell.slot, color));
-    let on_x = spent.saturating_sub(own).min(cost.hybrid.count(pair));
+    let needed = own.saturating_sub(others_paying(s, t, spell, color));
+    let on_x = spent.saturating_sub(needed).min(cost.hybrid.count(pair));
     let more = on_x.saturating_sub(s.number_for_spell(spell.slot).to_u64());
     let more = L::Count::try_from_u64(more).ok_or_else(Full::here)?;
     s.add_number_for_spell(spell.slot, more)
+}
+
+/// How much of the mana spent on `spell`, of other colors than `color`, may have paid its symbols of
+/// `color`, as a permission to spend mana as though it were mana of another color says.
+fn others_paying<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    spell: ObjectRef<L>,
+    color: ManaColor,
+) -> u64 {
+    let spent = |other| u64::from(s.color_spent(spell.slot, other));
+    match Spends::of_spell(s, t, spell) {
+        // Any mana does, so the mana of the color is free for X.
+        Spends::AnyColor | Spends::AnyType => u64::MAX,
+        Spends::OwnAnyType { symbols, .. } => u64::from(symbols[color.index()]),
+        Spends::Colorless => spent(ManaColor::Colorless),
+        Spends::ColorAs { from, to } if from != color && to.0 & (1 << color.index()) != 0 => spent(from),
+        Spends::OnlyAs(only) if only != color => spent(only),
+        // Which of the mana spent came from snow sources is not kept.
+        Spends::AsPrinted | Spends::SnowAnyColor | Spends::ColorAs { .. } | Spends::OnlyAs(_) => 0,
+    }
 }
 
 /// Whether the spell `entry` counts the mana of a color spent on its {X}.

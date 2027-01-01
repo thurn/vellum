@@ -3,7 +3,9 @@
 //! automatic payment spends on X, and what a payment by hand spent on it (see CR 107.3, CR 601.2h).
 
 use vellum_card::effect::build::you;
-use vellum_card::{Amount, Colors, CostPart, Effect, PaidAmount, card, mana};
+use vellum_card::{
+    Amount, Colors, CostPart, Effect, Governed, PaidAmount, Players, RuleChange, When, card, mana,
+};
 
 use super::cast::{Game, cast, index_of};
 use crate::facade::card::{Ability, CardDef, Face, ManaColor, ManaSet, Types};
@@ -47,12 +49,44 @@ static BLACK: CardDef = card("Test Black Land", &[land(&BLACK_MANA)]);
 static RED: CardDef = card("Test Red Land", &[land(&RED_MANA)]);
 static GREEN: CardDef = card("Test Green Land", &[land(&GREEN_MANA)]);
 
-static CARDS: CardTable = CardTable::new(&[&GIFT, &BLACK, &RED, &GREEN]);
+const fn permission(what: Governed) -> RuleChange {
+    RuleChange {
+        players: Players::You,
+        what,
+        when: When::AsUsual,
+    }
+}
+
+/// "You may spend mana as though it were mana of any color."
+static ANY_COLOR: CardDef = card(
+    "Test Permission",
+    &[Face::EMPTY
+        .types(Types::ARTIFACT)
+        .abilities(&[Ability::rule_change(&permission(
+            Governed::SpendAsAnyColorForAnything,
+        ))])],
+);
+/// "You may spend red mana as though it were black mana."
+static RED_AS_BLACK: CardDef = card(
+    "Test Red As Black",
+    &[Face::EMPTY
+        .types(Types::ARTIFACT)
+        .abilities(&[Ability::rule_change(&permission(
+            Governed::SpendColorAsColor {
+                from: ManaColor::Red,
+                to: ManaColor::Black,
+            },
+        ))])],
+);
+
+static CARDS: CardTable = CardTable::new(&[&GIFT, &BLACK, &RED, &GREEN, &ANY_COLOR, &RED_AS_BLACK]);
 const DECK: &[(u8, &str)] = &[
     (4, GIFT.name),
     (12, BLACK.name),
     (12, RED.name),
     (12, GREEN.name),
+    (4, ANY_COLOR.name),
+    (4, RED_AS_BLACK.name),
 ];
 
 /// A game with these black, red and green lands, and the slot of the spell in hand.
@@ -176,4 +210,38 @@ fn a_large_x_widens_the_game() {
         apply(&mut large, &g.t, &mut x, &mut Replay, Choice::at(choice));
     }
     assert_eq!(large.player(me).life(), before + 9);
+}
+
+/// With a permission, red mana pays {B}, so all the black mana spent can be spent on X, by the
+/// automatic payment and by hand.
+#[test]
+fn red_mana_pays_the_black_symbol_so_that_x_counts_all_the_black_mana() {
+    for permission in [&ANY_COLOR, &RED_AS_BLACK] {
+        // The black and red lands, and the black mana spent on an X of 3.
+        for (lands, gained) in [([3, 3], 3), ([2, 4], 2), ([6, 0], 3), ([0, 6], 0)] {
+            let (mut g, spell) = game(Payment::KeepMostPayable, [lands[0], lands[1], 0]);
+            g.give(g.me, permission.name, Zone::Battlefield);
+            let before = g.s.player(g.me).life();
+            cast_for(&mut g, spell, 3);
+            while g.current().kind == DecisionKind::PaymentPlan {
+                g.choose(Choice(0));
+            }
+            g.pass_both();
+            let name = permission.name;
+            assert_eq!(g.s.player(g.me).life(), before + gained, "{name} {lands:?}");
+        }
+
+        let (mut g, spell) = game(Payment::Manual, [3, 3, 0]);
+        g.give(g.me, permission.name, Zone::Battlefield);
+        let before = g.s.player(g.me).life();
+        g.pick(cast(spell));
+        g.pick(Opt::Number(3));
+        while g.current().kind == DecisionKind::ManaPayment {
+            let d = g.current();
+            let mana = (d.candidates.options()).find(|option| matches!(option, Opt::Mana { .. }));
+            g.pick(mana.unwrap_or_else(|| panic!("no mana in {d:?}")));
+        }
+        g.pass_both();
+        assert_eq!(g.s.player(g.me).life(), before + 3, "{}", permission.name);
+    }
 }

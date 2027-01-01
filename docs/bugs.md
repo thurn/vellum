@@ -33,6 +33,16 @@ was not found and fixed in the same session. Newest first.
   `mirror_of_the_forebears.rs`; no type links a stored value to the ability that
   reads it.
 
+- **Red mana paying {B} left one black mana uncounted on X.** Under "spend mana
+  as though it were mana of any color", Soul Burn with red mana on its {B} and
+  three black mana on an X of 3 counted 2 black mana spent on X (CR 609.4b).
+  `note_counted` took the {B} symbols from the black mana spent, and the
+  automatic payment asked for black by adding {B} symbols, which any mana paid
+  under the permission. The count now takes only the {B} that no other mana spent
+  could pay, and the automatic payment asks for black after applying the
+  permission. Guard: the permission scenarios in `x_of_two_colors.rs`; no type
+  says that a colored symbol in a cost may be paid by another color.
+
 - **A "player loses the game" trigger missed a player who lost at the same time
   as its owner.** At a table of four, one state-based action check found that
   two players lost, and the first to leave owned another player's permanent that

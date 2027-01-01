@@ -465,6 +465,13 @@ pub(super) fn plans<L: Layout>(
     if !super::costs::counts(t, top(s)) {
         return plans_permitted(s, t, sink, c, cost, greedy);
     }
+    for mut way in super::costs::counted_despite_permission(s, t, c, *cost)? {
+        let plans = plans_as(s, t, sink, c, &mut way, greedy)?;
+        if !plans.is_empty() {
+            *cost = way;
+            return Ok(plans);
+        }
+    }
     let ways = super::costs::most_counted_first(t, top(s), *cost);
     let last = ways.len() - 1;
     for (place, mut way) in ways.into_iter().enumerate() {
