@@ -293,7 +293,8 @@ fn spells_cast_during_the_opponents_turn_do_not_count() {
     assert_eq!(g.s.object(wolf).face(), FaceIx::BACK);
 }
 
-/// The rule [CR 614.10a]: "anything scheduled for a skipped step, phase, or turn won't happen."
+/// The rule [CR 614.10a]: "Anything scheduled for a skipped step,
+/// phase, or turn won't happen."
 /// The day and night check is part of the untap step, so no turn here makes it night.
 ///
 /// [CR 614.10a]: https://yawgatog.com/resources/magic-rules/#R61410a
