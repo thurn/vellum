@@ -50,7 +50,7 @@ pub(crate) fn hold<L: Layout>(
 }
 
 /// Has abilities hear of the counters that [`hold`] took, one removal from each permanent of each
-/// kind: "An ability triggers only once each time its trigger event occurs" ([CR 603.2c]).
+/// kind: "An ability triggers only once each time its trigger event occurs" (see [CR 603.2c]).
 ///
 /// [CR 603.2c]: https://yawgatog.com/resources/magic-rules/#R6032c
 pub(crate) fn announce<L: Layout>(game: &mut Game<'_, L>, player: Seat) -> Result<(), Full> {
