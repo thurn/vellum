@@ -8894,6 +8894,10 @@ public final class VellumForgeHarness {
                     || (destination == ZoneType.Library && source.getApi() == ApiType.Dig
                         && "Any".equals(source.getParam("ChangeNum"))
                         && "0".equals(source.getParam("LibraryPosition2")))
+                    // The cards of a look not put into the graveyard, as Cruel Fate's.
+                    || (destination == ZoneType.Library && source.getApi() == ApiType.Dig
+                        && "Graveyard".equals(source.getParam("DestinationZone"))
+                        && "0".equals(source.getParam("LibraryPosition2")))
                     || (destination == ZoneType.Library && source.getApi() == ApiType.ChangeZone
                         && "0".equals(source.getParamOrDefault("LibraryPosition", "0"))));
             if (topOfLibrary && cards.size() > 1) {

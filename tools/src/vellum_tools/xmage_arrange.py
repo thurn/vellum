@@ -47,7 +47,10 @@ class Surveil:
 
 
 def orders_library_top(cards: Cards, source: str) -> bool:
-    """Whether resolving `source` puts cards back on top in the order chosen by their owner."""
+    """Whether resolving `source` puts cards back on top in an order that Vellum picks from
+    the top down and XMage takes from the bottom up."""
+    if cards.instruction(source, "BuryThoseRestOnTop") is not None:
+        return True
     move = cards.instruction(source, "PutIntoLibrary")
     if move is not None and move.get("rest") == "TopOwnerOrder":
         return True
