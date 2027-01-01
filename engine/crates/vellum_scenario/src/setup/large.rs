@@ -1,10 +1,10 @@
 //! Cards whose games do not stay in Small.
 
 use std::cell::Cell;
-use vellum_card::{ManaGain, Node, Objects};
+use vellum_card::{Filter, ManaGain, Node, Objects};
 
 use vellum_engine::card::{Amount, Effect};
-use vellum_engine::{GameTable, LargeCardIx, REMEMBERED_MANA};
+use vellum_engine::{Capability, GameTable, LargeCardIx, REMEMBERED_MANA};
 
 /// Whether one ability of a card of the game adds more restricted mana than Small's pool
 /// holds, as "Add {W}{W}{U}{U}{B}{B}{R}{R}{G}{G}. Spend this mana only to ..." does: the game
@@ -73,4 +73,18 @@ pub(super) fn counts_own_stickers(table: &GameTable) -> bool {
         });
         counts
     })
+}
+
+/// Whether a card of the game sets names and a card compares names with an object, as "all tokens
+/// with the same name as that creature" does: a renamed permanent that has left is remembered
+/// under its changed name, which only Large holds.
+pub(super) fn compares_set_names(table: &GameTable) -> bool {
+    table.can(Capability::SetsNames)
+        && table.indices::<LargeCardIx>().any(|card| {
+            let mut compares = false;
+            table.def(card).walk(&mut |node| {
+                compares |= matches!(node, Node::Filter(Filter::SameNameAs(_)));
+            });
+            compares
+        })
 }
