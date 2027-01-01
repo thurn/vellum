@@ -20,9 +20,9 @@ was not found and fixed in the same session. Newest first.
   effects that change it.** An ability whose instructions add its mana
   (`Ability::is_effect_mana`) was offered to no player, since every listing and
   the payment solver skip it. Had it been activated, `activate_product` returned
-  before applying any mana change, so Infernal Darkness, Mana Reflection and Mana
-  Flare did nothing to it, and nothing triggered on the tap. One whose cost is
-  {T} is now offered by hand, and `mana/production/effect.rs` replaces,
+  before applying any mana change, so Infernal Darkness, Mana Reflection and
+  Mana Flare did nothing to it, and nothing triggered on the tap. One whose cost
+  is {T} is now offered by hand, and `mana/production/effect.rs` replaces,
   multiplies and adds to what it added. Payments still do not plan it. Guard:
   the tests of "Test Crater" in `counters_for_mana/chosen_color_instead.rs`; no
   type stops a second path that adds mana from skipping the changes.
