@@ -293,7 +293,7 @@ def test_day_1_begins_with_a_sample_taken_partly_from_later_days(
     # Card 35 alone asks a choice among the cards that day 1 would not get.
     path = sources.cards / "cards_1993" / "abc" / "card_35.rs"
     path.write_text(path.read_text().replace("Ability::spell()", "may(x)"))
-    ops, _ = plan.operations(None, True, False, sources)
+    ops = cast(list[Op], plan.operations(None, True, False, sources)[0])
     days = [
         plan.filed_batches(op["fields"]["design"])
         for op in ops
