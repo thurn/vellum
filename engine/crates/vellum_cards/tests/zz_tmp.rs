@@ -9,7 +9,8 @@ fn tmp() {
             let b: Vec<_> = o.lines().collect();
             if a != b {
                 let k = a.iter().zip(&b).position(|(x, y)| x != y).unwrap_or(0);
-                println!("{} {i} at {k}:\nA {:?}\nB {:?}", s.name, &a[k.saturating_sub(15)..(k + 8).min(a.len())], &b[k.saturating_sub(15)..(k + 8).min(b.len())]);
+                println!("{} {i} at {k}", s.name);
+                for j in k.saturating_sub(12)..k + 14 { println!("{:?} | {:?}", a.get(j).map(|x| x.trim()), b.get(j).map(|x| x.trim())); }
             }
         }
     }
