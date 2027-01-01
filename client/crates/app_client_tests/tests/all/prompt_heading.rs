@@ -224,7 +224,7 @@ fn a_one_line_question_stands_between_the_creature_rows() {
     }
 }
 
-/// A target prompt's question stands in the dock, where its one line was wider than the buttons
+/// A sacrifice prompt's question stands in the dock, where its one line was wider than the buttons
 /// and reached left over the planeswalkers at the end of the viewer's back row, with nothing
 /// behind its letters. It wraps right of the row, and where a full row leaves it no room it has
 /// the heading's dark band. The interface check "bare words" holds this on every frame of a
@@ -234,9 +234,9 @@ fn a_one_line_question_stands_between_the_creature_rows() {
 /// for the room beside the row, but at the dock's left edge, where it still lay on the row.
 #[test]
 fn a_question_in_the_dock_clears_the_back_row_or_has_a_band() {
-    let target = super::prompts::prompt(
-        Purpose::Target,
-        "Target a creature an opponent controls.",
+    let sacrifice = super::prompts::prompt(
+        Purpose::Sacrifice,
+        "Sacrifice a creature or a planeswalker.",
         vec![
             prompt_button(ButtonId::Confirm, "Submit 0", true),
             prompt_button(ButtonId::Cancel, "Cancel", false),
@@ -251,7 +251,7 @@ fn a_question_in_the_dock_clears_the_back_row_or_has_a_band() {
             aim: None,
         },
     );
-    question_clears_the_back_row("Target a creature an opponent controls.", &target);
+    question_clears_the_back_row("Sacrifice a creature or a planeswalker.", &sacrifice);
     // The second is as long as a translation can be, so it is set in the compact type.
     for asks in [
         "Select a value for X.",
@@ -506,12 +506,13 @@ fn choice_buttons_send_the_recorded_options() {
     }
 }
 
-/// The view lists Cancel before Submit, and the desktop dock stacks its buttons bottom first,
+/// Arena writes a target's instruction across the middle of the table (`IACoyoys7w8` 6:43.5),
+/// and the view lists Cancel before Submit, and the desktop dock stacks its buttons bottom first,
 /// which once put a disabled "Submit 0" over Cancel. Arena has Cancel on top
 /// (`wfp-8kqgsgk` 14:27). The generic checks have no notion of which of two clear,
 /// reachable buttons comes first, so this compares their places.
 #[test]
-fn a_target_prompt_stacks_cancel_above_a_disabled_submit() {
+fn a_target_prompt_asks_mid_table_and_stacks_cancel_above_a_disabled_submit() {
     let mut submit = prompt_button(ButtonId::Confirm, "Submit 0", false);
     submit.enabled = false;
     let mut target = testing::prompt(
@@ -532,6 +533,12 @@ fn a_target_prompt_stacks_cancel_above_a_disabled_submit() {
     let mut client = client();
     client.handle(deciding(target));
     let frame = client.frame(0);
+    let (_, top, _, bottom) = edges(frame, find(frame, Role::Region, "prompt heading"));
+    let asks = centre(frame, find(frame, Role::Text, "Target a player."));
+    assert!(
+        top <= asks.y && asks.y <= bottom,
+        "the instruction at {asks}"
+    );
     let cancel = centre(frame, find(frame, Role::Button, "Cancel"));
     let submit = centre(frame, find(frame, Role::Button, "Submit 0"));
     assert!(

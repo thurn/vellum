@@ -47,6 +47,33 @@
   "silent": [],
   "interactions": [
     {
+      "name": "choose the land to earthbend",
+      "verdict": "match",
+      "exception": null,
+      "convention": "Targeting a permanent",
+      "arena": [
+        {
+          "recording": "IACoyoys7w8",
+          "from": "6:43.5",
+          "to": "6:45",
+          "seat": "you",
+          "shows": "\"Target a land you control.\" mid-table over the creatures' rows, the lands outlined, \"Submit 0\" at the lower right; the ability's arrow follows the pointer"
+        }
+      ],
+      "vellum": [
+        {
+          "recording": "earthbending-lesson/an-earthbent-back-face-returns-as-its-front-face-when-it-dies-3",
+          "at": "prompt:1",
+          "seat": "you"
+        }
+      ],
+      "unknown": "The time the instruction takes to appear was not measured against Arena.",
+      "searched": null,
+      "adapted": [
+        "phone"
+      ]
+    },
+    {
       "name": "your land is earthbent",
       "verdict": "match",
       "exception": null,

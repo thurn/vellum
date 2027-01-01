@@ -188,7 +188,8 @@ pub(super) fn over_table(prompt: &PromptView, view: Option<&PlayerView>) -> bool
             | Purpose::Behold
             | Purpose::MayPayEither
             | Purpose::ReturnToHandCost
-    ) || crate::prompts::separates_permanents(prompt)
+    ) || targets_on_table(prompt)
+        || crate::prompts::separates_permanents(prompt)
         || (prompt.is(Purpose::CostChoice) && modal_selection(prompt).is_none())
         || view.is_some_and(|view| picks_in_hand(prompt, view))
 }
@@ -214,6 +215,16 @@ pub(super) fn picks_in_hand(prompt: &PromptView, view: &PlayerView) -> bool {
             o.slot == slot && o.zone == ZoneName::Hand && o.owner == Side::YOU
         }))
     })
+}
+
+/// Whether `prompt` picks targets where they lie, not in a tray of cards held up. A choice
+/// answered by word buttons has another body and keeps its question over them in the dock.
+fn targets_on_table(prompt: &PromptView) -> bool {
+    matches!(
+        prompt.purpose,
+        Purpose::Target | Purpose::Retarget | Purpose::ChangeTarget
+    ) && matches!(prompt.body, ShapeBody::Pick { .. })
+        && !crate::prompts::holds_up(prompt)
 }
 
 /// Prompt bar with a centered table heading and bottom-right button dock (Submit or primary at

@@ -1983,12 +1983,14 @@ restore the old behavior.
   The button reads Submit 0 before a pick and Submit 1 after the first
   (nBj2ikeYCtk 0:06.5, nBj2ikeYCtk 4:02.5, nBj2ikeYCtk 20:18.0).
 - **Targeting a permanent.** A spell or ability that asks for one permanent
-  names the kind of permanent in its targeting instruction. Only the eligible
-  permanents are marked to pick. The confirmed arrow connects the stack item to
-  the chosen permanent. Karakas asks "Target a legendary creature." before the
-  ability returns the creature to its owner's hand. The opponent sees the
-  ability and its arrow, then the card move away from the battlefield
-  (UrGalw_f35w 44:59.0, iRr-GeSF0lI 28:50.0, UrGalw_f35w 40:26.0).
+  names the kind of permanent in its targeting instruction, which stands across
+  the middle of the table with Cancel and Submit at the lower right. Only the
+  eligible permanents are marked to pick. The confirmed arrow connects the stack
+  item to the chosen permanent. Karakas asks "Target a legendary creature."
+  before the ability returns the creature to its owner's hand. The opponent sees
+  the ability and its arrow, then the card move away from the battlefield
+  (UrGalw_f35w 44:59.0, iRr-GeSF0lI 28:50.0, UrGalw_f35w 40:26.0, IACoyoys7w8
+  6:43.5, IACoyoys7w8 6:55.1).
 - **Targeting a spell.** With one spell on the stack, a spell that targets a
   spell takes it with no prompt and no Confirm. With more, a "Choose One"
   browser of the stack, "Target a spell.", opens with nothing preselected,
