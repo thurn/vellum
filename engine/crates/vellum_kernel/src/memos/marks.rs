@@ -35,6 +35,8 @@ impl ObjectMarks {
     /// The creature was exerted (see CR 701.43a): it doesn't untap during the next untap step
     /// of the player who exerted it, whose seat [`ObjectMarks::exerted_by`] keeps in the bits
     /// above this one, and that untap step clears the mark whoever controls the creature then.
+    /// Each other player whose exertion waits too has a [`Memo::AlsoExertedBy`]: write and read
+    /// them together with [`State::exert`], [`State::exerters`] and [`State::end_exertions`].
     /// Written only in a game with [`crate::Capability::AttackChoices`].
     pub const EXERTED: ObjectMarks = ObjectMarks::of(1 << 4);
     /// The bits of [`ObjectMarks::EXERTED`]'s seat: three, for up to [`Seat::MAX`] players.
@@ -146,7 +148,8 @@ impl ObjectMarks {
         )
     }
 
-    /// The player who exerted the creature, if it is exerted ([`ObjectMarks::exerted_by`]).
+    /// The player who exerted the creature, if it is exerted ([`ObjectMarks::exerted_by`]), or the
+    /// first of several ([`State::exerters`]).
     #[must_use]
     pub const fn exerter(self) -> Option<Seat> {
         if self.intersects(ObjectMarks::EXERTED) {

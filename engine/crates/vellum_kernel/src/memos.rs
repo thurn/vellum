@@ -51,6 +51,7 @@ mod delved;
 mod designation;
 mod doors;
 mod entered;
+mod exerted;
 mod exiled_cards;
 mod face_down;
 mod graveyard_cast;

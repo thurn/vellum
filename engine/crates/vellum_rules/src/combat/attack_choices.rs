@@ -198,8 +198,9 @@ fn answer_in_group<L: Layout>(
 /// you choose to have it not untap during your next untap step." It may be untapped
 /// ([CR 701.43b]): "A permanent can be exerted even if it’s not tapped or has already been
 /// exerted in a turn. If you exert a permanent more than once before your next untap step, each
-/// effect causing it not to untap expires during the same untap step." So exerting it again
-/// replaces the mark. A creature exerted is an act that "whenever you exert a creature"
+/// effect causing it not to untap expires during the same untap step." So a player who exerts it
+/// again changes nothing, and another player's exertion lasts until that player's own untap step
+/// ([`State::exert`]). A creature exerted is an act that "whenever you exert a creature"
 /// triggers on ([`Act::Exerts`]), however it was exerted.
 ///
 /// [CR 701.43a]: https://yawgatog.com/resources/magic-rules/#R70143a
@@ -212,8 +213,7 @@ pub(crate) fn mark_exerted<L: Layout>(
     slot: L::Slot,
     player: Seat,
 ) -> Result<(), Full> {
-    s.unmark(slot, ObjectMarks::EXERT);
-    s.mark(slot, ObjectMarks::exerted_by(player))?;
+    s.exert(slot, player)?;
     if t.can(Capability::AbilityUsedThisTurn) {
         use_up_exert(s, t, slot)?;
     }
@@ -559,8 +559,8 @@ fn next_enlist<L: Layout>(
 }
 
 /// The exerted permanents whose exerter's untap step this is ([CR 701.43a]): "you choose to
-/// have it not untap during your next untap step." This step clears each one's mark, whoever
-/// controls it, and returns those the active player controls that are tapped, which stay
+/// have it not untap during your next untap step." This step ends the active player's
+/// exertion of each one, whoever controls it, leaves any other player's, and returns those the active player controls that are tapped, which stay
 /// tapped. A creature exerted by a player who controlled it only until end of turn untaps in
 /// its owner's untap step as usual, and one that is already untapped just loses its mark.
 /// Called only in a game with [`Capability::SkipsUntap`].
@@ -578,11 +578,14 @@ pub(crate) fn skip_exerted_untaps<L: Layout>(s: &mut State<L>) -> Bitboard<L::Sl
     while i < s.battlefield().len() {
         let slot = s.battlefield()[i];
         i += 1;
-        let theirs = s.marks(slot).exerter().is_some_and(|by| s.is_active(by));
-        if !exerted.contains(slot) || !theirs {
+        if !exerted.contains(slot) {
             continue;
         }
-        s.unmark(slot, ObjectMarks::EXERT);
+        let ended = s.exerters(slot).filter(|by| s.is_active(by));
+        if ended.is_empty() {
+            continue;
+        }
+        s.end_exertions(slot, ended);
         if s.is_active(s.controller(slot)) && s.object(slot).is_tapped() {
             skipped.insert(slot);
         }

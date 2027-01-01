@@ -24,6 +24,18 @@ was not found and fixed in the same session. Newest first.
   too. Guard: the scenarios on Nathan Drake, Treasure Hunter. No type stops a
   filter that asks about ownership from being read of a face alone.
 
+- **A second player's exertion erased the first player's** (CR 701.43a). Player A
+  exerted Oasis Ritualist, and player B then gained control of it until end of
+  turn, untapped it and exerted it too. It untapped in A's next untap step,
+  which A's own exertion should have kept it from doing. The permanent's marks
+  have room for one exerter's seat, and each exertion replaced it. `State::exert`
+  now keeps the first exerter there and every later one in a
+  `Memo::AlsoExertedBy`, and each player's untap step ends that player's
+  exertion alone. A checkpoint keeps them all. Guard: three tests in `exert.rs`
+  and one in `checkpoints.rs`. No type stops a caller from writing the mark
+  itself, but every exertion in the rules goes through `mark_exerted`, which
+  calls `State::exert`.
+
 - **Malevolent Noble could not be sacrificed to its own ability as an
   artifact**. "Sacrifice an artifact or another creature" says "another" of the
   creature alone, but the card used `CostPart::sacrifice_another`, which leaves

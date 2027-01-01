@@ -430,6 +430,50 @@ fn class_levels_solved_cases_and_monstrous_creatures_survive_checkpoint_recovery
     assert!(captured.battlefield[2].monstrous);
 }
 
+/// A permanent that two players exerted stays exerted by both after a recovery (see CR 701.43a).
+#[test]
+fn both_players_exertions_of_a_permanent_survive_checkpoint_recovery() {
+    use vellum_cards::names::{ISLAND, OASIS_RITUALIST};
+    use vellum_engine::event::Sink;
+    use vellum_engine::profile::Profile;
+    use vellum_engine::state::{Zone, ZoneKey};
+    use vellum_engine::zone::Place;
+    use vellum_engine::{Format, GameTable, PlayerSet, Slot, State};
+
+    let decks: [&Decklist; 2] = [&[(1, OASIS_RITUALIST), (8, ISLAND)], &[(9, ISLAND)]];
+    let table = GameTable::new(Format::CONSTRUCTED, &CARDS, decks).unwrap();
+    let mut initial: State = State::deal(&table, 5, Profile::EXACT).unwrap();
+    initial.board().begin_before_turn(3, Seat::P0);
+    let library = initial.zone(ZoneKey::Of(Seat::P0, Zone::Library));
+    let slot = Slot::all()
+        .find(|&slot| {
+            library.contains(slot) && initial.definition_name(&table, slot) == OASIS_RITUALIST
+        })
+        .unwrap();
+    initial
+        .move_object(&mut Sink::off(), slot, Zone::Battlefield, Place::Top)
+        .unwrap();
+    for player in [Seat::P1, Seat::P0] {
+        initial.exert(slot, player).unwrap();
+    }
+
+    let saved = Checkpoint::of(&table, &initial);
+    let serialized = serde_json::to_string(&saved).unwrap();
+    let loaded: Checkpoint = serde_json::from_str(&serialized).unwrap();
+    let mut recovered = State::<vellum_engine::Small>::deal(&table, 5, Profile::EXACT).unwrap();
+    loaded.arrange(&table, &mut recovered, 5).unwrap();
+
+    let permanent = recovered.battlefield()[0];
+    assert_eq!(
+        recovered.exerters(permanent),
+        PlayerSet::of([Seat::P0, Seat::P1])
+    );
+    assert_eq!(
+        Checkpoint::of(&table, &recovered).battlefield,
+        saved.battlefield
+    );
+}
+
 /// An Ooze that one of two Gutter Grimes created counts the slime counters on that one after a
 /// recovery too (see CR 201.5a).
 #[test]

@@ -351,6 +351,7 @@ impl<L: Layout> State<L> {
                 | Memo::LorePutBy(_)
                 | Memo::TargetedBy(_)
                 | Memo::LoyaltyExtra(_)
+                | Memo::AlsoExertedBy(_)
                 | Memo::PairedWith(_)
                 | Memo::LastExiled(_)
                 | Memo::PairedUnder(_)

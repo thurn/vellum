@@ -141,6 +141,7 @@ impl<L: Layout> Memo<L> {
             | Memo::LorePutBy(_)
             | Memo::TargetedBy(_)
             | Memo::LoyaltyExtra(_)
+            | Memo::AlsoExertedBy(_)
             | Memo::Doors(_)
             | Memo::TributePaid
             | Memo::CastRank(..)

@@ -16,7 +16,7 @@ use crate::facade::filter::Filter;
 use crate::facade::ids::{Seat, Slot};
 use crate::facade::state::{ObjectMarks, TurnStep, Zone};
 use crate::facade::table::Capability;
-use crate::facade::{CardTable, Choice, Decision, DecisionKind, Opt, Profile};
+use crate::facade::{CardTable, Choice, Decision, DecisionKind, Opt, PlayerSet, Profile};
 
 const THEIR_CREATURE: &[TargetSpec] = &[TargetSpec::one(
     TargetKind::Permanent,
@@ -183,6 +183,20 @@ fn exert_question(g: &mut Game) -> Option<(Decision, Slot)> {
     })
 }
 
+/// Has the active `player` cast the sorcery that gains control of `target` until end of turn,
+/// untaps it and gives it haste.
+fn steal(g: &mut Game, player: Seat, target: Slot) {
+    let steal = g.give(player, STEAL.name, Zone::Hand);
+    g.pick(cast(steal));
+    let d = g.current();
+    if d.kind == DecisionKind::Target {
+        g.choose(object_index(&d, target).expect("the creature is a target"));
+    }
+    g.pass_both();
+    assert_eq!(g.s.controller(target), player);
+    assert!(!g.s.object(target).is_tapped());
+}
+
 /// Answers the open exert question about `attacker`.
 fn answer(g: &mut Game, attacker: Slot, yes: bool) {
     let (_, asked) = exert_question(g).expect("an exert question");
@@ -321,14 +335,7 @@ fn a_creature_exerted_by_a_player_who_controls_it_until_end_of_turn_untaps_for_i
     let mut g = game();
     let (me, them) = (g.me, g.them);
     let exerter = creature(&mut g, them, EXERTER.name);
-    let steal = g.give(me, STEAL.name, Zone::Hand);
-    g.pick(cast(steal));
-    let d = g.current();
-    if d.kind == DecisionKind::Target {
-        g.choose(object_index(&d, exerter).expect("their creature is a target"));
-    }
-    g.pass_both();
-    assert_eq!(g.s.controller(exerter), me);
+    steal(&mut g, me, exerter);
     declare(&mut g, &[exerter]);
     assert_eq!(
         state(&g, exerter),
@@ -350,6 +357,73 @@ fn a_creature_exerted_by_a_player_who_controls_it_until_end_of_turn_untaps_for_i
         (false, None),
         "that player's untap step clears it"
     );
+}
+
+/// My creature, which I exerted on my turn and they then took until end of turn and exerted too,
+/// at my next main phase.
+fn exerted_by_both(g: &mut Game) -> Slot {
+    let (me, them) = (g.me, g.them);
+    let exerter = creature(g, me, EXERTER.name);
+    declare(g, &[exerter]);
+    answer(g, exerter, true);
+    advance(g, them);
+    steal(g, them, exerter);
+    declare(g, &[exerter]);
+    answer(g, exerter, true);
+    assert_eq!(g.s.exerters(exerter), PlayerSet::of([me, them]));
+    advance(g, me);
+    assert_eq!(g.s.controller(exerter), me);
+    exerter
+}
+
+#[test]
+fn a_creature_exerted_by_two_players_stays_tapped_through_its_owners_next_untap_step() {
+    let mut g = game();
+    let (me, them) = (g.me, g.them);
+    let exerter = exerted_by_both(&mut g);
+    assert_eq!(
+        state(&g, exerter),
+        (true, Some(them)),
+        "its owner's own exertion keeps it tapped, and the other player's still waits"
+    );
+    advance(&mut g, them);
+    assert_eq!(
+        state(&g, exerter),
+        (true, None),
+        "the other player's untap step ends theirs"
+    );
+    advance(&mut g, me);
+    assert_eq!(state(&g, exerter), (false, None), "nothing is left to skip");
+}
+
+#[test]
+fn a_creature_exerted_by_two_players_stays_tapped_through_the_second_ones_next_untap_step() {
+    let mut g = game();
+    let (me, them) = (g.me, g.them);
+    let exerter = exerted_by_both(&mut g);
+    // The second player now controls it for good.
+    g.s.board().set_controller(exerter, them);
+    advance(&mut g, them);
+    assert_eq!(state(&g, exerter), (true, None), "their exertion keeps it");
+    advance(&mut g, me);
+    advance(&mut g, them);
+    assert_eq!(state(&g, exerter), (false, None), "the one after untaps it");
+}
+
+#[test]
+fn ending_the_later_exertion_first_leaves_the_earlier_one() {
+    let mut g = game();
+    let (me, them) = (g.me, g.them);
+    let exerter = creature(&mut g, me, EXERTER.name);
+    for player in [them, me, them, me] {
+        g.s.exert(exerter, player).expect("room");
+    }
+    g.s.end_exertions(exerter, PlayerSet::only(me));
+    assert_eq!(g.s.exerters(exerter), PlayerSet::only(them));
+    g.s.end_exertions(exerter, PlayerSet::only(them));
+    assert!(g.s.exerters(exerter).is_empty() && g.s.marks(exerter).is_empty());
+    g.s.exert(exerter, me).expect("room");
+    assert_eq!(g.s.exerters(exerter), PlayerSet::only(me));
 }
 
 #[test]
