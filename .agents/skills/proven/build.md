@@ -53,7 +53,12 @@ lower case, hyphens for spaces), and delete every name in its `covers` from
     "sound": [{"base": "bell-ring", "pitch": 3, "gain": -4, "at_ms": 0}]}],
   "refused": {"points_at": "what forbids it"},
   "silent": [{"choice": "which die to roll", "why": "all are the same"}],
-  "arena": {"recording": "0f6xcsv1cA8", "at": "43:00"},
+  "interactions": [{"name": "visit the Attraction", "verdict": "match",
+    "exception": null, "convention": null,
+    "arena": [{"recording": "0f6xcsv1cA8", "from": "43:00", "to": "43:03",
+      "seat": "you", "shows": "the die rolls"}],
+    "vellum": [{"recording": "attractions-open", "at": "end", "seat": "you"}],
+    "unknown": null, "searched": null, "adapted": ["phone"]}],
   "shown": [{"recording": "attractions-open", "from": "start", "to": "end"}]
 }
 ```
@@ -65,9 +70,13 @@ lower case, hyphens for spaces), and delete every name in its `covers` from
 - `effect` names a file of `data/client/effects/`. `base` is a sound under
   `sounds` in `data/audio/manifest.json`, `pitch` is in semitones and `gain` in
   decibels.
-- `prompt`, `refused` and `icon` may be null, `silent` empty, and `arena` is
-  `"not seen"` when no recording shows it. `act.on` is `card`, `player`, `pile`
-  or `none`. `events`, `shown` and `act` are never empty.
+- `prompt`, `refused` and `icon` may be null and `silent` empty. `act.on` is
+  `card`, `player`, `pile` or `none`. `events`, `interactions`, `shown` and
+  `act` are never empty.
+- Each interaction gets one verdict (`data/client/AGENTS.md` describes the
+  fields). Where no recording shows it, or shows enough of it, the verdict is
+  `evidence-missing`, with what is unknown and the searches made. A `mismatch`
+  never lands.
 
 ## Judge before you land
 

@@ -41,7 +41,21 @@ profiles.
   `at_ms`). The app plays that `sound`: a script step asks for it by mechanic
   and event (`mechanic_event` in `game_play`'s `sound.rs`), so a new record also
   needs a line there. `silent` lists what Vellum decides unasked (`choice`,
-  `why`). `arena` is a video id and time, or `"not seen"`. `shown` lists
+  `why`). `interactions`, never empty, holds one entry for each moment at which
+  a player is asked something or something visibly happens: its `name`, a
+  `verdict`, `exception`, `convention`, `arena`, `vellum`, `unknown`, `searched`
+  and `adapted`. `arena` lists the moments looked at (`recording`, a video id,
+  `from` and `to` times, the `seat` and what it `shows`), and `vellum`, never
+  empty, Vellum's own (`recording`, `at`, `seat`). `seat` is `you` or
+  `opponent`, and `adapted` lists what the recordings can't show (`phone`,
+  `three players`). `convention` is null or the name of an entry of
+  `data/ui-conventions.json` that settles the interaction, whose evidence is not
+  repeated. `exception` is null except under that verdict, and `unknown` (text)
+  and `searched` (a list of the searches made) are null when nothing is unknown.
+  The verdicts are `match` (needs `arena`, or a `convention` that is settled),
+  `exception` (needs its number), `no-equivalent` (needs a `convention` of the
+  kind `no-equivalent` or `not-seen`), `evidence-missing` (needs `unknown` and
+  `searched`) and `mismatch`, which fails the check. `shown` lists
   recordings in `corpus.txt` or fixtures, each `from` one moment `to` another.
   `mechanics-missing.txt` lists, sorted, every mechanic without a record. A new
   mechanic on a new card needs a record. `just client mechanics` prints them,

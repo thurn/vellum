@@ -11,11 +11,12 @@ from __future__ import annotations
 import argparse
 import json
 import re
-from collections.abc import Callable, Set
+from collections.abc import Callable, Mapping, Set
 from dataclasses import dataclass
 from pathlib import Path
-from typing import cast
+from typing import Any, cast
 
+from .. import conventions
 from .. import paths as repo_paths
 from ..sprint import calendar
 from .command import Command
@@ -24,7 +25,15 @@ RECORDS = "data/client/mechanics"
 MISSING = "data/client/mechanics-missing.txt"
 LEVELS: tuple[str, ...] = ("signature", "family", "quiet")
 ACTS: tuple[str, ...] = ("card", "player", "pile", "none")
-NOT_SEEN = "not seen"
+SEATS: tuple[str, ...] = ("you", "opponent")
+ADAPTED: tuple[str, ...] = ("phone", "three players")
+VERDICTS: tuple[str, ...] = (
+    "match",
+    "exception",
+    "no-equivalent",
+    "evidence-missing",
+    "mismatch",
+)
 
 Fail = Callable[[str, str], None]
 
@@ -37,6 +46,9 @@ class References:
     effects: Set[str]
     prompts: Set[str]
     recordings: Set[str]
+    exceptions: Set[int]
+    entries: Mapping[str, str]
+    """The kind of each named entry of `data/ui-conventions.json`."""
 
 
 def _json(path: Path) -> dict[str, object]:
@@ -47,7 +59,10 @@ def references(root: Path) -> References:
     client = root / "data" / "client"
     corpus = (client / "corpus.txt").read_text(encoding="utf-8").splitlines()
     fixtures = cast(list[dict[str, str]], _json(client / "fixtures.json")["fixtures"])
+    ruled = cast(dict[str, Any], _json(root / "data/ui-conventions.json"))
     return References(
+        exceptions=set(conventions.exceptions(ruled)),
+        entries={entry["name"]: entry["kind"] for entry in ruled["entries"]},
         sounds=set(
             cast(dict[str, object], _json(root / "data/audio/manifest.json")["sounds"])
         ),
@@ -138,6 +153,128 @@ def _events(value: object, known: References, fail: Fail) -> None:
         fail("events", "must play a sound in at least one event")
 
 
+def _video(value: object) -> bool:
+    return bool(re.fullmatch(r"[A-Za-z0-9_-]{11}", str(value)))
+
+
+def _time(value: object) -> bool:
+    return bool(re.fullmatch(r"(\d+:)?\d+:\d\d(\.\d+)?", str(value)))
+
+
+def _arena(value: object, field: str, fail: Fail) -> None:
+    moment = _strings(value, field, ("recording", "from", "to", "seat", "shows"), fail)
+    if moment is None:
+        return
+    if not _video(moment["recording"]):
+        fail(f"{field}.recording", "must be a video id of 11 characters")
+    for key in ("from", "to"):
+        if not _time(moment[key]):
+            fail(f"{field}.{key}", "must be a time such as 43:00 or 1:02:03.5")
+    if moment["seat"] not in SEATS:
+        fail(f"{field}.seat", f"must be one of {', '.join(SEATS)}")
+
+
+def _vellum(value: object, field: str, known: References, fail: Fail) -> None:
+    moment = _strings(value, field, ("recording", "at", "seat"), fail)
+    if moment is None:
+        return
+    if moment["recording"] not in known.recordings:
+        fail(
+            f"{field}.recording",
+            "must be a line of data/client/corpus.txt or a fixture of fixtures.json",
+        )
+    if moment["seat"] not in SEATS:
+        fail(f"{field}.seat", f"must be one of {', '.join(SEATS)}")
+
+
+def _verdict(
+    found: dict[str, object], field: str, known: References, fail: Fail
+) -> None:
+    """What each verdict needs. `found` has every field, of the right type."""
+    verdict = found["verdict"]
+    convention = found["convention"]
+    kind = known.entries.get(convention) if isinstance(convention, str) else None
+    if verdict == "mismatch":
+        fail(
+            f"{field}.verdict",
+            "is mismatch, which never lands: fix Vellum until it matches Arena, or"
+            " keep the last version that conforms",
+        )
+    elif verdict not in VERDICTS:
+        fail(f"{field}.verdict", f"must be one of {', '.join(VERDICTS)}")
+    if verdict == "match" and not found["arena"] and kind != "settled":
+        fail(
+            f"{field}.arena",
+            "must show the Arena moment that was matched, or `convention` must name a"
+            " settled entry that has it; with neither, the verdict is evidence-missing",
+        )
+    number = found["exception"]
+    if verdict == "exception":
+        if type(number) is not int or number not in known.exceptions:
+            fail(
+                f"{field}.exception",
+                "must be the number of an exception in data/ui-conventions.json",
+            )
+    elif number is not None:
+        fail(f"{field}.exception", "must be null unless the verdict is exception")
+    if verdict == "no-equivalent" and kind not in ("no-equivalent", "not-seen"):
+        fail(
+            f"{field}.convention",
+            "must name an entry of data/ui-conventions.json of the kind no-equivalent"
+            " or not-seen, which says how Vellum does this",
+        )
+    if verdict == "evidence-missing":
+        if found["unknown"] is None:
+            fail(f"{field}.unknown", "must say what no recording shows")
+        if not found["searched"]:
+            fail(f"{field}.searched", "must list the searches that were made")
+
+
+def _interaction(value: object, field: str, known: References, fail: Fail) -> None:
+    keys = (
+        "name",
+        "verdict",
+        "exception",
+        "convention",
+        "arena",
+        "vellum",
+        "unknown",
+        "searched",
+        "adapted",
+    )
+    found = _object(value, field, keys, fail)
+    if found is None:
+        return
+    if not _text(found["name"]):
+        fail(f"{field}.name", "must be a non-empty string")
+    convention = found["convention"]
+    if convention is not None and convention not in known.entries:
+        fail(
+            f"{field}.convention",
+            "must be null or the name of an entry of data/ui-conventions.json",
+        )
+    if found["unknown"] is not None and not _text(found["unknown"]):
+        fail(f"{field}.unknown", "must be null or a non-empty string")
+    searched = found["searched"]
+    if searched is not None and not (
+        isinstance(searched, list) and all(map(_text, cast(list[object], searched)))
+    ):
+        fail(f"{field}.searched", "must be null or a list of non-empty strings")
+    if isinstance(found["arena"], list):
+        for index, moment in enumerate(cast(list[object], found["arena"])):
+            _arena(moment, f"{field}.arena[{index}]", fail)
+    else:
+        fail(f"{field}.arena", "must be a list")
+    for index, moment in enumerate(_list(found["vellum"], f"{field}.vellum", fail)):
+        _vellum(moment, f"{field}.vellum[{index}]", known, fail)
+    adapted = found["adapted"]
+    if not isinstance(adapted, list) or any(
+        each not in ADAPTED for each in cast(list[object], adapted)
+    ):
+        fail(f"{field}.adapted", f"must be a list holding only {', '.join(ADAPTED)}")
+    _verdict(found, field, known, fail)
+
+
 def _record(record: object, known: References, fail: Fail) -> None:
     keys = (
         "name",
@@ -150,7 +287,7 @@ def _record(record: object, known: References, fail: Fail) -> None:
         "events",
         "refused",
         "silent",
-        "arena",
+        "interactions",
         "shown",
     )
     found = _object(record, "", keys, fail)
@@ -190,13 +327,9 @@ def _record(record: object, known: References, fail: Fail) -> None:
             _strings(silent, f"silent[{index}]", ("choice", "why"), fail)
     else:
         fail("silent", "must be a list")
-    if found["arena"] != NOT_SEEN:
-        arena = _strings(found["arena"], "arena", ("recording", "at"), fail)
-        if arena is not None:
-            if not re.fullmatch(r"[A-Za-z0-9_-]{11}", str(arena["recording"])):
-                fail("arena.recording", "must be a video id of 11 characters")
-            if not re.fullmatch(r"(\d+:)?\d+:\d\d(\.\d+)?", str(arena["at"])):
-                fail("arena.at", "must be a time such as 43:00 or 1:02:03.5")
+    interactions = _list(found["interactions"], "interactions", fail)
+    for index, interaction in enumerate(interactions):
+        _interaction(interaction, f"interactions[{index}]", known, fail)
     for index, shown in enumerate(_list(found["shown"], "shown", fail)):
         field = f"shown[{index}]"
         clip = _strings(shown, field, ("recording", "from", "to"), fail)

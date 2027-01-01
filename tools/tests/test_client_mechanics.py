@@ -34,7 +34,27 @@ GOOD: Record = {
     ],
     "refused": {"points_at": "what forbids it"},
     "silent": [{"choice": "which die to roll", "why": "all are the same"}],
-    "arena": {"recording": "0f6xcsv1cA8", "at": "43:00"},
+    "interactions": [
+        {
+            "name": "visit the Attraction",
+            "verdict": "match",
+            "exception": None,
+            "convention": None,
+            "arena": [
+                {
+                    "recording": "0f6xcsv1cA8",
+                    "from": "43:00",
+                    "to": "43:02.5",
+                    "seat": "you",
+                    "shows": "the die rolls",
+                }
+            ],
+            "vellum": [{"recording": "attractions-open", "at": "end", "seat": "you"}],
+            "unknown": None,
+            "searched": None,
+            "adapted": ["phone"],
+        }
+    ],
     "shown": [{"recording": "attractions-open", "from": "start", "to": "end"}],
 }
 
@@ -50,6 +70,13 @@ def root(tmp_path: Path) -> Path:
     write(tmp_path, "data/client/effects/attraction-open.json", "{}")
     write(tmp_path, "data/client/screens.json", '{"prompt_shapes": {"pick": "x"}}')
     write(tmp_path, "data/client/corpus.txt", "card/scenario\n")
+    entries = [
+        {"number": 3, "kind": "exception", "name": "No question"},
+        {"kind": "settled", "name": "A Vehicle"},
+        {"kind": "not-seen", "name": "A die"},
+        {"kind": "open", "name": "An open question"},
+    ]
+    write(tmp_path, "data/ui-conventions.json", json.dumps({"entries": entries}))
     write(
         tmp_path,
         "data/client/fixtures.json",
@@ -62,6 +89,9 @@ def root(tmp_path: Path) -> Path:
 
 def test_a_complete_record_and_list_pass(root: Path) -> None:
     assert mechanics.problems(root, MECHANICS) == []
+
+
+AT: tuple[str, int] = ("interactions", 0)
 
 
 def put(*path: str | int) -> Callable[[object], Callable[[Record], None]]:
@@ -107,9 +137,22 @@ def put(*path: str | int) -> Callable[[object], Callable[[Record], None]]:
         (put("refused")({}), "refused.points_at"),
         (put("silent")(None), "silent"),
         (put("silent")([{"choice": "a die"}]), "silent[0].why"),
-        (put("arena")("unseen"), "arena"),
-        (put("arena", "recording")("short"), "arena.recording"),
-        (put("arena", "at")("later"), "arena.at"),
+        (put("interactions")([]), "interactions"),
+        (put(*AT, "name")(""), "interactions[0].name"),
+        (put(*AT, "verdict")("close"), "interactions[0].verdict"),
+        (put(*AT, "convention")("A Mount"), "interactions[0].convention"),
+        (put(*AT, "exception")(3), "interactions[0].exception"),
+        (put(*AT, "unknown")(""), "interactions[0].unknown"),
+        (put(*AT, "searched")("crew"), "interactions[0].searched"),
+        (put(*AT, "adapted")(["tablet"]), "interactions[0].adapted"),
+        (put(*AT, "arena")(None), "interactions[0].arena"),
+        (put(*AT, "arena", 0, "recording")("short"), "interactions[0].arena[0].recording"),
+        (put(*AT, "arena", 0, "to")("later"), "interactions[0].arena[0].to"),
+        (put(*AT, "arena", 0, "seat")("them"), "interactions[0].arena[0].seat"),
+        (put(*AT, "arena", 0, "shows")(""), "interactions[0].arena[0].shows"),
+        (put(*AT, "vellum")([]), "interactions[0].vellum"),
+        (put(*AT, "vellum", 0, "recording")("no"), "interactions[0].vellum[0].recording"),
+        (put(*AT, "vellum", 0, "seat")("me"), "interactions[0].vellum[0].seat"),
         (put("shown")([]), "shown"),
         (put("shown", 0, "recording")("nowhere"), "shown[0].recording"),
         (put("shown", 0, "to")(""), "shown[0].to"),
@@ -123,6 +166,69 @@ def test_a_broken_rule_names_the_file_and_the_field(
     write(root, FILE, json.dumps(record))
     found = mechanics.problems(root, MECHANICS)
     assert any(line.startswith(f"{FILE}: {field} ") for line in found), found
+
+
+@pytest.mark.parametrize(
+    ("fields", "field", "says"),
+    [
+        ({"verdict": "mismatch"}, "verdict", "never lands"),
+        ({"arena": []}, "arena", "evidence-missing"),
+        ({"arena": [], "convention": "A die"}, "arena", "evidence-missing"),
+        ({"verdict": "exception", "exception": 12}, "exception", "the number"),
+        ({"verdict": "exception"}, "exception", "the number"),
+        ({"verdict": "no-equivalent"}, "convention", "not-seen"),
+        (
+            {"verdict": "no-equivalent", "convention": "A Vehicle"},
+            "convention",
+            "not-seen",
+        ),
+        (
+            {"verdict": "evidence-missing", "searched": ["visit"]},
+            "unknown",
+            "no recording shows",
+        ),
+        (
+            {"verdict": "evidence-missing", "unknown": "the die"},
+            "searched",
+            "searches",
+        ),
+        (
+            {"verdict": "evidence-missing", "unknown": "the die", "searched": []},
+            "searched",
+            "searches",
+        ),
+    ],
+)
+def test_a_verdict_without_what_it_needs_fails(
+    root: Path, fields: Record, field: str, says: str
+) -> None:
+    record = copy.deepcopy(GOOD)
+    record["interactions"][0] |= fields
+    write(root, FILE, json.dumps(record))
+    found = mechanics.problems(root, MECHANICS)
+    start = f"{FILE}: interactions[0].{field} "
+    assert any(line.startswith(start) and says in line for line in found), found
+
+
+@pytest.mark.parametrize(
+    "fields",
+    [
+        {"arena": [], "convention": "A Vehicle"},
+        {"verdict": "exception", "exception": 3},
+        {"verdict": "no-equivalent", "convention": "A die", "arena": []},
+        {
+            "verdict": "evidence-missing",
+            "unknown": "the die",
+            "searched": ["visit"],
+            "arena": [],
+        },
+    ],
+)
+def test_a_verdict_with_what_it_needs_passes(root: Path, fields: Record) -> None:
+    record = copy.deepcopy(GOOD)
+    record["interactions"][0] |= fields
+    write(root, FILE, json.dumps(record))
+    assert mechanics.problems(root, MECHANICS) == []
 
 
 def test_a_name_covered_twice_is_reported(root: Path) -> None:
