@@ -140,15 +140,17 @@ pub fn rederive<L: Layout>(s: &mut State<L>, t: &GameTable) -> Result<(), Full> 
     refresh(s, t, &mut Sink::default())
 }
 
-/// The game's outcome if it is over, and if it is not, [`refresh`] for what the engine's
-/// loop reads next. A recompute with no room for an effect ends the game stalled, as any
-/// capacity that runs out does, so the game is then over.
+/// [`refresh`] for what the engine's loop reads next, and the game's outcome if it is over.
+/// A finished game is refreshed too: its final view reads the layer results, which the
+/// damage or loss of life that ended it may have left stale. A recompute with no room for an
+/// effect ends the game stalled, as any capacity that runs out does, so the game is then
+/// over.
 pub(crate) fn over_or_refreshed<L: Layout>(
     s: &mut State<L>,
     t: &GameTable,
     sink: &mut Sink<L>,
 ) -> Option<Outcome> {
-    if s.outcome().is_none() && refresh(s, t, sink).is_err() {
+    if refresh(s, t, sink).is_err() && s.outcome().is_none() {
         s.end_game(Outcome::Stalled(StallReason::Capacity));
     }
     s.outcome()
