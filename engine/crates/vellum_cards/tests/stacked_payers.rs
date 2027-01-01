@@ -202,7 +202,7 @@ fn squirrels_sacrificed_for_x_are_kept_back_from_the_altar() {
     }
     let mut x = decide(&t, &mut s);
     let last = options(&x).last().unwrap();
-    assert!(matches!(last, Opt::X { x: 99 }), "{last:?}");
+    assert_eq!(last, Opt::Number(99));
     choose(&t, &mut s, &x, |opt| opt == last);
     for _ in 0..600 {
         x = decide(&t, &mut s);
