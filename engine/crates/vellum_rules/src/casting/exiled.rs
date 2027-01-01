@@ -288,7 +288,7 @@ fn accepted_as<L: Layout>(
 ) -> bool {
     let accepts = |face: &Face| rule_change::accepts_cast(s, t, player, slot, spells, face, 0);
     face.map_or_else(
-        || castable_faces(s, t, slot).any(|face| accepts(face)),
+        || castable_faces(s, t, slot).any(&accepts),
         accepts,
     )
 }
