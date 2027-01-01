@@ -55,15 +55,20 @@ pub fn session_from_env(lookup: impl Fn(&str) -> Option<String>) -> Option<Sessi
         .find_map(|value| SessionId::new(value).ok())
 }
 
-/// The arguments typed after the verb, without the global `--json` flag.
+/// The arguments typed after the verb, without the global `--json` flag. A `--json` after
+/// `--` belongs to the command that `ignite run` starts, so it stays.
 pub fn args_after_verb(raw: &[String], verb: &str) -> Vec<String> {
     let start = raw
         .iter()
         .position(|arg| arg == verb)
         .map_or(raw.len(), |i| i + 1);
-    raw[start..]
+    let args = &raw[start..];
+    let own = args.iter().position(|arg| arg == "--").unwrap_or(args.len());
+    let (ignites, commands) = args.split_at(own);
+    ignites
         .iter()
         .filter(|arg| *arg != "--json")
+        .chain(commands)
         .cloned()
         .collect()
 }
@@ -232,6 +237,12 @@ mod tests {
         assert_eq!(args_after_verb(&raw, "land"), ["-m", "a note"]);
         let request = request("land", &raw, PathBuf::from("/t"), None);
         assert_eq!(request.wait_s, DEFAULT_WAIT_S);
+    }
+
+    #[test]
+    fn a_runs_command_keeps_its_own_json_flag() {
+        let raw = strings(&["ignite", "run", "--json", "--", "echo", "--json", "x"]);
+        assert_eq!(args_after_verb(&raw, "run"), ["--", "echo", "--json", "x"]);
     }
 
     #[test]
