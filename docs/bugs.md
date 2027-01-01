@@ -6,6 +6,15 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
+- **The starting player of a two-player game had priority in a draw step on
+  their first turn** (CR 103.8a). Only the draw was skipped, so the step still
+  began, and "at the beginning of your draw step" abilities and instants had a
+  window there. A game with no planned turn went from upkeep to the draw step
+  regardless. It now goes to the precombat main phase. Guard:
+  `only_a_two_player_game_has_no_draw_step_in_its_first_turn` reads the steps in
+  which players get priority. The two ways of choosing the next step, with and
+  without a planned turn, are still separate code.
+
 - **Connive and recruit missed a nonland card discarded into a library** (CR
   701.9c, CR 701.50d, CR 701.70a). Raffine's Informant got no +1/+1 counter for
   discarding Darksteel Colossus. Both keywords read the card's types from the

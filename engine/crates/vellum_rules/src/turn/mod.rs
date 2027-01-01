@@ -433,8 +433,6 @@ pub fn end_step_before_actions<L: Layout>(
     let mut skipped = None;
     if t.replaces_any().replaces(ReplacementKind::BeginStep) {
         while let Some(step) = next
-            // A player who skips the draw step of their first turn begins none (see CR 103.8a).
-            && !(step == TurnStep::Draw && skips_first_draw(s, t) && !s.has_turn_plan())
             && let Some(following) = steps::ask(s, t, sink, step)?
         {
             skipped = Some(following);
@@ -525,6 +523,10 @@ fn next_step<L: Layout>(
     }
     let next = match s.turn().step() {
         TurnStep::Untap => TurnStep::Upkeep,
+        // CR 103.8a: "In a two-player game, the player who plays first skips the draw step
+        // (see rule 504, 'Draw Step') of their first turn." No step begins, so no player
+        // receives priority in it.
+        TurnStep::Upkeep if skips_first_draw(s, t) => TurnStep::PrecombatMain,
         TurnStep::Upkeep => TurnStep::Draw,
         TurnStep::Draw => TurnStep::PrecombatMain,
         TurnStep::PrecombatMain => TurnStep::BeginningOfCombat,
