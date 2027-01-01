@@ -27,7 +27,7 @@ const PLAINS: &str = names::PLAINS;
 
 const IONA_SCENARIOS: &[Scenario] = &[
     Scenario::new("Iona stops a card that Painter's Servant makes the chosen color")
-        .interaction(&[PAINTER, BOLT])
+        .interaction(&[PAINTER, BOLT, FANATIC])
         .battlefield(
             P0,
             &[
