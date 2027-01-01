@@ -311,6 +311,7 @@ impl<L: Layout> Default for Registers<L> {
             noted: TargetPlaces::default(),
             known: L::TargetRow::empty(),
             outcome: Outcome::default(),
+            entering: None,
             die_result: None,
             player_damaged: false,
             paid_instead: false,
