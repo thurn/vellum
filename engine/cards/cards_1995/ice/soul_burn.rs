@@ -142,13 +142,22 @@ pub mod scenarios {
             THEM.controls(Prop::Planeswalker, 0),
             ME.life(23),
         ]),
+        // On its controller's turn, Gideon Blackblade is a 4/4 creature that is still a
+        // planeswalker with 3 loyalty.
         burn(
             "an animated planeswalker caps the life at the lesser of loyalty and toughness",
-            &[SWAMP; 7],
+            &[
+                SWAMP,
+                SWAMP,
+                SWAMP,
+                SWAMP,
+                SWAMP,
+                SWAMP,
+                SWAMP,
+                Card::GideonBlackblade,
+            ],
         )
         .interaction(&[Card::GideonBlackblade])
-        // On its controller's turn, a 4/4 creature that is still a planeswalker with 3 loyalty.
-        .battlefield(P0, &[Card::GideonBlackblade])
         .actions(&[
             ME.casts(BURN),
             ME.x(4),

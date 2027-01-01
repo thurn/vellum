@@ -48,8 +48,18 @@ pub mod scenarios {
         "an animated planeswalker caps the life at the lesser of loyalty and toughness",
     )
     .interaction(&[GIDEON])
-    .battlefield(P0, &[Card::Swamp; 6])
-    .battlefield(P0, &[GIDEON])
+    .battlefield(
+        P0,
+        &[
+            Card::Swamp,
+            Card::Swamp,
+            Card::Swamp,
+            Card::Swamp,
+            Card::Swamp,
+            Card::Swamp,
+            GIDEON,
+        ],
+    )
     .hand(P0, &[DRAIN])
     .actions(&[
         ME.casts(DRAIN),
