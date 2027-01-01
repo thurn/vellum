@@ -43,7 +43,8 @@ pub(super) fn source_and_phase_facts(trigger: &Trigger) -> Capabilities {
         found |= Capability::ReadsChosen.bit();
     }
     // The spell that grants it was cast by that player only if it was cast at all (see CR 707.10).
-    if trigger.is_about_the_caster() {
+    // A permanent remembers its caster for "or you cast it from a graveyard".
+    if trigger.is_about_the_caster() || trigger.reads_permanents_caster() {
         found |= Capability::RemembersCast.bit();
     }
     // A permanent spell's caster is named, also where another player took the spell.

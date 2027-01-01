@@ -485,6 +485,17 @@ pub fn listens_to(trigger: &Trigger, zones: ZoneSet) -> Result<Option<EventKind>
         {
             Ok(())
         }
+        // "If that creature entered from a graveyard or you cast it from a graveyard": the player
+        // who cast the permanent's spell.
+        Players::You | Players::EachOpponent
+            if matches!(
+                classified,
+                ClassifiedTrigger::Enters(EntersTrigger::EntersFromOrCastFrom(_))
+            ) && !trigger.delayed
+                && !trigger.batched =>
+        {
+            Ok(())
+        }
         Players::Who(
             inner,
             vellum_card::Condition::Compare(

@@ -176,6 +176,24 @@ fn entering_from_a_graveyard_names_no_owner() {
     );
 }
 
+/// Breathless Knight's "if that creature entered from a graveyard or you cast it from a graveyard",
+/// beside the same of any player's cast.
+#[test]
+fn a_creature_cast_from_a_graveyard_names_its_caster() {
+    use crate::trigger::{Subject, TriggerEvent};
+
+    static ANYONE: Trigger = Trigger::of(
+        TriggerEvent::EntersFromOrCastFrom(Zone::Graveyard),
+        Subject::This,
+    );
+    static YOU: Trigger = ANYONE.whose(Players::You);
+    for (trigger, cast) in [(&ANYONE, "was cast"), (&YOU, "you cast it")] {
+        let text = render_ability(&Ability::triggered(trigger).effect(&GAIN));
+        let asks = format!("if it entered from a graveyard or {cast} from a graveyard, you gain");
+        assert!(text.contains(&asks), "{text}");
+    }
+}
+
 /// Trespasser's Curse's "whenever a creature enchanted player controls enters", and the same of
 /// "another creature".
 #[test]

@@ -151,6 +151,15 @@ impl Trigger {
             .any(|event| matches!(event.event, TriggerEvent::EntersFromOrCastFrom(_)))
     }
 
+    /// Whether this or an event joined to it asks which player cast a permanent's spell ("or you
+    /// cast it from a graveyard"), which the permanent then has to remember too.
+    pub fn reads_permanents_caster(&self) -> bool {
+        self.events().any(|event| {
+            matches!(event.event, TriggerEvent::EntersFromOrCastFrom(_))
+                && event.whose != Players::EachPlayer
+        })
+    }
+
     /// "Whenever one or more [creatures] deal combat damage to [whose]", once for each player
     /// dealt damage and each controller of such creatures. "That player"
     /// ([`Players::ThatPlayer`]) is the player dealt damage, except that with

@@ -27625,5 +27625,62 @@
       "CR 303.4b (https://yawgatog.com/resources/magic-rules/#R3034b): \"The ",
       "object or player an Aura is attached to is called enchanted.\""
     ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Breathless Knight",
+    "scenario": [
+      "Breathless Knight ignores a creature that enters under your control ",
+      "instead"
+    ],
+    "reason": [
+      "XMage's checkTrigger asks CastFromGraveyardWatcher only whether the ",
+      "creature's spell was cast from a graveyard, never which player cast ",
+      "it, so Breathless Knight gets a +1/+1 counter for a creature that an ",
+      "opponent cast."
+    ],
+    "code": "Mage.Sets/src/mage/cards/b/BreathlessKnight.java#checkTrigger",
+    "cr": [
+      "CR 601.2 (https://yawgatog.com/resources/magic-rules/#R6012): \"To ",
+      "cast a spell is to take it from where it is (usually the hand), put it ",
+      "on the stack, and pay its costs, so that it will eventually resolve ",
+      "and have its effect. Casting a spell includes proposal of the spell ",
+      "(rules 601.2a-d) and determination and payment of costs (rules ",
+      "601.2f-h). To cast a spell, a player follows the steps listed below, ",
+      "in order. A player must be legally allowed to cast the spell to begin ",
+      "this process (see rule 601.3). If a player is unable to comply with ",
+      "the requirements of a step listed below while performing that step, ",
+      "the casting of the spell is illegal; the game returns to the moment ",
+      "before the casting of that spell was proposed (see rule 734, 'Handling ",
+      "Illegal Actions').\""
+    ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Breathless Knight",
+    "scenario": [
+      "Breathless Knight ignores a spell you took from the player who cast it"
+    ],
+    "reason": [
+      "XMage's checkTrigger asks CastFromGraveyardWatcher only whether the ",
+      "creature's spell was cast from a graveyard, never which player cast ",
+      "it, so Breathless Knight gets a +1/+1 counter for a creature that an ",
+      "opponent cast."
+    ],
+    "code": "Mage.Sets/src/mage/cards/b/BreathlessKnight.java#checkTrigger",
+    "cr": [
+      "CR 601.2 (https://yawgatog.com/resources/magic-rules/#R6012): \"To ",
+      "cast a spell is to take it from where it is (usually the hand), put it ",
+      "on the stack, and pay its costs, so that it will eventually resolve ",
+      "and have its effect. Casting a spell includes proposal of the spell ",
+      "(rules 601.2a-d) and determination and payment of costs (rules ",
+      "601.2f-h). To cast a spell, a player follows the steps listed below, ",
+      "in order. A player must be legally allowed to cast the spell to begin ",
+      "this process (see rule 601.3). If a player is unable to comply with ",
+      "the requirements of a step listed below while performing that step, ",
+      "the casting of the spell is illegal; the game returns to the moment ",
+      "before the casting of that spell was proposed (see rule 734, 'Handling ",
+      "Illegal Actions').\""
+    ]
   }
 ]

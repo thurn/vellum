@@ -26,7 +26,13 @@ pub(super) const fn becomes(trigger: &Trigger) -> &'static str {
 /// "Enters, if it entered from a graveyard or was cast from a graveyard"
 /// ([`TriggerEvent::EntersFromOrCastFrom`]), or what "one or more" of them do. An effect that
 /// `named` them is about those alone: "enter, if they entered or were cast from a graveyard".
-pub(super) fn enters_from_or_cast_from(zone: crate::Zone, batched: bool, named: bool) -> String {
+/// With a `caster`, it is "if it entered from a graveyard or you cast it from a graveyard".
+pub(super) fn enters_from_or_cast_from(
+    zone: crate::Zone,
+    batched: bool,
+    named: bool,
+    caster: Option<&str>,
+) -> String {
     let place = super::super::filters::zone_name(zone);
     let from = if zone == crate::Zone::Exile {
         place.to_owned()
@@ -35,6 +41,9 @@ pub(super) fn enters_from_or_cast_from(zone: crate::Zone, batched: bool, named: 
     };
     if batched && named {
         return format!("enter, if they entered or were cast from {from}");
+    }
+    if let Some(caster) = caster {
+        return format!("enters, if it entered from {from} or {caster} cast it from {from}");
     }
     let (enters, which) = if batched {
         ("enter", "one or more of them")

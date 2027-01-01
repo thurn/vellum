@@ -800,7 +800,7 @@ impl<L: Layout> State<L> {
 }
 
 /// The player a [`Memo::SpellTakenFrom`] names.
-fn taken_from<L: Layout>(memo: Memo<L>) -> Option<Seat> {
+pub(super) fn taken_from<L: Layout>(memo: Memo<L>) -> Option<Seat> {
     if let Memo::SpellTakenFrom(player) = memo {
         Some(player)
     } else {

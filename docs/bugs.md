@@ -16605,3 +16605,15 @@ was not found and fixed in the same session. Newest first.
   `StackEntry::resolutions_mut`. Guard: two scenarios on Bronze Cudgels, and the
   card table refuses an activated ability that asks for the count and also uses
   that X (`keeps_resolutions`).
+- **Breathless Knight counted a creature that another player cast from a
+  graveyard** (CR 601.2). Its controller got the +1/+1 counter for "you cast it
+  from a graveyard" after taking the spell with Aethersnatch, or the creature
+  with Gather Specimens. The trigger asked only which zone the spell was cast
+  from, and a permanent that a replacement effect put under another player's
+  control remembered that this player had cast it.
+  `TriggerEvent::EntersFromOrCastFrom` now reads the trigger's `whose` as the
+  caster, and `State::remember_caster` compares the caster with the player the
+  permanent entered under the control of. Guard: two scenarios in the card's
+  file, and the card's text now renders as its Oracle text with no entry in
+  `data/card-text-allowlist.json`. No check can tell which player an entry in
+  that list leaves out.

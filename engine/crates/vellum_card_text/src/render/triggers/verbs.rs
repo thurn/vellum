@@ -40,7 +40,10 @@ impl Ctx {
             }
             TriggerEvent::EntersFromOrCastFrom(zone) => {
                 let named = (self.ability).is_some_and(|ability| ability.names_entrants());
-                objects::enters_from_or_cast_from(zone, trigger.batched, named)
+                // "Or you cast it from a graveyard".
+                let caster = (trigger.whose != Players::EachPlayer)
+                    .then(|| self.trigger_player(trigger.whose).0);
+                objects::enters_from_or_cast_from(zone, trigger.batched, named, caster.as_deref())
             }
             TriggerEvent::EntersUntapped => "enters untapped".to_owned(),
             TriggerEvent::EntersUnplayed if trigger.batched => {

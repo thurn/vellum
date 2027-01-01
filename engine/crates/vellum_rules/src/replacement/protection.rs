@@ -281,7 +281,7 @@ impl<L: Layout> Source<L> {
         }
         !self.casting
             && s.permanent_at(self.slot).is_some()
-            && s.was_cast(self.slot)
+            && s.was_cast_by_anyone(self.slot)
             && s.tracked(Tracker::EnteredThisTurn, self.slot)
     }
 
