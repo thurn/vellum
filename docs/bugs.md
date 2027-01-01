@@ -6,6 +6,14 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
+- **A suspended card could not be played as its land back face.** Taigam, Master
+  Opportunist can suspend a modal double-faced card such as Akoum Warrior //
+  Akoum Teeth, and when the last time counter came off only Akoum Warrior was
+  offered (CR 702.62a lets the player play the card). Suspend's last effect said
+  "may cast" where the rule says "may play". It now uses `may_play_free`. Guard:
+  a scenario on Taigam, Master Opportunist; no type ties an effect's verb to the
+  rule it implements.
+
 - **Stronghold Gambit said its controller revealed every player's card.** Each
   player reveals their own chosen card, but a card outside a library was
   credited to the controller of the resolving spell. A card in a hand is now
