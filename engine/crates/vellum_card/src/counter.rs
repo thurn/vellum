@@ -207,6 +207,8 @@ impl CounterKind {
 
 #[cfg(test)]
 mod tests {
+    use std::hash::{Hash, Hasher};
+
     use super::CounterKind;
 
     /// CR 122.1: a kind is its name, so no two entries of the list share one, and each
@@ -215,7 +217,38 @@ mod tests {
     fn a_kind_is_found_by_its_name() {
         for &kind in CounterKind::ALL {
             assert_eq!(CounterKind::named(kind.name()), Some(kind));
+            assert_eq!(CounterKind::ALL[kind as usize], kind);
         }
         assert_eq!(CounterKind::named("no such"), None);
+    }
+
+    /// CR 122.1: kinds of different names are different kinds, so each hashes bytes of its
+    /// own, and no kind's bytes begin another's.
+    #[test]
+    fn no_two_kinds_hash_alike() {
+        let hashed: Vec<Vec<u8>> = (CounterKind::ALL.iter())
+            .map(|kind| {
+                let mut bytes = Bytes(Vec::new());
+                kind.hash(&mut bytes);
+                bytes.0
+            })
+            .collect();
+        for (i, a) in hashed.iter().enumerate() {
+            for (j, b) in hashed.iter().enumerate() {
+                assert!(i == j || !b.starts_with(a), "{:?}", CounterKind::ALL[j]);
+            }
+        }
+    }
+
+    struct Bytes(Vec<u8>);
+
+    impl Hasher for Bytes {
+        fn finish(&self) -> u64 {
+            0
+        }
+
+        fn write(&mut self, bytes: &[u8]) {
+            self.0.extend_from_slice(bytes);
+        }
     }
 }
