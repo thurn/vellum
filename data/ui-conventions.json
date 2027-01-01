@@ -5389,7 +5389,7 @@
     {
       "kind": "not-seen",
       "name": "An ante pile",
-      "rule": "Each player's anted cards lie face up beside their exile pile. On a phone they take the place left free by exile under the graveyard. Press either pile to browse its cards. Empty piles disappear. Cards fly into and out of ante as they do for exile, without the exile effect. The opening antes fly before the hands are dealt. A card that lets a player ante asks \"Ante the top card of your library?\" with Take Action and Decline, as other optional effects do. A target among anted cards, as Darkpact's, holds every card it can take up in one tray, with a box for each player whose cards they are, headed \"Your Ante\" or \"Opponent's Ante\". No player's cards are hidden behind a tab, since an ante is usually only a card or two."
+      "rule": "Each player's anted cards lie face up beside their exile pile, or just behind their library where their part of a table of several players is too narrow for that. On a phone they take the place left free by exile under the graveyard. Press either pile to browse its cards. Empty piles disappear. Cards fly into and out of ante as they do for exile, without the exile effect. The opening antes fly before the hands are dealt. A card that lets a player ante asks \"Ante the top card of your library?\" with Take Action and Decline, as other optional effects do. A target among anted cards, as Darkpact's, holds every card it can take up in one tray, with a box for each player whose cards they are, headed \"Your Ante\" or \"Opponent's Ante\". No player's cards are hidden behind a tab, since an ante is usually only a card or two."
     },
     {
       "kind": "not-seen",

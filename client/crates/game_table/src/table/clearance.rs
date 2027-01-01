@@ -320,7 +320,7 @@ fn left_of_stack(
 /// grows upward with each button it holds, so a prompt with five ways to pay reaches the
 /// viewer's back row, which ends below the stack. A layout fitted to a camera area keeps its
 /// dock's room in `inside_battlefield` instead.
-fn dock_column(layout: &Layout, camera: &Camera) -> Option<(Vec2, Vec2)> {
+pub(super) fn dock_column(layout: &Layout, camera: &Camera) -> Option<(Vec2, Vec2)> {
     if layout.camera_area.is_some() || layout.dock_room <= 0.0 {
         return None;
     }

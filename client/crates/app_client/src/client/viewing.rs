@@ -416,7 +416,7 @@ impl Client {
         let aside = game_hud::hud::exile::aside(
             self.features.shown_exiles,
             self.show.shown().map(|update| &update.view),
-            |side| self.show.entering_exile_at(table_now, side),
+            |side| self.show.entering_exile_or_graveyard_at(table_now, side),
         );
         let aside_changed = self.features.exiles_aside != aside;
         self.features.exiles_aside = aside;

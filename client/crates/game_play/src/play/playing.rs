@@ -136,16 +136,17 @@ impl Playing {
             .map_or(before, |change| Some(change.turn))
     }
 
-    /// Whether a step under way at `now`, in real time, moves a card of `side`'s into exile from
-    /// elsewhere, or with no side a card of any player's.
-    fn entering_exile_at(&self, now: u64, side: Option<Side>) -> bool {
+    /// Whether a step under way at `now`, in real time, moves a card of `side`'s into exile or
+    /// their graveyard from elsewhere, or with no side a card of any player's.
+    fn entering_exile_or_graveyard_at(&self, now: u64, side: Option<Side>) -> bool {
         let now = self.presentation_time(now);
         let Some(update) = &self.update else {
             return false;
         };
         self.compiled.steps.iter().any(|step| {
-            (step.key).is_some_and(|key| key.to == Some(ZoneName::Exile) && key.from != key.to)
-                && (self.real(step.from)..=self.real(step.to)).contains(&now)
+            (step.key).is_some_and(|key| {
+                matches!(key.to, Some(ZoneName::Exile | ZoneName::Graveyard)) && key.from != key.to
+            }) && (self.real(step.from)..=self.real(step.to)).contains(&now)
                 && update.view.objects.iter().any(|object| {
                     step.subject == Some(usize::from(object.slot.0))
                         && side.is_none_or(|side| object.owner == side)
@@ -275,11 +276,12 @@ impl Show {
         })
     }
 
-    /// Whether a card of `side`'s, or with no side any card, is on its way into exile at `now`,
-    /// in nanoseconds since the client started.
+    /// Whether a card of `side`'s, or with no side any card, is on its way into exile or a
+    /// graveyard at `now`, in nanoseconds since the client started.
     #[must_use]
-    pub fn entering_exile_at(&self, now: u64, side: Option<Side>) -> bool {
-        (self.playing.as_ref()).is_some_and(|playing| playing.entering_exile_at(now, side))
+    pub fn entering_exile_or_graveyard_at(&self, now: u64, side: Option<Side>) -> bool {
+        (self.playing.as_ref())
+            .is_some_and(|playing| playing.entering_exile_or_graveyard_at(now, side))
     }
 
     /// Takes where the HUD draws each player's speed (`Table::set_speed_spots`).
