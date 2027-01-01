@@ -129,7 +129,23 @@ static LEDGER: CardDef = vellum_card::definition::card(
         )])],
 );
 
+/// "Whenever a source deals damage to this creature, you gain that much life."
+static MIRROR: CardDef = vellum_card::definition::card(
+    "Mirror Token",
+    &[Face::EMPTY
+        .types(Types::CREATURE)
+        .power_toughness(0, 20)
+        .abilities(
+            &[Ability::triggered(&Trigger::is_dealt_damage_by_each_source(
+                Subject::This,
+                false,
+            ))
+            .effect(&gain_life(you(), 1))],
+        )],
+);
+
 static CARDS: CardTable = CardTable::new(&[
+    &MIRROR,
     &LAND,
     &SOLDIER,
     &COMRADE,
@@ -146,6 +162,7 @@ const DECK: &Decklist = &[
     (5, "Chronicler"),
     (1, "Plunder"),
     (1, "Ledger"),
+    (1, "Mirror Token"),
 ];
 
 struct Game {
@@ -340,4 +357,21 @@ fn another_creature_that_deals_damage_is_not_the_token_itself() {
     let to = Recipient::Permanent(g.s.object_ref(theirs));
     assert_eq!(g.triggers(mine, to, 3, true), 6);
     assert_eq!(g.triggers(mine, to, 1, false), 2);
+}
+
+/// Each trigger carries the damage of its own token.
+#[test]
+fn each_token_of_a_stack_dealing_combat_damage_triggers_with_its_own_amount() {
+    let mut g = Game::new();
+    let mine = g.soldiers(Seat::P0, 3);
+    let mirror = g.tokens(MIRROR.name, Seat::P1, 1);
+    let mirror = Recipient::Permanent(g.s.object_ref(mirror));
+    assert_eq!(g.triggers(mine, mirror, 3, true), 3);
+    let amounts: Vec<u64> = (g.s.triggers().iter())
+        .flat_map(|trigger| {
+            let amount = trigger.info.amount;
+            std::iter::repeat_n(amount, trigger.batch.count() as usize)
+        })
+        .collect();
+    assert_eq!(amounts, [1; 3]);
 }

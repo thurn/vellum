@@ -302,6 +302,11 @@ fn replaced_stacked<L: Layout>(
     if let Some(own) = own {
         own.put(game)?;
     }
+    // Prevented damage leaves fewer tokens that dealt any: as many as deal what is left.
+    if whole && replaced.amount < proposal.amount && replaced.dealers == proposal.dealers {
+        let each = proposal.dealers.each(proposal.amount.to_u64());
+        replaced.dealers = Dealers::dividing(replaced.amount.to_u64(), each, 0);
+    }
     if !whole && !replaced.amount.is_zero() {
         replaced.dealers = Dealers::of(mult, replaced.amount.to_u64());
         replaced.amount = stacks::scale_damage::<L>(replaced.amount, mult);
@@ -325,6 +330,11 @@ fn apply<L: Layout, const GAIN: bool>(
     combined_loss: Option<LifeLoss<L>>,
     as_though: Option<bool>,
 ) -> Result<Dealt<L>, Full> {
+    // Whom each creature damaged is kept by source, so the tokens that deal it leave their stack.
+    let source = match to {
+        Recipient::Player(_) => records::dealing_apart(game, source, dealers.tokens())?,
+        Recipient::Permanent(_) => source,
+    };
     // Read before the damage: a player's lower life total may make a static ability's layer
     // results stale (`Inputs::LIFE`), and lifelink uses the source as it was when it dealt the
     // damage.
@@ -485,7 +495,7 @@ fn apply<L: Layout, const GAIN: bool>(
     if combat && let Recipient::Player(player) = to {
         // Toxic adds to combat damage dealt to a player (see CR 702.164c).
         if game.table.can(Capability::DamageKeywords) && !held_poison::holds(game.table) {
-            toxic(game, source, player, amount)?;
+            toxic(game, source, player, amount, dealers.tokens())?;
         }
         // Combat damage from a commander counts toward the 21 that loses the game (see
         // CR 903.10a). The card is the commander, so a copy of one, another object, counts

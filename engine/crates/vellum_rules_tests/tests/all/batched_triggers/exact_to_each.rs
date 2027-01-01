@@ -89,10 +89,12 @@ const DECK: &Decklist = &[
 
 /// P1's life total and the damage on each of P1's three Walls after P0's `sweeper` deals its damage
 /// beside P0's Gunner. P1 also has a 1/1 Soldier.
-fn after(sweeper: &'static CardDef) -> (i64, Vec<u64>) {
+fn after(sweeper: &'static CardDef, gunners: u8) -> (i64, Vec<u64>) {
     let (t, mut s) = large_game_of(&CARDS, DECK);
     put_card(&t, &mut s, Seat::P0, sweeper, Zone::Battlefield);
-    put_card(&t, &mut s, Seat::P0, &GUNNER, Zone::Battlefield);
+    for _ in 0..gunners {
+        put_card(&t, &mut s, Seat::P0, &GUNNER, Zone::Battlefield);
+    }
     create_tokens_via_rules(&t, &mut s, Seat::P1, &WALL_TOKEN, 3);
     create_tokens_via_rules(&t, &mut s, Seat::P1, &SOLDIER_TOKEN, 1);
     create_tokens_via_rules(&t, &mut s, Seat::P0, &RELIC_TOKEN, 1);
@@ -116,10 +118,15 @@ fn after(sweeper: &'static CardDef) -> (i64, Vec<u64>) {
 /// Soldier has died before the ability about it resolves, and its controller is dealt nothing for it.
 #[test]
 fn each_permanent_and_player_dealt_exactly_1_is_dealt_2_more() {
-    assert_eq!(after(&ONE_SWEEPER), (16, vec![3; 3]));
+    assert_eq!(after(&ONE_SWEEPER, 1), (16, vec![3; 3]));
 }
 
 #[test]
 fn damage_of_another_size_triggers_nothing() {
-    assert_eq!(after(&TWO_SWEEPER), (17, vec![2; 3]));
+    assert_eq!(after(&TWO_SWEEPER, 1), (17, vec![2; 3]));
+}
+
+#[test]
+fn two_such_abilities_are_about_the_same_token_each_time() {
+    assert_eq!(after(&ONE_SWEEPER, 2).1, vec![5; 3]);
 }

@@ -193,7 +193,12 @@ pub(super) fn fire_matched<L: Layout>(
                 if let Some(words) = words {
                     pending.words = Some(s.capture_ability_words(words)?);
                 }
-                let merge_alike = crate::stack::batch::ignores_its_source(t, a);
+                // A sacrifice that replaces damage of the same time takes the triggers of the
+                // permanents sacrificed with them, so theirs on damage stay apart.
+                let merge_alike = crate::stack::batch::ignores_its_source(t, a)
+                    && !(L::Batch::SUPPORTED
+                        && trigger.event.is_damage()
+                        && crate::replacement::run_asks::sacrifices_for_damage(s, t));
                 for _ in 0..rounds {
                     caused::queue_batch(s, t, trigger, pending, merge_alike)?;
                 }

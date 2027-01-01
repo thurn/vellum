@@ -21,6 +21,7 @@ use crate::fixed::Full;
 use crate::ids::Seat;
 use crate::layout::{Layout, Number as _, Queue as _};
 use crate::object::ObjectRef;
+use crate::stacks::TokenMultiplicity as _;
 use crate::state::State;
 use crate::store::{Duration, Ended};
 use crate::table::GameTable;
@@ -312,8 +313,9 @@ pub enum TurnFact<L: Layout> {
     SpellDamage(ObjectRef<L>, Seat, u8),
     /// This source dealt the affected creature this much, never 0, of the damage marked on it
     /// ([`State::note_marked_by`]). It ends as that damage is removed, not with the turn, and outlives
-    /// the source.
-    MarkedBy(ObjectRef<L>, L::Count),
+    /// the source. For a stack of tokens it is what one token dealt at most, and the last value is
+    /// how many of its tokens have dealt damage in the latest round of them.
+    MarkedBy(ObjectRef<L>, L::Count, L::Multiplicity),
     /// The affected player took the action of this ability of this source, which says "Do this only
     /// once each turn" ([`State::note_action_taken`]). It outlives the source.
     ActionTaken(ObjectRef<L>, L::Card, u8),
@@ -360,7 +362,7 @@ impl<L: Layout> TurnFact<L> {
             | TurnFact::PlayerDamagedBy(object, ..)
             | TurnFact::PermanentDamagedBy(object, ..)
             | TurnFact::CastMatching(object, _)
-            | TurnFact::MarkedBy(object, _) => object,
+            | TurnFact::MarkedBy(object, ..) => object,
         }
     }
 
@@ -406,9 +408,11 @@ impl<L: Layout> TurnFact<L> {
                 crate::relayout::number(amount),
             ),
             TurnFact::CastMatching(spell, number) => TurnFact::CastMatching(object(spell), number),
-            TurnFact::MarkedBy(source, amount) => {
-                TurnFact::MarkedBy(object(source), crate::relayout::number(amount))
-            }
+            TurnFact::MarkedBy(source, amount, turns) => TurnFact::MarkedBy(
+                object(source),
+                crate::relayout::number(amount),
+                M::Multiplicity::of(turns.get()).unwrap_or_default(),
+            ),
             TurnFact::GreatestExiled(noter, value) => {
                 TurnFact::GreatestExiled(object(noter), crate::relayout::number(value))
             }
@@ -422,8 +426,9 @@ impl<L: Layout> TurnFact<L> {
 impl<L: Layout> State<L> {
     /// Adds `amount`, more than 0, to the damage marked on the creature in `slot` that `source` dealt
     /// it ([`vellum_card::PermanentRule::LethalDamageFromOneSource`]). A source that left and came back
-    /// is another object (see CR 400.7). Without `adds` it is the damage of another token of a stack
-    /// than dealt the damage before, and only the most that one token dealt is kept.
+    /// is another object (see CR 400.7). Without `turns` the source, or each token of a stack at
+    /// once, dealt the damage. With it, that many tokens of a stack dealt `amount` each: tokens take
+    /// turns, so what one dealt grows once more of them have dealt than the stack holds.
     ///
     /// # Errors
     ///
@@ -436,26 +441,37 @@ impl<L: Layout> State<L> {
         slot: L::Slot,
         source: ObjectRef<L>,
         amount: L::Count,
-        adds: bool,
+        turns: Option<u64>,
     ) -> Result<(), Full> {
+        let tokens = if self.is_current(source) {
+            self.multiplicity(source.slot).max(1)
+        } else {
+            1
+        };
+        let turn = |n: u64| L::Multiplicity::of(n.clamp(1, tokens)).unwrap_or_default();
         let ObjectRef { slot, incarnation } = self.object_ref(slot);
         let affected = Affects::Object { slot, incarnation };
         for e in self.effects.entries.as_mut_slice() {
-            if let Payload::TurnFact(TurnFact::MarkedBy(dealer, dealt)) = &mut e.payload
+            if let Payload::TurnFact(TurnFact::MarkedBy(dealer, dealt, had)) = &mut e.payload
                 && *dealer == source
                 && e.affected == affected
             {
-                *dealt = if adds {
-                    dealt.checked_add(amount).ok_or(Full::here())?
+                let taken = turns.map(|n| had.get().saturating_add(n));
+                if let Some(taken) = taken.filter(|&taken| taken <= tokens) {
+                    (*dealt, *had) = (amount.max(*dealt), turn(taken));
                 } else {
-                    amount.max(*dealt)
-                };
+                    *dealt = dealt.checked_add(amount).ok_or(Full::here())?;
+                    if let Some(taken) = taken {
+                        *had = turn(taken - tokens);
+                    }
+                }
                 return Ok(());
             }
         }
+        let had = turn(turns.unwrap_or(tokens));
         self.start_effect(
             self.card(source.slot),
-            Continuous::TurnFact(affected, TurnFact::MarkedBy(source, amount)),
+            Continuous::TurnFact(affected, TurnFact::MarkedBy(source, amount, had)),
             Duration::Indefinite,
         )
     }
@@ -465,7 +481,7 @@ impl<L: Layout> State<L> {
         (self.effects.of(Kinds::MARKED_BY).iter())
             .filter(|e| e.affected.as_object().is_some_and(|on| on.slot == slot))
             .filter_map(|e| {
-                if let Payload::TurnFact(TurnFact::MarkedBy(_, dealt)) = e.payload {
+                if let Payload::TurnFact(TurnFact::MarkedBy(_, dealt, _)) = e.payload {
                     Some(dealt)
                 } else {
                     None

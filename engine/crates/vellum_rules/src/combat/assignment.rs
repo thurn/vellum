@@ -652,7 +652,7 @@ fn deal_keeping<L: Layout>(
             parts.push((source, to, amount));
         }
         if let Some(poison) = &mut poison {
-            poison.note(source, to, amount)?;
+            poison.note(source, to, amount, dealers.tokens())?;
         }
         if let Some(controller) = lifelink {
             tally.lifelink(source, controller, amount)?;

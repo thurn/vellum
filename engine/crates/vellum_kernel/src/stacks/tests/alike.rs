@@ -189,7 +189,7 @@ fn an_effect_that_names_each_token_of_a_stack_names_one_split_off() {
             TurnFact::Regenerated(this, n),
             TurnFact::WasBlocked(this),
             TurnFact::Damaged(this),
-            TurnFact::MarkedBy(this, n),
+            TurnFact::MarkedBy(this, n, Default::default()),
             TurnFact::ActionTaken(this, card, 0),
             TurnFact::GrantTriggered(this, card, 0),
             TurnFact::PermanentDamagedBy(this, 0, n),

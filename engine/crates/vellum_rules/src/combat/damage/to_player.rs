@@ -7,7 +7,6 @@ use vellum_kernel::Number as _;
 
 use super::life_floor::LifeLoss;
 use super::records::note_dealt_damage;
-use super::{tokens_dealing, tokens_of};
 use crate::continuous::rule_change;
 use crate::fixed::Full;
 use crate::game::Game;
@@ -99,12 +98,13 @@ pub(super) fn toxic<L: Layout>(
     source: ObjectRef<L>,
     player: Seat,
     amount: L::Count,
+    tokens: u64,
 ) -> Result<(), Full> {
     let each = toxic_total(game.state(), game.table(), source);
     if each == 0 {
         return Ok(());
     }
-    let total = each.saturating_mul(tokens_dealing::<L>(tokens_of(game.state(), source), amount));
+    let total = each.saturating_mul(if amount.is_zero() { 0 } else { tokens });
     // The creature's controller gives the player the counters.
     let by = game.state().controller(source.slot);
     let count = L::Count::try_from_u64(total).ok_or(Full::here())?;
@@ -113,7 +113,7 @@ pub(super) fn toxic<L: Layout>(
 }
 
 /// The total toxic value of `source`, 0 unless it is a creature on the battlefield: that
-/// of one token for a stack of them ([`tokens_dealing`]).
+/// of one token for a stack of them.
 pub(super) fn toxic_total<L: Layout>(s: &State<L>, t: &GameTable, source: ObjectRef<L>) -> u64 {
     if !s.is_current(source)
         || !s.object(source.slot).on_battlefield()

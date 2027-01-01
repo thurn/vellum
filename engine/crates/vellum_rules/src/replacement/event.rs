@@ -241,7 +241,7 @@ fn move_batch_with_reasons<L: Layout, const SHARED: bool>(
     s: &mut State<L>,
     t: &GameTable,
     sink: &mut Sink<L>,
-    objects: Bitboard<L::Slot>,
+    mut objects: Bitboard<L::Slot>,
     to: Zone,
     place: Place,
     reasons: MoveReasons<'_, L::Slot>,
@@ -253,6 +253,12 @@ fn move_batch_with_reasons<L: Layout, const SHARED: bool>(
     layers::refresh(s, t, sink)?;
     if !SHARED && cfg!(debug_assertions) {
         assert_none_taken(s, objects);
+    }
+    if L::Multiplicity::SUPPORTED {
+        sink.on_top.clear();
+        if to == Zone::Graveyard && s.has_stacks() && t.can(Capability::MayDieOntoLibrary) {
+            objects = super::destinations::part_for_top(s, t, sink, objects)?;
+        }
     }
     // Moving one object needs neither sorting nor scratch space for a full batch. Only a game
     // with a shared library moves with `SHARED`, so there one object goes the way a batch does,
@@ -275,7 +281,11 @@ fn move_batch_with_reasons<L: Layout, const SHARED: bool>(
         let ordered = ordered.as_slice();
         return move_ordered::<L, FEW, SHARED>(s, t, sink, ordered, to, place, reasons, entry);
     }
-    move_ordered::<L, 128, SHARED>(s, t, sink, ordered.as_slice(), to, place, reasons, entry)
+    move_ordered::<L, 128, SHARED>(s, t, sink, ordered.as_slice(), to, place, reasons, entry)?;
+    if L::Multiplicity::SUPPORTED {
+        sink.on_top.clear();
+    }
+    Ok(())
 }
 
 /// Runs one simultaneous discard batch with its events in the supplied order. Random discard

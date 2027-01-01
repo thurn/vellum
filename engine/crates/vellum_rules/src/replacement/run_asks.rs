@@ -138,6 +138,16 @@ pub(super) fn dredge_may_ask(ability: Option<&Ability>) -> bool {
     ability.is_some_and(|a| a.drawers() != Drawers::Nobody)
 }
 
+/// Whether a permanent now has damage dealt to it replaced with sacrifices
+/// ([`Rewrite::InsteadSacrificePermanents`]).
+pub(crate) fn sacrifices_for_damage<L: Layout>(s: &State<L>, t: &GameTable) -> bool {
+    super::replacements(s, t, ReplacementKind::Damage, |_, _, r| {
+        (r.rewrite == Rewrite::InsteadSacrificePermanents).then_some(())
+    })
+    .next()
+    .is_some()
+}
+
 /// Whether damage dealt to `player` now may ask which cards to exile from their graveyard for it
 /// ([`Rewrite::PreventAndExileFromGraveyard`], [`Rewrite::ExileGraveyardOrLose`]), or, once
 /// redirected to a permanent, which permanents to sacrifice instead of it
@@ -175,11 +185,7 @@ fn replaces_payment<L: Layout>(s: &State<L>, t: &GameTable, player: Seat) -> boo
         .is_some()
     };
     // Damage may be redirected to a permanent of any player (see CR 614.9).
-    let sacrifices = super::replacements(s, t, ReplacementKind::Damage, |_, _, r| {
-        (r.rewrite == Rewrite::InsteadSacrificePermanents).then_some(())
-    })
-    .next()
-    .is_some();
+    let sacrifices = sacrifices_for_damage(s, t);
     let cards = s.only_cards(s.zone(ZoneKey::Of(player, Zone::Graveyard)));
     sacrifices
         || super::amounts::mill_order_matters(s, t, player)

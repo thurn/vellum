@@ -10,12 +10,14 @@ use vellum_card::{
 };
 
 use super::LAND;
+use super::stacks::put_token_stack_on_battlefield;
 use crate::cast::{Game, cast};
 use crate::facade::ids::Slot;
 use crate::facade::replacement::event::{Recipient, Sink};
 use crate::facade::state::Zone;
 use crate::facade::zone::Place;
-use crate::facade::{CardTable, Decklist, Profile};
+use crate::facade::{CardTable, Decklist, GameTable, Large, Profile, Scratch, Seat, State};
+use vellum_kernel::format::Format;
 
 const FREE: Face = Face {
     has_mana_cost: true,
@@ -139,5 +141,27 @@ fn removed_damage_is_forgotten_with_what_dealt_it() {
             g.s.clear_damage();
         }
         assert_eq!(g.s.most_marked_by_one(enforcer), 0);
+    }
+}
+
+/// Five tokens that take turns to deal 1 damage have each dealt 4 only after the fourth round has
+/// begun.
+#[test]
+fn a_token_of_a_stack_adds_up_its_own_damage() {
+    for (times, there) in [(4, true), (15, true), (16, false)] {
+        let t = GameTable::new(Format::CONSTRUCTED, &CARDS, [DECK, DECK]).unwrap();
+        let mut s = State::<Large>::deal(&t, 1, Profile::EXACT).unwrap();
+        let mut x = Scratch::<Large>::new();
+        let enforcer = put_token_stack_on_battlefield(&t, &mut s, Seat::P0, &ENFORCER, 1);
+        let bears = put_token_stack_on_battlefield(&t, &mut s, Seat::P1, &BEAR, 5);
+        crate::facade::continuous::layers::refresh(&mut s, &t, &mut x.events).unwrap();
+        let (source, on) = (s.object_ref(bears), s.object_ref(enforcer));
+        for _ in 0..times {
+            let mut game = crate::facade::game::Game::new(&mut s, &t, &mut x.events);
+            let to = Recipient::Permanent(on);
+            crate::facade::combat::damage::deal(&mut game, source, to, 1u8.into(), false).unwrap();
+        }
+        crate::facade::sba::check(&mut s, &t, &mut x.events).unwrap();
+        assert_eq!(s.is_current(on), there, "{times} times");
     }
 }

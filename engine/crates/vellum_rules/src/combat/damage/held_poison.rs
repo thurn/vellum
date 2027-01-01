@@ -11,7 +11,7 @@
 
 use vellum_kernel::Number as _;
 
-use super::{Recipient, deals_counters, source_abilities, tokens_dealing, tokens_of, toxic_total};
+use super::{Recipient, deals_counters, source_abilities, toxic_total};
 use crate::fixed::Full;
 use crate::game::Game;
 use crate::ids::Seat;
@@ -26,8 +26,6 @@ struct Source<L: Layout> {
     controller: Seat,
     /// The total toxic value of the creature, or of each token of a stack.
     toxic: u64,
-    /// How many creatures it is, more than 1 for a stack of tokens.
-    tokens: u64,
     infect: bool,
 }
 
@@ -68,7 +66,6 @@ impl<L: Layout> HeldPoison<L> {
                         creature: source,
                         controller: super::as_counters::source_controller(s, source),
                         toxic: toxic_total(s, t, source),
-                        tokens: tokens_of(s, source),
                         infect: deals_counters(keywords)
                             && keywords.contains(vellum_card::Keywords::INFECT),
                     }
@@ -83,12 +80,14 @@ impl<L: Layout> HeldPoison<L> {
         })
     }
 
-    /// Keeps what `source` gives for the `amount` damage it has dealt to `to`.
+    /// Keeps what `source` gives for the `amount` damage it has dealt to `to`, by `tokens` tokens of
+    /// its stack.
     pub(crate) fn note(
         &mut self,
         source: ObjectRef<L>,
         to: Recipient<L>,
         amount: L::Count,
+        tokens: u64,
     ) -> Result<(), Full> {
         let Recipient::Player(player) = to else {
             return Ok(());
@@ -103,7 +102,6 @@ impl<L: Layout> HeldPoison<L> {
             self.counters.push((player, from.controller, amount));
         }
         if from.toxic != 0 {
-            let tokens = tokens_dealing::<L>(from.tokens, amount);
             let toxic =
                 L::Count::try_from_u64(from.toxic.saturating_mul(tokens)).ok_or(Full::here())?;
             self.counters.push((player, from.controller, toxic));

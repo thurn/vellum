@@ -179,7 +179,7 @@ fn offers(g: &mut LargeGame, option: Opt<Large>) -> bool {
 
 /// Answers with `answer` until a player has priority with nothing on the stack. Without an answer
 /// the first candidate is taken.
-fn resolve(
+pub(super) fn resolve(
     g: &mut LargeGame,
     mut answer: impl FnMut(&LargeGame, &Decision<Large>) -> Option<Choice>,
 ) {

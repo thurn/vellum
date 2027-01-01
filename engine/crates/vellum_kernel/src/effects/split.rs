@@ -44,7 +44,7 @@ impl<L: Layout> TurnFact<L> {
             TurnFact::Regenerated(_, times) => TurnFact::Regenerated(to, times),
             TurnFact::WasBlocked(_) => TurnFact::WasBlocked(to),
             TurnFact::Damaged(_) => TurnFact::Damaged(to),
-            TurnFact::MarkedBy(_, amount) => TurnFact::MarkedBy(to, amount),
+            TurnFact::MarkedBy(_, amount, turns) => TurnFact::MarkedBy(to, amount, turns),
             TurnFact::ActionTaken(_, card, ability) => TurnFact::ActionTaken(to, card, ability),
             TurnFact::GrantTriggered(_, card, ability) => {
                 TurnFact::GrantTriggered(to, card, ability)

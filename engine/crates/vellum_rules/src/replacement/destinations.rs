@@ -19,6 +19,7 @@ use crate::state::{State, Zone};
 use crate::table::{Capability, GameTable};
 use vellum_card::{Filter, Place};
 use vellum_kernel::reference::Spell;
+use vellum_kernel::{Number as _, UnsignedNumber as _};
 
 /// The static abilities of permanents that replace the object in `slot` being put into `to`,
 /// each with the zone it goes to instead, in the order of the battlefield: "If a card or token
@@ -233,6 +234,9 @@ pub(super) fn whether_on_top<L: Layout>(
     sink: &mut Sink<L>,
     slot: L::Slot,
 ) -> Result<bool, Full> {
+    if let Some(&(_, yes)) = sink.on_top.iter().find(|&&(asked, _)| asked == slot) {
+        return Ok(yes);
+    }
     let Some(player) = s.controller_or_owner(slot) else {
         return Ok(false);
     };
@@ -244,6 +248,62 @@ pub(super) fn whether_on_top<L: Layout>(
         .about(Bitboard::single(slot));
     let answer = super::answer(s, sink, &question)?;
     Ok(question.candidates.option(answer) == Some(Opt::Yes))
+}
+
+/// The most tokens of a stack that may be chosen one number at a time.
+const MOST_NUMBERS: u64 = 1000;
+
+/// Each token of a stack has the replacement of [`whether_on_top`] for itself (see CR 614.1a), so
+/// before `objects` are put into a graveyard the controller of each stack among them that has it is
+/// asked how many of its tokens go on top instead, and that many are split from the rest. Returns
+/// `objects` with the tokens split off.
+#[cold]
+#[inline(never)]
+pub(super) fn part_for_top<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    sink: &mut Sink<L>,
+    objects: Bitboard<L::Slot>,
+) -> Result<Bitboard<L::Slot>, Full> {
+    let mut chosen = Vec::new();
+    for &slot in s.battlefield() {
+        if !objects.contains(slot) {
+            continue;
+        }
+        let tokens = s.multiplicity(slot);
+        let offers = tokens > 1
+            && s.object(slot).on_battlefield()
+            && static_destinations(s, t, slot, Zone::Battlefield, Zone::Graveyard)
+                .any(|(.., instead)| instead == Destination::TOP_OF_LIBRARY);
+        let Some(player) = s.controller_or_owner(slot).filter(|_| offers) else {
+            continue;
+        };
+        let mut options = <L::Queue<Opt<L>, OPTIONS>>::default();
+        for n in (0..=tokens.min(MOST_NUMBERS)).chain((tokens > MOST_NUMBERS).then_some(tokens)) {
+            options.push(Opt::Number(
+                L::Count::try_from_u64(n).ok_or_else(Full::here)?,
+            ))?;
+        }
+        let prompt = Prompt::new(Purpose::ChooseNumber);
+        let question = Decision::options(player, DecisionKind::Mode, options, prompt)
+            .about(Bitboard::single(slot));
+        let answer = super::answer(s, sink, &question)?;
+        let Some(Opt::Number(n)) = question.candidates.option(answer) else {
+            unreachable!("a number among the numbers offered");
+        };
+        chosen.push((slot, n.to_u64()));
+    }
+    let mut moving = objects;
+    for (slot, top) in chosen {
+        let tokens = s.multiplicity(slot);
+        if top > 0 && top < tokens {
+            let apart = s.split_token_stack(sink, slot, top)?;
+            moving.insert(apart);
+            sink.on_top.push((apart, true));
+        }
+        sink.on_top.push((slot, top == tokens));
+    }
+    Ok(moving)
 }
 
 /// Whether a permanent would replace a resolving spell's move to the graveyard.

@@ -43,7 +43,7 @@ pub(super) fn begin<L: Layout>(
     picks: &[LethalAssignment<L>],
     divided: Bitboard<L::Slot>,
 ) -> Result<(), Full> {
-    split_recipients(s, t, sink)?;
+    split_recipients(s, t, sink, divided)?;
     let mut shares: L::Queue<DamageShare<L>, 32> = Default::default();
     for &source in s.battlefield() {
         if divided.contains(source) {
@@ -62,15 +62,17 @@ pub(super) fn begin<L: Layout>(
     advance(s, t, sink, super::amount::chosen(picks), shares)
 }
 
-/// Splits the stacks of tokens whose damage a player assigns who is not the controller of its
-/// source, so that each token can be given damage of its own. That player protects the tokens and may
-/// give one of them all the damage, while the damage a stack takes as a whole kills as many of its
-/// tokens as it can (`damage::on_stack`). No more tokens are split off than there is damage, nor more
-/// than a player is asked about one at a time.
+/// Splits the stacks of tokens that a player may give damage as they like, so that each token can be
+/// given damage of its own: lethal damage is each token's (see CR 510.1c), and what a stack takes as
+/// a whole is lost past the tokens it kills (`damage::on_stack`). These are the recipients of a
+/// source in `divided`, and of one whose damage is assigned by a player who is not its controller,
+/// who protects the tokens and may give one of them all of it. No more tokens are split off than
+/// there is damage, nor more than a player is asked about one at a time.
 fn split_recipients<L: Layout>(
     s: &mut State<L>,
     t: &GameTable,
     sink: &mut Sink<L>,
+    divided: Bitboard<L::Slot>,
 ) -> Result<(), Full> {
     if !L::Multiplicity::SUPPORTED || !s.has_stacks() {
         return Ok(());
@@ -79,11 +81,16 @@ fn split_recipients<L: Layout>(
     let before = s.battlefield().len();
     for place in 0..before {
         let source = s.battlefield()[place];
-        if !assigns_now(s, source) || assigner(s, t, source) == s.controller(source) {
+        let at_will = divided.contains(source);
+        if !assigns_now(s, source) || !at_will && assigner(s, t, source) == s.controller(source) {
             continue;
         }
         let damage = assigned(s, t, source).to_u64();
-        let recipients = super::recipients(s, source);
+        let recipients = if at_will {
+            freely::recipients(s, source)
+        } else {
+            super::recipients(s, source)
+        };
         for place in 0..before {
             let slot = s.battlefield()[place];
             if !recipients.contains(slot) {

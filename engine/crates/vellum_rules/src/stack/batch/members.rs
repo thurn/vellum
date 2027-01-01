@@ -131,7 +131,7 @@ pub(in crate::stack) fn part_one_token<L: Layout>(
         // The split gave the token its own copies of the abilities that the whole stack triggered,
         // the top of the stack first. Any other ability is of one token, and takes this one.
         if top(s).is_some_and(|(source, ..)| source != one) {
-            s.name_token_on_top(one, None);
+            s.name_token_at(top_place(s), one, None);
         }
         if about_itself && let Some(trigger) = ability.trigger() {
             match trigger.subject {
@@ -140,9 +140,9 @@ pub(in crate::stack) fn part_one_token<L: Layout>(
                     let copies = top(s).map_or(1, |(.., batch)| batch.count());
                     let tokens = s.multiplicity(stack.slot) + 1;
                     s.part_stack_entry(s.stack().len() - 1, (copies / tokens).max(1))?;
-                    s.name_token_on_top(None, one);
+                    s.name_token_at(top_place(s), None, one);
                 }
-                Subject::This => s.name_token_on_top(None, one),
+                Subject::This => s.name_token_at(top_place(s), None, one),
                 // "Another" is each of those that stay.
                 Subject::Another(_)
                 | Subject::Carried(_)
@@ -158,10 +158,74 @@ pub(in crate::stack) fn part_one_token<L: Layout>(
         && each_token_triggers(ability)
         && ability.names_triggered_on()
     {
-        let copies = (batch.count() / s.multiplicity(stack.slot)).max(1);
-        s.part_stack_entry(s.stack().len() - 1, copies)?;
+        let tokens = s.multiplicity(stack.slot);
+        let copies = (batch.count() / tokens).max(1);
+        s.part_stack_entry(top_place(s), copies)?;
         let one = split_off(s, t, sink, stack)?;
-        s.name_token_on_top(None, Some(one));
+        s.name_token_at(top_place(s), None, Some(one));
+        name_in_others(s, t, stack, one, tokens)?;
+    }
+    Ok(())
+}
+
+/// The position of the top entry of the stack.
+fn top_place<L: Layout>(s: &State<L>) -> usize {
+    s.stack().len() - 1
+}
+
+/// Gives `one`, a token that has just left `stack`, which held `tokens`, its share of the copies
+/// of every other ability below the top that triggered once for each of those tokens. Without that,
+/// each such ability would take a token of its own off the stack, and they would not be about the
+/// same one.
+fn name_in_others<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    stack: ObjectRef<L>,
+    one: ObjectRef<L>,
+    tokens: u64,
+) -> Result<(), Full> {
+    let about = |s: &State<L>, place: usize| {
+        let StackItem::Triggered { of, info } = s.stack()[place].item else {
+            return None;
+        };
+        (info.object == Some(stack)).then_some((of, info))
+    };
+    let Some((mine, _)) = (s.stack().last()).and_then(|top| match top.item {
+        StackItem::Triggered { of, info } => Some((of, info)),
+        _ => None,
+    }) else {
+        return Ok(());
+    };
+    // The abilities and events already given their share. The top ability has its own.
+    let mut seen = Vec::new();
+    // From the top down, so that parting an entry moves none still to be read.
+    for place in (0..top_place(s)).rev() {
+        let Some((of, info)) = about(s, place) else {
+            continue;
+        };
+        let ability = crate::stack::trigger::ability(t, &of);
+        if of == mine
+            || seen.contains(&(of, info))
+            || !each_token_triggers(ability)
+            || !ability.names_triggered_on()
+        {
+            continue;
+        }
+        seen.push((of, info));
+        // One token's triggers may stand in several entries.
+        let copies: u64 = (0..=place)
+            .filter(|&below| about(s, below) == Some((of, info)))
+            .map(|below| s.stack()[below].batch.count())
+            .sum();
+        let mut share = (copies / tokens).max(1);
+        for below in (0..=place).rev() {
+            if share > 0 && about(s, below) == Some((of, info)) {
+                let take = s.stack()[below].batch.count().min(share);
+                let its = s.part_stack_entry(below, take)?;
+                s.name_token_at(its, None, Some(one));
+                share -= take;
+            }
+        }
     }
     Ok(())
 }

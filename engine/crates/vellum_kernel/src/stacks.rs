@@ -515,16 +515,19 @@ impl<L: Layout> State<L> {
         true
     }
 
-    /// Has the triggered ability on top of the stack come from `source`, or be about `object`, where
-    /// one is given: a token that has just left the stack of tokens that the ability named.
-    pub fn name_token_on_top(
+    /// Has the triggered ability at `place` on the stack come from `source`, or be about `object`,
+    /// where one is given: a token that has just left the stack of tokens that the ability named.
+    ///
+    /// # Panics
+    ///
+    /// Panics if there is no entry at `place`.
+    pub fn name_token_at(
         &mut self,
+        place: usize,
         source: Option<ObjectRef<L>>,
         object: Option<ObjectRef<L>>,
     ) {
-        if let Some(top) = self.stack.as_mut_slice().last_mut()
-            && let StackItem::Triggered { of, info } = &mut top.item
-        {
+        if let StackItem::Triggered { of, info } = &mut self.stack.as_mut_slice()[place].item {
             of.source = source.or(of.source);
             info.object = object.or(info.object);
         }

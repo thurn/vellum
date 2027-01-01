@@ -83,6 +83,28 @@ pub(super) fn note_dealt_damage<L: Layout>(
     Ok(())
 }
 
+/// `source`, or, where it is a stack of which only `tokens` tokens deal damage to a player, those
+/// tokens split from it, so that what is noted of the damage names them alone
+/// ([`Capability::DamageToPlayersBySource`]). Each token of a stack is a source of its own.
+#[inline]
+pub(super) fn dealing_apart<L: Layout>(
+    game: &mut Game<'_, L>,
+    source: ObjectRef<L>,
+    tokens: u64,
+) -> Result<ObjectRef<L>, Full> {
+    let s = &mut *game.state;
+    if !L::Multiplicity::SUPPORTED
+        || !game.table.can(Capability::DamageToPlayersBySource)
+        || !s.is_current(source)
+        || !s.object(source.slot).on_battlefield()
+        || s.multiplicity(source.slot) <= tokens
+    {
+        return Ok(source);
+    }
+    let apart = s.split_token_stack(game.sink, source.slot, tokens)?;
+    Ok(s.object_ref(apart))
+}
+
 /// Whether `source`, which deals damage, is a creature, or was one as it last existed on the
 /// battlefield (see [CR 608.2h]): "if it's no longer in that zone, or if the effect has moved it from a
 /// public zone to a hidden zone, the effect uses the object's last known information." "A
@@ -369,8 +391,8 @@ pub(super) fn note_marked_by<L: Layout>(
     }
     let each = L::Count::try_from_u64(each).ok_or_else(Full::here)?;
     // The tokens of a stack deal combat damage together each time, and noncombat damage one by one.
-    let adds = combat || !s.is_current(source) || s.multiplicity(source.slot) <= 1;
-    s.note_marked_by(slot, source, each, adds)
+    let one_by_one = !combat && s.is_current(source) && s.multiplicity(source.slot) > 1;
+    s.note_marked_by(slot, source, each, one_by_one.then(|| dealers.tokens()))
 }
 
 /// Has the permanent in `slot`, dealt damage by `source`, remember which object that was and of

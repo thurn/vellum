@@ -157,7 +157,7 @@ impl<L: Layout> Store<L> for Effects<L> {
                 Payload::DamageBy(_, amount)
                 | Payload::TurnFact(
                     super::damage_sources::TurnFact::DamageTakenFrom(_, amount)
-                    | super::damage_sources::TurnFact::MarkedBy(_, amount)
+                    | super::damage_sources::TurnFact::MarkedBy(_, amount, _)
                     | super::damage_sources::TurnFact::PlayerDamagedBy(.., amount)
                     | super::damage_sources::TurnFact::PermanentDamagedBy(.., amount),
                 ) => {

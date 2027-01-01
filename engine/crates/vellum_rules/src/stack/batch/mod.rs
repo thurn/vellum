@@ -351,8 +351,9 @@ fn resolve_linear<L: Layout>(
                 return Ok(BatchOutcome::Resolved);
             }
             let source = source.expect("checked above");
-            // Each token of a stack is a source of its own.
-            if t.can(Capability::MarksDamageBySource)
+            // Each token of a stack is a source of its own, and what is noted of its damage names it.
+            if (t.can(Capability::MarksDamageBySource)
+                || players.is_some() && t.can(Capability::DamageToPlayersBySource))
                 && s.is_current(source)
                 && s.multiplicity(source.slot) > 1
             {

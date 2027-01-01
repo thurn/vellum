@@ -307,6 +307,9 @@ pub struct Sink<L: Layout = Small> {
     /// original source, one of its current groups and the number of tokens in that group.
     /// All shields that prevented that damage use the same order of tokens (see CR 615.5).
     pub reflected_parts: Vec<(ObjectRef<L>, ObjectRef<L>, u64)>,
+    /// For the tokens of a stack about to be put into a graveyard, whether their controller put
+    /// them on top of their library instead, asked before they move: one answer for each slot.
+    pub on_top: Vec<(L::Slot, bool)>,
     /// The permanent entering that last had an opponent's hand looked at, and whose hand, for
     /// the choice that follows the look ([`crate::Decision::filter`]). Set and read within one
     /// run of the entry, as `chosen` is.
@@ -473,6 +476,7 @@ impl<L: Layout> Sink<L> {
             teammates_lose: 0,
             reflected: Vec::new(),
             reflected_parts: Vec::new(),
+            on_top: Vec::new(),
             looked: None,
             parted: Default::default(),
             command_bound: Bitboard::EMPTY,

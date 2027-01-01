@@ -43,6 +43,7 @@ mod enlisted;
 mod gains;
 mod given_up;
 mod picked;
+mod shared_out;
 
 static LAND: CardDef = CardDef {
     name: "Plains",
