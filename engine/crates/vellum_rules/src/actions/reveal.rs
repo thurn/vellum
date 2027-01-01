@@ -53,10 +53,7 @@ pub(crate) fn instruction<L: Layout>(
         // each player reveals their chosen card."
         let object = run.state().object(slot);
         let by_owner = each_their_own || object.zone() == Zone::Hand;
-        let revealer = by_owner
-            .then(|| object.owner())
-            .flatten()
-            .unwrap_or(player);
+        let revealer = by_owner.then(|| object.owner()).flatten().unwrap_or(player);
         if run.registers.at_random.contains(slot) {
             // Whoever holds it does not know which card chance picked, so it is shown to
             // them too (see [CR 701.20a](https://yawgatog.com/resources/magic-rules/#R70120a)):
