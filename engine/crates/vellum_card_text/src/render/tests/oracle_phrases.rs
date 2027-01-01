@@ -2,8 +2,10 @@
 //! must not take the same words.
 
 use crate::definition::{CardDef, Face, card};
+use crate::effect::Comparison;
 use crate::effect::build::dig_looking;
 use crate::filter::stat::mana_value_at_most;
+use crate::filter::{Stat, StatValue};
 use crate::prelude::{
     Ability, Amount, Choose, Effect, Filter, LibraryRest, PreventSide, Prevention, PutTo,
     Recipients, Subtype, Supertypes, Taken, TargetSpec, Types, create_tokens, destroy, if_else,
@@ -416,5 +418,39 @@ fn graveyard_instant_or_sorcery_threshold_distinguishes_spell_mastery_from_eight
     assert!(
         upkeep.contains("if there are three or more instant and/or sorcery cards"),
         "{upkeep}"
+    );
+}
+
+/// Alternative stats beside a card type are said after the type's noun, which they used to
+/// replace.
+#[test]
+fn alternative_stats_keep_the_card_type_beside_them() {
+    const fn stat(stat: Stat, cmp: Comparison, n: i8) -> Filter {
+        Filter::stat(stat, cmp, StatValue::Number(n))
+    }
+    const TYPE: Filter = Filter::Types(Types::ARTIFACT);
+    const EXACT: Filter = Filter::AnyOf(&[
+        stat(Stat::ManaValue, Comparison::Equal, 2),
+        stat(Stat::ManaValue, Comparison::Equal, 3),
+    ]);
+    const EITHER: Filter = Filter::AnyOf(&[
+        stat(Stat::ManaValue, Comparison::AtMost, 1),
+        stat(Stat::Power, Comparison::AtLeast, 4),
+    ]);
+    static EXACT_ARTIFACT: Effect = destroy(permanents(Filter::All(&[TYPE, EXACT])));
+    static STATS_FIRST: Effect = destroy(permanents(Filter::All(&[EXACT, TYPE])));
+    static EITHER_ARTIFACT: Effect = destroy(permanents(Filter::All(&[TYPE, EITHER])));
+
+    assert_eq!(
+        spell(&EXACT_ARTIFACT),
+        "Destroy all artifacts with mana value 2 or 3."
+    );
+    assert_eq!(
+        spell(&STATS_FIRST),
+        "Destroy all artifacts with mana value 2 or 3."
+    );
+    assert_eq!(
+        spell(&EITHER_ARTIFACT),
+        "Destroy all artifacts with mana value 1 or less or with power 4 or greater."
     );
 }

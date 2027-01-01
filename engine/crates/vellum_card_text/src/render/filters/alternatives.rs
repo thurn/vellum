@@ -2,10 +2,11 @@
 //! or less", "with a basic land type", "a green or white creature" and "an attacking or
 //! blocking creature".
 
+use super::names::stat_name;
 use super::{Ctx, Kind, Noun, in_stack};
 use crate::BasicLandTypes;
 use crate::effect::{Comparison, Objects};
-use crate::filter::{Filter, Stat};
+use crate::filter::{Filter, Stat, StatValue};
 use crate::render::words::{colors, list, plural, with_article};
 
 /// "Other": every object but this one.
@@ -232,6 +233,52 @@ impl Ctx {
         true
     }
 
+    /// "With mana value 2 or 3": alternatives that are all stats, said after the one noun they
+    /// share. A noun for each would leave out the card type that stands beside them.
+    fn add_stat_alternatives(&mut self, noun: &mut Noun, filters: &[Filter]) -> bool {
+        let stats: Option<Vec<_>> = (filters.iter())
+            .map(|&filter| match filter {
+                Filter::Stat { stat, cmp, value } => Some((stat, cmp, value)),
+                _ => None,
+            })
+            .collect();
+        let Some(stats) = stats else {
+            return false;
+        };
+        let Some(&(first, ..)) = stats.first() else {
+            return false;
+        };
+        let numbers: Option<Vec<String>> = (stats.iter())
+            .map(|&(stat, cmp, value)| match value {
+                StatValue::Number(n) if stat == first && cmp == Comparison::Equal => {
+                    Some(n.to_string())
+                }
+                _ => None,
+            })
+            .collect();
+        if let Some(numbers) = numbers {
+            noun.suffix(format!(
+                "with {} {}",
+                stat_name(first),
+                list(&numbers, "or")
+            ));
+            return true;
+        }
+        // "With power 4 or greater or with toughness 4 or greater".
+        let mut each = Noun::default();
+        for (stat, cmp, value) in stats {
+            self.add_stat(&mut each, stat, cmp, value);
+        }
+        let joined = |several: bool| {
+            let said: Vec<String> = (each.suffixes.iter())
+                .map(|suffix| suffix.text(several).to_owned())
+                .collect();
+            list(&said, "or")
+        };
+        noun.numbered_suffix(joined(false), joined(true));
+        true
+    }
+
     /// Adds the one phrase that `filters`, read as "any of", say together, and returns whether
     /// it did. Returns false for alternatives that are plain nouns.
     pub(super) fn add_special_alternatives(&mut self, noun: &mut Noun, filters: &[Filter]) -> bool {
@@ -296,7 +343,7 @@ impl Ctx {
             noun.suffix("with a basic land type".to_owned());
             return true;
         }
-        if self.add_token_or_subtype(noun, filters) {
+        if self.add_token_or_subtype(noun, filters) || self.add_stat_alternatives(noun, filters) {
             return true;
         }
         // "A card with flashback or disturb", "a creature card with eternalize or embalm".

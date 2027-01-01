@@ -24029,15 +24029,6 @@
       "owner"
     ]
   },
-  "The Fifteenth Doctor": {
-    "reason": "wording",
-    "note": "\"Mana value 2 or greater with mana value 3 or less\" is mana value 2 or 3.",
-    "missing": [],
-    "extra": [
-      "greater",
-      "most"
-    ]
-  },
   "Cinder Cloud": {
     "reason": "wording",
     "note": "The renderer words \"if a white creature dies this way\" as two conditions: the creature was white, and it is now in a graveyard.",
