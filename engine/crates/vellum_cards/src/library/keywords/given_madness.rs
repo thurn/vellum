@@ -247,7 +247,7 @@ pub const GIVEN: &[Scenario] = &[
             Pick::Cast {
                 card: VALENTIN,
                 face: FaceIx::BACK,
-                costs: Castings::NONE.with_keyed(0),
+                costs: Castings::NONE.with_keyed(3),
             },
         ),
         Resolve,
