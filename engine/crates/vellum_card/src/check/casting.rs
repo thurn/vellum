@@ -467,7 +467,10 @@ const fn compares_counters(condition: &Condition) -> bool {
         condition,
         Condition::Compare(
             Amount::PlayerCounters(Players::You, _)
-                | Amount::Most(Players::EachOpponent, Amount::PlayerCounters(Players::You, _)),
+                | Amount::Most(
+                    Players::EachOpponent,
+                    Amount::PlayerCounters(Players::You, _)
+                ),
             _,
             Amount::Fixed(_),
         )
