@@ -234,7 +234,8 @@ pub(crate) fn slaved() -> (Game, u16) {
             .or_else(|| wanted("Cast Mindslaver"))
             .or_else(|| wanted("Opponent"))
             .unwrap_or(0);
-        game.answer(decision.id, CandidateIndex(index)).unwrap();
+        let index = u16::try_from(index).expect("a candidate's place fits");
+        game.choose(game.answer(decision.id, CandidateIndex(index)).unwrap());
         view = to_human(&mut game);
     }
     panic!("no turn began with a control waiting");
