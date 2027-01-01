@@ -21,7 +21,9 @@ profiles.
 - `fixtures.json` defines the games and scripted boards played by the native
   recorder and the shared script checks. The optional `client_end_presses` map
   tells the headless client to press a named control after a recording settles,
-  from the first seat's view.
+  from the first seat's view. The replay plays every recorded view first, so list
+  a fixture only when the press still has a recorded answer then, as a click that
+  opens a chooser does and a click that moves the game on does not.
 - `corpus.txt` lists the first recording by name for each distinct signature and
   every fixture. `just client corpus --update` writes it. The
   [game probe guide](../../client/crates/game_probe/AGENTS.md) defines the
