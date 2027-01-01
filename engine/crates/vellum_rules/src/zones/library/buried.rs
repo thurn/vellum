@@ -27,8 +27,9 @@ pub(crate) fn instruction<L: Layout>(
     let among = run.scene().objects(among);
     let chosen = run.scene().objects(Objects::Those);
     let s = run.state();
-    let rest: Vec<_> =
-        (among & !chosen & s.in_zone(Zone::Library)).fold(Vec::new(), |mut rest, slot| {
+    let rest: Vec<_> = s
+        .unstacked(among & !chosen & s.in_zone(Zone::Library))
+        .fold(Vec::new(), |mut rest, slot| {
             let owner = s.object(slot).owner();
             rest.push((s.object_ref(slot), s.card_really_is(slot), owner));
             rest
