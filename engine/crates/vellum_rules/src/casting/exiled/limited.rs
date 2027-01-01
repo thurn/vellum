@@ -40,8 +40,8 @@ pub(super) fn cards<L: Layout>(
         // An amount too large to count limits nothing.
         crate::interpret::amount_for(s, t, maker, player, max).unwrap_or(u32::MAX)
     });
-    let allows = |face: &Face| {
-        rule_change::accepts(linked.filter, face, 0)
+    let allows = |slot: L::Slot, face: &Face| {
+        rule_change::accepts_cast(s, t, player, slot, linked.filter, face, 0)
             && most.is_none_or(|most| u32::from(face.cost.mana_value()) <= most)
     };
     let exiled = s.linked(LinkKind::ExiledWith, s.object_ref(maker));
@@ -49,7 +49,10 @@ pub(super) fn cards<L: Layout>(
         (!linked.own_only || s.object(slot).owner() == Some(player))
             && (!linked.this_turn
                 || (s.players().in_seat_order()).any(|by| s.exiled_this_turn_by(slot, by)))
-            && face.map_or_else(|| castable_faces(s, t, slot).any(allows), allows)
+            && face.map_or_else(
+                || castable_faces(s, t, slot).any(|face| allows(slot, face)),
+                |face| allows(slot, face),
+            )
     }))
 }
 

@@ -270,7 +270,7 @@ fn started<L: Layout>(
             if terms.one_play
                 && let Some(spells) = terms.spells
             {
-                cards = cards.filter(|slot| accepted_as(s, t, slot, spells, face));
+                cards = cards.filter(|slot| accepted_as(s, t, player, slot, spells, face));
             }
             Some((cards, terms))
         })
@@ -281,14 +281,13 @@ fn started<L: Layout>(
 fn accepted_as<L: Layout>(
     s: &State<L>,
     t: &GameTable,
+    player: Seat,
     slot: L::Slot,
     spells: Filter,
     face: Option<&Face>,
 ) -> bool {
-    face.map_or_else(
-        || castable_faces(s, t, slot).any(|face| rule_change::accepts(spells, face, 0)),
-        |face| rule_change::accepts(spells, face, 0),
-    )
+    let accepts = |face| rule_change::accepts_cast(s, t, player, slot, spells, face, 0);
+    face.map_or_else(|| castable_faces(s, t, slot).any(accepts), accepts)
 }
 
 /// The cards of `cards` that `player` owns and that can be cast as `face`, or as any of their faces

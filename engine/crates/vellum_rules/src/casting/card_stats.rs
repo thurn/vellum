@@ -73,6 +73,6 @@ pub(super) fn accepts<L: Layout>(
         let value = stat_as(s, t, slot, face, stat == Stat::Toughness);
         cmp.holds_wide(value, i64::from(n))
     } else {
-        rule_change::accepts(filter, face, x)
+        rule_change::accepts_cast(s, t, player, slot, filter, face, x)
     }
 }

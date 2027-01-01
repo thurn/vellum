@@ -70,6 +70,7 @@ pub(crate) mod pay_more_for_counters;
 pub mod payment;
 pub(crate) mod payment_keywords;
 pub(crate) mod permit;
+pub use permit::allows_face;
 mod phyrexian;
 mod plotted_spell;
 mod power_up;

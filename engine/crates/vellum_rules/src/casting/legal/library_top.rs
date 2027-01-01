@@ -87,7 +87,7 @@ pub(super) fn permits<L: Layout>(
         }
         // X is 0 when life pays for the spell (see CR 107.3b).
         rules(s, t, player, (slot, face), false)
-            .any(|(spells, life, makers)| life && accepts(s, t, slot, spells, face, 0, makers))
+            .any(|(spells, life, makers)| life && accepts(s, t, player, slot, spells, face, 0, makers))
     } else {
         library_least_x(s, t, player, slot, face, false).is_some()
     }
@@ -121,7 +121,7 @@ pub(in crate::casting) fn library_least_x<L: Layout>(
     let last = if face.cost.x > 0 { u8::MAX } else { 0 };
     (0..=last).find(|&x| {
         rules(s, t, player, (slot, face), begun).any(|(spells, life, makers)| {
-            !life && accepts(s, t, slot, spells, face, x.into(), makers)
+            !life && accepts(s, t, player, slot, spells, face, x.into(), makers)
         })
     })
 }
@@ -183,7 +183,7 @@ pub(in crate::casting) fn library_as_instant<L: Layout>(
                 linked: all_linked_types(s, t, player, id, spells, true),
                 chosen_type: has_a_chosen_type(s, t, player, id, spells, (slot, face)),
             };
-            (0..=last).any(|x| accepts(s, t, slot, spells, face, x.into(), makers))
+            (0..=last).any(|x| accepts(s, t, player, slot, spells, face, x.into(), makers))
         })
 }
 
@@ -211,6 +211,7 @@ struct OfMakers {
 fn accepts<L: Layout>(
     s: &State<L>,
     t: &GameTable,
+    player: Seat,
     slot: L::Slot,
     spells: Filter,
     face: &Face,
@@ -218,7 +219,7 @@ fn accepts<L: Layout>(
     makers: OfMakers,
 ) -> bool {
     if let Filter::All(parts) = spells {
-        (parts.iter()).all(|&part| accepts(s, t, slot, part, face, x, makers))
+        (parts.iter()).all(|&part| accepts(s, t, player, slot, part, face, x, makers))
     } else if let Filter::SharesCardTypeWith(_) = spells {
         face.types.intersects(makers.linked)
     } else if spells == Filter::Chosen(ChosenKind::CreatureType) {
@@ -231,7 +232,7 @@ fn accepts<L: Layout>(
     {
         cmp.holds_wide(stat_as(s, t, slot, face, false), i64::from(n))
     } else {
-        rule_change::accepts(spells, face, x)
+        rule_change::accepts_cast(s, t, player, slot, spells, face, x)
     }
 }
 
@@ -454,7 +455,7 @@ pub(in crate::casting) fn use_library_permission<L: Layout>(
                 linked,
                 chosen_type,
             };
-            (0..=last).any(|x| accepts(s, t, slot, spells, face, x.into(), makers))
+            (0..=last).any(|x| accepts(s, t, player, slot, spells, face, x.into(), makers))
         };
         if !once {
             // An effect may have started it, with no permanent that makes it.
@@ -575,7 +576,7 @@ pub(in crate::casting) fn counter_of_cast<L: Layout>(
         };
         let makers = OfMakers::default();
         (0..=last)
-            .any(|x| accepts(s, t, slot, spells, face, x.into(), makers))
+            .any(|x| accepts(s, t, player, slot, spells, face, x.into(), makers))
             .then_some(counter)
     })
 }

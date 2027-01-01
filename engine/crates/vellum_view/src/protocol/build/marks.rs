@@ -5,6 +5,7 @@ use vellum_card::{Assigns, Governed};
 use vellum_engine::card::Types;
 use vellum_engine::sorting;
 use vellum_engine::state::{Duration, Permission, RuleKind};
+use vellum_engine::state::State;
 use vellum_engine::{GameTable, Layout, Observation, SlotId, Zone};
 
 use super::super::{CastDuration, ExileCastKind, ExileStatus, ObjectView, Side, ZoneName};
@@ -119,7 +120,7 @@ pub(super) fn finish_objects<L: Layout>(
             _ => {}
         }
         if let Some(def) = state.card_def(t, slot)
-            && has_permitted_face(def, terms)
+            && has_permitted_face(state, t, def, slot, terms)
         {
             let this_turn = permission.duration == Duration::EndOfTurn;
             if this_turn {
@@ -215,14 +216,20 @@ fn mark_prepare_copies<L: Layout>(
 
 /// The fan shows a play permission even after the last land play. The priority prompt
 /// decides whether to outline the card. A cast-only permission never covers a land face.
-fn has_permitted_face(def: &vellum_card::CardDef, terms: Permission) -> bool {
+fn has_permitted_face<L: Layout>(
+    state: &State<L>,
+    t: &GameTable,
+    def: &vellum_card::CardDef,
+    slot: L::Slot,
+    terms: Permission,
+) -> bool {
     def.face_ixs().any(|ix| {
         let face = def.face(ix);
         face.playable()
             && if face.types.intersects(Types::LAND) {
                 terms.plays_land()
             } else {
-                terms.allows_face(ix, face)
+                vellum_engine::allows_face(state, t, &terms, slot, ix)
             }
     })
 }

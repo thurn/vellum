@@ -123,7 +123,11 @@ fn consume_one_play<L: Layout>(
             let terms = (t.rule(id).what.exiled_casts()).filter(|terms| terms.one_play)?;
             // A permission for some spells plays no land, and is kept by a spell it refuses.
             let allows = terms.spells.is_none_or(|spells| {
-                face.is_some_and(|face| crate::continuous::rule_change::accepts(spells, face, 0))
+                face.is_some_and(|face| {
+                    crate::continuous::rule_change::accepts_cast(
+                        s, t, player, slot, spells, face, 0,
+                    )
+                })
             });
             (allows && s.linked(LinkKind::ExiledWith, source).contains(slot))
                 .then_some((id, source))

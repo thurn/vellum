@@ -278,7 +278,7 @@ pub(super) fn refused<L: Layout, const TARGETS: bool>(
                 return refusal;
             }
             let beside = owed::beside_cast(s, t, player, slot, face, costs, now.target_life.get());
-            let payable = life_for_less::offers(s, t, player, face).any_before_changes(
+            let payable = life_for_less::offers(s, t, player, slot, face).any_before_changes(
                 s,
                 t,
                 player,
