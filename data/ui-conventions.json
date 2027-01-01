@@ -6176,7 +6176,7 @@
     {
       "kind": "not-seen",
       "name": "Party and coven",
-      "rule": "Party and coven are text only, and no player picks the members of a party. Coven's ability word is rendered as Landfall's is. No recording shows coven.",
+      "rule": "Each card that counts a party wears a badge with four diamonds and the size of its controller's party, or of its owner's for a card in hand. It is in the tiles at the lower left of a permanent, and at the upper left of a card in hand, of a spell or ability on the stack and of the inspected card. Both players see it on every card they can see. Under the inspected card are the size, what a party is and the creature types that would add to it. No player picks the members of a party. Coven is text only: its ability word is rendered as Landfall's is. No recording shows coven.",
       "arena": {
         "does": "Arena picks no party members either. It puts a gold badge with the size of its controller's party on each card that counts one, on the battlefield, on the stack and in the hand, and inspecting the card lists the types that would add to the party.",
         "evidence": [

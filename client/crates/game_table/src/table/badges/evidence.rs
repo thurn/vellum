@@ -1,7 +1,8 @@
 //! The number badges at the left edge of a card outside the battlefield, where MTG Arena puts
 //! them. A card whose cost collects evidence shows the total mana value its player could exile
 //! over the number it needs, such as 23 over 6 (`vYdcbVfqAvQ` 58:54). A card with an undergrowth
-//! ability shows the creature cards in its player's graveyard (`kvVLJ_cS_KE` 1:49).
+//! ability shows the creature cards in its player's graveyard (`kvVLJ_cS_KE` 1:49). One that
+//! counts a party shows its size beside an icon ([`super::party`]).
 
 use game_art::badges::Label;
 use glam::{Affine3A, Vec2};
@@ -25,8 +26,13 @@ impl Badges {
             object.evidence.map(Label::evidence),
             object.undergrowth.map(Label::undergrowth),
         ];
-        for (label, row) in labels.into_iter().flatten().zip(row..) {
+        let mut row = row;
+        for label in labels.into_iter().flatten() {
             self.write_count(&label, (corner, row), (card, on), left, builder);
+            row += 1;
+        }
+        if let Some(party) = &object.party {
+            self.write_party_corner(party.size, row, (card, on), left, builder);
         }
     }
 

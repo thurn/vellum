@@ -127,9 +127,11 @@ pub const SPECTACLE: IconId = IconId(88);
 pub const IMPROVISE: IconId = IconId(89);
 /// A disc under an arch, the corner badge of a spell with a revolt ability (`table::badges`).
 pub const REVOLT: IconId = IconId(90);
+/// Four diamonds in a diamond, the badge of a card that counts a party (`table::badges`).
+pub const PARTY: IconId = IconId(91);
 /// The first of the controller buttons' icons, one for each of `PadButton::ALL` in its order,
 /// which the Input settings show in the Controller column.
-const PAD_FIRST: u16 = REVOLT.0 + 1;
+const PAD_FIRST: u16 = PARTY.0 + 1;
 /// The atlas size of a controller button's icon, in logical points.
 pub const PAD_SIDE: u16 = 24;
 
@@ -225,11 +227,11 @@ impl AbilityIcon {
     }
 }
 
-/// The corner badges' icons, the counter marks, the exhaust tile's battery, a Case's lamp
-/// and the suspected tile's face, each drawn at [`LOCK_SIDE`].
-pub const CORNER_MARKS: [IconId; 22] = [
+/// The corner badges' icons, the counter marks, the exhaust tile's battery, a Case's lamp,
+/// the suspected tile's face and the party badge's diamonds, each drawn at [`LOCK_SIDE`].
+pub const CORNER_MARKS: [IconId; 23] = [
     LOCK, BOOK, WARP, EARTHBEND, MONSTROUS, CHAIN, STUN, SHIELD, SADDLED, WEB, AIRBEND, MAYHEM,
-    GIFT, OMEN, EXHAUST, PLOT, LAMP, SUSPECTED, ESCAPE, SPECTACLE, IMPROVISE, REVOLT,
+    GIFT, OMEN, EXHAUST, PLOT, LAMP, SUSPECTED, ESCAPE, SPECTACLE, IMPROVISE, REVOLT, PARTY,
 ];
 /// The atlas size of the corner badges' icons, in logical points: large enough that a
 /// table card drawn big on a Retina display still samples it at about one texel a pixel.

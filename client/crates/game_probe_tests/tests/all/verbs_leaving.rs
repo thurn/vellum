@@ -55,6 +55,7 @@ fn ability(source: Option<ObjectId>, triggered: bool) -> StackItem {
         crew: None,
         station: false,
         speed: None,
+        party: None,
         related_object: None,
         cycling: false,
         firebending: false,

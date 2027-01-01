@@ -286,6 +286,7 @@ fn completion_test_page() -> Page {
         crew: None,
         station: false,
         speed: None,
+        party: None,
         related_object: None,
         cycling: false,
         firebending: false,

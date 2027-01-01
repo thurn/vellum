@@ -582,6 +582,9 @@ macro_rules! with_first_capabilities {
             /// ([`vellum_card::Replaced::ThisEntersUnpaid`]), so each entry asks what it, or what
             /// it copies, was paid with.
             EntersUnlessPaid = 417,
+            /// A card counts a party ([`vellum_card::Amount::Party`]), so views look for the
+            /// cards that show one.
+            CountsParty = 412,
             $($later)*
         }
     };

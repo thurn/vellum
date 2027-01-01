@@ -83,6 +83,11 @@ pub enum StackItem {
         /// [CR 702.179d]: https://yawgatog.com/resources/magic-rules/#R702179d
         #[serde(default, skip_serializing_if = "Option::is_none")]
         speed: Option<u8>,
+        /// The size of its controller's party, where the ability counts it ([CR 700.8]).
+        ///
+        /// [CR 700.8]: https://yawgatog.com/resources/magic-rules/#R7008
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        party: Option<u8>,
         /// How many paragraphs of its face's text say abilities of its kind (triggered, or
         /// activated) before the one that says it, so the UI finds its paragraph.
         nth: u8,

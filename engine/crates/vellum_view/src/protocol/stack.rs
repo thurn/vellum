@@ -285,6 +285,7 @@ pub(super) fn stack_item_cast<L: Layout>(
         firebending: ability.is_firebending(),
         station: ability.is_station(),
         speed,
+        party: super::party::of_ability(t, obs, e.controller(), ability),
         nth,
         text,
         title,

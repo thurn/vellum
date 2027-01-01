@@ -8,7 +8,7 @@ use kit_ui::input::{FaceId, FaceSize};
 use kit_ui::widgets::card_chooser::corner_badge;
 
 use super::view::CardInputs;
-use super::{doors, exhaust};
+use super::{doors, marked};
 
 impl CardInputs<'_> {
     /// The width of the face in the panel.
@@ -91,7 +91,10 @@ pub(super) fn card(input: &CardInputs<'_>, inner: f32) -> Element {
     let count = (object.evidence.map(evidence_text))
         .or_else(|| object.undergrowth.map(|count| count.to_string()));
     shown
-        .children(exhaust::badge(object, inner, input.data))
+        .children(
+            marked::exhaust(object, inner, input.data)
+                .or_else(|| marked::party(object, inner, input.data)),
+        )
         .children(count.map(|label| corner_badge(&label, inner, 0.0)))
 }
 

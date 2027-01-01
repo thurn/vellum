@@ -625,6 +625,7 @@ fn object_view<L: Layout>(t: &GameTable, obs: Observation<'_, L>, slot: L::Slot)
         station: objects::station(t, obs, slot),
         evidence: super::evidence::of(t, obs, slot),
         undergrowth: super::undergrowth::of(t, obs, slot),
+        party: super::party::of(t, obs, slot),
         escape: super::escape::of(t, obs, slot),
         attraction: objects::attraction(t, obs, slot),
         attack_limit: on_battlefield

@@ -5,7 +5,9 @@ use game_table::words::Words;
 use kit_base::tokens::{color, space, type_style};
 use kit_ui::element::{Element, column, text};
 use vellum_messages::Msg;
-use vellum_protocol::protocol::{CastingName, Facing, ObjectView, PlayerView, TargetRef};
+use vellum_protocol::protocol::{
+    CastingName, Facing, ObjectView, PartyView, PlayerView, TargetRef,
+};
 
 /// The note under a card of the viewer's library that the opponent cannot see
 /// (`ObjectView::private`), in Arena's words beside a hovered card of a private look
@@ -33,6 +35,24 @@ pub(super) fn disguise(inner: f32, words: &Words) -> Element {
         Msg::hud_inspector_disguise_reminder(),
     );
     note((&title, &line), inner, words)
+}
+
+/// The note under a card that counts a `party`, in the words of Arena's tip beside it
+/// (`5kkWu5BExSs` 23:41.0): the size, what a party is and the creature types that would add to
+/// it. A full party has none to add.
+pub(super) fn party(party: &PartyView, inner: f32, words: &Words) -> Element {
+    let (title, line) = (
+        Msg::hud_inspector_party(i64::from(party.size)),
+        Msg::hud_inspector_party_reminder(),
+    );
+    let openings = (!party.openings.is_empty())
+        .then(|| Msg::hud_inspector_party_openings(party.openings.join(", ")));
+    note((&title, &line), inner, words).children(openings.map(|line| {
+        text(&words.format(&line))
+            .style(type_style::BODY)
+            .color(color::TEXT_DIM)
+            .max_width(inner)
+    }))
 }
 
 /// A `title` over a dim `line`.

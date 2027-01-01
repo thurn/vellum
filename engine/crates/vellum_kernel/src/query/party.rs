@@ -74,15 +74,33 @@ impl<L: Layout> State<L> {
     #[cold]
     #[inline(never)]
     pub fn party_size(&self, t: &GameTable, player: Seat) -> u8 {
-        party_among(
-            &mut (self.battlefield().iter())
-                .filter(|&&slot| {
-                    self.controller(slot) == player && self.types(t, slot).contains(Types::CREATURE)
-                })
-                .map(|&slot| {
-                    let roles = party_roles(&|subtype| self.has_subtype(t, slot, subtype));
-                    (roles, self.multiplicity(slot))
-                }),
-        )
+        party_among(&mut self.party_creatures(t, player))
+    }
+
+    /// The party types of which one more creature, with no other of the four, would make
+    /// `player`'s party larger than `size`, its size now, in [`PARTY`]'s order. A creature with
+    /// two of the types fills one place, so with a lone Cleric Wizard another of either adds one.
+    pub fn party_openings(
+        &self,
+        t: &GameTable,
+        player: Seat,
+        size: u8,
+    ) -> impl Iterator<Item = Subtype> {
+        (PARTY.into_iter().zip(0..)).filter_map(move |(subtype, bit)| {
+            let mut joined = self.party_creatures(t, player).chain([(1 << bit, 1)]);
+            (party_among(&mut joined) > size).then_some(subtype)
+        })
+    }
+
+    /// The [`party_roles`] of each creature `player` controls, and how many of it there are.
+    fn party_creatures(&self, t: &GameTable, player: Seat) -> impl Iterator<Item = (u8, u64)> {
+        (self.battlefield().iter())
+            .filter(move |&&slot| {
+                self.controller(slot) == player && self.types(t, slot).contains(Types::CREATURE)
+            })
+            .map(|&slot| {
+                let roles = party_roles(&|subtype| self.has_subtype(t, slot, subtype));
+                (roles, self.multiplicity(slot))
+            })
     }
 }

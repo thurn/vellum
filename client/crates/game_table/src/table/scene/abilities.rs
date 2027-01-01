@@ -256,6 +256,7 @@ impl Table {
             taps_to_pay,
             title,
             speed,
+            party,
             ..
         } = item
         else {
@@ -319,6 +320,10 @@ impl Table {
         if let Some(number) = chapter {
             let on = self.badges_on(&look, builder.node_band(at));
             dress.badges.write_chapter_trigger(*number, &on, builder);
+        }
+        if let Some(size) = party {
+            let on = self.badges_on(&look, builder.node_band(at));
+            dress.badges.write_ability_party(*size, &on, builder);
         }
         if object.copies > 1 {
             let on = self.badges_on(&look, builder.node_band(at));

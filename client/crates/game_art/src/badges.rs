@@ -178,12 +178,12 @@ impl Label {
         label
     }
 
-    /// The unused exhaust abilities of a permanent with two or more, beside the battery of
-    /// their tile.
+    /// A number beside a gold icon: the unused exhaust abilities of a permanent with two or
+    /// more, or the size of a party.
     #[must_use]
-    pub fn exhaust(left: u8) -> Self {
+    pub fn gold(count: u64) -> Self {
         let mut label = Self::default();
-        label.unsigned_with_tone(u64::from(left), color::GOLD, Tone::Printed);
+        label.unsigned_with_tone(count, color::GOLD, Tone::Printed);
         label
     }
 

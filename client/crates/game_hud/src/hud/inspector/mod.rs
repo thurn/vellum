@@ -17,9 +17,9 @@ use vellum_protocol::protocol::{
 
 mod colors;
 mod doors;
-mod exhaust;
 mod face;
 mod lights;
+mod marked;
 mod note;
 mod other;
 mod permission;
