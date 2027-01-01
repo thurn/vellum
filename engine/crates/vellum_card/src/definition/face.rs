@@ -231,6 +231,7 @@ impl Face {
                     name: self.name,
                     cost,
                     has_mana_cost: true,
+                    card_cost: None,
                     supertypes: self.supertypes,
                     types: self.types,
                     subtypes: self.subtypes,

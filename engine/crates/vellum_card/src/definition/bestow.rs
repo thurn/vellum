@@ -55,6 +55,7 @@ impl Face {
             name: self.name,
             cost: self.cost,
             has_mana_cost: self.has_mana_cost,
+            card_cost: self.card_cost,
             supertypes: self.supertypes,
             types: Types::ENCHANTMENT,
             subtypes: SubtypeWords::new(Subtypes::of(&[Subtype::Aura])),
