@@ -395,14 +395,20 @@ Every card is read. How much more it gets depends on its risk, which
 | Level        |  Cards | Which cards                                                                                                                                                                                                                                            | What they get                                                                                      |
 | ------------ | -----: | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------- |
 | **Deep**     |  6,472 | no oracle confirmed any of its scenarios, its mechanic is on fewer than 10 cards, it uses a vocabulary entry that no other card uses, or it uses one of the nine entries with more than one known bug for each 100 cards that use them                 | its own scenarios for the risky cases, every ruling checked, its moments looked at from both seats |
-| **Standard** | 16,472 | any other card that asks a choice, triggers, replaces something, reveals or hides information or has an X, one whose generated text differs from the Oracle text, one with a scenario that no oracle confirmed, and one whose vocabulary isn't checked | read against the Oracle text, the rulings and the [questions](#reading-a-card)                     |
-| **Plain**    |  7,644 | every other card                                                                                                                                                                                                                                       | one read of the definition beside the Oracle text, many cards at a time                            |
+| **Standard** | 19,031 | any other card that asks a choice, triggers, replaces something, reveals or hides information or has an X, one whose generated text differs from the Oracle text, one with a scenario that no oracle confirmed, and one whose vocabulary isn't checked | read against the Oracle text, the rulings and the [questions](#reading-a-card)                     |
+| **Plain**    |  5,085 | every other card                                                                                                                                                                                                                                       | one read of the definition beside the Oracle text, many cards at a time                            |
 
 The earlier rule made 16,353 cards Deep. It counted an entry as risky when three
 bugs named it, however common the entry is. `Filter::Whose` has three bugs and
 is on 7,052 of the cards, and such entries alone made 11,044 cards Deep. The new
 rule divides the bugs by the cards. It also takes 120 cards with an unconfirmed
 scenario out of Plain.
+
+The table's counts are those of the rule as `just sprint plan` applies it. The
+choices, triggers and replacements are read from the card file, where many are
+written as a function such as `when_enters` or `sacrifice_chosen` and not as a
+vocabulary entry. An estimate that left those functions out gave 16,472 Standard
+and 7,644 Plain, and the dollar figures below still count those.
 
 - **Checked vocabulary.** An entry counts as checked when a card that was
   finished before the sprint uses it. That list is frozen at the start, because
