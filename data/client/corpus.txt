@@ -4218,6 +4218,8 @@ fork/copies-lightning-bolt-with-the-same-target
 fork/copies-thrill-of-possibility-without-discarding-a-card
 fork/copies-time-spiral-which-exiles-the-copy-first
 fork/copies-time-spiral-which-exiles-the-copy-first-1
+fork/s-controller-aims-both-the-spell-and-the-text-spliced-onto-it-anew
+fork/s-controller-may-change-only-the-target-of-the-spliced-text
 fork/targets-itself-with-a-copy-of-counterspell
 fork/targets-itself-with-a-copy-of-counterspell-3
 formidable-speaker/ability-1
