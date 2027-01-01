@@ -3,7 +3,7 @@
 use std::rc::Rc;
 
 use vellum_protocol::protocol::{PlayerDesignation, Side, ZoneName};
-use vellum_protocol::script::{self, StepTiming, Table as Played, Turn};
+use vellum_protocol::script::{self, StepTiming, Table as Played, Turn, Verb};
 use vellum_protocol::{GameUpdate, PlayerView};
 
 use super::part::Part;
@@ -137,7 +137,8 @@ impl Playing {
     }
 
     /// Whether a step under way at `now`, in real time, moves a card of `side`'s into exile or
-    /// their graveyard from elsewhere, or with no side a card of any player's.
+    /// their graveyard, or with no side a card of any player's. A card that flies to its pile
+    /// from the hand row, where it lay while castable, stays in the same zone.
     fn entering_exile_or_graveyard_at(&self, now: u64, side: Option<Side>) -> bool {
         let now = self.presentation_time(now);
         let Some(update) = &self.update else {
@@ -145,7 +146,8 @@ impl Playing {
         };
         self.compiled.steps.iter().any(|step| {
             (step.key).is_some_and(|key| {
-                matches!(key.to, Some(ZoneName::Exile | ZoneName::Graveyard)) && key.from != key.to
+                matches!(key.to, Some(ZoneName::Exile | ZoneName::Graveyard))
+                    && (key.from != key.to || key.verb == Verb::Fly)
             }) && (self.real(step.from)..=self.real(step.to)).contains(&now)
                 && update.view.objects.iter().any(|object| {
                     step.subject == Some(usize::from(object.slot.0))
