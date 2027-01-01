@@ -24,13 +24,16 @@ pub(super) fn activate<L: Layout>(
     sink: &mut Sink<L>,
     (source, player, slot): (ObjectRef<L>, Seat, L::Slot),
     activation: PendingTrigger<L>,
-    (printed, effect): (&'static Ability, &'static vellum_card::Effect),
+    printed: &'static Ability,
     words: vellum_card::Words,
     restricted: Option<RememberedMana<L>>,
     tapped: bool,
     changes: MatchingChanges<L::Slot>,
     watched: Option<Box<resolved::Resolving<L>>>,
 ) -> Result<(), Full> {
+    let crate::card::Behavior::Data(effect) = printed.body() else {
+        return Ok(());
+    };
     let before = s.player(player).mana();
     crate::interpret::run_effect_mana(s, t, sink, activation, printed, words, effect)?;
     let mut made = [(ManaColor::Colorless, 0); 6];

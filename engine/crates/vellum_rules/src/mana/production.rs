@@ -153,22 +153,19 @@ pub(super) fn activate_product<L: Layout>(
         };
     }
     if printed.is_effect_mana() {
-        return match printed.body() {
-            crate::card::Behavior::Data(body) => effect::activate(
-                s,
-                t,
-                sink,
-                (source, player, slot),
-                activation(),
-                (printed, body),
-                words,
-                restricted,
-                tapped,
-                changes,
-                watched,
-            ),
-            crate::card::Behavior::Custom(_) => Ok(()),
-        };
+        return effect::activate(
+            s,
+            t,
+            sink,
+            (source, player, slot),
+            activation(),
+            printed,
+            words,
+            restricted,
+            tapped,
+            changes,
+            watched,
+        );
     }
     let terms = without_declined(s, sink, (player, slot), terms)?;
     let mut fixed = [L::Mana::ZERO; 6];
