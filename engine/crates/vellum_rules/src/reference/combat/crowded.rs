@@ -45,11 +45,18 @@ pub(super) struct BeforeAttackers<L: Layout> {
 }
 
 impl<L: Layout> BeforeAttackers<L> {
-    pub(super) fn of(s: &State<L>, already: &[L::Slot], eligible: &[L::Slot]) -> Option<Self> {
+    pub(super) fn of(
+        s: &State<L>,
+        t: &GameTable,
+        already: &[L::Slot],
+        eligible: &[L::Slot],
+    ) -> Option<Self> {
         let mut start = s.clone();
         for &slot in already {
             start.remove_from_combat(s.permanent_at(slot)?);
         }
+        // A static ability may read who is attacking.
+        crate::continuous::layers::refresh(&mut start, t, &mut Default::default()).ok()?;
         // Keep the original indexes so the same subset bits name the same creatures.
         Some(Self {
             state: start,

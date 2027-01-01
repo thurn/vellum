@@ -235,7 +235,7 @@ fn enumerate_attacks<L: Layout>(
     // depends on the declaration, so each choice of them is measured by itself.
     let together = requirements::together(s, t);
     let start = if !already.is_empty() && !together.is_empty() {
-        Some(crowded::BeforeAttackers::of(s, already, eligible)?)
+        Some(crowded::BeforeAttackers::of(s, t, already, eligible)?)
     } else {
         None
     };
