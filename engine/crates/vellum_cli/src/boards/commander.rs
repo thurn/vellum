@@ -29,7 +29,7 @@ const DOCTOR_COMPANIONS: Scenario = Scenario::new("opening-commander-color")
     .library(P1, &[PLAINS; 12]);
 
 /// The permanents of the white seat, Adeline among them: 8 in all.
-const WHITE: &[Permanent] = &[
+pub(super) const WHITE: &[Permanent] = &[
     Permanent::new(ADELINE_RESPLENDENT_CATHAR),
     Permanent::new(GLORIOUS_ANTHEM),
     Permanent::new(SOUL_WARDEN),
@@ -41,7 +41,7 @@ const WHITE: &[Permanent] = &[
 ];
 
 /// The permanents of the blue seat, without Urza, which waits in the command zone: 7 in all.
-const BLUE: &[Permanent] = &[
+pub(super) const BLUE: &[Permanent] = &[
     Permanent::new(NARSET_PARTER_OF_VEILS),
     Permanent::new(SNAPCASTER_MAGE),
     Permanent::new(LORD_OF_ATLANTIS),
@@ -52,7 +52,7 @@ const BLUE: &[Permanent] = &[
 ];
 
 /// The permanents of the green seat, Reki among them: 7 in all.
-const GREEN: &[Permanent] = &[
+pub(super) const GREEN: &[Permanent] = &[
     Permanent::new(REKI_THE_HISTORY_OF_KAMIGAWA),
     Permanent::new(LLANOWAR_ELVES),
     Permanent::new(ELVISH_MYSTIC),
@@ -64,7 +64,7 @@ const GREEN: &[Permanent] = &[
 
 /// The permanents of the black seat, without Griselbrand, which waits in the command zone: 6
 /// in all.
-const BLACK: &[Permanent] = &[
+pub(super) const BLACK: &[Permanent] = &[
     Permanent::new(BLOOD_ARTIST),
     Permanent::new(DRUDGE_SKELETONS),
     Permanent::new(NULL_ROD),
@@ -110,10 +110,10 @@ const BLACK_READY: &[Permanent] = &[
     Permanent::new(SWAMP),
 ];
 
-const WHITE_HAND: &[&str] = &[SWORDS_TO_PLOWSHARES, OUST, PLAINS];
-const BLUE_HAND: &[&str] = &[COUNTERSPELL, BRAINSTORM, ISLAND];
-const GREEN_HAND: &[&str] = &[GIANT_GROWTH, NATURALIZE, FOREST];
-const BLACK_HAND: &[&str] = &[FATAL_PUSH, SNUFF_OUT, SWAMP];
+pub(super) const WHITE_HAND: &[&str] = &[SWORDS_TO_PLOWSHARES, OUST, PLAINS];
+pub(super) const BLUE_HAND: &[&str] = &[COUNTERSPELL, BRAINSTORM, ISLAND];
+pub(super) const GREEN_HAND: &[&str] = &[GIANT_GROWTH, NATURALIZE, FOREST];
+pub(super) const BLACK_HAND: &[&str] = &[FATAL_PUSH, SNUFF_OUT, SWAMP];
 
 /// A table of `seats` seats at turn `turn`, in the first seat's precombat main phase.
 const fn pod(name: &'static str, seats: u8, turn: u16) -> Scenario {

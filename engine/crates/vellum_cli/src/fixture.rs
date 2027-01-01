@@ -625,7 +625,7 @@ mod tests {
             })
         );
         assert!(Until::parse("game over from turn 3").is_err());
-        assert_eq!(Until::parse("game over"), Ok(Until::GameOver));
+        assert_eq!(Until::parse("game over"), Ok(Until::GameOver { seat: Seat::P0 }));
         assert!(Until::parse("first scrying decision for seat 0").is_err());
         assert!(Until::parse("first target decision for seat 6").is_err());
     }

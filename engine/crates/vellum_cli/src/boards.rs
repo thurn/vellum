@@ -33,6 +33,7 @@ mod stickers;
 mod table;
 mod tables;
 mod targets;
+mod teams;
 mod upkeep;
 mod verbs;
 
@@ -71,6 +72,7 @@ pub const BOARDS: &[&[Scenario]] = &[
     shapes::SHAPES,
     shared::SHARED,
     upkeep::UPKEEP,
+    teams::TEAMS,
 ];
 
 /// The board named `name`.

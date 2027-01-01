@@ -13,14 +13,15 @@ pub(super) enum Until {
     First { kind: Kind, seat: Seat, turn: u16 },
     Halt { seat: Seat, turn: u16 },
     Handling { seat: Seat, turn: u16 },
-    GameOver,
+    /// Seen from the first seat unless it names one.
+    GameOver { seat: Seat },
 }
 
 impl Until {
     /// Parses "first <kind> decision for seat <n>", "first halt for seat <n>" or "first
     /// handling for seat <n>", optionally
     /// followed by "from turn <t>", with the kind as the protocol names it ("target",
-    /// "chooseUpTo"), or "game over". A decision of a kind is the engine's, never a halt.
+    /// "chooseUpTo"), or "game over", optionally followed by "for seat <n>". A decision of a kind is the engine's, never a halt.
     pub(super) fn parse(text: &str) -> Result<Until, String> {
         let words: Vec<&str> = text.split_whitespace().collect();
         let (words, turn) = match words.as_slice() {
@@ -41,7 +42,10 @@ impl Until {
                 .ok_or_else(|| format!("no seat {seat:?}"))
         };
         match words {
-            ["game", "over"] if turn == 0 => Ok(Until::GameOver),
+            ["game", "over"] if turn == 0 => Ok(Until::GameOver { seat: Seat::P0 }),
+            ["game", "over", "for", "seat", n] if turn == 0 => {
+                Ok(Until::GameOver { seat: seat(n)? })
+            }
             ["first", kind, "decision", "for", "seat", n] => Ok(Until::First {
                 turn,
                 kind: serde_json::from_value(json!(kind))
@@ -59,17 +63,15 @@ impl Until {
             _ => Err(format!(
                 "{text:?}: expected \"first <kind> decision for seat <n> [from turn <t>]\", \
                  \"first halt for seat <n> [from turn <t>]\", \"first handling for seat <n> \
-                 [from turn <t>]\" or \"game over\""
+                 [from turn <t>]\" or \"game over [for seat <n>]\""
             )),
         }
     }
 
     pub(super) fn seat(&self) -> Seat {
         match self {
-            Until::First { seat, .. } | Until::Halt { seat, .. } | Until::Handling { seat, .. } => {
-                *seat
-            }
-            Until::GameOver => Seat::P0,
+            Until::First { seat, .. } | Until::Halt { seat, .. } | Until::Handling { seat, .. }
+            | Until::GameOver { seat } => *seat,
         }
     }
 
@@ -86,7 +88,7 @@ impl Until {
                 view.turn.number >= *turn && decision.is_some_and(|d| d.halt)
             }
             Until::Handling { turn, .. } => view.turn.number >= *turn && view.handling.is_some(),
-            Until::GameOver => matches!(view.status, Status::Over { .. }),
+            Until::GameOver { .. } => matches!(view.status, Status::Over { .. }),
         }
     }
 }

@@ -1,5 +1,5 @@
 use vellum_session::ipc::FixtureMessage;
-use vellum_session::protocol::PlayerView;
+use vellum_session::protocol::{PlayerView, Side};
 use vellum_session::{GameUpdate, Status};
 
 use crate::common::TEST;
@@ -171,6 +171,58 @@ fn the_commander_pods_record_every_seat() {
             .filter(|player| player.left.is_some())
             .count();
         assert_eq!(left, usize::from(seats == 6), "who has left the game");
+    }
+}
+
+/// Each team board is recorded from P0's seat and from P1's, with four players on the teams of
+/// its options, and ends as its name says.
+#[test]
+fn the_team_boards_record_both_seats() {
+    let pairs = [0, 0, 1, 1];
+    for (board, teams, until) in [
+        ("teams-main", pairs, "first priority decision"),
+        ("teams-enemy-turn", pairs, "first priority decision"),
+        ("teams-hands", pairs, "first priority decision"),
+        ("teams-won", pairs, "game over"),
+        ("teams-lost", pairs, "game over"),
+        ("teams-uneven", [0, 1, 1, 1], "first priority decision"),
+        ("teams-apart", [0, 1, 0, 1], "first priority decision"),
+    ] {
+        for seat in [0_u8, 1] {
+            let turn = if board == "teams-enemy-turn" { 6 } else { 5 };
+            let until = match until {
+                "game over" => format!("{until} for seat {seat}"),
+                _ => format!("{until} for seat {seat} from turn {turn}"),
+            };
+            let stack: &[&str] = match board {
+                "teams-enemy-turn" => &["targeted spell on the stack"],
+                _ => &[],
+            };
+            let def: Definition = serde_json::from_value(serde_json::json!({
+                "name": board, "board": board, "until": until, "where": stack,
+            }))
+            .unwrap();
+            let views = views(&record_game(&TEST, &def, false).unwrap());
+            let view = views.last().expect("a recording ends on a view");
+            let seen: Vec<_> = view.players.sides().map(|(_, p)| p.team).collect();
+            // A view lists the viewer first, and numbers a team alike for every viewer.
+            let mut seated = teams.map(Some);
+            seated.rotate_left(usize::from(seat));
+            assert_eq!(seen, seated, "{board} from seat {seat}");
+            if board == "teams-hands" {
+                // P1 is next after P0, and P0 is last from P1's seat.
+                let mut hands: Vec<_> = view.players.sides().map(|(_, p)| p.hand_count).collect();
+                hands.rotate_right(usize::from(seat));
+                assert_eq!(hands[..2], [7, 7], "from seat {seat}");
+            }
+            if matches!(board, "teams-won" | "teams-lost") {
+                let Status::Over { outcome } = &view.status else {
+                    panic!("{board} ends with the game over");
+                };
+                let won = outcome.won(Side::YOU);
+                assert_eq!(won, board == "teams-won", "{board} from seat {seat}");
+            }
+        }
     }
 }
 
