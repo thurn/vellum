@@ -561,6 +561,24 @@ fn an_x_the_text_defines_gives_way_to_the_mana_it_comes_to() {
     );
 }
 
+/// A prompt words a cost a part at a time, naming the object as the card's text does.
+#[test]
+fn one_part_of_an_activation_cost_names_the_card_as_its_text_does() {
+    const PARTS: &[CostPart] = &[CostPart::This(CostAction::ReturnToHand), CostPart::Life(2)];
+    static ABILITIES: [Ability; 1] = [Ability::activated(Cost::of_parts(PARTS))];
+    static CARD: crate::CardDef = crate::prelude::card(
+        "Test Wisp",
+        &[Face::EMPTY.types(Types::CREATURE).abilities(&ABILITIES)],
+    );
+    let part =
+        |part| crate::render::render_activation_part(&CARD, FaceIx::FRONT, &ABILITIES[0], part);
+    assert_eq!(
+        part(PARTS[0]).as_deref(),
+        Some("Return this creature to its owner's hand")
+    );
+    assert_eq!(part(PARTS[1]).as_deref(), Some("Pay 2 life"));
+}
+
 /// Belt of Giant Strength's reduction reads the target's power, and Robe of the Archmagi's second
 /// equip ability takes a creature of any of three types.
 #[test]

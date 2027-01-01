@@ -580,7 +580,14 @@ fn color_words(colors: Colors) -> Msg {
 /// sacrifice ([`CostPart::Granter`]).
 ///
 /// `mounts` says that a cost measured in total power is a keyword's, crew's or saddle's.
-pub(super) fn cost_text(cost: &Cost, exiles_permanent: bool, mounts: bool, granter: &str) -> Msg {
+/// `printed` words a part as the card's rules text does, for the parts with no message here.
+pub(super) fn cost_text(
+    cost: &Cost,
+    exiles_permanent: bool,
+    mounts: bool,
+    granter: &str,
+    printed: impl Fn(CostPart) -> Option<String>,
+) -> Msg {
     if cost.is_loyalty() {
         // A minus sign, as printed, rather than a hyphen. A loyalty symbol is passed as text.
         return Msg::literal(match cost.loyalty_change() {
@@ -655,7 +662,44 @@ pub(super) fn cost_text(cost: &Cost, exiles_permanent: bool, mounts: bool, grant
                     n.into(),
                 )));
             }
-            _ => {}
+            // The mana of these is in the total, which is written above.
+            CostPart::GenericMana(_) | CostPart::ItsManaCost | CostPart::ManaCostOf(_) => {}
+            // A restriction on how X is paid, not something paid.
+            CostPart::SpendOnlyOnX(_) | CostPart::SpendOnlyOnXColors(_) => {}
+            // A loyalty symbol is the whole cost, which returns above.
+            CostPart::Loyalty(_) | CostPart::LoyaltyX => {}
+            // Named so that a new kind of part is worded here or in the card's rules text.
+            CostPart::This(_)
+            | CostPart::Chosen(..)
+            | CostPart::Life(_)
+            | CostPart::LifeFor(_)
+            | CostPart::LifeX
+            | CostPart::OpponentGainsLife(_)
+            | CostPart::EachOtherPlayerGainsLife(_)
+            | CostPart::TargetOpponentDraws(_)
+            | CostPart::GenericFor(_)
+            | CostPart::ManaForEach(..)
+            | CostPart::ManaForOthersInGraveyard(_)
+            | CostPart::OneOf(_)
+            | CostPart::DiscardHand
+            | CostPart::RevealHand
+            | CostPart::GetPoison(_)
+            | CostPart::StickerKicker
+            | CostPart::PayCounters(..)
+            | CostPart::PayCountersFor(..)
+            | CostPart::PayCountersX(_)
+            | CostPart::Mill(_)
+            | CostPart::ExileTop(_)
+            | CostPart::ExileTopOfGraveyard { .. }
+            | CostPart::Materials(_)
+            | CostPart::DiscardAtRandom(_)
+            | CostPart::DiscardAtRandomX
+            | CostPart::RollDie(_)
+            | CostPart::PaidCardManaCost
+            | CostPart::Choose(_)
+            | CostPart::Behold(_)
+            | CostPart::BeholdAndExile(_)
+            | CostPart::BeholdMany { .. } => parts.extend(printed(*part).map(rules_text)),
         }
     }
     if parts.is_empty() {
@@ -678,6 +722,7 @@ pub(super) fn settles_x(filter: Filter) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use vellum_card::{Chosen, Zone};
 
     #[test]
     fn an_activation_cost_names_the_card_it_discards() {
@@ -688,13 +733,51 @@ mod tests {
         ];
         let cost = Cost::of(ManaCost::generic(1), PARTS);
         assert_eq!(
-            cost_text(&cost, false, false, ""),
+            cost_text(&cost, false, false, "", |_| None),
             cost_parts(vec![
                 Msg::literal("{1}"),
                 Msg::literal("{T}"),
                 Msg::prompt_candidate_discard_a_card(),
                 Msg::prompt_candidate_sacrifice_this(),
             ])
+        );
+    }
+
+    #[test]
+    fn an_activation_cost_names_every_part_the_player_pays() {
+        const fn one_creature(zone: Zone) -> Chosen {
+            Chosen {
+                zone,
+                filter: Filter::CREATURE,
+                other: false,
+                measure: Measure::Count(1),
+            }
+        }
+        const CREATURE: Chosen = one_creature(Zone::Battlefield);
+        const CARD: Chosen = one_creature(Zone::Hand);
+        const PARTS: &[CostPart] = &[
+            CostPart::Chosen(CostAction::Sacrifice, CREATURE),
+            CostPart::Chosen(CostAction::Discard, CARD),
+            CostPart::Life(2),
+            CostPart::LifeX,
+            CostPart::DiscardHand,
+            CostPart::Mill(1),
+            CostPart::ExileTop(10),
+            CostPart::This(CostAction::ReturnToHand),
+        ];
+        let cost = Cost::of(ManaCost::NONE, PARTS);
+        let printed = |part| {
+            let one = PARTS.iter().position(|p| *p == part)?;
+            Some(vellum_card_text::render_cost(&Cost::of(
+                ManaCost::NONE,
+                &PARTS[one..=one],
+            )))
+        };
+        assert_eq!(
+            crate::english().format(&cost_text(&cost, false, false, "", printed)),
+            "Sacrifice a creature, Discard a creature card, Pay 2 life, Pay X life, \
+             Discard your hand, Mill a card, Exile the top ten cards of your library, \
+             Return this spell to its owner's hand"
         );
     }
 }
