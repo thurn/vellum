@@ -5,12 +5,15 @@
 //! Implements: none. Applies the parent module's rules to a spell its instruction counters.
 
 use vellum_card::{Amount, Condition, ModePicks, Objects};
+use vellum_kernel::Number as _;
+use vellum_kernel::memos::Memo;
 
 use super::{Copies, refuses_copies};
 use crate::bitboard::Bitboard;
 use crate::card::Stop;
+use crate::casting;
 use crate::interpret::{Outcome, Run, agrees};
-use crate::layout::Layout;
+use crate::layout::{Layout, Queue as _};
 use crate::state::Shares;
 use crate::table::Capability;
 
@@ -46,18 +49,12 @@ pub(crate) fn instruction<L: Layout>(
     } else {
         Shares::default()
     };
-    // The choices that a spell remembers apart from its stack entry leave with it, so they are
-    // kept for the copy to read.
-    let spell_copied = original.spell().and_then(|object| s.spell(object));
-    if let Some(copied) = spell_copied {
-        run.game().state.record_departed_spell(t, copied)?;
-    }
+    let kicked = casting::times_kicked(s, t, slot);
+    let repeated = casting::repeated::paid(s, t, slot);
+    let paid_counters = casting::pay_more_for_counters::paid(s, t, slot);
+    let spliced = casting::splice::kept(s, t, slot)?;
+    let gift = casting::gift::promised(s, t, slot);
     let countered = crate::actions::counter::instruction(run, spell)?;
-    if !countered.did
-        && let Some(copied) = spell_copied
-    {
-        run.game().state.forget_recorded_spell(copied.into());
-    }
     // "This spell can't be copied" leaves nothing to offer (see CR 608.2d: "The player can’t
     // choose an option that’s illegal or impossible").
     if !countered.did || refuses_copies(t, &original) || !run.scene().try_holds(condition)? {
@@ -77,5 +74,21 @@ pub(crate) fn instruction<L: Layout>(
     };
     let mut made = Bitboard::EMPTY;
     copies.make_replaced(run, &original, what, modes, &shares, &mut made)?;
+    // The choices that a spell remembers apart from its stack entry left with it.
+    let s = &mut *run.game().state;
+    while let Some(slot) = made.min(|slot| slot) {
+        made.remove(slot);
+        if !kicked.is_zero() {
+            s.remember(slot, Memo::Kicked(kicked))?;
+        }
+        casting::repeated::give(s, &repeated, slot)?;
+        casting::pay_more_for_counters::give(s, &paid_counters, slot)?;
+        casting::splice::give(s, spliced.as_slice(), slot)?;
+        if let Some(opponent) = gift
+            && s.gift_to(slot).is_none()
+        {
+            s.remember(slot, Memo::GiftTo(opponent))?;
+        }
+    }
     Ok(countered)
 }

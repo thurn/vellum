@@ -45,20 +45,6 @@ was not found and fixed in the same session. Newest first.
   read those parts from the source. Guard: the tests in `granted_to_others.rs`.
   No type separates a filter that names the source from one that doesn't.
 
-- **The copy of a spell lost what was spliced onto it, or kept its targets** (CR
-  707.10, CR 707.10c). A player who copied Lava Spike with Glacial Ray spliced
-  onto it, as with Fork, was offered a new target for Lava Spike only, because
-  the copy had no object yet to read the spliced cards from. And if the spell
-  was countered before a cast trigger copied it, the copy had none of the
-  spliced text and counted as never kicked, because the cards were not kept with
-  what is remembered of a spell that left the stack, and the kicks kept there
-  were not read. Copies an epic spell makes lost both the same way. The targets
-  are now read through the original spell, and `DepartedSpell::choices` keeps
-  the cards and the repeated payments, which `put_copy` gives every copy. Guard:
-  the scenarios in `copies_of_spliced_and_kicked.rs` and one in `epic.rs`, and a
-  target whose text is not found now stops the game instead of being skipped. No
-  type can tell which memo of a spell a copy must have.
-
 - **Malevolent Noble could not be sacrificed to its own ability as an
   artifact**. "Sacrifice an artifact or another creature" says "another" of the
   creature alone, but the card used `CostPart::sacrifice_another`, which leaves
@@ -16727,6 +16713,7 @@ was not found and fixed in the same session. Newest first.
   `Objects::TriggeredOn`. Guard: `host_step_triggers.rs` of `vellum_cards`
   refuses a card that says "that creature", "that artifact" or "that land" there
   and reads `AttachedTo`.
+
 - **Players who investigated together created their Clues one at a time.** With
   two opponents accepting Will the Wise's offer, or two players tied under No
   Witnesses, an ability that triggers on "one or more" tokens or artifacts
@@ -16738,6 +16725,7 @@ was not found and fixed in the same session. Newest first.
   type or check refuses a `for_each_player` step around an instruction that
   players follow together, since other instructions in such a step are read one
   player at a time on purpose.
+
 - **A tempting offer counted an opponent whose action did nothing** (CR 608.2d).
   An opponent could say yes to Tempt with Immortality, return nothing because
   their creature card could not enter the battlefield, and still give the caster
@@ -16745,6 +16733,7 @@ was not found and fixed in the same session. Newest first.
   it now counts a player only if their action did something, and every accepted
   search. Guard: a scenario on Tempt with Immortality. No type or check makes an
   instruction that counts players read what each one's action did.
+
 - **A player with two permissions to play a card from their graveyard was never
   asked which one they used** (CR 601.3). With Lurrus of the Dream-Den and Serra
   Paragon, a spell always used Lurrus's permission and so could not gain Serra

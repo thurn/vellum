@@ -16,7 +16,7 @@ use super::order::NextAim;
 use super::{Copies, departed_original, refuses_copies};
 use crate::PlayerSet;
 use crate::bitboard::Bitboard;
-use crate::card::{Ability, Stop};
+use crate::card::Stop;
 use crate::casting;
 use crate::continuous::rule_change;
 use crate::decision::{Candidates, DecisionKind, OPTIONS, Opt};
@@ -25,7 +25,7 @@ use crate::interpret::{Outcome, Run, Scene, choices};
 use crate::layout::{Layout, Queue as _};
 use crate::query::Copiable;
 use crate::replacement::extra_spell_copies;
-use crate::state::{ObjectRef, Shares, StackEntry, StackItem, State, Target, TargetPlace, Zone};
+use crate::state::{Shares, StackEntry, StackItem, State, Target, TargetPlace, Zone};
 use crate::table::{Capability, GameTable};
 use crate::zones::tokens::stack::apart;
 
@@ -572,33 +572,34 @@ fn choices_at<L: Layout>(
     itself: casting::Itself<L>,
     i: usize,
 ) -> Option<casting::TargetSet<L>> {
-    let text = (original.ability_in(t)?, modes);
-    let spec = entry.targets.as_slice()[i].spec();
-    let spec = declaration(s, t, original.spell(), text, spec)?;
+    let spec = declaration(s, t, original, modes, entry.targets.as_slice()[i].spec())?;
     let place = TargetPlace::new(i);
     Some(casting::new_targets(s, t, entry, spec, place, itself, i))
 }
 
-/// What a spell or ability to copy, whose text is `ability` with the modes `modes`, says of the
-/// target that `spec` numbers: in that text, or in the text of a card spliced onto `spell`, the
-/// spell it is, whose targets follow its own. That spell, or what was kept of it as it left the
-/// stack, remembers those cards, so a copy that is not yet on the stack can't be asked.
-pub(super) fn declaration<L: Layout>(
+/// What the spell or ability `original`, whose modes are `modes`, says of the target that `spec`
+/// numbers: in its own ability, or in the text of a card spliced onto it, whose targets follow
+/// its own. The spell itself remembers those cards, so a copy that is not yet on the stack can't
+/// be asked. None for a spliced card's target once the spell has left the stack.
+fn declaration<L: Layout>(
     s: &State<L>,
     t: &GameTable,
-    spell: Option<ObjectRef<L>>,
-    (ability, modes): (&'static Ability, ModePicks),
+    original: &StackEntry<L>,
+    modes: ModePicks,
     spec: SpecIx,
 ) -> Option<&'static TargetSpec> {
-    let own = match ability.targets_or_modes() {
+    let own = match original.ability_in(t)?.targets_or_modes() {
         Ok(specs) => specs.get(spec.index()),
         Err(modal) => {
             (modal.target(modes, spec)).and_then(|(mode, local)| mode.targets.get(local.index()))
         }
     };
     own.or_else(|| {
-        (spell.filter(|_| t.can(Capability::Splice)))
-            .and_then(|spell| casting::splice::copied_spec(s, t, spell, (ability, modes), spec))
+        // Another spell may be in the slot of one that has left.
+        let on_stack = t.can(Capability::Splice) && s.spell(original.spell()?).is_some();
+        on_stack
+            .then(|| casting::splice::target_spec(s, t, original, spec))
+            .flatten()
     })
 }
 

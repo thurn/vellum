@@ -23,8 +23,8 @@
 //! Implements: CR 702.47
 
 use vellum_card::{
-    Ability, AbilityKind, Castings, Cost, CostPart, Face, ModePicks, OneAtATime, Prompt, Purpose,
-    SpecIx, TargetSpec,
+    Ability, AbilityKind, Castings, Cost, CostPart, Face, OneAtATime, Prompt, Purpose, SpecIx,
+    TargetSpec,
 };
 use vellum_kernel::filter::Names;
 use vellum_kernel::memos::Memo;
@@ -41,8 +41,8 @@ use crate::layout::{Layout, Number, Queue};
 use crate::replacement::event::Sink;
 use crate::resolution::Resolution;
 use crate::state::{
-    CastKind, Casting, ObjectRef, Shares, StackEntry, StackItem, State, Target, TargetPlace,
-    TargetPlaces, Zone, ZoneKey, placed,
+    CastKind, Casting, Shares, StackEntry, StackItem, State, Target, TargetPlace, TargetPlaces,
+    Zone, ZoneKey, placed,
 };
 use crate::table::{Capability, GameTable};
 
@@ -368,18 +368,12 @@ fn own_specs<L: Layout>(s: &State<L>, t: &GameTable, entry: &StackEntry<L>) -> u
     let Some(ability) = entry.ability_in(t) else {
         return 0;
     };
-    let modes = match (ability.modes(), entry.spell()) {
-        (Some(_), Some(spell)) => s.spell_modes(spell.slot),
-        _ => ModePicks::default(),
-    };
-    specs_of(ability, modes)
-}
-
-/// The number of target specs of `ability`, or of its `modes` if it is modal.
-fn specs_of(ability: &Ability, modes: ModePicks) -> usize {
-    match ability.modes() {
-        Some(modal) => (modal.chosen(modes)).map(|mode| mode.targets.len()).sum(),
-        None => ability.targets().len(),
+    match (ability.modes(), entry.spell()) {
+        (Some(modal), Some(spell)) => modal
+            .chosen(s.spell_modes(spell.slot))
+            .map(|mode| mode.targets.len())
+            .sum(),
+        _ => ability.targets().len(),
     }
 }
 
@@ -394,17 +388,8 @@ pub(crate) fn target_spec<L: Layout>(
     spec: SpecIx,
 ) -> Option<&'static TargetSpec> {
     let spell = entry.spell()?;
-    let left = spec.index().checked_sub(own_specs(s, t, entry))?;
-    spec_among::<L>(t, &mut spliced(s, spell.slot), left)
-}
-
-/// The target spec at `left` among those of the texts of `cards`, in order.
-fn spec_among<L: Layout>(
-    t: &GameTable,
-    cards: &mut dyn Iterator<Item = L::Card>,
-    mut left: usize,
-) -> Option<&'static TargetSpec> {
-    for card in cards {
+    let mut left = spec.index().checked_sub(own_specs(s, t, entry))?;
+    for card in spliced(s, spell.slot) {
         let (text, _) = text_of::<L>(t, card)?;
         let targets = text.targets();
         if let Some(found) = targets.get(left) {
@@ -413,32 +398,6 @@ fn spec_among<L: Layout>(
         left -= targets.len();
     }
     None
-}
-
-/// The target spec at `spec` of `spell`, a spell to copy whose own text is `ability` with the
-/// modes `modes`, where it is that of a card spliced onto it ([`target_spec`]). A spell that has
-/// left the stack is read as it last was there (see CR 608.2h). `None` for a spec of its own text.
-#[cold]
-#[inline(never)]
-pub(crate) fn copied_spec<L: Layout>(
-    s: &State<L>,
-    t: &GameTable,
-    spell: ObjectRef<L>,
-    (ability, modes): (&Ability, ModePicks),
-    spec: SpecIx,
-) -> Option<&'static TargetSpec> {
-    let left = spec.index().checked_sub(specs_of(ability, modes))?;
-    if s.spell(spell).is_some() {
-        return spec_among::<L>(t, &mut spliced(s, spell.slot), left);
-    }
-    let mut kept = (s.departed_spell(spell)?.choices()).filter_map(|memo| {
-        if let Memo::Spliced(card) = memo {
-            Some(card)
-        } else {
-            None
-        }
-    });
-    spec_among::<L>(t, &mut kept, left)
 }
 
 /// The target specs of each card spliced onto the spell `entry`, in the order they were spliced.
@@ -548,7 +507,8 @@ fn take_part<L: Layout>(
     }
 }
 
-/// The cards spliced onto the spell in `slot`, read before it leaves the stack and forgets them.
+/// The cards spliced onto the spell in `slot`, read before it leaves the stack and forgets them,
+/// for a copy of it as it last was there ([`give`]).
 pub(crate) fn kept<L: Layout>(
     s: &State<L>,
     t: &GameTable,
@@ -561,6 +521,18 @@ pub(crate) fn kept<L: Layout>(
         }
     }
     Ok(cards)
+}
+
+/// Has the copy in `to` remember `cards`, those spliced onto the spell it copies ([`kept`]).
+pub(crate) fn give<L: Layout>(
+    s: &mut State<L>,
+    cards: &[L::Card],
+    to: L::Slot,
+) -> Result<(), Full> {
+    for &card in cards {
+        s.remember(to, Memo::Spliced(card))?;
+    }
+    Ok(())
 }
 
 /// Has the copy in `to` remember the cards spliced onto the spell in `from`, which it copies
