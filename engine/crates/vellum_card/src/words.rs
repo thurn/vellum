@@ -515,6 +515,17 @@ impl SubtypeWords {
         }
     }
 
+    /// Whether these words name `subtype` on an object with `words`. While none of them reads
+    /// otherwise, this reads one word of the set and copies none of it.
+    #[inline]
+    pub fn names(&self, subtype: Subtype, words: &Words) -> bool {
+        if words.changes_subtypes() {
+            self.read_changed(words).contains(subtype)
+        } else {
+            self.0.contains(subtype)
+        }
+    }
+
     /// [`SubtypeWords::read`] when some subtype word reads otherwise. Out of line, as
     /// [`Words::subtype`] is.
     #[cold]

@@ -27,6 +27,7 @@ mod parity;
 mod players;
 mod printed;
 mod rebound;
+mod select;
 mod shared;
 mod split_second;
 mod suspend;
@@ -148,9 +149,7 @@ pub trait Evaluate {
         you: Seat,
         words: &Words,
         x: u32,
-    ) -> Bitboard<L::Slot> {
-        within.filter(|slot| self.matches_x(s, t, slot, you, words, x))
-    }
+    ) -> Bitboard<L::Slot>;
 }
 
 impl Evaluate for Filter {
@@ -165,6 +164,19 @@ impl Evaluate for Filter {
         x: u32,
     ) -> bool {
         self.matches_wide(s, t, slot, you, words, u64::from(x))
+    }
+
+    #[inline]
+    fn select_x<L: Layout>(
+        &self,
+        s: &State<L>,
+        t: &GameTable,
+        within: Bitboard<L::Slot>,
+        you: Seat,
+        words: &Words,
+        x: u32,
+    ) -> Bitboard<L::Slot> {
+        select::select(self, s, t, within, you, words, x)
     }
 
     fn matches_wide<L: Layout>(
@@ -198,8 +210,8 @@ impl Evaluate for Filter {
                         .contains(t.subtypes(), subtype),
                     // Read the candidate's type line through its own words.
                     None => {
-                        let printed = s.definition(slot).face(t).subtypes;
-                        printed.read(&s.words_of(slot)).contains(subtype)
+                        let printed = &s.definition(slot).face(t).subtypes;
+                        printed.names(subtype, &s.words_of(slot))
                     }
                 }
             }
