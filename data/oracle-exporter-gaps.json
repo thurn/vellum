@@ -2204,6 +2204,12 @@
     "gap": "The scenario starts a player at 0 life so that they have left before the cast. The XMage script does not set that life total, so the player stays in the game."
   },
   {
+    "oracle": "forge",
+    "card": "Taigam, Master Opportunist",
+    "scenario": "Akoum Teeth is played from the suspend that Taigam gave Akoum Warrior",
+    "gap": "The Forge harness answers an offer to play a land only where the offered card shows a land face, and Akoum Warrior in exile shows its creature face, so it cannot choose Akoum Teeth. XMage plays the scenario."
+  },
+  {
     "oracle": "xmage",
     "card": "Taigam, Sidisi's Hand",
     "scenario": "generated 140: pay exact targeted cost for ability 2 on the battlefield",
