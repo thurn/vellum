@@ -107,9 +107,6 @@
       "tools/src/vellum_tools/rulesguru.py",
       "tools/src/vellum_tools/set_check.py",
       "tools/src/vellum_tools/set_debt.py",
-      "tools/src/vellum_tools/video_cards.py",
-      "tools/src/vellum_tools/video_cloud.py",
-      "tools/src/vellum_tools/video_fleet.py",
       "tools/src/vellum_tools/video_source.py",
       "tools/src/vellum_tools/xmage_tests.py"
     ],
@@ -230,9 +227,6 @@
       "tools/src/vellum_tools/rulesguru.py",
       "tools/src/vellum_tools/set_check.py",
       "tools/src/vellum_tools/set_debt.py",
-      "tools/src/vellum_tools/video_cards.py",
-      "tools/src/vellum_tools/video_cloud.py",
-      "tools/src/vellum_tools/video_fleet.py",
       "tools/src/vellum_tools/video_source.py",
       "tools/src/vellum_tools/xmage_tests.py",
       "tools/tests/fixtures/scryfall-all-sample.jsonl",
@@ -300,9 +294,6 @@
       "tools/src/vellum_tools/set_check.py",
       "tools/src/vellum_tools/set_debt.py",
       "tools/src/vellum_tools/turn_ended.py",
-      "tools/src/vellum_tools/video_cards.py",
-      "tools/src/vellum_tools/video_cloud.py",
-      "tools/src/vellum_tools/video_fleet.py",
       "tools/src/vellum_tools/video_source.py",
       "tools/src/vellum_tools/xmage_tests.py"
     ],
@@ -433,9 +424,6 @@
       "tools/src/vellum_tools/rulesguru.py",
       "tools/src/vellum_tools/set_check.py",
       "tools/src/vellum_tools/set_debt.py",
-      "tools/src/vellum_tools/video_cards.py",
-      "tools/src/vellum_tools/video_cloud.py",
-      "tools/src/vellum_tools/video_fleet.py",
       "tools/src/vellum_tools/video_source.py",
       "tools/src/vellum_tools/xmage_tests.py"
     ],
@@ -475,9 +463,6 @@
       "tools/src/vellum_tools/rulesguru.py",
       "tools/src/vellum_tools/set_check.py",
       "tools/src/vellum_tools/set_debt.py",
-      "tools/src/vellum_tools/video_cards.py",
-      "tools/src/vellum_tools/video_cloud.py",
-      "tools/src/vellum_tools/video_fleet.py",
       "tools/src/vellum_tools/video_source.py",
       "tools/src/vellum_tools/xmage_tests.py"
     ],
@@ -652,9 +637,6 @@
       "tools/src/vellum_tools/rulesguru.py",
       "tools/src/vellum_tools/set_check.py",
       "tools/src/vellum_tools/set_debt.py",
-      "tools/src/vellum_tools/video_cards.py",
-      "tools/src/vellum_tools/video_cloud.py",
-      "tools/src/vellum_tools/video_fleet.py",
       "tools/src/vellum_tools/video_source.py",
       "tools/src/vellum_tools/xmage_tests.py"
     ],
@@ -670,9 +652,6 @@
       "tools/src/vellum_tools/rulesguru.py",
       "tools/src/vellum_tools/set_check.py",
       "tools/src/vellum_tools/set_debt.py",
-      "tools/src/vellum_tools/video_cards.py",
-      "tools/src/vellum_tools/video_cloud.py",
-      "tools/src/vellum_tools/video_fleet.py",
       "tools/src/vellum_tools/video_source.py",
       "tools/src/vellum_tools/xmage_tests.py"
     ],
@@ -743,9 +722,6 @@
       "tools/src/vellum_tools/rulesguru.py",
       "tools/src/vellum_tools/set_check.py",
       "tools/src/vellum_tools/set_debt.py",
-      "tools/src/vellum_tools/video_cards.py",
-      "tools/src/vellum_tools/video_cloud.py",
-      "tools/src/vellum_tools/video_fleet.py",
       "tools/src/vellum_tools/video_source.py",
       "tools/src/vellum_tools/xmage_tests.py"
     ],
@@ -791,9 +767,6 @@
       "tools/src/vellum_tools/rulesguru.py",
       "tools/src/vellum_tools/set_check.py",
       "tools/src/vellum_tools/set_debt.py",
-      "tools/src/vellum_tools/video_cards.py",
-      "tools/src/vellum_tools/video_cloud.py",
-      "tools/src/vellum_tools/video_fleet.py",
       "tools/src/vellum_tools/video_source.py",
       "tools/src/vellum_tools/xmage_tests.py"
     ],
@@ -1888,6 +1861,11 @@
       "data/proven-sprint.json",
       "engine/cards"
     ],
+    "tools/tests/test_sprint_evidence.py": [
+      "data/card-store.tsv",
+      "data/catalogs.json",
+      "data/ui-conventions.json"
+    ],
     "tools/tests/test_sprint_outcomes.py": [
       "data/catalogs.json",
       "data/set-groups.json",
@@ -1917,9 +1895,6 @@
       "tools/src/vellum_tools/rulesguru.py",
       "tools/src/vellum_tools/set_check.py",
       "tools/src/vellum_tools/set_debt.py",
-      "tools/src/vellum_tools/video_cards.py",
-      "tools/src/vellum_tools/video_cloud.py",
-      "tools/src/vellum_tools/video_fleet.py",
       "tools/src/vellum_tools/video_source.py",
       "tools/src/vellum_tools/xmage_tests.py"
     ],
@@ -1947,9 +1922,6 @@
       "tools/src/vellum_tools/rulesguru.py",
       "tools/src/vellum_tools/set_check.py",
       "tools/src/vellum_tools/set_debt.py",
-      "tools/src/vellum_tools/video_cards.py",
-      "tools/src/vellum_tools/video_cloud.py",
-      "tools/src/vellum_tools/video_fleet.py",
       "tools/src/vellum_tools/video_shape.py",
       "tools/src/vellum_tools/video_source.py",
       "tools/src/vellum_tools/xmage_tests.py"
@@ -1976,9 +1948,6 @@
       "tools/src/vellum_tools/rulesguru.py",
       "tools/src/vellum_tools/set_check.py",
       "tools/src/vellum_tools/set_debt.py",
-      "tools/src/vellum_tools/video_cards.py",
-      "tools/src/vellum_tools/video_cloud.py",
-      "tools/src/vellum_tools/video_fleet.py",
       "tools/src/vellum_tools/video_source.py",
       "tools/src/vellum_tools/xmage_tests.py",
       "tools/worker/intake",

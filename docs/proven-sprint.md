@@ -565,8 +565,9 @@ and seek are the other five, and no single set shows them well.
 | days 26 to 28               | The Hobbit; Star Trek; Avatar: The Last Airbender; Innistrad: Midnight Hunt; Rivals of Ixalan     | recruit and storied; dilemmas, beaming up, new worlds and the Federation; firebending; coven; enrage |
 
 Two more gaps are known. The closed epic for Forgotten Realms cites the
-recordings `QijTBGmUyTY` and `HXmInwcWZVY`, which are in no list, so nothing
-that it says about dungeons and dice can be checked. Five settled entries rest
+recordings `QijTBGmUyTY` and `HXmInwcWZVY`, which have videos but were never
+indexed. What it says about dungeons and dice can be checked by filming the
+moments it names, but no search finds others in them. Five settled entries rest
 only on deleted recordings: a card discarded with mayhem, a waterbend cost on
 the stack, airbend, firebending and web-slinging. Their stills are enough for
 words and layout. For timing and motion their verdict is "evidence missing"

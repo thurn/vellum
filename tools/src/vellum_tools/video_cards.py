@@ -28,9 +28,10 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import cast
 
-from . import scryfall
+from . import card_store, scryfall
 from .cards import listed
-from . import paths, video
+from . import paths, video, video_fleet
+from .sprint import calendar
 from .video import Event, Frame, Line
 
 CATALOG = "https://api.scryfall.com/catalog/card-names"
@@ -134,8 +135,9 @@ class Card:
         return {v for v, _ in self.stack} | {s.video for s in self.seen}
 
 
-def load(folder: Path) -> list[Recording]:
-    """Every indexed recording in a folder."""
+def load(folder: Path, frames: bool = True) -> list[Recording]:
+    """Every indexed recording in a folder. Without `frames`, only its events, which is much
+    quicker."""
     found: list[Recording] = []
     for index in sorted(folder.iterdir()) if folder.is_dir() else []:
         if not (index / "timeline.txt").is_file():
@@ -155,9 +157,8 @@ def load(folder: Path) -> list[Recording]:
                     shot=str(record.get("shot", "")),
                 )
             )
-        found.append(
-            Recording(index.name, video.read_text(index / "text.jsonl"), events)
-        )
+        text = video.read_text(index / "text.jsonl") if frames else []
+        found.append(Recording(index.name, text, events))
     return found
 
 
@@ -363,6 +364,53 @@ def slug(name: str) -> str:
     return re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-")
 
 
+def mechanic_cards(mechanic: str) -> list[str]:
+    """The face names of every card in the card store that has a mechanic."""
+    with card_store.Store() as store:
+        return sorted(
+            {
+                str(face["name"])
+                for kind, record in store
+                if kind == "card" and mechanic in calendar.mechanics_of(record)
+                for face in cast(list[dict[str, object]], record["faces"])
+            }
+        )
+
+
+def mechanic_report(mechanic: str) -> dict[str, object]:
+    """Where a card with the mechanic is cast or has an ability on the stack, as
+    `{recording: {card: [time]}}`, with three lists of recordings: those indexed with their
+    video here, those whose video was retired and those with a video that was never
+    indexed. Names are matched exactly: the near match takes minutes."""
+    recordings = load(video.root(), frames=False)
+    if not recordings:
+        raise video.VideoError(f"no indexed recordings in {video.root()}")
+    found = find(recordings, Names(mechanic_cards(mechanic), fuzzy=False))
+    casts: dict[str, dict[str, list[str]]] = {}
+    for name in sorted(found):
+        for recording, event in ordered(found[name]):
+            at = video.clock(event.t) + ("" if event.kind == "spell" else " (ability)")
+            casts.setdefault(recording, {}).setdefault(name, []).append(at)
+    retired = video_fleet.retired()
+    held = video_fleet.held() - retired
+    return {
+        "casts": dict(sorted(casts.items())),
+        "held": sorted(held),
+        "retired": sorted(retired),
+        "unindexed": sorted(set(video.known()) - held - retired),
+    }
+
+
+def mechanic(args: argparse.Namespace) -> int:
+    try:
+        report = mechanic_report(str(args.name).lower())
+    except video.VideoError as error:
+        print(error, file=sys.stderr)
+        return 1
+    print(json.dumps(report, separators=(",", ":")))
+    return 0
+
+
 def cards(args: argparse.Namespace) -> int:
     recordings = load(video.root())
     if not recordings:
@@ -422,3 +470,9 @@ def register(commands: argparse._SubParsersAction[argparse.ArgumentParser]) -> N
         "--sheet", action="store_true", help="tile its stack events' shots too"
     )
     p.set_defaults(func=card)
+
+    p = commands.add_parser(
+        "mechanic", help="where cards with a mechanic are cast, as JSON"
+    )
+    p.add_argument("name", help="the mechanic, such as foretell")
+    p.set_defaults(func=mechanic)

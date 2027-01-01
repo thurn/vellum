@@ -17,7 +17,9 @@ CLOUD_DIR = Path("/run/ignite-cloud")
 
 # The verbs that run on a fleet machine. `index` is not one: it takes every core for minutes
 # and needs macOS. The same list is `[pool.cloud.delegates.video.verbs]` in ignite.toml.
-DELEGATED = {"list", "find", "fetch", "film", "card", "cards", "measure"}
+DELEGATED: set[str] = {
+    *("list", "find", "fetch", "film", "card", "cards", "mechanic", "measure"),
+}
 
 Command = Callable[[argparse.Namespace], int]
 

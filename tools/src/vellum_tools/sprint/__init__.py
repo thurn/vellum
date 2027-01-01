@@ -11,7 +11,7 @@ import argparse
 import sys
 
 from .. import bugs
-from . import calendar, depth, gallery, outcomes, plan, report, spellings
+from . import calendar, depth, evidence, gallery, outcomes, plan, report, spellings
 
 HEADINGS: tuple[str, ...] = (
     "Day",
@@ -70,5 +70,5 @@ def register(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> None:
     commands = parser.add_subparsers(dest="sprint_command", required=True)
     days = commands.add_parser("days", help="each day, its mechanics and its cards")
     days.set_defaults(func=run_days)
-    for module in (gallery, outcomes, plan, report, spellings):
+    for module in (evidence, gallery, outcomes, plan, report, spellings):
         module.register(commands)
