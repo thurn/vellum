@@ -186,6 +186,7 @@ const INVESTIGATIONS: &[Scenario] = &[
             Resolve,
             SECOND.yes(),
             THIRD.yes(),
+            Action::order_trigger(P0, names::KAMBAL_PROFITEERING_MAYOR, 0),
             Resolve,
             Resolve,
             SECOND.controls(CLUE, 1),
