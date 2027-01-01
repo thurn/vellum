@@ -14,10 +14,10 @@ use crate::replacement::event::Sink;
 use crate::state::{Derived, Pending, State};
 use crate::table::{
     Capability, FaceFacts, GameTable, counted_removal, has_dynamic_kinds, has_price,
-    is_bare_mana_price, is_consumed, is_consumed_with_mana_price, is_energy_price, is_exert_price,
-    is_instant_mana, is_life_price, is_outlet_mana, is_planned, is_simple, is_sorcery_mana,
-    is_tap_for_mana, is_tap_with_mana_price, is_untap_with_mana_price, put_counter,
-    removed_counter, reveal_mana, tap_x_mana,
+    is_bare_mana_price, is_consumed, is_consumed_with_mana_price, is_effect_tap_mana,
+    is_energy_price, is_exert_price, is_instant_mana, is_life_price, is_outlet_mana, is_planned,
+    is_simple, is_sorcery_mana, is_tap_for_mana, is_tap_with_mana_price, is_untap_with_mana_price,
+    put_counter, removed_counter, reveal_mana, tap_x_mana,
 };
 use vellum_kernel::chosen::ChosenValue;
 use vellum_kernel::reference::Permanent;
@@ -70,6 +70,7 @@ fn is_restricted_product(a: &Ability) -> bool {
 fn is_tap_product(a: &Ability, individual: bool) -> bool {
     !a.timing().needs_priority()
         && (is_restricted_product(a)
+            || is_effect_tap_mana(a)
             || reveal_mana(a).is_some()
             || (is_simple(a)
                 && (individual || a.produces() == ManaSet::NONE || a.condition().is_some())))

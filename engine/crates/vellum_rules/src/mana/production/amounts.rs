@@ -160,3 +160,23 @@ pub(super) fn product_amount<L: Layout>(
     }
     Ok((total, types))
 }
+
+/// The colors of the cards exiled with `source`, if any of `terms` makes one of them.
+pub(super) fn linked_colors<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    source: ObjectRef<L>,
+    terms: &[Term],
+) -> u8 {
+    let read = terms.iter().any(|term| {
+        matches!(
+            term.kinds,
+            Kinds::ColorsOfExiledWithThis | Kinds::IfExiledWithThis(_)
+        )
+    });
+    if read {
+        crate::objects::linked::exiled_colors(s, t, source)
+    } else {
+        0
+    }
+}

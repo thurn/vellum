@@ -2,14 +2,15 @@
 //! ([`ManaChange::ChosenColorInstead`]).
 
 use vellum_card::effect::build::{change_mana, choose_value, sequence, you};
+use vellum_card::effect::{ChoiceEffect, Effect};
 use vellum_card::{
-    Added, ChosenKind, CostPart, Duration, ManaChange, ManaCost, Supertypes, Tapped, Term, card,
-    mana as cost,
+    Added, ChosenKind, Colors, CostPart, Duration, ManaChange, ManaCost, Supertypes, Tapped, Term,
+    card, mana as cost,
 };
 
 use crate::cast::{Game, cast, index_of};
 use crate::facade::card::{
-    Ability, CardDef, Cost, Face, ManaColor, ManaSet, Purpose, Subtype, Subtypes, Types,
+    Ability, CardDef, Cost, Face, ManaColor, ManaSet, Players, Purpose, Subtype, Subtypes, Types,
 };
 use crate::facade::filter::Filter;
 use crate::facade::ids::{Seat, Slot};
@@ -108,6 +109,42 @@ static BLUE_DEVOTION: CardDef = card(
     &[Face::EMPTY.types(Types::ENCHANTMENT).cost(cost("{U}"))],
 );
 
+/// "{T}: Choose a color of a permanent you control. Add one mana of that color."
+static CRATER: CardDef = card(
+    "Test Crater",
+    &[Face::EMPTY
+        .types(Types::LAND)
+        .abilities(&[Ability::mana_effect(
+            Cost::TAP,
+            ManaSet::any_color(1),
+            &OF_A_PERMANENT,
+        )])],
+);
+static OF_A_PERMANENT: Effect =
+    Effect::Choice(ChoiceEffect::ChoosePermanentColorForMana(Players::You));
+static TWICE: ManaChange = ManaChange::Multiplies {
+    tapped: LAND,
+    by: 2,
+};
+static DOUBLING: CardDef = card(
+    "Test Doubling",
+    &[Face {
+        types: Types::ENCHANTMENT,
+        abilities: &[Ability::mana_change(&TWICE)],
+        ..Face::EMPTY
+    }],
+);
+
+/// A red permanent, whose color the land above chooses.
+static BANNER: CardDef = card(
+    "Test Banner",
+    &[Face {
+        types: Types::ENCHANTMENT,
+        colors: Colors::RED,
+        ..Face::EMPTY
+    }],
+);
+
 static CARDS: CardTable = CardTable::new(&[
     &GEMS,
     &DARKNESS,
@@ -120,6 +157,9 @@ static CARDS: CardTable = CardTable::new(&[
     &SHRINE,
     &RED_DEVOTION,
     &BLUE_DEVOTION,
+    &CRATER,
+    &DOUBLING,
+    &BANNER,
 ]);
 const DECK: &Decklist = &[
     (4, "Test Gems"),
@@ -133,6 +173,9 @@ const DECK: &Decklist = &[
     (4, "Test Shrine"),
     (4, "Test Red Devotion"),
     (4, "Test Blue Devotion"),
+    (4, "Test Crater"),
+    (4, "Test Doubling"),
+    (4, "Test Banner"),
 ];
 
 /// A game in which both players tap their own lands for mana whenever they like.
@@ -324,4 +367,52 @@ fn paying_by_hand_asks_which_devotion_the_land_counts() {
     assert!(g.s.object(shrine).is_tapped());
     assert_eq!(g.s.object(spell).zone(), Zone::Stack);
     assert_eq!(pool(&g, me), [0, 0, 0, 1, 0, 0]);
+}
+
+/// The player's pool after they tap a land whose instructions add its mana, which can only be
+/// red, beside the enchantments `beside`.
+fn crater_under(beside: &[&CardDef]) -> [u8; 6] {
+    let mut g = by_hand();
+    let me = g.me;
+    g.give(me, BANNER.name, Zone::Battlefield);
+    for card in beside {
+        g.give(me, card.name, Zone::Battlefield);
+    }
+    let crater = g.give(me, CRATER.name, Zone::Battlefield);
+    g.main(me);
+    tap(&mut g, crater, ManaColor::Red);
+    assert!(g.s.object(crater).is_tapped());
+    pool(&g, me)
+}
+
+#[test]
+fn a_land_whose_instructions_add_its_mana_is_tapped_by_hand() {
+    assert_eq!(crater_under(&[]), [0, 0, 0, 1, 0, 0]);
+}
+
+#[test]
+fn a_change_of_type_replaces_the_mana_that_instructions_add() {
+    assert_eq!(crater_under(&[&DARKNESS]), [0, 0, 1, 0, 0, 0]);
+}
+
+#[test]
+fn a_multiplier_doubles_the_mana_that_instructions_add() {
+    assert_eq!(crater_under(&[&DOUBLING]), [0, 0, 0, 2, 0, 0]);
+}
+
+#[test]
+fn an_added_mana_of_the_type_produced_follows_mana_that_instructions_add() {
+    assert_eq!(crater_under(&[&GROWTH]), [0, 0, 0, 2, 0, 0]);
+    assert_eq!(crater_under(&[&GROWTH, &DARKNESS]), [0, 0, 2, 0, 0, 0]);
+}
+
+#[test]
+fn the_chosen_color_replaces_the_mana_that_instructions_add() {
+    let mut g = by_hand();
+    let me = g.me;
+    g.give(me, BANNER.name, Zone::Battlefield);
+    let crater = g.give(me, CRATER.name, Zone::Battlefield);
+    choose(&mut g, me, ManaColor::Green);
+    tap(&mut g, crater, ManaColor::Red);
+    assert_eq!(pool(&g, me), [0, 0, 0, 0, 1, 0]);
 }

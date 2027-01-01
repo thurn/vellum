@@ -568,6 +568,10 @@ fn mana_capabilities(a: &Ability) -> Capabilities {
             found |= Capabilities::when(cost.takes_cards(), Capability::CardOutlet);
         }
     }
+    // It is offered by its index, as a priced mana ability is.
+    if crate::table::is_effect_tap_mana(a) {
+        found |= Capability::PricedMana.bit();
+    }
     // X is announced as the activation begins.
     if crate::table::announces_x(a) {
         found |= Capability::ManaReplacementOrder.bit();
