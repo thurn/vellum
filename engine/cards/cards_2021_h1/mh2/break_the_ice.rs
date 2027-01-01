@@ -59,11 +59,7 @@ pub mod scenarios {
                 &[Permanent::new(CITY).counters(CounterKind::Storage, 1)],
             )
             .hand(P0, &[SPELL])
-            .actions(&[
-                ME.casts(SPELL),
-                Resolve,
-                THEM.has(Zone::Graveyard, CITY, 1),
-            ]),
+            .actions(&[ME.casts(SPELL), Resolve, THEM.has(Zone::Graveyard, CITY, 1)]),
         // City of Shadows would add no mana, and nothing replaces the Garrison's.
         Scenario::new("Break the Ice overloaded spares lands that would add no {C} now")
             .interaction(&[CITY, GARRISON, Card::AncientTomb])
