@@ -15,6 +15,7 @@ mod chosen_damage;
 mod commander_decks;
 mod commander_returned;
 mod copied_cards;
+mod copy_target_tokens;
 mod damage_watch;
 mod departed_chooser;
 mod departed_modified;

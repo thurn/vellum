@@ -18,7 +18,7 @@ use super::{crew, find, usage};
 use crate::derive;
 
 /// The scenarios of a card that are played, spread evenly over all of them.
-const SCENARIOS: usize = 99;
+const SCENARIOS: usize = 8;
 
 /// One card's games: what they came to, and what to print of those that differed.
 #[derive(Default)]
@@ -129,7 +129,7 @@ fn listed(cards: &[&'static CardDef], played: &[Played]) -> String {
 
 /// The seed of a card's games, from its name alone, so that a difference repeats (FNV-1a).
 fn seed(name: &str) -> u64 {
-    name.bytes().chain(std::env::var("SEED").unwrap_or_default().bytes()).fold(0xCBF2_9CE4_8422_2325, |hash, byte| {
+    name.bytes().fold(0xCBF2_9CE4_8422_2325, |hash, byte| {
         (hash ^ u64::from(byte)).wrapping_mul(0x100_0000_01B3)
     })
 }

@@ -30,6 +30,7 @@ use vellum_engine::{
     Seat, SlotId as _, StallReason, State, Step, Zone, ZoneKey,
 };
 
+use super::answer::asked_position;
 use super::{Runner, without_engine_checks};
 use crate::Scenario;
 use crate::setup::{Slots, with_layout};
@@ -349,10 +350,19 @@ fn read(runner: &Runner<Large>, d: &Decision<Large>, choice: Choice) -> String {
     }
 }
 
-fn options(runner: &Runner<Large>, d: &Decision<Large>) -> Vec<String> {
-    (0..d.len())
+/// [`read`]s each option of `d`. A resolution that stops at a question leaves the state as it was
+/// before it began, so the options are read in the position the question is asked in: a token that
+/// left its stack for an earlier answer is an object only there.
+fn options(runner: &mut Runner<Large>, d: &Decision<Large>) -> Vec<String> {
+    let committed = asked_position(&runner.t, &runner.s)
+        .map(|shown| std::mem::replace(&mut runner.s, *shown));
+    let options = (0..d.len())
         .map(|i| read(runner, d, Choice::at(i)))
-        .collect()
+        .collect();
+    if let Some(committed) = committed {
+        runner.s = committed;
+    }
+    options
 }
 
 /// The permanents and the numbers that the games must agree on, in an order that says nothing
@@ -456,7 +466,7 @@ impl Game {
             if d.kind != DecisionKind::TriggerOrder {
                 return Ok(step);
             }
-            let options = options(&self.0, d);
+            let options = options(&mut self.0, d);
             let again = options.iter().position(|o| Some(o.as_str()) == last);
             let alike = options.iter().all(|o| Some(o) == options.first());
             match again.or_else(|| alike.then_some(0)) {
@@ -476,7 +486,7 @@ impl Game {
         if same || d.kind == DecisionKind::Priority {
             return false;
         }
-        let options = options(&self.0, d);
+        let options = options(&mut self.0, d);
         let alike = options.iter().all(|o| Some(o) == options.first());
         if alike {
             self.0.answer(Choice(0));
@@ -690,7 +700,7 @@ fn play_in_step(
                 return Err(differ("the boards", &seen, &other));
             }
         }
-        let (ox, oy) = (options(&a.0, dx), options(&b.0, dy));
+        let (ox, oy) = (options(&mut a.0, dx), options(&mut b.0, dy));
         // Attacking with a whole stack is offered only for a stack.
         let distinct = |options: &[String]| {
             let mut options: Vec<String> = options
