@@ -1874,9 +1874,12 @@
     "tools/tests/test_sprint_plan.py": [
       "data/catalogs.json",
       "docs/proven-sprint.md",
+      "tools/src/vellum_tools/sprint/templates/audit.md",
       "tools/src/vellum_tools/sprint/templates/cards.md",
       "tools/src/vellum_tools/sprint/templates/close.md",
+      "tools/src/vellum_tools/sprint/templates/coverage.md",
       "tools/src/vellum_tools/sprint/templates/design.md",
+      "tools/src/vellum_tools/sprint/templates/oracle.md",
       "tools/src/vellum_tools/sprint/templates/steward.md",
       "tools/src/vellum_tools/sprint/templates/vocabulary.md"
     ],
