@@ -177,7 +177,9 @@ fn stacks(table: &Table, subject: Subject) -> bool {
     })
 }
 
-fn present(table: &Table, subject: Subject) -> bool {
+/// Whether `subject` is on `table`.
+#[must_use]
+pub fn present(table: &Table, subject: Subject) -> bool {
     match subject {
         Subject::Object { slot } => table.objects.contains_key(&slot),
         Subject::Ability { id } => table.stack.iter().any(|e| e.id == Some(id)),

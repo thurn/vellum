@@ -706,6 +706,11 @@ impl<'a> Builder<'a> {
     }
 
     fn life(&mut self, player: Side, by: i64, cause: Option<Subject>) {
+        // Life may be counted after its cause has left, as a Banana token's mana ability gains
+        // it once the token is sacrificed.
+        let cause = cause.filter(|&cause| {
+            self.open && self.moved.contains(&cause) || check::present(&self.table, cause)
+        });
         let life = self.table.player(player).life.saturating_add(by);
         let tally = Tally::Life { player, life };
         self.emit(Act::Count { tally }, cause);
