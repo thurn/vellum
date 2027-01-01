@@ -297,6 +297,7 @@ impl Client {
         Furniture {
             players,
             companions: game_hud::hud::companion::furniture(&input),
+            exile: game_hud::hud::exile::furniture(&input),
             badges: game_hud::hud::badges::furniture(&input),
             companion_dialog: game_hud::hud::companion::dialog(
                 &input,

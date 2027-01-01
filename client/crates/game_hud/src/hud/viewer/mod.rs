@@ -61,6 +61,9 @@ pub struct Inputs<'a> {
     /// Whether the open prompt picks cards in the player's graveyard, whose viewer then ends
     /// with "Done".
     pub picking: bool,
+    /// Whether the layout draws no exile pile, as the phone's, so that a graveyard's viewer
+    /// lists its owner's exile too.
+    pub lists_exile: bool,
     /// Turns the messages of the dialog into text.
     pub words: &'a Words,
 }
@@ -121,7 +124,7 @@ impl Feature for Viewer {
         view::dialog(
             (input.window, input.centre, input.card),
             input.view,
-            (state.open, input.picking),
+            (state.open, input.picking, input.lists_exile),
             &state.revealed,
             input.words,
         )
@@ -146,6 +149,7 @@ impl<'a> Inputs<'a> {
             view,
             revision,
             picking: false,
+            lists_exile: !profile.data().table_style.show_optional_piles,
             words,
         })
     }
@@ -296,6 +300,7 @@ pub fn viewer(input: &HudIn<'_>) -> Option<Element> {
         (
             input.viewing,
             input.prompt.is_some_and(crate::prompts::picks_in_graveyard),
+            layout.lists_exile,
         ),
         input.revealed,
         input.words,

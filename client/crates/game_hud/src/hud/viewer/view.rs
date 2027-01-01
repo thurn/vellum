@@ -27,9 +27,9 @@ use kit_base::data::Card;
 use kit_base::tokens::{color, size, space, type_style};
 use kit_frame::frame::{ElementId, Role};
 use kit_scene::Show;
-use kit_scene::browser::{scroll_grid, viewer_columns, viewer_dialog};
+use kit_scene::browser::{scroll_grid, show_grid, viewer_columns, viewer_dialog};
 use kit_space::arrange::Grid;
-use kit_ui::element::{Anchor, Element, Shown, TextAlign, column, text};
+use kit_ui::element::{Anchor, Element, Overflow, Shown, TextAlign, column, row, text};
 use kit_ui::input::{FaceSize, Size};
 use kit_ui::widgets::screen::row_viewer;
 use kit_ui::widgets::{icon_button, icons, primary};
@@ -43,20 +43,20 @@ use vellum_protocol::protocol::RowName;
 pub(super) fn dialog(
     (window, centre, card): (Size, Vec2, Card),
     view: Option<&PlayerView>,
-    (viewing, picking): (Option<Viewed>, bool),
+    (viewing, picking, lists_exile): (Option<Viewed>, bool, bool),
     revealed: &[RevealedFace],
     words: &Words,
 ) -> Option<Element> {
+    // The exile a phone lists below its graveyard's cards, under exile's own name.
+    let mut exile = None;
     let (title, boxes) = match viewing? {
         Viewed::Pile(side, zone) => {
             let view = view?;
-            let mut slots = pile_cards(view, side, zone);
-            slots.reverse();
-            let boxes: Vec<Element> = slots
-                .iter()
-                .map(|&slot| object_box(view, slot, card))
-                .collect();
-            (pile_title(side, zone), boxes)
+            if lists_exile && zone == ZoneName::Graveyard {
+                let boxes = pile_boxes(view, (side, ZoneName::Exile), card);
+                exile = (!boxes.is_empty()).then(|| (pile_title(side, ZoneName::Exile), boxes));
+            }
+            (pile_title(side, zone), pile_boxes(view, (side, zone), card))
         }
         Viewed::Attached(host) => {
             let view = view?;
@@ -108,18 +108,71 @@ pub(super) fn dialog(
     let available = window.width - 2.0 * space::L;
     let columns =
         Grid::fitting_columns(available, size::VIEWER_CARD, size::VIEWER_GAP).min(viewer_columns());
+    let widest = exile
+        .as_ref()
+        .map_or(count, |(_, listed)| count.max(listed.len()));
+    let body = match exile {
+        Some((name, listed)) => with_exile(boxes, (&name, listed), columns, words),
+        None => scroll_grid(boxes, columns),
+    };
     Some(viewer_dialog(
         (window, centre),
         (
             &words.format(&title),
             &words.format(&count_text(count, viewing?)),
         ),
-        count.min(columns),
+        widest.min(columns),
         size::VIEWER_MIN_WIDTH.min(window.width),
         close,
-        scroll_grid(boxes, columns),
+        body,
         actions,
     ))
+}
+
+/// A box for each card of `side`'s pile of `zone`, the top one first.
+fn pile_boxes(
+    view: &PlayerView,
+    (side, zone): (Option<Side>, ZoneName),
+    card: Card,
+) -> Vec<Element> {
+    let mut slots = pile_cards(view, side, zone);
+    slots.reverse();
+    slots
+        .iter()
+        .map(|&slot| object_box(view, slot, card))
+        .collect()
+}
+
+/// A graveyard's cards, if it has any, then `exile`'s name, count and cards, which scroll as
+/// one list.
+fn with_exile(
+    graveyard: Vec<Element>,
+    (name, exile): (&Msg, Vec<Element>),
+    columns: usize,
+    words: &Words,
+) -> Element {
+    let heading = row()
+        .gap(size::VIEWER_GAP)
+        .child(
+            text(&words.format(name))
+                .style(type_style::TITLE)
+                .color(color::HEADING),
+        )
+        .child(
+            text(&words.format(&count_words(exile.len(), false)))
+                .grow(1.0)
+                .color(color::TEXT_DIM),
+        );
+    let grid = |boxes| show_grid(Element::new(Role::List), boxes, columns);
+    column()
+        .name("cards")
+        .gap(space::M)
+        .max_height(size::VIEWER_HEIGHT)
+        .overflow(Overflow::Scroll)
+        .scroll_fade(size::VIEWER_FADE)
+        .children((!graveyard.is_empty()).then(|| grid(graveyard)))
+        .child(heading)
+        .child(grid(exile))
 }
 
 /// What the viewer of `side`'s pile of `zone` (or the shared pile when `side` is `None`) is

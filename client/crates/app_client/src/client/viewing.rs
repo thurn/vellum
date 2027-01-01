@@ -440,11 +440,15 @@ impl Client {
             {
                 self.features.companion_inspected = None;
             }
+            let exiles = game_hud::hud::exile::held(played);
+            let exiles_changed = self.features.shown_exiles != exiles;
+            self.features.shown_exiles = exiles;
             let was_opening = self.features.opening.shown || self.show.table().hand_away();
             // The phone pager's badges show the totals of the view at rest (`players::badge`).
             let paged = self.show.table().layout().pager.is_some();
             if companions_changed
                 || plates_changed
+                || exiles_changed
                 || paged
                 || was_opening
                 || played.is_some_and(game_hud::screens::opening::in_opening)

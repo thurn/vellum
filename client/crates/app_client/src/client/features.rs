@@ -211,6 +211,9 @@ pub(super) struct Features {
     /// What each player's emblem and dungeon plates showed in the played view when the screen
     /// was last built (`game_hud::hud::badges::plates_held`).
     pub shown_plates: PerSide<game_hud::hud::badges::Plates>,
+    /// Which buttons to an exile pile the played view called for when the screen was last built
+    /// (`hud::exile::held`).
+    pub shown_exiles: [bool; game_hud::hud::exile::SLOTS],
     pub companion_inspected: Option<vellum_protocol::protocol::Side>,
     /// What the main menu's Continue goes back to, if it offers Continue: the host left an
     /// unfinished game for the player to go back to (`Input::SavedGame`), and no game has
@@ -297,6 +300,7 @@ impl Default for Features {
             navigation: super::navigation::Navigation::default(),
             opening: super::viewing::Opening::default(),
             shown_companions: [false; 2],
+            shown_exiles: [false; game_hud::hud::exile::SLOTS],
             shown_activating: None,
             // A game starts at a table of two regions where no one holds a badge or a plate,
             // so the first frame of a game finds nothing changed.

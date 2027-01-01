@@ -25,6 +25,8 @@ pub struct Furniture {
     pub prompt: Option<Element>,
     pub players: Option<Element>,
     pub companions: Option<Element>,
+    /// The phone's buttons to an exile pile whose graveyard is empty (`hud::exile`).
+    pub exile: Option<Element>,
     pub companion_dialog: Option<Element>,
     /// The badges of the monarch and other designations with rules of their own.
     pub badges: Option<Element>,
@@ -120,6 +122,7 @@ pub fn game(
         && furniture.is_empty()
         && overlays.is_empty()
         && views.companions.is_none()
+        && views.exile.is_none()
         && views.badges.is_none()
         && views.tools.is_none()
         && !layout.anchored_to_window
@@ -140,6 +143,8 @@ pub fn game(
     if !viewing {
         game.children.extend(views.badges.take());
         game.children.extend(views.companions.take());
+        game.children
+            .extend(views.exile.take().filter(|_| !is_opening));
         game.children.extend(views.companion_dialog.take());
     }
     game.children.extend(views.tools.take());

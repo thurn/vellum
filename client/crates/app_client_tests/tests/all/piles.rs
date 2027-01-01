@@ -780,3 +780,59 @@ fn a_split_with_a_closed_empty_first_pile_shows_one_box_and_drops_into_the_open_
         "dragging in the single open box maps to prompt pile 1, got {command:?}"
     );
 }
+
+// The generic checks cannot say which cards a pile's viewer must list.
+#[test]
+fn a_narrow_window_lists_each_players_exile_with_or_without_a_graveyard() {
+    let mut builder = ViewBuilder::new();
+    builder.card(ZoneName::Graveyard, Side::YOU, "Brainstorm");
+    builder.card(ZoneName::Exile, Side::YOU, "Memory Lapse");
+    builder.card(ZoneName::Exile, Side::OPPONENT, "Counterspell");
+    builder.script(ScriptBuilder::reset().build());
+
+    let mut client = client();
+    client.handle(Input::Device(DeviceInput::Surface {
+        size: Size {
+            width: 393.0,
+            height: 759.0,
+        },
+        scale: 2.0,
+        safe_area: Insets::default(),
+    }));
+    client.handle(Input::Update(Box::new(builder.update())));
+    let mut now = 0;
+    let mut settle = |client: &mut Client| {
+        client.frame(now);
+        now += 2_000 * MS;
+        client.frame(now).clone()
+    };
+    let press = |client: &mut Client, frame: &Frame, role: Role, name: &str| {
+        let element = (frame.resolved.iter())
+            .find(|element| element.role == role && frame.name(element.name) == name)
+            .unwrap_or_else(|| panic!("no {name}"));
+        crate::collapsed_row::tap(client, kit_scene::hit::bounds(element).centre());
+    };
+    let listed = |frame: &Frame, card: &str| {
+        frame.resolved.iter().any(|element| {
+            element.role == Role::Region && frame.name(element.name).starts_with(card)
+        })
+    };
+
+    let frame = settle(&mut client);
+    press(&mut client, &frame, Role::Pile, "Your graveyard");
+    let frame = settle(&mut client);
+    assert!(listed(&frame, "Brainstorm #"));
+    assert!(listed(&frame, "Memory Lapse #"));
+    assert!(
+        (frame.resolved.iter()).any(|element| frame.name(element.name) == "Your exile"),
+        "exile is listed under its own name"
+    );
+    press(&mut client, &frame, Role::Button, "close");
+
+    // The opponent has no graveyard, so a button named for exile stands in its place.
+    let frame = settle(&mut client);
+    press(&mut client, &frame, Role::Button, "Opponent's exile");
+    let frame = settle(&mut client);
+    assert!(listed(&frame, "Counterspell #"));
+    assert!(!listed(&frame, "Memory Lapse #"));
+}
