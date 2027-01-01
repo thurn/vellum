@@ -89,8 +89,41 @@ pub(crate) fn chooser<L: Layout>(s: &State<L>, controller: Seat, departed: Seat)
     controller
 }
 
+/// Matches the loss of each of `leaving` against the abilities that trigger on a player losing,
+/// before the first of them leaves. They lose as one happening (see
+/// [CR 704.3](https://yawgatog.com/resources/magic-rules/#R7043): "performs all applicable
+/// state-based actions simultaneously as a single event"), so a permanent that one of them owns
+/// still sees the others lose.
+///
+/// Each loser is still in the game, so a permanent that remembers choosing one of them still names
+/// them. A player who concedes loses too (see CR 104.3a).
+#[cold]
+#[inline(never)]
+pub(crate) fn match_losses<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    sink: &mut Sink<L>,
+    leaving: PlayerSet,
+) -> Result<(), Full> {
+    // The game as it was before the spell being cast hears the losses too, in case it is undone.
+    if let Some(mut game) = s.take_before_cast() {
+        match_losses(&mut game, t, &mut Sink::default(), leaving)?;
+        s.put_before_cast(game);
+    }
+    if !t.listens_anywhere().hears(event::EventKind::PlayerLost) && s.delayed().is_empty() {
+        return Ok(());
+    }
+    // A player may concede while the layer results are stale, and the match reads who controls
+    // each permanent.
+    layers::refresh(s, t, sink)?;
+    for player in s.players_in_turn_order(leaving) {
+        trigger::match_built(s, t, &MatchedEvent::PlayerLost { player })?;
+    }
+    Ok(())
+}
+
 /// `player` leaves the game for `cause`, which goes on without them. They are one of `leaving`, who
-/// all leave at once, one call for each.
+/// all leave at once, one call for each, after [`match_losses`] has matched their losses.
 ///
 /// As [CR 800.4a](https://yawgatog.com/resources/magic-rules/#R8004a) says: "When a player
 /// leaves the game, all objects (see rule 109) owned by that player leave the game and any
@@ -122,15 +155,6 @@ pub(crate) fn leave<L: Layout>(
     let mut undone = s.take_before_cast();
     if let Some(game) = &mut undone {
         leave(game, t, &mut Sink::default(), player, leaving, cause)?;
-    }
-    // "When the chosen player loses the game": matched while that player is still in the game,
-    // so a permanent that remembers choosing them still names them. A player who concedes loses
-    // too (see CR 104.3a).
-    if t.listens_anywhere().hears(event::EventKind::PlayerLost) || !s.delayed().is_empty() {
-        // A player may concede while the layer results are stale, and the match reads who controls
-        // each permanent.
-        layers::refresh(s, t, sink)?;
-        trigger::match_built(s, t, &MatchedEvent::PlayerLost { player })?;
     }
     s.forget_pass_of(player);
     sink.push(Event::LeftGame { player, cause });

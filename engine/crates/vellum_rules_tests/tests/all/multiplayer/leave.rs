@@ -16,6 +16,7 @@ use vellum_card::{
 mod crown;
 mod durations;
 mod last_spell;
+mod together;
 
 use crate::LAND;
 use crate::facade::card::{

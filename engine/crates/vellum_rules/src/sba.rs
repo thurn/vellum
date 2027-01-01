@@ -341,6 +341,7 @@ fn go_on_without<L: Layout>(
 ) -> Result<(), Full> {
     // They leave at once, so no designation of one of them passes to another. The order is
     // settled before anyone leaves: it borrows nothing of the state.
+    crate::game::leave::match_losses(s, t, sink, leaving)?;
     for player in s.players_in_turn_order(leaving) {
         let cause = causes[player.index()].expect("a player who loses has a cause");
         crate::game::leave::leave(s, t, sink, player, leaving, cause)?;
