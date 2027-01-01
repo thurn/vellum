@@ -39,7 +39,8 @@
 //! no `--card` names one, the cards and each card's scenarios and mutants shared among as many
 //! threads as `IGNITE_CORES` grants, and prints and flushes one JSON object per
 //! card and line as each card finishes, `{"card": NAME, "outcome": "pass" | "fail", "failures":
-//! [..], "unproven": [..]}` ([`crate::card_check::Findings`]), for the `card-scenarios` check
+//! [..], "unproven": [..], "differs": [..]}` ([`crate::card_check::Findings`], and what differs
+//! in the card's paired games, as `pairs` below plays them), for the `card-scenarios` check
 //! family (`tools/src/vellum_tools/ignite/rust.py`). A card passes when both lists are empty.
 //! The name [`crate::card_check::LIBRARY`] runs the check of the rules library's scenarios that
 //! no card's check plays, and [`crate::card_check::NAMES`] checks which cards every
@@ -507,12 +508,14 @@ fn check_cards(names: &[String]) -> ExitCode {
     let crew = crew();
     let results = crew.map(names, |name| {
         let found = check_card(name, &crew);
-        let passed = found.failures.is_empty() && found.unproven.is_empty();
+        let differs = find(name).map(pairs::differences).unwrap_or_default();
+        let passed = found.failures.is_empty() && found.unproven.is_empty() && differs.is_empty();
         let line = serde_json::json!({
             "card": name,
             "outcome": if passed { "pass" } else { "fail" },
             "failures": found.failures,
             "unproven": found.unproven,
+            "differs": differs,
         });
         let mut out = std::io::stdout().lock();
         let _ = writeln!(out, "{line}");

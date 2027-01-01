@@ -243,6 +243,7 @@ class Commands:
             "cut": 3,
         }
         self.oracle_summary: dict[str, object] = ORACLE_SUMMARY
+        self.differs: list[str] = []
 
     def __call__(
         self, args: list[str], cwd: Path = Path(".")
@@ -253,6 +254,8 @@ class Commands:
             name = args[-1]
             face = {"name": name, "text": self.rendered[name]}
             out = json.dumps({"name": name, "faces": [face]}) + "\n"
+        elif "pairs" in args:
+            out = json.dumps([{"card": args[-1], "differs": self.differs}]) + "\n"
         elif "generated" in args:
             out = json.dumps(self.mutations)
         elif args[0] == card_check.SCENARIO:
@@ -295,8 +298,15 @@ def test_check_runs_each_step_in_order_on_the_cards_crate(
 ) -> None:
     commands = Commands()
     assert check("Counterspell", sources, monkeypatch, commands) == 0
-    assert commands.steps() == ["build", "render", "run", "generated", "oracle"]
-    build, render, vellum, generated, oracle = commands.ran
+    assert commands.steps() == [
+        "build",
+        "render",
+        "run",
+        "pairs",
+        "generated",
+        "oracle",
+    ]
+    build, render, vellum, _, generated, oracle = commands.ran
     assert build == paths.CLI_BUILD
     # Every step runs the one build's binary, never a `cargo run` in another profile.
     assert {vellum[0], generated[0], render[0]} == {card_check.SCENARIO}
@@ -329,7 +339,7 @@ def test_check_runs_each_step_in_order_on_the_cards_crate(
         ),
         (
             "oracle",
-            ["build", "render", "run", "generated", "oracle"],
+            ["build", "render", "run", "pairs", "generated", "oracle"],
             "oracles: fail: xmage: 2 pass",
         ),
     ],
@@ -359,7 +369,7 @@ def test_a_card_file_with_tests_runs_them_in_its_set_crate(
     path.write_text(COUNTERSPELL + "#[cfg(test)]\nmod tests {}\n")
     commands = Commands()
     assert check("Counterspell", sources, monkeypatch, commands, no_oracles=True) == 0
-    assert commands.steps() == ["build", "render", "test", "run", "generated"]
+    assert commands.steps() == ["build", "render", "test", "run", "pairs", "generated"]
     tests = commands.ran[2]
     assert tests[tests.index("-p") + 1] == "cards_1993"
     assert tests[-2:] == ["--", "lea::counterspell::"]
@@ -373,7 +383,7 @@ def test_no_oracles_skips_xmage_and_forge(
 ) -> None:
     commands = Commands()
     assert check("Counterspell", sources, monkeypatch, commands, no_oracles=True) == 0
-    assert commands.steps() == ["build", "render", "run", "generated"]
+    assert commands.steps() == ["build", "render", "run", "pairs", "generated"]
     assert "oracles: skip: --no-oracles" in capsys.readouterr().out
 
 
@@ -385,7 +395,7 @@ def test_a_card_complete_from_the_store_has_no_tests_of_its_own(
     commands = Commands()
     commands.mutations.update(written=0, survivors=[])
     assert check("Grizzly Bears", sources, monkeypatch, commands, no_oracles=True) == 0
-    assert commands.steps() == ["build", "render", "run", "generated"]
+    assert commands.steps() == ["build", "render", "run", "pairs", "generated"]
     assert "tests: skip: no file" in capsys.readouterr().out
 
 

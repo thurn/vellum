@@ -444,6 +444,10 @@ inputs = [
 # lists the checks again, and reruns only the checks of the cards it added or removed, whose
 # `digest` says whether the list names them.
 #
+# Each check also plays the card's paired games (`vellum_scenario pairs`), which took 19
+# CPU-seconds for 50 cards on an 18-core Mac on 2027-01-01, about 0.4 a card. A card whose games
+# differ passes only if `data/token-stack-differences.txt` names it.
+#
 # Each check's own inputs are its card file and the files of the cards its hand-written scenarios
 # list as `interaction`, and its `digest` is what `vellum_scenario sources` prints: a hash of the
 # positions its generated scenarios start from, what is done from each, and the definitions of
@@ -496,7 +500,7 @@ run = "uv run --quiet --project tools python -m vellum_tools.ignite.rust card-sc
 # The listing comes from what a built program prints, which comments cannot change, so a change
 # that edits only comments keeps the listing and builds nothing to list.
 listing_ignores_comments = true
-digest_inputs = ["engine/cards/*/*/*.rs", "data/unproven-cards.txt"]
+digest_inputs = ["engine/cards/*/*/*.rs", "data/unproven-cards.txt", "data/token-stack-differences.txt"]
 # The check of which cards each hand-written scenario names runs outside the budget for every
 # change to a card file, the rules library or the props. A card that lands with a file can break
 # another card's scenarios that name it, which that card's own check does not rerun for. Before

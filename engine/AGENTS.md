@@ -292,6 +292,11 @@ In `vellum_session`, read and write JSON through `vellum_save::json`, since
   a scenario reaches, so a part no scenario shows is untested. When a scenario
   needs a card nobody has implemented, implement one, even one in no deck (the
   `card-writing` skill, "Cards for scenarios").
+- The check and `just card check` also play the card's paired games (`just card
+  pairs`): each scenario twice, with alike tokens in one slot and in a slot
+  each. A card whose games differ fails, unless
+  `data/token-stack-differences.txt` lists it under its cause, and a listed card
+  whose games agree fails until its line is removed.
 - `just set check` tests every card file a change touches with one run of each
   step, the oracles and the interface among them, and `--mark` writes what a
   card still owes on its `// Provisional` line. `just set debt <code>` lists

@@ -407,6 +407,18 @@ fn undamaged(facts: &[String]) -> Vec<String> {
 }
 
 /// The entries of `list` that `other` lacks, each as often as it is extra.
+/// The amounts of damage marked on the permanents of `facts`, least first. Where no player is
+/// asked, which of two alike blockers an attacker damages goes by slot (see CR 510.1c), so games
+/// that agree on the amounts and on all else are alike after a block.
+fn damages(facts: &[String]) -> Vec<&str> {
+    let mut amounts: Vec<&str> = (facts.iter())
+        .filter_map(|fact| fact.split_once(", damage "))
+        .map(|(_, rest)| rest.split([',', '>']).next().unwrap_or(rest))
+        .collect();
+    amounts.sort_unstable();
+    amounts
+}
+
 fn extra(list: &[String], other: &[String]) -> String {
     let mut unmatched = other.to_vec();
     let mut extra = list.to_vec();
@@ -433,6 +445,21 @@ fn waiting(runner: &Runner<Large>) -> u64 {
     let stack = runner.s.stack().iter().map(|entry| entry.batch.count());
     let triggers = runner.s.triggers().iter().map(|entry| entry.batch.count());
     stack.chain(triggers).sum()
+}
+
+/// Whether the option at `at` targets a permanent that has a mana ability. The automatic payment
+/// goes by slot, so with that spell on the stack it taps the target in one game and a twin of the
+/// target in the other.
+fn targets_a_mana_source(runner: &Runner<Large>, d: &Decision<Large>, at: usize) -> bool {
+    d.kind == DecisionKind::Target
+        && d.candidates
+            .object(Choice::at(at))
+            .is_some_and(|slot| makes_mana(runner, slot))
+}
+
+fn makes_mana(runner: &Runner<Large>, slot: LargeSlot) -> bool {
+    runner.s.object(slot).on_battlefield()
+        && (runner.s.abilities(&runner.t, slot)).any(|(_, a)| a.kind() == AbilityKind::Mana)
 }
 
 /// Whether the option at `at` activates an ability that leaves its source free to make mana for
@@ -661,6 +688,8 @@ fn play_in_step(
 ) -> Result<(), String> {
     let mut last = None::<String>;
     let mut answered = None;
+    // Whether a creature has blocked, whose attacker may have divided its damage by itself.
+    let mut blocked = false;
     loop {
         let (x, y) = both_ask(a, b, last.as_deref())?;
         if length == Length::Game {
@@ -676,6 +705,11 @@ fn play_in_step(
             if full(&x) || full(&y) {
                 return Ok(());
             }
+        }
+        // A slot each makes a trigger and a decision for every token, so a board of tokens that
+        // multiply can reach a limit on the game where shared slots do not.
+        if length == Length::Scenario && outgrown(&y) && !outgrown(&x) {
+            return Ok(());
         }
         let (dx, dy) = match (&x, &y) {
             (Step::Over(m), Step::Over(n)) if m == n => return Ok(()),
@@ -693,7 +727,8 @@ fn play_in_step(
             let (seen, other) = (sight(&a.0), sight(&b.0));
             if seen != other {
                 if answered == Some(DecisionKind::DamageDivision)
-                    || length == Length::Game && undamaged(&seen) == undamaged(&other)
+                    || (length == Length::Game || blocked && damages(&seen) == damages(&other))
+                        && undamaged(&seen) == undamaged(&other)
                 {
                     return Ok(());
                 }
@@ -737,8 +772,12 @@ fn play_in_step(
             let at = ox.iter().position(|p| p == *o);
             at.is_some_and(|i| may_pay_itself(&a.0, dx, i))
         };
+        let targets_a_payer = |o: &&String| {
+            let at = ox.iter().position(|p| p == *o);
+            at.is_some_and(|i| targets_a_mana_source(&a.0, dx, i))
+        };
         let picks: Vec<&String> = (sx.iter())
-            .filter(|o| pickable(o) && !pays_itself(o))
+            .filter(|o| pickable(o) && !pays_itself(o) && !targets_a_payer(o))
             .collect();
         if picks.is_empty() {
             return Ok(());
@@ -762,8 +801,19 @@ fn play_in_step(
         a.0.answer(find(&ox));
         b.0.answer(find(&oy));
         answered = Some(dx.kind);
+        blocked |= matches!(dx.kind, DecisionKind::Blocker | DecisionKind::BlockTarget);
         plant(&mut a.0.s);
     }
+}
+
+/// Whether the game stopped at a limit that a slot for each token reaches sooner.
+fn outgrown(step: &Step<Large>) -> bool {
+    matches!(
+        step,
+        Step::Over(Outcome::Stalled(
+            StallReason::Capacity | StallReason::DecisionsPerTurn
+        ))
+    )
 }
 
 fn asked(step: &Step<Large>) -> String {

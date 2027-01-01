@@ -144,6 +144,11 @@ fn spread<T: Copy>(all: &[T]) -> Vec<T> {
         .collect()
 }
 
+/// What differs in the paired games of `card`, for its check.
+pub(super) fn differences(card: &'static CardDef) -> Vec<String> {
+    play(card).differences
+}
+
 fn play(card: &'static CardDef) -> Played {
     let mut played = Played::default();
     let mut generated = Vec::new();

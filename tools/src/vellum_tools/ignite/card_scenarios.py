@@ -30,6 +30,12 @@ The last, `card-scenarios:definitions`, runs the definition check (`CardDef::che
 `engine/crates/vellum_card/src/check.rs`) of every card and plays nothing. An edit to the card
 vocabulary can make any card malformed, and `gate_inputs` runs this check for one.
 
+The check also plays the card's paired games, the same game with alike tokens in one slot and
+in a slot each (`vellum_scenario pairs`). A card whose games differ fails, unless
+`data/token-stack-differences.txt` names it, and a card that file names fails once its games
+agree, until its line is removed. So the file only gets shorter. It is read as the unproven
+list is: by each card's `digest`, and as one of the family's `digest_inputs`.
+
 A tolerated card passes when its scenarios show too little (`unproven`) and nothing is wrong
 (`failures`). A card is tolerated when `data/unproven-cards.txt` names it or its `// Provisional`
 line has the debt `proof` (`provisional.py`). The list is not an input of the family, or each edit
@@ -61,6 +67,8 @@ if TYPE_CHECKING:
 FAMILY = "card-scenarios"
 # Part of every digest, so that a change to what a digest covers changes them all.
 DIGEST_VERSION = "card-scenarios-v4"
+# The cards whose paired games are known to differ, under a comment for each cause.
+DIFFERENCES = "data/token-stack-differences.txt"
 SCENARIO_PROGRAM = "engine/target/debug/vellum_scenario"
 # The check of the rules library's scenarios no card's check plays, and the name
 # `vellum_scenario check` runs it under (`card_check::LIBRARY`).
@@ -123,13 +131,38 @@ def listed_name(check: str) -> str:
     return check.removeprefix(f"{FAMILY}:")
 
 
-def digest(source: Mapping[str, object], listed: bool = False) -> str:
+def known_differences(root: Path) -> frozenset[str]:
+    """The card files `data/token-stack-differences.txt` names, none if there is no file."""
+    path = root / DIFFERENCES
+    if not path.is_file():
+        return frozenset()
+    lines = (line.strip() for line in path.read_text(encoding="utf-8").splitlines())
+    return frozenset(line for line in lines if line and not line.startswith("#"))
+
+
+def ledger_problem(name: str, listed: bool, differs: list[object]) -> str | None:
+    """What is wrong with a card whose paired games found `differs`, when `listed` says
+    whether `data/token-stack-differences.txt` names its file, `name`."""
+    if listed and not differs:
+        return (
+            f"{name}: its paired games agree now, so remove its line from {DIFFERENCES}"
+        )
+    if differs and not listed:
+        return "\n".join(map(str, differs))
+    return None
+
+
+def digest(
+    source: Mapping[str, object], listed: bool = False, differing: bool = False
+) -> str:
     """A check's own input beyond its files: the hash of what decides its card's
     generated scenarios, which `vellum_scenario sources` printed, and whether
-    `data/unproven-cards.txt` names the card."""
+    `data/unproven-cards.txt` and `data/token-stack-differences.txt` name the card."""
     parts: list[object] = [DIGEST_VERSION, source["digest"]]
     if listed:
         parts.append("unproven")
+    if differing:
+        parts.append("differs")
     return hashlib.sha256(json.dumps(parts, sort_keys=True).encode()).hexdigest()
 
 
@@ -138,11 +171,13 @@ def listing(
     sources: Iterable[Mapping[str, object]],
     files: Mapping[str, str],
     tolerated: Container[str] = (),
+    differing: Container[str] = (),
 ) -> list[Listed]:
     """One check for each card file, where `named` maps each card file's path from the
     repository's root to its card's store name (None if the store has none), `sources` holds
     each built card file's `vellum_scenario sources` line, and `files` maps card names to card
-    files. `tolerated` holds the names in `data/unproven-cards.txt`. A file the binary did not
+    files. `tolerated` holds the names in `data/unproven-cards.txt`, and `differing` those in
+    `data/token-stack-differences.txt`. A file the binary did not
     build is listed with no digest, and fails when it runs.
     """
     by_card = {str(source["card"]): source for source in sources}
@@ -157,7 +192,8 @@ def listing(
         interaction = source.get("interaction", [])
         assert isinstance(interaction, list)
         others = {files[str(other)] for other in interaction if str(other) in files}
-        hashed = digest(source, listed_name(check) in tolerated)
+        named_in = listed_name(check)
+        hashed = digest(source, named_in in tolerated, named_in in differing)
         out.append(Listed(check, [rel, *sorted(others - {rel})], digest=hashed))
     return out
 
@@ -215,7 +251,9 @@ def card_scenarios_list() -> list[Listed]:
             files[name] = rel
             files.setdefault(name.split(" // ")[0], rel)
     tolerated = provisional.unproven_cards(paths.REPO)
-    return [*listing(named, sources(), files, tolerated), *map(Listed, CARDLESS)]
+    differing = known_differences(paths.REPO)
+    listed = listing(named, sources(), files, tolerated, differing)
+    return [*listed, *map(Listed, CARDLESS)]
 
 
 def card_scenarios_names() -> list[Listed]:
@@ -236,6 +274,7 @@ def result_for(
     name: str | None,
     entry: Mapping[str, object] | None,
     tolerated: Container[str] = (),
+    differing: Container[str] = (),
 ) -> Result:
     """One check's result from its card's JSON line, or a failure if missing."""
     if name is None:
@@ -250,11 +289,18 @@ def result_for(
     assert isinstance(failures, list)
     unproven = entry.get("unproven", [])
     assert isinstance(unproven, list)
-    if check in tolerated and not failures:
+    differs = entry.get("differs", [])
+    assert isinstance(differs, list)
+    problem = None
+    if check not in CARDLESS:
+        listed = listed_name(check) in differing
+        problem = ledger_problem(listed_name(check), listed, differs)
+    if check in tolerated and not failures and problem is None:
         return Result(check, "pass", "")
-    passed = entry.get("outcome") == "pass"
-    said = "\n".join(map(str, [*failures, *unproven]))
-    return Result(check, "pass" if passed else "fail", said)
+    expected = bool(differs) and not failures and not unproven
+    passed = problem is None and (entry.get("outcome") == "pass" or expected)
+    parts = [*failures, *unproven, *([problem] if problem else [])]
+    return Result(check, "pass" if passed else "fail", "\n".join(map(str, parts)))
 
 
 def results(
@@ -262,6 +308,7 @@ def results(
     named: Mapping[str, str | None],
     output: str,
     tolerated: Container[str] = (),
+    differing: Container[str] = (),
 ) -> list[Result]:
     """Each wanted check's result from the lines `vellum_scenario check` printed, where `named`
     maps each wanted check to the card name it was run under. A check whose card the store
@@ -276,7 +323,7 @@ def results(
     for check in wanted:
         name = named.get(check)
         entry = lines.get(name) if name is not None else None
-        out.append(result_for(check, name, entry, tolerated))
+        out.append(result_for(check, name, entry, tolerated, differing))
     return out
 
 
@@ -327,6 +374,7 @@ def card_scenarios_run(
             listed_name(c) in listed or provisional.PROOF in provisional.read(files[c])
         )
     }
+    differing = {listed_name(c) for c in wanted} & known_differences(paths.REPO)
     named.update(CARDLESS)
     asked = {c: named.get(c) for c in wanted}
     sink = emit if emit is not None else lambda res: report([res])
@@ -336,7 +384,7 @@ def card_scenarios_run(
     for check in wanted:
         name = asked[check]
         if name is None:
-            res = result_for(check, None, None, tolerated)
+            res = result_for(check, None, None, tolerated, differing)
             sink(res)
             out.append(res)
             seen.add(check)
@@ -375,7 +423,7 @@ def card_scenarios_run(
                 for check in by_card.get(card, ()):
                     if check in seen:
                         continue
-                    res = result_for(check, card, entry, tolerated)
+                    res = result_for(check, card, entry, tolerated, differing)
                     sink(res)
                     out.append(res)
                     seen.add(check)
@@ -388,7 +436,7 @@ def card_scenarios_run(
             return out
         for check in wanted:
             if check not in seen:
-                res = result_for(check, asked[check], None, tolerated)
+                res = result_for(check, asked[check], None, tolerated, differing)
                 sink(res)
                 out.append(res)
                 seen.add(check)

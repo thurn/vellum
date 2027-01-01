@@ -81,6 +81,8 @@ class Card:
     exact: bool = False
     # Whether its file may hold tests (`TESTS`).
     tested: bool = True
+    # Its file as `data/token-stack-differences.txt` writes it, `<crate>/<set>/<card>`.
+    listed_as: str | None = None
 
 
 @dataclass(frozen=True)
@@ -193,7 +195,26 @@ def vellum(target: Card) -> Outcome:
         return Outcome("fail", failures[0] if failures else summary, output)
     if summary.startswith("0 hand-written, 0 generated"):
         return Outcome("fail", "no scenarios", output)
+    differs = paired(target)
+    if differs is not None:
+        return Outcome("fail", differs.splitlines()[0], differs)
     return Outcome("pass", summary)
+
+
+def paired(target: Card) -> str | None:
+    """What is wrong with the card's paired games (`vellum_scenario pairs`), given whether
+    `data/token-stack-differences.txt` names it, as its `card-scenarios` check judges them.
+    """
+    result = command([SCENARIO, "pairs", "--json", target.name])
+    try:
+        differs = json.loads(result.stdout)[0]["differs"]
+    except (ValueError, LookupError):
+        return f"paired games did not run: {first_error(result.stdout + result.stderr)}"
+    from .ignite import card_scenarios
+
+    name = target.listed_as
+    known = card_scenarios.known_differences(paths.REPO)
+    return card_scenarios.ledger_problem(name or target.name, name in known, differs)
 
 
 def generated(target: Card) -> tuple[Outcome, bool]:
@@ -383,7 +404,12 @@ def run(args: argparse.Namespace, sources: card.Sources = card.Sources()) -> int
     oracle = tuple(render_diff.oracle_faces(found))
     exact = module is not None and card_text.needs_exact_text(path)
     tested = module is not None and bool(TESTS.search(path.read_text(encoding="utf-8")))
-    target = Card(name, groups.group_of(found), module, oracle, exact, tested)
+    listed_as = (
+        path.relative_to(sources.cards).with_suffix("").as_posix() if module else None
+    )
+    target = Card(
+        name, groups.group_of(found), module, oracle, exact, tested, listed_as
+    )
     return check(target, args.no_oracles)
 
 

@@ -1276,6 +1276,31 @@ def test_card_scenarios_reports_each_cards_line() -> None:
     assert {r.check: r.message for r in results}[card_scenarios.NAMES_CHECK] == said
 
 
+def test_a_card_whose_paired_games_differ_fails_unless_it_is_listed() -> None:
+    def line(card: str, differs: list[str]) -> str:
+        said = {"card": card, "outcome": "fail" if differs else "pass"}
+        return json.dumps({**said, "failures": [], "unproven": [], "differs": differs})
+
+    asked: dict[str, str | None] = {
+        "card-scenarios:a/b/new": "New",
+        "card-scenarios:a/b/known": "Known",
+        "card-scenarios:a/b/mended": "Mended",
+    }
+    output = "\n".join(
+        [
+            line("New", ["New: the boards differ"]),
+            line("Known", ["Known: the boards differ"]),
+            line("Mended", []),
+        ]
+    )
+    results = card_scenarios.results(
+        list(asked), asked, output, set(), {"a/b/known", "a/b/mended"}
+    )
+    assert [r.outcome for r in results] == ["fail", "pass", "fail"]
+    assert results[0].message == "New: the boards differ"
+    assert "remove its line" in results[2].message
+
+
 def test_a_provisional_card_may_show_too_little_but_not_be_wrong() -> None:
     def line(card: str, failures: list[str], unproven: list[str]) -> str:
         said = {"card": card, "outcome": "fail"}
