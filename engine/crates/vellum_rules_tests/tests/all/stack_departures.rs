@@ -2,10 +2,11 @@
 
 use vellum_card::definition::Shape;
 use vellum_card::effect::build::{
-    destroy, exile, exile_linked, permanents, return_to_hand, sacrifice, sequence,
+    create_tokens_arriving, destroy, each_player, exile, exile_linked, permanents, return_to_hand,
+    sacrifice, sequence, that_player,
 };
 use vellum_card::prelude::creature_you_control;
-use vellum_card::{Ability, Amount, CardDef, Effect, Face, Players, Types};
+use vellum_card::{Ability, Amount, Arrival, CardDef, Effect, Face, Players, Types};
 
 use crate::facade::{CardTable, Decklist};
 
@@ -46,6 +47,40 @@ departure!(DESTROY, "Test Destroy", destroy(permanents(creature_you_control())))
 departure!(SACRIFICE, "Test Sacrifice", sacrifice(permanents(creature_you_control())));
 departure!(BOUNCE, "Test Bounce", return_to_hand(permanents(creature_you_control())));
 
+static SPIRIT: CardDef = CardDef {
+    name: "Test Departure Spirit",
+    shape: Shape::Single,
+    faces: &[Face {
+        types: Types::CREATURE,
+        power: Some(1),
+        toughness: Some(1),
+        ..Face::EMPTY
+    }],
+    tokens: &[],
+};
+
+/// "Destroy each creature. For each creature destroyed this way, its controller creates a
+/// token."
+static REPLACE: CardDef = CardDef {
+    name: "Test Replacing Destroy",
+    shape: Shape::Single,
+    faces: &[Face {
+        types: Types::INSTANT,
+        has_mana_cost: true,
+        abilities: &[Ability::spell().effect(&sequence(&[
+            destroy(permanents(creature_you_control())),
+            create_tokens_arriving(
+                each_player(),
+                &SPIRIT,
+                Amount::ThoseOf(that_player()),
+                Arrival::NONE,
+            ),
+        ]))],
+        ..Face::EMPTY
+    }],
+    tokens: &[&SPIRIT],
+};
+
 static TOKEN: CardDef = CardDef {
     name: "Test Departing Token",
     shape: Shape::Single,
@@ -67,10 +102,13 @@ static CARDS: CardTable = CardTable::new(&[
     &DESTROY,
     &SACRIFICE,
     &BOUNCE,
+    &REPLACE,
+    &SPIRIT,
 ]);
 
 const DECK: &Decklist = &[
-    (36, "Test Land"),
+    (32, "Test Land"),
+    (4, "Test Replacing Destroy"),
     (4, "Test Departing Token"),
     (4, "Test Exile"),
     (4, "Test Linked Exile"),
@@ -96,4 +134,16 @@ fn each_token_of_a_stack_that_leaves_is_counted() {
         let gained = vellum_kernel::Number::to_i64(s.player(caster).life()) - life;
         assert_eq!(gained, 7, "{name}");
     }
+}
+
+#[test]
+fn its_controller_counts_each_token_of_a_destroyed_stack() {
+    let (t, mut s) = large_game_of(&CARDS, DECK);
+    let caster = refresh_and_decide(&t, &mut s).player;
+    let stack = put_token_stack_on_battlefield(&t, &mut s, caster, &TOKEN, 7);
+    cast_the_spell(&t, &mut s, "Test Replacing Destroy", stack);
+    let tokens: u64 = (s.battlefield().iter())
+        .map(|&slot| s.multiplicity(slot))
+        .sum();
+    assert_eq!(tokens, 7);
 }

@@ -604,6 +604,18 @@ impl<'c, 'a, L: Layout> Run<'c, 'a, L> {
         }
         let s = &*self.game.state;
         let taker = self.taker();
+        if L::Multiplicity::SUPPORTED {
+            let stacks = &mut self.registers.stacks_left;
+            stacks.retain(|&(slot, _)| !leaving.contains(slot));
+            stacks.extend(
+                leaving
+                    .one_per_stack()
+                    .sorted(|slot| slot)
+                    .into_iter()
+                    .map(|slot| (slot, s.multiplicity(slot)))
+                    .filter(|&(_, tokens)| tokens > 1),
+            );
+        }
         self.registers.controlled = Table::from_fn(|player| {
             leaving.filter(|slot| s.controller_or_owner(slot).unwrap_or(taker).index() == player)
         });
