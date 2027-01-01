@@ -511,8 +511,12 @@ fn watched() -> (Game, Slot, Slot) {
 /// Picks `first`, `second` and `first` again, seeing each counter gone before the next pick.
 fn pick_three(g: &mut Game, first: Slot, second: Slot) {
     for (slot, left) in [(first, [2, 5]), (second, [2, 4]), (first, [1, 4])] {
-        g.decide();
-        g.pick_object(slot);
+        // A cost offers the permanents alone, an effect offers Done beside them.
+        if g.decide().kind == DecisionKind::ChooseObject {
+            g.pick_object(slot);
+        } else {
+            g.pick(Opt::Object(slot));
+        }
         let seen = [first, second].map(|s| g.s.counters_of(s, CounterKind::PlusOne));
         assert_eq!(seen, left);
     }
