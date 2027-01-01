@@ -567,7 +567,8 @@ pub fn hidden_pick<L: Layout>(
 }
 
 /// Asks `player` to choose the first pile, `first`, or the second, the other cards of the
-/// `prompt`'s count separated (see CR 700.3). Returns whether they chose the first pile, which is
+/// `prompt`'s count separated (see CR 700.3). For permanents, `first` may hold the first piles of
+/// other players too ([`Prompt::after_piles`]). Returns whether they chose the first pile, which is
 /// the face-down one where one is ([`Purpose::ChoosePile`]). The two answers are offered alike whatever the cards are, and whether or not a pile is empty, so that
 /// the question tells `player` nothing about the face-down cards.
 #[cold]
@@ -624,13 +625,33 @@ pub(crate) fn ask_opponent<L: Layout>(
     first: Seat,
     rest: impl Iterator<Item = Seat>,
 ) -> Result<Seat, Stop> {
+    ask_opponent_about_piles(run, you, first, rest, (Bitboard::EMPTY, 0))
+}
+
+/// [`ask_opponent`], asked once the players in `made` have separated permanents into piles whose
+/// first ones are `firsts`, which stay in sight ([`Prompt::after_piles`]).
+#[cold]
+#[inline(never)]
+pub(crate) fn ask_opponent_about_piles<L: Layout>(
+    run: &mut super::Run<'_, '_, L>,
+    you: Seat,
+    first: Seat,
+    rest: impl Iterator<Item = Seat>,
+    (firsts, made): (Bitboard<L::Slot>, u8),
+) -> Result<Seat, Stop> {
     let mut list: L::Queue<Opt<L>, { crate::decision::OPTIONS }> = Default::default();
     for player in std::iter::once(first).chain(rest) {
         list.push(Opt::Player(player))?;
     }
     let (game, resolution) = run.resolving();
     let prompt = Prompt::new(Purpose::Choose).most(1);
-    let d = Decision::options(you, DecisionKind::ChooseObject, list, prompt);
+    let d = Decision::options(
+        you,
+        DecisionKind::ChooseObject,
+        list,
+        prompt.after_piles(made),
+    )
+    .about(firsts);
     let answer = resolution.answer(game, &d)?;
     match d.candidates.option(answer) {
         Some(Opt::Player(player)) => Ok(player),

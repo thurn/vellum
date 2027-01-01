@@ -110,7 +110,9 @@ pub(super) fn view(prompt: &PromptView, input: &HudIn, bar: Element) -> Element 
     if crate::prompts::separates_permanents(prompt)
         && let ShapeBody::Split { piles } = &prompt.body
     {
-        return bar.children(plates(input, piles));
+        return bar
+            .children(plates(input, piles))
+            .children(public_plates(input));
     }
     let (ShapeBody::Split { piles }, Some(held)) = (&prompt.body, Piles::of(prompt)) else {
         return bar;
@@ -215,7 +217,11 @@ pub(in crate::prompts) fn public_piles(input: &HudIn) -> Vec<(ObjectId, [bool; 2
     let Some(view) = input.view else {
         return Vec::new();
     };
-    if view.waiting_for.is_none() && !input.browser_hidden {
+    // A player separating their permanents sees the piles made before theirs.
+    let separating = input
+        .prompt
+        .is_some_and(crate::prompts::separates_permanents);
+    if view.waiting_for.is_none() && !input.browser_hidden && !separating {
         return Vec::new();
     }
     let mut groups = None;

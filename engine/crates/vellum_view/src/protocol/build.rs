@@ -730,7 +730,9 @@ pub(super) fn paragraphs_before(
         .expect("a face has fewer than 256 abilities")
 }
 
-/// Each seat sees the same split until the player chooses.
+/// Each seat sees the same piles from when they are made until they are chosen between (see CR
+/// 700.3a: "Each of the affected objects must be put into exactly one of those piles"). Only
+/// public permanents are marked, never a library split.
 fn mark_public_piles<L: Layout>(
     t: &GameTable,
     obs: Observation<'_, L>,
@@ -742,18 +744,20 @@ fn mark_public_piles<L: Layout>(
         Moment::Thinking { decision, .. } | Moment::WaitingForHuman { decision, .. } => decision,
         _ => None,
     };
-    if let Some(d) = open
-        && !d.prompt.labels_piles()
-        && let Some(player) = d.prompt.separated_permanents_of()
-        && let Some(controller) = obs.resolving_controller()
-    {
-        // See CR 700.3a: "Each of the affected objects must be put into exactly one
-        // of those piles". Mark only public permanents, never a library split.
-        let second = crate::prompt::separated_permanents(t, obs, d, (controller, player));
-        for (slot, first) in slots_by_id(d.about)
-            .map(|slot| (slot, true))
-            .chain(second.map(|slot| (slot, false)))
-        {
+    let Some(d) = open.filter(|d| !d.prompt.labels_piles()) else {
+        return;
+    };
+    let chosen = d.prompt.separated_permanents_of();
+    let made = d.prompt.piles_made();
+    let Some(controller) = obs.resolving_controller() else {
+        return;
+    };
+    for player in Seat::ALL {
+        if chosen != Some(player) && made & (1 << player as u8) == 0 {
+            continue;
+        }
+        let piles = crate::prompt::separated_permanents(t, obs, d, (controller, player));
+        for (slot, first) in piles {
             if let Ok(index) = objects.binary_search_by_key(&ObjectId(slot.num()), |o| o.slot) {
                 objects[index]
                     .designations

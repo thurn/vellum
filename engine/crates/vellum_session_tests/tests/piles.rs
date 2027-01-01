@@ -415,3 +415,78 @@ fn check_permanent_piles(
     assert!(saw_piles, "{card}");
     assert_eq!(saw_combat, combat.is_some(), "{card}");
 }
+
+/// Bend or Break's piles are public (see CR 700.3a): both seats see the first player's piles while
+/// the second separates, and every pile while one is chosen. The first player's first pile is
+/// empty.
+#[test]
+fn earlier_piles_stay_marked_for_every_seat() {
+    use vellum_cards::names::BEND_OR_BREAK;
+    use vellum_engine::{Scratch, observe_with_resolving};
+    use vellum_scenario::prelude::{ME, Pick, Resolve, THEM};
+    use vellum_session::protocol::{DesignationView, Moment, player_view};
+    use vellum_session::{DecisionId, SessionId, Status, StopsSetting};
+
+    const BOARD: Scenario = Scenario::new("two players' piles")
+        .battlefield(P0, &[MOUNTAIN; 4])
+        .battlefield(P1, &[ISLAND, FOREST])
+        .hand(P0, &[BEND_OR_BREAK, MOUNTAIN])
+        .actions(&[
+            ME.casts(BEND_OR_BREAK),
+            Resolve,
+            ME.done_picking(),
+            THEM.picks_up_to(ISLAND),
+            THEM.done_picking(),
+            THEM.answers(vellum_engine::DecisionKind::Mode, Pick::Number { n: 0 }),
+            ME.answers(vellum_engine::DecisionKind::Mode, Pick::Number { n: 1 }),
+        ]);
+    // Marked in the first and second pile: at each later pick, then at each choice.
+    let mut seen = Vec::new();
+    vellum_scenario::visit(&vellum_cards::CARDS, &BOARD, |t, s, d| {
+        let choosing = d.prompt.purpose == Purpose::ChooseRevealedPile;
+        let later = d.prompt.purpose == Purpose::SeparateRevealed && d.decider == P1;
+        if !choosing && !later {
+            return;
+        }
+        for seat in [P0, P1] {
+            let mut scratch = Scratch::new();
+            let (obs, entry) = observe_with_resolving(s, t, &mut scratch, seat);
+            let resolving = entry.as_ref().map(|(_, entry)| entry);
+            let moment = if seat == d.decider {
+                let id = DecisionId {
+                    session: SessionId(1),
+                    seq: 1,
+                };
+                Moment::Deciding(id, d, resolving)
+            } else {
+                Moment::WaitingForHuman {
+                    resolving,
+                    decision: Some(d),
+                }
+            };
+            let view = player_view(t, obs, moment, StopsSetting::SMART, &[]);
+            let marked = [true, false].map(|first| {
+                let mark = DesignationView::PileChoice { first };
+                let marked = view.objects.iter();
+                marked.filter(|o| o.designations.contains(&mark)).count()
+            });
+            seen.push((choosing, marked));
+            let Status::Deciding { decision } = &view.status else {
+                continue;
+            };
+            let about = decision.prompt.about.len();
+            if let ShapeBody::Mode { piles, .. } = &decision.prompt.body {
+                assert_eq!(about, piles[0].cards.len());
+                assert_eq!(about + piles[1].cards.len(), if about == 0 { 4 } else { 2 });
+            } else {
+                assert!(about <= 1, "only the separator's own pile: {about}");
+            }
+        }
+    })
+    .unwrap();
+    for (choosing, marked) in &seen {
+        assert_eq!(*marked, if *choosing { [1, 5] } else { [0, 4] });
+    }
+    assert!(seen.iter().any(|(choosing, _)| *choosing));
+    assert!(seen.iter().any(|(choosing, _)| !*choosing));
+}

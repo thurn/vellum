@@ -234,6 +234,27 @@ impl Prompt {
             .most(player as u16 + 1)
     }
 
+    /// This prompt, asked once the players in `seats`, one bit for each seat, have separated
+    /// permanents into piles. The question holds their first piles, and every seat's view shows
+    /// both piles of each (see CR 700.3a). A question about piles asks no mana, so the seats are
+    /// held as the generic mana of `cost`.
+    #[must_use]
+    pub const fn after_piles(self, seats: u8) -> Prompt {
+        self.cost(crate::ManaCost::generic(seats))
+    }
+
+    /// The seats whose piles are made ([`Prompt::after_piles`]): none for any other question.
+    pub fn piles_made(self) -> u8 {
+        if matches!(
+            self.purpose,
+            Purpose::SeparateRevealed | Purpose::ChooseRevealedPile | Purpose::Choose
+        ) {
+            self.cost.generic
+        } else {
+            0
+        }
+    }
+
     /// The low byte of `most` holds the seat plus one. A seat fits in a byte, so
     /// the high byte can describe the choice without growing every decision.
     #[must_use]

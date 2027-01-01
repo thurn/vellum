@@ -46,7 +46,7 @@ pub(super) fn divide<L: Layout>(
     let mut divided = Bitboard::EMPTY;
     for player in order {
         let labels = [Place::LeftPile, Place::RightPile];
-        let left = piles::next_pile(run, player, player, among, Bitboard::EMPTY, labels)?;
+        let left = piles::next_pile(run, player, player, among, Bitboard::EMPTY, labels, 0)?;
         let right = piles::left(run, player, among, left);
         for (pile, side) in [(left, PileSide::Left), (right, PileSide::Right)] {
             for slot in pile.one_per_stack().sorted(|slot| slot) {

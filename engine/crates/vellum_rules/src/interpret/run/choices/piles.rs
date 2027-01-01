@@ -104,6 +104,9 @@ pub(super) fn left<L: Layout>(
 /// question names those already in a pile, so that the client can leave them out: one of several
 /// permanents that are alike may be in a pile while another of them is offered. `places` labels the
 /// pile and what is left, or is [`UNLABELLED`].
+///
+/// `taken` may also hold the first piles that the players in `made` have already made
+/// ([`Prompt::after_piles`]), which stay public while later players separate.
 pub(super) fn next_pile<L: Layout>(
     run: &mut Run<'_, '_, L>,
     separator: Seat,
@@ -111,6 +114,7 @@ pub(super) fn next_pile<L: Layout>(
     among: Filter,
     taken: Bitboard<L::Slot>,
     [to, rest]: [Place; 2],
+    made: u8,
 ) -> Result<Bitboard<L::Slot>, Stop> {
     let count = |state: &State<L>, slots| {
         u16::try_from(state.each_token(slots).count()).unwrap_or(u16::MAX)
@@ -118,6 +122,7 @@ pub(super) fn next_pile<L: Layout>(
     let prompt = Prompt::new(Purpose::SeparateRevealed)
         .part(Part::First)
         .places(to, rest)
+        .after_piles(made)
         .count(count(run.state(), left(run, player, among, taken)));
     if !left(run, player, among, taken).is_empty() {
         crate::interpret::note_guess_or_pile(run)?;
@@ -174,7 +179,7 @@ pub(super) fn sacrifice_random_pile<L: Layout>(
             *pile = if index + 1 == piles {
                 left(run, player, among, taken)
             } else {
-                next_pile(run, player, player, among, taken, UNLABELLED)?
+                next_pile(run, player, player, among, taken, UNLABELLED, 0)?
             };
             taken |= *pile;
         }

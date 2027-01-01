@@ -159,7 +159,7 @@ pub fn prompt_view<L: Layout>(
         words.title = Msg::prompt_exile_cost_whether(name);
     }
     let mut view = PromptView {
-        about: slots(crate::protocol::slots_by_id(d.about)),
+        about: slots(asked_about(obs, d)),
         from: shown_slot.zip(shown.as_ref()).map(|(slot, card)| Lies {
             // A card in a shared library or graveyard has no owner: the pile is named for the
             // player who decides.
@@ -447,7 +447,10 @@ fn show_piles<L: Layout>(
             let right = s.left_right_pile(s.newest_division(), player, PileSide::Right);
             slots(crate::protocol::slots_by_id(right))
         }
-        Some(player) => slots(separated_permanents(t, obs, d, (controller, player))),
+        Some(player) => slots(
+            separated_permanents(t, obs, d, (controller, player))
+                .filter_map(|(slot, first)| (!first).then_some(slot)),
+        ),
         None if exiled => slots(other_exiled_pile(obs, d)),
         None => slots(
             (obs.shown().library_cards_from_top(controller))
@@ -511,14 +514,14 @@ fn other_exiled_pile<L: Layout>(obs: Observation<'_, L>, d: &Decision<L>) -> Vec
         })
 }
 
-/// The permanents of `player` in the second of two piles that the ability `controller` controls had
-/// separated: those its filter accepts, but the first pile's.
+/// The permanents of `player` in the two piles that the ability `controller` controls had
+/// separated: those its filter accepts, each with whether it is in the first pile.
 pub(crate) fn separated_permanents<L: Layout>(
     t: &GameTable,
     obs: Observation<'_, L>,
     d: &Decision<L>,
     (controller, player): (Seat, Seat),
-) -> impl Iterator<Item = L::Slot> {
+) -> impl Iterator<Item = (L::Slot, bool)> {
     let s = obs.shown();
     let among = (obs.resolving_ability(t))
         .and_then(|ability| ability.filter_at(d.filter?))
@@ -526,10 +529,30 @@ pub(crate) fn separated_permanents<L: Layout>(
     let words =
         (obs.stack().last()).map_or(vellum_card::Words::NONE, |entry| obs.entry_words(entry));
     let separated: Vec<L::Slot> = (s.battlefield().iter().copied())
-        .filter(|&slot| s.controller(slot) == player && !d.about.contains(slot))
+        .filter(|&slot| s.controller(slot) == player)
         .filter(|&slot| among.matches(s, t, slot, controller, &words))
         .collect();
-    separated.into_iter()
+    (separated.into_iter()).map(|slot| (slot, d.about.contains(slot)))
+}
+
+/// The objects the prompt of `d` is about. A question asked once permanents are in piles holds
+/// every first pile made ([`Prompt::piles_made`]), and its own are only those of the player whose
+/// permanents it separates or chooses between: none where it does neither.
+fn asked_about<L: Layout>(
+    obs: Observation<'_, L>,
+    d: &Decision<L>,
+) -> impl Iterator<Item = L::Slot> {
+    let made = d.prompt.piles_made();
+    let chosen = d.prompt.separated_permanents_of();
+    let separates = d.prompt.purpose == Purpose::SeparateRevealed;
+    crate::protocol::slots_by_id(d.about).filter(move |&slot| {
+        let controller = obs.shown().controller(slot);
+        match chosen {
+            _ if made == 0 => true,
+            Some(player) => controller == player,
+            None => separates && made & (1 << controller as u8) == 0,
+        }
+    })
 }
 
 /// Whether `d` offers to submit the modes chosen so far.

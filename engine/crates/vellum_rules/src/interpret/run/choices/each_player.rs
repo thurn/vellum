@@ -34,6 +34,9 @@ pub(super) fn separate_chosen_by_opponents<L: Layout>(
         u16::try_from(state.each_token(slots).count()).unwrap_or(u16::MAX)
     };
     let mut separated = [None; Seat::ALL.len()];
+    // The first piles so far and whose they are, which each later question shows.
+    let mut firsts = Bitboard::EMPTY;
+    let mut made = 0;
     for (player, piles) in run
         .in_turn_order(Players::EachPlayer)
         .zip(separated.iter_mut())
@@ -41,15 +44,10 @@ pub(super) fn separate_chosen_by_opponents<L: Layout>(
         if piles::left(run, player, among, Bitboard::EMPTY).is_empty() {
             continue;
         }
-        let first = piles::next_pile(
-            run,
-            player,
-            player,
-            among,
-            Bitboard::EMPTY,
-            piles::UNLABELLED,
-        )?;
+        let first = piles::next_pile(run, player, player, among, firsts, piles::UNLABELLED, made)?;
         *piles = Some((player, first, piles::left(run, player, among, first)));
+        firsts |= first;
+        made |= 1 << player as u8;
     }
     let mut chosen = Bitboard::EMPTY;
     let mut others = Bitboard::EMPTY;
@@ -61,12 +59,13 @@ pub(super) fn separate_chosen_by_opponents<L: Layout>(
         };
         let chooser = match them.clone().next() {
             None => one,
-            Some(_) => choices::ask_opponent(run, player, one, them)?,
+            Some(_) => choices::ask_opponent_about_piles(run, player, one, them, (firsts, made))?,
         };
-        let prompt = Prompt::pile_of_permanents(player, count(run.state(), first | second));
+        let prompt = Prompt::pile_of_permanents(player, count(run.state(), first | second))
+            .after_piles(made);
         let (game, resolution) = run.resolving();
         let takes_first = resolution.described_by(among, |resolution| {
-            choices::choose_pile(game, resolution, chooser, first, prompt)
+            choices::choose_pile(game, resolution, chooser, firsts, prompt)
         })?;
         game.sink.note(Event::PileChosen {
             player: chooser,
@@ -158,6 +157,8 @@ pub(super) fn separate_permanents<L: Layout>(
         u16::try_from(state.each_token(slots).count()).unwrap_or(u16::MAX)
     };
     let mut chosen = Bitboard::EMPTY;
+    let mut firsts = Bitboard::EMPTY;
+    let mut made = 0;
     for player in run.in_turn_order(whose) {
         let all = piles::left(run, player, among, Bitboard::EMPTY);
         let role = |run: &Run<'_, '_, L>, who| {
@@ -178,15 +179,19 @@ pub(super) fn separate_permanents<L: Layout>(
             separator,
             player,
             among,
-            Bitboard::EMPTY,
+            firsts,
             piles::UNLABELLED,
+            made,
         )?;
         let second = piles::left(run, player, among, first);
+        firsts |= first;
+        made |= 1 << player as u8;
         let prompt = Prompt::pile_of_permanents(player, count(run.state(), first | second));
         let prompt = consequence.map_or(prompt, |effect| prompt.with_pile_consequence(effect));
+        let prompt = prompt.after_piles(made);
         let (game, resolution) = run.resolving();
         let takes_first = resolution.described_by(among, |resolution| {
-            choices::choose_pile(game, resolution, chooser, first, prompt)
+            choices::choose_pile(game, resolution, chooser, firsts, prompt)
         })?;
         // Announce the choice even for an empty pile (see CR 700.3d), before
         // the next instruction moves any permanents.
