@@ -21,7 +21,7 @@ use crate::continuous::{Duration, Modification};
 use crate::cost::Cost;
 use crate::counter::CounterKind;
 use crate::effect::build::{
-    add_counters, exile, if_then, may_cast_free, modify, permit_cast, sequence,
+    add_counters, exile, if_then, may_play_free, modify, permit_cast, sequence,
 };
 use crate::effect::{
     Amount, CastTerms, Comparison, Condition, Effect, FaceDownEffect, KeywordEffect, Objects,
@@ -169,9 +169,10 @@ const LAST_TIME_COUNTER: Trigger = Trigger::of(
 
 /// Suspend's last effect: "you may play it without paying its mana cost if able. ... If you cast
 /// a creature spell this way, it gains haste until you lose control of the spell or the
-/// permanent it becomes."
+/// permanent it becomes." Playing it casts a spell or plays a land, so a card with a land face,
+/// which only a granted suspend can put here, may be played as that land.
 pub(crate) static SUSPEND_CAST_EFFECT: Effect = sequence(&[
-    may_cast_free(Players::You, Objects::This),
+    may_play_free(Players::You, Objects::This),
     if_then(
         Condition::All(&[
             Condition::Did,

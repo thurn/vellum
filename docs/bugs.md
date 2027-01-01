@@ -6,6 +6,14 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
+- **A suspended card could not be played as its land back face.** Taigam, Master
+  Opportunist can suspend a modal double-faced card such as Akoum Warrior //
+  Akoum Teeth, and when the last time counter came off only Akoum Warrior was
+  offered (CR 702.62a lets the player play the card). Suspend's last effect said
+  "may cast" where the rule says "may play". It now uses `may_play_free`. Guard:
+  a scenario on Taigam, Master Opportunist; no type ties an effect's verb to the
+  rule it implements.
+
 - **Stronghold Gambit said its controller revealed every player's card.** Each
   player reveals their own chosen card, but a card outside a library was
   credited to the controller of the resolving spell. A card in a hand is now
@@ -16331,7 +16339,6 @@ was not found and fixed in the same session. Newest first.
   `Objects::TriggeredOn`. Guard: `host_step_triggers.rs` of `vellum_cards`
   refuses a card that says "that creature", "that artifact" or "that land" there
   and reads `AttachedTo`.
-
 - **Players who investigated together created their Clues one at a time.** With
   two opponents accepting Will the Wise's offer, or two players tied under No
   Witnesses, an ability that triggers on "one or more" tokens or artifacts
@@ -16343,7 +16350,6 @@ was not found and fixed in the same session. Newest first.
   type or check refuses a `for_each_player` step around an instruction that
   players follow together, since other instructions in such a step are read one
   player at a time on purpose.
-
 - **A tempting offer counted an opponent whose action did nothing** (CR 608.2d).
   An opponent could say yes to Tempt with Immortality, return nothing because
   their creature card could not enter the battlefield, and still give the caster
