@@ -98,7 +98,17 @@ fn lenders<L: Layout>(run: &mut Run<'_, '_, L>, from: &LentFrom) -> Bitboard<L::
             let zone = Zone::Graveyard;
             run.scene().objects(Objects::All { zone, filter })
         }
-        _ => unreachable!("the definition check refuses another lender to a resolving effect"),
+        LentFrom::ExiledWithThis(_)
+        | LentFrom::Exile(_)
+        | LentFrom::LastChosen
+        | LentFrom::LibraryTop(_)
+        | LentFrom::ChosenPermanent
+        | LentFrom::DelvePayment
+        | LentFrom::RemovedFromDraft(_)
+        | LentFrom::Carried
+        | LentFrom::Target(_) => {
+            unreachable!("the definition check refuses another lender to a resolving effect")
+        }
     }
 }
 
