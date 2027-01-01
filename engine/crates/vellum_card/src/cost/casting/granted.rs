@@ -102,7 +102,8 @@ impl KeyedGrant {
         parts: &[],
     };
 
-    /// Granted madness ([`GrantedKeyword::Madness`]). Its cost is read of the face cast.
+    /// Granted madness ([`GrantedKeyword::Madness`]). Its cost is the mana cost of the card,
+    /// whichever face is cast ([`Face::card_cost`]).
     pub const MADNESS: KeyedGrant = KeyedGrant {
         keyword: GrantedKeyword::Madness,
         cost: ManaCost::NONE,
@@ -219,7 +220,16 @@ impl KeyedGrant {
     /// [`KeyedGrant::option`] of a cast of `face`, whose suspend cost
     /// ([`Face::suspend_cost`]) is the cost of [`KeyedGrant::SUSPEND`]. A face without one is
     /// offered no such cast.
+    ///
+    /// The cost of [`KeyedGrant::MADNESS`] is read of the card instead, as it lies in exile
+    /// when its owner is asked to cast it ([CR 702.35a](https://yawgatog.com/resources/magic-rules/#R70235a)):
+    /// "its owner may cast it by paying [cost] rather than paying its mana cost."
     pub fn option_on(self, face: &Face) -> CastingOption {
+        if self.keyword == GrantedKeyword::Madness
+            && let Some(cost) = face.card_cost
+        {
+            return CastingOption::Madness(cost);
+        }
         if self.keyword == GrantedKeyword::Suspend
             && let Some(cost) = face.suspend_cost()
         {

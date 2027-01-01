@@ -36,6 +36,15 @@ impl Face {
         }
     }
 
+    /// Sets [`Face::card_cost`], which the generated printed faces do.
+    #[must_use]
+    pub const fn card_cost(self, cost: ManaCost) -> Face {
+        Face {
+            card_cost: Some(cost),
+            ..self
+        }
+    }
+
     #[must_use]
     pub const fn supertypes(self, supertypes: Supertypes) -> Face {
         Face { supertypes, ..self }

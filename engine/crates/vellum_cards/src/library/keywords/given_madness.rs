@@ -3,7 +3,7 @@
 //!
 //! [CR 702.35a]: https://yawgatog.com/resources/magic-rules/#R70235a
 
-use vellum_card::{DecisionKind, TurnStep, Zone};
+use vellum_card::{DecisionKind, FaceIx, TurnStep, Zone};
 use vellum_scenario::{GameFormat, P0, P1, P2, Scenario};
 use vellum_scenario_types::{ME, Player, Resolve, THEM, advance_to};
 
@@ -25,6 +25,9 @@ const FLOORBOARDS: &str = names::FROM_UNDER_THE_FLOORBOARDS;
 const FOLD: &str = names::WELCOME_TO_THE_FOLD;
 /// 3/3.
 const CENTAUR: &str = names::CENTAUR_COURSER;
+/// {B}, a Vampire creature; its back face, Lisette, Dean of the Root, costs {2}{G}{G}.
+const VALENTIN: &str = names::VALENTIN_DEAN_OF_THE_VEIN;
+const LISETTE: &str = "Lisette, Dean of the Root";
 
 const DRAWS: &[&str] = &[names::FOREST, names::ISLAND];
 
@@ -229,6 +232,20 @@ pub const GIVEN: &[Scenario] = &[
             ME.casts(THRILL),
             ME.has(Zone::Graveyard, NOBLE, 1),
         ]),
+    Scenario::new(
+        "The back face of a Vampire card given madness is cast for the front's mana cost",
+    )
+    .interaction(&[THRILL, VALENTIN])
+    .hand(P0, &[THRILL, VALENTIN])
+    .battlefield(P0, &[GORGER, MOUNTAIN, MOUNTAIN, SWAMP])
+    .library(P0, DRAWS)
+    .actions(&[
+        ME.casts(THRILL),
+        ME.yes(),
+        ME.casts_face(VALENTIN, FaceIx::BACK),
+        Resolve,
+        ME.controls(LISETTE, 1),
+    ]),
 ];
 
 pub const ZOMBIES: &[Scenario] = &[
