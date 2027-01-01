@@ -202,6 +202,67 @@ fn a_reroll_changes_the_agents_next_choice() {
     assert!(rerolled.is_some(), "no reroll changed the agent's choice");
 }
 
+/// A game in which the human activated Mindslaver at the opponent during the opponent's turn,
+/// so the control still waited as the human's next turn began; and that turn. Rewinding to it
+/// must keep the wait, which no board holds.
+pub(crate) fn slaved() -> (Game, u16) {
+    let mut config = start(1);
+    let deck = vec![(36, "Island".to_owned()), (24, "Mindslaver".to_owned())];
+    config.decks = vec![deck.clone(), deck];
+    let mut game = Game::new(&CARDS, &config, SESSION).unwrap();
+    let mut view = to_human(&mut game);
+    for _ in 0..600 {
+        let waiting = game.replay().log.iter().rev().find_map(|e| match e {
+            Entry::Checkpoint(c) => c.lingering.as_deref().map(|words| (c.turn, words)),
+            _ => None,
+        });
+        if let Some((turn, words)) = waiting
+            && words.starts_with("a waiting control")
+        {
+            return (game, turn);
+        }
+        let Status::Deciding { decision } = &view.status else {
+            break;
+        };
+        let labels: Vec<String> = (decision.candidates.iter())
+            .map(|c| crate::common::english(&c.label))
+            .collect();
+        let wanted = |part: &str| labels.iter().position(|l| l.contains(part));
+        let theirs = game.state().turn().active() != Seat::P0;
+        let index = wanted("Play Island")
+            .or_else(|| theirs.then(|| wanted("Mindslaver: ")).flatten())
+            .or_else(|| wanted("Cast Mindslaver"))
+            .or_else(|| wanted("Opponent"))
+            .unwrap_or(0);
+        game.answer(decision.id, CandidateIndex(index)).unwrap();
+        view = to_human(&mut game);
+    }
+    panic!("no turn began with a control waiting");
+}
+
+#[test]
+fn rewinding_keeps_a_waiting_mindslaver() {
+    let (game, turn) = slaved();
+    let rewind = Rewind {
+        to: RewindTo::Turn(turn),
+        reroll: false,
+        reshuffle: false,
+    };
+    let (rewound, _) = game.rewound(&rewind, SessionId(2)).unwrap();
+    assert!(
+        rewound.replay().from.is_none(),
+        "no board holds the waiting control, so the game replays up to the turn"
+    );
+    assert_eq!(rewound.state().turn().number(), turn);
+    assert_eq!(
+        rewound.state().waiting_control_words(),
+        game.replay().log.iter().find_map(|e| match e {
+            Entry::Checkpoint(c) if c.turn == turn => c.lingering.clone(),
+            _ => None,
+        })
+    );
+}
+
 #[test]
 fn rewinding_to_a_turn_lands_at_its_checkpoint() {
     let mut game = Game::new(&CARDS, &start(7), SESSION).unwrap();

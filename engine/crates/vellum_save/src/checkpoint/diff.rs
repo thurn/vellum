@@ -1,4 +1,30 @@
 use serde_json::Value;
+use vellum_engine::state::WAITING_CONTROL_WORDS;
+
+/// Where `replayed` first differs from `record`, both boards as
+/// [`super::Checkpoint::difference`] compares them. A record written before checkpoints said
+/// that a control of a player was waiting says nothing there, which is no difference.
+pub(super) fn from_record(record: &Value, mut replayed: Value) -> Option<String> {
+    accept_unsaid_control(record, &mut replayed);
+    first_difference("", record, &replayed)
+}
+
+/// Drops from `replayed`, and from the boards outside its subgame, a waiting control where
+/// `record` says nothing would be lost.
+fn accept_unsaid_control(record: &Value, replayed: &mut Value) {
+    let Some(board) = replayed.as_object_mut() else {
+        return;
+    };
+    if let (Some(record), Some(replayed)) = (record.get("outer"), board.get_mut("outer")) {
+        accept_unsaid_control(record, replayed);
+    }
+    let lingering = board.get("lingering").and_then(Value::as_str);
+    if record.get("lingering").is_none()
+        && lingering.is_some_and(|words| words.starts_with(WAITING_CONTROL_WORDS))
+    {
+        board.remove("lingering");
+    }
+}
 
 /// Where `b` first differs from `a`, at `path`: the first leaf that differs, or for lists of
 /// different lengths, what only one of them has.

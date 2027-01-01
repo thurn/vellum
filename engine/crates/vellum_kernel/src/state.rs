@@ -15,7 +15,8 @@ pub use crate::effects::{
     LayerChange, LinkedRider, LockedIn, ManaEffect, MoveReplacement, NextDraw, NextDrawAt,
     NextDrawReads, Payload, Permanents, Permission, Permitted, PlayerRider, Plays, ReflectRider,
     ReturnRider, SETS, Shield, ShieldAt, ShieldFilter, ShieldFollow, ShieldLimit, ShieldRider,
-    ShieldScope, SourcePlayerRider, SourceRider, SpendAs, Subject, read_layer,
+    ShieldScope, SourcePlayerRider, SourceRider, SpendAs, Subject, WAITING_CONTROL_WORDS,
+    read_layer,
 };
 pub use crate::last_known::{DEPARTED_SPELLS, DepartedSpell, KnownFlags, LAST_KNOWN, LastKnown};
 pub use crate::memos::{AbilityKey, Link, LinkKind, MEMOS, Memo, Memos, MemosOf, ObjectMarks};
