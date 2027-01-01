@@ -22,6 +22,11 @@ const NATURALIZE: &str = names::NATURALIZE;
 /// "As an additional cost to cast this spell, sacrifice a creature. Draw two cards."
 const RITES: &str = names::VILLAGE_RITES;
 const STONE_RAIN: &str = names::STONE_RAIN;
+/// "Enchanted creature ... is a ... Citizen creature with base power and toughness 1/1 named
+/// Legitimate Businessperson."
+const WITNESS: &str = names::WITNESS_PROTECTION;
+/// "All creatures get -1/-1 until end of turn."
+const NAUSEA: &str = names::NAUSEA;
 /// "Create a token that's a copy of target creature you control."
 const COUNTERPART: &str = names::CACKLING_COUNTERPART;
 const CLONE: &str = names::CLONE;
@@ -376,6 +381,27 @@ pub const TOKENS: &[Scenario] = &[
             // P1's token goes, and then the Clone's token is created.
             Resolve,
             THEM.controls(BEARS, 1),
+            Resolve,
+            ME.controls(BEARS, 1),
+        ]),
+    DUALS
+        .titled("Dual Nature keeps a token of the name a renamed creature had lost")
+        .interaction(&[WITNESS, COUNTERPART, NAUSEA])
+        .battlefield(
+            P0,
+            &[DUAL, BEARS, ISLAND, ISLAND, ISLAND, ISLAND, SWAMP, SWAMP],
+        )
+        .hand(P0, &[WITNESS, COUNTERPART, NAUSEA])
+        .actions(&[
+            ME.casts(WITNESS),
+            Resolve,
+            // The token copies the printed name: the name an effect set is not copied.
+            ME.casts(COUNTERPART),
+            Resolve,
+            // Only the 1/1 Legitimate Businessperson dies.
+            ME.casts(NAUSEA),
+            Resolve,
+            ME.has(Zone::Graveyard, BEARS, 1),
             Resolve,
             ME.controls(BEARS, 1),
         ]),
