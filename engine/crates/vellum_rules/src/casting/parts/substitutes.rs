@@ -152,24 +152,7 @@ pub(super) fn options<L: Layout>(
         return Ok(out);
     }
     let can_end = if delving {
-        let done = delve::after_delve_pays(s, t, c, entry, funds.as_ref(), by_symbol);
-        if !done && let Some(minimum) = delve_minimum {
-            // Each additional card pays one more generic mana (see CR 702.66a).
-            // A legal first pick guarantees a way to pay with at most `left` cards.
-            let mut low = 1u8;
-            let mut high = left;
-            while low < high {
-                let mid = low.midpoint(high);
-                let rest = by_symbol.left(delve::after_delving::<L>(by_symbol.cost, mid));
-                if delve::after_delve_pays(s, t, c, entry, funds.as_ref(), rest) {
-                    high = mid;
-                } else {
-                    low = mid + 1;
-                }
-            }
-            *minimum = low;
-        }
-        done
+        delving_can_end(s, t, c, entry, funds.as_ref(), by_symbol, delve_minimum)
     } else if paying_objects.part == waterbend::PART {
         waterbent_rest_pays(
             s,
@@ -200,6 +183,70 @@ pub(super) fn options<L: Layout>(
         return Ok(Default::default());
     }
     Ok(out)
+}
+
+/// Whether the player may stop picking cards for delve, as mana can pay `cost`, what is left. Where
+/// it can't, `minimum` becomes the least number of cards that leave a payable cost.
+fn delving_can_end<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    c: &Casting<L>,
+    entry: &StackEntry<L>,
+    funds: Option<&Funds<L>>,
+    cost: ForObjects<L>,
+    minimum: Option<&mut u8>,
+) -> bool {
+    let picking = step(c);
+    let graveyard = s.graveyard(c.player);
+    let from = graveyard_start(graveyard, &picking);
+    let able = delve::delve_candidates(s, t, c.player, itself(entry)) & !picking.chosen;
+    let later = (graveyard.get(from..).unwrap_or_default().iter().copied())
+        .filter(|&slot| able.contains(slot))
+        .collect();
+    let split = delve::Split {
+        cards: able,
+        picked: picking.chosen,
+        later,
+        most: 0,
+        room: delving_room(s, t, c, entry),
+    };
+    let pays = |most| {
+        let split = delve::Split { most, ..split };
+        delve::picks_pay(s, t, c, entry, funds, cost, split)
+    };
+    let done = pays(0);
+    if !done && let Some(minimum) = minimum {
+        // Each additional card pays one more generic mana (see CR 702.66a).
+        // A legal first pick guarantees a way to pay with at most `left` cards.
+        let mut low = 1u8;
+        let mut high = picking.left;
+        while low < high {
+            let mid = low.midpoint(high);
+            if pays(mid) {
+                high = mid;
+            } else {
+                low = mid + 1;
+            }
+        }
+        *minimum = low;
+    }
+    done
+}
+
+/// How many more cards of the graveyard delve and the mana abilities that take such cards may take
+/// together ([`delve::Split::room`]). Those picked for delve are still there.
+fn delving_room<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    c: &Casting<L>,
+    entry: &StackEntry<L>,
+) -> u8 {
+    if !t.can(Capability::CardOutlet) {
+        return u8::MAX;
+    }
+    let picked = s.unstacked(step(c).chosen).count();
+    let most = delve::entry_most(s, t, c, entry).unwrap_or(0);
+    most.saturating_sub(u8::try_from(picked).unwrap_or(u8::MAX))
 }
 
 /// Objects that can make one more payment while leaving the remainder payable.
@@ -238,6 +285,11 @@ fn object_options<L: Layout>(
         other_parts(s, t, c, entry)?
     };
     let fewer = delve::after_delving::<L>(cost.cost, 1);
+    let room = if delving {
+        delving_room(s, t, c, entry)
+    } else {
+        0
+    };
     // Cards from a graveyard are chosen from the bottom up (see `choices`): each set is
     // one sequence of answers, and a card leaves only those above it to choose after.
     let graveyard = s.graveyard(c.player);
@@ -267,15 +319,15 @@ fn object_options<L: Layout>(
         };
         let paying = mana::Paying::of_cast(s, t, entry, c);
         let keeps = if delving {
-            let most = (left - 1).min(u8::try_from(s.each_token(later).count()).unwrap_or(u8::MAX));
-            delve::after_delve_pays(
-                s,
-                t,
-                c,
-                entry,
-                funds,
-                cost.left(delve::after_delving::<L>(fewer, most)),
-            )
+            let split = delve::Split {
+                cards: able,
+                picked: paying_objects.chosen,
+                later,
+                most: left - 1,
+                room,
+            }
+            .picking(slot);
+            delve::picks_pay(s, t, c, entry, funds, cost.left(fewer), split)
         } else if paying_objects.part == waterbend::PART {
             waterbent_rest_pays(s, t, c, entry, funds, (cost.left(fewer), left - 1, rest))
         } else if let Some(activation) = activation {

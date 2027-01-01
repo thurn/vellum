@@ -163,7 +163,7 @@ fn paid_with_itself<L: Layout>(s: &State<L>, t: &GameTable) -> Bitboard<L::Slot>
     let spent = spent_by_entry(s, t, entry);
     if t.can(Capability::CardOutlet) {
         // Which cards are spared does not depend on what the spell costs.
-        spent | Paying::entry(s, t, entry, false).spared_cards(s, entry.controller())
+        spent | Paying::entry(s, t, entry, false).spared_cards()
     } else {
         spent
     }

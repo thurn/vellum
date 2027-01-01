@@ -1,30 +1,27 @@
 //! What a payment's mana abilities leave for the other costs of the spell: permanents that must
-//! still be untapped, and cards of the payer's graveyard
-//! or hand.
+//! still be untapped, and the card being cast from the payer's graveyard or hand. The cards that
+//! delve exiles are left out of each payment that exiles them (`casting::delve`).
 //!
 //! Implements: none. Reads the spell being paid for.
 
 use super::Paying;
 use crate::bitboard::Bitboard;
-use crate::card::{Castings, CostAction, CostPart, Face, FaceIx, Keywords, Types};
+use crate::card::{Castings, CostAction, CostPart, Face, FaceIx, Types};
 use crate::casting::parts::escalate;
 use crate::casting::splice;
 use crate::ids::Seat;
 use crate::layout::Layout;
-use crate::state::{StackEntry, StackItem, State, Zone, ZoneKey};
+use crate::state::{StackEntry, StackItem, State};
 use crate::table::{Capability, GameTable};
 
 /// What no mana ability activated for a payment may take or reveal, in a game with one that
-/// could: cards of the payer's graveyard or hand ([`crate::table::Capability::CardOutlet`],
+/// could: a card of the payer's graveyard or hand ([`crate::table::Capability::CardOutlet`],
 /// [`crate::table::reveal_mana`]), or permanents an activation still has to move.
 #[derive(Clone, Copy, Debug)]
 pub(super) enum Spared<L: Layout> {
     None,
     /// The card being cast, which is on the stack by the time its mana is paid.
     Card(L::Slot),
-    /// Every card of the graveyard and the card being cast, for a spell with delve. Its caster exiles cards for its generic mana before
-    /// they activate mana abilities, and how many was settled without counting such an ability.
-    All(L::Slot),
     /// The permanents that an activation's cost sacrifices or exiles once its mana is paid,
     /// one twice where there is only one ([`crate::casting::spare_moved`]). They may still be
     /// tapped for that mana.
@@ -41,10 +38,8 @@ pub(super) fn untaps<L: Layout>(t: &GameTable, entry: &StackEntry<L>) -> bool {
 
 impl<L: Layout> Spared<L> {
     #[inline]
-    pub(super) fn for_casting(s: &State<L>, t: &GameTable, slot: L::Slot, face: FaceIx) -> Self {
-        let spared = if t.can(Capability::CardOutlet) {
-            Self::casting(s, t, slot, face)
-        } else if t.can(Capability::RemembersMana) {
+    pub(super) fn for_casting(s: &State<L>, t: &GameTable, slot: L::Slot) -> Self {
+        let spared = if t.can_either(Capability::CardOutlet, Capability::RemembersMana) {
             Self::Card(slot)
         } else {
             Self::None
@@ -55,30 +50,15 @@ impl<L: Layout> Spared<L> {
             .flatten();
         paid.map_or(spared, |paid| Self::Moved(paid, paid))
     }
-
-    #[cold]
-    #[inline(never)]
-    #[allow(clippy::disallowed_methods, reason = "reads the face being cast")]
-    pub(super) fn casting(s: &State<L>, t: &GameTable, slot: L::Slot, face: FaceIx) -> Self {
-        let face = s.copiable(slot).turned(t, face).face(t);
-        if face.keywords.contains(Keywords::DELVE) {
-            Self::All(slot)
-        } else {
-            Self::Card(slot)
-        }
-    }
 }
 
 impl<L: Layout> Paying<L> {
     /// What no mana ability `player` activates for this payment may take or reveal.
     #[inline]
-    pub(crate) fn spared(self, s: &State<L>, player: Seat) -> Bitboard<L::Slot> {
+    pub(crate) fn spared(self) -> Bitboard<L::Slot> {
         match self.spared {
             Spared::None => Bitboard::EMPTY,
             Spared::Card(slot) => Bitboard::single(slot),
-            Spared::All(slot) => {
-                s.zone(ZoneKey::Of(player, Zone::Graveyard)) | Bitboard::single(slot)
-            }
             Spared::Moved(one, other) => Bitboard::single(one) | Bitboard::single(other),
         }
     }
@@ -86,10 +66,10 @@ impl<L: Layout> Paying<L> {
     /// [`Paying::spared`] without the permanents that an activation's cost moves, which the
     /// payment may still tap.
     #[inline]
-    pub(crate) fn spared_cards(self, s: &State<L>, player: Seat) -> Bitboard<L::Slot> {
+    pub(crate) fn spared_cards(self) -> Bitboard<L::Slot> {
         match self.spared {
             Spared::Moved(..) => Bitboard::EMPTY,
-            Spared::None | Spared::Card(_) | Spared::All(_) => self.spared(s, player),
+            Spared::None | Spared::Card(_) => self.spared(),
         }
     }
 
@@ -105,7 +85,7 @@ impl<L: Layout> Paying<L> {
     pub(crate) fn moved(self) -> Option<(L::Slot, L::Slot)> {
         match self.spared {
             Spared::Moved(one, other) => Some((one, other)),
-            Spared::None | Spared::Card(_) | Spared::All(_) => None,
+            Spared::None | Spared::Card(_) => None,
         }
     }
 

@@ -34,7 +34,7 @@ pub(in crate::mana) fn collect_graveyard<L: Layout>(
     if paying.refuses_sources() {
         return Ok(());
     }
-    let kept = exclude | paying.spared_cards(s, player);
+    let kept = exclude | paying.spared_cards();
     for &slot in s.graveyard(player) {
         if kept.contains(slot) {
             continue;

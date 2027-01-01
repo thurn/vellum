@@ -480,7 +480,7 @@ fn activations<L: Layout>(
             permanents.push(options);
         }
     }
-    let exclude = exclude | paying.spared(s, player);
+    let exclude = exclude | paying.spared();
     permanents.extend(graveyard::activations(s, t, player, exclude));
     permanents.extend(shared::activations(s, t, player, exclude)?);
     permanents.extend(life::paid_for_mana(s, t, player, paying)?);

@@ -14,7 +14,7 @@
 
 use vellum_card::{ActionSet, AlsoPays, ObjectAbility};
 
-use crate::card::{Castings, Face, FaceIx, Keywords, ManaColor, Words};
+use crate::card::{Castings, Face, FaceIx, ManaColor, Words};
 use crate::continuous::ability_cost::is_raised;
 use crate::continuous::rule_change::Spelled;
 use crate::filter::Evaluate;
@@ -237,7 +237,7 @@ impl<L: Layout> Paying<L> {
     #[inline]
     #[allow(clippy::disallowed_methods, reason = "reads the face being cast")]
     pub fn casting(s: &State<L>, t: &GameTable, slot: L::Slot, face: FaceIx) -> Paying<L> {
-        let spared = Spared::for_casting(s, t, slot, face);
+        let spared = Spared::for_casting(s, t, slot);
         if !t.can_either(Capability::RemembersMana, Capability::MarksMana) {
             return Paying {
                 spared,
@@ -355,14 +355,6 @@ impl<L: Layout> Paying<L> {
     ) -> Paying<L> {
         let mut paying = Self::spending(s, t, entry, free)
             .owing_all(crate::casting::owed::after_mana(s, t, entry));
-        if t.can(Capability::CardOutlet)
-            && let StackItem::Spell {
-                object, card, face, ..
-            } = entry.item
-            && t.def(card).face(face).keywords.contains(Keywords::DELVE)
-        {
-            paying.spared = Spared::All(object.slot);
-        }
         paying.untaps = reserved::untaps(t, entry);
         if t.can(Capability::PricedMana)
             && let StackItem::Activated { paid, .. } = entry.item

@@ -54,7 +54,7 @@ pub(super) fn numbers<L: Layout>(
     let Some(RevealMana { cards, .. }) = reveal_mana(a) else {
         return 0..=0;
     };
-    let able = able(s, t, player, slot, ability, cards) & !paying.spared(s, player);
+    let able = able(s, t, player, slot, ability, cards) & !paying.spared();
     1..=u8::try_from(able.one_per_stack().count()).unwrap_or(u8::MAX)
 }
 

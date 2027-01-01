@@ -223,22 +223,15 @@ pub(super) fn card_pays<L: Layout>(
     if most == 0 {
         return false;
     }
-    let cost = after_delve(s, t, player, slot, face, costs, cost);
-    pays(
-        s,
-        t,
-        Some(funds),
-        player,
-        slot,
-        face,
-        cost,
-        most,
-        used,
-        paying,
-    )
+    after_delve(s, t, player, slot, face, costs, cost, &|cost, gone| {
+        let (funds, used) = (Some(funds), used | gone);
+        pays(s, t, funds, player, slot, face, cost, most, used, paying)
+    })
 }
 
-/// The rest of `cost` once delve, if `face` has it, exiled all it can.
+/// Whether `pays` says so for the rest of `cost` once delve, if `face` has it, exiled all it can,
+/// with the cards that no mana ability may take ([`delve::Split`]).
+#[allow(clippy::too_many_arguments)]
 fn after_delve<L: Layout>(
     s: &State<L>,
     t: &GameTable,
@@ -247,13 +240,16 @@ fn after_delve<L: Layout>(
     face: &Face,
     costs: Castings,
     cost: ForObjects<L>,
-) -> ForObjects<L> {
+    pays: &dyn Fn(ForObjects<L>, Bitboard<L::Slot>) -> bool,
+) -> bool {
     if !delve::delves(s, t, player, slot, face) {
-        return cost;
+        return pays(cost, Bitboard::EMPTY);
     }
     let cards = delve::delve_candidates(s, t, player, slot);
     let most = delve::delve_most(s, t, player, slot, face, costs, cards);
-    cost.left(delve::after_delving::<L>(cost.cost, most))
+    delve::Split::before_picks(cards, most).pays(s, t, player, &|most, gone| {
+        pays(cost.left(delve::after_delving::<L>(cost.cost, most)), gone)
+    })
 }
 
 /// Whether what is being cast or activated can pay `cost` by waterbending: a spell with a
@@ -290,7 +286,6 @@ pub(super) fn entry_pays<L: Layout>(
         return Ok(false);
     }
     let face = t.def(card).face(face);
-    let cost = after_delve(s, t, c.player, object.slot, face, costs, cost);
     let funds = if parts::forbids_mana(t, entry) {
         None
     } else {
@@ -298,17 +293,19 @@ pub(super) fn entry_pays<L: Layout>(
     };
     let used = parts::kept::reserved_by(s, t, entry);
     let paying = Paying::of_cast(s, t, entry, c);
-    Ok(pays(
+    let (player, slot) = (c.player, object.slot);
+    Ok(after_delve(
         s,
         t,
-        funds.as_ref(),
-        c.player,
-        object.slot,
+        player,
+        slot,
         face,
+        costs,
         cost,
-        most,
-        used,
-        paying,
+        &|cost, gone| {
+            let (funds, used) = (funds.as_ref(), used | gone);
+            pays(s, t, funds, player, slot, face, cost, most, used, paying)
+        },
     ))
 }
 

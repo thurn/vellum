@@ -95,7 +95,10 @@ pub(crate) use borrowed::{
 pub(crate) use changes::Product as ManaProduct;
 pub use changes::changed_land_mana;
 pub(crate) use cost_added::add_mana_cost_of;
-pub(crate) use graveyard::{begin as begin_in_graveyard, offered as offered_in_graveyard};
+pub(crate) use graveyard::{
+    begin as begin_in_graveyard, makes_mana as makes_mana_in_graveyard,
+    offered as offered_in_graveyard,
+};
 pub(crate) use hand::{activate as activate_in_hand, offered as offered_in_hand};
 pub use manual::{ManualOption, manual_options, manual_pay};
 pub(crate) use manual::{each_kind, manual_candidates, manual_float};

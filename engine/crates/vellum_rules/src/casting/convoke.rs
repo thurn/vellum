@@ -389,7 +389,8 @@ pub(super) fn improvise_mana<L: Layout>(
         // Any delving is over: the cards left in the graveyard pay for nothing more.
         let entry = super::steps::top(&after);
         let funds = Funds::of(&after, t, cast.player)?;
-        if super::delve::after_delve_pays(&after, t, cast, entry, Some(&funds), remaining) {
+        let gone = Bitboard::EMPTY;
+        if super::delve::after_delve_pays(&after, t, cast, entry, Some(&funds), remaining, gone) {
             out.push(option)?;
         }
     }
