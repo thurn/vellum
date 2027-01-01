@@ -265,7 +265,16 @@ class Exporter:
             self.resolved_spell = None
             self.assert_stack = None
             self.passed = None
-        missed_passes = self.passes.before(who, self.waiting, bool(p.stack))
+        # Only the active player holds priority at an empty stack before the other player
+        # acts, so only their extra pass is taken ahead of the stack it is meant for.
+        active = who == "playerA" and self.turn(p.turn) % len(self.names) == 1
+        unseen = self.passes.unseen_stacks(who, bool(p.stack)) if active else 0
+        missed_passes = self.passes.before(
+            who, self.waiting, bool(p.stack), starts=starts
+        )
+        for _ in range(unseen):
+            self.emit(f"passPriority({self.at(p)}, {who});")
+            self.emit(f"waitStackResolved({self.at(p)}, {who});")
         for _ in missed_passes:
             self.emit(f"passPriority({self.at(p)}, {who});")
         if not p.stack:

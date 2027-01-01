@@ -637,16 +637,29 @@ class MissedPasses:
     def __init__(self) -> None:
         self.ongoing: dict[str, list[int]] = {}
         self.over: dict[str, list[int]] = {}
+        # How many stacks the player had not answered emptied before the other player
+        # made the next.
+        self.emptied: dict[str, int] = {}
 
     def forget(self) -> None:
         self.ongoing.clear()
         self.over.clear()
+        self.emptied.clear()
 
     def resolved(self, waiting: set[str], index: int) -> None:
         for who in waiting:
             self.ongoing.setdefault(who, []).append(index)
 
-    def before(self, who: str, waiting: set[str], stacked: bool) -> list[int]:
+    def unseen_stacks(self, who: str, stacked: bool) -> int:
+        """How many earlier stacks `who` must pass through one at a time before a command
+        at an empty stack. Without a pass and a wait for each, `who`'s one wait would empty
+        the first and run the command before the other player had made the next.
+        """
+        return 0 if stacked else self.emptied.get(who, 0)
+
+    def before(
+        self, who: str, waiting: set[str], stacked: bool, *, starts: bool = False
+    ) -> list[int]:
         """Which resolutions `who` must pass through before their next command.
         A command onto an empty stack passes by itself.
         """
@@ -654,7 +667,12 @@ class MissedPasses:
             for other in waiting - {who}:
                 if passed := self.ongoing.pop(other, None):
                     self.over.setdefault(other, []).extend(passed)
+                    # Only a command that makes a new stack puts a second one between
+                    # `other`'s pass and their command.
+                    if starts:
+                        self.emptied[other] = self.emptied.get(other, 0) + 1
         self.ongoing.pop(who, None)
+        self.emptied.pop(who, None)
         missed = self.over.pop(who, [])
         return missed if stacked else []
 
