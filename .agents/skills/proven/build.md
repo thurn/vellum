@@ -4,29 +4,12 @@ The design is in your ticket. The bar: a player who has never seen the card
 knows what happened, what they can do and why, without reading. Read
 `client/AGENTS.md` and the `client` and `specs` skills.
 
-Make each of these choices, in this order.
-
-1. **Which object does the player act on?** A card, a player or a pile, by
-   clicking it. Only what ends the decision (Pass, Submit, Cancel) stands above
-   Pass.
-2. **What does each word on screen replace?** Try position, motion, light or
-   outline, sound, icon, number, a word on the object, a sentence, and stop at
-   the first that works. For each word you add, say in the landing note why the
-   earlier ones failed. Card names, rules text and Arena's wording are exempt.
-3. **Which existing effect and sound do you vary?** Start from a file of
-   `data/client/effects/` and base sounds of `data/audio/manifest.json`, changed
-   by color, pitch, gain and delay. A rare, important event may be large; one
-   that happens each turn is subtle. No effect delays input or hides a card
-   being chosen.
-4. **Where does the cause show?** Each change starts visibly at what caused it,
-   and each refusal points at what forbids it.
-5. **What is silent?** Only a choice where every other option is the same or
-   worse and nothing is revealed. Full Control takes it back. Otherwise show a
-   prompt with the best option selected. Offer the last answer first, and let
-   one answer cover identical repeats.
-6. **Does it work everywhere?** Every seat sees who did what, and to whom. On a
-   phone each target is at least 40 by 40 points and no text is cut. It reads in
-   Baseline graphics without sound.
+The order is: build and write the record, commit, film, judge, then land.
+Where the design is silent, "Arena comes first" and then "Principles" in
+[the plan](../../../docs/proven-sprint.md) decide. Vellum answers a question
+that Arena asks only in a case of exception 17 (`data/ui-conventions.json`);
+a new case is added there with the moment that shows Arena asking and a test
+that the other answers are no better.
 
 ## Make it play
 
@@ -44,20 +27,12 @@ A record alone shows and sounds nothing: wire each of its events.
   asks for it by the mechanic's name and the event's `on`, a short name such as
   `open`. Follow the two mechanics that already have a record.
 
-Show each moment with a spec moment of a real card or a story. Look from both
-seats, on desktop and phone, with effects (`enhanced`) and in Baseline:
+Show each interaction with a spec moment of a real card or a story:
 
 ```sh
 just client spec <card> --layout both
-for seat in you opponent; do
-  for layout in desktop phone; do
-    for tier in baseline enhanced; do
-      just client film <recording> --from <moment> --to <moment> \
-        --seat $seat --layout $layout --tier $tier
-    done
-  done
-done
 just client corpus --update <card>/   # <card> is its file name with hyphens
+just client test <recording>          # the frame checks over every window
 ignite test client-source client-validation
 ```
 
@@ -94,4 +69,47 @@ lower case, hyphens for spaces), and delete every name in its `covers` from
   `"not seen"` when no recording shows it. `act.on` is `card`, `player`, `pile`
   or `none`. `events`, `shown` and `act` are never empty.
 
-Then `ignite land`.
+## Judge before you land
+
+1. Commit without landing. Film each interaction from that commit: both seats,
+   `desktop` and `phone`, `baseline` and `enhanced`.
+
+   ```sh
+   just client info <recording> --seat you
+   just client film <recording> --from <moment> --to <moment> --seat you \
+     --layout phone --tier enhanced --rate 15 --frame-width 760
+   just client png <recording> --at prompt:1 --seat you --layout phone \
+     --tier enhanced --scale 2
+   just video film <id> <mm:ss> --span 3 --fps 8 --width 480   # Arena's clip
+   ```
+
+   Outside the repository, copy Vellum's PNGs to
+   `<packet>/m1/<seat>-<layout>-<tier>-<n>.png` (`m2` for the next mechanic, no
+   names) and Arena's clips of the same moments to `<arena>/m1/<seat>-<n>.jpg`.
+   A film holds 24 frames, so cut a longer span into several.
+2. **First message.** Start a new critic with the Agent tool (`model: "opus"`,
+   `run_in_background: false`). Its prompt is the whole text of
+   [critic.md](critic.md) and the line `Packet: <packet>`, nothing else. It
+   returns its account of Vellum's films. Keep that text as it is.
+3. **Second message.** To the same critic, with `SendMessage`, send only
+   `Arena: <arena>`, or `Arena: none`. It lists each difference and scores the
+   eight lines. Then end your turn until its answer wakes you.
+4. Explain each difference with Arena's evidence, a numbered exception or "no
+   equivalent", or fix it. Fix each **fail** too. A fix means a new commit, new
+   films and a new critic: never send a third message.
+5. **Two rounds at most**, then land. A `fail` that is left becomes a repair
+   ([SKILL.md](SKILL.md)), except these four, which never land, whatever the
+   round: a mismatch with Arena, hidden information that shows, a lost choice,
+   a control out of reach. Take out the change that has the fault, keep the last
+   version without it, and file the change as a repair.
+
+End the `ignite land -m` note with one line for each mechanic and round, then
+one for each interaction, in exactly this form, with
+the frame check results above them:
+
+```text
+critic: <mechanic> round 1: 1 pass, 2 note, 3 fail, 4 pass, 5 pass, 6 pass, 7 note, 8 pass
+parity: <mechanic> / <interaction>: <verdict> at <short commit>
+```
+
+Sound is `not assessed`: the critic can't hear. Say so in the note.

@@ -1,6 +1,6 @@
 ---
 name: proven
-description: Work a ticket of the Proven Sprint, the month that settles every provisional card. Holds the rules all its tickets share and the steps for each kind - design, vocabulary, build, judge, card batch, guard, repair, close of a day and the daily steward. Use for any ticket with a label that starts with `sprint:`, and for a repair filed under the sprint.
+description: Work a ticket of the Proven Sprint, the month that settles every provisional card. Holds the rules all its tickets share and the steps for each kind - design, vocabulary, build, family review, card batch, oracle gaps, scenario coverage, audit, guard, repair, close of a day and the daily steward. Use for any ticket with a label that starts with `sprint:`, and for a repair filed under the sprint.
 ---
 
 # The Proven Sprint
@@ -19,8 +19,9 @@ Your ticket has one `sprint:` label. Read that file, and only that one.
 | `sprint:design` | [design.md](design.md) |
 | `sprint:vocabulary` | [vocabulary.md](vocabulary.md) |
 | `sprint:build` | [build.md](build.md) |
-| `sprint:judge` | [judge.md](judge.md) |
+| `sprint:review` | [review.md](review.md) |
 | `sprint:cards` | [cards.md](cards.md) |
+| `sprint:oracle`, `sprint:coverage`, `sprint:audit` | `oracle.md` beside this file |
 | `sprint:guard` | [guard.md](guard.md) |
 | `sprint:repair` | [repair.md](repair.md) |
 | `sprint:close` | [close.md](close.md) |
@@ -35,8 +36,12 @@ Your ticket has one `sprint:` label. Read that file, and only that one.
 - A card for which `just card pairs "<name>"` prints a difference is not done.
 - No ticket waits for a person. Make any choice the plan leaves open, and record
   it with `ignite ticket comment <ticket> "Chose ... because ..."`.
-- When the work has taken twice the estimate that `ignite start` printed, land
-  what works and file the rest.
+- When the work has taken twice its expected cost (the estimate that
+  `ignite start` printed), land what works and file the rest. That never lands a
+  mismatch with Arena, a lost choice, hidden information that shows, or a
+  control that can't be reached.
+- Where Arena asks, Vellum asks, except in the cases that exception 17 of
+  `data/ui-conventions.json` names.
 - Random games, all windows and long oracle runs belong to the nightly checks.
 - Deliver with `ignite land -m "<note>"`, or `ignite close -m "<note>"` when
   there is nothing to land.

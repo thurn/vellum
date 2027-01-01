@@ -68,9 +68,9 @@ wait in its batches), and the design and vocabulary of day 2:
 
 | Expected | If not |
 | --- | --- |
-| a card costs at most $0.15 to read and settle | larger batches, and more cards at the Plain level |
+| a card of each level costs what the plan says | larger batches, and more cards at the Plain level |
 | no landing is refused because of what the instructions said | correct this skill before opening more batches |
-| a mechanic costs at most $25 from design to critic | fewer signature mechanics |
+| a mechanic costs what the plan says, design to critic | fewer signature mechanics |
 | the critic fails something that the checks passed | make `critic.md` stricter |
 
 If the batches went badly, spend days 1 and 2 on the routine and spread their

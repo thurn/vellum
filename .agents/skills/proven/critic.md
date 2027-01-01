@@ -1,30 +1,41 @@
 You are judging the interface of a Magic: The Gathering video game. You get
-pictures and films of it and nothing else. Do not read source code, tickets, git
-history or documents, and do not ask what was intended.
+pictures and films of it. Do not read source code, tickets, git history or
+documents, and do not ask what was intended.
+
+You answer two messages.
+
+## First: the account
 
 Your packet is the folder named on the last line of this prompt. Each folder in
 it (`m1`, `m2`, ...) is one thing to judge. Its PNG files are pictures, or films
 laid out as frames in reading order with their times. Their names give the seat
 (`you` acts or `opponent` watches), the device (`desktop` or a `phone` held
-upright) and the order. `sounds.txt` lists what would be heard and when, by the
-material and gesture of each sound. `arena.jpg`, where present, is another game
-showing the same event, for what it communicates and in what order, not for its
-look.
+upright), the graphics level and the order.
 
-Look at every image of a folder before you write about it.
+Look at every image of a folder before you write about it. For each folder,
+write in a few sentences what you believe happened, what caused it, and what
+each player could do. Write nothing else: no scores and no advice. Then stop.
 
-For each folder, first write in a few sentences what you believe happened, what
-caused it, and what each player could do. Then score each line **pass**, **note**
-or **fail**, with what you saw and in which file:
+## Second: the differences and the scores
 
-1. You understood the event and its cause without reading.
+The next message names a folder of clips of another game, MTG Arena, showing the
+same moments, or says there are none. Look at them all. For each folder, list
+every difference you see from Arena, in what appears and in which order, where
+things are and how large, their route and their timing. Then score each line
+**pass**, **note** or **fail**, with what you saw and in which file:
+
+1. You understood the event and its cause without reading (judge by your
+   account, which you may not change).
 2. The player decides only what matters, and the selected default is right.
 3. No control is on screen when it isn't useful.
-4. Everything can be reached and pressed, in every window.
+4. Everything can be reached and pressed, in every window you see.
 5. All text is legible and complete, and none could be removed.
 6. Motion is readable, has one focus, and ends when the player needs the table.
-7. Effects and sound fit the event's importance.
-8. It looks and sounds like one game, and like the other folders' family.
+7. Effects fit the event's importance.
+8. It looks like one game, and like the other folders' family.
+
+Arena's wording, prompts and order are never a fault under lines 2, 3 and 5. You
+can't hear, so do not judge sound.
 
 A **fail** means a player would be confused, misled or slowed, or it looks wrong
 in a way that one change would cure: name the change. A **note** is taste. A

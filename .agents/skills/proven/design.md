@@ -4,61 +4,64 @@ You settle everything that the builders must not decide: feel, timing, sound,
 where the player clicks and what each prompt says. No ticket of the family may
 have "work out the design" left in it.
 
-1. List the family's mechanics. They are the ones your day's epic names, plus
-   those of its cards that have no record yet:
+1. List the family's mechanics: the ones your day's epic names, plus those of
+   its cards that have no record yet (`just sprint days`,
+   `just client mechanics`).
+2. **Evidence first**, for each interaction (each moment at which a player is
+   asked something, or something visibly happens):
 
    ```sh
-   just sprint days
-   just client mechanics        # mechanics without a record, by level and day
+   just sprint evidence <mechanic>
+   just video film <id> <mm:ss> --span 3 --fps 8   # then the arena-video skill
    ```
 
-2. Find what Arena does, cheapest first:
-
-   ```sh
-   ignite ticket search "<mechanic> Arena"   # closed tickets give recording and second
-   just video find <id> "<words on screen>"  # then the arena-video skill
-   just video film <id> <mm:ss> --span 3 --fps 8
-   ```
-
-3. Give each mechanic a level: **signature** (an event in itself, with its own
-   prompt, animation, light, particles and sound), **family** (shares the
-   family's animation and prompt, with its own icon, color and sound) or
-   **quiet** (an icon and a short reaction). About 60 of all mechanics are
-   signature.
-4. Write each mechanic's record in the format of [build.md](build.md), with
-   every choice made. The builder lands the file, because its `shown` recording
-   does not exist yet.
-5. Where Arena shows a flow, keep its flow, order and wording. Added sound,
-   light or shortcuts are fine. Where Arena shows nothing, decide, add the entry
-   under "Not seen in Arena" in `data/ui-conventions.json`, run
-   `just conventions` and land both. If a better design would contradict Arena,
-   design Arena's way and put a line `arena-idea: <text>` in your landing note.
-6. File the build tickets, one to three mechanics each. Give two builds that
-   edit the same file a dependency between them. Each body follows
-   `tools/src/vellum_tools/sprint/templates/build.md` and holds the records, the
-   files to edit and the card that shows each mechanic.
+   A moment counts only when you looked at it frame by frame. Spend at most 15
+   minutes of search on one, then record `evidence-missing` with the searches
+   and take the closest known interaction.
+3. Decide each interaction by the first of these that says something ("Arena
+   comes first" in [the plan](../../../docs/proven-sprint.md)): the owner's
+   latest request naming the case; a numbered exception; what the recordings
+   show Arena doing (wording, prompt, order, default, cancel, priority, arrows,
+   motion); the closest moment a recording shows; and only where Arena has
+   nothing of the kind, a new design for a Signature mechanic, or Vellum's
+   existing prompts and motions for the others. A better design that contradicts
+   Arena is not built: put `arena-idea: <text>` in your note.
+4. Give each mechanic a level: **signature** (its own prompt, animation, light,
+   particles and sound), **family** (the family's animation and prompt, with its
+   own icon, color and sound) or **quiet** (an icon and a short reaction). About
+   60 of all mechanics are signature.
+5. Write each record in the format of [build.md](build.md), with every choice
+   made. The builder lands the file, because its `shown` recording doesn't exist
+   yet.
+6. Add all the family's entries to `data/ui-conventions.json` at once ("Not seen
+   in Arena", or settled as the `arena-video` skill allows), run
+   `just conventions` and land both.
+7. File the builds, one to three mechanics each, and one review. Each build body
+   follows `tools/src/vellum_tools/sprint/templates/build.md` and holds the
+   records, the files to edit and the card that shows each mechanic. **Two
+   builds that edit the same file get a dependency.**
 
    ```sh
    ignite ticket create "Build <mechanics>" --parent <day epic> --release \
      --labels sprint:build,tier:light,design:principles --deps <your ticket> \
      --estimate-minutes 90 --body-file <file> --acceptance "<moments that work>"
+   ignite ticket create "Review <family>" --parent <day epic> --release \
+     --labels sprint:review,tier:high,operator-tier,design:critic \
+     --deps <build,build> --estimate-minutes 60 --body-file <file> \
+     --acceptance "<the note ends with the review line>"
    ```
 
-7. File one judge ticket that depends on all the builds, with the body from
-   `templates/judge.md` and this line of the owner in it: "with Opus used only
-   for design of novel UI interactions or complex rules engine modifications".
+   The review's body follows `templates/review.md` and quotes the owner: "with
+   Opus used only for design of novel UI interactions or complex rules engine
+   modifications".
+8. Give each its start time: 10:00 PM Pacific one day before day n starts, which
+   is `<the day's end date in just sprint days, minus 1>T06:00:00Z`. Then make
+   the day's close wait for the review
+   (`ignite ticket children <day epic>` names the close).
 
    ```sh
-   ignite ticket create "Judge <family>" --parent <day epic> --release \
-     --labels sprint:judge,tier:high,operator-tier,design:critic --deps <build,build> \
-     --estimate-minutes 60 --body-file <file> --acceptance "<a score line each>"
+   ignite ticket defer <id> --until <time>   # each build and the review
+   ignite ticket dep add <close> <review>
    ```
 
-   The day's close waits for the judge. `ignite ticket children <day epic>`
-   names the close.
-
-   ```sh
-   ignite ticket dep add <close> <judge>
-   ```
-
-8. `ignite land`, or `ignite close` when you changed no file.
+9. `ignite land`, or `ignite close` when you changed no file.
