@@ -99,6 +99,12 @@ impl Ctx {
             Effect::Counters(CounterEffect::PutTriggeredCounters(to)) => {
                 self.put_triggered_counters(to)
             }
+            Effect::Counters(CounterEffect::AddCountersBy {
+                player,
+                objects,
+                kind,
+                count,
+            }) => self.counters_by(player, objects, kind, count),
             Effect::Counters(CounterEffect::AddCountersUpTo {
                 objects,
                 kind,

@@ -119,7 +119,7 @@ Effect::CreateCopies { .. } | Effect::BecomeCopy { .. } | Effect::Mutate(..) |
 Effect::Counters(CounterEffect::AddCounterOfChoice { .. } |
 CounterEffect::AddRandomMissingCounter { .. } |
 CounterEffect::AddCountersToBoth { .. } | CounterEffect::AddCounterKinds { ..
-} | CounterEffect::AddCountersUpTo { .. } |
+} | CounterEffect::AddCountersBy { .. } | CounterEffect::AddCountersUpTo { .. } |
 CounterEffect::EntersWithAdditional { .. } |
 CounterEffect::DistributeCounters { .. } |
 CounterEffect::DistributeCountersBy { .. } | CounterEffect::RemoveCounters {

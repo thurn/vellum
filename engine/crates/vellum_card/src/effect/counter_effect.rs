@@ -24,6 +24,14 @@ pub enum CounterEffect {
         kind: CounterKind,
         count: u8,
     },
+    /// "[Player] puts [count] [kind] counters on [objects]"
+    /// ([`super::build::player_adds_counters`]): the named player puts them (CR 122.6).
+    AddCountersBy {
+        player: Players,
+        objects: Objects,
+        kind: CounterKind,
+        count: u8,
+    },
     /// Put several kinds of counters at once, each with its own count ([`super::build::add_counter_kinds`]).
     AddCounterKinds {
         objects: Objects,

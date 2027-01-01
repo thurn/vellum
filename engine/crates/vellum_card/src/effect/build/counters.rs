@@ -63,6 +63,24 @@ pub const fn add_counter_kinds(objects: Objects, kinds: &'static [(CounterKind, 
     Effect::Counters(CounterEffect::AddCounterKinds { objects, kinds })
 }
 
+/// [`CounterEffect::AddCountersBy`]: "[player] puts [count] [kind] counters on [objects]". The
+/// named player puts them, not the ability's controller
+/// ([CR 122.6](https://yawgatog.com/resources/magic-rules/#R1226)): "Some spells and abilities
+/// refer to counters being put on an object."
+pub const fn player_adds_counters(
+    player: Players,
+    objects: Objects,
+    kind: CounterKind,
+    count: u8,
+) -> Effect {
+    Effect::Counters(CounterEffect::AddCountersBy {
+        player,
+        objects,
+        kind,
+        count,
+    })
+}
+
 /// [`CounterEffect::AddCountersUpTo`]: "put up to [most] [kind] counters on [objects]". The player
 /// names a number from none to `most` for each permanent as the instruction is carried out
 /// ([CR 608.2d]): "If an effect of a spell or ability offers any choices other than choices

@@ -99,6 +99,7 @@ pub(super) fn at_once(effect: &Effect) -> bool {
                     | CounterEffect::AddRandomMissingCounter { .. }
                     | CounterEffect::PutOneOfEachTriggeredCounterKind(_)
                     | CounterEffect::PutTriggeredCounters(_)
+                    | CounterEffect::AddCountersBy { .. }
                     | CounterEffect::AddCountersUpTo { .. }
             )
             | Effect::MayPayAnyCounters { .. }

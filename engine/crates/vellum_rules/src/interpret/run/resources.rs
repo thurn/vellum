@@ -235,6 +235,12 @@ impl<L: Layout> Run<'_, '_, L> {
             Effect::Counters(CounterEffect::PutTriggeredCounters(to)) => {
                 counters::put_triggered_counters(self, to)?
             }
+            Effect::Counters(CounterEffect::AddCountersBy {
+                player,
+                objects,
+                kind,
+                count,
+            }) => counters::add_by(self, player, objects, kind, count)?,
             Effect::Counters(CounterEffect::AddCountersUpTo {
                 objects,
                 kind,

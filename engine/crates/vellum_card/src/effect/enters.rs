@@ -332,7 +332,7 @@ CounterEffect::MoveOneOfEachMissingCounter { .. } |
 CounterEffect::MoveSomeCounters { .. } | CounterEffect::PutCountersOf { .. } |
 CounterEffect::AddCountersToBoth { .. } | CounterEffect::AddCounterKinds { ..
 } | CounterEffect::PutOneOfEachTriggeredCounterKind(_) |
-CounterEffect::PutTriggeredCounters(_) | CounterEffect::AddCountersUpTo { .. }
+CounterEffect::PutTriggeredCounters(_) | CounterEffect::AddCountersBy { .. } | CounterEffect::AddCountersUpTo { .. }
 | CounterEffect::EntersWithAdditional { .. }) | Effect::Earthbend { .. } |
 Effect::AddPlayerCounters { .. } | Effect::MayPayAnyLife { .. } |
 Effect::MayPayUpTo { .. } | Effect::MayPayAnyTimes { .. } |

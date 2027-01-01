@@ -188,6 +188,12 @@ impl Effect {
             | Effect::Counters(CounterEffect::DoublePlayerCounters { player, .. }) => {
                 Operands::of_players(player)
             }
+            Effect::Counters(CounterEffect::AddCountersBy {
+                player, objects, ..
+            }) => Operands {
+                objects: Some(objects),
+                ..Operands::of_players(player)
+            },
             Effect::Turn(TurnEffect::ControlPlayerBy {
                 controller, player, ..
             }) => Operands {

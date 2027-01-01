@@ -27,7 +27,7 @@ pub enum Malformed {
     PlayersWho,
     /// An [`Amount::DividedBy`] has a zero divisor.
     ZeroDivisor,
-    /// An [`CounterEffect::AddCountersUpTo`], [`CounterEffect::AddCountersToBoth`], [`CounterEffect::AddCounterKinds`],
+    /// An [`CounterEffect::AddCountersUpTo`], [`CounterEffect::AddCountersBy`], [`CounterEffect::AddCountersToBoth`], [`CounterEffect::AddCounterKinds`],
     /// [`CounterEffect::EntersWithAdditional`] or [`Effect::ReturnTransformed`] that gives no counters, or an [`CounterEffect::AddCounterOfChoice`]
     /// of fewer than two kinds, which is no choice.
     NoCounters,

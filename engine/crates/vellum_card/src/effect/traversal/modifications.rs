@@ -184,6 +184,7 @@ impl Effect {
                 | CounterEffect::AddCounterKinds { .. }
                 | CounterEffect::PutOneOfEachTriggeredCounterKind(_)
                 | CounterEffect::PutTriggeredCounters(_)
+                | CounterEffect::AddCountersBy { .. }
                 | CounterEffect::AddCountersUpTo { .. }
                 | CounterEffect::EntersWithAdditional { .. },
             )

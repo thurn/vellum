@@ -27,7 +27,8 @@ static MODES: Modal = Modal::choose(
             &[TargetSpec::player()],
         ),
         Mode::new(
-            &add_counters(
+            &player_adds_counters(
+                target_player(),
                 permanents_controlled_by(&target_player(), creature()),
                 CounterKind::PlusOne,
                 1,
@@ -53,6 +54,7 @@ pub mod scenarios {
 
     const SHADRIX: &str = Card::ShadrixSilverquill;
     const BEAR: &str = Card::GrizzlyBears;
+    const MENTOR: &str = Card::ExemplarOfLight;
     const INKLING: &str = "Inkling Token";
 
     const fn mode(n: u8) -> Action {
@@ -74,6 +76,18 @@ pub mod scenarios {
                 Resolve,
                 ME.controls(INKLING, 1),
                 THEM.pt(BEAR, 3, 3),
+            ]),
+        BASE.titled("Shadrix Silverquill's targeted player is the one who puts the counters")
+            .battlefield(P1, &[MENTOR])
+            .interaction(&[MENTOR])
+            .actions(&[
+                mode(0),
+                mode(2),
+                ME.targets_player(ME),
+                Resolve,
+                THEM.pt(MENTOR, 4, 4),
+                Resolve,
+                THEM.has(Zone::Hand, Card::Plains, 1),
             ]),
         BASE.titled("Shadrix Silverquill's controller may choose no mode")
             .actions(&[

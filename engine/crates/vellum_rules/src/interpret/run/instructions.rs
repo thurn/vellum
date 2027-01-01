@@ -458,6 +458,7 @@ impl<L: Layout> Run<'_, '_, L> {
                 | CounterEffect::PutCountersOf { .. }
                 | CounterEffect::PutOneOfEachTriggeredCounterKind(..)
                 | CounterEffect::PutTriggeredCounters(..)
+                | CounterEffect::AddCountersBy { .. }
                 | CounterEffect::AddCountersUpTo { .. }
                 | CounterEffect::EntersWithAdditional { .. },
             )

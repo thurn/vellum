@@ -592,6 +592,26 @@ fn put_triggered_counters_by<L: Layout>(
     put_held(run, held.as_slice(), to, by)
 }
 
+/// [`CounterEffect::AddCountersBy`](vellum_card::CounterEffect::AddCountersBy): "Target player
+/// puts a +1/+1 counter on each creature they control." The player `who` names puts them (see
+/// [CR 122.6](https://yawgatog.com/resources/magic-rules/#R1226): "Some spells and abilities refer
+/// to counters being put on an object."), which is who replacement effects and triggers of
+/// counters read. Nothing happens where `who` names no player (see CR 608.2b).
+#[cold]
+#[inline(never)]
+pub(crate) fn add_by<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    who: Players,
+    objects: Objects,
+    kind: CounterKind,
+    count: u8,
+) -> Result<Outcome<L>, Full> {
+    let Some(by) = run.scene().players(who).in_seat_order().next() else {
+        return Ok(Outcome::NOTHING);
+    };
+    put_held(run, &[Some((kind, L::Count::from(count)))], objects, by)
+}
+
 /// Has `by` put the counters in `held` on each permanent of `to`, all at once.
 fn put_held<L: Layout>(
     run: &mut Run<'_, '_, L>,

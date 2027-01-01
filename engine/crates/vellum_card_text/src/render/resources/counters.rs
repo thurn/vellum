@@ -270,6 +270,39 @@ impl Ctx {
         said
     }
 
+    /// "Target player puts a +1/+1 counter on each creature they control."
+    pub(in crate::render) fn counters_by(
+        &mut self,
+        player: Players,
+        objects: Objects,
+        kind: CounterKind,
+        count: u8,
+    ) -> Vec<String> {
+        let name = kind.name();
+        let counters = if count == 1 {
+            with_article(&format!("{name} counter"))
+        } else {
+            format!("{} {name} counters", number(count))
+        };
+        vec![self.clause(player, ("put", "puts"), |c| {
+            // The permanents the player putting the counters controls are "each creature they
+            // control".
+            let on = match objects {
+                Objects::InZoneOf {
+                    zone: Zone::Battlefield,
+                    players,
+                    filter,
+                } if *players == player => {
+                    let kind = super::super::filters::Kind::Permanent;
+                    let one = c.noun(filter, kind).each_one(kind);
+                    format!("each {one} they control")
+                }
+                _ => c.each_of(objects),
+            };
+            format!("{counters} on {on}")
+        })]
+    }
+
     /// "Put up to three lore counters on it."
     pub(in crate::render) fn counters_up_to(
         &mut self,

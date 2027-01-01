@@ -429,6 +429,7 @@ impl Scope<'_> {
                 | CounterEffect::MoveSomeCounters { .. }
                 | CounterEffect::PutCountersOf { .. }
                 | CounterEffect::AddCountersToBoth { .. }
+                | CounterEffect::AddCountersBy { .. }
                 | CounterEffect::AddCountersUpTo { .. }
                 | CounterEffect::EntersWithAdditional { .. }
                 | CounterEffect::AddCounterKinds { .. }

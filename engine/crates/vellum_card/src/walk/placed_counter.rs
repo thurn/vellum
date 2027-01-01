@@ -16,6 +16,7 @@ impl Effect {
                 CounterEffect::DistributeCounters { kind, .. }
                 | CounterEffect::DistributeCountersBy { kind, .. }
                 | CounterEffect::AddCountersUpTo { kind, .. }
+                | CounterEffect::AddCountersBy { kind, .. }
                 | CounterEffect::AddCountersToBoth { kind, .. }
                 | CounterEffect::EntersWithAdditional { kind, .. },
             )

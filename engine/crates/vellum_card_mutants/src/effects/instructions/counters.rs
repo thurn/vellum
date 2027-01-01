@@ -648,6 +648,32 @@ pub(super) fn instruction(effect: &'static Effect, add: &mut impl FnMut(Kind, St
                 add,
             );
         }
+        // The ability's controller puts them, or they go on other objects.
+        Effect::Counters(CounterEffect::AddCountersBy {
+            player,
+            objects,
+            kind,
+            count,
+        }) => {
+            let build = |objects| {
+                Effect::Counters(CounterEffect::AddCountersBy {
+                    player,
+                    objects,
+                    kind,
+                    count,
+                })
+            };
+            objects_of(objects, build, add);
+            add(
+                Kind::EffectObjects,
+                "put by the controller".to_owned(),
+                Effect::AddCounters {
+                    objects,
+                    kind,
+                    count: Amount::Fixed(count),
+                },
+            );
+        }
         Effect::Counters(CounterEffect::AddCounterKinds {
             objects,
             kinds: offered,

@@ -146,6 +146,7 @@ impl Effect {
                 CounterEffect::DistributeCounters { objects, kind, .. }
                 | CounterEffect::DistributeCountersBy { objects, kind, .. }
                 | CounterEffect::AddCountersUpTo { objects, kind, .. }
+                | CounterEffect::AddCountersBy { objects, kind, .. }
                 | CounterEffect::EntersWithAdditional {
                     spells: objects,
                     kind,

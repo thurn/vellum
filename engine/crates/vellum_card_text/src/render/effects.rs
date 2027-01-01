@@ -501,6 +501,7 @@ impl Ctx {
                 | CounterEffect::PutCountersOf { .. }
                 | CounterEffect::PutOneOfEachTriggeredCounterKind(..)
                 | CounterEffect::PutTriggeredCounters(..)
+                | CounterEffect::AddCountersBy { .. }
                 | CounterEffect::AddCountersUpTo { .. }
                 | CounterEffect::EntersWithAdditional { .. },
             )

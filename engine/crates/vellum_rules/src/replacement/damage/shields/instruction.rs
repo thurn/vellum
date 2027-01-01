@@ -283,6 +283,7 @@ fn find_prevention<T>(
             | CounterEffect::AddCounterKinds { .. }
             | CounterEffect::PutOneOfEachTriggeredCounterKind(_)
             | CounterEffect::PutTriggeredCounters(_)
+            | CounterEffect::AddCountersBy { .. }
             | CounterEffect::AddCountersUpTo { .. }
             | CounterEffect::EntersWithAdditional { .. },
         )

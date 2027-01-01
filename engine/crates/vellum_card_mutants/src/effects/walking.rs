@@ -288,6 +288,7 @@ pub(super) fn record(effect: &Effect, neighbours: &[(Kind, String, Effect)]) {
                         | CounterEffect::MoveSomeCounters { .. }
                         | CounterEffect::PutCountersOf { .. }
                         | CounterEffect::AddCountersToBoth { .. }
+                        | CounterEffect::AddCountersBy { .. }
                         | CounterEffect::AddCountersUpTo { .. }
                         | CounterEffect::EntersWithAdditional { .. }
                 )

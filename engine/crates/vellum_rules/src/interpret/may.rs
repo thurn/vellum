@@ -663,6 +663,7 @@ pub(super) fn instruction<L: Layout>(
             | CounterEffect::AddCounterKinds { .. }
             | CounterEffect::PutOneOfEachTriggeredCounterKind(_)
             | CounterEffect::PutTriggeredCounters(_)
+            | CounterEffect::AddCountersBy { .. }
             | CounterEffect::AddCountersUpTo { .. }
             | CounterEffect::EntersWithAdditional { .. }
             | CounterEffect::MoveCounter { kind: None, .. }

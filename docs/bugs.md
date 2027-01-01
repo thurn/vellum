@@ -14,6 +14,14 @@ was not found and fixed in the same session. Newest first.
   it because the text names the artifact first. Guard: two scenarios on the
   card. No type can tell which alternative of a card's text "another" modifies.
 
+- **Counters an ability told another player to put counted as its controller's**
+  (CR 122.6). With Shadrix Silverquill's third mode aimed at an opponent, that
+  opponent's "whenever you put counters" abilities did not trigger, because the
+  card used `Effect::AddCounters`, which has no player. The card now uses
+  `CounterEffect::AddCountersBy`, which names one. Guard: a scenario on Shadrix
+  Silverquill with Exemplar of Light. No type makes a card whose text
+  says another player puts counters use that entry.
+
 - **A permission read the printed card, not the spell it would be** (CR 601.3e).
   With Painter's Servant naming red, All Is Dust could still be cast from the
   top of a library under Mystic Forge as a colorless spell, and other

@@ -289,6 +289,7 @@ impl Scope<'_> {
             }
             Effect::Counters(
                 CounterEffect::AddCountersUpTo { most: 0, .. }
+                | CounterEffect::AddCountersBy { count: 0, .. }
                 | CounterEffect::AddCountersToBoth { count: 0, .. }
                 | CounterEffect::EntersWithAdditional {
                     count: Amount::Fixed(0),

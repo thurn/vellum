@@ -235,6 +235,7 @@ pub(in crate::render) fn subject_of(effect: &Effect) -> Option<Players> {
             | CounterEffect::AddCounterKinds { .. }
             | CounterEffect::PutOneOfEachTriggeredCounterKind(_)
             | CounterEffect::PutTriggeredCounters(_)
+            | CounterEffect::AddCountersBy { .. }
             | CounterEffect::AddCountersUpTo { .. }
             | CounterEffect::EntersWithAdditional { .. },
         )

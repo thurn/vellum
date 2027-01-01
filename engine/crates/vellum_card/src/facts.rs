@@ -316,6 +316,7 @@ impl Effect {
                 | CounterEffect::AddCountersToBoth { .. }
                 | CounterEffect::PutOneOfEachTriggeredCounterKind(_)
                 | CounterEffect::PutTriggeredCounters(_)
+                | CounterEffect::AddCountersBy { .. }
                 | CounterEffect::AddCountersUpTo { .. }
                 | CounterEffect::EntersWithAdditional { .. },
             )

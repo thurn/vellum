@@ -429,7 +429,7 @@ CounterEffect::MoveOneOfEachMissingCounter { .. } |
 CounterEffect::MoveSomeCounters { .. } |
 CounterEffect::PutOneOfEachTriggeredCounterKind(_) |
 CounterEffect::PutTriggeredCounters(_) | CounterEffect::AddCounterKinds { .. }
-| CounterEffect::AddCountersUpTo { .. } |
+| CounterEffect::AddCountersBy { .. } | CounterEffect::AddCountersUpTo { .. } |
 CounterEffect::EntersWithAdditional { .. } | CounterEffect::MoveCounter { ..
 }) | Effect::MayPayAnyCounters { .. } | Effect::MayPay { .. } |
 Effect::AddCounters { .. } => counters::instruction(effect, &mut add),

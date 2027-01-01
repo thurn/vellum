@@ -218,6 +218,7 @@ impl Effect {
                 CounterEffect::AddCounterOfChoice { .. }
                 | CounterEffect::AddCountersToBoth { .. }
                 | CounterEffect::AddCounterKinds { .. }
+                | CounterEffect::AddCountersBy { .. }
                 | CounterEffect::AddCountersUpTo { .. }
                 | CounterEffect::EntersWithAdditional { .. }
                 | CounterEffect::DistributeCounters { .. }
