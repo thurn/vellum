@@ -262,8 +262,9 @@ fn pick_steps(prompt: &PromptView) -> &'static [Step] {
     if !picked.is_empty() && picked.iter().all(|on| warned.contains(on)) {
         // The prompt asks whether to aim at the viewer's own object (UI
         // Conventions, exception 7), and its primary button is the "No" that takes
-        // the pick back. The confirming answer is its other button.
-        &[Step::Answers, Step::Primary]
+        // the pick back. The confirming answer is its other button. It can take a press a tick
+        // later than "No" does, so wait for it: a pick that "No" took back is not tried again.
+        &[Step::Answers]
     } else if picked.len() < usize::from(*least) && !tray.is_empty() {
         tray_steps(prompt)
     } else if picked.is_empty() && offers_only_a_pile(prompt) {
