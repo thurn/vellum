@@ -32,10 +32,6 @@ pub enum Memo<L: Layout = Small> {
     /// The value the permanent chose as it entered: a color, a creature type or a card name.
     /// [Rules](super::memo_docs#chosen).
     Chosen(ChosenValue<L>),
-    /// The permanent became a copy of another card. The [`Memo::Chosen`] values written before
-    /// this were chosen for the abilities of the card it names, and no reader of a chosen value
-    /// sees them. [Rules](super::memo_docs#shelvedunder).
-    ShelvedUnder(L::Card),
     /// The card the permanent really is, at this game index, while a copy effect gives it the
     /// values of another ([`crate::effects::copy`]): its definition field names the one it
     /// copies, so that every reader of its values reads them as it would of any object, and
@@ -682,4 +678,8 @@ pub enum Memo<L: Layout = Small> {
     /// permanent keeps it as it phases in, since it is still the same object (see CR 702.26d). Written
     /// only in a game that asks ([`crate::Capability::ReadsPhasedOutWith`]).
     PhasedOutWith(Link<L>),
+    /// The permanent became a copy of another card. The [`Memo::Chosen`] values written before
+    /// this were chosen for the abilities of the card it names, and no reader of a chosen value
+    /// sees them. [Rules](super::memo_docs#shelvedunder).
+    ShelvedUnder(L::Card),
 }
