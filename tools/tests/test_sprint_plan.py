@@ -435,7 +435,7 @@ def test_what_is_open_at_the_end_moves_to_a_standalone_epic() -> None:
         }
 
     standing: list[dict[str, str]] = []
-    children = {
+    children: dict[str, list[dict[str, Any]]] = {
         "S": [{"id": "S.1", "type": "epic", "status": "open"}],
         "S.1": [
             ticket("S.1.1", "repair"),
@@ -445,7 +445,7 @@ def test_what_is_open_at_the_end_moves_to_a_standalone_epic() -> None:
             ticket("S.1.5", "review"),
         ],
     }
-    edges = [
+    edges: list[dict[str, str]] = [
         {"src": "S.1.3", "dst": "S.1.1", "kind": "blocks"},
         {"src": "S.1.5", "dst": "S.1.1", "kind": "blocks"},
     ]
