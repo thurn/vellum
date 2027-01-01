@@ -166,8 +166,9 @@ fn find<L: Layout>(
     let outside = if game.state.decider(player) == player {
         let table = game.table;
         let x = vellum_kernel::UnsignedNumber::to_u8_saturating(resolution.x());
-        let accepts =
-            |card| crate::filter::matches_outside(&filter, table.def(card), player, &words, x.into());
+        let accepts = |card| {
+            crate::filter::matches_outside(&filter, table.def(card), player, &words, x.into())
+        };
         (game.state).offer_from_sideboard(table, player, &accepts)?
     } else {
         Bitboard::EMPTY
