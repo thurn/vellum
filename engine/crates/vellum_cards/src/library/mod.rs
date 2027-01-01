@@ -466,6 +466,7 @@ mod remembered_history;
 mod remembered_objects;
 pub mod remembered_turn;
 pub mod removed_counters;
+mod recolored_bans;
 mod repaid_life_and_twins;
 mod repeated_costs;
 pub mod replaced_discards;
