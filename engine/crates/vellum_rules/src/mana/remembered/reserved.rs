@@ -39,7 +39,11 @@ pub(super) fn untaps<L: Layout>(t: &GameTable, entry: &StackEntry<L>) -> bool {
 impl<L: Layout> Spared<L> {
     #[inline]
     pub(super) fn for_casting(s: &State<L>, t: &GameTable, slot: L::Slot) -> Self {
-        let spared = if t.can_either(Capability::CardOutlet, Capability::RemembersMana) {
+        // A mana ability that reveals or moves cards of the hand can't take the card being
+        // cast, which has left it by then (see CR 601.2a).
+        let spared = if t.can_either(Capability::CardOutlet, Capability::RemembersMana)
+            || t.can(Capability::HandMana)
+        {
             Self::Card(slot)
         } else {
             Self::None

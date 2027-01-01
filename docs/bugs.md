@@ -248,6 +248,14 @@ was not found and fixed in the same session. Newest first.
   ordinary ability's colors. Guard: a test in `waterbend.rs` with a printed and
   a granted ability, paying as a spell is cast and as one resolves. No type or
   check makes a list of mana options cover every ability of a source.
+- **A spell was offered that only its own reveal could pay for.** Casting Arahbo,
+  Roar of the World with Sacellum Godspeaker counted Arahbo among the creature
+  cards to reveal for mana, but it has left the hand by then (CR 601.2a), and the
+  payment panicked with "a spell offered is payable". The offer and the payment
+  now leave out the card being cast. Guard:
+  `unrestricted_reveal_mana_never_takes_the_card_being_cast`; no type ties the
+  payability check to the hand the payment will see.
+
 - **Casting beside a card that gives cascade could read stale layers.** Becoming
   cast can change a layer input, as remembering that a prepared spell's copy was
   cast does, and the cast then read which permanents give cascade: debug builds
@@ -16654,6 +16662,7 @@ was not found and fixed in the same session. Newest first.
   `Objects::TriggeredOn`. Guard: `host_step_triggers.rs` of `vellum_cards`
   refuses a card that says "that creature", "that artifact" or "that land" there
   and reads `AttachedTo`.
+
 - **Players who investigated together created their Clues one at a time.** With
   two opponents accepting Will the Wise's offer, or two players tied under No
   Witnesses, an ability that triggers on "one or more" tokens or artifacts
@@ -16665,6 +16674,7 @@ was not found and fixed in the same session. Newest first.
   type or check refuses a `for_each_player` step around an instruction that
   players follow together, since other instructions in such a step are read one
   player at a time on purpose.
+
 - **A tempting offer counted an opponent whose action did nothing** (CR 608.2d).
   An opponent could say yes to Tempt with Immortality, return nothing because
   their creature card could not enter the battlefield, and still give the caster
