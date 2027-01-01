@@ -16225,3 +16225,10 @@ was not found and fixed in the same session. Newest first.
   type or check refuses a `for_each_player` step around an instruction that
   players follow together, since other instructions in such a step are read one
   player at a time on purpose.
+- **A tempting offer counted an opponent whose action did nothing** (CR 608.2d).
+  An opponent could say yes to Tempt with Immortality, return nothing because
+  their creature card could not enter the battlefield, and still give the caster
+  an extra return. `offer_each` counted every acceptance except a barred search;
+  it now counts a player only if their action did something, and every accepted
+  search. Guard: a scenario on Tempt with Immortality. No type or check makes an
+  instruction that counts players read what each one's action did.
