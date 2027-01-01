@@ -405,6 +405,9 @@ struct Ctx {
     /// Whether this ability has bolstered, so that the text calls the creature it put the counters
     /// on "the chosen creature".
     bolstered: bool,
+    /// Whether this ability has blighted as it resolved, so that the text calls the creature it
+    /// put the counters on "the blighted creature".
+    blighted: bool,
     /// Whether the controller put cards from their own hand onto the battlefield, so that a
     /// delayed return of them is to "your hand": a card is only in its owner's hand (CR 400.3).
     put_from_your_hand: bool,

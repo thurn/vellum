@@ -117,6 +117,7 @@ impl Ctx {
             carried_the_tokens: false,
             put_from_hand: None,
             bolstered: false,
+            blighted: false,
             put_from_your_hand: false,
             drew_this_way: false,
             done_this_way: None,
@@ -207,6 +208,7 @@ impl Ctx {
         self.milled_this_way = false;
         self.carried_milled = false;
         self.bolstered = false;
+        self.blighted = false;
         self.those_named = None;
         self.revealed_card = false;
         self.amassed = false;

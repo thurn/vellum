@@ -3823,10 +3823,9 @@
   "Historian's Wisdom": {
     "reason": "wording",
     "note": "A creature with power at least the greatest power among creatures is one with the greatest power on the battlefield.",
-    "missing": [
-      "battlefield"
-    ],
+    "missing": [],
     "extra": [
+      "among",
       "least"
     ]
   },
@@ -4827,6 +4826,7 @@
     "note": "The source filter is objects on the stack, which are spells; the renderer calls them \"sources\", words the prevention passively, and writes \"another permanent\" as \"other permanents\".",
     "missing": [
       "another",
+      "deal",
       "spell"
     ],
     "extra": [
@@ -4834,7 +4834,7 @@
       "other",
       "source"
     ],
-    "order": "deal, deal, deal -> deal, deal"
+    "order": "deal -> "
   },
   "Barrowin of Clan Undurr": {
     "reason": "wording",
@@ -5926,9 +5926,16 @@
   },
   "Reclaim the Wastes": {
     "reason": "wording",
-    "note": "A search for two cards with a stated quality can find fewer under CR 701.23b, so the alternate search count applies to the same reveal, move and shuffle.",
-    "diff": [
-      "Reclaim the Wastes: search your library for a basic land card {+. if ~ was kicked+} , {+search your library for up to two basic land cards instead .+} reveal [-it-] {+that card+} , put it into your hand , then shuffle . [-if ~ was kicked , search your library for two basic land cards instead of one .-]"
+    "note": "A search for two basic land cards may find fewer (CR 701.23b), so searching for one and, if kicked, optionally an additional one finds the same cards.",
+    "missing": [
+      "1",
+      "2",
+      "instead"
+    ],
+    "extra": [
+      "additional",
+      "may",
+      "you"
     ]
   },
   "Sea Gate Stormcaller": {
@@ -6894,10 +6901,9 @@
   "Primal Empathy": {
     "reason": "wording",
     "note": "A creature with power at least the greatest among creatures has the greatest power; only creatures on the battlefield are counted.",
-    "missing": [
-      "battlefield"
-    ],
+    "missing": [],
     "extra": [
+      "among",
       "least"
     ]
   },
@@ -15065,14 +15071,11 @@
     "note": "The exiled cards are every card revealed but the one with the chosen name, so the life lost is counted as the revealed cards not of that name.",
     "missing": [
       "1",
-      "exiled",
-      "other",
-      "revealed"
+      "exiled"
     ],
     "extra": [
       "among",
-      "not",
-      "rest"
+      "not"
     ],
     "order": "reveal, reveal, exile, lose 1 -> reveal, reveal, exile, lose"
   },
@@ -17103,10 +17106,9 @@
   "High Score": {
     "reason": "wording",
     "note": "The renderer says a creature has power greater than or equal to the greatest power among creatures. Only a creature tied for the greatest power meets that, and creatures are on the battlefield.",
-    "missing": [
-      "battlefield"
-    ],
+    "missing": [],
     "extra": [
+      "among",
       "least"
     ]
   },
@@ -22053,7 +22055,8 @@
     "reason": "wording",
     "note": "During combat the active player is the attacking player, and controlling at least one more creature than the player being compared means controlling more creatures than that player.",
     "missing": [
-      "attacking"
+      "attacking",
+      "long"
     ],
     "extra": [
       "1",
@@ -24899,7 +24902,8 @@
     "reason": "wording",
     "note": "During combat the active player is the attacking player, and controlling at least one more creature than the player being compared means controlling more creatures than that player.",
     "missing": [
-      "attacking"
+      "attacking",
+      "long"
     ],
     "extra": [
       "1",
@@ -25029,7 +25033,6 @@
     "extra": [
       "1",
       "least",
-      "long",
       "other"
     ]
   },
@@ -25215,6 +25218,7 @@
     "note": "The definition forbids attacking or blocking unless your lands outnumber the other player's, and the attacking player is the active player.",
     "missing": [
       "attacking",
+      "long",
       "more",
       "not"
     ],
@@ -26074,5 +26078,16 @@
       "six-sided"
     ],
     "extra": []
+  },
+  "Primordial Ooze": {
+    "reason": "wording",
+    "note": "Paying {1} for each +1/+1 counter on it is paying {X} where X is that number, and the damage it deals is the same count.",
+    "missing": [
+      "{x}"
+    ],
+    "extra": [
+      "+1/+1",
+      "{1}"
+    ]
   }
 }
