@@ -333,10 +333,16 @@ work that slips has a place to land before the end.
 3 carry 42 mechanics without a record, but the day names only 13 of them, and
 its designer writes those 13. Six mechanics have no day yet. They go to the day
 of their nearest relative: nightbound to 22, "start your engines!" to 14, "for
-Mirrodin!" to 13, typecycling to 23, endure to 9 and heal to 24. A card that
-also carries a mechanic of a later day is read on its own day. Its interface
-stays pending until that mechanic's record lands, and the card isn't read again
-for it.
+Mirrodin!" to 13, typecycling to 23, endure to 9 and heal to 24. Everyday
+keywords that a day only lists as a theme go to the first such day from day 3
+on: flying to 11, trample to 10, haste to 14, and lifelink, reach and
+indestructible to 12. Seven belong to days 1 and 2 alone: defender, ascend,
+first strike, double strike, vigilance, menace and deathtouch. They share one
+design, which starts on Thursday, January 7 at 7:00 AM, when `claude-c` begins
+its week. Until their records land, the cards of days 1 and 2 count as
+"interface pending". A card that also carries a mechanic of a later day is read
+on its own day. Its interface stays pending until that mechanic's record lands,
+and the card isn't read again for it.
 
 **A filed day is frozen.** Its card list is the one in its epic, and every tool
 that works on the day reads that list: `just sprint spellings <day>`,
@@ -1220,8 +1226,9 @@ the new rule for depth misses faults.
 
 ### Changes before the launch
 
-These bring the tools and instructions to this version. The first eight are
-needed on Sunday at 8:00 PM, when the owner files the first batch.
+Each of these has a ticket of the setup. They bring the tools and instructions
+to this version. The first eight are needed on Sunday at 8:00 PM, when the owner
+files the first batch.
 
 | Change                                                                                                                                                                                                                                                                                                                                                                                                                                                       | Where                                                                                                                                       | If it is late                                                                                       |
 | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
@@ -1251,17 +1258,18 @@ have.
 | ------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------- | ----: |
 | Sunday, 8:00 PM          | the owner reserves and paces both accounts, and files days 1 to 3                                                                                                                                                                                                            | changes 1 to 8                                                 |       |
 | Sunday, 10:00 PM         | **The sample**, 200 cards: two Deep batches of 25, one Standard of 50 and one Plain of 100. Each Deep batch has five cards with a rare mechanic, five that no oracle confirmed and five with a choice that no other card asks, taken from later days where day 1 has too few | nothing                                                        |   $20 |
-| Sunday, 10:00 PM         | **Design** of day 3, with defender and ascend from days 1 and 2                                                                                                                                                                                                              | nothing                                                        |   $50 |
+| Sunday, 10:00 PM         | **Design** of day 3                                                                                                                                                                                                                                                          | nothing                                                        |   $50 |
 | Monday, 6:00 AM          | the steward's extra run                                                                                                                                                                                                                                                      | nothing                                                        |       |
 | Monday, 8:00 AM          | the other 400 cards of day 1, and the vocabulary of day 2                                                                                                                                                                                                                    | nothing, unless the steward holds them back                    |   $65 |
-| Monday, 10:00 PM         | day 2, 800 cards; **builds** of day 3, about 10 records for its 13 mechanics and the two others; vocabulary of day 3; design of day 4                                                                                                                                        | the builds on the design of day 3, and day 2 on its vocabulary |  $335 |
+| Monday, 10:00 PM         | day 2, 800 cards; **builds** of day 3, about 8 records for its 13 mechanics; vocabulary of day 3; design of day 4                                                                                                                                                            | the builds on the design of day 3, and day 2 on its vocabulary |  $300 |
 | Tuesday, 10:00 PM        | day 3, 1,007 cards; builds and vocabulary of day 4; design of day 5                                                                                                                                                                                                          | the same, a day later                                          |  $275 |
 | Wednesday, about 6:00 AM | the family review of day 3                                                                                                                                                                                                                                                   | all its builds                                                 |   $12 |
-| Thursday, 7:00 AM        | `claude-c` starts its week                                                                                                                                                                                                                                                   |                                                                |       |
+| Thursday, 7:00 AM        | `claude-c` starts its week, and the design of the seven everyday keywords of days 1 and 2 begins                                                                                                                                                                             |                                                                |       |
 
 With about $150 for repairs, the steward and the daily oracle tickets this comes
-to about $910, of the $1,020 that `claude-b` has for three days. The interface
-gets a little under half of it, which the rest of the first two weeks makes up.
+to about $870, of the $1,020 that `claude-b` has for three days. The interface
+gets about four tenths of it, and the rest of the first two weeks makes up the
+difference to half.
 
 **On Monday at 6:00 AM** the steward lists the batches that finished, failed and
 are still running, and measures only the first. For each level it compares the
