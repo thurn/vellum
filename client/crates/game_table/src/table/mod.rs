@@ -74,7 +74,7 @@ pub use region_fit::{
     FittedPiles, FittedRegions, FittedRow, FittedSide, FittedSidePiles, RegionFit, RegionPolicy,
     RowProjection, RowZoom, ScreenProjection,
 };
-pub use rows::{Beneath, Groups, NameIds, RowChange, SameName, grouped, reposed};
+pub use rows::{Beneath, Groups, NameIds, RowChange, SameName, grouped, reposed, sideways};
 pub use scene::{ABILITY_IDS, Motion, RecordAt, Table, Turn, TurnKey};
 pub use scene::{Objects, PileCount, ZoneChange, ability_track};
 pub use scry_glow::PileSymbol;

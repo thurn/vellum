@@ -19,6 +19,7 @@ use kit_base::pose::{Curve, Pose, Segment};
 use kit_space::motion::Track;
 
 mod abilities;
+mod copies;
 mod fade;
 mod follow;
 mod hidden;
@@ -137,6 +138,8 @@ pub(crate) struct Motion<'a> {
     /// again takes its place. The stack's close-ups are tracked separately.
     closing: Vec<Option<Closing>>,
     stack_closing: Vec<Closing>,
+    /// The row kept in place while token copies enter it (`copies`).
+    held: copies::HeldRow,
     /// The cards a step moved to a place a row has scrolled out of view, each with when it
     /// arrived, the step's number and which step time its arriving segment follows, until a
     /// later step moves it again (`hide_on_arrival`).
@@ -219,6 +222,7 @@ impl<'a> Motion<'a> {
             written: Written::default(),
             closing: Vec::new(),
             stack_closing: Vec::new(),
+            held: copies::HeldRow::default(),
             hidden: Vec::new(),
             playing: None,
             look: Look::opening(
@@ -482,6 +486,7 @@ impl<'a> Motion<'a> {
                 (table, &dirty),
             );
         }
+        let held = self.hold_row(table, step, room).zip(subject);
         for &slot in &affected {
             if self
                 .look
@@ -501,6 +506,7 @@ impl<'a> Motion<'a> {
                         ..from
                     })
                 });
+                let to = self.beside(slot, (to, held), room);
                 self.play(
                     number,
                     (beat_num, beat, index),
@@ -511,6 +517,9 @@ impl<'a> Motion<'a> {
                     (table, &dirty),
                 );
                 played = true;
+                continue;
+            }
+            if held.is_some_and(|(_, copy)| self.holds(slot, copy, number, own)) {
                 continue;
             }
             if u16::try_from(slot).is_ok_and(|id| {
