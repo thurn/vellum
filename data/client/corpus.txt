@@ -6524,6 +6524,7 @@ mogg-flunkies/and-another-blocker-can-block-different-attackers
 mogg-flunkies/and-another-blocker-can-block-different-attackers-ask-3
 mogg-flunkies/attacks-a-player-while-another-attacks-a-planeswalker
 mogg-flunkies/attacks-a-player-while-another-attacks-a-planeswalker-ask-2
+mogg-flunkies/blocks-beside-ember-beast
 mogg-flunkies/cant-attack-alone
 mogg-flunkies/cant-block-alone
 mogg-flunkies/keeps-attacking-after-its-companion-leaves
@@ -8439,6 +8440,8 @@ soul-transfer/generated-7-unavailable-from-hand-without-targets
 soul-transfer/generated-8-cast-from-hand-with-exclusive-partners
 soul-transfer/generated-9-cast-from-hand-with-exclusive-partners
 soul-warden/and-blood-artist-see-a-token-enter-and-die
+soul-warden/gains-life-when-clever-impersonator-enters-as-a-copy-of-silvercoat-lion
+soul-warden/gains-life-when-clever-impersonator-enters-as-a-copy-of-silvercoat-lion-1
 soul-warden/ignores-its-own-entry-and-a-land-entering
 soul-warden/ignores-its-own-entry-and-a-land-entering-0
 soul-warden/sees-an-opponents-creature-enter
@@ -9972,6 +9975,7 @@ urzas-saga/makes-a-construct-that-grows-and-shrinks-as-artifacts-come-and-go
 urzas-saga/offers-its-construct-ability-after-chapter-ii
 urzas-saga/pithing-needle-naming-urzas-saga-leaves-its-mana-ability
 urzas-saga/pithing-needle-naming-urzas-saga-stops-the-construct-ability
+urzas-saga/two-urzas-sagas-each-get-their-lore-counter-beside-a-card-that-reads-counters
 urzas-saga/under-blood-moon-is-a-mountain-and-is-not-sacrificed
 utopia-sprawl/adds-red-to-the-forests-green-mana
 utopia-sprawl/adds-red-to-the-forests-green-mana-0
