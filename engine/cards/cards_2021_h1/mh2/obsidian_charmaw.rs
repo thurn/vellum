@@ -33,3 +33,26 @@ pub static CARD: CardDef = Printed::ObsidianCharmaw
             .effect(&destroy(target())),
     ])
     .card();
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    const CHARMAW: &str = Card::ObsidianCharmaw;
+    const GARRISON: &str = Card::BorosGarrison;
+
+    pub const SCENARIOS: &[Scenario] = &[
+        // What replaces the mana of a land counts (see CR 106.7): {R}{W} would become {C}.
+        Scenario::new("Obsidian Charmaw costs {1} less for Boros Garrison beside Damping Sphere")
+            .interaction(&[GARRISON, Card::DampingSphere])
+            .battlefield(P0, &[Card::Mountain; 4])
+            .battlefield(P1, &[GARRISON, Card::DampingSphere])
+            .hand(P0, &[CHARMAW])
+            .actions(&[
+                ME.casts(CHARMAW),
+                Resolve,
+                Resolve,
+                THEM.has(Zone::Graveyard, GARRISON, 1),
+            ]),
+    ];
+}

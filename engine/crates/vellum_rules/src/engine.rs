@@ -231,6 +231,7 @@ fn advance<L: Layout>(
     a: &mut dyn Answers<L>,
     limit: Limit,
 ) -> Option<Step<L>> {
+    vellum_kernel::filter::install_could_produce(mana::permanent_could_produce::<L>);
     // Whether a state-based check found nothing and priority has only been passed since,
     // from one player to the other: a pass changes nothing the check reads, so the next
     // check would find nothing again and is skipped, though still counted.

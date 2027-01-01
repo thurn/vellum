@@ -53,6 +53,15 @@ was not found and fixed in the same session. Newest first.
   Guard: two tests in `day_night.rs`. No type ties a turn-based action to its
   step when `take_turn` does it ahead of that step.
 
+- **Break the Ice misjudged which lands could produce {C}** (CR 106.7). Beside
+  Damping Sphere, Boros Garrison would make {C}, but Break the Ice could not
+  target it, and Obsidian Charmaw did not count it. City of Shadows with no
+  storage counters adds no mana, and passed anyway. The filter in the kernel had
+  a search of its own over printed abilities, apart from the evaluator that
+  Reflecting Pool uses. The rules crate now installs that evaluator in the
+  kernel, and the other one is gone. Guard: scenarios on both cards; with one
+  evaluator, no second answer can differ from it.
+
 - **Viral Spawning had flashback with no opponent corrupted** (CR 702.34a). A
   filter for cards with flashback, such as Tombfire's, took it from a graveyard,
   library or exile whatever the poison counters, because it read only the

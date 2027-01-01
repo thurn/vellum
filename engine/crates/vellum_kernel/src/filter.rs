@@ -46,7 +46,10 @@ pub use self::activated::prints_one as prints_activated_ability;
 pub use self::activated::prints_one_beyond_mana as prints_non_mana_activated_ability;
 pub use self::activated::prints_one_with_tap as prints_tap_ability;
 pub use self::activated::prints_rampage;
-pub use self::activated::{prints_colorless_mana, prints_mana as prints_mana_ability};
+pub use self::activated::{
+    ManaCouldProduce, install_could_produce, prints_colorless_mana,
+    prints_mana as prints_mana_ability,
+};
 pub use self::aimed::ability_targets;
 pub(crate) use self::amounts::reads_mana_value_of;
 use self::combined::combined;
