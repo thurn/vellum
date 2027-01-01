@@ -227,14 +227,14 @@ const BOARDINGS: &[Scenario] = &[
             ME.has(Zone::Exile, GIANT, 1),
         ]),
     ONE_DIE
-        .titled("a player who takes a used Priority Boarding gets no second reveal that turn")
+        .titled("a player who takes a used Priority Boarding may reveal once too")
         .interaction(&[ACROBATS, STEAL])
         .at(2, P1, TurnStep::PrecombatMain)
         .battlefield(P1, &[ACROBATS, ISLAND, ISLAND, FOREST, FOREST, FOREST])
         .hand(P1, &[STEAL])
         .library(P0, &[GIANT, ISLAND])
-        .library(P1, &[ISLAND, ISLAND])
-        .rolls(&[3, 6])
+        .library(P1, &[GIANT, ISLAND])
+        .rolls(&[3, 3])
         .actions(&[
             THEM.passes(),
             ME.activates(ACROBATS, 1),
@@ -247,6 +247,10 @@ const BOARDINGS: &[Scenario] = &[
             THEM.controls(BOARDING, 1),
             THEM.activates(ACROBATS, 1),
             Resolve,
+            // Only its last controller has revealed a card this turn.
+            stack(1),
+            Resolve,
+            THEM.yes(),
             stack(0),
         ]),
     ONE_DIE

@@ -26856,5 +26856,28 @@
       "amount and division were determined as the spell or ability was put ",
       "onto the stack rather than at this time; see rule 601.2d.)\""
     ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Priority Boarding",
+    "scenario": [
+      "a player who takes a used Priority Boarding may reveal once too"
+    ],
+    "reason": [
+      "XMage records that the action was taken on the permanent alone and not ",
+      "for a player, so a player who gains control of the permanent later in ",
+      "the turn gets no trigger from it, although they have not taken the ",
+      "action."
+    ],
+    "code": [
+      "Mage/src/main/java/mage/abilities/TriggeredAbility.java",
+      "#makeDidThisTurnString"
+    ],
+    "cr": [
+      "CR 603.2h (https://yawgatog.com/resources/magic-rules/#R6032h): \"A ",
+      "triggered ability may have an instruction followed by 'Do this only ",
+      "once each turn.' This ability triggers only if its source's controller ",
+      "has not yet taken the indicated action that turn.\""
+    ]
   }
 ]
