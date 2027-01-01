@@ -6,6 +6,16 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
+- **A ban on casting a color ignored Painter's Servant.** With Painter's Servant
+  having chosen blue, every card is blue, yet Iona naming blue, Mana Maze after a
+  blue spell and Llawan still let the caster begin a card printed red or
+  colorless. `prohibits_cast_valued` in `vellum_rules`' `cast_limit.rs` read the
+  face being cast and never the card's slot, so no effect reaching other zones
+  could apply. It now judges the spell by `Spelled::proposed`: the face, then
+  those effects. Guard: scenarios in `recolored_bans.rs`. No type stops a new
+  check from reading `Face` alone, because a face is what every filter takes and
+  what the effects add is an optional argument.
+
 - **Folk Hero never drew a card.** Gut, True Soul Zealot, a Goblin, showed the
   ability that Folk Hero gives a commander ("Whenever you cast a spell that
   shares a creature type with this creature, draw a card"), but casting Goblin

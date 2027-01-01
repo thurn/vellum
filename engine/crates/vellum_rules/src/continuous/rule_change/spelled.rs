@@ -67,6 +67,24 @@ impl<'a> Spelled<'a> {
         }
     }
 
+    /// What the spell `face` of the card in `slot` would be, for a rule that stops `player`
+    /// casting it (see [CR 601.3]): the face, then the effects that reach other zones. None while
+    /// there are none, where the face says it all.
+    ///
+    /// [CR 601.3]: https://yawgatog.com/resources/magic-rules/#R6013
+    #[inline]
+    pub(super) fn proposed<L: Layout>(
+        s: &State<L>,
+        t: &'a GameTable,
+        player: Seat,
+        slot: L::Slot,
+        face: &Face,
+    ) -> Option<Self> {
+        s.reaches_elsewhere()
+            .then(|| reached(s, t, player, slot, face))
+            .flatten()
+    }
+
     /// [`Spelled::of`] for mana that may be spent only on some spells, which may ask whether the
     /// spell is kicked (see CR 702.33d). `multikicked` says that its caster has announced one or
     /// more payments of a multikicker cost, which `costs` has only once they are paid.
@@ -100,10 +118,6 @@ impl<'a> Spelled<'a> {
 /// [CR 601.2a]: https://yawgatog.com/resources/magic-rules/#R6012a
 #[cold]
 #[inline(never)]
-#[allow(
-    clippy::disallowed_methods,
-    reason = "finds which of the card's faces is the one being cast"
-)]
 fn changed<'a, L: Layout>(
     s: &State<L>,
     t: &'a GameTable,
@@ -112,13 +126,7 @@ fn changed<'a, L: Layout>(
     face: &Face,
     costs: Castings,
 ) -> Option<Spelled<'a>> {
-    // A face-down spell has its own blank faces, to which an effect may add types too (see
-    // CR 708.4).
-    // A copy of a card that is cast is a token, which no card represents (see CR 707.12).
-    let def = (s.card_def(t, slot)).unwrap_or_else(|| t.def(s.definition(slot).record(t).0));
-    let at: FaceIx = (def.face_ixs())
-        .chain([FaceIx::DOWN, FaceIx::DOWN_WARD])
-        .find(|&ix| std::ptr::eq(s.copiable(slot).turned(t, ix).face(t), face))?;
+    let at = face_ix(s, t, slot, face)?;
     let so_far = s.spell_characteristics(t, slot, at);
     let pt = (t.can(Capability::PricesPower)).then(|| s.spell_power_toughness(t, player, slot, at));
     let mut spelled = Spelled {
@@ -136,6 +144,46 @@ fn changed<'a, L: Layout>(
     crate::casting::types_to_come(s, t, player, slot, at, costs, &mut spelled);
     spelled.given_freerunning = is_given_freerunning(s, t, player, face, &spelled);
     Some(spelled)
+}
+
+/// Which of the faces of the card in `slot` is `face`.
+#[allow(
+    clippy::disallowed_methods,
+    reason = "finds which of the card's faces is the one being cast"
+)]
+fn face_ix<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot, face: &Face) -> Option<FaceIx> {
+    // A face-down spell has its own blank faces, to which an effect may add types too (see
+    // CR 708.4).
+    // A copy of a card that is cast is a token, which no card represents (see CR 707.12).
+    let def = (s.card_def(t, slot)).unwrap_or_else(|| t.def(s.definition(slot).record(t).0));
+    (def.face_ixs())
+        .chain([FaceIx::DOWN, FaceIx::DOWN_WARD])
+        .find(|&ix| std::ptr::eq(s.copiable(slot).turned(t, ix).face(t), face))
+}
+
+/// [`Spelled::proposed`] while an effect reaches outside the battlefield.
+#[cold]
+#[inline(never)]
+fn reached<'a, L: Layout>(
+    s: &State<L>,
+    t: &'a GameTable,
+    player: Seat,
+    slot: L::Slot,
+    face: &Face,
+) -> Option<Spelled<'a>> {
+    let so_far = s.spell_characteristics(t, slot, face_ix(s, t, slot, face)?);
+    Some(Spelled {
+        t,
+        types: so_far.types,
+        supertypes: so_far.supertypes,
+        subtypes: so_far.subtypes,
+        colors: so_far.colors,
+        given_freerunning: false,
+        kicked: false,
+        power: None,
+        toughness: None,
+        owned_by_caster: s.object(slot).owner().is_none_or(|owner| owner == player),
+    })
 }
 
 /// Whether a rule change in force gives freerunning to the spell of `face` that `player` casts,

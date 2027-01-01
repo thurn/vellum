@@ -15,7 +15,7 @@ use crate::layout::{Layout, UnsignedNumber as _};
 use crate::state::{Count, RuleId, RuleKind, Rules, State, TurnFlag};
 use crate::table::{Capability, GameTable};
 
-use super::{accepts_through, any_accepts, spells_of, unignored};
+use super::{Spelled, accepts_through, any_accepts, spells_of, unignored};
 
 /// The scratch state of a cast probe. The land count and capacity marker share one cell
 /// so building an ordinary priority decision initializes one field.
@@ -125,21 +125,22 @@ pub(crate) fn prohibits_cast_at_x<L: Layout>(
     s: &State<L>,
     t: &GameTable,
     player: Seat,
-    face: &Face,
+    (slot, face): (L::Slot, &Face),
     x: u64,
     probe: &CastProbe,
 ) -> bool {
-    prohibits_cast_valued(s, t, player, face, face, x, probe)
+    prohibits_cast_valued(s, t, player, (slot, face), face, x, probe)
 }
 
 /// [`prohibits_cast_at_x`] for a spell whose mana value is that of the mana cost of `valued`
-/// rather than of the face being cast: the front face of one cast transformed.
+/// rather than of the face being cast: the front face of one cast transformed. `slot` holds the
+/// card, which is judged as the spell it would be ([`Spelled::proposed`]).
 #[inline(never)]
 pub(super) fn prohibits_cast_valued<L: Layout>(
     s: &State<L>,
     t: &GameTable,
     player: Seat,
-    face: &Face,
+    (slot, face): (L::Slot, &Face),
     valued: &Face,
     x: u64,
     probe: &CastProbe,
@@ -153,6 +154,9 @@ pub(super) fn prohibits_cast_valued<L: Layout>(
         return true;
     }
     let lands = || probe.lands(s, player);
+    let spelled = Spelled::proposed(s, t, player, slot, face);
+    let spelled = spelled.as_ref();
+    let colors = spelled.map_or_else(|| face.defined_colors(), |spell| spell.colors);
     let stops = |id, words: &Words| {
         let rule = t.rule(id);
         // See CR 102.1: "The active player is the player whose turn it is."
@@ -163,7 +167,7 @@ pub(super) fn prohibits_cast_valued<L: Layout>(
             // See CR 601.3: a rule can prohibit beginning to cast the spell.
             // See CR 601.2i: spells already cast this turn count even if countered or cast
             // before the cap entered.
-            accepts_through(spells, face, None, 0, words)
+            accepts_through(spells, face, spelled, 0, words)
                 && if spells == Filter::Any {
                     s.counted(t, Count::SpellsCast, vellum_card::Span::ThisTurn, player)
                         .to_u32_saturating()
@@ -189,26 +193,28 @@ pub(super) fn prohibits_cast_valued<L: Layout>(
                 .any(|(of, by)| of == id && u64::from(by) == value)
         } else if spells_of(rule).is_of_chosen_mana_value() {
             let value = valued.cost.mana_value_with_x(x);
-            accepts_but_for_the_number(spells_of(rule), face, words)
+            accepts_but_for_the_number(spells_of(rule), face, spelled, words)
                 && numbers_chosen(s, t, player, Rules::NONE.with(id))
                     .any(|(_, number)| u64::from(number) == value)
         } else if spells_of(rule).is_of_chosen_color() {
-            let colors = face.defined_colors();
             !colors.is_empty()
-                && accepts_but_for_the_color(spells_of(rule), face, words)
+                && accepts_but_for_the_color(spells_of(rule), face, spelled, words)
                 && colors_chosen(s, t, player, Rules::NONE.with(id))
                     .any(|(_, chosen)| colors.intersects(chosen))
         } else if spells_of(rule).is_of_chosen_card_type() {
-            accepts_but_for_the_type(spells_of(rule), face, words)
-                && types_chosen(s, t, player, Rules::NONE.with(id))
-                    .any(|(_, chosen)| face.types.intersects(chosen))
+            accepts_but_for_the_type(spells_of(rule), face, spelled, words)
+                && types_chosen(s, t, player, Rules::NONE.with(id)).any(|(_, chosen)| {
+                    spelled
+                        .map_or(face.types, |spell| spell.types)
+                        .intersects(chosen)
+                })
         } else if spells_of(rule).is_of_last_spells_color() {
             // See CR 601.3: the spell is judged before it is announced, so the last one is still
             // the one cast before it.
-            face.defined_colors().intersects(s.last_spell_colors(t))
-                && accepts_but_for_the_color(spells_of(rule), face, words)
+            colors.intersects(s.last_spell_colors(t))
+                && accepts_but_for_the_color(spells_of(rule), face, spelled, words)
         } else {
-            prohibits_face(spells_of(rule), face, valued, x, &lands, words)
+            prohibits_face(spells_of(rule), (face, spelled), valued, x, &lands, words)
         }
     };
     any_accepts(s, t, player, rules, &stops)
@@ -230,11 +236,16 @@ fn numbers_chosen<'a, L: Layout>(
 
 /// Whether the spell `face` would be passes what `filter` asks beside its mana value
 /// ([`Filter::is_of_chosen_mana_value`]): "noncreature".
-fn accepts_but_for_the_number(filter: Filter, face: &Face, words: &Words) -> bool {
+fn accepts_but_for_the_number(
+    filter: Filter,
+    face: &Face,
+    spelled: Option<&Spelled>,
+    words: &Words,
+) -> bool {
     if let Filter::All(filters) = filter {
-        (filters.iter()).all(|&filter| accepts_but_for_the_number(filter, face, words))
+        (filters.iter()).all(|&filter| accepts_but_for_the_number(filter, face, spelled, words))
     } else {
-        filter.is_of_chosen_mana_value() || accepts_through(filter, face, None, 0, words)
+        filter.is_of_chosen_mana_value() || accepts_through(filter, face, spelled, 0, words)
     }
 }
 
@@ -268,23 +279,33 @@ fn types_chosen<'a, L: Layout>(
 
 /// Whether the spell `face` would be passes what `filter` asks beside the chosen card type
 /// ([`Filter::is_of_chosen_card_type`]).
-fn accepts_but_for_the_type(filter: Filter, face: &Face, words: &Words) -> bool {
+fn accepts_but_for_the_type(
+    filter: Filter,
+    face: &Face,
+    spelled: Option<&Spelled>,
+    words: &Words,
+) -> bool {
     if let Filter::All(filters) = filter {
-        (filters.iter()).all(|&filter| accepts_but_for_the_type(filter, face, words))
+        (filters.iter()).all(|&filter| accepts_but_for_the_type(filter, face, spelled, words))
     } else {
-        filter.is_of_chosen_card_type() || accepts_through(filter, face, None, 0, words)
+        filter.is_of_chosen_card_type() || accepts_through(filter, face, spelled, 0, words)
     }
 }
 
 /// Whether the spell `face` would be passes what `filter` asks beside the chosen color
 /// ([`Filter::is_of_chosen_color`]) or the last spell's ([`Filter::is_of_last_spells_color`]).
-fn accepts_but_for_the_color(filter: Filter, face: &Face, words: &Words) -> bool {
+fn accepts_but_for_the_color(
+    filter: Filter,
+    face: &Face,
+    spelled: Option<&Spelled>,
+    words: &Words,
+) -> bool {
     if let Filter::All(filters) = filter {
-        (filters.iter()).all(|&filter| accepts_but_for_the_color(filter, face, words))
+        (filters.iter()).all(|&filter| accepts_but_for_the_color(filter, face, spelled, words))
     } else {
         filter.is_of_chosen_color()
             || filter.is_of_last_spells_color()
-            || accepts_through(filter, face, None, 0, words)
+            || accepts_through(filter, face, spelled, 0, words)
     }
 }
 
@@ -326,7 +347,7 @@ fn barred_xs<'a, L: Layout>(
     };
     let stops = |id, words: &Words| {
         matches!(t.rule(id).what, Governed::CastSpells(filter)
-            if filter.is_of_chosen_mana_value() && accepts_but_for_the_number(filter, face, words))
+            if filter.is_of_chosen_mana_value() && accepts_but_for_the_number(filter, face, None, words))
     };
     let of_the_number = (rules.iter())
         .filter(|&id| any_accepts(s, t, player, Rules::NONE.with(id), &stops))
@@ -354,7 +375,8 @@ fn barred_parities<L: Layout>(s: &State<L>, t: &GameTable, player: Seat, face: &
             // The filter compares nothing else with a number, so any two values of X in a row
             // answer for all of them.
             for (barred, x) in barred.iter_mut().zip(0..) {
-                let stops = |_, words: &Words| prohibits_face(filter, face, face, x, &|| 0, words);
+                let stops =
+                    |_, words: &Words| prohibits_face(filter, (face, None), face, x, &|| 0, words);
                 *barred |= any_accepts(s, t, player, Rules::NONE.with(id), &stops);
             }
         }
@@ -409,7 +431,8 @@ fn past_lower_limits<L: Layout>(
             && filter.has_mana_value_floor()
         {
             let stops = |x| {
-                let stops = |_, words: &Words| prohibits_face(filter, face, face, x, &|| 0, words);
+                let stops =
+                    |_, words: &Words| prohibits_face(filter, (face, None), face, x, &|| 0, words);
                 any_accepts(s, t, player, Rules::NONE.with(id), &stops)
             };
             // A larger X only takes the mana value further past a lower limit.
@@ -508,13 +531,13 @@ pub(crate) fn prohibited_x_values<L: Layout>(
     }
 }
 
-/// A cast restriction combines the printed characteristics of `face` with the proposed mana value,
+/// A cast restriction combines the characteristics of `face`, as `spelled` changes them, with the proposed mana value,
 /// that of the mana cost of `valued` (see CR 712.6b). Of these limits the upper one, a lower one and
 /// an odd or even mana value read the proposed X: a larger X can only cross an upper limit or get
 /// past a lower one ([`past_lower_limits`]), and [`barred_parities`] finds the others.
 fn prohibits_face(
     filter: Filter,
-    face: &Face,
+    (face, spelled): (&Face, Option<&Spelled>),
     valued: &Face,
     x: u64,
     lands: &dyn Fn() -> u64,
@@ -552,14 +575,14 @@ fn prohibits_face(
     } else if let Filter::All(filters) = filter {
         filters
             .iter()
-            .all(|&filter| prohibits_face(filter, face, valued, x, lands, words))
+            .all(|&filter| prohibits_face(filter, (face, spelled), valued, x, lands, words))
     } else if let Filter::AnyOf(filters) = filter {
         filters
             .iter()
-            .any(|&filter| prohibits_face(filter, face, valued, x, lands, words))
+            .any(|&filter| prohibits_face(filter, (face, spelled), valued, x, lands, words))
     } else if let Filter::Not(&filter) = filter {
         // Under a "not", every other comparison reads an X of 0, as one on its own does.
-        !prohibits_face(filter, face, valued, 0, lands, words)
+        !prohibits_face(filter, (face, spelled), valued, 0, lands, words)
     } else if let Filter::Stat {
         stat: Stat::ManaValue,
         ..
@@ -567,6 +590,6 @@ fn prohibits_face(
     {
         accepts_through(filter, valued, None, 0, words)
     } else {
-        accepts_through(filter, face, None, 0, words)
+        accepts_through(filter, face, spelled, 0, words)
     }
 }
