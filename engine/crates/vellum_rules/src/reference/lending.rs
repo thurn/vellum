@@ -104,9 +104,12 @@ fn reference_loans<L: Layout>(s: &State<L>, t: &GameTable) -> Option<Loans> {
     }
     let mut waiting = lenders(s, t)?;
     let lost: Vec<_> = (s.layer_effects())
-        .filter_map(|(e, on, change)| match change {
-            LayerChange::LoseThisAbility(lost) => Some((e.timestamp, on, lost)),
-            _ => None,
+        .filter_map(|(e, on, change)| {
+            if let LayerChange::LoseThisAbility(lost) = change {
+                Some((e.timestamp, on, lost))
+            } else {
+                None
+            }
         })
         .collect();
     // An ability lent after the loss stays, and what a permanent lost it lends no more: the
