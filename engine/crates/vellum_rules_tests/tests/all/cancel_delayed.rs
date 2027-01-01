@@ -363,6 +363,7 @@ fn a_creature_sacrificed_for_the_mana_moves_the_ability_that_is_paid_for() {
             g.choose(Choice(0));
         }
         assert_eq!(g.s.object(spirit).zone(), Zone::Graveyard);
+        assert!(g.s.delayed().is_empty(), "{payment:?}");
         to_my_draw_step(&mut g);
         assert_eq!((life(&g, me), life(&g, them)), (21, 17), "{payment:?}");
     }

@@ -1213,7 +1213,9 @@ was not found and fixed in the same session. Newest first.
   fired on the death of the one object it watched stayed in the delayed list
   until end of turn, where it named its source and so told the two Burn Away
   cards apart. It now ends as it fires. Guard: the Burn Away card check,
-  `card-scenarios:cards_2014/ktk/burn_away`.
+  `card-scenarios:cards_2014/ktk/burn_away`, and the test in
+  `cancel_delayed.rs` that sacrifices a watched creature for mana, which
+  expects no delayed ability to be left waiting.
 
 - A player who could change a die (Xenosquirrels) was shown the roll that a turn
   makes by itself, the one to visit Attractions, and each answer rolled that die
