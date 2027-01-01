@@ -49,8 +49,14 @@ pub(crate) fn instruction<L: Layout>(
             if !matches!(players, Players::You)
     );
     for &slot in run.in_game_order(cards)?.iter() {
-        let owner = (each_their_own).then(|| run.state().object(slot).owner());
-        let revealer = owner.flatten().unwrap_or(player);
+        // Only a hand's owner can show a card in it, whoever's instruction says to: "Then
+        // each player reveals their chosen card."
+        let object = run.state().object(slot);
+        let by_owner = each_their_own || object.zone() == Zone::Hand;
+        let revealer = by_owner
+            .then(|| object.owner())
+            .flatten()
+            .unwrap_or(player);
         if run.registers.at_random.contains(slot) {
             // Whoever holds it does not know which card chance picked, so it is shown to
             // them too (see [CR 701.20a](https://yawgatog.com/resources/magic-rules/#R70120a)):
