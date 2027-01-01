@@ -30,10 +30,154 @@
   ],
   "refused": null,
   "silent": [],
-  "arena": {
-    "recording": "5UHzpVvUkfI",
-    "at": "17:53.0"
-  },
+  "interactions": [
+    {
+      "name": "choose who crews",
+      "verdict": "match",
+      "exception": null,
+      "convention": "Paying with permanents",
+      "arena": [
+        {
+          "recording": "pE4XSNi-nZc",
+          "from": "28:21",
+          "to": "28:24.5",
+          "seat": "you",
+          "shows": "\"Tap any number of other creatures you control with total power 4 or more.\", the ability's card at the right, Cancel over a dim \"Submit 0\"; a picked creature turns orange and Submit counts its power"
+        },
+        {
+          "recording": "9NBkUDWlVXc",
+          "from": "40:40",
+          "to": "40:43",
+          "seat": "you",
+          "shows": "the same question for The Regalia, with the picked creature outlined orange"
+        }
+      ],
+      "vellum": [
+        {
+          "recording": "crew",
+          "at": "prompt:4",
+          "seat": "you"
+        },
+        {
+          "recording": "crew-freighter",
+          "at": "prompt:2",
+          "seat": "you"
+        }
+      ],
+      "unknown": null,
+      "searched": null,
+      "adapted": [
+        "phone"
+      ]
+    },
+    {
+      "name": "the opponent watches the crew",
+      "verdict": "exception",
+      "exception": 2,
+      "convention": null,
+      "arena": [
+        {
+          "recording": "5UHzpVvUkfI",
+          "from": "17:51.9",
+          "to": "17:53",
+          "seat": "opponent",
+          "shows": "the ability's card \"Crew 1\" at the right, then the crewing creature darkens where it stands"
+        }
+      ],
+      "vellum": [
+        {
+          "recording": "smugglers-copter/crews-and-loots-when-it-attacks",
+          "at": "step:6.1.1",
+          "seat": "opponent"
+        }
+      ],
+      "unknown": null,
+      "searched": null,
+      "adapted": [
+        "phone"
+      ]
+    },
+    {
+      "name": "the Vehicle becomes a creature",
+      "verdict": "match",
+      "exception": null,
+      "convention": "A Vehicle",
+      "arena": [
+        {
+          "recording": "5UHzpVvUkfI",
+          "from": "17:53",
+          "to": "17:54.5",
+          "seat": "opponent",
+          "shows": "a flash and ring travel with the Vehicle into the creature row, where it shows its power and toughness"
+        },
+        {
+          "recording": "92KeSu_ByBg",
+          "from": "1:12:30",
+          "to": "1:12:31.5",
+          "seat": "opponent",
+          "shows": "the same for Bladewheel Chariot, with a ship's wheel in the flash"
+        }
+      ],
+      "vellum": [
+        {
+          "recording": "smugglers-copter/crews-and-loots-when-it-attacks",
+          "at": "step:7.0.0",
+          "seat": "opponent"
+        },
+        {
+          "recording": "crew-freighter",
+          "at": "prompt:3",
+          "seat": "you"
+        }
+      ],
+      "unknown": "The length of the flash and of the move were not measured against Arena.",
+      "searched": null,
+      "adapted": [
+        "phone"
+      ]
+    },
+    {
+      "name": "a creature's trigger for crewing",
+      "verdict": "no-equivalent",
+      "exception": null,
+      "convention": "A trigger from crewing a Vehicle",
+      "arena": [],
+      "vellum": [
+        {
+          "recording": "crew-freighter",
+          "at": "step:5.0.0+2500ms",
+          "seat": "you"
+        }
+      ],
+      "unknown": null,
+      "searched": null,
+      "adapted": [
+        "phone"
+      ]
+    },
+    {
+      "name": "take back the crew",
+      "verdict": "evidence-missing",
+      "exception": null,
+      "convention": null,
+      "arena": [],
+      "vellum": [
+        {
+          "recording": "crew",
+          "at": "prompt:4",
+          "seat": "you"
+        }
+      ],
+      "unknown": "What the table does when Cancel is pressed on the crew question. Cancel is on screen and is not pressed in the clips looked at.",
+      "searched": [
+        "the \"Crew N\" lines of every indexed recording's timeline",
+        "films of pE4XSNi-nZc 28:18 to 28:26 and 9NBkUDWlVXc 40:38 to 40:47"
+      ],
+      "adapted": [
+        "phone"
+      ]
+    }
+  ],
   "shown": [
     {
       "recording": "smugglers-copter/crews-and-loots-when-it-attacks",
