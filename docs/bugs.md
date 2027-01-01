@@ -623,7 +623,9 @@ was not found and fixed in the same session. Newest first.
   asks the same (`PermanentCost::leaves_rest`), since an answer could otherwise
   lead to a cost that nothing pays. Guard: `every_offered_cast_can_be_finished`
   in `objects_beside_costs.rs`, which compares what is offered on seeded boards
-  with a count and plays random answers to the end.
+  with a count and plays random answers to the end. Scenarios on Party Thrasher
+  play it with real cards: Village Rites is cast from exile with a black
+  creature tapped for {B}.
 
 - **An activated ability that its targets make cheaper was offered or refused by
   the wrong cost.** Where abilities cost less by the power of what they target,

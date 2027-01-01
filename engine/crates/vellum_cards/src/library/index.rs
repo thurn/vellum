@@ -424,6 +424,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     permitted_affinity_and_exiled_spells::BY_CARD,
     mana_triggers::BY_CARD,
     announced_costs::BY_CARD,
+    convoke_from_exile::BY_CARD,
     escalate::BY_CARD,
     modal_rules::BY_CARD,
     commander_modes::BY_CARD,

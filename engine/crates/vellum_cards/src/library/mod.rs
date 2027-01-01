@@ -128,6 +128,7 @@ mod constrained_choices;
 pub mod continuous;
 pub mod control_changes;
 mod converge_triggers;
+mod convoke_from_exile;
 mod copied_again;
 mod copied_counters;
 mod copied_from_exile;
