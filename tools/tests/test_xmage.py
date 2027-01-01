@@ -337,7 +337,7 @@ def test_a_command_waits_out_each_stack_the_opponent_emptied() -> None:
     # Player B's ability resolves, then B's spell: A's check must not run between them.
     passes = xmage_guards.MissedPasses()
     passes.resolved({"playerA"}, 1)
-    passes.before("playerB", {"playerA"}, False)
+    passes.before("playerB", {"playerA"}, False, starts=True)
     passes.resolved({"playerA"}, 2)
     assert passes.unseen_stacks("playerA", True) == 0
     assert passes.unseen_stacks("playerA", False) == 1
