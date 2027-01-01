@@ -222,14 +222,16 @@ def test_every_ticket_has_its_start_time_and_none_is_parked(tmp_path: Path) -> N
     work = [op for op in ops if op["fields"]["type"] == "task"]
     assert all(until(op) >= START for op in work)
     first_night = [op for op in work if until(op) == START]
-    assert titles(first_night) == ["Day 3: design Made up"] or [
+    assert [
         t for t in titles(first_night) if not t.startswith("Day 1: cards ")
     ] == ["Day 3: design Made up"]
+    assert len(first_night) == len(opening.LEVELS) + 1
     assert all("deps" not in op for op in first_night)
     at = {op["fields"]["title"]: until(op) for op in work}
     assert at["Day 2: one spelling for each idea of Made up"] == MORNING
     assert at["Day 3: one spelling for each idea of Made up"] == "2027-01-05T06:00:00Z"
-    assert at["Day 3: cards 1 of 3 (Deep)"] == "2027-01-06T06:00:00Z"
+    third = {when for t, when in at.items() if t.startswith("Day 3: cards ")}
+    assert third == {"2027-01-06T06:00:00Z"}
     assert at["Day 2: oracle gaps"] == "2027-01-05T06:00:00Z"
     assert at["Days 1 and 2: design the everyday keywords"] == "2027-01-07T15:00:00Z"
     assert at["Proven Sprint: audit of depth, Jan 9"] == "2027-01-10T06:00:00Z"
@@ -286,6 +288,7 @@ def test_day_1_begins_with_a_sample_taken_partly_from_later_days(
     sources = made_up(tmp_path)
     settings = json.loads(sources.sprint.read_text())
     settings["batch"] = {"Deep": 5, "Standard": 2, "Plain": 4}
+    settings["days"][0]["size"] = 18
     sources.sprint.write_text(json.dumps(settings))
     # Card 35 alone asks a choice among the cards that day 1 would not get.
     path = sources.cards / "cards_1993" / "abc" / "card_35.rs"
@@ -307,7 +310,7 @@ def test_day_1_begins_with_a_sample_taken_partly_from_later_days(
     every = [name for day in days for batch in day for name in batch.cards]
     assert len(every) == len(set(every))
     # Each day keeps its size although day 1 took cards from the others.
-    assert [sum(len(b.cards) for b in day) for day in days] == [16, 9, 9]
+    assert [sum(len(b.cards) for b in day) for day in days] == [18, 9, 9]
     at = [until(op) for op in of_kind(ops, "cards") if op["fields"]["title"][4] == "1"]
     assert at[:4] == [START] * 4 and set(at[4:]) <= {MORNING}
 
@@ -377,8 +380,9 @@ def test_a_card_that_slipped_moves_to_a_later_day(tmp_path: Path) -> None:
 def test_a_batch_file_filed_half_is_completed(tmp_path: Path) -> None:
     ops = start_ops(tmp_path)
     whole = filed_as(ops)
+    first = next(t for t in whole.tickets if t.startswith("Day 2: cards 1 of "))
     gone = {
-        "Day 2: cards 1 of 3 (Deep)",
+        first,
         "Day 2: scenario coverage",
         "Proven Sprint: audit of depth, Jan 16",
     }
@@ -389,7 +393,7 @@ def test_a_batch_file_filed_half_is_completed(tmp_path: Path) -> None:
     )
     rest = again(tmp_path, held, None, start=True)
     assert set(titles(rest)) == gone
-    batch = rest[titles(rest).index("Day 2: cards 1 of 3 (Deep)")]
+    batch = rest[titles(rest).index(first)]
     assert batch["parent"] == kept["Proven Sprint, day 2: Made up"]
     assert batch["deps"] == [
         {"on": kept["Day 2: one spelling for each idea of Made up"]}
