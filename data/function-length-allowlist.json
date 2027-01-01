@@ -98,7 +98,7 @@
   "engine/crates/vellum_rules/src/mana/manual.rs::manual_step": 105,
   "engine/crates/vellum_rules/src/mana/pay.rs::activate_as": 146,
   "engine/crates/vellum_rules/src/mana/priority/activations.rs::add_activations": 119,
-  "engine/crates/vellum_rules/src/mana/production.rs::activate_product": 173,
+  "engine/crates/vellum_rules/src/mana/production.rs::activate_product": 172,
   "engine/crates/vellum_rules/src/mana/rich/carry.rs::activate_extra_step": 167,
   "engine/crates/vellum_rules/src/mana/rich/manual.rs::manual_pay_extra": 171,
   "engine/crates/vellum_rules/src/mana/rich/terms.rs::collect_usable": 211,
