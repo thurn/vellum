@@ -4,15 +4,14 @@
 use vellum_card::card_with_shape;
 use vellum_card::definition::Shape;
 use vellum_card::effect::build::{counter, target};
-use vellum_card::phrases::exile_this_instead_of_graveyard;
 use vellum_card::prelude::permanents;
 use vellum_card::{LayerSpec, Modification, Words};
 
 use super::LAND;
 use super::cast::{Game, cast, index_of};
 use crate::facade::card::{
-    Ability, CardDef, CastingOption, Castings, Face, FaceIx, Keywords, ManaCost, TargetKind,
-    TargetSpec, Types,
+    Ability, CardDef, CastingOption, Castings, Face, FaceIx, Keywords, ManaCost, Replacement,
+    TargetKind, TargetSpec, Types,
 };
 use crate::facade::filter::{Evaluate, Filter};
 use crate::facade::ids::Slot;
@@ -22,6 +21,13 @@ use crate::facade::{CardTable, Decklist, Opt, Profile};
 /// "Disturb {2}{W}", printed on the front face and listed again on the back face, which is
 /// the face cast with it.
 static DISTURB: [CastingOption; 1] = [CastingOption::Disturb(ManaCost::new(2, [1, 0, 0, 0, 0, 0]))];
+
+/// The back face's "If this would be put into a graveyard from anywhere, exile it instead."
+static EXILE_INSTEAD: Replacement = Replacement::put_into(
+    &Filter::Named("Test Disturbed Spirit"),
+    Zone::Graveyard,
+    Zone::Exile,
+);
 
 /// A {1}{W} 1/1 whose back face is a 2/2 flier with no mana cost.
 static PHANTOM: CardDef = card_with_shape(
@@ -45,7 +51,7 @@ static PHANTOM: CardDef = card_with_shape(
             toughness: Some(2),
             keywords: Keywords::FLYING,
             casting: &DISTURB,
-            abilities: &[exile_this_instead_of_graveyard()],
+            abilities: &[Ability::replacing(&EXILE_INSTEAD)],
             ..Face::EMPTY
         }
         .for_shape(Shape::Transforming, FaceIx::BACK),

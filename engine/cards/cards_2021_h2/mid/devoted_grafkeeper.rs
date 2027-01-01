@@ -54,7 +54,11 @@ pub static CARD: CardDef = card_with_shape(
                     },
                     when: When::AsUsual,
                 }),
-                exile_this_instead_of_graveyard(),
+                Ability::replacing(&Replacement::put_into(
+                    &Filter::Named("Departed Soulkeeper"),
+                    Zone::Graveyard,
+                    Zone::Exile,
+                )),
             ])
             .casting(&[CastingOption::Disturb(mana("{1}{W}{U}"))])
             .wordings(&[Wording::of(1).refers(&[(1, Reference::It)])]),

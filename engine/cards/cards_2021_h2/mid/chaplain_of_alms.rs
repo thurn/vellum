@@ -38,7 +38,11 @@ pub static CARD: CardDef = card_with_shape(
                     condition: None,
                     modifications: &[Modification::grant(0)],
                 }),
-                exile_this_instead_of_graveyard(),
+                Ability::replacing(&Replacement::put_into(
+                    &Filter::Named("Chapel Shieldgeist"),
+                    Zone::Graveyard,
+                    Zone::Exile,
+                )),
             ])
             .casting(&[CastingOption::Disturb(mana("{3}{W}"))])
             .grants(&[Ability::ward(Cost::mana(mana("{1}")))]),

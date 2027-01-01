@@ -15,9 +15,11 @@
 use vellum_kernel::reference::Spell;
 
 use crate::card::{AbilityKind, Face, Replaced, Replacement, Rewrite};
+use crate::filter::Evaluate as _;
 use crate::fixed::Full;
 use crate::layout::Layout;
 use crate::state::{Continuous, Duration, MoveReplacement, State, Zone};
+use crate::table::GameTable;
 
 /// Starts on `spell`, just cast with its back face `face` up, each replacement that face
 /// prints of the spell itself being put into a graveyard with its exile instead (see
@@ -31,18 +33,22 @@ use crate::state::{Continuous, Duration, MoveReplacement, State, Zone};
 #[inline(never)]
 pub(super) fn begin<L: Layout>(
     s: &mut State<L>,
+    t: &GameTable,
     spell: Spell<L>,
     card: L::Card,
     face: &Face,
 ) -> Result<(), Full> {
+    let slot = spell.slot();
+    let controller = s.controller(slot);
+    let words = s.words_of(slot);
     let exiles_itself = face.abilities.iter().any(|ability| {
         ability.kind() == AbilityKind::Replacement
             && matches!(
                 ability.replacement(),
                 Some(&Replacement {
-                    replaces: Replaced::ThisPutInto(Zone::Graveyard),
+                    replaces: Replaced::PutInto(objects, Zone::Graveyard),
                     rewrite: Rewrite::ToZone(Zone::Exile),
-                })
+                }) if objects.matches(s, t, slot, controller, &words)
             )
     });
     if !exiles_itself {

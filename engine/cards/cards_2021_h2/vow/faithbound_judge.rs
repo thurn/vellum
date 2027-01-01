@@ -56,7 +56,11 @@ pub static CARD: CardDef = card_with_shape(
                         if_then(THREE_OR_MORE, &lose_game(Players::Enchanted)),
                     ]),
                 ),
-                exile_this_instead_of_graveyard(),
+                Ability::replacing(&Replacement::put_into(
+                    &Filter::Named("Sinner's Judgment"),
+                    Zone::Graveyard,
+                    Zone::Exile,
+                )),
             ])
             .casting(&[CastingOption::Disturb(mana("{5}{W}{W}"))]),
     ],

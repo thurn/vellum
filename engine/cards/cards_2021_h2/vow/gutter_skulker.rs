@@ -42,7 +42,11 @@ pub static CARD: CardDef = card_with_shape(
                 Ability::spell().target(&TargetSpec::creature()),
                 Ability::rule_change(&ENCHANTED_ALONE)
                     .only_if(&Condition::AttackingAlone(Objects::AttachedTo)),
-                exile_this_instead_of_graveyard(),
+                Ability::replacing(&Replacement::put_into(
+                    &Filter::Named("Gutter Shortcut"),
+                    Zone::Graveyard,
+                    Zone::Exile,
+                )),
             ])
             .casting(&[CastingOption::Disturb(mana("{3}{U}"))]),
     ],

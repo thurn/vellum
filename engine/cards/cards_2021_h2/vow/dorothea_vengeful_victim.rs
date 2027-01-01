@@ -47,7 +47,11 @@ pub static CARD: CardDef = card_with_shape(
                     condition: None,
                     modifications: &[Modification::grant(0)],
                 }),
-                exile_this_instead_of_graveyard(),
+                Ability::replacing(&Replacement::put_into(
+                    &Filter::Named("Dorothea's Retribution"),
+                    Zone::Graveyard,
+                    Zone::Exile,
+                )),
                 // The delayed ability the granted ability creates (ability 3).
                 Ability::triggered(
                     &const { Trigger::step(TurnStep::EndOfCombat, Players::EachPlayer).next() },

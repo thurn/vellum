@@ -49,7 +49,11 @@ pub static CARD: CardDef = card_with_shape(
                     &SPIRIT,
                     1,
                 )),
-                exile_this_instead_of_graveyard(),
+                Ability::replacing(&Replacement::put_into(
+                    &Filter::Named("Brinebound Gift"),
+                    Zone::Graveyard,
+                    Zone::Exile,
+                )),
             ])
             .casting(&[CastingOption::Disturb(mana("{W}{U}"))]),
     ],

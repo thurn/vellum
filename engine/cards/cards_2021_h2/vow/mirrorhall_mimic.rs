@@ -35,7 +35,11 @@ pub static CARD: CardDef = card_with_shape(
                 Ability::triggered(&Trigger::step(TurnStep::Upkeep, Players::You)).effect(
                     &create_copy_except(you(), Objects::AttachedTo, ExceptIx::new(0)),
                 ),
-                exile_this_instead_of_graveyard(),
+                Ability::replacing(&Replacement::put_into(
+                    &Filter::Named("Ghastly Mimicry"),
+                    Zone::Graveyard,
+                    Zone::Exile,
+                )),
             ])
             .casting(&[CastingOption::Disturb(mana("{3}{U}{U}"))])
             .excepts(&[CopyException(&[CopyChange::AddSubtype(Subtype::Spirit)])]),

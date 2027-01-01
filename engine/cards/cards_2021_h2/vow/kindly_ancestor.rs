@@ -31,7 +31,11 @@ pub static CARD: CardDef = card_with_shape(
                     condition: None,
                     modifications: &[Modification::AddKeywords(Keywords::LIFELINK)],
                 }),
-                exile_this_instead_of_graveyard(),
+                Ability::replacing(&Replacement::put_into(
+                    &Filter::Named("Ancestor's Embrace"),
+                    Zone::Graveyard,
+                    Zone::Exile,
+                )),
             ])
             .casting(&[CastingOption::Disturb(mana("{1}{W}"))]),
     ],

@@ -34,7 +34,11 @@ pub static CARD: CardDef = card_with_shape(
             .casting(&[CastingOption::Disturb(mana("{4}{B}"))]),
         Printed::CovetousGeist
             .keywords(Keywords::DEATHTOUCH.union(Keywords::FLYING))
-            .abilities(&[exile_this_instead_of_graveyard()])
+            .abilities(&[Ability::replacing(&Replacement::put_into(
+                &Filter::Named("Covetous Geist"),
+                Zone::Graveyard,
+                Zone::Exile,
+            ))])
             .casting(&[CastingOption::Disturb(mana("{4}{B}"))]),
     ],
 );

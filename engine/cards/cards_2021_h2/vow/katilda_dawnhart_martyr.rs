@@ -86,7 +86,11 @@ pub static CARD: CardDef = card_with_shape(
                     ],
                 })
                 .where_x(),
-                exile_this_instead_of_graveyard(),
+                Ability::replacing(&Replacement::put_into(
+                    &Filter::Named("Katilda's Rising Dawn"),
+                    Zone::Graveyard,
+                    Zone::Exile,
+                )),
             ])
             .casting(&[CastingOption::Disturb(mana("{3}{W}{W}"))])
             .wordings(&[

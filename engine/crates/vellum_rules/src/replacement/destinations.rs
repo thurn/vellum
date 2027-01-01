@@ -26,8 +26,8 @@ use vellum_kernel::{Number as _, UnsignedNumber as _};
 /// each with the zone it goes to instead, in the order of the battlefield: "If a card or token
 /// would be put into a graveyard from anywhere, exile it instead." The filter is read for the
 /// permanent's controller. A permanent's replacement of its own move ("If this would be put
-/// into a graveyard from anywhere, exile it instead", [`Replaced::ThisPutInto`]) applies to
-/// that permanent alone.
+/// into a graveyard from anywhere, reveal it and shuffle it into its owner's library
+/// instead", [`Replaced::ThisPutInto`]) applies to that permanent alone.
 pub(super) fn static_destinations<'a, L: Layout>(
     s: &'a State<L>,
     t: &'a GameTable,
@@ -113,11 +113,6 @@ pub(super) fn static_destinations<'a, L: Layout>(
                 && a.kind() == AbilityKind::Replacement
                 && from == Zone::Battlefield
                 && !matches!(to, Zone::Battlefield | Zone::Exile) =>
-        {
-            Some((&Filter::Any, instead.into()))
-        }
-        (Replaced::ThisPutInto(zone), Rewrite::ToZone(instead))
-            if p == slot && a.kind() == AbilityKind::Replacement && zone == to =>
         {
             Some((&Filter::Any, instead.into()))
         }

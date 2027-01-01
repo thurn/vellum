@@ -10,7 +10,7 @@ pub use of_itself::{
 };
 
 use crate::ManaGain;
-use crate::continuous::{Replaced, Replacement, Rewrite};
+use crate::continuous::{Replacement, Rewrite};
 use crate::effect::build::{its_controller, unless_pays};
 use crate::mana::Hybrid;
 use crate::{
@@ -286,16 +286,6 @@ pub const fn nonbasic_land() -> Filter {
 /// Tap and sacrifice this permanent to pay the activation cost.
 pub const fn tap_and_sacrifice() -> Cost {
     Cost::of_parts(&[CostPart::TAP, CostPart::SACRIFICE])
-}
-
-/// "If [this] would be put into a graveyard from anywhere, exile it instead", as the back
-/// face of each disturb card says. It applies to the object with the ability alone, so another
-/// object of the same name is not exiled ([`Replaced::ThisPutInto`]).
-pub const fn exile_this_instead_of_graveyard() -> Ability {
-    Ability::replacing(&Replacement {
-        replaces: Replaced::ThisPutInto(Zone::Graveyard),
-        rewrite: Rewrite::ToZone(Zone::Exile),
-    })
 }
 
 /// Backup, from what it does: `backup(&sequence(&backup_effects(n, grants)))`. It triggers when
