@@ -24,12 +24,19 @@ def commit(repo: Path, at: str, files: dict[str, str]) -> None:
         subprocess.run(["git", *command], cwd=repo, env=env, check=True)
 
 
-def record(name: str, level: str, recording: str, note: str = "") -> dict[str, str]:
+def record(
+    name: str,
+    level: str,
+    recording: str,
+    note: str = "",
+    interactions: list[dict[str, object]] | None = None,
+) -> dict[str, str]:
     contents = {
         "name": name,
         "level": level,
         "note": note,
         "shown": [{"recording": recording, "from": "start", "to": "end"}],
+        "interactions": interactions or [],
     }
     return {f"data/client/mechanics/{name}.json": json.dumps(contents)}
 
@@ -113,6 +120,84 @@ def test_a_page_that_is_too_large_has_its_longest_films_cut(tmp_path: Path) -> N
     # The short films of the new recording keep every frame.
     void = text[text.index("<h2>void") : text.index("<h2>earthbend")]
     assert "shortened" not in void
+
+
+def interaction(
+    name: str, verdict: str, arena: list[dict[str, str]], unknown: str | None = None
+) -> dict[str, object]:
+    return {
+        "name": name,
+        "verdict": verdict,
+        "exception": None,
+        "convention": None,
+        "unknown": unknown,
+        "arena": arena,
+        "vellum": [
+            {"recording": "old", "at": "prompt:1", "seat": "you"},
+            {"recording": "old", "at": "prompt:2", "seat": "opponent"},
+        ],
+    }
+
+
+def test_each_interaction_shows_its_verdict_and_arena_beside_vellum(
+    tmp_path: Path,
+) -> None:
+    repo: Path = repository(tmp_path / "repo")
+    seen = {
+        "recording": "abc",
+        "from": "1:02",
+        "to": "1:04.5",
+        "seat": "opponent",
+        "shows": "the card at the right",
+    }
+    commit(
+        repo,
+        "2027-01-08T12:00:00-08:00",
+        record(
+            "crew",
+            "family",
+            "old",
+            interactions=[
+                interaction("choose who crews", "match", [seen]),
+                interaction("take back", "evidence-missing", [], "What Cancel does."),
+            ],
+        ),
+    )
+    drawn: list[tuple[str, str, str]] = []
+
+    def watched(tree: Path, shown: gallery.Shown, layout: str, folder: Path) -> int:
+        drawn.append((shown.start, shown.end, shown.seat))
+        return 8
+
+    def arena(moment: gallery.Moment, folder: Path) -> int:
+        assert (moment.recording, moment.seconds) == ("abc", 2.5)
+        return 8
+
+    scratch = tmp_path / "scratch"
+    scratch.mkdir()
+    text = gallery.make(
+        repo, SINCE, scratch, WEEK, watched, encode, arena_shooter=arena
+    )
+    crew = text[text.index("<h2>crew") : text.index("<h2>adapt")]
+    matched = crew[crew.index("choose who crews: match") : crew.index("take back")]
+    assert matched.count("<img ") == 2
+    assert matched.index("Arena, opponent") < matched.index("Vellum, opponent")
+    assert ("prompt:2", "+2500ms", "opponent") in drawn
+    alone = crew[crew.index("take back: evidence-missing") :]
+    assert alone.count("<figure>") == 1
+    assert "Arena" not in alone
+    missing = text[text.index("<h2>Evidence missing") :]
+    assert "<li>crew, take back: What Cancel does.</li>" in missing
+
+
+def test_a_turn_begins_at_its_banner() -> None:
+    steps = [
+        {"view": 6, "beat": 0, "step": 1, "case": "turn banner"},
+        {"view": 7, "beat": 0, "step": 0, "case": "draw"},
+        {"view": 19, "beat": 0, "step": 1, "case": "turn banner"},
+    ]
+    printed = "just client timeline x\n" + "\n".join(json.dumps(s) for s in steps)
+    assert gallery.banner(printed, 2) == "step:19.0.1"
 
 
 def test_the_critic_failures_and_arena_ideas_of_the_week() -> None:

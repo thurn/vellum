@@ -123,6 +123,10 @@ just sprint gallery --since <date of last Sunday> --out /tmp/gallery
 ignite ticket attach <ticket> /tmp/gallery/<the html file>
 ```
 
+In a cloud session the run takes over an hour, so run it in the background. It
+builds the earlier checkout, which needs 20 GB free: delete
+`target/debug/incremental` first.
+
 What the owner answers becomes tickets ahead of the next day's work.
 
 ## The last day, February 3

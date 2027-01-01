@@ -4,8 +4,11 @@ Sunday, one HTML file that needs nothing else.
 It takes each mechanic whose record (`data/client/mechanics/`) was added or changed since the
 date, signature mechanics first and, among equals, the one that changed first. Each recording of a
 record's `shown` is filmed on a desktop and on a phone, from the seat `you`, now and in a
-second worktree at the last commit before the date. After the films come the sprint report's
-numbers, the critic's failures and the design tickets' `arena-idea:` lines.
+second worktree at the last commit before the date. Then each of the record's interactions shows
+its verdict, with every Arena moment of it filmed beside Vellum's on a desktop. After the
+mechanics come one ordinary full turn of a game, the interactions of all records whose evidence
+is missing, the sprint's forecast and cards, the report's numbers, the critic's failures and the
+design tickets' `arena-idea:` lines.
 """
 
 from __future__ import annotations
@@ -15,6 +18,7 @@ import base64
 import functools
 import html
 import json
+import math
 import re
 import subprocess
 import sys
@@ -24,10 +28,10 @@ from contextlib import contextmanager
 from dataclasses import dataclass, replace
 from datetime import date, datetime, time, timedelta
 from pathlib import Path
-from typing import cast
+from typing import Any, cast
 from zoneinfo import ZoneInfo
 
-from .. import paths
+from .. import paths, video
 from . import measures, report
 from .sources import Json, Missing, Sources, read_tickets
 
@@ -41,6 +45,11 @@ LAYOUTS: dict[str, int] = {"desktop": 760, "phone": 390}
 RATE = 15
 # The most frames `just client film` draws in one picture.
 MOST_FRAMES = 24
+# The frames in each row of a `just video film` picture, and the pixels between two.
+ARENA_COLUMNS = 6
+ARENA_GAP = 4
+# How long Vellum's film of a moment runs where there is no Arena moment to match.
+ALONE_MS = 2000
 # The page stays under 60 MB.
 LIMIT = 60_000_000
 IDEA: re.Pattern[str] = re.compile(r"arena-idea:\s*(.+)")
@@ -57,9 +66,44 @@ class FilmError(Exception):
 
 @dataclass(frozen=True)
 class Shown:
+    """A stretch of a Vellum recording. An `end` such as `+1500ms` is counted from `start`."""
+
     recording: str
     start: str
     end: str
+    seat: str = "you"
+
+
+@dataclass(frozen=True)
+class Moment:
+    """A stretch of an Arena recording, and what it shows."""
+
+    recording: str
+    start: str
+    end: str
+    seat: str
+    shows: str
+
+    @property
+    def seconds(self) -> float:
+        return video.parse_clock(self.end) - video.parse_clock(self.start)
+
+
+@dataclass(frozen=True)
+class Interaction:
+    name: str
+    verdict: str
+    exception: int | None
+    convention: str | None
+    unknown: str | None
+    arena: tuple[Moment, ...]
+    # Vellum's own moments: the recording, the moment and the seat.
+    vellum: tuple[tuple[str, str, str], ...]
+
+
+# The turn the page ends its films with: from its turn banner to the next one. `turn:5` is the
+# moment of the recording's fifth banner.
+TURN = Shown("greedy-turn-9", "turn:5", "turn:6")
 
 
 @dataclass(frozen=True)
@@ -67,6 +111,7 @@ class Mechanic:
     name: str
     level: str
     shown: tuple[Shown, ...]
+    interactions: tuple[Interaction, ...]
 
 
 @dataclass(frozen=True)
@@ -78,11 +123,15 @@ class Film:
     drawn: int
     kind: str = ""
     data: bytes = b""
+    # A film that is cut only when no other can be.
+    whole: bool = False
 
 
 # Draws `shown` of the checkout at `tree` in a layout into a folder, and returns how many
 # frames it drew.
 Shoot = Callable[[Path, Shown, str, Path], int]
+# Draws an Arena moment into a folder, and returns how many frames it drew.
+ShootArena = Callable[[Moment, Path], int]
 # The first `count` frames of a folder as a looping film: its media type and bytes.
 Encode = Callable[[Path, int], tuple[str, bytes]]
 
@@ -94,6 +143,8 @@ class Week:
     numbers: str
     failures: tuple[str, ...] | None
     ideas: tuple[str, ...] | None
+    # The forecast and the reached and settled cards.
+    progress: str = ""
 
 
 # The mechanics.
@@ -133,18 +184,42 @@ def chosen(repo: Path, before: str) -> list[Mechanic]:
         "--",
         RECORDS,
     ).split()
-    found: list[Mechanic] = []
-    for name in sorted(changed, key=order.index):
-        record = cast(Json, json.loads((repo / name).read_text(encoding="utf-8")))
-        shown = cast(list[dict[str, str]], record["shown"])
-        found.append(
-            Mechanic(
-                str(record["name"]),
-                str(record["level"]),
-                tuple(Shown(s["recording"], s["from"], s["to"]) for s in shown),
-            )
-        )
+    found = [_mechanic(repo / name) for name in sorted(changed, key=order.index)]
     return sorted(found, key=lambda m: LEVELS.index(m.level))
+
+
+def _mechanic(path: Path) -> Mechanic:
+    record = cast(dict[str, Any], json.loads(path.read_text(encoding="utf-8")))
+    return Mechanic(
+        str(record["name"]),
+        str(record["level"]),
+        tuple(Shown(s["recording"], s["from"], s["to"]) for s in record["shown"]),
+        tuple(
+            Interaction(
+                i["name"],
+                i["verdict"],
+                i["exception"],
+                i["convention"],
+                i["unknown"],
+                tuple(
+                    Moment(a["recording"], a["from"], a["to"], a["seat"], a["shows"])
+                    for a in i["arena"]
+                ),
+                tuple((v["recording"], v["at"], v["seat"]) for v in i["vellum"]),
+            )
+            for i in record["interactions"]
+        ),
+    )
+
+
+def evidence_missing(repo: Path) -> tuple[str, ...]:
+    """One line for each interaction of any record whose evidence is missing."""
+    return tuple(
+        f"{mechanic.name}, {found.name}: {found.unknown}"
+        for mechanic in map(_mechanic, sorted((repo / RECORDS).glob("*.json")))
+        for found in mechanic.interactions
+        if found.verdict == "evidence-missing"
+    )
 
 
 def recordings_at(repo: Path, revision: str) -> set[str]:
@@ -192,6 +267,19 @@ def spans(start: float, end: float) -> list[tuple[float, float]]:
     return out
 
 
+def banner(timeline: str, turn: int) -> str:
+    """The moment of the `turn`th turn banner in what `just client timeline` prints."""
+    steps = [json.loads(x) for x in timeline.splitlines() if x.startswith("{")]
+    found = [
+        f"step:{s['view']}.{s['beat']}.{s['step']}"
+        for s in steps
+        if s["case"] == "turn banner"
+    ]
+    if len(found) < turn:
+        raise FilmError(f"the recording has {len(found)} turn banners, not {turn}")
+    return found[turn - 1]
+
+
 def shoot(tree: Path, shown: Shown, layout: str, folder: Path) -> int:
     """Draws the film with `just client film` in the checkout at `tree`."""
 
@@ -199,21 +287,30 @@ def shoot(tree: Path, shown: Shown, layout: str, folder: Path) -> int:
         return _run(
             [
                 *("just", "client", "film", shown.recording),
-                *("--from", start, "--to", end, "--seat", "you", "--layout", layout),
+                *("--from", start, "--to", end),
+                *("--seat", shown.seat, "--layout", layout),
                 *more,
             ],
             tree,
         )
 
     def moment(name: str) -> float:
+        if name.startswith("turn:"):
+            steps = _run(["just", "client", "timeline", shown.recording], tree)
+            name = banner(steps, int(name.removeprefix("turn:")))
         # A film of one frame at a moment prints that moment's time.
         found = FRAME_TIME.search(film(name, name, "--frames", "1"))
         if found is None:
             raise FilmError(f"the film of {name} printed no time")
         return float(found[1])
 
+    first = moment(shown.start)
+    if shown.end.startswith("+"):
+        last = first + float(shown.end.removeprefix("+").removesuffix("ms"))
+    else:
+        last = moment(shown.end)
     count = 0
-    for start, end in spans(moment(shown.start), moment(shown.end)):
+    for start, end in spans(first, last):
         printed = film(
             f"{start:.3f}ms",
             f"{end:.3f}ms",
@@ -230,6 +327,38 @@ def shoot(tree: Path, shown: Shown, layout: str, folder: Path) -> int:
             *("-frames:v", str(frames), "-start_number", str(count), "%05d.png"),
         )
         count += frames
+    return count
+
+
+def shoot_arena(moment: Moment, folder: Path) -> int:
+    """Draws the film with `just video film`, which in a cloud session runs on a fleet
+    machine."""
+    count = max(1, round(moment.seconds * RATE))
+    columns = min(ARENA_COLUMNS, count)
+    rows = math.ceil(count / columns)
+    printed = _run(
+        [
+            *("just", "video", "film", moment.recording, moment.start),
+            *("--span", f"{moment.seconds:g}", "--fps", str(RATE)),
+            *("--cols", str(columns), "--width", str(LAYOUTS["desktop"])),
+        ],
+        paths.REPO,
+    )
+    picture = next((x for x in printed.splitlines() if x.endswith(".jpg")), None)
+    if picture is None:
+        raise FilmError("the film printed no picture")
+    # Each frame is cut from its place in the grid.
+    width, gap = LAYOUTS["desktop"], ARENA_GAP
+    crop = (
+        f"crop=w={width}:h=(ih-{gap * (rows - 1)})/{rows}"
+        f":x=mod(n\\,{columns})*{width + gap}"
+        f":y=floor(n/{columns})*(out_h+{gap})"
+    )
+    _ffmpeg(
+        folder,
+        *("-loop", "1", "-i", picture, "-vf", crop),
+        *("-frames:v", str(count), "-start_number", "0", "%05d.png"),
+    )
     return count
 
 
@@ -299,14 +428,16 @@ def read_week(since: datetime, now: datetime) -> Week:
     tickets = functools.cache(read_tickets)
     try:
         sources = Sources(tickets=tickets)
-        numbers = report.text(report.gather(sources, None, now))
+        found = report.gather(sources, None, now)
+        numbers = report.text(found)
+        progress = "\n".join(report.forecast_lines(found) + report.card_lines(found))
     except (ValueError, Missing) as error:
-        numbers = f"The report could not be made: {error}"
+        numbers = progress = f"The report could not be made: {error}"
     try:
         every = measures.sprint_tickets(tickets())
     except Missing as error:
         print(f"sprint gallery: tickets: {error}", file=sys.stderr)
-        return Week(numbers, None, None)
+        return Week(numbers, None, None, progress)
     period = Period(since, now)
     return Week(
         numbers,
@@ -314,6 +445,7 @@ def read_week(since: datetime, now: datetime) -> Week:
             measures.critic_lines(t for t in every if period.holds(t.get("landed_at")))
         ),
         ideas(every, period),
+        progress,
     )
 
 
@@ -356,6 +488,8 @@ class Section:
     mechanic: Mechanic
     # For each recording, its pairs of before and after, one pair for each layout.
     recordings: tuple[tuple[str, tuple[tuple[Cell, Cell], ...]], ...]
+    # Each interaction's rows: Arena's film beside Vellum's, or Vellum's alone.
+    interactions: tuple[tuple[Interaction, tuple[tuple[Cell, ...], ...]], ...]
 
 
 def _figure(cell: Cell, films: list[Film]) -> str:
@@ -386,8 +520,29 @@ def _list(found: tuple[str, ...] | None) -> str:
     return "<ul>" + "".join(f"<li>{html.escape(x)}</li>" for x in found) + "</ul>"
 
 
+def _row(cells: tuple[Cell, ...], films: list[Film]) -> str:
+    return f'<div class="pair">{"".join(_figure(c, films) for c in cells)}</div>'
+
+
+def _verdict(found: Interaction) -> str:
+    said = [
+        f"Exception {found.exception}" if found.exception is not None else "",
+        f"Settled by \u201c{found.convention}\u201d" if found.convention else "",
+        f"Not known: {found.unknown}" if found.unknown else "",
+    ]
+    return (
+        f"<h3>{html.escape(found.name)}: {html.escape(found.verdict)}</h3>"
+        + "".join(f"<p>{html.escape(x)}</p>" for x in said if x)
+    )
+
+
 def page(
-    since: datetime, sections: list[Section], films: list[Film], week: Week
+    since: datetime,
+    sections: list[Section],
+    films: list[Film],
+    turn: Cell,
+    missing: tuple[str, ...],
+    week: Week,
 ) -> str:
     out = [
         '<!doctype html><html lang="en"><head><meta charset="utf-8">',
@@ -409,12 +564,17 @@ def page(
         )
         for recording, pairs in section.recordings:
             out.append(f"<h3>{html.escape(recording)}</h3>")
-            for before, after in pairs:
-                out.append(
-                    f'<div class="pair">{_figure(before, films)}'
-                    f"{_figure(after, films)}</div>"
-                )
+            out += (_row(pair, films) for pair in pairs)
+        for found, rows in section.interactions:
+            out.append(_verdict(found))
+            out += (_row(row, films) for row in rows)
     out += [
+        "<h2>One full turn</h2>",
+        _row((turn,), films),
+        "<h2>Evidence missing</h2>",
+        _list(missing),
+        "<h2>Forecast and cards</h2>",
+        f"<pre>{html.escape(week.progress)}</pre>",
         "<h2>The week's numbers</h2>",
         f"<pre>{html.escape(week.numbers)}</pre>",
         "<h2>The critic's failures</h2>",
@@ -432,8 +592,12 @@ def fit(
     """The page, with its longest films cut until it is at most `limit` bytes."""
     films[:] = [_encoded(film, encoder) for film in films]
     while len((text := build()).encode()) > limit:
-        longest = max(range(len(films)), key=lambda i: films[i].count, default=None)
-        if longest is None or films[longest].count <= 1:
+        longest = max(
+            (i for i, film in enumerate(films) if film.count > 1),
+            key=lambda i: (not films[i].whole, films[i].count),
+            default=None,
+        )
+        if longest is None:
             raise ValueError(
                 f"the page is over {limit} bytes with its films at 1 frame"
             )
@@ -455,6 +619,7 @@ def make(
     shooter: Shoot = shoot,
     encoder: Encode = encode,
     limit: int = LIMIT,
+    arena_shooter: ShootArena = shoot_arena,
 ) -> str:
     """The page's HTML. `scratch` is an empty folder for the frames and the worktree."""
     before = revision_before(repo, since)
@@ -462,19 +627,24 @@ def make(
     existed: set[str] = recordings_at(repo, before) if mechanics else set()
     films: list[Film] = []
 
-    def cell(caption: str, tree: Path, shown: Shown, layout: str) -> Cell:
+    def cell(
+        caption: str, named: str, draw: Callable[[Path], int], whole: bool = False
+    ) -> Cell:
         folder = scratch / f"film-{len(films)}"
         folder.mkdir(exist_ok=True)
         try:
-            count = shooter(tree, shown, layout, folder)
+            count = draw(folder)
         except FilmError as error:
-            print(
-                f"sprint gallery: {shown.recording}, {caption}: {error}",
-                file=sys.stderr,
-            )
+            print(f"sprint gallery: {named}, {caption}: {error}", file=sys.stderr)
             return Cell(caption, words=f"Could not be filmed: {error}")
-        films.append(Film(folder, count, count))
+        films.append(Film(folder, count, count, whole=whole))
         return Cell(caption, film=len(films) - 1)
+
+    def vellum(
+        caption: str, tree: Path, shown: Shown, layout: str, whole: bool = False
+    ) -> Cell:
+        draw = functools.partial(shooter, tree, shown, layout)
+        return cell(caption, shown.recording, draw, whole)
 
     @functools.cache
     def pairs(old: Path, shown: Shown) -> tuple[tuple[Cell, Cell], ...]:
@@ -482,16 +652,49 @@ def make(
         for layout in LAYOUTS:
             caption = f"Before, {layout}"
             earlier = (
-                cell(caption, old, shown, layout)
+                vellum(caption, old, shown, layout)
                 if shown.recording in existed
                 else Cell(caption, words="new")
             )
-            out.append((earlier, cell(f"After, {layout}", repo, shown, layout)))
+            out.append((earlier, vellum(f"After, {layout}", repo, shown, layout)))
         return tuple(out)
+
+    @functools.cache
+    def own(recording: str, at: str, seat: str, milliseconds: int) -> Cell:
+        shown = Shown(recording, at, f"+{milliseconds}ms", seat)
+        caption = f"Vellum, {seat}: {recording} at {at}"
+        return vellum(caption, repo, shown, "desktop")
+
+    @functools.cache
+    def arena(moment: Moment) -> Cell:
+        caption = (
+            f"Arena, {moment.seat}: {moment.recording} at {moment.start}."
+            f" {moment.shows}"
+        )
+        draw = functools.partial(arena_shooter, moment)
+        return cell(caption, moment.recording, draw)
+
+    def compared(found: Interaction) -> tuple[tuple[Cell, ...], ...]:
+        if not found.arena:
+            return ((own(*found.vellum[0], ALONE_MS),),)
+        rows: list[tuple[Cell, ...]] = []
+        seen: dict[str, int] = {}
+        for moment in found.arena:
+            # The nth Arena moment of a seat goes beside Vellum's nth from that seat.
+            same = [v for v in found.vellum if v[2] == moment.seat] or found.vellum
+            index = seen.get(moment.seat, 0)
+            seen[moment.seat] = index + 1
+            beside = same[min(index, len(same) - 1)]
+            rows.append((arena(moment), own(*beside, round(moment.seconds * 1000))))
+        return tuple(rows)
 
     def sections(old: Path) -> list[Section]:
         return [
-            Section(m, tuple((s.recording, pairs(old, s)) for s in m.shown))
+            Section(
+                m,
+                tuple((s.recording, pairs(old, s)) for s in m.shown),
+                tuple((i, compared(i)) for i in m.interactions),
+            )
             for m in mechanics
         ]
 
@@ -501,7 +704,10 @@ def make(
             made = sections(old)
     else:
         made = sections(old)
-    return fit(films, lambda: page(since, made, films, week), encoder, limit)
+    turn = vellum(f"{TURN.recording}, desktop", repo, TURN, "desktop", whole=True)
+    missing = evidence_missing(repo)
+    build = functools.partial(page, since, made, films, turn, missing, week)
+    return fit(films, build, encoder, limit)
 
 
 def since_date(text: str) -> datetime:

@@ -145,7 +145,7 @@
       "vellum": [
         {
           "recording": "crew-freighter",
-          "at": "step:5.0.0+2500ms",
+          "at": "step:3.1.0+500ms",
           "seat": "you"
         }
       ],
