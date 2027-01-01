@@ -123,7 +123,7 @@ pub use effect::{
     DoorChange, Drawers, Effect, ExileMatch, FaceDownWay, Found, GraveyardKeyword, GroupRoll,
     JointChoice, KeepEffect, KeptManaInColors, KeywordEffect, LibraryOrder, LibraryPosition,
     LibraryRest, LinkedChoice, ManaGain, ManaInColorsOf, Manifest, NextSpellFlash, NextTime,
-    Objects, OneColorTerms, OwnRecipient, PaidAmount, Parity, PermitStatus, PickLimit, Players,
+    Objects, OnAStack, OneColorTerms, OwnRecipient, PaidAmount, Parity, PermitStatus, PickLimit, Players,
     PreventSide, Prevention, PutOnto, Quality, Recipients, RegenerateThen, Regeneration,
     ReplacementRoll, Roll, SizedTokens, Span, StackEffect, Stop, Taken, Tally, TargetChange, Throw,
     TimeOfDay, TransformedAttached, TurnDeed, TurnPoint, TwoColorMana, UpkeepAction, UpkeepLimit,

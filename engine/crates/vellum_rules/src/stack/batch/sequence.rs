@@ -4,7 +4,7 @@
 //! Implements: none. Helpers for batched resolution under the parent module's rules.
 
 use vellum_card::{
-    Ability, Amount, Arrival, Behavior, Comparison, Condition, Effect, Objects, Recipients, Types,
+    Ability, Amount, Arrival, Comparison, Condition, Effect, Objects, Recipients, Types,
     Zone as CardZone,
 };
 use vellum_kernel::PlayerSet;
@@ -20,11 +20,12 @@ use crate::ids::Seat;
 use crate::interpret::{Run, Scene};
 use crate::layout::Layout;
 use crate::query::Copiable;
-use crate::replacement::event::{EventKind, ReplacementKind, Sink};
+use crate::replacement::event::{ReplacementKind, Sink};
 use crate::state::{StackEntry, State, TargetPlaces};
 use crate::table::GameTable;
 use crate::zones::tokens::{self, TokenEntry};
 
+use super::heard::{Linear, tells_copies_apart};
 use super::{BatchOutcome, finish_batch, pop_or_shrink, with_run};
 
 /// Maximum number of linear steps in a single `Effect::Sequence` batched in O(1).
@@ -52,12 +53,6 @@ enum LinearStep<L: Layout> {
     },
 }
 
-/// Whether several copies of a sequence of `steps` may be resolved at once in this game. A state
-/// trigger may trigger between two steps (see CR 603.8), so a game with one resolves each copy.
-fn may_batch(t: &GameTable, steps: &[Effect]) -> bool {
-    (1..=MAX_SEQUENCE_STEPS).contains(&steps.len()) && !t.listens_anywhere().hears(EventKind::State)
-}
-
 /// Attempts O(1) closed-form resolution of `count > 1` copies of an `Effect::Sequence` whose
 /// steps are all linear (`GainLife`, `LoseLife`, `Mill`, `CreateTokens`) with non-overlapping
 /// life-gain and life-loss recipients.
@@ -76,7 +71,7 @@ pub(super) fn resolve_sequence<L: Layout>(
     steps: &'static [Effect],
     count: u64,
 ) -> Result<BatchOutcome, Full> {
-    if !may_batch(t, steps) {
+    if !(1..=MAX_SEQUENCE_STEPS).contains(&steps.len()) {
         return Ok(BatchOutcome::PeelOne);
     }
     let replaces = s.replacing().unwrap_or_else(|| t.replaces_any());
@@ -88,7 +83,7 @@ pub(super) fn resolve_sequence<L: Layout>(
     for step in steps {
         match *step {
             Effect::GainLife { player, amount } => {
-                if !amount_is_invariant(&amount) {
+                if !amount_is_invariant(&amount) || tells_copies_apart(s, t, Linear::GainLife)? {
                     return Ok(BatchOutcome::PeelOne);
                 }
                 let (players, a) = with_run(s, t, sink, entry, ability, legal, |run| {
@@ -99,9 +94,7 @@ pub(super) fn resolve_sequence<L: Layout>(
                 evaluated.push(LinearStep::GainLife { players, amount: a });
             }
             Effect::LoseLife { player, amount } => {
-                if !amount_is_invariant(&amount)
-                    || t.listens_anywhere().hears(EventKind::LifeLostExactly)
-                {
+                if !amount_is_invariant(&amount) || tells_copies_apart(s, t, Linear::LoseLife)? {
                     return Ok(BatchOutcome::PeelOne);
                 }
                 let (players, a) = with_run(s, t, sink, entry, ability, legal, |run| {
@@ -127,8 +120,7 @@ pub(super) fn resolve_sequence<L: Layout>(
                 if !amount_is_invariant(&amt)
                     || replaces.replaces(ReplacementKind::Move)
                     || replaces.replaces(ReplacementKind::Mill)
-                    || t.listens_anywhere().hears(EventKind::PutIntoGraveyard)
-                    || t.listens_anywhere().hears(EventKind::Acted)
+                    || tells_copies_apart(s, t, Linear::Mill)?
                 {
                     return Ok(BatchOutcome::PeelOne);
                 }
@@ -147,7 +139,7 @@ pub(super) fn resolve_sequence<L: Layout>(
                 if !amount_is_invariant(&amt)
                     || replaces.replaces(ReplacementKind::Tokens)
                     || s.has_lasting_replacements()
-                    || t.listens_anywhere().hears(EventKind::Tokens)
+                    || tells_copies_apart(s, t, Linear::CreateTokens)?
                     // Each token remembers what created it.
                     || tokens::remembers_source(t, token)
                 {
@@ -298,60 +290,6 @@ pub(super) fn resolve_this_copiable<L: Layout>(
         || Copiable::of_card(run.resolution().entry.card()),
         |values| values.without_full_text(scene.t),
     )
-}
-
-/// Whether `ability` mutates only `Objects::This`, so triggers from distinct token slots must
-/// keep their own `of.source` instead of coalescing across slots.
-pub(crate) fn ability_mutates_self(ability: &Ability) -> bool {
-    matches!(ability.body(), Behavior::Data(effect) if mutates_self(effect, true))
-}
-
-/// Whether `effect` mutates only `Objects::This` (the source permanent itself), so a `per_member`
-/// trigger on a token stack applies once to the whole stack when uninterrupted, or once to a
-/// split sub-stack when peeled/interrupted.
-#[allow(
-    clippy::wildcard_enum_match_arm,
-    reason = "conservatively returns false for any other effect"
-)]
-pub(super) fn mutates_self(effect: &Effect, includes_random: bool) -> bool {
-    matches!(
-        effect,
-        Effect::Modify {
-            objects: Objects::This,
-            ..
-        } | Effect::AddCounters {
-            objects: Objects::This,
-            ..
-        } | Effect::Tap(Objects::This)
-            | Effect::Untap(Objects::This)
-            | Effect::Destroy {
-                objects: Objects::This,
-                ..
-            }
-            | Effect::Exile(Objects::This)
-            | Effect::Airbend(Objects::This)
-            | Effect::Sacrifice(Objects::This)
-    ) || match effect {
-        // "Put a +1/+1 counter on this creature. It gains haste until end of turn if it exploited
-        // that creature": every step is about the source, and the condition is the same for every
-        // copy, because the trigger itself carries it.
-        Effect::Sequence(steps) => {
-            !steps.is_empty() && steps.iter().all(|step| mutates_self(step, includes_random))
-        }
-        Effect::AddRandomMissingCounter {
-            objects: Objects::This,
-            ..
-        } => includes_random,
-        Effect::If {
-            condition: Condition::ExploitedByThis,
-            then,
-            otherwise,
-        } => {
-            mutates_self(then, includes_random)
-                && otherwise.is_none_or(|effect| mutates_self(effect, includes_random))
-        }
-        _ => false,
-    }
 }
 
 /// Whether `condition` is guaranteed to remain unchanged across repeated executions of `branch`.

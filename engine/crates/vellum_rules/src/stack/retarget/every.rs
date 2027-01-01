@@ -43,9 +43,9 @@ pub(super) fn change_every_target<L: Layout>(
         let at = TargetPlace::new(index);
         let target = game.state.stack()[place].targets.as_slice()[index];
         let prompt = Prompt::new(Purpose::ChangeTarget).most(1);
-        let depth = game.state.stack().len();
+        let before = game.state.stack_places();
         let new = choose_target(game, resolution, you, target, None, able, prompt, &mut [])?;
-        note(game.state, new, depth, &mut place, &mut new_targets);
+        note(game.state, new, &before, &mut place, &mut new_targets);
         game.state.set_stack_target(place, at, new);
     }
     Ok((count > 0).then_some((place, new_targets)))
@@ -172,6 +172,7 @@ fn leaves_a_change<L: Layout>(
         let mut parted = s.clone();
         let one = split_one(&mut parted, &mut Sink::off(), object.slot)?;
         let new = Target::object(new.spec(), parted.object_ref(one));
+        let place = parted.stack_place_since(&s.stack_places(), place);
         parted.set_stack_target(place, at, new);
         return can_change_from(&mut parted, t, place, index + 1, changes);
     }

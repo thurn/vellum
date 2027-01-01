@@ -647,21 +647,12 @@ pub(crate) fn choose_target<L: Layout>(
 ) -> Result<Target<L>, Stop> {
     let spec = target.spec();
     let chosen = choices::retarget(game, resolution, controller, kept, others, prompt)?;
-    Ok(match chosen {
+    let before = game.state.stack_places();
+    let new = match chosen {
         Opt::Player(player) => Target::player(spec, player),
         Opt::Ability(place) => {
             let raw: usize = place.into();
-            let peeled = game.state.peel_stack_entry(raw)?;
-            if peeled != raw {
-                for prev in earlier.iter_mut() {
-                    if let Some(AbilityTarget::At(p)) = prev.as_ability()
-                        && p >= peeled
-                    {
-                        *prev = Target::ability(prev.spec(), p + 1);
-                    }
-                }
-            }
-            Target::ability(spec, peeled)
+            Target::ability(spec, game.state.peel_stack_entry(raw)?)
         }
         Opt::Object(slot) if Some(chosen) != kept => {
             let slot = peel_spell_copy(game.state, game.table, game.sink, slot)?;
@@ -706,7 +697,13 @@ pub(crate) fn choose_target<L: Layout>(
         | Opt::EndEffect(_)
         | Opt::PayLifeForMana { .. }
         | Opt::Companion => target,
-    })
+    };
+    for prev in earlier {
+        if let Some(AbilityTarget::At(place)) = prev.as_ability() {
+            *prev = Target::ability(prev.spec(), game.state.stack_place_since(&before, place));
+        }
+    }
+    Ok(new)
 }
 
 /// A target as the option that names it.

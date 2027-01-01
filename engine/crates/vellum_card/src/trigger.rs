@@ -19,6 +19,7 @@ mod delayed;
 mod dice;
 mod doors;
 mod double_faced;
+mod each_token;
 mod event;
 pub mod event_docs;
 mod identity;

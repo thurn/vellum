@@ -497,12 +497,12 @@ pub(super) fn batch<L: Layout>(
         } => pair_count(source, object, &trigger.subject, ms, multiplicity.get())
             .saturating_mul(base),
         // "Whenever a source you control deals damage to a creature": each token of a stack dealt it
-        // is a permanent of its own, and so is each that dealt it. Stacks that fight each other fight
-        // one to one, so the larger stack holds the pairs.
+        // is a permanent of its own, and so is each that dealt it ([`damage::pairs`]).
         MatchedEvent::Damage {
             source: dmg_source,
-            to: to @ Recipient::Permanent(object),
+            to: to @ Recipient::Permanent(_),
             dealers,
+            combat,
             ..
         } if matches!(trigger.subject, Subject::A(_) | Subject::Another(_))
             && matches!(
@@ -513,7 +513,7 @@ pub(super) fn batch<L: Layout>(
                 } | TriggerEvent::Exactly(vellum_card::Exact::DamageToEach(_))
             ) =>
         {
-            let pairs = damage::tokens_dealing(s, dmg_source, to, dealers).max(members(object));
+            let pairs = damage::pairs(s, dmg_source, to, dealers, combat);
             // "Another creature you control" leaves out the token that deals the damage.
             let itself = matches!(trigger.subject, Subject::Another(_))
                 && source.is_some_and(|source| source.slot == dmg_source.slot);
@@ -537,7 +537,7 @@ pub(super) fn batch<L: Layout>(
             // "Whenever this creature deals damage to a creature": noncombat damage is dealt to each
             // token of a stack.
             if !combat
-                && let Recipient::Permanent(object) = to
+                && matches!(to, Recipient::Permanent(_))
                 && matches!(
                     trigger.event,
                     TriggerEvent::DealsDamage {
@@ -547,7 +547,7 @@ pub(super) fn batch<L: Layout>(
                     }
                 )
             {
-                tokens = tokens.max(members(object));
+                tokens = damage::pairs(s, dmg_source, to, dealers, combat);
             }
             dealer_count(source, dmg_source, &trigger.subject, ms, tokens).saturating_mul(base)
         }
@@ -558,6 +558,7 @@ pub(super) fn batch<L: Layout>(
             source: dmg_source,
             to,
             dealers,
+            combat,
             ..
         } => {
             // "One or more" sources or players are one event, however many tokens deal the damage.
@@ -566,12 +567,10 @@ pub(super) fn batch<L: Layout>(
             }
             if let TriggerEvent::IsDealtDamage { to: taker, .. } = trigger.event
                 && taker.names_the_sources_controller()
-                && let Recipient::Permanent(object) = to
+                && matches!(to, Recipient::Permanent(_))
             {
-                // Each token of a stack is a permanent and a source of its own. Attackers and
-                // blockers that both stand for several tokens fight one to one, so the larger
-                // stack holds the pairs.
-                let pairs = damage::tokens_dealing(s, dmg_source, to, dealers).max(members(object));
+                // Each token of a stack is a permanent and a source of its own.
+                let pairs = damage::pairs(s, dmg_source, to, dealers, combat);
                 let watchers = if matches!(trigger.subject, Subject::This) {
                     1
                 } else {
@@ -602,7 +601,9 @@ pub(super) fn batch<L: Layout>(
             pair_count(source, blocker, &trigger.subject, ms, members(blocker)).saturating_mul(base)
         }
         // Each token of a stack that the event happened to is a permanent of its own.
-        MatchedEvent::ControlChanged { object, .. }
+        MatchedEvent::Unblocked { attacker: object }
+        | MatchedEvent::CountersRemoved { object, .. }
+        | MatchedEvent::ControlChanged { object, .. }
         | MatchedEvent::PhasesIn { object }
         | MatchedEvent::BecomesRenowned { object }
         | MatchedEvent::Fights { object }
@@ -639,6 +640,8 @@ pub(super) fn batch<L: Layout>(
             let object = s.object_ref(attacker);
             pair_count(source, object, &trigger.subject, ms, members(object)).saturating_mul(base)
         }
+        // These happen to a player, to a card, to one permanent that has left its stack by then or to
+        // a group at once: once for each token that has the ability.
         MatchedEvent::Attack { .. }
         | MatchedEvent::Step { .. }
         | MatchedEvent::Tokens { .. }
@@ -660,8 +663,6 @@ pub(super) fn batch<L: Layout>(
         | MatchedEvent::CombatDamageBatch { .. }
         | MatchedEvent::CombatDamageToPlayersTogether { .. }
         | MatchedEvent::Blocked { .. }
-        | MatchedEvent::Unblocked { .. }
-        | MatchedEvent::CountersRemoved { .. }
         | MatchedEvent::Tapped { .. }
         | MatchedEvent::Untapped { .. }
         | MatchedEvent::TappedTogether { .. }

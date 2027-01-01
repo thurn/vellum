@@ -3,172 +3,218 @@
 //!
 //! Implements: none. Resolves the batches its parent module declares.
 
-use vellum_card::{Ability, Effect, TriggerEvent};
-use vellum_kernel::stacks::{TokenMultiplicity as _, TriggerBatch as _};
+use vellum_card::{Ability, Behavior, Effect, Subject, TriggerEvent};
+use vellum_kernel::event::Listens;
+use vellum_kernel::ids::SlotId as _;
+use vellum_kernel::stacks::TriggerBatch as _;
 
 use super::{BatchOutcome, finish_batch};
+use crate::bitboard::Bitboard;
 use crate::fixed::Full;
 use crate::game::Game;
 use crate::interpret;
 use crate::layout::Layout;
-use crate::replacement::event::Sink;
+use crate::replacement::event::{EventKind, Sink};
 use crate::resolution::Resolution;
-use crate::state::{StackEntry, StackItem, State, TargetPlaces};
-use crate::table::GameTable;
+use crate::state::{ObjectRef, StackEntry, StackItem, State, TargetPlaces, Zone};
+use crate::table::{Capability, GameTable};
+use crate::zones::counters;
 
 /// Resolves a `per_member` self-mutating trigger (such as Prowess):
 /// - If `count == multiplicity(source)`, applies the mutation once to the whole stack.
 /// - If `count < multiplicity(source)` (e.g., 1 copy was peeled or Stifled), splits `count`
 ///   tokens off the stack via [`State::split_token_stack`] and applies once to the split stack.
 /// - If `count > multiplicity(source)`, applies once to the surviving stack (and keeps the
-///   remainder only if the trigger event itself can have multiplicity > 1).
-/// - An ability that each token resolves apart ([`grows_apart`]) applies to one token split off, and
-///   the other copies stay on the stack.
+///   remainder unless the event is known to come once for each token, [`comes_once`]).
 pub(super) fn resolve_per_member_self<L: Layout>(
     s: &mut State<L>,
     t: &GameTable,
     sink: &mut Sink<L>,
-    mut entry: StackEntry<L>,
+    entry: StackEntry<L>,
     ability: &'static Ability,
     legal: TargetPlaces<L>,
 ) -> Result<BatchOutcome, Full> {
-    let waiting = entry.batch.count();
-    let apart = grows_apart(t, ability);
-    let count = if apart { 1 } else { waiting };
-    let mut keep_remaining = Some(waiting - count).filter(|&left| left > 0);
+    let count = entry.batch.count();
+    let mut keep_remaining = None;
 
     if let Some(source) = entry.source()
         && s.permanent(source).is_some()
     {
         let mult = s.multiplicity(source.slot);
-        if count < mult {
-            let split_slot = s.split_token_stack_resolving(sink, source.slot, count)?;
-            let split_ref = s.object_ref(split_slot);
-            if let StackItem::Triggered { ref mut of, .. } = entry.item {
-                of.source = Some(split_ref);
-            }
-        } else if count > mult
-            && !ability.trigger().is_some_and(|tr| {
-                matches!(
-                    tr.event,
-                    TriggerEvent::Casts
-                        | TriggerEvent::CastsFrom(_)
-                        | TriggerEvent::CastUsingTeamwork
-                        | TriggerEvent::PlaysFrom { .. }
-                        | TriggerEvent::Step(_)
-                        | TriggerEvent::Attacks
-                        | TriggerEvent::AttacksBattle
-                        | TriggerEvent::TurnedFaceUp
-                        | TriggerEvent::ClassLevel(_)
-                        | TriggerEvent::BecomesMonstrous
-                )
-                    // A watcher may hear a whole stack of others become renowned.
-                    || tr.is_this(TriggerEvent::BecomesRenowned)
-            })
-        {
+        if count > mult && !ability.trigger().is_some_and(comes_once) {
             keep_remaining = Some(count - mult);
         }
     }
 
-    resolve_once(s, t, sink, entry, ability, legal, keep_remaining)
+    let acts_on = entry.source();
+    resolve_once(s, t, sink, entry, ability, legal, keep_remaining, acts_on)
 }
 
-/// Whether each token of a stack resolves its `ability` apart from the others': a training or evolve
-/// ability, in a game with an ability that may trigger as it puts its counter. What triggers then
-/// resolves before the next token's ability does (see [CR 405.5]): "When all players pass in
-/// succession, the top (last-added) spell or ability on the stack resolves." So the second Renegade
-/// Krasis to evolve gives the first a counter, and the first gave the second none.
+/// Whether an ability with `trigger` triggers once for each token of its source's stack as its event
+/// happens, however many objects the event is about. More copies than tokens are then those of tokens
+/// that have gone. For any other event they may be further occurrences for the tokens that stay.
+fn comes_once(trigger: &vellum_card::Trigger) -> bool {
+    matches!(
+        trigger.event,
+        TriggerEvent::Casts
+            | TriggerEvent::CastsFrom(_)
+            | TriggerEvent::CastUsingTeamwork
+            | TriggerEvent::PlaysFrom { .. }
+            | TriggerEvent::Step(_)
+            | TriggerEvent::Attacks
+            | TriggerEvent::AttacksBattle
+            | TriggerEvent::TurnedFaceUp
+            | TriggerEvent::ClassLevel(_)
+            | TriggerEvent::BecomesMonstrous
+    )
+        // A watcher may hear a whole stack of others become renowned.
+        || trigger.is_this(TriggerEvent::BecomesRenowned)
+}
+
+/// Whether the abilities that a stack of tokens triggered at once, each of which changes only its own
+/// source, resolve one at a time, because something in the game tells that from one change to the
+/// whole stack:
+/// - An ability may trigger as counters are put, and what triggers then resolves before the next
+///   token's ability does (see [CR 405.5]): "When all players pass in succession, the top (last-added)
+///   spell or ability on the stack resolves." So the second Renegade Krasis to evolve gives the first a
+///   counter, and the first gave the second none.
+/// - A permanent sees the others that leave together with it, and not those that left before.
+/// - "One or more permanents become tapped" is once for a stack, and once for each token in turn.
 ///
 /// [CR 405.5]: https://yawgatog.com/resources/magic-rules/#R4055
-fn grows_apart(t: &GameTable, ability: &Ability) -> bool {
-    crate::zones::counters::listened(t) && (ability.is_evolve() || ability.is_training())
+pub(super) fn changes_apart(t: &GameTable, effect: &Effect) -> bool {
+    let heard = t.listens_anywhere();
+    let any = |test: &dyn Fn(&Effect) -> bool| effect.any(&|part| test(part));
+    any(&|part| matches!(part, Effect::AddCounters { .. }))
+        && (counters::listened(t) || heard.hears(EventKind::State))
+        || any(&|part| matches!(part, Effect::Tap(_) | Effect::Untap(_)))
+            && (heard.hears(EventKind::TappedTogether) || heard.hears(EventKind::State))
+        || effect.removes_a_permanent()
+            && (heard.intersects(Listens::LOOKING_BACK) || heard.hears(EventKind::State))
+}
+
+/// Has the triggered ability on top of the stack resolve for one token, where its source is a stack
+/// of them or it names a stack that it triggered on: that token leaves its stack before anything of
+/// the ability is carried out, so whatever the ability does to "this" or to "that creature", whatever
+/// its player answers and whatever the game notes about it is one token's. An ability that does
+/// the same for any of the tokens needs none of its own ([`ignores_its_source`]).
+///
+/// Where the entry stands for several copies of each token's ability, as for two events, the token
+/// takes all of its own ([`State::split_token_stack`]).
+pub(in crate::stack) fn part_one_token<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    sink: &mut Sink<L>,
+    ability: Option<&'static Ability>,
+) -> Result<(), Full> {
+    let Some(ability) = ability else {
+        return Ok(());
+    };
+    let stack_of = |s: &State<L>, object: Option<ObjectRef<L>>| {
+        object.filter(|&object| s.permanent(object).is_some() && s.multiplicity(object.slot) > 1)
+    };
+    let top = |s: &State<L>| {
+        let entry = s.stack().last()?;
+        let StackItem::Triggered { of, info } = entry.item else {
+            return None;
+        };
+        Some((of.source, info.object, entry.batch))
+    };
+    let Some((source, object, _)) = top(s) else {
+        return Ok(());
+    };
+    if let Some(stack) = stack_of(s, source)
+        && !ignores_its_source(t, ability)
+    {
+        let about_itself = object == source;
+        let one = Some(split_off(s, t, sink, stack)?);
+        // The split gave the token its own copies of the abilities that the whole stack triggered,
+        // the top of the stack first. Any other ability is of one token, and takes this one.
+        if top(s).is_some_and(|(source, ..)| source != one) {
+            s.name_token_on_top(one, None);
+        }
+        if about_itself && let Some(trigger) = ability.trigger() {
+            match trigger.subject {
+                Subject::A(_) | Subject::ThisOr(_) => {
+                    // Of its own copies, those about itself come first.
+                    let copies = top(s).map_or(1, |(.., batch)| batch.count());
+                    let tokens = s.multiplicity(stack.slot) + 1;
+                    s.part_stack_entry(s.stack().len() - 1, (copies / tokens).max(1))?;
+                    s.name_token_on_top(None, one);
+                }
+                Subject::This => s.name_token_on_top(None, one),
+                // "Another" is each of those that stay.
+                Subject::Another(_)
+                | Subject::Carried(_)
+                | Subject::AttachedTo
+                | Subject::AttackingYouOrYourPlaneswalkers => {}
+            }
+        }
+    }
+    let Some((_, object, batch)) = top(s) else {
+        return Ok(());
+    };
+    if let Some(stack) = stack_of(s, object)
+        && each_token_triggers(ability)
+        && ability.names_triggered_on()
+    {
+        let copies = (batch.count() / s.multiplicity(stack.slot)).max(1);
+        s.part_stack_entry(s.stack().len() - 1, copies)?;
+        let one = split_off(s, t, sink, stack)?;
+        s.name_token_on_top(None, Some(one));
+    }
+    Ok(())
+}
+
+/// Splits one token off `stack`, merging the alike tokens that nothing names first if the game has no
+/// slot left for it.
+fn split_off<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    sink: &mut Sink<L>,
+    stack: ObjectRef<L>,
+) -> Result<ObjectRef<L>, Full> {
+    if !L::Slot::pool().any(|slot| s.object(slot).zone() == Zone::Nowhere) {
+        crate::zones::tokens::reclaim_token_slots(s, t, sink, Bitboard::single(stack.slot))?;
+    }
+    let one = s.split_token_stack(sink, stack.slot, 1)?;
+    Ok(s.object_ref(one))
+}
+
+/// Whether `ability` resolves the same whichever token of a stack is its source
+/// ([`Effect::is_same_for_any_source`]), so that alike abilities of several tokens may share one entry
+/// and one source.
+pub(crate) fn ignores_its_source(t: &GameTable, ability: &Ability) -> bool {
+    matches!(ability.body(), Behavior::Data(effect) if effect.is_same_for_any_source())
+        && !ability.names_others_than_source()
+        // Each token created remembers which token created it.
+        && !t.can(Capability::LinksCreatedTokens)
+        && !t.can(Capability::NamesCreator)
 }
 
 /// Whether each token of a stack triggers `ability` for itself alone (see CR 603.2c), so that what
-/// it triggered on is one of them: a permanent that entered, attacked, became tapped or untapped,
-/// was tapped by a player, dealt damage, was dealt damage, transformed, became renowned, phased
-/// in, fought, changed controllers or got counters. A "one or more" ability triggers once for them all, except that
-/// one about counters put on a permanent says "one or more counters", and triggers for each.
+/// it triggered on is one of them ([`TriggerEvent::names_one_permanent`]). A "one or more" ability
+/// triggers once for them all, except that one about counters put on a permanent says "one or more
+/// counters", and triggers for each.
 pub(crate) fn each_token_triggers(ability: &Ability) -> bool {
     ability.trigger().is_some_and(|trigger| {
-        matches!(
-            trigger.event,
-            TriggerEvent::CountersPut(_)
-                | TriggerEvent::CountersPutAnywhere
-                | TriggerEvent::CounterThreshold { .. }
-        ) || !trigger.batched
-            && matches!(
-                trigger.event,
-                TriggerEvent::Enters
-                    | TriggerEvent::Attacks
-                    | TriggerEvent::AttacksBattle
-                    | TriggerEvent::BecomesTapped
-                    | TriggerEvent::BecomesTappedNotAttacking
-                    | TriggerEvent::Taps
-                    | TriggerEvent::BecomesUntapped
-                    | TriggerEvent::DealsDamage { .. }
-                    | TriggerEvent::IsDealtDamage { .. }
-                    | TriggerEvent::IsDealtDamageAtLeast(_)
-                    | TriggerEvent::Transforms
-                    | TriggerEvent::BecomesRenowned
-                    | TriggerEvent::PhasesIn
-                    | TriggerEvent::Fights
-                    | TriggerEvent::ControlChanges { .. }
-            )
+        trigger.event.names_one_permanent()
+            && (!trigger.batched
+                || matches!(
+                    trigger.event,
+                    TriggerEvent::CountersPut(_)
+                        | TriggerEvent::CountersPutAnywhere
+                        | TriggerEvent::CounterThreshold { .. }
+                ))
     })
-}
-
-/// Takes the source of `entry` off its stack where `ability` says "other" of it, so that the rest
-/// of the stack is those others, as [`part_from_others`] does for what an ability triggered on. An
-/// activated ability's source was taken off as it was activated.
-pub(super) fn part_source_from_others<L: Layout>(
-    s: &mut State<L>,
-    sink: &mut Sink<L>,
-    entry: &mut StackEntry<L>,
-    ability: &Ability,
-) -> Result<(), Full> {
-    if L::Multiplicity::SUPPORTED
-        && s.has_stacks()
-        && let Some(source) = entry.source()
-        && s.permanent(source).is_some()
-        && s.multiplicity(source.slot) > 1
-        && ability.names_others_than_source()
-        && let StackItem::Triggered { of, .. } = &mut entry.item
-    {
-        let split = s.split_token_stack(sink, source.slot, 1)?;
-        of.source = Some(s.object_ref(split));
-    }
-    Ok(())
-}
-
-/// Takes the token that `entry` triggered on off its stack where `ability` says "another" or "each
-/// other" of it, so that the rest of the stack is those others: they can be chosen, counted and
-/// acted on while the token itself is left out.
-pub(super) fn part_from_others<L: Layout>(
-    s: &mut State<L>,
-    sink: &mut Sink<L>,
-    entry: &mut StackEntry<L>,
-    ability: &Ability,
-) -> Result<(), Full> {
-    if L::Multiplicity::SUPPORTED
-        && s.has_stacks()
-        && let StackItem::Triggered { info, .. } = &mut entry.item
-        && let Some(one) = info.object
-        && s.permanent(one).is_some()
-        && s.multiplicity(one.slot) > 1
-        && each_token_triggers(ability)
-        && ability.names_others_than_triggered_on()
-    {
-        let split = s.split_token_stack(sink, one.slot, 1)?;
-        info.object = Some(s.object_ref(split));
-    }
-    Ok(())
 }
 
 /// Whether `ability` only puts counters on the permanent it triggered on, as in "whenever a
 /// creature you control deals combat damage, put that many +1/+1 counters on it".
-pub(super) fn counts_each_actor(ability: &Ability, effect: &Effect) -> bool {
+/// Not where an ability may trigger as the counters are put ([`changes_apart`]).
+pub(super) fn counts_each_actor(t: &GameTable, ability: &Ability, effect: &Effect) -> bool {
     each_token_triggers(ability)
+        && !changes_apart(t, effect)
         && matches!(
             effect,
             Effect::AddCounters {
@@ -187,38 +233,43 @@ pub(super) fn resolve_for_each_actor<L: Layout>(
     s: &mut State<L>,
     t: &GameTable,
     sink: &mut Sink<L>,
-    mut entry: StackEntry<L>,
+    entry: StackEntry<L>,
     ability: &'static Ability,
     legal: TargetPlaces<L>,
 ) -> Result<BatchOutcome, Full> {
     let count = entry.batch.count();
     let mut keep_remaining = None;
-    if let StackItem::Triggered { info, .. } = &mut entry.item
+    let mut acts_on = None;
+    if let StackItem::Triggered { info, .. } = &entry.item
         && let Some(actor) = info.object
         && s.permanent(actor).is_some()
     {
         let tokens = s.multiplicity(actor.slot);
-        if count < tokens {
-            let split = s.split_token_stack_resolving(sink, actor.slot, count)?;
-            info.object = Some(s.object_ref(split));
-        } else if count > tokens {
+        acts_on = Some(actor);
+        if count > tokens {
             // Copies whose own token has gone find nothing.
             keep_remaining = Some((count / tokens - 1) * tokens).filter(|&left| left > 0);
         }
     }
-    resolve_once(s, t, sink, entry, ability, legal, keep_remaining)
+    resolve_once(s, t, sink, entry, ability, legal, keep_remaining, acts_on)
 }
 
 /// Resolves `entry` a single time for all its copies but `keep_remaining`, which stay on the
-/// stack.
+/// stack. It acts on `acts_on`, its source or what it triggered on. Where that is a stack of more
+/// tokens than the entry has copies, as many tokens leave it once the entry has left the stack.
+#[allow(
+    clippy::too_many_arguments,
+    reason = "the entry with what the caller found of it"
+)]
 fn resolve_once<L: Layout>(
     s: &mut State<L>,
     t: &GameTable,
     sink: &mut Sink<L>,
-    entry: StackEntry<L>,
+    mut entry: StackEntry<L>,
     ability: &'static Ability,
     legal: TargetPlaces<L>,
     keep_remaining: Option<u64>,
+    acts_on: Option<ObjectRef<L>>,
 ) -> Result<BatchOutcome, Full> {
     let popped = if let Some(rem) = keep_remaining {
         s.set_top_batch_count(rem);
@@ -230,6 +281,21 @@ fn resolve_once<L: Layout>(
         true
     };
 
+    let copies = entry.batch.count();
+    if let Some(stack) = acts_on
+        && s.permanent(stack).is_some()
+        && copies < s.multiplicity(stack.slot)
+        && let StackItem::Triggered { of, info } = &mut entry.item
+    {
+        let part = s.split_token_stack(sink, stack.slot, copies)?;
+        let part = Some(s.object_ref(part));
+        if of.source == acts_on {
+            of.source = part;
+        }
+        if info.object == acts_on {
+            info.object = part;
+        }
+    }
     let mut resolution = Resolution::new(entry, ability, legal, None);
     let mut game = Game::new(s, t, sink);
     crate::coverage::hit(ability);

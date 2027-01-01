@@ -279,6 +279,17 @@ const DECK: &Decklist = &[
     (2, "Test Caller"),
 ];
 
+/// The +1/+1 counters on each token that has some.
+fn counters_given(s: &State<Large>) -> Vec<u64> {
+    (s.battlefield().iter())
+        .flat_map(|&slot| {
+            let counters = s.counters_of(slot, CounterKind::PlusOne);
+            (0..s.multiplicity(slot)).map(move |_| counters)
+        })
+        .filter(|&counters| counters != 0)
+        .collect()
+}
+
 /// Three tokens in one slot that transform are three creatures that transformed, and each gets the
 /// one counter its own trigger puts on it, not those of the others.
 #[test]
@@ -291,16 +302,8 @@ fn each_token_that_transforms_gets_its_own_counter() {
     create_tokens_via_rules(&t, &mut s, p0, &RELIC_TOKEN, 1);
     let _ = decide(&t, &mut s);
     resolve_stack(&t, &mut s);
-    let given: Vec<_> = (s.battlefield().iter())
-        .map(|&slot| {
-            (
-                s.multiplicity(slot),
-                s.counters_of(slot, CounterKind::PlusOne),
-            )
-        })
-        .filter(|&(_, counters)| counters != 0)
-        .collect();
-    assert_eq!(given, [(3, 1)]);
+    let given = counters_given(&s);
+    assert_eq!(given, [1; 3]);
 }
 
 /// Five tokens in one slot given counters by one instruction are five permanents given counters.
@@ -329,16 +332,8 @@ fn each_token_that_becomes_renowned_triggers_for_itself() {
     create_tokens_via_rules(&t, &mut s, p0, &RELIC_TOKEN, 1);
     let _ = decide(&t, &mut s);
     resolve_stack(&t, &mut s);
-    let given: Vec<_> = (s.battlefield().iter())
-        .map(|&slot| {
-            (
-                s.multiplicity(slot),
-                s.counters_of(slot, CounterKind::PlusOne),
-            )
-        })
-        .filter(|&(_, counters)| counters != 0)
-        .collect();
-    assert_eq!(given, [(3, 1)]);
+    let given = counters_given(&s);
+    assert_eq!(given, [1; 3]);
     assert_eq!(s.player(p0).life(), 23);
 }
 
@@ -354,16 +349,8 @@ fn each_watching_token_hears_each_creature_that_becomes_renowned() {
     create_tokens_via_rules(&t, &mut s, p0, &RELIC_TOKEN, 1);
     let _ = decide(&t, &mut s);
     resolve_stack(&t, &mut s);
-    let given: Vec<_> = (s.battlefield().iter())
-        .map(|&slot| {
-            (
-                s.multiplicity(slot),
-                s.counters_of(slot, CounterKind::PlusOne),
-            )
-        })
-        .filter(|&(_, counters)| counters != 0)
-        .collect();
-    assert_eq!(given, [(2, 5)]);
+    let given = counters_given(&s);
+    assert_eq!(given, [5; 2]);
 }
 
 /// Three alike 1/1 tokens in one slot each fight one of five 1/1 tokens: each fight is between two

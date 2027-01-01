@@ -65,7 +65,7 @@ pub(super) fn reselect<L: Layout>(
         selected = true;
         let target = game.state.stack()[place].targets.as_slice()[at.index()];
         let spec = target.spec();
-        let depth = game.state.stack().len();
+        let before = game.state.stack_places();
         let mut new = match picked {
             Drawn::Player(player) => Target::player(spec, player),
             Drawn::Object(slot) => {
@@ -84,7 +84,7 @@ pub(super) fn reselect<L: Layout>(
         }
         if new != target {
             changed = true;
-            note(game.state, new, depth, &mut place, &mut new_targets);
+            note(game.state, new, &before, &mut place, &mut new_targets);
             game.state.set_stack_target(place, at, new);
         }
     }

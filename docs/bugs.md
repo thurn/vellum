@@ -182,6 +182,37 @@ was not found and fixed in the same session. Newest first.
   are `combat/stacks/enlisted.rs` and `combat/stacks/picked.rs`, and
   `just card pairs` compares whole games.
 
+- **A stack of tokens acted as one token wherever nobody had said otherwise.**
+  All of these need a `Large` game, where identical tokens share one slot.
+
+  - A player with three Sangrophage tokens who paid 2 life for the first and not
+    for the second had two tokens tapped at once, one "yes" for Ajani's Last
+    Stand sacrificed all of its tokens, and all Eye of Jace tokens went at once
+    with seven cards in the graveyard. Several lists named the effects and
+    events for which one token leaves the stack first, and an effect on no list
+    acted on the whole slot. The lists now name what may act on a whole stack,
+    and anything else takes one token off as its ability starts to resolve
+    (`part_one_token` in `stack/batch/members.rs`). Guard: `Effect::on_a_stack`
+    and `TriggerEvent::names_one_permanent` are each a `match` without a
+    wildcard, so a new effect or event doesn't compile until someone classifies
+    it, and the tests in `one_token_at_a_time.rs` play each listed effect with a
+    shared slot and with a slot each.
+  - Code that held an entry's place on the stack named another entry once a
+    token below it had left its stack of tokens, since the token's share of the
+    waiting copies becomes an entry of its own. A spell whose target an effect
+    changed was the wrong one, and so was an ability countered unless its player
+    paid. `State::stack_place_since` finds the entry again.
+  - Several alike triggers that resolve as one effect made one event of the life
+    they had a player lose, so "whenever a player loses life" triggered once for
+    all of them, and "whenever one or more creatures enter" once for all the
+    tokens they created. `stack/batch/heard.rs` now names the kinds of event
+    that such an effect may resolve beside, and with any other kind heard each
+    copy resolves by itself.
+  - Three tokens that each dealt noncombat damage to each of three others
+    triggered "whenever a creature you control deals damage to a creature" three
+    times, not nine. The count took the larger stack, which is right only for
+    creatures that fight one to one.
+
 - With a "{U} less" reduction that may also take generic mana beside a
   Defiler-style "pay 2 life, costs {U} less", a `{1}{U}` spell was offered to a
   player with no mana, who then could not pay for it. The check that decides the
@@ -16053,6 +16084,7 @@ was not found and fixed in the same session. Newest first.
   counters are now raised as the chosen opponent's. Guard: the tribute scenarios
   of those two cards; no type stops another entering counter that names its
   putter from being raised without one.
+
 - "That many" counters counted a stack of tokens once. With two new Soldiers in
   one token stack, Guinan, Ancient Advisor put a +1/+1 counter on each but drew
   no card, and removing counters from a stack reported one token's counters.
@@ -16102,6 +16134,7 @@ was not found and fixed in the same session. Newest first.
   `may_replace_token_entry` whether such a replacement can meet a token. Guard:
   `a_nontoken_entry_replacement_leaves_scute_swarm_triggers_batched` in
   `vellum_cards/tests/million_tokens.rs`.
+
 - **A token stack counted as one object outside combat.** In a `Large` game,
   identical tokens share one slot, and three places still read that slot as one
   token:
@@ -16126,6 +16159,7 @@ was not found and fixed in the same session. Newest first.
   twins. They now leave out one token (`State::others` and
   `State::each_other_token`). Guard: the `alike_others` scenarios in
   `vellum_cards`; no type stops code that removes a source's slot from a set.
+
 - **A second Saga's lore counter was worked out from stale layers.** A game of
   the Goblin Welder deck stopped a debug build with "derived read while dirty"
   as a main phase began. The step that puts a lore counter on each Saga placed
@@ -16136,6 +16170,7 @@ was not found and fixed in the same session. Newest first.
   assertion that found it, run by the scenario with two Sagas in
   `engine/cards/cards_2021_h1/mh2/urzas_saga.rs`; no type says whether the
   layers are fresh.
+
 - **A counter meant for one creature went on every token of a stack.** In a
   `Large` game, Sheltering Ancient's cumulative upkeep ("Put a +1/+1 counter on
   a creature an opponent controls") gave the counter to all of an opponent's
@@ -16149,6 +16184,7 @@ was not found and fixed in the same session. Newest first.
   one slot, in `vellum_rules` and `vellum_search`. The lint sees counts, not
   picks, so `a_counter_put_on_a_creature_goes_to_one_token_of_a_stack` in
   `stacked_counts.rs` covers the missing split.
+
 - **An Aura moved in response took "that creature" with it.** Curse Artifact's
   upkeep ability, with Aura Graft moving the Aura in response, asked for the
   artifact it was on as it resolved. It and 13 other Auras triggered on their
