@@ -102,7 +102,8 @@ The table has one `Region` per seat (`game_table/src/table/region.rs`, at most
 six). A desktop grid (`anchored::Grid`, `profiles/grid.rs`) splits it into two
 rows. The phone pager (`Layout::pager`) shows the viewer and one opponent chosen
 from a badge strip. The `commander-pod-*` fixtures and `pager-*` stories cover
-them and `teams-*` teams. List a known fault with `client test --update --raise`.
+them and `teams-*` teams. List a known fault with
+`client test --update --raise`.
 
 ## Multiplayer
 
