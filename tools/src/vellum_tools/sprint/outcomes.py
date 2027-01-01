@@ -23,8 +23,8 @@ from .. import bugs, card, card_files, card_store, paths, provisional, set_check
 from . import calendar, depth, plan
 
 Json = card_store.Json
-FOLDER = Path("data") / "proven"
-UNMEASURED = "not measured"
+FOLDER: Path = Path("data") / "proven"
+UNMEASURED: str = "not measured"
 TICKET: re.Pattern[str] = re.compile(r"[A-Z0-9]+(\.\d+)*")
 
 
@@ -57,9 +57,9 @@ def _files(root: Path) -> dict[Path, dict[str, Row]]:
             raise ValueError(f"{path}: the header is not {' '.join(HEADER)}")
         rows = found[path] = {}
         for line in lines:
-            *facts, tickets = line.split("\t")
+            name, level, scenarios, rulings, oracle, pairs, tickets = line.split("\t")
             opened = () if tickets == "-" else tuple(tickets.split(","))
-            row = Row(*facts, opened)
+            row = Row(name, level, scenarios, rulings, oracle, pairs, opened)
             if other := seen.get(row.card):
                 raise ValueError(f"{row.card} has a row in {other} and in {path}")
             seen[row.card] = path
@@ -106,16 +106,19 @@ def settled(row: Row, interface: str) -> bool:
 def measured(name: str, packet: Json) -> tuple[str, str, str]:
     """The `scenarios`, `rulings` and `oracle` of the card the engine calls `name`."""
     scenarios = rulings = oracle = UNMEASURED
-    if name in packet.get("played", []):
-        misses = len(packet["unproven"].get(name, []))
+    if name in cast(list[str], packet.get("played", [])):
+        misses = len(cast(dict[str, list[str]], packet["unproven"]).get(name, []))
         scenarios = f"misses {misses}" if misses else "enough"
-    if (count := packet.get("unrecorded", {}).get(name)) is not None:
+    unrecorded = cast(dict[str, int], packet.get("unrecorded", {}))
+    if (count := unrecorded.get(name)) is not None:
         rulings = f"{count} missing" if count else "all"
-    if (confirmed := packet.get("confirmed", {}).get(name)) is not None:
+    judged = cast(dict[str, bool], packet.get("confirmed", {}))
+    if (confirmed := judged.get(name)) is not None:
         if not confirmed:
             oracle = "none"
         else:
-            oracle = "partly" if packet["gaps"].get(name) else "confirmed"
+            gaps = cast(dict[str, list[str]], packet["gaps"])
+            oracle = "partly" if gaps.get(name) else "confirmed"
     return scenarios, rulings, oracle
 
 
@@ -141,9 +144,11 @@ def owed(row: Row, name: str, packet: Json) -> list[str]:
         )
         if bad
     ]
-    if provisional.UI in packet.get("debts", {}).get(name, []):
+    if provisional.UI in cast(dict[str, list[str]], packet.get("debts", {})).get(
+        name, []
+    ):
         out.append("owes ui")
-    if packet.get("cards", {}).get(name, {}).get("failures"):
+    if cast(dict[str, Json], packet.get("cards", {})).get(name, {}).get("failures"):
         out.append("fails `just set check`")
     return out
 
@@ -243,7 +248,8 @@ def record(
         if stale := [
             one.name
             for one in cards
-            if one.name in packet["cards"] and one.path.stat().st_mtime_ns > written
+            if one.name in cast(Json, packet["cards"])
+            and one.path.stat().st_mtime_ns > written
         ]:
             raise ValueError(
                 f"{packet_path} is older than the file of {', '.join(stale)}: "
