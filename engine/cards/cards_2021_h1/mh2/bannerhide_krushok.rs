@@ -18,3 +18,43 @@ pub static CARD: CardDef = Printed::BannerhideKrushok
         Ability::scavenge(mana("{5}{G}{G}")),
     ])
     .card();
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    const KRUSHOK: &str = Card::BannerhideKrushok;
+    const BEARS: &str = Prop::GreenCreature;
+    const FOREST: &str = Card::Forest;
+
+    pub const SCENARIOS: &[Scenario] = &[
+        // CR 608.2h: the card is no longer in exile, so its last known power is used.
+        Scenario::new("Scavenge still gives four counters after the card leaves exile")
+            .interaction(&[Card::PullFromEternity])
+            .battlefield(
+                P0,
+                &[
+                    BEARS,
+                    FOREST,
+                    FOREST,
+                    FOREST,
+                    FOREST,
+                    FOREST,
+                    FOREST,
+                    FOREST,
+                    Card::Plains,
+                ],
+            )
+            .hand(P0, &[Card::PullFromEternity])
+            .graveyard(P0, &[KRUSHOK])
+            .actions(&[
+                ME.activates(KRUSHOK, 1),
+                ME.has(Zone::Exile, KRUSHOK, 1),
+                ME.casts(Card::PullFromEternity),
+                Resolve,
+                ME.has(Zone::Graveyard, KRUSHOK, 1),
+                Resolve,
+                ME.counters(BEARS, CounterKind::PlusOne, 4),
+            ]),
+    ];
+}
