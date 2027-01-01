@@ -43,6 +43,7 @@ mod pool;
 mod price;
 mod printed;
 mod priority;
+mod product;
 mod production;
 mod raised;
 mod remembered;
@@ -84,10 +85,9 @@ use vellum_card::mana::SymbolCount;
 
 pub use add::add;
 pub(crate) use add::{
-    add_combination_instruction, add_in_colors_of, add_instruction, add_kept_in_colors,
-    add_kept_instruction, add_kept_restricted_instruction, add_milled_symbols,
-    add_of_kind_instruction, add_of_one_color_instruction, add_product_instruction,
-    add_two_colors_instruction, choose_color,
+    add_combination_instruction, add_in_colors_of, add_kept_in_colors, add_kept_instruction,
+    add_kept_restricted_instruction, add_milled_symbols, add_of_kind_instruction,
+    add_of_one_color_instruction, add_two_colors_instruction, choose_color,
 };
 pub(crate) use borrowed::{
     activate_at_priority, may_tap as may_tap_for_mana, others_may_tap, possible as may_borrow,
@@ -129,6 +129,7 @@ pub(crate) use priority::{
     activate_chosen, begin_instant, costs_a_sacrifice_too, costs_no_other, is_instant,
     is_standalone_activate, options_among, prices_as_paid, waterbend_mana_options,
 };
+pub(crate) use product::{add_instruction, add_product_instruction};
 pub(crate) use production::choose_mana_type;
 pub(crate) use remembered::MarksRead;
 pub(crate) use remembered::{

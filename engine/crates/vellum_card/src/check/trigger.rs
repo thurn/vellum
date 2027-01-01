@@ -25,7 +25,7 @@ use conditions::one_permanents_counters;
 pub(in crate::check) use conditions::{
     activation_cost_has_tap, activation_cost_has_x, assisted_cast, chose_other_ring_bearer,
     doubles_x, entered_with_this_ability, exploited_by_this, first_counters,
-    first_counters_of_kind, fought_alone, sacrificed, sets_x,
+    first_counters_of_kind, fought_alone, mana_ability_with_x, sacrificed, sets_x,
 };
 
 /// "Do this only once each turn" needs an action its controller may take or decline

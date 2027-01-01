@@ -509,7 +509,7 @@ pub(in crate::mana) fn activate_extra_step<L: Layout>(
             .expect("activated mana ability")
     });
     if let (Some(id), Some(a)) = (act.ability, ability) {
-        super::super::limits::mark_used(s, t, slot, id, a)?;
+        super::super::limits::begin_planned(s, t, (player, slot), (id, a), act.x)?;
     } else {
         super::super::limits::note_activated(s, t, slot)?;
     }

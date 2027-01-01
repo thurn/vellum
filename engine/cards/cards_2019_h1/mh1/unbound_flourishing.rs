@@ -11,9 +11,7 @@
 
 use crate::prelude::*;
 
-/// A mana ability with {X} in its cost, which only Wizard's Rockets has, is activated too, but
-/// doesn't trigger this yet.
-const ACTIVATES: Trigger = Trigger::activates(Players::You);
+const ACTIVATES: Trigger = Trigger::activates_with_x(Players::You);
 
 pub static CARD: CardDef = Printed::UnboundFlourishing
     .abilities(&[

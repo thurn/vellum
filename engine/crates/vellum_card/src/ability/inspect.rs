@@ -64,6 +64,13 @@ impl Ability {
             )
     }
 
+    /// Whether resolving this from the stack may ask a player to choose ([`Ability::asks`]). A mana
+    /// ability is there only as a copy, whose player chooses the kinds of its mana as it resolves.
+    #[inline]
+    pub const fn asks_from_stack(&self) -> bool {
+        matches!(self.kind(), crate::AbilityKind::Mana) || self.asks()
+    }
+
     /// Whether resolving this may ask a player to choose: what its effect data says
     /// ([`Effect::asks`]), or for a Rust body, which nothing can read, what its registration
     /// says ([`super::Says::asks`]).

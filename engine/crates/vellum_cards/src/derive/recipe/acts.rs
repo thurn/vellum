@@ -253,6 +253,7 @@ pub(super) fn act(def: &'static CardDef, place: Place, player: Seat, act: Act) -
         | Act::Exerts
         | Act::PaysEcho
         | Act::ActivatesMana
+        | Act::ActivatesManaWithX
         | Act::Clashes
         | Act::WinsClash
         | Act::FacesDilemma

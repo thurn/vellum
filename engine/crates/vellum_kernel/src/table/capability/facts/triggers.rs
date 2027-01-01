@@ -146,7 +146,8 @@ pub(super) fn abilities_watched(event: TriggerEvent) -> Capabilities {
             Capability::ReadsSourceStats,
         )
         | Capabilities::when(
-            matches!(event, TriggerEvent::Acts(acts) if acts.has(Act::ActivatesMana)),
+            matches!(event, TriggerEvent::Acts(acts) if acts.has(Act::ActivatesMana)
+                || acts.has(Act::ActivatesManaWithX)),
             Capability::WatchesManaActivations,
         )
         | Capabilities::when(without_tap, Capability::WatchesManaActivations)

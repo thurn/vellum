@@ -4282,11 +4282,10 @@
     "extra": []
   },
   "Unbound Flourishing": {
-    "reason": "partial",
-    "note": "A trigger on activating a mana ability, and copying that ability onto the stack, is not implemented, so the renderer says \"an ability that isn't a mana ability\". The \"with {X} in its mana cost\" of the first ability means the same as \"with a mana cost that contains {X}\".",
-    "missing": [],
-    "extra": [
-      "not"
+    "reason": "wording",
+    "note": "The \"with {X} in its mana cost\" of the first ability means the same as \"with a mana cost that contains {X}\".",
+    "diff": [
+      "Unbound Flourishing: whenever you cast a permanent spell with [-a-] {+{X} in its+} mana cost [-that contains {X}-] , double the value of X ."
     ]
   },
   "Queen Kayla bin-Kroog": {
@@ -22009,8 +22008,7 @@
       "{x}"
     ],
     "extra": [
-      "contain",
-      "not"
+      "contain"
     ]
   },
   "Out of the Tombs": {

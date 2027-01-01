@@ -97,7 +97,10 @@ impl Ctx {
                          sacrificed to activate it"
                     )
                 // Leori's "an ability of a planeswalker of that type" says nothing of mana.
-                } else if acts.has(Act::ActivatesMana) || trigger.chosen_type {
+                } else if acts.has(Act::ActivatesMana)
+                    || acts.has(Act::ActivatesManaWithX)
+                    || trigger.chosen_type
+                {
                     of
                 } else {
                     format!("{of} that isn't a mana ability")
@@ -207,7 +210,7 @@ pub(super) fn casts_or_activates(trigger: &Trigger) -> bool {
     ) && trigger.alternative.is_some_and(|other| {
         other.whose == trigger.whose
             && matches!(other.event, TriggerEvent::Acts(acts)
-                    if acts.within(Acts::ACTIVATIONS.or(Acts::of(Act::ActivatesMana))))
+                    if acts.within(Acts::RECORDED_ACTIVATIONS.or(Acts::of(Act::ActivatesMana))))
     })
 }
 

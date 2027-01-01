@@ -31,7 +31,8 @@ pub const DEPARTED_SPELLS: usize = 2;
 /// besides the copiable values (see [CR 707.10]): its card, face, targets, X and casting options
 /// paid. Its object is no longer current. An activated ability that was countered while a
 /// trigger that copies it waited is kept the same way ([`State::departed_ability`]), with no
-/// copiable values, as an ability has none.
+/// copiable values, as an ability has none. So is a mana ability that a trigger copies, which
+/// never uses the stack.
 ///
 /// [CR 113.7a]: https://yawgatog.com/resources/magic-rules/#R1137a
 /// [CR 608.2h]: https://yawgatog.com/resources/magic-rules/#R6082h
@@ -220,10 +221,12 @@ impl<L: Layout> State<L> {
     }
 
     /// Keeps `entry`, an ability's just taken off the stack without resolving, for the trigger
-    /// that names it ([`State::trigger_acts_on_ability`]).
+    /// that names it ([`State::trigger_acts_on_ability`]), or that of a mana ability, which never
+    /// was there, as a player activates it
+    /// ([`TriggerInfo::with_ability_off_stack`]).
     #[cold]
     #[inline(never)]
-    pub(crate) fn keep_departed_ability(
+    pub fn keep_departed_ability(
         &mut self,
         entry: &StackEntry<L>,
         damage_shares: crate::stack::Shares<L>,
@@ -237,7 +240,8 @@ impl<L: Layout> State<L> {
     }
 
     /// The ability that the trigger `info` names, if it left the stack without resolving while
-    /// the trigger waited or was on the stack ([`TriggerInfo::with_stack_entry`]): found by its
+    /// the trigger waited or was on the stack ([`TriggerInfo::with_stack_entry`]), or was a mana
+    /// ability ([`TriggerInfo::with_ability_off_stack`]): found by its
     /// source, the last such ability of that source to leave.
     pub fn departed_ability(&self, info: TriggerInfo<L>) -> Option<&DepartedSpell<L>> {
         if info.stack_entry() != Some(AbilityTarget::Gone) {

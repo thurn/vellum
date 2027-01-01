@@ -84,6 +84,7 @@ pub(crate) use acts::{
     ability_activated, act_resolved, championed, enlisted, expended, final_saga_chapter_resolved,
     mana_ability_activated, permanent_acted, player_acted, player_acted_amount, player_acted_on,
     randomized, rolled, sticker_placed, tapped_for_mount, tapped_for_teamwork,
+    x_mana_ability_activated,
 };
 pub(crate) use batches::{damage_prevented, dealt_excess, discard_batch, discard_batch_of_one};
 pub(crate) use carried::trigger_x;

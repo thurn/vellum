@@ -5052,13 +5052,15 @@ public final class VellumForgeHarness {
         /**
          * Does what Forge's `MagicStack.add` does for a mana ability besides resolving it, which
          * `playNoStack` leaves out: counts the activation, and fires the abilities that trigger on
-         * one, as "Whenever you activate an exhaust ability" does.
+         * one, as "Whenever you activate an exhaust ability" and "whenever you cast an instant or
+         * sorcery spell or activate an ability" do.
          */
         private void noteManaActivation(SpellAbility sa) {
             getGame().getStack().addAbilityActivatedThisTurn(sa);
             Map<AbilityKey, Object> activation = AbilityKey.newMap();
             activation.put(AbilityKey.Activator, player);
             activation.put(AbilityKey.SpellAbility, sa);
+            getGame().getTriggerHandler().runTrigger(TriggerType.SpellAbilityCast, activation, true);
             getGame().getTriggerHandler().runTrigger(TriggerType.AbilityCast, activation, true);
         }
 
