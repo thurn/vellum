@@ -202,7 +202,7 @@ impl<L: Layout> Declaration<'_, L> {
         t: &GameTable,
         scene: &Scene<L::Slot>,
     ) -> Result<u32, Full> {
-        let start = together::before_attackers(s, self.declared);
+        let start = together::before_attackers(s, t, self.declared)?;
         let costs = AttackCosts::of(&start, t)?;
         let declared = Bitboard::EMPTY;
         let declaration = Declaration {

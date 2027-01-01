@@ -29,6 +29,7 @@ use crate::card::Types;
 use crate::combat::attack_cost;
 use crate::continuous::rule_change::makers;
 use crate::filter::Evaluate as _;
+use crate::fixed::Full;
 use crate::ids::{Seat, SlotId};
 use crate::layout::Layout;
 use crate::state::{RuleKind, State};
@@ -298,8 +299,13 @@ impl<S: SlotId> Scene<S> {
     }
 }
 
-/// The declaration before any attacker had taken a place.
-pub(super) fn before_attackers<L: Layout>(s: &State<L>, declared: Bitboard<L::Slot>) -> State<L> {
+/// The declaration before any attacker had taken a place, with its layer results recomputed:
+/// a static ability may read who is attacking.
+pub(super) fn before_attackers<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    declared: Bitboard<L::Slot>,
+) -> Result<State<L>, Full> {
     let mut start = s.clone();
     for &slot in s.battlefield() {
         if declared.contains(slot)
@@ -308,7 +314,8 @@ pub(super) fn before_attackers<L: Layout>(s: &State<L>, declared: Bitboard<L::Sl
             start.remove_from_combat(permanent);
         }
     }
-    start
+    crate::continuous::layers::refresh(&mut start, t, &mut Default::default())?;
+    Ok(start)
 }
 
 /// Each way that the declaration with the attackers `declared` can end up, the one that sets off
