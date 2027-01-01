@@ -19,27 +19,20 @@ const GAIN: Effect = Effect::GainLife {
     amount: Amount::ThatMany,
 };
 
-/// "[Do something to] each creature you control. You gain 1 life for each."
-const fn spell(name: &'static str, abilities: &'static [Ability]) -> CardDef {
-    CardDef {
-        name,
-        shape: Shape::Single,
-        faces: &[Face {
-            types: Types::INSTANT,
-            has_mana_cost: true,
-            abilities,
-            ..Face::EMPTY
-        }],
-        tokens: &[],
-    }
-}
-
+/// An instant: "[Do something to] each creature you control. You gain 1 life for each."
 macro_rules! departure {
     ($card:ident, $name:literal, $leave:expr) => {
-        static $card: CardDef = spell(
-            $name,
-            &[Ability::spell().effect(&sequence(&[$leave, GAIN]))],
-        );
+        static $card: CardDef = CardDef {
+            name: $name,
+            shape: Shape::Single,
+            faces: &[Face {
+                types: Types::INSTANT,
+                has_mana_cost: true,
+                abilities: &[Ability::spell().effect(&sequence(&[$leave, GAIN]))],
+                ..Face::EMPTY
+            }],
+            tokens: &[],
+        };
     };
 }
 
