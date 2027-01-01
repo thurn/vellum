@@ -5,6 +5,9 @@
   "Forger's Foundry": {
     "exiles_without_asking": true
   },
+  "Game of Chaos": {
+    "differs_once_cast": "has the opponent flip after the caster loses a flip, where the caster makes every flip and only the decision to flip again passes to the opponent (CR 705.2)"
+  },
   "Ghost of Ramirez DePietro": {
     "needs_trigger_target": true
   },
