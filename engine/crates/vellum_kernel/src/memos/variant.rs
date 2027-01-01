@@ -284,6 +284,8 @@ impl<L: Layout> Memo<L> {
             || (matches!(self, Memo::Holds(_)) && matches!(zone, Zone::Exile | Zone::Stack))
             // A card's back is its own in every zone.
             || (matches!(self, Memo::Attraction(_)) && zone != Zone::Nowhere)
+            // A cost takes counters from a suspended card too, and from its source in any zone.
+            || (matches!(self, Memo::CountersLeaving(..)) && zone != Zone::Nowhere)
             // A card discarded is wherever the discard put it.
             || matches!(self, Memo::Marks(marks)
                 if marks.contains(ObjectMarks::DISCARDED_IN_CLEANUP))

@@ -512,7 +512,7 @@ fn watched() -> (Game, Slot, Slot) {
 fn pick_three(g: &mut Game, first: Slot, second: Slot) {
     for (slot, left) in [(first, [2, 5]), (second, [2, 4]), (first, [1, 4])] {
         g.decide();
-        g.pick(Opt::Object(slot));
+        g.pick_object(slot);
         let seen = [first, second].map(|s| g.s.counters_of(s, CounterKind::PlusOne));
         assert_eq!(seen, left);
     }
@@ -537,7 +537,6 @@ fn counters_picked_from_among_creatures_leave_each_in_one_removal() {
     let (mut g, first, second) = watched();
     let spell = g.give(g.me, GATHER.name, Zone::Hand);
     g.pick(cast(spell));
-    g.pick(Opt::Pass);
     g.pick(Opt::Pass);
     pick_three(&mut g, first, second);
     g.decide();
