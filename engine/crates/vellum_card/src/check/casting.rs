@@ -3,7 +3,7 @@
 use super::{Checked, Malformed, Moved, Scope, Source};
 use crate::{
     Ability, AbilityKind, Amount, CastFace, CastTerms, CastingOption, Comparison, Condition, Cost,
-    CostPart, Effect, Face, Filter, Objects, Stat,
+    CostPart, Effect, Face, Filter, Objects, Players, Stat,
 };
 
 /// A face's restriction, its permission to be cast as though it had flash and its alternative
@@ -28,7 +28,10 @@ pub(super) const fn conditions(face: &Face, has_source: bool) -> Checked {
         those: super::Those::Other,
         nothing_ran: false,
     };
-    if face.cast_condition_of_flashback && !has_flashback(face.casting) {
+    if face.cast_condition_of_flashback
+        && !(has_flashback(face.casting)
+            && matches!(face.cast_condition, Some(condition) if compares_counters(condition)))
+    {
         return Err(Malformed::CastCondition);
     }
     if let Some(zone) = face.cast_only_from
@@ -454,6 +457,21 @@ const fn misplaced_flash(face: &Face, option: CastingOption) -> bool {
     unpaid
         || crate::Types::INSTANT.minus(face.types).is_empty()
         || crate::Keywords::FLASH.minus(face.keywords).is_empty()
+}
+
+/// Whether `condition` compares the counters of the player asked about, or of their opponents,
+/// with a number. The kernel reads a limit on flashback for a card in a graveyard, where no
+/// permanent has the condition, so it can read nothing more.
+const fn compares_counters(condition: &Condition) -> bool {
+    matches!(
+        condition,
+        Condition::Compare(
+            Amount::PlayerCounters(Players::You, _)
+                | Amount::Most(Players::EachOpponent, Amount::PlayerCounters(Players::You, _)),
+            _,
+            Amount::Fixed(_),
+        )
+    )
 }
 
 /// Whether `casting` has a printed flashback cost.

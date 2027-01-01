@@ -41,5 +41,40 @@ pub static CARD: CardDef = Printed::ViralSpawning
 pub mod scenarios {
     use crate::prelude::*;
 
-    pub const SCENARIOS: &[Scenario] = &[];
+    const SPAWNING: &str = Card::ViralSpawning;
+
+    const fn poison(count: u8) -> Counters {
+        Counters {
+            kind: CounterKind::Poison,
+            count,
+        }
+    }
+
+    /// Tombfire exiles the cards with flashback in its caster's own graveyard.
+    const fn tombfire(name: &'static str) -> Scenario {
+        Scenario::new(name)
+            .interaction(&[Card::Tombfire])
+            .battlefield(P0, &[Card::Swamp])
+            .hand(P0, &[Card::Tombfire])
+            .graveyard(P0, &[SPAWNING])
+    }
+
+    pub const SCENARIOS: &[Scenario] = &[
+        tombfire("Viral Spawning has flashback while an opponent is corrupted")
+            .player_counters(P1, &[poison(3)])
+            .actions(&[
+                ME.casts(Card::Tombfire),
+                ME.targets_player(ME),
+                Resolve,
+                ME.has(Zone::Exile, SPAWNING, 1),
+            ]),
+        tombfire("Viral Spawning has no flashback with two poison counters")
+            .player_counters(P1, &[poison(2)])
+            .actions(&[
+                ME.casts(Card::Tombfire),
+                ME.targets_player(ME),
+                Resolve,
+                ME.has(Zone::Graveyard, SPAWNING, 1),
+            ]),
+    ];
 }

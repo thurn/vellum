@@ -269,3 +269,66 @@ impl LayerResults for NoResults {
         unreachable!("a condition that reads the layer results is read as they apply")
     }
 }
+
+/// What a condition of a card off the battlefield is read with: who "you" is, the card's
+/// owner. The card check refuses such a condition that reads anything but players' counters
+/// ([`vellum_card::Face::flashback_only_if`]), so nothing else is asked.
+pub(crate) struct CardOwner(pub(crate) Seat);
+
+impl LayerResults for CardOwner {
+    fn is(&self, _: Filter) -> bool {
+        unreachable!("a card's own condition reads only counters")
+    }
+
+    fn own_hand(&self) -> u32 {
+        unreachable!("a card's own condition reads only counters")
+    }
+
+    fn you(&self) -> Seat {
+        self.0
+    }
+
+    fn graveyard_cards(&self, _: GraveyardScope, _: Filter) -> usize {
+        unreachable!("a card's own condition reads only counters")
+    }
+
+    fn exiled_cards(&self, _: vellum_card::Players, _: Filter) -> usize {
+        unreachable!("a card's own condition reads only counters")
+    }
+
+    fn graveyard_types(&self, _: GraveyardScope) -> usize {
+        unreachable!("a card's own condition reads only counters")
+    }
+
+    fn exiled_card_types(&self) -> u32 {
+        unreachable!("a card's own condition reads only counters")
+    }
+
+    fn exiled_with_count(&self, _: ExiledCards) -> u32 {
+        unreachable!("a card's own condition reads only counters")
+    }
+
+    fn different_powers(&self, _: Filter) -> usize {
+        unreachable!("a card's own condition reads only counters")
+    }
+
+    fn counter_kinds(&self, _: Filter) -> usize {
+        unreachable!("a card's own condition reads only counters")
+    }
+
+    fn counters_on(&self, _: Filter, _: vellum_card::CounterKind) -> usize {
+        unreachable!("a card's own condition reads only counters")
+    }
+
+    fn unlocked_doors(&self, _: Filter) -> usize {
+        unreachable!("a card's own condition reads only counters")
+    }
+
+    fn devotion(&self, _: vellum_card::Colors) -> u32 {
+        unreachable!("a card's own condition reads only counters")
+    }
+
+    fn count(&self, _: Filter) -> usize {
+        unreachable!("a card's own condition reads only counters")
+    }
+}

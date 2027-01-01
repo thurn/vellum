@@ -181,7 +181,10 @@ fn matches_printed(
         Filter::HasPhyrexianMana => on_either(front, back, |face| {
             face.has_mana_cost && face.cost.phyrexian() > 0
         }),
-        Filter::HasFlashback => combined::prints_flashback(front),
+        // A conditional flashback is had only in a graveyard, which a printed card is not in.
+        Filter::HasFlashback => {
+            !front.cast_condition_of_flashback && combined::prints_flashback(front)
+        }
         // A split card has the abilities of both halves (see CR 709.4c).
         Filter::HasFreerunning => on_either(front, back, |face| {
             face.prints_keyword(CostKeyword::Freerunning)

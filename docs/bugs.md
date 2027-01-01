@@ -6,6 +6,14 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
+- **Viral Spawning had flashback with no opponent corrupted** (CR 702.34a). A
+  filter for cards with flashback, such as Tombfire's, took it from a graveyard,
+  library or exile whatever the poison counters, because it read only the
+  printed flashback cost and not the condition that limits it. Guard: two
+  scenarios on Viral Spawning, and the card check refuses a condition on
+  flashback that the filter can't read. No type makes a reader of a face's
+  casting options also read `cast_condition_of_flashback`.
+
 - **Forge Anew never let a player pay the printed equip cost** (CR 118.9). The
   first equip of a turn always cost {0}, though a player may prefer to discard
   or sacrifice for it, or to spend mana that Dynaheir, Invoker Adept is waiting

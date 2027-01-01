@@ -699,7 +699,9 @@ impl Face {
     /// cast for it only while the condition holds for the player who would cast it
     /// ([CR 702.34a](https://yawgatog.com/resources/magic-rules/#R70234a)): "'Flashback
     /// [cost]' means 'You may cast this card from your graveyard". Any other way of casting it
-    /// is not limited.
+    /// is not limited. The card has flashback only in a graveyard while the condition holds for
+    /// its owner, which is also what a filter for cards with flashback asks. The condition
+    /// compares players' counters, and the card check refuses any other.
     #[must_use]
     pub const fn flashback_only_if(self, condition: &'static Condition) -> Face {
         Face {

@@ -442,7 +442,9 @@ pub(super) fn spell_has_chosen(
 /// paying its mana cost'". It need not be cast for that cost. It has flashback if its face prints
 /// it, or if an effect gave it: on the stack (`object`), the permission it was cast under says
 /// so, and before it is there (`card_at`, cast with `costs`), the permission it would be cast
-/// under, which a graveyard cost of the card's own takes the place of.
+/// under, which a graveyard cost of the card's own takes the place of. A flashback the card has
+/// only under a condition (see [`Face::flashback_only_if`]) counts only as the card is cast for
+/// that cost, which is offered only while the condition holds.
 ///
 /// [CR 702.34a]: https://yawgatog.com/resources/magic-rules/#R70234a
 #[cold]
@@ -462,6 +464,8 @@ pub(super) fn has_flashback<L: Layout>(
         )
     });
     printed
+        && (!spell.cast_condition_of_flashback
+            || card_at.is_some() && costs.pays_printed_flashback(spell))
         || object.is_some_and(|object| flashback::paid(s, object.into()))
         || card_at.is_some() && costs.pays_granted_flashback(t.keyed_grants())
         || card_at.is_some_and(|slot| {

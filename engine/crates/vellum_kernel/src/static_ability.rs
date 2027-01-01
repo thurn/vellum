@@ -73,6 +73,7 @@ pub use namesakes::{
     SHARES_EXILED_NAME, SHARES_ITS_CREATURE_TYPE, SHARES_ITS_NAME, kin, named_as_exiled, namesakes,
     others_than_it, permanents_or_others,
 };
+pub(crate) use results::CardOwner;
 pub use results::{LayerResults, NoResults};
 
 /// Why the layers cannot apply a static ability: the part of it no code reads.

@@ -214,6 +214,11 @@ pub(crate) fn printed(
         | Filter::Targets { .. }
         | Filter::Commander => false,
         Filter::Token => permanent.token,
+        // A conditional flashback in a graveyard depends on the rest of the position.
+        Filter::HasFlashback if face.cast_condition_of_flashback && zone == Zone::Graveyard => {
+            return None;
+        }
+        Filter::HasFlashback if face.cast_condition_of_flashback => false,
         Filter::HasFlashback => face.casting.iter().any(|option| {
             matches!(
                 option,
