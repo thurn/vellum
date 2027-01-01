@@ -186,9 +186,18 @@ fn action_dock(
     let pass_on = buttons.iter().copied().find(|b| b.id == ButtonId::PassOn);
     let same = |a: Option<&PromptButton>, b: &PromptButton| a.is_some_and(|a| a.id == b.id);
     // The other buttons stack bottom first, as in the web's reversed `.dock-buttons` column.
-    let others: Vec<Element> = (buttons.iter().copied())
+    let mut stacked: Vec<&PromptButton> = (buttons.iter().copied())
         .filter(|b| !same(forward, b) && !same(pass_on, b))
-        .rev()
+        .collect();
+    // Arena stacks Cancel above a disabled "Submit 0" (`wfp-8kqgsgk` 14:27).
+    let at = |id| stacked.iter().position(|b| b.id == id);
+    if let (Some(cancel), Some(confirm)) = (at(ButtonId::Cancel), at(ButtonId::Confirm))
+        && cancel < confirm
+    {
+        let submit = stacked.remove(confirm);
+        stacked.insert(cancel, submit);
+    }
+    let others: Vec<Element> = (stacked.into_iter().rev())
         .map(|b| dock_sized(super::heading::action_button(b, input.words, false)))
         .collect();
     let shortcut = super::shortcut::label(prompt, input);

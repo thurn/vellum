@@ -505,3 +505,37 @@ fn choice_buttons_send_the_recorded_options() {
         }
     }
 }
+
+/// The view lists Cancel before Submit, and the desktop dock stacks its buttons bottom first,
+/// which once put a disabled "Submit 0" over Cancel. Arena has Cancel on top
+/// (`wfp-8kqgsgk` 14:27). The generic checks have no notion of which of two clear,
+/// reachable buttons comes first, so this compares their places.
+#[test]
+fn a_target_prompt_stacks_cancel_above_a_disabled_submit() {
+    let mut submit = prompt_button(ButtonId::Confirm, "Submit 0", false);
+    submit.enabled = false;
+    let mut target = testing::prompt(
+        Purpose::Target,
+        "Target a player.",
+        vec![prompt_button(ButtonId::Cancel, "Cancel", false), submit],
+        ShapeBody::Pick {
+            tray: Vec::new(),
+            least: 1,
+            most: 1,
+            picked: Vec::new(),
+            warned: Vec::new(),
+            blocked: Vec::new(),
+            aim: None,
+        },
+    );
+    target.revision = 2;
+    let mut client = client();
+    client.handle(deciding(target));
+    let frame = client.frame(0);
+    let cancel = centre(frame, find(frame, Role::Button, "Cancel"));
+    let submit = centre(frame, find(frame, Role::Button, "Submit 0"));
+    assert!(
+        cancel.y < submit.y,
+        "Cancel at {cancel} stands over Submit at {submit}"
+    );
+}
