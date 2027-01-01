@@ -361,6 +361,32 @@ fn a_board_the_replay_does_not_reach_is_rebuilt_from_the_record() {
     assert_eq!(first_board(&again), &changed);
 }
 
+/// A save written before checkpoints said that a control of a player was waiting replays, says
+/// so from then on, and is not rebuilt from such a board.
+#[test]
+fn an_old_save_with_a_waiting_mindslaver_still_loads() {
+    let (game, turn) = crate::rewind::slaved();
+    let mut old = game.replay().clone();
+    for entry in &mut old.log {
+        if let Entry::Checkpoint(c) = entry
+            && (c.lingering.as_deref()).is_some_and(|words| words.starts_with("a waiting control"))
+        {
+            c.lingering = None;
+        }
+    }
+    assert_ne!(&old, game.replay(), "the game recorded no waiting control");
+    let (loaded, _) = Game::from_replay(&CARDS, &old, SESSION).unwrap();
+    assert_eq!(checkpoints(loaded.replay()), checkpoints(game.replay()));
+
+    let (file, board) = broken(&old, |c| c.turn == turn).expect("a play in the turn");
+    assert_eq!(board.lingering, None);
+    let Err(SessionError::BadReplay { reason }) = Game::from_replay(&CARDS, &file, SESSION) else {
+        panic!("the broken record replayed");
+    };
+    let reason = english(&reason);
+    assert!(reason.contains("a waiting control of player"), "{reason}");
+}
+
 #[test]
 fn a_lingering_effect_refuses_a_rebuild() {
     let (file, board) = (0..20)

@@ -60,6 +60,10 @@ pub enum Controlling {
 }
 
 /// Whether `e` holds an extra turn after `player`'s next turn and no control.
+/// How [`State::waiting_control_words`] begins. A save written before checkpoints said it holds
+/// nothing there, and a replay accepts that.
+pub const WAITING_CONTROL_WORDS: &str = "a waiting control of player";
+
 fn holds_only_turn_of<L: Layout>(e: &ContinuousEffect<L>, player: Seat) -> bool {
     matches!(e.payload, Payload::Control(_, Controlling::ExtraTurnOnly))
         && matches!(e.affected, Affects::Player(p) if p == player)
@@ -237,6 +241,21 @@ impl<L: Layout> Effects<L> {
 }
 
 impl<L: Layout> State<L> {
+    /// What a board says of a player-controlling effect still waiting, which a game rebuilt from
+    /// the board would lose ([CR 724.1b]): "any pending player-controlling effects wait until
+    /// the player who would be affected actually takes a turn." A checkpoint says it only where
+    /// it has nothing else to say, so it is no part of [`State::off_board`], which comes first.
+    ///
+    /// [CR 724.1b]: https://yawgatog.com/resources/magic-rules/#R7241b
+    pub fn waiting_control_words(&self) -> Option<String> {
+        let waiting = |e: &ContinuousEffect<L>| match (e.affected, e.payload) {
+            (Affects::Player(player), Payload::Control(_, Controlling::Waiting(_))) => Some(player),
+            _ => None,
+        };
+        let player = self.effects.of(Kinds::CONTROL).iter().find_map(waiting)?;
+        Some(format!("{WAITING_CONTROL_WORDS} {}", player.get()))
+    }
+
     /// The active player's combat phase begins: a control waiting for it applies, and its
     /// controller sees what that player sees (see [CR 724.4]). With no effects waiting, one AND.
     ///
@@ -559,6 +578,18 @@ mod tests {
         assert_eq!(s.stores_lingering(&t).as_deref(), held);
         turns(&mut s, 2);
         assert_eq!(s.stores_lingering(&t), None);
+
+        // A control that holds no extra turn is said too, until its turn takes it.
+        for span in [ControlSpan::NextTurn, ControlSpan::NextCombatPhase] {
+            control_during(&mut s, Seat::P1, Seat::P0, span);
+            let waiting = Some("a waiting control of player 1");
+            assert_eq!(s.waiting_control_words().as_deref(), waiting);
+            s.end_effects_of_departed(&t, Seat::P0);
+            assert_eq!(s.waiting_control_words(), None);
+        }
+        control(&mut s, Seat::P1, Seat::P0);
+        turns(&mut s, 2);
+        assert_eq!(s.waiting_control_words(), None);
     }
 
     /// CR 724.1a: only the control created last works, but each instruction gives its extra turn.

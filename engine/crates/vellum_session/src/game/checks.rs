@@ -12,13 +12,17 @@ use crate::checkpoint::Checkpoint;
 use crate::journal;
 use crate::replay::{Entry, FORMAT_VERSION, ReplayFile};
 
+/// A checkpoint of the record that a replay reached, and what the replay says a rebuild from it
+/// would lose where the record, written by an older build, says nothing.
+type Reached<'a> = (&'a Checkpoint, Option<String>);
+
 /// The record's turn-start checkpoints as a replay reaches them ([`super::Game::from_replay`]).
 pub(super) struct Checks<'a> {
     /// Those not reached yet, in order: the board the record was rebuilt from, if it was, then
     /// those its log has.
     pub(super) ahead: VecDeque<&'a Checkpoint>,
     /// Those reached, in order.
-    pub(super) reached: Vec<&'a Checkpoint>,
+    pub(super) reached: Vec<Reached<'a>>,
     /// The turns of those dropped unreached, in order.
     pub(super) missed: Vec<u16>,
 }
@@ -87,7 +91,8 @@ impl<'a> Checks<'a> {
         // A standalone board can be rebuilt directly. A checkpoint with subgame or restart history
         // can be recovered only if replay matched the recorded position.
         if difference.is_none() || (recorded.outer.is_none() && recorded.elapsed.is_none()) {
-            self.reached.push(recorded);
+            let lost = recorded.lingering.as_ref().or(board.lingering.as_ref());
+            self.reached.push((recorded, lost.cloned()));
         }
         match difference {
             None => Ok(()),
@@ -107,11 +112,11 @@ impl<'a> Checks<'a> {
         turn: u16,
         reason: Msg,
     ) -> Result<(ReplayFile, bool), SessionError> {
-        let Some(from) = self
+        let Some((from, lingering)) = self
             .reached
             .iter()
             .rev()
-            .find(|c| c.elapsed_turns() <= turn)
+            .find(|(c, _)| c.elapsed_turns() <= turn)
         else {
             return Err(SessionError::BadReplay { reason });
         };
@@ -128,7 +133,7 @@ impl<'a> Checks<'a> {
             );
             return Ok((prefix, true));
         }
-        if let Some(lingering) = &from.lingering {
+        if let Some(lingering) = lingering {
             return Err(SessionError::BadReplay {
                 reason: Msg::error_replay_no_rebuild(
                     reason,

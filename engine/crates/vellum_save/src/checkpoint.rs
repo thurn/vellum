@@ -336,7 +336,8 @@ impl Checkpoint {
                 .collect(),
             lingering: (s.off_board(t))
                 .or_else(|| owners::unlisted(t, s))
-                .or_else(|| commanders::unlisted(t, s)),
+                .or_else(|| commanders::unlisted(t, s))
+                .or_else(|| s.waiting_control_words()),
         }
     }
 
@@ -610,7 +611,7 @@ impl Checkpoint {
     ///
     /// A rebuild restores each of these as recorded.
     pub fn difference(&self, t: &GameTable, replayed: &Checkpoint) -> Option<String> {
-        diff::first_difference("", &self.canonical(t), &replayed.canonical(t))
+        diff::from_record(&self.canonical(t), replayed.canonical(t))
     }
 
     /// This board as [`Checkpoint::difference`] compares it: without noncreature cards'

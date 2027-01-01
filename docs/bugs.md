@@ -16855,3 +16855,12 @@ was not found and fixed in the same session. Newest first.
   `whirlwind_denial_says_which_ability_of_a_creature_it_asks_about` and the
   card's scenario, whose spec moments stop at each question. No type makes a new
   question about an ability name its place.
+- **Rewinding a game lost a waiting control of a player** (CR 724.1b). After a
+  rewind to a turn's beginning, or a rebuild where a replay stopped, a player
+  under Mindslaver decided for themselves in the turn that should have been
+  controlled. The game was rebuilt from the board, which holds no effects, and
+  the checkpoint did not say a control was waiting. Checkpoints now say it, so
+  such a game is replayed instead. Guard: `rewinding_keeps_a_waiting_mindslaver`
+  and `an_old_save_with_a_waiting_mindslaver_still_loads`. Nothing makes a new
+  `Payload` that outlasts a turn name its loss: `Effects::lingering` lets an
+  effect on a player be unsaid.
