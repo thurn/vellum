@@ -11,38 +11,31 @@
 use crate::prelude::*;
 use crate::tokens::CLUE;
 
-/// The creatures that "you" control, read for each player in turn by [`Amount::Most`].
-const YOUR_CREATURES: Amount = Amount::Count(&Objects::InZoneOf {
-    zone: Zone::Battlefield,
-    players: &Players::You,
-    filter: creature(),
-});
-const THEIR_CREATURES: Amount = Amount::Count(&Objects::InZoneOf {
-    zone: Zone::Battlefield,
-    players: &Players::ThatPlayer,
-    filter: creature(),
-});
-const CONTROLS_THE_MOST_CREATURES: Condition = Condition::Compare(
-    THEIR_CREATURES,
-    Comparison::AtLeast,
-    Amount::Most(Players::EachPlayer, &YOUR_CREATURES),
+/// The creatures that "you" control, read with each player as "you".
+const YOUR_CREATURES: Amount = Amount::Count(&permanents(Filter::All(&[
+    creature(),
+    Filter::Whose(&Players::You),
+])));
+
+/// "Each player who controls the most creatures": they investigate together.
+const WHO_CONTROL_THE_MOST_CREATURES: Players = Players::Who(
+    &Players::EachPlayer,
+    &Condition::Compare(
+        YOUR_CREATURES,
+        Comparison::AtLeast,
+        Amount::Most(Players::EachPlayer, &YOUR_CREATURES),
+    ),
 );
 
-static THAT_PLAYER_INVESTIGATES: KeywordEffect = KeywordEffect::Investigate {
-    player: Players::ThatPlayer,
+static THEY_INVESTIGATE: KeywordEffect = KeywordEffect::Investigate {
+    player: WHO_CONTROL_THE_MOST_CREATURES,
     count: 1,
     token: &CLUE,
 };
 
 pub static CARD: CardDef = Printed::NoWitnesses
     .abilities(&[Ability::spell().effect(&sequence(&[
-        for_each_player(
-            each_player(),
-            &if_then(
-                CONTROLS_THE_MOST_CREATURES,
-                &Effect::Keyword(&THAT_PLAYER_INVESTIGATES),
-            ),
-        ),
+        Effect::Keyword(&THEY_INVESTIGATE),
         destroy(permanents(creature())),
     ]))])
     .card()

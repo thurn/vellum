@@ -5,6 +5,7 @@
 use super::Ctx;
 use super::filters::Kind;
 use super::words::{capitalized, list};
+use crate::KeywordEffect;
 use crate::characteristics::Keywords;
 use crate::continuous::{Duration, Modification};
 use crate::effect::{Amount, ChoiceEffect, Effect, NumberRank, Objects, Players};
@@ -23,21 +24,31 @@ impl Ctx {
         let mut answers = effects;
         if options.len() == 1 {
             // "Each opponent may investigate": what the first answer does is the offer itself.
-            if let [
-                Effect::ForEachPlayer {
-                    players: Players::WithNumber(NumberRank::Chose(0)),
-                    effect,
-                    ..
-                },
-                declined @ ..,
-            ] = effects
-            {
-                self.may = true;
-                said.extend(self.for_each_player(players, effect));
-                self.may = false;
-                answers = declined;
-            } else {
-                said.push(format!("{who} may {}", options[0]));
+            let offered = Players::WithNumber(NumberRank::Chose(0));
+            match *effects {
+                [
+                    Effect::Keyword(&KeywordEffect::Investigate { player, count, .. }),
+                    ref declined @ ..,
+                ] if player == offered => {
+                    self.may = true;
+                    said.push(self.investigate(players, count));
+                    self.may = false;
+                    answers = declined;
+                }
+                [
+                    Effect::ForEachPlayer {
+                        players: they,
+                        effect,
+                        ..
+                    },
+                    ref declined @ ..,
+                ] if they == offered => {
+                    self.may = true;
+                    said.extend(self.for_each_player(players, effect));
+                    self.may = false;
+                    answers = declined;
+                }
+                _ => said.push(format!("{who} may {}", options[0])),
             }
         } else {
             let options: Vec<String> = options.iter().map(|&option| option.to_owned()).collect();

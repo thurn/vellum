@@ -16,7 +16,7 @@ const INVESTIGATED: Players = Players::WithNumber(NumberRank::Chose(0));
 const DECLINED: Players = Players::WithNumber(NumberRank::Chose(1));
 
 static THEY_INVESTIGATE: KeywordEffect = KeywordEffect::Investigate {
-    player: that_player(),
+    player: INVESTIGATED,
     count: 1,
     token: &CLUE,
 };
@@ -31,10 +31,7 @@ static OFFER: Effect = sequence(&[
         each_opponent(),
         each_opponent(),
         &["investigate"],
-        &[
-            for_each_player(INVESTIGATED, &Effect::Keyword(&THEY_INVESTIGATE)),
-            lose_life(DECLINED, 1),
-        ],
+        &[Effect::Keyword(&THEY_INVESTIGATE), lose_life(DECLINED, 1)],
     ),
     Effect::Keyword(&YOU_INVESTIGATE),
 ]);

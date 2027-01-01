@@ -16096,3 +16096,14 @@ was not found and fixed in the same session. Newest first.
   `Objects::TriggeredOn`. Guard: `host_step_triggers.rs` of `vellum_cards`
   refuses a card that says "that creature", "that artifact" or "that land" there
   and reads `AttachedTo`.
+- **Players who investigated together created their Clues one at a time.** With
+  two opponents accepting Will the Wise's offer, or two players tied under No
+  Witnesses, an ability that triggers on "one or more" tokens or artifacts
+  entering saw a separate event for each player (CR 101.4, CR 608.2f). The
+  investigate instruction walked its players and created each one's Clue in
+  turn, and both cards wrapped it in a step for each player. It now creates
+  every player's Clue in one event, and the cards name all the players in the
+  one instruction. Guard: a three-player scenario in `collected_choices.rs`. No
+  type or check refuses a `for_each_player` step around an instruction that
+  players follow together, since other instructions in such a step are read one
+  player at a time on purpose.

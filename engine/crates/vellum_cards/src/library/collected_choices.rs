@@ -170,6 +170,32 @@ const INVESTIGATIONS: &[Scenario] = &[
             THIRD.controls(CLUE, 1),
             ME.controls(CLUE, 3),
         ]),
+    // Kambal copies each of the tokens that entered together, and only once each turn: two
+    // copies say that both opponents' Clues entered in one event.
+    MAIN.titled("Opponents who accept Will the Wise investigate together")
+        .interaction(&[BOLT, names::KAMBAL_PROFITEERING_MAYOR])
+        .battlefield(
+            P0,
+            &[WILL, names::KAMBAL_PROFITEERING_MAYOR, names::MOUNTAIN],
+        )
+        .hand(P0, &[BOLT])
+        .actions(&[
+            ME.casts(BOLT),
+            ME.targets(WILL),
+            Resolve,
+            Resolve,
+            SECOND.yes(),
+            THIRD.yes(),
+            // The three triggers of P0's own Clues go under the copying one. Forge words
+            // the copying ability differently, so the scenario names the other one.
+            Action::order_trigger(P0, names::KAMBAL_PROFITEERING_MAYOR, 1),
+            Action::order_trigger(P0, names::KAMBAL_PROFITEERING_MAYOR, 1),
+            Action::order_trigger(P0, names::KAMBAL_PROFITEERING_MAYOR, 1),
+            Resolve,
+            SECOND.controls(CLUE, 1),
+            THIRD.controls(CLUE, 1),
+            ME.controls(CLUE, 5),
+        ]),
 ];
 
 /// The controller says what each player is, themselves among them, and every friend acts before any

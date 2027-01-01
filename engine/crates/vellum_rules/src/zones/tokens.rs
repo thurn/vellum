@@ -54,6 +54,17 @@ use crate::table::{Capability, GameTable};
 use vellum_kernel::memos::{Inherited, Link};
 use vellum_kernel::stacks::TokenMultiplicity as _;
 
+/// Has each of `players` create one of `what`, all in one event (see CR 608.2f). The outcome is
+/// the tokens, which the caller records with [`created`].
+pub(crate) fn create_one_each<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    players: PlayerSet,
+    what: Copiable<L>,
+) -> Result<Bitboard<L::Slot>, Stop> {
+    let one = (what, L::Count::ONE, Inherited::default());
+    create_for(run, players, &[one], Arrival::NONE)
+}
+
 /// How a token is created.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct TokenEntry {
