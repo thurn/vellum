@@ -16617,3 +16617,10 @@ was not found and fixed in the same session. Newest first.
   file, and the card's text now renders as its Oracle text with no entry in
   `data/card-text-allowlist.json`. No check can tell which player an entry in
   that list leaves out.
+- **Coin flips that nobody wins were told as won or lost** (CR 705.2). Rakdos,
+  the Showstopper flips a coin for each creature, and the log and the banner
+  said "You lost the flip" for tails without naming the creature. Instructions
+  that only read the face used `Event::CoinFlip`, which can only say won or
+  lost. They now note `Event::CoinFace`, which says heads or tails and the
+  permanent the coin was for. Guard: no trigger matches the new event, and
+  `each_coin_of_rakdos_names_its_creature` reads what both players are shown.

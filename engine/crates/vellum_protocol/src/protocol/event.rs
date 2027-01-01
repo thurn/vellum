@@ -286,6 +286,17 @@ pub enum GameEvent {
         /// The permanent whose ability flipped it.
         source: ObjectId,
     },
+    /// A coin flip of which only the face matters, that nobody wins or loses (see
+    /// [CR 705.2](https://yawgatog.com/resources/magic-rules/#R7052)).
+    CoinFace {
+        player: Side,
+        heads: bool,
+        /// The object whose ability flipped it.
+        source: ObjectId,
+        /// The permanent it was flipped for, when the ability flips one for each of several.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        about: Option<ObjectId>,
+    },
     /// `player` rolled a die with `sides` faces, and it came up `result` (see
     /// [CR 706.2](https://yawgatog.com/resources/magic-rules/#R7062)).
     DieRolled {

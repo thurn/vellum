@@ -626,6 +626,12 @@ fn notice_shape(notice: &Notice) -> Value {
         Notice::Chosen { player, value } => json!(["chosen", player, value]),
         Notice::JoinedTotal { player, .. } => json!(["joinedTotal", player]),
         Notice::Coin { player, won, .. } => json!(["coin", player, won]),
+        Notice::CoinFace {
+            player,
+            heads,
+            about,
+            ..
+        } => json!(["coinFace", player, heads, about.is_some()]),
         Notice::DieRoll { player, sides, .. } => json!(["dieRoll", player, sides]),
         Notice::RingTempts { player } => json!(["ringTempts", player]),
         Notice::Prize { player } => json!(["prize", player]),

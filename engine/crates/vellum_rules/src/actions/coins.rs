@@ -112,6 +112,24 @@ fn settle<L: Layout>(
     })
 }
 
+/// Shows the face of a coin `player` flipped for an effect of `source`, where nobody wins or loses
+/// the flip (see CR 705.2), so that nothing triggers on it. `about` is the permanent the coin was
+/// flipped for, when the effect flips one for each of several.
+fn show_face<L: Layout>(
+    game: &mut Game<'_, L>,
+    player: Seat,
+    source: ObjectRef<L>,
+    heads: bool,
+    about: Option<ObjectRef<L>>,
+) {
+    game.sink.note(Event::CoinFace {
+        player,
+        heads,
+        source,
+        about,
+    });
+}
+
 /// `player` has flipped one or more coins at one time, whether or not anyone wins or loses them, and
 /// each has been settled ([`crate::stack::trigger::randomized`]).
 #[inline]
@@ -147,11 +165,7 @@ pub(crate) fn flip_face<L: Layout>(
     let flips = replacement::flips(game, player)?;
     let landed = throw(game, player, flips)?;
     let heads = keep(game, player, landed, true, Bitboard::EMPTY)?;
-    game.sink.note(Event::CoinFlip {
-        player,
-        won: heads,
-        source,
-    });
+    show_face(game, player, source, heads, None);
     flipped(game, player)?;
     Ok(heads)
 }
@@ -227,11 +241,7 @@ pub(crate) fn flip_chosen<L: Layout>(
         // CR 705.2: "No player wins or loses a coin flip for this kind of effect."
         // Record the face for display without settling a win or loss.
         if flips.faces_only {
-            game.sink.note(Event::CoinFlip {
-                player,
-                won: kept,
-                source,
-            });
+            show_face(game, player, source, kept, None);
         } else {
             settle(game, player, source, kept)?;
         }
@@ -362,13 +372,10 @@ pub(crate) fn flip_for_each<L: Layout>(
     let mut tails = Bitboard::EMPTY;
     for (one, landed) in certain_first(landed) {
         let game = run.game();
-        let won = keep(game, player, landed, true, Bitboard::single(one))?;
-        game.sink.note(Event::CoinFlip {
-            player,
-            won,
-            source,
-        });
-        if !won {
+        let heads = keep(game, player, landed, true, Bitboard::single(one))?;
+        let about = game.state.object_ref(one);
+        show_face(game, player, source, heads, Some(about));
+        if !heads {
             tails.insert(one);
         }
     }
@@ -398,13 +405,9 @@ pub(crate) fn flip_each_player<L: Layout>(
     let mut tails = PlayerSet::NOBODY;
     for (player, landed) in certain_first(landed) {
         let game = run.game();
-        let won = keep(game, player, landed, true, Bitboard::EMPTY)?;
-        game.sink.note(Event::CoinFlip {
-            player,
-            won,
-            source,
-        });
-        if !won {
+        let heads = keep(game, player, landed, true, Bitboard::EMPTY)?;
+        show_face(game, player, source, heads, None);
+        if !heads {
             tails.insert(player);
         }
         flipped(game, player)?;
@@ -542,13 +545,9 @@ pub(crate) fn flip_pair<L: Layout>(
     ];
     let mut heads = 0;
     for ((), landed) in certain_first(landed) {
-        let won = keep(game, player, landed, true, Bitboard::EMPTY)?;
-        game.sink.note(Event::CoinFlip {
-            player,
-            won,
-            source,
-        });
-        heads += u32::from(won);
+        let came_up = keep(game, player, landed, true, Bitboard::EMPTY)?;
+        show_face(game, player, source, came_up, None);
+        heads += u32::from(came_up);
     }
     flipped(game, player)?;
     let outcome = Outcome::of(Bitboard::EMPTY, heads)?;

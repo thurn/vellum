@@ -216,6 +216,17 @@ impl Transcript {
                     player.get(),
                     if won { "wins" } else { "loses" }
                 )),
+                Event::CoinFace {
+                    player,
+                    heads,
+                    source,
+                    about,
+                } => Some(format!(
+                    "P{} flips {} for {}",
+                    player.get(),
+                    if heads { "heads" } else { "tails" },
+                    self.called(t, s, about.unwrap_or(source))
+                )),
                 Event::DieRolled {
                     player,
                     sides,

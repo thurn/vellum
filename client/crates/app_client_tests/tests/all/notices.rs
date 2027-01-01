@@ -802,6 +802,35 @@ fn a_coin_lands_before_its_banner_says_who_won() {
     }
 }
 
+/// A coin that nobody wins or loses is tossed as any other, and its banner says which face came up
+/// and which permanent it was for.
+#[test]
+fn a_coin_nobody_wins_says_heads_or_tails() {
+    let flip = |heads, about: Option<&str>| Act::Announce {
+        notice: Notice::CoinFace {
+            player: Side::YOU,
+            heads,
+            source: ObjectId(u16::MAX),
+            about: about.map(str::to_owned),
+        },
+    };
+    let script = vec![
+        vec![flip(true, None)],
+        vec![flip(false, Some("Serra Angel"))],
+    ];
+    let (mut client, steps) = client(scripted(script, |_| {}));
+    let results = ["You flipped heads", "You flipped tails for Serra Angel"];
+    for ((from, to), result) in steps.into_iter().zip(results) {
+        let mut told = |share: u64| {
+            let frame = client.frame(from + (to - from) * share / 100);
+            (frame.resolved.iter())
+                .any(|element| frame.name(element.name) == result && element.opacity > 0.0)
+        };
+        assert!(!told(25), "{result} shows in flight");
+        assert!(told(75), "{result} is not shown");
+    }
+}
+
 #[test]
 fn passed_is_when_the_banner_ends() {
     let [start, after] = scripted(vec![vec![turn(Side::YOU)]], |_| {});

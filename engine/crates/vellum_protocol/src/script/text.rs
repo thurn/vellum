@@ -515,6 +515,19 @@ impl Display for Notice {
                 let result = if won { "won" } else { "lost" };
                 write!(f, "coin {} {result} by #{source}", wire(player))
             }
+            Notice::CoinFace {
+                player,
+                heads,
+                source,
+                ref about,
+            } => {
+                let face = if heads { "heads" } else { "tails" };
+                write!(f, "coin {} {face} by #{source}", wire(player))?;
+                match about {
+                    Some(name) => write!(f, " for {name}"),
+                    None => Ok(()),
+                }
+            }
             Notice::RingTempts { player } => write!(f, "ring tempts {}", wire(player)),
             Notice::Prize { player } => write!(f, "prize {}", wire(player)),
             Notice::DieRoll {

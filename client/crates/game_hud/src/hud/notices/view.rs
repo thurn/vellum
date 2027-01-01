@@ -34,17 +34,28 @@ pub(super) fn element(input: &Inputs<'_>) -> Element {
             chosen_pill(&words.format(&Msg::prompt_pay_up_to_total(total)))
         }
         Notice::Coin { player, won, .. } => {
-            let title = input.coin_source().map_or_else(
-                || words.format(&Msg::hud_notices_coin_flip()),
-                str::to_owned,
-            );
             let who = who(*player);
             let result = if *won {
                 Msg::hud_notices_coin_won(who)
             } else {
                 Msg::hud_notices_coin_lost(who)
             };
-            notice_banner(&title, Some(&words.format(&result)), max_width)
+            coin_banner(input, &result, max_width)
+        }
+        Notice::CoinFace {
+            player,
+            heads,
+            about,
+            ..
+        } => {
+            let who = who(*player);
+            let result = match (heads, about) {
+                (true, None) => Msg::hud_notices_coin_heads(who),
+                (false, None) => Msg::hud_notices_coin_tails(who),
+                (true, Some(card)) => Msg::hud_notices_coin_heads_for(who, card.as_str()),
+                (false, Some(card)) => Msg::hud_notices_coin_tails_for(who, card.as_str()),
+            };
+            coin_banner(input, &result, max_width)
         }
         Notice::DieRoll { sides: 20, .. } => die(),
         // "Rolled 4 (d6)": a d20 is the only die Vellum draws.
@@ -56,6 +67,15 @@ pub(super) fn element(input: &Inputs<'_>) -> Element {
         Notice::Prize { .. } => banner(Msg::hud_notices_prize()),
         Notice::Game { number } => banner(Msg::hud_notices_game(i64::from(*number))),
     }
+}
+
+/// The banner of a coin that has landed: the card that flipped it, over how it came up.
+fn coin_banner(input: &Inputs<'_>, result: &Msg, max_width: f32) -> Element {
+    let title = input.coin_source().map_or_else(
+        || input.words.format(&Msg::hud_notices_coin_flip()),
+        str::to_owned,
+    );
+    notice_banner(&title, Some(&input.words.format(result)), max_width)
 }
 
 /// The turn banner's dark band, with circles and glow tinted for the active player.

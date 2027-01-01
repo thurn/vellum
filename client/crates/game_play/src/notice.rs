@@ -49,7 +49,7 @@ impl Place {
             | Notice::TopOrBottom { player, .. }
             | Notice::Chosen { player, .. }
             | Notice::JoinedTotal { player, .. } => Self::Pill(*player),
-            Notice::Coin { .. } => Self::Coin,
+            Notice::Coin { .. } | Notice::CoinFace { .. } => Self::Coin,
             Notice::DieRoll { sides: 20, .. } => Self::Die,
             Notice::Turn { .. }
             | Notice::DieRoll { .. }

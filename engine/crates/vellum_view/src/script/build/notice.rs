@@ -1,10 +1,11 @@
 //! What a pill or a banner says of an event the script announces.
 
-use super::super::Notice;
+use super::super::{Notice, Table};
 use crate::protocol::{GameEvent, Side};
 
-/// What a pill or a banner says of `event`, if it is one that is announced.
-pub(super) fn notice(event: &GameEvent) -> Option<Notice> {
+/// What a pill or a banner says of `event`, if it is one that is announced. `table` is what the
+/// seat is shown as it happens, which still has a token that the same view's later events destroy.
+pub(super) fn notice(event: &GameEvent, table: &Table) -> Option<Notice> {
     match *event {
         GameEvent::CoinFlip {
             player,
@@ -15,6 +16,23 @@ pub(super) fn notice(event: &GameEvent) -> Option<Notice> {
             won,
             source,
         }),
+        GameEvent::CoinFace {
+            player,
+            heads,
+            source,
+            about,
+        } => {
+            let named = about.and_then(|slot| table.objects.get(&slot));
+            Some(Notice::CoinFace {
+                player,
+                heads,
+                source,
+                about: named
+                    .and_then(|object| object.copy_name.as_ref().or(object.name.as_ref()))
+                    .filter(|name| !name.is_empty())
+                    .cloned(),
+            })
+        }
         GameEvent::DieRolled {
             player,
             sides,

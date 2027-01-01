@@ -388,6 +388,17 @@ impl<L: Layout> Relayout for Event<L> {
                 won,
                 source: source.relayout(),
             },
+            &Event::CoinFace {
+                player,
+                heads,
+                source,
+                about,
+            } => Event::CoinFace {
+                player,
+                heads,
+                source: source.relayout(),
+                about: about.map(|r| r.relayout()),
+            },
             &Event::DieRolled {
                 player,
                 sides,

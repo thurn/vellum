@@ -216,6 +216,12 @@ impl Lines<'_> {
     }
 
     fn name(&self, slot: ObjectId) -> String {
+        // A token split off its stack and gone in this same view was never shown by itself, so it
+        // is named as the stack it came from.
+        let slot = (self.view.events.iter().rev()).fold(slot, |slot, event| match *event {
+            GameEvent::TokenSplit { from, to, .. } if to == slot => from,
+            _ => slot,
+        });
         (self.names.get(&slot)).map_or_else(|| self.text(&Msg::log_a_card()), Clone::clone)
     }
 
@@ -434,6 +440,20 @@ impl Lines<'_> {
                     Msg::log_coin_won(p, s)
                 } else {
                     Msg::log_coin_lost(p, s)
+                };
+                self.say(*player, &msg);
+            }
+            GameEvent::CoinFace {
+                player,
+                heads,
+                source,
+                about,
+            } => {
+                let (p, s) = (who(*player), self.name(about.unwrap_or(*source)));
+                let msg = if *heads {
+                    Msg::log_coin_heads(p, s)
+                } else {
+                    Msg::log_coin_tails(p, s)
                 };
                 self.say(*player, &msg);
             }
@@ -710,6 +730,46 @@ mod tests {
             [
                 "Serra Angel dealt 123456 damage to Opponent",
                 "You gained 123456 life",
+            ]
+        );
+    }
+
+    /// A token that was split off its stack in the same view is named as its stack is.
+    #[test]
+    fn a_coin_nobody_wins_is_logged_by_its_face() {
+        let mut builder = vellum_protocol::testing::ViewBuilder::new();
+        let mut put = |name| builder.card(ZoneName::Battlefield, Side::YOU, name).slot;
+        let (rakdos, angel) = (put("Rakdos, the Showstopper"), put("Serra Angel"));
+        let split = ObjectId(900);
+        let mut view = builder.build();
+        let coin = |heads, about| GameEvent::CoinFace {
+            player: Side::YOU,
+            heads,
+            source: rakdos,
+            about,
+        };
+        view.events = vec![
+            GameEvent::TokenSplit {
+                from: angel,
+                to: split,
+                count: 1,
+            },
+            coin(true, Some(angel)),
+            coin(false, Some(split)),
+            coin(true, None),
+        ];
+        let mut names = Names::new();
+        learn_names(&mut names, &view);
+        let text: Vec<String> = log_lines(&view, &names, &Words::english())
+            .into_iter()
+            .map(|line| line.text)
+            .collect();
+        assert_eq!(
+            text,
+            [
+                "You flipped heads for Serra Angel",
+                "You flipped tails for Serra Angel",
+                "You flipped heads for Rakdos, the Showstopper",
             ]
         );
     }

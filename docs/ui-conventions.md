@@ -4770,13 +4770,15 @@ plays that timing. `just client check` checks the motion in a recording, and
   and has the table to itself: it is thrown only once the turn's banner has
   gone, mid-table, rises a diameter and a half turning fast, falls back to the
   same spot, and flares as it lands. Only then does a banner in its place say
-  who won, which stands for the rest of its step. When one ability flips one
-  coin after another, each flip is shown whole before the next begins, and from
-  the third flip each plays a quarter again faster than the one before, up to
-  twice the usual pace (`chain`). A d20 is waited for too: it is thrown from its
-  roller's life total, turning, lands beside the ability on the stack level with
-  that player's creatures, shows its number large over it, and then lies still
-  with the number on its front face until its step ends. "Your Turn" or
+  who won, or "You flipped heads" for a flip that nobody wins or loses, with
+  "for" and the name of the permanent when an ability flips a coin for each of
+  several. The banner stands for the rest of its step. When one ability flips
+  one coin after another, each flip is shown whole before the next begins, and
+  from the third flip each plays a quarter again faster than the one before, up
+  to twice the usual pace (`chain`). A d20 is waited for too: it is thrown from
+  its roller's life total, turning, lands beside the ability on the stack level
+  with that player's creatures, shows its number large over it, and then lies
+  still with the number on its front face until its step ends. "Your Turn" or
   "Opponent's Turn" glows at the centre for about a second while cards move
   under it. A pill above an avatar reads "Scry: 1 top, 1 bottom." for about 3 s.
   A coin a card flips is tossed mid-table and lands in about 1.2 s. A d20 is

@@ -84,6 +84,10 @@ log-gained-control = { $who } gained control of { $card }
 # Composed: `$card`'s own name is followed by 's whatever it ends with.
 log-coin-won = { $who } won { $card }'s coin flip
 log-coin-lost = { $who } lost { $card }'s coin flip
+# Composed: a flip that nobody wins or loses. `$card` is the permanent the coin was flipped for, or
+# else the card that flipped it.
+log-coin-heads = { $who } flipped heads for { $card }
+log-coin-tails = { $who } flipped tails for { $card }
 log-chose = { $who } chose { $value }
 # Composed: a player's part of a payment that every player may join, and what all have paid so far.
 log-joined-payment = { $who } paid { $paid }. X is { $total }

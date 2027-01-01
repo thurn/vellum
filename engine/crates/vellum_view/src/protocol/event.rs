@@ -737,6 +737,17 @@ fn game_event<L: Layout>(t: &GameTable, obs: Observation<'_, L>, e: &Event<L>) -
             won,
             source: ObjectId(source.slot.num()),
         },
+        Event::CoinFace {
+            player,
+            heads,
+            source,
+            about,
+        } => GameEvent::CoinFace {
+            player: side(player),
+            heads,
+            source: ObjectId(source.slot.num()),
+            about: about.map(|permanent| ObjectId(permanent.slot.num())),
+        },
         Event::DieRolled {
             player,
             sides,
