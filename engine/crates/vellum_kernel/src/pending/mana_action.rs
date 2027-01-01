@@ -294,7 +294,7 @@ impl<L: Layout> core::hash::Hash for ManaAction<L> {
     fn hash<H: core::hash::Hasher>(&self, h: &mut H) {
         (&self.start, self.choice, &self.record).hash(h);
         if !self.random.is_empty() {
-            self.random.hash(h);
+            self.random.hash_marks(h);
         }
     }
 }

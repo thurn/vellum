@@ -3,7 +3,7 @@
 //! Implements: none. Holds bit sets that index a record of answers.
 
 use std::fmt::Debug;
-use std::hash::Hash;
+use std::hash::{Hash, Hasher};
 
 use crate::fixed::Full;
 
@@ -13,7 +13,7 @@ use crate::fixed::Full;
 /// [`Small`](crate::layout::Small) one in a `u32`, and any of a
 /// [`Large`](crate::layout::Large) one, which grows, in a list of words. Two masks with the same
 /// marks are equal, since a list ends with a word that has a mark.
-pub trait EntryMask: Clone + Debug + Default + Eq + Hash + Send + Sync {
+pub trait EntryMask: Clone + Debug + Default + Eq + Send + Sync {
     /// The marks, with entry `i` in bit `i % 32` of word `i / 32`.
     fn words(&self) -> &[u32];
 
@@ -30,6 +30,17 @@ pub trait EntryMask: Clone + Debug + Default + Eq + Hash + Send + Sync {
     #[inline]
     fn contains(&self, position: usize) -> bool {
         (self.words().get(position / WORD)).is_some_and(|word| word >> (position % WORD) & 1 != 0)
+    }
+
+    /// Feeds the marks to `h`. A mask with no mark past the first 32 entries hashes as one `u32` in
+    /// either layout, and so as it did when a [`Large`](crate::layout::Large) one could hold no more:
+    /// a position keeps its hash ([`crate::State::canonical_hash`]), which the benchmark corpora pin.
+    /// A mask is not `Hash` itself, since a list of words would feed its length too.
+    fn hash_marks<H: Hasher>(&self, h: &mut H) {
+        match self.words() {
+            [] => 0u32.hash(h),
+            words => words.iter().for_each(|word| word.hash(h)),
+        }
     }
 
     /// Whether no entry is marked.

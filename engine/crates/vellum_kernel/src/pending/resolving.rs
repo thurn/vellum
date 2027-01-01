@@ -136,13 +136,14 @@ impl<L: Layout> std::hash::Hash for Resolving<L> {
         } = self;
         (record, question, knowledge).hash(h);
         if !hidden.is_empty() || *asks_hidden {
-            (hidden, asks_hidden).hash(h);
+            hidden.hash_marks(h);
+            asks_hidden.hash(h);
         }
         if !random.is_empty() {
-            random.hash(h);
+            random.hash_marks(h);
         }
         if !secrets.is_empty() {
-            secrets.hash(h);
+            secrets.hash_marks(h);
         }
         // A resolution no seat confirms payments in hashes as it did before the field.
         match asks_payment.sole() {
