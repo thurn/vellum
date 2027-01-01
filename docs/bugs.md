@@ -6,6 +6,14 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
+- **Malevolent Noble could not be sacrificed to its own ability as an
+  artifact**. "Sacrifice an artifact or another creature" says "another" of the
+  creature alone, but the card used `CostPart::sacrifice_another`, which leaves
+  the ability's source out of every alternative. The creature alternative now
+  says `Filter::ANOTHER`. An earlier fix of the same fault in other cards missed
+  it because the text names the artifact first. Guard: two scenarios on the
+  card. No type can tell which alternative of a card's text "another" modifies.
+
 - **A permission read the printed card, not the spell it would be** (CR 601.3e).
   With Painter's Servant naming red, All Is Dust could still be cast from the
   top of a library under Mystic Forge as a colorless spell, and other

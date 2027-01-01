@@ -33,5 +33,32 @@ pub static CARD: CardDef = Printed::EliteHeadhunter
 pub mod scenarios {
     use crate::prelude::*;
 
-    pub const SCENARIOS: &[Scenario] = &[];
+    const HEADHUNTER: &str = Card::EliteHeadhunter;
+    const COATING: &str = Card::LiquimetalCoating;
+    const BEARS: &str = Card::GrizzlyBears;
+
+    const TABLE: Scenario = Scenario::setup()
+        .interaction(&[COATING])
+        .battlefield(
+            P0,
+            &[HEADHUNTER, COATING, Card::Swamp, Card::Swamp, Card::Swamp],
+        )
+        .battlefield(P1, &[BEARS]);
+
+    pub const SCENARIOS: &[Scenario] = &[
+        TABLE
+            .titled("Elite Headhunter that is an artifact can be sacrificed to its own ability")
+            .actions(&[
+                ME.activates(COATING, 0),
+                ME.targets(HEADHUNTER),
+                Resolve,
+                ME.activates(HEADHUNTER, 0),
+                ME.targets(BEARS),
+                ME.deciding(DecisionKind::ChooseObject, 2),
+                ME.picks(HEADHUNTER),
+                Resolve,
+                ME.controls(HEADHUNTER, 0),
+                THEM.controls(BEARS, 0),
+            ]),
+    ];
 }

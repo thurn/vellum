@@ -6152,6 +6152,13 @@
       "untestable": "No implemented colorless Eldrazi has an ability that can be activated outside the battlefield, so there is no source off the battlefield to pay for."
     }
   ],
+  "Elite Headhunter": [
+    {
+      "published_at": "2019-10-04",
+      "hash": "0381815cd9b0",
+      "scenario": ["Elite Headhunter that is an artifact can be sacrificed to its own ability"]
+    }
+  ],
   "Emergent Growth": [
     {
       "published_at": "2017-09-29",
