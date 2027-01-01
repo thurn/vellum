@@ -125,7 +125,7 @@ fn bring_in<L: Layout>(
             game.table.def(card),
             player,
             &words,
-            vellum_kernel::UnsignedNumber::to_u8_saturating(resolution.x()),
+            vellum_kernel::UnsignedNumber::to_u32_saturating(resolution.x()),
         ) && !options.iter().any(|&option| {
             matches!(option, Opt::Number(previous)
                     if game.table.sideboard_card(
@@ -375,7 +375,7 @@ pub(crate) fn owns_outside<L: Layout>(
             game.table.def(card),
             player,
             &words,
-            vellum_kernel::UnsignedNumber::to_u8_saturating(resolution.x()),
+            vellum_kernel::UnsignedNumber::to_u32_saturating(resolution.x()),
         )
     })
 }
