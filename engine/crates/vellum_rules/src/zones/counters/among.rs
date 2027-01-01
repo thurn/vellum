@@ -9,13 +9,13 @@ use super::any::{answered, on, only_kind, question};
 use super::removal;
 use crate::bitboard::Bitboard;
 use crate::card::Stop;
-use crate::replacement::event::Event;
 use crate::fixed::Full;
 use crate::game::Game;
 use crate::ids::Seat;
 use crate::interpret::{Outcome, Run, choices};
 use crate::layout::{Layout, Number as _};
 use crate::replacement::event;
+use crate::replacement::event::Event;
 use crate::state::ObjectRef;
 
 /// Takes `n` counters of `kind` from `object` as `player` picks them: they are gone at once, for

@@ -585,9 +585,7 @@ impl<L: Layout> Memo<L> {
             Memo::CrewedByKinds(kinds) => Memo::CrewedByKinds(number(kinds)),
             Memo::PhyrexianLife(symbols) => Memo::PhyrexianLife(symbols),
             Memo::PaidCounters(counter, count) => Memo::PaidCounters(counter, number(count)),
-            Memo::CountersLeaving(counter, count) => {
-                Memo::CountersLeaving(counter, number(count))
-            }
+            Memo::CountersLeaving(counter, count) => Memo::CountersLeaving(counter, number(count)),
             Memo::NotedCounters(counter, count) => Memo::NotedCounters(counter, number(count)),
             Memo::TimesPaid(index, count) => Memo::TimesPaid(index, number(count)),
             Memo::GrantedReplicate(count, giver) => {
