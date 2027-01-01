@@ -68,8 +68,9 @@ impl<'a> Spelled<'a> {
     }
 
     /// What the spell `face` of the card in `slot` would be, for a rule that stops `player`
-    /// casting it (see [CR 601.3]): the face, then the effects that reach other zones. None while
-    /// there are none, where the face says it all.
+    /// casting it (see [CR 601.3]): the face, then the effects that reach other zones, and who owns
+    /// the card. None while there are no such effects and `player` owns it, where the face says it
+    /// all.
     ///
     /// [CR 601.3]: https://yawgatog.com/resources/magic-rules/#R6013
     #[inline]
@@ -80,7 +81,8 @@ impl<'a> Spelled<'a> {
         slot: L::Slot,
         face: &Face,
     ) -> Option<Self> {
-        s.reaches_elsewhere()
+        // "Spells you don't own": the card says who owns it, not its face.
+        (s.reaches_elsewhere() || s.object(slot).owner().is_some_and(|owner| owner != player))
             .then(|| reached(s, t, player, slot, face))
             .flatten()
     }
@@ -161,7 +163,7 @@ fn face_ix<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot, face: &Face) -
         .find(|&ix| std::ptr::eq(s.copiable(slot).turned(t, ix).face(t), face))
 }
 
-/// [`Spelled::proposed`] while an effect reaches outside the battlefield.
+/// [`Spelled::proposed`] of a card the face doesn't say all of.
 #[cold]
 #[inline(never)]
 fn reached<'a, L: Layout>(

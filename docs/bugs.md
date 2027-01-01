@@ -15,6 +15,15 @@ was not found and fixed in the same session. Newest first.
   and Patient Instructor. No type separates a slot that a shuffle has reassigned
   from one that still holds its card.
 
+- **Nathan Drake offered none of an opponent's cards he exiled.** With only
+  Swamps, his controller could not cast an opponent's green creature, though he
+  lets them spend mana as though it were any color on spells they don't own.
+  When every permission began to read the spell a card would be cast as, "spells
+  you don't own" stopped seeing who owns the card in a game where no effect
+  changes cards outside the battlefield. `Spelled::proposed` now reads the owner
+  too. Guard: the scenarios on Nathan Drake, Treasure Hunter. No type stops a
+  filter that asks about ownership from being read of a face alone.
+
 - **Malevolent Noble could not be sacrificed to its own ability as an
   artifact**. "Sacrifice an artifact or another creature" says "another" of the
   creature alone, but the card used `CostPart::sacrifice_another`, which leaves
