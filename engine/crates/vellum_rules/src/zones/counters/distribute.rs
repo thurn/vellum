@@ -71,18 +71,9 @@ pub(crate) fn instruction<L: Layout>(
     let player = resolution.controller();
     // Tokens of one stack are recipients apart, and no more of them than there are counters
     // can get one.
-    let mut recipients = Bitboard::EMPTY;
-    for slot in named.one_per_stack().sorted(|slot| slot) {
-        if game.state.permanent_at(slot).is_none() {
-            continue;
-        }
-        let apart = game.state.multiplicity(slot).min(u64::from(count));
-        for _ in 0..apart {
-            recipients.insert(crate::zones::tokens::stack::split_one(
-                game.state, game.sink, slot,
-            )?);
-        }
-    }
+    let named = named.filter(|slot| game.state.permanent_at(slot).is_some());
+    let recipients =
+        crate::zones::tokens::stack::apart(game.state, game.sink, named, count.into())?;
     if may_choose_none
         && count > 0
         && !recipients.is_empty()

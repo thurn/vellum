@@ -13,34 +13,6 @@ use crate::state::{State, Zone};
 use crate::table::GameTable;
 use crate::zones;
 
-/// Adds `pick` to the objects that can't be picked again, once `order`, which ends with it, has as
-/// many picks of it as it has tokens: a stack of identical tokens is offered as one object.
-pub(super) fn use_up<L: Layout>(
-    s: &State<L>,
-    used: &mut Bitboard<L::Slot>,
-    order: &[L::Slot],
-    pick: L::Slot,
-) {
-    let times = order.iter().filter(|&&slot| slot == pick).count();
-    if times as u64 >= s.multiplicity(pick) {
-        used.insert(pick);
-    }
-}
-
-/// The objects picked in `order`, with one token taken off its stack for each pick of it, so that
-/// each is a permanent of its own and the tokens not picked stay.
-pub(super) fn one_by_one<L: Layout>(
-    s: &mut State<L>,
-    sink: &mut Sink<L>,
-    order: &[L::Slot],
-) -> Result<Bitboard<L::Slot>, Full> {
-    let mut each = Bitboard::EMPTY;
-    for &slot in order {
-        each.insert(crate::zones::tokens::stack::split_one(s, sink, slot)?);
-    }
-    Ok(each)
-}
-
 /// Sacrifices `permanents` for the permanent in `slot` as it enters. The batch of moves under
 /// way keeps what its permanents chose until they move, so the sacrifice, a batch of its own,
 /// finds none of it.

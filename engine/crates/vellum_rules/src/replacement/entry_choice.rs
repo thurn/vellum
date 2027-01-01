@@ -45,6 +45,7 @@ use crate::layout::{Layout, Queue};
 use crate::replacement::event::Sink;
 use crate::state::{AbilityMask, CounterKind, State, Zone, ZoneKey};
 use crate::table::GameTable;
+use crate::zones::tokens::answered;
 pub(crate) use added_counters::{adding_counter, counter_question, gain_otherwise, tribute};
 pub use changed::EntryChange;
 pub(crate) use changed::changed_as_entered;
@@ -279,7 +280,7 @@ pub(crate) fn for_each<L: Layout>(
         if left.is_empty() || taken >= limit {
             break;
         }
-        if let EntryAction::ExileOneFromAnyGraveyard
+        let d = if let EntryAction::ExileOneFromAnyGraveyard
         | EntryAction::ExileOneFromYourGraveyard
         | EntryAction::Process(_) = action
         {
@@ -291,39 +292,29 @@ pub(crate) fn for_each<L: Layout>(
                 collapse(s, left)
             };
             let prompt = prompt.most(u16::from(most));
-            let d =
-                Decision::objects(player, DecisionKind::ChooseObject, offered, prompt).about(about);
-            match d.candidates.object(answer(s, sink, &d)?) {
-                Some(p) => {
-                    order.push(p)?;
-                    moves::use_up(s, &mut picked, order.as_slice(), p);
-                }
-                None => break,
-            }
+            Decision::objects(player, DecisionKind::ChooseObject, offered, prompt).about(about)
         } else {
             let mut options = <L::Queue<Opt<L>, OPTIONS>>::default();
             options.push(Opt::Done)?;
             Candidates::<L>::extend_options(&mut options, collapse(s, left), |out, p| {
                 out.push(Opt::Object(p))
             })?;
-            let most = (s.each_token(able).count() - u64::from(taken)).min((limit - taken).into());
+            let most = s.each_token(left).count().min((limit - taken).into());
             let most = u16::try_from(most).unwrap_or(u16::MAX);
-            let d = Decision::options(player, DecisionKind::ChooseUpTo, options, prompt.most(most))
-                .about(about);
-            match d.candidates.option(answer(s, sink, &d)?) {
-                Some(Opt::Object(p)) => {
-                    order.push(p)?;
-                    moves::use_up(s, &mut picked, order.as_slice(), p);
-                }
-                _ => break,
-            }
-        }
+            Decision::options(player, DecisionKind::ChooseUpTo, options, prompt.most(most))
+                .about(about)
+        };
+        let choice = answer(s, sink, &d)?;
+        let Some(one) = answered::object(s, sink, &d, choice)? else {
+            break;
+        };
+        order.push(one)?;
+        picked.insert(one);
     }
     let sizes = matches!(action, EntryAction::SacrificeForSize);
     if order.is_empty() && !sizes {
         return Ok(m);
     }
-    let picked = moves::one_by_one(s, sink, order.as_slice())?;
     if sizes {
         return size::sacrificed(s, t, sink, m, picked);
     }

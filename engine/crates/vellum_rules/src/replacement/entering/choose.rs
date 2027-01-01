@@ -38,6 +38,7 @@ use crate::replacement::event::{Entry, Event, Sink};
 use crate::state::{State, Zone, ZoneKey};
 use crate::table::{Capability, GameTable};
 use crate::zones::counters::{self, Putter};
+use crate::zones::tokens::answered;
 
 /// Records the value of `kind` the permanent in `slot` chooses as it enters under `player`'s
 /// control ([`choose_value`]), if it chooses one.
@@ -506,10 +507,8 @@ pub(super) fn host<L: Layout>(
     let prompt = Prompt::new(Purpose::Choose).most(1);
     let d = Decision::objects(player, DecisionKind::ChooseObject, offered, prompt)
         .about(Bitboard::single(slot));
-    let Some(chosen) = d.candidates.object(answer(s, sink, &d)?) else {
-        return Ok(None);
-    };
-    crate::zones::tokens::stack::split_one(s, sink, chosen).map(Some)
+    let choice = answer(s, sink, &d)?;
+    answered::object(s, sink, &d, choice)
 }
 
 /// The choice of [`permanent`] and [`controlled`], among the permanents `here`.
@@ -535,16 +534,14 @@ fn pick<L: Layout>(
         options.push(Opt::Done)?;
         Candidates::<L>::extend_options(&mut options, offered, |out, p| out.push(Opt::Object(p)))?;
         let d = Decision::options(player, DecisionKind::ChooseUpTo, options, prompt).about(about);
-        let Some(Opt::Object(chosen)) = d.candidates.option(answer(s, sink, &d)?) else {
-            return Ok(());
-        };
-        Some(chosen)
+        let choice = answer(s, sink, &d)?;
+        answered::object(s, sink, &d, choice)?
     } else {
         let d = Decision::objects(player, DecisionKind::ChooseObject, offered, prompt).about(about);
-        d.candidates.object(answer(s, sink, &d)?)
+        let choice = answer(s, sink, &d)?;
+        answered::object(s, sink, &d, choice)?
     };
     if let Some(chosen) = selected {
-        let chosen = crate::zones::tokens::stack::split_one(s, sink, chosen)?;
         sink.chosen_permanents.push((slot, chosen));
     }
     Ok(())

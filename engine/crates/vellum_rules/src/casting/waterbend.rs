@@ -499,7 +499,6 @@ fn tap<L: Layout>(
     sink: &mut event::Sink<L>,
     slot: L::Slot,
 ) -> Result<(), Full> {
-    let slot = crate::zones::tokens::stack::split_one(s, sink, slot)?;
     match s.permanent_at(slot) {
         Some(permanent) => event::tap_together(s, t, sink, permanent),
         None => Ok(()),

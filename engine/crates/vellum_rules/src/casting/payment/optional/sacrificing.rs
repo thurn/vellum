@@ -20,6 +20,7 @@ use crate::layout::{Layout, Queue as _};
 use crate::mana;
 use crate::replacement::event::Event;
 use crate::state::Zone;
+use crate::zones::tokens::answered;
 
 /// `player` picks the permanent to sacrifice, or declines, then pays `mana`, and then the
 /// permanent is sacrificed (see CR 118.12). The permanent may be tapped for that mana, but no
@@ -73,7 +74,6 @@ pub(super) fn may_pay_and_sacrifice<L: Layout>(
     let Opt::Object(slot) = answer else {
         return Ok(Outcome::NOTHING);
     };
-    let slot = crate::zones::tokens::stack::split_one(game.state, game.sink, slot)?;
     let paying = mana::Paying::NOTHING
         .sparing(slot, slot)
         .with_colorless(mana::has_colorless_symbol(&mana));
@@ -194,13 +194,10 @@ pub(in crate::casting::payment) fn may_give_up<L: Layout>(
         let answer = resolution.described_by(chosen.filter, |resolution| {
             resolution.answer(game, &question)
         })?;
-        let Some(Opt::Object(slot)) = question.candidates.option(answer) else {
+        let Some(slot) = answered::object(game.state, game.sink, &question, answer)? else {
             return Ok(Outcome::NOTHING);
         };
-        // One of a stack of like tokens, which leaves the rest to pick from.
-        picked.insert(crate::zones::tokens::stack::split_one(
-            game.state, game.sink, slot,
-        )?);
+        picked.insert(slot);
     }
     if action == CostAction::Sacrifice {
         sacrifice(run, player, chosen, picked)?;
@@ -262,14 +259,11 @@ fn may_sacrifice_power<L: Layout>(
         let answer = resolution.described_by(chosen.filter, |resolution| {
             resolution.answer(game, &question)
         })?;
-        let Some(Opt::Object(slot)) = question.candidates.option(answer) else {
+        let Some(slot) = answered::object(game.state, game.sink, &question, answer)? else {
             break;
         };
         total = total.saturating_add(i128::from(game.state.derived(slot).power.to_i64()));
-        // One of a stack of like tokens, which leaves the rest to pick from.
-        picked.insert(crate::zones::tokens::stack::split_one(
-            game.state, game.sink, slot,
-        )?);
+        picked.insert(slot);
     }
     if picked.is_empty() {
         return Ok(Outcome::NOTHING);

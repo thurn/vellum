@@ -23,6 +23,7 @@ use crate::resolution::Resolution;
 use crate::stack::trigger::voted;
 use crate::state::ObjectRef;
 use crate::table::Capability;
+use crate::zones::tokens::answered;
 
 /// One choice a player voted for in a ballot (CR 701.38a).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -237,8 +238,10 @@ pub(super) fn for_each<L: Layout>(
         run.registers.outcome = Outcome::NOTHING;
         run.carry_out(then)?;
         together = together.with(run.registers.outcome)?;
+        run.registers.chosen_for_votes = together.objects;
         Ok(())
     });
+    run.registers.chosen_for_votes = Bitboard::EMPTY;
     run.registers.that_player = outer;
     done?;
     Ok(together)
@@ -483,11 +486,7 @@ fn vote_or_decline<L: Layout>(
     })?;
     let d = Decision::options(voter, DecisionKind::ChooseUpTo, options, prompt);
     let answer = resolution.answer(game, &d)?;
-    let Some(Opt::Object(slot)) = d.candidates.option(answer) else {
-        return Ok(None);
-    };
-    let split = crate::zones::tokens::stack::split_one(game.state, game.sink, slot)?;
-    Ok(Some(split))
+    Ok(answered::object(game.state, game.sink, &d, answer)?)
 }
 
 /// Has each player vote publicly for a matching card in the ability's controller's graveyard,

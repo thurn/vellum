@@ -88,8 +88,9 @@ use crate::fixed::Full;
 use crate::game::Game;
 use crate::ids::Seat;
 use crate::layout::{Layout, Queue};
-use crate::resolution::{Resolution, picked};
+use crate::resolution::Resolution;
 use crate::state::{hidden_pick_answer, hidden_pick_of};
+use crate::zones::tokens::answered;
 
 /// Asks `player` to take one of `opts`, as a question of `kind`.
 pub(crate) fn option<L: Layout>(
@@ -103,7 +104,7 @@ pub(crate) fn option<L: Layout>(
 ) -> Result<Opt<L>, Stop> {
     let d = Decision::options(player, kind, option_list::<L>(opts)?, prompt).about(about);
     let c = resolution.answer(game, &d)?;
-    Ok(d.candidates.option(c).expect("an answer among the options"))
+    Ok(answered::option(game.state, game.sink, &d, c)?)
 }
 
 #[inline]
@@ -203,14 +204,8 @@ pub(crate) fn pick_prepared<L: Layout>(
 ) -> Result<L::Slot, Stop> {
     let d = Decision::objects(player, DecisionKind::ChooseObject, candidates, prompt).about(about);
     let c = resolution.answer(game, &d)?;
-    let chosen = d.candidates.object(c).expect("an answer among the objects");
-    // A throw names a place to aim. It does not select a token to act on.
-    if prompt.shape() == Shape::Throw {
-        return Ok(chosen);
-    }
-    Ok(crate::zones::tokens::stack::split_one(
-        game.state, game.sink, chosen,
-    )?)
+    let chosen = answered::object(game.state, game.sink, &d, c)?;
+    Ok(chosen.expect("an answer among the objects"))
 }
 
 /// [`pick`] for a card of `player`'s hand that every player sees once it is taken, as the card
@@ -317,12 +312,7 @@ pub(crate) fn pick_or_end_about<L: Layout>(
     let list = pick_or_end_options(game, candidates)?;
     let d = Decision::options(player, DecisionKind::ChooseUpTo, list, prompt).about(about);
     let answer = resolution.answer(game, &d)?;
-    match picked(&d, answer) {
-        Some(slot) => Ok(Some(crate::zones::tokens::stack::split_one(
-            game.state, game.sink, slot,
-        )?)),
-        None => Ok(None),
-    }
+    Ok(answered::object(game.state, game.sink, &d, answer)?)
 }
 
 /// The options of a pick that may end: the end first, then the objects of `candidates` in
@@ -366,7 +356,7 @@ pub(crate) fn pick_among<L: Layout>(
     );
     let d = Decision::options(player, DecisionKind::ChooseUpTo, list, prompt);
     let c = resolution.answer(game, &d)?;
-    Ok(d.candidates.option(c).expect("an answer among the options"))
+    Ok(answered::option(game.state, game.sink, &d, c)?)
 }
 
 /// Before the player has found any card in their library, the search also offers legal
@@ -400,10 +390,7 @@ pub(crate) fn search_pick<L: Layout>(
     };
     let question = Decision::options(player, kind, list, prompt);
     let answer = resolution.answer(game, &question)?;
-    Ok(question
-        .candidates
-        .option(answer)
-        .expect("an answer among the options"))
+    Ok(answered::option(game.state, game.sink, &question, answer)?)
 }
 
 /// Asks `player` to choose between `min` and `n` of `candidates`, one pick at a time, each a
@@ -509,11 +496,6 @@ pub(crate) fn retarget<L: Layout>(
         prompt,
         none,
     )?;
-    if let Opt::Object(slot) = picked {
-        return Ok(Opt::Object(crate::zones::tokens::stack::split_one(
-            game.state, game.sink, slot,
-        )?));
-    }
     Ok(picked)
 }
 

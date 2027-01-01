@@ -32,7 +32,6 @@ pub(super) fn pay_with_power<L: Layout>(
     left: u8,
     teamwork: bool,
 ) -> Result<u8, Full> {
-    let slot = crate::zones::tokens::stack::split_one(s, sink, slot)?;
     let purpose = top(s).ability_in(t).map_or(Purpose::TapCost, purpose);
     let power = crew_power(s, t, slot, purpose);
     pay_with(s, t, sink, action, slot)?;

@@ -440,16 +440,7 @@ fn replace<L: Layout>(
         return Ok(losses);
     }
     // Each slot can represent several identical tokens. Only one replaces this loss.
-    let mut selected = game.state.permanents_in(exile);
-    while let Some(permanent) = game.state.next_permanent(&mut selected) {
-        let slot = permanent.slot();
-        if game.state.multiplicity(slot) > 1 {
-            exile.remove(slot);
-            exile.insert(zones::tokens::stack::split_one(
-                game.state, game.sink, slot,
-            )?);
-        }
-    }
+    exile = zones::tokens::stack::apart(game.state, game.sink, exile, 1)?;
     let mut left_behind = Bitboard::EMPTY;
     if state_based {
         // An effect that waited for the loss moves no permanent, so nothing is asked about those that

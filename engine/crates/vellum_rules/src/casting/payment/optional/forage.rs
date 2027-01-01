@@ -127,10 +127,7 @@ pub(super) fn may_forage<L: Layout>(
         let slot = resolution.described_by(chosen.filter, |resolution| {
             choices::pick(game, resolution, player, able & !picked, prompt)
         })?;
-        // One Food of a stack of identical tokens.
-        picked.insert(crate::zones::tokens::stack::split_one(
-            game.state, game.sink, slot,
-        )?);
+        picked.insert(slot);
     }
     super::pay_while_resolving(game, resolution, (action, &chosen), player, picked)?;
     crate::casting::parts::raise_foraged(game.state, game.table, player)?;

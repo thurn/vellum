@@ -85,8 +85,9 @@ fn pairs<L: Layout>(
     } else {
         others.filter(|other| s.controller(other) == s.controller(slot))
     };
+    // Another token of the stack in `slot` is another target.
     if spec.distinct {
-        same.remove(slot);
+        same = s.others(same, slot);
     }
     !same.is_empty()
 }

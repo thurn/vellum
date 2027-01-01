@@ -205,7 +205,11 @@ pub(crate) fn announce<L: Layout>(
     }
     let (option, left) = match drawn {
         Some(Drawn::Player(player)) => (Opt::Player(player), left - 1),
-        Some(Drawn::Object(slot)) => (Opt::Object(slot), left - 1),
+        Some(Drawn::Object(slot)) => {
+            // What is drawn is one token of a stack.
+            let one = crate::zones::tokens::stack::split_one(s, sink, slot)?;
+            (Opt::Object(one), left - 1)
+        }
         Some(Drawn::Ability(place)) => (Opt::Ability(index::<L>(place)), left - 1),
         None => {
             c.step = CastStep::Target { left: 0 };

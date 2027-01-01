@@ -20,6 +20,7 @@ use crate::replacement::answer;
 use crate::replacement::event::{self, Sink};
 use crate::state::{ManaAction, ManaActionStart, State};
 use crate::table::{GameTable, tap_x_mana};
+use crate::zones::tokens::answered;
 
 /// The untapped permanents of `player` that `ability` of theirs in `slot` may tap. A creature that
 /// came under their control this turn is one of them, since only {T} in the ability's own cost asks
@@ -85,7 +86,6 @@ pub(super) fn activate<L: Layout>(
     let x = u8::try_from(picked.len()).map_err(|_| Full::here())?;
     event::as_one_event(s, t, sink, |s, sink| {
         for &one in picked.iter() {
-            let one = crate::zones::tokens::stack::split_one(s, sink, one)?;
             if let Some(target) = s.permanent_at(one) {
                 event::tap_together(s, t, sink, target)?;
                 let source = s.object_ref(slot);
@@ -99,7 +99,7 @@ pub(super) fn activate<L: Layout>(
 /// The permanents `player` picks among `able` one at a time until they end it, for the ability of
 /// the one in `slot`. A slot that stands for several identical tokens is picked once for each.
 fn pick<L: Layout>(
-    s: &State<L>,
+    s: &mut State<L>,
     sink: &mut Sink<L>,
     player: Seat,
     slot: L::Slot,
@@ -118,14 +118,12 @@ fn pick<L: Layout>(
             .most(u16::try_from(s.each_token(left).count()).unwrap_or(u16::MAX));
         let d = Decision::options(player, DecisionKind::ChooseUpTo, options, prompt)
             .about(Bitboard::single(slot));
-        let Some(Opt::Object(one)) = d.candidates.option(answer(s, sink, &d)?) else {
+        let choice = answer(s, sink, &d)?;
+        let Some(one) = answered::object(s, sink, &d, choice)? else {
             break;
         };
         picked.push(one)?;
-        let taken = picked.iter().filter(|&&other| other == one).count() as u64;
-        if taken >= s.multiplicity(one) {
-            left.remove(one);
-        }
+        left.remove(one);
     }
     Ok(picked)
 }

@@ -37,11 +37,8 @@ pub(crate) fn pick_to_sacrifice<L: Layout>(
         // See CR 701.21a: "To sacrifice a permanent, its controller moves it from
         // the battlefield directly to its owner's graveyard." Each pick names one
         // permanent. The other tokens in its stack remain eligible.
-        let picked = crate::zones::tokens::stack::split_one(game.state, game.sink, slot)?;
-        if picked == slot {
-            candidates.remove(slot);
-        }
-        theirs.insert(picked);
+        candidates.remove(slot);
+        theirs.insert(slot);
     }
     Ok(theirs)
 }

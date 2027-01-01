@@ -13,6 +13,7 @@ use crate::replacement::event::{LossCause, Reason};
 use crate::resolution::Resolution;
 use crate::state::{ObjectRef, Zone, ZoneKey};
 use crate::zones::counters::{self, Putter};
+use crate::zones::tokens::answered;
 use crate::zones::tokens::stack::split_one;
 use vellum_kernel::Number as _;
 use vellum_kernel::UnsignedNumber as _;
@@ -337,11 +338,9 @@ fn choose_sacrifices<L: Layout>(
             choice = choice.about(Bitboard::single(by.slot));
         }
         let answer = crate::replacement::answer(game.state, game.sink, &choice)?;
-        let slot = (choice.candidates.object(answer)).expect("a permanent offered");
-        let one = crate::zones::tokens::stack::split_one(game.state, game.sink, slot)?;
-        if one == slot {
-            able.remove(slot);
-        }
+        let one =
+            answered::object(game.state, game.sink, &choice, answer)?.expect("a permanent offered");
+        able.remove(one);
         picked.insert(one);
         left -= 1;
     }

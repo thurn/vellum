@@ -393,14 +393,12 @@ pub(super) fn decision<L: Layout>(
 pub(super) fn choose<L: Layout>(
     s: &mut State<L>,
     t: &GameTable,
-    sink: &mut Sink<L>,
     option: Option<Opt<L>>,
     object: Option<L::Slot>,
 ) -> Result<(), Full> {
     let ((Some(Opt::Object(slot)), _) | (_, Some(slot))) = (option, object) else {
         unreachable!("an object to pay the cost with");
     };
-    let slot = crate::zones::tokens::stack::split_one(s, sink, slot)?;
     let (_, _, chosen) = of_stack(t, top(s)).expect("a cost that settles X");
     let x = x_of(s, t, chosen, slot).expect("an object offered gives an X");
     s.announce_x(L::Count::try_from_u64(x).ok_or(Full::here())?);

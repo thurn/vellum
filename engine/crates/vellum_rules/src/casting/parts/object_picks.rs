@@ -83,7 +83,6 @@ pub(super) fn pay_with_object<L: Layout>(
                     if action == CostAction::Exile {
                         remember_cost_pick(s.graveyard(c.player), &mut paying, slot);
                     } else {
-                        let slot = crate::zones::tokens::stack::split_one(s, sink, slot)?;
                         pay_with(s, t, sink, action, slot)?;
                     }
                     c.substituted += 1;
@@ -144,7 +143,6 @@ pub(super) fn pay_with_object<L: Layout>(
             if chosen.zone == Zone::Graveyard && s.object(slot).zone() == Zone::Graveyard {
                 remember_cost_pick(s.graveyard(c.player), &mut paying, slot);
             } else {
-                let slot = crate::zones::tokens::stack::split_one(s, sink, slot)?;
                 paying.chosen.insert(slot);
             }
             paying.left -= 1;
@@ -245,12 +243,6 @@ fn pay_at_least<L: Layout>(
     let mut paying = step(&c);
     let part = part_at(s, t, top(s), paying.part);
     if let Some(slot) = picked {
-        // A graveyard card, which craft's materials may be, is one object already.
-        let slot = if s.object(slot).on_battlefield() {
-            crate::zones::tokens::stack::split_one(s, sink, slot)?
-        } else {
-            slot
-        };
         // Materials come from the battlefield too, so they are taken in no order.
         if what.1.zone == Zone::Graveyard && !materials::is_materials(part) {
             remember_cost_pick(s.graveyard(c.player), &mut paying, slot);
@@ -292,7 +284,6 @@ fn pay_up_to<L: Layout>(
     let (action, chosen) = part_being_paid(s, t, top(s), &c);
     let mut paying = step(&c);
     if let Some(slot) = picked {
-        let slot = crate::zones::tokens::stack::split_one(s, sink, slot)?;
         paying.chosen.insert(slot);
         paying.left = paying.left.saturating_sub(1);
         c.step = CastStep::Objects(paying);

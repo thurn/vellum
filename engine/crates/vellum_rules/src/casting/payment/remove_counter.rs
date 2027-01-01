@@ -46,10 +46,9 @@ pub(super) fn may_remove_one<L: Layout>(
     list.push(Opt::Done)?;
     let prompt = Prompt::new(Purpose::RemoveCountersAmong).count(1).most(1);
     let answer = choices::pick_among(game, resolution, player, list, prompt)?;
-    let Opt::Object(picked) = answer else {
+    let Opt::Object(slot) = answer else {
         return Ok(false);
     };
-    let slot = crate::zones::tokens::stack::split_one(game.state, game.sink, picked)?;
     let kind = if let Some(only) = any::only_kind(game.state, slot, None) {
         only
     } else {

@@ -10,6 +10,7 @@ use crate::card::Stop;
 use crate::interpret::{Outcome, Run, fight};
 use crate::layout::Layout;
 use crate::state::ObjectRef;
+use crate::zones::tokens::stack::apart;
 use crate::zones::tokens::{self, stack::split_one};
 
 /// Creates one `token` for each permanent matching `against`, then has each created token fight a
@@ -31,36 +32,11 @@ pub(super) fn instruction<L: Layout>(
 
     // Expand stacked opponent tokens so each individual creature is paired with its own token.
     let mut foes: Vec<ObjectRef<L>> = Vec::new();
-    for slot in run
-        .permanents(against)
-        .slots()
-        .one_per_stack()
-        .sorted(|slot| slot)
-    {
-        let mut remaining = {
-            let state = run.state();
-            if state.permanent_at(slot).is_none() {
-                continue;
-            }
-            if L::Multiplicity::SUPPORTED {
-                state.multiplicity(slot)
-            } else {
-                1
-            }
-        };
-        while remaining > 1 {
-            let game = run.game();
-            let one = split_one(game.state, game.sink, slot)?;
-            if one == slot {
-                break;
-            }
-            foes.push(game.state.object_ref(one));
-            remaining -= 1;
-        }
-        let state = run.state();
-        if state.permanent_at(slot).is_some() {
-            foes.push(state.object_ref(slot));
-        }
+    let against = run.permanents(against).slots();
+    let game = run.game();
+    let against = apart(game.state, game.sink, against, u64::MAX)?;
+    for slot in against.one_per_stack().sorted(|slot| slot) {
+        foes.push(game.state.object_ref(slot));
     }
     if foes.is_empty() {
         return Ok(Outcome::NOTHING);

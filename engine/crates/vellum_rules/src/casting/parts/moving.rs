@@ -16,6 +16,7 @@ use crate::layout::{Layout, Queue};
 use crate::replacement::event::Sink;
 use crate::state::{PayingObjects, StackEntry, StackItem, State, Zone};
 use crate::table::GameTable;
+use crate::zones::tokens::stack::one_apart;
 
 use super::super::splice;
 use super::graveyard::Share;
@@ -229,10 +230,13 @@ pub(super) fn completable_choices<L: Layout>(
         let mut next = *paying;
         // One more than the fewest that "any number" takes leaves none to pick.
         next.left = next.left.saturating_sub(1);
+        // The pick takes one token of a stack, and the others may pay for the rest.
+        let parted = one_apart(s, slot);
+        let (s, one) = (parted.as_ref()).map_or((s, slot), |(after, one)| (after, *one));
         if chosen.zone == Zone::Graveyard {
-            remember_cost_pick(s.graveyard(player), &mut next, slot);
+            remember_cost_pick(s.graveyard(player), &mut next, one);
         } else {
-            next.chosen.insert(slot);
+            next.chosen.insert(one);
         }
         let rest = able & !next.chosen;
         let can_finish = if supplies_cost_objects(part) {
@@ -438,13 +442,21 @@ impl<L: Layout> Payment<'_, L> {
             if !able.contains(slot) {
                 continue;
             }
-            able.remove(slot);
             let mut next = *picks;
-            next.chosen.insert(slot);
             next.left -= 1;
-            if self.choose_moving(s, part, able, &next, tail)? {
+            // A pick takes one token of a stack, and the others may be picked after it.
+            let completes = if let Some((after, one)) = one_apart(s, slot) {
+                next.chosen.insert(one);
+                self.choose_moving(&after, part, able, &next, tail)?
+            } else {
+                able.remove(slot);
+                next.chosen.insert(slot);
+                self.choose_moving(s, part, able, &next, tail)?
+            };
+            if completes {
                 return Ok(true);
             }
+            able.remove(slot);
             able = able.filter(|other| !interchangeable(s, slot, other));
         }
         Ok(false)

@@ -588,7 +588,7 @@ fn legend_rule_on_one_million_legendary_tokens_and_reclaim_tokens() {
     let (t, mut s) = large_game();
     let d0 = refresh_and_decide(&t, &mut s);
     let p0 = d0.player;
-    let stack = put_token_stack_on_battlefield(&t, &mut s, p0, &LEGENDARY_TOKEN_SOURCE, 1_000_000);
+    put_token_stack_on_battlefield(&t, &mut s, p0, &LEGENDARY_TOKEN_SOURCE, 1_000_000);
 
     // Pass priority so `next` runs SBA checks (CR 704.5j legend rule + CR 704.5d reclaim).
     let pass = options(&d0)
@@ -621,9 +621,7 @@ fn legend_rule_on_one_million_legendary_tokens_and_reclaim_tokens() {
     // 1 token stays on the battlefield, 999,999 moved to the graveyard in 1 batch move,
     // and CR 704.5d reclaimed the off-battlefield token stack and cleared `stacked`.
     let bf = s.in_zone(Zone::Battlefield);
-    assert_eq!(bf, Bitboard::single(stack));
     assert_eq!(s.each_token(bf).count(), 1);
-    assert_eq!(s.multiplicity(stack), 1);
     assert!(!s.has_stacks());
     assert_eq!(graveyard_moves, 1);
     assert_eq!(s.in_zone(Zone::Graveyard), Bitboard::EMPTY);

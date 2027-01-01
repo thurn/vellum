@@ -21,7 +21,7 @@ use crate::layout::{Layout, Queue};
 use crate::replacement::event::Event;
 use crate::replacement::{self, Flips};
 use crate::state::ObjectRef;
-use crate::zones::tokens::stack::split_one;
+use crate::zones::tokens::stack::apart;
 
 /// A coin that has landed, or the several flipped in its place ([`Flips::OneOf`]).
 #[derive(Clone, Copy)]
@@ -346,20 +346,18 @@ pub(crate) fn flip_for_each<L: Layout>(
     let Some(player) = run.one(Players::You) else {
         return Ok(Outcome::NOTHING);
     };
-    let mut left = run.permanents(among);
+    let left = run.permanents(among);
     if left.slots().is_empty() {
         return Ok(Outcome::NOTHING);
     }
     // All these coins are flipped at once.
     let flips = replacement::flips(run.game(), player)?;
     let mut landed = Vec::new();
-    while let Some(permanent) = run.state().next_permanent(&mut left) {
-        let slot = permanent.slot();
-        for _ in 0..run.state().multiplicity(slot) {
-            let game = run.game();
-            let one = split_one(game.state, game.sink, slot)?;
-            landed.push((one, throw(game, player, flips)?));
-        }
+    let game = run.game();
+    let tokens = apart(game.state, game.sink, left.slots(), u64::MAX)?;
+    let mut tokens = game.state.permanents_in(tokens);
+    while let Some(permanent) = run.state().next_permanent(&mut tokens) {
+        landed.push((permanent.slot(), throw(run.game(), player, flips)?));
     }
     let mut tails = Bitboard::EMPTY;
     for (one, landed) in certain_first(landed) {

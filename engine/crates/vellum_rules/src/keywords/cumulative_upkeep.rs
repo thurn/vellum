@@ -45,7 +45,6 @@ use crate::layout::{Layout, Queue as _};
 use crate::mana;
 use crate::state::{AbilityRef, PendingTrigger, State, TriggerInfo};
 use crate::table::GameTable;
-use crate::zones::tokens::stack::split_one;
 
 /// "Put an age counter on this permanent."
 static AGE: Effect = Effect::AddCounters {
@@ -326,14 +325,8 @@ fn pay_action_once<L: Layout>(
         }
         // The tokens of one stack are interchangeable, so a lone slot asks nothing. The counter
         // then goes on one token of it, not on all.
-        let picked = if let Some(only) = pool.one_per_stack().sole() {
-            only
-        } else {
-            let (game, resolution) = run.resolving();
-            choices::pick(game, resolution, player, pool, *prompt)?
-        };
-        let game = run.game();
-        let picked = split_one(game.state, game.sink, picked)?;
+        let (game, resolution) = run.resolving();
+        let picked = choices::pick(game, resolution, player, pool, *prompt)?;
         let outcome = Outcome::acted_on(run.state(), Bitboard::single(picked));
         run.carry_out_after(outcome, add)?;
         return Ok(());

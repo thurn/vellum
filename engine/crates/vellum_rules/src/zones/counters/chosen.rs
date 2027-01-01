@@ -91,17 +91,14 @@ pub(crate) fn move_chosen<L: Layout>(
         }
         let prompt = Prompt::new(Purpose::Choose);
         let (game, resolution) = run.resolving();
-        let picked = if !one {
+        let slot = if one {
+            choices::pick(game, resolution, you, available, prompt)?
+        } else {
             match choices::pick_or_end(game, resolution, you, available, prompt)? {
                 Some(picked) => picked,
                 None => break,
             }
-        } else if let Some(only) = available.one_per_stack().sole() {
-            only
-        } else {
-            choices::pick(game, resolution, you, available, prompt)?
         };
-        let slot = split_one(game.state, game.sink, picked)?;
         sources.insert(slot);
         let kinds = left(run, &taken, slot);
         let question = any::asking(
@@ -211,12 +208,9 @@ pub(crate) fn spread<L: Layout>(
         return Ok(Outcome::NOTHING);
     }
     let (game, resolution) = run.resolving();
-    let picked = match having.one_per_stack().sole() {
-        Some(only) => only,
-        None => choices::pick(game, resolution, you, having, Prompt::new(Purpose::Choose))?,
-    };
+    let prompt = Prompt::new(Purpose::Choose);
+    let chosen = choices::pick(game, resolution, you, having, prompt)?;
     // One token of a stack is chosen, and the others of it are "other" creatures.
-    let chosen = split_one(game.state, game.sink, picked)?;
     let kind = if let Some(only) = any::only_kind(game.state, chosen, None) {
         only
     } else {

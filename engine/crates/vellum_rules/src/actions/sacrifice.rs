@@ -442,15 +442,10 @@ pub(crate) fn by_filters<L: Layout>(
                     choices::pick(game, resolution, player, offered, prompt)
                 })?
             };
-            let (game, _) = run.resolving();
-            // One token of a stack is one permanent, and the others remain eligible.
-            let picked = crate::zones::tokens::stack::split_one(game.state, game.sink, slot)?;
-            if picked == slot {
-                for set in &mut sets {
-                    set.remove(slot);
-                }
+            for set in &mut sets {
+                set.remove(slot);
             }
-            chosen.insert(picked);
+            chosen.insert(slot);
         }
     }
     run.keep_unable(unable);
@@ -530,11 +525,8 @@ fn choose_by_type<L: Layout>(
             added,
             "an offered permanent satisfies one of the remaining types"
         );
-        let picked = crate::zones::tokens::stack::split_one(game.state, game.sink, slot)?;
-        if picked == slot {
-            candidates.remove(slot);
-        }
-        chosen.insert(picked);
+        candidates.remove(slot);
+        chosen.insert(slot);
     }
     Ok(chosen)
 }

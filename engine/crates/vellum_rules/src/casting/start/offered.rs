@@ -16,6 +16,7 @@ use crate::layout::Layout;
 use crate::resolution::Resolution;
 use crate::state::{Continuous, CostChange, Duration, Pending, SpendAs, State};
 use crate::table::GameTable;
+use crate::zones::tokens::answered;
 
 use super::kind::Limit;
 use super::{begin_stated, offer_spell};
@@ -111,6 +112,8 @@ pub(super) fn answer_steps<L: Layout>(
     while let Pending::Casting(casting) = *game.state.pending() {
         let question = steps::decision(game.state, game.table, game.sink, &casting)?;
         let choice = resolution.answer_cast_step(game, &question)?;
+        let parted = answered::in_decision(game.state, game.sink, &question, choice)?;
+        let (question, choice) = parted.unwrap_or((question, choice));
         steps::perform(
             game.state,
             game.table,

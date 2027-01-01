@@ -27,7 +27,8 @@ use crate::mana;
 use crate::resolution::Resolution;
 use crate::state::{ObjectRef, Pending, State};
 use crate::table::GameTable;
-use crate::zones::tokens::stack::split_one;
+use crate::zones::tokens::answered;
+use crate::zones::tokens::stack::apart;
 
 /// Each of `players` activates a mana ability of each permanent they control that `among` accepts, one
 /// at a time. Those whose order changes nothing come first ([`in_any_order`]), since their mana can pay
@@ -53,12 +54,9 @@ pub(super) fn instruction<L: Layout>(
                 continue;
             }
             // Each token of a stack is a permanent of its own to activate.
-            loop {
-                let one = split_one(game.state, game.sink, slot)?;
+            let tokens = apart(game.state, game.sink, Bitboard::single(slot), u64::MAX)?;
+            for one in tokens.one_per_stack().sorted(|slot| slot) {
                 left.push(game.state.object_ref(one));
-                if one == slot {
-                    break;
-                }
             }
         }
         while let Some(option) = next(game, resolution, player, &left)? {
@@ -214,6 +212,8 @@ fn settle<L: Layout>(
         };
         let decision = decision?;
         let choice = resolution.answer(game, &decision)?;
+        let parted = answered::in_decision(game.state, game.sink, &decision, choice)?;
+        let (decision, choice) = parted.unwrap_or((decision, choice));
         let (s, t, sink) = (&mut *game.state, game.table, &mut *game.sink);
         sink.enter_action(decision.player);
         let done = mana::question::answer(s, t, sink, &pending, &decision, choice);

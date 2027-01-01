@@ -157,7 +157,6 @@ pub(super) fn perform<L: Layout>(
     let (action, chosen) = part_being_paid(s, t, top(s), &c);
     let mut paying = step(&c);
     if let Some(Opt::Object(slot)) = option {
-        let slot = crate::zones::tokens::stack::split_one(s, sink, slot)?;
         paying.chosen.insert(slot);
         paying.left = super::step_count(lacking(s, t, paying.chosen))?;
         c.step = CastStep::Objects(paying);

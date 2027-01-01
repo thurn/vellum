@@ -142,7 +142,6 @@ fn choose_unless_sacrifices<L: Layout>(
     let Some(slot) = choices::may_pick(game, resolution, player, candidates, prompt)? else {
         return Ok(None);
     };
-    let slot = crate::zones::tokens::stack::split_one(game.state, game.sink, slot)?;
     Ok(Some(Bitboard::single(slot)))
 }
 
@@ -197,7 +196,6 @@ pub(super) fn unless_blights<L: Layout>(
     let Some(slot) = choices::may_pick(game, resolution, player, candidates, prompt)? else {
         return Ok(false);
     };
-    let slot = crate::zones::tokens::stack::split_one(game.state, game.sink, slot)?;
     let creature = game
         .state
         .permanent_at(slot)
@@ -237,9 +235,7 @@ fn choose_unless_sacrifices_several<L: Layout>(
     for _ in 0..n {
         let left = candidates & !chosen;
         let slot = choices::pick(game, resolution, player, left, prompt)?;
-        chosen.insert(crate::zones::tokens::stack::split_one(
-            game.state, game.sink, slot,
-        )?);
+        chosen.insert(slot);
     }
     Ok(Some(chosen))
 }

@@ -140,6 +140,27 @@ was not found and fixed in the same session. Newest first.
   `Declared::ALONE_AT_A_PLAYER`, so the text check fails a card that uses
   `attacks_alone` for it.
 
+- **A player's pick of one token acted on its whole stack, or left the rest of
+  the stack out.** In a `Large` game, identical tokens share one slot, and an
+  answer names a slot. Each place that asked a question had to take one token
+  off the stack itself, and some did not:
+
+  - Enlist tapped every token of the stack a player picked from, and a stack of
+    attackers with enlist or exert was asked about once, not once for each.
+  - Two tokens of one stack could not be the two targets of "target creature ...
+    another target creature that player controls", or pay for two sacrifices of
+    one spell. The checks that decide what may be picked left out the whole
+    stack once one of its tokens was picked.
+  - A player with two votes who chose a creature for each could not say whether
+    the second was the same token as the first.
+
+  The engine now takes the token off its stack before any rule reads the answer,
+  in `zones/tokens/answered.rs`. Guard: its `acted_on` names, in one exhaustive
+  match over `Opt` and `DecisionKind`, the only answers that mean a whole stack,
+  so a new kind of answer doesn't compile until it says what it means. The tests
+  are `combat/stacks/enlisted.rs` and `combat/stacks/picked.rs`, and
+  `just card pairs` compares whole games.
+
 - With a "{U} less" reduction that may also take generic mana beside a
   Defiler-style "pay 2 life, costs {U} less", a `{1}{U}` spell was offered to a
   player with no mana, who then could not pay for it. The check that decides the
@@ -16004,13 +16025,13 @@ was not found and fixed in the same session. Newest first.
   is paid for. Guard:
   `mana_for_spells_you_dont_own_does_not_offer_a_card_from_the_shared_graveyard`
   in `vellum_cards`.
+
 - A creature that entered with tribute counters was treated as if its controller
   had put them there, so Sigardian Paladin had trample and lifelink after an
   opponent paid tribute, and Iridescent Hornbeetle counted the counters. The
   counters are now raised as the chosen opponent's. Guard: the tribute scenarios
   of those two cards; no type stops another entering counter that names its
   putter from being raised without one.
-
 - "That many" counters counted a stack of tokens once. With two new Soldiers in
   one token stack, Guinan, Ancient Advisor put a +1/+1 counter on each but drew
   no card, and removing counters from a stack reported one token's counters.

@@ -453,7 +453,7 @@ pub(crate) fn answer<L: Layout>(
     let Pending::PayingPartsToAttack { mut picked, done } = *s.pending() else {
         unreachable!("a question about what pays for attackers or blockers");
     };
-    picked.insert(crate::zones::tokens::stack::split_one(s, sink, slot)?);
+    picked.insert(slot);
     let player = after(s, done);
     let owed = owed(s, t, player, attackers_of(s, player));
     if s.each_token(picked).count() < owed.len() as u64 {

@@ -13,7 +13,7 @@ use crate::interpret::{Outcome, Run, choices};
 use crate::layout::Layout;
 use crate::replacement::event::CounterAction;
 use crate::state::CounterKind;
-use crate::zones::tokens::stack::split_one;
+use crate::zones::tokens::stack::apart;
 use vellum_kernel::Number as _;
 
 /// [`CounterChoice::PutEachKindAmong`](vellum_card::CounterChoice::PutEachKindAmong): "For each kind
@@ -50,13 +50,8 @@ pub(crate) fn instruction<L: Layout>(
     let (game, resolution) = run.resolving();
     let player = resolution.controller();
     // Tokens of one stack are apart, and no more of them than there are kinds can get one.
-    let mut fresh = Bitboard::EMPTY;
     let most = u64::try_from(kinds.len()).unwrap_or(u64::MAX);
-    for slot in named.one_per_stack().sorted(|slot| slot) {
-        for _ in 0..game.state.multiplicity(slot).min(most) {
-            fresh.insert(split_one(game.state, game.sink, slot)?);
-        }
-    }
+    let mut fresh = apart(game.state, game.sink, named, most)?;
     if fresh.is_empty() {
         return Ok(Outcome::NOTHING);
     }

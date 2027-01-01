@@ -122,7 +122,6 @@ pub fn choose_blocker<L: Layout>(
 ) -> Result<(), Full> {
     match option {
         Opt::Block(slot) => {
-            let slot = crate::zones::tokens::stack::split_one(s, sink, slot)?;
             block_with(s, s.permanent_at(slot).expect("a declared blocker"));
             Ok(())
         }
@@ -199,7 +198,6 @@ pub fn block_attacker<L: Layout>(
     else {
         unreachable!("a block target without a blocker");
     };
-    let attacker = crate::zones::tokens::stack::split_one(s, sink, attacker)?;
     let blocker = s.permanent_at(blocker).expect("a declared blocker");
     let attacker = s.permanent_at(attacker).expect("a declared attacker");
     s.block(blocker, attacker)?;

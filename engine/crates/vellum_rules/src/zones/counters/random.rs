@@ -12,7 +12,7 @@ use crate::fixed::Full;
 use crate::interpret::{Outcome, Run};
 use crate::layout::Layout;
 use crate::replacement::event::CounterAction;
-use crate::zones::tokens::stack::split_permanent;
+use crate::zones::tokens::stack::apart;
 
 /// Chooses among kinds missing from each permanent, even if it has the ability a counter would
 /// give it by another means. See CR 122.1b: "A keyword counter on a permanent or on a card in a
@@ -42,14 +42,15 @@ pub(crate) fn instruction<L: Layout>(
         };
         let last = u32::try_from(last).expect("the counter catalog fits in u32");
         // One draw for each token. Equal tokens can get different counters.
-        for _ in 0..game.state.multiplicity(slot) {
+        let tokens = apart(game.state, game.sink, Bitboard::single(slot), u64::MAX)?;
+        let mut tokens = game.state.permanents_in(tokens);
+        while let Some(permanent) = game.state.next_permanent(&mut tokens) {
             let choice = if last == 0 {
                 0
             } else {
                 crate::chance::random_number(game.state, game.sink, player, 0, last)?
             };
             let kind = missing[choice as usize];
-            let permanent = split_permanent(game.state, game.sink, permanent)?;
             match &mut together {
                 Some(together) => {
                     together.add(game, permanent, kind, L::Count::ONE, CounterAction::Plain)?;

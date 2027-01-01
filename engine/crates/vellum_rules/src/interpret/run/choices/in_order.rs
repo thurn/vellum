@@ -25,19 +25,11 @@ pub(super) fn instruction<L: Layout>(
         return Ok(Outcome::NOTHING);
     };
     let mut order = Vec::new();
-    while let Some(first) = left.min(|slot| slot) {
-        let picked = if left.one_per_stack().several() {
-            let (game, resolution) = run.resolving();
-            let prompt = Prompt::new(Purpose::Choose);
-            choices::pick(game, resolution, chooser, left, prompt)?
-        } else {
-            first
-        };
-        let one = crate::zones::tokens::stack::split_one(run.game.state, run.game.sink, picked)?;
-        // The rest of a stack of tokens is still to be chosen.
-        if one == picked {
-            left.remove(picked);
-        }
+    while !left.is_empty() {
+        let (game, resolution) = run.resolving();
+        let prompt = Prompt::new(Purpose::Choose);
+        let one = choices::pick(game, resolution, chooser, left, prompt)?;
+        left.remove(one);
         order.push(one);
     }
     let mut chosen = Bitboard::EMPTY;

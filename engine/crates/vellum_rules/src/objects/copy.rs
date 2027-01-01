@@ -664,7 +664,6 @@ pub(crate) fn choose_target<L: Layout>(
             Target::ability(spec, peeled)
         }
         Opt::Object(slot) if Some(chosen) != kept => {
-            let slot = crate::zones::tokens::stack::split_one(game.state, game.sink, slot)?;
             let slot = peel_spell_copy(game.state, game.table, game.sink, slot)?;
             let new = Target::object(spec, game.state.object_ref(slot));
             // A target chosen for an opponent is now chosen for this one's controller.

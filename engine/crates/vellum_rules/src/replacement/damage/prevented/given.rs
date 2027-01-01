@@ -22,7 +22,7 @@ use crate::ids::Seat;
 use crate::layout::Layout;
 use crate::replacement::entering::choose;
 use crate::state::ObjectRef;
-use crate::zones::tokens::stack::split_one;
+use crate::zones::tokens::stack::apart;
 
 /// A permanent that would be dealt damage and has the ability.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -86,11 +86,13 @@ pub(super) fn put<L: Layout>(game: &mut Game<'_, L>, given: &[Given<L>]) -> Resu
         }
         let several = L::Multiplicity::SUPPORTED && game.state.opponents_of(each.you).count() > 1;
         for stack in stacks.one_per_stack().sorted(|slot| slot) {
-            while several && game.state.multiplicity(stack) > 1 {
-                let one = split_one(game.state, game.sink, stack)?;
+            let mut tokens = Bitboard::single(stack);
+            if several {
+                tokens = apart(game.state, game.sink, tokens, u64::MAX)?;
+            }
+            for one in tokens.one_per_stack().sorted(|slot| slot) {
                 give(game, one, each.you)?;
             }
-            give(game, stack, each.you)?;
         }
     }
     Ok(())

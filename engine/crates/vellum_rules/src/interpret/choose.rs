@@ -149,6 +149,7 @@ pub(super) fn about_instruction<L: Layout>(
             ..Outcome::acted_on(run.state(), chosen)
         });
     }
+    let before = candidates & run.registers.chosen_for_votes;
     let (game, resolution) = run.resolving();
     let chosen = resolution.described_by(described, |resolution| {
         if optional && !about.is_empty() {
@@ -158,6 +159,10 @@ pub(super) fn about_instruction<L: Layout>(
             pick_prepared(game, resolution, player, candidates, prompt, about).map(Some)
         } else if optional {
             may_pick(game, resolution, player, candidates, prompt)
+        } else if !before.is_empty() {
+            let collapsed = crate::engine::collapse(game.state, before)
+                | crate::engine::collapse(game.state, candidates & !before);
+            pick_prepared(game, resolution, player, collapsed, prompt, about).map(Some)
         } else {
             pick(game, resolution, player, candidates, prompt).map(Some)
         }

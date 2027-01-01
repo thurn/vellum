@@ -27,6 +27,7 @@ use crate::layout::{Layout, Queue};
 use crate::replacement::event::{Entry, EntryChange, Sink};
 use crate::state::{State, Zone};
 use crate::table::{Capability, GameTable};
+use crate::zones::tokens::answered;
 
 /// What an object entering the battlefield as `entry` says, attached to nothing, enchants.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -61,7 +62,7 @@ pub(crate) enum Enchants<S> {
 #[cold]
 #[inline(never)]
 pub(crate) fn enchants<L: Layout>(
-    s: &State<L>,
+    s: &mut State<L>,
     t: &GameTable,
     sink: &mut Sink<L>,
     slot: L::Slot,
@@ -90,9 +91,9 @@ pub(crate) fn enchants<L: Layout>(
     .about(Bitboard::single(slot));
     let choice = answer(s, sink, &decision)?;
     let host = if players.is_empty() {
-        decision.candidates.object(choice).map(Attachment::Object)
+        answered::object(s, sink, &decision, choice)?.map(Attachment::Object)
     } else {
-        let option = decision.candidates.option(choice);
+        let option = Some(answered::option(s, sink, &decision, choice)?);
         if let Some(Opt::Player(player)) = option {
             Some(Attachment::Player(player))
         } else if let Some(Opt::Object(slot)) = option {

@@ -11,13 +11,12 @@
 use vellum_card::Objects;
 use vellum_kernel::memos::LinkKind;
 
-use crate::bitboard::Bitboard;
 use crate::fixed::Full;
 use crate::interpret::{Outcome, Run};
 use crate::layout::Layout;
 use crate::objects::linked;
 use crate::state::Zone;
-use crate::zones::tokens::stack::split_one;
+use crate::zones::tokens::stack::apart;
 
 /// [`KeywordEffect::LinkExiled`](vellum_card::KeywordEffect::LinkExiled): each of `cards` that is
 /// in exile is linked to each of the permanents `to`. Identical tokens kept as one stack are taken
@@ -33,21 +32,14 @@ pub(super) fn instruction<L: Layout>(
     if cards.is_empty() || permanents.is_empty() {
         return Ok(run.outcome());
     }
-    let mut apart = Bitboard::EMPTY;
-    for slot in permanents.one_per_stack().sorted(|slot| slot) {
-        loop {
-            let game = run.game();
-            let one = split_one(game.state, game.sink, slot)?;
-            apart.insert(one);
-            let token = game.state.object_ref(one);
-            linked::link(game, cards, token, LinkKind::ExiledFor)?;
-            if one == slot {
-                break;
-            }
-        }
+    let game = run.game();
+    let tokens = apart(game.state, game.sink, permanents, u64::MAX)?;
+    for one in tokens.one_per_stack().sorted(|slot| slot) {
+        let token = game.state.object_ref(one);
+        linked::link(game, cards, token, LinkKind::ExiledFor)?;
     }
     Ok(Outcome {
-        objects: apart,
+        objects: tokens,
         ..run.outcome()
     })
 }

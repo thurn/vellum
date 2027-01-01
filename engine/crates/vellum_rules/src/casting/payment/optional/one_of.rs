@@ -169,8 +169,6 @@ pub(in crate::casting::payment) fn may_pay_either<L: Layout>(
         let slot = resolution.described_by(filter, |resolution| {
             choices::pick(game, resolution, player, objects, prompt)
         })?;
-        // One of a stack of like tokens.
-        let slot = crate::zones::tokens::stack::split_one(game.state, game.sink, slot)?;
         let picked = Bitboard::single(slot);
         super::pay_while_resolving(game, resolution, (*action, chosen), player, picked)?;
         picked

@@ -214,9 +214,14 @@ pub(super) fn announce<L: Layout>(
         u64::MAX
     };
     let leaves = |choice: TargetSet<L>| hall(s, later, taken.or(choice));
-    set.objects = set
-        .objects
-        .filter(|slot| leaves(TargetSet::of_objects(Bitboard::single(slot))));
+    // An object takes one from each set it is in, where the other tokens of its stack stay.
+    set.objects = set.objects.filter(|slot| {
+        subsets(later).all(|(union, need)| {
+            let left = union.minus(taken);
+            let one = u64::from(left.objects.contains(slot));
+            need == 0 || left.count(s) >= need + one
+        })
+    });
     set.players = set
         .players
         .filter(|player| leaves(TargetSet::of_players(PlayerSet::only(player))));
@@ -322,9 +327,14 @@ pub(super) fn across_modes<L: Layout>(
     }
     let later = &later[..n];
     let leaves = |choice: TargetSet<L>| hall(s, later, taken.or(choice));
-    set.objects = set
-        .objects
-        .filter(|slot| leaves(TargetSet::of_objects(Bitboard::single(slot))));
+    // An object takes one from each set it is in, where the other tokens of its stack stay.
+    set.objects = set.objects.filter(|slot| {
+        subsets(later).all(|(union, need)| {
+            let left = union.minus(taken);
+            let one = u64::from(left.objects.contains(slot));
+            need == 0 || left.count(s) >= need + one
+        })
+    });
     set.players = set
         .players
         .filter(|player| leaves(TargetSet::of_players(PlayerSet::only(player))));

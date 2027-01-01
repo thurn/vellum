@@ -15,6 +15,8 @@ use crate::replacement::event::Cause;
 #[cfg(debug_assertions)]
 use crate::scratch::assert_sound;
 pub use crate::scratch::{Counts, Scratch};
+use crate::zones::tokens::answered;
+use vellum_kernel::stacks::TokenMultiplicity as _;
 use vellum_kernel::{CombatPosition, StepPosition};
 
 use crate::state::{Pending, StackEntry, StackItem, State};
@@ -587,6 +589,7 @@ fn take_action<L: Layout>(
     player: Seat,
     option: Opt<L>,
 ) -> Result<(), Full> {
+    let option = answered::one_of(s, &mut x.events, DecisionKind::Priority, option)?;
     match option {
         Opt::PlayLand(slot) => play_land(s, t, &mut x.events, player, slot, None),
         Opt::PlayLandFace { slot, face } => {
@@ -681,19 +684,43 @@ fn perform_unpaused<L: Layout>(
     d: &Decision<L>,
     c: Choice,
 ) -> Result<(), Full> {
-    let object = || d.candidates.object(c).expect("an object choice");
-    let option = || d.candidates.option(c).expect("an option choice");
     // A choice among several means no loop through this moment is one of mandatory actions
     // (see CR 104.4b; [`crate::stack::resolve::resolve`]). A priority action other than passing is
     // noted where it is taken ([`perform_priority`]).
     if d.kind != DecisionKind::Priority && d.len() > 1 {
         s.note_choice();
     }
+    if d.kind == DecisionKind::Priority {
+        let option = d.candidates.option(c).expect("an option choice");
+        return perform_priority(s, t, x, a, d.player, option);
+    }
+    // Everything after this acts on one token where the answer named a stack of them.
+    if L::Multiplicity::SUPPORTED
+        && let Some((d, c)) = answered::in_decision(s, &mut x.events, d, c)?
+    {
+        return perform_named(s, t, x, a, &d, c);
+    }
+    perform_named(s, t, x, a, d, c)
+}
+
+/// Performs the choice `c` of `d`, which names no stack of tokens that the rules should act on one of.
+#[expect(
+    clippy::inline_always,
+    reason = "`Small` has one call of it, on the path of every answer a rollout gives"
+)]
+#[inline(always)]
+fn perform_named<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    x: &mut Scratch<L>,
+    a: &mut dyn Answers<L>,
+    d: &Decision<L>,
+    c: Choice,
+) -> Result<(), Full> {
+    let object = || d.candidates.object(c).expect("an object choice");
+    let option = || d.candidates.option(c).expect("an option choice");
     if let Some(done) = perform_machine(s, t, x, a, d, c) {
         return done;
-    }
-    if d.kind == DecisionKind::Priority {
-        return perform_priority(s, t, x, a, d.player, option());
     }
     let sink = &mut x.events;
     match d.kind {

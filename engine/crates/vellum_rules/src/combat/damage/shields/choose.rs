@@ -108,7 +108,7 @@ pub(crate) fn choose_source<L: Layout>(
         let Opt::Object(slot) = chosen else {
             unreachable!("only sources were offered");
         };
-        crate::zones::tokens::stack::split_one(game.state, game.sink, slot)?
+        slot
     };
     if represented.contains(slot) {
         return Ok(departed.into_iter().find(|o| o.slot == slot));
