@@ -333,6 +333,7 @@ fn numbers() {
         Memo::ResolvingTarget(link),
         Memo::PhasedOutUntilRoll(Seat::P0, 3),
         Memo::PhasedOutWith(link),
+        Memo::ShelvedUnder(crate::ids::CardIx::default()),
     ];
     for (number, memo) in (29..).zip(memos) {
         assert_eq!(variant(&memo), number, "{memo:?}");
