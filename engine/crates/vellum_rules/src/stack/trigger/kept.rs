@@ -752,7 +752,8 @@ fn reads_triggering_object(ability: &Ability) -> bool {
     let mut reads = ability.endures(Objects::TriggeredOn) || ability.copies_triggered_on();
     ability.walk(&mut |node| {
         if let Node::Condition(Condition::Is(Objects::TriggeredOn, filter)) = node {
-            reads |= vellum_kernel::last_known::reads_characteristics(filter);
+            reads |= vellum_kernel::last_known::reads_characteristics(filter)
+                || vellum_kernel::last_known::reads_counter_filter(filter);
         }
         reads |= matches!(
             node,

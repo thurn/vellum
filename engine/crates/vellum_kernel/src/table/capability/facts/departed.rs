@@ -44,5 +44,10 @@ pub(super) fn departed_characteristics(node: Node<'_>, works_on_stack: bool) -> 
             return Capability::ReadsTriggeringController.bit();
         }
     }
+    if let Node::Condition(Condition::Is(Objects::TriggeredOn, filter)) = node
+        && crate::last_known::reads_counter_filter(filter)
+    {
+        return Capability::ReadsTriggeringController.bit();
+    }
     Capabilities::NONE
 }

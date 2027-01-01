@@ -165,6 +165,11 @@ impl<L: Layout> Scene<'_, L> {
             {
                 self.departed_triggered_on_cast_from(zone)
             }
+            Condition::Is(Objects::TriggeredOn, filter)
+                if let Some(holds) = self.departed_triggered_on_counters_pass(&filter) =>
+            {
+                holds
+            }
             Condition::Is(Objects::TriggeredOn, Filter::Owned(players))
                 if self.objects(Objects::TriggeredOn).is_empty() =>
             {

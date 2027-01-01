@@ -390,6 +390,29 @@ impl<L: Layout> Scene<'_, L> {
             .flatten()
     }
 
+    /// Whether the counters of the permanent the ability triggered on or carries, which has left
+    /// since, pass `filter`, or `None` for a filter about anything else. The card it became has
+    /// none of them (see CR 122.2), so they are read from the row kept as it left. See CR 603.4:
+    /// "it checks the stated condition again as it resolves", and CR 608.2h: "if it's no longer
+    /// in that zone ... the effect uses the object's last known information."
+    #[cold]
+    #[inline(never)]
+    pub(crate) fn departed_triggered_on_counters_pass(&self, filter: &Filter) -> Option<bool> {
+        match filter {
+            Filter::WithCounter(kind) => self.departed_triggered_on_row().map(|row| match kind {
+                Some(kind) => !row.counters.get(*kind).is_zero(),
+                None => !row.counters.total().is_zero(),
+            }),
+            Filter::CountersAtLeast(kind, count) => self
+                .departed_triggered_on_row()
+                .map(|row| row.counters.get(*kind).to_i64() >= i64::from(*count)),
+            Filter::Not(inner) => self
+                .departed_triggered_on_counters_pass(inner)
+                .map(|holds| !holds),
+            _ => None,
+        }
+    }
+
     /// Whether the spell the ability triggered on had mutate, where it has left the stack without
     /// resolving. `None` while it is there.
     #[cold]

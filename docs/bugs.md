@@ -43,6 +43,14 @@ was not found and fixed in the same session. Newest first.
   permission. Guard: the permission scenarios in `x_of_two_colors.rs`; no type
   says that a colored symbol in a cost may be paid by another color.
 
+- **A "when that creature dies, if it had a counter on it" ability did
+  nothing.** A delayed ability with that intervening "if" went on the stack and
+  did nothing as it resolved. The engine kept no last-known row of the creature
+  for a counter filter, and `Condition::Is` asked the card in the graveyard,
+  which has no counters. It now keeps the row and reads its counters. Guard:
+  `delayed_dies_counters.rs` in `vellum_rules_tests`; no type ties a condition
+  that reads a departed object to the row it needs.
+
 - **A "player loses the game" trigger missed a player who lost at the same time
   as its owner.** At a table of four, one state-based action check found that
   two players lost, and the first to leave owned another player's permanent that
@@ -16150,7 +16158,6 @@ was not found and fixed in the same session. Newest first.
   is paid for. Guard:
   `mana_for_spells_you_dont_own_does_not_offer_a_card_from_the_shared_graveyard`
   in `vellum_cards`.
-
 - A creature that entered with tribute counters was treated as if its controller
   had put them there, so Sigardian Paladin had trample and lifelink after an
   opponent paid tribute, and Iridescent Hornbeetle counted the counters. The
@@ -16207,7 +16214,6 @@ was not found and fixed in the same session. Newest first.
   `may_replace_token_entry` whether such a replacement can meet a token. Guard:
   `a_nontoken_entry_replacement_leaves_scute_swarm_triggers_batched` in
   `vellum_cards/tests/million_tokens.rs`.
-
 - **A token stack counted as one object outside combat.** In a `Large` game,
   identical tokens share one slot, and three places still read that slot as one
   token:
@@ -16232,7 +16238,6 @@ was not found and fixed in the same session. Newest first.
   twins. They now leave out one token (`State::others` and
   `State::each_other_token`). Guard: the `alike_others` scenarios in
   `vellum_cards`; no type stops code that removes a source's slot from a set.
-
 - **A second Saga's lore counter was worked out from stale layers.** A game of
   the Goblin Welder deck stopped a debug build with "derived read while dirty"
   as a main phase began. The step that puts a lore counter on each Saga placed
@@ -16243,7 +16248,6 @@ was not found and fixed in the same session. Newest first.
   assertion that found it, run by the scenario with two Sagas in
   `engine/cards/cards_2021_h1/mh2/urzas_saga.rs`; no type says whether the
   layers are fresh.
-
 - **A counter meant for one creature went on every token of a stack.** In a
   `Large` game, Sheltering Ancient's cumulative upkeep ("Put a +1/+1 counter on
   a creature an opponent controls") gave the counter to all of an opponent's
@@ -16257,7 +16261,6 @@ was not found and fixed in the same session. Newest first.
   one slot, in `vellum_rules` and `vellum_search`. The lint sees counts, not
   picks, so `a_counter_put_on_a_creature_goes_to_one_token_of_a_stack` in
   `stacked_counts.rs` covers the missing split.
-
 - **An Aura moved in response took "that creature" with it.** Curse Artifact's
   upkeep ability, with Aura Graft moving the Aura in response, asked for the
   artifact it was on as it resolved. It and 13 other Auras triggered on their

@@ -225,6 +225,7 @@ mod defender_of_damage;
 mod defender_waiver;
 mod defined_toughness;
 mod delayed;
+mod delayed_dies_counters;
 mod delayed_if;
 mod delayed_leaves_this_turn;
 mod delayed_while_tapped;

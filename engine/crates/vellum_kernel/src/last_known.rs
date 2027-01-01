@@ -723,6 +723,17 @@ impl<L: Layout> State<L> {
     }
 }
 
+/// Whether `filter` asks only about counters, which a row keeps: a condition of an ability about
+/// what it triggered on needs the row kept, to be asked once that has left (see CR 608.2h). The
+/// row does not answer it as it answers [`reads_characteristics`].
+pub fn reads_counter_filter(filter: &vellum_card::Filter) -> bool {
+    use vellum_card::Filter;
+    match filter {
+        Filter::Not(inner) => reads_counter_filter(inner),
+        _ => matches!(filter, Filter::WithCounter(_) | Filter::CountersAtLeast(..)),
+    }
+}
+
 /// A condition about what the snapshot keeps, its characteristics or whether it attacked this
 /// turn, including a combination of those tests. Other filters may require a live object (see CR 608.2h).
 pub fn reads_characteristics(filter: &vellum_card::Filter) -> bool {
