@@ -158,6 +158,8 @@ pub mod scenarios {
         //
         // [CR 303.4f]: https://yawgatog.com/resources/magic-rules/#R3034f
         // [CR 303.4g]: https://yawgatog.com/resources/magic-rules/#R3034g
+        // The creature enters at the same time as the Aura would, so when P0 picks there is
+        // nothing Holy Strength could enchant. It can't be chosen (CR 608.2d), so P0 isn't asked.
         Scenario::new("Show and Tell: an Aura can't enchant a creature entering with it")
             .interaction(&[Card::HolyStrength])
             .hand(P0, &[SHOW, Card::HolyStrength])
@@ -165,7 +167,6 @@ pub mod scenarios {
             .hand(P1, &[Prop::Vanilla])
             .actions(&[
                 ME.casts(SHOW),
-                ME.picks_up_to(Card::HolyStrength),
                 THEM.picks_up_to(Prop::Vanilla),
                 THEM.controls(Prop::Vanilla, 1),
                 ME.controls(Card::HolyStrength, 0),
@@ -230,9 +231,9 @@ pub mod scenarios {
                 ME.controls(Card::PhantasmalImage, 0),
                 ME.has(Zone::Graveyard, Card::PhantasmalImage, 1),
             ]),
-        // An Aura with nothing to enchant stays in its owner's hand ([CR 303.4g]). Utopia
-        // Sprawl, which would choose a color as it enters, asks for no color because it never
-        // enters, and the other player's creature still enters.
+        // An Aura with nothing to enchant stays in its owner's hand ([CR 303.4g]), so it can't
+        // be chosen and P0 isn't asked. Utopia Sprawl, which would choose a color as it enters,
+        // asks for no color, and the other player's creature still enters.
         //
         // [CR 303.4g]: https://yawgatog.com/resources/magic-rules/#R3034g
         Scenario::new("Show and Tell: an Aura with no Forest to enchant stays in hand")
@@ -242,7 +243,6 @@ pub mod scenarios {
             .hand(P1, &[Prop::Vanilla])
             .actions(&[
                 ME.casts(SHOW),
-                ME.picks_up_to(Card::UtopiaSprawl),
                 THEM.picks_up_to(Prop::Vanilla),
                 ME.controls(Card::UtopiaSprawl, 0),
                 ME.has(Zone::Hand, Card::UtopiaSprawl, 1),

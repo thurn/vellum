@@ -32,7 +32,7 @@ struct ResolutionAtQuestion {
 }
 
 impl ResolutionAtQuestion {
-    fn revealed_card_or_created_attacker<L: Layout>(
+    fn seen_card_or_created_attacker<L: Layout>(
         &self,
         table: &GameTable,
         state: &State<L>,
@@ -40,11 +40,14 @@ impl ResolutionAtQuestion {
         d: &Decision<L>,
     ) -> bool {
         let aims_attacker = d.kind == DecisionKind::AttackTarget;
-        if self.card.is_none() && !aims_attacker {
+        let casts = d.kind == DecisionKind::CastOffer;
+        if self.card.is_none() && !aims_attacker && !casts {
             return false;
         }
-        // The next prompt can read a reveal that has already been shown or aim a token
-        // that has already been created. Replays include the whole resolution, so only
+        // The next prompt can read a reveal that has already been shown, offer to cast a card
+        // the player has since looked at (Galvanoth's "you may look at the top card ... You may
+        // cast it": the question can't be folded into an offer that would show the card before
+        // the player agreed to look) or aim a token that has already been created. Replays include the whole resolution, so only
         // examine events since the yes/no question.
         paused_events(state, table, scratch)
             .into_iter()
@@ -52,6 +55,9 @@ impl ResolutionAtQuestion {
             .any(|tagged| match tagged.event {
                 Event::Reveal { player, slot, .. } => {
                     player == d.player && self.card == Some(slot.index())
+                }
+                Event::LookedAt(look) => {
+                    casts && look.viewer == d.player && d.about.contains(look.slot)
                 }
                 Event::TokensCreated { controller, tokens } => {
                     aims_attacker && controller == d.player && !(tokens & d.about).is_empty()
@@ -125,8 +131,8 @@ impl YesNoQuestion {
         // the choice gated behind paying mana.
         let pays_offered_mana =
             self.offers_mana && matches!(state.pending(), Pending::Resolving(_));
-        let revealed_or_created = self.resolution.as_ref().is_some_and(|previous| {
-            previous.revealed_card_or_created_attacker(table, state, scratch, d)
+        let seen_or_created = self.resolution.as_ref().is_some_and(|previous| {
+            previous.seen_card_or_created_attacker(table, state, scratch, d)
         });
         // Cipher's encode pick is already optional (`ChooseUpTo` with `Done` to decline); a
         // preceding yes/no belongs to an earlier instruction of the same spell (for example,
@@ -156,7 +162,7 @@ impl YesNoQuestion {
             && !orders_replaced_moves
             && !drew_before_choice
             && !picks_after_may_mill
-            && !revealed_or_created
+            && !seen_or_created
         {
             panic!("yes/no question followed directly by a choice: {at}");
         }
