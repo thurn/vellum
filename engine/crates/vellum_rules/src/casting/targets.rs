@@ -131,6 +131,10 @@ pub(crate) struct Itself<L: Layout = Small> {
     /// 202.3e), or the X of one that is resolving, whose entry the stack no longer holds. None for
     /// one whose entry is read: its X is 0 until it is announced.
     x: Option<L::Count>,
+    /// The card that has the ability, for an ability on the stack: its target of "the chosen type"
+    /// reads the choice made for that card's abilities, though its source has since become a copy
+    /// ([`State::chosen_x_by`]). None for any other.
+    holder: Option<L::Card>,
 }
 
 /// What chooses or checks targets, as a rule about spells and activated abilities tells them apart
@@ -176,6 +180,7 @@ impl<L: Layout> Default for Itself<L> {
             flash_target: false,
             chosen: 0,
             x: None,
+            holder: None,
         }
     }
 }
@@ -266,6 +271,7 @@ impl<L: Layout> Itself<L> {
             flash_target: false,
             chosen: 0,
             x: (spell.is_some() && !on_stack).then_some(entry.x),
+            holder: spell.is_none().then(|| entry.card()),
         }
     }
 

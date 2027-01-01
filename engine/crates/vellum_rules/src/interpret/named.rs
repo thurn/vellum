@@ -671,7 +671,10 @@ impl<L: Layout> Scene<'_, L> {
                 _ => value.x(),
             },
             None => (self.subject.of.source)
-                .map_or(0, |source| self.s.chosen_x_by(self.t, source, &filter)),
+                .map_or(0, |source| {
+                    self.s
+                        .chosen_x_by(self.t, source, Some(self.subject.of.card), &filter)
+                }),
         }
     }
 

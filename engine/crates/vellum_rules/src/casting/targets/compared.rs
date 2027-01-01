@@ -106,7 +106,7 @@ pub(super) fn compared_with<L: Layout>(
         // A target "of the chosen type" or "the chosen player controls" reads the value the
         // ability's source chose as it entered ([`State::chosen_x_by`]), or a spell's caster chooses.
         Some(match source {
-            Some(r) => u64::from(s.chosen_x_by(t, r, &spec.filter)),
+            Some(r) => u64::from(s.chosen_x_by(t, r, itself.holder, &spec.filter)),
             None => super::chosen_type::as_x(s, t, spec, you, itself),
         })
     } else {

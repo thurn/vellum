@@ -323,14 +323,50 @@ impl<L: Layout> State<L> {
         self.chosen_x_slow(self.chosen_of(slot, kind_read(filter)))
     }
 
-    /// [`State::chosen_x`] for `source`, the source of an ability, also once it has left the
-    /// battlefield ([`State::chosen_by`]).
+    /// [`State::chosen_x`] for `source`, the source of an ability of the card `holder`, also once
+    /// it has left the battlefield ([`State::chosen_by`]). An ability on the stack whose source has
+    /// since become a copy reads what was shelved for its own card (see CR 607.2d).
     #[inline]
-    pub fn chosen_x_by(&self, t: &GameTable, source: ObjectRef<L>, filter: &Filter) -> u32 {
+    pub fn chosen_x_by(
+        &self,
+        t: &GameTable,
+        source: ObjectRef<L>,
+        holder: Option<L::Card>,
+        filter: &Filter,
+    ) -> u32 {
         if !t.can(Capability::ReadsChosen) || !filter.reads_chosen() {
             return 0;
         }
-        self.chosen_x_slow(self.chosen_by(source, kind_read(filter)))
+        let kind = kind_read(filter);
+        let shelved = holder
+            .filter(|_| self.is_current(source))
+            .and_then(|card| self.shelved_for(source.slot, card, kind));
+        self.chosen_x_slow(shelved.or_else(|| self.chosen_by(source, kind)))
+    }
+
+    /// The value of `kind` that the permanent in `slot` has shelved for the abilities of `card`.
+    fn shelved_for(
+        &self,
+        slot: L::Slot,
+        card: L::Card,
+        kind: ChosenKind,
+    ) -> Option<ChosenValue<L>> {
+        let all = self.memos.of(Kinds::CHOSEN);
+        let marker = |e: &Remembered<L>| {
+            e.slot == slot && matches!(e.memo, Memo::ShelvedUnder(under) if under == card)
+        };
+        let end = all.iter().position(marker)?;
+        let group = &all[Self::shelved_end(&all[..end], slot)..end];
+        group.iter().find_map(|entry| {
+            if let Memo::Chosen(value) = entry.memo
+                && entry.slot == slot
+                && value.kind() == kind
+            {
+                Some(value)
+            } else {
+                None
+            }
+        })
     }
 
     #[cold]

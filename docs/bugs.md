@@ -23,6 +23,16 @@ was not found and fixed in the same session. Newest first.
   Guard: a scenario with an animated planeswalker on each card; no type stops a
   sum of limits from being written where the lesser one is meant.
 
+- **A copy used the copier's own "choose a creature type" answer.** Mirror of
+  the Forebears that chose Elf, then became a copy of Adaptive Automaton or
+  Metallic Mimic, counted as having chosen Elf for the copied "chosen type"
+  abilities. The choice was stored by the permanent's slot alone. Becoming a copy
+  of another card now shelves the earlier choices (`Memo::ShelvedUnder`) until
+  the permanent has its own card's abilities again, and an ability already on
+  the stack still reads them for its targets. Guard: the scenarios in
+  `mirror_of_the_forebears.rs`; no type links a stored value to the ability that
+  reads it.
+
 - **A "player loses the game" trigger missed a player who lost at the same time
   as its owner.** At a table of four, one state-based action check found that
   two players lost, and the first to leave owned another player's permanent that
@@ -16128,7 +16138,6 @@ was not found and fixed in the same session. Newest first.
   counters are now raised as the chosen opponent's. Guard: the tribute scenarios
   of those two cards; no type stops another entering counter that names its
   putter from being raised without one.
-
 - "That many" counters counted a stack of tokens once. With two new Soldiers in
   one token stack, Guinan, Ancient Advisor put a +1/+1 counter on each but drew
   no card, and removing counters from a stack reported one token's counters.
@@ -16178,7 +16187,6 @@ was not found and fixed in the same session. Newest first.
   `may_replace_token_entry` whether such a replacement can meet a token. Guard:
   `a_nontoken_entry_replacement_leaves_scute_swarm_triggers_batched` in
   `vellum_cards/tests/million_tokens.rs`.
-
 - **A token stack counted as one object outside combat.** In a `Large` game,
   identical tokens share one slot, and three places still read that slot as one
   token:
@@ -16203,7 +16211,6 @@ was not found and fixed in the same session. Newest first.
   twins. They now leave out one token (`State::others` and
   `State::each_other_token`). Guard: the `alike_others` scenarios in
   `vellum_cards`; no type stops code that removes a source's slot from a set.
-
 - **A second Saga's lore counter was worked out from stale layers.** A game of
   the Goblin Welder deck stopped a debug build with "derived read while dirty"
   as a main phase began. The step that puts a lore counter on each Saga placed
@@ -16214,7 +16221,6 @@ was not found and fixed in the same session. Newest first.
   assertion that found it, run by the scenario with two Sagas in
   `engine/cards/cards_2021_h1/mh2/urzas_saga.rs`; no type says whether the
   layers are fresh.
-
 - **A counter meant for one creature went on every token of a stack.** In a
   `Large` game, Sheltering Ancient's cumulative upkeep ("Put a +1/+1 counter on
   a creature an opponent controls") gave the counter to all of an opponent's
@@ -16228,7 +16234,6 @@ was not found and fixed in the same session. Newest first.
   one slot, in `vellum_rules` and `vellum_search`. The lint sees counts, not
   picks, so `a_counter_put_on_a_creature_goes_to_one_token_of_a_stack` in
   `stacked_counts.rs` covers the missing split.
-
 - **An Aura moved in response took "that creature" with it.** Curse Artifact's
   upkeep ability, with Aura Graft moving the Aura in response, asked for the
   artifact it was on as it resolved. It and 13 other Auras triggered on their
