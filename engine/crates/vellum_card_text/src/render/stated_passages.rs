@@ -340,12 +340,22 @@ impl Ctx {
     }
 
     /// Whether an ability of the face takes cards from the pile it exiled at random, which is
-    /// taking the top card of that pile once it has been shuffled.
+    /// taking the top card of that pile once it has been shuffled. "The pile you exiled" is
+    /// the cards of it that you own.
     fn draws_from_a_pile(&self) -> bool {
         self.face.is_some_and(|face| {
             face.abilities.iter().any(|ability| match ability.body() {
                 Behavior::Data(effect) => effect.any(&|instruction| {
-                    matches!(instruction, Effect::ChooseAtRandom(Objects::ExiledWithThis))
+                    matches!(
+                        instruction,
+                        &Effect::ChooseAtRandom(
+                            Objects::ExiledWithThis
+                                | Objects::Matching(
+                                    &Objects::ExiledWithThis,
+                                    Filter::Owned(&Players::You),
+                                ),
+                        )
+                    )
                 }),
                 Behavior::Custom(_) => false,
             })

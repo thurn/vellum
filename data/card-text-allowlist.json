@@ -15242,13 +15242,11 @@
     "reason": "wording",
     "note": "Nobody may look at a shuffled face-down pile, so taking its top card is taking one of the exiled cards at random. Only the player who exiled the pile owns its cards.",
     "missing": [
-      "face-down",
       "pile",
-      "top"
+      "top",
+      "your"
     ],
     "extra": [
-      "down",
-      "face",
       "own",
       "owner",
       "random"

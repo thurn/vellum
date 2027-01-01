@@ -13,15 +13,13 @@ use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::ParallelThoughts
     .abilities(&[
-        when_enters(&sequence(&[
-            Effect::Search {
-                player: you(),
-                filter: Filter::Any,
-                count: Amount::Fixed(7),
-                found: Found::ExileFaceDown,
-            },
-            shuffle(you()),
-        ])),
+        // The search shuffles the library once its cards are exiled.
+        when_enters(&Effect::Search {
+            player: you(),
+            filter: Filter::Any,
+            count: Amount::Fixed(7),
+            found: Found::ExileFaceDown,
+        }),
         // Nobody may look at a shuffled face-down pile, so its top card is any one of its
         // cards at random.
         Ability::replacing(&Replacement::may_replace_draws(Players::You)).effect(&sequence(&[
@@ -53,6 +51,28 @@ pub mod scenarios {
                 Resolve,
                 ME.has(Zone::Exile, Card::Swamp, 7),
                 ME.library_top(&[Card::Swamp]),
+            ]),
+        Scenario::new("Parallel Thoughts shuffles the library once on entering")
+            .battlefield(
+                P0,
+                &[
+                    Card::Island,
+                    Card::Island,
+                    Card::Island,
+                    Card::Island,
+                    Card::Island,
+                    Card::PsychogenicProbe,
+                ],
+            )
+            .interaction(&[Card::PsychogenicProbe])
+            .hand(P0, &[THOUGHTS])
+            .library(P0, &[Card::Swamp; 8])
+            .actions(&[
+                ME.casts(THOUGHTS),
+                Resolve,
+                Resolve,
+                advance_to(2, TurnStep::Upkeep),
+                ME.life(18),
             ]),
         // The second replaced draw finds the pile empty and is skipped, so the empty library
         // costs nothing.

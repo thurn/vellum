@@ -13,6 +13,13 @@ was not found and fixed in the same session. Newest first.
   `each_player_reveals_their_own_chosen_card` in `reveals_from_hands.rs`; a
   `reveal` takes any seat, so no type ties it to the card's holder.
 
+- **Parallel Thoughts shuffled the library twice on entering.** Psychogenic
+  Probe dealt 4 damage, not 2. A `Found::ExileFaceDown` search already shuffles
+  once it has exiled its cards, and the card added `shuffle(you())` for the
+  Oracle's "Then shuffle your library". Guard: the Psychogenic Probe scenario in
+  `parallel_thoughts.rs`; no type stops a shuffle from following a search that
+  shuffles.
+
 - **"If that card shares a card type with that spell" was never true.** A
   `Condition::CardIs` with `Filter::SharesCardTypeWith` matched the card with X
   fixed at 0, so no type was ever shared. No card said it. `matches_outside`
