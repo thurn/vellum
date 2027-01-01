@@ -98,6 +98,7 @@
     "tools/tests/test_bugs.py": [
       "tools/src/vellum_tools/bug_receiver.py",
       "tools/src/vellum_tools/card_new.py",
+      "tools/src/vellum_tools/card_pairs.py",
       "tools/src/vellum_tools/card_recall.py",
       "tools/src/vellum_tools/citation_migrate.py",
       "tools/src/vellum_tools/citation_shorten.py",
@@ -144,6 +145,7 @@
       "data/set-groups.json",
       "engine/crates/vellum_card/src/characteristics.rs",
       "tools/src/vellum_tools/card_diverge.py",
+      "tools/src/vellum_tools/card_pairs.py",
       "tools/src/vellum_tools/card_recall.py",
       "tools/src/vellum_tools/draft_faces.py",
       "tools/src/vellum_tools/oracle_discovery.py",
@@ -219,6 +221,7 @@
       "data/unprinted-tokens.json",
       "tools/src/vellum_tools/bug_receiver.py",
       "tools/src/vellum_tools/card_new.py",
+      "tools/src/vellum_tools/card_pairs.py",
       "tools/src/vellum_tools/card_recall.py",
       "tools/src/vellum_tools/citation_migrate.py",
       "tools/src/vellum_tools/citation_shorten.py",
@@ -285,6 +288,7 @@
       "Cargo.lock",
       "tools/src/vellum_tools/bug_receiver.py",
       "tools/src/vellum_tools/card_new.py",
+      "tools/src/vellum_tools/card_pairs.py",
       "tools/src/vellum_tools/card_recall.py",
       "tools/src/vellum_tools/citation_migrate.py",
       "tools/src/vellum_tools/citation_shorten.py",
@@ -419,6 +423,7 @@
     "tools/tests/test_console.py": [
       "tools/src/vellum_tools/bug_receiver.py",
       "tools/src/vellum_tools/card_new.py",
+      "tools/src/vellum_tools/card_pairs.py",
       "tools/src/vellum_tools/card_recall.py",
       "tools/src/vellum_tools/citation_migrate.py",
       "tools/src/vellum_tools/citation_shorten.py",
@@ -460,6 +465,7 @@
     "tools/tests/test_edit.py": [
       "tools/src/vellum_tools/bug_receiver.py",
       "tools/src/vellum_tools/card_new.py",
+      "tools/src/vellum_tools/card_pairs.py",
       "tools/src/vellum_tools/card_recall.py",
       "tools/src/vellum_tools/citation_migrate.py",
       "tools/src/vellum_tools/citation_shorten.py",
@@ -636,6 +642,7 @@
     "tools/tests/test_intake_crashes.py": [
       "tools/src/vellum_tools/bug_receiver.py",
       "tools/src/vellum_tools/card_new.py",
+      "tools/src/vellum_tools/card_pairs.py",
       "tools/src/vellum_tools/card_recall.py",
       "tools/src/vellum_tools/citation_migrate.py",
       "tools/src/vellum_tools/citation_shorten.py",
@@ -653,6 +660,7 @@
     "tools/tests/test_ios_retry.py": [
       "tools/src/vellum_tools/bug_receiver.py",
       "tools/src/vellum_tools/card_new.py",
+      "tools/src/vellum_tools/card_pairs.py",
       "tools/src/vellum_tools/card_recall.py",
       "tools/src/vellum_tools/citation_migrate.py",
       "tools/src/vellum_tools/citation_shorten.py",
@@ -725,6 +733,7 @@
     "tools/tests/test_mobile_bugs.py": [
       "tools/src/vellum_tools/bug_receiver.py",
       "tools/src/vellum_tools/card_new.py",
+      "tools/src/vellum_tools/card_pairs.py",
       "tools/src/vellum_tools/card_recall.py",
       "tools/src/vellum_tools/citation_migrate.py",
       "tools/src/vellum_tools/citation_shorten.py",
@@ -772,6 +781,7 @@
     "tools/tests/test_module_sync.py": [
       "tools/src/vellum_tools/bug_receiver.py",
       "tools/src/vellum_tools/card_new.py",
+      "tools/src/vellum_tools/card_pairs.py",
       "tools/src/vellum_tools/card_recall.py",
       "tools/src/vellum_tools/citation_migrate.py",
       "tools/src/vellum_tools/citation_shorten.py",
@@ -1819,6 +1829,7 @@
       "tools/src/vellum_tools/card_ingest/__init__.py",
       "tools/src/vellum_tools/card_ingest/marker.py",
       "tools/src/vellum_tools/card_new.py",
+      "tools/src/vellum_tools/card_pairs.py",
       "tools/src/vellum_tools/card_recall.py",
       "tools/src/vellum_tools/card_text.py",
       "tools/src/vellum_tools/citations.py",
@@ -1888,6 +1899,7 @@
     "tools/tests/test_ssd_writes.py": [
       "tools/src/vellum_tools/bug_receiver.py",
       "tools/src/vellum_tools/card_new.py",
+      "tools/src/vellum_tools/card_pairs.py",
       "tools/src/vellum_tools/card_recall.py",
       "tools/src/vellum_tools/citation_migrate.py",
       "tools/src/vellum_tools/citation_shorten.py",
@@ -1917,6 +1929,7 @@
     "tools/tests/test_video_measure.py": [
       "tools/src/vellum_tools/bug_receiver.py",
       "tools/src/vellum_tools/card_new.py",
+      "tools/src/vellum_tools/card_pairs.py",
       "tools/src/vellum_tools/card_recall.py",
       "tools/src/vellum_tools/citation_migrate.py",
       "tools/src/vellum_tools/citation_shorten.py",
@@ -1945,6 +1958,7 @@
     "tools/tests/test_worker_deploy.py": [
       "tools/src/vellum_tools/bug_receiver.py",
       "tools/src/vellum_tools/card_new.py",
+      "tools/src/vellum_tools/card_pairs.py",
       "tools/src/vellum_tools/card_recall.py",
       "tools/src/vellum_tools/citation_migrate.py",
       "tools/src/vellum_tools/citation_shorten.py",
