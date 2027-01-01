@@ -26823,5 +26823,38 @@
       "leaves-the-battlefield ability, even if an object is put into that ",
       "zone from the battlefield.\""
     ]
+  },
+  {
+    "oracle": "forge",
+    "card": "Tempt with Immortality",
+    "scenario": "an opponent whose creature can't enter earns no return",
+    "reason": [
+      "Forge remembers the card it tried to return even when a can't-enter ",
+      "effect left it in the graveyard, and the repeat counts remembered ",
+      "cards, so the caster gets a return for an opponent who returned ",
+      "nothing."
+    ],
+    "code": [
+      "forge-game/src/main/java/forge/game/ability/effects/ChangeZoneEffect",
+      ".java#changeHiddenOriginResolve"
+    ],
+    "cr": [
+      "CR 608.2d (https://yawgatog.com/resources/magic-rules/#R6082d): \"If ",
+      "an effect of a spell or ability offers any choices other than choices ",
+      "already made as part of casting the spell, activating the ability, or ",
+      "otherwise putting the spell or ability on the stack, the player ",
+      "announces these while applying the effect. The player can't choose an ",
+      "option that's illegal or impossible, with the exception that having a ",
+      "library with no cards in it doesn't make drawing a card an impossible ",
+      "action (see rule 121.3). If an effect divides or distributes ",
+      "something, such as damage or counters, as a player chooses among any ",
+      "number of untargeted players and/or objects, the player chooses the ",
+      "amount and division such that each chosen player or object receives at ",
+      "least one of whatever is being divided. (Note that if an effect ",
+      "divides or distributes something, such as damage or counters, as a ",
+      "player chooses among some number of target objects and/or players, the ",
+      "amount and division were determined as the spell or ability was put ",
+      "onto the stack rather than at this time; see rule 601.2d.)\""
+    ]
   }
 ]
