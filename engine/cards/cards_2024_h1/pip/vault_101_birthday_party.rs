@@ -114,7 +114,8 @@ pub mod scenarios {
             .actions(&[
                 advance_to(3, TurnStep::PrecombatMain),
                 Resolve,
-                ME.deciding(DecisionKind::ChooseObject, 1),
+                // Declining and Bonesplitter.
+                ME.deciding(DecisionKind::ChooseUpTo, 2),
                 ME.picks_up_to(Card::Bonesplitter),
                 ME.controls(Card::Bonesplitter, 1),
                 ME.has(Zone::Graveyard, Card::Pacifism, 1),
