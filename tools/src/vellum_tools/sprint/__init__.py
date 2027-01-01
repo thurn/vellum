@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import argparse
 
-from . import calendar, gallery, plan, report, spellings
+from . import calendar, gallery, outcomes, plan, report, spellings
 
 HEADINGS: tuple[str, ...] = (
     "Day",
@@ -60,5 +60,5 @@ def register(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> None:
     commands = parser.add_subparsers(dest="sprint_command", required=True)
     days = commands.add_parser("days", help="each day, its mechanics and its cards")
     days.set_defaults(func=run_days)
-    for module in (gallery, plan, report, spellings):
+    for module in (gallery, outcomes, plan, report, spellings):
         module.register(commands)
