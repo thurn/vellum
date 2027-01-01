@@ -26,6 +26,8 @@ const THOPTER: &str = props::COLORLESS_CREATURE.card;
 const BLADE: &str = props::FLASH_CREATURE.card;
 const GROWTH: &str = names::BATTLEGROWTH;
 const BOLT: &str = names::LIGHTNING_BOLT;
+const FRAY: &str = names::INTO_THE_FRAY;
+const MIGHT: &str = names::KODAMAS_MIGHT;
 const SPELL: &str = names::COUNTERSPELL;
 
 const IVY_COPIES: &[Scenario] = &[
@@ -66,6 +68,36 @@ const IVY_COPIES: &[Scenario] = &[
             Resolve,
             ME.counters(IVY, CounterKind::PlusOne, 1),
             ME.counters(BEARS, CounterKind::PlusOne, 0),
+        ]),
+    Scenario::new("Ivy copies a spell whose spliced card has a target, and retargets both")
+        .interaction(&[FRAY, MIGHT])
+        .battlefield(P0, &[IVY, BEARS, names::MOUNTAIN, names::FOREST])
+        .hand(P0, &[FRAY, MIGHT])
+        .actions(&[
+            ME.casts(FRAY),
+            ME.picks_up_to(MIGHT),
+            ME.targets(BEARS),
+            ME.targets(BEARS),
+            stack(2),
+            Resolve,
+            ME.yes(),
+            Resolve,
+            ME.pt(IVY, 4, 3),
+            ME.pt(BEARS, 2, 2),
+            Resolve,
+            ME.pt(BEARS, 4, 4),
+        ]),
+    Scenario::new("Ivy does not trigger when a spliced card targets a second creature")
+        .interaction(&[FRAY, MIGHT])
+        .battlefield(P0, &[IVY, BEARS, WOLF, names::MOUNTAIN, names::FOREST])
+        .hand(P0, &[FRAY, MIGHT])
+        .actions(&[
+            ME.casts(FRAY),
+            ME.picks_up_to(MIGHT),
+            ME.targets(BEARS),
+            ME.targets(WOLF),
+            stack(1),
+            Resolve,
         ]),
 ];
 
