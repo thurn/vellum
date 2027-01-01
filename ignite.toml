@@ -1334,6 +1334,7 @@ fetch = []
 film = ["--span", "--fps", "--cols", "--width", "--crop"]
 card = ["--sheet"]
 cards = ["--top"]
+mechanic = []
 measure = ["--span", "--crop", "--cards", "--since", "--glob", "--threshold", "--width", "--json"]
 
 # `just efficiency` (the `efficiency` skill) for cloud sessions. A cloud container has no hub
