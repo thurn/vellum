@@ -728,10 +728,10 @@ impl<L: Layout> State<L> {
 /// row does not answer it as it answers [`reads_characteristics`].
 pub fn reads_counter_filter(filter: &vellum_card::Filter) -> bool {
     use vellum_card::Filter;
-    match filter {
-        Filter::Not(inner) => reads_counter_filter(inner),
-        _ => matches!(filter, Filter::WithCounter(_) | Filter::CountersAtLeast(..)),
+    if let Filter::Not(inner) = filter {
+        return reads_counter_filter(inner);
     }
+    matches!(filter, Filter::WithCounter(_) | Filter::CountersAtLeast(..))
 }
 
 /// A condition about what the snapshot keeps, its characteristics or whether it attacked this

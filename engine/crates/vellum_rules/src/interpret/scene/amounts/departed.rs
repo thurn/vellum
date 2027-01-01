@@ -398,19 +398,21 @@ impl<L: Layout> Scene<'_, L> {
     #[cold]
     #[inline(never)]
     pub(crate) fn departed_triggered_on_counters_pass(&self, filter: &Filter) -> Option<bool> {
-        match filter {
-            Filter::WithCounter(kind) => self.departed_triggered_on_row().map(|row| match kind {
-                Some(kind) => !row.counters.get(*kind).is_zero(),
-                None => !row.counters.total().is_zero(),
-            }),
-            Filter::CountersAtLeast(kind, count) => self
-                .departed_triggered_on_row()
-                .map(|row| row.counters.get(*kind).to_i64() >= i64::from(*count)),
-            Filter::Not(inner) => self
-                .departed_triggered_on_counters_pass(inner)
-                .map(|holds| !holds),
-            _ => None,
+        if let Filter::Not(inner) = filter {
+            return (self.departed_triggered_on_counters_pass(inner)).map(|holds| !holds);
         }
+        if let Filter::WithCounter(kind) = *filter {
+            let row = self.departed_triggered_on_row()?;
+            return Some(kind.map_or_else(
+                || !row.counters.total().is_zero(),
+                |kind| !row.counters.get(kind).is_zero(),
+            ));
+        }
+        if let Filter::CountersAtLeast(kind, count) = *filter {
+            let row = self.departed_triggered_on_row()?;
+            return Some(row.counters.get(kind).to_i64() >= i64::from(count));
+        }
+        None
     }
 
     /// Whether the spell the ability triggered on had mutate, where it has left the stack without
