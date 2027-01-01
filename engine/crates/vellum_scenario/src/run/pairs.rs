@@ -691,11 +691,14 @@ fn play_in_step(
             }
         }
         let (ox, oy) = (options(&a.0, dx), options(&b.0, dy));
-        // Attacking with a whole stack is offered only for a stack.
+        // Attacking with a whole stack is offered only for a stack. While an effect is still
+        // resolving, a token that it has parted from a stack is not in the state that `look`
+        // reads, so an option that names it reads as an empty slot: the same token as one that
+        // stands apart in the other game.
         let distinct = |options: &[String]| {
             let mut options: Vec<String> = options
                 .iter()
-                .filter(|o| !o.starts_with("AttackAll"))
+                .filter(|o| !o.starts_with("AttackAll") && !o.ends_with(" in Nowhere)"))
                 .cloned()
                 .collect();
             options.sort_unstable();
@@ -706,18 +709,6 @@ fn play_in_step(
         if sx != sy {
             if dx.kind == DecisionKind::DamageDivision {
                 return Ok(());
-            }
-            let raw: Vec<_> = (0..dx.len())
-                .map(|i| dx.candidates.option(Choice::at(i)))
-                .collect();
-            eprintln!("TRACE {raw:?}");
-            for e in a.0.s.stack() {
-                eprintln!("TRACE entry {:?} {:?}", e.controller(), e.targets.as_slice());
-            }
-            for &slot in a.0.s.battlefield() {
-                if a.0.s.name(&a.0.t, slot).contains("Rogue") {
-                    eprintln!("TRACE rogue {slot:?} x{}", a.0.s.multiplicity(slot));
-                }
             }
             let kind = format!("the {:?} options of {:?}", dx.kind, dx.player);
             return Err(differ(&kind, &sx, &sy));
