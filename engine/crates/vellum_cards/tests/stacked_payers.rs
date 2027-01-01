@@ -184,7 +184,13 @@ fn squirrels_sacrificed_for_x_are_kept_back_from_the_altar() {
         names::CHATTERFANG_SQUIRREL_GENERAL,
         Zone::Battlefield,
     );
-    put_card(&t, &mut s, Seat::P0, names::PHYREXIAN_ALTAR, Zone::Battlefield);
+    put_card(
+        &t,
+        &mut s,
+        Seat::P0,
+        names::PHYREXIAN_ALTAR,
+        Zone::Battlefield,
+    );
     put_token_stack(&t, &mut s, Seat::P0, "Squirrel Token", 100);
     for _ in 0..200 {
         let d = decide(&t, &mut s);
@@ -193,9 +199,12 @@ fn squirrels_sacrificed_for_x_are_kept_back_from_the_altar() {
             break;
         }
         if d.kind == DecisionKind::Priority {
-            choose(&t, &mut s, &d, |opt| {
-                matches!(opt, Opt::Activate { slot, .. } if slot == general)
-            });
+            choose(
+                &t,
+                &mut s,
+                &d,
+                |opt| matches!(opt, Opt::Activate { slot, .. } if slot == general),
+            );
         } else {
             apply(&mut s, &t, &mut Scratch::new(), &mut Replay, Choice(0));
         }

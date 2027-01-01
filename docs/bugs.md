@@ -79,6 +79,15 @@ was not found and fixed in the same session. Newest first.
   scenarios that choose each answer. No type makes a replacement applied as a
   spell resolves look for the others.
 
+- **X tapped from a token stack was not kept back from mana abilities** (CR
+  601.2g, CR 118.3). With three Clue tokens held as one stack and Krark-Clan
+  Ironworks as the only mana, Secluded Starforge offered an X that counted the
+  Clue the Ironworks had to take. The search for permanents to keep back gave
+  up when a candidate was a stack. It now splits the kept tokens off in a copy
+  of the state. Guard: `stacked_payers.rs` taps and sacrifices X from a stack.
+  Clippy already refuses slot counts; no type makes a search handle a stack
+  rather than skip it.
+
 - **A permission read the printed card, not the spell it would be** (CR 601.3e).
   With Painter's Servant naming red, All Is Dust could still be cast from the
   top of a library under Mystic Forge as a colorless spell, and other
