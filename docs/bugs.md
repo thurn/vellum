@@ -229,6 +229,19 @@ was not found and fixed in the same session. Newest first.
   ordinary ability's colors. Guard: a test in `waterbend.rs` with a printed and
   a granted ability, paying as a spell is cast and as one resolves. No type or
   check makes a list of mana options cover every ability of a source.
+- **Casting beside a card that gives cascade could read stale layers.** Becoming
+  cast can change a layer input, as remembering that a prepared spell's copy was
+  cast does, and the cast then read which permanents give cascade: debug builds
+  panicked with "derived read while dirty". `note_cascade` now refreshes first.
+  Guard: a scenario on Abaddon the Despoiler; no type says which reads of the
+  battlefield need a refresh before them.
+
+- **Echo's cleanup read stale layers after mana emptied.** With a static ability
+  that reads unspent mana, emptying pools as the upkeep ended left the layer
+  results stale, and clearing echo marks asked who controlled each permanent.
+  Guard: `mana_emptying_as_the_upkeep_ends_leaves_a_new_echo_permanent_owing`;
+  no type says which reads need a refresh before them.
+
 - **A suspended card could not be played as its land back face.** Taigam, Master
   Opportunist can suspend a modal double-faced card such as Akoum Warrior //
   Akoum Teeth, and when the last time counter came off only Akoum Warrior was
@@ -16622,6 +16635,7 @@ was not found and fixed in the same session. Newest first.
   `Objects::TriggeredOn`. Guard: `host_step_triggers.rs` of `vellum_cards`
   refuses a card that says "that creature", "that artifact" or "that land" there
   and reads `AttachedTo`.
+
 - **Players who investigated together created their Clues one at a time.** With
   two opponents accepting Will the Wise's offer, or two players tied under No
   Witnesses, an ability that triggers on "one or more" tokens or artifacts
@@ -16633,6 +16647,7 @@ was not found and fixed in the same session. Newest first.
   type or check refuses a `for_each_player` step around an instruction that
   players follow together, since other instructions in such a step are read one
   player at a time on purpose.
+
 - **A tempting offer counted an opponent whose action did nothing** (CR 608.2d).
   An opponent could say yes to Tempt with Immortality, return nothing because
   their creature card could not enter the battlefield, and still give the caster

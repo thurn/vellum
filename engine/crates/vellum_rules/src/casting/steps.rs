@@ -696,7 +696,7 @@ pub(super) fn finish<L: Layout>(
         if t.can(Capability::RemembersMana) {
             crate::mana::becomes_cast(s, t, spell);
         }
-        crate::stack::trigger::exile_grants::note_cascade(s, t, spell)?;
+        crate::stack::trigger::exile_grants::note_cascade(s, t, sink, spell)?;
         event::settle(s, t, sink, cast)?;
         if protects_next_spell {
             crate::interpret::end_next_spell_payment_grants(s, t, controller);

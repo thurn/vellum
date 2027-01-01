@@ -18,7 +18,7 @@ use crate::fixed::Full;
 use crate::ids::Seat;
 use crate::interpret;
 use crate::layout::Layout;
-use crate::replacement::event::EventKind;
+use crate::replacement::event::{EventKind, Sink};
 use crate::state::{
     AbilityController, AbilityRef, ObjectRef, RuleKind, State, TriggeredAbility, Zone,
 };
@@ -300,11 +300,15 @@ fn accepts<L: Layout>(
 pub(crate) fn note_cascade<L: Layout>(
     s: &mut State<L>,
     t: &GameTable,
+    sink: &mut Sink<L>,
     spell: ObjectRef<L>,
 ) -> Result<(), Full> {
     if t.can(Capability::GivesItsSpellTriggers)
         || !t.rules_of(RuleKind::GrantCastAbility).is_empty()
     {
+        // Becoming cast may have changed what the granting permanents are read from, as
+        // remembering that a copy of a card was cast does.
+        crate::continuous::layers::refresh(s, t, sink)?;
         note_given(s, t, spell.slot)?;
     }
     Ok(())

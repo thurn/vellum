@@ -45,5 +45,29 @@ pub static CARD: CardDef = Printed::AbaddonTheDespoiler
 pub mod scenarios {
     use crate::prelude::*;
 
-    pub const SCENARIOS: &[Scenario] = &[];
+    const GLASSWRIGHT: &str = Card::GoblinGlasswrightCraftWithPride;
+
+    pub const SCENARIOS: &[Scenario] = &[
+        // The copy is remembered as cast just before its spell reads who gives it cascade.
+        // Talara's Battalion, never cast, is why the game remembers that.
+        Scenario::new("a prepared spell is cast beside Abaddon the Despoiler")
+            .interaction(&[GLASSWRIGHT, Card::TalarasBattalion])
+            .battlefield(
+                P0,
+                &[
+                    Card::AbaddonTheDespoiler,
+                    Card::Mountain,
+                    Card::Mountain,
+                    Card::Mountain,
+                ],
+            )
+            .hand(P0, &[GLASSWRIGHT, Card::TalarasBattalion])
+            .actions(&[
+                ME.casts("Goblin Glasswright"),
+                Resolve,
+                ME.casts_face("Craft with Pride", FaceIx::BACK),
+                Resolve,
+                ME.controls("Treasure Token", 1),
+            ]),
+    ];
 }

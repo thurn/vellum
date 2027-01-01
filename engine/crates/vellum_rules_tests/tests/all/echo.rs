@@ -50,12 +50,32 @@ static SKIN: CardDef = card(
         })])],
 );
 
-static CARDS: CardTable = CardTable::new(&[&LAND, &ECHOER, &THIEF, &SKIN]);
+/// "This gets +1/+1 for each unspent white mana you have."
+static HOARDER: CardDef = card(
+    "Test Hoarder",
+    &[Face {
+        types: Types::CREATURE,
+        power: Some(1),
+        toughness: Some(1),
+        abilities: &[Ability::static_ability(&LayerSpec {
+            affected: Objects::This,
+            condition: None,
+            modifications: &[Modification::plus_pt_by(&WHITE_HELD, &WHITE_HELD)],
+        })],
+        has_mana_cost: true,
+        ..Face::EMPTY
+    }],
+);
+
+const WHITE_HELD: Amount = Amount::UnspentManaOf(Players::You, ManaColor::White);
+
+static CARDS: CardTable = CardTable::new(&[&LAND, &ECHOER, &THIEF, &SKIN, &HOARDER]);
 const DECK: &Decklist = &[
     (30, "Test Land"),
     (4, "Test Echoer"),
     (2, "Test Echo Thief"),
     (1, "Test Skin"),
+    (1, "Test Hoarder"),
 ];
 
 fn game() -> Game {
@@ -234,4 +254,24 @@ fn echo_renders_the_keyword_and_its_reminder() {
         "Echo {1} (At the beginning of your upkeep, if this came under your control since the \
          beginning of your last upkeep, sacrifice it unless you pay its echo cost.)"
     );
+}
+
+#[test]
+fn mana_emptying_as_the_upkeep_ends_leaves_a_new_echo_permanent_owing() {
+    let mut g = game();
+    let me = g.me;
+    g.give(me, HOARDER.name, Zone::Battlefield);
+    enter(&mut g, me);
+    next_upkeep_question(&mut g, me).expect("the first upkeep asks for the echo cost");
+    g.pick(Opt::Yes);
+    // It enters during the upkeep, so it still owes as that upkeep ends.
+    let late = enter(&mut g, me);
+    let added = g.s.add_mana(me, None, ManaColor::White, 1).unwrap();
+    g.x.events.push(added);
+    continuous::layers::refresh(&mut g.s, &g.t, &mut g.x.events).unwrap();
+    while g.s.turn().step() == TurnStep::Upkeep {
+        g.decide();
+        g.choose(Choice(0));
+    }
+    assert!(g.s.marks(late).contains(ObjectMarks::ECHO_DUE));
 }
