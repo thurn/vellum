@@ -27,9 +27,10 @@ pub static CARD: CardDef = Printed::SpiritSistersCall
                     if_you_do(),
                     &sequence(&[
                         return_to_battlefield(target()),
-                        exile_instead_if_it_leaves(those()),
+                        modify(those(), &[Modification::grant(0)], Duration::Indefinite),
                     ]),
                 ),
             ])),
     ])
+    .grants(&[Ability::replacing(&Replacement::THIS_LEAVES_EXILED)])
     .card();

@@ -36,7 +36,7 @@ pub static CARD: CardDef = Printed::RealmbreakerTheInvasionTree
                     prompt: Prompt::new(Purpose::Choose),
                 },
                 put_onto_battlefield(&TAPPED_UNDER_YOU),
-                exile_instead_if_it_leaves(those()),
+                modify(those(), &[Modification::grant(0)], Duration::Indefinite),
             ])),
         Ability::activated(Cost::of(
             mana("{10}"),
@@ -49,5 +49,49 @@ pub static CARD: CardDef = Printed::RealmbreakerTheInvasionTree
             found: Found::OntoBattlefield,
         }),
     ])
+    .grants(&[Ability::replacing(&Replacement::THIS_LEAVES_EXILED)])
     .wordings(&[Wording::of(1).refers(&[(1, Reference::It)])])
     .card();
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    const TREE: &str = Card::RealmbreakerTheInvasionTree;
+    const PRISON: &str = Card::ImprisonedInTheMoon;
+
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("a land that lost the ability it gained goes to the graveyard")
+                .interaction(&[PRISON, Card::StripMine])
+                .hand(P0, &[PRISON])
+                .battlefield(
+                    P0,
+                    &[
+                        TREE,
+                        Card::StripMine,
+                        Card::Island,
+                        Card::Island,
+                        Card::Island,
+                        Card::Island,
+                        Card::Island,
+                    ],
+                )
+                .library(P1, &[Prop::Vanilla; 4])
+                .graveyard(P1, &[Card::Forest, Card::Mountain])
+                .actions(&[
+                    ME.activates(TREE, 0),
+                    Resolve,
+                    ME.picks(Card::Forest),
+                    ME.controls(Card::Forest, 1),
+                    ME.casts(PRISON),
+                    ME.targets(Card::Forest),
+                    Resolve,
+                    ME.activates(Card::StripMine, 1),
+                    ME.targets(Card::Forest),
+                    Resolve,
+                    THEM.has(Zone::Graveyard, Card::Forest, 1),
+                    THEM.has(Zone::Exile, Card::Forest, 0),
+                ]),
+        ];
+}

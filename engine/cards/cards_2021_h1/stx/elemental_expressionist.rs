@@ -34,10 +34,42 @@ pub static CARD: CardDef = Printed::ElementalExpressionist
         TargetKind::Permanent,
         Filter::All(&[creature(), yours()]),
     ))
-    .effect(&sequence(&[
-        exile_instead_if_it_leaves(target()),
-        modify(target(), &[Modification::grant(0)], Duration::EndOfTurn),
-    ]))])
-    .grants(&[EXILE_TRIGGER])
+    .effect(&modify(
+        target(),
+        &[Modification::grant(0), Modification::grant(1)],
+        Duration::EndOfTurn,
+    ))])
+    .grants(&[
+        Ability::replacing(&Replacement::THIS_LEAVES_EXILED),
+        EXILE_TRIGGER,
+    ])
     .card()
     .creating(&[&ELEMENTAL]);
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    const EXPRESSIONIST: &str = Card::ElementalExpressionist;
+
+    pub const SCENARIOS: &[Scenario] = &[Scenario::new(
+        "the gained abilities end with the turn, so a later bounce returns the creature to hand",
+    )
+    .interaction(&[Card::LightningBolt])
+    .hand(P0, &[Card::LightningBolt])
+    .hand(P1, &[Prop::Removal])
+    .battlefield(P0, &[Card::Mountain])
+    .permanents(P0, &[Permanent::new(EXPRESSIONIST).tapped()])
+    .battlefield(P1, &[Card::Island, Card::Island, Card::Island])
+    .actions(&[
+        ME.casts(Card::LightningBolt),
+        ME.targets_player(THEM),
+        Resolve,
+        Resolve,
+        advance_to(2, TurnStep::PrecombatMain),
+        THEM.casts(Prop::Removal),
+        Resolve,
+        ME.has(Zone::Hand, EXPRESSIONIST, 1),
+        ME.has(Zone::Exile, EXPRESSIONIST, 0),
+    ])];
+}

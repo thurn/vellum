@@ -2842,7 +2842,7 @@
   },
   "Realmbreaker, the Invasion Tree": {
     "reason": "wording",
-    "note": "The renderer words the put as choosing a land card in the targeted player's graveyard and returning it, and words the gained ability as the replacement it is. The same card moves and is exiled if it would leave.",
+    "note": "The renderer words the put as choosing a land card in the targeted player's graveyard and returning it. The same card moves.",
     "missing": [],
     "extra": [
       "among",
