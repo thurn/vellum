@@ -86,7 +86,7 @@ use payment::{
 use refusal::keep_furthest;
 pub(crate) use refusal::{lacks_only_mana, refusal};
 pub use resources::life_cost_for_amount;
-pub(super) use resources::life_for;
+pub(super) use resources::{life_for, printed_cost_payable};
 pub(crate) use spent::spare_moved;
 pub(super) use spent::{granter_spent, spent_by_cost};
 use ways::{Ways, cast_sources};

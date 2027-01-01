@@ -5,8 +5,7 @@
 //!
 //! [`Governed::Equip`]: vellum_card::Governed::Equip
 
-use vellum_card::{EquipRule, Governed, Limit, Span};
-use vellum_kernel::Number as _;
+use vellum_card::{CostPart, EquipRule, Governed, Limit, Span};
 use vellum_kernel::trackers::Count;
 
 use crate::card::Ability;
@@ -42,10 +41,99 @@ pub(crate) fn first_equip_is_free<L: Layout>(
     player: Seat,
     ability: &Ability,
 ) -> bool {
+    free_equip(s, t, player, ability, 0)
+}
+
+/// [`first_equip_is_free`] once `begun` equip abilities have been counted this turn before
+/// `ability`, or with it where it is already on the stack.
+#[inline]
+fn free_equip<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    player: Seat,
+    ability: &Ability,
+    begun: u8,
+) -> bool {
     in_force(s, t, player, RuleKind::FirstEquipIsFree)
         && ability.is_equip()
         && (s.turn().active() == player || free_each_turn(s, t, player))
-        && (s.counted(t, Count::EquipActivations, Span::ThisTurn, player)).is_zero()
+        && s.counted(t, Count::EquipActivations, Span::ThisTurn, player) == L::Count::from(begun)
+}
+
+/// Whether the equip ability on top of the stack, which [`equip_begun`] has counted, may be
+/// paid for with {0} and `player` is asked whether to (see CR 118.9).
+pub(crate) fn may_decline_free_equip<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    player: Seat,
+    ability: &Ability,
+) -> bool {
+    free_equip(s, t, player, ability, 1) && may_prefer_equip_cost(s, t, player, ability)
+}
+
+/// Whether `player`, offered {0} rather than the equip cost of `ability`, could want to pay that
+/// cost: it has a part other than mana, or it has mana and an ability waits to see how much mana
+/// they spend activating one. The choice of X decides it for a cost with {X}.
+#[cold]
+#[inline(never)]
+pub(crate) fn may_prefer_equip_cost<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    player: Seat,
+    ability: &Ability,
+) -> bool {
+    let cost = ability.cost();
+    ability.is_equip()
+        && !cost.announces_x()
+        && (beyond_mana(cost.parts())
+            || (!cost.mana.is_zero() || !cost.parts().is_empty())
+                && crate::stack::trigger::watches_activation_mana(s, t, player))
+}
+
+/// Whether any of `parts`, or of an alternative among them, is paid with something but mana.
+fn beyond_mana(parts: &[CostPart]) -> bool {
+    parts.iter().any(|part| match part {
+        CostPart::GenericMana(_)
+        | CostPart::GenericFor(_)
+        | CostPart::ManaForEach(..)
+        | CostPart::ManaForOthersInGraveyard(_)
+        | CostPart::ItsManaCost
+        | CostPart::ManaCostOf(_) => false,
+        CostPart::OneOf(alternatives) => alternatives.iter().any(|a| beyond_mana(a.parts())),
+        CostPart::SpendOnlyOnX(_)
+        | CostPart::SpendOnlyOnXColors(_)
+        | CostPart::This(_)
+        | CostPart::Chosen(..)
+        | CostPart::Loyalty(_)
+        | CostPart::Life(_)
+        | CostPart::LifeFor(_)
+        | CostPart::LifeX
+        | CostPart::OpponentGainsLife(_)
+        | CostPart::EachOtherPlayerGainsLife(_)
+        | CostPart::TargetOpponentDraws(_)
+        | CostPart::DiscardHand
+        | CostPart::RevealHand
+        | CostPart::GetPoison(_)
+        | CostPart::StickerKicker
+        | CostPart::PayCounters(..)
+        | CostPart::PayCountersFor(..)
+        | CostPart::PayCountersX(_)
+        | CostPart::Mill(_)
+        | CostPart::ExileTop(_)
+        | CostPart::ExileTopOfGraveyard { .. }
+        | CostPart::Materials(_)
+        | CostPart::DiscardAtRandom(_)
+        | CostPart::DiscardAtRandomX
+        | CostPart::RollDie(_)
+        | CostPart::Granter(_)
+        | CostPart::UnattachFromSource(_)
+        | CostPart::PaidCardManaCost
+        | CostPart::Choose(_)
+        | CostPart::Behold(_)
+        | CostPart::BeholdAndExile(_)
+        | CostPart::BeholdMany { .. }
+        | CostPart::LoyaltyX => true,
+    })
 }
 
 /// Whether a rule in force makes `player`'s first equip ability of each turn free, another

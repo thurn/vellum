@@ -20,6 +20,10 @@ const BOLT: &str = names::LIGHTNING_BOLT;
 const FORGE: &str = names::FORGE_ANEW;
 const SCIMITAR: &str = names::LEONIN_SCIMITAR;
 const GREATSWORD: &str = names::DARK_KNIGHTS_GREATSWORD;
+const PACT: &str = names::PACT_WEAPON;
+const FLAIL: &str = names::BLOODTHORN_FLAIL;
+const HAMMER: &str = names::COLOSSUS_HAMMER;
+const DYNAHEIR: &str = names::DYNAHEIR_INVOKER_ADEPT;
 const SHARKEY: &str = names::SHARKEY_TYRANT_OF_THE_SHIRE;
 const ROADS: &str = names::FOUL_ROADS;
 const PILOT: &str = "Pilot Token";
@@ -356,6 +360,76 @@ const EQUIPS: &[Scenario] = &[
             Resolve,
             ME.life(2),
             ME.pt(BEAR, 5, 1),
+        ]),
+    // The answers to a choice between costs are their places: the printed cost's alternatives,
+    // or the printed cost itself, and {0}.
+    Scenario::new("Forge Anew lets the player discard for Pact Weapon's equip cost, not pay {0}")
+        .battlefield(P0, &[FORGE, PACT, BEAR])
+        .hand(P0, &[BOLT])
+        .interaction(&[PACT, BOLT])
+        .actions(&[
+            ME.activates(PACT, 2),
+            ME.chooses_number(1),
+            Resolve,
+            ME.has(Zone::Graveyard, BOLT, 1),
+            ME.has(Zone::Hand, BOLT, 0),
+        ]),
+    Scenario::new("Forge Anew pays {0} for Pact Weapon and the card is kept")
+        .battlefield(P0, &[FORGE, PACT, BEAR])
+        .hand(P0, &[BOLT])
+        .interaction(&[PACT, BOLT])
+        .actions(&[
+            ME.activates(PACT, 2),
+            ME.chooses_number(0),
+            Resolve,
+            ME.has(Zone::Hand, BOLT, 1),
+        ]),
+    Scenario::new("Forge Anew adds {0} to the choices of Bloodthorn Flail's equip cost")
+        .battlefield(
+            P0,
+            &[
+                FORGE,
+                FLAIL,
+                BEAR,
+                names::PLAINS,
+                names::PLAINS,
+                names::PLAINS,
+            ],
+        )
+        .hand(P0, &[BOLT])
+        .interaction(&[FLAIL, BOLT])
+        .actions(&[
+            ME.activates(FLAIL, 1),
+            // Discarding, which is the second printed alternative.
+            ME.chooses_number(1),
+            Resolve,
+            ME.has(Zone::Graveyard, BOLT, 1),
+            ME.tapped(names::PLAINS, 0),
+        ]),
+    Scenario::new("Forge Anew lets the player spend mana on an equip that Dynaheir waits to copy")
+        .battlefield(
+            P0,
+            &[
+                FORGE,
+                DYNAHEIR,
+                HAMMER,
+                names::PLAINS,
+                names::PLAINS,
+                names::PLAINS,
+                names::PLAINS,
+                names::PLAINS,
+                names::PLAINS,
+                names::PLAINS,
+                names::PLAINS,
+            ],
+        )
+        .interaction(&[DYNAHEIR, HAMMER])
+        .actions(&[
+            ME.activates(DYNAHEIR, 1),
+            Resolve,
+            ME.activates(HAMMER, 1),
+            ME.chooses_number(1),
+            ME.tapped(names::PLAINS, 8),
         ]),
 ];
 

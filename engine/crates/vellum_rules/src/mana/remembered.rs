@@ -432,7 +432,11 @@ impl<L: Layout> Paying<L> {
         entry: &StackEntry<L>,
         c: &Casting<L>,
     ) -> Paying<L> {
-        let paying = Paying::entry(s, t, entry, c.free());
+        let mut paying = Paying::entry(s, t, entry, c.free());
+        if c.pays_nothing() {
+            // None of the parts of the cost is paid, so nothing is kept back for them.
+            paying.owes = Toll::NONE;
+        }
         Paying {
             repeats: paying.repeats || !c.replicates.is_zero(),
             ..paying

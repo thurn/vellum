@@ -28,6 +28,7 @@
 //! [CR 118.3]: https://yawgatog.com/resources/magic-rules/#R1183
 //! [CR 701.68b]: https://yawgatog.com/resources/magic-rules/#R70168b
 
+use super::legal;
 use crate::card::{
     Ability, Castings, Cost, CostAction, CostPart, Face, Limit, ManaCost, Prompt, Purpose, Words,
 };
@@ -73,63 +74,89 @@ pub fn cost_alternatives<L: Layout>(s: &State<L>, t: &GameTable) -> &'static [Co
 }
 
 /// The alternative at `index` that the [`Purpose::CostChoice`] question about the spell or ability on
-/// top of the stack offers: one of [`cost_alternatives`], or, of a cycling or power-up ability that
-/// may be activated for {0}, that and its printed cost.
+/// top of the stack offers: one of [`cost_alternatives`], or, of an ability that may be activated
+/// for {0}, that and its printed cost. Beside the alternatives of a printed cost, {0} is the last.
 pub fn cost_alternative<L: Layout>(
     s: &State<L>,
     t: &GameTable,
     index: u8,
 ) -> Option<&'static Cost> {
     let entry = s.stack().last()?;
+    let alternatives = of_entry(t, entry);
     if let Some(printed) = beside_nothing(s, t, entry) {
-        return [&Cost::NONE, printed].get(usize::from(index)).copied();
+        if alternatives.is_empty() {
+            return [&Cost::NONE, printed].get(usize::from(index)).copied();
+        }
+        if usize::from(index) == alternatives.len() {
+            return Some(&Cost::NONE);
+        }
     }
-    of_entry(t, entry).get(usize::from(index))
+    alternatives.get(usize::from(index))
 }
 
 /// Whether the player says as they activate `ability` whether they pay {0} rather than its cost,
-/// where a permanent offers that ([`vellum_card::CostedAbilities::free_costs`]): with X for a cost
-/// with {X}, and as a choice of costs where they may prefer the printed one ([`may_be_preferred`]).
-/// For an equip ability {0} is always paid ([`vellum_card::EquipRule::FirstIsFree`]).
-pub(super) fn says_whether_free(ability: &Ability) -> bool {
+/// where a permanent offers that. Of a cycling or power-up ability
+/// ([`vellum_card::CostedAbilities::free_costs`]) they say with X for a cost with {X}, and as a
+/// choice of costs where they may prefer the printed one ([`may_be_preferred`]). Of an equip
+/// ability ([`vellum_card::EquipRule::FirstIsFree`]) they say as a choice of costs where they may
+/// prefer the printed one ([`rule_change::may_prefer_equip_cost`]).
+pub(super) fn says_whether_free<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    player: Seat,
+    ability: &Ability,
+) -> bool {
     may_be_offered_free(ability)
         && (ability.cost().announces_x() || may_be_preferred(ability.cost()))
+        || ability.is_equip() && rule_change::may_prefer_equip_cost(s, t, player, ability)
 }
 
 fn may_be_offered_free(ability: &Ability) -> bool {
     ability.is_cycling() || ability.limit() == Limit::PowerUp
 }
 
-/// The cycling or power-up ability `entry` on the stack, if a permanent now lets its player pay {0}
-/// rather than its cost ([`vellum_card::CostedAbilities::free_costs`]). One test in a game with no
-/// such card.
+/// The ability `entry` on the stack, if a permanent now lets its player pay {0} rather than its
+/// cost and they say whether they do: a cycling or power-up ability
+/// ([`vellum_card::CostedAbilities::free_costs`]), or an equip ability whose cost they may prefer.
+/// One test in a game with no such card.
 #[inline]
 pub(super) fn offered_free<L: Layout>(
     s: &State<L>,
     t: &GameTable,
     entry: &StackEntry<L>,
 ) -> Option<&'static Ability> {
-    if t.rules_of(RuleKind::AbilityCost).is_empty() {
+    if t.rules_of(RuleKind::AbilityCost).is_empty()
+        && t.rules_of(RuleKind::FirstEquipIsFree).is_empty()
+    {
         return None;
     }
     let StackItem::Activated { of, .. } = entry.item else {
         return None;
     };
-    let ability = (entry.ability_in(t)).filter(|ability| may_be_offered_free(ability))?;
+    let ability = (entry.ability_in(t))
+        .filter(|ability| may_be_offered_free(ability) || ability.is_equip())?;
     let source = of.source.filter(|&source| s.is_current(source))?;
-    rule_change::pays_nothing(s, t, entry.controller(), source.slot, ability).then_some(ability)
+    let player = entry.controller();
+    let offered = if ability.is_equip() {
+        rule_change::may_decline_free_equip(s, t, player, ability)
+    } else {
+        rule_change::pays_nothing(s, t, player, source.slot, ability)
+    };
+    offered.then_some(ability)
 }
 
-/// The printed cost of the cycling or power-up ability `entry`, where its player may pay that or {0} and could
+/// The printed cost of the ability `entry`, where its player may pay that or {0} and could
 /// want either: "you may pay {0} rather than pay cycling costs" leaves "Cycling—Pay 2 life" and
-/// "Cycling—Sacrifice a land" to be paid. No player prefers to pay mana, so a cost of mana alone
-/// is not asked about, and for one with {X} the choice of X decides it.
+/// "Cycling—Sacrifice a land" to be paid. No player prefers to pay mana, so a cycling or power-up
+/// cost of mana alone is not asked about, and for one with {X} the choice of X decides it.
 fn beside_nothing<L: Layout>(
     s: &State<L>,
     t: &GameTable,
     entry: &StackEntry<L>,
 ) -> Option<&'static Cost> {
-    (offered_free(s, t, entry).map(Ability::cost)).filter(|cost| may_be_preferred(cost))
+    (offered_free(s, t, entry))
+        .filter(|ability| ability.is_equip() || may_be_preferred(ability.cost()))
+        .map(Ability::cost)
 }
 
 /// Whether a player offered {0} rather than the printed cost `cost` is asked which to pay
@@ -534,11 +561,14 @@ fn choose<L: Layout>(
     c: &mut Casting<L>,
     index: u8,
 ) -> Result<(), Full> {
+    let alternatives = of_entry(t, top(s)).len();
     if beside_nothing(s, t, top(s)).is_none() {
         c.choose_cost(index);
-    } else if index == 0 {
+    } else if usize::from(index) == alternatives {
         c.pay_nothing();
         super::costs::lock_reduction(s, t, c)?;
+    } else if alternatives > 0 {
+        c.choose_cost(index);
     }
     Ok(())
 }
@@ -559,10 +589,15 @@ fn options<L: Layout>(
     let words = s.entry_words(entry);
     let payability = Payability::of(s, t, entry);
     let mut out: L::Queue<Opt<L>, OPTIONS> = Default::default();
-    if let Some(printed) = beside_nothing(s, t, entry) {
+    let printed = beside_nothing(s, t, entry);
+    if let Some(printed) = printed
+        && alternatives.is_empty()
+    {
         // The activation was offered as payable for {0}.
         out.push(Opt::Number(L::Count::from(0)))?;
-        if parts_payable(s, t, c.player, itself, printed, words)
+        let ability = entry.ability_in(t).expect("the ability offered {0}");
+        debug_assert!(std::ptr::eq(ability.cost(), printed));
+        if legal::printed_cost_payable(s, t, c.player, itself, ability, words, entry.x.to_u64())
             && payability.covers(s, t, c, entry, total_cost(s, t, entry, c)?)?
         {
             out.push(Opt::Number(L::Count::from(1)))?;
@@ -579,6 +614,11 @@ fn options<L: Layout>(
         if payability.covers(s, t, &chosen, entry, total)? {
             out.push(Opt::Number(L::Count::from(index)))?;
         }
+    }
+    if printed.is_some() {
+        // {0} was offered too, after the alternatives.
+        let nothing = u8::try_from(alternatives.len()).map_err(|_| Full::here())?;
+        out.push(Opt::Number(L::Count::from(nothing)))?;
     }
     if out.is_empty() {
         // The cast was offered as payable, so some answer pays: the checks disagree only
@@ -597,10 +637,11 @@ pub(super) fn decision<L: Layout>(
     t: &GameTable,
     c: &Casting<L>,
 ) -> Result<Decision<L>, Full> {
-    let alternatives = match beside_nothing(s, t, top(s)) {
-        Some(_) => 2,
-        None => of_entry(t, top(s)).len(),
-    };
+    let mut alternatives = of_entry(t, top(s)).len();
+    if beside_nothing(s, t, top(s)).is_some() {
+        // {0} beside the alternatives, or beside the printed cost.
+        alternatives = alternatives.max(1) + 1;
+    }
     let prompt =
         Prompt::new(Purpose::CostChoice).most(u16::try_from(alternatives).unwrap_or(u16::MAX));
     Ok(Decision::options(

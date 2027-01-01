@@ -32,7 +32,6 @@ use crate::profile::Payment;
 use crate::replacement::event::Sink;
 use crate::state::{CastStep, Casting, FirstColors, OutletPaid, OutletPayment, Pending, State};
 use crate::table::{Capability, GameTable, is_outlet_mana};
-use vellum_kernel::Number as _;
 use vellum_kernel::UnsignedNumber as _;
 use vellum_kernel::chosen::ChosenValue;
 use vellum_kernel::layout::PaymentCost;
@@ -443,7 +442,7 @@ fn choose_color<L: Layout>(
     payment: OutletPayment<L>,
     greedy: bool,
 ) -> Result<(), Full> {
-    let paying = Paying::entry(s, t, top(s), false).repeating(!c.replicates.is_zero());
+    let paying = Paying::of_cast(s, t, top(s), &c);
     let exclude = paid_with_itself(s, t);
     let ways = ways(s, t, c.player, slot, ability, paid, exclude, paying);
     let o = paid_whole(&ways, paid, true).expect("every object chosen");
@@ -552,7 +551,7 @@ pub(super) fn outlet_decision<L: Layout>(
 ) -> Result<Decision<L>, Full> {
     let cost = payment.remaining();
     let (paid, first, ended) = (paid.slots(), paid.first, paid.ended);
-    let paying = Paying::entry(s, t, top(s), false).repeating(!c.replicates.is_zero());
+    let paying = Paying::of_cast(s, t, top(s), c);
     let exclude = paid_with_itself(s, t);
     let ways = ways(s, t, c.player, slot, ability, paid, exclude, paying);
     let keeps = casting_keeps(s, t, c)?;
@@ -620,7 +619,7 @@ pub(super) fn perform_outlet<L: Layout>(
     object: Option<L::Slot>,
 ) -> Result<(), Full> {
     let (paid, first, ended) = (paid.slots(), paid.first, paid.ended);
-    let paying = Paying::entry(s, t, top(s), false).repeating(!c.replicates.is_zero());
+    let paying = Paying::of_cast(s, t, top(s), &c);
     let exclude = paid_with_itself(s, t);
     let ways = ways(s, t, c.player, slot, ability, paid, exclude, paying);
     let Some(o) = paid_whole(&ways, paid, ended) else {

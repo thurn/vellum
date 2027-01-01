@@ -6,6 +6,13 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
+- **Forge Anew never let a player pay the printed equip cost** (CR 118.9). The
+  first equip of a turn always cost {0}, though a player may prefer to discard
+  or sacrifice for it, or to spend mana that Dynaheir, Invoker Adept is waiting
+  to see. Such a player is now asked. Guard: scenarios in
+  `moved_and_equipped.rs` of `vellum_cards`; no type ties a "may pay" in Oracle
+  text to a question.
+
 - **A suspended card could not be played as its land back face.** Taigam, Master
   Opportunist can suspend a modal double-faced card such as Akoum Warrior //
   Akoum Teeth, and when the last time counter came off only Akoum Warrior was

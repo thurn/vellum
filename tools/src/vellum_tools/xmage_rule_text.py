@@ -208,6 +208,9 @@ def attach_text(ability: Json, cost: Json, paragraphs: list[str]) -> str | None:
         worded = [p for p in equips if p.startswith("Equip\u2014")]
         action = cast(str, parts[0]["action"])
         verb = "Pay" if action.startswith("Life") else action
+        if action == "OneOf" and len(worded) == 1:
+            # "Equip\u2014Pay {3} or discard a card.": the words are the card's own.
+            verb = worded[0].removeprefix("Equip\u2014").split()[0]
         return f"Equip&mdash;{verb}" if len(worded) == 1 else None
     written = [p for p in paragraphs if p.startswith(f"{mana}: Attach ")]
     if written and not any(p.split(" (")[0].endswith(f" {mana}") for p in equips):

@@ -99,7 +99,7 @@ pub(super) fn of_face(t: &GameTable, face: &Face, costs: Castings, x: u64) -> To
     clippy::disallowed_methods,
     reason = "reads the face of the spell being paid for"
 )]
-fn all<L: Layout>(s: &State<L>, t: &GameTable, entry: &StackEntry<L>) -> Toll {
+fn all<L: Layout>(s: &State<L>, t: &GameTable, entry: &StackEntry<L>, free: bool) -> Toll {
     match entry.item {
         StackItem::Spell {
             object,
@@ -110,6 +110,8 @@ fn all<L: Layout>(s: &State<L>, t: &GameTable, entry: &StackEntry<L>) -> Toll {
         } => of_face(t, t.def(card).face(face), costs, entry.x.to_u64())
             .and_life(super::graveyard::life_owed(s, t, object).into())
             .and(for_mana(s, t, object)),
+        // {0} was paid rather than every part of the cost.
+        StackItem::Activated { .. } if free => Toll::NONE,
         StackItem::Activated { .. } => entry
             .ability_in(t)
             .map_or(Toll::NONE, |a| of_cost(t, a.cost(), entry.x.to_u64())),
@@ -139,7 +141,7 @@ pub(crate) fn after_mana<L: Layout>(s: &State<L>, t: &GameTable, entry: &StackEn
     if !t.can(Capability::LifeOrUnlimitedMana) || !mana_first(s, t, entry) {
         return Toll::NONE;
     }
-    all(s, t, entry)
+    all(s, t, entry, false)
 }
 
 fn mana_first<L: Layout>(s: &State<L>, t: &GameTable, entry: &StackEntry<L>) -> bool {
@@ -324,7 +326,7 @@ pub(super) fn paying<L: Layout>(s: &State<L>, t: &GameTable, c: &Casting<L>) -> 
     if !t.can(Capability::LifeOrUnlimitedMana) || !mana_first(s, t, entry) {
         return paying;
     }
-    paying.owing_all(all(s, t, entry).and(chosen(s, t, entry, c)))
+    paying.owing_all(all(s, t, entry, c.pays_nothing()).and(chosen(s, t, entry, c)))
 }
 
 /// `paying`, a payment for `entry` that no part of its cost has been paid for yet, as `c` makes
@@ -340,5 +342,5 @@ pub(super) fn before<L: Layout>(
     if !t.can(Capability::LifeOrUnlimitedMana) {
         return paying;
     }
-    paying.owing_all(all(s, t, entry).and(chosen(s, t, entry, c)))
+    paying.owing_all(all(s, t, entry, c.pays_nothing()).and(chosen(s, t, entry, c)))
 }

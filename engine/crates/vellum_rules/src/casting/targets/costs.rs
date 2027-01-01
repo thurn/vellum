@@ -413,15 +413,22 @@ impl<'a, L: Layout> RaiseCheck<'a, L> {
         entry: &'a StackEntry<L>,
         more: u8,
     ) -> Result<Self, Full> {
-        let cost = if cost_choice::pending(s, t, c) {
-            None
+        let mut c = *c;
+        let mut known = !cost_choice::pending(s, t, &c);
+        // No alternative takes less mana than {0}.
+        if !known && cost_choice::offered_free(s, t, entry).is_some() {
+            c.pay_nothing();
+            known = true;
+        }
+        let cost = if known {
+            Some(total_cost_with(s, t, entry, &c, more)?)
         } else {
-            Some(total_cost_with(s, t, entry, c, more)?)
+            None
         };
         Ok(RaiseCheck {
             s,
             t,
-            c: *c,
+            c,
             entry,
             payability: Payability::of(s, t, entry),
             more,

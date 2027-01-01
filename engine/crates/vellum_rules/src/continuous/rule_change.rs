@@ -81,7 +81,9 @@ pub(crate) use cast_limit::{
 pub(crate) use counter::{cant_be_countered, protects_abilities};
 pub(crate) use crews::cant_crew;
 pub use crews::crew_power;
-pub(crate) use equip::{equip_begun, equips_as_instant, pays_nothing};
+pub(crate) use equip::{
+    equip_begun, equips_as_instant, may_decline_free_equip, may_prefer_equip_cost, pays_nothing,
+};
 pub(crate) use graveyard_targets::{cant_target_on_battlefield, targetable_in_graveyards};
 pub use hexproof::ward_never_triggers;
 pub(crate) use hexproof::{ignores_hexproof, ignores_opponent_hexproof, ignores_shroud};

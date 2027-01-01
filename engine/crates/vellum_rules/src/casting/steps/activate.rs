@@ -89,10 +89,10 @@ pub(crate) fn begin_activate<L: Layout>(
     if s.object(slot).zone() == Zone::Hand && !a.is_special_action() {
         parts::reveal_activation_source(s, sink, player, slot);
     }
-    // Of a cycling or power-up ability with {X} in its cost, or with a cost a player may prefer to
-    // {0}, the player says later whether they pay {0}.
-    let pays_nothing =
-        rule_change::pays_nothing(s, t, player, slot, a) && !cost_choice::says_whether_free(a);
+    // Of a cycling or power-up ability with {X} in its cost, or of one of those or an equip ability
+    // with a cost a player may prefer to {0}, the player says later whether they pay {0}.
+    let pays_nothing = rule_change::pays_nothing(s, t, player, slot, a)
+        && !cost_choice::says_whether_free(s, t, player, a);
     let lent_spending = s.lent_spending(t, ability);
     rule_change::equip_begun(s, t, player, a)?;
     if !a.is_special_action() {

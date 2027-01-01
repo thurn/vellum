@@ -128,6 +128,27 @@ fn undefined<L: Layout>(s: &State<L>, player: Seat, amount: &Amount) -> bool {
     matches!(amount, Amount::IdentityColors(Players::You)) && s.commanders_of(player).is_empty()
 }
 
+/// Whether `player` can pay every part of the printed cost of `a`, the ability of the object in
+/// `slot` that is being activated with `x` as its X, its mana aside.
+pub(in crate::casting) fn printed_cost_payable<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    player: Seat,
+    slot: L::Slot,
+    a: &Ability,
+    words: Words,
+    x: u64,
+) -> bool {
+    ability_payable(s, t, player, slot, a, words)
+        && player_resources_payable(s, t, player, a.cost().parts(), a.least_x())
+        // An amount of life is the X of the activation.
+        && (a.cost().life_for().is_none()
+            || i64::try_from(x)
+                .ok()
+                .and_then(<L::Life as vellum_kernel::Number>::try_from_i64)
+                .is_some_and(|life| life::can_pay_total_to_cast(s, t, player, life)))
+}
+
 /// The least X that the ability `a` of the object in `slot` is activated for, or the life it costs
 /// where that is an amount, which its steps keep as an X: none where the player can't pay that life.
 #[inline]

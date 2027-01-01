@@ -21,7 +21,8 @@ pub enum EquipRule {
     /// cast a spell, any additional costs, cost increases, and cost reductions that affect that
     /// spell are applied to that alternative cost." An equip ability activated earlier in the
     /// turn was the first, even before this permanent arrived, and two such permanents still
-    /// give one. The player isn't asked: they always pay {0}. Made with
+    /// give one. The player is asked only where they could want the printed cost: it has a part other
+    /// than mana, or an ability waits to see the mana spent on an activation. Made with
     /// [`super::When::AsUsual`], and read during the player's own turn alone, so the static
     /// ability needs no condition.
     ///

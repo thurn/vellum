@@ -105,7 +105,7 @@ pub(crate) use grown::grown;
 pub(crate) use look_back::match_look_back;
 use look_back::{Departure, keep_last_known, look_back, look_back_kinds};
 pub(crate) use mana::{mana_ability_resolved, tapped_for_mana};
-pub(crate) use paid_from::paid_from;
+pub(crate) use paid_from::{paid_from, watches_activation_mana};
 pub(crate) use permanents::{attached, unattaching, untapped_together};
 pub(crate) use secondary::{life_lost, life_lost_to_effect};
 pub(crate) use state::match_states;

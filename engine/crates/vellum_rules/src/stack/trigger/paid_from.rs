@@ -11,19 +11,19 @@
 //!
 //! Implements: none. The mana module notes the marks, and others own casting and activating.
 
-use vellum_card::{Act, Acts};
+use vellum_card::{Act, Acts, ManaEvent, Players, Trigger, TriggerEvent};
 use vellum_kernel::Number as _;
 use vellum_kernel::listener::ClassifiedTrigger;
 use vellum_kernel::mana_memory::marks::ManaMark;
 
 use super::subject::MatchSubject;
-use super::{MatchedEvent, TriggerInfo, match_built};
+use super::{MatchedEvent, TriggerInfo, ability, match_built};
 use crate::fixed::Full;
 use crate::ids::Seat;
 use crate::layout::Layout;
 use crate::replacement::event::{EventKind, Sink};
 use crate::state::{ObjectRef, State};
-use crate::table::GameTable;
+use crate::table::{Capability, GameTable};
 
 /// Matches `player` having cast a spell or activated an ability with mana that has each of `marks`,
 /// a bit each: once for each mark, however much such mana was spent. Zero work where there is none.
@@ -104,4 +104,37 @@ pub(super) fn fires<L: Layout>(
     let asked = subject.table.mana_mark(ManaMark::Subtype(from))?;
     (act == Act::PaysFromSubtype && amount == L::Count::from(asked))
         .then(|| TriggerInfo::new(None, player, L::Count::ZERO))
+}
+
+/// Whether an ability, on the battlefield or delayed, waits to see how much mana `player` spends
+/// to activate an ability: "Whenever you activate an ability that isn't a mana ability by
+/// spending four or more mana to activate it".
+#[cold]
+#[inline(never)]
+pub(crate) fn watches_activation_mana<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    player: Seat,
+) -> bool {
+    if !t.can(Capability::CountsActivationMana) {
+        return false;
+    }
+    // "You" is the controller of the ability that watches; any other set may hold `player`.
+    let watches = |trigger: &Trigger, controller: Seat| {
+        (trigger.whose != Players::You || controller == player)
+            && trigger
+                .events()
+                .any(|e| matches!(e.event, TriggerEvent::Mana(ManaEvent::ActivatesSpending(_))))
+    };
+    let delayed = s.delayed().iter().any(|d| {
+        ability(t, &d.of)
+            .trigger()
+            .is_some_and(|trigger| watches(trigger, d.of.controller.seat()))
+    });
+    delayed
+        || s.battlefield().iter().any(|&slot| {
+            let (card, face) = s.definition(slot).record(t);
+            (t.listeners(card, face, EventKind::Acted))
+                .any(|l| s.has_ability(slot, l.ability) && watches(l.trigger, s.controller(slot)))
+        })
 }

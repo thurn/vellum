@@ -266,8 +266,9 @@ impl<L: Layout> Casting<L> {
     const LENT_COLOR: u32 = 8;
 
     /// Whether {0} is paid rather than the whole cost of the ability being activated, as
-    /// [`vellum_card::EquipRule::FirstIsFree`] says. Determined as the activation begins, and only
-    /// what raises the total is added to it (see CR 601.2f).
+    /// [`vellum_card::EquipRule::FirstIsFree`] says. Determined as the activation begins, or as its
+    /// player chooses between {0} and the printed cost, and only what raises the total is added to
+    /// it (see CR 601.2f).
     #[inline]
     pub fn pays_nothing(&self) -> bool {
         self.paid_colors & Self::PAYS_NOTHING != 0 && matches!(self.kind, CastKind::Activation)
