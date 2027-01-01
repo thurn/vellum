@@ -212,6 +212,51 @@ const NOTHING_LEFT: &[Scenario] = &[
             ME.life(20),
             THEM.life(20),
         ]),
+    // CR 800.4i: "the effect can find actions that were taken by a player who has left the
+    // game."
+    Scenario::new("Sarevok drains nobody after a player whose creature died has left")
+        .interaction(&[BOLT])
+        .seats(3)
+        .life(P2, 3)
+        .battlefield(P0, &[SAREVOK, MOUNTAIN, MOUNTAIN])
+        .hand(P0, &[BOLT, BOLT])
+        .battlefield(P2, &[BEARS])
+        .library(P0, &[PLAINS; 3])
+        .library(P1, &[PLAINS; 3])
+        .actions(&[
+            ME.casts(BOLT),
+            ME.targets(BEARS),
+            Resolve,
+            THIRD.has(Zone::Graveyard, BEARS, 1),
+            ME.casts(BOLT),
+            ME.targets_player(THIRD),
+            Resolve,
+            ME.passes(),
+            ME.done_attacking(),
+            advance_to(2, TurnStep::Upkeep),
+            ME.life(20),
+            THEM.life(20),
+        ]),
+    // CR 800.4a: the permanents of a player who leaves leave the battlefield with them.
+    Scenario::new("Sarevok drains nobody in a turn a player left with their creature")
+        .interaction(&[BOLT])
+        .seats(3)
+        .life(P2, 3)
+        .battlefield(P0, &[SAREVOK, MOUNTAIN])
+        .hand(P0, &[BOLT])
+        .battlefield(P2, &[BEARS])
+        .library(P0, &[PLAINS; 3])
+        .library(P1, &[PLAINS; 3])
+        .actions(&[
+            ME.casts(BOLT),
+            ME.targets_player(THIRD),
+            Resolve,
+            ME.passes(),
+            ME.done_attacking(),
+            advance_to(2, TurnStep::Upkeep),
+            ME.life(20),
+            THEM.life(20),
+        ]),
 ];
 
 /// The damage is 2 from the hand and 5 from exile, to each opponent and their creatures alone.
