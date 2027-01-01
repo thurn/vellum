@@ -3,9 +3,7 @@
 use crate::million_tokens::{first_main, large_game, put_token_stack};
 use vellum_cards::names;
 use vellum_engine::ids::Seat;
-use vellum_engine::{
-    Choice, DecisionKind, Large, Replay, Scratch, State, Step, Zone, apply, next,
-};
+use vellum_engine::{Choice, DecisionKind, Large, Replay, Scratch, State, Step, Zone, apply, next};
 
 #[test]
 fn each_saga_of_a_stack_has_its_own_chapter_ability() {
