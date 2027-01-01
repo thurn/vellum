@@ -549,10 +549,13 @@ impl<L: Layout> Scene<'_, L> {
             // The card behind each, whichever way up it is (see CR 708.2). A token has none.
             Condition::CardIs(names, filter) => {
                 let (objects, you) = (self.objects(names), self.you());
+                // "Shares a card type with" reads the other objects' types as X.
+                let x = (filter.shares_card_type_with())
+                    .map_or(0, |others| u32::from(self.types_among(others).0));
                 !objects.is_empty()
                     && objects.all(|slot| {
                         (self.s.card_def(self.t, slot)).is_some_and(|card| {
-                            matches_outside(&filter, card, you, &self.words(), 0)
+                            matches_outside(&filter, card, you, &self.words(), x)
                         })
                     })
             }

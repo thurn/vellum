@@ -47,6 +47,21 @@ static WATCHER: CardDef = card(
         ])],
 );
 
+/// [`WATCHER`], asking of the card behind the spell or land.
+static CARD_WATCHER: CardDef = card(
+    "Test Card Watcher",
+    &[Face::EMPTY
+        .cost(ManaCost::NONE)
+        .types(Types::CREATURE)
+        .power_toughness(1, 1)
+        .abilities(&[
+            when_enters(&EXILE_A_CARD),
+            Ability::triggered(&Trigger::plays_from(Players::You, ZoneSet::ALL))
+                .only_if(&Condition::CardIs(Objects::TriggeredOn, SHARES))
+                .effect(&gain_life(you(), 1)),
+        ])],
+);
+
 /// Cemetery Illuminator.
 static PERMIT: CardDef = card(
     "Test Permit",
@@ -172,6 +187,7 @@ static CARDS: CardTable = CardTable::new(&[
     &RELIC,
     &ANVIL,
     &CREATURE_ANVIL,
+    &CARD_WATCHER,
 ]);
 
 const DECK: &Decklist = &[
@@ -187,6 +203,7 @@ const DECK: &Decklist = &[
     (6, "Test Relic"),
     (10, "Test Anvil"),
     (1, "Test Creature Anvil"),
+    (2, "Test Card Watcher"),
 ];
 
 fn game() -> Game {
@@ -245,6 +262,21 @@ fn a_spell_or_land_of_no_shared_card_type_does_not_trigger() {
     let bear = g.give(g.me, BEAR.name, In::Hand);
     g.pick(cast(bear));
     assert_eq!(g.s.stack().len(), 1, "the spell alone");
+}
+
+/// A sorcery's type is above the byte that holds the permanent types.
+#[test]
+fn a_card_shares_a_card_type_with_the_exiled_card() {
+    let mut g = game();
+    enters_exiling(&mut g, CARD_WATCHER.name, PONDER.name);
+    lands(&mut g, 3);
+    let bear = g.give(g.me, BEAR.name, In::Hand);
+    g.pick(cast(bear));
+    assert_eq!(g.s.stack().len(), 1, "a creature shares no type");
+    g.pass_both();
+    let ponder = g.give(g.me, PONDER.name, In::Hand);
+    g.pick(cast(ponder));
+    assert_eq!(g.s.stack().len(), 2, "the spell and the trigger");
 }
 
 /// Each permanent permits only what shares a type with the cards exiled with itself, and using

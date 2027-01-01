@@ -350,7 +350,7 @@ pub(crate) fn cast_any_number_free<L: Layout>(
     let words = resolution.words(game);
     let x = vellum_kernel::UnsignedNumber::to_u8_saturating(resolution.x());
     let table = game.table;
-    let accepts = |card| crate::filter::matches_outside(filter, table.def(card), player, &words, x);
+    let accepts = |card| crate::filter::matches_outside(filter, table.def(card), player, &words, x.into());
     let cards = (game.state).offer_from_sideboard(table, player, &accepts)?;
     if cards.is_empty() {
         return Ok(Outcome::NOTHING);
