@@ -51,6 +51,7 @@ mod remembered_history;
 mod replay;
 mod restricted_mana;
 mod restricted_x;
+mod rollout_decks;
 mod sacrifice_costs;
 mod shared_ownerless;
 mod shared_zones;

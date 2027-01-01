@@ -111,9 +111,12 @@ Three things follow:
 - **Legacy's problem is its tail.** One rollout in a hundred does two thirds of
   the work. Dandân has almost no tail, so only typical speed can improve much
   there.
-- **Commander's problem is its typical cost.** Its tail is short because search
-  already stops a rollout after 1,000 engine steps when a game has more than two
-  players.
+- **These Commander decks' problem is their typical cost.** Their tail is short
+  partly because search already stops a rollout after 1,000 engine steps when a
+  game has more than two players. They also play one color each, with 36 basic
+  lands, so they hardly test paying for spells, which is where Legacy's worst
+  cases come from. The index uses real decks of two to five colors, and their
+  tail may be much longer.
 - **The action limit is mostly one deck.** 7.7% of the Legacy rollouts stopped
   at the limit of 500 decisions in a turn, and 98% of those were in matchups
   with Cephalid Breakfast.
@@ -146,24 +149,38 @@ version.
 | jarvis and multivac         | The processor's own count, from macOS | One per machine |
 
 - **DynamoRIO** is a free tool that adds counting code to a program as it runs.
-  On cygnus it counted 2.9 billion instructions a second on one core, about 13
-  times as fast as Callgrind on the same program and 4.9 times slower than
-  running without it. Two runs of 134.7 billion instructions differed by 3,924.
+  It was tried on December 31, 2026, on cygnus and in a Claude Code container,
+  with 2,000 seeded games in the test build (134 billion instructions). In the
+  container, the games had the same results with and without it.
 - **It needs a small client of our own.** The counter that ships with DynamoRIO
   counts a whole program, and the index needs one count per rollout. The client
-  keeps a count for each thread and gives it to the benchmark before and after a
-  rollout.
+  tried in the container keeps a count for each thread, which one inline `add`
+  updates. The program reads its own thread's count with a marker: a `nop` that
+  has a fixed number in its address and does nothing outside DynamoRIO. Each
+  region of a small two-thread test program gave the same count in every run. It
+  hasn't been tried on rollouts inside the engine.
 - **Containers get it from the hub**, as they get `gungraun-runner`:
-  `tools/cloud/setup.sh` downloads an archive of a pinned version, holding only
-  the files a run needs.
+  `tools/cloud/setup.sh` downloads an archive of a pinned version. The files a
+  run needs are 3.3 MB, or about 1 MB compressed, out of a release of 477 MB.
 - **On the Macs**, `thread_selfcounts` returns the instructions a thread has
   executed. Two runs of 34,500 rollouts, with the load average near 18, gave
   totals 0.02% apart, at 11.3 billion instructions a second. Apple doesn't
   document the call. If it disappears, run one single-threaded process per core
   and read `ri_instructions` from `proc_pid_rusage`, as Ignite does.
-- **Linux could read the processor's count too**, but Ubuntu blocks it for
-  ordinary users on cygnus, and virtual machines usually hide it. One method for
-  all of Linux is simpler.
+- **A container can't read the processor's count.** `perf_event_open` fails
+  there, because its virtual machine doesn't offer the counter. Ubuntu also
+  blocks it for ordinary users on cygnus.
+
+| One core, billions of instructions a second | cygnus | Container |
+| ------------------------------------------- | -----: | --------: |
+| Our DynamoRIO client                        |      – |       3.0 |
+| The counter that ships with DynamoRIO       |    2.9 |       1.9 |
+| Callgrind                                   |   0.22 |      0.15 |
+
+Repeated counts of one program on one machine agreed within 0.0002%, and the
+shipped counter kept its speed with all four cores of the container busy.
+Whether two machines give the same count for the same program hasn't been
+tested.
 
 **Linux decides.** The shared Linux baseline is the one that files tickets. The
 Macs check it: a Mac files a ticket only when its same-play change differs from
@@ -184,27 +201,50 @@ Every format gets about 4,096 rollouts: 1,024 positions with four rollouts each.
 **The sample size is fixed.** A new deck takes a share of the format's positions
 and adds no run time, so a format can grow to fifty decks.
 
-| Format           | Weight | Players | Decks                                                                |
-| ---------------- | -----: | ------: | -------------------------------------------------------------------- |
-| Legacy           |    25% |       2 | The twelve Lucca decks, all 78 matchups, 13 positions each           |
-| Dandân           |    20% |       2 | The shared deck, `forgetful-fish`                                    |
-| Casual Commander |  12.5% |  3 to 6 | The four `commander-*` decks and four more, seats rotated            |
-| cEDH             |  12.5% |       4 | Eight tournament lists, seats rotated                                |
-| Cube             |    10% |       2 | Sixteen 40-card decks built from the MTGO Vintage Cube list          |
-| Modern           |    10% |       2 | The eight most-played decks of one large event                       |
-| Pauper           |     5% |       2 | The eight most-played decks of one large event                       |
-| Set draft        |     5% |       2 | Sixteen 40-card decks, two from each of eight sets of different eras |
+| Format           | Weight | Players | Decks                                                      |
+| ---------------- | -----: | ------: | ---------------------------------------------------------- |
+| Legacy           |    25% |       2 | The twelve Lucca decks, all 78 matchups, 13 positions each |
+| Dandân           |    20% |       2 | The shared deck, `forgetful-fish`                          |
+| Casual Commander |  12.5% |  3 to 6 | Eight preconstructed decks, seats rotated                  |
+| cEDH             |  12.5% |       4 | Eight decks of one tournament, seats rotated               |
+| Cube             |    10% |       2 | Sixteen 40-card decks built from the MTGO Vintage Cube     |
+| Modern           |    10% |       2 | Eight decks of one tournament, all 36 matchups             |
+| Pauper           |     5% |       2 | Eight decks of one tournament, all 36 matchups             |
+| Set draft        |     5% |       2 | Sixteen 40-card decks, two from each of eight sets         |
 
-- **Tournament lists** are real lists from one named event on MTGTop8, as the
-  Lucca decks were. If a card isn't implemented, implement it. Never swap it
-  out.
+The lists are in `engine/crates/vellum_bench/rollout-decks/`, one file per deck
+and one for the cube. The part after the blank line is the sideboard, or the
+commanders of a Commander deck. A test deals a game with every deck. The engine
+has all 1,571 different cards in these files.
+
+| Format           | Source                                                                                                                                                                                                                                               |
+| ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Modern           | [The Last Sun 2026](https://mtgtop8.com/event?e=95775&f=MO), Tokyo, December 19, 2026, 202 players                                                                                                                                                   |
+| Pauper           | [The 15th God of Pauper Tournament](https://mtgtop8.com/event?e=95961&f=PAU), Tokyo, December 27, 2026, 163 players                                                                                                                                  |
+| cEDH             | [Battle By The Bay 30](https://mtgtop8.com/event?e=95994&f=cEDH), Ashwaubenon, Wisconsin, December 27, 2026, 75 players                                                                                                                              |
+| Casual Commander | The preconstructed decks Breed Lethality (2016), Faceless Menace (2019), Undead Unleashed (2021), Sliver Swarm (2023), Most Wanted (2024), Tricky Terrain (2024), Jeskai Striker (2025) and Blight Curse (2026), from [MTGJSON](https://mtgjson.com) |
+| Cube             | The [MTGO Vintage Cube](https://cubecobra.com/cube/list/modovintage), 540 cards, as Cube Cobra listed it on October 13, 2026                                                                                                                         |
+| Set draft        | Mirage, Invasion, Ravnica: City of Guilds, Rise of the Eldrazi, Khans of Tarkir, Dominaria, Kamigawa: Neon Dynasty and Star Trek (November 2026)                                                                                                     |
+
+- **Tournament decks** are the best finisher of each archetype, or of each
+  commander in cEDH, in order of finish until there are eight. Modern skips a
+  second kind of Affinity deck and a second Esper Blink deck. MTGTop8 publishes
+  only each event's top finishers, so the most-played decks of the whole field
+  aren't known.
+- **The preconstructed decks** were chosen to differ in what they ask of the
+  engine: counters, face-down creatures, tokens, creatures that change each
+  other, Treasures, unusual lands, copied spells and -1/-1 counters. They have
+  two to five colors. They replace the four `commander-*` decks, whose comments
+  call them test beds and not real lists.
 - **Casual Commander covers other table sizes.** 70% of its positions come from
   four-player games, and 10% each from three, five and six players. Six-player
   games will probably supply much of its tail, which is intended, because they
   have the largest boards. cEDH stays at four players, as its tournaments do.
-- **Cube and draft decks** are built by a seeded program: two colors, the 23
-  best cards by the AI's own card values from a dealt pool, and 17 lands. They
-  are also the broadest sample of cards in the index.
+- **Cube and draft decks** are built by a seeded program from a pool of cards
+  dealt at random: two colors, the 23 best cards by the AI's own card values,
+  and 17 lands. A cube pool is 90 cards. A draft pool is six packs, each with
+  ten commons, three uncommons and one rare or mythic rare. These decks are also
+  the broadest sample of cards in the index.
 - **The index has its own deck list.** It is not `TEST_DECKS`, so adding a deck
   here doesn't lengthen the tests that play every pair of test decks.
 - **Positions come from games the rollout policy plays against itself**, one
@@ -218,11 +258,11 @@ and adds no run time, so a format can grow to fifty decks.
   moves that led to it, so a rules fix doesn't invalidate them. There is one
   compressed file per format, with no test that pins its results.
 
-A full run is about 920 billion instructions if the five formats not yet
-measured behave as assumed: cEDH like casual Commander, the others like
-eight-deck Legacy. The count then takes 20 to 30 seconds on four cores of a Mac.
-In a container it should take two to four minutes on four cores, which allows
-for cores slower than cygnus's. Callgrind would take about 26 minutes.
+A full run is about 920 billion instructions if the decks not yet measured
+behave as assumed: all the Commander decks like the four test beds, and Cube,
+Modern, Pauper and set draft like eight-deck Legacy. The count then takes 20 to
+30 seconds on four cores of a Mac. In a container it should take about a minute
+and a half on four cores. Callgrind would take about 26 minutes.
 
 ### The build costs more than the count
 
@@ -237,8 +277,13 @@ landing uses, so only the benchmark program itself is left to build.
 `just rollout-cost --release` counts on the optimized one. The daily run and
 work on performance use `--release`.
 
+Without any prebuilt files, the test build took 7 minutes in a container (1,446
+CPU-seconds).
+
 The test build is less optimized and has extra checks, so it can only be the
-default if it gives the same answers.
+default if it gives the same answers. It also runs more instructions for the
+same rollouts. How many more hasn't been measured, and it decides how much of
+the time saved on building is lost again in counting.
 [The comparison with past changes](#checking-the-index-against-past-changes)
 decides that. If it fails, `--release` becomes the only build, and the time to
 build it is the next thing to reduce.
@@ -424,26 +469,26 @@ is removed.
 
 ## Replacing the count gate
 
-The index starts with Dandân, Legacy and casual Commander, using the four
-Commander decks that exist. Their weights are scaled up to fill the total (35%,
-43% and 22%), and each later format is linked in when its decks are ready.
+The index starts with every format except cube and set draft, which need the
+program that builds their decks. The six make up 85% of the weight, and their
+weights are scaled up to fill the total. Cube and set draft are linked in later.
 
-1. **The container trial.** Write the DynamoRIO client, and count one fixed set
-   of rollouts on cygnus, in a Claude Code container and in a Codex Cloud
-   container, which run different Linux distributions. It passes when DynamoRIO
-   runs in a container, the three counts agree within 0.01%, and the speed is at
-   least 1 billion instructions a second on one core. If only the counts
-   disagree, each container counts its base commit as well as its checkout. If
-   DynamoRIO can't run there, Callgrind counts a smaller fixed set instead: each
-   format's costliest 1% and about 200 ordinary rollouts.
-2. **The index.** Add the sample, the positions and `just rollout-cost`, and
-   record the Linux baseline and one for each Mac. Code goes in
-   `engine/crates/vellum_bench/src/rollout_cost/`, and the formats, weights,
-   baselines and links in `engine/crates/vellum_bench/rollout-cost.toml`.
+1. **The container trial.** The first half is done: DynamoRIO runs in a Claude
+   Code container, at more than the 1 billion instructions a second it needed.
+   What is left is to count one program file on cygnus, in two Claude Code
+   containers and in a Codex Cloud container, which runs another Linux
+   distribution. The counts must agree within 0.01%. If they don't, each
+   container counts its base commit as well as its checkout.
+2. **The index.** Add the DynamoRIO client, the sample, the positions of six
+   formats and `just rollout-cost`, and record the Linux baseline and one for
+   each Mac. Code goes in `engine/crates/vellum_bench/src/rollout_cost/`, and
+   the formats, weights, baselines and links in
+   `engine/crates/vellum_bench/rollout-cost.toml`.
 3. **The explosion test.** Add the payment search counter to `Counts` and the
    test to `vellum_bench`, with its two permanent cases.
-4. **The comparison with past changes**, which also decides which build
-   `just rollout-cost` uses by default.
+4. **The comparison with past changes**, which also measures how much longer the
+   test build takes to count and decides which build `just rollout-cost` uses by
+   default.
 5. **The two limits** inside rollouts, each with its guard, as separate changes:
    first the payment limit, then the work limit with its match. These are the
    first real use of the index.
@@ -452,9 +497,7 @@ Commander decks that exist. Their weights are scaled up to fill the total (35%,
    `lucca_counts`, the Lucca corpus and its two pinned tests. Update the count
    gate's rules in `AGENTS.md`, `engine/AGENTS.md`, `docs/benchmarking.md` and
    `docs/engine-architecture.md`, and the skills that mention it.
-7. **The other five formats**, one change each, in order of weight: cEDH, Cube,
-   Modern, Pauper, set draft. Casual Commander's four new decks, with its five-
-   and six-player games, come first.
+7. **Cube and set draft**, with the program that builds their decks.
 8. **The weekly report and the search for slow cards.**
 
 Steps 3, 4 and 7 can proceed at the same time once step 2 has landed. Step 5
