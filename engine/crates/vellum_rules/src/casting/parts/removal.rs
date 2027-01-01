@@ -12,7 +12,7 @@ use super::{
     PayingObjects, Pending, Sink, StackEntry, State, part_paid, step, top,
 };
 use crate::game::Game;
-use crate::zones::counters::any;
+use crate::zones::counters::{among, any};
 use vellum_card::Removed;
 
 /// The number of counters of any kind the part at `index` of `entry`'s cost removes from its

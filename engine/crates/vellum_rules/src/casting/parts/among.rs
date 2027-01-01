@@ -23,7 +23,7 @@ use super::{
 use crate::card::Words;
 use crate::game::Game;
 use crate::layout::Queue as _;
-use crate::zones::counters::any;
+use crate::zones::counters::{self, any};
 
 /// The counters a part takes from the permanents chosen for it.
 #[derive(Clone, Copy)]

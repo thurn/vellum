@@ -9,7 +9,7 @@ use super::any::{answered, on, only_kind, question};
 use super::removal;
 use crate::bitboard::Bitboard;
 use crate::card::Stop;
-use crate::event::Event;
+use crate::replacement::event::Event;
 use crate::fixed::Full;
 use crate::game::Game;
 use crate::ids::Seat;
