@@ -606,6 +606,9 @@ fn the_back_face_of_a_card_in_a_choosers_row_cuts_no_heading() {
     let mut faults = Vec::new();
     for slot in &held {
         let card = format!("card #{}", slot.0);
+        // Closes the last card's panel, which covers its neighbors.
+        hover(&mut page, "button \"Submit 0\"");
+        page.still();
         hover(&mut page, &card);
         page.still();
         page.find("region \"Transforms Into: Tamiyo, Seasoned Scholar\"");
