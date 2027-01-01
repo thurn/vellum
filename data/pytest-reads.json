@@ -1859,6 +1859,7 @@
       "data/proven-sprint.json"
     ],
     "tools/tests/test_sprint_outcomes.py": [
+      "data/catalogs.json",
       "data/set-groups.json"
     ],
     "tools/tests/test_sprint_plan.py": [
