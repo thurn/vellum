@@ -410,5 +410,9 @@ fn a_nightly_audit_whose_allowance_cuts_next_finishes_with_its_totals() {
 fn a_next_that_hangs_with_allowance_left_fails_the_nightly_audit() {
     let (reply, limit_s) = nightly_with_killed_next(100_000);
     assert_ne!(reply.exit, Exit::Success, "{limit_s:?} {}", reply.text);
-    assert!(reply.text.contains("`next` exited with Some(143)"), "{}", reply.text);
+    assert!(
+        reply.text.contains("`next` exited with Some(143)"),
+        "{}",
+        reply.text
+    );
 }
