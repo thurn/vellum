@@ -4,7 +4,8 @@ use std::cell::Cell;
 use vellum_card::{Filter, ManaGain, Node, Objects};
 
 use vellum_engine::card::{Amount, Effect};
-use vellum_engine::{Capability, GameTable, LargeCardIx, REMEMBERED_MANA};
+use vellum_engine::table::Capability;
+use vellum_engine::{GameTable, LargeCardIx, REMEMBERED_MANA};
 
 /// Whether one ability of a card of the game adds more restricted mana than Small's pool
 /// holds, as "Add {W}{W}{U}{U}{B}{B}{R}{R}{G}{G}. Spend this mana only to ..." does: the game
