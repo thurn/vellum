@@ -120,6 +120,14 @@ was not found and fixed in the same session. Newest first.
   on One with the Multiverse. No type stops a rule from taking the first of
   several permanents.
 
+- **Paying a waterbend cost did not offer a permanent's ordinary mana ability**
+  when another of its abilities made restricted mana of several terms, as an Elf
+  with "{T}: Add {G}" given "{T}: Add five mana in any combination of colors" by
+  Leyline Immersion. The plain source scan finds nothing for such a permanent,
+  and only priority listed its abilities one by one. The payment now offers the
+  ordinary ability's colors. Guard: a test in `waterbend.rs` with a printed and
+  a granted ability, paying as a spell is cast and as one resolves. No type or
+  check makes a list of mana options cover every ability of a source.
 - **A suspended card could not be played as its land back face.** Taigam, Master
   Opportunist can suspend a modal double-faced card such as Akoum Warrior //
   Akoum Teeth, and when the last time counter came off only Akoum Warrior was

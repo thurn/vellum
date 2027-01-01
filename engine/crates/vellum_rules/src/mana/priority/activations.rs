@@ -2,9 +2,11 @@
 //!
 //! Implements: none. Lists the activations that `mana::priority` offers.
 
+use super::super::limits::used_up;
 use super::super::raised::{is_counter_mana_now, is_toll_mana_now};
 use super::super::remembered;
 use super::super::sources::{allowed, alternative_ability, can_tap, sacrifice_without_tap, source};
+use super::super::toll::can_pay_added;
 use super::{
     intrinsic_now, is_mana_priced_now, is_restricted_tap, is_tap_product, needs_ability_options,
     prices_untapped,
@@ -18,7 +20,7 @@ use crate::layout::{Layout, Queue as _};
 use crate::mana::KINDS;
 use crate::state::State;
 use crate::table::{
-    Capability, GameTable, has_dynamic_kinds, is_consumed, is_tap_with_mana_price,
+    Capability, GameTable, has_dynamic_kinds, is_consumed, is_simple, is_tap_with_mana_price,
     is_untap_with_mana_price,
 };
 
@@ -34,6 +36,32 @@ fn is_alternative_source<L: Layout>(
     source(s, t, player, slot, s.derived(slot)).is_some_and(|(.., consumed)| {
         !consumed || remembered::restricted_beside_sacrifice(s, t, slot)
     }) && alternative_ability(s, t, slot).is_some()
+}
+
+/// The kinds of mana that the ordinary mana abilities of the permanent in `slot` make, those
+/// whose whole cost is {T}, where [`source`] finds nothing because another of its abilities is
+/// planned in sequence. A payment made while a spell is cast or resolves takes them as
+/// [`Opt::Mana`], since it applies no ability named by its index as priority does.
+#[cold]
+#[inline(never)]
+fn ordinary_kinds<L: Layout>(s: &State<L>, t: &GameTable, player: Seat, slot: L::Slot) -> u8 {
+    let d = s.derived(slot);
+    if !can_tap(s, t, player, slot, d) || !can_pay_added(s, t, player, slot) {
+        return 0;
+    }
+    let intrinsic = intrinsic_now(s, t, player, slot, d);
+    s.abilities(t, slot).fold(intrinsic, |kinds, (ability, a)| {
+        let may = is_simple(a)
+            && a.condition().is_none()
+            && !is_raised(s, t, player, slot, a)
+            && allowed(s, t, slot, a, player, || s.ability_words(t, slot, ability))
+            && !used_up(s, t, slot, ability, a);
+        if may {
+            kinds | a.produces().colors
+        } else {
+            kinds
+        }
+    })
 }
 
 /// The mana ability of the untapped permanent in `slot` that taps and sacrifices it, as a Treasure's
@@ -110,7 +138,12 @@ pub(super) fn add_activations<L: Layout, const AT_PRIORITY: bool>(
                 },
                 |(kinds, ..)| kinds,
             )
-        } | more;
+        } | more
+            | if !AT_PRIORITY && rich && plain.is_none() && needs_ability_options(s, t, slot) {
+                ordinary_kinds(s, t, player, slot)
+            } else {
+                0
+            };
         if kinds != 0 {
             for kind in (0..KINDS).filter(|&k| kinds & (1 << k) != 0) {
                 let option = Opt::Mana {
@@ -133,9 +166,9 @@ pub(super) fn add_activations<L: Layout, const AT_PRIORITY: bool>(
                 let tap_product = (is_tap_product(a, individual)
                     || (overlap != 0 && is_restricted_tap(a, overlap)))
                     && !raised
-                    && super::super::toll::can_pay_added(s, t, player, slot)
+                    && can_pay_added(s, t, player, slot)
                     && allowed(s, t, slot, a, player, || words)
-                    && !super::super::limits::used_up(s, t, slot, ability, a)
+                    && !used_up(s, t, slot, ability, a)
                     && (AT_PRIORITY
                         || !has_dynamic_kinds(a)
                         || super::super::changes::dynamic_kinds(s, t, slot, a, &words) == 0);
@@ -143,7 +176,7 @@ pub(super) fn add_activations<L: Layout, const AT_PRIORITY: bool>(
                     || (priced
                         && !raised
                         && is_tap_with_mana_price(a)
-                        && !super::super::limits::used_up(s, t, slot, ability, a)
+                        && !used_up(s, t, slot, ability, a)
                         && is_mana_priced_now(s, t, player, slot, ability, a, &words, &funds))
                 {
                     out.push(Opt::Activate { slot, ability })?;
@@ -161,7 +194,7 @@ pub(super) fn add_activations<L: Layout, const AT_PRIORITY: bool>(
                 if is_counter_mana_now(s, t, player, slot, ability, a)
                     || is_toll_mana_now(s, t, player, slot, ability, a)
                     || (((untap && is_untap_with_mana_price(a)) || prices_untapped(a))
-                        && !super::super::limits::used_up(s, t, slot, ability, a)
+                        && !used_up(s, t, slot, ability, a)
                         && is_mana_priced_now(
                             s,
                             t,

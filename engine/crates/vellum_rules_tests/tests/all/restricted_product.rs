@@ -30,7 +30,7 @@ static FOR_SORCERIES: ManaRestriction = ManaRestriction {
 
 /// "{T}: Add one mana of any color." and "{T}: Add two mana in any combination of colors. Spend
 /// this mana only to cast sorcery spells."
-static SCHOLAR: CardDef = vellum_card::definition::card(
+pub(super) static SCHOLAR: CardDef = vellum_card::definition::card(
     "Test Scholar",
     &[Face {
         types: Types::ARTIFACT,
@@ -229,7 +229,7 @@ fn a_convoke_spell_counts_restricted_mana_as_an_effect_changes_it() {
 
 /// "Creatures you control have "{T}: Add five mana in any combination of colors. Spend this mana
 /// only to cast sorcery spells.""
-static LEY: CardDef = vellum_card::definition::card(
+pub(super) static LEY: CardDef = vellum_card::definition::card(
     "Test Ley",
     &[Face::EMPTY
         .types(Types::ENCHANTMENT)
@@ -249,7 +249,7 @@ const BODY: Face = Face {
     ..Face::EMPTY.types(Types::CREATURE).power_toughness(1, 1)
 };
 static PLAIN: CardDef = vellum_card::definition::card("Test Plain", &[BODY]);
-static ELF: CardDef = vellum_card::definition::card(
+pub(super) static ELF: CardDef = vellum_card::definition::card(
     "Test Elf",
     &[BODY.abilities(&[Ability::tap_for_mana(ManaSet::one(ManaColor::Green))])],
 );

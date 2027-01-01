@@ -2,13 +2,15 @@
 //! creature pays for the generic mana of the waterbend cost alone, before or after the spell's
 //! own delve and convoke pay for theirs.
 
+use vellum_card::ManaColor;
 use vellum_card::prelude::*;
 use vellum_card::trigger::{Act, Acts};
 
 use super::LAND;
 use super::cast::{Game, cast};
-use crate::facade::ids::Slot;
-use crate::facade::{CardTable, Choice, DecisionKind, Decklist, Opt, Profile};
+use super::restricted_product::{ELF, LEY, SCHOLAR};
+use crate::facade::ids::{Seat, Slot};
+use crate::facade::{CardTable, Choice, DecisionKind, Decklist, Opt, Payment, PlayerSet, Profile};
 
 const EXILED: Objects = Objects::All {
     zone: Zone::Exile,
@@ -58,6 +60,14 @@ static CONVOKES: CardDef = card(
     &[Face {
         cost: ManaCost::new(1, [0, 0, 0, 2, 0, 0]),
         keywords: Keywords::CONVOKE,
+        ..sorcery(&[Ability::spell().effect(&gain_life(you(), 1))])
+    }],
+);
+/// Mana value 2, with no way of its own to pay.
+static TWO: CardDef = card(
+    "Test Two",
+    &[Face {
+        cost: ManaCost::generic(2),
         ..sorcery(&[Ability::spell().effect(&gain_life(you(), 1))])
     }],
 );
@@ -231,4 +241,55 @@ fn paying_a_waterbend_cost_triggers_once_however_it_is_paid() {
     assert_eq!(g.s.stack().len(), 1, "the trigger");
     g.pass_both();
     assert_eq!(g.s.player(g.me).life(), before + 5);
+}
+
+/// A permanent whose other mana ability is restricted mana of several terms, printed or granted,
+/// still taps for its ordinary one while a waterbend cost is paid, whether by an effect that
+/// resolves or for a spell being cast.
+#[test]
+fn a_planned_ability_does_not_hide_the_ordinary_one() {
+    static CARDS: CardTable =
+        CardTable::new(&[&LAND, &UNLESS, &PERMIT, &TWO, &SCHOLAR, &LEY, &ELF]);
+    let deck = [&LAND, &UNLESS, &PERMIT, &TWO, &SCHOLAR, &LEY, &ELF].map(|card| (8, card.name));
+    for (source, grant) in [(&SCHOLAR, None), (&ELF, Some(&LEY))] {
+        for casts in [false, true] {
+            let mut profile = Profile {
+                payment: Payment::Manual,
+                ..Profile::EXACT
+            };
+            profile.taps_mana = PlayerSet::only(Seat::P0);
+            let mut g = Game::with(&CARDS, &deck, profile);
+            assert_eq!(g.me, Seat::P0);
+            let spell = if casts {
+                let spell = g.give(g.me, TWO.name, Zone::Exile);
+                let permit = g.give(g.me, PERMIT.name, Zone::Hand);
+                g.pick(cast(permit));
+                g.pass_both();
+                spell
+            } else {
+                g.give(g.me, UNLESS.name, Zone::Hand)
+            };
+            let slot = g.give(g.me, source.name, Zone::Battlefield);
+            g.give(g.me, LAND.name, Zone::Battlefield);
+            if let Some(grant) = grant {
+                g.give(g.me, grant.name, Zone::Battlefield);
+            }
+            g.main(g.me);
+            g.pick(cast(spell));
+            if !casts {
+                g.pass_both();
+                g.pick(Opt::Yes);
+            }
+            g.pick(Opt::Mana {
+                slot,
+                color: ManaColor::Green,
+            });
+            // The rest of the cost is the land's. A cost paid as a spell resolves shows on
+            // the battlefield once it is all paid.
+            while g.current().kind != DecisionKind::Priority {
+                g.choose(Choice(0));
+            }
+            assert!(g.s.object(slot).is_tapped(), "{} {casts}", source.name);
+        }
+    }
 }
