@@ -15,6 +15,15 @@ was not found and fixed in the same session. Newest first.
   makes a new permission ask `accepts_cast` rather than `accepts`, since both
   take a face.
 
+- **Idol of Endurance gave no permission for cards exiled after its ability
+  resolved** (CR 611.2c). A player who activated it while its own "enters"
+  trigger was still on the stack could cast none of the cards that the trigger
+  then exiled. The permission was given only to the cards already exiled. An
+  entry on the artifact now gives it to each card exiled with it later, under
+  the same limit. Guard: a test in `exiled_from_graveyard.rs` resolves the two
+  abilities in that order; no type separates an effect that changes a rule from
+  one that locks in the objects it affects.
+
 - **Viral Spawning had flashback with no opponent corrupted** (CR 702.34a). A
   filter for cards with flashback, such as Tombfire's, took it from a graveyard,
   library or exile whatever the poison counters, because it read only the

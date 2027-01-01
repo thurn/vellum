@@ -49,6 +49,7 @@ impl<L: Layout> Payload<L> {
             | Payload::Move(_)
             | Payload::Rule(_)
             | Payload::Cast(_)
+            | Payload::CastExiledWith(_)
             | Payload::Cost(_)
             | Payload::Regeneration(_)
             | Payload::Text(_)
@@ -100,6 +101,7 @@ impl<L: Layout> Relayout for Payload<L> {
             Payload::RuleBy(rule, by) => Payload::RuleBy(rule, by),
             Payload::RuleWords(rule, words) => Payload::RuleWords(rule, words),
             Payload::Cast(terms) => Payload::Cast(terms),
+            Payload::CastExiledWith(terms) => Payload::CastExiledWith(terms),
             Payload::Cost(change) => Payload::Cost(change),
             Payload::Regeneration(then) => Payload::Regeneration(then.map(|of| of.relayout())),
             Payload::Copy(values) => Payload::Copy(values.relayout()),

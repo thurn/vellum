@@ -105,6 +105,7 @@ impl<L: Layout> State<L> {
                 | Continuous::Move(..)
                 | Continuous::Prevent(..)
                 | Continuous::Cast(..)
+                | Continuous::CastExiledWith(..)
                 | Continuous::Text(..)
                 | Continuous::RulesText(..)
                 | Continuous::Control { .. }

@@ -678,6 +678,7 @@ impl<L: Layout> State<L> {
                 | Payload::RuleWith(..)
                 | Payload::RuleAmong(..)
                 | Payload::Cast(_)
+                | Payload::CastExiledWith(_)
                 | Payload::Cost(_)
                 | Payload::Regeneration(_)
                 | Payload::Prevent(_)

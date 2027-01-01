@@ -581,6 +581,10 @@ with_first_capabilities! {
     /// so each card an ability exiles remembers which card's ability did so
     /// ([`crate::Memo::ExiledByAbilityOf`]).
     LendsAbilities = 400,
+    /// An instruction permits a player to cast the cards exiled with its source
+    /// ([`vellum_card::Objects::ExiledWithThis`]), so a card exiled with it later gets the
+    /// permission too ([`crate::State::permissions_for_exiled_with`]).
+    PermitsExiledLater = 418,
     /// A card triggers when "one or more" creatures fight or become blocked
     /// ([`vellum_card::Trigger::is_of_creatures_together`]), so those that do at one time are matched
     /// together.

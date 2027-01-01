@@ -7,6 +7,7 @@ use vellum_card::Objects;
 use vellum_kernel::reference::Permanent;
 
 use crate::bitboard::Bitboard;
+use crate::casting::permit::permit_exiled_later;
 use crate::fixed::Full;
 use crate::game::Game;
 use crate::interpret::{Outcome, Run};
@@ -122,6 +123,7 @@ pub(crate) fn exile_until_this_leaves_instruction<L: Layout>(
         let by = run.resolution().text().0;
         linked::note_exiling_card(run.game(), exiled, by)?;
     }
+    permit_exiled_later(run.game(), source)?;
     Ok(outcome)
 }
 
