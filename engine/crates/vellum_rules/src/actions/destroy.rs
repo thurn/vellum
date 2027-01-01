@@ -177,6 +177,7 @@ pub(crate) fn destroy_these<L: Layout>(
         }
     }
     let you = run.you();
+    let before = run.tokens_in(found);
     destroy_all_by(run.game(), permanents, regeneration, Some(you))?;
     // A permanent that stayed still supplies its current information (see CR 608.2h):
     // "the effect uses the current information of that object if it's in the public
@@ -192,5 +193,5 @@ pub(crate) fn destroy_these<L: Layout>(
     if reads_destroyed {
         run.keep_destroyed(found, &pre_move);
     }
-    Ok(run.left_the_battlefield(found))
+    Ok(run.left_the_battlefield(found, before))
 }

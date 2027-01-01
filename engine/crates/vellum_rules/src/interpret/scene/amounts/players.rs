@@ -52,8 +52,14 @@ impl<L: Layout> Scene<'_, L> {
         self.players(players)
             .in_seat_order()
             .fold(0i64, |acc, player| {
-                let count =
-                    i64::try_from(self.s.each_token(theirs(player)).count()).unwrap_or(i64::MAX);
+                let theirs = theirs(player);
+                // The tokens of a stack that has left the battlefield since it was counted.
+                let departed: u64 = (self.registers.stacks_left.iter())
+                    .filter(|&&(slot, _)| theirs.contains(slot))
+                    .map(|&(slot, tokens)| tokens.saturating_sub(self.s.multiplicity(slot)))
+                    .sum();
+                let present = self.s.each_token(theirs).count() as u64;
+                let count = i64::try_from(present.saturating_add(departed)).unwrap_or(i64::MAX);
                 acc.saturating_add(count)
             })
     }

@@ -205,8 +205,9 @@ impl<L: Layout> State<L> {
     }
 
     /// The first `count` of the permanents `members`, the sources of one class of a mana
-    /// payment, by definition and, within a definition, in the order they entered the
-    /// battlefield. Copies of one definition can differ (one is enchanted, or is a creature
+    /// payment, by definition and, within a definition, the tapped ones first and then in the
+    /// order they entered the battlefield. Only a source that is sacrificed for its mana can be
+    /// tapped already, and giving that one up keeps an untapped creature free to block. Copies of one definition can differ (one is enchanted, or is a creature
     /// that could still attack), so which copy is tapped is decided by the game and never by
     /// the slots the deal put them in. See [CR 601.2g]: "If the total cost includes a mana
     /// payment, the player then has a chance to activate mana abilities".
@@ -230,6 +231,7 @@ impl<L: Layout> State<L> {
             crate::sorting::by_key(sources.as_mut_slice(), |&slot| {
                 (
                     self.definition(slot).key(),
+                    !self.object(slot).is_tapped(),
                     self.object(slot).battlefield_index,
                 )
             });

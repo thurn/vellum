@@ -204,6 +204,7 @@ pub(crate) fn exile_objects<L: Layout>(
     let found = run.with_piles(cards);
     let taker = run.taker();
     let permanents = run.permanents_to_exile(cards)?;
+    let before = run.tokens_in(found);
     exile::exile(run.game(), taker, cards)?;
     let by = run.resolution().text().0;
     link_exiled(run.game(), found, source, Some(by))?;
@@ -211,7 +212,8 @@ pub(crate) fn exile_objects<L: Layout>(
     if run.game().table.can(Capability::ReadsExiledThisTurn) {
         run.game().state.note_exiled_this_turn(found, taker)?;
     }
-    let mut exiled = run.now_exiled(found)?;
+    let exiled = run.now_exiled(found)?;
+    let mut exiled = run.moved_from(exiled, found, before);
     exiled.exiled_nontokens = run.keep_exiled_permanents(&permanents);
     run.keep_exiled(exiled.objects);
     Ok(exiled)

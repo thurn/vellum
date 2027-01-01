@@ -644,6 +644,7 @@ mod splice_costs;
 mod split_second;
 mod stack_abilities;
 mod stack_creation;
+mod stack_departures;
 mod stack_sources;
 mod stacked_choosers;
 mod stacked_durations;

@@ -14,6 +14,23 @@ was not found and fixed in the same session. Newest first.
   a scenario on Taigam, Master Opportunist; no type ties an effect's verb to the
   rule it implements.
 
+- **A payment could sacrifice an untapped Eldrazi Spawn and keep the tapped
+  one.** Among alike permanents sacrificed for mana, the automatic payment took
+  them in battlefield order, which a token stack and separate tokens number
+  differently, so the same game ended with a different board. Tapped ones now go
+  first (`State::mana_payment_sources`). Guard: the paired games; no type makes
+  a choice among permanents independent of their order.
+
+- **Day of the Dragons made one Dragon for a whole stack of tokens.** A token
+  stack loses its size when it leaves the battlefield, and "that many" after an
+  exile, destroy, sacrifice or bounce counted the objects where they had gone.
+  March of Souls did the same for "for each creature destroyed this way". The
+  instruction now counts the tokens before it moves them (`Run::tokens_in`,
+  `Run::moved_from`, and `stacks_left` for a count by controller). Guard: the
+  paired games, and `each_token_of_a_stack_that_leaves_is_counted` in
+  `stack_departures.rs`; no type stops a new instruction from counting after its
+  move.
+
 - **Stronghold Gambit said its controller revealed every player's card.** Each
   player reveals their own chosen card, but a card outside a library was
   credited to the controller of the resolving spell. A card in a hand is now

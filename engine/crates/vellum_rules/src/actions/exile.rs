@@ -109,8 +109,10 @@ pub(crate) fn instruction<L: Layout>(
     let found = run.with_piles(objects);
     let taker = run.taker();
     let permanents = run.permanents_to_exile(objects)?;
+    let before = run.tokens_in(found);
     exile(run.game(), taker, objects)?;
-    let mut outcome = run.now_exiled(found)?;
+    let exiled = run.now_exiled(found)?;
+    let mut outcome = run.moved_from(exiled, found, before);
     outcome.exiled_nontokens = run.keep_exiled_permanents(&permanents);
     run.keep_exiled(outcome.objects);
     Ok(outcome)

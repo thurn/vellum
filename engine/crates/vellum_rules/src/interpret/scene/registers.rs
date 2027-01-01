@@ -104,6 +104,9 @@ pub(crate) struct Registers<L: Layout> {
     /// [`vellum_card::Objects::Those`], CR 608.2h). Under an [`vellum_card::Effect::ForEachPlayer`], what
     /// each player's turn at the instruction moved, together.
     pub(crate) controlled: PerPlayer<L, Bitboard<L::Slot>>,
+    /// How many tokens each stack that an instruction of this resolution set out to move stood
+    /// for, which its slot no longer says once it has left the battlefield.
+    pub(crate) stacks_left: Vec<(L::Slot, u64)>,
     /// What [`vellum_card::Effect::ChooseValue`] chose, until the resolution ends.
     pub(crate) chosen: Option<ChosenValue<L>>,
     /// The land type this resolution chose ([`ChosenKind::LandType`]), kept though a basic land type
@@ -329,6 +332,7 @@ impl<L: Layout> Default for Registers<L> {
             each_attacks: false,
             putter: Putter::Performer,
             controlled: Table::filled(Bitboard::EMPTY),
+            stacks_left: Vec::new(),
             chosen: None,
             land_type: None,
             number: None,
