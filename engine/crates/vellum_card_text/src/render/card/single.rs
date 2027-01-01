@@ -1,6 +1,7 @@
 //! The text of one ability, on its own or as its face words it.
 
 use super::super::Ctx;
+use super::super::words::capitalized;
 use crate::ZoneSet;
 use crate::ability::Ability;
 use crate::definition::{CardDef, FaceIx};
@@ -89,6 +90,28 @@ pub fn render_ability_of_read(
     ctx.words = *words;
     ctx.of_card(def);
     ctx.paragraph(ability)
+}
+
+/// One part of the cost of `ability` of `face`, as an instruction in its rules text: "Sacrifice
+/// a creature", "Pay 2 life". None for a part the printed cost doesn't write.
+pub fn render_activation_part(
+    def: &CardDef,
+    face: FaceIx,
+    ability: &Ability,
+    part: crate::CostPart,
+) -> Option<String> {
+    let mut ctx = if def.face(face).grants.contains(ability) {
+        // "This permanent" is whatever has the granted ability, not the granting card.
+        let mut ctx = Ctx::bare(ability.kind());
+        def.face_name(face).clone_into(&mut ctx.name);
+        ctx
+    } else {
+        let mut ctx = Ctx::of_face(def.face(face), def.face_name(face));
+        ctx.of_card(def);
+        ctx
+    };
+    ctx.ability = Some(*ability);
+    ctx.cost_part(part).map(|text| capitalized(&text))
 }
 
 /// An ability as printed on its face, with the mana a particular activation costs.

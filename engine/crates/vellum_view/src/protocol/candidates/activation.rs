@@ -33,6 +33,7 @@ pub(super) fn activated_cost<L: Layout>(
         ability.exiles_permanent(),
         ability.is_crew() || ability.taps_for_keyword(),
         t.def(card).face_name(face),
+        |part| vellum_card_text::render_activation_part(t.def(card), face, ability, part),
     ))
 }
 

@@ -17,8 +17,9 @@ fn costs_read_as_printed() {
         ..ManaCost::NONE
     };
     // Jace, the Mind Sculptor's -1, Map's cost, Staff of the Storyteller's, kicker {X}.
-    let english =
-        |cost: &Cost| crate::english().format(&cost_text(cost, false, true, "Test Hammer"));
+    let english = |cost: &Cost| {
+        crate::english().format(&cost_text(cost, false, true, "Test Hammer", |_| None))
+    };
     let loyalty = Cost::loyalty(-1);
     assert_eq!(english(&loyalty), "\u{2212}1");
     let map = Cost::of(mana(1, [0; 6], 0), &[CostPart::TAP, CostPart::SACRIFICE]);

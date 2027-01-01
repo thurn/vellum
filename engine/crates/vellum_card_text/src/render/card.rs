@@ -27,7 +27,7 @@ use printed_word::with_flavor_word;
 pub(super) use single::render_worded;
 pub use single::{
     render_ability, render_ability_of, render_ability_of_read, render_ability_read,
-    render_activation_of, render_granted_ability,
+    render_activation_of, render_activation_part, render_granted_ability,
 };
 
 use super::Ctx;
