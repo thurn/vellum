@@ -5050,6 +5050,11 @@
     },
     {
       "kind": "not-seen",
+      "name": "A choice made once for each opponent",
+      "rule": "\"For each opponent, tap up to one untapped creature you control\" (Nihiloor) asks its controller once for each opponent, under \"Choose One\". With two or more opponents the line below says which one the pick is for, as \"For Opponent 2\". With one opponent there is no line."
+    },
+    {
+      "kind": "not-seen",
       "name": "A coin to ignore",
       "rule": "When Krark's Thumb has a player flip two coins for one and the coins differ, the bar asks \"Keep one flip\" with the buttons \"Won\" and \"Lost\", or \"Heads\" and \"Tails\" for a flip that nobody wins or loses. Two coins that agree ask nothing. The table then shows the kept flip as any coin flip, and nothing of the ignored one."
     },

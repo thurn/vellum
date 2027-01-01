@@ -222,6 +222,28 @@ const TAPPING: &[Scenario] = &[
             ME.controls(BEARS, 1),
             ME.controls(WATCHWOLF, 1),
         ]),
+    // The second of the two questions is left open, so that a client can show it after the first.
+    THREE_SEATS
+        .titled("Nihiloor asks about each opponent in turn")
+        .battlefield(
+            P0,
+            &[
+                ISLAND,
+                ISLAND,
+                SWAMP,
+                SWAMP,
+                names::PLAINS,
+                names::ORNITHOPTER,
+                names::CRAW_WURM,
+            ],
+        )
+        .actions(&[
+            ME.casts(NIHILOOR),
+            Resolve,
+            Resolve,
+            ME.picks_up_to(names::CRAW_WURM),
+            ME.deciding(DecisionKind::ChooseUpTo, 3),
+        ]),
     // "One or more" Merfolk becoming tapped is one event though each is tapped for another player.
     THREE_SEATS
         .titled("The creatures Nihiloor has tapped become tapped at once")

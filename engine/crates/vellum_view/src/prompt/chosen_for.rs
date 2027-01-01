@@ -8,6 +8,8 @@ use vellum_engine::{
 use vellum_messages::Msg;
 use vellum_protocol::prompt::PromptView;
 
+use crate::protocol::side;
+
 /// Words the instruction of a player's exile of one of their own permanents or cards, and where
 /// [`title`] has one, in place of the title and the line under it.
 pub(super) fn word<L: Layout>(
@@ -22,6 +24,16 @@ pub(super) fn word<L: Layout>(
         view.title = Msg::prompt_choose_title(1);
         view.subtitle = Msg::prompt_choose_exile_own();
         view.from = None;
+        return true;
+    }
+    // One pick for each opponent: the title stays, and with several opponents the line under it
+    // says whose this one is. The count holds their seat and is no number to show.
+    if let Some(player) = d.prompt.tapped_for() {
+        view.count = None;
+        if obs.shown().opponents_of(d.player).sole().is_none() {
+            let place = i64::try_from(side(obs, player).index()).unwrap_or(i64::MAX);
+            view.subtitle = Msg::prompt_choose_for_opponent(Msg::hud_shortcut_seat(place));
+        }
         return true;
     }
     let Some(title) = title(t, obs, d) else {
