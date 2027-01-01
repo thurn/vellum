@@ -89,6 +89,11 @@ pub(crate) struct Registers<L: Layout> {
     pub(crate) counters_put: Vec<(ObjectRef<L>, L::Count)>,
     /// The player an [`vellum_card::Effect::ForEachPlayer`] is being done for.
     pub(crate) that_player: Option<Seat>,
+    /// The card of a spell whose cost is being found, which is read as gone from its library,
+    /// hand, graveyard or exile (see [CR 601.2a](https://yawgatog.com/resources/magic-rules/#R6012a)):
+    /// "a player first moves that card (or that copy of a card) from where it is to the stack."
+    /// A check of whether it could be cast asks while it is still there.
+    pub(crate) leaving: Option<L::Slot>,
     /// The object an [`vellum_card::Effect::ForEachObject`] is being done for
     /// ([`vellum_card::Objects::Each`]).
     pub(crate) each: Option<L::Slot>,
@@ -324,6 +329,7 @@ impl<L: Layout> Default for Registers<L> {
             excess: Vec::new(),
             counters_put: Vec::new(),
             that_player: None,
+            leaving: None,
             looked: Vec::new(),
             at_random: Bitboard::EMPTY,
             chosen_for_votes: Bitboard::EMPTY,

@@ -55,7 +55,7 @@ pub(crate) use keyword::{end_next_spell_payment_grants, protect_next_spell};
 pub(crate) use may::agrees;
 pub(crate) use outside_resolution::{
     ability_of, amount_aimed, amount_for, amount_for_chosen, amount_of_trigger, amount_through,
-    condition_holds, condition_holds_for, condition_holds_through, holds, holds_about, holds_for,
+    condition_holds, condition_holds_for, condition_holds_through, for_cast, holds, holds_about, holds_for,
     holds_for_activator, holds_for_source, holds_through, names_nothing, objects_for, players_for,
     players_named, static_condition_holds, static_condition_holds_against, subject_of,
     types_among_for, without_resolution,

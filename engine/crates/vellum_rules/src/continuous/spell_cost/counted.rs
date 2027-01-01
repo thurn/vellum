@@ -73,7 +73,9 @@ pub(super) fn count_of<L: Layout>(
         | SpellCost::LessByForKind(_, amount)
         | SpellCost::NextLessBy(amount)
         | SpellCost::LessManaForEach((_, amount)) => {
-            interpret::amount_for(s, t, slot, controller, *amount)
+            interpret::for_cast(s, t, slot, controller, spell, |scene| {
+                scene.count_amount(*amount)
+            })
         }
         // The amount is about the spell, and no card stands for one whose cost is only shown.
         SpellCost::LessByItsOwn(amount) => spell.map_or(Ok(0), |spell| {
@@ -88,9 +90,13 @@ pub(super) fn count_of<L: Layout>(
             .counted(t, Count::SpellsCast, vellum_card::Span::ThisTurn, caster)
             .to_u32_saturating()),
         SpellCost::MoreOffTurn(n) => Ok(off_turn(s, caster, n).into()),
-        SpellCost::MoreBy(amount) => interpret::amount_for(s, t, slot, caster, *amount),
+        SpellCost::MoreBy(amount) => interpret::for_cast(s, t, slot, caster, spell, |scene| {
+            scene.count_amount(*amount)
+        }),
         SpellCost::LessPerSharedCardType(objects) => {
-            let theirs = interpret::types_among_for(s, t, slot, controller, *objects);
+            let theirs = interpret::for_cast(s, t, slot, controller, spell, |scene| {
+                scene.types_among(*objects)
+            });
             let types = spelled.map_or(face.types, |c| c.types);
             Ok(types.intersection(theirs).0.count_ones())
         }

@@ -303,6 +303,26 @@ pub(crate) fn holds_for_activator<L: Layout>(
     without_resolution(s, t, &subject, Some(words), |scene| scene.holds(condition))
 }
 
+/// What `read` finds of a scene for a cost of the spell whose card is `spell`, with the object in
+/// `slot` as "this" and `player` as "you". The card is read as gone from the zone it is cast from
+/// (see CR 601.2a), so that a card still in a graveyard counts no more there than it will once
+/// it is on the stack and its total cost is determined (see CR 601.2f).
+pub(crate) fn for_cast<L: Layout, R>(
+    s: &State<L>,
+    t: &GameTable,
+    slot: L::Slot,
+    player: Seat,
+    spell: Option<L::Slot>,
+    read: impl FnOnce(&Scene<'_, L>) -> R,
+) -> R {
+    let subject = of_player(s, t, slot, player);
+    let registers = Registers {
+        leaving: spell,
+        ..Registers::default()
+    };
+    with_registers(s, t, &subject, &registers, None, read)
+}
+
 /// The value of `amount`, never below zero, read for the object in `slot` as "this" and
 /// `player` as "you": a static ability's "for each" as what it changes is found. A spell's own
 /// ability is read with its caster as "you", whose spell it is as the cost is determined

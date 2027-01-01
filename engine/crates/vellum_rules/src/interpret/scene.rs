@@ -300,6 +300,15 @@ impl<L: Layout> Scene<'_, L> {
         self.passing(exiled, filter)
     }
 
+    /// `cards` of a library, hand, graveyard or exile, without the one being cast.
+    #[inline]
+    fn staying(&self, mut cards: Bitboard<L::Slot>) -> Bitboard<L::Slot> {
+        if let Some(leaving) = self.registers.leaving {
+            cards.remove(leaving);
+        }
+        cards
+    }
+
     /// The objects `objects` names that are where they were: one that has changed zones is
     /// a new object (see [CR 400.7](https://yawgatog.com/resources/magic-rules/#R4007)), which
     /// only [`Objects::Those`] follows.
@@ -528,14 +537,17 @@ impl<L: Layout> Scene<'_, L> {
             Objects::All {
                 zone: zone @ (Zone::Library | Zone::Hand | Zone::Graveyard),
                 filter: Filter::Whose(&Players::You),
-            } => s.only_cards(s.zone(ZoneKey::Of(self.you(), zone))),
+            } => self.staying(s.only_cards(s.zone(ZoneKey::Of(self.you(), zone)))),
             // See CR 400.1: "Each player has their own library, hand, and graveyard."
             Objects::InZoneOf {
                 zone,
                 players,
                 filter,
             } => {
-                let within = self.zone_of(*players, zone);
+                let mut within = self.zone_of(*players, zone);
+                if zone != Zone::Battlefield {
+                    within = self.staying(within);
+                }
                 self.passing(within, filter)
             }
             // See CR 400.1: "Each player has their own library, hand, and graveyard."
@@ -552,14 +564,14 @@ impl<L: Layout> Scene<'_, L> {
                         };
                     }
                 }
-                s.only_cards(cards)
+                self.staying(s.only_cards(cards))
             }
             Objects::All { zone, filter } => {
                 let within = match zone {
                     Zone::Battlefield => s.battlefield().iter().copied().collect(),
                     Zone::Stack => casting::spells(s),
                     Zone::Library | Zone::Hand | Zone::Graveyard | Zone::Exile => {
-                        s.only_cards(s.in_zone(zone))
+                        self.staying(s.only_cards(s.in_zone(zone)))
                     }
                     Zone::Nowhere | Zone::Merged | Zone::Outside | Zone::Ante | Zone::Command => {
                         s.in_zone(zone)
