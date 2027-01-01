@@ -6,6 +6,15 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
+- **"If that card shares a card type with that spell" was never true.** A
+  `Condition::CardIs` with `Filter::SharesCardTypeWith` matched the card with X
+  fixed at 0, so no type was ever shared. No card said it. `matches_outside`
+  also took X as a `u8`, which cannot hold the instant or sorcery bit. The
+  condition now passes the compared objects' types, and X is a `u32` there.
+  Guard: `a_card_shares_a_card_type_with_the_exiled_card` in
+  `shared_card_types.rs`. No type makes a caller of a printed-card matcher say
+  what X is for the filter it passes, since most filters read none.
+
 - **A "player loses the game" trigger missed a player who lost at the same time
   as its owner.** At a table of four, one state-based action check found that
   two players lost, and the first to leave owned another player's permanent that

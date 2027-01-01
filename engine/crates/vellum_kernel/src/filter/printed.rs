@@ -25,7 +25,7 @@ use vellum_card::Modification;
 /// [CR 400.11c]: https://yawgatog.com/resources/magic-rules/#R40011c
 /// [CR 709.4]: https://yawgatog.com/resources/magic-rules/#R7094
 /// [CR 712.6a]: https://yawgatog.com/resources/magic-rules/#R7126a
-pub fn matches_outside(filter: &Filter, card: &CardDef, owner: Seat, words: &Words, x: u8) -> bool {
+pub fn matches_outside(filter: &Filter, card: &CardDef, owner: Seat, words: &Words, x: u32) -> bool {
     let back = card.shape.is_split().then(|| card.face(FaceIx::BACK));
     let double_faced = card.shape.is_double_faced();
     matches_printed(
@@ -35,7 +35,7 @@ pub fn matches_outside(filter: &Filter, card: &CardDef, owner: Seat, words: &Wor
         double_faced,
         owner,
         words,
-        u32::from(x),
+        x,
         0,
     )
 }
