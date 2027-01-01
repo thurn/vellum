@@ -208,6 +208,7 @@ struct OfMakers {
 /// whether it shares a card type with a card exiled with the permanent that permits the cast, or
 /// is of the creature type that permanent chose (`makers`). The types are those of the face being
 /// cast, so an exiled artifact card permits The Omenkeel, the back of Cosima, God of the Voyage.
+#[allow(clippy::too_many_arguments)]
 fn accepts<L: Layout>(
     s: &State<L>,
     t: &GameTable,
