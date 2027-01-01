@@ -6,6 +6,16 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
+- **A copy used the copier's own "choose a creature type" answer.** Mirror of
+  the Forebears that chose Elf, then became a copy of Adaptive Automaton or
+  Metallic Mimic, counted as having chosen Elf for the copied "chosen type"
+  abilities. The choice was stored by the permanent's slot alone. Becoming a copy
+  of another card now shelves the earlier choices (`Memo::ShelvedUnder`) until
+  the permanent has its own card's abilities again, and an ability already on
+  the stack still reads them for its targets. Guard: the scenarios in
+  `mirror_of_the_forebears.rs`; no type links a stored value to the ability that
+  reads it.
+
 - **A "player loses the game" trigger missed a player who lost at the same time
   as its owner.** At a table of four, one state-based action check found that
   two players lost, and the first to leave owned another player's permanent that

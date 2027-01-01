@@ -70,12 +70,14 @@ pub mod scenarios {
                 ME.activates(MIRROR, 1),
                 ME.targets(AUTOMATON),
                 Resolve,
-                ME.has_subtype(MIRROR, Subtype::Elf, false),
+                ME.controls(AUTOMATON, 2),
+                // The copy gives Llanowar Elves no second +1/+1.
                 ME.pt(ELVES, 2, 2),
                 Action::AdvanceTo {
                     turn: 1,
                     step: TurnStep::BeginningOfCombat,
                 },
+                ME.passes(),
                 ME.done_attacking(),
                 Action::AdvanceTo {
                     turn: 3,
@@ -84,7 +86,7 @@ pub mod scenarios {
                 ME.activates(MIRROR, 1),
                 ME.targets(ELVES),
                 Resolve,
-                ME.has_subtype(MIRROR, Subtype::Druid, true),
+                ME.controls(ELVES, 2),
             ]),
         // The second ability is still Mirror of the Forebears's own, so it reads that choice
         // though the first has made the artifact a copy (see CR 607.2d).
@@ -105,7 +107,7 @@ pub mod scenarios {
                 ME.targets(AUTOMATON),
                 Resolve,
                 Resolve,
-                ME.has_subtype(MIRROR, Subtype::Druid, true),
+                ME.controls(ELVES, 2),
             ]),
     ];
 }
