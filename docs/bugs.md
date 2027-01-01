@@ -9,11 +9,12 @@ was not found and fixed in the same session. Newest first.
 - **Vault 101 offered an Aura that could enchant nothing.** With no creature on
   the battlefield, its chapters II and III still offered Pacifism in the
   graveyard. Choosing it did nothing and used up the choice. `Effect::Choose`
-  filtered its candidates by legal host only for attach prompts, not for a choice
-  whose next instruction puts the card onto the battlefield. It now does both.
-  Guard: the scenario "An Aura with nothing to enchant is not offered" on Vault
-  101. No type stops the class, since the choice and the move are two
+  filtered its candidates by legal host only for attach prompts, not for a
+  choice whose next instruction puts the card onto the battlefield. It now does
+  both. Guard: the scenario "An Aura with nothing to enchant is not offered" on
+  Vault 101. No type stops the class, since the choice and the move are two
   instructions of a card's data.
+
 - **Folk Hero never drew a card.** Gut, True Soul Zealot, a Goblin, showed the
   ability that Folk Hero gives a commander ("Whenever you cast a spell that
   shares a creature type with this creature, draw a card"), but casting Goblin
