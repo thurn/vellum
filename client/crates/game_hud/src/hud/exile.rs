@@ -34,8 +34,9 @@ pub fn held(view: Option<&PlayerView>) -> [bool; SLOTS] {
     held
 }
 
-/// Which of the buttons `held` calls for stand aside, because a card is `arriving` in that pile.
-/// The button stands where the card lands, so it would cover the card's flight.
+/// Which of the buttons `held` calls for stand aside, because a card is `arriving` in that
+/// player's exile or graveyard. On a phone the two piles share a place, where the button
+/// stands, so it would cover the card's flight.
 #[must_use]
 pub fn aside(
     held: [bool; SLOTS],

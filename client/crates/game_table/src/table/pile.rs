@@ -33,6 +33,7 @@ use slots::{OWN_ZONES, ZONES};
 use glam::{Vec2, Vec3};
 use vellum_protocol::protocol::{ObjectId, ObjectView, Side, ZoneName};
 
+use super::clearance::dock_column;
 use super::look::Dress;
 use super::place::{Placement, Rest, turn};
 use super::scene::{Motion, Objects, SceneObject, Table};
@@ -123,6 +124,14 @@ pub(super) fn fit(
             None => anchor(layout.shared_piles),
         };
         pile.base = camera.on_table(anchor);
+        if let Some(side) = side.filter(|_| zone == ZoneName::Ante)
+            && crowded(layout, camera, side, (anchor, nominal))
+        {
+            // Behind the library, toward the middle of the table.
+            let library = layout.region(side).piles[0];
+            let behind = -library.y.signum() * camera.data.card.height * nominal;
+            pile.base = camera.on_table(library) + Vec2::Y * behind;
+        }
         return pile;
     };
 
@@ -140,6 +149,20 @@ pub(super) fn fit(
     pile.scale = bottom.scale;
     pile.base = bottom.position.truncate();
     pile
+}
+
+/// Whether an ante pile at `anchor`, its place in line with `side`'s other piles, would pass
+/// the edge of their region or lie under the prompt dock. A region of a six-player table is
+/// too narrow for four piles.
+fn crowded(layout: &Layout, camera: &Camera, side: Side, (anchor, scale): (Vec2, f32)) -> bool {
+    let region = layout.region(side);
+    let at = camera.on_table(anchor);
+    let screen = |across: f32| camera.to_screen((at + Vec2::X * across).extend(0.0));
+    let half = camera.data.card.width * scale / 2.0;
+    let (from, to) = (screen(-half), screen(half));
+    let (left, right) = region.screen_edges(camera);
+    let docked = dock_column(layout, camera).is_some_and(|(min, _)| to.x > min.x && to.y > min.y);
+    from.x < left || to.x > right || docked
 }
 
 /// How far past the exile pile's place `zone`'s pile stands, in steps from pile to pile.
