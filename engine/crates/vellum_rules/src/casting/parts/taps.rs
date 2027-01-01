@@ -6,8 +6,8 @@ use vellum_kernel::Number as _;
 
 use crate::bitboard::Bitboard;
 use crate::card::{Chosen, Cost, CostAction, Measure, Words};
-use crate::fixed::Full;
 use crate::filter::Evaluate;
+use crate::fixed::Full;
 use crate::ids::Seat;
 use crate::layout::Layout;
 use crate::replacement::event::Sink;
@@ -145,7 +145,10 @@ fn keep_back_stacked<L: Layout>(
     if !pays(s, exclude) {
         return Ok(false);
     }
-    let Some(slot) = able.one_per_stack().into_iter().next() else {
+    let Some(slot) = able
+        .one_per_stack()
+        .fold(None, |first, slot| first.or(Some(slot)))
+    else {
         return Ok(false);
     };
     let mut others = able;
