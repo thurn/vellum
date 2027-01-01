@@ -10,7 +10,7 @@ use vellum_card::{
 };
 
 use super::LAND;
-use super::cast::{BEAR, Game, cast};
+use super::cast::{Game, cast};
 use super::events::resolve_all;
 use crate::facade::card::{Ability, CardDef, Face, Trigger, Types};
 use crate::facade::ids::{Seat, Slot};
@@ -133,16 +133,16 @@ static HYDRA: CardDef = vellum_card::definition::card(
     }],
 );
 
-/// "Whenever one or more +1/+1 counters are removed from a creature you control, you gain 10 plus
-/// that much life", so that one removal of two counters and two removals of one differ.
+/// "Whenever one or more +1/+1 counters are removed from this creature, you gain 10 plus that
+/// much life", so that one removal of two counters and two removals of one differ.
 static WATCHER: CardDef = vellum_card::definition::card(
     "Test Watcher",
     &[Face {
-        types: Types::ENCHANTMENT,
+        types: Types::CREATURE,
+        power: Some(1),
+        toughness: Some(1),
         abilities: &[Ability::triggered(
-            &const {
-                Trigger::counters_removed(CounterKind::PlusOne, Subject::A(creature_you_control()))
-            },
+            &const { Trigger::counters_removed(CounterKind::PlusOne, Subject::This) },
         )
         .effect(&Effect::GainLife {
             player: Players::You,
@@ -190,7 +190,7 @@ static PAYER: CardDef = vellum_card::definition::card(
 );
 
 static CARDS: CardTable = CardTable::new(&[
-    &LAND, &FADER, &SUSPENDED, &WALKER, &STEADY, &VOLLEY, &HYDRA, &WATCHER, &GATHER, &PAYER, &BEAR,
+    &LAND, &FADER, &SUSPENDED, &WALKER, &STEADY, &VOLLEY, &HYDRA, &WATCHER, &GATHER, &PAYER,
 ]);
 
 const DECK: &Decklist = &[
@@ -201,10 +201,9 @@ const DECK: &Decklist = &[
     (2, STEADY.name),
     (2, VOLLEY.name),
     (2, HYDRA.name),
-    (2, WATCHER.name),
+    (6, WATCHER.name),
     (2, GATHER.name),
     (2, PAYER.name),
-    (4, BEAR.name),
 ];
 
 fn game() -> Game {
@@ -498,21 +497,20 @@ fn each_counter_removed_leaving_before_end_step_and_dying_with_counters() {
     assert!(g.s.triggers().is_empty());
 }
 
-/// Two creatures with `n` +1/+1 counters each, watched by [`WATCHER`].
-fn watched(n: u8) -> (Game, Slot, Slot) {
+/// Two [`WATCHER`]s with three and five +1/+1 counters, so that no pick finds them alike.
+fn watched() -> (Game, Slot, Slot) {
     let mut g = game();
     g.main(g.me);
-    g.give(g.me, WATCHER.name, Zone::Battlefield);
-    let first = g.give(g.me, BEAR.name, Zone::Battlefield);
-    let second = g.give(g.me, BEAR.name, Zone::Battlefield);
-    hold(&mut g, first, CounterKind::PlusOne, n);
-    hold(&mut g, second, CounterKind::PlusOne, n);
+    let first = g.give(g.me, WATCHER.name, Zone::Battlefield);
+    let second = g.give(g.me, WATCHER.name, Zone::Battlefield);
+    hold(&mut g, first, CounterKind::PlusOne, 3);
+    hold(&mut g, second, CounterKind::PlusOne, 5);
     (g, first, second)
 }
 
 /// Picks `first`, `second` and `first` again, seeing each counter gone before the next pick.
 fn pick_three(g: &mut Game, first: Slot, second: Slot) {
-    for (slot, left) in [(first, [2, 3]), (second, [2, 2]), (first, [1, 2])] {
+    for (slot, left) in [(first, [2, 5]), (second, [2, 4]), (first, [1, 4])] {
         g.decide();
         g.pick(Opt::Object(slot));
         let seen = [first, second].map(|s| g.s.counters_of(s, CounterKind::PlusOne));
@@ -533,10 +531,10 @@ fn resolve_stack(g: &mut Game) {
 }
 
 /// CR 603.2c: "An ability triggers only once each time its trigger event occurs." The picks are
-/// one removal from each creature, so the watcher gains 12 for the first and 11 for the second.
+/// one removal from each creature, so the first's ability gains 12 and the second's 11.
 #[test]
 fn counters_picked_from_among_creatures_leave_each_in_one_removal() {
-    let (mut g, first, second) = watched(3);
+    let (mut g, first, second) = watched();
     let spell = g.give(g.me, GATHER.name, Zone::Hand);
     g.pick(cast(spell));
     g.pick(Opt::Pass);
@@ -550,7 +548,7 @@ fn counters_picked_from_among_creatures_leave_each_in_one_removal() {
 
 #[test]
 fn a_cost_taken_from_among_creatures_takes_from_each_in_one_removal() {
-    let (mut g, first, second) = watched(3);
+    let (mut g, first, second) = watched();
     let payer = g.give(g.me, PAYER.name, Zone::Battlefield);
     g.pick(Opt::Activate {
         slot: payer,
