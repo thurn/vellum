@@ -61,6 +61,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     crowned_and_consecrated::BY_CARD,
     ability_shield::BY_CARD,
     opponent_rules::BY_CARD,
+    recolored_bans::BY_CARD,
     scoped_exceptions::BY_CARD,
     once_names_and_searches::BY_CARD,
     own_subtypes::BY_CARD,
