@@ -52,7 +52,7 @@ def _attempt(missing: list[str], name: str, read: Callable[[], Any]) -> Any:
 
 
 def gather(sources: Sources, number: int | None, now: datetime) -> Json:
-    schedule = calendar.days(sources.sprint)
+    schedule: tuple[calendar.Day, ...] = calendar.days(sources.sprint)
     start: datetime = calendar.start(sources.sprint)
     end: datetime = start + timedelta(days=len(schedule))
     number = number or current_day(start, len(schedule), now)
@@ -161,7 +161,7 @@ def gather(sources: Sources, number: int | None, now: datetime) -> Json:
             raise Missing("the efficiency store has no requests for the period")
         return found
 
-    sprint_ids = {
+    sprint_ids: dict[str, str] = {
         held_as: measures.kind(t) or "epic"
         for t in tickets
         for held_as in measures.stored_ids(str(t["id"]))
@@ -220,7 +220,7 @@ def gather(sources: Sources, number: int | None, now: datetime) -> Json:
         "today": period(since, range(number, number + 1)),
         "sprint": period(start, range(1, number + 1)),
     }
-    by_now = [
+    by_now: list[Json] = [
         t
         for t in tickets
         if not t.get("landed_at") or within(t.get("landed_at"), start)
