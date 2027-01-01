@@ -12,23 +12,6 @@
 use crate::prelude::*;
 use vellum_card::{PaidAmount, SpecIx};
 
-// What the target's player, planeswalker or creature had before the damage. Only the one that the
-// target is adds anything but 0.
-const HAD_BEFORE: &Amount = &Amount::Sum(
-    &Amount::Life(Players::Target(SpecIx::new(0))),
-    &Amount::Sum(
-        &Amount::Toughness(Objects::Target(SpecIx::new(0))),
-        &Amount::Sum(
-            &Amount::Counters(Objects::Target(SpecIx::new(0)), CounterKind::Loyalty),
-            // A battle has no such cap, so it saves far more than can be dealt to it.
-            &Amount::Times(
-                255,
-                &Amount::Counters(Objects::Target(SpecIx::new(0)), CounterKind::Defense),
-            ),
-        ),
-    ),
-);
-
 // The lesser of the damage dealt and what was saved: what was dealt less what it was dealt over that.
 const DEALT: &Amount = &Amount::Difference(
     &Amount::ThatMany,
@@ -42,7 +25,7 @@ pub static CARD: CardDef = Printed::SoulBurn
     .abilities(&[Ability::spell()
         .target(&TargetSpec::any_target())
         .effect(&with_saved_count(
-            HAD_BEFORE,
+            &HAD_BEFORE_DAMAGE,
             &sequence(&[
                 Effect::DealDamage {
                     to: Recipients::target(SpecIx::new(0)),
@@ -157,6 +140,21 @@ pub mod scenarios {
             ME.targets(Prop::Planeswalker),
             Resolve,
             THEM.controls(Prop::Planeswalker, 0),
+            ME.life(23),
+        ]),
+        burn(
+            "an animated planeswalker caps the life at the lesser of loyalty and toughness",
+            &[SWAMP; 7],
+        )
+        .interaction(&[Card::GideonBlackblade])
+        // On its controller's turn, a 4/4 creature that is still a planeswalker with 3 loyalty.
+        .battlefield(P0, &[Card::GideonBlackblade])
+        .actions(&[
+            ME.casts(BURN),
+            ME.x(4),
+            ME.targets(Card::GideonBlackblade),
+            Resolve,
+            ME.controls(Card::GideonBlackblade, 0),
             ME.life(23),
         ]),
     ];

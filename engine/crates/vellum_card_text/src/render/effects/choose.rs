@@ -474,20 +474,9 @@ impl Ctx {
     /// before the damage, and the life gained is the lesser of that and the damage dealt. Drain
     /// Life.
     fn drained(&mut self, count: Amount, body: &Effect) -> Option<String> {
-        let Amount::Sum(
-            &Amount::Life(Players::Target(player)),
-            &Amount::Sum(
-                &Amount::Toughness(Objects::Target(creature)),
-                &Amount::Sum(
-                    &Amount::Counters(Objects::Target(walker), CounterKind::Loyalty),
-                    // A battle, which the words leave uncapped.
-                    &Amount::Times(_, &Amount::Counters(Objects::Target(_), CounterKind::Defense)),
-                ),
-            ),
-        ) = count
-        else {
+        if count != vellum_card::phrases::HAD_BEFORE_DAMAGE {
             return None;
-        };
+        }
         let Effect::Sequence(
             &[
                 dealt @ Effect::DealDamage { .. },
@@ -500,9 +489,6 @@ impl Ctx {
         else {
             return None;
         };
-        if player != creature || player != walker {
-            return None;
-        }
         // "Not more than the amount of {B} spent on X" is one more limit, the last one taken.
         let (gained, spent) = match amount {
             Amount::Difference(
