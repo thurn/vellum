@@ -11,11 +11,16 @@
 //! After each choice the games must agree on who decides and on what, on the options, and on
 //! each permanent, life total and number of cards in a zone. An object is named by what it looks
 //! like, never by its slot.
+//!
+//! Two things go by slot order, which differs between the games, so neither is compared. Combat
+//! damage is divided in that order, so a difference at or just after a division ends the games.
+//! An ability whose source could pay for it is never picked, since the automatic payment may tap
+//! a different one of the alike tokens.
 
 use std::fmt::Write as _;
 use std::panic::{AssertUnwindSafe, catch_unwind};
 
-use vellum_engine::card::{FaceIx, ObjectAbility, Supertypes, Types};
+use vellum_engine::card::{AbilityKind, CostPart, FaceIx, ObjectAbility, Supertypes, Types};
 use vellum_engine::event::Sink;
 use vellum_engine::stacks::TriggerBatch as _;
 use vellum_engine::state::Flag;
@@ -302,8 +307,8 @@ fn sight(runner: &Runner<Large>) -> Vec<String> {
 
 /// `facts` without the damage on each permanent. Over a whole game, combat damage that no one
 /// is asked to divide, or that is divided one creature at a time, follows the order of the
-/// slots, which the two games number differently. So a difference in damage alone, or one that
-/// follows a division, ends the games there as a random pick does.
+/// slots, which the two games number differently. So a difference in damage alone ends the
+/// games there as a random pick does.
 fn undamaged(facts: &[String]) -> Vec<String> {
     let mut facts: Vec<String> = facts
         .iter()
@@ -346,6 +351,21 @@ fn waiting(runner: &Runner<Large>) -> u64 {
     let stack = runner.s.stack().iter().map(|entry| entry.batch.count());
     let triggers = runner.s.triggers().iter().map(|entry| entry.batch.count());
     stack.chain(triggers).sum()
+}
+
+/// Whether the option at `at` activates an ability that leaves its source free to make mana for
+/// it, and its source makes mana.
+fn may_pay_itself(runner: &Runner<Large>, d: &Decision<Large>, at: usize) -> bool {
+    let Some(Opt::Activate { slot, ability }) = d.candidates.option(Choice::at(at)) else {
+        return false;
+    };
+    let abilities = || runner.s.abilities(&runner.t, slot);
+    abilities().any(|(_, a)| a.kind() == AbilityKind::Mana)
+        && abilities().any(|(of, a)| {
+            of == ability
+                && a.kind() != AbilityKind::Mana
+                && !a.cost().parts().contains(&CostPart::TAP)
+        })
 }
 
 /// One of the two games.
@@ -590,9 +610,8 @@ fn play_in_step(
         if waiting(&a.0) == waiting(&b.0) {
             let (seen, other) = (sight(&a.0), sight(&b.0));
             if seen != other {
-                if length == Length::Game
-                    && (answered == Some(DecisionKind::DamageDivision)
-                        || undamaged(&seen) == undamaged(&other))
+                if answered == Some(DecisionKind::DamageDivision)
+                    || length == Length::Game && undamaged(&seen) == undamaged(&other)
                 {
                     return Ok(());
                 }
@@ -613,7 +632,7 @@ fn play_in_step(
         };
         let (sx, sy) = (distinct(&ox), distinct(&oy));
         if sx != sy {
-            if length == Length::Game && dx.kind == DecisionKind::DamageDivision {
+            if dx.kind == DecisionKind::DamageDivision {
                 return Ok(());
             }
             let kind = format!("the {:?} options of {:?}", dx.kind, dx.player);
@@ -630,7 +649,15 @@ fn play_in_step(
             (1, 1) => true,
             (x, y) => length == Length::Game && x == y && !o.contains('<'),
         };
-        let picks: Vec<&String> = sx.iter().filter(pickable).collect();
+        // Nor is an ability whose source could pay for it: which of the alike tokens pays is
+        // left to the automatic payment, which goes by slot.
+        let pays_itself = |o: &&String| {
+            let at = ox.iter().position(|p| p == *o);
+            at.is_some_and(|i| may_pay_itself(&a.0, dx, i))
+        };
+        let picks: Vec<&String> = (sx.iter())
+            .filter(|o| pickable(o) && !pays_itself(o))
+            .collect();
         if picks.is_empty() {
             return Ok(());
         }
