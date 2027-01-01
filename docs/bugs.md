@@ -29,8 +29,8 @@ was not found and fixed in the same session. Newest first.
   Realmbreaker, the Invasion Tree, or a permanent from Spirit-Sister's Call, was
   still exiled after it lost all abilities. Their text says the permanent gains
   "If this would leave the battlefield, exile it instead", and the definitions
-  used `exile_instead_if_it_leaves`, which is not an ability of the permanent and
-  has no duration. They now grant `Replacement::THIS_LEAVES_EXILED`. Guard:
+  used `exile_instead_if_it_leaves`, which is not an ability of the permanent
+  and has no duration. They now grant `Replacement::THIS_LEAVES_EXILED`. Guard:
   scenarios on Realmbreaker and Elemental Expressionist; no check compares
   "gains" in a card's text with a grant, because the rendered text of both forms
   is accepted as the same wording.
