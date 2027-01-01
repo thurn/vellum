@@ -224,6 +224,15 @@ is left fit in the money that is left?**
 | 90% to 100%                    | cut in this order, as far as needed: depth of reading, down to its floor; separate records for interactions that one record can cover; a second comparison of an interaction that already matched; guards, vocabulary and oracle gaps; Signature effects |
 | more than 100%, after all cuts | say so at the top of the report and the Sunday gallery, in dollars, in days and in what stays unverified, and name the decision of the owner that would have to change: the date, the two accounts, or a record for every mechanic                       |
 
+`just sprint report` works this out from the efficiency store, which holds each
+account's weekly reading and the dollars of each cloud request, so that it also
+runs in a cloud session. Each account's week and stop percentage are in
+`data/proven-sprint.json`: the steward puts a measured week there. A reading
+older than two hours is `not measured`, and the money left still counts what it
+says was used. Without a reading of an account there is no forecast. A record
+has no level until it lands, so its $23.80 rises and falls with what the
+finished records cost against their planned prices.
+
 These are never cut: what Arena is known to do, hidden information, a legal
 choice, and one read of every card. A lower count of removed lines never makes
 the forecast look better, because the forecast counts cards and not lines.

@@ -7,7 +7,7 @@ import subprocess
 from datetime import datetime
 from pathlib import Path
 
-from vellum_tools.sprint import gallery, report
+from vellum_tools.sprint import gallery
 
 SINCE: datetime = gallery.since_date("2027-01-04")
 WEEK: gallery.Week = gallery.Week("Day 7", (), None)
@@ -116,7 +116,7 @@ def test_a_page_that_is_too_large_has_its_longest_films_cut(tmp_path: Path) -> N
 
 
 def test_the_critic_failures_and_arena_ideas_of_the_week() -> None:
-    period = report.Period(SINCE, gallery.since_date("2027-01-11"))
+    period = gallery.Period(SINCE, gallery.since_date("2027-01-11"))
     lines = [
         {"mechanic": "crew", "round": 1, "scores": {"1": "pass", "3": "fail"}},
         {"mechanic": "void", "round": 1, "scores": {"1": "pass"}},

@@ -2,7 +2,9 @@
   "start": "2027-01-03T22:00:00-08:00",
   "batch": {"Deep": 25, "Standard": 50, "Plain": 100},
   "moves": [],
-  "prices": {"Deep": 6.00, "Standard": 5.00, "Plain": 2.80, "design": 50, "signature": 38, "family": 16, "quiet": 5.50, "review": 12, "vocabulary": 25, "guard": 40, "oracle": 20, "repair": 35, "other": 18},
+  "prices": {"Deep": 6.00, "Standard": 5.00, "Plain": 2.80, "design": 50, "signature": 38, "family": 16, "quiet": 5.50, "review": 12, "vocabulary": 25, "guard": 40, "oracle": 20, "repair": 35, "other": 18, "record": 23.80},
+  "accounts": {"claude-b": {"week": 2400, "stop": 99}, "claude-c": {"week": 1200, "stop": 99}},
+  "oracle_goal": 1200,
   "days": [
     {"day": 1, "family": "Creatures at large", "size": 600, "mechanics": ["defender"], "themes": ["flying", "trample", "none"]},
     {"day": 2, "family": "Everyday combat", "size": 800, "mechanics": ["ascend"], "themes": ["first strike", "double strike", "vigilance", "menace", "deathtouch"]},

@@ -101,6 +101,17 @@ def prices(path: Path = SPRINT) -> Mapping[str, float]:
     return {kind: float(dollars) for kind, dollars in found.items()}
 
 
+def accounts(path: Path = SPRINT) -> Mapping[str, tuple[float, float]]:
+    """What each account's week is worth in dollars, and the percentage it stops at."""
+    found = cast(dict[str, Json], _settings(path)["accounts"])
+    return {name: (float(a["week"]), float(a["stop"])) for name, a in found.items()}
+
+
+def oracle_goal(path: Path = SPRINT) -> int:
+    """The cards that no oracle fully confirmed may number at most this at the end."""
+    return int(_settings(path)["oracle_goal"])
+
+
 def _card_prices(path: Path) -> dict[str, float]:
     """The dollars of one card at each level: its share of a batch."""
     dollars = prices(path)

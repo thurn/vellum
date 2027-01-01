@@ -28,7 +28,8 @@ from typing import cast
 from zoneinfo import ZoneInfo
 
 from .. import paths
-from . import report
+from . import measures, report
+from .sources import Json, Missing, Sources, read_tickets
 
 Json = dict[str, object]
 
@@ -256,7 +257,18 @@ def encode(folder: Path, count: int) -> tuple[str, bytes]:
 # The week.
 
 
-def failures(lines: Iterable[report.Json]) -> tuple[str, ...]:
+@dataclass(frozen=True)
+class Period:
+    start: datetime
+    end: datetime
+
+    def holds(self, moment: str | None) -> bool:
+        if not moment:
+            return False
+        return self.start <= datetime.fromisoformat(moment) < self.end
+
+
+def failures(lines: Iterable[Json]) -> tuple[str, ...]:
     """One line for each mechanic and round the critic failed on some question."""
     out: list[str] = []
     for line in lines:
@@ -269,7 +281,7 @@ def failures(lines: Iterable[report.Json]) -> tuple[str, ...]:
     return tuple(out)
 
 
-def ideas(tickets: Iterable[report.Json], period: report.Period) -> tuple[str, ...]:
+def ideas(tickets: Iterable[Json], period: Period) -> tuple[str, ...]:
     """The `arena-idea:` lines that design tickets noted in `period`."""
     found: list[str] = []
     for ticket in tickets:
@@ -284,21 +296,23 @@ def ideas(tickets: Iterable[report.Json], period: report.Period) -> tuple[str, .
 
 
 def read_week(since: datetime, now: datetime) -> Week:
-    tickets = functools.cache(report.read_tickets)
+    tickets = functools.cache(read_tickets)
     try:
-        sources = report.Sources(tickets=tickets)
+        sources = Sources(tickets=tickets)
         numbers = report.text(report.gather(sources, None, now))
-    except (ValueError, report.Missing) as error:
+    except (ValueError, Missing) as error:
         numbers = f"The report could not be made: {error}"
     try:
-        every = report.sprint_tickets(tickets())
-    except report.Missing as error:
+        every = measures.sprint_tickets(tickets())
+    except Missing as error:
         print(f"sprint gallery: tickets: {error}", file=sys.stderr)
         return Week(numbers, None, None)
-    period = report.Period(since, now)
+    period = Period(since, now)
     return Week(
         numbers,
-        failures(report.critic_lines(every, period)),
+        failures(
+            measures.critic_lines(t for t in every if period.holds(t.get("landed_at")))
+        ),
         ideas(every, period),
     )
 
