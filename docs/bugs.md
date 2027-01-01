@@ -380,7 +380,6 @@ was not found and fixed in the same session. Newest first.
   ordinary ability's colors. Guard: a test in `waterbend.rs` with a printed and
   a granted ability, paying as a spell is cast and as one resolves. No type or
   check makes a list of mana options cover every ability of a source.
-
 - **A spell was offered that only its own reveal could pay for.** Casting
   Arahbo, Roar of the World with Sacellum Godspeaker counted Arahbo among the
   creature cards to reveal for mana, but it has left the hand by then (CR
@@ -16798,7 +16797,6 @@ was not found and fixed in the same session. Newest first.
   `Objects::TriggeredOn`. Guard: `host_step_triggers.rs` of `vellum_cards`
   refuses a card that says "that creature", "that artifact" or "that land" there
   and reads `AttachedTo`.
-
 - **Players who investigated together created their Clues one at a time.** With
   two opponents accepting Will the Wise's offer, or two players tied under No
   Witnesses, an ability that triggers on "one or more" tokens or artifacts
@@ -16810,7 +16808,6 @@ was not found and fixed in the same session. Newest first.
   type or check refuses a `for_each_player` step around an instruction that
   players follow together, since other instructions in such a step are read one
   player at a time on purpose.
-
 - **A tempting offer counted an opponent whose action did nothing** (CR 608.2d).
   An opponent could say yes to Tempt with Immortality, return nothing because
   their creature card could not enter the battlefield, and still give the caster
@@ -16818,7 +16815,6 @@ was not found and fixed in the same session. Newest first.
   it now counts a player only if their action did something, and every accepted
   search. Guard: a scenario on Tempt with Immortality. No type or check makes an
   instruction that counts players read what each one's action did.
-
 - **A player with two permissions to play a card from their graveyard was never
   asked which one they used** (CR 601.3). With Lurrus of the Dream-Den and Serra
   Paragon, a spell always used Lurrus's permission and so could not gain Serra
@@ -16828,7 +16824,6 @@ was not found and fixed in the same session. Newest first.
   where the open permissions differ. Guard: scenarios in `graveyard_plays.rs`
   and the tests in `graveyard_types.rs`. No check can tell a fixed order from a
   choice the rules leave to the player.
-
 - **An activated ability forgot how often it had resolved once its source left**
   (CR 113.7a). With Bronze Cudgels' "+X/+0, where X is the number of times this
   ability has resolved this turn" activated three times, destroying the Cudgels
@@ -16839,7 +16834,6 @@ was not found and fixed in the same session. Newest first.
   `StackEntry::resolutions_mut`. Guard: two scenarios on Bronze Cudgels, and the
   card table refuses an activated ability that asks for the count and also uses
   that X (`keeps_resolutions`).
-
 - **Breathless Knight counted a creature that another player cast from a
   graveyard** (CR 601.2). Its controller got the +1/+1 counter for "you cast it
   from a graveyard" after taking the spell with Aethersnatch, or the creature
@@ -16852,7 +16846,6 @@ was not found and fixed in the same session. Newest first.
   file, and the card's text now renders as its Oracle text with no entry in
   `data/card-text-allowlist.json`. No check can tell which player an entry in
   that list leaves out.
-
 - **A copy of Vecna had none of the triggered abilities of the exiled cards**
   (CR 707.2). The token that The Book of Vile Darkness creates reads those
   abilities from the cards linked to it, and a Clone or a token copy had no
@@ -16863,7 +16856,6 @@ was not found and fixed in the same session. Newest first.
   tests in `vecna.rs` copy the token as a card enters, as a token and as a
   creature becomes a copy of a copy. Every way to make a copy passes an
   `Inherited`, so a new one can't leave the link out.
-
 - **A player with two permissions to cast one spell each turn from the top of
   their library was never asked which one a cast used** (CR 601.3, CR 607.2a).
   With two Cemetery Illuminators that had exiled cards of different types, the
@@ -16875,7 +16867,6 @@ was not found and fixed in the same session. Newest first.
   tests in `shared_card_types.rs` and `once_each_turn_plays.rs`, and scenarios
   on The Fourth Doctor. No check can tell a fixed order from a choice the rules
   leave to the player.
-
 - **Coin flips that nobody wins were told as won or lost** (CR 705.2). Rakdos,
   the Showstopper flips a coin for each creature, and the log and the banner
   said "You lost the flip" for tails without naming the creature. Instructions
