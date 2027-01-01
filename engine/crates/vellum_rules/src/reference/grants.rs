@@ -450,9 +450,10 @@ pub(super) fn passes<L: Layout>(
         filters.iter().any(|&filter| inner(filter))
     } else if let Filter::AttachedTo(objects) = filter {
         // "Each Aura and Equipment attached to it": to `from`, or else to what `from` is on.
-        let host = match objects {
-            Objects::This => Some(from),
-            _ => s.object(from).attached_to(),
+        let host = if matches!(objects, Objects::This) {
+            Some(from)
+        } else {
+            s.object(from).attached_to()
         };
         host.is_some() && s.object(slot).attached_to() == host
     } else if let Filter::InCombatWith(side, Objects::This) = filter {

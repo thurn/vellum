@@ -105,9 +105,10 @@ fn lends<L: Layout>(
     } else if let Filter::OneOf(Objects::AttachedTo) = filter {
         s.object(lender).attached_to() == Some(donor)
     } else if let Filter::AttachedTo(on @ (Objects::This | Objects::AttachedTo)) = filter {
-        let host = match on {
-            Objects::This => Some(lender),
-            _ => s.object(lender).attached_to(),
+        let host = if matches!(on, Objects::This) {
+            Some(lender)
+        } else {
+            s.object(lender).attached_to()
         };
         host.is_some() && s.object(donor).attached_to() == host
     } else if let Filter::Chosen(kind) = filter {
