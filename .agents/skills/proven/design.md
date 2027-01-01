@@ -4,9 +4,20 @@ You settle everything that the builders must not decide: feel, timing, sound,
 where the player clicks and what each prompt says. No ticket of the family may
 have "work out the design" left in it.
 
-1. List the family's mechanics: the ones your day's epic names, plus those of
-   its cards that have no record yet (`just sprint days`,
-   `just client mechanics`).
+1. List the family's mechanics: the ones your day owns that have no record yet
+   (`just client mechanics`). A day owns what its epic names under "Mechanics
+   that lead the day", and a theme that no other day owns. This prints them for
+   day `<n>`:
+
+   ```sh
+   uv run --project tools python -c 'from vellum_tools.sprint import calendar as c
+   d = c.days()[<n> - 1]
+   print([m for m in d.mechanics + d.themes if c.owner(m) == d.number])'
+   ```
+
+   The day's cards carry other mechanics too. Each of those belongs to another
+   day, so don't design it. The design of the everyday keywords has its list in
+   its ticket.
 2. **Evidence first**, for each interaction (each moment at which a player is
    asked something, or something visibly happens):
 

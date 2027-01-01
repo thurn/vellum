@@ -47,14 +47,14 @@ A card whose line says `proof` must be in `data/unproven-cards.txt` first, or
 
 ```sh
 for name in "<name>" "<name>"; do
-  path=$(just card path "$name")
-  entry=${path#*engine/cards/}; entry=${entry%.rs}
-  if grep -q '^// Provisional (.*proof' "$path" &&
+  file=$(just card path "$name")   # not `path`: zsh ties it to PATH
+  entry=${file#*engine/cards/}; entry=${entry%.rs}
+  if grep -q '^// Provisional (.*proof' "$file" &&
      ! grep -qx "$entry" data/unproven-cards.txt; then
     echo "$entry" >>data/unproven-cards.txt
     LC_ALL=C sort -o data/unproven-cards.txt data/unproven-cards.txt
   fi
-  sed -i '/^\/\/ Provisional (/d' "$path"
+  sed -i.bak '/^\/\/ Provisional (/d' "$file" && rm "$file.bak"
 done
 ```
 
@@ -105,5 +105,9 @@ This writes the batch's rows in `data/proven/day-<nn>/`, and refuses them while
 a card has something left and no `--open` ticket: misses, missing rulings, an
 oracle that confirmed nothing or only part, a differing or failed paired game,
 a `ui` debt or a failed check. Commit the file with the cards.
+
+The command reads the batch's cards and level from the day's epic. A card that
+the last `just set check` did not cover is written as `not measured`, with no
+refusal, so check that no row of the file says that.
 
 `ignite land -m "<cards read, faults fixed, repairs filed>"`

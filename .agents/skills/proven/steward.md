@@ -1,8 +1,9 @@
 # The daily steward
 
 You run at 8:00 PM Pacific, two hours before the day ends, and write no code.
-Your notes are one page on the scheduled ticket that your copy is a child of:
-read them first.
+Day `<n>` below is the one that ends at 10:00 PM tonight: day 1 on Monday,
+January 4. Your notes are one page on the scheduled ticket, `Proven Sprint:
+daily steward`, which your copy is a child of: read them first.
 
 Every ticket of the sprint has the time it may start, so you never open one by
 hand. To hold one back, give it a later time with
@@ -88,8 +89,12 @@ Then `ignite land` if you changed a file, else `ignite close -m "<summary>"`.
 
 ## Monday, January 4, 6:00 AM
 
-The extra run. Skip steps 1 and 5. List the batches that finished, failed and
-are still running, and measure only the finished ones. For each level, compare
+The extra run. Its ticket is a child of the sprint's epic, not of the schedule:
+find the scheduled ticket with
+`ignite ticket search "Proven Sprint: daily steward"` and write your notes there.
+Skip steps 1 and 5. `<n>` is 1. List the batches that finished, failed and are
+still running (`ignite ticket children <day 1 epic>`), and measure only the
+finished ones. For each level, compare
 the price of a card with the plan, and apply it to the cards of that level that
 are left: a plain average would count Deep cards too little. Open ten rows of
 the files of outcomes (`data/proven/`) at random and check that the evidence
@@ -101,7 +106,7 @@ defer them.
 | the forecast fits | let the other 400 cards go on |
 | it doesn't fit | make the cuts of step 3, before more cards start |
 | a claim without evidence, or a landing refused over the instructions | correct the skill, and let one more batch of that level run first |
-| fewer than three batches finished | set no price; look again when the third is done |
+| fewer than three batches finished | set no price; write in the notes that the daily run looks again when the third is done |
 
 What a mechanic costs, and whether the critic is strict enough, can't be known
 yet. That is decided on Wednesday, when the family of day 3 has passed its
