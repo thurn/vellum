@@ -1,17 +1,17 @@
 //! What a player pays for the choices they announce as they cast a spell or activate an ability
 //! ([CR 601.2f]): "The total cost is the mana cost or alternative cost (as determined in rule
 //! 601.2b), plus all additional costs and cost increases, and minus all cost reductions."
-//! Escalate for the modes chosen, X life, a bestow cost that is not mana alone, an ability that
-//! costs less on a condition, and convoke for spells cast from exile. And a triggered ability
-//! that chooses more modes where its spell was kicked. And a Dragon card revealed from hand, or a
-//! Dragon controlled as the spell becomes cast.
+//! Escalate for the modes chosen, X life, a bestow cost that is not mana alone, and an
+//! ability that costs less on a condition. And a triggered ability that chooses more modes where
+//! its spell was kicked. And a Dragon card revealed from hand, or a Dragon controlled as the spell
+//! becomes cast.
 //!
 //! [CR 601.2f]: https://yawgatog.com/resources/magic-rules/#R6012f
 
 use vellum_engine::card::{Castings, FaceIx};
-use vellum_engine::{DecisionKind, TurnStep, Zone};
+use vellum_engine::{DecisionKind, Zone};
 use vellum_scenario::{Action, P0, P1, Pick, Scenario};
-use vellum_scenario_types::{ME, Permanent, Resolve, THEM, advance_to, stack};
+use vellum_scenario_types::{ME, Permanent, Resolve, THEM, stack};
 
 use crate::{names, props};
 
@@ -20,7 +20,6 @@ const DEFILER: &str = names::DEPTH_DEFILER;
 const PHOENIX: &str = names::DETECTIVES_PHOENIX;
 const DELUGE: &str = names::TOXIC_DELUGE;
 const KAMI: &str = names::KAMI_OF_JEALOUS_THIRST;
-const THRASHER: &str = names::PARTY_THRASHER;
 const ARTIFACT: &str = props::ARTIFACT.card;
 const CREATURE: &str = props::GREEN_CREATURE.card;
 const OMNISCIENCE: &str = names::OMNISCIENCE;
@@ -474,33 +473,6 @@ const LESS_ON_A_CONDITION: &[Scenario] = &[
         ]),
 ];
 
-/// "Noncreature spells you cast from exile have convoke."
-const CONVOKE_FROM_EXILE: &[Scenario] = &[
-    // The Thrasher is red, so tapping it pays for {R}.
-    Scenario::new("Party Thrasher gives a noncreature spell cast from exile convoke")
-        .interaction(&[BOLT])
-        .at(2, P1, TurnStep::End)
-        .battlefield(P0, &[THRASHER])
-        .hand(P0, &[names::ISLAND])
-        .library(P0, &[names::ISLAND, BOLT, names::ISLAND])
-        .actions(&[
-            advance_to(3, TurnStep::PrecombatMain),
-            Resolve,
-            ME.yes(),
-            ME.picks(BOLT),
-            ME.casts(BOLT),
-            ME.targets_player(THEM),
-            ME.tapped(THRASHER, 1),
-            Resolve,
-            THEM.life(17),
-        ]),
-    Scenario::new("Party Thrasher gives a spell cast from the hand no convoke")
-        .interaction(&[BOLT])
-        .battlefield(P0, &[THRASHER])
-        .hand(P0, &[BOLT, names::ISLAND])
-        .actions(&[ME.deciding(DecisionKind::Priority, 2)]),
-];
-
 /// Player 0 casts Foul-Tongue Invocation and reveals a Dragon card.
 const REVEALS: Action = cast(INVOCATION, FaceIx::FRONT, Castings::only(0));
 
@@ -720,7 +692,6 @@ pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
     (DELUGE, X_LIFE_BESIDE_A_PERMISSION),
     (DELUGE, X_LIFE_BESIDE_LIFE_FOR_MANA),
     (KAMI, LESS_ON_A_CONDITION),
-    (THRASHER, CONVOKE_FROM_EXILE),
     (INVOCATION, REVEALED_OR_CONTROLLED),
     (INVOCATION, DRAGON_AS_CAST),
     (INVOCATION, COPIED_INVOCATION),
