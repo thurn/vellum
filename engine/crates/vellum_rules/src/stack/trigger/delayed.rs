@@ -307,7 +307,8 @@ pub(super) fn match_delayed<L: Layout>(
 /// the cards the effect let its controller play. Each of those is a new object once it is played
 /// (see [CR 400.7i], and see [CR 400.7h]): "If an effect allows a nonland card to be cast, other parts
 /// of that effect can find the new object that card becomes after it moves to the stack as a
-/// result of being cast this way."
+/// result of being cast this way." An ability about cards played "this way" no longer carries one that
+/// was played under another permission than its effect gave ([`super::played_under`]).
 ///
 /// [CR 400.7h]: https://yawgatog.com/resources/magic-rules/#R4007h
 /// [CR 400.7i]: https://yawgatog.com/resources/magic-rules/#R4007i

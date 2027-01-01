@@ -197,6 +197,25 @@ impl<L: Layout> State<L> {
         }
     }
 
+    /// Has the delayed ability at `index` of [`State::delayed`] no longer wait for `object`, one it
+    /// carries, and removes the ability if it carries nothing else. Says whether it was removed.
+    #[cold]
+    #[inline(never)]
+    pub fn stop_waiting_for(&mut self, index: usize, object: ObjectRef<L>) -> bool {
+        let info = self.delayed.as_slice()[index].info;
+        let done = if info.carries_group() {
+            self.carried_objects
+                .retain(|row| row.group != info.subject || row.object() != Some(object));
+            !(self.carried_objects.iter()).any(|row| row.group == info.subject)
+        } else {
+            info.object == Some(object)
+        };
+        if done {
+            self.delayed.remove(index);
+        }
+        done
+    }
+
     /// Discards groups whose abilities are gone. Called at priority, after resolution, so
     /// the groups of popped entries are kept while those entries are still resolving, and as an
     /// ability that carries its attackers fails its intervening "if" while nothing resolves.

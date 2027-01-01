@@ -28,7 +28,7 @@ use super::{begin_stated, offer_spell};
 #[derive(Clone, Copy)]
 pub(crate) struct Offered<L: Layout> {
     pub(in crate::casting) terms: CastTerms,
-    pub(super) source: L::Card,
+    pub(in crate::casting) source: L::Card,
     pub(super) limit: Limit,
 }
 

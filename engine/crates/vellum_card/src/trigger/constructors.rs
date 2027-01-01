@@ -131,6 +131,19 @@ impl Trigger {
             )
     }
 
+    /// Whether this is about carried cards in exile being played "this way"
+    /// ([`Trigger::PLAYS_THIS_WAY`], [`Trigger::CASTS_THIS_WAY`],
+    /// [`Trigger::PLAYS_A_CARD_THIS_WAY`]): under the permission that the same effect gave, and no
+    /// other. "When you cast it this turn" ([`Trigger::CASTS_IT_THIS_TURN`]), of a card in a
+    /// graveyard, is about the card however it is cast.
+    pub const fn is_of_play_this_way(&self) -> bool {
+        matches!(self.subject, Subject::Carried(_))
+            && matches!(
+                self.event,
+                TriggerEvent::PlaysFrom { from, .. } if from.contains(Zone::Exile)
+            )
+    }
+
     /// Whether this or an event joined to it asks where a permanent's spell was cast from
     /// ([`TriggerEvent::EntersFromOrCastFrom`]), which the permanent then has to remember.
     pub fn reads_cast_zone(&self) -> bool {
@@ -340,7 +353,8 @@ impl Trigger {
     /// spell the card became ([CR 400.7h], [CR 400.7i]): "If an effect allows a land card to be
     /// played, other parts of that effect can find the new object that land card becomes after it
     /// moves to the battlefield as a result of being played this way." It triggers once for each
-    /// card. Apple of Eden, Isu Relic.
+    /// card, and not for one played under another permission, such as the card's own "You may cast
+    /// this card from exile". Apple of Eden, Isu Relic.
     ///
     /// [CR 400.7h]: https://yawgatog.com/resources/magic-rules/#R4007h
     /// [CR 400.7i]: https://yawgatog.com/resources/magic-rules/#R4007i

@@ -82,6 +82,9 @@ pub(crate) fn play_land<L: Layout>(
         if s.object(slot).zone() == Zone::Library {
             library_top::use_for(s, t, player, slot, face)?;
         }
+        crate::stack::trigger::played_under(s, t, slot, |s| {
+            limit::relied_on(s, t, player, slot).map(|permission| permission.source)
+        });
         limit::use_up(s, t, player, slot);
     } else if s.object(slot).zone() == Zone::Outside {
         if permitted_lands(s, t, player).contains(slot) {
@@ -499,6 +502,7 @@ pub(crate) fn play_during_resolution<L: Layout>(
         super::note_played(s, t, player, slot, s.object(slot).zone())?;
     }
     crate::stack::trigger::played_exiled_with(s, t, player, slot)?;
+    crate::stack::trigger::played_under(s, t, slot, |_| Some(resolution.entry.card()));
     let objects = Bitboard::single(slot);
     if s.object(slot).owner() == Some(player) {
         entry.controller = None;
