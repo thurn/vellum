@@ -1,8 +1,9 @@
 //! Who put each permanent onto the battlefield, where that is not the player it entered under
-//! the control of.
+//! the control of, and who cast its spell.
 //!
 //! Implements: none. Keeps a fact about a permanent for triggered abilities to read.
 
+use super::spell::taken_from;
 use super::{Kinds, Memo};
 use crate::fixed::Full;
 use crate::ids::Seat;
@@ -34,5 +35,29 @@ impl<L: Layout> State<L> {
             }
         });
         noted.unwrap_or_else(|| self.object(slot).base_controller)
+    }
+
+    /// Has the permanent that just entered in `slot` remember that `caster` cast its spell.
+    /// "If you cast it" asks about the player it entered under the control of ([`Memo::Cast`]),
+    /// who did not cast it where they took the spell or a replacement effect gave them the
+    /// permanent ([`Memo::SpellTakenFrom`]).
+    pub fn remember_caster(&mut self, slot: L::Slot, caster: Seat) -> Result<(), Full> {
+        let memo = if caster == self.object(slot).base_controller {
+            Memo::Cast
+        } else {
+            Memo::SpellTakenFrom(caster)
+        };
+        self.remember(slot, memo)
+    }
+
+    /// The player who cast the spell that became the permanent in `slot`, asked as it enters, before
+    /// anyone else can gain control of it. None for one that was not cast, and a game asks only with
+    /// [`crate::Capability::RemembersCast`].
+    #[cold]
+    pub fn caster_of_entrant(&self, slot: L::Slot) -> Option<Seat> {
+        if self.was_cast(slot) {
+            return Some(self.controller(slot));
+        }
+        self.memos.find(Kinds::CONTROLLED_BY, slot, taken_from)
     }
 }

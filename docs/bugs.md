@@ -16530,7 +16530,7 @@ was not found and fixed in the same session. Newest first.
   from, and a permanent that a replacement effect put under another player's
   control remembered that this player had cast it.
   `TriggerEvent::EntersFromOrCastFrom` now reads the trigger's `whose` as the
-  caster, and `origin::remember` compares the caster with the player the
+  caster, and `State::remember_caster` compares the caster with the player the
   permanent entered under the control of. Guard: two scenarios in the card's
   file, and the card's text now renders as its Oracle text with no entry in
   `data/card-text-allowlist.json`. No check can tell which player an entry in

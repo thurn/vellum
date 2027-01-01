@@ -99,15 +99,8 @@ pub(super) fn remember<L: Layout>(
     caster: Option<Seat>,
 ) -> Result<(), Full> {
     // A permanent spell that resolves becomes the permanent (see CR 608.3).
-    // "If you cast it" asks about the player it entered under the control of, who did not cast it
-    // where they took the spell or a replacement effect gave them the permanent (Gather Specimens).
     if let Some(caster) = caster {
-        let memo = if caster == s.object(slot).base_controller {
-            Memo::Cast
-        } else {
-            Memo::SpellTakenFrom(caster)
-        };
-        s.remember(slot, memo)?;
+        s.remember_caster(slot, caster)?;
     }
     if let Some(zone) = cast_from {
         s.remember(slot, Memo::CastFrom(zone))?;
