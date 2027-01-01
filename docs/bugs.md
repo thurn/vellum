@@ -7240,8 +7240,8 @@ was not found and fixed in the same session. Newest first.
   creature", aimed at Aragorn, Company Leader, triggered Aragorn once for each
   kind, and the two triggers could choose different creatures. The cards wrote
   the clause as one instruction for each kind. It is now one instruction that
-  names every kind (`CounterEffect::AddCounterKinds`), used by every such card. No
-  check can stop a new card from splitting the clause again: the two forms
+  names every kind (`CounterEffect::AddCounterKinds`), used by every such card.
+  No check can stop a new card from splitting the clause again: the two forms
   render the same Oracle text, so the card text check passes both. The scenario
   "Aragorn triggers once for the kinds of counters one instruction puts" in
   `engine/crates/vellum_cards/src/library/ring_triggers.rs` guards the engine
@@ -8474,14 +8474,14 @@ was not found and fixed in the same session. Newest first.
 
 - **A creature that deals damage to each other creature damaged only one.**
   Nibelheim Aflame's "It deals damage equal to its power to each other creature"
-  killed one creature and left the rest unharmed. `DamageInstruction::DealDamageFrom` was
-  written for one creature biting another, so `deal_from` took the first
-  permanent among its recipients and ignored the others, although its definition
-  may name a group. It now deals the amount to each of them
-  (`vellum_rules/src/interpret/fight.rs`). Guard: `EACH_OTHER_CREATURE` in
-  `vellum_cards/src/library/second_halves.rs`, and the card's generated
-  scenarios, which XMage and Forge play too. No type yet tells a set of
-  permanents that holds one from a set that may hold several.
+  killed one creature and left the rest unharmed.
+  `DamageInstruction::DealDamageFrom` was written for one creature biting
+  another, so `deal_from` took the first permanent among its recipients and
+  ignored the others, although its definition may name a group. It now deals the
+  amount to each of them (`vellum_rules/src/interpret/fight.rs`). Guard:
+  `EACH_OTHER_CREATURE` in `vellum_cards/src/library/second_halves.rs`, and the
+  card's generated scenarios, which XMage and Forge play too. No type yet tells
+  a set of permanents that holds one from a set that may hold several.
 
 - **"You may forage" offered a Food that can't be sacrificed.** The effect
   listed every Food its player controls, while a cost that sacrifices one leaves
@@ -14992,8 +14992,8 @@ was not found and fixed in the same session. Newest first.
   when Sumala Sentry was itself the permanent turned face up, Hardened Scales
   made its two counters four instead of three. The card was a sequence of two
   instructions, and the vocabulary had no single instruction for two objects.
-  `CounterEffect::AddCountersToBoth` now puts both counters on at once, and two on a
-  permanent that both objects name. Guard: the scenarios of
+  `CounterEffect::AddCountersToBoth` now puts both counters on at once, and two
+  on a permanent that both objects name. Guard: the scenarios of
   `engine/cards/cards_2024_h1/mkm/sumala_sentry.rs`.
 
 - A spell with convoke or delve could be cast without the color it needs while
@@ -16269,10 +16269,10 @@ was not found and fixed in the same session. Newest first.
   Justice, naming Char, prevented the 4 damage to the target and let the 2
   damage to Char's controller through (CR 120.2b, CR 608.2h). Char and 42 other
   definitions said "damage to X and damage to Y" as two damage instructions in a
-  `sequence`. They now use `DamageInstruction::DealDamageSplit`. No check guards the class:
-  the rendered text of both forms is the same "and" sentence once the definition
-  asks for `Join::And`. Guard for the next-damage effects: the test in
-  `next_damage_event/by_source.rs`.
+  `sequence`. They now use `DamageInstruction::DealDamageSplit`. No check guards
+  the class: the rendered text of both forms is the same "and" sentence once the
+  definition asks for `Join::And`. Guard for the next-damage effects: the test
+  in `next_damage_event/by_source.rs`.
 
 - **A cost paid from a token stack took the whole stack, or could not be paid.**
   In the `Large` layout, "unless you sacrifice a creature" or ward's "blight"
