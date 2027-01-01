@@ -8,7 +8,6 @@ has no store of its own, so there each question runs on the hub's machine.
 from __future__ import annotations
 
 import json
-import os
 import subprocess
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
@@ -16,7 +15,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any, cast
 
-from .. import bugs, card_files, card_store, paths
+from .. import bugs, card_files, card_store, paths, system
 from . import calendar, depth, plan
 
 Json = dict[str, Any]
@@ -106,8 +105,7 @@ class Store:
         self.ingested = False
 
     def sql(self, query: str) -> list[list[Any]]:
-        cloud = bool(os.environ.get("IGNITE_CLOUD_TOKEN"))
-        command = ["ignite", "delegate"] if cloud else ["just"]
+        command = ["ignite", "delegate"] if system.in_cloud() else ["just"]
         fresh = ["--no-ingest"] if self.ingested else []
         out = run_command(
             [*command, "efficiency", "sql", query, *fresh, "--json"], self.repo

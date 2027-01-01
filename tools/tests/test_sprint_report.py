@@ -183,7 +183,7 @@ def tickets(start: str) -> list[Json]:
         + ["evidence-missing"] * 9
     )
     builds: list[Json] = []
-    mechanics = [*FAMILY, *QUIET, *(f"other{n}" for n in range(10))]
+    mechanics = [*(FAMILY + QUIET), *(f"other{n}" for n in range(10))]
     for n, mechanic in enumerate(mechanics):
         note = [f"critic: {mechanic} round 1: 1 pass, 3 {'fail' if n < 6 else 'pass'}"]
         if n < 6:
@@ -226,7 +226,7 @@ class Store(sources.Store):
             if found["id"].startswith("TCARD"):
                 level = found["title"].split("(")[1][:-1]
                 out.append((found["id"], "claude-b", dollars[level]))
-        for n, mechanic in enumerate((*FAMILY, *QUIET)):
+        for n, mechanic in enumerate(FAMILY + QUIET):
             cost = 17.2 if mechanic in FAMILY else 4.1
             out.append((f"TBLD{n}", "claude-b", cost))
         rest = 1020 - 61 - sum(cost for _, _, cost in out)
