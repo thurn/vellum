@@ -5,6 +5,7 @@
 use crate::bitboard::Bitboard;
 use crate::card::{Ability, CostAction, CostPart, Measure, ObjectAbility};
 use crate::continuous::rule_change::CastProbe;
+use crate::fixed::Full;
 use crate::ids::Seat;
 use crate::layout::Layout;
 use crate::state::State;
