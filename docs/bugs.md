@@ -42,8 +42,8 @@ was not found and fixed in the same session. Newest first.
   Maze-Warden. No type makes a trigger on an ability handle a source that left,
   since the stack entry's source is a plain reference either way.
 
-- **The other face of a card given madness could not be cast** (CR 702.35a,
-  CR 712.6a). With Falkenrath Gorger out, a discarded Valentin, Dean of the Vein
+- **The other face of a card given madness could not be cast** (CR 702.35a, CR
+  712.6a). With Falkenrath Gorger out, a discarded Valentin, Dean of the Vein
   could not be cast as Lisette, Dean of the Root for {B}. A cost that a rule
   change gives was read of the face being cast, so the madness question left the
   other face out. A back face or Adventure now carries its card's mana cost
