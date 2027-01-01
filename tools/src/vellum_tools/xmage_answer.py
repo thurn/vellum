@@ -808,6 +808,10 @@ def queue_answer(
             exporter.lines.extend(skipped_zones(exporter, who, resolving, p))
     elif kind == "CastOffer" and what == "Pass":
         decline_offered_cast(exporter, who, p, source)
+    elif kind == "CastOffer" and what == "Card" and card in exporter.cards.modal_back:
+        # A land back face played from an offer, as suspend's: XMage asks whether, then which.
+        exporter.emit(f"setChoice({who}, true);")
+        exporter.emit(f"setChoice({who}, {java_string(f'Play {card}')});")
     elif kind == "CastOffer" and what == "Card" and card is not None:
         exporter.emit(offered_card(exporter, who, p, source, card))
         exporter.emit(f"setChoice({who}, true);")

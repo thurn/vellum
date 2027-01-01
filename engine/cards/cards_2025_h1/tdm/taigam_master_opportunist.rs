@@ -23,3 +23,38 @@ pub static CARD: CardDef = Printed::TaigamMasterOpportunist
     ]))])
     .flavor_words(&[FlavorWord::new(0, "Flurry")])
     .card();
+
+pub mod scenarios {
+    use crate::prelude::*;
+
+    const AKOUM: &str = Card::AkoumWarrior;
+
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("Akoum Teeth is played from the suspend that Taigam gave Akoum Warrior")
+                .battlefield(
+                    P0,
+                    &[
+                        Card::TaigamMasterOpportunist,
+                        Card::Plateau,
+                        Card::Plateau,
+                        Card::Plateau,
+                        Card::Plateau,
+                        Card::Plateau,
+                        Card::Plateau,
+                    ],
+                )
+                .hand(P0, &[Card::Ornithopter, AKOUM])
+                .library(P0, &[Card::Island; 20])
+                .library(P1, &[Card::Island; 20])
+                .actions(&[
+                    ME.casts(Card::Ornithopter),
+                    ME.casts(AKOUM),
+                    advance_to(9, TurnStep::Upkeep),
+                    Resolve,
+                    Resolve,
+                    ME.chooses(DecisionKind::CastOffer, "Akoum Teeth"),
+                    ME.controls("Akoum Teeth", 1),
+                ]),
+        ];
+}

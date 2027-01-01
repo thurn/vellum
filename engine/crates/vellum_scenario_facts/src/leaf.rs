@@ -102,7 +102,12 @@ pub(super) fn leaf(effect: &Effect, shape: &Shape) -> Instruction {
             }
         }
         Effect::OnStack(StackEffect::ChangeTargets { how, .. }) => out.change = Some(variant(&how)),
-        Effect::MayCast { face, .. } if face != vellum_card::CastFace::Up => {
+        // Suspend plays the card it is on, which XMage asks about as it does of a cast, so it
+        // says nothing here.
+        Effect::MayCast { face, card, .. }
+            if face != vellum_card::CastFace::Up
+                && !(face == vellum_card::CastFace::Played && card == Objects::This) =>
+        {
             out.cast_face = Some(variant(&face));
         }
         Effect::Dig {
