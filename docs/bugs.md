@@ -101,6 +101,26 @@ was not found and fixed in the same session. Newest first.
   `exerts_and_named_finds.rs`. A new amount now searches by default, but no type
   says which amounts are a player's share.
 
+- **A finished game's view read stale layers.** The engine loop stopped
+  refreshing the layer results once the game had an outcome, so building the view
+  of a game that ended in combat damage panicked with "rules read while dirty"
+  in debug builds. `over_or_refreshed` now refreshes a finished game too. Guard:
+  the debug assertion on every stale read, which the session fuzz games reach.
+  No type says whether a state's layer results are fresh.
+
+- **Copies of the state with attackers taken out of combat read stale layers**
+  (CR 508.1d). Where a rule has creatures attack together, the requirements are
+  counted on a copy of the state, and neither the rules nor the attack reference
+  check recomputed its layers. Both now do. Guard: a scenario on War's Toll with
+  Orcish Oriflamme. No type says that a copy needs a refresh after it changes.
+
+- **A damage total and a copy's "When you do" trigger read stale layers.**
+  Counting damage can change what a static ability gives, before the damage
+  totals read what the source is. A permanent entering as a copy had its "When
+  you do" trigger enqueued, which reads the effects that add a trigger, before
+  the layers saw the copy. Both now refresh first. Guard: the debug assertion on
+  every stale read. No type says which reads need a refresh before them.
+
 - **Malevolent Noble could not be sacrificed to its own ability as an
   artifact**. "Sacrifice an artifact or another creature" says "another" of the
   creature alone, but the card used `CostPart::sacrifice_another`, which leaves
@@ -16797,6 +16817,7 @@ was not found and fixed in the same session. Newest first.
   `Objects::TriggeredOn`. Guard: `host_step_triggers.rs` of `vellum_cards`
   refuses a card that says "that creature", "that artifact" or "that land" there
   and reads `AttachedTo`.
+
 - **Players who investigated together created their Clues one at a time.** With
   two opponents accepting Will the Wise's offer, or two players tied under No
   Witnesses, an ability that triggers on "one or more" tokens or artifacts
@@ -16808,6 +16829,7 @@ was not found and fixed in the same session. Newest first.
   type or check refuses a `for_each_player` step around an instruction that
   players follow together, since other instructions in such a step are read one
   player at a time on purpose.
+
 - **A tempting offer counted an opponent whose action did nothing** (CR 608.2d).
   An opponent could say yes to Tempt with Immortality, return nothing because
   their creature card could not enter the battlefield, and still give the caster
