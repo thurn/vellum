@@ -5,11 +5,11 @@
 use crate::layout::{Layout, PaymentCost, Queue};
 use crate::pending::{LethalAssignment, OutletPayment, SavedBy};
 use crate::state::{
-    CastStep, Casting, EntryMask as _, ManaAction, ManaActionStart, PayingObjects, Pending,
-    hidden_pick_answer, hidden_pick_of,
+    CastStep, Casting, ManaAction, ManaActionStart, PayingObjects, Pending, hidden_pick_answer,
+    hidden_pick_of,
 };
 
-use super::{Relayout, bits, entry_mask, index, number, queue, slot};
+use super::{Relayout, bits, index, number, queue, slot};
 
 fn payment_cost<L: Layout, M: Layout>(cost: PaymentCost<L>) -> PaymentCost<M> {
     cost.map_generic(number)
@@ -404,7 +404,11 @@ impl<L: Layout> Relayout for Pending<L> {
                 record: {
                     let mut record = M::Queue::default();
                     for (i, &entry) in action.record.iter().enumerate() {
-                        let entry = if action.random_slots.contains(i) {
+                        let names_a_slot = u32::try_from(i)
+                            .ok()
+                            .and_then(|i| action.random_slots.checked_shr(i))
+                            .is_some_and(|bits| bits & 1 != 0);
+                        let entry = if names_a_slot {
                             hidden_pick_answer::<M>(hidden_pick_of::<L>(entry).map(slot))
                         } else {
                             crate::layout::index::<M>(entry.into())
@@ -413,8 +417,8 @@ impl<L: Layout> Relayout for Pending<L> {
                     }
                     record
                 },
-                random: entry_mask::<L, M>(&action.random),
-                random_slots: entry_mask::<L, M>(&action.random_slots),
+                random: action.random,
+                random_slots: action.random_slots,
             }),
             Pending::Resolving(r) => Pending::Resolving(r.relayout()),
             Pending::StepActions(r) => Pending::StepActions(r.relayout()),

@@ -33,7 +33,7 @@ pub(crate) fn carry_out_top<L: Layout>(
         None,
         Run {
             record: &[],
-            random: &L::EntryMask::default(),
+            random: 0,
             open: false,
         },
         ability,

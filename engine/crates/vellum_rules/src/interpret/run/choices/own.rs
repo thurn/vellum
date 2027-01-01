@@ -126,8 +126,8 @@ const ASKED: u64 = 8;
 /// larger `times` is.
 ///
 /// When every object must go, only the order is left to choose. With more than [`ASKED`] of them
-/// they are exiled together and unasked, since each answer takes one entry of the
-/// resolution's record ([`vellum_kernel::asking`]), and a `Small` record has 32.
+/// they are exiled together and unasked, since each answer takes one of the 32 entries of the
+/// resolution's record ([`vellum_kernel::asking`]) and a loss of 40 life would need more than that.
 pub(in crate::interpret) fn exile_times<L: Layout>(
     run: &mut Run<'_, '_, L>,
     player: Players,

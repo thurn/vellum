@@ -212,8 +212,6 @@ pub use before_shuffle::BeforeShuffle;
 mod casting;
 pub use casting::{CastKind, Casting, SpellCast};
 
-mod entry_mask;
-pub use entry_mask::EntryMask;
 mod resolving;
 pub use resolving::{Resolving, hidden_pick_answer, hidden_pick_of};
 pub(crate) use resolving::{secret_answer, secret_entry};

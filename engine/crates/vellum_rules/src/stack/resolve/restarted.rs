@@ -17,7 +17,7 @@ use crate::fixed::Full;
 use crate::layout::{Layout, Queue};
 use crate::resolution::{picked, record_choice};
 use crate::scratch::Scratch;
-use crate::state::{EntryMask as _, Pending, State, hidden_pick_of};
+use crate::state::{Pending, State, hidden_pick_of};
 use crate::table::GameTable;
 
 /// The questions of a paused resolution that were answered, in order, with what each answer
@@ -52,7 +52,7 @@ pub(crate) fn answers<L: Layout>(
         let mark = sink.len();
         let open = Run {
             record: &record[..known],
-            random: &r.random,
+            random: r.random,
             open: true,
         };
         let stopped = run(spare, t, sink, None, open, ability);
@@ -69,7 +69,8 @@ pub(crate) fn answers<L: Layout>(
             break;
         }
         // A pick is recorded as the card it took once a later run has shown it.
-        let by_slot = hidden || r.random.contains(at);
+        let shown = r.random.checked_shr(u32::try_from(at).unwrap_or(u32::MAX));
+        let by_slot = hidden || shown.is_some_and(|bits| bits & 1 != 0);
         let chose = if by_slot {
             let slot = hidden_pick_of::<L>(word);
             places(&question).find(|&c| match slot {

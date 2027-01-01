@@ -30,10 +30,8 @@ use crate::facade::card::ObjectAbility;
 use crate::facade::chance::{Chance, Random};
 use crate::facade::ids::Slot;
 use crate::facade::replacement::event::{self, Event, Reason};
-use crate::facade::state::{Pending, ZoneKey};
-use crate::facade::{
-    CardTable, Choice, DecisionKind, Large, Opt, Profile, Replay, Scratch, Step, apply, next,
-};
+use crate::facade::state::ZoneKey;
+use crate::facade::{CardTable, Choice, DecisionKind, Opt, Profile, Scratch};
 
 /// "{0}: Roll a d20. 1—9 | You gain 1 life. 10—20 | You gain 2 life."
 static TABLE: CardDef = card(
@@ -653,41 +651,6 @@ fn a_long_chain_of_rolls_with_advantage_stays_in_play() {
     game.pick(Opt::No);
     assert_eq!(life(&game) - before, 12);
     assert_eq!(rolled(&mut game).len(), ROLLS);
-}
-
-/// Each roll and each answer takes an entry of what the game remembers of a paused resolution, and a
-/// `Small` game has 32. One that widens as it runs out plays on, with the rolls and answers it had.
-#[test]
-fn a_chain_of_rolls_goes_on_past_the_entries_of_a_small_game() {
-    const ROLLS: usize = 20;
-    const IN_SMALL: usize = 16;
-    let (mut game, roller) = game(AGAIN.name, &[20; IN_SMALL]);
-    let before = life(&game);
-    roll(&mut game, roller);
-    for _ in 1..IN_SMALL {
-        game.pick(Opt::Yes);
-    }
-    let mut large = game.s.widen();
-    let mut x = Scratch::<Large>::recording();
-    x.events
-        .set_chance(Some(Chance::default().with_rolls(&[20; ROLLS - IN_SMALL])));
-    for answered in IN_SMALL..=ROLLS {
-        let Step::Decide(d) = next(&mut large, &game.t, &mut x, &mut Replay) else {
-            panic!("the game ended after {answered} rolls");
-        };
-        let wanted = if answered < ROLLS { Opt::Yes } else { Opt::No };
-        let choice = (0..d.len())
-            .map(Choice::at)
-            .find(|&c| d.candidates.option(c) == Some(wanted))
-            .expect("the player may roll again");
-        apply(&mut large, &game.t, &mut x, &mut Replay, choice);
-    }
-    assert_eq!(large.outcome(), None);
-    assert_eq!(*large.pending(), Pending::None);
-    let after = vellum_kernel::Number::to_i64(large.player(game.me).life());
-    assert_eq!(after - before, 20);
-    let rolls = (x.events.drain()).filter(|e| matches!(e, Event::DieRolled { .. }));
-    assert_eq!(rolls.count(), ROLLS);
 }
 
 /// More dice than a paused resolution has random entries for: the resolution stops to ask about

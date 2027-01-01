@@ -9,7 +9,7 @@ use crate::fixed::Full;
 use crate::layout::{Layout, Queue};
 use crate::state::State;
 
-use super::{EntryMask as _, PausedRun, Pending, Resolving};
+use super::{PausedRun, Pending, Resolving};
 
 impl<L: Layout> State<L> {
     /// Opens the question of a machine step, or replaces the one open with its next: a
@@ -52,34 +52,30 @@ impl<L: Layout> State<L> {
     pub fn pause_resolution(
         &mut self,
         record: L::Queue<L::Index, 32>,
-        random: L::EntryMask,
-        random_slots: &L::EntryMask,
+        random: u32,
+        random_slots: u32,
         question: Decision<L>,
         asks_hidden: bool,
     ) {
-        debug_assert!(
-            (0..record.len()).all(|i| !random_slots.contains(i) || random.contains(i)),
+        debug_assert_eq!(
+            random_slots & !random,
+            0,
             "a random pick is a random outcome"
         );
-        let (knowledge, mut hidden, asks_payment) = if let Pending::Resolving(r) = &self.pending {
-            (r.knowledge.clone(), r.hidden.clone(), r.asks_payment)
+        let (knowledge, hidden, asks_payment) = if let Pending::Resolving(r) = &self.pending {
+            (r.knowledge.clone(), r.hidden, r.asks_payment)
         } else {
-            (
-                self.knowledge.clone(),
-                Default::default(),
-                self.profile().asks_payment,
-            )
+            (self.knowledge.clone(), 0, self.profile().asks_payment)
         };
-        hidden.merge(random_slots);
         self.pending = Pending::Resolving(Resolving {
             record,
             question,
             knowledge,
-            hidden,
+            hidden: hidden | random_slots,
             random,
             asks_hidden,
             asks_payment,
-            secrets: Default::default(),
+            secrets: 0,
         });
     }
 
@@ -92,24 +88,23 @@ impl<L: Layout> State<L> {
     pub fn pause_run(
         &mut self,
         record: L::Queue<L::Index, 32>,
-        (random, random_slots): (L::EntryMask, L::EntryMask),
+        (random, random_slots): (u32, u32),
         question: Decision<L>,
         run: PausedRun<L::Slot>,
     ) {
-        let (knowledge, mut hidden) = match self.pending.paused() {
-            Some(r) => (r.knowledge.clone(), r.hidden.clone()),
-            None => (self.knowledge.clone(), Default::default()),
+        let (knowledge, hidden) = match self.pending.paused() {
+            Some(r) => (r.knowledge.clone(), r.hidden),
+            None => (self.knowledge.clone(), 0),
         };
-        hidden.merge(&random_slots);
         let paused = Resolving {
             record,
             question,
             knowledge,
-            hidden,
+            hidden: hidden | random_slots,
             random,
             asks_hidden: false,
             asks_payment: crate::player_set::PlayerSet::NOBODY,
-            secrets: Default::default(),
+            secrets: 0,
         };
         self.pending = match run {
             PausedRun::StepActions => Pending::StepActions(paused),
@@ -163,8 +158,8 @@ impl<L: Layout> State<L> {
         | Pending::PlayingLand { paused: r, .. } = &mut self.pending
         {
             r.record = Default::default();
-            r.hidden = Default::default();
-            r.random = Default::default();
+            r.hidden = 0;
+            r.random = 0;
             r.asks_hidden = false;
             r.knowledge = knowledge;
         }
@@ -189,7 +184,11 @@ impl<L: Layout> State<L> {
             unreachable!("a paused resolution or step");
         };
         if r.asks_hidden {
-            r.hidden.insert(r.record.len())?;
+            // `hidden` marks the first 32 entries, one bit each, as many as a `Small`
+            // record holds. A `Large` record may hold more, but a hidden pick past them
+            // cannot be marked, so it is refused as a full record is.
+            let position = u32::try_from(r.record.len()).map_err(|_| Full::here())?;
+            r.hidden |= 1u32.checked_shl(position).ok_or(Full::here())?;
         }
         r.record.push(answer)
     }

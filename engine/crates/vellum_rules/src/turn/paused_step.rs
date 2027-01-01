@@ -188,7 +188,7 @@ pub(crate) fn start_land<L: Layout>(
     };
     let mut before = s.clone();
     let mark = sink.len();
-    let progress = run(s, t, sink, (&[], &L::EntryMask::default()), which);
+    let progress = run(s, t, sink, (&[], 0), which);
     let (record, random) = sink.asking.take_record();
     match progress {
         Ok(Progress { question: None, .. }) => Ok(()),
@@ -246,8 +246,8 @@ fn run_pausing<L: Layout>(
     a: &mut dyn Answers<L>,
     which: PausedRun<L::Slot>,
 ) -> Result<bool, Full> {
-    let (mut record, mut random) = (s.pending().paused())
-        .map_or_else(Default::default, |r| (r.record.clone(), r.random.clone()));
+    let (mut record, mut random) =
+        (s.pending().paused()).map_or_else(Default::default, |r| (r.record.clone(), r.random));
     let inline = a.inline();
     // It runs on the state itself, with the scratch copy kept to go back to, as a
     // paused resolution's body does ([`resolve`]): a run that finishes stays as it is, and
@@ -256,7 +256,7 @@ fn run_pausing<L: Layout>(
     loop {
         // Events of a run that ends paused are discarded with it.
         let mark = sink.len();
-        let progress = run(s, t, sink, (record.as_slice(), &random), which);
+        let progress = run(s, t, sink, (record.as_slice(), random), which);
         // The record goes on with the random outcomes the run met before its question, so that the
         // next run has the same ones: a die rolled is not rolled again once its player answers.
         (record, random) = sink.asking.take_record();
@@ -316,7 +316,7 @@ pub fn replay_to_question<'a, L: Layout>(
         spare,
         t,
         sink,
-        (paused.record.as_slice(), &paused.random),
+        (paused.record.as_slice(), paused.random),
         which,
     );
     let _ = sink.asking.take_hidden();
@@ -349,7 +349,7 @@ fn run<L: Layout>(
     s: &mut State<L>,
     t: &GameTable,
     sink: &mut Sink<L>,
-    (record, random): (&[L::Index], &L::EntryMask),
+    (record, random): (&[L::Index], u32),
     which: PausedRun<L::Slot>,
 ) -> Result<Progress<L>, Full> {
     sink.revealed = s.resume_resolution();

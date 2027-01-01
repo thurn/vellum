@@ -971,12 +971,11 @@ ability's effect against.
 A paused position is therefore just pre-state plus a short record, and search
 copies it like any other state. Randomness inside a resolution replays
 identically because the RNG is part of the copied pre-state. A resolution with k
-choices costs k short re-runs. A `Small` record holds 32 answers and random
-outcomes, which covers Balance and Doomsday, and overflowing it continues the
-game in `Large`, whose record grows. Events emitted during a run that ends
-pending are discarded with the scratch state. Viewing a paused position (§13)
-replays the resolution once into scratch and takes the view there, so the viewer
-sees, for example, the three cards Brainstorm just drew.
+choices costs k short re-runs; the record holds 32 answers, which covers Balance
+and Doomsday, and overflowing it is a stall. Events emitted during a run that
+ends pending are discarded with the scratch state. Viewing a paused position
+(§13) replays the resolution once into scratch and takes the view there, so the
+viewer sees, for example, the three cards Brainstorm just drew.
 
 Only an ability that may ask a question runs on the scratch copy, which costs
 about 170 ns. `Ability::asks` says which: effect data says so itself, since its

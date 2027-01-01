@@ -116,7 +116,7 @@ fn resolve_top<L: Layout>(
     let entry = s.stack().last().expect("a stack entry to resolve");
     let ability = entry.ability_in(t);
     let (record, random) = match s.pending() {
-        Pending::Resolving(r) => (r.record.clone(), r.random.clone()),
+        Pending::Resolving(r) => (r.record.clone(), r.random),
         Pending::None
         | Pending::PlayOrDraw { .. }
         | Pending::Mulligans
@@ -168,7 +168,7 @@ fn resolve_top<L: Layout>(
         | Pending::UntapOfType { .. }
         | Pending::ReplaceDestruction { .. }
         | Pending::ChooseSector { .. }
-        | Pending::ChooseProtector { .. } => Default::default(),
+        | Pending::ChooseProtector { .. } => (Default::default(), 0),
     };
     let may_ask = replacement::resolution_may_ask(s, t, entry, ability);
     // The source is asked first: whether an ability written as data asks is read from its
@@ -215,7 +215,7 @@ fn resolve_top<L: Layout>(
             Some(a),
             Run {
                 record: record.as_slice(),
-                random: &random,
+                random,
                 open: false,
             },
             ability,
@@ -241,7 +241,7 @@ fn resolve_on_copy<L: Layout>(
     a: &mut dyn Answers<L>,
     ability: Option<&'static Ability>,
     mut record: L::Queue<L::Index, 32>,
-    mut random: L::EntryMask,
+    mut random: u32,
 ) -> Result<(), Full> {
     let inline = a.inline();
     // The body runs on the state itself, with the scratch copy kept to go back to: a run
@@ -255,7 +255,7 @@ fn resolve_on_copy<L: Layout>(
         let answers = (!inline).then_some(&mut *a as &mut dyn Answers<L>);
         let open = Run {
             record: record.as_slice(),
-            random: &random,
+            random,
             open: true,
         };
         let paused = run(s, t, sink, answers, open, ability);
@@ -300,13 +300,7 @@ fn resolve_on_copy<L: Layout>(
         // While the question is open no one holds priority; the finished resolution gives
         // it to the active player (see CR 117.3b).
         s.reset_passes();
-        s.pause_resolution(
-            record,
-            random,
-            &sink.asking.random_slots(),
-            question,
-            hidden,
-        );
+        s.pause_resolution(record, random, sink.asking.random_slots(), question, hidden);
         s.keep_secret_answers(sink.asking.secret_answers());
         return Ok(());
     }
@@ -369,25 +363,14 @@ pub(crate) fn answer_controlled<L: Layout>(
 
 /// The answers a [`run`] starts from, and whether a question past them stops it
 /// ([`crate::asking`]).
+#[derive(Clone, Copy)]
 struct Run<'a, L: Layout> {
     record: &'a [L::Index],
     /// The entries of `record` that hold random outcomes ([`crate::state::Resolving`],
     /// "Random outcomes").
-    random: &'a L::EntryMask,
+    random: u32,
     open: bool,
 }
-
-#[allow(
-    clippy::expl_impl_clone_on_copy,
-    reason = "a derive would ask that the mask itself be `Copy`, though a run only borrows it"
-)]
-impl<L: Layout> Clone for Run<'_, L> {
-    fn clone(&self) -> Self {
-        *self
-    }
-}
-
-impl<L: Layout> Copy for Run<'_, L> {}
 
 /// Readies `s`, the committed state or a copy of it, to run a body from its start: with no
 /// question open, with what players knew as the resolution began, which a paused resolution
@@ -468,7 +451,7 @@ pub(crate) fn replay_to_question<'a, L: Layout>(
     let mark = sink.len();
     let open = Run {
         record: r.record.as_slice(),
-        random: &r.random,
+        random: r.random,
         open: true,
     };
     let paused = run_answered(spare, t, sink, None, open, ability, resolving);

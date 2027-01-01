@@ -118,7 +118,7 @@ pub(crate) fn enter<L: Layout>(
     instruction: &State<L>,
     table: &GameTable,
     sink: &mut Sink<L>,
-    (record, random): (L::Queue<L::Index, 32>, L::EntryMask),
+    (record, random): (L::Queue<L::Index, 32>, u32),
     question: Decision<L>,
 ) -> Result<(), Full> {
     if state.decisions_spent() {
@@ -129,7 +129,7 @@ pub(crate) fn enter<L: Layout>(
     inner.record_starting_decks(table)?;
     resolve::keep_what_was_seen(state, instruction, chance::replaying(sink));
     state.reset_passes();
-    state.pause_resolution(record, random, &sink.asking.random_slots(), question, false);
+    state.pause_resolution(record, random, sink.asking.random_slots(), question, false);
     state.keep_secret_answers(sink.asking.secret_answers());
     state.enter_subgame(inner)?;
     let starter = chance::subgame_starter(state, sink);

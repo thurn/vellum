@@ -86,12 +86,7 @@ pub fn begin_turn<L: Layout>(
     if (t.replaces_any().replaces(ReplacementKind::BeginTurn) || s.has_skip_turn())
         && let Some(question) = turns::question(s, t)?
     {
-        s.pause_run(
-            Default::default(),
-            Default::default(),
-            question,
-            PausedRun::TurnStart,
-        );
+        s.pause_run(Default::default(), (0, 0), question, PausedRun::TurnStart);
         return Ok(());
     }
     take_turn(s, t, sink, &[])

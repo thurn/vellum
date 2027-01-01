@@ -29,7 +29,7 @@ use crate::replacement;
 use crate::replacement::event::Sink;
 use crate::resolution::Resolution;
 use crate::stack::resolve::legal_targets;
-use crate::state::{EntryMask as _, StackEntry, TargetPlace, TargetPlaces, placed};
+use crate::state::{StackEntry, TargetPlace, TargetPlaces, placed};
 
 use super::{Outcome, Putter, Scene};
 
@@ -234,14 +234,14 @@ impl<L: Layout> Walk<'_, L> {
         if self.unknown.before {
             run.registers.outcome = unread();
         }
-        run.game().sink.asking.begin(&[], true)?;
+        run.game().sink.asking.begin_replaying(&[], 0, true)?;
         let done = run.carry_out(effect);
         let asking = &mut run.game().sink.asking;
         let asked = asking.end().is_some();
         let (_, random) = asking.take_record();
         let asked = run.resolving().1.question.take().is_some() || asked;
         match done {
-            Ok(()) if random.is_empty() => {
+            Ok(()) if random == 0 => {
                 self.unknown.before &= is_unread(&run.registers.outcome);
                 if run.state().outcome().is_some() {
                     return Err(Stop::Pause);

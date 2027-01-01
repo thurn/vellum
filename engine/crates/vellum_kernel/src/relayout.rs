@@ -14,7 +14,7 @@ use crate::layout::{Item, Layout, Number, Piles, Queue, Table, index};
 use crate::mana_memory::RememberedMana;
 use crate::memos::Remembered;
 use crate::object::AbilityMask as _;
-use crate::pending::{EntryMask as _, hidden_pick_answer, hidden_pick_of};
+use crate::pending::{hidden_pick_answer, hidden_pick_of};
 use crate::rule_changes::Rules;
 use crate::seating::Seating;
 use crate::stacks::{StackedSet, TokenMultiplicity, TriggerBatch};
@@ -398,11 +398,6 @@ impl<L: Layout> Relayout for Player<L> {
     }
 }
 
-/// The marks on a record's entries, whose positions no layout changes.
-pub(crate) fn entry_mask<L: Layout, M: Layout>(marks: &L::EntryMask) -> M::EntryMask {
-    M::EntryMask::from_words(marks.words())
-}
-
 impl<L: Layout> Relayout for Resolving<L> {
     type In<M: Layout> = Resolving<M>;
 
@@ -422,11 +417,11 @@ impl<L: Layout> Relayout for Resolving<L> {
             record,
             question: self.question.relayout(),
             knowledge: per_player(&self.knowledge, |&k| bits(k), || Bitboard::EMPTY),
-            hidden: entry_mask::<L, M>(&self.hidden),
-            random: entry_mask::<L, M>(&self.random),
+            hidden: self.hidden,
+            random: self.random,
             asks_hidden: self.asks_hidden,
             asks_payment: self.asks_payment,
-            secrets: entry_mask::<L, M>(&self.secrets),
+            secrets: self.secrets,
         }
     }
 }
