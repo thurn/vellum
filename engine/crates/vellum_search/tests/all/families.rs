@@ -155,9 +155,12 @@ fn play(
             // repeating (CR 104.4b ends only a mandatory loop with no choices): `identity` has
             // Animate Dead + Worldgorger Dragon (with two Dragons in graveyards, each cycle
             // chooses which to reanimate), and `legacy-omni-aluren` has Aluren/Omniscience +
-            // Acererak the Archlich (recasting Acererak for free to venture).
+            // Acererak the Archlich (recasting Acererak for free to venture). `doubling` needs
+            // no loop to use up a turn's decisions: Scute Swarm beside Parallel Lives or
+            // Doubling Season doubles with each land, and each of hundreds of landfall triggers
+            // costs every player a pass as it resolves.
             Outcome::Stalled(StallReason::DecisionsPerTurn)
-                if matches!(name, "identity" | "legacy-omni-aluren") =>
+                if matches!(name, "identity" | "legacy-omni-aluren" | "doubling") =>
             {
                 *played
                     .stalls
