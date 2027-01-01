@@ -6642,9 +6642,12 @@ was not found and fixed in the same session. Newest first.
   targets and the modes offered are only those that leave the spell payable. A
   reduction for a target was also taken off before other cards' increases, so
   one that exceeded the spell's own generic mana was lost; it now comes after
-  them. Guard: `target_costs` in `vellum_rules_tests` and the two scenarios in
-  `engine/cards/cards_2022_h1/neo/hinata_dawn_crowned.rs`. No type stops the
-  class.
+  them. The same fault hid a spell with "up to one target" that Mavinda,
+  Students' Advocate lets a player cast for {8} more unless it targets their
+  creature, and This Town Ain't Big Enough, which costs less if it targets their
+  permanent. Fixed in 3835db040e2. Guard: `target_costs` in `vellum_rules_tests`
+  and scenarios on Hinata, Mavinda and This Town Ain't Big Enough. No type stops
+  the class.
 
 - A stack of tokens with lifelink that blocked gained life as fewer events than
   it had tokens when some of them died to the same combat damage. With "you gain

@@ -18430,5 +18430,11 @@
     "card": "Champions of the Shoal",
     "scenario": "Champions of the Shoal stuns a target creature when it becomes tapped attacking",
     "gap": "XMage asks for the becomes-tapped trigger's target and does not take the Grizzly Bears the exporter queued. The cause is not established."
+  },
+  {
+    "oracle": "forge",
+    "card": "Mavinda, Students' Advocate",
+    "scenario": "Mavinda's spell with an optional target must target your creature",
+    "gap": "Only one number of targets leaves Rat Out payable, so Vellum asks for no count. The harness reads a missing count as the fewest targets, none, and then Forge cannot pay the {8} more. XMage plays the scenario."
   }
 ]

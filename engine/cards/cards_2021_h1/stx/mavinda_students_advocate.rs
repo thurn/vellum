@@ -45,6 +45,7 @@ pub mod scenarios {
 
     const MAVINDA: &str = Card::MavindaStudentsAdvocate;
     const GROWTH: &str = Card::GiantGrowth;
+    const RAT_OUT: &str = Card::RatOut;
 
     pub const SCENARIOS: &[Scenario] = &[
         // One Forest pays for the Growth only with a creature of the caster's as its target.
@@ -64,6 +65,24 @@ pub mod scenarios {
                 ME.has(Zone::Exile, GROWTH, 1),
                 ME.has(Zone::Graveyard, GROWTH, 0),
                 ME.can_activate(MAVINDA, false),
+            ]),
+        // Rat Out may have no target, which would cost {8} more, so one Swamp pays for it only with
+        // a creature of the caster's as its target: Mavinda or the other one.
+        Scenario::new("Mavinda's spell with an optional target must target your creature")
+            .interaction(&[RAT_OUT])
+            .battlefield(P0, &[MAVINDA, Prop::Vanilla, Card::Swamp])
+            .graveyard(P0, &[RAT_OUT])
+            .battlefield(P1, &[Prop::Flier])
+            .actions(&[
+                ME.activates(MAVINDA, 0),
+                Resolve,
+                ME.casts(RAT_OUT),
+                ME.deciding(DecisionKind::Target, 2),
+                ME.targets(MAVINDA),
+                ME.tapped(Card::Swamp, 1),
+                Resolve,
+                ME.pt(MAVINDA, 1, 2),
+                ME.has(Zone::Exile, RAT_OUT, 1),
             ]),
         Scenario::new("Mavinda's spell at an opponent's creature costs eight more")
             .interaction(&[GROWTH])
