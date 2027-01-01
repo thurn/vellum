@@ -27403,5 +27403,174 @@
       "target of a spell trigger at this point; they'll wait to be put on the ",
       "stack until the spell has finished being cast.)\""
     ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Break the Ice",
+    "scenario": "Break the Ice targets Boros Garrison beside Damping Sphere",
+    "reason": [
+      "XMage reads the types of mana from the land's own effects and applies ",
+      "no replacement effect to them, so Boros Garrison beside Damping Sphere ",
+      "could produce only red and white, not the {C} it would make."
+    ],
+    "code": [
+      "Mage/src/main/java/mage/abilities/effects/mana/ManaEffect.java",
+      "#getProducableManaTypes"
+    ],
+    "cr": [
+      "CR 106.7 (https://yawgatog.com/resources/magic-rules/#R1067): \"Some ",
+      "abilities produce mana based on the type of mana another permanent or ",
+      "permanents 'could produce.' The type of mana a permanent could produce ",
+      "at any time includes any type of mana that an ability of that ",
+      "permanent would produce if the ability were to resolve at that time, ",
+      "taking into account any applicable replacement effects in any possible ",
+      "order. Ignore whether any costs of the ability could or could not be ",
+      "paid. If that permanent wouldn't produce any mana under these ",
+      "conditions, or no type of mana can be defined this way, there's no ",
+      "type of mana it could produce.\""
+    ]
+  },
+  {
+    "oracle": "forge",
+    "card": "Break the Ice",
+    "scenario": "Break the Ice targets Boros Garrison beside Damping Sphere",
+    "reason": [
+      "Forge looks for {C} in the mana that the land's ability names and ",
+      "applies no replacement effect, as a comment in the method says, so ",
+      "Boros Garrison beside Damping Sphere could produce only red and white, ",
+      "not the {C} it would make."
+    ],
+    "code": [
+      "forge-game/src/main/java/forge/game/spellability/AbilityManaPart.java",
+      "#canProduce"
+    ],
+    "cr": [
+      "CR 106.7 (https://yawgatog.com/resources/magic-rules/#R1067): \"Some ",
+      "abilities produce mana based on the type of mana another permanent or ",
+      "permanents 'could produce.' The type of mana a permanent could produce ",
+      "at any time includes any type of mana that an ability of that ",
+      "permanent would produce if the ability were to resolve at that time, ",
+      "taking into account any applicable replacement effects in any possible ",
+      "order. Ignore whether any costs of the ability could or could not be ",
+      "paid. If that permanent wouldn't produce any mana under these ",
+      "conditions, or no type of mana can be defined this way, there's no ",
+      "type of mana it could produce.\""
+    ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Obsidian Charmaw",
+    "scenario": [
+      "Obsidian Charmaw costs {1} less for Boros Garrison beside Damping ",
+      "Sphere"
+    ],
+    "reason": [
+      "XMage reads the types of mana from the land's own effects and applies ",
+      "no replacement effect to them, so Boros Garrison beside Damping Sphere ",
+      "could produce only red and white, not the {C} it would make."
+    ],
+    "code": [
+      "Mage/src/main/java/mage/abilities/effects/mana/ManaEffect.java",
+      "#getProducableManaTypes"
+    ],
+    "cr": [
+      "CR 106.7 (https://yawgatog.com/resources/magic-rules/#R1067): \"Some ",
+      "abilities produce mana based on the type of mana another permanent or ",
+      "permanents 'could produce.' The type of mana a permanent could produce ",
+      "at any time includes any type of mana that an ability of that ",
+      "permanent would produce if the ability were to resolve at that time, ",
+      "taking into account any applicable replacement effects in any possible ",
+      "order. Ignore whether any costs of the ability could or could not be ",
+      "paid. If that permanent wouldn't produce any mana under these ",
+      "conditions, or no type of mana can be defined this way, there's no ",
+      "type of mana it could produce.\""
+    ]
+  },
+  {
+    "oracle": "forge",
+    "card": "Obsidian Charmaw",
+    "scenario": [
+      "Obsidian Charmaw costs {1} less for Boros Garrison beside Damping ",
+      "Sphere"
+    ],
+    "reason": [
+      "Forge looks for {C} in the mana that the land's ability names and ",
+      "applies no replacement effect, as a comment in the method says, so ",
+      "Boros Garrison beside Damping Sphere could produce only red and white, ",
+      "not the {C} it would make."
+    ],
+    "code": [
+      "forge-game/src/main/java/forge/game/spellability/AbilityManaPart.java",
+      "#canProduce"
+    ],
+    "cr": [
+      "CR 106.7 (https://yawgatog.com/resources/magic-rules/#R1067): \"Some ",
+      "abilities produce mana based on the type of mana another permanent or ",
+      "permanents 'could produce.' The type of mana a permanent could produce ",
+      "at any time includes any type of mana that an ability of that ",
+      "permanent would produce if the ability were to resolve at that time, ",
+      "taking into account any applicable replacement effects in any possible ",
+      "order. Ignore whether any costs of the ability could or could not be ",
+      "paid. If that permanent wouldn't produce any mana under these ",
+      "conditions, or no type of mana can be defined this way, there's no ",
+      "type of mana it could produce.\""
+    ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Break the Ice",
+    "scenario": [
+      "Break the Ice overloaded spares lands that would add no {C} now"
+    ],
+    "reason": [
+      "XMage takes the types from the effect's base mana and never its ",
+      "amount, so City of Shadows with no storage counters could produce {C}, ",
+      "though its ability would add no mana. Break the Ice destroys it."
+    ],
+    "code": [
+      "Mage/src/main/java/mage/abilities/effects/mana/DynamicManaEffect.java",
+      "#getProducableManaTypes"
+    ],
+    "cr": [
+      "CR 106.7 (https://yawgatog.com/resources/magic-rules/#R1067): \"Some ",
+      "abilities produce mana based on the type of mana another permanent or ",
+      "permanents 'could produce.' The type of mana a permanent could produce ",
+      "at any time includes any type of mana that an ability of that ",
+      "permanent would produce if the ability were to resolve at that time, ",
+      "taking into account any applicable replacement effects in any possible ",
+      "order. Ignore whether any costs of the ability could or could not be ",
+      "paid. If that permanent wouldn't produce any mana under these ",
+      "conditions, or no type of mana can be defined this way, there's no ",
+      "type of mana it could produce.\""
+    ]
+  },
+  {
+    "oracle": "forge",
+    "card": "Break the Ice",
+    "scenario": [
+      "Break the Ice overloaded spares lands that would add no {C} now"
+    ],
+    "reason": [
+      "Forge looks for {C} in the mana that the land's ability names and ",
+      "skips its check for an amount of 0, which is commented out, so City of ",
+      "Shadows with no storage counters could produce {C}, though its ability ",
+      "would add no mana. Break the Ice destroys it."
+    ],
+    "code": [
+      "forge-game/src/main/java/forge/game/spellability/AbilityManaPart.java",
+      "#canProduce"
+    ],
+    "cr": [
+      "CR 106.7 (https://yawgatog.com/resources/magic-rules/#R1067): \"Some ",
+      "abilities produce mana based on the type of mana another permanent or ",
+      "permanents 'could produce.' The type of mana a permanent could produce ",
+      "at any time includes any type of mana that an ability of that ",
+      "permanent would produce if the ability were to resolve at that time, ",
+      "taking into account any applicable replacement effects in any possible ",
+      "order. Ignore whether any costs of the ability could or could not be ",
+      "paid. If that permanent wouldn't produce any mana under these ",
+      "conditions, or no type of mana can be defined this way, there's no ",
+      "type of mana it could produce.\""
+    ]
   }
 ]

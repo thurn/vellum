@@ -11,12 +11,13 @@
 //!
 //! Implements: none. Tells the abilities of an object apart by their kind (see CR 602.1).
 
+use std::sync::OnceLock;
+
 use vellum_card::{
-    Ability, AbilityKind, Amount, CostAction, Face, Kinds, ManaChange, ManaColor, Term, Words, Zone,
+    Ability, AbilityKind, Amount, CostAction, Face, Kinds, ManaChange, ManaColor, Term, Words,
 };
 
-use crate::filter::Evaluate as _;
-use crate::layout::Layout;
+use crate::layout::{Large, Layout, PerLayout, Small};
 use crate::state::State;
 use crate::table::GameTable;
 
@@ -87,6 +88,34 @@ pub fn prints_one(face: &Face) -> bool {
 /// The bit of {C} in a set of kinds of mana.
 const COLORLESS: u8 = 1 << ManaColor::Colorless.index();
 
+/// Tells which types of mana the permanent in a slot could produce, a bit each (see CR 106.7).
+pub type ManaCouldProduce<L> = fn(&State<L>, &GameTable, <L as Layout>::Slot) -> u8;
+
+/// The [`ManaCouldProduce`] of each layout, once the rules have installed it.
+struct Evaluators;
+
+impl PerLayout for Evaluators {
+    type Of<L: Layout> = &'static OnceLock<ManaCouldProduce<L>>;
+}
+
+static IN_SMALL: OnceLock<ManaCouldProduce<Small>> = OnceLock::new();
+static IN_LARGE: OnceLock<ManaCouldProduce<Large>> = OnceLock::new();
+
+fn evaluator<L: Layout>() -> &'static OnceLock<ManaCouldProduce<L>> {
+    L::of::<Evaluators>(&IN_SMALL, &IN_LARGE)
+}
+
+/// Gives the kernel the rules' evaluator of the mana a permanent could produce. That mana depends
+/// on replacement effects and on amounts that only `vellum_rules` can evaluate, while every reader of
+/// a [`Filter`](vellum_card::Filter), the search and the client among them, calls the kernel. The
+/// rules install it whenever they advance a game, and every call passes the same function. It is
+/// installed for each layout apart, so that the crate that compiles the rules for one layout need
+/// not compile them for the other.
+#[inline]
+pub fn install_could_produce<L: Layout>(evaluate: ManaCouldProduce<L>) {
+    evaluator::<L>().get_or_init(|| evaluate);
+}
+
 /// Whether `term` may add {C} itself. Every other kind of [`Kinds`] names colors, which {C} is
 /// not, except [`Kinds::CouldProduce`], which reads other permanents.
 fn adds_colorless(term: &Term) -> bool {
@@ -94,7 +123,7 @@ fn adds_colorless(term: &Term) -> bool {
         && matches!(term.kinds, Kinds::Fixed(bits) if bits & COLORLESS != 0)
 }
 
-/// Whether `face` prints a mana ability that adds {C}.
+/// Whether `face` prints a mana ability that adds {C}, in some amount other than a printed 0.
 pub fn prints_colorless_mana(face: &Face) -> bool {
     face.abilities
         .iter()
@@ -104,49 +133,16 @@ pub fn prints_colorless_mana(face: &Face) -> bool {
 impl<L: Layout> State<L> {
     /// Whether the permanent in `slot` could produce {C}
     /// ([`Filter::CouldProduceColorless`](vellum_card::Filter::CouldProduceColorless); see
-    /// CR 106.7): one of its mana abilities adds it, or adds any type that some other
-    /// permanent could produce, and that one could, through any number of such permanents.
-    /// Costs and tapped state are not read. An amount other than a printed 0 counts as
-    /// producing some.
+    /// CR 106.7), as the rules evaluate it ([`install_could_produce`]).
     #[cold]
     #[inline(never)]
     pub fn could_produce_colorless(&self, t: &GameTable, slot: L::Slot) -> bool {
-        if self.object(slot).zone != Zone::Battlefield {
-            return false;
-        }
-        // A search for a permanent that adds {C} itself, among those `slot` reads from.
-        let mut found = vec![slot];
-        let mut next = 0;
-        while let Some(&at) = found.get(next) {
-            next += 1;
-            if self.intrinsic_mana(t, at) & COLORLESS != 0 {
-                return true;
-            }
-            for (ability, a) in self.abilities(t, at) {
-                if a.kind() != AbilityKind::Mana {
-                    continue;
-                }
-                for term in a.product() {
-                    if adds_colorless(term) {
-                        return true;
-                    }
-                    // `Kinds::ColorsCouldProduce` adds colors alone, whatever it reads.
-                    let Kinds::CouldProduce(read) = term.kinds else {
-                        continue;
-                    };
-                    let words = self.ability_words(t, at, ability);
-                    let controller = self.controller(at);
-                    for &other in self.battlefield() {
-                        if !found.contains(&other)
-                            && read.matches(self, t, other, controller, &words)
-                        {
-                            found.push(other);
-                        }
-                    }
-                }
-            }
-        }
-        false
+        let evaluate = evaluator::<L>().get();
+        debug_assert!(
+            evaluate.is_some(),
+            "the rules install what a permanent could produce as they advance a game"
+        );
+        evaluate.is_some_and(|evaluate| evaluate(self, t, slot) & COLORLESS != 0)
     }
 
     /// Whether the object in `slot` has an activated ability now: a permanent after the layers,

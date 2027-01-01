@@ -121,10 +121,20 @@ fn amount_of<L: Layout>(
 }
 
 /// The types of mana that the permanent in `slot` could produce ([`could_produce`]), read as it is
-/// now: a tapped land could still produce what it makes for {T} (see CR 106.7).
+/// now: a tapped land could still produce what it makes for {T} (see CR 106.7). None for an object
+/// off the battlefield. Only a permanent that reads what others could produce makes this evaluate
+/// the whole battlefield.
 #[cold]
 #[inline(never)]
 pub(crate) fn permanent_could_produce<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> u8 {
+    if !s.object(slot).on_battlefield() {
+        return 0;
+    }
+    let mut readers = Vec::new();
+    let own = makes_itself(s, t, (0, slot), true, &mut readers);
+    if readers.is_empty() {
+        return own;
+    }
     (s.battlefield().iter().zip(each_could_produce(s, t, true)))
         .find(|&(&other, _)| other == slot)
         .map_or(0, |(_, kinds)| kinds)
@@ -246,78 +256,111 @@ pub(in crate::mana) fn could_produce<L: Layout>(
         .fold(0u8, |out, (_, kinds)| out | kinds)
 }
 
+/// A term that adds what other permanents could produce.
+struct Reader {
+    /// The place on the battlefield of the permanent whose ability it is.
+    place: usize,
+    /// The permanents it reads.
+    filter: &'static Filter,
+    /// The types it keeps of what they could produce.
+    kept: u8,
+    own: Own,
+    words: Words,
+}
+
 /// The types of mana that each permanent could produce, in the order of the battlefield
 /// ([`could_produce`]). Without `replacing`, what their own abilities make with no replacement.
 fn each_could_produce<L: Layout>(s: &State<L>, t: &GameTable, replacing: bool) -> Vec<u8> {
     let battlefield = s.battlefield();
-    let mut known = vec![0u8; battlefield.len()];
-    // The terms that read what other permanents could produce, of abilities that keep their own
-    // types: the permanent's place, what the term reads, the types it keeps and its words.
-    let mut dynamic = Vec::new();
-    for (i, &slot) in battlefield.iter().enumerate() {
-        let replaced = if replacing {
-            Replaced::of(s, t, slot)
-        } else {
-            Replaced {
-                changes: None,
-                recolored: None,
-            }
-        };
-        let intrinsic = s.intrinsic_mana(t, slot);
-        if intrinsic != 0 {
-            let (made, own) = replaced.kinds(true, (1, intrinsic));
-            known[i] |= made | own.of(intrinsic);
-        }
-        for (ability, a) in s.abilities(t, slot) {
-            if a.kind() != AbilityKind::Mana {
-                continue;
-            }
-            let amount = |of| amount_of(s, t, slot, (ability, a), of);
-            let base = a.product().iter().fold((0u64, 0), |(total, kinds), term| {
-                let n = amount(term.amount);
-                if n == 0 {
-                    return (total, kinds);
-                }
-                let bits = if let Kinds::Fixed(bits) = term.kinds {
-                    bits
-                } else {
-                    u8::MAX
-                };
-                (total.saturating_add(n), kinds | bits)
-            });
-            let (made, own) = replaced.kinds(a.cost().does(CostAction::Tap), base);
-            known[i] |= made;
-            if !own.any() {
-                continue;
-            }
-            for term in a.product() {
-                if amount(term.amount) == 0 {
-                    continue;
-                }
-                let words = || s.ability_words(t, slot, ability);
-                if let Kinds::CouldProduce(filter) = term.kinds {
-                    dynamic.push((i, filter, u8::MAX, own.clone(), words()));
-                } else if let Kinds::ColorsCouldProduce(filter) = term.kinds {
-                    dynamic.push((i, filter, vellum_card::Colors::ALL.0, own.clone(), words()));
-                } else {
-                    known[i] |= own.of(own_kinds(s, t, slot, term.kinds, &words));
-                }
-            }
-        }
-    }
+    let mut readers = Vec::new();
+    let mut known: Vec<u8> = (battlefield.iter().enumerate())
+        .map(|(place, &slot)| makes_itself(s, t, (place, slot), replacing, &mut readers))
+        .collect();
     for _ in 0..KINDS {
         let mut changed = false;
-        for &(i, read, kept, ref own, ref words) in &dynamic {
-            let reader = s.controller(battlefield[i]);
+        for reader in &readers {
+            let you = s.controller(battlefield[reader.place]);
             let added = (battlefield.iter().zip(&known))
-                .filter(|&(&other, &kinds)| kinds != 0 && read.matches(s, t, other, reader, words))
-                .fold(0u8, |added, (_, &kinds)| added | (kinds & kept));
-            let added = own.of(added);
-            changed |= known[i] | added != known[i];
-            known[i] |= added;
+                .filter(|&(&other, &kinds)| {
+                    kinds != 0 && reader.filter.matches(s, t, other, you, &reader.words)
+                })
+                .fold(0u8, |added, (_, &kinds)| added | (kinds & reader.kept));
+            let added = reader.own.of(added);
+            changed |= known[reader.place] | added != known[reader.place];
+            known[reader.place] |= added;
         }
         if !changed {
             break;
+        }
+    }
+    known
+}
+
+/// The types of mana that the permanent in `slot`, at `place` on the battlefield, could produce
+/// whatever the others could. Adds to `readers` its terms that read the others, of the abilities
+/// that can keep their own types.
+fn makes_itself<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    (place, slot): (usize, L::Slot),
+    replacing: bool,
+    readers: &mut Vec<Reader>,
+) -> u8 {
+    let mut known = 0;
+    let replaced = if replacing {
+        Replaced::of(s, t, slot)
+    } else {
+        Replaced {
+            changes: None,
+            recolored: None,
+        }
+    };
+    let intrinsic = s.intrinsic_mana(t, slot);
+    if intrinsic != 0 {
+        let (made, own) = replaced.kinds(true, (1, intrinsic));
+        known |= made | own.of(intrinsic);
+    }
+    for (ability, a) in s.abilities(t, slot) {
+        if a.kind() != AbilityKind::Mana {
+            continue;
+        }
+        let amount = |of| amount_of(s, t, slot, (ability, a), of);
+        let base = a.product().iter().fold((0u64, 0), |(total, kinds), term| {
+            let n = amount(term.amount);
+            if n == 0 {
+                return (total, kinds);
+            }
+            let bits = if let Kinds::Fixed(bits) = term.kinds {
+                bits
+            } else {
+                u8::MAX
+            };
+            (total.saturating_add(n), kinds | bits)
+        });
+        let (made, own) = replaced.kinds(a.cost().does(CostAction::Tap), base);
+        known |= made;
+        if !own.any() {
+            continue;
+        }
+        for term in a.product() {
+            if amount(term.amount) == 0 {
+                continue;
+            }
+            let words = || s.ability_words(t, slot, ability);
+            let reader = |filter, kept| Reader {
+                place,
+                filter,
+                kept,
+                own: own.clone(),
+                words: words(),
+            };
+            if let Kinds::CouldProduce(filter) = term.kinds {
+                readers.push(reader(filter, u8::MAX));
+            } else if let Kinds::ColorsCouldProduce(filter) = term.kinds {
+                readers.push(reader(filter, vellum_card::Colors::ALL.0));
+            } else {
+                known |= own.of(own_kinds(s, t, slot, term.kinds, &words));
+            }
         }
     }
     known
