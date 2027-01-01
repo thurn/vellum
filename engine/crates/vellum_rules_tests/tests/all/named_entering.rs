@@ -13,7 +13,7 @@ use vellum_kernel::format::Format;
 use super::LAND;
 use super::cast::{Game, cast};
 use super::named::{EIGHTY, NONLAND, naming, offered};
-use super::target_chosen_by_another::Pod;
+use super::target_chosen_by_another::{self as pods, Pod};
 use crate::Other as _;
 use crate::facade::card::{Ability, CardDef, ChosenKind, Face, Purpose, Types};
 use crate::facade::decision::{Choice, OPTIONS, Opt};
@@ -227,13 +227,30 @@ static SPLIT: CardDef = CardDef {
     tokens: &[],
 };
 
-static POD_CARDS: [&CardDef; MANY + 3] = {
-    let mut all: [&CardDef; MANY + 3] = [&LAND; MANY + 3];
+/// Alhammarret, High Arbiter's text, as a creature with no cost.
+static ARBITER: CardDef = vellum_card::definition::card(
+    "Test Arbiter",
+    &[Face::EMPTY
+        .cost(vellum_card::ManaCost::NONE)
+        .types(Types::CREATURE)
+        .power_toughness(5, 5)
+        .abilities(&[
+            Ability::replacing(&Replacement::name_from_hands_as_enters(&NONLAND)),
+            Ability::rule_change(&RuleChange {
+                players: Players::EachOpponent,
+                ..CANT_CAST_NAMED
+            }),
+        ])],
+);
+
+static POD_CARDS: [&CardDef; MANY + 4] = {
+    let mut all: [&CardDef; MANY + 4] = [&LAND; MANY + 4];
     all[1] = &MAGE;
     all[2] = &SPLIT;
+    all[3] = &ARBITER;
     let mut i = 0;
     while i < MANY {
-        all[3 + i] = &MANY_CARDS[i];
+        all[4 + i] = &MANY_CARDS[i];
         i += 1;
     }
     all
@@ -244,8 +261,10 @@ static POD_TABLE: CardTable = CardTable::new(&POD_CARDS);
 /// A game of three players, whose decks have [`MANY`] one-faced nonland cards between them.
 fn pod() -> Pod {
     let deck = |from: usize, to: usize| -> Vec<(u8, &'static str)> {
-        [(20, LAND.name), (1, MAGE.name), (1, SPLIT.name)]
+        [LAND.name, MAGE.name, SPLIT.name, ARBITER.name]
             .into_iter()
+            .zip([20, 1, 1, 1])
+            .map(|(name, count)| (count, name))
             .chain((from..to).map(|i| (1, many_name(i))))
             .collect()
     };
@@ -320,12 +339,12 @@ fn a_multiplayer_catalog_offers_every_name_past_the_ones_a_byte_numbers() {
     let mut seen = mage_naming(&mut g, None);
     assert_eq!(
         seen.len(),
-        MANY + 3,
-        "the Mage, the two halves and the rest"
+        MANY + 4,
+        "the Mage, the Arbiter, the two halves and the rest"
     );
     seen.sort_unstable();
     seen.dedup();
-    assert_eq!(seen.len(), MANY + 3, "each once");
+    assert_eq!(seen.len(), MANY + 4, "each once");
     // "Another card" is no name of the game, so it stops none.
     assert_eq!(p1_may_cast(&mut g, many_name(MANY - 1)), [FaceIx::FRONT]);
 }
@@ -361,4 +380,47 @@ fn a_second_half_numbered_after_every_card_can_be_named() {
     mage_naming(&mut g, Some(many_name(0)));
     let both = [FaceIx::FRONT, FaceIx::BACK];
     assert_eq!(p1_may_cast(&mut g, SPLIT.name), both);
+}
+
+/// P0 casts an Arbiter and picks P2's card named `name` among the cards the opponents reveal, of
+/// which P1's is another. Returns the decision that is open then.
+fn arbiter_picking(g: &mut Pod, name: &str) -> Decision<Large> {
+    g.give(Seat::P1, MAGE.name, Zone::Hand);
+    g.give(Seat::P2, name, Zone::Hand);
+    g.cast(Seat::P0, ARBITER.name);
+    let d = g.settle();
+    assert_eq!(
+        (d.kind, d.prompt.purpose, d.player),
+        (DecisionKind::ChooseObject, Purpose::Choose, Seat::P0)
+    );
+    let card = (pods::offered(&d).into_iter())
+        .find(|&slot| g.s.definition_name(&g.t, slot) == name)
+        .expect("the revealed card is offered");
+    pods::choose_object(g, &d, card);
+    g.settle()
+}
+
+#[test]
+fn a_revealed_card_numbered_past_a_byte_is_named_and_stopped() {
+    let mut g = pod();
+    let (last, other) = (many_name(MANY - 1), many_name(MANY - 2));
+    // A card with one name leaves nothing more to ask.
+    let d = arbiter_picking(&mut g, last);
+    assert_eq!(d.kind, DecisionKind::Priority);
+    assert_eq!(p1_may_cast(&mut g, last), []);
+    assert_eq!(p1_may_cast(&mut g, other), [FaceIx::FRONT]);
+}
+
+#[test]
+fn a_revealed_second_half_with_the_last_number_of_the_game_is_named_and_stopped() {
+    let mut g = pod();
+    let d = arbiter_picking(&mut g, SPLIT.name);
+    assert_eq!(d.prompt.purpose, Purpose::CardNameOfKind);
+    let halves: Vec<_> = (0..d.len() as u16)
+        .map(|i| offered_name(&g, &d, i))
+        .collect();
+    assert_eq!(halves, [Some("Test Left"), Some("Test Right")]);
+    g.answer(Choice(1));
+    assert_eq!(g.settle().kind, DecisionKind::Priority);
+    assert_eq!(p1_may_cast(&mut g, SPLIT.name), [FaceIx::FRONT]);
 }

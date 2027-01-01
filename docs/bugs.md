@@ -1186,7 +1186,8 @@ was not found and fixed in the same session. Newest first.
   whose names need more than one byte now uses the large layout. The question
   "Is this card in their hand?" also read the number one too low, and so named
   the wrong card. Guard: the tests in `named_entering.rs` that offer every name
-  of a table with more than 300, and name one on each side of 255.
+  of a table with more than 300, name one on each side of 255, and name a
+  revealed card with the last number, as Alhammarret, High Arbiter does.
 
 - **A convoke spell that also needed a creature sacrificed for mana was not
   offered.** With Caetus, Sea Tyrant of Segovia, Phyrexian Tower, a tapped
