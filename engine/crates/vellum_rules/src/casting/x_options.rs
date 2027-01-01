@@ -314,14 +314,8 @@ pub(super) fn x_options_with<L: Layout>(
     if t.rules_can_change_x_options()
         && let Some((face, Some(slot), _)) = spell
     {
-        return beside_protection(x_options_under_rules(
-            s,
-            t,
-            c,
-            (slot, face),
-            least,
-            can_pay,
-        )?);
+        let found = x_options_under_rules(s, t, c, (slot, face), least, can_pay)?;
+        return beside_protection(found);
     }
     if crate::mana::plays_from_lands(s, t, c.player) {
         let tried = least + crate::mana::X_TRIED;
