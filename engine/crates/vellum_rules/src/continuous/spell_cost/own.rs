@@ -40,7 +40,11 @@ pub(super) fn condition_holds<L: Layout>(
     match ability.condition() {
         Some(&Condition::Paid(kind)) => paid(kind),
         Some(&Condition::Not(&Condition::Paid(kind))) => !paid(kind),
-        _ => interpret::condition_holds_for(s, t, spell, player, ability),
+        _ => ability.condition().is_none_or(|condition| {
+            interpret::for_cast(s, t, spell, player, Some(spell), |scene| {
+                scene.holds(condition)
+            })
+        }),
     }
 }
 

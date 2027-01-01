@@ -2,11 +2,13 @@
 //! resolved effect reads the amount once, as it begins, and each effect takes its own amount off.
 //! With Rowan, Scion of War and Will, Scion of Peace. And a permanent's reduction for each of the
 //! two colors it chose that a spell is, with Seal of the Guildpact. And a
-//! spell that costs less for what its caster sacrificed, with Dargo, the Shipwrecker.
+//! spell that costs less for what its caster sacrificed, with Dargo, the Shipwrecker. And a spell cast from the graveyard whose own
+//! reduction reads that graveyard, which doesn't read the spell, with Hearth Elemental and Drag to
+//! the Roots.
 
 use vellum_card::Colors;
 use vellum_engine::{TurnStep, Zone};
-use vellum_scenario::{P0, P1, Scenario};
+use vellum_scenario::{Action, Assertion, P0, P1, Scenario};
 use vellum_scenario_types::{ME, Resolve, THEM, advance_to};
 
 use crate::{names, props};
@@ -37,6 +39,18 @@ const CARPET: &str = names::FLYING_CARPET;
 const DARGO: &str = names::DARGO_THE_SHIPWRECKER;
 /// "Sacrifice a creature: This creature gets +2/+2 until end of turn."
 const GHOUL: &str = names::PHYREXIAN_GHOUL;
+/// "This spell costs {X} less to cast", for the instant, sorcery and Adventure cards in your
+/// graveyard. A creature for {5}{R}.
+const HEARTH: &str = names::HEARTH_ELEMENTAL;
+/// "Delirium — This spell costs {2} less to cast as long as there are four or more card types
+/// among cards in your graveyard." An instant for {2}{B}{G}.
+const DRAG: &str = names::DRAG_TO_THE_ROOTS;
+/// Lets its controller cast a permanent spell of each type from their graveyard.
+const MULDROTHA: &str = names::MULDROTHA_THE_GRAVETIDE;
+/// "Each instant and sorcery card in your graveyard has flashback."
+const LIER: &str = names::LIER_DISCIPLE_OF_THE_DROWNED;
+/// A creature for {0}, which gives its owner something to do, so that they get priority.
+const FREE: &str = props::COLORLESS_CREATURE.card;
 const BEARS: &str = props::GREEN_CREATURE.card;
 const ISLAND: &str = names::ISLAND;
 const MOUNTAIN: &str = names::MOUNTAIN;
@@ -289,9 +303,58 @@ pub const SACRIFICES: &[Scenario] = &[Scenario::new(
     ME.has(Zone::Graveyard, BEARS, 2),
 ])];
 
+/// Whether player 0 can cast `card` from their graveyard now.
+const fn castable_from_graveyard(card: &'static str, available: bool) -> Action {
+    Action::assert(Assertion::CastAvailable {
+        player: P0,
+        zone: Zone::Graveyard,
+        card,
+        available,
+    })
+}
+
+/// The spell leaves the graveyard before its cost is found ([CR 601.2a]): "a player first moves
+/// that card (or that copy of a card) from where it is to the stack." So it isn't one of the
+/// cards there that make it cheaper, which the offer to cast it has to know while it is still
+/// one of them.
+///
+/// [CR 601.2a]: https://yawgatog.com/resources/magic-rules/#R6012a
+pub const CAST_FROM_GRAVEYARD: &[Scenario] = &[
+    Scenario::new("Hearth Elemental in the graveyard doesn't count itself for its own cost")
+        .interaction(&[MULDROTHA, BOLT])
+        .battlefield(P0, &[MULDROTHA, MOUNTAIN, MOUNTAIN, MOUNTAIN])
+        .graveyard(P0, &[HEARTH, BOLT, BOLT])
+        .hand(P0, &[FREE])
+        .actions(&[castable_from_graveyard(HEARTH, false)]),
+    Scenario::new("Two other instants take {2} off Hearth Elemental cast from the graveyard")
+        .interaction(&[MULDROTHA, BOLT])
+        .battlefield(P0, &[MULDROTHA, MOUNTAIN, MOUNTAIN, MOUNTAIN, MOUNTAIN])
+        .graveyard(P0, &[HEARTH, BOLT, BOLT])
+        .actions(&[
+            ME.casts(HEARTH),
+            ME.tapped(MOUNTAIN, 4),
+            Resolve,
+            ME.controls(HEARTH, 1),
+        ]),
+];
+
+/// The same of a condition: the instant with flashback is not among the card types that make
+/// delirium for it.
+pub const DELIRIUM_FROM_GRAVEYARD: &[Scenario] = &[Scenario::new(
+    "Drag to the Roots in the graveyard isn't the fourth card type for its own delirium",
+)
+.interaction(&[LIER, BOLT])
+.battlefield(P0, &[LIER, SWAMP, FOREST])
+.battlefield(P1, &[BEARS])
+.graveyard(P0, &[DRAG, MOUNTAIN, BEARS, names::DIVINATION])
+.hand(P0, &[FREE])
+.actions(&[castable_from_graveyard(DRAG, false)])];
+
 pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
     (ROWAN, LIFE_LOST),
     (WILL, LIFE_GAINED),
     (SEAL, CHOSEN_COLORS),
     (DARGO, SACRIFICES),
+    (HEARTH, CAST_FROM_GRAVEYARD),
+    (DRAG, DELIRIUM_FROM_GRAVEYARD),
 ];
