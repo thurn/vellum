@@ -9,7 +9,7 @@ use super::{
     pay_mana, pay_with_all, purpose, step, step_count, substitute_options, top, total_by_symbol,
     total_cost, totals, waterbend,
 };
-use super::{OPTIONS, Opt, mana_before_parts, tap_beside_mana};
+use super::{OPTIONS, Opt, mana_before_parts, tap_beside_mana_with};
 use crate::card::Chosen;
 use crate::casting::costs::spent_by_entry;
 use crate::ids::Seat;
@@ -227,9 +227,8 @@ fn leaving_mana<L: Layout>(
         })
     };
     let result = offered.filter(|slot| {
-        let mut kept = kept;
-        kept.insert(slot);
-        tap_beside_mana(s, others(slot), u16::from(left) - 1, kept, &pays).unwrap_or_else(|error| {
+        let (rest, n) = (others(slot), u16::from(left) - 1);
+        tap_beside_mana_with(s, slot, rest, n, kept, &pays).unwrap_or_else(|error| {
             full.set(Some(error));
             false
         })

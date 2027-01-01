@@ -10,7 +10,7 @@
 
 use vellum_kernel::filter::creature_types;
 
-use super::tap_beside_mana;
+use super::tap_beside_mana_with;
 use crate::bitboard::Bitboard;
 use crate::casting::targets::together::one_in_all;
 use crate::fixed::Full;
@@ -40,7 +40,7 @@ pub(super) fn mates<L: Layout>(
 
 /// Whether two of `able` that share a creature type can be left out of the mana payment so that
 /// `pays` still covers it, asked with the permanents that may not tap for mana: `exclude` and the
-/// two ([`tap_beside_mana`]).
+/// two ([`tap_beside_mana_with`]).
 #[cold]
 #[inline(never)]
 pub(in crate::casting) fn beside_mana<L: Layout>(
@@ -52,13 +52,9 @@ pub(in crate::casting) fn beside_mana<L: Layout>(
 ) -> Result<bool, Full> {
     let full = std::cell::Cell::new(None);
     let found = able.any(|slot| {
-        let mut kept = exclude;
-        if s.multiplicity(slot) == 1 {
-            kept.insert(slot);
-        }
         let mates = mates(s, t, able, slot);
         !mates.is_empty()
-            && tap_beside_mana(s, mates, 1, kept, pays).unwrap_or_else(|error| {
+            && tap_beside_mana_with(s, slot, mates, 1, exclude, pays).unwrap_or_else(|error| {
                 full.set(Some(error));
                 false
             })

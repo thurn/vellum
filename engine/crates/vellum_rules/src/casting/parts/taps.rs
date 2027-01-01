@@ -110,13 +110,38 @@ pub(in crate::casting) fn tap_beside_mana<L: Layout>(
     able: Bitboard<L::Slot>,
     n: u16,
     exclude: Bitboard<L::Slot>,
-    pays: &impl Fn(&State<L>, Bitboard<L::Slot>) -> bool,
+    pays: &Pays<'_, L>,
 ) -> Result<bool, Full> {
     if s.each_token(able).count() == u64::from(able.one_per_stack().count()) {
         return Ok(keep_back(able, n, exclude, &|kept| pays(s, kept)));
     }
     keep_back_stacked(s, able, u64::from(n), exclude, pays)
 }
+
+/// [`tap_beside_mana`] once one object of `slot` is kept back for the part, with `n` more to keep
+/// of `others`. Where `slot` is a stack, that object is one token of it, and the rest of the stack
+/// is among the others.
+pub(in crate::casting) fn tap_beside_mana_with<L: Layout>(
+    s: &State<L>,
+    slot: L::Slot,
+    mut others: Bitboard<L::Slot>,
+    n: u16,
+    mut exclude: Bitboard<L::Slot>,
+    pays: &Pays<'_, L>,
+) -> Result<bool, Full> {
+    if s.multiplicity(slot) == 1 {
+        exclude.insert(slot);
+        return tap_beside_mana(s, others, n, exclude, pays);
+    }
+    let mut split = s.clone();
+    exclude.insert(split.split_token_stack(&mut Sink::off(), slot, 1)?);
+    others.insert(slot);
+    tap_beside_mana(&split, others, n, exclude, pays)
+}
+
+/// Whether the mana can still be paid in a state, with these permanents not tapping for it.
+pub(in crate::casting) type Pays<'a, L> =
+    dyn Fn(&State<L>, Bitboard<<L as Layout>::Slot>) -> bool + 'a;
 
 /// How many of the ways to share the kept tokens between one slot and the others
 /// [`keep_back_stacked`] tries from each end. A payment takes few tokens, so the ways that matter
@@ -132,7 +157,7 @@ fn keep_back_stacked<L: Layout>(
     able: Bitboard<L::Slot>,
     n: u64,
     exclude: Bitboard<L::Slot>,
-    pays: &dyn Fn(&State<L>, Bitboard<L::Slot>) -> bool,
+    pays: &Pays<'_, L>,
 ) -> Result<bool, Full> {
     let there = s.each_token(able).count();
     if there < n {
