@@ -3,6 +3,7 @@
 //! an empty graveyard has no pile to press, so a button named for exile stands in its place.
 
 use glam::Vec2;
+use kit_base::tokens::size;
 use kit_base::tokens::type_style;
 use kit_ui::element::{Anchor, Element, holder};
 use kit_ui::widgets::button::{ButtonStyle, ButtonTone, ButtonWidth, button_styled};
@@ -78,6 +79,7 @@ pub fn furniture(input: &HudIn<'_>) -> Option<Element> {
             // English word at 150% type, inside the button.
             open.style.text = type_style::MENU_HINT;
             open.style.padding = [0.0; 4];
+            open = fit_label(input, open, &label, target);
             open.anchor = Some(Anchor::Point(
                 input.profile.window().size.screen(anchor),
                 Vec2::splat(0.5),
@@ -86,6 +88,26 @@ pub fn furniture(input: &HudIn<'_>) -> Option<Element> {
         })
         .collect();
     (!buttons.is_empty()).then(|| holder().name("exile").children(buttons))
+}
+
+/// Shrinks the label until its longest word fits on a line of a button `width` wide, but never
+/// under the least text size the phone allows. A longer translation takes a second line.
+fn fit_label(input: &HudIn<'_>, mut open: Element, label: &str, width: f32) -> Element {
+    let data = input.profile.data();
+    let least = data.checks.text_points.unwrap_or(0.0) / input.font_scale;
+    let Some(metrics) = &data.hud.floating_prompt else {
+        open.style.fit_least = least;
+        return open;
+    };
+    // A point to spare beside the rims, so that rounding never breaks a word that fits.
+    let room = width - 2.0 * size::HAIRLINE - 1.0;
+    let most = open.style.text.size;
+    let longest = (label.split_whitespace())
+        .map(|word| metrics.text_width(word, most * input.font_scale))
+        .fold(room, f32::max);
+    open.style.text.size = (most * room / longest).max(least);
+    open.style.fit = false;
+    open.line_clamp(2)
 }
 
 fn only_exile(view: &PlayerView, side: Option<Side>) -> bool {
