@@ -64,6 +64,21 @@ pub mod scenarios {
     const THREE: &str = Card::IncandescentAria;
     const TWO: &str = Card::LightningHelix;
     const MORPH: &str = Card::AbzanGuide;
+    const PAINTER: &str = Card::PaintersServant;
+    const LANDS: [&str; 12] = [
+        Card::Plains,
+        Card::Plains,
+        Card::Island,
+        Card::Island,
+        Card::Swamp,
+        Card::Swamp,
+        Card::Mountain,
+        Card::Mountain,
+        Card::Forest,
+        Card::Forest,
+        Card::Forest,
+        Card::Forest,
+    ];
 
     const fn can_cast(zone: Zone, card: &'static str, available: bool) -> Action {
         Action::assert(Assertion::CastAvailable {
@@ -124,6 +139,40 @@ pub mod scenarios {
             )
             .library(P0, &[MORPH, Card::Forest])
             .actions(&[
+                ME.casts(MEETING),
+                Resolve,
+                advance_to(1, TurnStep::PostcombatMain),
+                can_cast(Zone::Exile, MORPH, false),
+            ]),
+        // CR 601.3e: the permission asks about the spell the card would be, with the color that
+        // Painter's Servant adds to it. Green makes Lightning Helix three colors.
+        Scenario::new("a card made three colors by Painter's Servant is cast")
+            .interaction(&[PAINTER, TWO])
+            .hand(P0, &[PAINTER, MEETING])
+            .battlefield(P0, &LANDS)
+            .library(P0, &[TWO, Card::Forest])
+            .actions(&[
+                ME.casts(PAINTER),
+                Resolve,
+                ME.chooses_color(Colors::GREEN),
+                ME.casts(MEETING),
+                Resolve,
+                can_cast(Zone::Exile, TWO, true),
+                ME.casts(TWO),
+                ME.targets_player(THEM),
+                Resolve,
+                THEM.life(17),
+            ]),
+        // Blue makes Abzan Guide four colors, so it is no longer "exactly three".
+        Scenario::new("a card made four colors by Painter's Servant is not cast")
+            .interaction(&[PAINTER, MORPH])
+            .hand(P0, &[PAINTER, MEETING])
+            .battlefield(P0, &LANDS)
+            .library(P0, &[MORPH, Card::Forest])
+            .actions(&[
+                ME.casts(PAINTER),
+                Resolve,
+                ME.chooses_color(Colors::BLUE),
                 ME.casts(MEETING),
                 Resolve,
                 advance_to(1, TurnStep::PostcombatMain),
