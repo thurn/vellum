@@ -7,7 +7,7 @@ use vellum_card::CounterKind;
 
 use super::Memo;
 use crate::fixed::Full;
-use crate::layout::{Layout, Queue, UnsignedNumber as _};
+use crate::layout::{Layout, Number as _, Queue, UnsignedNumber as _};
 use crate::state::{ObjectRef, State};
 
 impl<L: Layout> State<L> {
