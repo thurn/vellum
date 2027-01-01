@@ -722,7 +722,7 @@ pub(super) fn settles_x(filter: Filter) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use vellum_card::{Chosen, Zone};
+    use vellum_card::{Chosen, Types, Zone};
 
     #[test]
     fn an_activation_cost_names_the_card_it_discards() {
@@ -748,7 +748,7 @@ mod tests {
         const fn one_creature(zone: Zone) -> Chosen {
             Chosen {
                 zone,
-                filter: Filter::CREATURE,
+                filter: Filter::Types(Types::CREATURE),
                 other: false,
                 measure: Measure::Count(1),
             }
