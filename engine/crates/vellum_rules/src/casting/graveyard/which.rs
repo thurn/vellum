@@ -1,11 +1,11 @@
-//! The question which permission a card is played from a graveyard under, where several let its player
-//! play it.
+//! The question which permission a card is played from a graveyard under, or cast from the top of a
+//! library under, where several let its player do so.
 //!
 //! See [CR 601.3](https://yawgatog.com/resources/magic-rules/#R6013): "A player can begin to cast a
 //! spell only if a rule or effect allows that player to cast it". The player chooses which of several
 //! such effects they use. They are asked only where the open permissions differ: in what they say of
 //! the card, or in what else each could still be used for. The question comes before the card moves,
-//! since a permission may be for only some cards of the graveyard, and so before anything else of the
+//! since a permission may be for only some cards of the zone, and so before anything else of the
 //! spell is announced or the land asks anything.
 //!
 //! The choices are permanents, one for each kind of permission, and beside them the rule change that
@@ -13,6 +13,9 @@
 //! no permanent to show: declining every permanent uses it. Two rule changes are never told apart
 //! here, and one that asks for life or changes the spell's types is left out, because what the player
 //! can pay was found for the permission relied on without a question.
+//!
+//! From the top of a library the choice is between the permissions for one cast each turn
+//! ([`library_permitters`]), and no rule change is offered beside them.
 //!
 //! Implements: none. Asks which permission its parent module finds is used (see CR 601.3).
 
@@ -23,6 +26,7 @@ use crate::bitboard::Bitboard;
 use crate::card::{Prompt, Purpose};
 use crate::casting::land::face::{land_face, own_permission};
 use crate::casting::land::{permitted_lands, play_land, rule_lands};
+use crate::casting::legal::library_permitters;
 use crate::casting::steps::begin_cast;
 use crate::continuous::rule_change;
 use crate::decision::{Decision, DecisionKind, OPTIONS, Opt};
@@ -31,9 +35,9 @@ use crate::ids::Seat;
 use crate::layout::{Layout, Queue as _};
 use crate::replacement::event::Sink;
 use crate::state::{Pending, RuleId, State, Zone};
-use crate::table::GameTable;
+use crate::table::{Capability, GameTable};
 
-/// A card in a graveyard that a player is about to play: its slot, the face it is played with, and
+/// A card in a graveyard or a library that a player is about to play: its slot, the face it is played with, and
 /// what the spell is cast for, or `None` for a land.
 type Played<L> = (<L as Layout>::Slot, FaceIx, Option<Castings>);
 
@@ -227,6 +231,12 @@ fn choices<L: Layout>(
     player: Seat,
     (slot, at, costs): Played<L>,
 ) -> Choices<L> {
+    if s.object(slot).zone() == Zone::Library {
+        return costs.map_or(Choices::NONE, |costs| Choices {
+            permanents: library_permitters(s, t, player, (slot, at), costs),
+            by_rule: false,
+        });
+    }
     costs.map_or_else(
         || for_land(s, t, player, (slot, at)),
         |costs| for_spell(s, t, player, (slot, at), costs),
@@ -234,8 +244,8 @@ fn choices<L: Layout>(
 }
 
 /// Asks `player`, who has priority and takes the action `option`, which permission they play the card
-/// under, if it is in a graveyard and the open permissions differ. Says whether it asked. Out of line:
-/// only a game with such a permission comes here.
+/// under, if it is in a graveyard or a library and the open permissions differ. Says whether it asked.
+/// Out of line: only a game with such a permission comes here.
 #[cold]
 #[inline(never)]
 pub(crate) fn ask<L: Layout>(
@@ -254,7 +264,10 @@ pub(crate) fn ask<L: Layout>(
     } else {
         return false;
     };
-    if s.object(slot).zone() != Zone::Graveyard {
+    let zone = s.object(slot).zone();
+    let permits = zone == Zone::Graveyard && t.can(Capability::CastsFromGraveyard)
+        || zone == Zone::Library && t.can(Capability::LibraryTop);
+    if !permits {
         return false;
     }
     let Some(face) = face.or_else(|| land_face(s, t, slot)) else {
@@ -315,8 +328,8 @@ pub(crate) fn answer<L: Layout>(
         return play_land(s, t, sink, player, slot, Some(face));
     };
     let under = if let Some(permitter) = chosen {
-        let each_type =
-            (s.abilities(t, permitter)).any(|(_, a)| a.grants_each_type_from_graveyard());
+        let each_type = s.object(slot).zone() == Zone::Graveyard
+            && (s.abilities(t, permitter)).any(|(_, a)| a.grants_each_type_from_graveyard());
         Some(if each_type {
             Under::EachType
         } else {

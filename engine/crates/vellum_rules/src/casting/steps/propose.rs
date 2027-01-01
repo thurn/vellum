@@ -100,7 +100,7 @@ fn note_playing<L: Layout>(
 /// stack." See [CR 716.3b]: "While on the stack as an Adventure, the spell has only its
 /// alternative characteristics."
 ///
-/// `under` is the permission its caster chose to cast it from a graveyard under, if they were asked
+/// `under` is the permission its caster chose to cast it from a graveyard or a library under, if asked
 /// ([`graveyard::ask_which`]).
 ///
 /// [CR 716.3b]: https://yawgatog.com/resources/magic-rules/#R7163b
@@ -178,12 +178,10 @@ pub(crate) fn begin_cast<L: Layout>(
     );
     let from_top = from == Zone::Library
         && resolving.is_none()
-        && permission.is_none()
-        && !for_life
-        && counters.is_none()
-        && costs.added_way().is_none();
+        && super::super::legal::relies_on_library_top(s, t, player, (slot, face), costs);
+    let chose = under.and_then(graveyard::Under::permanent);
     let mut relied = from_top
-        .then(|| super::super::legal::use_library_permission(s, t, player, slot, face))
+        .then(|| super::super::legal::use_library_permission(s, t, player, (slot, face), chose))
         .transpose()?
         .unwrap_or_default();
     let free_from = (from, costs.is_free(), resolving.is_none(), standing);

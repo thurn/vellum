@@ -13,6 +13,7 @@ use crate::{names, props};
 
 const EIGHTH: &str = names::THE_EIGHTH_DOCTOR;
 const FOURTH: &str = names::THE_FOURTH_DOCTOR;
+const PLAYERS: &str = names::ASSEMBLE_THE_PLAYERS;
 const BOE: &str = names::THE_FACE_OF_BOE;
 const SOLDIER: &str = names::THE_FORETOLD_SOLDIER;
 /// An artifact creature for {0}.
@@ -122,6 +123,12 @@ const FROM_GRAVEYARD: &[Scenario] = &[
         ]),
 ];
 
+/// An artifact creature that either permission accepts, above a land that only The Fourth Doctor's does.
+const FOURTH_AND_PLAYERS: Scenario = Scenario::setup()
+    .interaction(&[PLAYERS])
+    .battlefield(P0, &[FOURTH, PLAYERS])
+    .library(P0, &[THOPTER, SEAT, ISLAND]);
+
 const FROM_THE_TOP: &[Scenario] = &[
     Scenario::new("The Fourth Doctor casts one historic spell from the top and makes a Food")
         .battlefield(P0, &[FOURTH])
@@ -159,6 +166,34 @@ const FROM_THE_TOP: &[Scenario] = &[
         .hand(P0, &[THOPTER])
         .library(P0, &[ISLAND, ISLAND])
         .actions(&[ME.casts(THOPTER), stack(1), Resolve, ME.controls(FOOD, 0)]),
+    FOURTH_AND_PLAYERS
+        .titled("A spell cast with Assemble the Players leaves The Fourth Doctor's for a land")
+        .interaction(&[PLAYERS, SEAT])
+        .actions(&[
+            ME.casts(THOPTER),
+            ME.chooses(DecisionKind::ChooseObject, PLAYERS),
+            Resolve,
+            ME.controls(FOOD, 0),
+            ME.plays(SEAT),
+            Resolve,
+            ME.controls(FOOD, 1),
+            ME.controls(SEAT, 1),
+        ]),
+    FOURTH_AND_PLAYERS
+        .titled("A spell cast with The Fourth Doctor leaves Assemble the Players for a bear")
+        .battlefield(P0, &[FOURTH, PLAYERS, FOREST, FOREST])
+        .library(P0, &[THOPTER, BEARS, ISLAND])
+        .actions(&[
+            ME.casts(THOPTER),
+            ME.chooses(DecisionKind::ChooseObject, FOURTH),
+            Resolve,
+            Resolve,
+            ME.controls(FOOD, 1),
+            castable(Zone::Library, BEARS, true),
+            ME.casts(BEARS),
+            Resolve,
+            ME.controls(BEARS, 1),
+        ]),
 ];
 
 const FOR_SUSPEND: &[Scenario] = &[

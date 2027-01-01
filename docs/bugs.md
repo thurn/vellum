@@ -16653,3 +16653,14 @@ was not found and fixed in the same session. Newest first.
   tests in `vecna.rs` copy the token as a card enters, as a token and as a
   creature becomes a copy of a copy. Every way to make a copy passes an
   `Inherited`, so a new one can't leave the link out.
+- **A player with two permissions to cast one spell each turn from the top of
+  their library was never asked which one a cast used** (CR 601.3, CR 607.2a).
+  With two Cemetery Illuminators that had exiled cards of different types, the
+  rules used the one with fewer types, or the first, and the next card on top
+  could then be one that only the used permission accepted.
+  `use_library_permission` chose in a fixed order. The question that
+  `casting/graveyard/which.rs` asks about a graveyard now covers the top of a
+  library, where the permissions differ in what they still allow. Guard: the
+  tests in `shared_card_types.rs` and `once_each_turn_plays.rs`, and scenarios
+  on The Fourth Doctor. No check can tell a fixed order from a choice the rules
+  leave to the player.

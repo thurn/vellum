@@ -6880,8 +6880,8 @@
     },
     {
       "kind": "not-seen",
-      "name": "Words: which permission plays a card from the graveyard",
-      "rule": "When permanents that differ in what they say of the card, or in what else they could still be used for, each let the player play it from the graveyard, such as Lurrus of the Dream-Den and Serra Paragon, the player first picks one of them on the battlefield under \"Play it with which permanent?\". Where something else lets them play it too, as Crucible of Worlds lets them play a land, the button \"Another Effect\" uses that. Permanents that are alike ask nothing."
+      "name": "Words: which permission plays a card from the graveyard or library",
+      "rule": "When permanents that differ in what they say of the card, or in what else they could still be used for, each let the player play it from the graveyard, such as Lurrus of the Dream-Den and Serra Paragon, the player first picks one of them on the battlefield under \"Play it with which permanent?\". Where something else lets them play it too, as Crucible of Worlds lets them play a land, the button \"Another Effect\" uses that. The same question is asked as the player casts a spell from the top of their library, where permanents that differ in what they could still be used for each let them cast one spell that way each turn, such as Assemble the Players and The Fourth Doctor. Permanents that are alike ask nothing."
     },
     {
       "kind": "not-seen",

@@ -8,11 +8,8 @@
 //! Implements: none. Reads the rule changes that permit a cast (see CR 601.3).
 
 use vellum_card::{
-    Castings, ChosenKind, CounterKind, Filter, Governed, Keywords, Modification, Stat, StatValue,
-    Types, When, Words,
+    Castings, ChosenKind, CounterKind, Filter, Governed, Stat, StatValue, Types, When, Words,
 };
-use vellum_kernel::effects::Resolved;
-use vellum_kernel::reference::Spell;
 
 use crate::bitboard::Bitboard;
 use crate::card::{Face, FaceIx};
@@ -22,7 +19,7 @@ use crate::fixed::Full;
 use crate::ids::Seat;
 use crate::interpret;
 use crate::layout::Layout;
-use crate::state::{Duration, LayerChange, RuleId, RuleKind, State, Zone};
+use crate::state::{RuleId, RuleKind, State, Zone};
 use crate::table::{Capability, GameTable};
 
 use super::super::card_stats::stat_as;
@@ -30,6 +27,12 @@ use super::super::costs::{From, option_sets};
 use super::refusal::{checked, keep_furthest};
 use super::ways::{Ways, free_by_rule};
 use super::{Situation, copies, given_conspire, refused, special};
+
+mod used;
+
+pub(in crate::casting) use used::{
+    begin_under, library_permitters, relies_on_library_top, use_library_permission,
+};
 
 /// The top card of `player`'s library, if a rule change in force for them lets them cast a
 /// face of it from there, as "You may cast creature spells from the top of your library."
@@ -372,168 +375,6 @@ fn rules<'a, L: Layout>(
         };
         Some((spells, pay_life, makers))
     })
-}
-
-/// What a cast takes from the permission it relies on.
-#[derive(Clone, Copy)]
-pub(in crate::casting) struct Relied<L: Layout> {
-    /// The card whose permission gives the spell haste ([`begin_with_haste`]).
-    haste_from: Option<L::Card>,
-    /// The permanent whose permission it is, where an ability linked to the permission may trigger.
-    pub maker: Option<L::Slot>,
-}
-
-impl<L: Layout> Default for Relied<L> {
-    fn default() -> Self {
-        Relied {
-            haste_from: None,
-            maker: None,
-        }
-    }
-}
-
-/// Does what the permission `relied` on says of `spell`, just put onto the stack under it: the spell
-/// gains haste, or an ability linked to the permission triggers.
-#[inline]
-pub(in crate::casting) fn begin_under<L: Layout>(
-    s: &mut State<L>,
-    t: &GameTable,
-    player: Seat,
-    relied: Relied<L>,
-    spell: Spell<L>,
-) -> Result<(), Full> {
-    begin_with_haste(s, t, player, relied.haste_from, spell)?;
-    match relied.maker {
-        Some(maker) => crate::stack::trigger::played_this_way(s, t, player, maker, spell.into()),
-        None => Ok(()),
-    }
-}
-
-/// Uses up the permission for one spell each turn that `player` begins to cast `face` of the card
-/// in `slot`, still on top of their library, for its costs. It is chosen before the card
-/// moves, because paying may change the spell's power or remove the permanent that permits the
-/// cast (see [CR 601.3]): "A player can begin to cast a spell only if a rule or effect allows that
-/// player to cast it". A permission that lets the player cast it from there any number of times is
-/// used before one for each turn, unless a linked ability triggers on the use of the latter, as
-/// "When you do, create a Food token" does, and among those one that gives the spell haste
-/// ([`Governed::CastFromLibraryTopWithHaste`]), and then one with a linked ability that triggers on
-/// the cast ([`crate::stack::trigger::played_this_way`]). What [`begin_under`] needs of it is
-/// returned.
-///
-/// [CR 601.3]: https://yawgatog.com/resources/magic-rules/#R6013
-#[cold]
-#[inline(never)]
-#[allow(
-    clippy::disallowed_methods,
-    reason = "reads the face being cast (see CR 709.3b)"
-)]
-pub(in crate::casting) fn use_library_permission<L: Layout>(
-    s: &mut State<L>,
-    t: &GameTable,
-    player: Seat,
-    slot: L::Slot,
-    face: FaceIx,
-) -> Result<Relied<L>, Full> {
-    if super::their_library::permission(s, t, player, slot).is_some() {
-        // An effect that lets them play it from there any number of times is used before these.
-        return Ok(Relied::default());
-    }
-    let face = s.copiable(slot).turned(t, face).face(t);
-    let last = if face.cost.x > 0 { u8::MAX } else { 0 };
-    let in_force = rule_change::permissions(s, t, player, RuleKind::CastFromLibraryTop);
-    let mut unused = None;
-    let mut unlimited = false;
-    let mut relied = Relied::default();
-    for id in in_force.iter() {
-        let Some((spells, pay_life, once)) = permission(t, id) else {
-            continue;
-        };
-        if pay_life {
-            continue;
-        }
-        let chosen_type = has_a_chosen_type(s, t, player, id, spells, (slot, face));
-        let accepted = |linked| {
-            let makers = OfMakers {
-                linked,
-                chosen_type,
-            };
-            (0..=last).any(|x| accepts(s, t, player, slot, spells, face, x.into(), makers))
-        };
-        if !once {
-            // An effect may have started it, with no permanent that makes it.
-            if accepted(all_linked_types(s, t, player, id, spells, true)) {
-                if matches!(t.rule(id).what, Governed::CastFromLibraryTopWithHaste(_)) {
-                    // With no permanent that makes it, the card being cast stands for the effect.
-                    let maker = rule_change::library_makers(s, t, player, id).next();
-                    let source = maker.unwrap_or(slot);
-                    return Ok(Relied {
-                        haste_from: Some(s.definition(source).record(t).0),
-                        maker: None,
-                    });
-                }
-                unlimited = true;
-                if relied.maker.is_none() && crate::stack::trigger::hears_plays(t) {
-                    relied.maker = rule_change::library_makers(s, t, player, id)
-                        .find(|&maker| crate::stack::trigger::triggers_this_way(s, t, maker));
-                }
-            }
-        } else if unused.is_some_and(|(maker, _)| {
-            let linked = crate::stack::trigger::triggers_this_way(s, t, maker);
-            linked
-                || !matches!(
-                    t.rule(id).what,
-                    Governed::PlayFromLibraryTopOnceEachTurn { .. }
-                )
-        }) {
-            // Every one permits the cast, and the first is used, or the first with a linked ability.
-        } else if spells.shares_card_type_with().is_none() {
-            if accepted(Types::NONE) {
-                unused = rule_change::unused_library_maker(s, t, player, id).or(unused);
-            }
-        } else {
-            // Each permanent accepts only what shares a type with the cards exiled with itself.
-            // The one with the fewest types is used, since it permits the least afterwards.
-            unused = rule_change::unused_library_makers(s, t, player, id)
-                .map(|made| (made, linked_types(s, t, made.0, player, spells)))
-                .filter(|&(_, types)| accepted(types))
-                .min_by_key(|(_, types)| types.0.count_ones())
-                .map(|(made, _)| made);
-        }
-    }
-    if let Some((maker, ability)) = unused
-        && (!unlimited || crate::stack::trigger::triggers_this_way(s, t, maker))
-    {
-        s.mark_ability_used(maker, ability)?;
-        relied.maker = Some(maker);
-    }
-    Ok(relied)
-}
-
-/// "If you cast a creature spell this way, it gains haste until end of turn.", of `spell`, just put
-/// onto the stack under the permission of a permanent that is the card `source`
-/// ([`use_library_permission`]). The permanent it becomes has haste (see [CR 400.7a]): "Effects from
-/// spells, activated abilities, and triggered abilities that change the characteristics or
-/// controller of a permanent spell on the stack continue to apply to the permanent that spell
-/// becomes."
-///
-/// [CR 400.7a]: https://yawgatog.com/resources/magic-rules/#R4007a
-#[inline]
-fn begin_with_haste<L: Layout>(
-    s: &mut State<L>,
-    t: &GameTable,
-    player: Seat,
-    source: Option<L::Card>,
-    spell: Spell<L>,
-) -> Result<(), Full> {
-    let Some(source) = source else {
-        return Ok(());
-    };
-    let haste = Modification::AddKeywords(Keywords::HASTE);
-    let change = LayerChange::resolve(haste, t, player, &Words::NONE, &|_| None)?;
-    if let Resolved::Apply(change) = change {
-        s.start_layer_on_spell(source, spell, change, Duration::EndOfTurn)?;
-    }
-    Ok(())
 }
 
 /// The counter that the creature enters with if `player` casts `face` of the card in `slot`, still on
