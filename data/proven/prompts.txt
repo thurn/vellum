@@ -1,0 +1,45 @@
+# The 40 prompts of the Proven Sprint: a recording and a moment on each line, seen
+# from the first seat. A new critic gets a picture of each before the sprint and
+# again on January 31, and says what it asks and what each button does. A picture
+# is drawn at the moment itself: `just client film <recording> --from 0ms --to
+# <moment> --frames 2`, last frame. The order is the order of the pictures.
+choice-jace prompt:2
+choice-trigger-order prompt:72
+choice-scry prompt:3
+choice-explore-twice prompt:2
+casualty-trigger-order prompt:3
+choice-copy-player-order prompt:2
+choice-copy-ability-order prompt:2
+choice-copy-target-order prompt:3
+any-target prompt:2
+combat-band-defend prompt:3
+choice-energy-payment prompt:3
+assist-four-help prompt:1
+choice-copy-order prompt:7
+choice-costed-mode prompt:2
+first-target prompt:1
+choice-friend-or-foe prompt:2
+converter-choose prompt:4
+commander-pod-myriad prompt:6
+choice-pay prompt:2
+choice-may-pay prompt:2
+arrow-stacked prompt:2
+flusterstorm-retarget prompt:5
+blood-discard-cost prompt:4
+choice-library-search prompt:2
+freerunning-return prompt:6
+investigate-cancel prompt:2
+shape-pay prompt:10
+crew-extra prompt:4
+graveyard-delve-convoke-inspect prompt:3
+animated-land-their-turn prompt:3
+combat-blockers prompt:5
+animated-land prompt:3
+forage-mana prompt:3
+choice-disruptor-flute prompt:2
+stack-tall prompt:18
+choice-enter-order prompt:2
+divide-damage-player prompt:6
+shape-distribute-counters prompt:1
+shape-divide prompt:1
+story/game_hud/throw-1 start
