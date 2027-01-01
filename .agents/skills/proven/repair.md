@@ -37,4 +37,5 @@
 6. A repair that settles something for a card measures it again before it lands:
    `just set check "<card>"`, then `just sprint record "<card>"`, with
    `--open <ticket> "<card>"` for each ticket that still holds something of it.
+   The row keeps no ticket that you don't name.
 7. `ignite land`.
