@@ -13,6 +13,7 @@ use crate::facade::zone::Place;
 use crate::facade::{
     Choice, DecisionKind, Decklist, Outcome, Profile, Replay, Scratch, State, apply,
 };
+use vellum_card::{Subtype, SubtypeWord};
 
 const LEGENDS: &Decklist = &[(40, "Test Legend")];
 
@@ -257,6 +258,58 @@ fn filters_select_by_type_and_owner() {
             ),
             hand
         );
+    }
+}
+
+/// A set chosen by a filter has exactly the objects that pass it one by one, in a hand, a library
+/// and the battlefield, whatever filters it is made of.
+#[test]
+fn a_filter_selects_the_objects_that_pass_it_alone() {
+    const LAND: Filter = Filter::Types(Types::LAND);
+    const SORCERY: Filter = Filter::Types(Types::SORCERY);
+    const PLAINS: Filter = Filter::SubtypeWord(SubtypeWord::new(Subtype::Plains));
+    const ISLAND: Filter = Filter::SubtypeWord(SubtypeWord::new(Subtype::Island));
+    const YOURS: Filter = Filter::Whose(&Players::You);
+    const FILTERS: &[Filter] = &[
+        Filter::Any,
+        LAND,
+        PLAINS,
+        YOURS,
+        Filter::Not(&PLAINS),
+        Filter::All(&[]),
+        Filter::AnyOf(&[]),
+        Filter::AnyOf(&[PLAINS, ISLAND, PLAINS]),
+        Filter::All(&[
+            YOURS,
+            Filter::AnyOf(&[SORCERY, PLAINS]),
+            Filter::Not(&ISLAND),
+        ]),
+        Filter::Not(&Filter::All(&[LAND, YOURS])),
+    ];
+    let t = table([&[(20, "Test Dual"), (20, "Test Spell A")], MIXED]);
+    let mut s = State::new(&t, 9, Profile::EXACT).unwrap();
+    begin(&t, &mut s);
+    let words = crate::facade::card::Words::NONE;
+    for p in [Seat::P0, Seat::P1] {
+        let mut lands = s.library(p).to_vec();
+        lands.retain(|&card| LAND.matches(&s, &t, card, p, &words));
+        for card in lands.into_iter().take(6) {
+            s.move_object(&mut Sink::off(), card, Zone::Battlefield, Place::Top)
+                .unwrap();
+        }
+    }
+    crate::facade::continuous::layers::refresh(&mut s, &t, &mut Sink::off()).unwrap();
+    for filter in FILTERS {
+        let mut told_apart = false;
+        for zone in [Zone::Hand, Zone::Library, Zone::Battlefield] {
+            let objects = s.in_zone(zone);
+            let found = filter.select(&s, &t, objects, Seat::P0, &words);
+            let alone = objects.filter(|slot| filter.matches(&s, &t, slot, Seat::P0, &words));
+            assert_eq!(found, alone, "{filter:?} in {zone:?}");
+            told_apart |= !found.is_empty() && found != objects;
+        }
+        let takes_all_or_none = matches!(filter, Filter::Any | Filter::All([]) | Filter::AnyOf([]));
+        assert_eq!(told_apart, !takes_all_or_none, "{filter:?}");
     }
 }
 

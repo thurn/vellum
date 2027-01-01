@@ -99,6 +99,9 @@ tolerance_percent = 1.0
 # Effects on the same permanents share one locked-in set, so no rollout of the benchmark widens any
 # more, and the table of those sets has four places instead of eight. That lowered it to 788,515,758,
 # counted in a cloud container.
+# It had crept to 793,794,417. Narrowing a set of objects by one clause of a filter at a time, where
+# the whole filter was read again for each object, lowered it to 782,061,697, counted in a cloud
+# container.
 [profile.m-7502c9a2]
 revision = "fe0162feb384dd03badd8f42cebb12c93a8c3bcf"
 fixture = "lucca-champion-decisions/v1"
@@ -112,7 +115,7 @@ rustc = "rustc 1.101.0 (4fe83d837 2026-12-22)"
 gungraun = "gungraun-runner 0.20.0"
 
 [profile.m-7502c9a2.limits]
-instructions = 788_515_758
+instructions = 782_061_697
 
 # Cloud containers judge against cygnus's limits (`calibration.CLOUD`). The count benchmarks are
 # built as static musl binaries for generic x86-64 (no `target-cpu`), so no host C library or C
