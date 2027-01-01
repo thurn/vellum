@@ -77,8 +77,10 @@ MECHANICS_INPUTS: list[str] = [
     "data/client/fixtures.json",
     *MECHANICS_RECORDS,
     "data/client/screens.json",
+    "data/ui-conventions.json",
     "engine/cards/*/*/*.rs",
     "tools/src/vellum_tools/client/mechanics.py",
+    "tools/src/vellum_tools/conventions.py",
     "tools/src/vellum_tools/sprint/calendar.py",
 ]
 # Card-store edits alone do not change the manifest of cards already in the corpus.
