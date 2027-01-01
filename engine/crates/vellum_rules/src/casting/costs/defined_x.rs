@@ -135,7 +135,9 @@ pub(in crate::casting) fn options<L: Layout>(
             continue;
         }
         let prohibited = t.can(Capability::DynamicCastLimit)
-            && rule_change::prohibits_cast_at_x(s, t, player, (slot, face), x, &probe);
+            && entry.object().is_some_and(|object| {
+                rule_change::prohibits_cast_at_x(s, t, player, (object.slot, face), x, &probe)
+            });
         if !prohibited && legal(x)? {
             out.push(Opt::Number(
                 L::Count::try_from_u64(x).ok_or_else(Full::here)?,

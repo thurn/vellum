@@ -525,10 +525,8 @@ fn refused_on_face<L: Layout, const TARGETS: bool>(
     let unpriced_refusal = || {
         let x = u64::from(least.unwrap_or(0));
         let refusal = lowered_refusal(x, base(x), 0)?;
-        let higher = least.is_some_and(|least| {
-            higher_x_is_payable(s, t, now, (slot, face), least, |x| {
-                within_max(x) && lowered_refusal(x, base(x), 0).is_none()
-            })
+        let higher = higher_x_is_payable(s, t, now, (slot, face), least, |x| {
+            within_max(x) && lowered_refusal(x, base(x), 0).is_none()
         });
         if higher {
             return None;
@@ -582,10 +580,8 @@ fn refused_on_face<L: Layout, const TARGETS: bool>(
     };
     if payable_at(u64::from(least.unwrap_or(0)))
         || may_fall
-            && least.is_some_and(|least| {
-                higher_x_is_payable(s, t, now, (slot, face), least, |x| {
-                    within_max(x) && payable_at(x)
-                })
+            && higher_x_is_payable(s, t, now, (slot, face), least, |x| {
+                within_max(x) && payable_at(x)
             })
     {
         return None;

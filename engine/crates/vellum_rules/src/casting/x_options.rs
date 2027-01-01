@@ -312,10 +312,8 @@ pub(super) fn x_options_with<L: Layout>(
         return beside_protection(defined_x::options(s, t, c.player, face, values, &can_pay)?);
     }
     if t.rules_can_change_x_options()
-        && let StackItem::Spell { card, face, .. } = entry.item
+        && let Some((face, Some(slot), _)) = spell
     {
-        let face = t.def(card).face(face);
-        let slot = (entry.object().expect("a spell being cast is on the stack")).slot;
         return beside_protection(x_options_under_rules(
             s,
             t,

@@ -69,37 +69,39 @@ const IONA_SCENARIOS: &[Scenario] = &[
         ]),
 ];
 
-const LLAWAN_SCENARIOS: &[Scenario] = &[Scenario::new(
-    "Llawan stops a creature card that Painter's Servant makes blue",
-)
-.interaction(&[PAINTER, GOBLIN])
-.battlefield(P0, &[MOUNTAIN, MOUNTAIN, MOUNTAIN])
-.hand(P0, &[PAINTER, GOBLIN])
-.battlefield(P1, &[LLAWAN])
-.actions(&[
-    castable(ME, Zone::Hand, GOBLIN, true),
-    ME.casts(PAINTER),
-    Resolve,
-    ME.chooses_color(Colors::BLUE),
-    castable(ME, Zone::Hand, GOBLIN, false),
-])];
+const LLAWAN_SCENARIOS: &[Scenario] =
+    &[
+        Scenario::new("Llawan stops a creature card that Painter's Servant makes blue")
+            .interaction(&[PAINTER, GOBLIN])
+            .battlefield(P0, &[MOUNTAIN, MOUNTAIN, MOUNTAIN])
+            .hand(P0, &[PAINTER, GOBLIN])
+            .battlefield(P1, &[LLAWAN])
+            .actions(&[
+                castable(ME, Zone::Hand, GOBLIN, true),
+                ME.casts(PAINTER),
+                Resolve,
+                ME.chooses_color(Colors::BLUE),
+                castable(ME, Zone::Hand, GOBLIN, false),
+            ]),
+    ];
 
-const MAZE_SCENARIOS: &[Scenario] = &[Scenario::new(
-    "Mana Maze stops a card that Painter's Servant gives the last spell's color",
-)
-.interaction(&[PAINTER, BOLT])
-.battlefield(P0, &[MAZE, MOUNTAIN, MOUNTAIN, MOUNTAIN])
-.hand(P0, &[PAINTER, BOLT, ORNITHOPTER])
-.actions(&[
-    ME.casts(PAINTER),
-    Resolve,
-    ME.chooses_color(Colors::BLUE),
-    castable(ME, Zone::Hand, ORNITHOPTER, true),
-    ME.casts(BOLT),
-    ME.targets_player(THEM),
-    Resolve,
-    castable(ME, Zone::Hand, ORNITHOPTER, false),
-])];
+const MAZE_SCENARIOS: &[Scenario] =
+    &[
+        Scenario::new("Mana Maze stops a card that Painter's Servant gives the last spell's color")
+            .interaction(&[PAINTER, BOLT])
+            .battlefield(P0, &[MAZE, MOUNTAIN, MOUNTAIN, MOUNTAIN])
+            .hand(P0, &[PAINTER, BOLT, ORNITHOPTER])
+            .actions(&[
+                ME.casts(PAINTER),
+                Resolve,
+                ME.chooses_color(Colors::BLUE),
+                castable(ME, Zone::Hand, ORNITHOPTER, true),
+                ME.casts(BOLT),
+                ME.targets_player(THEM),
+                Resolve,
+                castable(ME, Zone::Hand, ORNITHOPTER, false),
+            ]),
+    ];
 
 /// This module's scenarios by the card that has the effect, which the oracles play as that
 /// card's ([`crate::library::by_card`]).

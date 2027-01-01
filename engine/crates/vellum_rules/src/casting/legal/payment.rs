@@ -709,9 +709,12 @@ pub(super) fn higher_x_is_payable<L: Layout, const TARGETS: bool>(
     t: &GameTable,
     now: &Situation<L, TARGETS>,
     (slot, face): (L::Slot, &Face),
-    least: u8,
+    least: Option<u8>,
     can_pay: impl Fn(u64) -> bool,
 ) -> bool {
+    let Some(least) = least else {
+        return false;
+    };
     // Where all the mana made has to be spent, a larger X may spend what the least one leaves.
     let from_lands = mana::plays_from_lands(s, t, now.player);
     if t.rules_of(RuleKind::SpellCost).is_empty() && !from_lands {
