@@ -474,6 +474,17 @@ fn an_aura_hears_the_enchanted_players_creatures_enter() {
     }
 }
 
+/// "If that creature entered from a graveyard or you cast it from a graveyard" asks who cast each
+/// permanent apart, and no matcher asks it of a group that enters together.
+#[test]
+fn who_cast_a_permanent_is_matched_for_one_at_a_time() {
+    let creature = Subject::A(Filter::Types(Types::CREATURE));
+    let event = TriggerEvent::EntersFromOrCastFrom(Zone::Graveyard);
+    let yours = Trigger::of(event, creature).whose(Players::You);
+    assert_eq!(listens_to(&yours, B), Ok(Some(EventKind::Enters)));
+    assert_eq!(listens_to(&yours.batched(), B), Err(Unmatched::Whose));
+}
+
 /// "At the beginning of the upkeep of enchanted creature's controller" is heard only from the
 /// battlefield, where the source is attached to something.
 #[test]

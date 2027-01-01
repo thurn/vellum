@@ -5067,14 +5067,6 @@
       "rather"
     ]
   },
-  "Breathless Knight": {
-    "reason": "wording",
-    "note": "The renderer names who entered as \"it\" and says \"was cast\". A creature you control that was cast was cast by you, unless a spell changed control of another player's spell.",
-    "missing": [],
-    "extra": [
-      "was"
-    ]
-  },
   "Echoing Return": {
     "reason": "wording",
     "note": "The cards with the target's name in your graveyard include the target itself, and a card in your graveyard is yours, so its owner's hand is your hand.",

@@ -72,6 +72,17 @@ impl<L: Layout> State<L> {
         self.was_cast(slot) || (self.memos.find(Kinds::CONTROLLED_BY, slot, taken_from)).is_some()
     }
 
+    /// The player who cast the spell that became the permanent in `slot`, asked as it enters, before
+    /// anyone else can gain control of it. None for one that was not cast, and a game asks only with
+    /// [`crate::Capability::RemembersCast`].
+    #[cold]
+    pub fn caster_of_entrant(&self, slot: L::Slot) -> Option<Seat> {
+        if self.was_cast(slot) {
+            return Some(self.controller(slot));
+        }
+        self.memos.find(Kinds::CONTROLLED_BY, slot, taken_from)
+    }
+
     /// Who controls the spell in `slot` once `leaving`, who controls it, has left the game: the
     /// last of its other controllers who is still in the game, whose effect that gave them
     /// control still applies (see [CR 800.4a]). None for a spell nobody took, and where none is left.

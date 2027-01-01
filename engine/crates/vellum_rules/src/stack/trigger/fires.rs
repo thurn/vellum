@@ -169,8 +169,13 @@ pub(super) fn fires<L: Layout>(
                 {
                     None
                 }
+                // "Or you cast it from a graveyard": not one another player cast, though its spell or
+                // the permanent came under your control (see CR 601.2).
                 EntersTrigger::EntersFromOrCastFrom(zone)
-                    if !super::entered::came_from(s, object.slot, from, zone) =>
+                    if !super::entered::came_from(s, object.slot, from, zone)
+                        || from != zone
+                            && trigger.whose != vellum_card::Players::EachPlayer
+                            && !s.caster_of_entrant(object.slot).is_some_and(whose) =>
                 {
                     None
                 }

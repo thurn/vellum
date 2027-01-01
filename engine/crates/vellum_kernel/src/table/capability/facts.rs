@@ -104,6 +104,8 @@ pub(super) fn facts_read_by(ability: &Ability) -> Capabilities {
             })
         );
     found |= Capabilities::when(origin, Capability::RemembersCastZone);
+    let caster = (ability.trigger()).is_some_and(Trigger::reads_permanents_caster);
+    found |= Capabilities::when(caster, Capability::RemembersCast);
     // A copy of a card that was cast remembers it, so it was played.
     let played = matches!(
         ability.replacement(),

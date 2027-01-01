@@ -60,7 +60,7 @@ pub enum TriggerEvent {
     /// A permanent entered the battlefield directly from the specified zone.
     EntersFrom(Zone),
     /// A permanent entered the battlefield from this zone, or was cast from it as a spell and
-    /// entered from the stack. [Rules](event_docs#entersfromorcastfrom).
+    /// entered from the stack, by [whose] where the trigger says. [Rules](event_docs#entersfromorcastfrom).
     EntersFromOrCastFrom(Zone),
     /// "When this enters, for each [kind] counter on it, ..." ([`Trigger::enters_counting`]): the
     /// permanent enters, and the ability carries how many counters of the kind are on it.

@@ -11,6 +11,12 @@
 //! a graveyard", and "them" is only those that did (Twilight Diviner). The "if" is part of the
 //! event, as where one came from never changes ([CR 603.4]): "it checks the stated condition again".
 //!
+//! With [`Trigger::whose`] it says who cast the spell: of [`crate::Players::You`], "if that
+//! creature entered from a graveyard or you cast it from a graveyard" (Breathless Knight). A
+//! permanent put there from the zone counts whoever put it there, and so does any player's zone.
+//! A spell that another player cast and you gained control of is not one you cast. Only a trigger
+//! on each permanent apart says so, never a batched one.
+//!
 //! # `BecomesTarget`
 //!
 //! "Whenever [subject] becomes the target of a spell or ability" ([CR 603.2e]): "Some

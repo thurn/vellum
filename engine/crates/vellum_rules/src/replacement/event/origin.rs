@@ -28,31 +28,17 @@ pub(super) fn cast_from<L: Layout>(
     }
 }
 
-/// The player who played the permanent that the resolving spell in `slot` becomes (see
-/// [CR 608.3a](https://yawgatog.com/resources/magic-rules/#R6083a)): whoever cast it, in a game
-/// whose permanents remember it. None for a copy of a spell, which was not cast.
+/// The player who cast the resolving spell in `slot`, and so played the permanent it becomes (see
+/// [CR 608.3a](https://yawgatog.com/resources/magic-rules/#R6083a)), in a game whose permanents
+/// remember it. Read before the move, which ends the spell's memos. None for a copy of a spell,
+/// which is a token and was not cast (see CR 707.10), though a copy of a card that was cast
+/// remembers it (see CR 707.12).
 #[inline]
 pub(super) fn caster<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> Option<Seat> {
-    who_cast(s, t, slot).map(|memo| {
-        if let Memo::SpellTakenFrom(player) = memo {
-            player
-        } else {
-            s.controller(slot)
-        }
-    })
-}
-
-/// What the permanent that the spell in `slot` becomes remembers of who cast it, in a game whose
-/// permanents remember it: [`Memo::Cast`] if its controller did, whom "if you cast it" asks about,
-/// and the caster of a spell another player took. Read before the move, which ends the spell's
-/// memos. A copy of a spell, which is a token, was not cast (see CR 707.10), though a copy of a card
-/// that was cast remembers it (see CR 707.12).
-#[inline]
-pub(super) fn who_cast<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> Option<Memo<L>> {
     let cast = t.can(Capability::RemembersCast) && (!s.object(slot).is_token() || s.was_cast(slot));
     cast.then(|| {
         s.spell_taken_from(slot)
-            .map_or(Memo::Cast, Memo::SpellTakenFrom)
+            .unwrap_or_else(|| s.controller(slot))
     })
 }
 
@@ -110,10 +96,17 @@ pub(super) fn remember<L: Layout>(
     slot: L::Slot,
     from: Zone,
     cast_from: Option<Zone>,
-    cast: Option<Memo<L>>,
+    caster: Option<Seat>,
 ) -> Result<(), Full> {
     // A permanent spell that resolves becomes the permanent (see CR 608.3).
-    if let Some(memo) = cast {
+    // "If you cast it" asks about the player it entered under the control of, who did not cast it
+    // where they took the spell or a replacement effect gave them the permanent (Gather Specimens).
+    if let Some(caster) = caster {
+        let memo = if caster == s.controller(slot) {
+            Memo::Cast
+        } else {
+            Memo::SpellTakenFrom(caster)
+        };
         s.remember(slot, memo)?;
     }
     if let Some(zone) = cast_from {
