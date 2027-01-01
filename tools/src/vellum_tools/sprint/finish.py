@@ -69,17 +69,16 @@ def operations(sprint: str, run: Callable[..., Any]) -> tuple[list[Json], str]:
         else:
             moving.append(ticket)
     ids = {ticket["id"] for ticket in moving}
-    # A wait between a ticket that moves and one that stays would join two epics.
-    cut: dict[tuple[str, str], str] = {}
+    # The hub checks after each move that no wait joins two epics. So every wait of a ticket
+    # that moves is removed first, and those between two that move are added back after.
+    waits: dict[tuple[str, str], str] = {}
     for ticket in moving:
         for edge in run("show", ticket["id"]).get("edges", []):
-            if "blocks" in edge["kind"] and (edge["src"] in ids) != (
-                edge["dst"] in ids
-            ):
-                cut[edge["src"], edge["dst"]] = edge["kind"]
+            if "blocks" in edge["kind"]:
+                waits[edge["src"], edge["dst"]] = edge["kind"]
     ops: list[Json] = [
         {"op": "dep_remove", "id": src, "on": dst, "kind": kind}
-        for (src, dst), kind in cut.items()
+        for (src, dst), kind in waits.items()
     ]
     ops += [
         {
@@ -92,6 +91,12 @@ def operations(sprint: str, run: Callable[..., Any]) -> tuple[list[Json], str]:
             ],
         }
         for ticket in moving
+    ]
+    # A ticket's old ID stays its alias, so these name the moved tickets.
+    ops += [
+        {"op": "dep_add", "id": src, "on": dst, "kind": kind}
+        for (src, dst), kind in waits.items()
+        if src in ids and dst in ids
     ]
     told = f"{len(moving)} tickets move to {standing[0]}."
     if worked:

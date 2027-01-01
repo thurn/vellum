@@ -43,6 +43,10 @@ says `Standard` or `Plain`.
 Run the oracles again on the cards you freed or changed, and no others, then
 write their rows:
 
+`just sprint record` rewrites the row a card has already. A card that no batch
+has read has none: leave it out, name it in your note, and let its batch record
+it. Never record it with `--day` and `--batch`.
+
 ```sh
 just set check "<name>" "<name>"
 just sprint record "<name>" "<name>" --open <ticket> "<name>"
