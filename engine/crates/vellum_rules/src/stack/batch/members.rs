@@ -190,10 +190,7 @@ fn name_in_others<L: Layout>(
         };
         (info.object == Some(stack)).then_some((of, info))
     };
-    let Some((mine, _)) = (s.stack().last()).and_then(|top| match top.item {
-        StackItem::Triggered { of, info } => Some((of, info)),
-        _ => None,
-    }) else {
+    let Some(StackItem::Triggered { of: mine, .. }) = s.stack().last().map(|top| top.item) else {
         return Ok(());
     };
     // The abilities and events already given their share. The top ability has its own.
