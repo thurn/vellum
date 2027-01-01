@@ -537,7 +537,6 @@ fn counters_picked_from_among_creatures_leave_each_in_one_removal() {
     let (mut g, first, second) = watched();
     let spell = g.give(g.me, GATHER.name, Zone::Hand);
     g.pick(cast(spell));
-    g.pick(Opt::Pass);
     pick_three(&mut g, first, second);
     g.decide();
     g.pick(Opt::Done);
