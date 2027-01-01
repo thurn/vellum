@@ -16,6 +16,7 @@ const LLAWAN: &str = names::LLAWAN_CEPHALID_EMPRESS;
 const MAZE: &str = names::MANA_MAZE;
 
 const BOLT: &str = names::LIGHTNING_BOLT;
+const FANATIC: &str = names::MOGG_FANATIC;
 const GOBLIN: &str = names::RAGING_GOBLIN;
 const LATTICE: &str = names::MYCOSYNTH_LATTICE;
 const ORNITHOPTER: &str = names::ORNITHOPTER;
@@ -35,7 +36,8 @@ const IONA_SCENARIOS: &[Scenario] = &[
             ],
         )
         .hand(P0, &[IONA, PAINTER, ORNITHOPTER])
-        .battlefield(P1, &[MOUNTAIN])
+        // The Fanatic's ability gives P1 something to do, so that they receive priority.
+        .battlefield(P1, &[MOUNTAIN, FANATIC])
         .hand(P1, &[BOLT])
         .actions(&[
             ME.casts(IONA),
@@ -64,7 +66,6 @@ const IONA_SCENARIOS: &[Scenario] = &[
             ME.casts(IONA),
             Resolve,
             ME.chooses_color(Colors::RED),
-            ME.passes(),
             castable(THEM, Zone::Hand, BOLT, true),
         ]),
 ];
@@ -74,7 +75,7 @@ const LLAWAN_SCENARIOS: &[Scenario] =
         Scenario::new("Llawan stops a creature card that Painter's Servant makes blue")
             .interaction(&[PAINTER, GOBLIN])
             .battlefield(P0, &[MOUNTAIN, MOUNTAIN, MOUNTAIN])
-            .hand(P0, &[PAINTER, GOBLIN])
+            .hand(P0, &[PAINTER, GOBLIN, MOUNTAIN])
             .battlefield(P1, &[LLAWAN])
             .actions(&[
                 castable(ME, Zone::Hand, GOBLIN, true),
