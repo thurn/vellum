@@ -82,9 +82,9 @@ was not found and fixed in the same session. Newest first.
 - **X tapped from a token stack was not kept back from mana abilities** (CR
   601.2g, CR 118.3). With three Clue tokens held as one stack and Krark-Clan
   Ironworks as the only mana, Secluded Starforge offered an X that counted the
-  Clue the Ironworks had to take. The search for permanents to keep back gave
-  up when a candidate was a stack. It now splits the kept tokens off in a copy
-  of the state. Guard: `stacked_payers.rs` taps and sacrifices X from a stack.
+  Clue the Ironworks had to take. The search for permanents to keep back gave up
+  when a candidate was a stack. It now splits the kept tokens off in a copy of
+  the state. Guard: `stacked_payers.rs` taps and sacrifices X from a stack.
   Clippy already refuses slot counts; no type makes a search handle a stack
   rather than skip it.
 
