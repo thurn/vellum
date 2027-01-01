@@ -136,6 +136,9 @@ pub(crate) fn keyword<L: Layout>(
         KeywordEffect::CreateAttached { player, token, to } => {
             attached::instruction(run, player, token, to)
         }
+        KeywordEffect::BuryThoseRestOnTop { among } => {
+            crate::zones::library::buried::instruction(run, among)
+        }
         KeywordEffect::ShuffleIntoTop { card, count } => {
             shuffle_into_top::instruction(run, card, count)
         }

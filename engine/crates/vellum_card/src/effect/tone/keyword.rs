@@ -65,6 +65,8 @@ pub(super) fn keyword_tone(kw: &KeywordEffect, target: SpecIx) -> ToneAcc {
             | AnteEffect::ExchangeWithLibraryTop(_)
             | AnteEffect::ExchangeOwnership { .. }),
         )
+        // The cards it moves are those another instruction chose.
+        | KeywordEffect::BuryThoseRestOnTop { .. }
         // Whether losing its text helps or harms depends on the creature.
         | KeywordEffect::Bolster { .. }
         | KeywordEffect::Recruit { .. }

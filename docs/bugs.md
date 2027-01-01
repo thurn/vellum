@@ -37,6 +37,16 @@ was not found and fixed in the same session. Newest first.
   card's slot from a permanent's, so nothing stops a new reader asking the wrong
   one.
 
+- **Cruel Fate and Bamboozle ordered unrelated cards after a shuffle** (CR
+  701.20d). When a chosen card shuffled itself into the library instead of going
+  to the graveyard, as Progenitus does, the caster was shown and ordered
+  whatever was then on top. Both cards said "the rest" as the top few cards of
+  the library after the move. One instruction,
+  `KeywordEffect::BuryThoseRestOnTop`, now notes which cards the rest are before
+  the move and finds them again. Guard: a scenario on each card. No type or
+  check refuses a card that reads the top of a library again after a move that
+  may shuffle it.
+
 - **"If that card shares a card type with that spell" was never true.** A
   `Condition::CardIs` with `Filter::SharesCardTypeWith` matched the card with X
   fixed at 0, so no type was ever shared. No card said it. `matches_outside`
@@ -16339,6 +16349,7 @@ was not found and fixed in the same session. Newest first.
   `Objects::TriggeredOn`. Guard: `host_step_triggers.rs` of `vellum_cards`
   refuses a card that says "that creature", "that artifact" or "that land" there
   and reads `AttachedTo`.
+
 - **Players who investigated together created their Clues one at a time.** With
   two opponents accepting Will the Wise's offer, or two players tied under No
   Witnesses, an ability that triggers on "one or more" tokens or artifacts
@@ -16350,6 +16361,7 @@ was not found and fixed in the same session. Newest first.
   type or check refuses a `for_each_player` step around an instruction that
   players follow together, since other instructions in such a step are read one
   player at a time on purpose.
+
 - **A tempting offer counted an opponent whose action did nothing** (CR 608.2d).
   An opponent could say yes to Tempt with Immortality, return nothing because
   their creature card could not enter the battlefield, and still give the caster

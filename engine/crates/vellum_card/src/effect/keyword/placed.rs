@@ -34,6 +34,7 @@ impl KeywordEffect {
             KeywordEffect::Blight { .. } => Some(CounterKind::MinusOne),
             KeywordEffect::MoveCounters { kind, .. } => Some(*kind),
             KeywordEffect::ShuffleIntoTop { .. }
+            | KeywordEffect::BuryThoseRestOnTop { .. }
             | KeywordEffect::PairedWith(_)
             | KeywordEffect::RememberSacrificedOnSpell
             | KeywordEffect::NoteNumberOnSpell(_)

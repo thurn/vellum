@@ -11,6 +11,7 @@ impl KeywordEffect {
             KeywordEffect::Bolster { .. }
             | KeywordEffect::Blight { .. }
             | KeywordEffect::ShuffleIntoTop { .. }
+            | KeywordEffect::BuryThoseRestOnTop { .. }
             | KeywordEffect::PairedWith(_)
             | KeywordEffect::Connive { .. }
             | KeywordEffect::Recruit { .. }
@@ -109,6 +110,7 @@ impl KeywordEffect {
             KeywordEffect::Bolster { .. }
             | KeywordEffect::Blight { .. }
             | KeywordEffect::ShuffleIntoTop { .. }
+            | KeywordEffect::BuryThoseRestOnTop { .. }
             | KeywordEffect::PairedWith(_)
             | KeywordEffect::Clash { .. }
             | KeywordEffect::DoublingFlips { .. }

@@ -61,6 +61,7 @@ impl KeywordEffect {
             KeywordEffect::MillUntil { .. }
             | KeywordEffect::RememberPlayer { .. }
             | KeywordEffect::ShuffleIntoTop { .. }
+            | KeywordEffect::BuryThoseRestOnTop { .. }
             | KeywordEffect::PairedWith(_)
             | KeywordEffect::Investigate { .. }
             | KeywordEffect::InvestigateTimes { .. }

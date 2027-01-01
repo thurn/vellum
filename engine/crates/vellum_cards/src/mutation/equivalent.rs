@@ -5,6 +5,18 @@
 /// why. An entry a scenario kills fails its card's check too, so the list stays current.
 pub const EQUIVALENT: &[(&str, &str, &str, &str)] = &[
     (
+        "Cruel Fate",
+        "ability 0",
+        "drop step 0",
+        "the choice and the ordering after the look offer the top five cards to the same player, and no scenario reads what a player was shown",
+    ),
+    (
+        "Cruel Fate",
+        "ability 0, step 0",
+        "Amount::Fixed(4)",
+        "the choice and the ordering after the look offer the top five cards to the same player, and no scenario reads what a player was shown",
+    ),
+    (
         "Web of Inertia",
         "ability 0, step 1, then",
         "rule players Players::You",

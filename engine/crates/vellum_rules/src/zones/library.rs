@@ -26,6 +26,7 @@ use crate::zones;
 use vellum_kernel::reference::Library;
 
 mod arranger;
+pub(crate) mod buried;
 mod from_hand;
 mod hide;
 mod in_any_order;

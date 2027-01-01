@@ -73,6 +73,7 @@ impl Ctx {
             | KeywordEffect::Clash { .. }
             | KeywordEffect::DoublingFlips { .. }
             | KeywordEffect::ShuffleIntoTop { .. }
+            | KeywordEffect::BuryThoseRestOnTop { .. }
             | KeywordEffect::PairedWith(_)
             | KeywordEffect::CopyKeywordCounters { .. }
             | KeywordEffect::IgnoreThis

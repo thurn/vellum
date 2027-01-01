@@ -17,12 +17,9 @@ pub static CARD: CardDef = Printed::CruelFate
         .effect(&sequence(&[
             look_at(you(), top_of_library(&THEIRS, 5)),
             choose_cards_among(you(), top_of_library(&THEIRS, 5), 1),
-            put_into_graveyard(those()),
-            // The four that are left of the five are now the top four.
-            put_into_library(
-                top_of_library(&THEIRS, 4),
-                LibraryPosition::TopAnyOrderByController,
-            ),
+            Effect::Keyword(&KeywordEffect::BuryThoseRestOnTop {
+                among: top_of_library(&THEIRS, 5),
+            }),
         ]))])
     .card();
 
@@ -30,5 +27,40 @@ pub static CARD: CardDef = Printed::CruelFate
 pub mod scenarios {
     use crate::prelude::*;
 
-    pub const SCENARIOS: &[Scenario] = &[];
+    const FATE: &str = Card::CruelFate;
+
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("the rest end up on top when the chosen card shuffles itself back")
+                .interaction(&[Card::Progenitus])
+                .battlefield(P0, &[Card::Island; 5])
+                .hand(P0, &[FATE])
+                .library(
+                    P1,
+                    &[
+                        Card::Progenitus,
+                        Card::Plains,
+                        Card::Swamp,
+                        Card::Mountain,
+                        Card::Forest,
+                        Card::Island,
+                        Card::Island,
+                        Card::Island,
+                    ],
+                )
+                .actions(&[
+                    ME.casts(FATE),
+                    Resolve,
+                    ME.picks(Card::Progenitus),
+                    ME.picks(Card::Forest),
+                    ME.picks(Card::Mountain),
+                    ME.picks(Card::Swamp),
+                    THEM.has(Zone::Graveyard, Card::Progenitus, 0),
+                    THEM.has(Zone::Graveyard, Card::Progenitus, 0),
+                    // The game runs on to their draw step, which takes the top card.
+                    THEM.has(Zone::Hand, Card::Forest, 1),
+                    THEM.has_cards(Zone::Library, 7),
+                    THEM.library_top(&[Card::Mountain, Card::Swamp, Card::Plains]),
+                ]),
+        ];
 }
