@@ -9,7 +9,7 @@ use vellum_cards::CARDS;
 use vellum_cards::decks::test_pairing;
 use vellum_session::fault;
 use vellum_session::replay::Entry;
-use vellum_session::save::Chosen;
+use vellum_session::save::{Act, Chosen};
 use vellum_session::{
     CandidateIndex, Game, PlayerView, ReplayFile, Rewind, RewindTo, Seat, SessionId, Sessions,
     StartGame, Status, StopsSetting,
@@ -202,6 +202,27 @@ fn a_reroll_changes_the_agents_next_choice() {
     assert!(rerolled.is_some(), "no reroll changed the agent's choice");
 }
 
+/// The latest turn that began with a control of a player waiting and in which a land was played
+/// or a spell cast.
+fn played_while_waiting(log: &[Entry]) -> Option<u16> {
+    let (at, turn) = (log.iter().enumerate().rev()).find_map(|(at, e)| match e {
+        Entry::Checkpoint(c) => (c.lingering.as_deref())
+            .is_some_and(|words| words.starts_with("a waiting control"))
+            .then_some((at, c.turn)),
+        _ => None,
+    })?;
+    let play = |e: &Entry| {
+        matches!(e, Entry::Choice(c) if matches!(
+            c.what.as_ref().map(|what| &what.act),
+            Some(Act::PlayLand { .. } | Act::Cast { .. })
+        ))
+    };
+    let mut rest_of_turn = log[at + 1..]
+        .iter()
+        .take_while(|e| !matches!(e, Entry::Checkpoint(_)));
+    rest_of_turn.any(play).then_some(turn)
+}
+
 /// A game in which the human activated Mindslaver at the opponent during the opponent's turn,
 /// so the control still waited as the human's next turn began; and that turn. Rewinding to it
 /// must keep the wait, which no board holds.
@@ -212,13 +233,7 @@ pub(crate) fn slaved() -> (Game, u16) {
     let mut game = Game::new(&CARDS, &config, SESSION).unwrap();
     let mut view = to_human(&mut game);
     for _ in 0..600 {
-        let waiting = game.replay().log.iter().rev().find_map(|e| match e {
-            Entry::Checkpoint(c) => c.lingering.as_deref().map(|words| (c.turn, words)),
-            _ => None,
-        });
-        if let Some((turn, words)) = waiting
-            && words.starts_with("a waiting control")
-        {
+        if let Some(turn) = played_while_waiting(&game.replay().log) {
             return (game, turn);
         }
         let Status::Deciding { decision } = &view.status else {
@@ -238,7 +253,7 @@ pub(crate) fn slaved() -> (Game, u16) {
         game.choose(game.answer(decision.id, CandidateIndex(index)).unwrap());
         view = to_human(&mut game);
     }
-    panic!("no turn began with a control waiting");
+    panic!("no land played or spell cast in a turn that began with a control waiting");
 }
 
 #[test]
