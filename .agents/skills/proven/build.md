@@ -77,33 +77,42 @@ lower case, hyphens for spaces), and delete every name in its `covers` from
    ```sh
    just client info <recording> --seat you
    just client film <recording> --from <moment> --to <moment> --seat you \
-     --layout phone --tier enhanced --rate 15 --frame-width 760
+     --layout phone --tier enhanced --rate <n> --frame-width 760
    just client png <recording> --at prompt:1 --seat you --layout phone \
      --tier enhanced --scale 2
-   just video film <id> <mm:ss> --span 3 --fps 8 --width 480   # Arena's clip
+   just video film <id> <mm:ss> --span <s> --fps <n> --width 480   # Arena's clip
    ```
 
    Outside the repository, copy Vellum's PNGs to
    `<packet>/m1/<seat>-<layout>-<tier>-<n>.png` (`m2` for the next mechanic, no
    names) and Arena's clips of the same moments to `<arena>/m1/<seat>-<n>.jpg`.
-   A film holds 24 frames, so cut a longer span into several.
+   `<n>` is the recording's frame rate. A film holds 24 frames, so cut a longer
+   span into several. Film both games from the same state of the table, with a
+   third seat where it isn't clear who is meant.
 2. **First message.** Start a new critic with the Agent tool (`model: "opus"`,
    `run_in_background: false`). Its prompt is the whole text of
    [critic.md](critic.md) and the line `Packet: <packet>`, nothing else. It
    returns its account of Vellum's films. Keep that text as it is.
 3. **Second message.** To the same critic, with `SendMessage`, send only
    `Arena: <arena>`, or `Arena: none`. It lists each difference and scores the
-   eight lines. Then end your turn until its answer wakes you.
+   eight lines. Then start `ignite run -- sleep 600` in the background, so that
+   Ignite doesn't release an idle ticket, and end your turn.
 4. Explain each difference with Arena's evidence, a numbered exception or "no
    equivalent", or fix it. Fix each **fail** too. A fix means a new commit, new
    films and a new critic: never send a third message.
 5. **Two rounds at most** for the ticket (one critic a round takes all its
-   mechanics), then land. A `fail` that is left becomes a repair
+   mechanics), then land the better version. A `fail` that is left becomes a repair
    ([SKILL.md](SKILL.md)), except these four, which never land, whatever the
    round: a mismatch with Arena, hidden information that shows, a lost choice,
    a control out of reach. Take out the change that has the fault, keep the last
    version without it, and file the change as a repair. A mismatch is a
    difference that step 4 could not explain.
+
+A `match` needs all of this, compared in order: the same things appear, in the
+same order and words; position and size agree within 3% of the table's width;
+the route is the same; and each time is within two frames of the recording (or
+the samples' spread, if wider; with one sample the time is `evidence-missing`).
+Phone and three-player behavior is an adaptation, never a match.
 
 End the `ignite land -m` note with one line for each mechanic and round, then
 one for each interaction, in exactly this form, with

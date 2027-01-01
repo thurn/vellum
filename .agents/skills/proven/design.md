@@ -15,9 +15,12 @@ have "work out the design" left in it.
    just video film <id> <mm:ss> --span 3 --fps 8   # then the arena-video skill
    ```
 
-   A moment counts only when you looked at it frame by frame. Spend at most 15
-   minutes of search on one, then record `evidence-missing` with the searches
-   and take the closest known interaction.
+   A moment counts only when you looked at it frame by frame, and answers only
+   for what it shows. Note its recording, start and end, seat, exact words and
+   buttons, order of events, what is direct, what is only similar and what stays
+   unknown. Spend at most 15 minutes of search on one, then record
+   `evidence-missing` with the searches and take the closest known interaction.
+   A failed search never becomes "no equivalent".
 3. Decide each interaction by the first of these that says something ("Arena
    comes first" in [the plan](../../../docs/proven-sprint.md)): the owner's
    latest request naming the case; a numbered exception; what the recordings
