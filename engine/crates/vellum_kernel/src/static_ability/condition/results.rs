@@ -97,6 +97,7 @@ pub fn reads_results(condition: &Condition) -> bool {
         | Condition::OnBattlefield(_)
         | Condition::StrictlyGreatestPower(_)
         | Condition::Cast(_)
+        | Condition::WasCast(_)
         | Condition::CastFrom(..)
         | Condition::EnteredOrCastFromYour(_)
         | Condition::EnteredUncast

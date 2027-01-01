@@ -571,7 +571,11 @@ impl<L: Layout> State<L> {
                 came,
                 KnownFlags::CAME_UNDER_CONTROL_THIS_TURN,
             ))
-            .union(KnownFlags::when(self.was_cast(slot), KnownFlags::CAST));
+            .union(KnownFlags::when(self.was_cast(slot), KnownFlags::CAST))
+            .union(KnownFlags::when(
+                !self.was_cast(slot) && self.was_cast_by_anyone(slot),
+                KnownFlags::CAST_BY_ANOTHER,
+            ));
         (self.players().in_seat_order())
             .filter(|&player| self.lore_put_by(slot, player))
             .fold(known, |known, player| {

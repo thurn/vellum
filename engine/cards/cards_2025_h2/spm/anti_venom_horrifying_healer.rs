@@ -18,7 +18,7 @@ pub static CARD: CardDef = Printed::AntiVenomHorrifyingHealer
                 TargetKind::GraveyardCard,
                 Filter::All(&[creature(), yours()]),
             ))
-            .only_if(&Condition::Cast(Objects::This)),
+            .only_if(&Condition::WasCast(Objects::This)),
         Ability::replacing(&Replacement::prevents_damage_for_counters(
             CounterKind::PlusOne,
         )),

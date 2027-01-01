@@ -29,7 +29,7 @@ pub static CARD: CardDef = Printed::DoomsdayExcruciator
                 ALL_BUT_SIX,
             ))),
         ))
-        .only_if(&Condition::Cast(Objects::This)),
+        .only_if(&Condition::WasCast(Objects::This)),
         Ability::triggered(&Trigger::step(TurnStep::Upkeep, Players::You)).effect(&draw(you(), 1)),
     ])
     .card();
@@ -38,5 +38,26 @@ pub static CARD: CardDef = Printed::DoomsdayExcruciator
 pub mod scenarios {
     use crate::prelude::*;
 
-    pub const SCENARIOS: &[Scenario] = &[];
+    const EXCRUCIATOR: &str = Card::DoomsdayExcruciator;
+
+    pub const SCENARIOS: &[Scenario] = &[Scenario::new(
+        "Doomsday Excruciator taken as a spell was still cast when it left before resolving",
+    )
+    .interaction(&[Card::Aethersnatch, Card::Murder])
+    .battlefield(P0, &[Card::Swamp; 9])
+    .battlefield(P1, &[Card::Island; 6])
+    .hand(P0, &[EXCRUCIATOR, Card::Murder])
+    .hand(P1, &[Card::Aethersnatch])
+    .library(P0, &[Card::Forest; 8])
+    .library(P1, &[Card::Forest; 8])
+    .actions(&[
+        ME.casts(EXCRUCIATOR),
+        THEM.casts(Card::Aethersnatch),
+        Resolve,
+        ME.casts(Card::Murder),
+        Resolve,
+        Resolve,
+        ME.has(Zone::Library, Card::Forest, 6),
+        THEM.has(Zone::Library, Card::Forest, 6),
+    ])];
 }

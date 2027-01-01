@@ -227,7 +227,12 @@ fn entered_before(
 ) {
     let condition = ability.condition();
     let life = condition.is_some_and(|c| tallies(c, Tally::LifeLost));
-    let cast = condition.is_some_and(|c| *c == Condition::Cast(Objects::This));
+    let cast = condition.is_some_and(|c| {
+        matches!(
+            c,
+            Condition::Cast(Objects::This) | Condition::WasCast(Objects::This)
+        )
+    });
     if cast || life || (aura && !ability.targets().is_empty()) {
         let mut opening = Opening::new(def, Place::Hand, "cast another creature after the source");
         with_targets(def, Place::Hand, &mut opening, face.abilities);

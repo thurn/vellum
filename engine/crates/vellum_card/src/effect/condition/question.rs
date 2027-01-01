@@ -253,6 +253,9 @@ pub enum Condition {
     IsPlayer(Players, Players),
     /// "If you cast it." [Rules](super::casting_docs#cast).
     Cast(Objects),
+    /// "If it was cast", by any player: [`Condition::Cast`], or a player cast the spell and then
+    /// lost control of it. The Tarrasque.
+    WasCast(Objects),
     /// "If you cast it from your hand": [`Condition::Cast`], and the spell was cast from this
     /// zone ([CR 601.2a]): "a player first moves that card (or that copy of a card) from
     /// where it is to the stack." Read of a spell on the stack too, so a replacement of how the

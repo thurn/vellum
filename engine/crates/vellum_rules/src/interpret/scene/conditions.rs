@@ -158,6 +158,24 @@ impl<L: Layout> Scene<'_, L> {
                     .and_then(|object| self.s.last_known(object))
                     .is_some_and(vellum_kernel::state::LastKnown::was_cast)
             }
+            // "If it was cast", by any player: a spell another player took was still cast. A
+            // source or a triggering permanent that has left is asked of its row, as above.
+            Condition::WasCast(Objects::This) if self.source().is_none() => {
+                (self.subject.of.source)
+                    .and_then(|source| self.s.last_known(source))
+                    .is_some_and(vellum_kernel::state::LastKnown::was_cast_by_anyone)
+            }
+            Condition::WasCast(Objects::TriggeredOn)
+                if self.objects(Objects::TriggeredOn).is_empty() =>
+            {
+                (self.subject.info.object)
+                    .and_then(|object| self.s.last_known(object))
+                    .is_some_and(vellum_kernel::state::LastKnown::was_cast_by_anyone)
+            }
+            Condition::WasCast(names) => {
+                let objects = self.objects(names);
+                !objects.is_empty() && objects.all(|slot| self.was_cast_by_anyone(slot))
+            }
             // "If you cast it from your hand", of a creature of yours that has left before the
             // ability resolves (see CR 603.4).
             Condition::CastFrom(Objects::TriggeredOn, zone)

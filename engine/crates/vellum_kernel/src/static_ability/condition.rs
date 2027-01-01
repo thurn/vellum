@@ -107,6 +107,7 @@ pub(super) fn reads_filter(condition: &Condition, mentions: fn(Filter) -> bool) 
         | Condition::OnBattlefield(_)
         | Condition::StrictlyGreatestPower(_)
         | Condition::Cast(_)
+        | Condition::WasCast(_)
         | Condition::CastFrom(..)
         | Condition::EnteredOrCastFromYour(_)
         | Condition::EnteredUncast
@@ -258,6 +259,7 @@ fn compares(condition: &Condition, read: &dyn Fn(&Counted) -> bool) -> bool {
         | Condition::OnBattlefield(_)
         | Condition::StrictlyGreatestPower(_)
         | Condition::Cast(_)
+        | Condition::WasCast(_)
         | Condition::CastFrom(..)
         | Condition::EnteredOrCastFromYour(_)
         | Condition::EnteredUncast
@@ -512,6 +514,7 @@ pub fn holds<L: Layout>(
             s.attacked_battle_this_turn(s.battlefield()[at])
         }
         Condition::Cast(Objects::This) => s.was_cast(s.battlefield()[at]),
+        Condition::WasCast(Objects::This) => s.was_cast_by_anyone(s.battlefield()[at]),
         Condition::AttackingAlone(Objects::This) => s.is_attacking_alone(s.battlefield()[at]),
         // See CR 702.112b: "Once a permanent becomes renowned, it stays renowned until it
         // leaves the battlefield."
@@ -624,6 +627,7 @@ pub fn holds<L: Layout>(
         | Condition::OnBattlefield(_)
         | Condition::StrictlyGreatestPower(_)
         | Condition::Cast(_)
+        | Condition::WasCast(_)
         | Condition::CastFrom(..)
         | Condition::EnteredOrCastFromYour(_)
         | Condition::EnteredUncast

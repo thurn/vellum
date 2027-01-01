@@ -13,6 +13,10 @@ impl KnownFlags {
     /// It was a spell its controller cast ([`crate::State::was_cast`]). The bit above the three
     /// that say who else put a lore counter on it.
     pub(super) const CAST: KnownFlags = KnownFlags(1 << 7);
+
+    /// It was a spell a player cast and then lost control of, so [`KnownFlags::CAST`] is not set.
+    /// The bit above [`KnownFlags::CAME_UNDER_CONTROL_THIS_TURN`].
+    pub(super) const CAST_BY_ANOTHER: KnownFlags = KnownFlags(1 << 9);
 }
 
 impl<L: Layout> LastKnown<L> {
@@ -20,6 +24,12 @@ impl<L: Layout> LastKnown<L> {
     #[inline]
     pub fn was_cast(&self) -> bool {
         self.flags.contains(KnownFlags::CAST)
+    }
+
+    /// Whether it was a spell that any player cast ([`crate::State::was_cast_by_anyone`]).
+    #[inline]
+    pub fn was_cast_by_anyone(&self) -> bool {
+        self.was_cast() || self.flags.contains(KnownFlags::CAST_BY_ANOTHER)
     }
 
     /// Whether a cost of `kind` was paid for the spell it was, which is no other object's: a token
@@ -33,7 +43,7 @@ impl<L: Layout> LastKnown<L> {
     /// stack into another turn, so one that entered this turn was cast this turn.
     #[inline]
     pub fn cast_this_turn(&self) -> bool {
-        self.was_cast() && self.entered_this_turn()
+        self.was_cast_by_anyone() && self.entered_this_turn()
     }
 }
 

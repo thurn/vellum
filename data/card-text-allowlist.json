@@ -5710,16 +5710,6 @@
     ],
     "extra": []
   },
-  "The Tarrasque": {
-    "reason": "wording",
-    "note": "The permanent was cast if its controller cast the spell that became it.",
-    "missing": [
-      "was"
-    ],
-    "extra": [
-      "you"
-    ]
-  },
   "Tamiyo, Collector of Tales": {
     "reason": "wording",
     "note": "Returning all cards with the chosen name among the four revealed cards to their owners' hands and putting the cards without that name among them into the graveyard performs the same moves in the same order as putting the matching cards into your hand and the rest into your graveyard.",

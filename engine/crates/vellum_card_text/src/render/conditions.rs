@@ -320,6 +320,11 @@ impl Ctx {
             Condition::Cast(objects) => {
                 format!("you cast {}", self.condition_subject(objects))
             }
+            Condition::WasCast(objects) => {
+                let what = self.condition_subject(objects);
+                let verb = if self.is_plural(objects) { "were" } else { "was" };
+                format!("{what} {verb} cast")
+            }
             // An instant or sorcery asks of itself in the passive voice.
             Condition::CastFrom(Objects::This, Zone::Graveyard) if self.is_a_spell() => {
                 "this spell was cast from a graveyard".to_owned()

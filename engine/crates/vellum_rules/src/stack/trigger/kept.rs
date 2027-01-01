@@ -710,7 +710,7 @@ fn keep_marked_sources<L: Layout>(
             continue;
         };
         let declared = t.can(Capability::CombatDeclarations) && s.declared_this_combat(slot);
-        if !s.was_cast(slot)
+        if !s.was_cast_by_anyone(slot)
             && s.cast_from(slot).is_none()
             && s.crewers(slot) == 0
             && s.crewer_kinds(slot) == L::Count::ZERO
@@ -767,6 +767,7 @@ fn reads_triggering_object(ability: &Ability) -> bool {
             node,
             Node::Condition(
                 Condition::Cast(Objects::TriggeredOn)
+                    | Condition::WasCast(Objects::TriggeredOn)
                     | Condition::StrictlyGreatestPower(Objects::TriggeredOn)
                     | Condition::Is(Objects::TriggeredOn, Filter::SharesCardTypeWith(_))
             ) | Node::Players(

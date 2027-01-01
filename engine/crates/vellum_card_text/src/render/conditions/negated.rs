@@ -126,6 +126,11 @@ impl Ctx {
             Condition::Cast(objects) => {
                 format!("you didn't cast {}", self.condition_subject(objects))
             }
+            Condition::WasCast(objects) => {
+                let what = self.condition_subject(objects);
+                let verb = if self.is_plural(objects) { "weren't" } else { "wasn't" };
+                format!("{what} {verb} cast")
+            }
             Condition::CastFrom(objects, zone) => {
                 let what = self.condition_subject(objects);
                 format!("you didn't cast {what} from {}", cast_zone(zone))

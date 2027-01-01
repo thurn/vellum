@@ -183,7 +183,7 @@ impl Condition {
     ///
     /// [CR 400.7]: https://yawgatog.com/resources/magic-rules/#R4007
     pub const WAS_CAST_THIS_TURN: Self = Self::All(&[
-        Self::Cast(Objects::This),
+        Self::WasCast(Objects::This),
         Self::EnteredThisTurn(Objects::This),
     ]);
 

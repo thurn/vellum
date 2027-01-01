@@ -277,6 +277,7 @@ impl Scope<'_> {
             | Condition::StartedTurnUntapped(objects)
             | Condition::Token(objects)
             | Condition::Cast(objects)
+            | Condition::WasCast(objects)
             | Condition::CastFrom(objects, _)
             | Condition::YouDiscarded(objects)
             | Condition::Monstrous(objects)

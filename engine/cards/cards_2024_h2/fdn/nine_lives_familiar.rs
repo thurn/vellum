@@ -51,3 +51,32 @@ pub static CARD: CardDef = Printed::NineLivesFamiliar
             .effect(&put_onto_battlefield(&RETURN)),
     ])
     .card();
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    const FAMILIAR: &str = Card::NineLivesFamiliar;
+
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("Nine-Lives Familiar taken as a spell was not cast by its controller")
+                .interaction(&[Card::Aethersnatch, Card::Murder])
+                .battlefield(P0, &[Card::Swamp; 6])
+                .battlefield(P1, &[Card::Island; 6])
+                .hand(P0, &[FAMILIAR, Card::Murder])
+                .hand(P1, &[Card::Aethersnatch])
+                .actions(&[
+                    ME.casts(FAMILIAR),
+                    THEM.casts(Card::Aethersnatch),
+                    Resolve,
+                    THEM.controls(FAMILIAR, 1),
+                    ME.casts(Card::Murder),
+                    Resolve,
+                    ME.has(Zone::Graveyard, FAMILIAR, 1),
+                    advance_to(1, TurnStep::End),
+                    THEM.controls(FAMILIAR, 0),
+                    ME.has(Zone::Graveyard, FAMILIAR, 1),
+                ]),
+        ];
+}

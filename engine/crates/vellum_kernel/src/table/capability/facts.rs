@@ -483,10 +483,10 @@ fn facts_read_by_node(node: Node<'_>, works_on_stack: bool) -> Capabilities {
             Capability::DamagedAnotherCreature.bit()
         }
         // "If you cast it", of what triggered: asked of its last known information once it has left.
-        Node::Condition(Condition::Cast(Objects::TriggeredOn)) => {
-            Capability::RemembersCast.bit() | Capability::ReadsTriggeringController.bit()
-        }
-        Node::Condition(Condition::Cast(_) | Condition::EnteredUncast)
+        Node::Condition(
+            Condition::Cast(Objects::TriggeredOn) | Condition::WasCast(Objects::TriggeredOn),
+        ) => Capability::RemembersCast.bit() | Capability::ReadsTriggeringController.bit(),
+        Node::Condition(Condition::Cast(_) | Condition::WasCast(_) | Condition::EnteredUncast)
         | Node::Filter(Filter::WasCast) => Capability::RemembersCast.bit(),
         // A copy of a card that was cast is a token, which only the first says was cast.
         Node::Filter(Filter::CastThisTurnByYou) => {

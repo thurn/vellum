@@ -138,6 +138,7 @@ impl Condition {
             | Condition::OnBattlefield(objects)
             | Condition::StrictlyGreatestPower(objects)
             | Condition::Cast(objects)
+            | Condition::WasCast(objects)
             | Condition::CastFrom(objects, _)
             | Condition::YouDiscarded(objects)
             | Condition::Monstrous(objects)

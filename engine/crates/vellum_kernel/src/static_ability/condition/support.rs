@@ -14,6 +14,7 @@ pub(crate) fn supported(condition: &Condition) -> bool {
         | Condition::OnBattlefield(Objects::This)
         | Condition::Monstrous(Objects::This)
         | Condition::Cast(Objects::This)
+        | Condition::WasCast(Objects::This)
         // "As long as it attacked a battle this turn", marked as attackers are declared.
         | Condition::AttackedBattleThisTurn(Objects::This)
         // "As long as it's attacking alone", read of the attackers as they are now.
@@ -90,6 +91,7 @@ pub(crate) fn supported(condition: &Condition) -> bool {
         | Condition::OnBattlefield(_)
         | Condition::StrictlyGreatestPower(_)
         | Condition::Cast(_)
+        | Condition::WasCast(_)
         | Condition::CastFrom(..)
         | Condition::EnteredOrCastFromYour(_)
         | Condition::EnteredUncast

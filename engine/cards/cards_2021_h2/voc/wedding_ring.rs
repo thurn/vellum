@@ -33,7 +33,7 @@ pub static CARD: CardDef = Printed::WeddingRing
     .abilities(&[
         when_enters(&create_copy(target_player(), this()))
             .target(&TargetSpec::opponent())
-            .only_if(&Condition::Cast(Objects::This)),
+            .only_if(&Condition::WasCast(Objects::This)),
         Ability::triggered(&const { Trigger::draws(Players::EachOpponent) })
             .triggers_while(&RINGED_ON_THEIR_TURN)
             .effect(&draw(you(), 1)),

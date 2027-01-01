@@ -326,6 +326,7 @@ pub(crate) fn without_a_scene<L: Layout>(
         | Condition::StrictlyGreatestPower(_)
         | Condition::Token(_)
         | Condition::Cast(_)
+        | Condition::WasCast(_)
         | Condition::CastFrom(..)
         | Condition::EnteredOrCastFromYour(_)
         | Condition::EnteredUncast

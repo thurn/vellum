@@ -144,11 +144,20 @@ impl<L: Layout> Scene<'_, L> {
     /// [CR 707.12](https://yawgatog.com/resources/magic-rules/#R70712)). A spell taken from
     /// the player who cast it was not cast by its controller.
     pub(super) fn was_cast(&self, slot: L::Slot) -> bool {
-        let object = self.s.object(slot);
-        if object.zone() != Zone::Stack {
+        if self.s.object(slot).zone() != Zone::Stack {
             return self.s.was_cast(slot);
         }
-        (!object.is_token() || self.s.was_cast(slot)) && self.s.spell_taken_from(slot).is_none()
+        self.was_cast_by_anyone(slot) && self.s.spell_taken_from(slot).is_none()
+    }
+
+    /// [`Self::was_cast`] by any player, as "if it was cast" asks: true of a spell another player
+    /// took, and of the permanent it becomes.
+    pub(super) fn was_cast_by_anyone(&self, slot: L::Slot) -> bool {
+        let object = self.s.object(slot);
+        if object.zone() != Zone::Stack {
+            return self.s.was_cast_by_anyone(slot);
+        }
+        !object.is_token() || self.s.was_cast(slot)
     }
 
     /// Whether there is an object `names` names and every one is a token. The ability's own

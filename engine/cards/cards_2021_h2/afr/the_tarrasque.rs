@@ -12,7 +12,7 @@ pub static CARD: CardDef = Printed::TheTarrasque
     .abilities(&[
         Ability::static_ability(&LayerSpec {
             affected: Objects::This,
-            condition: Some(Condition::Cast(Objects::This)),
+            condition: Some(Condition::WasCast(Objects::This)),
             modifications: &[
                 Modification::AddKeywords(Keywords::HASTE),
                 Modification::grant(0),
@@ -32,7 +32,64 @@ pub mod scenarios {
 
     const TARRASQUE: &str = Card::TheTarrasque;
 
+    /// P0 takes The Tarrasque's spell on their own turn, as P1 casts it with Vedalken Orrery.
+    const fn taken(name: &'static str) -> Scenario {
+        Scenario::new(name)
+            .battlefield(P0, &[Card::Island; 6])
+            .battlefield(
+                P1,
+                &[
+                    Card::VedalkenOrrery,
+                    Card::Forest,
+                    Card::Forest,
+                    Card::Forest,
+                    Card::Forest,
+                    Card::Forest,
+                    Card::Forest,
+                    Card::Forest,
+                    Card::Forest,
+                    Card::Forest,
+                    Card::Swamp,
+                    Card::Swamp,
+                    Card::Swamp,
+                    Card::HillGiant,
+                ],
+            )
+            .hand(P0, &[Card::Aethersnatch])
+            .hand(P1, &[TARRASQUE, Card::Murder])
+    }
+
     pub const SCENARIOS: &[Scenario] = &[
+        taken("The Tarrasque taken as a spell was still cast, so it attacks at once")
+            .interaction(&[Card::Aethersnatch, Card::VedalkenOrrery, Card::Murder])
+            .actions(&[
+                THEM.casts(TARRASQUE),
+                THEM.passes(),
+                ME.casts(Card::Aethersnatch),
+                Resolve,
+                Resolve,
+                ME.controls(TARRASQUE, 1),
+                advance_to(1, TurnStep::BeginningOfCombat),
+                ME.passes(),
+                THEM.passes(),
+                ME.attacks_with(TARRASQUE),
+                Resolve,
+                THEM.has(Zone::Graveyard, Card::HillGiant, 1),
+            ]),
+        taken("The Tarrasque taken as a spell has ward")
+            .interaction(&[Card::Aethersnatch, Card::VedalkenOrrery, Card::Murder])
+            .actions(&[
+                THEM.casts(TARRASQUE),
+                THEM.passes(),
+                ME.casts(Card::Aethersnatch),
+                Resolve,
+                Resolve,
+                ME.passes(),
+                THEM.casts(Card::Murder),
+                THEM.targets(TARRASQUE),
+                THEM.has(Zone::Graveyard, Card::Murder, 1),
+                ME.controls(TARRASQUE, 1),
+            ]),
         Scenario::new("The Tarrasque that was cast attacks at once and fights")
             .battlefield(P0, &[Card::Forest; 9])
             .battlefield(P1, &[Card::HillGiant])
