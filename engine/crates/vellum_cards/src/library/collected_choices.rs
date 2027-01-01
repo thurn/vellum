@@ -174,7 +174,10 @@ const INVESTIGATIONS: &[Scenario] = &[
     // copies say that both opponents' Clues entered in one event.
     MAIN.titled("Opponents who accept Will the Wise investigate together")
         .interaction(&[BOLT, names::KAMBAL_PROFITEERING_MAYOR])
-        .battlefield(P0, &[WILL, names::KAMBAL_PROFITEERING_MAYOR, names::MOUNTAIN])
+        .battlefield(
+            P0,
+            &[WILL, names::KAMBAL_PROFITEERING_MAYOR, names::MOUNTAIN],
+        )
         .hand(P0, &[BOLT])
         .actions(&[
             ME.casts(BOLT),

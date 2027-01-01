@@ -26,9 +26,10 @@ impl Ctx {
             // "Each opponent may investigate": what the first answer does is the offer itself.
             let offered = Players::WithNumber(NumberRank::Chose(0));
             match *effects {
-                [Effect::Keyword(&KeywordEffect::Investigate { player, count, .. }), ref declined @ ..]
-                    if player == offered =>
-                {
+                [
+                    Effect::Keyword(&KeywordEffect::Investigate { player, count, .. }),
+                    ref declined @ ..,
+                ] if player == offered => {
                     self.may = true;
                     said.push(self.investigate(players, count));
                     self.may = false;

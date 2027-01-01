@@ -31,10 +31,7 @@ static OFFER: Effect = sequence(&[
         each_opponent(),
         each_opponent(),
         &["investigate"],
-        &[
-            Effect::Keyword(&THEY_INVESTIGATE),
-            lose_life(DECLINED, 1),
-        ],
+        &[Effect::Keyword(&THEY_INVESTIGATE), lose_life(DECLINED, 1)],
     ),
     Effect::Keyword(&YOU_INVESTIGATE),
 ]);
