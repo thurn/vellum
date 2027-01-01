@@ -51,6 +51,8 @@ const MULDROTHA: &str = names::MULDROTHA_THE_GRAVETIDE;
 const LIER: &str = names::LIER_DISCIPLE_OF_THE_DROWNED;
 /// A creature for {0}, which gives its owner something to do, so that they get priority.
 const FREE: &str = props::COLORLESS_CREATURE.card;
+const SORCERY: &str = props::SORCERY.card;
+const ARTIFACT: &str = props::ARTIFACT.card;
 const BEARS: &str = props::GREEN_CREATURE.card;
 const ISLAND: &str = names::ISLAND;
 const MOUNTAIN: &str = names::MOUNTAIN;
@@ -340,15 +342,30 @@ pub const CAST_FROM_GRAVEYARD: &[Scenario] = &[
 
 /// The same of a condition: the instant with flashback is not among the card types that make
 /// delirium for it.
-pub const DELIRIUM_FROM_GRAVEYARD: &[Scenario] = &[Scenario::new(
-    "Drag to the Roots in the graveyard isn't the fourth card type for its own delirium",
-)
-.interaction(&[LIER, BOLT])
-.battlefield(P0, &[LIER, SWAMP, FOREST])
-.battlefield(P1, &[BEARS])
-.graveyard(P0, &[DRAG, MOUNTAIN, BEARS, names::DIVINATION])
-.hand(P0, &[FREE])
-.actions(&[castable_from_graveyard(DRAG, false)])];
+pub const DELIRIUM_FROM_GRAVEYARD: &[Scenario] = &[
+    Scenario::new(
+        "Drag to the Roots in the graveyard isn't the fourth card type for its own delirium",
+    )
+    .interaction(&[LIER])
+    .battlefield(P0, &[LIER, SWAMP, FOREST])
+    .battlefield(P1, &[BEARS])
+    .graveyard(P0, &[DRAG, MOUNTAIN, BEARS, SORCERY])
+    .hand(P0, &[FREE])
+    .actions(&[castable_from_graveyard(DRAG, false)]),
+    Scenario::new("Four other card types make delirium for Drag to the Roots in the graveyard")
+        .interaction(&[LIER])
+        .battlefield(P0, &[LIER, SWAMP, FOREST])
+        .battlefield(P1, &[BEARS])
+        .graveyard(P0, &[DRAG, MOUNTAIN, BEARS, SORCERY, ARTIFACT])
+        .actions(&[
+            ME.casts(DRAG),
+            ME.targets(BEARS),
+            ME.tapped(SWAMP, 1),
+            ME.tapped(FOREST, 1),
+            Resolve,
+            THEM.controls(BEARS, 0),
+        ]),
+];
 
 pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
     (ROWAN, LIFE_LOST),
