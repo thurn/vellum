@@ -43,7 +43,10 @@ pub(super) fn start_copy<L: Layout>(
     }
     s.enter_as_copy(permanent, copy.values, copy.duration)?;
     match sink.linked.iter().position(|linked| linked.copier == slot) {
-        Some(i) => if_you_do(s, t, permanent, sink.linked.swap_remove(i)),
+        Some(i) => {
+            let linked = sink.linked.swap_remove(i);
+            if_you_do(s, t, sink, permanent, linked)
+        }
         None => Ok(()),
     }
 }
@@ -54,6 +57,7 @@ pub(super) fn start_copy<L: Layout>(
 fn if_you_do<L: Layout>(
     s: &mut State<L>,
     t: &GameTable,
+    sink: &mut Sink<L>,
     permanent: Permanent<L>,
     linked: LinkedCopy<L>,
 ) -> Result<(), Full> {
@@ -63,7 +67,12 @@ fn if_you_do<L: Layout>(
         s.start_effect_on_set(linked.card, one, &gains, Duration::EndOfTurn)?;
     }
     match linked.ability {
-        Some(ability) => when_you_do(s, t, linked, ability),
+        Some(ability) => {
+            // An effect that has an ability trigger an additional time is read from the layer
+            // results, which the copy and the keywords it gains left stale.
+            crate::continuous::layers::refresh(s, t, sink)?;
+            when_you_do(s, t, linked, ability)
+        }
         None => Ok(()),
     }
 }
