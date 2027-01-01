@@ -7,11 +7,11 @@ of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
 - **A finished game's view read stale layers.** The engine loop stopped
-  refreshing the layer results once the game had an outcome, so building the view
-  of a game that ended in combat damage panicked with "rules read while dirty"
-  in debug builds. `over_or_refreshed` now refreshes a finished game too. Guard:
-  the debug assertion on every stale read, which the session fuzz games reach.
-  No type says whether a state's layer results are fresh.
+  refreshing the layer results once the game had an outcome, so building the
+  view of a game that ended in combat damage panicked with "rules read while
+  dirty" in debug builds. `over_or_refreshed` now refreshes a finished game too.
+  Guard: the debug assertion on every stale read, which the session fuzz games
+  reach. No type says whether a state's layer results are fresh.
 
 - **Copies of the state with attackers taken out of combat read stale layers**
   (CR 508.1d). Where a rule has creatures attack together, the requirements are
@@ -268,6 +268,7 @@ was not found and fixed in the same session. Newest first.
   ordinary ability's colors. Guard: a test in `waterbend.rs` with a printed and
   a granted ability, paying as a spell is cast and as one resolves. No type or
   check makes a list of mana options cover every ability of a source.
+
 - **A spell was offered that only its own reveal could pay for.** Casting
   Arahbo, Roar of the World with Sacellum Godspeaker counted Arahbo among the
   creature cards to reveal for mana, but it has left the hand by then (CR
@@ -16702,6 +16703,7 @@ was not found and fixed in the same session. Newest first.
   it now counts a player only if their action did something, and every accepted
   search. Guard: a scenario on Tempt with Immortality. No type or check makes an
   instruction that counts players read what each one's action did.
+
 - **A player with two permissions to play a card from their graveyard was never
   asked which one they used** (CR 601.3). With Lurrus of the Dream-Den and Serra
   Paragon, a spell always used Lurrus's permission and so could not gain Serra
@@ -16711,6 +16713,7 @@ was not found and fixed in the same session. Newest first.
   where the open permissions differ. Guard: scenarios in `graveyard_plays.rs`
   and the tests in `graveyard_types.rs`. No check can tell a fixed order from a
   choice the rules leave to the player.
+
 - **An activated ability forgot how often it had resolved once its source left**
   (CR 113.7a). With Bronze Cudgels' "+X/+0, where X is the number of times this
   ability has resolved this turn" activated three times, destroying the Cudgels
@@ -16721,6 +16724,7 @@ was not found and fixed in the same session. Newest first.
   `StackEntry::resolutions_mut`. Guard: two scenarios on Bronze Cudgels, and the
   card table refuses an activated ability that asks for the count and also uses
   that X (`keeps_resolutions`).
+
 - **Breathless Knight counted a creature that another player cast from a
   graveyard** (CR 601.2). Its controller got the +1/+1 counter for "you cast it
   from a graveyard" after taking the spell with Aethersnatch, or the creature
@@ -16733,6 +16737,7 @@ was not found and fixed in the same session. Newest first.
   file, and the card's text now renders as its Oracle text with no entry in
   `data/card-text-allowlist.json`. No check can tell which player an entry in
   that list leaves out.
+
 - **A copy of Vecna had none of the triggered abilities of the exiled cards**
   (CR 707.2). The token that The Book of Vile Darkness creates reads those
   abilities from the cards linked to it, and a Clone or a token copy had no
@@ -16743,6 +16748,7 @@ was not found and fixed in the same session. Newest first.
   tests in `vecna.rs` copy the token as a card enters, as a token and as a
   creature becomes a copy of a copy. Every way to make a copy passes an
   `Inherited`, so a new one can't leave the link out.
+
 - **A player with two permissions to cast one spell each turn from the top of
   their library was never asked which one a cast used** (CR 601.3, CR 607.2a).
   With two Cemetery Illuminators that had exiled cards of different types, the

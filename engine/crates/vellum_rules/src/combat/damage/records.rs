@@ -276,9 +276,10 @@ fn add_damage_from<L: Layout>(
     // layer results stale, and the filters read what the source is.
     crate::continuous::layers::refresh(game.state, game.table, game.sink)?;
     let t = game.table;
-    game.state.add_damage_from(t, source, victim, amount, &|s, sources| {
-        crate::replacement::damage::accepts_source(s, t, *sources, source, you, &Words::NONE)
-    })
+    game.state
+        .add_damage_from(t, source, victim, amount, &|s, sources| {
+            crate::replacement::damage::accepts_source(s, t, *sources, source, you, &Words::NONE)
+        })
 }
 
 /// All of the damage that `amount` dealt to `to` is: noncombat damage to a stack of tokens is dealt to
