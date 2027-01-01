@@ -3,7 +3,6 @@
 //! [CR 701.16]: https://yawgatog.com/resources/magic-rules/#R70116
 
 use vellum_card::{Act, Amount, CardDef, Players};
-use vellum_kernel::Number as _;
 
 use crate::bitboard::Bitboard;
 use crate::card::Stop;

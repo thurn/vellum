@@ -68,7 +68,7 @@ impl Ctx {
     /// "(Create a Clue token. It's an artifact with "{2}, Sacrifice this token: Draw a card.")",
     /// ends the whole ability on the cards that print it, so the clause has none. One more in
     /// answer to an investigation is "an additional time".
-    pub(super) fn investigate(&mut self, player: Players, count: u8) -> String {
+    pub(in crate::render) fn investigate(&mut self, player: Players, count: u8) -> String {
         let again = self.trigger.is_some_and(|trigger| {
             matches!(trigger.event, TriggerEvent::Acts(acts) if acts.has(Act::Investigate))
         });
