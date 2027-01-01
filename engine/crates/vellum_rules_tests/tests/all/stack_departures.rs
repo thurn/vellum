@@ -70,7 +70,8 @@ static CARDS: CardTable = CardTable::new(&[
 ]);
 
 const DECK: &Decklist = &[
-    (40, "Test Land"),
+    (36, "Test Land"),
+    (4, "Test Departing Token"),
     (4, "Test Exile"),
     (4, "Test Linked Exile"),
     (4, "Test Destroy"),
