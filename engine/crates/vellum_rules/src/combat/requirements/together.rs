@@ -32,6 +32,7 @@ use crate::filter::Evaluate as _;
 use crate::fixed::Full;
 use crate::ids::{Seat, SlotId};
 use crate::layout::Layout;
+use crate::replacement::event::Sink;
 use crate::state::{RuleKind, State};
 use crate::table::GameTable;
 use vellum_card::Governed;
@@ -314,7 +315,7 @@ pub(super) fn before_attackers<L: Layout>(
             start.remove_from_combat(permanent);
         }
     }
-    crate::continuous::layers::refresh(&mut start, t, &mut Default::default())?;
+    crate::continuous::layers::refresh(&mut start, t, &mut Sink::default())?;
     Ok(start)
 }
 
