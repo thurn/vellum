@@ -21,6 +21,7 @@ const BEARS: &str = names::GRIZZLY_BEARS;
 const RELIC: &str = props::COLORLESS_CREATURE.card;
 const WITCH_KING: &str = names::WITCH_KING_BRINGER_OF_RUIN;
 const BOOTS: &str = names::TRAILBLAZERS_BOOTS;
+const FROG: &str = names::TURN_TO_FROG;
 const NONBASIC: &str = names::TUNDRA;
 const EOWYN: &str = names::EOWYN_FEARLESS_KNIGHT;
 const ANGEL: &str = names::SERRA_ANGEL;
@@ -121,6 +122,24 @@ pub const NONBASIC_LANDWALK: &[Scenario] = &[
             THEM.deciding(DecisionKind::Blocker, 2),
             THEM.answers(DecisionKind::Blocker, Pick::Done),
             advance_to(1, TurnStep::PostcombatMain),
+        ]),
+    Scenario::new("nonbasic landwalk is lost with the creature's other abilities")
+        .interaction(&[FROG])
+        .battlefield(P0, &[GROUND, BOOTS, PLAINS, PLAINS])
+        .battlefield(P1, &[BEARS, NONBASIC, ISLAND])
+        .hand(P1, &[FROG])
+        .actions(&[
+            ME.activates(BOOTS, 1),
+            Resolve,
+            advance_to(1, TurnStep::BeginningOfCombat),
+            ME.passes(),
+            THEM.passes(),
+            ME.attacks_with(GROUND),
+            THEM.casts(FROG),
+            THEM.targets(GROUND),
+            THEM.chooses(DecisionKind::Blocker, BEARS),
+            advance_to(1, TurnStep::PostcombatMain),
+            THEM.life(20),
         ]),
 ];
 
