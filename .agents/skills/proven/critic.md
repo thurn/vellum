@@ -37,6 +37,19 @@ things are and how large, their route and their timing. Then score each line
 Arena's wording, prompts and order are never a fault under lines 2, 3 and 5. You
 can't hear, so do not judge sound.
 
+Two rules of this game decide lines 3 and 5:
+
+- An action that belongs to one card, player or pile is made by pressing it. The
+  buttons by the screen's lower right corner only answer an open question or move
+  the game on, such as Next, Submit, Cancel and Decline. A button there for an
+  ability or a payment that belongs to one card, which the player could take now
+  or leave for later, is a **fail** of line 3: the change is to press that card.
+  Before you score line 3, name every button in every picture and the card it
+  acts for, if any.
+- You can't hover or hold. A phone may draw a card that isn't being chosen as
+  its name and art, since holding it shows the whole card: that alone is not a
+  fault.
+
 A **fail** means a player would be confused, misled or slowed, or it looks wrong
 in a way that one change would cure: name the change. A **note** is taste. A
 **pass** means you looked for the fault and it is not there. Score a line you
