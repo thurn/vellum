@@ -20,6 +20,7 @@ use crate::state::{
 use crate::table::{Capability, GameTable};
 use crate::zones::counters::{Putter, Together, listened};
 use vellum_kernel::reference::Permanent;
+use vellum_kernel::stacks::TriggerBatch as _;
 
 type Chapter<L> = (<L as Layout>::Card, FaceIx, TriggeredAbility, (u8, u8));
 
@@ -98,6 +99,9 @@ pub(crate) fn match_lore<L: Layout>(
         && s.tracked(Tracker::EnteredThisTurn, slot);
     let source = Some(s.object_ref(slot));
     let controller = s.controller(slot);
+    // see CR 603.2c: each Saga of a stack of tokens has chapter abilities of its own.
+    let tokens = s.multiplicity(slot);
+    let batch = L::Batch::of(tokens, tokens > 1).unwrap_or_default();
     let mut matching: L::Queue<Chapter<L>, 64> = Default::default();
     for chapter @ (_, _, _, (first, last)) in chapters(s, t, slot) {
         if before < L::Count::from(last) && after >= L::Count::from(first) {
@@ -128,7 +132,7 @@ pub(crate) fn match_lore<L: Layout>(
                     of,
                     info,
                     words: None,
-                    batch: Default::default(),
+                    batch,
                 },
             )?;
         }

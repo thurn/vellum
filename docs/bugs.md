@@ -6,6 +6,16 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
+- **Three identical Saga tokens had one chapter ability between them.** In a
+  `Large` game, where identical tokens share one slot, three tokens that were
+  copies of The Witch's Vanity made the opponent lose one creature at chapter I,
+  not three, and Summon: G.F. Cerberus surveilled once. `match_lore` in
+  `vellum_rules/src/saga.rs` queued each chapter ability once for the slot, where
+  other triggers count the tokens of the slot. Guard: the test
+  `each_saga_of_a_stack_has_its_own_chapter_ability`, and `just card pairs`.
+  No type stops it: a `PendingTrigger` built by hand has a count of one unless
+  its writer counts the stack.
+
 - **A "player loses the game" trigger missed a player who lost at the same time
   as its owner.** At a table of four, one state-based action check found that
   two players lost, and the first to leave owned another player's permanent that
