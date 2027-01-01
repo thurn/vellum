@@ -12,7 +12,7 @@ use vellum_card::{
 use super::LAND;
 use super::cast::{BEAR, Game, cast};
 use super::events::resolve_all;
-use crate::facade::card::{Ability, CardDef, Face, ObjectAbility, Trigger, Types};
+use crate::facade::card::{Ability, CardDef, Face, Trigger, Types};
 use crate::facade::ids::{Seat, Slot};
 use crate::facade::replacement::event::{self, Reason};
 use crate::facade::state::{CounterKind, Zone};
