@@ -508,7 +508,7 @@ fn check_cards(names: &[String]) -> ExitCode {
     let crew = crew();
     let results = crew.map(names, |name| {
         let found = check_card(name, &crew);
-        let differs = find(name).map(pairs::differences).unwrap_or_default();
+        let differs = find(name).map_or_default(pairs::differences);
         let passed = found.failures.is_empty() && found.unproven.is_empty() && differs.is_empty();
         let line = serde_json::json!({
             "card": name,
