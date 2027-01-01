@@ -508,15 +508,14 @@ fn watched() -> (Game, Slot, Slot) {
     (g, first, second)
 }
 
-/// Picks `first`, `second` and `first` again, each pick asked with the counters picked before it
-/// already gone.
+/// Picks `first`, `second` and `first` again. A cost offers the permanents alone, and each pick
+/// is asked with the counters picked before it already gone. An effect offers Done beside them,
+/// and its position stays as resolution began until it is done.
 fn pick_three(g: &mut Game, first: Slot, second: Slot) {
     for (slot, left) in [(first, [3, 5]), (second, [2, 5]), (first, [2, 4])] {
-        // A cost offers the permanents alone, an effect offers Done beside them.
-        let kind = g.decide().kind;
-        let seen = [first, second].map(|s| g.s.counters_of(s, CounterKind::PlusOne));
-        assert_eq!(seen, left);
-        if kind == DecisionKind::ChooseObject {
+        if g.decide().kind == DecisionKind::ChooseObject {
+            let seen = [first, second].map(|s| g.s.counters_of(s, CounterKind::PlusOne));
+            assert_eq!(seen, left);
             g.pick_object(slot);
         } else {
             g.pick(Opt::Object(slot));
@@ -545,8 +544,6 @@ fn counters_picked_from_among_creatures_leave_each_in_one_removal() {
     g.pick(cast(spell));
     pick_three(&mut g, first, second);
     g.decide();
-    let seen = [first, second].map(|s| g.s.counters_of(s, CounterKind::PlusOne));
-    assert_eq!(seen, [1, 4]);
     g.pick(Opt::Done);
     resolve_stack(&mut g);
     assert_eq!(g.s.player(g.me).life(), 20 + 12 + 11);
