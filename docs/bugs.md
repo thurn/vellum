@@ -28,8 +28,8 @@ was not found and fixed in the same session. Newest first.
   type stops a second path that adds mana from skipping the changes.
 
 - **A ban on casting a color ignored Painter's Servant.** With Painter's Servant
-  having chosen blue, every card is blue, yet Iona naming blue, Mana Maze after a
-  blue spell and Llawan still let the caster begin a card printed red or
+  having chosen blue, every card is blue, yet Iona naming blue, Mana Maze after
+  a blue spell and Llawan still let the caster begin a card printed red or
   colorless. `prohibits_cast_valued` in `vellum_rules`' `cast_limit.rs` read the
   face being cast and never the card's slot, so no effect reaching other zones
   could apply. It now judges the spell by `Spelled::proposed`: the face, then
