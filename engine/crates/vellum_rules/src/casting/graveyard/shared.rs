@@ -14,7 +14,7 @@
 use vellum_card::{Face, FaceIx, GraveyardPlay, Modification, ObjectAbility, Words};
 use vellum_kernel::reference::Spell;
 
-use super::{among_all, each_type, one_among, outside, permitter};
+use super::{accepting, among_all, each_type, one_among, outside, permitter};
 use crate::bitboard::Bitboard;
 use crate::casting::costs::x_range_start;
 use crate::casting::land::face::{any_face_accepted as land_accepted, land_face};
@@ -24,7 +24,9 @@ use crate::fixed::Full;
 use crate::ids::Seat;
 use crate::layout::Layout;
 use crate::replacement::event::EntryChange;
-use crate::state::{Duration, GrantRef, LayerChange, Memo, StackItem, State, Zone};
+use crate::state::{
+    Continuous, CostChange, Duration, GrantRef, LayerChange, Memo, StackItem, State, Zone,
+};
 use crate::table::GameTable;
 
 /// The permission of the permanent in `slot`, with the card and the face that print it.
@@ -45,29 +47,28 @@ fn permission<L: Layout>(
     Some((play, card, face))
 }
 
-/// The permanent whose unused permission lets `player` play a land from their graveyard now: the
-/// first in battlefield order, and none outside their own turn. With `land`, one that accepts that
+/// The permanents whose unused permission lets `player` play a land from their graveyard now, in
+/// battlefield order, and none outside their own turn. With `land`, those that accept that
 /// land card ([`Ability::play_matching_from_graveyard_each_turn`]).
 ///
 /// [`Ability::play_matching_from_graveyard_each_turn`]: vellum_card::Ability::play_matching_from_graveyard_each_turn
-fn land_permitter<L: Layout>(
+pub(super) fn land_permitters<L: Layout>(
     s: &State<L>,
     t: &GameTable,
     player: Seat,
     land: Option<L::Slot>,
-) -> Option<L::Slot> {
-    let takes = |ability: &vellum_card::Ability| {
+) -> impl Iterator<Item = L::Slot> {
+    let takes = move |ability: &vellum_card::Ability| {
         ability.graveyard_play().is_some()
             && match (land, ability.graveyard_play_lands()) {
                 (Some(land), Some(&lands)) => land_accepted(s, t, player, land, lands),
                 (None, _) | (_, None) => true,
             }
     };
-    if s.turn().active() != player {
-        return None;
-    }
-    s.battlefield().iter().copied().find(|&slot| {
-        s.controller(slot) == player
+    let yours = s.turn().active() == player;
+    s.battlefield().iter().copied().filter(move |&slot| {
+        yours
+            && s.controller(slot) == player
             && !s.cast_from_graveyard_this_turn(slot)
             && (s.abilities(t, slot)).any(|(_, ability)| takes(ability))
     })
@@ -86,23 +87,38 @@ pub(in crate::casting) fn lands<L: Layout>(
     player: Seat,
 ) -> Bitboard<L::Slot> {
     let among = among_all::lands(s, t, player) | one_among::lands(s, t, player);
-    if land_permitter(s, t, player, None).is_none() {
+    if land_permitters(s, t, player, None).next().is_none() {
         return among | each_type::lands(s, t, player);
     }
     let zone = Zone::Graveyard;
     let buried = rule_change::graveyard_to_play(s, t, player).filter(|slot| {
         land_face(s, t, slot).is_some()
-            && land_permitter(s, t, player, Some(slot)).is_some()
+            && land_permitters(s, t, player, Some(slot)).next().is_some()
             && !rule_change::prohibits_land_from_zone(s, t, slot, zone, player)
     });
     among | buried | outside::lands(s, t, player)
 }
 
-/// Uses a permanent's permission, for the land in `slot` that `player` plays from a graveyard and that
-/// nothing else lets them play from there, and says what the land enters with: an allowance for
-/// a land alone first, which says nothing of it, and so leaves this one for a spell. Of those, the
-/// one for only some cards ([`among_all`]) comes first. Then of those shared with a spell, the one for
-/// only some cards ([`one_among`]).
+/// The permanents whose permissions let `player` play the land card in `slot` from a graveyard, in the
+/// order they are used where they are alike in what they say of it: an allowance for a land alone
+/// first, which leaves this one for a spell. Of those, the one for only some cards ([`among_all`])
+/// comes first. Then of those shared with a spell, the one for only some cards ([`one_among`]).
+pub(super) fn permitters_of_land<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    player: Seat,
+    slot: L::Slot,
+) -> impl Iterator<Item = L::Slot> {
+    let own = !among_all::is_foreign(s, t, player, slot);
+    among_all::land_permitters(s, t, player, slot)
+        .chain(each_type::land_permitter(s, t, player).filter(|_| own))
+        .chain(one_among::land_permitters(s, t, player, slot))
+        .chain(land_permitters(s, t, player, Some(slot)).filter(move |_| own))
+}
+
+/// Uses a permanent's permission, for the land in `slot` that `player` plays from a graveyard, and says
+/// what the land enters with: the permission of `chosen`, the permanent they chose
+/// ([`super::which`]), or the first that lets them play it ([`permitters_of_land`]).
 #[cold]
 #[inline(never)]
 pub(in crate::casting) fn play_land<L: Layout>(
@@ -110,28 +126,32 @@ pub(in crate::casting) fn play_land<L: Layout>(
     t: &GameTable,
     player: Seat,
     slot: L::Slot,
+    chosen: Option<L::Slot>,
 ) -> Result<Option<EntryChange<L>>, Full> {
-    if among_all::play_land(s, t, player, slot)? || each_type::play_land(s, t, player)? {
+    let Some(permitter) = chosen.or_else(|| permitters_of_land(s, t, player, slot).next()) else {
         return Ok(None);
-    }
-    if one_among::play_land(s, t, player, slot)? {
-        return Ok(None);
-    }
-    let Some(permitter) = land_permitter(s, t, player, Some(slot)) else {
+    };
+    let found = (s.abilities(t, permitter)).find(|(_, ability)| {
+        ability.plays_among_graveyards().is_some()
+            || ability.grants_each_type_from_graveyard()
+            || ability.plays_one_among_graveyard().is_some()
+            || ability.graveyard_play().is_some()
+    });
+    let Some((_, ability)) = found else {
         return Ok(None);
     };
     #[cfg(debug_assertions)]
-    if let Some((_, ability)) =
-        (s.abilities(t, permitter)).find(|(_, ability)| ability.graveyard_play().is_some())
-    {
-        crate::coverage::hit(ability);
-    }
+    crate::coverage::hit(ability);
+    // One with an allowance for a land alone remembers its use apart from that for a spell.
+    let for_land =
+        ability.plays_among_graveyards().is_some() || ability.grants_each_type_from_graveyard();
+    let used = each_type::land_number().filter(|_| for_land);
     let gains = permission(s, t, permitter).map(|(play, card, face)| EntryChange {
         modifications: play.changed,
         card,
         face,
     });
-    s.remember(permitter, Memo::CastFromGraveyard(None))?;
+    s.remember(permitter, Memo::CastFromGraveyard(used))?;
     Ok(gains)
 }
 
@@ -184,6 +204,39 @@ pub(super) fn settle<L: Layout>(
         return change(s, t, permitter, spell);
     }
     Ok(())
+}
+
+/// Uses the permission of `permitter` for `spell`, just begun from `player`'s graveyard under it as
+/// they chose, and starts what it says of the spell. Where the permission accepts only some values
+/// of X, the spell may have only those.
+#[cold]
+#[inline(never)]
+pub(super) fn use_at_once<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    player: Seat,
+    permitter: L::Slot,
+    spell: Spell<L>,
+) -> Result<(), Full> {
+    let source = top(s).card();
+    if let Some((face, Some(least))) = spell_on_top(s, t) {
+        let allows = |x| accepting(s, t, player, permitter, (spell.slot(), face, x)).is_some();
+        if !allows(u8::MAX) {
+            let values: Vec<u8> = (least..u8::MAX).filter(|&x| allows(x)).collect();
+            for x in values {
+                let only = Continuous::Cost(spell, CostChange::OfferedX(x));
+                s.start_effect(source, only, Duration::Indefinite)?;
+            }
+        }
+    }
+    change(s, t, permitter, spell)?;
+    #[cfg(debug_assertions)]
+    if let Some((_, ability)) =
+        (s.abilities(t, permitter)).find(|(_, ability)| ability.graveyard_cast().is_some())
+    {
+        crate::coverage::hit(ability);
+    }
+    s.remember(permitter, Memo::CastFromGraveyard(None))
 }
 
 /// "It gains [abilities]", of `spell` and the permanent it becomes.

@@ -74,9 +74,9 @@ pub enum CostChange {
     /// the color `from` pays the symbols of its cost that mana of any of the colors in `to` does
     /// ([`vellum_card::ManaCost::ways_with_color_as`]).
     ColorAs { from: ManaColor, to: Colors },
-    /// The offer it was cast under limits the spell it may be, and the text of the spell allows
-    /// this value of X within that limit: one effect for each. A spell with none may have any
-    /// value its text gives it.
+    /// The offer it was cast under, or the permission its caster chose to cast it from a graveyard
+    /// under, limits the spell it may be, and the text of the spell allows this value of X within
+    /// that limit: one effect for each. A spell with none may have any value its text gives it.
     OfferedX(u8),
 }
 

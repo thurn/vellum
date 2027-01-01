@@ -6875,6 +6875,11 @@
     },
     {
       "kind": "not-seen",
+      "name": "Words: which permission plays a card from the graveyard",
+      "rule": "When permanents that differ in what they say of the card, or in what else they could still be used for, each let the player play it from the graveyard, such as Lurrus of the Dream-Den and Serra Paragon, the player first picks one of them on the battlefield under \"Play it with which permanent?\". Where something else lets them play it too, as Crucible of Worlds lets them play a land, the button \"Another Effect\" uses that. Permanents that are alike ask nothing."
+    },
+    {
+      "kind": "not-seen",
       "name": "Your own batch of cards discarded at random",
       "rule": "Your cards fly face up from your hand to your graveyard at the same interval as the opponent's random discard."
     },

@@ -290,17 +290,21 @@ fn a_land_or_a_spell_of_your_own_graveyard_is_the_one_use_of_the_turn() {
     }
 }
 
+/// The two permissions differ in what using one leaves, so the player says which the land uses, and
+/// with the one that has an allowance for a land alone both spells are left.
 #[test]
-fn a_land_uses_the_permission_that_leaves_the_spell() {
+fn a_land_may_use_the_permission_that_leaves_the_spell() {
     let mut g = game();
     let me = g.me;
     g.give(me, SCAVENGER.name, Zone::Battlefield);
-    g.give(me, DIGGER.name, Zone::Battlefield);
+    let digger = g.give(me, DIGGER.name, Zone::Battlefield);
     let land = buried(&mut g, me, LAND.name, Zone::Library);
     let first = buried(&mut g, me, BEAST.name, Zone::Library);
     g.pick(Opt::PlayLand(land));
+    g.pick(Opt::Object(digger));
     // The digger's spell and the scavenger's one play are both left.
     g.pick(cast(first));
+    g.pick(Opt::Object(digger));
     g.pass_both();
     let second = buried(&mut g, me, BEAST.name, Zone::Library);
     assert!(g.offers_cast(second));

@@ -16396,6 +16396,7 @@ was not found and fixed in the same session. Newest first.
   `Objects::TriggeredOn`. Guard: `host_step_triggers.rs` of `vellum_cards`
   refuses a card that says "that creature", "that artifact" or "that land" there
   and reads `AttachedTo`.
+
 - **Players who investigated together created their Clues one at a time.** With
   two opponents accepting Will the Wise's offer, or two players tied under No
   Witnesses, an ability that triggers on "one or more" tokens or artifacts
@@ -16407,6 +16408,7 @@ was not found and fixed in the same session. Newest first.
   type or check refuses a `for_each_player` step around an instruction that
   players follow together, since other instructions in such a step are read one
   player at a time on purpose.
+
 - **A tempting offer counted an opponent whose action did nothing** (CR 608.2d).
   An opponent could say yes to Tempt with Immortality, return nothing because
   their creature card could not enter the battlefield, and still give the caster
@@ -16414,3 +16416,13 @@ was not found and fixed in the same session. Newest first.
   it now counts a player only if their action did something, and every accepted
   search. Guard: a scenario on Tempt with Immortality. No type or check makes an
   instruction that counts players read what each one's action did.
+
+- **A player with two permissions to play a card from their graveyard was never
+  asked which one they used** (CR 601.3). With Lurrus of the Dream-Den and Serra
+  Paragon, a spell always used Lurrus's permission and so could not gain Serra
+  Paragon's ability, and with Muldrotha, the Gravetide a land always used
+  Muldrotha's. `permitter` and `play_land` in `casting/graveyard` took the first
+  in a fixed order. `casting/graveyard/which.rs` now asks before the card moves,
+  where the open permissions differ. Guard: scenarios in `graveyard_plays.rs`
+  and the tests in `graveyard_types.rs`. No check can tell a fixed order from a
+  choice the rules leave to the player.

@@ -68,7 +68,8 @@ impl<L: Layout> Before<L> {
             | Pending::CancelDelayedPayment { player, .. }
             | Pending::EndEffectPayment { player, .. }
             | Pending::UnlockingDoor { player, .. }
-            | Pending::PlottingTop { player, .. } => Some(player),
+            | Pending::PlottingTop { player, .. }
+            | Pending::PlayingUnder { player, .. } => Some(player),
             Pending::ManaType(choice) => Some(choice.player),
             Pending::Discard(_) => turn::cleanup_discarder(s, t).map(|(player, _)| player),
             Pending::KeepTapped { teammate, .. }
@@ -430,6 +431,10 @@ pub(super) fn settle<L: Layout>(
         Pending::PlottingTop { slot, .. }
         | Pending::ColorForLife(ColorForLife::Plotting { slot, .. }) => {
             let stays = s.object(slot).zone() == Zone::Library;
+            close_unless(s, t, sink, before.kept && !asked_left && stays)
+        }
+        Pending::PlayingUnder { slot, .. } => {
+            let stays = s.object(slot).zone() == Zone::Graveyard;
             close_unless(s, t, sink, before.kept && !asked_left && stays)
         }
         Pending::CompanionPayment { .. } => close_unless(s, t, sink, before.kept && !asked_left),

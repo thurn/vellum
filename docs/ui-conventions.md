@@ -4479,6 +4479,13 @@ recordings do not show them.
   holes. Arena names the card's own: Target a creature., Search for a basic land
   card., Exile a blue card., Draw a card? (0VsYGs88NXA 25:33.5, I3Te0m1bBFw
   36:34.0, TbrYIs2juCw 32:00.5, XYkigNjhINU 1:17:11.0, Qrd11-wXZrk 20:44.5).
+- **Words: which permission plays a card from the graveyard.** When permanents
+  that differ in what they say of the card, or in what else they could still be
+  used for, each let the player play it from the graveyard, such as Lurrus of
+  the Dream-Den and Serra Paragon, the player first picks one of them on the
+  battlefield under "Play it with which permanent?". Where something else lets
+  them play it too, as Crucible of Worlds lets them play a land, the button
+  "Another Effect" uses that. Permanents that are alike ask nothing.
 - **Your own batch of cards discarded at random.** Your cards fly face up from
   your hand to your graveyard at the same interval as the opponent's random
   discard.

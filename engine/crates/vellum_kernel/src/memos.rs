@@ -56,6 +56,7 @@ mod face_down;
 mod graveyard_cast;
 mod holds;
 mod kinds;
+mod land_permission;
 mod layer_input;
 mod left_right;
 mod link;

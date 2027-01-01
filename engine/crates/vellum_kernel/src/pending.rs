@@ -671,6 +671,16 @@ pub enum Pending<L: Layout = Small> {
         face: FaceIx,
         pay_life: bool,
     },
+    /// Which permission `player` plays the card in `slot`, still in a graveyard, under, where several
+    /// that differ let them (see CR 601.3). It is asked before the card moves, since a permission
+    /// may be for only some cards of the graveyard. `costs` are those the spell of its face `face` is
+    /// cast for, or `None` for a land.
+    PlayingUnder {
+        player: Seat,
+        slot: L::Slot,
+        face: FaceIx,
+        costs: Option<vellum_card::Castings>,
+    },
 }
 
 impl Copy for Pending<Small> {}
@@ -736,6 +746,7 @@ impl<L: Layout> Pending<L> {
             | Pending::UnlockingDoor { .. }
             | Pending::ColorForLife(_)
             | Pending::PlottingTop { .. }
+            | Pending::PlayingUnder { .. }
             | Pending::PayingToAttack { .. }
             | Pending::PayingPartsToAttack { .. }
             | Pending::PayingPartsToBlock { .. }

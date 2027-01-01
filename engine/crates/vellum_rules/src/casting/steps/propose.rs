@@ -80,6 +80,9 @@ fn keep_before<L: Layout>(
 /// stack." See [CR 716.3b]: "While on the stack as an Adventure, the spell has only its
 /// alternative characteristics."
 ///
+/// `under` is the permission its caster chose to cast it from a graveyard under, if they were asked
+/// ([`graveyard::ask_which`]).
+///
 /// [CR 716.3b]: https://yawgatog.com/resources/magic-rules/#R7163b
 #[allow(
     clippy::disallowed_methods,
@@ -92,6 +95,7 @@ pub(crate) fn begin_cast<L: Layout>(
     player: Seat,
     option: Opt<L>,
     resolving: Option<&Offered<L>>,
+    under: Option<graveyard::Under<L>>,
 ) -> Result<(), Full> {
     let Opt::Cast { slot, how } = option else {
         unreachable!("a cast option");
@@ -189,7 +193,7 @@ pub(crate) fn begin_cast<L: Layout>(
         && t.can(Capability::CastsFromGraveyard);
     // The rule change that lets the player cast it from there, if one does, says what more it
     // costs and how its permanent enters, so it is noted on the spell.
-    let under = graveyard::to_cast_under(s, t, player, option, from_graveyard_permission);
+    let under = graveyard::to_cast_under(s, t, player, option, from_graveyard_permission, under);
     if cfg!(debug_assertions) {
         hit_graveyard_cast_coverage(s, t, slot, face, costs, from, escaped);
         flashback::hit_granted(s, t, slot, permission, given_flashback);
@@ -314,7 +318,7 @@ pub(crate) fn begin_cast<L: Layout>(
     }
     .with_graveyard_permission(uses_later)
     .with_phyrexian_life(u8::from(for_life));
-    if (uses_later && graveyard::asks(s, t, player)?) || asks_exiled_type {
+    if (uses_later && graveyard::asks(s, t, player, under)?) || asks_exiled_type {
         c.step = CastStep::GraveyardType;
     } else {
         begin_announcing(s, t, &mut c)?;

@@ -3,8 +3,8 @@
 //!
 //! Its spell is found and its use kept as those of a permission for only some cards of your own
 //! graveyard are ([`super::permitter`], [`super::marked`]). The land has a use of its own, kept as the
-//! land of a permission for each permanent type is ([`Memo::CastFromGraveyard`] with the land type), so
-//! that playing one leaves the other. Both belong to the permanent, so a second one, or the same card
+//! land of a permission for each permanent type is ([`crate::state::Memo::CastFromGraveyard`] with the
+//! land type), so that playing one leaves the other. Both belong to the permanent, so a second one, or the same card
 //! come back as a new object, gives them again.
 //!
 //! Implements: none. A permission to play a card is its parent module's (see CR 601.3).
@@ -16,10 +16,9 @@ use crate::bitboard::Bitboard;
 use crate::casting::land::face::land_face;
 use crate::continuous::rule_change;
 use crate::filter::Evaluate as _;
-use crate::fixed::Full;
 use crate::ids::Seat;
 use crate::layout::Layout;
-use crate::state::{Memo, State, Zone, ZoneKey};
+use crate::state::{State, Zone, ZoneKey};
 use crate::table::{Capability, GameTable};
 
 /// Whether the card in `slot` is in a graveyard whose cards `player` does not play as their own, so that
@@ -62,16 +61,16 @@ pub(super) fn spell_open<L: Layout>(s: &State<L>, t: &GameTable, player: Seat) -
     permitters(s, t, player).any(|slot| !s.cast_from_graveyard_this_turn(slot))
 }
 
-/// The permanent whose unused permission for a land lets `player` play the card in `card`, if one does.
-fn land_permitter<L: Layout>(
+/// The permanents whose unused permission for a land lets `player` play the card in `card`.
+pub(super) fn land_permitters<L: Layout>(
     s: &State<L>,
     t: &GameTable,
     player: Seat,
     card: L::Slot,
-) -> Option<L::Slot> {
-    let land = land_number()?;
-    permitters(s, t, player).find(|&slot| {
-        !s.graveyard_type_used(slot, land)
+) -> impl Iterator<Item = L::Slot> {
+    let land = land_number();
+    permitters(s, t, player).filter(move |&slot| {
+        land.is_some_and(|land| !s.graveyard_type_used(slot, land))
             && s.abilities(t, slot).any(|(index, ability)| {
                 ability.plays_among_graveyards().is_some_and(|among| {
                     let words: Words = s.ability_words(t, slot, index);
@@ -90,27 +89,6 @@ pub(super) fn lands<L: Layout>(s: &State<L>, t: &GameTable, player: Seat) -> Bit
     every_graveyard(s).filter(|card| {
         land_face(s, t, card).is_some()
             && !rule_change::prohibits_land_from_zone(s, t, card, Zone::Graveyard, player)
-            && land_permitter(s, t, player, card).is_some()
+            && land_permitters(s, t, player, card).next().is_some()
     })
-}
-
-/// Uses the permission for a land, for the one in `card` that `player` plays from a graveyard. Says
-/// whether one lets them play it.
-pub(super) fn play_land<L: Layout>(
-    s: &mut State<L>,
-    t: &GameTable,
-    player: Seat,
-    card: L::Slot,
-) -> Result<bool, Full> {
-    let Some(permitter) = land_permitter(s, t, player, card) else {
-        return Ok(false);
-    };
-    #[cfg(debug_assertions)]
-    if let Some((_, ability)) =
-        (s.abilities(t, permitter)).find(|(_, a)| a.plays_among_graveyards().is_some())
-    {
-        crate::coverage::hit(ability);
-    }
-    s.remember(permitter, Memo::CastFromGraveyard(land_number()))?;
-    Ok(true)
 }

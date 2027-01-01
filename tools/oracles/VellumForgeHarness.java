@@ -2297,7 +2297,24 @@ public final class VellumForgeHarness {
             throw new StepFailed("p" + seat(player) + " has no " + name);
         }
 
+        /**
+         * Whether `sa` plays its card under the permission of the permanent that `permission` picks,
+         * the answer to Vellum's question which of several it uses ("play-permission"), or under any
+         * where Vellum asked nothing. Forge has one ability for each permission.
+         */
+        static boolean usesPermission(SpellAbility sa, JsonObject permission) {
+            if (permission == null) {
+                return true;
+            }
+            if (!permission.has("card")) {
+                throw new StepFailed("the harness can't name a permission that no permanent gives");
+            }
+            return sa.getMayPlayOption() != null
+                    && named(sa.getMayPlayOption().getHost(), permission.get("card").getAsString());
+        }
+
         SpellAbility landPlay(Player player, JsonObject step) {
+            JsonObject permission = takeFollowingFor(player, "play-permission");
             // A permission can allow a land play from exile, including from another player's exile.
             // A static rule change can also allow a land play from any player's graveyard or the top of a
             // library. Check every matching card across zones so an unplayable copy in an earlier
@@ -2325,7 +2342,7 @@ public final class VellumForgeHarness {
                         if (twoLands && !sa.getCardState().getName().equals(name)) {
                             continue;
                         }
-                        if (sa.isLandAbility() && sa.canPlay()) {
+                        if (sa.isLandAbility() && sa.canPlay() && usesPermission(sa, permission)) {
                             sa.setActivatingPlayer(player);
                             return sa;
                         }
@@ -2412,12 +2429,15 @@ public final class VellumForgeHarness {
             // A permission for a spell of each permanent type is one permission for each type in
             // Forge, which its text names, where Vellum asks for the type once the cast begins
             // (its purpose "card-type").
+            JsonObject chosenPermission = card.isInZone(ZoneType.Graveyard)
+                    ? takeFollowingFor(player, "play-permission") : null;
             JsonObject type = card.isInZone(ZoneType.Graveyard) ? takeFollowingFor(player, "card-type") : null;
             for (SpellAbility sa : card.getAllPossibleAbilities(player, true)) {
                 String mode = spellMode(sa);
                 String asType = sa.getMayPlayOption() == null ? null
                         : sa.getMayPlayOption().getAbility().getParam("MayPlayText");
-                if (type != null && !type.get("name").getAsString().equals(asType)) {
+                if (type != null && !type.get("name").getAsString().equals(asType)
+                        || !usesPermission(sa, chosenPermission)) {
                     continue;
                 }
                 if (!matchesSpell(sa, step) || card.getOwner() != player && !sa.canPlay()) {

@@ -264,6 +264,10 @@ impl Holes<'_> {
                 subtitle: Msg::prompt_ignore_die_yours(),
                 ..Said::default()
             },
+            Purpose::PlayPermission => Said {
+                decline: Msg::prompt_play_permission_other(),
+                ..Said::picks(Msg::prompt_play_permission_title())
+            },
             Purpose::DieModifier => Said::picks(Msg::prompt_die_modifier()).declining(),
             Purpose::AdjustDie => Said {
                 title: Msg::prompt_modes_title(1),

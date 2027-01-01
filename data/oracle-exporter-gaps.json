@@ -6667,20 +6667,14 @@
   {
     "oracle": "xmage",
     "card": "Serra Paragon",
-    "scenario": "Lurrus's permission is used before Serra Paragon's, which is left for a land",
-    "gap": "XMage asks which of the two permissions the spell is cast under. Vellum uses the one for a spell alone without asking, so the exporter has no answer to this extra choice."
+    "scenario": "Lurrus and Serra Paragon each let the spell be cast, and its caster is asked which",
+    "gap": "The script stops with the question which permission is used unanswered, so that the prompt can be looked at, and XMage's test player must answer it (Missing CHOICE def). Forge plays the scenario."
   },
   {
     "oracle": "xmage",
     "card": "Serra Paragon",
-    "scenario": "Two Serra Paragons let their controller play a land and cast a spell",
-    "gap": "XMage asks which of the two permissions the spell is cast under. Vellum uses the first without asking, since they are alike, so the exporter has no answer to this extra choice."
-  },
-  {
-    "oracle": "forge",
-    "card": "Serra Paragon",
-    "scenario": "Lurrus's permission is used before Serra Paragon's, which is left for a land",
-    "gap": "Forge's harness casts the spell under the first permission Forge lists, Serra Paragon's, and can't name the other, so no permission is left for the land."
+    "scenario": "Crucible of Worlds lets a land be played without Serra Paragon's permission",
+    "gap": "The script stops with the question which permission is used unanswered, so that the prompt can be looked at, and XMage's test player must answer it (Missing CHOICE def). Forge plays the scenario."
   },
   {
     "oracle": "forge",

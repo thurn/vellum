@@ -189,6 +189,11 @@ prompt-ignore-die =
     .opponent = Choose one of your opponent's rolls to ignore.
     .player = Choose one of the rolls to ignore, made by { $player }.
 prompt-die-modifier = Change a roll?
+# Composed: the permanents that let the player play a card from a graveyard are picked on the
+# battlefield, and the button uses what lets them play it without any of those.
+prompt-play-permission =
+    .title = Play it with which permanent?
+    .other = Another Effect
 prompt-adjust-die =
     .life = Pay { $count } life to change which roll?
     .counter = Remove a { $counter } counter to change which roll?

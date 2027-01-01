@@ -160,7 +160,8 @@ fn chooses_only<L: Layout>(
 }
 
 /// Uses the permission of a permanent that the land being played in `slot` with its face `face`
-/// relies on, if it is in a graveyard and neither a rule change nor the card itself lets the active
+/// relies on, if it is in a graveyard and its player chose that permission
+/// ([`super::graveyard::ask_which`]), or neither a rule change nor the card itself lets the active
 /// player play that face from there, and says what the land enters changed to under it. The land's questions come first, so
 /// that what they find out is still known as the land enters.
 fn use_permanents_permission<L: Layout>(
@@ -170,12 +171,14 @@ fn use_permanents_permission<L: Layout>(
     face: FaceIx,
 ) -> Result<Option<EntryChange<L>>, Full> {
     let player = land_player(s, slot);
-    if t.can(Capability::CastsFromGraveyard)
-        && s.object(slot).zone() == Zone::Graveyard
-        && !rule_lands(s, t, player, Some(face)).contains(slot)
-        && own_permission(s, t, player, slot, face).is_none()
-    {
-        return super::graveyard::play_land(s, t, player, slot);
+    if t.can(Capability::CastsFromGraveyard) && s.object(slot).zone() == Zone::Graveyard {
+        let chosen = s.take_land_permission();
+        if chosen.is_some()
+            || !rule_lands(s, t, player, Some(face)).contains(slot)
+                && own_permission(s, t, player, slot, face).is_none()
+        {
+            return super::graveyard::play_land(s, t, player, slot, chosen);
+        }
     }
     Ok(None)
 }

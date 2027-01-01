@@ -204,6 +204,7 @@ impl ChosenKind {
             | Purpose::Door
             | Purpose::OneOf
             | Purpose::ChooseAttachment
+            | Purpose::PlayPermission
             | Purpose::ReadAhead
             | Purpose::DigAlternate
             | Purpose::Separate

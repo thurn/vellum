@@ -15,7 +15,7 @@ use vellum_card::Ability;
 use vellum_card::Types;
 use vellum_kernel::chosen::CARD_TYPES;
 
-use super::permitter;
+use super::{Under, permitter};
 use crate::bitboard::Bitboard;
 use crate::card::{ChosenKind, Face, Prompt, Purpose};
 use crate::casting::land::face::land_face;
@@ -138,13 +138,18 @@ pub(super) fn use_type<L: Layout>(
 }
 
 /// The types the spell on top of the stack, just begun from `player`'s graveyard under a
-/// permanent's permission, may be cast as: none where it relies on another permission, a rule
-/// change's or a permanent's for one spell a turn, which is used first.
+/// permanent's permission, may be cast as. With `unless_another`, none where it relies on another
+/// permission, a rule change's or a permanent's for one spell a turn, which is used first.
 #[allow(
     clippy::disallowed_methods,
     reason = "reads the face being cast (see CR 709.3b)"
 )]
-fn open_for_top<L: Layout>(s: &State<L>, t: &GameTable, player: Seat) -> Types {
+fn open_for_top<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    player: Seat,
+    unless_another: bool,
+) -> Types {
     let entry = top(s);
     let StackItem::Spell {
         object, card, face, ..
@@ -153,25 +158,29 @@ fn open_for_top<L: Layout>(s: &State<L>, t: &GameTable, player: Seat) -> Types {
         return Types::NONE;
     };
     let face = t.def(card).face(face);
-    let x = super::least_x(s, t, player, face, entry.costs());
-    if s.cast_from_graveyard_by(object).is_some()
-        || permitter(s, t, player, object.slot, face, x).is_some()
-    {
-        return Types::NONE;
+    if unless_another {
+        let x = super::least_x(s, t, player, face, entry.costs());
+        if s.cast_from_graveyard_by(object).is_some()
+            || permitter(s, t, player, object.slot, face, x).is_some()
+        {
+            return Types::NONE;
+        }
     }
     open_types(s, t, player, face)
 }
 
-/// Settles the type of the spell on top of the stack where only one is open, and says whether its
-/// caster must choose among several ([`decision`]).
+/// Settles the type of the spell on top of the stack, cast as `under` says, where only one is open,
+/// and says whether its caster must choose among several ([`decision`]).
 #[cold]
 #[inline(never)]
 pub(in crate::casting) fn asks<L: Layout>(
     s: &mut State<L>,
     t: &GameTable,
     player: Seat,
+    under: Under<L>,
 ) -> Result<bool, Full> {
-    let mut open = numbers(open_for_top(s, t, player));
+    let chosen = matches!(under, Under::EachType);
+    let mut open = numbers(open_for_top(s, t, player, !chosen));
     let Some(only) = open.next() else {
         return Ok(false);
     };
@@ -182,7 +191,7 @@ pub(in crate::casting) fn asks<L: Layout>(
     Ok(false)
 }
 
-/// The question which type the spell on top of the stack is cast as.
+/// The question which type the spell on top of the stack is cast as, which [`asks`] found open.
 #[cold]
 #[inline(never)]
 pub(in crate::casting) fn decision<L: Layout>(
@@ -190,7 +199,7 @@ pub(in crate::casting) fn decision<L: Layout>(
     t: &GameTable,
     c: &Casting<L>,
 ) -> Result<Decision<L>, Full> {
-    let open = open_for_top(s, t, c.player);
+    let open = open_for_top(s, t, c.player, false);
     let spell = top(s)
         .object()
         .map_or(Bitboard::EMPTY, |object| Bitboard::single(object.slot));
@@ -229,18 +238,24 @@ pub(super) fn lands<L: Layout>(s: &State<L>, t: &GameTable, player: Seat) -> Bit
     })
 }
 
-/// Uses the allowance for a land, for one `player` plays from their graveyard that nothing else
-/// lets them play from there. Says whether they had one.
-pub(super) fn play_land<L: Layout>(
-    s: &mut State<L>,
+/// The permanent whose allowance for a land `player` has not used this turn, if they control one.
+pub(super) fn land_permitter<L: Layout>(
+    s: &State<L>,
     t: &GameTable,
     player: Seat,
-) -> Result<bool, Full> {
-    if open_among(s, t, player, Types::LAND).is_empty() {
-        return Ok(false);
-    }
-    if let Some(land) = land_number() {
-        use_type(s, t, player, land)?;
-    }
-    Ok(true)
+) -> Option<L::Slot> {
+    let land = land_number()?;
+    permitters(s, t, player).find(|&slot| !s.graveyard_type_used(slot, land))
+}
+
+/// The permanent whose permission lets `player` cast `face` from their graveyard as a spell of one of
+/// its types, if one does.
+pub(super) fn spell_permitter<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    player: Seat,
+    face: &Face,
+) -> Option<L::Slot> {
+    let open = open_types(s, t, player, face);
+    permitters(s, t, player).find(|&slot| numbers(open).any(|n| !s.graveyard_type_used(slot, n)))
 }

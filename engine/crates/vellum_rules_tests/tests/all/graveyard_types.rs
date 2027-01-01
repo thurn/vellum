@@ -1,17 +1,23 @@
 //! The permission to play a land and cast a spell of each permanent type from a graveyard in each
 //! of your turns ([`vellum_card::Ability::PLAY_FROM_GRAVEYARD_EACH_TYPE`]).
 
+use vellum_card::effect::build::{gain_life, you};
+use vellum_card::prelude::When;
+use vellum_card::{GraveyardPlay, Modification};
 use vellum_kernel::chosen::CARD_TYPES;
 
 use super::LAND;
 use super::cast::{Game, cast};
-use crate::facade::card::{Ability, CardDef, Face, Keywords, ManaCost, Purpose, Types};
+use crate::facade::card::{
+    Ability, CardDef, Face, Governed, Keywords, ManaCost, Players, Purpose, RuleChange, Trigger,
+    Types,
+};
 use crate::facade::casting::castable_from_graveyard;
 use crate::facade::filter::Filter;
 use crate::facade::ids::Slot;
 use crate::facade::state::Zone;
 use crate::facade::zone::Place;
-use crate::facade::{CardTable, Decklist, Opt, Profile};
+use crate::facade::{CardTable, Choice, Decklist, Opt, Profile};
 
 /// "During each of your turns, you may play a land and cast a permanent spell of each permanent
 /// type from your graveyard."
@@ -32,6 +38,33 @@ static FORGE: CardDef = vellum_card::card(
         .abilities(&[Ability::cast_from_graveyard_each_turn(&Filter::Types(
             Types::ARTIFACT,
         ))])],
+);
+
+/// "You may play lands from your graveyard."
+static CRUCIBLE: CardDef = vellum_card::card(
+    "Test Crucible",
+    &[Face::EMPTY
+        .cost(ManaCost::generic(6))
+        .types(Types::ENCHANTMENT)
+        .abilities(&[Ability::rule_change(&RuleChange {
+            players: Players::You,
+            what: Governed::PlayLandsFrom(Zone::Graveyard),
+            when: When::AsUsual,
+        })])],
+);
+
+/// "Once during each of your turns, you may play a land from your graveyard or cast an artifact spell
+/// from your graveyard. If you do, it gains 'When this permanent dies, you gain 2 life.'"
+static ANGEL: CardDef = vellum_card::card(
+    "Test Angel",
+    &[Face::EMPTY
+        .cost(ManaCost::generic(6))
+        .types(Types::ENCHANTMENT)
+        .abilities(&[Ability::play_from_graveyard_each_turn(&GraveyardPlay {
+            spells: Filter::Types(Types::ARTIFACT),
+            changed: &[Modification::grant(0)],
+        })])
+        .grants(&[Ability::triggered(&Trigger::DIES).effect(&gain_life(you(), 2))])],
 );
 
 /// A card of `types` that costs {0}, with flash so that only the turn can stop its cast.
@@ -79,12 +112,16 @@ static TRICK: CardDef = free(
     }],
 );
 
-static CARDS: CardTable = CardTable::new(&[&LAND, &TIDE, &FORGE, &MYR, &BEAST, &ARBOR, &TRICK]);
+static CARDS: CardTable = CardTable::new(&[
+    &LAND, &TIDE, &FORGE, &CRUCIBLE, &ANGEL, &MYR, &BEAST, &ARBOR, &TRICK,
+]);
 
 const DECK: &Decklist = &[
     (20, LAND.name),
     (4, TIDE.name),
     (4, FORGE.name),
+    (4, CRUCIBLE.name),
+    (4, ANGEL.name),
     (4, MYR.name),
     (4, BEAST.name),
     (4, ARBOR.name),
@@ -196,17 +233,109 @@ fn a_creature_land_uses_the_allowance_for_a_land() {
     assert!(!cast_asks(&mut g, beast), "the creature is still open");
 }
 
-/// A permission for one spell a turn is used before the one for each type, which it leaves for the
-/// next spell.
+/// The permanents whose permissions the card about to be played may use, after `option` is taken, and
+/// whether the card may be played without any of them. Empty where nothing is asked.
+fn permissions(g: &mut Game, option: Opt) -> (Vec<Slot>, bool) {
+    g.pick(option);
+    let d = g.current();
+    if d.prompt.purpose != Purpose::PlayPermission {
+        return (Vec::new(), false);
+    }
+    let options = (0..d.len() as u16).filter_map(|c| d.candidates.option(Choice(c)));
+    let options: Vec<Opt> = options.collect();
+    let slots = options.iter().filter_map(|option| match option {
+        Opt::Object(slot) => Some(*slot),
+        _ => None,
+    });
+    (slots.collect(), options.contains(&Opt::Done))
+}
+
+/// A permission for one artifact spell and one for a spell of each type differ in what else they let
+/// their controller cast, so the caster is asked which the spell uses, and then which type it is cast
+/// as if it uses the second.
 #[test]
-fn a_permission_for_one_spell_is_used_first() {
+fn the_caster_chooses_between_permissions_that_differ() {
+    for with_tide in [false, true] {
+        let mut g = game();
+        let me = g.me;
+        let tide = g.give(me, TIDE.name, Zone::Battlefield);
+        let forge = g.give(me, FORGE.name, Zone::Battlefield);
+        let first = g.give(me, MYR.name, Zone::Graveyard);
+        assert!(g.offers_cast(first));
+        let (slots, other) = permissions(&mut g, cast(first));
+        assert_eq!((slots.len(), other), (2, false));
+        assert!(slots.contains(&tide) && slots.contains(&forge));
+        g.pick(Opt::Object(if with_tide { tide } else { forge }));
+        assert_eq!(g.current().prompt.purpose == Purpose::CardType, with_tide);
+        if with_tide {
+            g.pick(as_type(Types::CREATURE));
+        }
+        g.pass_both();
+        assert_eq!(g.s.object(first).zone(), Zone::Battlefield);
+        assert_eq!(g.s.cast_from_graveyard_this_turn(forge), !with_tide);
+        // A creature that is no artifact can use the second alone.
+        let beast = g.give(me, BEAST.name, Zone::Graveyard);
+        assert_eq!(g.offers_cast(beast), !with_tide);
+    }
+}
+
+/// Two permissions of the same ability leave nothing to choose.
+#[test]
+fn alike_permissions_ask_nothing() {
+    let mut g = game();
+    let me = g.me;
+    g.give(me, FORGE.name, Zone::Battlefield);
+    g.give(me, FORGE.name, Zone::Battlefield);
+    let myr = g.give(me, MYR.name, Zone::Graveyard);
+    assert_eq!(permissions(&mut g, cast(myr)), (Vec::new(), false));
+    g.pass_both();
+    assert_eq!(g.s.object(myr).zone(), Zone::Battlefield);
+
     let mut g = game();
     let me = g.me;
     g.give(me, TIDE.name, Zone::Battlefield);
-    g.give(me, FORGE.name, Zone::Battlefield);
-    let first = g.give(me, MYR.name, Zone::Graveyard);
-    assert!(!cast_asks(&mut g, first));
-    g.pass_both();
-    let second = g.give(me, MYR.name, Zone::Graveyard);
-    assert!(cast_asks(&mut g, second));
+    g.give(me, TIDE.name, Zone::Battlefield);
+    let arbor = g.give(me, ARBOR.name, Zone::Graveyard);
+    assert_eq!(
+        permissions(&mut g, Opt::PlayLand(arbor)),
+        (Vec::new(), false)
+    );
+    assert_eq!(g.s.object(arbor).zone(), Zone::Battlefield);
+}
+
+/// "You may play lands from your graveyard" has no end of uses and says nothing of the land, so it is
+/// asked about only beside a permission that says something of it, and then declining that one uses it.
+#[test]
+fn a_standing_permission_is_offered_beside_one_that_says_something() {
+    for with_angel in [false, true] {
+        let mut g = game();
+        let me = g.me;
+        g.give(me, CRUCIBLE.name, Zone::Battlefield);
+        g.give(me, TIDE.name, Zone::Battlefield);
+        let angel = g.give(me, ANGEL.name, Zone::Battlefield);
+        let arbor = g.give(me, ARBOR.name, Zone::Graveyard);
+        g.current();
+        assert_eq!(
+            permissions(&mut g, Opt::PlayLand(arbor)),
+            (vec![angel], true)
+        );
+        g.pick(if with_angel {
+            Opt::Object(angel)
+        } else {
+            Opt::Done
+        });
+        assert_eq!(g.s.object(arbor).zone(), Zone::Battlefield);
+        assert_eq!(g.s.cast_from_graveyard_this_turn(angel), with_angel);
+        let gained = g.s.abilities(&g.t, arbor).count();
+        assert_eq!(gained, usize::from(with_angel));
+    }
+    let mut g = game();
+    let me = g.me;
+    g.give(me, CRUCIBLE.name, Zone::Battlefield);
+    g.give(me, TIDE.name, Zone::Battlefield);
+    let arbor = g.give(me, ARBOR.name, Zone::Graveyard);
+    assert_eq!(
+        permissions(&mut g, Opt::PlayLand(arbor)),
+        (Vec::new(), false)
+    );
 }

@@ -435,6 +435,17 @@ impl<L: Layout> Relayout for Pending<L> {
                 face,
                 pay_life,
             },
+            &Pending::PlayingUnder {
+                player,
+                slot: s,
+                face,
+                costs,
+            } => Pending::PlayingUnder {
+                player,
+                slot: slot(s),
+                face,
+                costs,
+            },
             &Pending::TurningFaceUp {
                 slot: s,
                 cost,
