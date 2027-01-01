@@ -707,7 +707,18 @@ fn play_in_step(
             if dx.kind == DecisionKind::DamageDivision {
                 return Ok(());
             }
-            eprintln!("TRACE A {ox:?}\nTRACE B {oy:?}\nTRACE {:?}", sight(&a.0));
+            let raw: Vec<_> = (0..dx.len())
+                .map(|i| dx.candidates.option(Choice::at(i)))
+                .collect();
+            eprintln!("TRACE {raw:?}");
+            for e in a.0.s.stack() {
+                eprintln!("TRACE entry {:?} {:?}", e.controller(), e.targets.as_slice());
+            }
+            for &slot in a.0.s.battlefield() {
+                if a.0.s.name(&a.0.t, slot).contains("Rogue") {
+                    eprintln!("TRACE rogue {slot:?} x{}", a.0.s.multiplicity(slot));
+                }
+            }
             let kind = format!("the {:?} options of {:?}", dx.kind, dx.player);
             return Err(differ(&kind, &sx, &sy));
         }
