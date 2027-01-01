@@ -102,11 +102,11 @@ was not found and fixed in the same session. Newest first.
   says which amounts are a player's share.
 
 - **A finished game's view read stale layers.** The engine loop stopped
-  refreshing the layer results once the game had an outcome, so building the view
-  of a game that ended in combat damage panicked with "rules read while dirty"
-  in debug builds. `over_or_refreshed` now refreshes a finished game too. Guard:
-  the debug assertion on every stale read, which the session fuzz games reach.
-  No type says whether a state's layer results are fresh.
+  refreshing the layer results once the game had an outcome, so building the
+  view of a game that ended in combat damage panicked with "rules read while
+  dirty" in debug builds. `over_or_refreshed` now refreshes a finished game too.
+  Guard: the debug assertion on every stale read, which the session fuzz games
+  reach. No type says whether a state's layer results are fresh.
 
 - **Copies of the state with attackers taken out of combat read stale layers**
   (CR 508.1d). Where a rule has creatures attack together, the requirements are
