@@ -6654,10 +6654,8 @@
   },
   "Rootless Yew": {
     "reason": "wording",
-    "note": "A creature card with power 6 or greater or toughness 6 or greater, with the word \"creature\" placed differently.",
-    "missing": [
-      "creature"
-    ],
+    "note": "A creature card with power 6 or greater or toughness 6 or greater, with the 6 said for each half.",
+    "missing": [],
     "extra": [
       "6"
     ]
