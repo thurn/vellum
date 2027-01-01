@@ -528,6 +528,23 @@ pub(super) fn activation_mana_payable<L: Layout, const TARGETS: bool>(
         || (t.can(Capability::CostChoices) && some_choice_pays(s, t, now, slot, ability, a, x))
 }
 
+/// Whether the permanents that `a` untaps for a cost with no mana in it are tapped already.
+fn untapped_beside_no_mana<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    player: Seat,
+    slot: L::Slot,
+    ability: ObjectAbility,
+    a: &Ability,
+) -> bool {
+    // With no mana abilities to activate, the permanents the cost untaps are tapped by now.
+    a.cost().chosen_untap().is_none_or(|chosen| {
+        let words = s.ability_words(t, slot, ability);
+        let source = parts::SourceStatus::of(a.cost());
+        parts::untap_payable(s, t, player, slot, chosen, words, source)
+    })
+}
+
 /// Whether the player can pay `cost`, what is left of the mana cost of `a` with `x` as its X once
 /// `paid_life` life is paid beside it, with the alternative at `choice` of its choice of costs, or
 /// with the one of the least mana.
@@ -549,12 +566,7 @@ fn activation_pays<L: Layout, const TARGETS: bool>(
     // The activation's nonmana costs have already been checked. A zero mana cost needs
     // no source scan, even if some of its other costs consume potential mana sources.
     if cost.is_zero() {
-        // With no mana abilities to activate, the permanents the cost untaps are tapped by now.
-        return a.cost().chosen_untap().is_none_or(|chosen| {
-            let words = s.ability_words(t, slot, ability);
-            let source = parts::SourceStatus::of(a.cost());
-            parts::untap_payable(s, t, player, slot, chosen, words, source)
-        });
+        return untapped_beside_no_mana(s, t, player, slot, ability, a);
     }
     // What raises a cost that {0} replaced is generic mana, and nothing else is paid.
     if x == 0 && rule_change::pays_nothing(s, t, player, slot, a) {
