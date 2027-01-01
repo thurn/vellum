@@ -400,7 +400,10 @@ impl<L: Layout> State<L> {
                         && Some((self.signature(src.slot), self.words_of(src.slot)))
                             == trigger_token_sig
                 });
-            if exact || alike_token {
+            // The abilities that triggered as `existing` did are not about `trigger`.
+            if (exact || alike_token)
+                && PendingTrigger::hearing(self.triggers.as_slice(), i).is_empty()
+            {
                 let sum = existing.batch.count().saturating_add(trigger.batch.count());
                 let per_member = existing.batch.per_member() || trigger.batch.per_member();
                 self.triggers.as_mut_slice()[i].batch = L::Batch::of(sum, per_member)

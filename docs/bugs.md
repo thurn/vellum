@@ -31,6 +31,18 @@ was not found and fixed in the same session. Newest first.
   under each payment profile; no type ties a cost to the mana abilities that can
   make it payable.
 
+- **Strict Proctor did not tax an ability if it died before that ability reached
+  the stack** (CR 603.2). When Elesh Norn, Grand Cenobite entered, Strict
+  Proctor died to her -2/-2 as a state-based action, and the Soul Warden trigger
+  that her entry had caused then resolved for free. Firebender Ascension missed
+  an attack trigger in the same way. The abilities that trigger on another
+  ability triggering were looked for only as that other ability was put on the
+  stack. They are now found as it triggers, and wait directly behind it
+  (`PendingTrigger::hearing`) until its place on the stack is known. Guard:
+  scenarios on both cards and
+  `a_listener_that_died_hears_each_token_of_the_stack`; no type ties the moment
+  a trigger is matched to the moment of its event.
+
 - **Forge Anew never let a player pay the printed equip cost** (CR 118.9). The
   first equip of a turn always cost {0}, though a player may prefer to discard
   or sacrifice for it, or to spend mana that Dynaheir, Invoker Adept is waiting

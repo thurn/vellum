@@ -502,7 +502,7 @@ impl<L: Layout> State<L> {
         }
         let amounts = triggers
             .iter()
-            .map(|tr| tr.info.amount)
+            .filter_map(|tr| (!tr.info.awaits_stack_entry()).then_some(tr.info.amount))
             .chain(delayed.iter().map(|tr| tr.info.amount));
         for amount in amounts {
             fits_number::<M::Count>("trigger amount", amount.to_i64())?;

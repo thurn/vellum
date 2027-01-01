@@ -138,8 +138,8 @@ pub(super) fn copies_at<L: Layout>(s: &State<L>, place: usize) -> u64 {
 
 /// Notes on the ability `of`, which `trigger` had trigger on `e`, that a permanent entering
 /// caused that, if one did, and whether it was the ability's own source, for "whenever a permanent
-/// entering causes a triggered ability to trigger" to read as the ability is put on the stack. A land played enters too, but "whenever a
-/// player plays a land" is caused by the playing. One test in a game with no such card.
+/// entering causes a triggered ability to trigger" to read as the ability is queued. A land played enters too, but
+/// "whenever a player plays a land" is caused by the playing. One test in a game with no such card.
 #[inline]
 pub(super) fn note_entering<L: Layout>(
     t: &GameTable,

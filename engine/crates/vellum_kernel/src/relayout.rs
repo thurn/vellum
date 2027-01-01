@@ -782,22 +782,28 @@ pub(crate) fn merged_triggers<L: Layout, const N: usize>(
 }
 
 /// Transfers waiting triggers to layout `M`, coalescing identical entries when `M` supports
-/// trigger batching so a `Small`-to-`Large` promotion collapses duplicate queued triggers.
+/// trigger batching so a `Small`-to-`Large` promotion collapses duplicate queued triggers. One that
+/// another ability triggered on stays apart, with that ability behind it
+/// ([`PendingTrigger::hearing`]).
 fn relayout_triggers<L: Layout, M: Layout, const N: usize>(
     triggers: &L::Queue<PendingTrigger<L>, N>,
 ) -> M::Queue<PendingTrigger<M>, N> {
     use crate::stacks::TriggerBatch as _;
     let mut out: M::Queue<PendingTrigger<M>, N> = Default::default();
-    for tr in triggers.as_slice() {
+    for (index, tr) in triggers.as_slice().iter().enumerate() {
         let converted = tr.relayout();
         if M::Batch::SUPPORTED
-            && let Some(existing) = out.as_mut_slice().iter_mut().find(|e| {
+            && !tr.info.awaits_stack_entry()
+            && PendingTrigger::hearing(triggers.as_slice(), index).is_empty()
+            && let Some(place) = (out.as_slice().iter().enumerate()).position(|(place, e)| {
                 e.of == converted.of
                     && e.info == converted.info
                     && e.words == converted.words
                     && e.batch.per_member() == converted.batch.per_member()
+                    && PendingTrigger::hearing(out.as_slice(), place).is_empty()
             })
         {
+            let existing = &mut out.as_mut_slice()[place];
             let sum = existing
                 .batch
                 .count()

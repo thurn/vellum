@@ -106,7 +106,8 @@ fn next_waiting<L: Layout>(s: &State<L>, t: &GameTable) -> Option<(Seat, L::Queu
             || (!asks_order
                 && kept.iter().any(|&k| {
                     let first = &s.triggers()[Into::<usize>::into(k)];
-                    equivalent(s, &named, first, tr) || (batches && same_grant(t, first, tr))
+                    (equivalent(s, &named, first, tr) || (batches && same_grant(t, first, tr)))
+                        && (!first_pass || super::caused::heard_alike(s, k.into(), i))
                 }))
         {
             continue;
@@ -281,29 +282,22 @@ pub fn put_on_stack<L: Layout>(
     } else {
         (idx, None)
     };
-    let tr = if L::Batch::SUPPORTED {
+    let (mut tr, peeled) = if L::Batch::SUPPORTED {
         let pending = &s.triggers()[idx];
         let a = ability(t, &pending.of);
         let targeted = !a.targets().is_empty() || a.modes().is_some();
         let count = pending.batch.count();
         if targeted && count > 1 && count <= TARGETED_BATCH_CAP {
             // Peel one copy so each targeted trigger chooses its own targets (CR 603.3d).
-            s.peel_trigger(idx)
+            (s.peel_trigger(idx), true)
         } else {
-            s.take_trigger(idx)
+            (s.take_trigger(idx), false)
         }
     } else {
-        s.take_trigger(idx)
+        (s.take_trigger(idx), false)
     };
-    let mut tr = tr;
     if t.can(Capability::CountsCountersEntered) {
         super::entered::count_again(s, t, &mut tr);
-    }
-    let entering = (t.can(Capability::AbilityTriggers))
-        .then(|| tr.of.controller.take_entering())
-        .flatten();
-    if !s.triggers().is_empty() {
-        crate::stack::delayed_triggers::returned::discard_others(s, t, &tr);
     }
     if let Some([stack, one]) = parted {
         if tr.of.source == Some(stack) {
@@ -312,6 +306,12 @@ pub fn put_on_stack<L: Layout>(
         if tr.info.object == Some(stack) {
             tr.info.object = Some(one);
         }
+    }
+    if t.can(Capability::AbilityTriggers) {
+        super::caused::name_entry(s, t, &tr, idx, peeled)?;
+    }
+    if !s.triggers().is_empty() {
+        crate::stack::delayed_triggers::returned::discard_others(s, t, &tr);
     }
     s.put_on_stack_with_words(
         sink,
@@ -325,9 +325,6 @@ pub fn put_on_stack<L: Layout>(
         },
         tr.words,
     )?;
-    if t.can(Capability::AbilityTriggers) {
-        super::caused::ability_triggered(s, t, &tr, entering)?;
-    }
     crate::casting::target_trigger(s, t, sink)
 }
 

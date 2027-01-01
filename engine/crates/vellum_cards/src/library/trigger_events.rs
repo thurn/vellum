@@ -7,12 +7,13 @@ use vellum_scenario_types::{ME, Resolve, THEM, advance_to, stack};
 
 use crate::names::{
     ARCUS_ACOLYTE, BALDUVIAN_BEARS as BEARS, BATTLEGROWTH, BITTER_WORK,
-    BURRENTON_SHIELD_BEARERS as SHIELDS, CRAW_WURM, DARK_RITUAL, DEATH_WARD,
-    ENVOY_OF_THE_ANCESTORS as ENVOY, EPHEMERATE, FATAL_FISSURE, FIRE_LORD_AZULA as AZULA,
-    FIRE_LORD_ZUKO as ZUKO, FIRE_SAGES, FIREBENDER_ASCENSION as ASCENSION, FOREST,
-    HERALD_OF_ANAFENZA as HERALD, HERMETIC_STUDY, ILLUSIONISTS_BRACERS as BRACERS,
-    INKLING_SUMMONING as LESSON, ISLAND, JEONG_JEONG_THE_DESERTER as JEONG, LIGHTNING_BOLT as BOLT,
-    LITHOFORM_ENGINE, MOMENTARY_BLINK as BLINK, MOUNTAIN, PLAINS, STIFLE, SWAMP,
+    BURRENTON_SHIELD_BEARERS as SHIELDS, CASTLE, CRAW_WURM, DARK_RITUAL, DEATH_WARD,
+    ELESH_NORN_GRAND_CENOBITE as NORN, ENVOY_OF_THE_ANCESTORS as ENVOY, EPHEMERATE, FATAL_FISSURE,
+    FIRE_LORD_AZULA as AZULA, FIRE_LORD_ZUKO as ZUKO, FIRE_SAGES,
+    FIREBENDER_ASCENSION as ASCENSION, FOREST, HERALD_OF_ANAFENZA as HERALD, HERMETIC_STUDY,
+    ILLUSIONISTS_BRACERS as BRACERS, INKLING_SUMMONING as LESSON, ISLAND,
+    JEONG_JEONG_THE_DESERTER as JEONG, LIGHTNING_BOLT as BOLT, LITHOFORM_ENGINE,
+    MOMENTARY_BLINK as BLINK, MOUNTAIN, OPALESCENCE, PLAINS, STIFLE, SWAMP,
     SWORDS_TO_PLOWSHARES as SWORDS, SYR_VONDAM_SUNSTAR_EXEMPLAR, UNSUMMON, WRATH_OF_GOD as WRATH,
 };
 
@@ -219,6 +220,37 @@ const CAUSE: &[Scenario] = &[
             Resolve,
             Resolve,
             ME.mana(ManaColor::Red, 2),
+        ]),
+    // The Ascension is a 2/2 creature with -2/-2, and with +0/+2 only until it is tapped to attack.
+    Scenario::new("An Ascension that dies as it attacks still copies another attacker’s trigger")
+        .interaction(&[SHIELDS, OPALESCENCE, CASTLE, NORN])
+        .permanents(
+            P0,
+            &[
+                Permanent::new(ASCENSION).counters(CounterKind::Quest, 4),
+                Permanent::new(OPALESCENCE),
+                Permanent::new(CASTLE),
+                Permanent::new(SHIELDS),
+            ],
+        )
+        .battlefield(P1, &[NORN])
+        .actions(&[
+            advance_to(1, TurnStep::BeginningOfCombat),
+            ME.passes(),
+            ME.attacks_with(ASCENSION),
+            ME.attacks_with(SHIELDS),
+            ME.done_attacking(),
+            ME.targets(SHIELDS),
+            advance_to(1, TurnStep::DeclareAttackers),
+            ME.controls(ASCENSION, 0),
+            stack(2),
+            Resolve,
+            ME.yes(),
+            ME.targets(SHIELDS),
+            Resolve,
+            ME.pt(SHIELDS, 1, 4),
+            Resolve,
+            ME.pt(SHIELDS, 1, 7),
         ]),
 ];
 
