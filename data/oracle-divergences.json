@@ -27851,5 +27851,33 @@
       "conditions, or no type of mana can be defined this way, there's no ",
       "type of mana it could produce.\""
     ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Skophos Maze-Warden",
+    "scenario": [
+      "Skophos Maze-Warden sees a destroyed Labyrinth's ability change targets"
+    ],
+    "reason": [
+      "XMage looks for the ability's source among the permanents on the ",
+      "battlefield and does not trigger when it finds none, so the ability of ",
+      "a destroyed Labyrinth of Skophos that is given a new target never ",
+      "makes Skophos Maze-Warden fight."
+    ],
+    "code": "Mage.Sets/src/mage/cards/s/SkophosMazeWarden.java#checkTrigger",
+    "cr": [
+      "CR 608.2h (https://yawgatog.com/resources/magic-rules/#R6082h): \"If ",
+      "an effect requires information from the game (such as the number of ",
+      "creatures on the battlefield), the answer is determined only once, ",
+      "when the effect is applied. If the effect requires information from a ",
+      "specific object, including the source of the ability itself, the ",
+      "effect uses the current information of that object if it's in the ",
+      "public zone it was expected to be in; if it's no longer in that zone, ",
+      "or if the effect has moved it from a public zone to a hidden zone, the ",
+      "effect uses the object's last known information. See rule 113.7a. If ",
+      "an ability states that an object does something, it's the object as it ",
+      "exists--or as it most recently existed--that does it, not the ",
+      "ability.\""
+    ]
   }
 ]

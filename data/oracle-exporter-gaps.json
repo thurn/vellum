@@ -9885,12 +9885,6 @@
   },
   {
     "oracle": "xmage",
-    "card": "Shanna, Sisay's Legacy",
-    "scenario": "an opponent's ability can't be redirected to Shanna",
-    "gap": "Vellum chooses the sole target of Bolt Bend and then the sole new target of the ability it changes, both without asking. The exporter lists both as targets of the cast, so XMage's test player finds no way to cast Bolt Bend with them."
-  },
-  {
-    "oracle": "xmage",
     "card": "Firemind Vessel",
     "scenario": "generated 2: cast Wetland Sambar paying beside Island",
     "gap": "The exporter can't script a payment with a source of two mana of different colors, so it leaves the payment to XMage, which taps the Island as well as the Vessel and floats a mana."
@@ -18448,5 +18442,11 @@
     "card": "Last Voyage of the _____",
     "scenario": "Last Voyage still returns a creature after it has left the battlefield",
     "gap": "The enchantment leaves while it is no Aura and enchants nothing. Vellum still puts its leaves-the-battlefield trigger on the stack, and it does nothing when it resolves. Forge puts none there, so the script's resolve of that trigger finds an empty stack."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Skophos Maze-Warden",
+    "scenario": "Skophos Maze-Warden sees the ability of a destroyed copy of the Labyrinth",
+    "gap": "The script waits until the ability of Labyrinth of Skophos is on top of the stack, but XMage names the ability of a copy that has left by its card, Mirage Mirror, so the script never goes on to cast Bolt Bend."
   }
 ]

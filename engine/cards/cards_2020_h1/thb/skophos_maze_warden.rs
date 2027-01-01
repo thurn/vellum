@@ -37,6 +37,13 @@ pub static CARD: CardDef = Printed::SkophosMazeWarden
 pub mod scenarios {
     use crate::prelude::*;
 
+    const WARDEN: &str = Card::SkophosMazeWarden;
+    const LABYRINTH: &str = Card::LabyrinthOfSkophos;
+    const STRIP: &str = Card::StripMine;
+    const BEND: &str = Card::BoltBend;
+    const MIRROR: &str = Card::MirageMirror;
+    const MOUNTAIN: &str = Card::Mountain;
+
     pub const SCENARIOS: &[Scenario] = &[
         Scenario::new("Skophos Maze-Warden fights a creature the Labyrinth targets")
             .interaction(&[Card::LabyrinthOfSkophos])
@@ -64,6 +71,103 @@ pub mod scenarios {
                 Resolve,
                 ME.yes(),
                 THEM.controls(Prop::Vanilla, 0),
+            ]),
+        // The Labyrinth is destroyed in response to its own ability, whose target then changes. It
+        // was a land its controller controlled named Labyrinth of Skophos as it left (CR 608.2h).
+        Scenario::new("Skophos Maze-Warden sees a destroyed Labyrinth's ability change targets")
+            .interaction(&[LABYRINTH, STRIP, BEND])
+            .at(2, P1, TurnStep::BeginningOfCombat)
+            .battlefield(
+                P0,
+                &[
+                    WARDEN, LABYRINTH, STRIP, MOUNTAIN, MOUNTAIN, MOUNTAIN, MOUNTAIN, MOUNTAIN,
+                    MOUNTAIN, MOUNTAIN, MOUNTAIN,
+                ],
+            )
+            .hand(P0, &[BEND])
+            .battlefield(
+                P1,
+                &[
+                    Prop::Vanilla,
+                    Prop::GreenCreature,
+                    Prop::Flier,
+                    Card::Island,
+                    Card::Island,
+                ],
+            )
+            // A spell for which the attacker is given priority under Bolt Bend.
+            .hand(P1, &[Prop::Instant])
+            .actions(&[
+                ME.passes(),
+                THEM.attacks_with(Prop::Vanilla),
+                THEM.attacks_with(Prop::GreenCreature),
+                THEM.attacks_with(Prop::Flier),
+                ME.activates(LABYRINTH, 1),
+                ME.targets(Prop::Vanilla),
+                Resolve,
+                ME.no(),
+                ME.activates(STRIP, 1),
+                ME.targets(LABYRINTH),
+                Resolve,
+                THEM.passes(),
+                ME.casts(BEND),
+                Resolve,
+                ME.targets(Prop::GreenCreature),
+                Resolve,
+                ME.yes(),
+                THEM.controls(Prop::GreenCreature, 0),
+                THEM.controls(Prop::Vanilla, 1),
+            ]),
+        // The card in the graveyard is Mirage Mirror, but the permanent that left was a land
+        // named Labyrinth of Skophos.
+        Scenario::new("Skophos Maze-Warden sees the ability of a destroyed copy of the Labyrinth")
+            .interaction(&[LABYRINTH, STRIP, BEND, MIRROR])
+            .at(2, P1, TurnStep::BeginningOfCombat)
+            .battlefield(
+                P0,
+                &[
+                    WARDEN, MIRROR, STRIP, MOUNTAIN, MOUNTAIN, MOUNTAIN, MOUNTAIN, MOUNTAIN,
+                    MOUNTAIN, MOUNTAIN, MOUNTAIN, MOUNTAIN, MOUNTAIN,
+                ],
+            )
+            .hand(P0, &[BEND])
+            .battlefield(
+                P1,
+                &[
+                    LABYRINTH,
+                    Prop::Vanilla,
+                    Prop::GreenCreature,
+                    Prop::Flier,
+                    Card::Island,
+                    Card::Island,
+                ],
+            )
+            // A spell for which the attacker is given priority under Bolt Bend.
+            .hand(P1, &[Prop::Instant])
+            .actions(&[
+                ME.activates(MIRROR, 0),
+                ME.targets(LABYRINTH),
+                Resolve,
+                THEM.passes(),
+                ME.passes(),
+                THEM.attacks_with(Prop::Vanilla),
+                THEM.attacks_with(Prop::GreenCreature),
+                THEM.attacks_with(Prop::Flier),
+                ME.activates(LABYRINTH, 1),
+                ME.targets(Prop::Vanilla),
+                Resolve,
+                ME.no(),
+                ME.activates(STRIP, 1),
+                ME.targets(LABYRINTH),
+                Resolve,
+                THEM.passes(),
+                ME.casts(BEND),
+                Resolve,
+                ME.targets(Prop::GreenCreature),
+                Resolve,
+                ME.yes(),
+                THEM.controls(Prop::GreenCreature, 0),
+                THEM.controls(Prop::Vanilla, 1),
             ]),
         Scenario::new("Skophos Maze-Warden ignores another source's ability")
             .interaction(&[Card::AnabaShaman])

@@ -104,6 +104,16 @@ pub(crate) fn departed_matches_x<L: Layout>(
         Filter::CreatureTypeCountAtLeast(n) => known.subtypes.has_creature_types(t.subtypes(), n),
         Filter::Multicolored => known.colors.is_multicolored(),
         Filter::ColorCount(n) => known.colors.0.count_ones() == u32::from(n),
+        // The card may have another name than the permanent had, as one that was a copy has.
+        Filter::Named(name) => row.names(t).include(name),
+        Filter::NameNotedInDraft(card) => {
+            let names = row.names(t);
+            (t.draft_notes(you, card).names.iter()).any(|name| names.include(name))
+        }
+        Filter::NameFirstPrintedIn(set) => {
+            let names = row.names(t);
+            set.names.iter().any(|name| names.include(name))
+        }
         Filter::Historic => Filter::is_historic(known.types, known.supertypes, || {
             known.subtypes.contains(t.subtypes(), Subtype::Saga)
         }),
@@ -137,9 +147,6 @@ pub(crate) fn departed_matches_x<L: Layout>(
         | Filter::WithCounter(_)
         | Filter::CountersAtLeast(..)
         | Filter::Commander
-        | Filter::NameFirstPrintedIn(_)
-        | Filter::Named(_)
-        | Filter::NameNotedInDraft(_)
         | Filter::SameNameAs(_)
         | Filter::SameNameAsSplicedOnto(_)
         | Filter::SharesCardTypeWith(_)

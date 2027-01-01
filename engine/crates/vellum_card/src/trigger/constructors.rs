@@ -55,7 +55,7 @@ impl Trigger {
 
     /// "Whenever [subject] becomes the target of an ability of a [source]"
     /// ([`TriggerEvent::BecomesTargetOfAbilityOf`]). `source` is asked of the object whose
-    /// ability targeted, while it is still where the ability came from.
+    /// ability targeted, as it last existed if it has left.
     pub const fn becomes_target_of_ability_from(
         subject: Subject,
         source: &'static Filter,

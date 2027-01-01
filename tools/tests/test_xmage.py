@@ -2,6 +2,7 @@
 
 import argparse
 import json
+from collections.abc import Sequence
 from dataclasses import replace
 from pathlib import Path
 from types import SimpleNamespace
@@ -1373,6 +1374,35 @@ def test_a_spell_targeting_one_of_two_abilities_names_the_source_it_chose() -> N
         if line.startswith("castSpell") and '"Stifle"' in line
     ]
     assert "Uro, Titan of Nature's Wrath\\tstack ability (" in stifle
+
+
+@pytest.mark.parametrize("asked", [True, False])
+def test_a_new_target_is_no_target_of_the_spell_that_changes_it(asked: bool) -> None:
+    # Bolt Bend resolves at once, with its own sole target chosen without asking. The new
+    # target of the ability it changes follows, asked for or chosen without asking too.
+    def answer(purpose: str, card: str) -> dict[str, object]:
+        return {
+            "action": "Answer",
+            "player": 0,
+            "kind": "Target",
+            "purpose": purpose,
+            "pick": {"pick": "Card", "card": card},
+        }
+
+    own, new = answer("target", "Crypt"), answer("change-target", "Bears")
+    cast_it: dict[str, object] = {"action": "Cast", "player": 0, "card": "Bolt Bend"}
+    after = SimpleNamespace(
+        purpose="change-target" if asked else "priority",
+        target_ref=None,
+        forced=[own] if asked else [own, new],
+    )
+    resolve: dict[str, object] = {"action": "Resolve"}
+    actions = [cast_it, new if asked else resolve]
+    trace = [SimpleNamespace(purpose="priority", target_ref=None, forced=[]), after]
+    found = xmage_trace.cast_targets(
+        actions, cast(Sequence[xmage_trace.Position], trace), 0
+    )
+    assert [target.answer for target in found] == [own]
 
 
 def test_a_spell_targeting_one_of_two_abilities_from_one_source_is_unsupported() -> (
