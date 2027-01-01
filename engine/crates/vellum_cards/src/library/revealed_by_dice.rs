@@ -227,7 +227,7 @@ const BOARDINGS: &[Scenario] = &[
             ME.has(Zone::Exile, GIANT, 1),
         ]),
     ONE_DIE
-        .titled("a player who takes a used Priority Boarding gets no second reveal that turn")
+        .titled("a player who takes a used Priority Boarding may still reveal that turn")
         .interaction(&[ACROBATS, STEAL])
         .at(2, P1, TurnStep::PrecombatMain)
         .battlefield(P1, &[ACROBATS, ISLAND, ISLAND, FOREST, FOREST, FOREST])
@@ -247,7 +247,12 @@ const BOARDINGS: &[Scenario] = &[
             THEM.controls(BOARDING, 1),
             THEM.activates(ACROBATS, 1),
             Resolve,
-            stack(0),
+            stack(1),
+            Resolve,
+            THEM.yes(),
+            Resolve,
+            THEM.yes(),
+            THEM.has(Zone::Exile, ISLAND, 1),
         ]),
     ONE_DIE
         .titled("the player who took Priority Boarding reveals and plays their own card")

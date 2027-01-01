@@ -26856,5 +26856,53 @@
       "amount and division were determined as the spell or ability was put ",
       "onto the stack rather than at this time; see rule 601.2d.)\""
     ]
+  },
+  {
+    "oracle": "forge",
+    "card": "Priority Boarding",
+    "scenario": [
+      "a player who takes a used Priority Boarding may still reveal that turn"
+    ],
+    "reason": [
+      "Forge asks to exile the revealed card while the ability that revealed ",
+      "it is still resolving. The text says \"Whenever you reveal a card ... ",
+      "this way\", a reflexive triggered ability that uses the stack, so ",
+      "players can respond to it."
+    ],
+    "code": "forge-gui/res/cardsfolder/p/priority_boarding.txt#SVar:DBExile",
+    "cr": [
+      "CR 603.12 (https://yawgatog.com/resources/magic-rules/#R60312): \"A ",
+      "resolving spell or ability may allow or instruct a player to take an ",
+      "action and create a triggered ability that triggers 'when [a player] ",
+      "[does or doesn't]' take that action or 'when [something happens] this ",
+      "way.' These reflexive triggered abilities follow the rules for delayed ",
+      "triggered abilities (see rule 603.7), except that they're checked ",
+      "immediately after being created and trigger based on whether the ",
+      "trigger event or events occurred earlier during the resolution of the ",
+      "spell or ability that created them.\""
+    ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Priority Boarding",
+    "scenario": [
+      "a player who takes a used Priority Boarding may still reveal that turn"
+    ],
+    "reason": [
+      "XMage records that the action was taken on the permanent alone and not ",
+      "for a player, so a player who gains control of the permanent later in ",
+      "the turn gets no reveal from it, although they have not taken the ",
+      "action."
+    ],
+    "code": [
+      "Mage/src/main/java/mage/abilities/TriggeredAbility.java",
+      "#makeDidThisTurnString"
+    ],
+    "cr": [
+      "CR 603.2h (https://yawgatog.com/resources/magic-rules/#R6032h): \"A ",
+      "triggered ability may have an instruction followed by 'Do this only ",
+      "once each turn.' This ability triggers only if its source's controller ",
+      "has not yet taken the indicated action that turn.\""
+    ]
   }
 ]
