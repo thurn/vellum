@@ -64,7 +64,7 @@ fn the_home_page_shows_attention_cards_above_active() {
     assert!(!section.contains("href=\"/pe.1\""));
     assert!(section.contains("class=\"c-card c-card-static\""));
     assert!(section.contains("cygnus is checks-only (set by operator)"));
-    assert!(section.contains("The regression in kernel-test"));
+    assert!(section.contains("No worker can take these regressions"));
     assert!(section.contains("href=\"/r1\""));
     assert!(section.contains("No machine can run"));
     assert!(section.contains("pinned to plan9"));
@@ -200,26 +200,37 @@ fn a_regression_has_no_worker_when_no_provider_takes_unpinned_work() {
         now,
     )
     .unwrap();
+    // One ticket can cover many checks, and is listed once.
+    conn.execute(
+        "INSERT INTO regressions (check_name, ticket, first_bad, last_good, state)
+         VALUES ('rules-test', 'r1', 'bbbbbbbbbbbb', 'aaaaaaaaaaaa', 'open')",
+        [],
+    )
+    .unwrap();
     let home = page(&conn, "/");
-    assert!(home.contains("The regression in kernel-test"), "{home}");
+    assert_eq!(
+        home.matches("No worker can take these regressions").count(),
+        1,
+        "{home}"
+    );
+    assert!(home.contains("(2 checks)"), "{home}");
     assert!(
-        home.contains(
-            "No provider takes new work (each is off, at share 0 or past its usage limit)"
-        ),
+        home.contains("No provider takes new work (each is off or at share 0)"),
         "{home}"
     );
 
     // A share for a provider that no reporting machine has a CLI for starts nobody either.
     give_share(&mut conn, &["claude"]);
     let home = page(&conn, "/");
-    assert!(home.contains("The regression in kernel-test"), "{home}");
+    assert!(home.contains("No worker can take these regressions"), "{home}");
     assert!(!home.contains("No provider takes new work"), "{home}");
 
     give_share(&mut conn, &["codex"]);
     let home = page(&conn, "/");
-    assert!(!home.contains("The regression in kernel-test"), "{home}");
+    assert!(!home.contains("No worker can take these regressions"), "{home}");
 
-    // A hold on a window that counts every model stops the provider like a zero share.
+    // A provider past its usage limit takes work again when the limit resets, so a person has
+    // nothing to do.
     hub::provider_usage::record(
         &conn,
         &ignite_core::fleet::ProviderSample {
@@ -235,5 +246,17 @@ fn a_regression_has_no_worker_when_no_provider_takes_unpinned_work() {
     )
     .unwrap();
     let home = page(&conn, "/");
-    assert!(home.contains("The regression in kernel-test"), "{home}");
+    assert!(!home.contains("No worker can take these regressions"), "{home}");
+    assert!(!home.contains("No provider takes new work"), "{home}");
+}
+
+/// A regression stays open after its ticket closes, until its check is verified. On 2027-01-01
+/// the home page showed 143 cards for the checks of nine closed tickets.
+#[test]
+fn a_regression_whose_ticket_is_closed_needs_no_worker() {
+    let conn = seeded();
+    assert!(page(&conn, "/").contains("No worker can take these regressions"));
+    conn.execute("UPDATE tickets SET status = 'closed' WHERE id = 'r1'", [])
+        .unwrap();
+    assert!(!page(&conn, "/").contains("No worker can take these regressions"));
 }

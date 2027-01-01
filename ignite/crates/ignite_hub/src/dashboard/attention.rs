@@ -3,12 +3,14 @@
 // the allocation-free forms these lints suggest.
 #![allow(clippy::format_collect, clippy::format_push_string)]
 
+use std::collections::BTreeSet;
+
 use rusqlite::Connection;
 
 use ignite_core::fleet::{FleetSettings, MachineState};
 use ignite_core::shutdown::pacific_text;
 use ignite_core::time::Timestamp;
-use ignite_store::hub::{fleet, fleet_settings, provider_usage, tickets, tip_coverage};
+use ignite_store::hub::{fleet, fleet_settings, tickets, tip_coverage};
 
 use super::common::{SITE_ICONS, brand};
 use super::components::{self as c, Feed, PageOptions, Tone, esc};
@@ -256,12 +258,31 @@ fn machine_items(
     Ok(found)
 }
 
-/// Open regressions when no reporting machine can start a CLI worker: every machine is off,
-/// silent or paused, or none of them has the CLI of a provider that takes unpinned work (see
-/// [`provider_usage::taking_work`]).
+/// The providers set to take unpinned work: switched on, with a positive share. A provider at
+/// share zero takes only tickets pinned to it, so when this set is empty no regression or
+/// justiciar ticket gets a worker however many machines report. On 2026-12-08 every provider
+/// stood at share zero for ten hours while a regression held `master` back, and nothing on the
+/// dashboard said so.
+///
+/// A provider past its usage limit still counts: it takes work again by itself when the limit
+/// resets, and the home page already shows each provider's usage.
+fn taking_work(settings: &FleetSettings) -> BTreeSet<String> {
+    settings
+        .providers
+        .iter()
+        .filter(|(_, setting)| setting.takes_ticket(false))
+        .map(|(name, _)| name.clone())
+        .collect()
+}
+
+/// One card for the open regressions when no reporting machine can start a CLI worker: every
+/// machine is off, silent or paused, or none of them has the CLI of a provider in
+/// [`taking_work`]. Each ticket is listed once, however many checks it covers. A regression
+/// stays open after its ticket closes, until its check is verified, so closed tickets are left
+/// out: they need no worker.
 fn regression_items(
     conn: &Connection,
-    taking: &std::collections::BTreeSet<String>,
+    taking: &BTreeSet<String>,
     settings: &FleetSettings,
     root: &str,
     now: Timestamp,
@@ -290,41 +311,47 @@ fn regression_items(
             return Ok(Vec::new());
         }
     }
-    let mut found = Vec::new();
     let mut regressions = conn.prepare(
-        "SELECT r.check_name, r.ticket FROM regressions r JOIN tickets t ON t.id = r.ticket
-         WHERE r.state IN ('open', 'reopened') AND t.status != 'in_progress'
-         ORDER BY r.check_name",
+        "SELECT r.ticket, MIN(r.check_name), COUNT(DISTINCT r.check_name)
+         FROM regressions r JOIN tickets t ON t.id = r.ticket
+         WHERE r.state IN ('open', 'reopened') AND t.status NOT IN ('in_progress', 'closed')
+         GROUP BY r.ticket ORDER BY r.ticket",
     )?;
     let regressions = regressions
         .query_map([], |row| {
-            Ok((row.get::<_, String>(0)?, row.get::<_, String>(1)?))
+            Ok((
+                row.get::<_, String>(0)?,
+                row.get::<_, String>(1)?,
+                row.get::<_, i64>(2)?,
+            ))
         })?
         .collect::<Result<Vec<_>, _>>()?;
-    for (check, ticket) in regressions {
-        found.push((
-            Tone::Red,
-            format!(
-                "The regression in {} ({}) has no worker that can take it",
-                esc(&check),
-                c::link(
-                    &ticket_url(root, &ticket),
-                    &esc(&display_id(&ticket)),
-                    None,
-                    ""
-                )
-            ),
-        ));
+    if regressions.is_empty() {
+        return Ok(Vec::new());
     }
-
-    Ok(found)
+    let links: Vec<String> = regressions
+        .iter()
+        .map(|(ticket, check, count)| {
+            let what = if *count == 1 {
+                esc(check)
+            } else {
+                format!("{count} checks")
+            };
+            let link = c::link(&ticket_url(root, ticket), &esc(&display_id(ticket)), None, "");
+            format!("{link} ({what})")
+        })
+        .collect();
+    Ok(vec![(
+        Tone::Red,
+        format!("No worker can take these regressions: {}", links.join(", ")),
+    )])
 }
 
 /// Tickets holding `master` back, shown when a machine's fleet state limits its work,
-/// hand-offs are paused across the fleet, or no provider takes unpinned work.
+/// hand-offs are paused across the fleet, or no provider is set to take unpinned work.
 fn held_items(
     conn: &Connection,
-    taking: &std::collections::BTreeSet<String>,
+    taking: &BTreeSet<String>,
     settings: &FleetSettings,
     root: &str,
     now: Timestamp,
@@ -368,7 +395,7 @@ fn held_items(
     } else if no_provider {
         (
             Tone::Red,
-            "No provider takes new work (each is off, at share 0 or past its usage limit), so \
+            "No provider takes new work (each is off or at share 0), so \
              nobody takes the tickets holding master back"
                 .to_owned(),
         )
@@ -538,9 +565,8 @@ fn warning_items(
     root: &str,
     now: Timestamp,
     settings: &FleetSettings,
-    usage: &provider_usage::Usage,
 ) -> Result<Vec<(Tone, String)>, ReadError> {
-    let taking = usage.taking_work(settings);
+    let taking = taking_work(settings);
     let mut found: Vec<_> = tip_coverage::get(conn, now)?
         .machine_warnings(now)
         .map(|line| (Tone::Amber, esc(&line)))
@@ -561,10 +587,9 @@ pub(super) fn cards(
     root: &str,
     now: Timestamp,
     settings: &FleetSettings,
-    usage: &provider_usage::Usage,
 ) -> Result<Vec<String>, ReadError> {
     let mut cards = person_cards(conn, root)?;
-    cards.extend(warning_items(conn, root, now, settings, usage)?.into_iter().map(|(tone, text)| {
+    cards.extend(warning_items(conn, root, now, settings)?.into_iter().map(|(tone, text)| {
         format!(
             "<div class=\"c-card c-card-static\"><div class=\"c-card-top\">{}</div><div>{text}</div></div>",
             c::dot(tone, "", None)

@@ -8814,8 +8814,10 @@ tickets that hold `master` back while a pool is paused, an open regression that
 no worker can take, and tickets pinned to an unknown machine or provider. No
 worker can take a ticket when every machine is off, silent or paused, and also
 when no reporting machine has the CLI of a provider that takes unpinned work:
-one switched on, with a positive share and no usage hold on a window that counts
-every model. On 2026-12-08 every provider stood at share 0 for ten hours while a
+one switched on, with a positive share. A provider past its usage limit still
+counts, because it takes work again by itself when the limit resets. Regressions
+that no worker can take share one card, which leaves out closed tickets. On
+2026-12-08 every provider stood at share 0 for ten hours while a
 regression held `master` back, every machine was active and reporting, and the
 first line said nothing about it.
 

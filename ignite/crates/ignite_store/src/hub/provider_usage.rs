@@ -171,36 +171,6 @@ impl Usage {
     }
 }
 
-/// The providers that can start a worker on an unpinned ticket now: switched on, with a positive
-/// share, and with no hold on a window that counts every model. A provider at share zero takes
-/// only tickets pinned to it, so when this set is empty no regression or justiciar ticket gets a
-/// worker however many machines report. On 2026-12-08 every provider stood at share zero for ten
-/// hours while a regression held `master` back, and nothing on the dashboard said so.
-pub fn taking_work(
-    conn: &Connection,
-    settings: &FleetSettings,
-    now: Timestamp,
-) -> Result<std::collections::BTreeSet<String>> {
-    Ok(Usage::read(conn, settings, now)?.taking_work(settings))
-}
-
-impl Usage {
-    pub fn taking_work(&self, settings: &FleetSettings) -> std::collections::BTreeSet<String> {
-        settings
-            .providers
-            .iter()
-            .filter(|(name, setting)| {
-                setting.takes_ticket(false)
-                    && !self
-                        .holds
-                        .get(name.as_str())
-                        .is_some_and(|holds| holds.iter().any(|hold| hold.family.is_none()))
-            })
-            .map(|(name, _)| name.clone())
-            .collect()
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -411,12 +381,12 @@ mod tests {
             "Weekly · all models: 31% used, 14% allowed by now, opens at Fri Jan 1 4:30 PM Pacific"
         );
         let opens = Timestamp::parse("2027-01-02T00:30:00Z").unwrap();
-        let taking = |settings: &FleetSettings, at| taking_work(&conn, settings, at).unwrap();
-        assert!(taking(&settings, opens.plus_seconds(-60.0)).is_empty());
-        assert!(taking(&settings, opens).contains("claude"));
+        let is_held = |settings: &FleetSettings, at| !held(&conn, settings, at).unwrap().is_empty();
+        assert!(is_held(&settings, opens.plus_seconds(-60.0)));
+        assert!(!is_held(&settings, opens));
 
         claude.ignore_usage_threshold = true;
         settings.providers.insert("claude".to_owned(), claude);
-        assert!(taking(&settings, now).contains("claude"));
+        assert!(!is_held(&settings, now));
     }
 }

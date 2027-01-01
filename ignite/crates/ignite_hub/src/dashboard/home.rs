@@ -523,7 +523,7 @@ pub(crate) fn options(
     mark_active(conn, cards.iter_mut().map(|ticket| &mut ticket.card))?;
     let settings = fleet_settings::settings(conn)?;
     let usage = ignite_store::hub::provider_usage::Usage::read(conn, &settings, now)?;
-    let attention_cards = attention::cards(conn, root, now, &settings, &usage)?;
+    let attention_cards = attention::cards(conn, root, now, &settings)?;
     let quota = quota::strip(&usage, root, &settings, pool, now);
     Ok(page(
         root,

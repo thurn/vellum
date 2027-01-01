@@ -563,7 +563,7 @@ fn a_reporting_cli_pool_can_start_workers_for_a_regression() {
         machine[..machine.find("</section>").unwrap()].to_owned()
     };
     let body = page(&conn, "/");
-    assert!(!body.contains("The regression in kernel-test"));
+    assert!(!body.contains("No worker can take these regressions"));
     assert!(body.contains("cygnus is checks-only (set by operator)"));
     assert!(pool(&conn).contains("codex CLI"));
     assert!(pool(&conn).contains("No workers."));
@@ -578,13 +578,13 @@ fn a_reporting_cli_pool_can_start_workers_for_a_regression() {
     .unwrap();
     let home = page(&conn, "/");
     assert!(home.contains("multivac is checks-only (set by operator)"));
-    assert!(!home.contains("The regression in kernel-test"));
+    assert!(!home.contains("No worker can take these regressions"));
     assert!(pool(&conn).contains("checks-only (set by operator)"));
 
     hub::fleet::heartbeat(&mut conn, &beat, now.plus_seconds(-601.0)).unwrap();
     let home = page(&conn, "/");
     assert!(home.contains("multivac has not reported"));
-    assert!(home.contains("The regression in kernel-test"));
+    assert!(home.contains("No worker can take these regressions"));
 
     hub::fleet::heartbeat(&mut conn, &beat, now).unwrap();
     hub::fleet_settings::set_machine_state(
@@ -597,14 +597,14 @@ fn a_reporting_cli_pool_can_start_workers_for_a_regression() {
     .unwrap();
     let home = page(&conn, "/");
     assert!(home.contains("multivac is off (set by another operator)"));
-    assert!(home.contains("The regression in kernel-test"));
+    assert!(home.contains("No worker can take these regressions"));
 
     beat.cli_apps.clear();
     hub::fleet::heartbeat(&mut conn, &beat, now).unwrap();
     hub::fleet_settings::set_machine_state(&mut conn, "m-m", MachineState::Active, "operator", now)
         .unwrap();
     let home = page(&conn, "/");
-    assert!(home.contains("The regression in kernel-test"));
+    assert!(home.contains("No worker can take these regressions"));
     assert!(!home.contains("has no dispatcher"));
     assert!(pool(&conn).contains("active (set by operator)"));
     assert!(!pool(&conn).contains("codex CLI"));
