@@ -152,6 +152,28 @@ pub(crate) fn further_land<L: Layout>(
     s.card_def(t, slot).map(|def| def.face_name(face))
 }
 
+/// The name of the land face that the option `o` plays, where the card goes by another name: a
+/// back face.
+pub(crate) fn other_land_face<L: Layout>(
+    t: &GameTable,
+    s: &State<L>,
+    o: Opt<L>,
+) -> Option<&'static str> {
+    let (slot, name) = match o {
+        Opt::PlayLand(slot) => {
+            let def = s.card_def(t, slot)?;
+            let land = def
+                .faces
+                .iter()
+                .find(|face| face.types.contains(Types::LAND))?;
+            (slot, land.name)
+        }
+        Opt::PlayLandFace { slot, face } => (slot, further_land(t, s, slot, face)?),
+        _ => return None,
+    };
+    (name != s.name(t, slot)).then_some(name)
+}
+
 /// The owner of the card that `action` takes from a cast offer, where `d` also offers a card
 /// of the same name that another player owns: the name alone then does not say which.
 pub(super) fn cast_owner<L: Layout>(
@@ -340,6 +362,13 @@ fn pick_among<L: Layout>(
                 Opt::Object(slot) => s.name(t, slot) == card,
                 _ => false,
             });
+        }
+        // A land back face that a card may be played as is named by that face, which tells it
+        // from casting the card.
+        Pick::Card { card }
+            if option_index(d, |o| other_land_face(t, s, o) == Some(card)).is_some() =>
+        {
+            return option_index(d, |o| other_land_face(t, s, o) == Some(card));
         }
         Pick::Card { card } => {
             return (0..d.len() as u16)

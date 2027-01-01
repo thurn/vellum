@@ -10690,16 +10690,6 @@
     "hash": "046ccbbd7cb7",
     "unsupported": "unsupported: call checkCardCounters"
   },
-  "cards/single/tdm/TaigamMasterOpportunistTest.java::testMDFC": {
-    "hash": "d19cc4aa3f28",
-    "failing": "A card played from suspend cannot be played as its land back face",
-    "bug": true
-  },
-  "cards/single/tdm/TaigamMasterOpportunistTest.java::testMDFC2": {
-    "hash": "3a7b5345292e",
-    "failing": "A card played from suspend cannot be played as its land back face",
-    "bug": true
-  },
   "cards/single/thb/AshiokSculptorOfFearsTest.java::test_Minus11": {
     "hash": "ce80b870c47a",
     "unsupported": "permanent_count with no card"

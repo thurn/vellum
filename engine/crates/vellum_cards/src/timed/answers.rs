@@ -48,6 +48,8 @@ fn queue(entries: &[Answer]) -> Queue {
 fn called(pick: Pick, text: &str) -> bool {
     let card = |card: &str| card == text || text.strip_suffix(" Token") == Some(card);
     match pick {
+        // XMage names playing a land from an offer "Play <land>".
+        Pick::Card { card: name } if text.strip_prefix("Play ") == Some(name) => true,
         Pick::Card { card: name }
         | Pick::Trigger { card: name, .. }
         | Pick::Cast { card: name, .. }
