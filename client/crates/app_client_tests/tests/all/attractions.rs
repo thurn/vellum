@@ -113,7 +113,9 @@ fn the_attraction_piles_stand_clear_of_an_ante() {
         })
         .collect();
     spans.sort_unstable_by(|a, b| a[0].total_cmp(&b[0]));
-    assert_eq!(spans.len(), 4);
+    // The deck is its count on the junkyard, not a pile of its own.
+    assert_eq!(spans.len(), 3);
+    assert!(piles(frame, "Attraction deck").is_empty());
     assert!(
         spans.windows(2).all(|pair| pair[0][1] <= pair[1][0]),
         "{spans:?}"

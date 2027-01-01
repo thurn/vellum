@@ -67,13 +67,20 @@ impl Column {
 impl Badges {
     /// Draws the `×N` badge on a batched stack ability when `copies > 1`.
     pub(in crate::table) fn write_copies(&self, copies: u64, on: &On, builder: &mut FrameBuilder) {
-        if self.pieces.is_empty() || copies <= 1 {
+        if copies > 1 {
+            self.write_count(copies, on, builder);
+        }
+    }
+
+    /// Draws the `×N` badge on a card that stands for `count` cards, even for one.
+    pub(in crate::table) fn write_count(&self, count: u64, on: &On, builder: &mut FrameBuilder) {
+        if self.pieces.is_empty() || count == 0 {
             return;
         }
         let card = on.pose.upward();
         let mut left = BUDGET;
         let corner = self.sizes().card.half();
-        self.write_copies_badge(copies, corner, (card, on), &mut left, builder);
+        self.write_copies_badge(count, corner, (card, on), &mut left, builder);
     }
 
     /// Draws the `×N` count badge at the top right of a piled permanent or batched stack card.

@@ -31,6 +31,25 @@ pub(in crate::table) fn lay_deck(
     };
 }
 
+impl Layout {
+    /// Whether an Attraction deck shares its junkyard's place: in a game that is also played for
+    /// ante, there is no room for both piles beside the ante.
+    fn deck_under_junkyard(&self) -> bool {
+        self.attraction_piles
+            .is_some_and(|past_ante| past_ante > 0.0)
+    }
+
+    /// How far past the exile pile the junkyard stands without an ante, in steps from pile to
+    /// pile. Beside an ante it stands where the Attraction deck would.
+    pub(in crate::table) fn junkyard_place(&self) -> f32 {
+        if self.deck_under_junkyard() {
+            self.pile.attractions.deck
+        } else {
+            self.pile.attractions.junkyard
+        }
+    }
+}
+
 impl PilesNow {
     /// Takes off each Attraction deck the cards that `motion` has begun to open.
     pub(super) fn open_decks(&mut self, motion: Motion<'_>) {
@@ -44,6 +63,40 @@ impl PilesNow {
 }
 
 impl Table {
+    /// Whether `side`'s junkyard shows a card where its Attraction deck would stand, so the deck
+    /// is its count badge on that card. With no card there, the deck's card back stands in the
+    /// place.
+    pub(super) fn junkyard_covers_deck(&self, side: Side, now: &PilesNow) -> bool {
+        let zone = ZoneName::Junkyard;
+        let index = PileShown::index(Some(side), zone);
+        let pile = &self.objects.piles[index];
+        self.layout().deck_under_junkyard()
+            && pile.count > now.left[index]
+            && pile.top.map(|top| usize::from(top.0)).is_some_and(|top| {
+                !self.in_box(top) && !self.in_tray(top) && self.lies_in(top, Some(side), zone)
+            })
+    }
+
+    /// Writes the count of `side`'s Attraction deck on `top`, its junkyard's top card.
+    pub(super) fn write_deck_count(
+        &self,
+        (side, top): (Side, Pose),
+        now: &PilesNow,
+        dress: &Dress<'_>,
+        builder: &mut FrameBuilder,
+    ) {
+        if !self.junkyard_covers_deck(side, now) {
+            return;
+        }
+        let index = PileShown::index(Some(side), ZoneName::AttractionDeck);
+        let count = self.objects.piles[index]
+            .count
+            .saturating_sub(now.left[index]);
+        dress
+            .badges
+            .write_count(count as u64, &on_pile(top), builder);
+    }
+
     /// Writes the Attraction deck `pile` as the pile element at `index`, if it holds a card.
     pub(super) fn write_deck(
         &self,
@@ -86,12 +139,18 @@ impl Table {
         );
         let draw = Draw::card(transform, [255; 4], FaceSize::Board, back, back, 0.0, 0.0);
         builder.draw_card(element, Band::Opaque, draw);
-        let on = On {
-            pose: top,
-            band: Band::TableMarks,
-            opacity: 1.0,
-            show_copy_label: false,
-        };
-        dress.badges.write_copies(pile.count as u64, &on, builder);
+        dress
+            .badges
+            .write_copies(pile.count as u64, &on_pile(top), builder);
+    }
+}
+
+/// A count badge on the pile card at `pose`.
+fn on_pile(pose: Pose) -> On {
+    On {
+        pose,
+        band: Band::TableMarks,
+        opacity: 1.0,
+        show_copy_label: false,
     }
 }

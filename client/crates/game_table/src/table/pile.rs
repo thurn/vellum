@@ -173,7 +173,7 @@ fn past_exile(layout: &Layout, zone: ZoneName) -> f32 {
     match zone {
         ZoneName::Ante => ante,
         ZoneName::AttractionDeck => attractions.deck + beside_ante,
-        ZoneName::Junkyard => attractions.junkyard + beside_ante,
+        ZoneName::Junkyard => layout.junkyard_place() + beside_ante,
         _ => 0.0,
     }
 }
@@ -533,7 +533,9 @@ impl Table {
                 continue;
             }
             if zone == ZoneName::AttractionDeck {
-                self.write_deck((index, &present), dress, back, builder);
+                if !side.is_some_and(|side| self.junkyard_covers_deck(side, now)) {
+                    self.write_deck((index, &present), dress, back, builder);
+                }
                 continue;
             }
             let Some((slot, top)) = (pile.top)
@@ -623,6 +625,9 @@ impl Table {
                 &[],
                 &[],
             );
+            if let Some(side) = side.filter(|_| zone == ZoneName::Junkyard) {
+                self.write_deck_count((side, top), now, dress, builder);
+            }
         }
     }
 }
