@@ -442,9 +442,13 @@ def test_what_is_open_at_the_end_moves_to_a_standalone_epic() -> None:
             ticket("S.1.2", "cards", "closed"),
             ticket("S.1.3", "close"),
             ticket("S.1.4", "build", "in_progress"),
+            ticket("S.1.5", "review"),
         ],
     }
-    edges = [{"src": "S.1.3", "dst": "S.1.1", "kind": "blocks"}]
+    edges = [
+        {"src": "S.1.3", "dst": "S.1.1", "kind": "blocks"},
+        {"src": "S.1.5", "dst": "S.1.1", "kind": "blocks"},
+    ]
 
     def run(*args: str) -> Any:
         if args[0] == "show":
@@ -459,16 +463,18 @@ def test_what_is_open_at_the_end_moves_to_a_standalone_epic() -> None:
         {"id": "L", "type": "epic", "status": "open", "title": finish.TITLE}
     )
     ops, told = finish.operations("S", run)
-    assert ops == [
-        {"op": "dep_remove", "id": "S.1.3", "on": "S.1.1", "kind": "blocks"},
-        {
-            "op": "update",
-            "id": "S.1.1",
-            "set": {"parent": "L"},
-            "add_labels": ["proven-bug"],
-            "remove_labels": ["sprint:repair", "sprint:proven", "machine:cloud"],
-        },
+    waits = [(op["op"], op["id"], op.get("on")) for op in ops]
+    # Both waits go before any ticket moves, and the one inside the new epic comes back.
+    assert waits == [
+        ("dep_remove", "S.1.3", "S.1.1"),
+        ("dep_remove", "S.1.5", "S.1.1"),
+        ("update", "S.1.1", None),
+        ("update", "S.1.5", None),
+        ("dep_add", "S.1.5", "S.1.1"),
     ]
+    assert ops[2]["set"] == {"parent": "L"}
+    assert ops[2]["add_labels"] == ["proven-bug"]
+    assert ops[2]["remove_labels"] == ["sprint:repair", "sprint:proven", "machine:cloud"]
     assert "S.1.4" in told
 
 
