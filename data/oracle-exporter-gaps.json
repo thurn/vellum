@@ -16606,6 +16606,12 @@
   },
   {
     "oracle": "xmage",
+    "card": "Vault 101: Birthday Party",
+    "scenario": "An Aura with nothing to enchant is not offered",
+    "gap": "XMage asks for the card with choose(cards, TargetCard(Zone.ALL)), and the exporter's answer does not match that question. Forge plays the scenario."
+  },
+  {
+    "oracle": "xmage",
     "card": "Vault 13: Dweller's Journey",
     "scenario": "The exiled cards return when Vault 13 leaves before chapter three",
     "gap": "The exporter queues the Vault as Disenchant's target, and XMage reports the queued target as unused after chapter one had a player with no target to skip. Forge plays the scenario."
