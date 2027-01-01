@@ -10,6 +10,7 @@ use crate::game::Game;
 use crate::ids::Seat;
 use crate::layout::Layout;
 use crate::state::{Count, ObjectRef, State};
+use crate::table::{Capability, GameTable};
 use vellum_kernel::Number as _;
 use vellum_kernel::memos::ObjectMarks;
 
@@ -41,6 +42,20 @@ pub(super) fn note_combat<L: Layout>(s: &mut State<L>, source: ObjectRef<L>) -> 
     Ok(())
 }
 
+/// The controller of `source`, in a game that counts damage by who controlled its source. It is
+/// read before the damage is dealt, which can make the layer results stale.
+pub(super) fn controller_to_note<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    source: ObjectRef<L>,
+) -> Option<Seat> {
+    t.can_either(
+        Capability::RecordsDamageSources,
+        Capability::DamageByControlledSource,
+    )
+    .then(|| super::as_counters::source_controller(s, source))
+}
+
 /// Records that `source` dealt damage this turn while `player` controlled it, and counts it for
 /// them the first time ([`vellum_card::Tally::DamageSources`]). The source may be a spell, or a
 /// permanent that has left by the time its ability deals the damage ([CR 120.1]): "An object that
@@ -57,7 +72,7 @@ pub(super) fn record<L: Layout>(
     player: Seat,
 ) -> Result<(), Full> {
     let s = &mut *game.state;
-    if !s.note_damage_source(player, source)? {
+    if !game.table.can(Capability::RecordsDamageSources) || !s.note_damage_source(player, source)? {
         return Ok(());
     }
     let sources = if s.is_current(source) {

@@ -537,7 +537,16 @@ impl<L: Layout> Funds<L> {
         } else {
             units.pays_with_either(&either, cost)
         };
-        pays || usable::pays_in_one_color(s, t, self.player, cost, exclude, paying, restricted)
+        pays || usable::pays_by_own_scan(
+            s,
+            t,
+            self.player,
+            cost,
+            exclude,
+            paying,
+            restricted,
+            self.amounts,
+        )
     }
 
     /// The units of [`Funds::pays_restricted_with`]: the pool and the sources but `exclude`,

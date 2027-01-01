@@ -2,8 +2,8 @@
 
 use vellum_cards::{CARDS, names};
 use vellum_scenario::prelude::{
-    DecisionKind, GameFormat, ME, P0, P1, P2, Permanent, Player, Resolve, Scenario, THEM, Zone,
-    stack,
+    DecisionKind, GameFormat, ME, P0, P1, P2, Permanent, Player, Resolve, Scenario, THEM, TurnStep,
+    Zone, advance_to, stack,
 };
 use vellum_scenario::run;
 
@@ -336,6 +336,29 @@ fn a_phased_out_source_still_deals_its_damage() {
                         ME.life(18),
                         THEM.life(18),
                         THEM.has(Zone::Graveyard, BEARS, 1),
+                    ]
+                },
+            ),
+    );
+}
+
+/// Combat damage makes Serra Ascendant's life total stale in the layers, and Dragon Cultist has
+/// the game record who controlled each source of damage. The engine used to ask for the
+/// attacker's controller after the damage, and hit its stale-layers assertion.
+#[test]
+fn damage_by_a_controlled_source_is_recorded_beside_a_life_total_static() {
+    play(
+        &Scenario::new("Attack a Serra Ascendant player with Dragon Cultist in the game")
+            .battlefield(P0, &[BEARS])
+            .library(P0, &[names::DRAGON_CULTIST])
+            .battlefield(P1, &[names::SERRA_ASCENDANT])
+            .actions(
+                const {
+                    &[
+                        ME.attacks_with(BEARS),
+                        THEM.answers(DecisionKind::Blocker, vellum_scenario_types::Pick::Done),
+                        advance_to(1, TurnStep::PostcombatMain),
+                        THEM.life(18),
                     ]
                 },
             ),

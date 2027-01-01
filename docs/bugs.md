@@ -6,6 +6,27 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
+- **Combat damage could hit the stale-layers assertion.** With Dragon Cultist in
+  the game, an attack on a player while a static ability read a life total
+  panicked with `derived read while dirty` in a debug build. The damage changed
+  the life total, and `note_dealt_for_controller` then asked for the source's
+  controller before the layers were recomputed. `apply` in `combat/damage.rs`
+  now reads the controller before the damage and passes it on. Guard:
+  `damage_by_a_controlled_source_is_recorded_beside_a_life_total_static` in
+  `damage_watch.rs`, and the debug assertion itself. No type separates a read of
+  layer results from a change that makes them stale.
+
+- **A spell that could be paid was not offered beside Yavimaya and Eldrazi
+  Temple.** Yavimaya makes Ancient Tomb a Forest, so the Tomb taps for {C}{C} or
+  for {G}. The cached funds count such a land as one mana and try both abilities
+  only where no restricted mana is involved, so with Temple's mana Reality
+  Smasher looked unpayable. `Funds::pays_restricted` now asks the payment's own
+  scan of the sources when a source makes two amounts (CR 605.3a). Guard: the
+  reference check in the nightly `pairs` games, which found it, and
+  `a_restricted_source_pays_beside_a_land_with_two_amounts` in
+  `restricted_mana.rs`. No type makes every count of units handle a source with
+  two amounts.
+
 - **Stronghold Gambit said its controller revealed every player's card.** Each
   player reveals their own chosen card, but a card outside a library was
   credited to the controller of the resolving spell. A card in a hand is now
@@ -16323,6 +16344,7 @@ was not found and fixed in the same session. Newest first.
   `Objects::TriggeredOn`. Guard: `host_step_triggers.rs` of `vellum_cards`
   refuses a card that says "that creature", "that artifact" or "that land" there
   and reads `AttachedTo`.
+
 - **Players who investigated together created their Clues one at a time.** With
   two opponents accepting Will the Wise's offer, or two players tied under No
   Witnesses, an ability that triggers on "one or more" tokens or artifacts
@@ -16334,6 +16356,7 @@ was not found and fixed in the same session. Newest first.
   type or check refuses a `for_each_player` step around an instruction that
   players follow together, since other instructions in such a step are read one
   player at a time on purpose.
+
 - **A tempting offer counted an opponent whose action did nothing** (CR 608.2d).
   An opponent could say yes to Tempt with Immortality, return nothing because
   their creature card could not enter the battlefield, and still give the caster

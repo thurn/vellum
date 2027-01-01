@@ -112,3 +112,36 @@ fn a_spell_is_offered_beside_a_trigger_that_filters_by_targets() {
             ),
     );
 }
+
+/// Yavimaya makes Ancient Tomb a Forest, so the Tomb taps for {C}{C} or for {G}. With Eldrazi
+/// Temple's restricted mana beside it, Reality Smasher ({4}{C}) needs {C}{C} from each and {G}
+/// from Yavimaya.
+#[test]
+fn a_restricted_source_pays_beside_a_land_with_two_amounts() {
+    check(
+        &Scenario::new("Reality Smasher paid with Temple, Tomb and Yavimaya")
+            .at(1, P0, TurnStep::PrecombatMain)
+            .permanents(
+                P0,
+                const {
+                    &[
+                        Permanent::new(names::ELDRAZI_TEMPLE),
+                        Permanent::new(names::ANCIENT_TOMB),
+                        Permanent::new(names::YAVIMAYA_CRADLE_OF_GROWTH),
+                    ]
+                },
+            )
+            .hand(P0, &[names::REALITY_SMASHER])
+            .library(P0, &[names::ISLAND])
+            .library(P1, &[names::ISLAND])
+            .actions(
+                const {
+                    &[
+                        ME.casts(names::REALITY_SMASHER),
+                        Resolve,
+                        ME.has(Zone::Battlefield, names::REALITY_SMASHER, 1),
+                    ]
+                },
+            ),
+    );
+}
