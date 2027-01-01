@@ -25,7 +25,10 @@ pub mod scenarios {
                 .interaction(&[Card::DarksteelColossus])
                 .battlefield(P0, &[Card::Plains, Card::Plains])
                 .hand(P0, &[INFORMANT, Card::DarksteelColossus])
-                .library(P0, &[Card::Island, Card::Island, Card::Island, Card::Island])
+                .library(
+                    P0,
+                    &[Card::Island, Card::Island, Card::Island, Card::Island],
+                )
                 .actions(&[
                     ME.casts(INFORMANT),
                     Resolve,

@@ -16,3 +16,30 @@ pub static CARD: CardDef = Printed::PatientInstructor
     .abilities(&[when_enters(&recruit())])
     .card()
     .creating(&[&HUMAN_SOLDIER]);
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    const INSTRUCTOR: &str = Card::PatientInstructor;
+
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("Patient Instructor counts a nonland shuffled into the library")
+                .interaction(&[Card::DarksteelColossus])
+                .battlefield(P0, &[Card::Plains, Card::Plains, Card::Plains])
+                .hand(P0, &[INSTRUCTOR, Card::DarksteelColossus])
+                .library(
+                    P0,
+                    &[Card::Island, Card::Island, Card::Island, Card::Island],
+                )
+                .actions(&[
+                    ME.casts(INSTRUCTOR),
+                    Resolve,
+                    Resolve,
+                    ME.picks(Card::DarksteelColossus),
+                    ME.has(Zone::Graveyard, Card::DarksteelColossus, 0),
+                    ME.controls(Token::HumanSoldierToken.name, 1),
+                ]),
+        ];
+}
