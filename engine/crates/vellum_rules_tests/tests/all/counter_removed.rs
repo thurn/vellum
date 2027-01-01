@@ -5,12 +5,12 @@
 use vellum_card::effect::build::{add_counters, delay_with, gain_life, target, this, you};
 use vellum_card::phrases::creature_you_control;
 use vellum_card::{
-    Amount, Cost, CostPart, DamageInstruction, Effect, Filter, Objects, Players, Recipients,
-    Replacement, Subject, TargetSpec, TurnStep,
+    Amount, ChoiceEffect, Cost, CostPart, CounterChoice, DamageInstruction, Effect, Filter,
+    ObjectAbility, Objects, Players, Recipients, Replacement, Subject, TargetSpec, TurnStep,
 };
 
 use super::LAND;
-use super::cast::Game;
+use super::cast::{BEAR, Game, cast};
 use super::events::resolve_all;
 use crate::facade::card::{Ability, CardDef, Face, ObjectAbility, Trigger, Types};
 use crate::facade::ids::{Seat, Slot};
@@ -133,17 +133,78 @@ static HYDRA: CardDef = vellum_card::definition::card(
     }],
 );
 
-static CARDS: CardTable =
-    CardTable::new(&[&LAND, &FADER, &SUSPENDED, &WALKER, &STEADY, &VOLLEY, &HYDRA]);
+/// "Whenever one or more +1/+1 counters are removed from a creature you control, you gain 10 plus
+/// that much life", so that one removal of two counters and two removals of one differ.
+static WATCHER: CardDef = vellum_card::definition::card(
+    "Test Watcher",
+    &[Face {
+        types: Types::ENCHANTMENT,
+        abilities: &[Ability::triggered(
+            &const {
+                Trigger::counters_removed(CounterKind::PlusOne, Subject::A(creature_you_control()))
+            },
+        )
+        .effect(&Effect::GainLife {
+            player: Players::You,
+            amount: Amount::Plus(10, &Amount::Carried),
+        })],
+        has_mana_cost: true,
+        ..Face::EMPTY
+    }],
+);
+/// Galloping Lizrog-shaped sorcery: "Remove any number of +1/+1 counters from among creatures you
+/// control."
+static GATHER: CardDef = vellum_card::definition::card(
+    "Test Gather",
+    &[Face {
+        types: Types::SORCERY,
+        abilities: &[
+            Ability::spell().effect(&Effect::Choice(ChoiceEffect::Counters(
+                CounterChoice::RemoveAnyCountersAmong {
+                    among: YOUR_CREATURES,
+                    kind: CounterKind::PlusOne,
+                },
+            ))),
+        ],
+        has_mana_cost: true,
+        ..Face::EMPTY
+    }],
+);
+/// "Remove three +1/+1 counters from among creatures you control: You gain 1 life."
+static PAYER: CardDef = vellum_card::definition::card(
+    "Test Payer",
+    &[Face {
+        types: Types::ENCHANTMENT,
+        abilities: &[Ability::activated(Cost::of(
+            vellum_card::ManaCost::NONE,
+            &[CostPart::remove_counters_among(
+                CounterKind::PlusOne,
+                3,
+                Filter::Types(Types::CREATURE),
+            )],
+        ))
+        .effect(&gain_life(you(), 1))],
+        has_mana_cost: true,
+        ..Face::EMPTY
+    }],
+);
+
+static CARDS: CardTable = CardTable::new(&[
+    &LAND, &FADER, &SUSPENDED, &WALKER, &STEADY, &VOLLEY, &HYDRA, &WATCHER, &GATHER, &PAYER, &BEAR,
+]);
 
 const DECK: &Decklist = &[
-    (28, LAND.name),
+    (18, LAND.name),
     (2, FADER.name),
     (2, SUSPENDED.name),
     (2, WALKER.name),
     (2, STEADY.name),
     (2, VOLLEY.name),
     (2, HYDRA.name),
+    (2, WATCHER.name),
+    (2, GATHER.name),
+    (2, PAYER.name),
+    (4, BEAR.name),
 ];
 
 fn game() -> Game {
@@ -435,4 +496,67 @@ fn each_counter_removed_leaving_before_end_step_and_dying_with_counters() {
     )
     .unwrap();
     assert!(g.s.triggers().is_empty());
+}
+
+/// Two creatures with `n` +1/+1 counters each, watched by [`WATCHER`].
+fn watched(n: u8) -> (Game, Slot, Slot) {
+    let mut g = game();
+    g.main(g.me);
+    g.give(g.me, WATCHER.name, Zone::Battlefield);
+    let first = g.give(g.me, BEAR.name, Zone::Battlefield);
+    let second = g.give(g.me, BEAR.name, Zone::Battlefield);
+    hold(&mut g, first, CounterKind::PlusOne, n);
+    hold(&mut g, second, CounterKind::PlusOne, n);
+    (g, first, second)
+}
+
+/// Picks `first`, `second` and `first` again, seeing each counter gone before the next pick.
+fn pick_three(g: &mut Game, first: Slot, second: Slot) {
+    for (slot, left) in [(first, [2, 3]), (second, [2, 2]), (first, [1, 2])] {
+        g.decide();
+        g.pick(Opt::Object(slot));
+        let seen = [first, second].map(|s| g.s.counters_of(s, CounterKind::PlusOne));
+        assert_eq!(seen, left);
+    }
+}
+
+/// Passes priority until the stack is empty, ordering triggers as they come.
+fn resolve_stack(g: &mut Game) {
+    while !g.s.stack().is_empty() || !g.s.triggers().is_empty() {
+        let d = g.decide();
+        if d.kind == DecisionKind::Priority {
+            g.pick(Opt::Pass);
+        } else {
+            g.choose(Choice(0));
+        }
+    }
+}
+
+/// CR 603.2c: "An ability triggers only once each time its trigger event occurs." The picks are
+/// one removal from each creature, so the watcher gains 12 for the first and 11 for the second.
+#[test]
+fn counters_picked_from_among_creatures_leave_each_in_one_removal() {
+    let (mut g, first, second) = watched(3);
+    let spell = g.give(g.me, GATHER.name, Zone::Hand);
+    g.pick(cast(spell));
+    g.pick(Opt::Pass);
+    g.pick(Opt::Pass);
+    pick_three(&mut g, first, second);
+    g.decide();
+    g.pick(Opt::Done);
+    resolve_stack(&mut g);
+    assert_eq!(g.s.player(g.me).life(), 20 + 12 + 11);
+}
+
+#[test]
+fn a_cost_taken_from_among_creatures_takes_from_each_in_one_removal() {
+    let (mut g, first, second) = watched(3);
+    let payer = g.give(g.me, PAYER.name, Zone::Battlefield);
+    g.pick(Opt::Activate {
+        slot: payer,
+        ability: ObjectAbility::own(0),
+    });
+    pick_three(&mut g, first, second);
+    resolve_stack(&mut g);
+    assert_eq!(g.s.player(g.me).life(), 20 + 12 + 11 + 1);
 }

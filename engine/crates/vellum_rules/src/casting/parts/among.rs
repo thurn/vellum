@@ -122,7 +122,7 @@ pub(super) fn pay_or_ask<L: Layout>(
     if from_one {
         let able = giving(s, t, among, left);
         return match able.one_per_stack().sole() {
-            _ if left == 0 => Ok(false),
+            _ if left == 0 => announce(s, t, sink, c.player),
             Some(slot) => take_from_one(s, t, sink, c, index, slot, left),
             None => {
                 c.step = CastStep::Objects(PayingObjects::start(index, left));
@@ -158,7 +158,7 @@ pub(super) fn pay_or_ask<L: Layout>(
             }
         }
     }
-    Ok(false)
+    announce(s, t, sink, c.player)
 }
 
 /// Those of `able` that have at least `n` counters, any one of which can give them all.
@@ -202,10 +202,23 @@ fn take_from_one<L: Layout>(
             left -= n;
         }
     }
+    announce(s, t, sink, c.player)
+}
+
+/// Has abilities hear of what a paid part took, one removal from each permanent. Returns that
+/// nothing is left to ask.
+fn announce<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    sink: &mut Sink<L>,
+    player: crate::ids::Seat,
+) -> Result<bool, Full> {
+    counters::among::announce(&mut Game::new(s, t, sink), player)?;
     Ok(false)
 }
 
-/// Removes `n` counters of `kind` from the permanent in `slot`, in one event.
+/// Takes `n` counters of `kind` from the permanent in `slot`. Abilities hear of them with the
+/// rest the part takes from it, once the part is paid ([`announce`]).
 fn take<L: Layout>(
     s: &mut State<L>,
     t: &GameTable,
@@ -215,7 +228,7 @@ fn take<L: Layout>(
     n: u8,
 ) -> Result<(), Full> {
     let object = s.object_ref(slot);
-    any::remove_counted(&mut Game::new(s, t, sink), object, kind, n.into(), player)
+    counters::among::hold(&mut Game::new(s, t, sink), object, kind, n.into(), player)
 }
 
 /// The question of which kind of counter leaves the permanent just picked, where the casting `c`
