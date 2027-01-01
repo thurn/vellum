@@ -120,7 +120,7 @@ pub(crate) use player_counters::{
     counter_parts_fit, counter_payment_fits, pay_player_counter_count, pay_player_counters,
 };
 pub(crate) use purposes::purpose;
-pub(super) use taps::{SourceStatus, tap_beside_mana, untap_payable};
+pub(super) use taps::{SourceStatus, tap_beside_mana, tap_beside_mana_with, untap_payable};
 
 pub(super) use source::{keep_watched_source, pay_removing_source, reveal_activation_source};
 use source::{pay_with_granter, pay_with_source, removes, reveal_choice};
