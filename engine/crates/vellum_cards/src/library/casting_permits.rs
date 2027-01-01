@@ -304,10 +304,17 @@ const PACTWEAVER: &[Scenario] = &[
             Resolve,
             ME.controls(names::HILL_GIANT, 1),
         ]),
-    // The game numbers the ways to pay: 0 is the sacrifice, 1 and 2 are the two ways to forage, and
-    // 3 is the counter. The creature sacrificed is one of the three cards that the last cast exiles.
-    Scenario::new("Falco Spara, Maestros Ascendancy and Osteomancer Adept each ask for their cost")
-        .interaction(&[ASCENDANCY, names::OSTEOMANCER_ADEPT, WHISPER])
+    // The game numbers the ways to pay: 0 is Maestros Ascendancy's sacrifice, 1 and 2 are the two
+    // ways to forage, 3 is Kotis's three exiled cards and 4 is Falco Spara's counter.
+    Scenario::new("A game of four permissions casts one spell by each of their five costs")
+        .interaction(&[
+            ASCENDANCY,
+            names::OSTEOMANCER_ADEPT,
+            names::KOTIS_SIBSIG_CHAMPION,
+            names::GOLDEN_EGG,
+            names::SHIELD_SPHERE,
+            WHISPER,
+        ])
         .permanents(
             P0,
             &[Permanent::new(FALCO).counters(CounterKind::Shield, 1)],
@@ -317,21 +324,33 @@ const PACTWEAVER: &[Scenario] = &[
             &[
                 ASCENDANCY,
                 names::OSTEOMANCER_ADEPT,
+                names::KOTIS_SIBSIG_CHAMPION,
+                names::GOLDEN_EGG,
                 ELK,
-                names::FOREST,
-                names::FOREST,
                 names::FOREST,
                 names::FOREST,
                 names::SWAMP,
                 names::SWAMP,
             ],
         )
-        .graveyard(P0, &[BEAR, WHISPER, names::PLAINS, names::PLAINS])
+        .graveyard(
+            P0,
+            &[
+                BEAR,
+                WHISPER,
+                names::SHIELD_SPHERE,
+                THOPTER,
+                names::PLAINS,
+                names::PLAINS,
+                names::PLAINS,
+                names::PLAINS,
+            ],
+        )
         .library(P0, &[THOPTER, FLIER, FLIER, FLIER])
         .actions(&[
             ME.activates(names::OSTEOMANCER_ADEPT, 0),
             Resolve,
-            casts_with(THOPTER, Castings::NONE.with_added_way(3)),
+            casts_with(THOPTER, Castings::NONE.with_added_way(4)),
             ME.counters(FALCO, CounterKind::Shield, 0),
             Resolve,
             casts_with(WHISPER, Castings::NONE.with_added_way(0)),
@@ -339,11 +358,27 @@ const PACTWEAVER: &[Scenario] = &[
             ME.has(Zone::Graveyard, ELK, 1),
             Resolve,
             ME.has(Zone::Exile, WHISPER, 1),
+            casts_with(names::SHIELD_SPHERE, Castings::NONE.with_added_way(2)),
+            ME.has(Zone::Graveyard, names::GOLDEN_EGG, 1),
+            Resolve,
+            Resolve,
+            ME.counters(names::SHIELD_SPHERE, CounterKind::Finality, 1),
             casts_with(BEAR, Castings::NONE.with_added_way(1)),
+            ME.picks(names::PLAINS),
+            ME.picks(names::PLAINS),
+            ME.picks(ELK),
             ME.has(Zone::Exile, ELK, 1),
             Resolve,
-            ME.controls(THOPTER, 1),
+            Resolve,
             ME.counters(BEAR, CounterKind::Finality, 1),
+            // The Golden Egg and the last two Plains are the only other cards left.
+            casts_with(THOPTER, Castings::NONE.with_added_way(3)),
+            ME.has(Zone::Exile, names::GOLDEN_EGG, 1),
+            ME.has(Zone::Exile, names::PLAINS, 4),
+            Resolve,
+            Resolve,
+            ME.controls(THOPTER, 2),
+            ME.counters(names::KOTIS_SIBSIG_CHAMPION, CounterKind::PlusOne, 6),
         ]),
     Scenario::new("Falco Spara lets no opponent cast the top card of their library")
         .at(2, P1, TurnStep::PrecombatMain)
