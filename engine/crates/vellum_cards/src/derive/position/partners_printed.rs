@@ -18,7 +18,7 @@ pub(crate) fn matches(
         Filter::AnyOf(parts) => combine(parts, seat, printed, true),
         Filter::Not(part) => matches(*part, seat, printed).map(|value| !value),
         Filter::Whose(players) | Filter::Owned(players) => match *players {
-            Players::You => Some(seat == P0),
+            Players::You | Players::YouAnd(Players::EachTeammate) => Some(seat == P0),
             Players::EachOpponent => Some(seat == P1),
             Players::EachPlayer => Some(true),
             Players::ThatPlayer
@@ -64,6 +64,7 @@ pub(crate) fn matches(
             | Players::MostLife
             | Players::NotedInDraft(_)
             | Players::LeastLife
+            | Players::EachTeammate
             | Players::Who(..)
             | Players::EachOther(_)
             | Players::ControllerOf(_)

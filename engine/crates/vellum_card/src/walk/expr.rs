@@ -178,7 +178,8 @@ impl Players {
             | Players::Chosen
             | Players::MostLife
             | Players::NotedInDraft(_)
-            | Players::LeastLife => {}
+            | Players::LeastLife
+            | Players::EachTeammate => {}
             Players::ControllerOf(objects)
             | Players::OpponentsOfController(objects)
             | Players::OwnerOf(objects)

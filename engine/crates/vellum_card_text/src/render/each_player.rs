@@ -559,6 +559,7 @@ impl Ctx {
             | Players::MostLife
             | Players::NotedInDraft(_)
             | Players::LeastLife
+            | Players::EachTeammate
             | Players::Who(..) => return None,
         };
         let card = Kind::Card(Some(Zone::Graveyard));

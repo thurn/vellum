@@ -10,7 +10,10 @@ use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::RushbladeCommander
     .abilities(&[Ability::static_ability(&LayerSpec {
-        affected: permanents(Filter::All(&[Filter::Subtype(Subtype::Warrior), yours()])),
+        affected: permanents(Filter::All(&[
+            Filter::Subtype(Subtype::Warrior),
+            your_teams(),
+        ])),
         condition: None,
         modifications: &[Modification::AddKeywords(Keywords::HASTE)],
     })])

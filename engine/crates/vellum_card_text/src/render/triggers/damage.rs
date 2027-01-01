@@ -46,6 +46,7 @@ impl Ctx {
                 return format!("whenever {theirs} deal {damage} to {whom}");
             }
             let (whom, _) = self.trigger_player(trigger.whose);
+            let whom = of_any_creature(trigger, whom);
             return format!("whenever {sources} deal {damage} to {whom}");
         }
         if trigger.batched {
@@ -302,8 +303,25 @@ impl Ctx {
         if self.trigger.is_some_and(Trigger::is_about_the_caster) {
             return format!("{damage} to the player who cast {}", self.name);
         }
-        let (whom, _) = self.trigger_player(whose);
+        let (mut whom, _) = self.trigger_player(whose);
+        if let Some(trigger) = self.trigger {
+            whom = of_any_creature(trigger, whom);
+        }
         format!("{damage} to {whom}{planeswalker}")
+    }
+}
+
+/// "To one of your opponents", which a card says where any player's creature may deal the damage,
+/// and `whom` otherwise.
+pub(super) fn of_any_creature(trigger: &Trigger, whom: String) -> String {
+    let anyones = matches!(
+        trigger.subject,
+        Subject::A(filter) if super::verbs::any_players_creature(&filter)
+    );
+    if anyones && trigger.whose == Players::EachOpponent {
+        "one of your opponents".to_owned()
+    } else {
+        whom
     }
 }
 

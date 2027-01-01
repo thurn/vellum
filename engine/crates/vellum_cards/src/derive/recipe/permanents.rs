@@ -472,7 +472,13 @@ fn controlled_count(condition: &Condition) -> Option<ControlledCount> {
         return None;
     };
     parts
-        .contains(&Filter::Whose(&Players::You))
+        .iter()
+        .any(|part| {
+            matches!(
+                part,
+                Filter::Whose(Players::You | Players::YouAnd(Players::EachTeammate))
+            )
+        })
         .then_some(ControlledCount {
             parts,
             threshold,

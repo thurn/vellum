@@ -85,6 +85,7 @@ pub(crate) fn players_name(players: &Players, shape: &Shape) -> String {
         Players::You
         | Players::EachOpponent
         | Players::EachPlayer
+        | Players::EachTeammate
         | Players::ControllingMostPermanents => variant(players),
     }
 }

@@ -306,6 +306,11 @@ pub enum Players {
     /// "A player you noted for cards with this name" (Cogwork Tracker): the players the game's
     /// setup notes for the player who is "you", which are none in a game with no draft.
     NotedInDraft(&'static str),
+    /// "Each of your teammates", "target teammate"
+    /// ([CR 102.3](https://yawgatog.com/resources/magic-rules/#R1023)): "In a multiplayer game
+    /// between teams, a player's teammates are the other players on their team, and the
+    /// player's opponents are all players not on their team." Nobody in a game without teams.
+    EachTeammate,
 }
 
 /// What damage is dealt to

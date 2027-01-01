@@ -133,6 +133,7 @@ impl Ctx {
                 | Players::MostLife
                 | Players::NotedInDraft(_)
                 | Players::LeastLife
+                | Players::EachTeammate
                 | Players::Who(..) => format!("{noun} {who} controls"),
             }
         } else {

@@ -23,7 +23,7 @@ pub static CARD: CardDef = Printed::RegnaTheRedeemer
             &partner_with_search("Krav, the Unredeemed"),
         )),
         Ability::triggered(&Trigger::step(TurnStep::End, Players::EachPlayer))
-            .only_if(&Condition::GainedLifeThisTurn(Players::You))
+            .only_if(&Condition::GainedLifeThisTurn(Players::YOUR_TEAM))
             .effect(&create_tokens(you(), &WARRIOR, 2)),
     ])
     .card()

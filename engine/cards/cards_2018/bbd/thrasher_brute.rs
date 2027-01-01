@@ -12,7 +12,10 @@ use vellum_card::{Subject, TriggerEvent};
 
 const WARRIOR_ENTERS: Trigger = Trigger::of(
     TriggerEvent::Enters,
-    Subject::ThisOr(Filter::All(&[Filter::Subtype(Subtype::Warrior), yours()])),
+    Subject::ThisOr(Filter::All(&[
+        Filter::Subtype(Subtype::Warrior),
+        your_teams(),
+    ])),
 );
 
 pub static CARD: CardDef = Printed::ThrasherBrute

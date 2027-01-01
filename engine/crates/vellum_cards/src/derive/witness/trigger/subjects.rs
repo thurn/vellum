@@ -253,7 +253,7 @@ fn aim_at_the_entering_creature(
         target.kind == TargetKind::Permanent
             && matches!(target.filter, Filter::All(parts)
                 if parts.contains(&Filter::Types(Types::CREATURE))
-                    && parts.contains(&Filter::Whose(&Players::You)))
+                    && parts.iter().any(|part| matches!(part, Filter::Whose(Players::You | Players::YouAnd(Players::EachTeammate)))))
     };
     if !shared
         || !matches!(ability.targets(), [target] if own_creature(target))

@@ -37,7 +37,9 @@ pub(super) fn affects_own_creatures(ability: &Ability) -> bool {
     let mut own = false;
     filter.walk(&mut |node| match node {
         Node::Filter(Filter::Types(types)) => creature |= types.intersects(Types::CREATURE),
-        Node::Filter(Filter::Whose(Players::You)) => own = true,
+        Node::Filter(Filter::Whose(Players::You | Players::YouAnd(Players::EachTeammate))) => {
+            own = true;
+        }
         _ => {}
     });
     creature && own
@@ -384,7 +386,12 @@ pub(super) fn graveyard_branch(
 fn has_whose_you(filter: Filter) -> bool {
     let mut found = false;
     filter.walk(&mut |node| {
-        if matches!(node, Node::Filter(Filter::Whose(Players::You))) {
+        if matches!(
+            node,
+            Node::Filter(Filter::Whose(
+                Players::You | Players::YouAnd(Players::EachTeammate)
+            ))
+        ) {
             found = true;
         }
     });

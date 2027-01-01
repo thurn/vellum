@@ -103,7 +103,9 @@ fn printed_outcomes(filter: Filter) -> (bool, bool) {
         Filter::InZone(zone) => (zone == Zone::Battlefield, zone != Zone::Battlefield),
         Filter::Whose(players) | Filter::Owned(players) => match *players {
             Players::EachPlayer => (true, false),
-            Players::You | Players::EachOpponent => (true, true),
+            Players::You | Players::EachOpponent | Players::YouAnd(Players::EachTeammate) => {
+                (true, true)
+            }
             Players::ThatPlayer
             | Players::SubgameNonwinners
             | Players::ClashOpponent
@@ -151,6 +153,7 @@ fn printed_outcomes(filter: Filter) -> (bool, bool) {
             | Players::MostLife
             | Players::NotedInDraft(_)
             | Players::LeastLife
+            | Players::EachTeammate
             | Players::Who(..)
             | Players::Target(_)
             | Players::YouAndTarget(_) => (false, false),

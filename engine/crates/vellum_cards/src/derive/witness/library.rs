@@ -277,7 +277,9 @@ pub(super) fn late_count_witnesses(def: &CardDef) -> Vec<&'static Witness> {
         };
         let (mut yours, mut subtype) = (false, None);
         filter.walk(&mut |part| match part {
-            Node::Filter(Filter::Whose(Players::You)) => yours = true,
+            Node::Filter(Filter::Whose(Players::You | Players::YouAnd(Players::EachTeammate))) => {
+                yours = true;
+            }
             Node::Filter(Filter::SubtypeWord(w)) => subtype = Some(w.read(&Words::NONE)),
             _ => {}
         });

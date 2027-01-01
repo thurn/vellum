@@ -22,7 +22,7 @@ pub static CARD: CardDef = Printed::NimbusChampion
                 Comparison::AtMost,
                 Amount::Count(&permanents(Filter::All(&[
                     Filter::Subtype(Subtype::Warrior),
-                    yours(),
+                    your_teams(),
                 ]))),
             ),
             &may(you(), &return_to_hand(target())),

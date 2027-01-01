@@ -19,12 +19,13 @@ pub static CARD: CardDef = Printed::PirImaginativeRascal
             &partner_with_search("Toothy, Imaginary Friend"),
         )),
         Ability::replacing(&Replacement::counters_put(
-            &Filter::Whose(&Players::You),
+            &your_teams(),
             None,
             false,
             Rewrite::Plus(1),
         )),
     ])
+    .wordings(&[Wording::of(2).refers(&[(0, Reference::That(ReferenceNoun::Permanent))])])
     .card();
 
 #[cfg(feature = "scenarios")]

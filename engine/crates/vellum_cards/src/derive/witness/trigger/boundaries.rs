@@ -140,7 +140,12 @@ fn conditions(
             zone: Zone::Battlefield,
             filter: Filter::All(parts),
         } = objects
-            && parts.contains(&Filter::Whose(&Players::You))
+            && parts.iter().any(|part| {
+                matches!(
+                    part,
+                    Filter::Whose(Players::You | Players::YouAnd(Players::EachTeammate))
+                )
+            })
         {
             powerful_creature(def, place, face, t, parts, other, out);
             controlled_land(def, place, t, parts, out);

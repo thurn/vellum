@@ -210,6 +210,7 @@ impl Ctx {
                 | Players::MostLife
                 | Players::NotedInDraft(_)
                 | Players::LeastLife
+                | Players::EachTeammate
                 | Players::Who(..)) => {
                     let who = self.player(other);
                     let whose = self.possessive(other);
@@ -412,6 +413,7 @@ impl Ctx {
             | Players::MostLife
             | Players::NotedInDraft(_)
             | Players::LeastLife
+            | Players::EachTeammate
             | Players::Who(..)) => {
                 self.stated(other, ("can't", "can't"), |_| "gain life".to_owned())
             }

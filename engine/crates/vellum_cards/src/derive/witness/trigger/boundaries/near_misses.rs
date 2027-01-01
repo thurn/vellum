@@ -363,10 +363,18 @@ fn targeting(def: &'static CardDef, place: Place, filter: Filter, out: &mut Vec<
         Objects::All {
             filter: Filter::All(parts),
             ..
-        } if parts.contains(&Filter::Whose(&Players::You)) => (
-            names::COORDINATED_ASSAULT,
-            [ME.targets(mine), ME.targets(props::FLIER.card)],
-        ),
+        } if parts.iter().any(|part| {
+            matches!(
+                part,
+                Filter::Whose(Players::You | Players::YouAnd(Players::EachTeammate))
+            )
+        }) =>
+        {
+            (
+                names::COORDINATED_ASSAULT,
+                [ME.targets(mine), ME.targets(props::FLIER.card)],
+            )
+        }
         Objects::All {
             filter: Filter::Types(Types::CREATURE),
             ..
@@ -483,7 +491,14 @@ fn departures(
         filtered_departure(def, place, face, excluded, out);
     }
     let Filter::All(parts) = filter else { return };
-    if !died || !parts.contains(&Filter::Whose(&Players::You)) {
+    if !died
+        || !parts.iter().any(|part| {
+            matches!(
+                part,
+                Filter::Whose(Players::You | Players::YouAnd(Players::EachTeammate))
+            )
+        })
+    {
         return;
     }
     let counter = parts.iter().find_map(|part| match part {

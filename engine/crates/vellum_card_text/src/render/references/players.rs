@@ -59,6 +59,8 @@ impl Ctx {
             Players::YouAnd(&who) if who == ATTACKING_PLAYER => {
                 "you and the attacking player".to_owned()
             }
+            Players::YouAnd(Players::EachTeammate) => "your team".to_owned(),
+            Players::EachTeammate => "each of your teammates".to_owned(),
             Players::YouAnd(players) => format!("you and {}", self.player(*players)),
             // Those the choice before was offered to, and what they didn't do.
             Players::Unpaid => match &self.unpaid {
@@ -203,6 +205,9 @@ impl Ctx {
             }
             Players::OwnerOf(objects) => format!("{} owner", self.objects_possessive(objects)),
             Players::ThatPlayer => match self.group {
+                Some(Players::YouAnd(Players::EachTeammate)) => {
+                    "each player on your team".to_owned()
+                }
                 Some(group) => self.player(group),
                 // Only a spell is a source on the stack.
                 None if self
@@ -218,9 +223,9 @@ impl Ctx {
             },
             Players::EachOther(players) => match *players {
                 Players::You => "each other player".to_owned(),
-                // [`Players::EACH_TEAMMATE`]
-                Players::EachPlayer => "each of your teammates".to_owned(),
-                other @ (Players::EachOpponent
+                other @ (Players::EachPlayer
+                | Players::EachOpponent
+                | Players::EachTeammate
                 | Players::Target(_)
                 | Players::YouAndTarget(_)
                 | Players::ControllerOf(_)
@@ -280,6 +285,13 @@ impl Ctx {
     /// "Each player with exactly 13 life", or "[players] who [condition]".
     fn players_with(&mut self, players: Players, condition: &crate::Condition) -> String {
         match condition {
+            crate::Condition::Compare(
+                crate::Amount::DiscardedThisWayBy(Players::You),
+                crate::Comparison::AtLeast,
+                crate::Amount::Fixed(1),
+            ) if players == Players::YOUR_TEAM => {
+                "each player who discarded a card this way".to_owned()
+            }
             crate::Condition::DamageHistory(crate::PlayerDamage::ByThis) => {
                 format!("{} it has dealt damage to this game", self.player(players))
             }
@@ -475,6 +487,7 @@ impl Ctx {
             | Players::MostLife
             | Players::NotedInDraft(_)
             | Players::LeastLife
+            | Players::EachTeammate
             | Players::Who(..)
             | Players::ThatPlayer
             | Players::SubgameNonwinners

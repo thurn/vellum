@@ -512,6 +512,7 @@ const fn tally_players(players: Players) -> Option<Players> {
         | Players::MostLife
         | Players::NotedInDraft(_)
         | Players::LeastLife
+        | Players::EachTeammate
         | Players::Who(..)
         | Players::SubgameNonwinners
         | Players::ClashOpponent

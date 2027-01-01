@@ -62,21 +62,29 @@ impl Ctx {
         filter: Filter,
         kind: Kind,
     ) -> Option<Noun> {
-        if matches!(filter, Filter::Whose(Players::You)) {
+        self.noun_without_whose(filter, kind, Players::You)
+    }
+
+    /// [`Ctx::noun_without_you`] for any `whose`, such as "your team".
+    pub(in crate::render) fn noun_without_whose(
+        &mut self,
+        filter: Filter,
+        kind: Kind,
+        whose: Players,
+    ) -> Option<Noun> {
+        let named = |part: &Filter| matches!(part, Filter::Whose(players) if **players == whose);
+        if named(&filter) {
             return Some(self.noun(Filter::Any, kind));
         }
         let Filter::All(parts) = filter else {
             return None;
         };
-        if !parts
-            .iter()
-            .any(|p| matches!(p, Filter::Whose(Players::You)))
-        {
+        if !parts.iter().any(named) {
             return None;
         }
         let mut noun = Noun::default();
         for &part in parts {
-            if !matches!(part, Filter::Whose(Players::You)) {
+            if !named(&part) {
                 self.add(&mut noun, part, kind);
             }
         }
@@ -104,6 +112,7 @@ impl Ctx {
             | Players::MostLife
             | Players::NotedInDraft(_)
             | Players::LeastLife
+            | Players::EachTeammate
             | Players::Who(..)
             | Players::ThatPlayer
             | Players::SubgameNonwinners
@@ -168,6 +177,7 @@ impl Ctx {
             | Players::MostLife
             | Players::NotedInDraft(_)
             | Players::LeastLife
+            | Players::EachTeammate
             | Players::Who(..)
             | Players::ThatPlayer
             | Players::SubgameNonwinners

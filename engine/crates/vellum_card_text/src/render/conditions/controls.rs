@@ -276,22 +276,27 @@ impl Ctx {
         if !other && filter == YOUR_COMMANDER {
             return Some("you control your commander".to_owned());
         }
-        if let Some(noun) = self.noun_without_you(filter, Kind::Permanent) {
+        let controlled = match self.noun_without_you(filter, Kind::Permanent) {
+            Some(noun) => Some((noun, "you control")),
+            None => (self.noun_without_whose(filter, Kind::Permanent, Players::YOUR_TEAM))
+                .map(|noun| (noun, "your team controls")),
+        };
+        if let Some((noun, controls)) = controlled {
             // "unless you control another Giant" of a card that calls itself "this
             // creature", and "as long as you control another Villain" of any card that asks for
             // a subtype alone; a card that names itself otherwise says "a red permanent other
             // than Ajani, Nacatl Avenger".
             if other && (self.this.starts_with("this ") || asks_subtype_alone(filter)) {
                 return Some(format!(
-                    "you control another {}",
+                    "{controls} another {}",
                     noun.singular(Kind::Permanent)
                 ));
             }
             let noun = noun.indefinite(Kind::Permanent);
             if other {
-                Some(format!("you control {noun} other than {}", self.this))
+                Some(format!("{controls} {noun} other than {}", self.this))
             } else {
-                Some(format!("you control {noun}"))
+                Some(format!("{controls} {noun}"))
             }
         } else if !other && matches!(filter, Filter::ColorWords(_)) {
             let noun = self

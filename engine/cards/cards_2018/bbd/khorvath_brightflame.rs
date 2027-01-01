@@ -20,7 +20,10 @@ pub static CARD: CardDef = Printed::KhorvathBrightflame
             &partner_with_search("Sylvia Brightspear"),
         )),
         Ability::static_ability(&LayerSpec {
-            affected: permanents(Filter::All(&[Filter::Subtype(Subtype::Knight), yours()])),
+            affected: permanents(Filter::All(&[
+                Filter::Subtype(Subtype::Knight),
+                your_teams(),
+            ])),
             condition: None,
             modifications: &[Modification::AddKeywords(
                 Keywords::FLYING.union(Keywords::HASTE),

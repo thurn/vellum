@@ -85,6 +85,7 @@ pub const fn cant_gain_life(players: Players, duration: Duration) -> Effect {
         | Players::MostLife
         | Players::NotedInDraft(_)
         | Players::LeastLife
+        | Players::EachTeammate
         | Players::Who(..) => {
             panic!("cant_gain_life has no rule change for these players")
         }

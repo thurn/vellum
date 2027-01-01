@@ -171,7 +171,9 @@ fn while_source_filtered_openings(def: &'static CardDef, out: &mut Vec<Opening>)
             let mut needs_counter = false;
             let mut needs_legendary = false;
             target_spec.filter.walk(&mut |node| match node {
-                Node::Filter(Filter::Whose(Players::You)) => own_target = true,
+                Node::Filter(Filter::Whose(
+                    Players::You | Players::YouAnd(Players::EachTeammate),
+                )) => own_target = true,
                 Node::Filter(Filter::WithCounter(Some(CounterKind::PlusOne))) => {
                     needs_counter = true;
                 }

@@ -90,6 +90,7 @@ pub(super) fn other_players(player: Players) -> Neighbours<Players> {
         | Players::MostLife
         | Players::NotedInDraft(_)
         | Players::LeastLife
+        | Players::EachTeammate
         | Players::Who(..) => Vec::new(),
     }
 }

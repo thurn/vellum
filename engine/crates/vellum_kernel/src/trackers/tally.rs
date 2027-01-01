@@ -375,6 +375,7 @@ impl<L: Layout> State<L> {
             | Players::MostLife
             | Players::NotedInDraft(_)
             | Players::LeastLife
+            | Players::EachTeammate
             | Players::Who(..)
             | Players::SubgameNonwinners
             | Players::ClashOpponent

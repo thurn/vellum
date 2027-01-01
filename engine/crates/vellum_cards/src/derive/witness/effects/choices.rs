@@ -399,7 +399,9 @@ fn static_land_count_openings(def: &'static CardDef, out: &mut Vec<Opening>) {
                 let (mut land, mut yours) = (false, false);
                 filter.walk(&mut |node| match node {
                     Node::Filter(Filter::Types(t)) if t.contains(Types::LAND) => land = true,
-                    Node::Filter(Filter::Whose(Players::You)) => yours = true,
+                    Node::Filter(Filter::Whose(
+                        Players::You | Players::YouAnd(Players::EachTeammate),
+                    )) => yours = true,
                     _ => {}
                 });
                 if land && yours {

@@ -80,6 +80,7 @@ impl Scope<'_> {
             | Players::MostLife
             | Players::NotedInDraft(_)
             | Players::LeastLife
+            | Players::EachTeammate
             | Players::AttackedThisTurn
             | Players::OpponentsControllingMore(_)
             | Players::LostLifeThisTurn => Ok(()),

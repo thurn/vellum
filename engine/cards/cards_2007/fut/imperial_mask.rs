@@ -14,7 +14,7 @@ pub static CARD: CardDef = Printed::ImperialMask
     .abilities(&[
         Ability::triggered(&Trigger::ENTERS)
             .only_if(&Condition::Not(&Condition::Token(this())))
-            .effect(&create_copy(Players::EACH_TEAMMATE, this())),
+            .effect(&create_copy(Players::EachTeammate, this())),
         Ability::rule_change(&RuleChange {
             players: Players::You,
             what: Governed::Player(PlayerRules::HEXPROOF),

@@ -10,7 +10,7 @@ use crate::prelude::*;
 
 static OTHER_WARRIOR: Objects = Objects::Other(&Objects::All {
     zone: Zone::Battlefield,
-    filter: Filter::All(&[Filter::Subtype(Subtype::Warrior), yours()]),
+    filter: Filter::All(&[Filter::Subtype(Subtype::Warrior), your_teams()]),
 });
 
 // The condition is an intervening "if": it is checked as the creature attacks and again as the

@@ -229,7 +229,12 @@ fn counted(ability: &Ability) -> Option<Filter> {
     })?;
     let mut yours = false;
     filter.walk(&mut |node| {
-        yours |= matches!(node, Node::Filter(Filter::Whose(Players::You)));
+        yours |= matches!(
+            node,
+            Node::Filter(Filter::Whose(
+                Players::You | Players::YouAnd(Players::EachTeammate)
+            ))
+        );
     });
     yours.then_some(filter)
 }

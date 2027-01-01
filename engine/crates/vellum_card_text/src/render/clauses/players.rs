@@ -146,6 +146,7 @@ impl Ctx {
             | Players::MostLife
             | Players::NotedInDraft(_)
             | Players::LeastLife
+            | Players::EachTeammate
             | Players::ThatPlayer
             | Players::SubgameNonwinners
             | Players::ClashOpponent

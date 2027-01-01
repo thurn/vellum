@@ -235,15 +235,19 @@ def words(oracle: str, rendered: str) -> card_words.Difference:
     return card_words.difference(diff)
 
 
-def test_damage_to_one_of_your_opponents() -> None:
-    assert words(
+def test_team_wordings_are_not_read_as_wordings_without_teams() -> None:
+    # A teammate is neither you nor an opponent, so a card must name the players Oracle names.
+    assert not words(
+        "Warriors your team controls have haste.",
+        "Warriors you control have haste.",
+    ).same
+    assert not words(
+        "If your team gained life this turn, draw a card.",
+        "If you gained life this turn, draw a card.",
+    ).same
+    assert not words(
         "Whenever a creature deals combat damage to one of your opponents, draw a card.",
         "Whenever a creature deals combat damage to an opponent, draw a card.",
-    ).same
-    # Any other number of them is not "an opponent".
-    assert not words(
-        "Choose two of your opponents. They draw a card.",
-        "Choose an opponent. They draw a card.",
     ).same
 
 

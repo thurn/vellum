@@ -121,6 +121,7 @@ impl Defenders {
             | Players::MostLife
             | Players::NotedInDraft(_)
             | Players::LeastLife
+            | Players::EachTeammate
             | Players::Who(..) => panic!("a token can attack only an opponent or that player"),
         }
     }

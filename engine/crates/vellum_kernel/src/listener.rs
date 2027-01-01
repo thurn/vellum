@@ -556,7 +556,8 @@ pub fn listens_to(trigger: &Trigger, zones: ZoneSet) -> Result<Option<EventKind>
         | Players::OpponentsWho(_)
         | Players::OpponentsControllingMore(_)
         | Players::ControllingMostPermanents
-        | Players::EachOther(_) => Err(Unmatched::Whose),
+        | Players::EachOther(_)
+        | Players::EachTeammate => Err(Unmatched::Whose),
     };
     subject.and(whose)?;
     if let TriggerEvent::ControlChanges { ref from } | TriggerEvent::DamagePreventedTo(ref from) =

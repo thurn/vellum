@@ -11,7 +11,10 @@ use vellum_card::{Subject, TriggerEvent};
 
 const ANOTHER_WARRIOR: Trigger = Trigger::of(
     TriggerEvent::Enters,
-    Subject::Another(Filter::All(&[Filter::Subtype(Subtype::Warrior), yours()])),
+    Subject::Another(Filter::All(&[
+        Filter::Subtype(Subtype::Warrior),
+        your_teams(),
+    ])),
 );
 
 pub static CARD: CardDef = Printed::DecoratedChampion

@@ -23,7 +23,11 @@ use crate::table::{Capability, GameTable};
 pub const fn reads(players: &Players) -> bool {
     matches!(
         players,
-        Players::You | Players::EachOpponent | Players::EachPlayer
+        Players::You
+            | Players::EachOpponent
+            | Players::EachPlayer
+            | Players::EachTeammate
+            | Players::YouAnd(Players::EachTeammate)
     )
 }
 
@@ -201,11 +205,14 @@ pub fn is_for_without_teams(players: &Players, player: Seat, you: Seat) -> bool 
     match players {
         // See CR 109.5: "The words 'you' and 'your' on an object refer to the object's
         // controller".
-        Players::You => player == you,
+        // See CR 102.4: "In a game that isn't a multiplayer game between teams, "your team" means
+        // the same thing as "you.""
+        Players::You | Players::YouAnd(Players::EachTeammate) => player == you,
         // CR 102.2: "In a two-player game, a player's opponent is the other player."
         Players::EachOpponent => player != you,
         // See CR 102.1: "A player is one of the people in the game."
         Players::EachPlayer => true,
+        Players::EachTeammate => false,
         Players::Target(_)
         | Players::YouAndTarget(_)
         | Players::ControllerOf(_)
@@ -287,6 +294,12 @@ impl<L: Layout> State<L> {
 pub fn is_for_team(players: &Players, player: Seat, you: Seat, team: PlayerSet) -> bool {
     if matches!(players, Players::EachOpponent) {
         !team.contains(you)
+    } else if matches!(players, Players::YouAnd(Players::EachTeammate)) {
+        // See CR 102.4: "A spell or ability may use the term "your team" as shorthand for "you
+        // and/or your teammates.""
+        team.contains(you)
+    } else if matches!(players, Players::EachTeammate) {
+        player != you && team.contains(you)
     } else {
         is_for_without_teams(players, player, you)
     }

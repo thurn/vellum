@@ -742,6 +742,8 @@ impl Ctx {
                     noun.suffix("whose turn it is".to_owned());
                 } else if players == Players::EachOpponent {
                     noun.kinds = vec!["opponent".to_owned()];
+                } else if players == Players::EachTeammate {
+                    noun.kinds = vec!["teammate".to_owned()];
                 } else if let Players::EachOther(them) = players {
                     // "Whenever a token enters, ... target player other than its controller".
                     let entrants = *them == Players::ThatPlayer

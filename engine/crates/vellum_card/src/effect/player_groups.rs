@@ -3,13 +3,11 @@
 use super::Players;
 
 impl Players {
-    /// "Each of your teammates"
-    /// ([CR 102.3](https://yawgatog.com/resources/magic-rules/#R1023)): "In a multiplayer game
-    /// between teams, a player's teammates are the other players on their team, and the
-    /// player's opponents are all players not on their team." No game here has teams, so
-    /// everyone is an opponent or you, and this is nobody: everyone but each player. Imperial
-    /// Mask.
-    pub const EACH_TEAMMATE: Players = Players::EachOther(&Players::EachPlayer);
+    /// "Your team", "each player on your team": you and your teammates
+    /// ([CR 102.4](https://yawgatog.com/resources/magic-rules/#R1024)): "A spell or ability
+    /// may use the term "your team" as shorthand for "you and/or your teammates."" In a game
+    /// without teams it means "you".
+    pub const YOUR_TEAM: Players = Players::YouAnd(&Players::EachTeammate);
 
     /// "The monarch" (see [CR 726.3](https://yawgatog.com/resources/magic-rules/#R7263)): "Only one
     /// player can be the monarch at a time." Nobody while there is no monarch
@@ -31,6 +29,8 @@ impl Players {
                 | Players::EachOpponent
                 | Players::EachOther(_)
                 | Players::OpponentsOfController(_)
+                | Players::EachTeammate
+                | Players::YouAnd(Players::EachTeammate)
         )
     }
 
@@ -51,6 +51,7 @@ impl Players {
             Players::You
             | Players::EachOpponent
             | Players::EachPlayer
+            | Players::EachTeammate
             | Players::Target(_)
             | Players::YouAndTarget(_)
             | Players::ThatPlayer

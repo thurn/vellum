@@ -39,3 +39,8 @@ pub const fn untapped() -> Filter {
 pub const fn yours() -> Filter {
     Filter::Whose(&Players::You)
 }
+
+/// "Your team controls": [`Filter::Whose`] of [`Players::YOUR_TEAM`].
+pub const fn your_teams() -> Filter {
+    Filter::Whose(&Players::YOUR_TEAM)
+}

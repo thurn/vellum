@@ -508,7 +508,9 @@ fn dies_targeting_own_creature_openings(def: &'static CardDef, out: &mut Vec<Ope
             }) && a.targets().iter().any(|spec| {
                 let (mut yours, mut creature) = (false, false);
                 spec.filter.walk(&mut |node| match node {
-                    Node::Filter(Filter::Whose(Players::You)) => yours = true,
+                    Node::Filter(Filter::Whose(
+                        Players::You | Players::YouAnd(Players::EachTeammate),
+                    )) => yours = true,
                     Node::Filter(Filter::Types(t)) if t.intersects(Types::CREATURE) => {
                         creature = true;
                     }

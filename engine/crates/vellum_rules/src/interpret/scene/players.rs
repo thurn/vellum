@@ -352,6 +352,8 @@ impl<L: Layout> Scene<'_, L> {
             Players::EachOpponent => self.s.opponents_of(self.you()),
             // See CR 102.1: "A player is one of the people in the game."
             Players::EachPlayer => self.s.players(),
+            // See CR 102.3: "a player's teammates are the other players on their team".
+            Players::EachTeammate => self.s.teammates_of(self.you()),
             // See CR 303.4b: "The object or player an Aura is attached to is called enchanted."
             Players::DefendingPlayer => self.defending_player(),
             // See CR 702.174d: "The chosen player", the opponent the spell, or the permanent it

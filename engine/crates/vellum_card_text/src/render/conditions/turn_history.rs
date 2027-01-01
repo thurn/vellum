@@ -597,6 +597,7 @@ impl Ctx {
             | Players::MostLife
             | Players::NotedInDraft(_)
             | Players::LeastLife
+            | Players::EachTeammate
             | Players::Who(..)) => (self.player(other), if positive { "has" } else { "hasn't" }),
         }
     }

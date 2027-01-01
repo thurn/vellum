@@ -9,9 +9,19 @@
 
 use crate::prelude::*;
 
+static DISCARDED: Condition = Condition::Compare(
+    Amount::DiscardedThisWayBy(Players::You),
+    Comparison::AtLeast,
+    Amount::Fixed(1),
+);
+
 pub static CARD: CardDef = Printed::AzraBladeseeker
     .abilities(&[when_enters(&sequence(&[
-        may(you(), &discard(you(), 1)),
-        if_then(if_you_do(), &draw(you(), 1)),
+        for_each_player(
+            Players::YOUR_TEAM,
+            &may(that_player(), &discard(that_player(), 1)),
+        ),
+        draw(Players::Who(&Players::YOUR_TEAM, &DISCARDED), 1),
     ]))])
+    .wordings(&[Wording::of(0).joined(&[Join::Then])])
     .card();

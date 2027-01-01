@@ -12,7 +12,11 @@ use crate::prelude::*;
 pub static CARD: CardDef = Printed::ComboAttack
     .abilities(&[Ability::spell()
         .targeting(&[
-            TargetSpec::exactly(2, TargetKind::Permanent, creature_you_control()),
+            TargetSpec::exactly(
+                2,
+                TargetKind::Permanent,
+                Filter::All(&[Filter::Types(Types::CREATURE), your_teams()]),
+            ),
             TargetSpec::creature(),
         ])
         .effect(&Effect::Damage(DamageInstruction::DealDamageFrom {

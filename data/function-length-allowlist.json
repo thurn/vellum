@@ -54,7 +54,7 @@
   "engine/crates/vellum_card_text/src/render/replacements/happening.rs::Ctx::replaced_happening": 171,
   "engine/crates/vellum_card_text/src/render/rules/combat.rs::Ctx::combat_rule": 130,
   "engine/crates/vellum_card_text/src/render/statics.rs::Ctx::static_clauses": 177,
-  "engine/crates/vellum_card_text/src/render/triggers.rs::Ctx::event_text": 109,
+  "engine/crates/vellum_card_text/src/render/triggers.rs::Ctx::event_text": 108,
   "engine/crates/vellum_card_text/src/render/zones/dig.rs::Ctx::dig_clauses": 443,
   "engine/crates/vellum_cards/src/derive/mod.rs::play_all": 101,
   "engine/crates/vellum_cards/src/derive/play.rs::walk": 173,

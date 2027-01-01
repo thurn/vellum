@@ -9,7 +9,9 @@ pub(super) fn targets_a_spirit_card_of_yours(ability: &Ability) -> bool {
         let mut yours = false;
         let mut spirit = false;
         spec.filter.walk(&mut |node| match node {
-            Node::Filter(Filter::Whose(Players::You)) => yours = true,
+            Node::Filter(Filter::Whose(Players::You | Players::YouAnd(Players::EachTeammate))) => {
+                yours = true;
+            }
             Node::Filter(Filter::SubtypeWord(word)) => {
                 spirit |= word.read(&Words::NONE) == Subtype::Spirit;
             }
@@ -23,7 +25,10 @@ pub(super) fn targets_a_creature_card_of_yours(ability: &Ability) -> bool {
     ability.targets().iter().any(|spec| {
         let mut yours = false;
         spec.filter.walk(&mut |node| {
-            if let Node::Filter(Filter::Whose(Players::You)) = node {
+            if let Node::Filter(Filter::Whose(
+                Players::You | Players::YouAnd(Players::EachTeammate),
+            )) = node
+            {
                 yours = true;
             }
         });

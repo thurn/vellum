@@ -721,11 +721,10 @@ impl Ctx {
                     (true, Players::EachPlayer) if !names_that_player => "one or more players",
                     _ => &who,
                 };
-                let recipient = if trigger.event == TriggerEvent::CombatDamageBatchOrBattle {
-                    format!("{recipient} or battle")
-                } else {
-                    recipient.to_owned()
-                };
+                let mut recipient = damage::of_any_creature(trigger, recipient.to_owned());
+                if trigger.event == TriggerEvent::CombatDamageBatchOrBattle {
+                    recipient.push_str(" or battle");
+                }
                 let duration = if this_turn { " this turn" } else { "" };
                 // "One or more creatures you control each with power greater than its base power
                 // deals combat damage": what each is compared with is its own.

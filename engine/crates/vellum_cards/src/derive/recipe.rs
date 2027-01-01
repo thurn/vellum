@@ -220,7 +220,7 @@ pub(in crate::derive) enum CombatAction {
 
 pub(super) fn players(whose: Players) -> &'static [Seat] {
     match whose {
-        Players::You => &[P0],
+        Players::You | Players::YouAnd(Players::EachTeammate) => &[P0],
         Players::EachOpponent => &[P1],
         // Contextual player references are checked by the engine when the event occurs.
         _ => &[Seat::P0, Seat::P1],

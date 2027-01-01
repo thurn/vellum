@@ -21920,11 +21920,9 @@
   "Blast-Furnace Hellkite": {
     "reason": "wording",
     "note": "A creature attacking \"your opponents\" attacks one of them, since each attacking creature attacks one player.",
-    "missing": [
-      "every-opponent"
-    ],
+    "missing": [],
     "extra": [
-      "opponent"
+      "1"
     ]
   },
   "Hired Giant": {
@@ -24514,20 +24512,6 @@
     ],
     "extra": []
   },
-  "Azra Bladeseeker": {
-    "reason": "wording",
-    "note": "Vellum has no teams, so each player on your team is you, and you draw only if you discarded.",
-    "missing": [
-      "discarded",
-      "player",
-      "team",
-      "your"
-    ],
-    "extra": [
-      "if-done",
-      "you"
-    ]
-  },
   "Borderland Explorer": {
     "reason": "wording",
     "note": "Each player discards up to one card, which is \"may discard a card\", and only a player who discarded at least one may then search.",
@@ -26045,6 +26029,25 @@
     "note": "The choice is of any number of lands, including none, which is what \"you may\" allows.",
     "diff": [
       "Genesis Device: {3} {G} {G} , {T} , Sacrifice ~ : {+you may+} sacrifice any number of lands you control . search your library for up to that many land cards , put them onto the battlefield tapped , then shuffle . activate only as a sorcery ."
+    ]
+  },
+  "Firkraag, Cunning Instigator": {
+    "reason": "wording",
+    "note": "The renderer says \"you attack a player with one or more Dragons\" for Dragons you control attacking an opponent: a player you attack is an opponent of yours.",
+    "missing": [
+      "opponent"
+    ],
+    "extra": []
+  },
+  "Jeska, Thrice Reborn": {
+    "reason": "wording",
+    "note": "The renderer says \"an opponent\" for one of your opponents, who are the same players.",
+    "missing": [
+      "1",
+      "every-opponent"
+    ],
+    "extra": [
+      "opponent"
     ]
   }
 }

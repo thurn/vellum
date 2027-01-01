@@ -280,7 +280,14 @@ fn attack_beside(
     let subtype = parts
         .iter()
         .any(|part| matches!(part, Filter::SubtypeWord(_)));
-    if !subtype || !parts.contains(&Filter::Whose(&Players::You)) {
+    if !subtype
+        || !parts.iter().any(|part| {
+            matches!(
+                part,
+                Filter::Whose(Players::You | Players::YouAnd(Players::EachTeammate))
+            )
+        })
+    {
         return;
     }
     let Some(partner) = cast_partner(def, P0, *filter, Zone::Battlefield) else {

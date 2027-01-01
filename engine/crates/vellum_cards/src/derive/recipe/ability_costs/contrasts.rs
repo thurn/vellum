@@ -302,7 +302,9 @@ fn classify_condition(cond: &Condition) -> Option<ActivatedCondition> {
         let (mut snow, mut yours) = (false, false);
         filter.walk(&mut |node| match node {
             Node::Filter(Filter::Supertypes(s)) if s.contains(Supertypes::SNOW) => snow = true,
-            Node::Filter(Filter::Whose(Players::You)) => yours = true,
+            Node::Filter(Filter::Whose(Players::You | Players::YouAnd(Players::EachTeammate))) => {
+                yours = true;
+            }
             _ => {}
         });
         if snow && yours {

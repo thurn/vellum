@@ -11,7 +11,7 @@ use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::DwarvenLightsmith
     .abilities(&[when_enters(&modify(
-        permanents(Filter::All(&[Filter::Types(Types::CREATURE), yours()])),
+        permanents(Filter::All(&[Filter::Types(Types::CREATURE), your_teams()])),
         &[Modification::ModifyPt(1, 1)],
         Duration::EndOfTurn,
     ))])
