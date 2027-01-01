@@ -6,6 +6,13 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
+- **Stronghold Gambit said its controller revealed every player's card.** Each
+  player reveals their own chosen card, but a card outside a library was
+  credited to the controller of the resolving spell. A card in a hand is now
+  credited to the hand's owner. Guard:
+  `each_player_reveals_their_own_chosen_card` in `reveals_from_hands.rs`; a
+  `reveal` takes any seat, so no type ties it to the card's holder.
+
 - **"If that card shares a card type with that spell" was never true.** A
   `Condition::CardIs` with `Filter::SharesCardTypeWith` matched the card with X
   fixed at 0, so no type was ever shared. No card said it. `matches_outside`

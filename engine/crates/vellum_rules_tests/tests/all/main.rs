@@ -584,6 +584,7 @@ mod reveal_morph;
 mod reveal_until;
 mod revealed_hand;
 mod revealed_top;
+mod reveals_from_hands;
 mod revolt;
 mod ring;
 mod rooms;
