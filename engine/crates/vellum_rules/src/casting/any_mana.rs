@@ -12,7 +12,7 @@
 //! [CR 609.4b]: https://yawgatog.com/resources/magic-rules/#R6094b
 
 use vellum_card::mana::SymbolCount;
-use vellum_card::{Castings, Colors, Governed, ManaColor, Words};
+use vellum_card::{Colors, Governed, ManaColor};
 use vellum_kernel::layout::PaymentCost;
 use vellum_kernel::reference::Spell;
 use vellum_kernel::{Number as _, UnsignedNumber as _};
