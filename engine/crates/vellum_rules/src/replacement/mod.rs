@@ -424,8 +424,7 @@ fn moving_with_replacements<L: Layout>(
             found.push(Some((Source::Astrotorium, Zone::Command.into())))?;
         }
         // What was chosen for this token of a stack before it moved ([`part_for_top`]).
-        destinations::keep_as_told(sink, slot, &mut found)?;
-        let Some(&Some((_, instead))) = found.as_slice().first() else {
+        let Some(instead) = destinations::first_as_told(sink, slot, &mut found)? else {
             break;
         };
         let choice = found.iter().flatten().any(|&(_, dest)| dest != instead);

@@ -352,8 +352,7 @@ fn resolve_linear<L: Layout>(
             }
             let source = source.expect("checked above");
             // Each token of a stack is a source of its own, and what is noted of its damage names it.
-            if (t.can(Capability::MarksDamageBySource)
-                || players.is_some() && t.can(Capability::DamageToPlayersBySource))
+            if notes_each_source(t, players.is_some())
                 && s.is_current(source)
                 && s.multiplicity(source.slot) > 1
             {
@@ -732,6 +731,13 @@ fn multiplied_alone<L: Layout>(
     !s.has_lasting_replacements()
         && (!replaces.replaces(ReplacementKind::Tokens)
             || crate::replacement::only_multiplied(s, t))
+}
+
+/// Whether a game keeps what damage each source dealt, to a creature or, with `to_players`, to a
+/// player, so that the tokens of a stack that deal it have to be told apart.
+fn notes_each_source(t: &GameTable, to_players: bool) -> bool {
+    t.can(Capability::MarksDamageBySource)
+        || to_players && t.can(Capability::DamageToPlayersBySource)
 }
 
 /// Deals `amount` damage from `source` to each of the players and permanents at one time. That is one

@@ -251,32 +251,31 @@ pub(super) fn whether_on_top<L: Layout>(
     Ok(question.candidates.option(answer) == Some(Opt::Yes))
 }
 
-/// Leaves in `found` only what agrees with the number of tokens of a stack that its controller chose
-/// to put on top of their library ([`part_for_top`]): for one of those, that replacement, and for
-/// one of the rest, any other, if there is one. With no other it stays, and is declined.
-pub(super) fn keep_as_told<L: Layout>(
+/// The first destination in `found`, once only what agrees with the number of tokens of a stack
+/// that its controller chose to put on top of their library ([`part_for_top`]) is left in it: for
+/// one of those, that replacement, and for one of the rest, any other, if there is one. With no
+/// other it stays, and is declined.
+pub(super) fn first_as_told<L: Layout>(
     sink: &Sink<L>,
     slot: L::Slot,
     found: &mut Destinations<L::Slot>,
-) -> Result<(), Full> {
-    if !L::Multiplicity::SUPPORTED {
-        return Ok(());
-    }
-    let Some(&(_, top)) = sink.on_top.iter().find(|&&(asked, _)| asked == slot) else {
-        return Ok(());
-    };
-    let agrees = |instead: Destination<L::Slot>| (instead == Destination::TOP_OF_LIBRARY) == top;
-    if !found.iter().flatten().any(|&(_, instead)| agrees(instead)) {
-        return Ok(());
-    }
-    let mut kept = Destinations::<L::Slot>::new();
-    for &(source, instead) in found.iter().flatten() {
-        if agrees(instead) {
-            kept.push(Some((source, instead)))?;
+) -> Result<Option<Destination<L::Slot>>, Full> {
+    if L::Multiplicity::SUPPORTED
+        && let Some(&(_, top)) = sink.on_top.iter().find(|&&(asked, _)| asked == slot)
+    {
+        let agrees =
+            |instead: Destination<L::Slot>| (instead == Destination::TOP_OF_LIBRARY) == top;
+        if found.iter().flatten().any(|&(_, instead)| agrees(instead)) {
+            let mut kept = Destinations::<L::Slot>::new();
+            for &(source, instead) in found.iter().flatten() {
+                if agrees(instead) {
+                    kept.push(Some((source, instead)))?;
+                }
+            }
+            *found = kept;
         }
     }
-    *found = kept;
-    Ok(())
+    Ok((found.as_slice().first().copied().flatten()).map(|(_, instead)| instead))
 }
 
 /// The most tokens of a stack that may be chosen one number at a time.

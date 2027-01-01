@@ -101,6 +101,16 @@ pub fn deal<L: Layout>(
     dealt(game, source, to, amount, combat, false, None).map(|(amount, ..)| amount)
 }
 
+/// Has the damage event `e` name the tokens of a stack that dealt it.
+#[inline]
+fn name_dealers<L: Layout>(e: &mut vellum_kernel::event::Event<L>, dealers: Dealers<L>) {
+    if L::Multiplicity::SUPPORTED
+        && let vellum_kernel::event::Event::Damage { dealers: by, .. } = e
+    {
+        *by = dealers;
+    }
+}
+
 /// [`deal`], which also returns what was dealt the damage once replacement effects applied
 /// (one may have dealt it to another recipient), and whether a shield counter's prevention
 /// effect applied to it. `shielded` says one already removed a counter from the recipient for
@@ -442,11 +452,7 @@ fn apply<L: Layout, const GAIN: bool>(
             .saturating_sub(lethal.amount.saturating_mul(tokens));
         *excess = L::Count::try_from_u64(past).ok_or_else(Full::here)?;
     }
-    if L::Multiplicity::SUPPORTED
-        && let vellum_kernel::event::Event::Damage { dealers: by, .. } = &mut e
-    {
-        *by = dealers;
-    }
+    name_dealers(&mut e, dealers);
     excess_this_turn::Watched::dealt(watched, game, taker, amount)?;
     // What the source dealt in all: noncombat `amount` is that of each token of a stack.
     let all = to_each_token(game.state, taker, amount, combat);
