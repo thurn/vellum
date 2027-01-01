@@ -160,7 +160,7 @@ pub(super) fn place_back_face(
     frame: &FrameBuilder<'_>,
     profile: Profile<'_>,
     inspected: &Inspected,
-    controls: &[Rect],
+    (controls, headings): (&[Rect], &[Option<Rect>]),
 ) {
     let card = ElementId(u32::from(inspected.slot.0));
     let window = profile.window().size;
@@ -202,12 +202,10 @@ pub(super) fn place_back_face(
                 } else {
                     card.bottom().max(size.y)
                 };
-                bottom_over(
-                    controls,
-                    (left, right),
-                    size.y,
-                    (min_y, bottom.min(window.height)),
-                )
+                let clear = |lowest| bottom_over(controls, (left, right), size.y, (min_y, lowest));
+                let bottom = clear(bottom.min(window.height))?;
+                // Raised over a heading, the panel must still clear the controls above.
+                clear(over_headings(headings, (left, right), size.y, bottom))
             };
             match (lowest(inward), lowest(-inward)) {
                 (Some(near), Some(far)) if far > near => Some(clamped(-inward, far)),
@@ -222,6 +220,22 @@ pub(super) fn place_back_face(
         }
     }
     layer.anchor_float(floats::INSPECTOR, chosen, FloatLook::default());
+}
+
+/// `bottom`, raised where the top edge of a panel `height` tall spanning `left` to `right`
+/// would fall inside one of `headings`, so that the panel covers that heading whole.
+fn over_headings(
+    headings: &[Option<Rect>],
+    (left, right): (f32, f32),
+    height: f32,
+    bottom: f32,
+) -> f32 {
+    let top = bottom - height;
+    headings
+        .iter()
+        .flatten()
+        .find(|h| h.x < right && h.right() > left && h.y < top && top < h.bottom())
+        .map_or(bottom, |h| h.y + height)
 }
 
 /// The lowest bottom edge, no lower than `lowest`, at which a panel `height` tall spanning

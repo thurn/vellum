@@ -12,7 +12,9 @@ use kit_ui::input::{Button, Insets, Modifiers, Pointer, PointerKind, PointerPhas
 use vellum_card_records::{TokenMakers, card_records_among, fixture_message};
 use vellum_messages::Msg;
 use vellum_protocol::ipc::FixtureMessage;
-use vellum_protocol::prompt::{ButtonId, ButtonKind, Marked, PromptButton, Purpose, ShapeBody};
+use vellum_protocol::prompt::{
+    ButtonId, ButtonKind, Marked, Pile, PlaceName, PromptButton, Purpose, ShapeBody,
+};
 use vellum_protocol::protocol::{
     Candidate, CandidateView, CardType, DecisionView, Kind, ObjectId, Side, Status, ZoneName,
 };
@@ -553,4 +555,75 @@ fn the_back_face_of_a_hand_card_leaves_with_a_chooser_that_covers_the_hand() {
         let faults = reachable(frame, &context(size));
         assert!(faults.is_empty(), "card #{slot}: {faults:?}");
     }
+}
+
+#[test]
+fn the_back_face_of_a_card_in_a_choosers_row_cuts_no_heading() {
+    let mut view = table();
+    let held: Vec<ObjectId> = (0..12)
+        .map(|_| {
+            let card = view.card(ZoneName::Hand, Side::YOU, "Tamiyo, Inquisitive Student");
+            card.other_face = Some("Tamiyo, Seasoned Scholar".to_owned());
+            card.slot
+        })
+        .collect();
+    let mut update = view.update();
+    let pile = |label: &'static str, place, cards, exactly| Pile {
+        label: Msg::literal(label),
+        place: Some(place),
+        cards,
+        exactly,
+        closed: false,
+        face_down: false,
+    };
+    let body = ShapeBody::Split {
+        piles: vec![
+            pile("Top", PlaceName::Top, Vec::new(), Some(2)),
+            pile("Hand", PlaceName::Hand, held.clone(), None),
+        ],
+    };
+    ask_for_hand_pick(
+        &mut update,
+        &held,
+        Purpose::Arrange,
+        "Put two cards on top.",
+        body,
+    );
+    let mut messages = vec![FixtureMessage::game_update(&update)];
+    messages.insert(0, fixture_message(&messages, TokenMakers::NONE));
+    let size = Size {
+        width: 1440.0,
+        height: 900.0,
+    };
+    let mut page = Page::new(
+        crate::test_data::data(),
+        Recording(messages).into(),
+        Side::YOU,
+        size,
+    )
+    .expect("the chooser opens");
+    page.still();
+    let mut faults = Vec::new();
+    for slot in &held {
+        let card = format!("card #{}", slot.0);
+        // Closes the last card's panel, which covers its neighbors.
+        hover(&mut page, "button \"Submit 0\"");
+        page.still();
+        hover(&mut page, &card);
+        page.still();
+        let panel = page.find("region \"Transforms Into: Tamiyo, Seasoned Scholar\"");
+        let panel = kit_scene::hit::bounds(&page.frame().resolved[panel.index as usize]);
+        // A top edge inside the heading's strip cuts the word as soon as the card moves.
+        let heading = page.find("text \"Hand\"");
+        let heading = kit_scene::hit::bounds(&page.frame().resolved[heading.index as usize]);
+        assert!(
+            panel.right() <= heading.x
+                || panel.x >= heading.right()
+                || panel.y <= heading.y
+                || panel.y >= heading.bottom(),
+            "panel {panel:?} cuts heading {heading:?}"
+        );
+        faults.extend(text_overlap(page.frame(), &context(size)));
+    }
+    assert!(faults.is_empty(), "{faults:#?}");
 }

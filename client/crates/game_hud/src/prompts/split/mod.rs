@@ -12,7 +12,7 @@ pub(super) fn own(shown: Option<Shown>, was: Option<Shown>, steps: &mut Steps) {
     tray::own(shown, was, tray::marks, steps);
 }
 
-pub(crate) use view::ends_area;
+pub(crate) use view::{ends_area, headings};
 pub(in crate::prompts) use view::{label, public_piles, public_plates};
 
 prompt_feature!(Split, view::view, own, view::details);
