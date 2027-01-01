@@ -37,15 +37,31 @@ macro_rules! departure {
     };
 }
 
-departure!(EXILE, "Test Exile", exile(permanents(creature_you_control())));
+departure!(
+    EXILE,
+    "Test Exile",
+    exile(permanents(creature_you_control()))
+);
 departure!(
     EXILE_LINKED,
     "Test Linked Exile",
     exile_linked(permanents(creature_you_control()))
 );
-departure!(DESTROY, "Test Destroy", destroy(permanents(creature_you_control())));
-departure!(SACRIFICE, "Test Sacrifice", sacrifice(permanents(creature_you_control())));
-departure!(BOUNCE, "Test Bounce", return_to_hand(permanents(creature_you_control())));
+departure!(
+    DESTROY,
+    "Test Destroy",
+    destroy(permanents(creature_you_control()))
+);
+departure!(
+    SACRIFICE,
+    "Test Sacrifice",
+    sacrifice(permanents(creature_you_control()))
+);
+departure!(
+    BOUNCE,
+    "Test Bounce",
+    return_to_hand(permanents(creature_you_control()))
+);
 
 static SPIRIT: CardDef = CardDef {
     name: "Test Departure Spirit",

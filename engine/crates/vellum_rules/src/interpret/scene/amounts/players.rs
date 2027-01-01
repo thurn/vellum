@@ -59,8 +59,7 @@ impl<L: Layout> Scene<'_, L> {
                     .map(|&(slot, tokens)| tokens.saturating_sub(self.s.multiplicity(slot)))
                     .sum();
                 let present = self.s.each_token(theirs).count() as u64;
-                let count =
-                    i64::try_from(present.saturating_add(departed)).unwrap_or(i64::MAX);
+                let count = i64::try_from(present.saturating_add(departed)).unwrap_or(i64::MAX);
                 acc.saturating_add(count)
             })
     }

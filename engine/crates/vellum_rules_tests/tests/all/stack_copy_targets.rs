@@ -5,9 +5,7 @@ use vellum_card::effect::build::{destroy, target};
 use vellum_card::{Ability, CardDef, Face, Filter, TargetSpec, Types};
 use vellum_kernel::state::Zone;
 
-use crate::facade::{
-    CardTable, Choice, DecisionKind, Decklist, Opt, Replay, Scratch, Seat, apply,
-};
+use crate::facade::{CardTable, Choice, DecisionKind, Decklist, Opt, Replay, Scratch, Seat, apply};
 
 use super::LAND;
 use super::stacks::{large_game_of, put_token_stack_on_battlefield, refresh_and_decide};
