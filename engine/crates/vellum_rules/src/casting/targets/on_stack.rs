@@ -56,7 +56,7 @@ pub(super) fn ability_domain<L: Layout>(
                 // (see CR 903.3).
                 entry
                     .source()
-                    .is_none_or(|source| !s.is_commander(source.slot))
+                    .is_none_or(|source| !s.holds_commander(source.slot))
             } else {
                 true
             }

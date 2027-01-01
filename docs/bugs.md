@@ -20,6 +20,15 @@ was not found and fixed in the same session. Newest first.
   `parallel_thoughts.rs`; no type stops a shuffle from following a search that
   shuffles.
 
+- **A merged creature with a commander in it was not a commander.** Otrimi cast
+  for its mutate cost dealt combat damage that counted nothing, and "a commander
+  you control" did not find it. `State::is_commander` answers for the card in
+  one slot, and readers asked it of a permanent. They now ask
+  `State::holds_commander` or `State::commanders_in` (CR 903.3c). Guard: tests
+  in `commander_damage.rs` and `merged_commander_tests.rs`. No type separates a
+  card's slot from a permanent's, so nothing stops a new reader asking the wrong
+  one.
+
 - **"If that card shares a card type with that spell" was never true.** A
   `Condition::CardIs` with `Filter::SharesCardTypeWith` matched the card with X
   fixed at 0, so no type was ever shared. No card said it. `matches_outside`

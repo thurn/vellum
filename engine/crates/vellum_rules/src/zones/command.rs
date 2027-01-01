@@ -142,14 +142,7 @@ pub(crate) fn settle<L: Layout>(
 pub(crate) fn replaces<L: Layout>(s: &State<L>, slot: L::Slot, to: Zone) -> bool {
     matches!(to, Zone::Hand | Zone::Library)
         && s.has_commanders()
-        && (s.is_commander(slot) || carries_commander(s, slot))
-}
-
-/// Whether a card under the merged or melded permanent in `slot` is a commander.
-#[cold]
-#[inline(never)]
-fn carries_commander<L: Layout>(s: &State<L>, slot: L::Slot) -> bool {
-    s.has_piles() && s.pile(slot).any(|card| s.is_commander(card))
+        && s.holds_commander(slot)
 }
 
 /// Whether the owner of the commander in `slot` puts it into the command zone instead of the

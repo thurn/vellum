@@ -320,10 +320,7 @@ pub(super) fn designations<L: Layout>(
 /// [CR 903.3]: https://yawgatog.com/resources/magic-rules/#R9033
 fn shows_commander<L: Layout>(obs: Observation<'_, L>, slot: L::Slot) -> bool {
     let s = obs.shown();
-    s.has_commanders()
-        && std::iter::once(slot)
-            .chain(s.pile(slot))
-            .any(|card| s.is_commander(card) && obs.knows(card))
+    s.commanders_in(slot).any(|card| obs.knows(card))
 }
 
 /// Whether the face up of the permanent in `slot` prints a "To solve" ability ([CR 720.3a]). A copy

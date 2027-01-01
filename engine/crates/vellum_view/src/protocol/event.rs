@@ -1,5 +1,6 @@
 //! The game events a view carries, built from the engine's events.
 
+use super::build::object_showing;
 use super::stack::Announced;
 use super::{
     GameEvent, ObjectId, ObjectRecord, ObjectView, StackItem, TargetRef, ZoneName, side, slots,
@@ -110,11 +111,16 @@ fn cast_item<L: Layout>(t: &GameTable, obs: Observation<'_, L>, e: &Event<L>) ->
     )
 }
 
-/// The [`GameEvent::CommanderDamage`] that follows the [`GameEvent::Damage`] of `e`, when `e` is
-/// combat damage to a player from a commander ([CR 903.10a]).
+/// The [`GameEvent::CommanderDamage`]s that follow the [`GameEvent::Damage`] of `e`, when `e` is
+/// combat damage to a player from a commander ([CR 903.10a]): one for each commander card of
+/// the permanent.
 ///
 /// [CR 903.10a]: https://yawgatog.com/resources/magic-rules/#R90310a
-fn commander_hit<L: Layout>(obs: Observation<'_, L>, e: &Event<L>) -> Option<GameEvent> {
+fn commander_hits<L: Layout>(
+    t: &GameTable,
+    obs: Observation<'_, L>,
+    e: &Event<L>,
+) -> Vec<GameEvent> {
     let &Event::Damage {
         source,
         to: Recipient::Player(player),
@@ -123,14 +129,15 @@ fn commander_hit<L: Layout>(obs: Observation<'_, L>, e: &Event<L>) -> Option<Gam
         ..
     } = e
     else {
-        return None;
+        return Vec::new();
     };
-    obs.is_commander(source.slot)
-        .then(|| GameEvent::CommanderDamage {
+    (obs.shown().commanders_in(source.slot))
+        .map(|card| GameEvent::CommanderDamage {
             player: side(obs, player),
-            from: ObjectId(source.slot.num()),
+            from: object_showing(t, obs, card),
             amount: vellum_engine::UnsignedNumber::to_u64(amount),
         })
+        .collect()
 }
 
 /// An [`Event::CountersAdded`] or [`Event::CountersRemoved`] as the viewer is told it.
@@ -260,7 +267,7 @@ pub(super) fn game_events<L: Layout>(
         .iter()
         .enumerate()
         .flat_map(|(i, e)| {
-            let hit = commander_hit(obs, e);
+            let hits = commander_hits(t, obs, e);
             let told = (|| {
                 if let Event::DrawCard { slot } = e {
                     drawn.push(ObjectId(slot.num()));
@@ -290,7 +297,7 @@ pub(super) fn game_events<L: Layout>(
                 }
                 Some(event)
             })();
-            told.into_iter().chain(hit)
+            told.into_iter().chain(hits)
         })
         .collect()
 }
@@ -447,9 +454,9 @@ pub fn heard<L: Layout>(
                 heard.causes.push(cause);
                 heard.together.push(told == Some(group));
                 told = Some(group);
-                // The commander damage the view tells after this damage is one more of its
-                // events, of the same group.
-                if commander_hit(obs, event).is_some() {
+                // The commander damage the view tells after this damage is more of its events,
+                // of the same group.
+                for _ in commander_hits(t, obs, event) {
                     heard.causes.push(cause);
                     heard.together.push(true);
                 }

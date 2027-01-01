@@ -506,12 +506,26 @@ fn apply<L: Layout, const GAIN: bool>(
         // Combat damage from a commander counts toward the 21 that loses the game (see
         // CR 903.10a). The card is the commander, so a copy of one, another object, counts
         // nothing.
-        if crate::state::State::<L>::KEEPS_COMMAND_ZONE && game.state.is_commander(source.slot) {
-            game.state
-                .add_commander_damage(player, source.slot, amount.to_u64());
+        if crate::state::State::<L>::KEEPS_COMMAND_ZONE && game.state.has_commanders() {
+            commander_damage(game.state, player, source.slot, amount.to_u64());
         }
     }
     Ok((amount, taker, lifelink))
+}
+
+/// Counts `amount` combat damage to `victim` for each commander card of the permanent in
+/// `source`: a merged one can have two.
+#[cold]
+#[inline(never)]
+fn commander_damage<L: Layout>(s: &mut State<L>, victim: Seat, source: L::Slot, amount: u64) {
+    // Counting damage changes no pile, so the walk can start over past the last commander.
+    let mut counted = 0;
+    loop {
+        let next = s.commanders_in(source).nth(counted);
+        let Some(card) = next else { break };
+        s.add_commander_damage(victim, card, amount);
+        counted += 1;
+    }
 }
 
 /// How many creatures `source` is: 1, or the number of tokens in a stack.

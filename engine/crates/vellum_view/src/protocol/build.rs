@@ -322,6 +322,38 @@ fn voter_in_view<L: Layout>(
         .map(|seat| side(obs, Seat::new(seat)))
 }
 
+/// The card under the merged permanent in `host` whose object in the view shows the permanent's
+/// own card, because the permanent's slot shows that card instead
+/// ([`add_battlefield_objects`]).
+fn shows_host<L: Layout>(
+    t: &GameTable,
+    obs: Observation<'_, L>,
+    host: L::Slot,
+) -> Option<L::Slot> {
+    obs.shown().really(host)?;
+    let top = name(t, obs, host);
+    (obs.shown().pile(host)).find(|&card| name(t, obs, card) == top)
+}
+
+/// The object of the view that shows the card in `card`: its own, but for the two cards of a
+/// merged permanent that [`shows_host`] exchanges.
+pub(super) fn object_showing<L: Layout>(
+    t: &GameTable,
+    obs: Observation<'_, L>,
+    card: L::Slot,
+) -> ObjectId {
+    let host = obs.shown().permanent_of(card);
+    let under = (obs.shown().has_piles())
+        .then(|| shows_host(t, obs, host))
+        .flatten();
+    let shown = match under {
+        Some(under) if card == under => host,
+        Some(under) if card == host => under,
+        _ => card,
+    };
+    ObjectId(shown.num())
+}
+
 fn add_battlefield_objects<L: Layout>(
     drawing: &Drawing<'_, L>,
     objects: &mut Vec<ObjectView>,
@@ -345,16 +377,16 @@ fn add_battlefield_objects<L: Layout>(
     for &host in obs.battlefield() {
         let mut own = really(t, obs, host);
         let mut hidden = obs.shown().really(host).is_some() && obs.really(host).is_none();
-        let top = name(t, obs, host);
+        let shows_host = shows_host(t, obs, host);
         for s in obs.shown().pile(host) {
             let mut view = object_view(t, obs, s);
-            if own.is_some() && view.name.as_deref() == top {
+            if own.is_some() && shows_host == Some(s) {
                 view.name = own.take().map(str::to_owned);
                 view.other_face = obs
                     .really(host)
                     .and_then(|card| t.def(card).other_face_name(FaceIx::FRONT))
                     .map(str::to_owned);
-            } else if hidden && view.name.as_deref() == top {
+            } else if hidden && shows_host == Some(s) {
                 hidden = false;
                 view.name = None;
                 view.other_face = None;

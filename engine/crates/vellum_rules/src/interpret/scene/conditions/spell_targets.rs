@@ -96,7 +96,7 @@ impl<L: Layout> Scene<'_, L> {
                 .any(|object| {
                     self.s.is_current(object)
                         && self.s.object(object.slot).on_battlefield()
-                        && self.s.is_commander(object.slot)
+                        && self.s.holds_commander(object.slot)
                         && self.s.controller(object.slot) == you
                 })
         })

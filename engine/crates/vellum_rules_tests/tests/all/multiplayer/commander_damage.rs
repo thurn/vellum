@@ -2,17 +2,22 @@
 //! loses (CR 903.10a, checked as the state-based action of CR 704.6c). Each game is a
 //! Commander game of four seats, P0 to P3, unless the test says otherwise.
 
-use crate::facade::card::{CardDef, Face, ManaCost, Supertypes, Types};
+use crate::facade::card::{
+    Ability, CardDef, Face, FaceIx, LayerSpec, ManaCost, Modification, Objects, Players,
+    Supertypes, Types,
+};
 use crate::facade::combat::damage;
+use crate::facade::filter::{Evaluate as _, Filter};
 use crate::facade::game::Game;
 use crate::facade::ids::Seat;
 use crate::facade::replacement::event::{Event, LossCause, Recipient, Sink};
-use crate::facade::state::Zone;
+use crate::facade::state::{Zone, ZoneKey};
 use crate::facade::{
     CardTable, Choice, DecisionKind, Decklist, GameTable, Large, Observation, Profile, Replay,
     Scratch, State, Step, apply, concede, next,
 };
 use crate::{COMMANDER_FORMAT, LAND, SPELL_A};
+use vellum_card::Words;
 
 type Slot = <Large as crate::facade::Layout>::Slot;
 
@@ -30,9 +35,31 @@ static COMMANDER: CardDef = vellum_card::card(
     }],
 );
 
-static CARDS: CardTable = CardTable::new(&[&LAND, &SPELL_A, &COMMANDER]);
+/// "Commanders you control get +1/+0."
+static ANTHEM: CardDef = vellum_card::card(
+    "Test Commander Anthem",
+    &[Face {
+        types: Types::ENCHANTMENT,
+        abilities: &[Ability::static_ability(&LayerSpec {
+            affected: Objects::All {
+                zone: Zone::Battlefield,
+                filter: Filter::All(&[Filter::Commander, Filter::Whose(&Players::You)]),
+            },
+            condition: None,
+            modifications: &[Modification::ModifyPt(1, 0)],
+        })],
+        has_mana_cost: true,
+        ..Face::EMPTY
+    }],
+);
 
-const LIBRARY: &Decklist = &[(50, "Test Land"), (49, "Test Spell A")];
+static CARDS: CardTable = CardTable::new(&[&LAND, &SPELL_A, &COMMANDER, &ANTHEM]);
+
+const LIBRARY: &Decklist = &[
+    (50, "Test Land"),
+    (48, "Test Spell A"),
+    (1, "Test Commander Anthem"),
+];
 const LEADER: &Decklist = &[(1, "Test Damage Commander")];
 
 struct Pod {
@@ -77,6 +104,18 @@ impl Pod {
         let commanders: Vec<_> = crate::fixture_slots(self.s.commanders_of(player)).collect();
         assert_eq!(commanders.len(), 1);
         commanders[0]
+    }
+
+    /// Merges the card `card` with the creature `onto`, on top of it or under it, as a
+    /// mutating creature spell does.
+    fn merge(&mut self, card: Slot, onto: Slot, top: bool) {
+        self.s.board().place(card, Zone::Stack).unwrap();
+        let spell = self.s.spell(self.s.object_ref(card)).unwrap();
+        let onto = self.s.permanent_at(onto).unwrap();
+        self.s
+            .merge(&mut Sink::off(), spell, FaceIx::FRONT, onto, top)
+            .unwrap();
+        crate::facade::rederive(&mut self.s, &self.t).unwrap();
     }
 
     /// `source` deals `victim` `amount` damage, combat damage when `combat`.
@@ -230,4 +269,45 @@ fn a_player_who_has_left_keeps_their_damage_and_is_not_checked() {
     assert_eq!(g.check(), []);
     assert_eq!(g.s.players().count(), 3);
     assert_eq!(g.s.outcome(), None);
+}
+
+/// CR 903.3c: a creature that a commander merged into is that player's commander, whether the
+/// commander is on top or underneath. Its combat damage counts for the commander's card, and
+/// an effect that asks for a commander finds it. The other creature is a copy of the
+/// commander, which is no commander itself.
+#[test]
+fn a_creature_a_commander_merged_into_is_that_commander() {
+    for top in [true, false] {
+        let mut g = pod(4);
+        let anthem = [Zone::Library, Zone::Hand]
+            .into_iter()
+            .flat_map(|zone| crate::fixture_slots(g.s.zone(ZoneKey::Of(Seat::P0, zone))))
+            .find(|&slot| g.s.definition_name(&g.t, slot) == ANTHEM.name)
+            .unwrap();
+        g.s.board().place(anthem, Zone::Battlefield).unwrap();
+        let commander = g.commander(Seat::P0);
+        let creature =
+            (g.s.make_card_copy(&g.t, &mut Sink::off(), commander, Seat::P0)).unwrap();
+        crate::facade::rederive(&mut g.s, &g.t).unwrap();
+        assert_eq!(g.s.power(&g.t, creature), 7, "top {top}");
+
+        g.merge(commander, creature, top);
+        assert!(Filter::Commander.matches(&g.s, &g.t, creature, Seat::P0, &Words::NONE));
+        assert_eq!(g.s.power(&g.t, creature), 8, "top {top}");
+        g.deal(creature, Seat::P1, 8, true);
+        assert_eq!(g.s.commander_damage(Seat::P1, commander), 8, "top {top}");
+    }
+}
+
+/// One permanent with two commanders among its cards deals damage as each of them.
+#[test]
+fn a_merged_permanent_with_two_commanders_counts_for_each() {
+    for top in [true, false] {
+        let mut g = pod(4);
+        let (added, host) = (g.commander(Seat::P0), g.commander(Seat::P2));
+        g.merge(added, host, top);
+        g.deal(host, Seat::P1, 7, true);
+        assert_eq!(g.s.commander_damage(Seat::P1, added), 7, "top {top}");
+        assert_eq!(g.s.commander_damage(Seat::P1, host), 7, "top {top}");
+    }
 }

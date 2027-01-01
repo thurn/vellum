@@ -261,7 +261,8 @@ impl Evaluate for Filter {
             Filter::Token => o.is_token_permanent(),
             // See CR 903.3d: "If an effect refers to a commander in a specific zone, it refers
             // to a card in that zone that is a commander." The candidates are the zone's already.
-            Filter::Commander => s.is_commander(slot),
+            // A merged or melded permanent is one by any of its cards.
+            Filter::Commander => s.holds_commander(slot),
             // A face-down permanent's name is the empty string, which no card names.
             Filter::Named(name) => s.is_named(t, slot, name),
             Filter::NameNotedInDraft(card) => {

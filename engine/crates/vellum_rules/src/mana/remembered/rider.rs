@@ -63,8 +63,9 @@ impl<L: Layout> Paying<L> {
                             .as_ref()
                             .map_or_else(|| t.face_subtypes(card, face), |cast| cast.subtypes);
                         return self.caster.is_some_and(|you| {
-                            s.commanders_of(you).any(|slot| {
-                                subtypes_share_creature_type(t, mine, creature_types(s, t, slot))
+                            s.commanders_of(you).any(|card| {
+                                let theirs = creature_types(s, t, s.permanent_of(card));
+                                subtypes_share_creature_type(t, mine, theirs)
                             })
                         });
                     }
