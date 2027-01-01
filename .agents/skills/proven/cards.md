@@ -68,17 +68,42 @@ just set check            # adds both oracles and the spec moments
 ```
 
 After a failure, rerun only the failed names. A card that fails only because of
-a fault you filed still loses its line. A `pass` can still say `(owes ...)`:
+a fault you filed still loses its line. Once they are settled, run
+`just set check` on the whole batch again, because its record below reads only
+the last run.
 
-| Owes | What to do |
-| --- | --- |
-| `proof`, and the card is not in `data/unproven-cards.txt` | write the scenario that catches the mistake, or `card-scenarios` fails the landing |
-| `ui` | the output names the fault: fix it in the card's file, or file a repair |
-| `no-oracle` | add a scenario that XMage or Forge can play, or file a repair saying why neither can |
-| `rulings`, `oracle-gap` | nothing more: only Deep cards need every ruling entered |
+Then play the paired games of all the cards, once. Each card with a difference,
+or with a board that failed, is left for a repair:
+
+```sh
+just card pairs "<name>" "<name>"
+```
+
+A `pass` can still say `(owes ...)`. Whatever the batch can't settle gets a
+ticket; one ticket may hold many cards:
+
+| Owes | What to do | Ticket |
+| --- | --- | --- |
+| `proof` | write the scenario that catches the mistake; if the card is not in `data/unproven-cards.txt`, `card-scenarios` fails the landing without it | a repair, for a card that still misses |
+| `ui` | the output names the fault: fix it in the card's file | a repair, for a fault not fixed |
+| `no-oracle` | add a scenario that XMage or Forge can play | a repair saying why neither can |
+| `oracle-gap` | add a scenario that the oracle can play, where one exists | a repair naming the part no oracle played |
+| `rulings` | only Deep cards need every ruling entered | one follow-up for the batch's cards with rulings missing |
 
 A card that shows a new kind of prompt, state or effect also gets
 `just client corpus --update <card>/`, where `<card>` is the name of its file
 with hyphens, such as `vincent-valentine/`.
+
+## 5. Record what is left, and land
+
+```sh
+just sprint record --day <n> --batch <m> \
+  --open <ticket> "<name>" "<name>" --open <ticket> "<name>"
+```
+
+This writes the batch's rows in `data/proven/day-<nn>/`, and refuses them while
+a card has something left and no `--open` ticket: misses, missing rulings, an
+oracle that confirmed nothing or only part, a differing or failed paired game,
+a `ui` debt or a failed check. Commit the file with the cards.
 
 `ignite land -m "<cards read, faults fixed, repairs filed>"`

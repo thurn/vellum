@@ -34,4 +34,7 @@
    The body follows `tools/src/vellum_tools/sprint/templates/guard.md` and
    quotes the owner: "with Opus used only for design of novel UI interactions or
    complex rules engine modifications".
-6. `ignite land`.
+6. A repair that settles something for a card measures it again before it lands:
+   `just set check "<card>"`, then `just sprint record "<card>"`, with
+   `--open <ticket> "<card>"` for each ticket that still holds something of it.
+7. `ignite land`.
