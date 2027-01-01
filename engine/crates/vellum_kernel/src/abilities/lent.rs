@@ -6,8 +6,8 @@ use std::cell::Cell;
 use std::ops::ControlFlow;
 
 use vellum_card::{
-    Ability, AbilityKind, BasicLandTypes, FaceAbility, FaceIx, Filter, Keywords, Lends, Lent,
-    LentFrom, LentSpending, Limit, Modification, ObjectAbility, Objects, Words, Zone,
+    Ability, AbilityKind, BasicLandTypes, ChosenKind, FaceAbility, FaceIx, Filter, Keywords, Lends,
+    Lent, LentFrom, LentSpending, Limit, Modification, ObjectAbility, Objects, Words, Zone,
 };
 
 use crate::bitboard::Bitboard;
@@ -88,7 +88,7 @@ pub type LentIdentity<L> = (<L as Layout>::Card, FaceIx, FaceAbility, &'static A
 /// Whether a lending effect of `lender` takes abilities from `donor`, a permanent on the
 /// battlefield, under `filter`. Two permanents share a name only if both have one: a face-down
 /// creature "has no name" (see CR 708.2a). "This" is the lender, which "each other creature" leaves
-/// out.
+/// out, and which an attachment, a host or a chosen value (see CR 607.2d) is read from.
 fn lends<L: Layout>(
     s: &State<L>,
     t: &GameTable,
@@ -102,6 +102,16 @@ fn lends<L: Layout>(
             || s.share_an_added_name(t, donor, lender)
     } else if let Filter::OneOf(Objects::This) = filter {
         donor == lender
+    } else if let Filter::OneOf(Objects::AttachedTo) = filter {
+        s.object(lender).attached_to() == Some(donor)
+    } else if let Filter::AttachedTo(on @ (Objects::This | Objects::AttachedTo)) = filter {
+        let host = match on {
+            Objects::This => Some(lender),
+            _ => s.object(lender).attached_to(),
+        };
+        host.is_some() && s.object(donor).attached_to() == host
+    } else if let Filter::Chosen(kind) = filter {
+        has_chosen(s, t, *kind, donor, lender)
     } else if let Filter::Not(filter) = filter {
         !lends(s, t, filter, donor, lender, words)
     } else if let Filter::All(filters) = filter {
@@ -111,6 +121,26 @@ fn lends<L: Layout>(
     } else {
         filter.matches(s, t, donor, s.controller(lender), words)
     }
+}
+
+/// Whether `donor` has the value of `kind` that `lender` chose (see CR 607.2d).
+fn has_chosen<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    kind: ChosenKind,
+    donor: L::Slot,
+    lender: L::Slot,
+) -> bool {
+    if kind == ChosenKind::CardName {
+        return s.has_chosen_name(t, lender, donor);
+    }
+    s.chosen_of(lender, kind).is_some_and(|value| {
+        if kind == ChosenKind::Parity {
+            return value.is_parity_of(s.mana_value(t, donor));
+        }
+        let (types, colors) = (s.types(t, donor), s.colors(t, donor));
+        value.is_of(t, types, colors, s.subtypes_now(t, donor))
+    })
 }
 
 /// A permanent that lends on an ability it was lent itself, and the one that has the ability from

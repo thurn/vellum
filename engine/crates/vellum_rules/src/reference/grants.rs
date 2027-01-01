@@ -425,7 +425,7 @@ pub(super) fn affects<L: Layout>(
 /// Whether the permanent in `slot` passes `filter` of a static ability of the permanent in
 /// `from`. A filter read by itself knows no source, so the parts that name "this" are read
 /// here: "Creatures other than this one" leaves out its source (see CR 109.5).
-fn passes<L: Layout>(
+pub(super) fn passes<L: Layout>(
     s: &State<L>,
     t: &GameTable,
     filter: Filter,
@@ -448,10 +448,40 @@ fn passes<L: Layout>(
         filters.iter().all(|&filter| inner(filter))
     } else if let Filter::AnyOf(filters) = filter {
         filters.iter().any(|&filter| inner(filter))
-    } else if filter == Filter::Chosen(ChosenKind::CardName) {
-        // A name `from` chose (see CR 607.2d), which the filter alone cannot read.
-        s.has_chosen_name(t, from, slot)
+    } else if let Filter::AttachedTo(objects) = filter {
+        // "Each Aura and Equipment attached to it": to `from`, or else to what `from` is on.
+        let host = match objects {
+            Objects::This => Some(from),
+            _ => s.object(from).attached_to(),
+        };
+        host.is_some() && s.object(slot).attached_to() == host
+    } else if let Filter::InCombatWith(side, Objects::This) = filter {
+        s.is_in_block_with(slot, side, from)
+    } else if let Filter::InCombatWith(side, Objects::AttachedTo) = filter {
+        (s.object(from).attached_to()).is_some_and(|host| s.is_in_block_with(slot, side, host))
+    } else if let Filter::Chosen(kind) = filter {
+        chose(s, t, kind, from, slot)
     } else {
         filter.matches(s, t, slot, s.controller(from), words)
     }
+}
+
+/// Whether the permanent in `slot` has the value of `kind` that `from` chose (see CR 607.2d).
+fn chose<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    kind: ChosenKind,
+    from: L::Slot,
+    slot: L::Slot,
+) -> bool {
+    if kind == ChosenKind::CardName {
+        return s.has_chosen_name(t, from, slot);
+    }
+    s.chosen_of(from, kind).is_some_and(|value| {
+        if kind == ChosenKind::Parity {
+            return value.is_parity_of(s.mana_value(t, slot));
+        }
+        let (types, colors) = (s.types(t, slot), s.colors(t, slot));
+        value.is_of(t, types, colors, s.subtypes_now(t, slot))
+    })
 }

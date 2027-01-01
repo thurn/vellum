@@ -18,7 +18,7 @@ use crate::state::{LayerChange, LinkKind, Permanents, State};
 use crate::table::GameTable;
 
 use super::check;
-use super::grants::affects;
+use super::grants::{affects, passes};
 
 /// One lent ability's identity: the index of the card that prints it, its face's index and the
 /// ability's number on that face ([`vellum_card::FaceAbility::number`]).
@@ -322,9 +322,8 @@ fn is_lent(which: Lends, a: &Ability) -> bool {
 }
 
 /// Appends each ability that the permanents on the battlefield lend to `from`: the abilities of
-/// its own and the granted ones that each has, and those `loans` says it was lent. `None` for a
-/// filter that compares anything but the lender or its name, in a list of filters, with another
-/// object.
+/// its own and the granted ones that each has, and those `loans` says it was lent. `None` where
+/// the reference cannot say which cards or permanents lend.
 fn lent_by_permanents<L: Layout>(
     s: &State<L>,
     t: &GameTable,
@@ -335,8 +334,6 @@ fn lent_by_permanents<L: Layout>(
     out: &mut Vec<Loan>,
 ) -> Option<()> {
     const NOT_ITS_NAME: Filter = Filter::Not(&Filter::SameNameAs(&Objects::This));
-    const OTHER: Filter = Filter::Not(&Filter::OneOf(&Objects::This));
-    let you = s.controller(from);
     let parts = match spec.from {
         LentFrom::Battlefield(Filter::All(parts)) => parts,
         LentFrom::ChosenPermanent => &[],
@@ -363,10 +360,8 @@ fn lent_by_permanents<L: Layout>(
                 (s.compared_name(t, donor))
                     .is_none_or(|name| s.compared_name(t, from) != Some(name))
                     && !s.share_an_added_name(t, donor, from)
-            } else if *part == OTHER {
-                donor != from
             } else {
-                part.matches(s, t, donor, you, words)
+                passes(s, t, *part, from, donor, words)
             }
         });
         if !accepted {
