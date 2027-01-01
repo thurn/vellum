@@ -4,7 +4,7 @@
 //!
 //! Implements: none. Stores the exertions that the rules for exert write and read.
 
-use super::{Full, Kinds, Layout, Memo, ObjectMarks, Queue, Seat, State};
+use super::{Full, Kinds, Layout, Memo, ObjectMarks, Queue, Remembered, Seat, State};
 use crate::player_set::PlayerSet;
 
 impl<L: Layout> State<L> {
@@ -36,12 +36,16 @@ impl<L: Layout> State<L> {
     /// The [`State::exerters`] of the permanent in `slot` but the one its marks name. With one
     /// exerter for each permanent in the game, one AND.
     pub fn later_exerters(&self, slot: L::Slot) -> PlayerSet {
-        PlayerSet::of(
-            (self.memos.of(Kinds::CONTROLLED_BY).iter()).filter_map(|e| match e.memo {
-                Memo::AlsoExertedBy(by) if e.slot == slot => Some(by),
-                _ => None,
-            }),
-        )
+        let by = |e: &Remembered<L>| {
+            if let Memo::AlsoExertedBy(by) = e.memo
+                && e.slot == slot
+            {
+                Some(by)
+            } else {
+                None
+            }
+        };
+        PlayerSet::of((self.memos.of(Kinds::CONTROLLED_BY).iter()).filter_map(by))
     }
 
     /// Ends the exertions of the permanent in `slot` by the players of `ended`, whose untap step
