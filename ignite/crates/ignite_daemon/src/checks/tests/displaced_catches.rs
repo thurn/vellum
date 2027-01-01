@@ -1,4 +1,5 @@
 use super::*;
+use ignite_core::protocol::hub::OpenRegression;
 use ignite_core::traits::Builds;
 
 #[test]
@@ -80,4 +81,40 @@ fn displacement_excludes_catches_of_a_family_that_runs_after_master_moves() {
         assert!(gated.displaced_catches.is_empty(), "{shares}: {gated:?}");
         assert!(world.launcher.commands("runner").is_empty());
     }
+}
+
+/// On January 1, 2027 release train 79 stayed in `verifying` for over half an hour after all its
+/// checks had passed. A landing in the train had retired one of its witnesses, and each round
+/// forgot that check instead of reporting it dropped, so the hub asked for it again.
+#[test]
+fn a_train_reports_a_retired_witness_that_its_listing_no_longer_names() {
+    let witnesses = [name("unit:retired"), name("unit:sample")].into();
+    let mut world = world(MANIFEST, &["src/a.py"], FakeHistory::default());
+    world.ctx.config.candidate.enabled = true;
+    world.ctx.config.train.enabled = true;
+    world.ctx.config.machine.get_mut("local").unwrap().os = Some(Os::Macos);
+    let retiring = |check: &str| OpenRegression {
+        check: name(check),
+        ticket: TicketId::new("tk.1").unwrap(),
+        off: true,
+        retiring: true,
+    };
+    world
+        .hub
+        .set_open_regressions(vec![retiring("unit:retired"), retiring("unit:other")]);
+    *world.launcher.listing.lock().unwrap() = r#"{"check":"unit:sample"}"#.into();
+    let listed = world
+        .checks
+        .regression_with_witnesses(
+            &world.ctx,
+            &TreeId::new("tree-01").unwrap(),
+            crate::tip::ListingPhase::All,
+            &witnesses,
+            &std::collections::BTreeSet::new(),
+        )
+        .unwrap();
+    let waiting = listed.unlisted.iter().find(|u| u.family == "unit");
+    assert!(waiting.is_none(), "{waiting:?}");
+    // No witness names `unit:other`, so the train owes nothing for it.
+    assert_eq!(listed.dropped_witnesses, [name("unit:retired")]);
 }

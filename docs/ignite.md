@@ -6566,7 +6566,9 @@ output (last 40 lines; whole output on jarvis at ...)
   it out (`regression_absences`). The hub switches on a check the tip left out,
   and files a check the tip still names again, which reopens its regression and
   its ticket with the check still off. A tip whose listing of the family was
-  deferred or failed settles nothing, and a later tip does. A landing with no
+  deferred or failed settles nothing, and a later tip does. A release train that
+  must account for such a check, because one of its landings displaced a catch of
+  it, still looks for it and reports it dropped when the listing leaves it out. A landing with no
   commit to push, because the branch is empty or `staging` already holds its
   change, does not end with "nothing to land" when it passes `--retire-check`:
   it runs the gate's listing at the tip and retires each confirmed check on the

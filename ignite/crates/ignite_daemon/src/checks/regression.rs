@@ -107,7 +107,13 @@ impl Checks {
         if ctx.config.effective_train().is_some() {
             for regression in ctx.hub.open_regressions()? {
                 if regression.retiring {
-                    tree.signals.required.remove(&regression.check);
+                    // The hub waits for every witness until it is listed or reported dropped,
+                    // even one that a landing in this train retired. Forgetting it here did
+                    // neither, which held release train 79 in `verifying` after every check
+                    // passed: only a verified tip ends the retirement.
+                    if !witnesses.contains(&regression.check) {
+                        tree.signals.required.remove(&regression.check);
+                    }
                 } else if !regression.off {
                     tree.signals.required.insert(regression.check);
                 }
