@@ -13,7 +13,7 @@ use crate::decision::{Decision, DecisionKind, Opt};
 use crate::fixed::Full;
 use crate::game::Game;
 use crate::ids::Seat;
-use crate::layout::Layout;
+use crate::layout::{Layout, Number};
 use crate::resolution::Resolution;
 
 /// Asks `player` to take one of `numbers`, the options of a [`Shape::Mode`] whose purpose
