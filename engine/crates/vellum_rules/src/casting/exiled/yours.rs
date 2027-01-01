@@ -47,11 +47,17 @@ pub(super) fn permitted<L: Layout>(
             let cards = accepted(s, t, maker, you, cards).filter(|slot| {
                 s.made_exiled_by(slot, player)
                     && match face {
-                        Some(face) => rule_change::accepts(spells, face, 0),
+                        Some(face) => {
+                            rule_change::accepts_cast(s, t, player, slot, spells, face, 0)
+                        }
                         None => {
                             land_face(s, t, slot).is_some()
                                 || castable_faces(s, t, slot)
-                                    .any(|face| rule_change::accepts(spells, face, 0))
+                                    .any(|face| {
+                                        rule_change::accepts_cast(
+                                            s, t, player, slot, spells, face, 0,
+                                        )
+                                    })
                         }
                     }
             });

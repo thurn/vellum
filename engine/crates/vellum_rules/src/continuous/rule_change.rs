@@ -512,6 +512,28 @@ pub(crate) fn accepts_spelled(
     accepts_through(filter, face, spelled, x, &Words::NONE)
 }
 
+/// [`accepts`] of the spell that `player` would cast as `face` of the card in `slot`, for a
+/// permission or offer that asks what kind of spell that is: "those alternative characteristics
+/// replace the object’s characteristics prior to determining whether the player may begin to cast
+/// it" ([CR 601.3e](https://yawgatog.com/resources/magic-rules/#R6013e)). So it also has what an
+/// effect that reaches outside the battlefield gives it, as "all spells are the chosen color in
+/// addition to their other colors" does. A land is played, not cast, and reads as its face.
+#[inline]
+pub(crate) fn accepts_cast<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    player: Seat,
+    slot: L::Slot,
+    filter: Filter,
+    face: &Face,
+    x: u64,
+) -> bool {
+    let spelled = (!face.types.intersects(Types::LAND))
+        .then(|| Spelled::proposed(s, t, player, slot, face))
+        .flatten();
+    accepts_through(filter, face, spelled.as_ref(), x, &Words::NONE)
+}
+
 /// [`accepts_spelled`], with the filter's color words and subtypes read through `words`, the text
 /// changes on the permanent, spell or effect that says it.
 #[inline]

@@ -48,7 +48,7 @@ fn given<L: Layout>(
                 unreachable!("a rule of kind GraveyardKeyed");
             };
             let accepted = cards.matches(s, t, slot, player, &Words::NONE)
-                && rule_change::accepts(cards, face, 0);
+                && rule_change::accepts_cast(s, t, player, slot, cards, face, 0);
             let grant = what.keyed_grant().filter(|_| accepted)?;
             let (number, _) = t.keyed_grants().iter().find(|&(_, given)| given == grant)?;
             Some((keyword, number))

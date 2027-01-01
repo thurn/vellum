@@ -221,7 +221,7 @@ fn waterbent_mana_value<L: Layout>(game: &Game<'_, L>, object: ObjectRef<L>) -> 
 
 /// Whether `terms` let their player cast the card in `slot` as its face `face`.
 #[inline]
-pub(super) fn allows_face<L: Layout>(
+pub fn allows_face<L: Layout>(
     s: &State<L>,
     t: &GameTable,
     terms: &Permission,
@@ -257,11 +257,7 @@ fn allows_that_face<L: Layout>(
     face: FaceIx,
 ) -> bool {
     let printed = s.copiable(slot).turned(t, face).face(t);
-    let by_reach = matches!(
-        terms.faces,
-        FacesPermitted::OfColor(_) | FacesPermitted::ThreeColors | FacesPermitted::Artifacts
-    );
-    if by_reach && t.can(Capability::ReachesElsewhere) {
+    if t.can(Capability::ReachesElsewhere) && s.reaches_elsewhere() {
         // An effect such as "spells are red in addition to their other colors" gives the spell
         // colors that its face does not print, and "nonland permanent spells you control are
         // artifacts in addition to their other types" gives it a card type.

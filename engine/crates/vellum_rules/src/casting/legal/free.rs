@@ -188,11 +188,13 @@ fn free_by_effect<L: Layout>(
         p.terms.free == Free::Some
             && p.card.slot == slot
             && p.terms.player == player
-            && p.terms.allows_face(ix, face)
+            && crate::casting::allows_face(s, t, &p.terms, slot, ix)
             && p.terms.available_on(s.turn())
             && start::permission_met(s, t, &p)
             && (t.def(p.source).permit_free_for())
-                .is_some_and(|&spells| rule_change::accepts(spells, face, 0))
+                .is_some_and(|&spells| {
+                rule_change::accepts_cast(s, t, player, slot, spells, face, 0)
+            })
     })
 }
 

@@ -596,7 +596,9 @@ fn ahead<L: Layout>(s: &State<L>, t: &GameTable, player: Seat) -> Ahead<L> {
         };
         for face_index in def.face_ixs() {
             let face = def.face(face_index);
-            if p.terms.allows_face(face_index, face) && castable(p.card.slot, face) {
+            if crate::casting::allows_face(s, t, &p.terms, p.card.slot, face_index)
+                && castable(p.card.slot, face)
+            {
                 // Bound the estimated cost by the generic field of a printed mana cost.
                 let cost = face.cost.map_generic(|n| n.saturating_add(more));
                 ahead.add(spends.matched(cost), None);

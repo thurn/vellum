@@ -509,7 +509,7 @@ fn least_symbols<L: Layout, const TARGETS: bool>(
 ) -> Option<u8> {
     let player = now.player;
     let color = color_for_life::color_to_cast(s, t, player);
-    let offers = life_for_less::offers(s, t, player, face);
+    let offers = life_for_less::offers(s, t, player, slot, face);
     if color.is_none() && offers.is_empty() {
         return None;
     }
@@ -592,7 +592,7 @@ fn least_cast_symbols<L: Layout, const TARGETS: bool>(
 ) -> Option<u8> {
     let face = s.copiable(slot).turned(t, face_index).face(t);
     if color_for_life::color_to_cast(s, t, now.player).is_none()
-        && life_for_less::offers(s, t, now.player, face).is_empty()
+        && life_for_less::offers(s, t, now.player, slot, face).is_empty()
     {
         return phyrexian_cast_symbols(s, t, now, slot, face_index, costs, increase, free, None, 0);
     }

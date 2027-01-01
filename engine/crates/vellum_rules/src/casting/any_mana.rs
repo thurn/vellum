@@ -367,13 +367,7 @@ fn in_force<L: Layout>(
             else {
                 unreachable!("a rule change of a kind that lets other mana be spent on spells");
             };
-            // "Spells you don't own": the card says who owns it, not its face.
-            if spells.asks_if_owned() {
-                let spelled = rule_change::Spelled::of(s, t, player, slot, face, Castings::NONE);
-                rule_change::accepts_through(spells, face, spelled.as_ref(), 0, &Words::NONE)
-            } else {
-                rule_change::accepts(spells, face, 0)
-            }
+            rule_change::accepts_cast(s, t, player, slot, spells, face, 0)
         })
 }
 

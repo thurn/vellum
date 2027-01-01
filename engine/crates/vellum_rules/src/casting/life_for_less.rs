@@ -176,9 +176,15 @@ impl Offers {
 /// control that says so of such spells, but none that no life can be paid for
 /// ([`life::pays_to_cast`]).
 #[inline]
-pub(super) fn offers<L: Layout>(s: &State<L>, t: &GameTable, player: Seat, face: &Face) -> Offers {
+pub(super) fn offers<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    player: Seat,
+    slot: L::Slot,
+    face: &Face,
+) -> Offers {
     if possible(t) {
-        in_force(s, t, player, face)
+        in_force(s, t, player, slot, face)
     } else {
         Offers::default()
     }
@@ -186,7 +192,13 @@ pub(super) fn offers<L: Layout>(s: &State<L>, t: &GameTable, player: Seat, face:
 
 #[cold]
 #[inline(never)]
-fn in_force<L: Layout>(s: &State<L>, t: &GameTable, player: Seat, face: &Face) -> Offers {
+fn in_force<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    player: Seat,
+    slot: L::Slot,
+    face: &Face,
+) -> Offers {
     let mut offers = Offers::default();
     if !life::pays_to_cast(s, t, player) {
         return offers;
@@ -199,7 +211,7 @@ fn in_force<L: Layout>(s: &State<L>, t: &GameTable, player: Seat, face: &Face) -
         };
         if ruled != Some(color)
             && s.is_for(&rule.players, player, controller)
-            && rule_change::accepts(spells, face, 0)
+            && rule_change::accepts_cast(s, t, player, slot, spells, face, 0)
         {
             let makers = u8::try_from(s.multiplicity(maker)).unwrap_or(u8::MAX);
             let offered = &mut offers.0[color.index()];
