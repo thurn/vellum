@@ -14,6 +14,7 @@ use crate::combat;
 use crate::continuous::combat_rules::{attacks_for_free, combat_cost_on};
 use crate::ids::Seat;
 use crate::layout::Layout;
+use crate::replacement::event::Sink;
 use crate::state::{AttackTarget, RuleKind, State};
 use crate::table::GameTable;
 
@@ -56,7 +57,7 @@ impl<L: Layout> BeforeAttackers<L> {
             start.remove_from_combat(s.permanent_at(slot)?);
         }
         // A static ability may read who is attacking.
-        crate::continuous::layers::refresh(&mut start, t, &mut Default::default()).ok()?;
+        crate::continuous::layers::refresh(&mut start, t, &mut Sink::default()).ok()?;
         // Keep the original indexes so the same subset bits name the same creatures.
         Some(Self {
             state: start,
