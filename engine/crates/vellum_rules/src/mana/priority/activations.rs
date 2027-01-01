@@ -39,14 +39,24 @@ fn is_alternative_source<L: Layout>(
 }
 
 /// The kinds of mana that the ordinary mana abilities of the permanent in `slot` make, those
-/// whose whole cost is {T}, where [`source`] finds nothing because another of its abilities is
-/// planned in sequence. A payment made while a spell is cast or resolves takes them as
-/// [`Opt::Mana`], since it applies no ability named by its index as priority does.
+/// whose whole cost is {T}, for a source with another ability planned in sequence, for which
+/// [`source`] finds nothing. A payment made while a spell is cast or resolves takes them as
+/// [`Opt::Mana`], since it applies no ability named by its index as priority does. None at
+/// priority, which lists each ability.
 #[cold]
 #[inline(never)]
-fn ordinary_kinds<L: Layout>(s: &State<L>, t: &GameTable, player: Seat, slot: L::Slot) -> u8 {
+fn ordinary_kinds<L: Layout, const AT_PRIORITY: bool>(
+    s: &State<L>,
+    t: &GameTable,
+    player: Seat,
+    slot: L::Slot,
+) -> u8 {
     let d = s.derived(slot);
-    if !can_tap(s, t, player, slot, d) || !can_pay_added(s, t, player, slot) {
+    if AT_PRIORITY
+        || !needs_ability_options(s, t, slot)
+        || !can_tap(s, t, player, slot, d)
+        || !can_pay_added(s, t, player, slot)
+    {
         return 0;
     }
     let intrinsic = intrinsic_now(s, t, player, slot, d);
@@ -139,19 +149,13 @@ pub(super) fn add_activations<L: Layout, const AT_PRIORITY: bool>(
                 |(kinds, ..)| kinds,
             )
         } | more
-            | if !AT_PRIORITY && rich && plain.is_none() && needs_ability_options(s, t, slot) {
-                ordinary_kinds(s, t, player, slot)
-            } else {
-                0
+            | ordinary_kinds::<L, AT_PRIORITY>(s, t, player, slot);
+        for kind in (0..KINDS).filter(|&k| kinds & (1 << k) != 0) {
+            let option = Opt::Mana {
+                slot,
+                color: ManaColor::ALL[kind],
             };
-        if kinds != 0 {
-            for kind in (0..KINDS).filter(|&k| kinds & (1 << k) != 0) {
-                let option = Opt::Mana {
-                    slot,
-                    color: ManaColor::ALL[kind],
-                };
-                out.push(option)?;
-            }
+            out.push(option)?;
         }
         if t.can(Capability::ActivationTax) {
             super::super::raised::options(s, t, player, slot, &funds, out)?;
