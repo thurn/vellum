@@ -81,37 +81,9 @@ pub(super) fn dealing(to: Recipients, amount: Amount, add: &mut impl FnMut(Kind,
     }
 }
 
-pub(super) fn preventing(
-    to: Recipients,
-    prevention: Prevention,
-    from: Option<&'static Filter>,
-    side: PreventSide,
-    combat_only: bool,
-    then: Option<AbilityIx>,
-    add: &mut impl FnMut(Kind, String, Effect),
-) {
-    let prevent = |to, prevention, from, side, combat_only| {
-        Effect::Damage(DamageInstruction::PreventDamage {
-            to,
-            prevention,
-            from,
-            side,
-            combat_only,
-            then,
-        })
-    };
-    for (name, to) in recipients(to, shielded, |to| {
-        prevent(to, prevention, from, side, combat_only)
-    }) {
-        if side == PreventSide::To || matches!(to, Recipients::Permanents(_)) {
-            add(
-                Kind::DamageRecipients,
-                name,
-                prevent(to, prevention, from, side, combat_only),
-            );
-        }
-    }
-    let preventions = match prevention {
+/// The preventions a near miss of `prevention` would say, each with its name.
+fn near_preventions(prevention: Prevention) -> Vec<(String, Prevention)> {
+    match prevention {
         Prevention::AllFrom(_)
         | Prevention::AllFromSources
         | Prevention::AllFromAnySource
@@ -217,8 +189,40 @@ pub(super) fn preventing(
             );
             near
         }
+    }
+}
+
+pub(super) fn preventing(
+    to: Recipients,
+    prevention: Prevention,
+    from: Option<&'static Filter>,
+    side: PreventSide,
+    combat_only: bool,
+    then: Option<AbilityIx>,
+    add: &mut impl FnMut(Kind, String, Effect),
+) {
+    let prevent = |to, prevention, from, side, combat_only| {
+        Effect::Damage(DamageInstruction::PreventDamage {
+            to,
+            prevention,
+            from,
+            side,
+            combat_only,
+            then,
+        })
     };
-    for (name, prevention) in preventions {
+    for (name, to) in recipients(to, shielded, |to| {
+        prevent(to, prevention, from, side, combat_only)
+    }) {
+        if side == PreventSide::To || matches!(to, Recipients::Permanents(_)) {
+            add(
+                Kind::DamageRecipients,
+                name,
+                prevent(to, prevention, from, side, combat_only),
+            );
+        }
+    }
+    for (name, prevention) in near_preventions(prevention) {
         add(
             Kind::Prevention,
             name,
