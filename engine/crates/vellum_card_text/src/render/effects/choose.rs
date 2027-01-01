@@ -5,7 +5,6 @@
 use super::super::Ctx;
 use super::super::filters::Kind;
 use super::super::words::{list, number, types as type_words, with_article};
-use crate::CounterKind;
 use crate::characteristics::{Keywords, Types};
 use crate::effect::{Amount, Condition, Effect, Objects, PickLimit, Players};
 use crate::effect::{ChoiceEffect, Regeneration};
