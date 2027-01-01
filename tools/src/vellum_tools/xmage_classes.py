@@ -5,6 +5,7 @@ prints a card's as a reference.
 
 from __future__ import annotations
 
+import functools
 import re
 import unicodedata
 from pathlib import Path
@@ -31,6 +32,28 @@ def java_escaped(name: str) -> str:
     return name.replace('"', '\\"')
 
 
+# One card of a set file: its name as the Java string literal writes it, and its class.
+LISTED: re.Pattern[str] = re.compile(
+    r'new SetCardInfo\("((?:[^"\\]|\\.)*)"[^;]*?mage\.cards\.(\w)\.(\w+)\.class'
+)
+
+
+@functools.lru_cache(maxsize=1)
+def listed_classes(root: Path) -> dict[str, list[tuple[str, str]]]:
+    """The folder and class that each set file in the XMage checkout at `root` lists first for
+    a card, by the card's name as Java writes it, in the order of the files' names. The files
+    are read once per process, because an export asks for many names that have no class of
+    their own, such as a token's, and there are hundreds of set files."""
+    classes: dict[str, list[tuple[str, str]]] = {}
+    for sets in sorted((root / "Mage.Sets" / "src" / "mage" / "sets").glob("*.java")):
+        first: dict[str, tuple[str, str]] = {}
+        for match in LISTED.finditer(sets.read_text(errors="replace")):
+            first.setdefault(match.group(1), (match.group(2), match.group(3)))
+        for name, found in first.items():
+            classes.setdefault(name, []).append(found)
+    return classes
+
+
 def card_source(card: str, root: Path) -> Path | None:
     """The source of a card's class in the XMage checkout at `root`: by its name, else by its
     first face's, else as a set file lists it (`new SetCardInfo("Name", ..., mage.cards.x.Class
@@ -40,18 +63,10 @@ def card_source(card: str, root: Path) -> Path | None:
         found = card_class(name)
         if found and (path := cards / found[0].lower() / f"{found}.java").is_file():
             return path
-    listed = re.compile(
-        r'new SetCardInfo\("'
-        + re.escape(java_escaped(card.split(" // ")[0]))
-        + r'"[^;]*?'
-        r"mage\.cards\.(\w)\.(\w+)\.class"
-    )
-    for sets in sorted((root / "Mage.Sets" / "src" / "mage" / "sets").glob("*.java")):
-        match = listed.search(sets.read_text(errors="replace"))
-        if (
-            match
-            and (path := cards / match.group(1) / f"{match.group(2)}.java").is_file()
-        ):
+    for letter, found in listed_classes(root).get(
+        java_escaped(card.split(" // ")[0]), ()
+    ):
+        if (path := cards / letter / f"{found}.java").is_file():
             return path
     return None
 
