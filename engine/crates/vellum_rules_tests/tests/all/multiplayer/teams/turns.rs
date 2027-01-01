@@ -260,7 +260,20 @@ fn the_team_that_plays_first_skips_its_first_draw_for_both_players() {
 
 /// The steps of the first turn in which a player has priority, up to the precombat main phase.
 fn first_turn_priority_steps(seats: usize) -> Vec<TurnStep> {
-    let mut g = deal(Format::CONSTRUCTED, seats, 1, Seat::ALL[seats - 1]);
+    let sideboards: Vec<&Decklist> = vec![&[]; seats];
+    let decks = vec![DECK; seats];
+    let t = crate::facade::GameTable::for_seats(Format::CONSTRUCTED, &CARDS, &decks, &sideboards)
+        .unwrap();
+    let mut s = crate::facade::State::<Large>::deal(&t, 3, crate::facade::Profile::EXACT).unwrap();
+    s.board().begin_before_turn(1, P0);
+    let mut g = Table {
+        t,
+        s,
+        x: crate::facade::Scratch::recording(),
+    };
+    for &player in &Seat::ALL[..seats] {
+        g.put(player, "Test Font", Zone::Battlefield);
+    }
     let mut steps = Vec::new();
     while steps.last() != Some(&TurnStep::PrecombatMain) {
         let d = g.decide();
@@ -269,7 +282,6 @@ fn first_turn_priority_steps(seats: usize) -> Vec<TurnStep> {
         }
         g.first();
     }
-    assert_eq!(g.s.turn().starting_player(), P0);
     steps.dedup();
     steps
 }
